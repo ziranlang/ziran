@@ -1,6 +1,66 @@
+import { observeResume } from "ziran/ui/composition";
+function checkResume() {
+  let events = "",
+    listeners = 0;
+  let change: (n: string) => void = () => {};
+  const listen = (f: (next: string) => void) => {
+    change = f;
+    listeners++;
+    return () => {
+      listeners--;
+    };
+  };
+  const start = () => {
+    events += "+";
+    return () => {
+      events += "-";
+    };
+  };
+  const close = observeResume(() => "background", listen, start);
+  change("focus");
+  change("blur");
+  if (events !== "") throw new Error("early resume");
+  change("active");
+  change("active");
+  change("blur");
+  change("focus");
+  change("background");
+  change("background");
+  change("active");
+  close();
+  close();
+  change("active");
+  if (String(events) !== "+-+-" || listeners !== 0)
+    throw new Error("lifecycle " + events);
+  const stop = observeResume(() => "active", listen, start);
+  change("background");
+  stop();
+  if (String(events) !== "+-+-+-" || listeners !== 0) throw new Error("double pause");
+  let caught = false;
+  try {
+    observeResume(
+      () => "active",
+      listen,
+      () => {
+        throw new Error("start");
+      }
+    );
+  } catch {
+    caught = true;
+  }
+  if (!caught || listeners !== 0) throw new Error("leaked observer");
+}
+import { calendarScroll } from "./Scroll.kt";
+import { toolbar, eventScope } from "./Toolbar.kt";
+import { roundedIcons } from "./Icons.kt";
+import { bars, gradients, trendLayout, alarmDay } from "./TrendLayout.kt";
+import { plot, movementPlot, cachedPlot, stagePalette } from "./Plot.kt";
+import { settings } from "./Settings.kt";
+import { destinations } from "./Destinations.kt";
 import { print } from "ziran";
 import {
   createComposition,
+  emitMaterial,
   composeView,
   saveComposition,
   restoreComposition,
@@ -10,8 +70,10 @@ import {
   readState,
   writeState
 } from "ziran/ui/composition";
+import { dimensions } from "./Dimensions.kt";
+import { textStyles } from "./TextStyles.kt";
 import { layers, week, nights, weekdays } from "./Box.kt";
-import { task, effectCount } from "./Effects.kt";
+import { task, effectCount, registration, resumed } from "./Effects.kt";
 import { privacy, monitorItem } from "./Surfaces.kt";
 import { destination } from "./Field.kt";
 import { actions } from "./Buttons.kt";
@@ -24,6 +86,644 @@ import { scaffoldRows } from "./Rows.kt";
 import { screen } from "./State.kt";
 
 export function main() {
+  checkResume();
+  {
+    const index = mutableState(0);
+    const root = createComposition(
+      (scope: any) => stagePalette(scope, readState(scope, index)),
+      () => {}
+    );
+    const view = composeView(root);
+    view().children[0].props.onLayout({ width: 180, height: 16 });
+    const fills = ["rgba(242,162,117,1)", "rgba(255,207,135,1)", "rgba(255,174,188,1)"];
+    for (let i = 0; i < fills.length; i++) {
+      writeState(index, i);
+      const color = view().children[0].children[0].children[0].props.fill;
+      if (color !== fills[i]) throw new Error("stage color " + color);
+    }
+    disposeComposition(root);
+  }
+  {
+    let builds = "";
+    const built = (n: number) => {
+      builds += n;
+    };
+    const id = mutableState(1);
+    const root = createComposition(
+      (scope: any) => cachedPlot(scope, readState(scope, id), built),
+      () => {}
+    );
+    const view = composeView(root);
+    view().children[0].props.onLayout({ width: 220, height: 100 });
+    const chart = view().children[0];
+    chart.props.onPointerDown({ offsetX: 37, offsetY: 25 });
+    chart.props.onPointerUp({ offsetX: 37, offsetY: 25 });
+    let surface = view().children[0];
+    if (surface.children[0].children[0].props.cx !== 37 || String(builds) !== "1")
+      throw new Error("cached cursor " + builds);
+    surface.props.onLayout({ width: 220, height: 60 });
+    surface = view().children[0];
+    if (surface.children[0].children[0].props.cy !== 30 || String(builds) !== "11")
+      throw new Error("cached resize " + builds);
+    writeState(id, 2);
+    view();
+    if (String(builds) !== "112") throw new Error("captured chart key " + builds);
+    disposeComposition(root);
+  }
+  {
+    const id = mutableState(1);
+    let events = "";
+    const root = createComposition(
+      (scope: any) =>
+        movementPlot(scope, readState(scope, id), (x: number, width: number) => {
+          events += x + "/" + width + ",";
+        }),
+      () => {}
+    );
+    const view = composeView(root);
+    view().children[0].props.onLayout({ width: 210, height: 110 });
+    const chart = view(),
+      s = chart.children[0].props;
+    const point = (x: number, y = 15) => ({ offsetX: x, offsetY: y });
+    if (!s.pointerYields || chart.props["aria-label"] !== "Movement chart")
+      throw new Error("movement chart semantics");
+    s.onPointerDown(point(14));
+    s.onPointerUp(point(16));
+    s.onPointerDown(point(15));
+    s.onPointerMove(point(29));
+    s.onPointerMove(point(20));
+    s.onPointerUp(point(20));
+    s.onPointerDown(point(15));
+    s.onPointerMove(point(15, 49));
+    s.onPointerUp(point(15));
+    s.onPointerDown(point(15));
+    s.onPointerCancel();
+    s.onPointerUp(point(15));
+    s.onPointerDown(point(23));
+    writeState(id, 2);
+    const changed = view().children[0].props;
+    s.onPointerUp(point(23));
+    changed.onPointerUp(point(23));
+    changed.onPointerDown(point(44));
+    disposeComposition(root);
+    changed.onPointerUp(point(44));
+    if (events !== "16/210,29/210,20/210,")
+      throw new Error("movement events " + events);
+  }
+  {
+    const events: number[] = [];
+    const id = mutableState(4);
+    const root = createComposition(
+      (scope: any) =>
+        resumed(scope, readState(scope, id), (n: number) => {
+          events.push(n);
+        }),
+      () => {}
+    );
+    const view = composeView(root);
+    view();
+    view();
+    writeState(id, 7);
+    view();
+    disposeComposition(root);
+    if (events.join() !== "4,-4,7,-7")
+      throw new Error("active window cleanup " + events.join());
+  }
+  {
+    const selected = mutableState(false);
+    let order = "",
+      edits = 0;
+    const root = createComposition(
+      (scope: any) =>
+        alarmDay(
+          scope,
+          readState(scope, selected),
+          () => {
+            order += "L";
+            return "Monday";
+          },
+          () => {
+            order += "S";
+            return 86;
+          },
+          () => {
+            edits++;
+          }
+        ),
+      () => {}
+    );
+    const view = composeView(root);
+    for (const enabled of [false, true]) {
+      writeState(selected, enabled);
+      order = "";
+      const row = view(),
+        day = row.children[0][0],
+        bar = row.children[0][1];
+      if (
+        String(order) !== "LLS" ||
+        day.props["aria-label"] !== "Monday" ||
+        day.props["aria-pressed"] !== String(enabled) ||
+        day.props.role !== "button" ||
+        day.props.tabIndex !== 0 ||
+        !row.props.style.includes("padding:2px") ||
+        !bar.props.style.includes("width:22px;height:86px;overflow:hidden") ||
+        bar.props["aria-label"] !== "Monday" ||
+        bar.props.onClick !== undefined
+      )
+        throw new Error("alarm interactions " + order + JSON.stringify(row));
+      day.props.onClick();
+      row.props.onClick();
+    }
+    if (Number(edits) !== 4) throw new Error("alarm edits");
+    disposeComposition(root);
+  }
+  {
+    const calls: number[] = [];
+    const item = mutableState(1),
+      token = mutableState(4),
+      tick = mutableState(0);
+    let failed = false;
+    const root = createComposition(
+      (scope: any) => {
+        readState(scope, tick);
+        const id = readState(scope, item);
+        if (id !== 0)
+          registration(scope, id, readState(scope, token), (key: number) => {
+            calls.push(key);
+          });
+        if (failed) throw new Error("failed composition");
+      },
+      () => {}
+    );
+    const view = composeView(root);
+    view();
+    writeState(tick, 1);
+    view();
+    if (calls.join() !== "104") throw new Error("restarted unchanged registration");
+    writeState(token, 5);
+    view();
+    writeState(item, 2);
+    view();
+    failed = true;
+    writeState(token, 6);
+    let rejected = false;
+    try {
+      view();
+    } catch {
+      rejected = true;
+    }
+    if (!rejected || calls.join() !== "104,-104,105,-105,205")
+      throw new Error("failed render changed effects " + calls.join());
+    failed = false;
+    view();
+    writeState(item, 0);
+    view();
+    writeState(item, 3);
+    view();
+    disposeComposition(root);
+    disposeComposition(root);
+    if (calls.join() !== "104,-104,105,-105,205,-205,206,-206,306,-306")
+      throw new Error("registration disposal " + calls.join());
+  }
+  {
+    const create = () =>
+      createComposition(
+        (scope: any) => calendarScroll(scope),
+        () => {}
+      );
+    const root = create();
+    const rows = composeView(root)().children[0];
+    const h = rows[0],
+      v = rows[1];
+    if (
+      h.props.id === v.props.id ||
+      !h.props.style.includes("width:100%") ||
+      !h.props.style.includes("overflow-x:auto") ||
+      !h.children[0].props.style.includes("padding:8px") ||
+      !h.children[0].props.style.includes("gap:4px") ||
+      !v.props.style.includes("padding:6px") ||
+      !v.props.style.includes("overflow-y:auto") ||
+      !v.children[0].props.style.includes("width:100%")
+    )
+      throw new Error("calendar scroll modifiers " + JSON.stringify(rows));
+    const event = {
+      currentTarget: {
+        scrollLeft: 17,
+        scrollTop: 31,
+        scrollWidth: 300,
+        clientWidth: 90,
+        scrollHeight: 500,
+        clientHeight: 260
+      }
+    };
+    h.props.onScrollLayout(event);
+    v.props.onScrollLayout(event);
+    event.currentTarget.scrollLeft = 21;
+    event.currentTarget.scrollTop = 73;
+    h.props.onScroll(event);
+    v.props.onScroll(event);
+    const snapshot = JSON.parse(JSON.stringify(saveComposition(root)));
+    disposeComposition(root);
+    const next = create();
+    restoreComposition(next, snapshot);
+    const restored = composeView(next)().children[0];
+    restored[0].props.onScrollLayout(event);
+    restored[1].props.onScrollLayout(event);
+    if (JSON.stringify(saveComposition(next)) !== JSON.stringify(snapshot))
+      throw new Error("restored scroll offsets");
+    disposeComposition(next);
+  }
+
+  {
+    const root = createComposition(
+      (scope: any) => roundedIcons(scope),
+      () => {}
+    );
+    const nodes = composeView(root)();
+    const emblem = nodes[0];
+    if (
+      nodes.length !== 27 ||
+      emblem.tag !== "svg" ||
+      emblem.props.viewBox !== "0 0 24 24" ||
+      emblem.props["aria-label"] !== "Heart monitor" ||
+      emblem.props.role !== "img" ||
+      !emblem.props.style.includes("width:23px;height:23px") ||
+      emblem.children[0].props.fill !== "rgba(141,229,211,1)" ||
+      !emblem.children[0].props.d.startsWith("M13.35 20.13c-0.76 0.69")
+    )
+      throw new Error("tinted emblem");
+    let paths = 0;
+    const shapes: string[] = [];
+    for (let i = 1; i < nodes.length; i++) {
+      const icon = nodes[i];
+      if (
+        icon.props["aria-hidden"] !== "true" ||
+        icon.props["aria-label"] !== undefined ||
+        icon.children.length === 0
+      )
+        throw new Error("decorative icon");
+      const shape = icon.children[0].props.d;
+      if (shapes.includes(shape)) throw new Error("duplicate icon");
+      shapes.push(shape);
+      for (const path of icon.children) {
+        if (
+          path.tag !== "path" ||
+          !path.props.d.startsWith("M") ||
+          path.props.fill !== "currentColor"
+        )
+          throw new Error("rounded icon path");
+        paths++;
+      }
+    }
+    if (paths !== 31 || nodes[26].children.length !== 5)
+      throw new Error("lost icon layers");
+    disposeComposition(root);
+  }
+  {
+    const label = mutableState("a");
+    const events: string[] = [];
+    const root = createComposition(
+      (scope: any) => {
+        const value = readState(scope, label);
+        if (value)
+          eventScope(scope, value, (v: string) => {
+            events.push(v);
+          });
+      },
+      () => {}
+    );
+    const view = composeView(root);
+    const oldAction = view().props.onClick;
+    oldAction();
+    writeState(label, "b");
+    view().props.onClick();
+    if (events.join() !== "a,b")
+      throw new Error("scope lost on redraw: " + events.join());
+    writeState(label, "");
+    view();
+    oldAction();
+    if (events.join() !== "a,b,cancelled a,cancelled b")
+      throw new Error("scope removal: " + events.join());
+    writeState(label, "c");
+    view().props.onClick();
+    disposeComposition(root);
+    if (events.join() !== "a,b,cancelled a,cancelled b,c,cancelled c")
+      throw new Error("scope disposal: " + events.join());
+  }
+  for (const enabled of [true, false]) {
+    let clicks = 0;
+    const root = createComposition(
+      (scope: any) =>
+        toolbar(scope, enabled, () => {
+          clicks++;
+        }),
+      () => {}
+    );
+    const nodes = composeView(root)();
+    const button = nodes[0].props;
+    if (enabled) button.onClick();
+    if (
+      clicks !== (enabled ? 1 : 0) ||
+      (!enabled && (!button.disabled || button.onClick !== undefined)) ||
+      !button.style.includes("width:48px;height:48px") ||
+      nodes[1].props.role !== "separator" ||
+      !nodes[1].props.style.includes("padding-top:8px") ||
+      !nodes[1].children[0].props.style.includes(
+        "height:2px;background:rgba(255,0,0,1)"
+      ) ||
+      !nodes[2].children[0].props.style.includes("height:1px")
+    )
+      throw new Error("toolbar: " + JSON.stringify(nodes));
+    disposeComposition(root);
+  }
+  for (const met of [true, false]) {
+    const root = createComposition(
+      (scope: any) => gradients(scope, met),
+      () => {}
+    );
+    const layers = composeView(root)();
+    const colors = met
+      ? "rgba(0,255,0,1),rgba(0,0,255,1)"
+      : "rgba(0,0,0,1),rgba(255,0,0,1)";
+    if (
+      !layers[0].props.style.includes(
+        "aspect-ratio:3;overflow:hidden;border-radius:9999px;background:linear-gradient(to bottom," +
+          colors +
+          ")"
+      ) ||
+      !layers[1].props.style.includes(
+        "linear-gradient(to bottom,rgba(0,0,0,1) 0%,rgba(0,0,0,0) 50%,rgba(255,255,255,1) 100%)"
+      )
+    )
+      throw new Error("gradient stops: " + JSON.stringify(layers));
+    disposeComposition(root);
+  }
+  for (const met of [true, false]) {
+    const root = createComposition(
+      (scope: any) => bars(scope, met),
+      () => {}
+    );
+    const row = composeView(root)();
+    const track = row.children[0];
+    const bar = track.children[0];
+    if (
+      !row.props.style.includes("align-items:center;gap:" + (met ? 8 : 2) + "px") ||
+      track.props["aria-label"] !== "Wednesday" ||
+      !track.props.style.includes(
+        "background:rgba(103,80,164,0.12156862745098039);border-radius:9999px"
+      ) ||
+      !bar.props.style.includes(
+        "height:75%;background:" + (met ? "rgba(255,255,255,1)" : "rgba(0,0,0,1)")
+      )
+    )
+      throw new Error("trend colors: " + JSON.stringify(row));
+    disposeComposition(root);
+  }
+  for (const fraction of [-0.25, 0, 0.375, 1, 1.5]) {
+    const root = createComposition(
+      (scope: any) => trendLayout(scope, fraction),
+      () => {}
+    );
+    const layers = composeView(root)();
+    const box = layers[0];
+    const percent = Math.min(1, Math.max(0, fraction)) * 100 + "%";
+    if (
+      !box.props.style.includes("position:relative") ||
+      !box.children[0].props.style.includes(
+        "position:absolute;left:0;top:0;width:100%;height:100%"
+      ) ||
+      !box.children[1].props.style.includes("width:100%;height:" + percent) ||
+      !layers[1].props.style.includes("width:" + percent + ";height:" + percent)
+    )
+      throw new Error(JSON.stringify(layers));
+    disposeComposition(root);
+  }
+  {
+    let frames = 0;
+    const root = createComposition(
+      (scope: any) => plot(scope),
+      () => {
+        frames++;
+      }
+    );
+    const view = composeView(root);
+    let chart = view();
+    for (const width of [200, 400]) {
+      const measure = chart.children[0].props.onLayout;
+      if (!measure({ width, height: 90 }) || measure({ width, height: 90 }))
+        throw new Error("duplicate chart layout");
+      chart = view();
+      const svg = chart.children[0].children[0];
+      const line = svg.children[0].props;
+      const circle = svg.children[1].props;
+      const diagonal = svg.children[3].props;
+      if (
+        diagonal.x1 !== width / 2 - 10 ||
+        diagonal.y1 !== 35 ||
+        diagonal.x2 !== width / 2 + 10 ||
+        diagonal.y2 !== 55
+      )
+        throw new Error("offset arithmetic");
+      const rect = svg.children[2].props;
+      if (
+        svg.props.viewBox !== "0 0 " + width + " 90" ||
+        line.x1 !== width / 10 ||
+        line.y1 !== 67.5 ||
+        line.x2 !== width * 0.9 ||
+        line.y2 !== 22.5 ||
+        line["stroke-width"] !== 1.5 ||
+        line["stroke-linecap"] !== "round" ||
+        line.stroke !== "rgba(103,80,164,0.5019607843137255)" ||
+        circle.cx !== line.x2 ||
+        circle.cy !== line.y2 ||
+        circle.r !== 3 ||
+        rect.x !== width * 0.05 ||
+        rect.y !== 9 ||
+        rect.width !== width * 0.9 ||
+        rect.height !== 72 ||
+        rect.fill !== "none" ||
+        rect["stroke-width"] !== 1
+      )
+        throw new Error("chart geometry or paint");
+    }
+    if (frames !== 2) throw new Error("chart redraw count");
+    disposeComposition(root);
+  }
+  {
+    const values: any[] = [];
+    const enabled = mutableState(true);
+    const root = createComposition(
+      (scope: any) =>
+        settings(
+          scope,
+          true,
+          readState(scope, enabled),
+          (checked: boolean) => {
+            values.push(checked);
+          },
+          (value: number) => {
+            values.push(value);
+          },
+          () => {
+            values.push("saved");
+          }
+        ),
+      () => {}
+    );
+    const view = composeView(root);
+    const controls = view();
+    const toggle = controls[0].props;
+    const slider = controls[1].props;
+    const continuous = controls[2].children[0].props;
+    if (
+      !toggle.checked ||
+      toggle.role !== "switch" ||
+      toggle["aria-label"] !== "Wake on movement" ||
+      slider.type !== "range" ||
+      slider.min !== "240" ||
+      slider.max !== "720" ||
+      slider.step !== "15" ||
+      slider["aria-label"] !== "Sleep goal" ||
+      continuous.step !== "any" ||
+      controls[3].props.step !== "5" ||
+      controls[3].props.min !== "-60" ||
+      controls[4].props["aria-live"] !== "polite"
+    )
+      throw new Error("Material controls");
+    toggle.onChange(false);
+    slider.onInput("495");
+    slider.onChange("495");
+    continuous.onInput("0.1");
+    if (
+      values.length !== 4 ||
+      values[0] !== false ||
+      values[1] !== 495 ||
+      values[2] !== "saved" ||
+      values[3] !== Math.fround(0.1)
+    )
+      throw new Error("Material callbacks");
+    writeState(enabled, false);
+    const off = view();
+    if (
+      !off[0].props.disabled ||
+      !off[1].props.disabled ||
+      off[0].props.onChange !== undefined ||
+      off[1].props.onInput !== undefined ||
+      off[1].props.onChange !== undefined ||
+      off[0].props.id !== toggle.id ||
+      off[1].props.id !== slider.id ||
+      toggle.id === slider.id
+    )
+      throw new Error("Disabled settings");
+    disposeComposition(root);
+  }
+  {
+    const choices: number[] = [];
+    const page = mutableState(0);
+    const root = createComposition(
+      (s: any) =>
+        destinations(s, readState(s, page), (n: number) => {
+          choices.push(n);
+          writeState(page, n);
+        }),
+      () => {}
+    );
+    const view = composeView(root);
+    const first = view();
+    const tabs = first[0].children[0];
+    if (
+      !first[0].props.style.includes("background:rgba(17,24,45,1)") ||
+      tabs[0].props["aria-selected"] !== "true" ||
+      tabs[1].props["aria-selected"] !== "false" ||
+      !tabs[0].children[0][0].props.style.includes("background:rgba(197,186,255,1)") ||
+      !tabs[1].props.style.includes("color:rgba(182,190,216,1)") ||
+      first[1].props.onClick !== undefined ||
+      !first[1].props.disabled
+    ) {
+      throw new Error("Navigation selection and disabled chip");
+    }
+    tabs[1].props.onClick();
+    const next = view();
+    if (
+      next[0].children[0][1].props["aria-selected"] !== "true" ||
+      next[1].props["aria-pressed"] !== "true"
+    ) {
+      throw new Error("Recomposed navigation selection");
+    }
+    next[1].props.onClick();
+    next[2].props.onClick();
+    if (choices.join() !== "1,2,3") throw new Error("Navigation callbacks");
+    disposeComposition(root);
+  }
+  {
+    const root = createComposition(
+      (scope: any) =>
+        emitMaterial(scope, "theme", "theme", {
+          colorScheme: { error: 0xff0929ff },
+          typography: {
+            labelLarge: {
+              fontSize: 14,
+              fontWeight: 500,
+              lineHeight: 20,
+              letterSpacing: 0.1
+            }
+          },
+          content: (s: any) => textStyles(s, "Sleep log")
+        }),
+      () => {}
+    );
+    const labels = composeView(root)().children[0];
+    if (labels.length !== 2 || labels[0].props.style !== labels[1].props.style) {
+      throw new Error("Material Text argument order");
+    }
+    for (const label of labels) {
+      const style = label.props.style;
+      if (
+        label.children[0] !== "Sleep log" ||
+        !style.includes("color:rgba(9,41,255,1)") ||
+        !style.includes("font-size:14px") ||
+        !style.includes("font-weight:600") ||
+        !style.includes("line-height:20px") ||
+        !style.includes("letter-spacing:0.1px") ||
+        !style.includes("flex-grow:1") ||
+        !style.includes("white-space:nowrap") ||
+        !style.includes("text-overflow:ellipsis")
+      ) {
+        throw new Error("Material Text overrides");
+      }
+    }
+    disposeComposition(root);
+  }
+  {
+    let calls = 0;
+    const root = createComposition(
+      (scope: any) =>
+        dimensions(scope, () => {
+          calls++;
+          return 23;
+        }),
+      () => {}
+    );
+    const row = composeView(root)();
+    const children = row.children[0];
+    const label = children[0].children[0].props.style;
+    if (
+      !row.props.style.includes("max-width:360px;width:100%") ||
+      !row.props.style.includes("padding-top:8px;padding-bottom:8px") ||
+      !row.props.style.includes("padding-inline-start:12px;padding-inline-end:12px") ||
+      !children[0].props.style.includes("flex-grow:1;flex-basis:0px;min-height:56px") ||
+      !label.includes("font-size:11px") ||
+      !label.includes("font-weight:700") ||
+      !label.includes("padding-inline-start:6px;padding-top:8px") ||
+      !children[1].props.style.includes("width:12px") ||
+      calls !== 1 ||
+      !children[2].props.style.includes("width:23px;height:23px") ||
+      !children[3].props.style.includes("width:144px;height:96px")
+    ) {
+      throw new Error("Compose dimensions and spacing");
+    }
+    disposeComposition(root);
+  }
   {
     const values: number[] = [];
     const key = mutableState(1);

@@ -124,6 +124,8 @@ def verify_text_styles(output):
 def verify_plot(output):
     code = subprocess.check_output(
         ['javap', '-p', '-c', '-classpath', output, 'probe.PlotKt'], text=True, timeout=30)
+    if code.count(".pointerInput:") < 2 or "void movementPlot(" not in code:
+        raise ValueError("movement chart must register tap and drag handlers")
     # Width and height inline to the high and low halves of each packed Size.
     point = ('DrawScope."getSize-', 'bipush 32', 'fmul', 'DrawScope."getSize-', 'land', 'fmul')
     operations = iter(' '.join(line.split()) for line in code.splitlines())

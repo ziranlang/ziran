@@ -400,47 +400,58 @@ def probe_equal(owner, actual, expected, method=''):
     return equal(actual, expected)
 
 
-def replay(directory, jar):
-    """Run the playable example's real simulation with the same pointer trace."""
-    game = ROOT / 'examples/gdx/Catch.java'
-    fields = ['score', 'missed', 'player.x', 'drop.x', 'drop.y', 'velocity.y']
+REPLAY_GAME = ROOT / 'examples/gdx/Catch.java'
+REPLAY_FIELDS = ('score', 'missed', 'player.x', 'drop.x', 'drop.y', 'velocity.y')
+REPLAY_TICKS = 540
+REPLAY_CHECKPOINTS = REPLAY_TICKS // 10
+
+
+def replay_sources(directory, jar):
+    """Share the playable example and its exact pointer trace with the benchmark."""
     # Move under the first few drops, then deliberately miss until game over.
     trace = [160, 160, 160, 160, 160, 160, 160, 160, 160, 196, 196, 196,
              196, 196, 196, 196, 196, 196, -20, 360, 32, 320, 140, 285]
-    steps = 540
     staged = directory / 'examples/gdx/Catch.java'
     staged.parent.mkdir(parents=True)
-    staged.write_bytes(game.read_bytes())
+    staged.write_bytes(REPLAY_GAME.read_bytes())
     runner = directory / 'Replay.java'
     client = directory / 'replay.ts'
     def loop(index, output):
         moves = ''.join(f'if (i == {i * 10}) game.move({x});\n' for i, x in enumerate(trace))
-        lines = ''.join(f'{output}(game.{field});\n' for field in fields)
-        return (f'for ({index} i = 0; i < {steps}; i++) {{\n{moves}game.tick();\n'
+        lines = ''.join(f'{output}(game.{field});\n' for field in REPLAY_FIELDS)
+        return (f'for ({index} i = 0; i < {REPLAY_TICKS}; i++) {{\n{moves}game.tick();\n'
                 f'if (i % 10 == 9) {{\n{lines}}}\n}}\n')
     runner.write_text('import examples.gdx.Catch;\npublic class Replay {\n'
                       + 'public static void main(String[] args) {\nCatch game = new Catch();\n'
                       + loop('int', 'System.out.println') + '}\n}\n')
     client.write_text('import { print } from "ziran";\n'
-                      + f'import {{ Catch }} from "{game}";\n'
+                      + f'import {{ Catch }} from "{REPLAY_GAME}";\n'
                       + 'export function main() { const game = new Catch();\n'
                       + loop('let', 'print') + '}\n')
     lines('javac', '-cp', jar, '-d', directory, runner, staged)
-    expected = lines('java', '-cp', os.pathsep.join([str(directory), str(jar)]), 'Replay')
-    zx = ROOT / 'ziran'
-    results = {'java': lines(zx, 'run', runner), 'typescript': lines(zx, 'run', client)}
-    if len(expected) != steps // 10 * len(fields):
+    return runner, client, ['java', '-cp', os.pathsep.join([str(directory), str(jar)]), 'Replay']
+
+
+def replay_result(expected, results):
+    fields = REPLAY_FIELDS
+    if len(expected) != REPLAY_CHECKPOINTS * len(fields):
         raise ValueError('Incomplete libGDX reference replay')
     mismatches = []
     for language, values in results.items():
         for index, (want, got) in enumerate(zip(expected, values, strict=True)):
-            if not equal(got, want):
+            if not probe_equal('examples.gdx.Catch', got, want):
                 mismatches.append(dict(client=language, tick=(index // len(fields) + 1) * 10,
                                        field=fields[index % len(fields)], expected=want, actual=got))
     final = dict(zip(fields, expected[-len(fields):], strict=True))
     if int(final['score']) < 1 or int(final['missed']) != 3:
         raise ValueError(f'Replay must cover a catch and game over: {final}')
-    return dict(ticks=steps, checkpoints=steps // 10, final=final, mismatches=mismatches)
+    return dict(ticks=REPLAY_TICKS, checkpoints=REPLAY_CHECKPOINTS, final=final, mismatches=mismatches)
+
+
+def replay(directory, jar):
+    runner, client, command = replay_sources(directory, jar)
+    zx = ROOT / 'ziran'
+    return replay_result(lines(*command), {'java': lines(zx, 'run', runner), 'typescript': lines(zx, 'run', client)})
 
 
 def suite_data(api, game):

@@ -80,7 +80,11 @@ always produced by the independently pinned JAR at run time. Collection probes
 mutate real backing storage and compare lookup/equality and iterator invalidation.
 Color probes compare actual component state, copy independence and exact packed
 values. Record probes mutate fields and distinguish shared drawables from copied
-colors and nested styles. Vertex probes compare layout keys, type sizes, aliases,
+colors and nested styles. The existing record fields hold a live `Quaternion`
+on `ModelNode` and a jagged integer array on `ModelNodePart`. Use the math
+module entry and frontend arrays to verify mutations through both aliases,
+including row replacement. The separate `ArrayMap` bone field remains untested.
+Vertex probes compare layout keys, type sizes, aliases,
 copy offset reset and Java string hashing. Static token and enum checks compare
 values and identity, and do not establish rendering or networking support.
 

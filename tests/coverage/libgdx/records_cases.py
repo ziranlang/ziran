@@ -31,6 +31,18 @@ def fixtures():
         name=short(owner);base=f'var a=new {name}(); '
         for field,typ in fields:
             if field not in data['declared'][owner]:continue
+            if name=='ModelNode' and field=='rotation':
+                rotation=base+'var q=new Quaternion(1,2,3,4); a.rotation=q; '
+                yield owner,field,rotation+'q.z=-7; return a.rotation.z;'
+                yield owner,field,rotation+'a.rotation.idt(); return q.w;'
+                yield owner,field,rotation+'a.rotation=null; return a.rotation==null && q.x==1;'
+                continue
+            if name=='ModelNodePart' and field=='uvMapping':
+                mapping=base+'var uv=new int[][]{{2,4},{7,9,11}}; a.uvMapping=uv; '
+                yield owner,field,mapping+'uv[1][2]=-3; return a.uvMapping[1][2];'
+                yield owner,field,mapping+'a.uvMapping[0]=uv[1]; return uv[0].length;'
+                yield owner,field,mapping+'a.uvMapping[0][1]=25; return uv[0][1];'
+                continue
             value=assigned(typ)
             if value is None:continue  # opaque renderer/font/bones references remain unsupported
             expr,observe=value;observe=observe.replace('FIELD',field)
@@ -162,6 +174,7 @@ def helpers(language):
             body=body.replace('var ','let ').replace('catch(Exception e)','catch(e)').replace('(BaseDrawable)','').replace('(Object)','')
             body=re.sub(r'(?<=\d)f\b','',body)
             body=re.sub(r'\((?:short|'+names+r')\)(?=null|[0-9])','',body)
+            body=re.sub(r'new int\[\]\[\]({[{},0-9-]+})',lambda m:m[1].replace('{','[').replace('}',']'),body)
             body=re.sub(r'new [\w.$]+\[(\d+)\]',r'new Array(\1).fill(null)',body)
             body=body.replace('new Array()', 'new GdxArray()')
             body=re.sub(r'\blet (\w+)=',r'let \1: any=',body)

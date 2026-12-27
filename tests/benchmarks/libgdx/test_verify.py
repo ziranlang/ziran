@@ -1,9 +1,38 @@
 """Exercise the archive checks on measured samples without launching any timing runs."""
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 import verify
+
+
+class ReplayTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        suite = verify.benchmark.suite
+        with TemporaryDirectory() as tmp:
+            _, _, command = suite.replay_sources(Path(tmp), suite.reference())
+            cls.reference = suite.lines(*command)
+
+    def test_reference_checkpoints(self):
+        self.assertEqual(len(self.reference), 54 * 6)
+        game = verify.benchmark.suite.replay_result(self.reference, {})
+        verify.check_replay(game)
+        for change in (dict(checkpoints=53), dict(ticks=539), dict(mismatches=[{'tick': 10}]),
+                       dict(final={**game['final'], 'missed': '2'})):
+            with self.assertRaisesRegex(ValueError, 'Petal Catch'):
+                verify.check_replay({**game, **change})
+
+    def test_rejects_incomplete_or_changed_client_trace(self):
+        for engine in ('java-zx', 'typescript-zx'):
+            outputs = {key: self.reference[:] for key in verify.ENGINES}
+            outputs[engine][6] = '99'
+            with self.assertRaisesRegex(ValueError, 'Petal Catch diverged'):
+                verify.benchmark.validate_outputs(None, outputs)
+            outputs[engine] = self.reference[:-1]
+            with self.assertRaises(ValueError):
+                verify.benchmark.validate_outputs(None, outputs)
 
 
 class EvidenceTests(unittest.TestCase):
@@ -12,6 +41,18 @@ class EvidenceTests(unittest.TestCase):
 
     def test_recorded_samples(self):
         verify.check_samples(self.report)
+
+    def test_api_timing_rejects_wrong_and_missing_output(self):
+        probe = ('com.badlogic.gdx.utils.IntArray', 'get(int)', 'a.get(0)')
+        outputs = {key: ['16777216'] for key in verify.ENGINES}
+        check = verify.benchmark.validate_outputs
+        self.assertEqual(check([probe], outputs), {'cases': 1})
+        outputs['java-zx'] = ['16777217']
+        with self.assertRaisesRegex(ValueError, 'mismatches'):
+            check([probe], outputs)
+        outputs['java-zx'] = []
+        with self.assertRaisesRegex(ValueError, 'returned 0 of 1'):
+            check([probe], outputs)
 
     def test_missing_round(self):
         self.report['samples_ns']['java-zx'].pop()

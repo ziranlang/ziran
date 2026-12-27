@@ -420,3 +420,13 @@ small character classes, comment delimiters, identifier rules and escapes.
 Quoted output is a text comparison, including leading and trailing spaces.
 Boxed Java characters and distinguishing integer-valued doubles from integers
 at the object boundary remain outside the supported input set.
+
+### Iteration across mutations
+
+Reviewed [SnapshotArray](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/SnapshotArray.java),
+[DelayedRemovalArray](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/DelayedRemovalArray.java)
+and their inherited `Array.removeAll` loop. Reuse the existing generic array,
+iterator and seeded shuffle implementations. Keep copy-on-write, recycling and
+deferred index removal in the libGDX adapter. These policies depend on the exact
+operations overridden in each subclass and the nesting of `begin` and `end`.
+The Java class-token and ArraySupplier constructors need separate runtime support.

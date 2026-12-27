@@ -65,12 +65,22 @@ def verify(paths, directory):
         '-Xplugin=' + paths['plugin'], '-classpath', paths['libraries'], '-d', directory,
     ]
     verify_invalid(compiler, directory)
-    subprocess.run([*compiler, SOURCE], check=True, timeout=120)
+    subprocess.run([*compiler, SOURCE, SOURCE.with_name('Permissions.kt')], check=True, timeout=120)
     code = subprocess.check_output(
         ['javap', '-J-XX:ActiveProcessorCount=1', '-p', '-c', '-classpath', directory,
          'probe.ActivityContractsKt'], text=True, timeout=30)
     verify_bytecode(code)
-    print('Activity Compose reference passed for six contracts, six launches and 15 diagnostics')
+    permissions = subprocess.check_output(
+        ['javap', '-J-XX:ActiveProcessorCount=1', '-p', '-c', '-classpath', directory,
+         'probe.PermissionsKt'], text=True, timeout=30)
+    if permissions.count('ActivityResultRegistryKt.rememberLauncherForActivityResult:') != 2:
+        raise ValueError('expected both permission launcher registrations')
+    if permissions.count('ManagedActivityResultLauncher.launch:(Ljava/lang/Object;)V') != 2:
+        raise ValueError('expected both permission callbacks to launch')
+    for contract in ('RequestPermission', 'RequestMultiplePermissions'):
+        if f'ActivityResultContracts${contract}."<init>":()V' not in permissions:
+            raise ValueError(f'missing permission contract {contract}')
+    print('Activity Compose reference passed for six contracts, eight launches and 15 diagnostics')
 
 
 def verify_bytecode(code):

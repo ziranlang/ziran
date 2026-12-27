@@ -1,0 +1,42 @@
+{
+  "command_id": "ba163bcd706b1bd4f8a2ab92fbb4efb2680c",
+  "baseline": "../omega-20261226/love-wine.json",
+  "baseline_sha256": "af81946f023dfa4c0990ee1566bf74f7a3f6d6ff552a85c5d29cb5c65e14adb1",
+  "report_sha256": "336a3aa5da97695e1a67dfe7caccc4078af566e50a5234819e3d29be994e5f7e",
+  "before": {
+    "utc": "2026-12-27T11:42:05.581683+00:00",
+    "host": "omega",
+    "load": [
+      8.53173828125,
+      8.78125,
+      8.93115234375
+    ],
+    "revisions": {
+      ".": "83a11d172145ec9b6c76da45fdbaac4028a99708",
+      "src/compiler": "666ce58c428a4e8ac76ad9a66b12ac6d6d8f370e",
+      "zx-runtime": "4bcbe4f9fec56f3d90877255fd2b67104da98415",
+      "zx-runner": "a7985d13f48c60a428f412b62e9bbbc4d06e228a"
+    },
+    "source_files": 2728,
+    "sources_sha256": "e89d610d59f9891092bae73633e0c0634167cacaca6383694fb9ae637263483b"
+  },
+  "after": {
+    "utc": "2026-12-27T11:42:59.135017+00:00",
+    "host": "omega",
+    "load": [
+      8.62451171875,
+      8.73486328125,
+      8.904296875
+    ],
+    "revisions": {
+      ".": "83a11d172145ec9b6c76da45fdbaac4028a99708",
+      "src/compiler": "666ce58c428a4e8ac76ad9a66b12ac6d6d8f370e",
+      "zx-runtime": "4bcbe4f9fec56f3d90877255fd2b67104da98415",
+      "zx-runner": "a7985d13f48c60a428f412b62e9bbbc4d06e228a"
+    },
+    "source_files": 2728,
+    "sources_sha256": "e89d610d59f9891092bae73633e0c0634167cacaca6383694fb9ae637263483b"
+  },
+  "changed": [],
+  "environment_changes": {}
+}

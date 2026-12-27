@@ -155,13 +155,17 @@ def main():
             job.result()
         jobs = [pool.submit(works, program, f'out{i}', 'cache')
                 for i, program in enumerate(PROGRAMS)]
+        # A preview gets the engine for any program.
+        jobs += [pool.submit(works, program, f'preview{i}', 'cache', ZIRAN_WEB_PREVIEW='1')
+                 for i, program in enumerate(PROGRAMS)]
         for job in jobs:
             job.result()
     for i, (program, text) in enumerate(PROGRAMS.items()):
-        subprocess.run(['node', ROOT / 'tests/zx-image/web_engines.mjs',
-                        directory / f'out{i}', text], check=True, timeout=90,
-                       env={**os.environ,
-                            'CHROMIUM': os.environ.get('CHROMIUM') or shutil.which('chromium')})
+        for page in (f'out{i}', f'preview{i}'):
+            subprocess.run(['node', ROOT / 'tests/zx-image/web_engines.mjs',
+                            directory / page, text], check=True, timeout=90,
+                           env={**os.environ, 'CHROMIUM': os.environ.get('CHROMIUM')
+                                or shutil.which('chromium')})
 
     # Later builds need no network. A damaged copy is replaced, or named.
     asked = len(Registry.requests)
@@ -182,8 +186,8 @@ def main():
     stops('plain.lua', 'cache', 'no finished web engines', 'Emscripten compiler not found')
     server.shutdown()
     scratch.cleanup()
-    print(f'PASS finished web engines: {len(PROGRAMS)} programs without Emscripten; '
-          'wrong, interrupted, missing, damaged and outdated engines stop')
+    print(f'PASS finished web engines: {len(PROGRAMS)} programs and their previews without '
+          'Emscripten; wrong, interrupted, missing, damaged and outdated engines stop')
 
 
 if __name__ == '__main__':

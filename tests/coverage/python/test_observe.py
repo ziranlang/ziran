@@ -209,6 +209,39 @@ limit = other.maxsize
         self.assertEqual(observe(source, 'queues.py', '@reads'), [
             'stdlib.asyncio.LifoQueue.maxsize'])
 
+    def test_parser_alias_follows_the_executed_factory_and_instance(self):
+        source = """
+import pyexpat
+from xml.parsers import expat
+from io import BytesIO
+
+first = pyexpat.ParserCreate()
+second = expat.ParserCreate()
+other = first
+first = second
+first.ParseFile(BytesIO(b'<a/>'))
+other.Parse('<r/>', True)
+line = other.CurrentLineNumber
+byte = first.CurrentByteIndex
+if False:
+    other.ParseFile(BytesIO(b''))
+second.CurrentColumnNumber
+create = pyexpat.ParserCreate
+class Fake:
+    def ParserCreate(self): return create()
+
+pyexpat = Fake()
+third = pyexpat.ParserCreate()
+third.Parse('<ignored/>', True)
+ignored = third.CurrentByteIndex
+"""
+        self.assertEqual(observe(source, 'expat.py', '@stdlib'), [
+            'stdlib.io.BytesIO', 'stdlib.pyexpat.ParserCreate', 'stdlib.pyexpat.XMLParserType.Parse',
+            'stdlib.xml.parsers.expat.ParserCreate', 'stdlib.xml.parsers.expat.XMLParserType.ParseFile'])
+        self.assertEqual(observe(source, 'expat.py', '@reads'), [
+            'stdlib.pyexpat.XMLParserType.CurrentLineNumber',
+            'stdlib.xml.parsers.expat.XMLParserType.CurrentByteIndex'])
+
     def test_types_aliases_require_concrete_identity_and_executed_operations(self):
         source = """
 import types

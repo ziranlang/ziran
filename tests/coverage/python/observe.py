@@ -44,7 +44,7 @@ def direct_calls(tree):
     return paths, imports
 
 
-def library_call(frame, path, imports, function, first):
+def library_call(frame, path, imports, function, first, origins):
     """Require the called object and namespace, not just an imported spelling."""
     root, *suffix = path
     value = frame.f_locals.get(root, frame.f_globals.get(root))
@@ -75,7 +75,7 @@ def library_call(frame, path, imports, function, first):
     name, = suffix
     if isinstance(function, MethodType):
         first, function = function.__self__, function.__func__
-    member = public_member(value, name)
+    member = public_member(value, name, origins)
     if member is None:
         return None
     target, descriptor = member
@@ -91,7 +91,7 @@ def library_call(frame, path, imports, function, first):
     return None
 
 
-def public_member(value, name):
+def public_member(value, name, origins):
     """Match the exported concrete class without invoking its descriptors."""
     cls = type(value)
     module = cls.__module__
@@ -102,6 +102,11 @@ def public_member(value, name):
     if module == '_asyncio' or module.startswith('asyncio.'):
         module = 'asyncio'
     export = cls.__name__
+    # Different public factories may return exactly the same concrete type.
+    # Retain the object to prevent its ID being reused for another receiver.
+    origin = origins.get(id(value))
+    if origin is not None and origin[0] is value:
+        _, module, export = origin
     # Several concrete built-in types have public aliases only in types.
     # Validate the original identity and the live export before crediting it.
     if module == 'builtins':
@@ -189,9 +194,9 @@ def observe(source, filename, receiver):
     tree = ast.parse(source, filename)
     reads = receiver == '@reads'
     library = receiver == '@stdlib'
-    if library:
+    if library or reads:
         paths, imports = direct_calls(tree)
-    elif not reads:
+    else:
         tk_target = tk_calls(tree, receiver)
     program = compile(tree, filename, 'exec')
     tool = sys.monitoring
@@ -199,6 +204,14 @@ def observe(source, filename, receiver):
     calls = {}
     loads = {}
     pending = {}
+    # pyexpat and xml.parsers.expat both export XMLParserType. Only attribute
+    # a parser to the public factory that actually produced this instance.
+    track_parser = (library or reads) and any(path[-1] == 'ParserCreate' for path in paths.values())
+    if track_parser:
+        from pyexpat import ParserCreate, XMLParserType
+    stores = {}
+    creating = {}
+    origins = {}
     observed = set()
     main = ModuleType('__main__')
     main.__file__ = filename
@@ -208,18 +221,40 @@ def observe(source, filename, receiver):
         for item in code.co_consts:
             if isinstance(item, CodeType):
                 instrument(item)
+        events = 0
         if reads:
             loads[code] = dict(attribute_reads(code))
             if loads[code]:
-                tool.set_local_events(slot, code, tool.events.INSTRUCTION)
-            return
-        for op in dis.get_instructions(code):
-            if op.opname in ('CALL', 'CALL_KW'):
+                events |= tool.events.INSTRUCTION
+        if not reads or track_parser:
+            ops = list(dis.get_instructions(code))
+            for i, op in enumerate(ops):
+                if op.opname not in ('CALL', 'CALL_KW'):
+                    continue
                 calls[code, op.offset] = op.positions
-        tool.set_local_events(slot, code, tool.events.CALL)
+                if track_parser and i + 2 < len(ops):
+                    store, after = ops[i + 1:i + 3]
+                    if store.opname in ('STORE_NAME', 'STORE_FAST') and not store.is_jump_target:
+                        stores[code, op.offset] = (store.offset, after.offset, store.argval)
+                        events |= tool.events.INSTRUCTION
+            events |= tool.events.CALL
+        if events:
+            tool.set_local_events(slot, code, events)
 
-    def record_read(code, offset):
+    def instruction(code, offset):
         frame = sys._getframe(1)
+        if frame in creating:
+            store, after, name, module = creating[frame]
+            if offset == store:
+                creating[frame] = (None, after, name, module)
+            else:
+                del creating[frame]
+                if store is None and offset == after:
+                    value = frame.f_locals.get(name)
+                    if type(value) is XMLParserType:
+                        origins[id(value)] = (value, module, 'XMLParserType')
+        if not reads:
+            return
         # A failing descriptor jumps to a handler or unwinds the frame. Only
         # credit a read when this same frame reaches its next instruction.
         previous = pending.pop(frame, None)
@@ -235,7 +270,7 @@ def observe(source, filename, receiver):
         value = namespace.get(root)
         if op == 'LOAD_NAME' and root not in namespace:
             value = frame.f_globals.get(root)
-        member = public_member(value, name)
+        member = public_member(value, name, origins)
         if not member:
             return
         target, descriptor = member
@@ -249,26 +284,33 @@ def observe(source, filename, receiver):
 
     def record(code, offset, function, first):
         position = calls.get((code, offset))
-        if library:
+        if library or reads:
             if position not in paths:
                 return
-            target = library_call(sys._getframe(1), paths[position], imports, function, first)
+            frame = sys._getframe(1)
+            target = library_call(frame, paths[position], imports, function, first, origins)
+            if (track_parser and function is ParserCreate and (code, offset) in stores
+                    and target in ('stdlib.pyexpat.ParserCreate', 'stdlib.xml.parsers.expat.ParserCreate')):
+                creating[frame] = (*stores[code, offset], target.removeprefix('stdlib.').removesuffix('.ParserCreate'))
+            if reads:
+                return
         else:
             target = tk_target(sys._getframe(1), position, function, first)
         if target:
             observed.add(target)
 
     previous = sys.modules['__main__']
-    event = tool.events.INSTRUCTION if reads else tool.events.CALL
     tool.use_tool_id(slot, 'Python coverage')
     try:
-        tool.register_callback(slot, event, record_read if reads else record)
+        tool.register_callback(slot, tool.events.CALL, record)
+        tool.register_callback(slot, tool.events.INSTRUCTION, instruction)
         instrument(program)
         sys.modules['__main__'] = main
         exec(program, scope)
     finally:
         sys.modules['__main__'] = previous
-        tool.register_callback(slot, event, None)
+        tool.register_callback(slot, tool.events.CALL, None)
+        tool.register_callback(slot, tool.events.INSTRUCTION, None)
         tool.free_tool_id(slot)
     if not library and not reads and not observed:
         raise ValueError(f'No calls observed on {receiver} in {filename}')

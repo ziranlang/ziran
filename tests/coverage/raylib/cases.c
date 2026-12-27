@@ -2303,6 +2303,7 @@ int main(void) {
   header_textures();
   header_layouts();
   header_patches();
+  header_uniforms();
   CloseWindow();
   printf("CloseWindow %d\n", IsWindowReady());
   header_flags();

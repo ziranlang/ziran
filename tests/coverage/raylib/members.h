@@ -831,3 +831,69 @@ static void header_mesh_streams(void) {
   HEADER(Mesh.animVertices, mask & 16);
   HEADER(Mesh.animNormals, mask & 32);
 }
+
+// Use arrays so an incorrect element stride, sign or lane count changes the
+// pixel. Convert explicitly in GLSL, keeping all arithmetic in floating point.
+static int uniform_pixel(ShaderUniformDataType type, const char *declaration,
+                         const char *expression) {
+  const char *source =
+      TextFormat("#version 330\nuniform %s weights[2]; out vec4 result;\n"
+                 "void main() { float level = %s; "
+                 "result = vec4((level + 64.0) / 255.0, 0.0, 0.0, 1.0); }",
+                 declaration, expression);
+  Shader shader = LoadShaderFromMemory(NULL, source);
+  int loc = GetShaderLocation(shader, "weights");
+  if (!IsShaderValid(shader) || loc < 0) {
+    abort();
+  }
+  float f[] = {2.5f, 3.5f, 5.5f, 7.5f, 9.5f, 11.5f, 13.5f, 15.5f};
+  int i[] = {-1, -3, -5, -7, -8, -10, -11, -12};
+  unsigned int u[] = {1, 4, 5, 8, 9, 11, 13, 15};
+  if (type == SHADER_UNIFORM_UINT) {
+    u[1] = 0x80000000u;
+  }
+  if (type <= SHADER_UNIFORM_VEC4) {
+    SetShaderValueV(shader, loc, f, type, 2);
+  } else if (type <= SHADER_UNIFORM_IVEC4) {
+    SetShaderValueV(shader, loc, i, type, 2);
+  } else {
+    SetShaderValueV(shader, loc, u, type, 2);
+  }
+  RenderTexture dst = LoadRenderTexture(2, 2);
+  BeginTextureMode(dst);
+  ClearBackground(BLANK);
+  BeginShaderMode(shader);
+  DrawRectangle(0, 0, 2, 2, WHITE);
+  EndShaderMode();
+  EndTextureMode();
+  Image pixels = LoadImageFromTexture(dst.texture);
+  Color color = GetImageColor(pixels, 0, 0);
+  UnloadImage(pixels);
+  UnloadRenderTexture(dst);
+  UnloadShader(shader);
+  return color.r + 256 * color.a;
+}
+
+static void header_uniforms(void) {
+  const char *single = "float(weights[0]) + float(weights[1])";
+  const char *pair = "dot(vec2(weights[0]) + vec2(weights[1]), vec2(1.0,2.0))";
+  const char *triple = "dot(vec3(weights[0]) + vec3(weights[1]), vec3(1.0,2.0,1.0))";
+  const char *quad = "dot(vec4(weights[0]) + vec4(weights[1]), vec4(1.0))";
+  HEADER(ShaderUniformDataType,
+         uniform_pixel((ShaderUniformDataType)SHADER_UNIFORM_IVEC3, "ivec3",
+                       "float(weights[0].y) - float(weights[1].x)"));
+  HEADER(SHADER_UNIFORM_FLOAT, uniform_pixel(SHADER_UNIFORM_FLOAT, "float", single));
+  HEADER(SHADER_UNIFORM_VEC2, uniform_pixel(SHADER_UNIFORM_VEC2, "vec2", pair));
+  HEADER(SHADER_UNIFORM_VEC3, uniform_pixel(SHADER_UNIFORM_VEC3, "vec3", triple));
+  HEADER(SHADER_UNIFORM_VEC4, uniform_pixel(SHADER_UNIFORM_VEC4, "vec4", quad));
+  HEADER(SHADER_UNIFORM_INT, uniform_pixel(SHADER_UNIFORM_INT, "int", single));
+  HEADER(SHADER_UNIFORM_IVEC2, uniform_pixel(SHADER_UNIFORM_IVEC2, "ivec2", pair));
+  HEADER(SHADER_UNIFORM_IVEC3, uniform_pixel(SHADER_UNIFORM_IVEC3, "ivec3", triple));
+  HEADER(SHADER_UNIFORM_IVEC4, uniform_pixel(SHADER_UNIFORM_IVEC4, "ivec4", quad));
+  HEADER(SHADER_UNIFORM_UINT,
+         uniform_pixel(SHADER_UNIFORM_UINT, "uint",
+                       "float(weights[0]) + float(weights[1]) / 33554432.0"));
+  HEADER(SHADER_UNIFORM_UIVEC2, uniform_pixel(SHADER_UNIFORM_UIVEC2, "uvec2", pair));
+  HEADER(SHADER_UNIFORM_UIVEC3, uniform_pixel(SHADER_UNIFORM_UIVEC3, "uvec3", triple));
+  HEADER(SHADER_UNIFORM_UIVEC4, uniform_pixel(SHADER_UNIFORM_UIVEC4, "uvec4", quad));
+}

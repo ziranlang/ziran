@@ -572,6 +572,102 @@ export function main() {}`
     "class C { #n = 3; static has(x: object) { return #n in x; } }",
     "BinaryExpression"
   );
+  run(
+    "assertion-precedence",
+    "print(inspect(4), C.has(new C()));",
+    "x4 true",
+    "function inspect(n: number) { return 'x' + n satisfies string; } class C { #n = 1; static has(v: object) { return #n in v as unknown; } }",
+    "SatisfiesExpression"
+  );
+  reject(
+    "satisfies-relational-result",
+    "function f(v: object) { return 'x' in v satisfies object; }",
+    "TS1360",
+    "SatisfiesExpression"
+  );
+  reject(
+    "default-function-namespace",
+    "export default function f() {} namespace f { export const x = 1; }",
+    "TS2652",
+    "ModuleDeclaration"
+  );
+  reject("coalesce-bool", "const x = false ?? true;", "TS2869", "BinaryExpression");
+  reject(
+    "coalesce-comparison",
+    "function f(n: number) { return n < 4 ?? false; }",
+    "TS2869",
+    "BinaryExpression"
+  );
+  reject("coalesce-null", "const x = null ?? 3;", "TS2871", "BinaryExpression");
+  reject(
+    "loop-union-back-edge",
+    "declare function len(s: string): number; function f(cond: boolean) { let x: string | number = ''; while (cond) { x = len(x); } }",
+    "TS2345",
+    "WhileStatement"
+  );
+  reject(
+    "loop-async-back-edge",
+    "declare function len(s: string): Promise<number>; async function f(cond: boolean) { let x: string | number; x = ''; while (cond) { x = await len(x); } }",
+    "TS2345",
+    "WhileStatement"
+  );
+  run(
+    "loop-union-guard",
+    "let x: string | number = 'abc'; while (typeof x === 'string') { x = x.length; } print(x);",
+    "3",
+    "",
+    "WhileStatement"
+  );
+  reject(
+    "async-qualified-promise",
+    "namespace X { export class P<T> extends Promise<T> {} } async function f(): X.P<void> {}",
+    "TS1064",
+    "ClassDeclaration"
+  );
+  reject(
+    "spread-array-arity",
+    "declare function take(a: number): void; take(...[1, 2]);",
+    "TS2554",
+    "SpreadElement"
+  );
+  reject(
+    "spread-array-element",
+    "declare function take(a: number, b: string): void; take(...[1, 2]);",
+    "TS2345",
+    "SpreadElement"
+  );
+  reject(
+    "spread-array-variable",
+    "declare function take(a: number, b: number): void; const pair = [1, 2]; take(...pair);",
+    "TS2556",
+    "SpreadElement"
+  );
+  run(
+    "spread-array-positions",
+    "print(join(...[1, 'a'], ...[2, 'b']));",
+    "1a2b",
+    "function join(a: number, b: string, c: number, d: string) { return a + b + c + d; }",
+    "SpreadElement"
+  );
+  run(
+    "switch-null-labels",
+    "print(describe('hi'));",
+    "value",
+    "function describe(x: string) { switch (x) { case null: case undefined: return 'missing'; default: return 'value'; } }",
+    "CaseClause"
+  );
+  reject(
+    "switch-incompatible-label",
+    "function f(x: string) { switch(x) { case 2: break; } }",
+    "TS2678",
+    "CaseClause"
+  );
+  reject(
+    "coalesce-chain",
+    "function f(x: number | null) { return x ?? 3 ?? 5; }",
+    "TS2869",
+    "BinaryExpression"
+  );
   reject("variable-predicate", "var x: this is string;", "TS1228", "TypePredicate");
   reject(
     "unbound-this-query",

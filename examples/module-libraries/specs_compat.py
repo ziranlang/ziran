@@ -32,6 +32,10 @@ CASES = {
         ('canvas.props.flat()', True), ('canvas.props.onFrame(16)', True),
     ],
     'gdx/game': [
+        ('storage = construct(m.GLOnlyTextureData, 64, 32, 0, 6408, 6408, 5121)', None),
+        ('storage.getWidth()', 64), ('storage.getHeight()', 32),
+        ('storage.isPrepared()', False), ('storage.prepare()', None), ('storage.isPrepared()', True),
+        ('storage.getType().name()', 'Custom'), ('storage.getFormat().name()', 'RGBA8888'),
         ('m.Gdx.graphics.isGL30Available()', False),
         ('m.Gdx.graphics.isGL31Available()', False),
         ('m.Gdx.graphics.isGL32Available()', False),

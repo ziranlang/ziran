@@ -38,7 +38,7 @@ def check_report(report, key, scope, count, inputs, java):
     check_samples(report)
     if report['scope'] != scope or report['cases'] != count:
         raise ValueError(f'expected {scope}, {count} cases')
-    headless = key in ('layout', 'tables', 'scroll', 'viewports', 'gl-profile', 'executable-probes')
+    headless = key in ('layout', 'tables', 'scroll', 'viewports', 'textures', 'gl-profile', 'executable-probes')
     native = key in ('frustum', 'matrix4', 'cameras', 'scroll', 'viewports', 'executable-probes')
     suite = benchmark.suite
     if key == 'replay':

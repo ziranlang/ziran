@@ -4,6 +4,26 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        var storage = Library.GLOnlyTextureData(64, 32, 0, 6408, 6408, 5121);
+        if (!(Values.equal(storage.getWidth(), 64))) {
+            throw new RuntimeException("storage.getWidth()");
+        };
+        if (!(Values.equal(storage.getHeight(), 32))) {
+            throw new RuntimeException("storage.getHeight()");
+        };
+        if (!(Values.equal(storage.isPrepared(), false))) {
+            throw new RuntimeException("storage.isPrepared()");
+        };
+        storage.prepare();
+        if (!(Values.equal(storage.isPrepared(), true))) {
+            throw new RuntimeException("storage.isPrepared()");
+        };
+        if (!(Values.equal(storage.getType().name(), "Custom"))) {
+            throw new RuntimeException("storage.getType().name()");
+        };
+        if (!(Values.equal(storage.getFormat().name(), "RGBA8888"))) {
+            throw new RuntimeException("storage.getFormat().name()");
+        };
         if (!(Values.equal(Library.Gdx.graphics.isGL30Available(), false))) {
             throw new RuntimeException(("Library.Gdx.graphics.isGL30Available"
                 + "()"));

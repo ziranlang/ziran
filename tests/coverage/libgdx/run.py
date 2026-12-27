@@ -77,6 +77,7 @@ import spawn_cases
 import table_cases
 import type_cases
 import decal_cases
+import texture_cases
 import viewport_cases
 import scroll_cases
 import profile_cases
@@ -129,7 +130,7 @@ def jvm_command(jar, source, *, native, headless=False):
     directory = source.parent
     libraries = [str(jar)]
     sources = [source]
-    for recorder in ('ProfileTrace.java', 'ViewTrace.java'):
+    for recorder in ('ProfileTrace.java', 'ViewTrace.java', 'TextureTrace.java'):
         path = directory / 'fixture' / recorder
         if path.is_file():
             sources.append(path)
@@ -276,7 +277,7 @@ def probe_blocks():
          ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
         (scroll_cases, viewport_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
          vertex_cases, intersect_cases, spawn_cases, table_cases),
-        (type_cases, decal_cases),
+        (type_cases, decal_cases, texture_cases),
     )
 
 
@@ -590,6 +591,8 @@ def client_sources(directory, probes):
     imports += spawn_java
     imports += profile_cases.java_import(Path(directory))
     imports += f'import {type_cases.REFLECT};\n'
+    texture_java, texture_ts = texture_cases.imports(directory)
+    imports += texture_java + ''.join(f'import {name};\n' for name in texture_cases.GAME)
     view_java, view_ts = viewport_cases.imports(directory)
     imports += view_java + ''.join(f'import {name};\n' for name in viewport_cases.GAME)
     imports += selection_cases.java_import(Path(directory))
@@ -671,8 +674,8 @@ def client_sources(directory, probes):
                       + f'import {{ VertexAttributes }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Intersector }} from "{ROOT}/modules/gdx/geometry.c";\n'
                       + f'import {{ClassReflection}} from "{ROOT}/modules/gdx/contracts.c";\n'
-                      + spawn_ts + view_ts
-                      + f'import {{ {", ".join(name.split(".")[-1] for name in viewport_cases.GAME)} }} from "{ROOT}/modules/gdx/game.c";\n'
+                      + spawn_ts + view_ts + texture_ts
+                      + f'import {{ {", ".join(name.split(".")[-1] for name in viewport_cases.GAME + texture_cases.GAME)} }} from "{ROOT}/modules/gdx/game.c";\n'
                       + ''.join(source for block in blocks for source in client_helpers('typescript', block))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return upstream, client
@@ -716,6 +719,7 @@ def probe_key(owner, method):
 def inventory_probes(api):
     """Resolve each executable probe to a pinned public member before building."""
     type_checks = {(owner, expr) for owner, method, expr in type_cases.cases() if method == type_cases.TYPE}
+    type_checks.update((owner, expr) for owner, _, expr in texture_cases.type_checks())
     for name, method, expr in cases():
         owner = name if '.' in name else PACKAGE + name
         for param in ['IntArray', 'LongArray', 'FloatArray', 'ByteArray', 'ShortArray', 'CharArray', 'BooleanArray']:

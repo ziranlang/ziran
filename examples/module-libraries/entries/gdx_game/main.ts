@@ -5,6 +5,26 @@ import * as m from "ziran/gdx/game";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
+  const storage: any = new m.GLOnlyTextureData(64, 32, 0, 6408, 6408, 5121);
+  if (!((storage as any).getWidth() == 64)) {
+    throw new Error("storage.getWidth()");
+  }
+  if (!((storage as any).getHeight() == 32)) {
+    throw new Error("storage.getHeight()");
+  }
+  if (!((storage as any).isPrepared() == false)) {
+    throw new Error("storage.isPrepared()");
+  }
+  (storage as any).prepare();
+  if (!((storage as any).isPrepared() == true)) {
+    throw new Error("storage.isPrepared()");
+  }
+  if (!(((storage as any).getType() as any).name() == "Custom")) {
+    throw new Error("storage.getType().name()");
+  }
+  if (!(((storage as any).getFormat() as any).name() == "RGBA8888")) {
+    throw new Error("storage.getFormat().name()");
+  }
   if (!(((m.Gdx as any).graphics as any).isGL30Available() == false)) {
     throw new Error("m.Gdx.graphics.isGL30Available()");
   }

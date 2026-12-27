@@ -19,6 +19,9 @@ static void zx_module_init(void) {
   Value v_FitViewport = zx_import("ziran/gdx/game", "FitViewport");
   zx_set(api, "FitViewport", v_FitViewport);
   zxv_export("FitViewport", v_FitViewport);
+  Value v_GLOnlyTextureData = zx_import("ziran/gdx/game", "GLOnlyTextureData");
+  zx_set(api, "GLOnlyTextureData", v_GLOnlyTextureData);
+  zxv_export("GLOnlyTextureData", v_GLOnlyTextureData);
   Value v_Gdx = zx_import("ziran/gdx/game", "Gdx");
   zx_set(api, "Gdx", v_Gdx);
   zxv_export("Gdx", v_Gdx);

@@ -9,7 +9,9 @@ The digest matches both the pinned JAR inventory and the 14,986 published IDs.
 Untested declarations remain in the denominator. Only executable comparisons
 can change their status.
 
-A type or nested type needs a separate runtime identity probe in `type_cases.py`.
+A type or nested type needs a separate runtime identity probe. `type_cases.py`
+holds the general checks. `texture_cases.type_checks()` also exercises GL objects
+that require a bound driver, with typed aliases and rejection of foreign values.
 A constructor, field, method, class literal or entry in `java.bindings` gives no
 credit to its enclosing class. The runner checks the exact owner and expression
 before execution and uses the same comparison rules and targets as other cases.
@@ -28,7 +30,17 @@ and `DecalMaterial.java` (Apache-2.0). It reuses the shared quaternion product,
 vector, texture region and color operations. Multiplying by the conjugate
 last preserves the reference rounding order even for non-unit rotations.
 The tests observe cached geometry, packed colors, material sharing and
-UVs on untextured regions. They do not credit `DecalMaterial.set()` or drawing.
+UVs on untextured regions. The separate texture workload checks
+`DecalMaterial.set()` by observing binding and blending on a recording driver.
+
+`GLOnlyTextureData`, `TextureData`, `GLTexture` and `Texture` in the same
+1.14.2 sources use the installed GL driver. The adapter reuses the live
+service slots and existing filter, format and wrap enums. Probes compare
+exact upload arguments, handle lifetime and state changes, including
+forced and redundant changes. They exercise interface calls through typed
+references as well as concrete data operations. The driver advertises no
+anisotropic extension. These checks do not cover managed textures, pixmaps,
+image decoding, a GPU or drawing.
 
 Reference sources reviewed (Apache-2.0):
 

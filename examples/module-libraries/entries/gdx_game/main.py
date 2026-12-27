@@ -4,6 +4,14 @@ from binding import _record
 def add(a, b):
     return a + b
 
+storage = m.GLOnlyTextureData(64, 32, 0, 6408, 6408, 5121)
+assert storage.getWidth() == 64, "storage.getWidth()"
+assert storage.getHeight() == 32, "storage.getHeight()"
+assert storage.isPrepared() == False, "storage.isPrepared()"
+storage.prepare()
+assert storage.isPrepared() == True, "storage.isPrepared()"
+assert storage.getType().name() == "Custom", "storage.getType().name()"
+assert storage.getFormat().name() == "RGBA8888", "storage.getFormat().name()"
 assert m.Gdx.graphics.isGL30Available() == False, "m.Gdx.graphics.isGL30Available()"
 assert m.Gdx.graphics.isGL31Available() == False, "m.Gdx.graphics.isGL31Available()"
 assert m.Gdx.graphics.isGL32Available() == False, "m.Gdx.graphics.isGL32Available()"

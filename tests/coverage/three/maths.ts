@@ -604,6 +604,20 @@ export function maths() {
     angles(rotation.extractRotation(rotation).toArray())
   ];
   const ea = new THREE.Euler(1, -2, 3, "ZYX");
+  result["Euler.instance.isEuler"] = ea.isEuler;
+  result["Euler.DEFAULT_ORDER"] = [THREE.Euler.DEFAULT_ORDER, new THREE.Euler().order];
+  result["Euler.prototype.equals"] = [
+    ea.equals(ea.clone()),
+    ea.equals(new THREE.Euler(1, -2, 3)),
+    ea.equals(new THREE.Euler(2, -2, 3, "ZYX"))
+  ];
+  const orient = ea.clone(),
+    basis = new THREE.Vector3(3, 2, 1);
+  result["Euler.prototype.setFromVector3"] = [
+    orient.setFromVector3(basis) === orient,
+    orient.toArray(),
+    orient.setFromVector3(basis, "YZX").toArray()
+  ];
   result["Euler.prototype.x"] = ea.x;
   result["Euler.prototype.y"] = ea.y;
   result["Euler.prototype.z"] = ea.z;
@@ -621,6 +635,71 @@ export function maths() {
 
   const qa = new THREE.Quaternion(1, -1, 1, 1),
     qb = new THREE.Quaternion(0, 1, 0, 0);
+  result["Quaternion.instance.isQuaternion"] = qa.isQuaternion;
+  result["Quaternion.prototype.equals"] = [
+    qa.equals(qa.clone()),
+    qa.equals(qb),
+    qa.equals(new THREE.Quaternion(1, -1, 1, 0))
+  ];
+  const sourceQuat = new THREE.Float32BufferAttribute(
+    [1, 0, 0, 0, 0.25, 0.5, -0.5, -0.25],
+    4
+  );
+  const fromBuffer = new THREE.Quaternion();
+  result["Quaternion.prototype.fromBufferAttribute"] = [
+    fromBuffer.fromBufferAttribute(sourceQuat, 1) === fromBuffer,
+    fromBuffer.toArray()
+  ];
+  result["Quaternion.prototype.toJSON"] = fromBuffer.toJSON();
+  const product = qa.clone();
+  result["Quaternion.prototype.multiplyQuaternions"] = [
+    product.multiplyQuaternions(qb, product) === product,
+    product.toArray(),
+    product.multiplyQuaternions(product, fromBuffer).toArray()
+  ];
+  const packedQuat = [99, 1, -1, 1, 1, 0, 1, 0, 0, -99];
+  result["Quaternion.multiplyQuaternionsFlat"] = [
+    THREE.Quaternion.multiplyQuaternionsFlat(
+      packedQuat,
+      3,
+      packedQuat,
+      1,
+      packedQuat,
+      5
+    ) === packedQuat,
+    packedQuat
+  ];
+  const originQuat = new THREE.Quaternion();
+  const endQuat = new THREE.Quaternion(0, 0.6, 0, -0.8);
+  const antipode = new THREE.Quaternion(0, 0, 0, -1);
+  result["Quaternion.prototype.angleTo"] = angles([
+    originQuat.angleTo(antipode),
+    originQuat.angleTo(endQuat),
+    originQuat.angleTo(qb)
+  ]);
+  result["Quaternion.prototype.slerp"] = [0, 0.25, 0.5, 1].map((fraction) =>
+    angles(originQuat.clone().slerp(endQuat, fraction).toArray())
+  );
+  const interpolated = new THREE.Quaternion();
+  result["Quaternion.prototype.slerpQuaternions"] = [
+    interpolated.slerpQuaternions(endQuat, qb, 0.3) === interpolated,
+    angles(interpolated.toArray()),
+    interpolated.slerpQuaternions(originQuat, antipode, 0.25).toArray()
+  ];
+  const stepQuat = originQuat.clone();
+  result["Quaternion.prototype.rotateTowards"] = [
+    stepQuat.rotateTowards(endQuat, 0.2) === stepQuat,
+    angles(stepQuat.toArray()),
+    stepQuat.rotateTowards(endQuat, 2).toArray(),
+    stepQuat.rotateTowards(endQuat, 0.1).toArray()
+  ];
+  const lerpSamples: number[][] = [];
+  for (const t of [0, 0.5, 1]) {
+    const values = [42, 0, 0, 0, 1, 0, 0.6, 0, -0.8, 7];
+    THREE.Quaternion.slerpFlat(values, 3, values, 1, values, 5, t);
+    lerpSamples.push(angles(values));
+  }
+  result["Quaternion.slerpFlat"] = lerpSamples;
   result["Quaternion.prototype.x"] = qa.x;
   result["Quaternion.prototype.y"] = qa.y;
   result["Quaternion.prototype.z"] = qa.z;

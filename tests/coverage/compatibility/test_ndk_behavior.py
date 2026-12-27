@@ -59,9 +59,23 @@ class NdkProbes(unittest.TestCase):
             for name, checks in group.items():
                 self.assertEqual(list(checks.items()), list(combined[name].items()))
 
+    def test_console_requires_exact_text_counts_and_exit_order(self):
+        probe = behavior.extra_program(console=True)
+        output = ''.join(f'{text}|{name} 1\n' for name, _, text, _ in probe.cases())
+        self.assertEqual(probe.parse(output), {name: [1] * len(group)
+                                               for name, group in probe.groups().items()})
+        for old, new, name in [('BA|', 'AB|', 'exit'), ('🙂', '?', 'putwchar'),
+                               ('  λ', ' λ', 'wprintf'), ('ab   ||vw', 'ab  ||vw', 'vwprintf'),
+                               ('perror 1', 'perror 0', 'perror'), ('gets 1', 'gets 0', 'gets')]:
+            with self.subTest(name=name):
+                self.assertIn(0, probe.parse(output.replace(old, new, 1))[name])
+        for text in (output[:-1], output + 'extra\n', output.replace('BA|exit 1\n', '')):
+            with self.assertRaises(ValueError):
+                probe.parse(text)
+
     def test_invalid_rows_never_count_as_evidence(self):
         for name in ('records', 'special', 'traps', 'objects', 'signals', 'files',
-                     'fileops', 'linkmeta', 'zlib', 'gzip'):
+                     'fileops', 'linkmeta', 'zlib', 'gzip', 'console'):
             args = self.parser.parse_args(['--' + name])
             probe = behavior.extra_program(**behavior.probe_options(args))
             with self.subTest(name=name):

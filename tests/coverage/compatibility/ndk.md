@@ -274,6 +274,17 @@ invalid bounds, mode or creation call runs separately and must match the
 reference abort control. These reference checks produce no coverage entries
 or benchmark samples. ARMv7 and executor measurements require separate runs.
 
+## Standard streams and exit
+
+Run `npm run coverage:android-ndk -- --console` to compare wide stdout,
+redirected diagnostics, legacy line reads and normal termination. Use
+`python3 tests/benchmarks/coverage/android_ndk.py --console --report site/assets/android-ndk-console.json`
+for the timed capture. The program keeps stdout wide-oriented, checks the
+exact UTF-8 text and return counts, and calls `exit(0)` with two handlers.
+Both handlers must write their markers in reverse registration order.
+`perror` writes to a private file for byte comparison. The obsolete `gets`
+probe only reads fixed files that fit entirely inside its destination.
+
 ## Signal masks and nonlocal jumps
 
 Run `npm run coverage:android-ndk -- --signals` for the behavior checks and

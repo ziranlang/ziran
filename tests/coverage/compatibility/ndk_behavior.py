@@ -330,6 +330,7 @@ def compare_checks(inventory, outputs, abis, checks, libraries):
 PROBES = {
     'extensions': 'Compare the Bionic extension probe',
     'posix': 'Check POSIX attributes, checked calls and resolver data',
+    'console': 'Check wide stdout, redirected standard streams and exit handlers',
     'io': 'Compare streams, option parsing and descriptor settings',
     'records': 'Check DNS records and seeded generators',
     'special': 'Check Bessel functions, locale, signals and DNS presentation',

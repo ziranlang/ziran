@@ -438,5 +438,208 @@ export function sceneItems() {
     spot.target.parent === null
   ];
   result["SpotLight.instance.map"] = spot.map === null;
+  const objectField = "Object3D.instance.",
+    objectMethod = "Object3D.prototype.";
+  function coordinates(values: number[]) {
+    return values.map((x) => Math.round(1e8 * x) + 0);
+  }
+  const prior = new THREE.Object3D();
+  const oldUp = THREE.Object3D.DEFAULT_UP;
+  const automatic = THREE.Object3D.DEFAULT_MATRIX_AUTO_UPDATE;
+  const automaticWorld = THREE.Object3D.DEFAULT_MATRIX_WORLD_AUTO_UPDATE;
+  THREE.Object3D.DEFAULT_UP = new THREE.Vector3(0, 0, -1);
+  THREE.Object3D.DEFAULT_MATRIX_AUTO_UPDATE = false;
+  THREE.Object3D.DEFAULT_MATRIX_WORLD_AUTO_UPDATE = false;
+  const configured = new THREE.Group();
+  configured.up.x = 5;
+  result["Object3D.DEFAULT_UP"] = [
+    oldUp.toArray(),
+    prior.up.toArray(),
+    configured.up.toArray(),
+    THREE.Object3D.DEFAULT_UP.toArray()
+  ];
+  result["Object3D.DEFAULT_MATRIX_AUTO_UPDATE"] = [
+    automatic,
+    prior.matrixAutoUpdate,
+    configured.matrixAutoUpdate
+  ];
+  result["Object3D.DEFAULT_MATRIX_WORLD_AUTO_UPDATE"] = [
+    automaticWorld,
+    prior.matrixWorldAutoUpdate,
+    configured.matrixWorldAutoUpdate
+  ];
+  THREE.Object3D.DEFAULT_UP = oldUp;
+  THREE.Object3D.DEFAULT_MATRIX_AUTO_UPDATE = automatic;
+  THREE.Object3D.DEFAULT_MATRIX_WORLD_AUTO_UPDATE = automaticWorld;
+  const frame = new THREE.Object3D(),
+    moving = new THREE.Object3D(),
+    child = new THREE.Object3D();
+  frame.add(moving);
+  moving.add(child);
+  frame.position.set(4, 1, -8);
+  frame.rotation.set(0, Math.PI / 2, 0);
+  frame.scale.setScalar(2);
+  moving.position.set(3, -1, 1);
+  moving.scale.set(-2, 3, 4);
+  child.position.set(1, 2, 3);
+  const originalMatrix = moving.matrix;
+  const originalWorld = moving.matrixWorld;
+  const pending = [moving.matrixWorldNeedsUpdate];
+  moving.updateMatrix();
+  pending.push(moving.matrixWorldNeedsUpdate);
+  result[objectField + "matrix"] = [
+    originalMatrix === moving.matrix,
+    coordinates(originalMatrix.elements)
+  ];
+  result[objectMethod + "updateMatrix"] = [
+    coordinates(moving.matrix.elements),
+    coordinates(moving.matrixWorld.elements)
+  ];
+  frame.updateMatrixWorld();
+  pending.push(moving.matrixWorldNeedsUpdate);
+  result[objectField + "matrixWorldNeedsUpdate"] = pending;
+  result[objectField + "matrixWorld"] = [
+    originalWorld === moving.matrixWorld,
+    coordinates(originalWorld.elements)
+  ];
+  result[objectMethod + "updateMatrixWorld"] = [
+    coordinates(frame.matrixWorld.elements),
+    coordinates(child.matrixWorld.elements)
+  ];
+  frame.position.x = -7;
+  moving.updateWorldMatrix(true, false);
+  const staleChild = coordinates(child.matrixWorld.elements);
+  moving.updateWorldMatrix(false, true);
+  result[objectMethod + "updateWorldMatrix"] = [
+    coordinates(frame.matrixWorld.elements),
+    coordinates(moving.matrixWorld.elements),
+    staleChild,
+    coordinates(child.matrixWorld.elements)
+  ];
+  const outVector = new THREE.Vector3();
+  result[objectMethod + "getWorldPosition"] = [
+    child.getWorldPosition(outVector) === outVector,
+    coordinates(outVector.toArray())
+  ];
+  result[objectMethod + "getWorldScale"] = [
+    moving.getWorldScale(outVector) === outVector,
+    coordinates(outVector.toArray())
+  ];
+  result[objectMethod + "getWorldDirection"] = [
+    moving.getWorldDirection(outVector) === outVector,
+    coordinates(outVector.toArray())
+  ];
+  const at = new THREE.Vector3(-2, 0.5, 7);
+  result[objectMethod + "localToWorld"] = [
+    moving.localToWorld(at) === at,
+    coordinates(at.toArray())
+  ];
+  result[objectMethod + "worldToLocal"] = [
+    moving.worldToLocal(at) === at,
+    coordinates(at.toArray())
+  ];
+  const manual = new THREE.Object3D();
+  const localAuto = manual.matrixAutoUpdate,
+    worldAuto = manual.matrixWorldAutoUpdate;
+  manual.matrixAutoUpdate = false;
+  manual.position.set(10, 20, 30);
+  manual.matrix.makeTranslation(3, 4, 5);
+  manual.updateMatrixWorld(true);
+  result[objectField + "matrixAutoUpdate"] = [
+    localAuto,
+    manual.matrix.elements.slice(),
+    manual.matrixWorld.elements.slice()
+  ];
+  manual.matrixWorldAutoUpdate = false;
+  manual.matrix.makeTranslation(30, 40, 50);
+  manual.updateMatrixWorld(true);
+  result[objectField + "matrixWorldAutoUpdate"] = [
+    worldAuto,
+    manual.matrix.elements.slice(),
+    manual.matrixWorld.elements.slice()
+  ];
+  const viewer = new THREE.Camera();
+  frame.add(viewer);
+  viewer.position.set(0, 1, 2);
+  frame.position.z = -5;
+  viewer.updateWorldMatrix(true, false);
+  result["Camera.prototype.updateWorldMatrix"] = [
+    coordinates(viewer.matrixWorld.elements),
+    coordinates(viewer.matrixWorldInverse.elements)
+  ];
+  const aimed = new THREE.Object3D();
+  aimed.position.set(2, -3, 5);
+  aimed.lookAt(new THREE.Vector3(3, 1, 7));
+  result[objectMethod + "lookAt"] = [
+    coordinates(aimed.getWorldDirection(outVector).toArray()),
+    coordinates([aimed.rotation.x, aimed.rotation.y, aimed.rotation.z])
+  ];
+  const rig = new THREE.Group();
+  rig.rotation.set(0.25, 0.5, -0.15);
+  rig.position.set(1, 2, 3);
+  rig.add(aimed);
+  aimed.lookAt(-2, 6, 7);
+  result[objectMethod + "lookAt"].push(
+    coordinates(aimed.getWorldDirection(outVector).toArray())
+  );
+  aimed.position.z += 12;
+  result[objectMethod + "lookAt"].push(
+    coordinates(aimed.getWorldDirection(outVector).toArray())
+  );
+  const shift = new THREE.Object3D();
+  shift.rotation.set(0, Math.PI / 2, 0);
+  shift.scale.set(4, 5, 6);
+  result[objectMethod + "translateOnAxis"] = [
+    shift.translateOnAxis(new THREE.Vector3(0.6, 0.8, 0), 5) === shift,
+    coordinates(shift.position.toArray())
+  ];
+  result[objectMethod + "translateX"] = [
+    shift.translateX(5) === shift,
+    coordinates(shift.position.toArray())
+  ];
+  result[objectMethod + "translateY"] = [
+    shift.translateY(-3) === shift,
+    coordinates(shift.position.toArray())
+  ];
+  result[objectMethod + "translateZ"] = [
+    shift.translateZ(2) === shift,
+    coordinates(shift.position.toArray())
+  ];
+  const transformed = new THREE.Object3D();
+  transformed.position.set(2, 4, 6);
+  transformed.scale.set(2, 3, 4);
+  const transform = new THREE.Matrix4().makeRotationZ(Math.PI / 3);
+  transformed.applyMatrix4(transform);
+  result[objectMethod + "applyMatrix4"] = [
+    coordinates(transformed.matrix.elements),
+    coordinates(transformed.position.toArray()),
+    coordinates(transformed.scale.toArray()),
+    coordinates(transformed.getWorldDirection(outVector).toArray())
+  ];
+  transformed.setRotationFromMatrix(new THREE.Matrix4().makeRotationX(-0.75));
+  result[objectMethod + "setRotationFromMatrix"] = coordinates(
+    transformed.getWorldDirection(outVector).toArray()
+  );
+  for (const method of ["rotateX", "rotateY", "rotateZ"]) {
+    const turned: any = new THREE.Object3D();
+    turned.rotation.set(0.4, 0.2, -0.3);
+    const returned = turned[method](0.7);
+    turned.updateMatrix();
+    result[objectMethod + method] = [
+      returned === turned,
+      coordinates(turned.matrix.elements)
+    ];
+  }
+  const otherParent = new THREE.Object3D();
+  otherParent.position.set(1, 2, 3);
+  otherParent.rotation.set(0, 0, 0.5);
+  const beforeAttach = coordinates(child.getWorldPosition(outVector).toArray());
+  result[objectMethod + "attach"] = [
+    otherParent.attach(child) === otherParent,
+    child.parent === otherParent,
+    moving.children.length,
+    beforeAttach,
+    coordinates(child.getWorldPosition(outVector).toArray())
+  ];
   return result;
 }

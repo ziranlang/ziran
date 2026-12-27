@@ -23,7 +23,7 @@ def fixtures():
         for value in ['""', '"unrecognized-value"', 'null']:
             yield owner, 'valueOf(java.lang.String)', f'try {{ {name}.valueOf({value}); return -1; }} catch (Exception e) {{ return 7; }}'
         # Inherited Enum methods are exercised, but add no inventory signatures.
-        yield owner, 'values()', f'return {name}.{first}.compareTo({name}.{last});'
+        yield owner, 'values()', f'return {name}.values()[0].compareTo({name}.{last});'
     owner = 'com.badlogic.gdx.Input$Keys'
     for value in [-1, 256]:
         yield owner, 'toString(int)', f'try {{ Keys.toString({value}); return -1; }} catch (Exception e) {{ return 7; }}'
@@ -47,6 +47,20 @@ def cases():
         yield 'com.badlogic.gdx.Input$Keys', 'valueOf(java.lang.String)', f'Keys.valueOf({json.dumps(value)})'
     for index, (owner, signature, _) in enumerate(fixtures()):
         yield owner, signature, f'contractCase{index}()'
+
+    for owner, members in {
+        'com.badlogic.gdx.graphics.Texture$TextureFilter': ('getGLEnum()', 'isMipMap()'),
+        'com.badlogic.gdx.graphics.Texture$TextureWrap': ('getGLEnum()',),
+        'com.badlogic.gdx.graphics.Cubemap$CubemapSide': ('index', 'glEnum', 'getGLEnum()'),
+        'com.badlogic.gdx.graphics.glutils.ShapeRenderer$ShapeType': ('getGlType()',),
+        'com.badlogic.gdx.graphics.g2d.PixmapPackerIO$ImageFormat': ('getExtension()',),
+    }.items():
+        name = owner.rsplit('$', 1)[1]
+        for i, field in enumerate(data['enums'][owner]):
+            for member in members:
+                yield owner, member, f'{name}.{field}.{member}'
+                yield owner, member, f'{name}.values()[{i}].{member}'
+                yield owner, member, f'{name}.valueOf("{field}").{member}'
 
     justify = 'com.badlogic.gdx.utils.Justify'
     for mode in data['enums'][justify]:

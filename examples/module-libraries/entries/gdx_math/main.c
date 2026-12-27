@@ -192,6 +192,15 @@ int main(void) {
     zxv_print(zx("FAIL gdx/math: assertion"));
     return 1;
   };
+  Value counter = zx_call(zx_import("ziran/gdx/math", "FloatCounter"), 2);
+  zx_method(counter, "put", 4);
+  zx_method(counter, "put", 6);
+  if (!zx_equal(zx_method(counter, "toString"),
+                "FloatCounter{count=2, total=10.0, min=5.0, max=5.0, average=5.0, "
+                "latest=6.0, value=5.0}")) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
   Value choices = zx_call(zx_import("ziran/gdx/math", "CumulativeDistribution"));
   zx_method(choices, "add", "oak", 1);
   zx_method(choices, "add", "pine", 3);

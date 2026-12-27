@@ -1,7 +1,21 @@
 """Rectangle overloads, mutable fields and reusable scratch instances."""
 
 
+def parsing():
+    for text in ('[1,2,3,4]', '[ 1.25f ,-2.5D,+3E1,.5]', '[0x1.2p2,-0x1p-1,-0,7.]',
+                 '[NaN,Infinity,-Infinity,1.25e-2]', '[1e-50,-1e-50,1e50,-1e50]'):
+        yield f'return r.fromString("{text}") == r;', 'boolean'
+        yield f'return r.fromString("{text}").toString();', 'String'
+    for text in ('', '[]', '(5,6,7,8)', '[5,6,7,8] ', '[5,6,7]', '[5,6,7,8,9]',
+                 '[,6,7,8]', '[5,foo,7,8]', '[5,6,0x10,8]', '[5,6,7,]', '[5,6,7,1 2]',
+                 '[5,6,7,NaNf]', '[5,6,7,infinity]', '[5,6,7,1e]'):
+        yield (f'try {{ r.fromString("{text}"); return "accepted"; }} '
+               'catch (Exception e) { return r.toString(); }'), 'String'
+
+
 def cases():
+    for i, _ in enumerate(parsing()):
+        yield 'Rectangle', 'fromString(java.lang.String)', f'rectParse{i}()'
     r = 'new Rectangle(1,2,8,6)'
     for field in ('x', 'y', 'width', 'height'):
         yield 'Rectangle', field, f'rectWrite{field}()'
@@ -15,6 +29,7 @@ def cases():
     for data in ['1,2,8,6', '0,0,0,0', '-0.0f,0,0,0', '1,-2,8,6', '0,2,8,6',
                  '1,2,0,6', '1,2,8,-6', '-3.25f,0.5f,0.125f,48']:
         other = f'new Rectangle({data})'
+        yield 'Rectangle', 'toString()', f'{other}.toString()'
         yield 'Rectangle', 'hashCode()', f'{other}.hashCode()'
         yield 'Rectangle', 'equals(java.lang.Object)', f'{r}.equals({other})'
         yield 'Rectangle', 'equals(java.lang.Object)', f'{other}.equals(new Rectangle({other}))'
@@ -32,7 +47,7 @@ def helpers(language):
     def method(name, body, result='float'):
         if java:
             return f'static {result} {name}() {{ {body} }}\n'
-        ts = 'number' if result == 'float' else result
+        ts = {'float': 'number', 'String': 'string'}.get(result, result)
         return f'function {name}(): {ts} {{ {body} }}\n'
 
     for field in ('x', 'y', 'width', 'height'):
@@ -54,3 +69,7 @@ def helpers(language):
     catch = 'Exception e' if java else 'e'
     yield method('rectMergeNull', create + bad + f'try {{ r.merge(points); return -1; }} '
                  f'catch ({catch}) {{ return r.x + r.y + r.width + r.height; }}')
+    for i, (body, result) in enumerate(parsing()):
+        if not java:
+            body = body.replace('catch (Exception e)', 'catch (e)')
+        yield method(f'rectParse{i}', create + body, result)

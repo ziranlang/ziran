@@ -479,3 +479,22 @@ Read capacities using `ArrayMap<Object, Object>` so Java can inspect the actual
 `Object[]` buffers without an implicit cast to another array class. Exercise
 key and value cursors through their public constructors. The same-named
 `keys()` and `values()` methods require separate dispatch from array fields.
+
+### Shape and counter text
+
+The pinned 1.14.2 sources for Rectangle, Circle, Ellipse, GridPoint2,
+GridPoint3 and FloatCounter specify distinct delimiters and field order.
+Reuse the adapter's binary32 formatter and vector component parser. Rectangle
+parses all four fields before assigning any of them. Check valid, nonfinite
+and malformed input against the JVM, including the receiver after failure.
+Grid points use decimal integers and spaces after commas. Counter output
+reads the live public fields, including reset extrema and partial windows.
+
+### Graphics enum metadata
+
+The 1.14.2 Texture, Cubemap, ShapeRenderer and PixmapPackerIO sources store
+filter, wrap, face, primitive and extension metadata directly on enum values.
+Use the existing enum factory for identity, ordering, lookup and cloned arrays.
+Match numeric constants against `gl.c` and check every variant against the JVM.
+These operations require no graphics context. Face vectors and their accessors
+remain separate from face indices and GL targets.

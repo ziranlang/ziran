@@ -28,6 +28,9 @@ out = m.Vector2()
 assert (rectangle.getSize(out) == out) == True, "equal(rectangle.getSize(out), out)"
 assert out.x == 9, "out.x"
 assert out.y == 10, "out.y"
+assert (rectangle.fromString("[1.5,-3,4,5]") == rectangle) == True, "equal(rectangle.fromString(\"[1.5,-3,4,5]\"), rectangle)"
+assert rectangle.toString() == "[1.5,-3.0,4.0,5.0]", "rectangle.toString()"
+assert rectangle.area() == 20, "rectangle.area()"
 triangle = m.Polygon([0, 0, 4, 0, 0, 3])
 assert triangle.area() == 6, "triangle.area()"
 assert triangle.contains(1, 1) == True, "triangle.contains(1, 1)"

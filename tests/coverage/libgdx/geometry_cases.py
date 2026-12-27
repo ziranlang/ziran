@@ -41,7 +41,10 @@ def fixtures():
     for name,n in [('GridPoint2',2),('GridPoint3',3)]:
         coords=','.join(['3','4','12'][:n]); shifted=','.join(['-2','6','8'][:n])
         fields=['x','y','z'][:n]; prim=','.join(['int']*n); base=f'{name} a = new {name}({coords}); '
+        limits = ','.join(['16777217', '2147483647', '-16777217'][:n])
         for field in fields:
+            yield name, f'<init>({prim})', f'return new {name}({limits}).{field};'
+            yield name, 'cpy()', f'return new {name}({limits}).cpy().{field};'
             yield name,field,base+f'a.{field} = -7; return a.{field};'
         for args,sig in [('', ''),(coords,prim),(f'new {name}({coords})',name)]:
             for field in fields:
@@ -61,14 +64,24 @@ def fixtures():
 
 
 def cases():
+    for coords in ('1,2,3', '-0.0f,-3.25f,0.125f', '1.0e7f,0.001f,0.0001f'):
+        yield 'Circle', 'toString()', f'new Circle({coords}).toString()'
+        yield 'Ellipse', 'toString()', f'new Ellipse({coords},-8).toString()'
+    for coords in ('0,0', '-5,42', '-2147483648,2147483647'):
+        yield 'GridPoint2', 'toString()', f'new GridPoint2({coords}).toString()'
+        yield 'GridPoint3', 'toString()', f'new GridPoint3({coords},-7).toString()'
     for index,(name,signature,_) in enumerate(fixtures()):
         yield name,signature,f'shapeCase{index}()'
 
 
 def helpers(language):
     out=[]
-    for index,(_,_,body) in enumerate(fixtures()):
-        if language=='java':out.append(f'static double shapeCase{index}() {{ {body} }}')
+    for index,(name,signature,body) in enumerate(fixtures()):
+        # Keep integer coordinates exact even outside the binary32 mantissa.
+        if language=='java':
+            integer = name.startswith('GridPoint') and not signature.startswith('dst')
+            result = 'int' if integer else 'double'
+            out.append(f'static {result} shapeCase{index}() {{ {body} }}')
         else:
             body=re.sub(r'(?:Circle|Ellipse|GridPoint2|GridPoint3) (\w+) =',r'const \1 =',body)
             out.append(f'function shapeCase{index}() {{ {body} }}')

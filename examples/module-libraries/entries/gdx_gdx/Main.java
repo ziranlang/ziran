@@ -62,6 +62,17 @@ public class Main {
         if (!(Values.equal(out.y, 10))) {
             throw new RuntimeException("out.y");
         };
+        if (!(Values.equal(
+                Values.equal(rectangle.fromString("[1.5,-3,4,5]"), rectangle), true))) {
+            throw new RuntimeException(("equal(rectangle.fromString(\"["
+                + "1.5,-3,4,5]\"), rectangle)"));
+        };
+        if (!(Values.equal(rectangle.toString(), "[1.5,-3.0,4.0,5.0]"))) {
+            throw new RuntimeException("rectangle.toString()");
+        };
+        if (!(Values.equal(rectangle.area(), 20))) {
+            throw new RuntimeException("rectangle.area()");
+        };
         var triangle = Library.Polygon(Values.array(0, 0, 4, 0, 0, 3));
         if (!(Values.equal(triangle.area(), 6))) {
             throw new RuntimeException("triangle.area()");

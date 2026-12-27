@@ -61,6 +61,15 @@ export function main() {
   if (!(out.y == 10)) {
     throw new Error("out.y");
   }
+  if (!((rectangle.fromString("[1.5,-3,4,5]") == rectangle) == true)) {
+    throw new Error('equal(rectangle.fromString("[1.5,-3,4,5]"), rectangle)');
+  }
+  if (!(rectangle.toString() == "[1.5,-3.0,4.0,5.0]")) {
+    throw new Error("rectangle.toString()");
+  }
+  if (!(rectangle.area() == 20)) {
+    throw new Error("rectangle.area()");
+  }
   const triangle = m.Polygon([0, 0, 4, 0, 0, 3]);
   if (!(triangle.area() == 6)) {
     throw new Error("triangle.area()");

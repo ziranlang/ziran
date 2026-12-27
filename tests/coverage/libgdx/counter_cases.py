@@ -33,6 +33,9 @@ def fixtures():
         data = create + 'c.put(7); c.put(-3); '
         yield 'FloatCounter', 'put(float)', data + 'return c.value;'
         data += 'c.put(2); c.put(19); c.put(-11); '
+        for state in (create, create + 'c.put(-7); ', data, data + 'c.reset(); ',
+                      data + 'c.count = 99; c.total = -2; c.latest = 41; '):
+            yield 'FloatCounter', 'toString()', state + 'return c.toString();'
         for field in ['count', 'total', 'min', 'max', 'average', 'latest', 'value']:
             yield 'FloatCounter', field, data + f'return c.{field};'
         yield 'FloatCounter', 'mean', data + 'return c.mean == null ? 0 : c.mean.getOldest();'
@@ -44,14 +47,16 @@ def fixtures():
 
 
 def helpers(language):
-    for index, (_, _, body) in enumerate(fixtures()):
+    for index, (_, signature, body) in enumerate(fixtures()):
         if language == 'java':
-            yield f'static double counterCase{index}() {{ {body} }}\n'
+            result = 'String' if signature == 'toString()' else 'double'
+            yield f'static {result} counterCase{index}() {{ {body} }}\n'
         else:
             for kind in ['WindowedMean', 'FloatCounter', 'float[]', 'float']:
                 body = body.replace(kind + ' ', 'let ')
             body = body.replace('catch (Exception e)', 'catch (e)')
-            yield f'function counterCase{index}(): number {{ {body} }}\n'
+            result = 'string' if signature == 'toString()' else 'number'
+            yield f'function counterCase{index}(): {result} {{ {body} }}\n'
 
 
 def cases():

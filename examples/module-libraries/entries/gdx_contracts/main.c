@@ -54,6 +54,69 @@ int main(void) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;
   };
+  if (!zx_equal(
+          zx_method(zx_get(zx_import("ziran/gdx/contracts", "TextureFilter"), "Linear"),
+                    "isMipMap"),
+          zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_method(zx_get(zx_import("ziran/gdx/contracts", "TextureFilter"), "MipMap"),
+                    "isMipMap"),
+          zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_method(zx_get(zx_import("ziran/gdx/contracts", "TextureFilter"), "MipMap"),
+                    "getGLEnum"),
+          9987)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_method(zx_get(zx_import("ziran/gdx/contracts", "TextureWrap"), "Repeat"),
+                    "getGLEnum"),
+          10497)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_get(zx_get(zx_import("ziran/gdx/contracts", "CubemapSide"), "NegativeZ"),
+                 "index"),
+          5)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_get(zx_get(zx_import("ziran/gdx/contracts", "CubemapSide"), "PositiveX"),
+                 "glEnum"),
+          34069)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_get(zx_import("ziran/gdx/contracts", "CubemapSide"),
+                                 "NegativeZ"),
+                          "getGLEnum"),
+                34074)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_method(zx_get(zx_import("ziran/gdx/contracts", "ShapeType"), "Filled"),
+                    "getGlType"),
+          4)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_method(zx_get(zx_import("ziran/gdx/contracts", "ImageFormat"), "PNG"),
+                    "getExtension"),
+          ".png")) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
   if (!zx_equal(zx_method(zx_get(zx_import("ziran/gdx/contracts", "Justify"),
                                  "ParagraphBySpace"),
                           "matchChar", 32),

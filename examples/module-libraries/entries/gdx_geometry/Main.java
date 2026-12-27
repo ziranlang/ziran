@@ -29,6 +29,20 @@ public class Main {
         if (!(Values.equal(ellipse.contains(7, 3), false))) {
             throw new RuntimeException("ellipse.contains(7, 3)");
         };
-        System.out.println("PASS gdx/geometry -> modules/gdx/geometry.c");
+        if (!(Values.equal(circle.toString(), "2.0,3.0,5.0"))) {
+            throw new RuntimeException("circle.toString()");
+        };
+        if (!(Values.equal(ellipse.toString(), "[2.0,3.0,8.0,4.0]"))) {
+            throw new RuntimeException("ellipse.toString()");
+        };
+        if (!(Values.equal(point.toString(), "(1, 5, 12)"))) {
+            throw new RuntimeException("point.toString()");
+        };
+        var tile = Library.GridPoint2(-4, 9);
+        if (!(Values.equal(tile.toString(), "(-4, 9)"))) {
+            throw new RuntimeException("tile.toString()");
+        };
+        System.out.println(("PASS gdx/geometry -> modules/g"
+            + "dx/geometry.c"));
     }
 }

@@ -65,6 +65,10 @@ rng.setState(7, -2)
 assert rng.nextInt() == 58720708, "rng.nextInt()"
 rng.setSeed(42)
 assert rng.nextInt() == -1999104143, "rng.nextInt()"
+counter = m.FloatCounter(2)
+counter.put(4)
+counter.put(6)
+assert counter.toString() == "FloatCounter{count=2, total=10.0, min=5.0, max=5.0, average=5.0, latest=6.0, value=5.0}", "counter.toString()"
 choices = m.CumulativeDistribution()
 choices.add("oak", 1)
 choices.add("pine", 3)

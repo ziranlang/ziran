@@ -83,7 +83,7 @@ values. Record probes mutate fields and distinguish shared drawables from copied
 colors and nested styles. The existing record fields hold a live `Quaternion`
 on `ModelNode` and a jagged integer array on `ModelNodePart`. Use the math
 module entry and frontend arrays to verify mutations through both aliases,
-including row replacement. The separate `ArrayMap` bone field remains untested.
+including row replacement. The `ArrayMap` probes also exercise bone transforms through `ModelNodePart`.
 Vertex probes compare layout keys, type sizes, aliases,
 copy offset reset and Java string hashing. Static token and enum checks compare
 values and identity, and do not establish rendering or networking support.
@@ -457,3 +457,25 @@ array and cached cursor implementations. The adapter must read keys from that
 array during traversal even when a caller reverses the array or updates a
 value after acquiring a cursor. Check iterator removal at each position and
 compare map formatting through the inherited ObjectMap overloads.
+
+### Pooled list traversal
+
+[`PooledLinkedList`](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/PooledLinkedList.java)
+keeps the current item separate from the next item to visit. Reuse the
+portable record links and array pool operations from `SortedIntList`. This
+list needs a bounded free list, two traversal directions and constant-time
+removal at either end. An active cursor can observe item reuse after
+`removeLast`. Compare that behavior with a disabled, full and non-full pool.
+The upstream `clear` loop stops on a null payload even if more items follow.
+
+### Array-backed maps
+
+[`ArrayMap`](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/ArrayMap.java)
+uses two parallel arrays. A hash map would lose duplicate entries and break
+writes through the exposed arrays. Reuse the adapter's portable array storage,
+object equality and hash operations, entry records and seeded shuffle draws.
+Check first-match updates and removals separately from last-match lookup.
+Read capacities using `ArrayMap<Object, Object>` so Java can inspect the actual
+`Object[]` buffers without an implicit cast to another array class. Exercise
+key and value cursors through their public constructors. The same-named
+`keys()` and `values()` methods require separate dispatch from array fields.

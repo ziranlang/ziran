@@ -115,6 +115,40 @@ public class Main {
         if (!(Values.equal(names.orderedItems().get(1), "green"))) {
             throw new RuntimeException("names.orderedItems().get(1)");
         };
+        var stops = Library.PooledLinkedList(2);
+        stops.add("east");
+        stops.addFirst("west");
+        stops.iterReverse();
+        if (!(Values.equal(stops.previous(), "east"))) {
+            throw new RuntimeException("stops.previous()");
+        };
+        stops.remove();
+        if (!(Values.equal(stops.size(), 1))) {
+            throw new RuntimeException("stops.size()");
+        };
+        if (!(Values.equal(stops.removeLast(), "west"))) {
+            throw new RuntimeException("stops.removeLast()");
+        };
+        var seats = Library.ArrayMap(true, 2);
+        if (!(Values.equal(seats.put("red", "aisle"), 0))) {
+            throw new RuntimeException("seats.put(\"red\", \"aisle\")");
+        };
+        seats.insert(1, "red", "window");
+        if (!(Values.equal(seats.get("red"), "window"))) {
+            throw new RuntimeException("seats.get(\"red\")");
+        };
+        if (!(Values.equal(seats.removeKey("red"), "aisle"))) {
+            throw new RuntimeException("seats.removeKey(\"red\")");
+        };
+        if (!(Values.equal(seats.firstValue(), "window"))) {
+            throw new RuntimeException("seats.firstValue()");
+        };
+        if (!(Values.equal(seats.entries().next().key, "red"))) {
+            throw new RuntimeException("seats.entries().next().key");
+        };
+        if (!(Values.equal(seats.size, 1))) {
+            throw new RuntimeException("seats.size");
+        };
         var labels = Library.ObjectSet();
         if (!(Values.equal(labels.add("red"), true))) {
             throw new RuntimeException("labels.add(\"red\")");

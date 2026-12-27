@@ -19,6 +19,9 @@ static void zx_module_init(void) {
   Value v_ArrayIterator = zx_import("ziran/gdx/collections", "ArrayIterator");
   zx_set(api, "ArrayIterator", v_ArrayIterator);
   zxv_export("ArrayIterator", v_ArrayIterator);
+  Value v_ArrayMap = zx_import("ziran/gdx/collections", "ArrayMap");
+  zx_set(api, "ArrayMap", v_ArrayMap);
+  zxv_export("ArrayMap", v_ArrayMap);
   Value v_DelayedRemovalArray =
       zx_import("ziran/gdx/collections", "DelayedRemovalArray");
   zx_set(api, "DelayedRemovalArray", v_DelayedRemovalArray);
@@ -50,6 +53,9 @@ static void zx_module_init(void) {
   Value v_OrderedSet = zx_import("ziran/gdx/collections", "OrderedSet");
   zx_set(api, "OrderedSet", v_OrderedSet);
   zxv_export("OrderedSet", v_OrderedSet);
+  Value v_PooledLinkedList = zx_import("ziran/gdx/collections", "PooledLinkedList");
+  zx_set(api, "PooledLinkedList", v_PooledLinkedList);
+  zxv_export("PooledLinkedList", v_PooledLinkedList);
   Value v_SnapshotArray = zx_import("ziran/gdx/collections", "SnapshotArray");
   zx_set(api, "SnapshotArray", v_SnapshotArray);
   zxv_export("SnapshotArray", v_SnapshotArray);

@@ -112,6 +112,40 @@ export function main() {
   if (!(((names as any).orderedItems() as any).get(1) == "green")) {
     throw new Error("names.orderedItems().get(1)");
   }
+  const stops: any = new m.PooledLinkedList(2);
+  (stops as any).add("east");
+  (stops as any).addFirst("west");
+  (stops as any).iterReverse();
+  if (!((stops as any).previous() == "east")) {
+    throw new Error("stops.previous()");
+  }
+  (stops as any).remove();
+  if (!((stops as any).size() == 1)) {
+    throw new Error("stops.size()");
+  }
+  if (!((stops as any).removeLast() == "west")) {
+    throw new Error("stops.removeLast()");
+  }
+  const seats: any = new m.ArrayMap(true, 2);
+  if (!((seats as any).put("red", "aisle") == 0)) {
+    throw new Error('seats.put("red", "aisle")');
+  }
+  (seats as any).insert(1, "red", "window");
+  if (!((seats as any).get("red") == "window")) {
+    throw new Error('seats.get("red")');
+  }
+  if (!((seats as any).removeKey("red") == "aisle")) {
+    throw new Error('seats.removeKey("red")');
+  }
+  if (!((seats as any).firstValue() == "window")) {
+    throw new Error("seats.firstValue()");
+  }
+  if (!((((seats as any).entries() as any).next() as any).key == "red")) {
+    throw new Error("seats.entries().next().key");
+  }
+  if (!((seats as any).size == 1)) {
+    throw new Error("seats.size");
+  }
   const labels: any = new m.ObjectSet();
   if (!((labels as any).add("red") == true)) {
     throw new Error('labels.add("red")');

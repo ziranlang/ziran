@@ -23,6 +23,8 @@ import ranking_cases
 import array_iteration_cases
 import set_cases
 import ordered_cases
+import pooled_list_cases
+import array_map_cases
 import sorted_list_cases
 import unicode_cases
 import vector_cases
@@ -87,7 +89,7 @@ def jvm_command(jar, source, *, native):
     directory = source.parent
     command = ['java', '-cp', os.pathsep.join([str(directory), str(jar)])]
     if not native:
-        lines('javac', '-cp', jar, '-d', directory, source)
+        lines('javac', '-cp', jar, '-sourcepath', directory, '-d', directory, source)
         return [*command, 'Reference']
     names = {
         'Linux': {'x86_64': 'libgdx64.so', 'aarch64': 'libgdxarm64.so',
@@ -102,7 +104,7 @@ def jvm_command(jar, source, *, native):
     library = directory / name
     with zipfile.ZipFile(archive) as files:
         library.write_bytes(files.read(name))
-    lines('javac', '-cp', jar, '-d', directory, source, HERE / 'NativeReference.java')
+    lines('javac', '-cp', jar, '-sourcepath', directory, '-d', directory, source, HERE / 'NativeReference.java')
     return [*command, '--enable-native-access=ALL-UNNAMED', 'NativeReference', str(library.resolve())]
 
 
@@ -241,6 +243,8 @@ def cases():
     yield from array_iteration_cases.cases()
     yield from set_cases.cases()
     yield from ordered_cases.cases()
+    yield from pooled_list_cases.cases()
+    yield from array_map_cases.cases()
     yield from sorted_list_cases.cases()
     yield from unicode_cases.cases()
 
@@ -480,7 +484,7 @@ def suite_data(api, game):
 
 def client_helpers(language):
     groups = (bits_cases, vector_cases, vector4_cases, random_cases, array_random_cases, array_text_cases, rectangle_cases, collision_cases, frustum_cases, affine_cases,
-              matrix_cases, matrix4_cases, quaternion_cases, queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases, ordered_cases, sorted_list_cases, unicode_cases, counter_cases, distribution_cases, interpolation_cases,
+              matrix_cases, matrix4_cases, quaternion_cases, queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases, ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases, counter_cases, distribution_cases, interpolation_cases,
               arrays_cases, geometry_cases, polygon_cases, contracts_cases, collections_cases,
               array_extra_cases, color_cases, records_cases, object_array_cases)
     for group in groups:
@@ -496,7 +500,7 @@ def client_sources(directory, probes):
         'math': ('Polygon', 'Polyline', 'GeometryUtils', 'Frustum', 'Plane', 'Affine2', 'Matrix3', 'Matrix4', 'Quaternion', 'WindowedMean', 'CumulativeDistribution', 'FloatCounter', 'MathUtils', 'RandomXS128',
                  'Circle', 'Ellipse', 'GridPoint2', 'GridPoint3', 'Vector2', 'Vector3', 'Vector4', 'Rectangle'),
         'graphics': ('Color', 'GL20', 'GL30', 'GL31', 'GL32'),
-        'utils': ('OrderedSet', 'OrderedMap', 'OrderedSet.OrderedSetIterator', 'OrderedMap.OrderedMapKeys',
+        'utils': ('ArrayMap', 'ArrayMap.Entries', 'ArrayMap.Values', 'PooledLinkedList', 'OrderedSet', 'OrderedMap', 'OrderedSet.OrderedSetIterator', 'OrderedMap.OrderedMapKeys',
                   'OrderedMap.OrderedMapEntries', 'OrderedMap.OrderedMapValues', 'ObjectSet', 'ObjectSet.ObjectSetIterator', 'IntSet', 'IntSet.IntSetIterator', 'LongSet', 'LongSet.LongSetIterator', 'SnapshotArray', 'DelayedRemovalArray', 'LongMap', 'ObjectLongMap', 'LongQueue', 'SortedIntList', 'SortedIntList.Node', 'Bits', 'Sort', 'Select', 'QuickSelect', 'Collections', 'Array.ArrayIterator', 'Array.ArrayIterable', 'Queue', 'Queue.QueueIterator', 'Queue.QueueIterable', 'ObjectMap',
                   'ObjectIntMap', 'ObjectFloatMap', 'IntMap', 'IntIntMap', 'IntFloatMap', 'Array',
                   'CharArray', 'BooleanArray', 'IntArray', 'LongArray', 'FloatArray', 'ByteArray', 'ShortArray'),
@@ -506,7 +510,7 @@ def client_sources(directory, probes):
     # Keep the reference's main method below the JVM bytecode limit.
     batches = range(0, len(probes), 200)
     with upstream.open('w') as java:
-        java.write(imports + interpolation_cases.java_imports() + contracts_cases.java_imports()
+        java.write(imports + array_map_cases.java_import(Path(directory)) + interpolation_cases.java_imports() + contracts_cases.java_imports()
                    + records_cases.java_imports() + 'class Reference {\n')
         java.writelines(client_helpers('java'))
         java.write('public static void main(String[] args) {\n')
@@ -525,7 +529,7 @@ def client_sources(directory, probes):
                       + f'import {{Circle, Ellipse, GridPoint2, GridPoint3}} from "{ROOT}/modules/gdx/geometry.c";\n'
                       + f'import {{Affine2, Matrix3, Matrix4, Quaternion, MathUtils, RandomXS128, WindowedMean, CumulativeDistribution, FloatCounter, {interpolation_cases.exports()}}} from "{ROOT}/modules/gdx/math.c";\n'
                       + f'import {{ {contracts_cases.exports().replace("ModelTexture, ", "")} }} from "{ROOT}/modules/gdx/contracts.c";\n'
-                      + f'import {{OrderedSet, OrderedSetIterator, OrderedMap, OrderedMapKeys, OrderedMapValues, OrderedMapEntries, ObjectSet, ObjectSetIterator, IntSet, IntSetIterator, LongSet, LongSetIterator, SnapshotArray, DelayedRemovalArray, LongMap, ObjectLongMap, LongQueue, SortedIntList, Node, Bits, Sort, Select, QuickSelect, Collections, ArrayIterator, ArrayIterable, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
+                      + f'import {{ArrayMap, Keys as ArrayMapKeys, Entries, Values, PooledLinkedList, OrderedSet, OrderedSetIterator, OrderedMap, OrderedMapKeys, OrderedMapValues, OrderedMapEntries, ObjectSet, ObjectSetIterator, IntSet, IntSetIterator, LongSet, LongSetIterator, SnapshotArray, DelayedRemovalArray, LongMap, ObjectLongMap, LongQueue, SortedIntList, Node, Bits, Sort, Select, QuickSelect, Collections, ArrayIterator, ArrayIterable, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
                       + f'import {{ Color }} from "{ROOT}/modules/gdx/color.c";\n'
                       + f'import {{ {records_cases.exports()} }} from "{ROOT}/modules/gdx/records.c";\n'
                       + ''.join(client_helpers('typescript'))

@@ -89,6 +89,13 @@ def collection_or_vector_sources(directory, probes, cases):
                    ('com.badlogic.gdx.math.Circle', 'geometry.c')]
     elif cases is suite.sorted_list_cases:
         imports = [(cases.PACKAGE + name, 'collections.c') for name in ('SortedIntList', 'SortedIntList.Node', 'Collections')]
+    elif cases is suite.array_map_cases:
+        imports = [(cases.PACKAGE + name, 'collections.c') for name in cases.NAMES]
+        imports.extend([(suite.PACKAGE + 'GridPoint2', 'geometry.c'), (suite.PACKAGE + 'MathUtils', 'math.c'),
+                        (suite.PACKAGE + 'Matrix4', 'math.c'),
+                        ('com.badlogic.gdx.graphics.g3d.model.data.ModelNodePart', 'records.c')])
+    elif cases is suite.pooled_list_cases:
+        imports = [(cases.OWNER, 'collections.c')]
     elif cases is suite.ordered_cases:
         imports = [(cases.PACKAGE + name, 'collections.c') for name in cases.NAMES]
     elif cases is suite.set_cases:
@@ -122,6 +129,9 @@ def collection_or_vector_sources(directory, probes, cases):
         return ''.join(cases.helpers(language))
 
     java_extra = ts_extra = ''
+    if cases is suite.array_map_cases:
+        java_extra = cases.java_import(directory)
+        ts_extra = f'import {{Keys as ArrayMapKeys}} from "{ROOT}/modules/gdx/collections.c";\n'
     if cases in (suite.contracts_cases, suite.records_cases):
         java_extra = cases.java_imports()
         entry = 'contracts' if cases is suite.contracts_cases else 'records'
@@ -201,6 +211,8 @@ WORKLOADS = {
     'vector4': ('4D vectors', suite.vector4_cases),
     'vectors': ('vector extensions', suite.vector_cases),
     'sorted-list': ('sorted integer lists', suite.sorted_list_cases),
+    'array-map': ('array-backed maps', suite.array_map_cases),
+    'pooled-list': ('pooled linked lists', suite.pooled_list_cases),
     'ordered': ('OrderedMap and OrderedSet', suite.ordered_cases),
     'sets': ('ObjectSet, IntSet and LongSet', suite.set_cases),
     'array-iteration': ('SnapshotArray and DelayedRemovalArray', suite.array_iteration_cases),

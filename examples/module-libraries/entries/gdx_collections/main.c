@@ -147,6 +147,49 @@ int main(void) {
     zxv_print(zx("FAIL gdx/collections: assertion"));
     return 1;
   };
+  Value stops = zx_call(zx_import("ziran/gdx/collections", "PooledLinkedList"), 2);
+  zx_method(stops, "add", "east");
+  zx_method(stops, "addFirst", "west");
+  zx_method(stops, "iterReverse");
+  if (!zx_equal(zx_method(stops, "previous"), "east")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  zx_method(stops, "remove");
+  if (!zx_equal(zx_method(stops, "size"), 1)) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(stops, "removeLast"), "west")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  Value seats = zx_call(zx_import("ziran/gdx/collections", "ArrayMap"), zx_bool(1), 2);
+  if (!zx_equal(zx_method(seats, "put", "red", "aisle"), 0)) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  zx_method(seats, "insert", 1, "red", "window");
+  if (!zx_equal(zx_method(seats, "get", "red"), "window")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(seats, "removeKey", "red"), "aisle")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(seats, "firstValue"), "window")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_method(zx_method(seats, "entries"), "next"), "key"), "red")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(seats, "size"), 1)) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
   Value labels = zx_call(zx_import("ziran/gdx/collections", "ObjectSet"));
   if (!zx_equal(zx_method(labels, "add", "red"), zx_bool(1))) {
     zxv_print(zx("FAIL gdx/collections: assertion"));

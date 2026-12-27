@@ -188,7 +188,8 @@ class NativeReports(unittest.TestCase):
             'finalizers', 'environment', 'memfd', 'sockets', 'accounts', 'numeric', 'services',
             'diagnostics', 'err', 'errx', 'verr', 'verrx', 'zones', 'calendar', 'back',
             'filenames', 'priorities', 'randomdraws', 'randomflags', 'questions', 'loc',
-            'pathlimits', 'hostnames', 'deflate', 'inflate', 'alignment', 'machine', 'printq',
+            'pathlimits', 'hostnames', 'deflate', 'inflate', 'interfaces', 'ttypairs', 'ttycontrols',
+            'alignment', 'machine', 'printq',
             'rrtext', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
         ):
             path, probe, _ = site_ndk.CAPTURES[key]
@@ -231,6 +232,13 @@ class NativeReports(unittest.TestCase):
                                 '__timespec.h', 'errno.h', *probe.MODULE_INPUTS])
             if key == 'calendar':
                 headers.extend(['__strptime.h', 'strings.h', 'ctype.h', 'locale.h', '__locale.h'])
+            if key == 'interfaces':
+                headers.extend(['compiled_main.c', '__host_info.h', 'net/if.h', 'ifaddrs.h', 'netdb.h',
+                                'arpa/inet.h', 'netinet/in.h', 'sys/socket.h', 'errno.h', *probe.MODULE_INPUTS])
+            if key in ('ttypairs', 'ttycontrols'):
+                headers.extend(['compiled_main.c', '__host_info.h', 'pty.h', 'sys/ioctl.h', 'termios.h',
+                                '__terminal.h', '__descriptors.h', '__pathconf.h', '__fd_io.h', '__fd_space.h',
+                                'unistd.h', 'fcntl.h', 'stdlib.h', 'errno.h', *probe.MODULE_INPUTS])
             if key == 'alignment':
                 headers.extend(['compiled_main.c', '__aligned.h', 'malloc.h', 'stdint.h', 'errno.h'])
             if key == 'machine':

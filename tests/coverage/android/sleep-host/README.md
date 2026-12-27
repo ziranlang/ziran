@@ -30,3 +30,20 @@ validates the original report with the site validator. Count a declaration once
 across callers and inherited aliases. Review unresolved references separately,
 including disagreements between SDK versions. A report status describes only
 the existing Android probe. It does not certify that the app can call it.
+
+## Compare Bluetooth handling with the app
+
+After `compileDebugKotlin`, run the following from the SDK root with JDK 21.
+Use the Kotlin standard library from the same Gradle dependency resolution.
+
+```sh
+tests/coverage/android/sleep-host/heart-parity.sh ../kryon/sleep \
+    "$HOME"/.gradle/caches/modules-2/files-2.1/org.jetbrains.kotlin/kotlin-stdlib/2.3.20/*/kotlin-stdlib-2.3.20.jar
+```
+
+This JVM check feeds identical bytes to Sleep's compiled Kotlin implementation
+and the Java probe in `behavior.ts`. It checks all flag bytes at ten packet
+lengths, an empty packet, every 16-bit pulse with two layouts, battery levels,
+contact loss and recording continuity. It does not run GATT, exercise a radio,
+or add Android SDK passes. The separate Bluetooth coverage command compares
+the Java probe on the ZX backends using its own smaller set of inputs.

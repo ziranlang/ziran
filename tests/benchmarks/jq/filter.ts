@@ -1,6 +1,6 @@
 import { decimal, numberToken, serialize } from "./numbers";
 import { compile, Expr } from "./syntax";
-import { addValues, emit } from "./streams";
+import { addValues, visit } from "./streams";
 import { read } from "ziran/json/reader";
 
 import { argv, readText } from "ziran/process/process";
@@ -294,8 +294,18 @@ function processDocument(data: string): void {
     console.log(serialize(evaluate(input, stages)));
     return;
   }
-  for (const item of emit(program, input, {})) {
-    console.log(serialize(item));
+  try {
+    visit(program, input, {}, (item: any) => {
+      console.log(serialize(item));
+      return true;
+    });
+  } catch (e: any) {
+    if (!e.jqError) {
+      throw e;
+    }
+    throw new Error(
+      "jq: " + (typeof e.value === "string" ? e.value : serialize(e.value))
+    );
   }
 }
 

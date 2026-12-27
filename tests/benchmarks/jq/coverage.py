@@ -61,9 +61,17 @@ def compare(binary, mode, path, query, data, expected):
         error = result.stderr.decode(errors='replace').partition('\n')[0]
         if result.returncode == 1 and error.removeprefix('ziran: Error: ') in REJECTIONS:
             return 'unsupported', error
-        return 'fail', f'exit {result.returncode} {error}'
+        if result.returncode != 1 or not error.startswith('ziran: Error: jq: '):
+            return 'fail', f'exit {result.returncode} {error}'
     reference = subprocess.run(['jq', '-c', query, path], capture_output=True, timeout=5)
-    if reference.returncode:
+    # Some fixtures emit a prefix and then deliberately raise a runtime error.
+    # Require both the complete prefix and the same diagnostic payload.
+    if result.returncode:
+        diagnostic = reference.stderr.decode(errors='replace').rstrip('\n')
+        if (reference.returncode != 5 or not diagnostic.startswith('jq: error (at ')
+                or diagnostic.partition('): ')[2] != error.removeprefix('ziran: Error: jq: ')):
+            return 'fail', f'unexpected native error {error}, jq {diagnostic[:120]}'
+    elif reference.returncode:
         return 'fail', f'jq exit {reference.returncode} {reference.stderr[:120]!r}'
     actual = values(result.stdout.splitlines())
     if actual != values(reference.stdout.splitlines()) or actual != values(expected):

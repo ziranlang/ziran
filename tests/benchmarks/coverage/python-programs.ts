@@ -1,0 +1,235 @@
+// A timing is for a complete program. It cannot establish API coverage or
+// replace the separate native and browser comparisons in the Python suite.
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { verify } from "../../coverage/python/verify.ts";
+
+const root = path.resolve(import.meta.dirname, "../../..");
+const suite = path.join(root, "tests/coverage/python");
+const programs = path.join(suite, "programs");
+const compiler = path.join(root, "build/ziran-compile");
+const runner = path.join(root, "build/ziran-run");
+const display = path.join(root, "tools/private-display");
+const env: NodeJS.ProcessEnv = {
+  ...process.env,
+  ZIRAN_ROOT: root,
+  HARMONY_DESKTOP_RECOVERY: "0"
+};
+for (const key of [
+  "DISPLAY",
+  "WAYLAND_DISPLAY",
+  "XAUTHORITY",
+  "DBUS_SESSION_BUS_ADDRESS",
+  "ZIRAN_ZX01_JIT",
+  "ZIRAN_ZX01_LLVM",
+  "ZIRAN_EXECUTION_PROFILE",
+  "ZIRAN_HEAP_PROFILE",
+  "ZIRAN_CPU_PROFILE"
+]) {
+  delete env[key];
+}
+const [destination, ...extra] = process.argv.slice(2);
+if (!destination || extra.length) {
+  throw Error("Supply a new output file or --check");
+}
+const check = destination === "--check";
+const count = check ? 2 : 4;
+const hash = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");
+const digest = (file: string) => hash(fs.readFileSync(file));
+const run = (cmd: string, args: string[]) =>
+  execFileSync(cmd, args, { cwd: root, env, encoding: "utf8", timeout: 120000 });
+const python = run("python3", ["-I", "-c", "import sys; print(sys.executable)"]).trim();
+const version = run(python, [
+  "-I",
+  "-c",
+  "import sys; print(sys.implementation.name, sys.version.split()[0])"
+]).trim();
+assert.match(version, /^cpython 3\.13\.[0-9]+$/);
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "python-programs-"));
+const list = () =>
+  fs
+    .readdirSync(programs)
+    .filter((name) => name.endsWith(".py"))
+    .sort();
+const image = path.join(scratch, "program.zx");
+const inventory = path.join(suite, "inventory.json");
+const observer = path.join(suite, "observe.py");
+const observed = path.join(scratch, "observed.json");
+
+function inputs() {
+  const file = path.join(scratch, "inputs.json");
+  run(python, [
+    "-B",
+    "scripts/site_coverage.py",
+    "capture",
+    "python",
+    "--output",
+    file
+  ]);
+  const capture: { commit: string; inputs: { path: string; sha256: string }[] } =
+    JSON.parse(fs.readFileSync(file, "utf8"));
+  const hashes = capture.inputs.map((item) => [item.path, item.sha256]);
+  const tools = Object.fromEntries(
+    [
+      compiler,
+      runner,
+      path.join(root, "build/zx-html.so"),
+      display,
+      import.meta.filename
+    ].map((file) => [path.relative(root, file), digest(file)])
+  );
+  return {
+    commit: capture.commit,
+    fingerprint: {
+      tools,
+      cpython: digest(python),
+      node: digest(process.execPath),
+      inventory: digest(inventory),
+      inputs: hash(JSON.stringify(hashes)),
+      files: hashes.length
+    }
+  };
+}
+
+function launch(command: string[], stdin: string, gui: boolean) {
+  const cwd = fs.mkdtempSync(path.join(scratch, "run-"));
+  try {
+    const [cmd, ...args] = gui ? [display, ...command] : command;
+    const options = {
+      cwd,
+      env: gui ? { ...env, HOME: cwd } : env,
+      input: stdin,
+      timeout: 120000
+    };
+    const start = process.hrtime.bigint();
+    const result = spawnSync(cmd, args, options);
+    const elapsed = Number(process.hrtime.bigint() - start) / 1e6;
+    if (result.error) {
+      throw result.error;
+    }
+    assert.equal(result.status, 0, result.stderr.toString().slice(-1024));
+    assert(result.stdout.length > 0, "No output");
+    assert(elapsed > 0 && Number.isFinite(elapsed));
+    return { ms: elapsed, stdout: hash(result.stdout), stderr: hash(result.stderr) };
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+}
+
+function median(samples: number[]) {
+  assert.equal(samples.length, count);
+  const sorted = [...samples].sort((a, b) => a - b);
+  return (sorted[count / 2 - 1] + sorted[count / 2]) / 2;
+}
+
+function measure(name: string, ids: Set<string>) {
+  const source = path.join(programs, name);
+  const {
+    stdin,
+    gui,
+    receiver,
+    targets
+  }: { stdin: string; gui: boolean; receiver: string | null; targets: string[] } =
+    JSON.parse(run(python, ["-I", "-c", verify, source]));
+  const reference = [python, "-I", source];
+  const { stdout, stderr } = launch(reference, stdin, gui);
+  function checked(command: string[]) {
+    const sample = launch(command, stdin, gui);
+    assert.equal(sample.stdout, stdout, `${name} stdout changed for ${command[0]}`);
+    assert.equal(sample.stderr, stderr, `${name} stderr changed for ${command[0]}`);
+    return sample.ms;
+  }
+  if (receiver) {
+    fs.rmSync(observed, { force: true });
+    checked([python, "-I", observer, source, receiver, observed]);
+    targets.push(...JSON.parse(fs.readFileSync(observed, "utf8")));
+  }
+  assert.equal(new Set(targets).size, targets.length);
+  for (const target of targets) {
+    assert(ids.has(target), `${name} unknown target ${target}`);
+  }
+  fs.rmSync(image, { force: true });
+  run(compiler, ["source", source, "-o", image]);
+  const saved = [runner, image];
+  const imageHash = digest(image);
+  checked(saved);
+  const samples = { cpython: [] as number[], zx: [] as number[] };
+  for (let i = 0; i < count; i++) {
+    const order =
+      i % 2 === 0 ? (["cpython", "zx"] as const) : (["zx", "cpython"] as const);
+    for (const target of order) {
+      samples[target].push(checked(target === "zx" ? saved : reference));
+    }
+  }
+  assert.equal(digest(image), imageHash);
+  return {
+    name,
+    gui,
+    source_sha256: digest(source),
+    image_sha256: imageHash,
+    stdout_sha256: stdout,
+    stderr_sha256: stderr,
+    samples_ms: samples,
+    median_ms: { cpython: median(samples.cpython), zx: median(samples.zx) }
+  };
+}
+
+try {
+  const all = list();
+  const before = inputs();
+  const features: { id: string }[] = JSON.parse(
+    fs.readFileSync(inventory, "utf8")
+  ).features;
+  const ids = new Set(features.map((f) => f.id));
+  assert.equal(ids.size, features.length);
+  const selected = check
+    ? [
+        "builtin_input.py",
+        "argument_errors.py",
+        "codec_buffers.py",
+        "compression_fields.py",
+        "tk_panes.py"
+      ]
+    : all;
+  assert(selected.length > 0);
+  const cases = selected.map((name, index) => {
+    process.stderr.write(`${index + 1}/${selected.length} ${name}\n`);
+    return measure(name, ids);
+  });
+  assert.deepEqual(list(), all);
+  assert.deepEqual(
+    inputs().fingerprint,
+    before.fingerprint,
+    "Python benchmark inputs changed"
+  );
+  if (!check) {
+    assert.deepEqual(
+      cases.map((item) => item.name),
+      all
+    );
+    const report = {
+      measured: new Date().toISOString(),
+      ...before,
+      reference: version,
+      node: process.version,
+      platform: process.platform,
+      arch: process.arch,
+      cpu: os.cpus()[0].model,
+      programs: cases.length,
+      runs: count,
+      cases
+    };
+    fs.writeFileSync(destination, JSON.stringify(report, null, 2) + "\n", {
+      flag: "wx"
+    });
+  }
+  console.log(
+    `${check ? "Smoke check" : "Full run"} passed for ${cases.length} programs, ${cases.length * count * 2} timed executions`
+  );
+} finally {
+  fs.rmSync(scratch, { recursive: true, force: true });
+}

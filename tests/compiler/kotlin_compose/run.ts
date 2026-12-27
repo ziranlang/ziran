@@ -303,7 +303,9 @@ export function main() {
       !h.children[0].props.style.includes("gap:4px") ||
       !v.props.style.includes("padding:6px") ||
       !v.props.style.includes("overflow-y:auto") ||
-      !v.children[0].props.style.includes("width:100%")
+      !v.children[0].props.style.includes("width:100%") ||
+      !v.children[0].props.style.includes("padding:24px") ||
+      v.props.style.split("padding:").length !== 2
     )
       throw new Error("calendar scroll modifiers " + JSON.stringify(rows));
     const event = {

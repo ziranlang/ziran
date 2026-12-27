@@ -1,0 +1,74 @@
+{
+  "command_id": "c989ccea921358bfe3b9b9ff8909cb825058",
+  "baseline": "assets/mui-benchmarks.json",
+  "baseline_sha256": "2580b3cae93f2f00c9f684e30e870aee219c55e3d91459822f84aefbf22e7a63",
+  "report_sha256": "a296b5903091009486dbf0a6e8ec6bb179499da52cf40a144de0bfa4640ee759",
+  "before": {
+    "utc": "2026-12-27T00:25:28.681462+00:00",
+    "load": [
+      16.2314453125,
+      16.935546875,
+      19.06640625
+    ],
+    "revisions": {
+      ".": "f50e6716396a65d5e0ff5a0cbf039e5926d870db",
+      "src/compiler": "f029839a7edd1ee236ddf16b6e20b77d060dc3a7",
+      "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+      "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+    },
+    "source_files": 2621,
+    "sources_sha256": "e144b8d8e777bc567c57db76b5be788cc3abfd35df925a0b63548a9470a20910"
+  },
+  "after": {
+    "utc": "2026-12-27T00:27:51.119151+00:00",
+    "load": [
+      17.8623046875,
+      17.52294921875,
+      18.99365234375
+    ],
+    "revisions": {
+      ".": "8ba60b9cbaed7a69a60817bbba17ae7a3645a913",
+      "src/compiler": "f029839a7edd1ee236ddf16b6e20b77d060dc3a7",
+      "zx-runtime": "fce908799ca1c9ffca64af52c63b1e32f7a5b70e",
+      "zx-runner": "7d0e46ff2b7a3eb0f46c81b78e522b98e11f4598"
+    },
+    "source_files": 2621,
+    "sources_sha256": "e144b8d8e777bc567c57db76b5be788cc3abfd35df925a0b63548a9470a20910"
+  },
+  "reviewed_changes": [],
+  "environment_changes": {
+    "chromium": [
+      "156.0.8078.114",
+      "156.0.8078.159"
+    ],
+    "runtimes": [
+      {
+        "react": "19.3.1",
+        "reactDOM": "19.3.1",
+        "material": "9.6.0",
+        "emotion": "11.14.0",
+        "esbuild": "0.28.2",
+        "playwright": "1.66.0",
+        "node": "v22.23.5"
+      },
+      {
+        "react": "19.3.1",
+        "reactDOM": "19.3.1",
+        "material": "9.6.0",
+        "emotion": "11.14.0",
+        "esbuild": "0.28.2",
+        "playwright": "1.66.0",
+        "node": "v22.24.0"
+      }
+    ]
+  },
+  "counts": {
+    "slower": 24,
+    "not comparable": 6
+  },
+  "zx_faster_than_reference": 2,
+  "median_change_pct": {
+    "zx": 55.10912698412699,
+    "reference": -44.714567016831055
+  }
+}

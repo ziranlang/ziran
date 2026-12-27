@@ -205,3 +205,44 @@ Across 24 comparable rows, ZX improved on 4 and slowed on 20. Median row time ch
 | Sprite draws | 0.767550 | 1.299600 | +69.3% | 1.242900 | 0.722950 | -41.8% |
 | Sprite batch | 0.944250 | 1.719450 | +82.1% | 1.270800 | 0.656450 | -48.3% |
 | Scrolling scene | 6.650800 | 3.919250 | -41.1% | 6.251650 | 3.201850 | -48.8% |
+
+## Material UI
+
+[Earlier report](../../../../site/assets/mui-benchmarks.json) measured 2026-12-16. [Raw samples](mui.json) measured 2026-12-27T00:25:36.014Z. [Input checks](mui-inputs.json) cover 2,621 files. All 1,200 samples passed validation. ZX was faster than the current reference in 2 of 30 workloads.
+
+Across 24 comparable rows, ZX improved on 0 and slowed on 24. Median row time changed by +55.1% on ZX and -44.7% on the reference.
+
+| Workload | Earlier ZX | Current ZX | Change | Earlier reference | Current reference | Change |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| counter · Load counter | 127.750000 | 142.700000 | +11.7% | 150.250000 | 75.800000 | -49.6% |
+| counter · Increment a counter | 3.000000 | 5.500000 | +83.3% | 7.000000 | 4.250000 | -39.3% |
+| counter · Update 40 chips | 2.800000 | 7.300000 | +160.7% | 4.800000 | 2.500000 | -47.9% |
+| dashboard · Load dashboard | 162.400000 | 191.250000 | +17.8% | 247.000000 | 127.400000 | -48.4% |
+| dashboard · Change reporting period | 17.150000 | 21.200000 | +23.6% | 33.050000 | 14.950000 | -54.8% |
+| form · Load form | 118.500000 | 132.350000 | +11.7% | 146.950000 | 90.000000 | -38.8% |
+| form · Type a character | 4.100000 | 5.500000 | +34.1% | 7.500000 | 4.700000 | -37.3% |
+| form · Validate email | 3.150000 | 4.500000 | +42.9% | 5.950000 | 3.000000 | -49.6% |
+| form · Check a box | 2.350000 | 3.950000 | +68.1% | 5.250000 | 2.600000 | -50.5% |
+| form · Toggle a switch | 2.400000 | 3.750000 | +56.2% | 3.900000 | 1.800000 | -53.8% |
+| form · Select a radio button | 2.100000 | 3.400000 | +61.9% | 4.150000 | 2.150000 | -48.2% |
+| form · Move a slider | 1.950000 | 2.300000 | +17.9% | 4.500000 | 2.100000 | -53.3% |
+| list · Load list | 121.050000 | 156.650000 | +29.4% | 135.650000 | 77.700000 | -42.7% |
+| list · Rotate statuses | 8.200000 | 17.350000 | +111.6% | 17.100000 | 9.850000 | -42.4% |
+| list · Reverse a list | 6.600000 | 17.500000 | +165.2% | 10.850000 | 5.750000 | -47.0% |
+| list · Filter completed rows | 5.050000 | 13.600000 | +169.3% | 8.950000 | 5.000000 | -44.1% |
+| list · Restore the list | 5.400000 | 7.600000 | +40.7% | 9.100000 | 4.950000 | -45.6% |
+| list · Grow to 240 rows | 18.450000 | 55.700000 | +201.9% | 31.350000 | 17.150000 | -45.3% |
+| list · Grow to 480 rows | 31.500000 | 84.650000 | +168.7% | 60.050000 | 34.150000 | -43.1% |
+| shell · Load shell | 129.600000 | 150.800000 | +16.4% | 152.350000 | 99.550000 | -34.7% |
+| shell · Change tabs | 4.200000 | 11.100000 | +164.3% | 13.650000 | 7.750000 | -43.2% |
+| shell · Expand the guide | 2.900000 | 4.750000 | +63.8% | 6.700000 | 4.350000 | -35.1% |
+| shell · Open a dialog | 9.450000 | 14.550000 | +54.0% | 23.200000 | 14.700000 | -36.6% |
+| shell · Dismiss a dialog | 4.050000 | 4.150000 | +2.5% | 205.650000 | 201.350000 | -2.1% |
+| showcase · Load showcase | 135.350000 | 184.500000 | — | 187.000000 | 105.750000 | — |
+| showcase · Add to cart | 4.500000 | 7.350000 | — | 6.300000 | 3.850000 | — |
+| showcase · Show the cart table | 5.850000 | 7.850000 | — | 13.700000 | 6.650000 | — |
+| showcase · Show the cart alert | 3.200000 | 5.400000 | — | 8.450000 | 4.900000 | — |
+| showcase · Play music | 3.100000 | 5.350000 | — | 4.350000 | 2.050000 | — |
+| showcase · Adjust the volume | 3.250000 | 3.550000 | — | 5.700000 | 2.900000 | — |
+
+The six showcase rows use the gallery's current source, including its imported stylesheet. Both builds must lay out the sampler above the two side-by-side cards. The earlier report lacks this stylesheet identity. Dashes exclude those six rows from the historical comparison. The React and Material versions stayed fixed, while Chromium and Node changed. The two current ZX wins were opening and dismissing the dialog.

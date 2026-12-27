@@ -26,9 +26,13 @@ fun trendLayout(fraction: Float) {
 @Composable
 fun bars(met: Boolean) {
     val dim = Color(0xFF6750A4)
+    val tint = when (met) {
+        true -> dim.copy(alpha = .12f)
+        false -> dim.copy(alpha = .8f).copy(alpha = .2f)
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(if (met) 8.dp else 2.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f).fillMaxHeight().background(dim.copy(alpha = .12f), CircleShape)
+        Box(Modifier.weight(1f).fillMaxHeight().background(tint, CircleShape)
             .semantics { contentDescription = "Wednesday" }) {
             Box(Modifier.fillMaxWidth().fillMaxHeight(.75f)
                 .background(if (met) Color.White else Color.Black, CircleShape))

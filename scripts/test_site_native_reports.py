@@ -159,13 +159,25 @@ class NativeReports(unittest.TestCase):
 
     def test_ndk_special_inputs_and_trap_targets_are_required(self):
         prior = json.loads(site_ndk.REPORT.read_text())['results']
-        for key in ('special', 'traps', 'objects'):
+        for key in ('special', 'traps', 'objects', 'signals', 'files', 'zlib', 'gzip'):
             path, probe, _ = site_ndk.CAPTURES[key]
             report = json.loads(path.read_text())
             headers = ['modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h']
             if key == 'objects':
                 headers.extend(['modules/text/ziran_text.h', 'iconv.h', 'nl_types.h', 'spawn.h', 'fcntl.h',
                                 'stdlib.h', '__random.h', 'errno.h'])
+            if key == 'signals':
+                headers.extend(['signal.h', '__sigset.h', '__signal_mask.h', 'setjmp.h', 'stdlib.h', 'errno.h'])
+            if key in ('files', 'gzip'):
+                headers.extend(['__filesystem.h', '__descriptors.h', '__fd_io.h'])
+            if key in ('zlib', 'gzip'):
+                headers.extend(['zlib.h', '__gzfile.h', *probe.MODULE_INPUTS])
+                for abi in report['abis']:
+                    inputs = report['inputs'].copy()
+                    inputs[abi] = inputs[abi].copy()
+                    del inputs[abi]['libz.a']
+                    with self.assertRaisesRegex(ValueError, 'archives'):
+                        site_ndk.merge_capture(prior, dict(report, inputs=inputs), probe)
             for header in headers:
                 with self.subTest(probe=key, header=header):
                     inputs = report['inputs'].copy()

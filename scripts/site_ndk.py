@@ -25,6 +25,10 @@ try:
     import ndk_io
     import ndk_objects
     import ndk_records
+    import ndk_signals
+    import ndk_files
+    import ndk_zlib
+    import ndk_gzip
     import ndk_special
     import ndk_traps
 finally:
@@ -55,7 +59,7 @@ def validate(report, *, probe=None):
     elif device is not None:
         raise ValueError('Missing or inconsistent physical ARM reference')
     program = probe.program() if probe else behavior.program()
-    if (any(report['inputs'][abi] != targets.ARCHIVES[abi] for abi in abis)
+    if (any(report['inputs'][abi] != behavior.archive_pins(probe, abi) for abi in abis)
             or report['artifacts']['calls.c'] != sha256(program.encode()).hexdigest()
             or any(not re.fullmatch('[0-9a-f]{64}', report['artifacts'][key]) for key in [*abis, 'calls.zx', 'calls'])):
         raise ValueError('NDK reference archives or probes changed')
@@ -65,11 +69,20 @@ def validate(report, *, probe=None):
         modules = getattr(probe, 'INPUTS', probe.SUITES)
         expected.update(('android_ndk.py', 'android-ndk.json', Path(probe.__file__).name))
         expected.update(Path(module.__file__).name for module in modules)
-        if probe in (ndk_special, ndk_traps, ndk_objects):
+        if probe in (ndk_special, ndk_traps, ndk_objects, ndk_signals, ndk_files, ndk_zlib, ndk_gzip):
             expected.update(('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'))
         if probe is ndk_objects:
             expected.update(('modules/text/ziran_text.h', 'iconv.h', 'nl_types.h', 'spawn.h', 'fcntl.h',
                              'stdlib.h', '__random.h', 'errno.h'))
+        if probe is ndk_signals:
+            expected.update(('signal.h', '__sigset.h', '__signal_mask.h', 'setjmp.h', 'stdlib.h', 'errno.h'))
+        if probe in (ndk_files, ndk_gzip):
+            expected.update(('fcntl.h', 'unistd.h', 'stdio.h', '__filesystem.h', '__paths.h', '__file_types.h',
+                             '__descriptors.h', '__fd_io.h', '__at_ops.h', 'errno.h'))
+        if probe is ndk_files:
+            expected.update(('sys/uio.h', 'sys/stat.h', 'dirent.h', '__dir_scan.h', 'glob.h', 'fnmatch.h', 'ftw.h', 'fts.h'))
+        if probe in (ndk_zlib, ndk_gzip):
+            expected.update(('zlib.h', '__gzfile.h', *probe.MODULE_INPUTS))
     if any(not isinstance(report['inputs'].get(key), str) or
            not re.fullmatch('[0-9a-f]{64}', report['inputs'][key]) for key in expected):
         raise ValueError('Missing NDK input fingerprint')
@@ -141,6 +154,10 @@ CAPTURES = {
     'records': (REPORT.with_name('android-ndk-records.json'), ndk_records, 'DNS and generator'),
     'special': (REPORT.with_name('android-ndk-special.json'), ndk_special, 'special functions and locale'),
     'objects': (REPORT.with_name('android-ndk-objects.json'), ndk_objects, 'file actions and conversion'),
+    'files': (REPORT.with_name('android-ndk-files.json'), ndk_files, 'files and directories'),
+    'zlib': (REPORT.with_name('android-ndk-zlib.json'), ndk_zlib, 'zlib compression and checksums'),
+    'gzip': (REPORT.with_name('android-ndk-gzip.json'), ndk_gzip, 'gzip files'),
+    'signals': (REPORT.with_name('android-ndk-signals.json'), ndk_signals, 'signal masks and jumps'),
     'traps': (REPORT.with_name('android-ndk-traps.json'), ndk_traps, 'floating-point trap'),
 }
 
@@ -290,6 +307,18 @@ def content(report, scorecard):
             'a child process. It also checks catalog errors, conversion bytes, buffer positions, '
             'partial writes, seeded sequences and restored generator state. '
             f'Its measured targets are {measured["objects"]}.</p>'
+            '<p>File checks compare image-local paths, descriptor offsets, tree walks, pathname matching, '
+            f'permissions and timestamps against {measured["files"]}. The Moto denied hard-link creation '
+            'during setup, so the ARMv7 file suite remains untested.</p>'
+            '<p>Checks against the pinned static libz archives cover checksums, combining partial '
+            f'checksums, buffer limits, compressed data and invalid streams on {measured["zlib"]}. '
+            f'Gzip file checks on {measured["gzip"]} include appends, flushes, file positions, '
+            'transparent data, corrupt members and pushback after format detection. Immediate '
+            'pushback before detection remains unverified because the i686 reference crashed.</p>'
+            '<p>The signal program checks blocked and pending signals, handler masks, recursive '
+            'delivery and mask restoration across nonlocal jumps. It exercises synchronous delivery '
+            'within one image. External signals and host threads remain untested. '
+            f'Its measured targets are {measured["signals"]}.</p>'
             '<p>The trap program checks exception masks, held environments and synchronous SIGFPE '
             'delivery from explicit raises. It does not test implicit arithmetic traps. '
             f'Its measured targets are {measured["traps"]}.</p>'

@@ -44,6 +44,13 @@ fun plot() {
         )
         val halfCell = (Offset(20f, 0f) + Offset(0f, 20f)) / 2f
         drawLine(color, center - halfCell, center + halfCell)
+        for (ring in 1..3) {
+            drawCircle(color.copy(alpha = .6f / ring), size.height * (.25f + ring * .125f))
+        }
+        for (i in 0 until 2) {
+            val point = center + Offset(size.width * (.125f + .125f * (i % 2)), i * 4f)
+            drawLine(color, point - Offset(1f, 0f), point + Offset(1f, 0f))
+        }
     }
 }
 

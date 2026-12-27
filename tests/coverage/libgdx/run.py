@@ -22,6 +22,7 @@ import rectangle_cases
 import collision_cases
 import affine_cases
 import matrix_cases
+import matrix4_cases
 import gl_cases
 import geometry_cases
 import math_cases
@@ -175,6 +176,7 @@ def cases():
     yield from collision_cases.cases()
     yield from affine_cases.cases()
     yield from matrix_cases.cases()
+    yield from matrix4_cases.cases()
     yield from queue_cases.cases()
     yield from unicode_cases.cases()
 
@@ -392,7 +394,7 @@ def suite_data(api, game):
 
 def client_helpers(language):
     groups = (bits_cases, vector_cases, rectangle_cases, collision_cases, affine_cases,
-              matrix_cases, queue_cases, unicode_cases, counter_cases, interpolation_cases,
+              matrix_cases, matrix4_cases, queue_cases, unicode_cases, counter_cases, interpolation_cases,
               arrays_cases, geometry_cases, contracts_cases, collections_cases,
               array_extra_cases, color_cases, records_cases, object_array_cases)
     for group in groups:
@@ -405,7 +407,7 @@ def client_sources(directory, probes):
     client = Path(directory) / 'client.ts'
     classes = {
         'math.collision': collision_cases.CLASSES,
-        'math': ('Plane', 'Affine2', 'Matrix3', 'WindowedMean', 'FloatCounter', 'MathUtils',
+        'math': ('Plane', 'Affine2', 'Matrix3', 'Matrix4', 'WindowedMean', 'FloatCounter', 'MathUtils',
                  'Circle', 'Ellipse', 'GridPoint2', 'GridPoint3', 'Vector2', 'Vector3', 'Rectangle'),
         'graphics': ('Color', 'GL20', 'GL30', 'GL31', 'GL32'),
         'utils': ('Bits', 'Queue', 'Queue.QueueIterator', 'Queue.QueueIterable', 'ObjectMap',
@@ -434,7 +436,7 @@ def client_sources(directory, probes):
                       + f'import {{IntArray, FloatArray, ByteArray, ShortArray, CharArray, BooleanArray}} from "{ROOT}/modules/gdx/arrays.c";\n'
                       + f'import {{GL20, GL30, GL31, GL32}} from "{ROOT}/modules/gdx/gl.c";\n'
                       + f'import {{Circle, Ellipse, GridPoint2, GridPoint3}} from "{ROOT}/modules/gdx/geometry.c";\n'
-                      + f'import {{Affine2, Matrix3, MathUtils, WindowedMean, FloatCounter, {interpolation_cases.exports()}}} from "{ROOT}/modules/gdx/math.c";\n'
+                      + f'import {{Affine2, Matrix3, Matrix4, MathUtils, WindowedMean, FloatCounter, {interpolation_cases.exports()}}} from "{ROOT}/modules/gdx/math.c";\n'
                       + f'import {{ {contracts_cases.exports().replace("ModelTexture, ", "")} }} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + f'import {{Bits, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
                       + f'import {{ Color }} from "{ROOT}/modules/gdx/color.c";\n'

@@ -19,5 +19,8 @@ static void zx_module_init(void) {
   Value v_Matrix3 = zx_import("ziran/gdx/math", "Matrix3");
   zx_set(api, "Matrix3", v_Matrix3);
   zxv_export("Matrix3", v_Matrix3);
+  Value v_Matrix4 = zx_import("ziran/gdx/math", "Matrix4");
+  zx_set(api, "Matrix4", v_Matrix4);
+  zxv_export("Matrix4", v_Matrix4);
   zxv_export("Library", api);
 }

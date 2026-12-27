@@ -182,3 +182,15 @@ layout of these transforms. `ziran_matrix3.h` shares value-free C99 products,
 inverses, rotations and point transforms across the adapters. The libGDX layer
 handles `val` aliasing, sequential `setToProduct` writes, singular-matrix errors
 and the choice between lookup-table and trigonometric rotation angles.
+
+## 3D transformations
+
+The 1.14.2 `Matrix4`, `Matrix3`, `Affine2`, `Vector3`, `Ray` and `BoundingBox`
+sources in the pinned Apache-2.0 source artifact define the memory layout and
+mutation contracts. Reuse `ziran_matrix3.h` for the 3D basis and its transposed
+product. The GDX adapter selects the fourth column for translations and handles
+Java's float arrays and live aliases. `Matrix3.set(Matrix4)` takes the upper-left
+block while `Affine2.set(Matrix4)` takes the fourth column. The reference also
+subtracts `M03` from all three axes in `Vector3.untransform`. The probes use
+unequal translations and distinguish a box transforming its original corners
+from a box extending itself through its changing bounds.

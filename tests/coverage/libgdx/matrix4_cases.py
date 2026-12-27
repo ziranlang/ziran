@@ -1,0 +1,105 @@
+"""Exercise Matrix4 storage, affine conversions and 3D transformations."""
+
+import re
+
+M = 'com.badlogic.gdx.math.Matrix4'
+M3 = 'com.badlogic.gdx.math.Matrix3'
+A = 'com.badlogic.gdx.math.Affine2'
+V = 'com.badlogic.gdx.math.Vector3'
+RAY = 'com.badlogic.gdx.math.collision.Ray'
+BOX = 'com.badlogic.gdx.math.collision.BoundingBox'
+VALUES = 'new float[]{1,-2,3,4,5,-6,7,8,-9,10,11,-12,13,14,-15,16}'
+BASE = f'var a = new Matrix4({VALUES}); '
+AFFINE = 'new Affine2().setToShearing(2,-3).translate(4,5)'
+
+
+def changes():
+    yield 'idt()', 'idt()'
+    yield 'tra()', 'tra()'
+    yield 'set(float[])', 'set(new float[]{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17})'
+    yield f'set({M3})', 'set(new Matrix3(new float[]{2,3,4,-5,6,7,8,9,-10}))'
+    yield f'set({V},{V},{V},{V})', ('set(new Vector3(1,2,3),new Vector3(4,5,6),'
+                                     'new Vector3(7,8,9),new Vector3(-1,-2,-3))')
+    for op in ('set', 'setAsAffine'):
+        yield f'{op}({A})', f'{op}({AFFINE})'
+        yield f'{op}({M})', f'{op}(new Matrix4().setToTranslationAndScaling(4,5,6,7,-8,9))'
+        yield f'{op}({M})', f'{op}(a)'
+    for op in ('setToTranslation', 'setTranslation', 'trn', 'setToScaling'):
+        yield f'{op}({V})', f'{op}(new Vector3(-5,0.5f,7))'
+        yield f'{op}(float,float,float)', f'{op}(-3,0,4)'
+    yield f'setToTranslationAndScaling({V},{V})', ('setToTranslationAndScaling('
+                                                   'new Vector3(-1,2,3),new Vector3(4,0,-6))')
+    yield 'setToTranslationAndScaling(float,float,float,float,float,float)', 'setToTranslationAndScaling(2,-1,4,5,-2,3)'
+
+
+def fixtures():
+    for i in range(16):
+        key = f'M{i % 4}{i // 4}'
+        yield M, key, BASE + f'return a.val[Matrix4.{key}];'
+        yield M, '<init>()', f'return new Matrix4().val[{i}];'
+        yield M, '<init>(float[])', f'var v = {VALUES}; var a = new Matrix4(v); v[{i}] = 99; return a.val[{i}];'
+        for signature, expr in [(f'<init>({M})', 'new Matrix4(a)'), ('cpy()', 'a.cpy()')]:
+            yield M, signature, BASE + f'var b = {expr}; a.idt(); return b.val[{i}];'
+    yield M, 'val', BASE + 'a.val[13] = 17; return a.getTranslation(new Vector3()).y;'
+    yield M, 'getValues()', BASE + 'return a.getValues() == a.val;'
+    yield M, 'getValues()', BASE + 'var v = a.getValues(); v[2] = -9; a.tra(); return v[8];'
+    for signature, expr in changes():
+        start = BASE + f'var values = a.val; var result = a.{expr}; '
+        yield M, signature, start + 'return result == a && values == a.val;'
+        for i in range(16):
+            yield M, signature, start + f'return a.val[{i}];'
+    for i in range(9):
+        yield M3, f'set({M})', BASE + f'var b = new Matrix3().set(a); a.idt(); return b.val[{i}];'
+    for field in ('m00', 'm01', 'm02', 'm10', 'm11', 'm12'):
+        yield A, f'set({M})', BASE + f'var b = new Affine2().set(a); a.idt(); return b.{field};'
+    for value in ('out == result', 'result.x', 'result.y', 'result.z'):
+        yield M, f'getTranslation({V})', BASE + 'var out = new Vector3(); var result = a.getTranslation(out); return ' + value + ';'
+    for i in range(13):
+        yield M, 'extract4x3Matrix(float[])', BASE + f'var dst = {VALUES}; a.extract4x3Matrix(dst); return dst[{i}];'
+    for size in (0, 7, 11):
+        yield M, 'extract4x3Matrix(float[])', BASE + (f'var dst = new float[{size}]; try {{ a.extract4x3Matrix(dst); return -1; }} '
+                                                     'catch (Exception e) { return dst.length; }')
+    for expr in ('new Matrix4(new float[15])', 'a.set(new float[15])'):
+        signature = 'set(float[])' if expr.startswith('a.') else '<init>(float[])'
+        yield M, signature, BASE + f'try {{ {expr}; return -1; }} catch (Exception e) {{ return a.val[5]; }}'
+    for edit in ('', 'a.setToTranslation(1,2,3);', 'a.val[4] = 0.0000005f;', 'a.val[4] = -0.000002f;',
+                 'a.val[15] = 0;', 'a.val[10] = -1;', 'a.val[3] = 5;'):
+        yield M, 'hasRotationOrScaling()', f'var a = new Matrix4(); {edit} return a.hasRotationOrScaling();'
+
+
+    for start in (BASE, 'var a = new Matrix4().setToTranslationAndScaling(4,-5,6,2,-3,0.5f); ',
+                  'var a = new Matrix4().setToScaling(0,0,0); '):
+        for op in ('mul', 'traMul', 'prj', 'rot', 'unrotate', 'untransform', 'mul4x3'):
+            packed = op == 'mul4x3'
+            setup = 'var packed = new float[12]; a.extract4x3Matrix(packed); ' if packed else ''
+            signature = op + ('(float[])' if packed else f'({M})')
+            call = f'var v = new Vector3(-2,3,5); var result = v.{op}({"packed" if packed else "a"}); '
+            for field in ('result == v', 'v.x', 'v.y', 'v.z'):
+                yield V, signature, start + setup + call + f'return {field};'
+        ray = ('var ray = new Ray(new Vector3(3,5,-7),new Vector3(-1,0,4)); '
+               'var o = ray.origin; var d = ray.direction; var result = ray.mul(a); ')
+        for field in ('result == ray && o == ray.origin && d == ray.direction', 'o.x', 'o.y', 'o.z', 'd.x', 'd.y', 'd.z'):
+            yield RAY, f'mul({M})', start + ray + f'return {field};'
+        box = ('var b = new BoundingBox(new Vector3(-2,1,3),new Vector3(4,3,5)); '
+               'var lo = b.min; var hi = b.max; ')
+        for signature, expr in ((f'mul({M})','b.mul(a)'), (f'ext({BOX},{M})','b.ext(b,a)'),
+                                (f'ext({BOX},{M})','b.ext(new BoundingBox(new Vector3(-1,2,3),new Vector3(3,5,4)),a)')):
+            for field in ('result == b && b.min == lo && b.max == hi', 'lo.x', 'lo.y', 'lo.z', 'hi.x', 'hi.y', 'hi.z',
+                          'b.getWidth()', 'b.getHeight()', 'b.getDepth()', 'b.getCenterX()', 'b.getCenterY()', 'b.getCenterZ()'):
+                yield BOX, signature, start + box + f'var result = {expr}; return {field};'
+
+
+def helpers(language):
+    for i, (_, _, body) in enumerate(fixtures()):
+        if language == 'java':
+            yield f'static Object matrix4Case{i}() {{ {body} }}\n'
+        else:
+            body = re.sub(r'(?<=[0-9])f\b', '', body.replace('var ', 'const ').replace('catch (Exception e)', 'catch (e)'))
+            body = re.sub(r'new float\[\]\{([^}]*)\}', r'[\1]', body)
+            body = re.sub(r'new float\[(\d+)\]', r'new Array<number>(\1)', body)
+            yield f'function matrix4Case{i}(): any {{ {body} }}\n'
+
+
+def cases():
+    for i, (owner, signature, _) in enumerate(fixtures()):
+        yield owner, signature, f'matrix4Case{i}()'

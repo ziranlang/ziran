@@ -43,5 +43,24 @@ export function main() {
   if (!(affine.m02 == 4)) {
     throw new Error("affine.m02");
   }
+  const world = m.Matrix4();
+  world.set(matrix);
+  if (!(world.getValues()[12] == 6)) {
+    throw new Error("world.getValues()[12]");
+  }
+  if (!(world.getValues()[13] == 7)) {
+    throw new Error("world.getValues()[13]");
+  }
+  world.trn(3, 4, 5);
+  if (!(world.getValues()[14] == 5)) {
+    throw new Error("world.getValues()[14]");
+  }
+  affine.set(world);
+  if (!(affine.m02 == 9)) {
+    throw new Error("affine.m02");
+  }
+  if (!(affine.m12 == 11)) {
+    throw new Error("affine.m12");
+  }
   print("PASS gdx/math -> modules/gdx/math.c");
 }

@@ -82,6 +82,19 @@ int main(void) {
     zxv_print(zx("FAIL gdx/vector3: assertion"));
     return 1;
   };
+  zx_method(origin, "mul4x3", zx_list(1, 0, 0, 0, 2, 0, 0, 0, 3, 4, 5, 6));
+  if (!zx_equal(zx_get(origin, "x"), 5)) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(origin, "y"), 9)) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(origin, "z"), 15)) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/vector3 -> modules/gdx/vector3.c"));
   return 0;
 }

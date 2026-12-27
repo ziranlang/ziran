@@ -58,5 +58,15 @@ export function main() {
   if (!(plane.distance(direction) == 0)) {
     throw new Error("plane.distance(direction)");
   }
+  origin.mul4x3([1, 0, 0, 0, 2, 0, 0, 0, 3, 4, 5, 6]);
+  if (!(origin.x == 5)) {
+    throw new Error("origin.x");
+  }
+  if (!(origin.y == 9)) {
+    throw new Error("origin.y");
+  }
+  if (!(origin.z == 15)) {
+    throw new Error("origin.z");
+  }
   print("PASS gdx/vector3 -> modules/gdx/vector3.c");
 }

@@ -149,7 +149,7 @@ def declarations(directory, name):
     return body
 
 
-def run_jvm(source, scratch, output):
+def run_jvm(source, scratch, output, *dependencies):
     cache = Path(os.environ.get("GRADLE_USER_HOME", Path.home() / ".gradle")) / "caches/modules-2/files-2.1"
 
     def jar(name, version="2.3.20", group="org.jetbrains.kotlin"):
@@ -164,7 +164,7 @@ def run_jvm(source, scratch, output):
                                 jar("kotlinx-coroutines-core-jvm", "1.8.0", "org.jetbrains.kotlinx")])
     java = ["java", "-XX:ActiveProcessorCount=1", "-Xmx384m", "-Dfile.encoding=UTF-8", "-cp"]
     subprocess.run([*java, compiler, "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "-no-stdlib", "-no-reflect",
-                    "-classpath", stdlib, "-jvm-target", "17", "-d", scratch, source], check=True, timeout=120)
+                    "-classpath", stdlib, "-jvm-target", "17", "-d", scratch, source, *dependencies], check=True, timeout=120)
     subprocess.run([*java, os.pathsep.join([str(scratch), stdlib]),
                     f"xyz.waozi.sleep.{source.stem}Kt"], stdout=output, check=True, timeout=60)
 

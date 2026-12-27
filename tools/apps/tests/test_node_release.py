@@ -71,6 +71,21 @@ class NodeReleaseTest(unittest.TestCase):
                     import_node_app(self.packet(value, bytes(damaged)), self.root, self.pins, APP_ID)
         self.assertFalse((self.root / APP_ID).exists())
 
+    def test_optional_sections_and_unknown_bits(self):
+        for mask in (7, 23, 39, 55):
+            with self.subTest(mask=mask):
+                data = bytearray(self.image)
+                data[12:16] = mask.to_bytes(4, "little")
+                value, payload = self.sign(data, sequence=mask)
+                import_node_app(self.packet(value, payload), self.root, self.pins, APP_ID)
+        for bit in (8, 64, 128, 1 << 31):
+            with self.subTest(bit=bit):
+                data[12:16] = (55 | bit).to_bytes(4, "little")
+                with self.assertRaisesRegex(ValueError, "ZX01"):
+                    self.sign(data)
+                with self.assertRaisesRegex(ValueError, "ZX header"):
+                    import_node_app(self.packet(value, bytes(data)), self.root, self.pins, APP_ID)
+
     def test_history_keeps_only_current_images(self):
         first, data = self.sign(self.image)
         import_node_app(self.packet(first, data), self.root, self.pins, APP_ID)

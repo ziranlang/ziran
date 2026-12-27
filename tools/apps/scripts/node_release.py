@@ -26,6 +26,7 @@ SIGNING_DOMAIN = "mesh-zib-release-v2"
 # code, block prefixes and text every current image uses.
 ZX_REVISIONS = (1, 2)
 ZX_FEATURES = 7
+ZX_OPTIONAL_FEATURES = 16 | 32  # Parent types and source lines.
 ZX_HEADER = Struct("<4sIII")
 METADATA_LIMIT = 65536
 MAX_NUMBER = 2**31 - 1
@@ -105,7 +106,8 @@ def _current_image(data, size):
     if len(data) < ZX_HEADER.size:
         return False
     magic, revision, length, features = ZX_HEADER.unpack_from(data)
-    return magic == b"ZX01" and revision in ZX_REVISIONS and length == size and features == ZX_FEATURES
+    return (magic == b"ZX01" and revision in ZX_REVISIONS and length == size
+            and (features & ~ZX_OPTIONAL_FEATURES) == ZX_FEATURES)
 
 
 def node_app_release(name, key, key_id, beta=False, *, ledger_path, bundle_directory, publishers=()):

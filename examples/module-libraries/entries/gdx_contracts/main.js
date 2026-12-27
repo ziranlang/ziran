@@ -60,8 +60,43 @@ export function main() {
   const tile = m.StaticTiledMapTile(region);
   tile.setId(17);
   tile.setOffsetY(4);
+  const props = tile.getProperties();
+  props.put("name", "ground");
+  if (!(props.containsKey("name") == true)) {
+    throw new Error('props.containsKey("name")');
+  }
+  if (!(props.get("name") == "ground")) {
+    throw new Error('props.get("name")');
+  }
+  const mapItem = m.MapObject();
+  mapItem.setName("tree");
+  const mapItems = tile.getObjects();
+  mapItems.add(mapItem);
+  if (!(mapItems.getIndex("tree") == 0)) {
+    throw new Error('mapItems.getIndex("tree")');
+  }
+  if (!(mapItems.getCount() == 1)) {
+    throw new Error("mapItems.getCount()");
+  }
+  const group = m.MapGroupLayer();
+  const groupLayers = group.getLayers();
+  groupLayers.add(tiles);
+  if (!(groupLayers.size() == 1)) {
+    throw new Error("groupLayers.size()");
+  }
+  if (!((groupLayers.get(0) == tiles) == true)) {
+    throw new Error("equal(groupLayers.get(0), tiles)");
+  }
   tile.setBlendMode(m.BlendMode.NONE);
   const duplicate = m.StaticTiledMapTile(tile);
+  props.clear();
+  if (!(duplicate.getProperties().get("name") == "ground")) {
+    throw new Error('duplicate.getProperties().get("name")');
+  }
+  mapItems.add(m.MapObject());
+  if (!(duplicate.getObjects().getCount() == 2)) {
+    throw new Error("duplicate.getObjects().getCount()");
+  }
   if (!(duplicate.getId() == 17)) {
     throw new Error("duplicate.getId()");
   }

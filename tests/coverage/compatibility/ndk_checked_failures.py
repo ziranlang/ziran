@@ -3,11 +3,12 @@
 import json
 import os
 from pathlib import Path
-import resource
+import signal
 import subprocess
 import tempfile
 
 import ndk_behavior as behavior
+from ndk_children import observe
 import ndk_checked
 import ndk_local
 import ndk_settings
@@ -65,7 +66,7 @@ def verify(label, command, work, calls):
     if run(0).returncode:
         raise ValueError(f'{label} failed the normal return control')
     status = run(1).returncode
-    if not status or status in (91, 92):
+    if status != -signal.SIGABRT:
         raise ValueError(f'{label} failed the abort control')
     for index, call in enumerate(calls, 2):
         result = run(index)
@@ -75,7 +76,6 @@ def verify(label, command, work, calls):
 
 
 def main():
-    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     pin = json.loads((behavior.HERE / 'android-ndk.json').read_text())
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
     tools = sdk / 'ndk' / pin['version'].split()[0] / 'toolchains/llvm/prebuilt/linux-x86_64'
@@ -90,7 +90,7 @@ def main():
             if {p.name: behavior.digest(p) for p in targets.archives(tools, abi)} != targets.ARCHIVES[abi]:
                 raise ValueError('Unexpected NDK libraries')
             binary = targets.build(tools, abi, src, names)
-            verify(abi, ['unshare', '--user', '--map-current-user', '--pid', '--fork', binary], work, calls)
+            verify(abi, [binary], work, calls)
         behavior.command(behavior.COMPILER, 'source', src, '-o', image)
         verify('zx', [behavior.RUNNER, image], work, calls)
         behavior.command(behavior.COMPILER, 'build', image, '--target', 'native', '-o', native)
@@ -98,4 +98,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    observe(main)

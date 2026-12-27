@@ -2,12 +2,12 @@
 
 import os
 from pathlib import Path
-import resource
 import subprocess
 import tempfile
 
 from native import inventory
 import ndk_behavior as behavior
+from ndk_children import observe
 import ndk_checked_failures as checked
 import ndk_files as files
 import ndk_io
@@ -33,7 +33,6 @@ def invalid_calls():
 
 
 def main():
-    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     pin = inventory('android-ndk', symbols=True)
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
     tools = sdk / 'ndk' / pin['version'].split()[0] / 'toolchains/llvm/prebuilt/linux-x86_64'
@@ -58,9 +57,8 @@ def main():
             missing = {f'{abi}/libc.so:{s}' for s in targets.exported_names(abi, checks)} - entries
             if missing:
                 raise ValueError(f'Unknown NDK exports: {sorted(missing)}')
-            command = ['unshare', '--user', '--map-current-user', '--pid', '--fork']
             binary = targets.build(tools, abi, source, set(checks))
-            output = subprocess.check_output([*command, binary], cwd=work, text=True, timeout=30)
+            output = subprocess.check_output([binary], cwd=work, text=True, timeout=30)
             for name, values in ndk_io.parse(output, suites).items():
                 for label, passed in zip(checks[name], values, strict=True):
                     if not passed:
@@ -69,10 +67,10 @@ def main():
                 raise ValueError(f'{abi} left file fixtures behind')
             print(f'{abi}: {len(checks)} exports, {sum(map(len, checks.values()))} checks', flush=True)
             binary = targets.build(tools, abi, invalid, guards)
-            checked.verify(abi, [*command, binary], work, calls)
+            checked.verify(abi, [binary], work, calls)
             if any(work.iterdir()):
                 raise ValueError(f'{abi} left files behind after rejected calls')
 
 
 if __name__ == '__main__':
-    main()
+    observe(main)

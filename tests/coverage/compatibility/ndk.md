@@ -147,8 +147,10 @@ second bound on `__stpncpy_chk2` changes the return convention compared with
 
 Run `python3 tests/coverage/compatibility/ndk_checked_failures.py` after building
 the compiler and runner. Each intentionally short bound runs in a separate
-process and must match the same executor's `abort()` control. A normal return
-control runs first. Those checks run on x86 and both ZX executors only. They
+process and must terminate with `SIGABRT`, like the `abort()` control. Python
+runs as PID 1 inside the private namespace and reads the actual status of each
+child. This avoids treating an ordinary exit with code 127 as a signal.
+A normal return control runs first. Those checks run on x86 and both ZX executors only. They
 are separate from the successful calls used for timings and counts.
 
 Run `python3 tests/benchmarks/coverage/android_ndk.py --posix --report site/assets/android-ndk-posix.json`

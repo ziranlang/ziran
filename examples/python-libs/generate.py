@@ -22,6 +22,10 @@ def inventory():
     parser = (ROOT / 'src/compiler/frontends/python/parser.c').read_text()
     table = parser.split('static const char *stdlib_module(const char *module) {', 1)[1].split('for (size_t i', 1)[0]
     entries = re.findall(r'\{"([^"\\]+)", "([^"\\]+)"\}', table)
+    # The re intrinsic uses python-re through the compiler's $stringRegex
+    # dependency. Keep its original example position and six clients.
+    if 're' not in dict(entries) and '{"$stringRegex", "python-re/re.c"}' in parser:
+        entries.insert(entries.index(('pathlib', 'python-pathlib/pathlib.c')), ('re', 'python-re/re.c'))
     # These package examples also exercise aliases resolved outside the table.
     entries.extend((name, source) for name, source in (
         ('collections', 'python-collections/collections.c'),

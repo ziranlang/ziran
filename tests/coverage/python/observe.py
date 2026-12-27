@@ -99,7 +99,7 @@ def public_member(value, name, origins):
     # package exports the very same concrete class (checked below).
     module = {'_io': 'io', '_struct': 'struct', 'pathlib._local': 'pathlib',
               'posix': 'os', 'zipfile._path': 'zipfile', '_contextvars': 'contextvars',
-              'json.encoder': 'json'}.get(module, module)
+              'json.encoder': 'json', 'json.decoder': 'json'}.get(module, module)
     if module == '_asyncio' or module.startswith('asyncio.'):
         module = 'asyncio'
     export = cls.__name__

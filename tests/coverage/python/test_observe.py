@@ -309,6 +309,21 @@ list(other.iterencode(3))
         self.assertEqual(observe(source, 'encoder.py', '@stdlib'), [
             'stdlib.json.JSONEncoder', 'stdlib.json.JSONEncoder.encode'])
 
+    def test_json_decoder_requires_the_public_class_and_an_executed_method(self):
+        source = """
+import json
+decoder = json.JSONDecoder()
+decoder.raw_decode('42!')
+if False:
+    decoder.decode('false')
+class Custom(json.JSONDecoder):
+    pass
+other = Custom()
+other.decode('1')
+"""
+        self.assertEqual(observe(source, 'decoder.py', '@stdlib'), [
+            'stdlib.json.JSONDecoder', 'stdlib.json.JSONDecoder.raw_decode'])
+
     def test_contextvars_checks_the_public_export_and_receiver(self):
         source = """
 import contextvars

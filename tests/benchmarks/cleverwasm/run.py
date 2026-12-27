@@ -133,6 +133,35 @@ def wrapper_executes_callee(functions, wrapper_id, implementation_id):
     return None
 
 
+def typed_external_chain(graph, export, wrapper, guest):
+    """Check both forwarding calls when the static guest has no ABI clone.
+
+    The export takes and returns f64 at the ABI boundary. Only the exact
+    f64 -> i32 -> call -> f64 sequence passes, including the data flow. The
+    typed bench_call must forward its argument and return the guest result.
+    """
+    functions = graph['functions']
+    signatures = graph.get('signatures', [])
+    if len({functions[i]['module'] for i in (export, wrapper, guest)}) != 1:
+        return False
+    for index, kind in [(export, 'f64'), (wrapper, 'i32'), (guest, 'i32')]:
+        sig = functions[index]['signature']
+        if (not 0 <= sig < len(signatures) or signatures[sig] !=
+                {'parameters': [kind], 'result': kind, 'convention': 0}):
+            return False
+    for index, kind, target in [(export, 'f64', wrapper), (wrapper, 'i32', guest)]:
+        blocks = functions[index]['blocks']
+        if len(blocks) != 1 or blocks[0]['parameters'] != [{'id': 0, 'type': kind}]:
+            return False
+        expected = ([('convert', [6, 0], 1), ('call', [target, 1], 2),
+                     ('convert', [4, 2], 3), ('return', [3], None)] if index == export else
+                    [('call', [target, 0], 1), ('return', [1], None)])
+        if [(op['op'], op['operands'], op.get('result'))
+                for op in blocks[0]['instructions']] != expected:
+            return False
+    return True
+
+
 def external_bodies(graph, source, entered, calls):
     """Resolve the external-call chain inside one captured guest graph.
 
@@ -140,7 +169,8 @@ def external_bodies(graph, source, entered, calls):
     names alone are ambiguous. The exported body comes from the export's
     writes, and the same-name implementation and the original guest come from
     direct call edges, with signatures pairing each implementation with its
-    guest side. The export and its wrapper must be entered once per call. A
+    guest side. Each call must enter the export. An inlined typed wrapper
+    requires proof of both forwarding calls from that export. A
     guest implementation without its own frames counts as inlined only when
     the wrapper's executed path to it is proven; otherwise it is marked
     unproven instead of assumed.
@@ -170,14 +200,20 @@ def external_bodies(graph, source, entered, calls):
     implementation_id = implementations.pop()
     originals = [i for i, name in enumerate(names)
                  if name == guest_name and i != implementation_id]
-    if len(originals) != 1:
+    typed = not originals and typed_external_chain(graph, export_id, wrapper_id, implementation_id)
+    if typed:
+        original_id = implementation_id
+    elif len(originals) == 1:
+        original_id = originals[0]
+        signatures = [function['signature'] for function in functions]
+        if (signatures[original_id] != signatures[export_id]
+                or signatures[implementation_id] != signatures[wrapper_id]):
+            raise ValueError('Implementation signatures do not pair with their guest side')
+    else:
         raise ValueError('Original guest body missing or ambiguous')
-    original_id = originals[0]
-    signatures = [function['signature'] for function in functions]
-    if (signatures[original_id] != signatures[export_id]
-            or signatures[implementation_id] != signatures[wrapper_id]):
-        raise ValueError('Implementation signatures do not pair with their guest side')
-    if entered.get(export_id) != calls or entered.get(wrapper_id) != calls:
+    wrapper_entries = entered.get(wrapper_id, 0)
+    wrapper_inlined = typed and wrapper_entries == 0
+    if entered.get(export_id) != calls or (not wrapper_inlined and wrapper_entries != calls):
         raise ValueError('Original external guest bodies were not compiled and entered')
     entries = entered.get(implementation_id, 0)
     if entries == 0:
@@ -192,7 +228,8 @@ def external_bodies(graph, source, entered, calls):
                 original_guest_body=implementation_id,
                 original_guest_source_body=original_id,
                 external_export_entries=entered[export_id],
-                external_wrapper_entries=entered[wrapper_id],
+                external_wrapper_entries=wrapper_entries,
+                external_wrapper_inlined=wrapper_inlined,
                 original_guest_entries=entries,
                 guest_implementation_inlined=inlined,
                 guest_implementation_proof=reason)

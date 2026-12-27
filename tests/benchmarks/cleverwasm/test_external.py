@@ -179,6 +179,52 @@ class ResolutionTest(unittest.TestCase):
                             {2: 8, 7: 8}, 8)
 
 
+class TypedChainTest(unittest.TestCase):
+    def setUp(self):
+        def forward(index, signature, kind, ops):
+            return body(index, 'bench_call', signature, blocks=[{
+                'parameters': [{'id': 0, 'type': kind}], 'instructions': ops}])
+        self.export = [instruction('convert', 9, [6, 0], 1),
+                       instruction('call', 37, [1, 1], 2),
+                       instruction('convert', 9, [4, 2], 3), ret(3)]
+        self.wrapper = [call(2, 1), ret(1)]
+        self.data = graph([forward(0, 0, 'f64', self.export),
+                           forward(1, 1, 'i32', self.wrapper),
+                           body(2, 'w2c_guest_call_id_0', 1)], 0)
+        self.data['signatures'] = [{'parameters': [kind], 'result': kind, 'convention': 0}
+                                   for kind in ['f64', 'i32']]
+
+    def test_inlined_chain(self):
+        result = external_bodies(self.data, SOURCE, {0: 8}, 8)
+        self.assertTrue(result['external_wrapper_inlined'])
+        self.assertEqual(result['external_wrapper_entries'], 0)
+        self.assertTrue(result['guest_implementation_inlined'])
+        self.assertEqual(result['original_guest_source_body'], 2)
+
+    def test_entered_chain(self):
+        result = external_bodies(self.data, SOURCE, {0: 8, 1: 8, 2: 8}, 8)
+        self.assertFalse(result['external_wrapper_inlined'])
+        self.assertFalse(result['guest_implementation_inlined'])
+
+    def test_reject_unverified_forwarding(self):
+        for op in [*self.export, *self.wrapper]:
+            with self.subTest(op=op):
+                op['operands'][-1] += 1
+                with self.assertRaises(ValueError):
+                    external_bodies(self.data, SOURCE, {0: 8}, 8)
+                op['operands'][-1] -= 1
+
+    def test_reject_wrong_typed_signature(self):
+        self.data['functions'][2]['signature'] = 0
+        with self.assertRaises(ValueError):
+            external_bodies(self.data, SOURCE, {0: 8}, 8)
+
+    def test_reject_partial_counts(self):
+        for profile in [{0: 7}, {0: 8, 1: 4}, {0: 8, 2: 5}]:
+            with self.assertRaises(ValueError):
+                external_bodies(self.data, SOURCE, profile, 8)
+
+
 class RetainedDataTest(unittest.TestCase):
     def test_retained_external_capture(self):
         folder = os.environ.get('CLEVERWASM_RETAINED')
@@ -192,7 +238,8 @@ class RetainedDataTest(unittest.TestCase):
                    for row in rows if row['function_id'] != 'loaded'}
         result = external_bodies(graph_data, source, entered, 8)
         self.assertEqual(result['external_export_entries'], 8)
-        self.assertEqual(result['external_wrapper_entries'], 8)
+        self.assertEqual(result['external_wrapper_entries'],
+                         0 if result['external_wrapper_inlined'] else 8)
         if result['original_guest_entries'] == 0:
             self.assertIs(result['guest_implementation_inlined'], True)
         else:

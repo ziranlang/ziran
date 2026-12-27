@@ -110,8 +110,13 @@ loads the actual AOT package, initializes once and times eight public `zx_call`
 invocations with the original argument. The imported identity is a native
 callback in that process. Every warmup and sample must report exactly the
 expected callback count. A separate execution profile must show eight entries
-to the exported wrapper, compiled entries to its original `w2c_guest_` body,
-zero interpreted entries and the exact total callback count. The execution
+to the exported wrapper, zero interpreted entries and the exact total callback
+count. For a static `w2c_guest_` function without a separate ABI copy, the graph
+must prove that the export converts the incoming argument, calls the typed
+wrapper exactly once and returns its converted result. That wrapper must pass
+its argument directly to the original guest and return the result. The report
+keeps zero frame counts for inlined functions. Partial entry counts, ambiguous
+bodies and unproven call paths invalidate the measurement. The execution
 contract binds the host hash, Wasm hash, export, argument and sample settings;
 the checked graph is bound to the same image. The same four alternating pairs,
 three warmups, five scored samples and 15-second runtime deadline apply.

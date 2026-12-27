@@ -28,4 +28,17 @@ out = m.Vector2()
 assert (rectangle.getSize(out) == out) == True, "equal(rectangle.getSize(out), out)"
 assert out.x == 9, "out.x"
 assert out.y == 10, "out.y"
+triangle = m.Polygon([0, 0, 4, 0, 0, 3])
+assert triangle.area() == 6, "triangle.area()"
+assert triangle.contains(1, 1) == True, "triangle.contains(1, 1)"
+assert triangle.contains(3, 2) == False, "triangle.contains(3, 2)"
+triangle.setScale(2, 1)
+assert triangle.area() == 12, "triangle.area()"
+assert triangle.getBoundingRectangle().width == 8, "triangle.getBoundingRectangle().width"
+route = m.Polyline([0, 0, 3, 4])
+assert route.getLength() == 5, "route.getLength()"
+route.setScale(2, 2)
+assert route.getScaledLength() == 10, "route.getScaledLength()"
+assert m.GeometryUtils.triangleArea(0, 0, 4, 0, 0, 3) == 6, "m.GeometryUtils.triangleArea(0, 0, 4, 0, 0, 3)"
+assert m.GeometryUtils.lowestPositiveRoot(1, -5, 6) == 2, "m.GeometryUtils.lowestPositiveRoot(1, -5, 6)"
 print("PASS gdx/gdx -> modules/gdx/gdx.c")

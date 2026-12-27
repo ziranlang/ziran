@@ -6,7 +6,7 @@ Run from the Ziran checkout with the coverage suite's JDK, pinned libGDX
 ```sh
 export JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m'
 python3 -B tests/benchmarks/libgdx/benchmark.py --output "$TMPDIR/libgdx.json"
-for scope in geometry gl color array-extra maps object-array records contracts \
+for scope in geometry polygon gl color array-extra maps object-array records contracts \
     math-utils math-extensions bits vectors vector4 rectangle queue unicode \
     collision frustum affine matrix matrix4 quaternion random arrays array-random array-text
 do

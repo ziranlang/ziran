@@ -62,6 +62,40 @@ public class Main {
         if (!(Values.equal(out.y, 10))) {
             throw new RuntimeException("out.y");
         };
+        var triangle = Library.Polygon(Values.array(0, 0, 4, 0, 0, 3));
+        if (!(Values.equal(triangle.area(), 6))) {
+            throw new RuntimeException("triangle.area()");
+        };
+        if (!(Values.equal(triangle.contains(1, 1), true))) {
+            throw new RuntimeException("triangle.contains(1, 1)");
+        };
+        if (!(Values.equal(triangle.contains(3, 2), false))) {
+            throw new RuntimeException("triangle.contains(3, 2)");
+        };
+        triangle.setScale(2, 1);
+        if (!(Values.equal(triangle.area(), 12))) {
+            throw new RuntimeException("triangle.area()");
+        };
+        if (!(Values.equal(triangle.getBoundingRectangle().width, 8))) {
+            throw new RuntimeException(("triangle.getBoundingRectangle("
+                + ").width"));
+        };
+        var route = Library.Polyline(Values.array(0, 0, 3, 4));
+        if (!(Values.equal(route.getLength(), 5))) {
+            throw new RuntimeException("route.getLength()");
+        };
+        route.setScale(2, 2);
+        if (!(Values.equal(route.getScaledLength(), 10))) {
+            throw new RuntimeException("route.getScaledLength()");
+        };
+        if (!(Values.equal(Library.GeometryUtils.triangleArea(0, 0, 4, 0, 0, 3), 6))) {
+            throw new RuntimeException(("Library.GeometryUtils.triangleArea(0"
+                + ", 0, 4, 0, 0, 3)"));
+        };
+        if (!(Values.equal(Library.GeometryUtils.lowestPositiveRoot(1, -5, 6), 2))) {
+            throw new RuntimeException(("Library.GeometryUtils.lowestPositive"
+                + "Root(1, -5, 6)"));
+        };
         System.out.println(("PASS gdx/gdx -> modules/gdx/gd"
             + "x.c"));
     }

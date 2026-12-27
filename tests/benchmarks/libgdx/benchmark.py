@@ -23,7 +23,9 @@ def ts_import(name):
 def collection_or_vector_sources(directory, probes, cases):
     java = directory / 'Reference.java'
     ts = directory / 'client.ts'
-    if cases is suite.geometry_cases:
+    if cases is suite.polygon_cases:
+        imports = [(suite.PACKAGE + name, 'gdx.c') for name in ('Polygon', 'Polyline', 'Vector2', 'GeometryUtils')]
+    elif cases is suite.geometry_cases:
         imports = [(suite.PACKAGE + name, 'geometry.c') for name in ('Circle', 'Ellipse', 'GridPoint2', 'GridPoint3')]
         imports.extend([(suite.PACKAGE + 'Vector2', 'gdx.c'), (suite.PACKAGE + 'Rectangle', 'gdx.c'),
                         (suite.PACKAGE + 'Vector3', 'vector3.c')])
@@ -144,7 +146,7 @@ def inputs():
     paths.extend([Path(__file__).resolve(), ROOT / 'modules/text/ziran_text.h',
                   ROOT / 'modules/bytes/ieee754.h', ROOT / 'modules/math/random.h',
                   ROOT / 'modules/math/ziran_math.h', ROOT / 'modules/math/ziran_batch.h',
-                  ROOT / 'modules/math/ziran_vector.h',
+                  ROOT / 'modules/math/ziran_vector.h', ROOT / 'modules/math/ziran_polygon.h',
                   ROOT / 'modules/math/ziran_vector3.h', ROOT / 'modules/math/ziran_matrix3.h',
                   ROOT / 'modules/math/ziran_matrix4.h', ROOT / 'modules/math/ziran_quaternion.h',
                   ROOT / 'modules/ui/components.h'])
@@ -154,6 +156,7 @@ def inputs():
 # Each focused command owns one subset of the aggregate probe list.
 WORKLOADS = {
     'geometry': ('geometry and base vectors', suite.geometry_cases),
+    'polygon': ('polygons, polylines and geometry utilities', suite.polygon_cases),
     'gl': ('GL constants', suite.gl_cases),
     'color': ('Color', suite.color_cases),
     'array-extra': ('BooleanArray and CharArray', suite.array_extra_cases),

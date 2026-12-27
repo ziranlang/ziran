@@ -9,7 +9,8 @@ import zlib
 from native import inventory
 import ndk_behavior as behavior
 import ndk_targets as targets
-import ndk_zlib as probe
+import ndk_gzip
+import ndk_zlib
 
 
 # Require genuine RFC 1950 streams, including for level zero and binary data.
@@ -44,34 +45,41 @@ def main():
     pin = inventory('android-ndk', symbols=True)
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
     tools = sdk / 'ndk' / pin['version'].split()[0] / 'toolchains/llvm/prebuilt/linux-x86_64'
-    groups = probe.groups()
     entries = {entry.split('@@')[0] for entry in pin['symbols']}
     with tempfile.TemporaryDirectory(prefix='ndk-zlib-') as scratch:
         root = Path(scratch)
         source = root / 'calls.c'
-        source.write_text(probe.program())
+        work = root / 'work'
+        work.mkdir()
         encode = root / 'encode.c'
         encode.write_text(streams())
+        command = ['unshare', '--user', '--map-current-user', '--pid', '--fork']
         for abi in (*targets.HOST, targets.ARM):
             if {p.name: behavior.digest(p) for p in targets.archives(tools, abi)} != targets.ARCHIVES[abi]:
                 raise ValueError('Unexpected NDK libraries')
-            missing = {f'{abi}/libz.so:{name}' for name in groups} - entries
-            if missing:
-                raise ValueError(f'Unknown NDK exports: {sorted(missing)}')
-            binary = probe.build(tools, abi, source, groups)
-            if abi == targets.ARM:
-                print(f'{abi} linked only')
-                continue
-            command = ['unshare', '--user', '--map-current-user', '--pid', '--fork']
-            output = subprocess.check_output([*command, binary], cwd=root, text=True, timeout=30)
-            for name, values in probe.parse(output).items():
-                for label, passed in zip(groups[name], values, strict=True):
-                    if not passed:
-                        raise ValueError(f'{abi} {name} failed {label}')
-            binary = probe.build(tools, abi, encode, {'compress', 'compress2'})
-            check_streams(subprocess.check_output([*command, binary], cwd=root, text=True, timeout=30))
-            print(f'{abi} {len(groups)} exports, {sum(map(len, groups.values()))} checks, '
-                  f'{len(LEVELS)} independently decoded streams', flush=True)
+            for probe in (ndk_zlib, ndk_gzip):
+                groups = probe.groups()
+                source.write_text(probe.program())
+                missing = {f'{abi}/libz.so:{name}' for name in groups} - entries
+                if missing:
+                    raise ValueError(f'Unknown NDK exports: {sorted(missing)}')
+                binary = probe.build(tools, abi, source, groups)
+                if abi == targets.ARM:
+                    print(f'{abi} {probe.__name__} linked only')
+                    continue
+                output = subprocess.check_output([*command, binary], cwd=work, text=True, timeout=30)
+                for name, values in probe.parse(output).items():
+                    for label, passed in zip(groups[name], values, strict=True):
+                        if not passed:
+                            raise ValueError(f'{abi} {name} failed {label}')
+                if any(work.iterdir()):
+                    raise ValueError(f'{abi} left gzip fixtures behind')
+                print(f'{abi} {probe.__name__} {len(groups)} exports, '
+                      f'{sum(map(len, groups.values()))} checks', flush=True)
+            if abi in targets.HOST:
+                binary = ndk_zlib.build(tools, abi, encode, {'compress', 'compress2'})
+                check_streams(subprocess.check_output([*command, binary], cwd=work, text=True, timeout=30))
+                print(f'{abi} {len(LEVELS)} independently decoded streams', flush=True)
 
 
 if __name__ == '__main__':

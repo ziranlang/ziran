@@ -607,6 +607,72 @@ export function motion() {
     step.interpolate_(1, 0, 0.8, 1)[0],
     cubic.evaluate(3.5)[0]
   ];
+  // Call individual interpolation methods with caller-owned result buffers.
+  const direct = new THREE.CubicInterpolant([0, 1, 3, 4], [3, 6, 2, 8], 1);
+  result["CubicInterpolant.instance.DefaultSettings_"] = [
+    direct.DefaultSettings_,
+    direct.DefaultSettings_ === direct.getSettings_()
+  ];
+  const beginning = direct.intervalChanged_(1, 0, 1);
+  const firstSample = direct.interpolate_(1, 0, 0.5, 1)[0];
+  direct.settings = interpolationOptions;
+  direct.intervalChanged_(1, 0, 1);
+  result["CubicInterpolant.prototype.intervalChanged_"] = [
+    beginning === undefined,
+    firstSample,
+    direct.interpolate_(1, 0, 0.5, 1)[0]
+  ];
+  direct.intervalChanged_(3, 3, 4);
+  result["CubicInterpolant.prototype.interpolate_"] = [
+    direct.interpolate_(3, 3, 3.75, 4) === direct.resultBuffer,
+    direct.resultBuffer[0]
+  ];
+  result["DiscreteInterpolant.prototype.interpolate_"] = [
+    step.interpolate_(2, 1, 2.99, 3) === step.resultBuffer,
+    step.resultBuffer[0]
+  ];
+  result["LinearInterpolant.prototype.interpolate_"] = [
+    linear.interpolate_(2, 1, 1.5, 3) === linear.resultBuffer,
+    linear.resultBuffer.slice()
+  ];
+  result["QuaternionLinearInterpolant.prototype.interpolate_"] = [
+    q.interpolate_(1, 0, 0.25, 1) === q.resultBuffer,
+    q.resultBuffer.map((v: number) => Math.round(v * 1e9))
+  ];
+  const factories: any = new THREE.NumberKeyframeTrack(
+    ".weight",
+    [0, 1, 3, 4],
+    [3, 6, 2, 8]
+  );
+  const destination = [0, 88];
+  const discrete = factories.InterpolantFactoryMethodDiscrete(destination);
+  result["KeyframeTrack.prototype.InterpolantFactoryMethodDiscrete"] = [
+    discrete.evaluate(2) === destination,
+    destination.slice(),
+    factories.getInterpolation()
+  ];
+  const interpolated = factories.InterpolantFactoryMethodLinear(destination);
+  result["KeyframeTrack.prototype.InterpolantFactoryMethodLinear"] = [
+    interpolated.evaluate(2) === destination,
+    destination.slice(),
+    factories.createInterpolant === factories.InterpolantFactoryMethodLinear
+  ];
+  const curveSampler = factories.InterpolantFactoryMethodSmooth(destination);
+  factories.setInterpolation(THREE.InterpolateSmooth);
+  result["KeyframeTrack.prototype.InterpolantFactoryMethodSmooth"] = [
+    curveSampler.evaluate(2) === destination,
+    destination.slice(),
+    factories.createInterpolant === factories.InterpolantFactoryMethodSmooth,
+    factories.getInterpolation()
+  ];
+  const rotations: any = orientation;
+  const quaternionResult = [0, 0, 0, 0];
+  const spherical = rotations.InterpolantFactoryMethodLinear(quaternionResult);
+  result["QuaternionKeyframeTrack.prototype.InterpolantFactoryMethodLinear"] = [
+    spherical.evaluate(0.25) === quaternionResult,
+    quaternionResult.map((v: number) => Math.round(v * 1e9)),
+    rotations.createInterpolant === rotations.InterpolantFactoryMethodLinear
+  ];
   result["PropertyMixer.instance.referenceCount"] = weight.referenceCount;
   result["PropertyMixer.instance.useCount"] = weight.useCount;
   weight.saveOriginalState();

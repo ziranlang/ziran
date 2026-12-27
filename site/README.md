@@ -224,9 +224,7 @@ first paint. The site theme and exported Material UI theme are independent.
   report and performance plan. Keep Python and Tk on the Python page.
   [Shovey's full-game runner](../tests/benchmarks/applications/shovey/README.md)
   records startup, frame pacing, callback timings, peak RSS and package sizes.
-  The [game logic replay](../tests/benchmarks/applications/shovey/REPLAY.md)
-  has a separate measurement date, clock and download. The site build checks its
-  raw samples before publishing comparisons. Run `python3 -B scripts/site_benchmarks.py --check`
+  Run `python3 -B scripts/site_benchmarks.py --check`
   to validate the reports without writing the assets and
   `node tests/benchmarks/test_comparisons.mjs` to check the displayed medians.
   Only the seven rendered pairs determine the launch-to-exit result.

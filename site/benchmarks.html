@@ -147,7 +147,6 @@
             <p id="intro">Same Lua. Verified results.</p>
             <div id="game-result" hidden aria-live="polite"></div>
             <p class="links">
-              <a href="#game-replay" id="replay-link" hidden>Game logic</a>
               <a href="#game-details" id="game-link" hidden>All measurements</a>
               <a href="#game-timeline" id="timeline-link" hidden>Frames &amp; moves</a>
               <a href="#game-campaign" id="campaign-link" hidden>176 levels</a>
@@ -270,29 +269,6 @@
           </div>
         </section>
         <section id="application-results" aria-label="Performance by metric" hidden>
-          <section id="game-replay" aria-labelledby="replay-title" hidden>
-            <h2 id="replay-title">Game logic · 176 boards</h2>
-            <p id="replay-scope" class="muted"></p>
-            <div class="replay-grid">
-              <div id="replay-summary"></div>
-              <table aria-label="Median CPU time in milliseconds">
-                <thead>
-                  <tr>
-                    <th scope="col">Phase</th>
-                    <th scope="col" class="zx">Ziran (ms)</th>
-                    <th scope="col" class="love">LÖVE (ms)</th>
-                  </tr>
-                </thead>
-                <tbody id="replay-times"></tbody>
-              </table>
-            </div>
-            <p class="muted">
-              <span id="replay-method"></span>
-              <a id="replay-raw" href="/assets/shovey-replay-linux.json" download
-                >Replay samples ↓</a
-              >
-            </p>
-          </section>
           <h2 id="rendered-title">Full game · Classic 1</h2>
           <p id="rendered-costs"></p>
           <div id="game-metrics" class="game-grid"></div>

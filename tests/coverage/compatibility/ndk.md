@@ -648,6 +648,10 @@ through the output callback. The Android fast decoder also uses `avail_out`
 as internal scratch space. Callback callers receive unused input through
 `next_in` and `avail_in` and output through their callback.
 
+Use `npm run coverage:android-ndk -- --back` for the shared checks and
+`python3 tests/benchmarks/coverage/android_ndk.py --back --report site/assets/android-ndk-back.json`
+for timing. Coordinate Moto use before adding `--moto`.
+
 ## Temporary names, IPC keys and priority limits
 
 Run `python3 tests/coverage/compatibility/ndk_filenames_reference.py` to check

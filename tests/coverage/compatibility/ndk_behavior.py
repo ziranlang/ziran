@@ -365,6 +365,7 @@ PROBES = {
     'fileops': 'Check file operations independent of hard links',
     'linkmeta': 'Check hard links and metadata for symbolic links',
     'zlib': 'Check libz checksums and one-shot compression',
+    'back': 'Check raw DEFLATE window and callback semantics',
     'gzip': 'Check libz gzip files and stream positions',
     'signals': 'Check Bionic signal delivery, pending masks and jump restoration',
 }

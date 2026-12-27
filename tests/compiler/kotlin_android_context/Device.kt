@@ -1,8 +1,53 @@
 package xyz.waozi.sleep
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.content.Intent as EventIntent
 import kotlinx.coroutines.*
+
+private fun checkPreferenceListeners(context: Context) {
+    val prefs = context.getSharedPreferences("listener_probe", Context.MODE_PRIVATE)
+    val writer = context.applicationContext.getSharedPreferences("listener_probe", Context.MODE_PRIVATE)
+    val other = context.getSharedPreferences("listener_other", Context.MODE_PRIVATE)
+    require(writer.edit().clear().putStringSet("days", setOf("Mon", "Tue")).commit())
+    other.edit().clear().apply()
+    var enabled = false
+    var result: String? = null
+    var updates = 0
+    var sonarChanges = 0
+    val auto = SharedPreferences.OnSharedPreferenceChangeListener { p, _ ->
+        enabled = p.contains("since")
+        updates++
+    }
+    val backup = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        result = prefs.getString("result", null)
+    }
+    val sonar = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == "sonar") sonarChanges++
+    }
+    prefs.registerOnSharedPreferenceChangeListener(auto)
+    writer.registerOnSharedPreferenceChangeListener(auto)
+    prefs.registerOnSharedPreferenceChangeListener(backup)
+    prefs.registerOnSharedPreferenceChangeListener(sonar)
+    other.edit().putBoolean("sonar", true).apply()
+    require(updates == 0 && sonarChanges == 0)
+    writer.edit().putLong("since", 1L).putString("result", "ok").putBoolean("sonar", true).apply()
+    require(enabled && result == "ok" && updates == 3 && sonarChanges == 1)
+    require(writer.edit().putLong("since", 1L).putStringSet("days", setOf("Tue", "Mon"))
+        .putBoolean("sonar", false).putBoolean("sonar", true).remove("absent").commit())
+    require(updates == 3 && sonarChanges == 1)
+    writer.unregisterOnSharedPreferenceChangeListener(backup)
+    require(prefs.edit().remove("since").remove("result").commit())
+    require(!enabled && result == "ok" && updates == 5)
+    writer.edit().clear().putBoolean("sonar", true).apply()
+    require(updates == 6 && sonarChanges == 1)
+    prefs.unregisterOnSharedPreferenceChangeListener(auto)
+    prefs.unregisterOnSharedPreferenceChangeListener(auto)
+    writer.edit().remove("sonar").apply()
+    require(updates == 6 && sonarChanges == 2)
+    prefs.unregisterOnSharedPreferenceChangeListener(sonar)
+    other.edit().clear().apply()
+}
 
 private fun checkDispatch(context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -46,6 +91,7 @@ fun main() {
     try { context.sendBroadcast(explicit.setPackage("org.ziranlang.invalid")) }
     catch (e: IllegalArgumentException) { conflictRejected = true }
     require(conflictRejected)
+    checkPreferenceListeners(context)
     checkDispatch(context)
     checkBluetooth(context)
     checkAudio(context)

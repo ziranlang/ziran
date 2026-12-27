@@ -885,6 +885,64 @@ export function main() {}`
     "TS2322",
     "IndexSignature"
   );
+  run(
+    "catch-object-shadow",
+    "var x = 1; try { throw { x: 2 }; } catch ({ x }: any) { var x = 3; print(x); } print(x);",
+    "3\n1",
+    "",
+    "CatchClause"
+  );
+  run(
+    "catch-array-shadow",
+    "try { throw [4]; } catch ([x]: any) { var x; print(x); }",
+    "4",
+    "",
+    "CatchClause"
+  );
+  reject(
+    "catch-unknown-shadow",
+    "try {} catch ({ x }) { var x; }",
+    "TS2339",
+    "CatchClause"
+  );
+  reject(
+    "implicit-this-default",
+    "function f(x = this) { return x; }",
+    "TS2683",
+    "FunctionDeclaration"
+  );
+  reject(
+    "later-parameter-default",
+    "function f(x = y, y = 1) { return x; }",
+    "TS2373",
+    "FunctionDeclaration"
+  );
+  run(
+    "optional-undefined-overlap",
+    "const f = { a: undefined } as Foo; print(f.a === undefined);",
+    "true",
+    "interface Foo { a?: string; b: string; }",
+    "AsExpression"
+  );
+  run(
+    "optional-union-overlap",
+    "print(test({ b: 'ok' }, { a: undefined }));",
+    "false",
+    "function test(f: { a?: string; b: string }, g: { a: number | undefined }) { return f === g; }",
+    "BinaryExpression"
+  );
+  reject(
+    "optional-null-overlap",
+    "interface Foo { a?: string; b: string; } const f = { a: null } as Foo;",
+    "TS2352",
+    "AsExpression"
+  );
+  reject(
+    "required-undefined-overlap",
+    "interface Foo { a: string; b: string; } const f = { a: undefined } as Foo;",
+    "TS2352",
+    "AsExpression"
+  );
   reject("variable-predicate", "var x: this is string;", "TS1228", "TypePredicate");
   reject(
     "unbound-this-query",

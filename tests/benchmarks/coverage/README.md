@@ -170,3 +170,27 @@ python3 tests/benchmarks/coverage/tkinter_behavior.py tests/benchmarks/coverage/
 ```
 
 Each target completes a warmup and four timed runs in alternating order. The benchmark compares every named observation, including callback error output, and rejects duplicate or unknown names. Time includes display startup, Tk event loops, scheduled modal dialog responses, output and exit. Native execution and the separate C99 bindings are checked by `npm run coverage:tkinter`.
+
+## Raylib and raygui
+
+Run the [benchmark](raylib.ts) from the SDK root. It uses the [coverage
+runner](../../coverage/raylib/run.ts) and its pinned upstream libraries,
+private displays, audio provider and browser workers.
+
+```sh
+node tests/benchmarks/coverage/raylib.ts raylib tests/benchmarks/coverage/raylib.json
+node tests/benchmarks/coverage/raylib.ts raygui tests/benchmarks/coverage/raygui.json
+```
+
+The initial comparison warms each target once. Each timed round rotates the
+first target, so each target occupies each position once. The graphics and
+control programs run on upstream Linux, ZX, portable JavaScript, packaged
+Chromium and native C. Audio and three window programs require host services
+and run on upstream Linux, ZX, Chromium and native C. Each timed run must
+match the same upstream observations as the coverage run.
+
+The medians measure a fresh process through exit, including output, host
+setup, browser startup and the input driver's X11 drop helper where used.
+They exclude builds of the programs being compared and validation of their
+output. Compare times within a fixture. Different host startup costs make
+these unsuitable as per-frame rates.

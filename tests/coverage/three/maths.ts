@@ -603,6 +603,42 @@ export function maths() {
     angles(scale4.clone().extractRotation(rotation).toArray()),
     angles(rotation.extractRotation(rotation).toArray())
   ];
+  const facing = affine.clone();
+  const origin = new THREE.Vector3();
+  const yUp = new THREE.Vector3(0, 1, 0);
+  const zUp = new THREE.Vector3(0, 0, 1);
+  result["Matrix4.prototype.lookAt"] = [
+    facing.lookAt(new THREE.Vector3(3, 4, 6), new THREE.Vector3(-1, 1, 6), yUp) ===
+      facing,
+    signed(facing.toArray()),
+    signed(facing.lookAt(origin, origin, yUp).toArray()),
+    signed(facing.lookAt(yUp, origin, yUp).toArray()),
+    signed(facing.lookAt(zUp, origin, zUp).toArray())
+  ];
+  function projectionCases(method: string) {
+    const projection: any = affine.clone();
+    const values = projection.elements;
+    const cases: any[] = [
+      projection[method](-2, 4, 3, -1, 0.5, 100) === projection,
+      signed(projection.toArray())
+    ];
+    for (const system of [THREE.WebGLCoordinateSystem, THREE.WebGPUCoordinateSystem]) {
+      for (const reverse of [false, true]) {
+        cases.push(
+          signed(projection[method](-4, 4, 5, -5, 2, 12, system, reverse).toArray())
+        );
+      }
+    }
+    try {
+      projection[method](-1, 1, 1, -1, 1, 10, 1234);
+    } catch (error: any) {
+      cases.push(typeof error === "string" ? error : error.message);
+    }
+    cases.push(projection.elements === values, signed(projection.toArray()));
+    return cases;
+  }
+  result["Matrix4.prototype.makeOrthographic"] = projectionCases("makeOrthographic");
+  result["Matrix4.prototype.makePerspective"] = projectionCases("makePerspective");
   const ea = new THREE.Euler(1, -2, 3, "ZYX");
   result["Euler.instance.isEuler"] = ea.isEuler;
   result["Euler.DEFAULT_ORDER"] = [THREE.Euler.DEFAULT_ORDER, new THREE.Euler().order];

@@ -117,17 +117,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 34bbca13c</p>
+          <p class="eyebrow">C99 module · d88070e74</p>
           <a
-            href="https://git.waozi.xyz/ziran/zip/src/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f/deflate.c"
+            href="https://git.waozi.xyz/ziran/zip/src/commit/d88070e74b0a7d93392b9c2920e5053fd46f3e78/deflate.c"
             >deflate.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/zip/src/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f/zx-package.json"
+            href="https://git.waozi.xyz/ziran/zip/src/commit/d88070e74b0a7d93392b9c2920e5053fd46f3e78/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/zip/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f"
+            href="https://git.waozi.xyz/ziran/zip/commit/d88070e74b0a7d93392b9c2920e5053fd46f3e78"
             >Pinned commit ↗</a
           >
         </div>
@@ -434,7 +434,7 @@ export type ZlibInput = string | Uint8Array;</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f/zlib.c"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/d88070e74b0a7d93392b9c2920e5053fd46f3e78/zlib.c"
                 >Source · zlib.c ↗</a
               >
               <div class="tags">
@@ -565,7 +565,7 @@ export interface ByteBuffer {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f/zip.ts"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/d88070e74b0a7d93392b9c2920e5053fd46f3e78/zip.ts"
                 >Source · zip.ts ↗</a
               >
               <div class="tags">
@@ -632,7 +632,7 @@ ZxValue zip_archive_create(ZxRuntime *r, ZxValue request);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f/files.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/d88070e74b0a7d93392b9c2920e5053fd46f3e78/files.h"
                 >Header · files.h ↗</a
               >
             </div>
@@ -663,7 +663,7 @@ ZIRAN_ZIP_API uint8_t *zc_decompress(ZcFormat, const uint8_t *, size_t, size_t l
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f/codecs.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/d88070e74b0a7d93392b9c2920e5053fd46f3e78/codecs.h"
                 >Header · codecs.h ↗</a
               >
             </div>
@@ -672,7 +672,7 @@ ZIRAN_ZIP_API uint8_t *zc_decompress(ZcFormat, const uint8_t *, size_t, size_t l
         <details class="entry header-entry" id="header-deflate-h">
           <summary>
             <div class="entry-title">
-              <code>deflate.h</code><span class="entry-count">5 fns</span>
+              <code>deflate.h</code><span class="entry-count">6 fns</span>
             </div>
             <span class="entry-symbols">#include &quot;deflate.h&quot;</span>
           </summary>
@@ -681,12 +681,13 @@ ZIRAN_ZIP_API uint8_t *zc_decompress(ZcFormat, const uint8_t *, size_t, size_t l
             <pre><code class="language-c">static inline void ziran_zip_match(unsigned char *out, size_t back, size_t length);
 ZIRAN_ZIP_API int ziran_zip_inflate(const unsigned char *input, size_t length, size_t expected, ZiranZipChunk chunk, void *state);
 ZIRAN_ZIP_API int ziran_zip_inflate_from(ZiranZipInput input, void *source, size_t expected, ZiranZipChunk chunk, void *state);
+ZIRAN_ZIP_API int ziran_zip_inflate_window(const unsigned char **bytes, size_t *length, ZiranZipInput more, void *source, unsigned char *ring, size_t capacity, ZiranZipChunk chunk, void *state, const char **error);
 ZIRAN_ZIP_API int ziran_zip_inflate_member(const unsigned char *input, size_t length, size_t expected, ZiranZipChunk chunk, void *state, size_t *consumed);
 ZIRAN_ZIP_API uint32_t ziran_zip_crc32(uint32_t crc, const unsigned char *bytes, size_t length);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f/deflate.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/d88070e74b0a7d93392b9c2920e5053fd46f3e78/deflate.h"
                 >Header · deflate.h ↗</a
               >
             </div>
@@ -736,7 +737,7 @@ int ziran_zip_stream(ZiranZipArchive *archive, size_t index, ZiranZipChunk chunk
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f/archive.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/d88070e74b0a7d93392b9c2920e5053fd46f3e78/archive.h"
                 >Header · archive.h ↗</a
               >
             </div>
@@ -774,7 +775,7 @@ void ziran_zip_abandon(ZiranZipBuild *build);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/34bbca13c0ab9b9427958ea7fa7c5f822c6e1e6f/build.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/d88070e74b0a7d93392b9c2920e5053fd46f3e78/build.h"
                 >Header · build.h ↗</a
               >
             </div>

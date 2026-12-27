@@ -116,17 +116,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · d75561f34</p>
+          <p class="eyebrow">C99 module · cb9cfd229</p>
           <a
-            href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/components.h"
+            href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/components.h"
             >components.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/zx-package.json"
+            href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/ui/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b"
+            href="https://git.waozi.xyz/ziran/ui/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6"
             >Pinned commit ↗</a
           >
         </div>
@@ -395,7 +395,7 @@ h1
             <p class="eyebrow">Generated from pinned exports</p>
             <h2>API reference</h2>
           </div>
-          <span class="muted">16 entries · 46 exports · 53 types</span>
+          <span class="muted">16 entries · 59 exports · 63 types</span>
         </div>
         <div class="api-toolbar">
           <input
@@ -514,7 +514,7 @@ export interface MarkdownDocumentViewOptions {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/markdown.c"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/markdown.c"
                 >Source · markdown.c ↗</a
               >
               <div class="tags">
@@ -573,7 +573,7 @@ export interface MarkdownDocumentViewOptions {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/animation.ts"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/animation.ts"
                 >Source · animation.ts ↗</a
               >
               <div class="tags">
@@ -609,17 +609,20 @@ export interface MarkdownDocumentViewOptions {
         <details
           class="entry"
           id="api-composition"
-          data-api-search="ui/composition restorecomposition, savecomposition, disposecomposition, composeview, composelist, composelazylist, emitlazycolumn, emitscaffold, emitlinear, createcomposition, writestate, readstate, mutablestate, remembersaveablestate, remember, composegroup keep state across renders with remember. read it in the active group, write it from an event handler and dispose the root when the view closes."
+          data-api-search="ui/composition restorecomposition, savecomposition, composeeffect, observeresume, disposecomposition, composeview, composelist, composelazylist, emitlazycolumn, emitscaffold, emitalertdialog, emitbutton, materialvalue, materialcolor, emitmaterial, emitoutlinedfield, emitflowrow, emitlinear, emitbox, compositioncontext, bindcompositioncontext, createcomposition, writestate, readstate, mutablestate, remembersaveablestate, remember, composegroup, composekeyed keep state across renders with remember. read it in the active group, write it from an event handler and dispose the root when the view closes."
         >
           <summary>
             <div class="entry-title">
-              <code>ui/composition</code><span class="entry-count">16 exports</span>
+              <code>ui/composition</code><span class="entry-count">29 exports</span>
             </div>
             <span class="entry-symbols"
-              >restoreComposition, saveComposition, disposeComposition, composeView,
-              composeList, composeLazyList, emitLazyColumn, emitScaffold, emitLinear,
-              createComposition, writeState, readState, mutableState,
-              rememberSaveableState, remember, composeGroup</span
+              >restoreComposition, saveComposition, composeEffect, observeResume,
+              disposeComposition, composeView, composeList, composeLazyList,
+              emitLazyColumn, emitScaffold, emitAlertDialog, emitButton, materialValue,
+              materialColor, emitMaterial, emitOutlinedField, emitFlowRow, emitLinear,
+              emitBox, compositionContext, bindCompositionContext, createComposition,
+              writeState, readState, mutableState, rememberSaveableState, remember,
+              composeGroup, composeKeyed</span
             >
           </summary>
           <div class="entry-body">
@@ -633,20 +636,33 @@ export interface MarkdownDocumentViewOptions {
                 class="signatures"
               ><code class="language-typescript">restoreComposition: (arg0: Composition, arg1: unknown[]) =&gt; void
 saveComposition: (arg0: Composition) =&gt; unknown[]
+composeEffect: (arg0: Scope, arg1: string | number, arg2: unknown[], arg3: () =&gt; () =&gt; void) =&gt; void
+observeResume: (arg0: () =&gt; string, arg1: (arg0: (arg0: string) =&gt; void) =&gt; () =&gt; void, arg2: () =&gt; () =&gt; void) =&gt; () =&gt; void
 disposeComposition: (arg0: Composition) =&gt; void
 composeView: (arg0: Composition) =&gt; () =&gt; any
 composeList: (arg0: Scope, arg1: string | number, arg2: ListWindow) =&gt; import(&quot;ziran&quot;).Element
 composeLazyList: (arg0: Scope, arg1: string | number, arg2: LazyWindow, arg3: LazySection[]) =&gt; import(&quot;ziran&quot;).Element
 emitLazyColumn: (arg0: Scope, arg1: string, arg2: any, arg3: LazySection[]) =&gt; void
 emitScaffold: (arg0: Scope, arg1: string, arg2: ScaffoldSlots, arg3: (arg0: Scope, arg1: ScaffoldPadding) =&gt; any) =&gt; void
+emitAlertDialog: (arg0: Scope, arg1: string, arg2: AlertDialogOptions) =&gt; void
+emitButton: (arg0: Scope, arg1: string, arg2: string, arg3: ButtonOptions) =&gt; void
+materialValue: (arg0: Scope, arg1: string) =&gt; any
+materialColor: (arg0: number) =&gt; string
+emitMaterial: (arg0: Scope, arg1: string, arg2: string, arg3: MaterialOptions) =&gt; void
+emitOutlinedField: (arg0: Scope, arg1: string, arg2: OutlinedFieldOptions) =&gt; void
+emitFlowRow: (arg0: Scope, arg1: string, arg2: FlowRowOptions) =&gt; void
 emitLinear: (arg0: Scope, arg1: string, arg2: string, arg3: LinearOptions) =&gt; void
+emitBox: (arg0: Scope, arg1: string, arg2: BoxOptions) =&gt; void
+compositionContext: (arg0: Scope) =&gt; unknown
+bindCompositionContext: (arg0: Scope, arg1: object) =&gt; void
 createComposition: (arg0: (arg0: Scope) =&gt; any, arg1: () =&gt; void, arg2?: (arg0: string, arg1: any, arg2: LazySection[]) =&gt; LazyWindow) =&gt; Composition
 writeState: &lt;T&gt;(arg0: State&lt;T&gt;, arg1: T) =&gt; boolean
 readState: &lt;T&gt;(arg0: Scope | null, arg1: State&lt;T&gt;) =&gt; T
 mutableState: &lt;T&gt;(arg0: T) =&gt; State&lt;T&gt;
 rememberSaveableState: &lt;T&gt;(arg0: Scope, arg1: string | number, arg2: unknown[], arg3: () =&gt; State&lt;T&gt;) =&gt; State&lt;T&gt;
 remember: &lt;T&gt;(arg0: Scope, arg1: string | number, arg2: unknown[], arg3: () =&gt; T, arg4?: (arg0: T) =&gt; void) =&gt; T
-composeGroup: &lt;T&gt;(arg0: Scope, arg1: string | number, arg2: unknown, arg3: unknown[], arg4: (arg0: Scope) =&gt; T) =&gt; T</code></pre>
+composeGroup: &lt;T&gt;(arg0: Scope, arg1: string | number, arg2: unknown, arg3: unknown[], arg4: (arg0: Scope) =&gt; T) =&gt; T
+composeKeyed: &lt;T&gt;(arg0: Scope, arg1: string | number, arg2: unknown[], arg3: (arg0: Scope) =&gt; T) =&gt; T</code></pre>
             </div>
             <div class="api-sub">
               <h3>Types</h3>
@@ -692,13 +708,175 @@ export interface ScaffoldPadding {
   left: number | (() =&gt; number);
   right: number | (() =&gt; number);
 }
+export interface AlertDialogOptions {
+  onDismissRequest: () =&gt; void;
+  confirmButton: (arg0: Scope) =&gt; any;
+  dismissButton?: (arg0: Scope) =&gt; any;
+  icon?: (arg0: Scope) =&gt; any;
+  title?: (arg0: Scope) =&gt; any;
+  text?: (arg0: Scope) =&gt; any;
+}
+export interface ButtonOptions {
+  onClick: () =&gt; void;
+  description?: string;
+  stateDescription?: string;
+  liveRegion?: string;
+  modifier?: string;
+  enabled?: boolean;
+  shape?: number;
+  colors?: ButtonColors;
+  contentPadding?: number;
+  content: (arg0: Scope, arg1: { axis: string }) =&gt; any;
+}
+export interface ButtonColors {
+  containerColor?: number;
+  contentColor?: number;
+  disabledContainerColor?: number;
+  disabledContentColor?: number;
+}
+export interface MaterialOptions {
+  imageVector?: string[];
+  contentDescription?: string | null;
+  tint?: number;
+  modifier?: string;
+  thickness?: number;
+  onDraw?: (arg0: any) =&gt; void;
+  colorScheme?: any;
+  pointerKeys?: any[];
+  tap?: (arg0: any, arg1: any) =&gt; void;
+  horizontalDrag?: (arg0: any, arg1: any) =&gt; void;
+  shapes?: any;
+  typography?: any;
+  shape?: number;
+  text?: string;
+  style?: any;
+  fontSize?: number;
+  lineHeight?: number;
+  fontWeight?: number;
+  letterSpacing?: number;
+  overflow?: string;
+  textAlign?: string;
+  softWrap?: boolean;
+  minLines?: number;
+  maxLines?: number;
+  containerColor?: number;
+  tonalElevation?: number;
+  enabled?: boolean;
+  selected?: boolean;
+  onClick?: () =&gt; void;
+  alwaysShowLabel?: boolean;
+  label?: (arg0: Scope) =&gt; any;
+  icon?: (arg0: Scope) =&gt; any;
+  leadingIcon?: (arg0: Scope) =&gt; any;
+  trailingIcon?: (arg0: Scope) =&gt; any;
+  description?: string;
+  stateDescription?: string;
+  liveRegion?: string;
+  progress?: () =&gt; number;
+  trackColor?: number;
+  value?: number;
+  valueRange?: number[];
+  steps?: number;
+  onValueChange?: (arg0: string) =&gt; void;
+  onValueChangeFinished?: () =&gt; void;
+  checked?: boolean;
+  onCheckedChange?: ((arg0: boolean) =&gt; void) | null;
+  color?: number;
+  contentColor?: number;
+  colors?: ButtonColors | NavigationColors;
+  content?: (arg0: Scope, arg1: any) =&gt; any;
+  headlineContent?: (arg0: Scope) =&gt; any;
+  supportingContent?: (arg0: Scope) =&gt; any;
+  trailingContent?: (arg0: Scope) =&gt; any;
+  leadingContent?: (arg0: Scope) =&gt; any;
+  overlineContent?: (arg0: Scope) =&gt; any;
+}
+export interface NavigationColors {
+  selectedIconColor?: number;
+  selectedTextColor?: number;
+  indicatorColor?: number;
+  unselectedIconColor?: number;
+  unselectedTextColor?: number;
+  disabledIconColor?: number;
+  disabledTextColor?: number;
+}
+export interface OutlinedFieldOptions {
+  value: string;
+  onValueChange: (arg0: string) =&gt; void;
+  description?: string;
+  stateDescription?: string;
+  liveRegion?: string;
+  modifier?: string;
+  enabled?: boolean;
+  readOnly?: boolean;
+  isError?: boolean;
+  singleLine?: boolean;
+  minLines?: number;
+  maxLines?: number;
+  label?: ((arg0: Scope) =&gt; any) | null;
+  placeholder?: ((arg0: Scope) =&gt; any) | null;
+  leadingIcon?: ((arg0: Scope) =&gt; any) | null;
+  trailingIcon?: ((arg0: Scope) =&gt; any) | null;
+  supportingText?: ((arg0: Scope) =&gt; any) | null;
+  keyboardOptions?:
+    | &quot;text&quot;
+    | &quot;ascii&quot;
+    | &quot;number&quot;
+    | &quot;password&quot;
+    | &quot;number-password&quot;
+    | &quot;uri&quot;
+    | &quot;email&quot;
+    | &quot;phone&quot;
+    | &quot;decimal&quot;;
+  visualTransformation?: &quot;none&quot; | &quot;password&quot;;
+}
+export interface FlowRowOptions {
+  description?: string;
+  stateDescription?: string;
+  liveRegion?: string;
+  modifier?: string;
+  horizontalArrangement?: number | string;
+  verticalArrangement?: number | string;
+  itemVerticalAlignment?: string;
+  content: (arg0: Scope, arg1: FlowRowScope) =&gt; any;
+}
+export interface FlowRowScope {
+  readonly __flowRowScope: symbol;
+}
 export interface LinearOptions {
+  activate?: () =&gt; void;
+  semanticSelected?: boolean;
+  afterSemantics?: string;
+  scroll?: {
+    state: State&lt;number&gt;;
+    horizontal: boolean;
+    outer: string;
+    inner: string;
+    move: (arg0: string, arg1: number | null, arg2: number | null) =&gt; boolean;
+  };
+  description?: string;
+  stateDescription?: string;
+  liveRegion?: string;
   modifier?: string;
   verticalArrangement?: number | string;
   horizontalArrangement?: number | string;
   horizontalAlignment?: string;
   verticalAlignment?: string;
   content: (arg0: Scope, arg1: { axis: string }) =&gt; any;
+}
+export interface BoxOptions {
+  activate?: () =&gt; void;
+  semanticSelected?: boolean;
+  afterSemantics?: string;
+  description?: string;
+  stateDescription?: string;
+  liveRegion?: string;
+  modifier?: string;
+  contentAlignment?: string;
+  content?: (arg0: Scope, arg1: BoxScope) =&gt; any;
+}
+export interface BoxScope {
+  readonly __boxScope: symbol;
 }</code></pre>
             </div>
             <div class="api-sub">
@@ -717,13 +895,13 @@ export interface LinearOptions {
                 </li>
                 <li><code>throws: Invalid saved composition entry</code></li>
                 <li><code>throws: Invalid saved composition payload</code></li>
-                <li><code>throws: Recursive composition</code></li>
+                <li><code>throws: Expected effect keys and start callback</code></li>
               </ul>
             </div>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/composition.c"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/composition.c"
                 >Source · composition.c ↗</a
               >
               <div class="tags">
@@ -799,7 +977,7 @@ interface DialogProps {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/dialog.tsx"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/dialog.tsx"
                 >Source · dialog.tsx ↗</a
               >
               <div class="tags">
@@ -886,7 +1064,7 @@ interface DragGesture {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/drag.ts"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/drag.ts"
                 >Source · drag.ts ↗</a
               >
               <div class="tags">
@@ -962,7 +1140,7 @@ interface PressGesture {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/press.ts"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/press.ts"
                 >Source · press.ts ↗</a
               >
               <div class="tags">
@@ -1021,7 +1199,7 @@ interface PressGesture {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/grid.ts"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/grid.ts"
                 >Source · grid.ts ↗</a
               >
               <div class="tags">
@@ -1097,7 +1275,7 @@ export interface PopoverProps {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/popover.tsx"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/popover.tsx"
                 >Source · popover.tsx ↗</a
               >
               <div class="tags">
@@ -1175,7 +1353,7 @@ scrollFrame: (state: ScrollMotion, time: number, maximum: number) =&gt; boolean<
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/scroll-motion.ts"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/scroll-motion.ts"
                 >Source · scroll-motion.ts ↗</a
               >
               <div class="tags">
@@ -1243,7 +1421,7 @@ interface FittedText {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/text-fit.tsx"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/text-fit.tsx"
                 >Source · text-fit.tsx ↗</a
               >
               <div class="tags">
@@ -1306,7 +1484,7 @@ measureTextWidthAtLeast: (id: string, text: () =&gt; string, minimum: number) =&
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/text-width.tsx"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/text-width.tsx"
                 >Source · text-width.tsx ↗</a
               >
               <div class="tags">
@@ -1382,7 +1560,7 @@ export interface TimePickerState {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/time-picker-state.ts"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/time-picker-state.ts"
                 >Source · time-picker-state.ts ↗</a
               >
               <div class="tags">
@@ -1459,7 +1637,7 @@ interface TimePickerProps {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/time-picker.tsx"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/time-picker.tsx"
                 >Source · time-picker.tsx ↗</a
               >
               <div class="tags">
@@ -1530,7 +1708,7 @@ interface TooltipProps {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/tooltip.tsx"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/tooltip.tsx"
                 >Source · tooltip.tsx ↗</a
               >
               <div class="tags">
@@ -1619,7 +1797,7 @@ interface ListProps {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/virtual-list.tsx"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/virtual-list.tsx"
                 >Source · virtual-list.tsx ↗</a
               >
               <div class="tags">
@@ -1711,7 +1889,7 @@ export interface RichEditorProps {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/rich-editor.tsx"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/rich-editor.tsx"
                 >Source · rich-editor.tsx ↗</a
               >
               <div class="tags">
@@ -1791,7 +1969,7 @@ zx_value ui_popover(zx_value props);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/components.h"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/components.h"
                 >Header · components.h ↗</a
               >
             </div>
@@ -1844,7 +2022,7 @@ u_begin(&amp;scope, r);
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/ui/src/commit/d75561f341fca6a9a5f5e6d8b0c915a12c941d4b/native.h"
+                href="https://git.waozi.xyz/ziran/ui/src/commit/cb9cfd229ca2e893929480e14b26c83d7c55f9b6/native.h"
                 >Header · native.h ↗</a
               >
             </div>

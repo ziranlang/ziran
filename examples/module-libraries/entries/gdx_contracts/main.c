@@ -8,6 +8,24 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
+  Value spawn = zx_call(zx_import("ziran/gdx/contracts", "PointSpawnShapeValue"));
+  zx_method(spawn, "setDimensions", 3, 4, 5);
+  zx_method(zx_get(spawn, "xOffsetValue"), "setLow", 2);
+  zx_method(zx_get(spawn, "xOffsetValue"), "setActive", zx_bool(1));
+  zx_method(spawn, "start");
+  Value position = zx_method(spawn, "spawn", zx_props("x", 0, "y", 0, "z", 0), 1);
+  if (!zx_equal(zx_get(position, "x"), 5)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(position, "y"), 4)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(position, "z"), 5)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
   if (!zx_equal(zx_method(zx_import("ziran/gdx/contracts", "Keys"), "valueOf", "A"),
                 29)) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));

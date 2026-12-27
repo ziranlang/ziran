@@ -4,6 +4,21 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        var spawn = Library.PointSpawnShapeValue();
+        spawn.setDimensions(3, 4, 5);
+        spawn.xOffsetValue.setLow(2);
+        spawn.xOffsetValue.setActive(true);
+        spawn.start();
+        var position = spawn.spawn(Values.record("x", 0, "y", 0, "z", 0), 1);
+        if (!(Values.equal(position.x, 5))) {
+            throw new RuntimeException("position.x");
+        };
+        if (!(Values.equal(position.y, 4))) {
+            throw new RuntimeException("position.y");
+        };
+        if (!(Values.equal(position.z, 5))) {
+            throw new RuntimeException("position.z");
+        };
         if (!(Values.equal(Library.Keys.valueOf("A"), 29))) {
             throw new RuntimeException("Library.Keys.valueOf(\"A\")");
         };

@@ -25,7 +25,9 @@ def ts_import(name):
 def collection_or_vector_sources(directory, probes, cases):
     java = directory / 'Reference.java'
     ts = directory / 'client.ts'
-    if cases is suite.polygon_cases:
+    if cases is suite.spawn_cases:
+        imports = []
+    elif cases is suite.polygon_cases:
         imports = [(suite.PACKAGE + name, 'gdx.c') for name in ('Polygon', 'Polyline', 'Vector2', 'GeometryUtils')]
     elif cases is suite.geometry_cases:
         imports = [(suite.PACKAGE + name, 'geometry.c') for name in ('Circle', 'Ellipse', 'GridPoint2', 'GridPoint3')]
@@ -141,6 +143,8 @@ def collection_or_vector_sources(directory, probes, cases):
         return ''.join(cases.helpers(language))
 
     java_extra = ts_extra = ''
+    if cases is suite.spawn_cases:
+        java_extra, ts_extra = cases.imports(directory)
     if cases is suite.heap_cases:
         java_extra = cases.java_import(directory)
         ts_extra = f'import {{Node as HeapNode}} from "{ROOT}/modules/gdx/arrays.c";\n'
@@ -256,6 +260,7 @@ WORKLOADS = {
     'layout': ('Scene2D values and cell constraints', suite.layout_cases),
     'assets': ('Loader and atlas settings', suite.asset_cases),
     'lighting': ('Environment lights and ambient lighting', suite.light_cases),
+    'particle-spawn': ('3D particle curves and spawn shapes', suite.spawn_cases),
     'particles': ('Particle editor settings and curves', suite.particle_cases),
     'widgets': ('Scene2D widgets and containers', suite.widget_cases),
     'contracts': ('contracts', suite.contracts_cases),

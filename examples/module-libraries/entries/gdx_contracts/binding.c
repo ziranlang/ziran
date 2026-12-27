@@ -64,6 +64,10 @@ static void zx_module_init(void) {
   Value v_PointMapObject = zx_import("ziran/gdx/contracts", "PointMapObject");
   zx_set(api, "PointMapObject", v_PointMapObject);
   zxv_export("PointMapObject", v_PointMapObject);
+  Value v_PointSpawnShapeValue =
+      zx_import("ziran/gdx/contracts", "PointSpawnShapeValue");
+  zx_set(api, "PointSpawnShapeValue", v_PointSpawnShapeValue);
+  zxv_export("PointSpawnShapeValue", v_PointSpawnShapeValue);
   Value v_PolygonMapObject = zx_import("ziran/gdx/contracts", "PolygonMapObject");
   zx_set(api, "PolygonMapObject", v_PolygonMapObject);
   zxv_export("PolygonMapObject", v_PolygonMapObject);

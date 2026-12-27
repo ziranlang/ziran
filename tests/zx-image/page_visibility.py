@@ -33,6 +33,12 @@ def check(runner, image):
 
     try:
         window = wait()
+        # Focus is an accessibility event. Neither change should hide the page.
+        window.set_input_focus(X.RevertToParent, X.CurrentTime)
+        assert db.get_input_focus().focus == window
+        root = db.screen().root
+        root.set_input_focus(X.RevertToParent, X.CurrentTime)
+        assert db.get_input_focus().focus == root
         state = db.intern_atom('_NET_WM_STATE')
         hidden = db.intern_atom('_NET_WM_STATE_HIDDEN')
         for action, flag, name in [
@@ -61,7 +67,7 @@ def check(runner, image):
         app.kill()
         app.wait()
         db.close()
-    print('PASS document visibility on unmap, remap, minimize and restore')
+    print('PASS document visibility on focus changes, unmap, remap, minimize and restore')
     print('PASS native resize, matchMedia changes and animation frame ordering')
 
 

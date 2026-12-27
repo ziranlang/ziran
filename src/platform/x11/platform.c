@@ -120,9 +120,9 @@ static _Noreturn void die_x11(const char *fmt, ...);
 
 enum {
   EVENT_SLOTS = 256,
-  PlatformPictureExpose = 65536,
-  PlatformPictureInput = 131072,
-  PlatformWindowFocus = 262144
+  PlatformPictureExpose = PlatformFirstPrivate,
+  PlatformPictureInput = PlatformFirstPrivate << 1,
+  PlatformWindowFocus = PlatformFirstPrivate << 2
 };
 
 typedef struct {

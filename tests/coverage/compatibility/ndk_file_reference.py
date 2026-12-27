@@ -10,6 +10,7 @@ import ndk_behavior as behavior
 from ndk_children import observe
 import ndk_checked_failures as checked
 import ndk_files as files
+import ndk_fdsan_cases
 import ndk_io
 import ndk_storage_cases
 import ndk_temp_cases
@@ -37,12 +38,14 @@ def main():
     pin = inventory('android-ndk', symbols=True)
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
     tools = sdk / 'ndk' / pin['version'].split()[0] / 'toolchains/llvm/prebuilt/linux-x86_64'
-    suites = (*files.SUITES, ndk_storage_cases, ndk_temp_cases, ndk_transfer_cases)
+    suites = (*files.SUITES, ndk_storage_cases, ndk_temp_cases, ndk_transfer_cases, ndk_fdsan_cases)
     checks = ndk_io.groups(suites)
     calls = list(invalid_calls())
     guards = {call.split('(')[0] for call in calls}
     if not guards <= checks.keys():
         raise ValueError('Every failure control requires a successful call')
+    calls.extend(ndk_fdsan_cases.violations())
+    guards.update(('android_fdsan_exchange_owner_tag', 'android_fdsan_close_with_tag', 'close'))
     entries = {entry.split('@@')[0] for entry in pin['symbols']}
     with tempfile.TemporaryDirectory(prefix='ndk-files-') as scratch:
         root = Path(scratch)
@@ -51,7 +54,7 @@ def main():
         source = root / 'calls.c'
         source.write_text(ndk_io.program(suites))
         invalid = root / 'invalid.c'
-        invalid.write_text(checked.program(calls, declarations=files.SUITES))
+        invalid.write_text(checked.program(calls, declarations=(*files.SUITES, ndk_fdsan_cases)))
         for abi in targets.HOST:
             if {p.name: behavior.digest(p) for p in targets.archives(tools, abi)} != targets.ARCHIVES[abi]:
                 raise ValueError('Unexpected NDK libraries')

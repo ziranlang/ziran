@@ -48,6 +48,7 @@ import counter_cases
 import distribution_cases
 import contracts_cases
 import collections_cases
+import collection_type_cases
 import array_extra_cases
 import color_cases
 import records_cases
@@ -293,7 +294,7 @@ def probe_blocks():
          array_text_cases, rectangle_cases, collision_cases, frustum_cases, affine_cases,
          matrix_cases, matrix4_cases, quaternion_cases),
         (queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases,
-         ordered_cases, pool_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
+         ordered_cases, collection_type_cases, pool_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
         (scroll_cases, viewport_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
          vertex_cases, intersect_cases, ray_cases, clip_cases, point_set_cases, spawn_cases, table_cases),
         (type_cases, math_type_cases, decal_cases, texture_cases, region_cases, tiled_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases),
@@ -786,7 +787,7 @@ def probe_key(owner, method):
 def inventory_probes(api):
     """Resolve each executable probe to a pinned public member before building."""
     type_checks = {(owner, expr) for owner, method, expr in type_cases.cases() if method == type_cases.TYPE}
-    for group in (math_type_cases, clip_cases, pool_cases, point_set_cases, tiled_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
+    for group in (collection_type_cases, math_type_cases, clip_cases, pool_cases, point_set_cases, tiled_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
         type_checks.update((owner, expr) for owner, _, expr in group.type_checks())
     for name, method, expr in cases():
         owner = name if '.' in name else PACKAGE + name

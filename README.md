@@ -7,10 +7,11 @@ native host or package it for the web or Android.
 ## Build and run
 
 The command-line tools need a C11 compiler, GNU Make 4.2+, Python 3 and `ar`.
-`CC` builds the compiler. On x86-64 Linux with AVX2 and BMI2, `make FTLC=1` (or
-`ZIRAN_FTLC=1` in the environment) builds it with [FTLC](https://rysana.com/ftlc)
-instead, several times faster. Without FTLC 0.4.28 or later on `PATH`, that first
-build downloads and verifies it with `curl`.
+`CC` builds the compiler. On x86-64 Linux with AVX2 and BMI2, `make FTLC=1` builds it
+with [FTLC](https://rysana.com/ftlc) instead, several times faster. Without FTLC 0.4.28
+or later on `PATH`, that first build downloads and verifies it with `curl`. To always
+use it on your computer, put `ZIRAN_FTLC ?= 1` in `~/.config/ziran/build.mk`. For
+tools that you give to others, `make production` rebuilds all of them with Clang.
 Initialize the pinned dependencies from the repository root. Use a checkout
 with symbolic links enabled. These three repositories define the toolchain.
 

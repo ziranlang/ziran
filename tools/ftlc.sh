@@ -1,10 +1,11 @@
 #!/bin/sh
 # Runs FTLC, the optional C compiler of this SDK's self-contained tools, with the given
-# arguments. Make uses it only when asked: make FTLC=1, or ZIRAN_FTLC=1 in the environment.
+# arguments. Make uses it only when asked: make FTLC=1, or ZIRAN_FTLC=1 in the environment
+# or in ~/.config/ziran/build.mk.
 # An ftlc on PATH is used from version 0.4.28. Without one, that version is downloaded
 # once into the user's cache and checked. It never compiles with anything else.
-# `tools/ftlc.sh --check CC` runs and downloads nothing. It succeeds when this host can
-# run FTLC, and otherwise prints one line saying that CC builds the tools instead.
+# `tools/ftlc.sh --check` runs and downloads nothing. It prints why this host cannot run
+# FTLC, or nothing when it can.
 version=0.4.28
 digest=aa745a5c199ed656c109e4dc41fb6d251168a2a8b29cbc4eab0aae382271665c
 
@@ -27,12 +28,11 @@ unsupported() {
 
 reason=$(unsupported)
 if [ "${1:-}" = --check ]; then
-  [ -z "$reason" ] && exit 0
-  echo "ftlc: $reason; building with ${2:-CC} instead." >&2
-  exit 1
+  echo "${reason:+ftlc: $reason}"
+  exit
 fi
 if [ -n "$reason" ]; then
-  echo "ftlc: $reason. Build without FTLC=1 or ZIRAN_FTLC=1." >&2
+  echo "ftlc: $reason. Build with FTLC=0." >&2
   exit 1
 fi
 
@@ -48,7 +48,7 @@ case "$found" in
 esac
 
 fail() {
-  echo "ftlc: $1. Install FTLC $version or later (https://rysana.com/ftlc), or build without FTLC=1." >&2
+  echo "ftlc: $1. Install FTLC $version or later (https://rysana.com/ftlc), or build with FTLC=0." >&2
   exit 1
 }
 

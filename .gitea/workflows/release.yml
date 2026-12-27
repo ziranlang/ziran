@@ -30,7 +30,7 @@ jobs:
         run: |
           set -eu
           git submodule update --init -- modules/crypto modules/host modules/gdx modules/math modules/ui
-          make -j1 build/ziran-compile build/ziran-run
+          make -j1 FTLC=0 CC=clang-18 build/ziran-compile build/ziran-run
       - name: Compile Java with the shared libGDX bindings and run the ZX image
         run: |
           set -eu

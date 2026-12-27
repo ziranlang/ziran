@@ -10,14 +10,23 @@ CACHE_HOME := $(if $(filter /%,$(XDG_CACHE_HOME)),$(XDG_CACHE_HOME),$(HOME)/.cac
 PROJECT_KEY = $(shell printf '%s' '$(CURDIR)' | sha256sum | cut -d' ' -f1)
 PROJECT_CACHE = $(CACHE_HOME)/ziran/projects/$(PROJECT_KEY)
 
+# Settings of this computer for every checkout, such as ZIRAN_FTLC ?= 1.
+-include $(HOME)/.config/ziran/build.mk
 CC ?= cc
-# CC builds every tool. FTLC=1, or ZIRAN_FTLC=1 in the environment, builds the
-# self-contained ones (ziran-compile, ziran-cache, the Android helper) with FTLC instead,
-# much faster; tools/ftlc.sh finds or fetches it. FTLC needs x86-64 Linux with AVX2 and
-# BMI2: elsewhere Make says so, fetches nothing and uses CC. FTLC=0 turns it off again.
-# FTLC links no system libraries.
-FTLC ?= $(ZIRAN_FTLC)
-HOST_FTLC := $(if $(filter-out 0 no off false,$(FTLC)),$(if $(shell sh tools/ftlc.sh --check '$(CC)' && echo yes),sh tools/ftlc.sh))
+# CC builds every tool. FTLC=1 builds the self-contained ones (ziran-compile, ziran-cache,
+# the Android helper) with FTLC instead, much faster; tools/ftlc.sh finds or fetches it.
+# ZIRAN_FTLC=1 in the environment or in build.mk does so unless a CC is given. FTLC=0
+# turns it off. FTLC links no system libraries.
+FTLC ?= $(if $(filter default file,$(origin CC)),$(ZIRAN_FTLC))
+HOST_FTLC := $(if $(filter-out 0 no off false,$(FTLC)),sh tools/ftlc.sh)
+ifneq ($(HOST_FTLC),)
+FTLC_MISSING := $(shell sh tools/ftlc.sh --check)
+ifneq ($(FTLC_MISSING),)
+$(error $(FTLC_MISSING). Build with FTLC=0 to use $(CC))
+endif
+endif
+# The compiler of finished tools for other people, where their own speed counts most.
+PRODUCTION_CC ?= $(or $(ZIRAN_CLANG),clang)
 FTLC_FLAGS := -j 4 -march=x86-64 -w -include src/platform/posix/ftlc.h
 CPPFLAGS ?= -Isrc
 CFLAGS ?= -std=gnu11 -Os -Wall -Wextra -ffunction-sections -fdata-sections
@@ -42,6 +51,11 @@ HDRS += src/ui/css/gradient.h
 HDRS += src/ui/css/motion.h
 
 all: $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx_embed.a $(BUILD_DIR)/zx_embed.so
+
+# Every tool again, from the start, so that nothing of a development build stays.
+.PHONY: production
+production:
+	$(MAKE) -B FTLC=0 CC="$(PRODUCTION_CC)" all
 
 check:
 	npm run check

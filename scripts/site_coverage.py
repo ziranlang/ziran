@@ -43,7 +43,7 @@ SUITES = {
     "json": ("JSON", "RFC 8259 grammar", "Every named RFC 8259 ABNF rule remains in the inventory. Cases compare accepted and rejected texts and generated values with Node JSON.parse and JSON.stringify. TypeScript, JavaScript, Lua, Python, Java and C call the same portable C99 parser API on the ZX interpreter, portable JavaScript runtime and compiled native runner. A program runs on the C/Wasm web runtime instead of the JavaScript one when a web build picks it, as for Lua and Python. These grammar cases do not establish every prose requirement or each language's standard-library JSON API."),
     "xml": ("XML", "XML 1.0 grammar", "The inventory covers all 85 XML 1.0 Fifth Edition grammar productions, including six historical character rules. TypeScript, JavaScript, Lua, Python, Java and C use the native DOM host. Document cases compare rejection, root name, namespace, text and selected attributes with Chromium DOMParser. Expat supplies the reference for DTD syntax and entity replacement. In-memory external subsets and parsed entities compare acceptance and rejection only. The suite does not load external URLs or measure DTD validity, schemas or other runtimes."),
     "c": ("C99", "C99 language","C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library), plus Annex B functions, macros, types and constants. Programs run first with the system C99 compiler. Ziran then checks diagnostics or runs the same program on the ZX interpreter, native executable and portable JavaScript interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
-    "javascript": ("JavaScript", "Test262 and global APIs", "Every pinned Test262 file counts, including files outside the strict SameValue adapter. ESNext and DOM declarations count separately and require their own cases. Each selected file runs on a pinned reference engine and then as .mjs through Ziran's JavaScript language support on the ZX interpreter, generated native executable and portable JavaScript interpreter. All three must match the assertion count the reference completed. V8 in the pinned Node judges every file first. Where V8 lacks a proposal or fails the file's own assertions, the pinned JavaScriptCore and then the pinned engine262 establish the count. Compiler rejections are failures. A file no reference engine completes is unresolved and receives no exercised or passing credit. The adapter excludes special flags, includes, negative tests and unsupported harness forms before sampling. Those exclusions are counted below. These strict function-body cases do not establish full script, module or ECMAScript conformance."),
+    "javascript": ("JavaScript", "Test262 and global APIs", "Every pinned Test262 file counts, including files outside the strict SameValue adapter. ESNext and DOM entries require separate JavaScript programs. ZX, portable and native output must match Node or Chromium. Console cases compare ZX output streams with Node. Each selected Test262 file runs on a pinned reference engine and then as a strict function in a .js script through Ziran's JavaScript language support on the ZX interpreter, generated native executable and portable JavaScript interpreter. All three must match the assertion count the reference completed. V8 in the pinned Node judges every file first. Where V8 lacks a proposal or fails the file's own assertions, the pinned JavaScriptCore and then the pinned engine262 establish the count. Compiler rejections are failures. A file no reference engine completes is unresolved and receives no exercised or passing credit. The adapter excludes special flags, includes, negative tests and unsupported harness forms before sampling. Those exclusions are counted below. These strict function-body cases do not establish full script, module or ECMAScript conformance."),
     "typescript": ("TypeScript", "TypeScript language","The inventory counts syntax, ESNext and DOM declarations, and every pinned conformance file. Type-only successes leave runtime APIs untested. Diagnostic samples are separate. The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
     "python": ("Python", "Python 3.13 compatibility", "This inventory combines 92 abstract grammar alternatives, public builtins and their members, standard library modules and members, Tkinter and ttk exports, and four selected packages. Each entry has equal weight. An untested entry earns no passing credit. A passing row means its listed examples matched CPython output. It makes no claim about untested methods or inputs. Tk examples use a private Linux display and run on the ZX interpreter and native executable. Other examples also run on the engine a web build picks for them: the portable JavaScript interpreter, or the C/Wasm runtime on a page in headless Chromium. An example that reads standard input always uses the portable interpreter. The compiler uses CPython to parse the source. Saved images run independently."),
     "kotlin": ("Kotlin", "Kotlin grammar", "Each named parser rule counts once. A rule passes when its assigned programs match Kotlin/JVM 2.2.0 on the ZX interpreter, portable JavaScript interpreter and native executable. Multiple rules can share a program. This measures examples of syntax, not every alternative or standard library API."),
@@ -559,7 +559,7 @@ def capture(name):
             "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
         directories += ["tools/runner", "tools/web"]
         paths.add("tools/native-env")
-    if name in {"raylib", "raygui", "typescript", "react", "x-charts"}:
+    if name in {"raylib", "raygui", "javascript", "typescript", "react", "x-charts"}:
         # Browser probes load the installed driver at run time.
         paths.update(str(p.relative_to(ROOT)) for p in
                      (ROOT / "node_modules/playwright-core/lib").rglob("*") if p.is_file())
@@ -586,6 +586,11 @@ def capture(name):
         paths.update(python_library_sources())
     if name == "javascript":
         directories.append("tests/coverage/conformance")
+        # JavaScript consumes the shared behavior tables and the independent
+        # reference emitter. The portable API worker also hosts DOM programs.
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "tests/coverage/typescript").glob("*.ts"))
+        paths.update({"tests/coverage/portable.ts", "node_modules/playwright-core/browsers.json",
+                      "node_modules/typescript-reference/package.json", "node_modules/typescript-reference/lib/tsc.js"})
     if name in {"html", "react", "typescript", "x-charts"}:
         # The compiler builds the shared parser through src/ui/html wrappers.
         directories.append("modules/text/html")
@@ -2188,6 +2193,12 @@ def validated_capture(suite):
         inputs = {item["path"] for item in measurement.get("capture", {}).get("inputs", [])}
         if "tools/runner/register.c" in inputs:
             expected_artifacts.add("zx-modules.so")
+        if any(row["id"].startswith("api/") for row in suite["results"]):
+            expected_artifacts.update({"library_worker", "library_programs"})
+            required = {"tests/coverage/javascript/library.ts", "tests/coverage/typescript/programs.ts",
+                        "tests/coverage/typescript/oracle.ts", "tests/coverage/portable.ts"}
+            if not required <= inputs:
+                raise ValueError("Missing JavaScript API measurement inputs")
     if suite["name"] == "python":
         # Input fixtures use the bundled web engine. Older captures and runs
         # limited to other fixtures did not build these three artifacts.

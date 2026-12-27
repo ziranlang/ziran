@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { Worker } from "node:worker_threads";
 import { availableParallelism } from "node:os";
 import { consoleCases } from "../console.ts";
+import { libraryProbes, prepareLibrary, runLibrary } from "./library.ts";
 import { commands } from "./commands.ts";
 import { freezeWebEngine, freezeWorker } from "../freeze.ts";
 import { freezeNativeRuntime } from "../native.ts";
@@ -31,6 +32,7 @@ export async function javascript(
   const html = path.join(scratch, "zx-html.so");
   const modules = path.join(scratch, "zx-modules.so");
   const worker = path.join(scratch, "javascript-execute.mjs");
+  const libraryWorker = path.join(scratch, "javascript-library.mjs");
   const builtins = path.join(scratch, "javascript-reference.js");
   const engine262 = path.join(scratch, "javascript-engine262.mjs");
   const { requireCommand } = commands(root, env);
@@ -119,9 +121,13 @@ export async function javascript(
     );
   }
   const selected = only && new Set(only);
+  const probes = libraryProbes(limit, selected);
   if (selected) {
     corpus.cases = corpus.cases.filter(({ id }: { id: string }) => selected.has(id));
     const found = new Set(corpus.cases.map(({ id }: { id: string }) => id));
+    for (const program of probes.programs) {
+      found.add(`api/${program.id}`);
+    }
     for (const id of selected) {
       if (!found.has(id) && !id.startsWith("console/")) {
         throw Error(`No eligible JavaScript case matches ${id}`);
@@ -129,6 +135,15 @@ export async function javascript(
     }
   }
   const references = prepareReference(root, { builtins, engine262 }, requireCommand);
+  const library = probes.programs.length
+    ? prepareLibrary(
+        path.join(scratch, "javascript-api"),
+        env,
+        references.node,
+        reference.sources[1].version,
+        probes
+      )
+    : undefined;
   requireCommand(
     "make",
     [
@@ -152,6 +167,14 @@ export async function javascript(
     path.join(import.meta.dirname, "../conformance/execute.ts"),
     worker
   );
+  if (library) {
+    freezeWorker(
+      root,
+      path.join(import.meta.dirname, "../portable.ts"),
+      libraryWorker,
+      true
+    );
+  }
   const buildRuntime = freezeNativeRuntime(
     root,
     scratch,
@@ -209,6 +232,12 @@ export async function javascript(
         hash(fs.readFileSync(file))
       ])
     ),
+    ...(library
+      ? {
+          library_worker: hash(fs.readFileSync(libraryWorker)),
+          library_programs: hash(library.evidence())
+        }
+      : {}),
     native_headers: hash(
       JSON.stringify(
         headers.map((item: { path: string }) => [
@@ -278,6 +307,17 @@ export async function javascript(
     await Promise.all(runs);
   } finally {
     await Promise.all(workers.map((task) => task.terminate()));
+  }
+  if (library) {
+    results.push(
+      ...(await runLibrary(
+        { root, directory: scratch, compiler, runner, worker: libraryWorker, engine },
+        env,
+        probes,
+        library,
+        path.join(frozenRoot, "src")
+      ))
+    );
   }
   if (!only || only.some((id) => id.startsWith("console/"))) {
     const fixed = consoleCases("js", scratch, env, compiler, runner);

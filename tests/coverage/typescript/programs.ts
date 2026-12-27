@@ -10,6 +10,7 @@ import { nativeLinker } from "../native.ts";
 import type { Program } from "./probes.ts";
 
 type Artifacts = {
+  javascript?: { sources: string; include: string; browser: boolean };
   root: string;
   directory: string;
   compiler: string;
@@ -32,6 +33,12 @@ export async function runPrograms(
   programs: Program[],
   expected: Record<string, string>
 ) {
+  const language = artifacts.javascript ? "JavaScript" : "TypeScript";
+  const prefix = artifacts.javascript
+    ? artifacts.javascript.browser
+      ? "dom"
+      : "api"
+    : "cases";
   const jobs = Number(env.ZIRAN_COVERAGE_JOBS ?? 1);
   if (!Number.isSafeInteger(jobs) || jobs < 1 || jobs > availableParallelism()) {
     throw Error("ZIRAN_COVERAGE_JOBS must be between 1 and the number of processors");
@@ -53,7 +60,7 @@ export async function runPrograms(
               env,
               workerData: {
                 ...artifacts,
-                output: path.join(artifacts.directory, `cases-${index}`),
+                output: path.join(artifacts.directory, `${prefix}-${index}`),
                 programs: batch,
                 expected: Object.fromEntries(batch.map(({ id }) => [id, expected[id]]))
               }
@@ -65,7 +72,7 @@ export async function runPrograms(
                 programs[next]?.id !== result.id ||
                 programs[next].feature !== result.feature
               ) {
-                reject(Error(`Unexpected TypeScript worker result ${result.id}`));
+                reject(Error(`Unexpected ${language} worker result ${result.id}`));
                 return;
               }
               results[next] = result;
@@ -77,14 +84,14 @@ export async function runPrograms(
                 done === programs.length
               ) {
                 process.stderr.write(
-                  `TypeScript ${done}/${programs.length} ${result.id}: ${result.status} ${result.detail ?? ""}\n`
+                  `${language} ${done}/${programs.length} ${result.id}: ${result.status} ${result.detail ?? ""}\n`
                 );
               }
             });
             task.once("error", reject);
             task.once("exit", (code) => {
               if (code || next < programs.length) {
-                reject(Error(`TypeScript worker ${index} exited early (${code})`));
+                reject(Error(`${language} worker ${index} exited early (${code})`));
               } else {
                 resolve();
               }
@@ -102,6 +109,7 @@ if (!isMainThread) {
   const {
     root,
     directory,
+    javascript,
     compiler,
     runner,
     worker,
@@ -134,7 +142,7 @@ if (!isMainThread) {
     }
     return result.stdout;
   }
-  const include = path.join(directory, "include/src"),
+  const include = javascript ? javascript.include : path.join(directory, "include/src"),
     runtime = path.join(directory, "runtime.o");
   const standalone = nativeLinker(output, requireCommand, compiler, include, runtime);
   const html = nativeLinker(
@@ -159,7 +167,9 @@ if (!isMainThread) {
       .trim()
       .slice(0, 700);
   for (const { id, feature, tsx } of programs) {
-    const source = path.join(directory, id + (tsx ? ".tsx" : ".ts"));
+    const source = javascript
+      ? path.join(javascript.sources, id + ".js")
+      : path.join(directory, id + (tsx ? ".tsx" : ".ts"));
     const image = path.join(output, id + ".zx");
     try {
       requireCommand(compiler, ["source", source, "-o", image]);

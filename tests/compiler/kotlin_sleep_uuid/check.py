@@ -31,6 +31,12 @@ private fun parse(text: String) {
 }
 
 fun main() {
+    val first = java.util.UUID.randomUUID()
+    val second = UUID.randomUUID()
+    val text = first.toString()
+    check(text.length == 36 && text[14] == '4')
+    check(text[19] == '8' || text[19] == '9' || text[19] == 'a' || text[19] == 'b')
+    check(first != second && first == java.util.UUID.fromString(text))
     println(heartService.toString())
     println(measurement.toString())
     println(batteryService.toString())

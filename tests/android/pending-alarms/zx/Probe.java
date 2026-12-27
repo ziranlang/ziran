@@ -10,8 +10,14 @@ import android.service.notification.StatusBarNotification;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.SystemClock;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.Objects;
 
 public final class Probe extends Instrumentation {
@@ -33,7 +39,16 @@ public final class Probe extends Instrumentation {
 
     private void exercise(Context context, AlarmManager alarms, Bundle report) throws Exception {
         SharedPreferences prefs = context.getSharedPreferences("alarm", Context.MODE_PRIVATE);
-        require(prefs.edit().clear().commit(), "clear test preferences");
+        File tone = new File(context.getCacheDir(), "alarm.wav");
+        // 250 ms of silent 8 kHz mono PCM16 exercises callbacks without sounding an alarm.
+        ByteBuffer wav = ByteBuffer.allocate(4044).order(ByteOrder.LITTLE_ENDIAN);
+        wav.putInt(0x46464952).putInt(4036).putInt(0x45564157).putInt(0x20746d66);
+        wav.putInt(16).putShort((short) 1).putShort((short) 1).putInt(8000).putInt(16000);
+        wav.putShort((short) 2).putShort((short) 16).putInt(0x61746164).putInt(4000);
+        try (FileOutputStream stream = new FileOutputStream(tone)) {
+            stream.write(wav.array());
+        }
+        require(prefs.edit().clear().putString("tone", android.net.Uri.fromFile(tone).toString()).commit(), "seed alarm tone");
         String pkg = context.getPackageName();
         long due = System.currentTimeMillis() + 10000;
         context.sendBroadcast(new Intent("SCHEDULE").setClassName(context, pkg + ".AlarmReceiver")
@@ -64,6 +79,28 @@ public final class Probe extends Instrumentation {
             && notice.getSmallIcon().getResId() == android.R.drawable.ic_media_play
             && manager.getNotificationChannel("wake").getSound() == null, "foreground alarm notification");
         require(notice.actions.length == 1 && "DISMISS".contentEquals(notice.actions[0].title), "dismiss action");
+        while (!prefs.getBoolean("played", false) && !prefs.contains("playbackError") && SystemClock.elapsedRealtime() < deadline)
+            SystemClock.sleep(50);
+        require(prefs.getBoolean("played", false) && !prefs.contains("playbackError"), "alarm playback " + prefs.getAll());
+        report.putString("playback", "PASS");
+        while (!prefs.getBoolean("motion", false) && SystemClock.elapsedRealtime() < deadline)
+            SystemClock.sleep(50);
+        require(prefs.getBoolean("motion", false), "motion samples " + prefs.getAll());
+        report.putString("motion", "PASS");
+        AudioManager audio = context.getSystemService(AudioManager.class);
+        AudioFocusRequest interruption = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).build();
+        require(audio.requestAudioFocus(interruption) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED, "temporary audio focus");
+        try {
+            while (!prefs.contains("focus") && SystemClock.elapsedRealtime() < deadline)
+                SystemClock.sleep(20);
+            require(prefs.getInt("focus", 0) == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK, "duck callback " + prefs.getAll());
+        } finally {
+            audio.abandonAudioFocusRequest(interruption);
+        }
+        while (prefs.getInt("focus", 0) != AudioManager.AUDIOFOCUS_GAIN && SystemClock.elapsedRealtime() < deadline)
+            SystemClock.sleep(20);
+        require(prefs.getInt("focus", 0) == AudioManager.AUDIOFOCUS_GAIN, "focus regain " + prefs.getAll());
+        report.putString("focus", "PASS");
         notice.actions[0].actionIntent.send();
         while ((prefs.getInt("count", 0) < 2 || !prefs.getBoolean("destroyed", false) || findNotice(manager, null, 2) != null)
             && SystemClock.elapsedRealtime() < deadline)
@@ -84,6 +121,11 @@ public final class Probe extends Instrumentation {
             && "Are you awake?".contentEquals(notice.extras.getCharSequence(Notification.EXTRA_TITLE))
             && notice.actions.length == 1 && notice.actions[0].getIcon().getResId() == android.R.drawable.ic_media_play
             && "I’m awake".contentEquals(notice.actions[0].title), "wake check " + (notice == null ? "missing" : notice.extras.getCharSequence(Notification.EXTRA_TITLE)));
+        PendingIntent confirmation = PendingIntent.getBroadcast(context, 0,
+            new Intent("CONFIRM").setClassName(context, pkg + ".AlarmReceiver")
+                .setData(android.net.Uri.parse("sleep://awake/0/1777000555000")),
+            PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+        require(confirmation != null && confirmation.equals(notice.actions[0].actionIntent), "wake URI identity");
         notice.actions[0].actionIntent.send();
         while ((!prefs.getBoolean("confirmed", false) || findNotice(manager, "awake", 0) != null)
             && SystemClock.elapsedRealtime() < deadline) SystemClock.sleep(50);

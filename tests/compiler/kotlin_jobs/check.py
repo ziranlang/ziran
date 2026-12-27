@@ -8,7 +8,7 @@ sys.path.insert(0, str(HERE.parent))
 from kotlin_package import check
 from kotlin_sleep import run_jvm
 
-for name in ('Jobs', 'Timers', 'Deferred', 'Scope', 'Receivers'):
+for name in ('Jobs', 'Timers', 'Deferred', 'Scope', 'Receivers', 'Tracking'):
     source = HERE / f'{name}.kt'
     with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryFile() as output:
         run_jvm(source, Path(tmp), output, coroutines=True)

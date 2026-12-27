@@ -104,4 +104,27 @@ assert leaf.getWidth() == 74, "leaf.getWidth()"
 assert leaf.getX() == 2, "leaf.getX()"
 assert leaf.getHeight() == 46, "leaf.getHeight()"
 assert leaf.getY() == 3, "leaf.getY()"
+row = m.HorizontalGroup()
+row.setSize(18, 40)
+first = m.Actor()
+first.setSize(9, 6)
+second = m.Actor()
+second.setSize(8, 7)
+row.addActor(first)
+row.addActor(second)
+row.space(2)
+row.wrap()
+row.validate()
+assert row.getRows() == 2, "row.getRows()"
+assert row.getPrefHeight() == 13, "row.getPrefHeight()"
+column = m.VerticalGroup()
+column.setSize(30, 40)
+column.addActor(first)
+column.addActor(second)
+column.space(3)
+column.validate()
+assert column.getPrefHeight() == 16, "column.getPrefHeight()"
+assert first.getY() == 34, "first.getY()"
+assert second.getY() == 24, "second.getY()"
+assert row.hasChildren() == False, "row.hasChildren()"
 print("PASS gdx/scene -> modules/gdx/scene.c")

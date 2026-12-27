@@ -209,6 +209,41 @@ public class Main {
         if (!(Values.equal(leaf.getY(), 3))) {
             throw new RuntimeException("leaf.getY()");
         };
+        var row = Library.HorizontalGroup();
+        row.setSize(18, 40);
+        var first = Library.Actor();
+        first.setSize(9, 6);
+        var second = Library.Actor();
+        second.setSize(8, 7);
+        row.addActor(first);
+        row.addActor(second);
+        row.space(2);
+        row.wrap();
+        row.validate();
+        if (!(Values.equal(row.getRows(), 2))) {
+            throw new RuntimeException("row.getRows()");
+        };
+        if (!(Values.equal(row.getPrefHeight(), 13))) {
+            throw new RuntimeException("row.getPrefHeight()");
+        };
+        var column = Library.VerticalGroup();
+        column.setSize(30, 40);
+        column.addActor(first);
+        column.addActor(second);
+        column.space(3);
+        column.validate();
+        if (!(Values.equal(column.getPrefHeight(), 16))) {
+            throw new RuntimeException("column.getPrefHeight()");
+        };
+        if (!(Values.equal(first.getY(), 34))) {
+            throw new RuntimeException("first.getY()");
+        };
+        if (!(Values.equal(second.getY(), 24))) {
+            throw new RuntimeException("second.getY()");
+        };
+        if (!(Values.equal(row.hasChildren(), false))) {
+            throw new RuntimeException("row.hasChildren()");
+        };
         System.out.println(("PASS gdx/scene -> modules/gdx/"
             + "scene.c"));
     }

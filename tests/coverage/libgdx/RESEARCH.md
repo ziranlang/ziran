@@ -661,3 +661,8 @@ markers. A container reuses its own child-relative culling rectangle.
 The probes check deferred validation, propagation to ancestors and descendants,
 child ownership, layout rounding, padding from a drawable, clipping and culling.
 Drawing a widget or its background still requires rendering tests.
+
+The 1.14.2 `HorizontalGroup` and `VerticalGroup` sources use the same sizing
+rules with different line origins and directions. Both adapters share line
+measurement and placement. The JVM probes compare cached sizes, line breaks,
+reverse ordering, per-line alignment, sizing limits and child validation.

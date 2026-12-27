@@ -31,6 +31,9 @@ static void zx_module_init(void) {
   Value v_Group = zx_import("ziran/gdx/scene", "Group");
   zx_set(api, "Group", v_Group);
   zxv_export("Group", v_Group);
+  Value v_HorizontalGroup = zx_import("ziran/gdx/scene", "HorizontalGroup");
+  zx_set(api, "HorizontalGroup", v_HorizontalGroup);
+  zxv_export("HorizontalGroup", v_HorizontalGroup);
   Value v_InputEvent = zx_import("ziran/gdx/scene", "InputEvent");
   zx_set(api, "InputEvent", v_InputEvent);
   zxv_export("InputEvent", v_InputEvent);
@@ -43,6 +46,9 @@ static void zx_module_init(void) {
   Value v_Value = zx_import("ziran/gdx/scene", "Value");
   zx_set(api, "Value", v_Value);
   zxv_export("Value", v_Value);
+  Value v_VerticalGroup = zx_import("ziran/gdx/scene", "VerticalGroup");
+  zx_set(api, "VerticalGroup", v_VerticalGroup);
+  zxv_export("VerticalGroup", v_VerticalGroup);
   Value v_Widget = zx_import("ziran/gdx/scene", "Widget");
   zx_set(api, "Widget", v_Widget);
   zxv_export("Widget", v_Widget);

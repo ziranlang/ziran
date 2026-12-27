@@ -207,5 +207,40 @@ export function main() {
   if (!(leaf.getY() == 3)) {
     throw new Error("leaf.getY()");
   }
+  const row = m.HorizontalGroup();
+  row.setSize(18, 40);
+  const first = m.Actor();
+  first.setSize(9, 6);
+  const second = m.Actor();
+  second.setSize(8, 7);
+  row.addActor(first);
+  row.addActor(second);
+  row.space(2);
+  row.wrap();
+  row.validate();
+  if (!(row.getRows() == 2)) {
+    throw new Error("row.getRows()");
+  }
+  if (!(row.getPrefHeight() == 13)) {
+    throw new Error("row.getPrefHeight()");
+  }
+  const column = m.VerticalGroup();
+  column.setSize(30, 40);
+  column.addActor(first);
+  column.addActor(second);
+  column.space(3);
+  column.validate();
+  if (!(column.getPrefHeight() == 16)) {
+    throw new Error("column.getPrefHeight()");
+  }
+  if (!(first.getY() == 34)) {
+    throw new Error("first.getY()");
+  }
+  if (!(second.getY() == 24)) {
+    throw new Error("second.getY()");
+  }
+  if (!(row.hasChildren() == false)) {
+    throw new Error("row.hasChildren()");
+  }
   print("PASS gdx/scene -> modules/gdx/scene.c");
 }

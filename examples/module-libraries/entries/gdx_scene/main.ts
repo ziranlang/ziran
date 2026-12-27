@@ -209,5 +209,40 @@ export function main() {
   if (!((leaf as any).getY() == 3)) {
     throw new Error("leaf.getY()");
   }
+  const row: any = new m.HorizontalGroup();
+  (row as any).setSize(18, 40);
+  const first: any = new m.Actor();
+  (first as any).setSize(9, 6);
+  const second: any = new m.Actor();
+  (second as any).setSize(8, 7);
+  (row as any).addActor(first);
+  (row as any).addActor(second);
+  (row as any).space(2);
+  (row as any).wrap();
+  (row as any).validate();
+  if (!((row as any).getRows() == 2)) {
+    throw new Error("row.getRows()");
+  }
+  if (!((row as any).getPrefHeight() == 13)) {
+    throw new Error("row.getPrefHeight()");
+  }
+  const column: any = new m.VerticalGroup();
+  (column as any).setSize(30, 40);
+  (column as any).addActor(first);
+  (column as any).addActor(second);
+  (column as any).space(3);
+  (column as any).validate();
+  if (!((column as any).getPrefHeight() == 16)) {
+    throw new Error("column.getPrefHeight()");
+  }
+  if (!((first as any).getY() == 34)) {
+    throw new Error("first.getY()");
+  }
+  if (!((second as any).getY() == 24)) {
+    throw new Error("second.getY()");
+  }
+  if (!((row as any).hasChildren() == false)) {
+    throw new Error("row.hasChildren()");
+  }
   print("PASS gdx/scene -> modules/gdx/scene.c");
 }

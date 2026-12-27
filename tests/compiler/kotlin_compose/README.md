@@ -38,3 +38,13 @@ nested wrappers. The JVM check inspects both function signatures. The ZX
 check omits a default argument and changes a captured value while retaining
 the first `remember` result. A separate negative check invokes composable
 content from an ordinary event handler.
+
+`Saved.kt` checks three `rememberSaveable` calls. Only the query takes `id`
+as an input. The JVM check verifies the input arrays and delegated reads and
+writes for the integer page, string query and nullable long editing value.
+
+`Columns.kt` passes composable `ColumnScope` content through `cardBox`.
+Kotlin inlines both columns. The check looks for the outer measure policy
+and receiver invocation, then the remembered slot and two `tick` calls with
+the inner measure policy between them. These bytecode checks do not exercise
+process restoration or measure a rendered layout.

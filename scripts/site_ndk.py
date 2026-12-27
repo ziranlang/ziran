@@ -40,6 +40,7 @@ try:
     import ndk_memfd
     import ndk_sockets
     import ndk_accounts
+    import ndk_regex
     import ndk_numeric
     import ndk_services
     import ndk_diagnostics
@@ -120,7 +121,7 @@ def validate(report, *, probe=None):
             ndk_services, ndk_diagnostics, ndk_err, ndk_errx, ndk_verr, ndk_verrx, ndk_zones,
             ndk_calendar, ndk_back, ndk_filenames, ndk_priorities, ndk_randomdraws,
             ndk_randomflags, ndk_questions, ndk_loc, ndk_pathlimits, ndk_hostnames, ndk_deflate,
-            ndk_inflate, *FILE_PROBES, ndk_zlib, ndk_gzip,
+            ndk_inflate, ndk_regex, *FILE_PROBES, ndk_zlib, ndk_gzip,
         ):
             expected.update(('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'))
         if probe is ndk_objects:
@@ -160,6 +161,9 @@ def validate(report, *, probe=None):
                              '__timespec.h', 'errno.h', *probe.MODULE_INPUTS))
         if probe is ndk_calendar:
             expected.update(('__strptime.h', 'strings.h', 'ctype.h', 'locale.h', '__locale.h'))
+        if probe is ndk_regex:
+            expected.update(('regex.h', '__regex_pattern.h', 'wctype.h', 'ctype.h',
+                             'modules/text/ziran_text.h', *probe.MODULE_INPUTS))
         if probe is ndk_numeric:
             expected.update(('compiled_main.c', 'netdb.h', 'sys/socket.h', 'netinet/in.h', 'arpa/inet.h',
                              '__numeric_address.h', '__net_hex.h', 'errno.h'))
@@ -303,6 +307,7 @@ CAPTURES = {
     'hostnames': (REPORT.with_name('android-ndk-hostnames.json'), ndk_hostnames, 'numeric host records and caller buffers'),
     'deflate': (REPORT.with_name('android-ndk-deflate.json'), ndk_deflate, 'streaming compression and dictionaries'),
     'inflate': (REPORT.with_name('android-ndk-inflate.json'), ndk_inflate, 'incremental decompression and recovery'),
+    'regex': (REPORT.with_name('android-ndk-regex.json'), ndk_regex, 'basic and extended regular expressions'),
     'numeric': (REPORT.with_name('android-ndk-numeric.json'), ndk_numeric, 'numeric address and service conversion'),
     'accounts': (REPORT.with_name('android-ndk-accounts.json'), ndk_accounts, 'Android user and group records'),
     'memfd': (REPORT.with_name('android-ndk-memfd.json'), ndk_memfd, 'anonymous files and seals'),
@@ -496,6 +501,9 @@ def content(report, scorecard):
             'summer conversion for an explicit US daylight rule. That separate comparison earns '
             f'no credit. Calendar parsing on {measured["calendar"]} checks both exported entry points, '
             'including the first unmatched byte and field changes on failure.</p>'
+            f'<p>Regular expressions on {measured["regex"]} compare byte ranges, longest matches, '
+            'nested and repeated captures, C locale classes, bounded inputs with embedded zeros, '
+            'error messages, short buffers and reuse after release.</p>'
             f'<p>Numeric address checks on {measured["numeric"]} compare IPv4 and IPv6 address lists, '
             'ports, protocol filters, canonical names and buffer limits without DNS.</p>'
             f'<p>Account checks on {measured["accounts"]} compare built-in names, per-user IDs, '

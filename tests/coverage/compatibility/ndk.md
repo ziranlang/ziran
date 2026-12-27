@@ -502,3 +502,18 @@ The program checks name lengths, creation flags, inode independence, alias
 lifetime, offsets, seal permanence and the effects of seals on writes,
 allocation, truncation, modes and pipe transfers. Recent execution and
 future-write seals require kernel support on the reference target.
+
+## Local sockets
+
+Run `python3 tests/coverage/compatibility/ndk_sockets_reference.py` for
+131 checks across 23 exports on both x86 Bionic targets and an ARMv7 link.
+Use `npm run coverage:android-ndk -- --sockets` for ZX and native. Record
+timings with
+`python3 tests/benchmarks/coverage/android_ndk.py --sockets --report site/assets/android-ndk-sockets.json`.
+
+The program uses unnamed pairs and automatically allocated abstract Unix
+addresses. It checks bidirectional streams, datagrams, sequenced packets,
+message vectors and batches, address lengths, socket options, descriptor
+flags, connection queues, shutdown, polling and invalid calls. It exercises
+control header traversal separately from message payloads. No external
+service, DNS resolver or physical network is involved.

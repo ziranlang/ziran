@@ -103,6 +103,9 @@ class NdkProbes(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Wrong ARM reference symbols'):
             behavior.check_moto_results(probe, names, {})
 
+    def test_sockets_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('sockets', 23, 131)
+
     def test_memstream_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('memstreams', 13, 77)
 

@@ -7,7 +7,7 @@ import ndk_behavior as behavior
 
 
 HEADERS = ('stdlib.h', 'android/fdsan.h', 'sys/xattr.h', 'signal.h', 'unistd.h', 'sys/stat.h', 'zlib.h',
-           'sys/file.h', 'sys/uio.h')
+           'sys/file.h', 'sys/uio.h', 'sys/un.h', 'sys/socket.h', 'sys/mman.h')
 COMMON = '''#include <zx.h>
 /* Application identifiers must not collide with the zip implementation. */
 typedef struct { int a; } Output;
@@ -18,6 +18,9 @@ static int append(int a,int b) { return a+b; }
 const z_crc_t *shared_table;
 gzFile shared_gz;
 int shared_fd, shared_pipe[2];
+int shared_memory, local_server;
+struct sockaddr_un server_address;
+socklen_t address_bytes;
 FILE *shared_stream, *memory_stream;
 int stream_id;
 char *growing;
@@ -26,6 +29,15 @@ size_t length;
 FIRST = '''
     char *argv[]={"app","-abvalue",NULL};
     if (optind!=1 || opterr!=1 || optopt!=63 || getopt(2,argv,"ab:")!='a') return zxv_number(-1);
+    shared_memory=memfd_create("shared",MFD_ALLOW_SEALING);
+    if (shared_memory<0 || write(shared_memory,"bit",3)!=3 ||
+        fcntl(shared_memory,F_ADD_SEALS,F_SEAL_WRITE)) return zxv_number(-38);
+    local_server=socket(AF_UNIX,SOCK_STREAM|SOCK_NONBLOCK,0);
+    server_address.sun_family=AF_UNIX;
+    address_bytes=sizeof server_address;
+    if (local_server<0 || bind(local_server,(struct sockaddr *)&server_address,sizeof(sa_family_t)) ||
+        getsockname(local_server,(struct sockaddr *)&server_address,&address_bytes) ||
+        listen(local_server,1)) return zxv_number(-39);
     shared_stream=tmpfile();
     memory_stream=open_memstream(&growing,&length);
     if (!shared_stream || !memory_stream) return zxv_number(-31);
@@ -59,6 +71,16 @@ SECOND = '''
     if (opterr || getopt(2,argv,"ab:")!='b' || optind!=2 || !optarg || strcmp(optarg,"value")) {
         return zxv_number(-7);
     }
+    char bytes[4];
+    if (fcntl(shared_memory,F_GET_SEALS)!=F_SEAL_WRITE || write(shared_memory,"!",1)!=-1 ||
+        errno!=EPERM || pread(shared_memory,bytes,3,0)!=3 || memcmp(bytes,"bit",3) ||
+        close(shared_memory)) return zxv_number(-40);
+    int client=socket(AF_UNIX,SOCK_STREAM,0);
+    if (client<0 || connect(client,(struct sockaddr *)&server_address,address_bytes) ||
+        send(client,bytes,3,0)!=3) return zxv_number(-41);
+    int peer=accept(local_server,NULL,NULL);
+    if (peer<0 || recv(peer,bytes,4,0)!=3 || memcmp(bytes,"bit",3) ||
+        close(peer) || close(client) || close(local_server)) return zxv_number(-42);
     if (fileno(shared_stream)!=stream_id || fseek(shared_stream,0,SEEK_SET) || fgetc(shared_stream)!='a' ||
         fclose(shared_stream) || fflush(NULL) || length!=5 || strcmp(growing,"bytes") || fclose(memory_stream)) {
         return zxv_number(-33);
@@ -126,7 +148,7 @@ export function main() {
             actual = behavior.command(*command).split()
             if actual != ['1', '2']:
                 raise ValueError(f'{command[0].name} returned {actual}')
-            print(command[0].name, 'shared file, pipe, lock, stream, environment, signal, option and compression state passed')
+            print(command[0].name, 'shared file, seal, socket, pipe, lock, stream, environment, signal, option and compression state passed')
 
 
 if __name__ == '__main__':

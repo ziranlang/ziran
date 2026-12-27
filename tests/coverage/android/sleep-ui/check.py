@@ -49,7 +49,7 @@ def inventory(root):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('root', nargs='?', type=Path, default=HERE.parents[4] / 'kryon/sleep')
+    parser.add_argument('root', nargs='?', type=Path, default=HERE.parents[5] / 'kryon/sleep')
     parser.add_argument('--print', action='store_true')
     args = parser.parse_args()
     actual = inventory(args.root)

@@ -48,4 +48,10 @@ assert four.isCollinearOpposite(target) == True, "four.isCollinearOpposite(targe
 four.mulAdd(target, 0.5)
 assert four.isZero() == True, "four.isZero()"
 assert target.toString() == "(-2.0,4.0,-6.0,8.0)", "target.toString()"
+volume = m.Frustum()
+assert volume.pointInFrustum(0, 0, 0) == True, "volume.pointInFrustum(0, 0, 0)"
+oriented = m.OrientedBoundingBox()
+assert oriented.contains(m.Vector3()) == True, "oriented.contains(construct(m.Vector3))"
+assert oriented.contains(m.Vector3(1, 0, 0)) == False, "oriented.contains(construct(m.Vector3, 1, 0, 0))"
+assert volume.boundsInFrustum(oriented) == True, "volume.boundsInFrustum(oriented)"
 print("PASS gdx/vector3 -> modules/gdx/vector3.c")

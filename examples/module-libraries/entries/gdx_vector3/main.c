@@ -135,6 +135,28 @@ int main(void) {
     zxv_print(zx("FAIL gdx/vector3: assertion"));
     return 1;
   };
+  Value volume = zx_call(zx_import("ziran/gdx/vector3", "Frustum"));
+  if (!zx_equal(zx_method(volume, "pointInFrustum", 0, 0, 0), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  Value oriented = zx_call(zx_import("ziran/gdx/vector3", "OrientedBoundingBox"));
+  if (!zx_equal(zx_method(oriented, "contains",
+                          zx_call(zx_import("ziran/gdx/vector3", "Vector3"))),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(oriented, "contains",
+                          zx_call(zx_import("ziran/gdx/vector3", "Vector3"), 1, 0, 0)),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(volume, "boundsInFrustum", oriented), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/vector3 -> modules/gdx/vector3.c"));
   return 0;
 }

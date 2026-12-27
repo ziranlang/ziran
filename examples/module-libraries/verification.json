@@ -21020,25 +21020,25 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/gdx_vector3/main.c",
-      "source_sha256": "21d331b6983380802cbf49ab122353fd3bebe8deb65204ab324f0fb2fd310d73",
+      "source_sha256": "24451d24ac674fc847de124fd7fec403f123eb748d3cc6013a8ad8a3453914f6",
       "runner_entry": "examples/module-libraries/entries/gdx_vector3/main.c",
-      "module_sha256": "e04ffbc466a2c29037817f0333e7e467a0581a65bc017eec0e18eb0cde058f64",
+      "module_sha256": "1f2662e373f061c9332559a0cafc671c1a19dae0b8f2ed94c9989fe63487bf74",
       "inputs": {
-        "examples/module-libraries/entries/gdx_vector3/main.c": "21d331b6983380802cbf49ab122353fd3bebe8deb65204ab324f0fb2fd310d73",
-        "examples/module-libraries/entries/gdx_vector3/binding.c": "9eba2d7a8b35bb69fce2c9f49b915e3a734e3cef868b986a3251790c9367ff27",
+        "examples/module-libraries/entries/gdx_vector3/main.c": "24451d24ac674fc847de124fd7fec403f123eb748d3cc6013a8ad8a3453914f6",
+        "examples/module-libraries/entries/gdx_vector3/binding.c": "47f85df70c9dccacd1209f10db9deb95eb28f6c6945ce541c5ceb686509417e9",
         "examples/module-libraries/entries/gdx_vector3/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
       "compiler_sha256": "1cbd1e4649f30de5e7d11e0307be132485fa7f9ccfdd99412bfaef6627d42356",
       "runner_sha256": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
       "prepared_fixture": {},
-      "seconds": 0.284,
+      "seconds": 0.681,
       "diagnostic": "",
-      "verified_at": "2026-12-27T01:01:41.385373+00:00",
+      "verified_at": "2026-12-27T01:10:57.014539+00:00",
       "package": "ziran/gdx",
       "entry": "vector3",
       "module_source": "modules/gdx/vector3.c",
-      "assertions": 25,
+      "assertions": 29,
       "operations": [
         "vector = construct(m.Vector3, 2, 3, 6)",
         "vector.len()",
@@ -21083,7 +21083,13 @@
         "four.isCollinearOpposite(target)",
         "four.mulAdd(target, 0.5)",
         "four.isZero()",
-        "target.toString()"
+        "target.toString()",
+        "volume = construct(m.Frustum)",
+        "volume.pointInFrustum(0, 0, 0)",
+        "oriented = construct(m.OrientedBoundingBox)",
+        "oriented.contains(construct(m.Vector3))",
+        "oriented.contains(construct(m.Vector3, 1, 0, 0))",
+        "volume.boundsInFrustum(oriented)"
       ]
     },
     {
@@ -21092,25 +21098,25 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/gdx_vector3/Main.java",
-      "source_sha256": "374a3dc4f2e707a4397f4da01c38b04d9bf24ab4840cbd553c1c76ff31d17190",
+      "source_sha256": "ca2fdcbcdcdbb8bd4bf0355ae8fa0ea07f99fb9800012c61b7e19ee97913e210",
       "runner_entry": "examples/module-libraries/entries/gdx_vector3/Main.java",
-      "module_sha256": "e04ffbc466a2c29037817f0333e7e467a0581a65bc017eec0e18eb0cde058f64",
+      "module_sha256": "1f2662e373f061c9332559a0cafc671c1a19dae0b8f2ed94c9989fe63487bf74",
       "inputs": {
-        "examples/module-libraries/entries/gdx_vector3/Main.java": "374a3dc4f2e707a4397f4da01c38b04d9bf24ab4840cbd553c1c76ff31d17190",
-        "examples/module-libraries/entries/gdx_vector3/binding.c": "9eba2d7a8b35bb69fce2c9f49b915e3a734e3cef868b986a3251790c9367ff27",
+        "examples/module-libraries/entries/gdx_vector3/Main.java": "ca2fdcbcdcdbb8bd4bf0355ae8fa0ea07f99fb9800012c61b7e19ee97913e210",
+        "examples/module-libraries/entries/gdx_vector3/binding.c": "47f85df70c9dccacd1209f10db9deb95eb28f6c6945ce541c5ceb686509417e9",
         "examples/module-libraries/entries/gdx_vector3/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
       "compiler_sha256": "1cbd1e4649f30de5e7d11e0307be132485fa7f9ccfdd99412bfaef6627d42356",
       "runner_sha256": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
       "prepared_fixture": {},
-      "seconds": 0.222,
+      "seconds": 0.426,
       "diagnostic": "",
-      "verified_at": "2026-12-27T01:01:41.385470+00:00",
+      "verified_at": "2026-12-27T01:10:57.014937+00:00",
       "package": "ziran/gdx",
       "entry": "vector3",
       "module_source": "modules/gdx/vector3.c",
-      "assertions": 25,
+      "assertions": 29,
       "operations": [
         "vector = construct(m.Vector3, 2, 3, 6)",
         "vector.len()",
@@ -21155,7 +21161,13 @@
         "four.isCollinearOpposite(target)",
         "four.mulAdd(target, 0.5)",
         "four.isZero()",
-        "target.toString()"
+        "target.toString()",
+        "volume = construct(m.Frustum)",
+        "volume.pointInFrustum(0, 0, 0)",
+        "oriented = construct(m.OrientedBoundingBox)",
+        "oriented.contains(construct(m.Vector3))",
+        "oriented.contains(construct(m.Vector3, 1, 0, 0))",
+        "volume.boundsInFrustum(oriented)"
       ]
     },
     {
@@ -21164,25 +21176,25 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/gdx_vector3/main.js",
-      "source_sha256": "b7f6a974ebb14ef79cc4f46c7342152d91dfe870cb501494079ea5e6de7c955e",
+      "source_sha256": "22971f71b5fd84319aeb8cc03a7436cd66552abec97d7ef7e521c2aee6305693",
       "runner_entry": "examples/module-libraries/entries/gdx_vector3/main.js",
-      "module_sha256": "e04ffbc466a2c29037817f0333e7e467a0581a65bc017eec0e18eb0cde058f64",
+      "module_sha256": "1f2662e373f061c9332559a0cafc671c1a19dae0b8f2ed94c9989fe63487bf74",
       "inputs": {
-        "examples/module-libraries/entries/gdx_vector3/main.js": "b7f6a974ebb14ef79cc4f46c7342152d91dfe870cb501494079ea5e6de7c955e",
-        "examples/module-libraries/entries/gdx_vector3/binding.c": "9eba2d7a8b35bb69fce2c9f49b915e3a734e3cef868b986a3251790c9367ff27",
+        "examples/module-libraries/entries/gdx_vector3/main.js": "22971f71b5fd84319aeb8cc03a7436cd66552abec97d7ef7e521c2aee6305693",
+        "examples/module-libraries/entries/gdx_vector3/binding.c": "47f85df70c9dccacd1209f10db9deb95eb28f6c6945ce541c5ceb686509417e9",
         "examples/module-libraries/entries/gdx_vector3/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
       "compiler_sha256": "1cbd1e4649f30de5e7d11e0307be132485fa7f9ccfdd99412bfaef6627d42356",
       "runner_sha256": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
       "prepared_fixture": {},
-      "seconds": 0.172,
+      "seconds": 0.373,
       "diagnostic": "",
-      "verified_at": "2026-12-27T01:01:41.385575+00:00",
+      "verified_at": "2026-12-27T01:10:57.015048+00:00",
       "package": "ziran/gdx",
       "entry": "vector3",
       "module_source": "modules/gdx/vector3.c",
-      "assertions": 25,
+      "assertions": 29,
       "operations": [
         "vector = construct(m.Vector3, 2, 3, 6)",
         "vector.len()",
@@ -21227,7 +21239,13 @@
         "four.isCollinearOpposite(target)",
         "four.mulAdd(target, 0.5)",
         "four.isZero()",
-        "target.toString()"
+        "target.toString()",
+        "volume = construct(m.Frustum)",
+        "volume.pointInFrustum(0, 0, 0)",
+        "oriented = construct(m.OrientedBoundingBox)",
+        "oriented.contains(construct(m.Vector3))",
+        "oriented.contains(construct(m.Vector3, 1, 0, 0))",
+        "volume.boundsInFrustum(oriented)"
       ]
     },
     {
@@ -21236,25 +21254,25 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/gdx_vector3/main.lua",
-      "source_sha256": "ed274b80d07c361eebc9862045cde5d50576983887d047ec2b5fa8b3fb7c0732",
+      "source_sha256": "7946202fb8b095251ff5b4ce3825e9cc42be56f1e723d8dc8865e141dfa82428",
       "runner_entry": "examples/module-libraries/entries/gdx_vector3/main.lua",
-      "module_sha256": "e04ffbc466a2c29037817f0333e7e467a0581a65bc017eec0e18eb0cde058f64",
+      "module_sha256": "1f2662e373f061c9332559a0cafc671c1a19dae0b8f2ed94c9989fe63487bf74",
       "inputs": {
-        "examples/module-libraries/entries/gdx_vector3/main.lua": "ed274b80d07c361eebc9862045cde5d50576983887d047ec2b5fa8b3fb7c0732",
-        "examples/module-libraries/entries/gdx_vector3/binding.c": "9eba2d7a8b35bb69fce2c9f49b915e3a734e3cef868b986a3251790c9367ff27",
+        "examples/module-libraries/entries/gdx_vector3/main.lua": "7946202fb8b095251ff5b4ce3825e9cc42be56f1e723d8dc8865e141dfa82428",
+        "examples/module-libraries/entries/gdx_vector3/binding.c": "47f85df70c9dccacd1209f10db9deb95eb28f6c6945ce541c5ceb686509417e9",
         "examples/module-libraries/entries/gdx_vector3/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
       "compiler_sha256": "1cbd1e4649f30de5e7d11e0307be132485fa7f9ccfdd99412bfaef6627d42356",
       "runner_sha256": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
       "prepared_fixture": {},
-      "seconds": 0.222,
+      "seconds": 0.426,
       "diagnostic": "",
-      "verified_at": "2026-12-27T01:01:41.385670+00:00",
+      "verified_at": "2026-12-27T01:10:57.015135+00:00",
       "package": "ziran/gdx",
       "entry": "vector3",
       "module_source": "modules/gdx/vector3.c",
-      "assertions": 25,
+      "assertions": 29,
       "operations": [
         "vector = construct(m.Vector3, 2, 3, 6)",
         "vector.len()",
@@ -21299,7 +21317,13 @@
         "four.isCollinearOpposite(target)",
         "four.mulAdd(target, 0.5)",
         "four.isZero()",
-        "target.toString()"
+        "target.toString()",
+        "volume = construct(m.Frustum)",
+        "volume.pointInFrustum(0, 0, 0)",
+        "oriented = construct(m.OrientedBoundingBox)",
+        "oriented.contains(construct(m.Vector3))",
+        "oriented.contains(construct(m.Vector3, 1, 0, 0))",
+        "volume.boundsInFrustum(oriented)"
       ]
     },
     {
@@ -21308,25 +21332,25 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/gdx_vector3/main.py",
-      "source_sha256": "9923d6d74b90f6c75c25b19c73ada785d2170cc5b64d4db2ec396daba186f296",
+      "source_sha256": "e018cad37812d7ce94a85a4befc6491b98515993c88e0640ea9d5d51619f5da3",
       "runner_entry": "examples/module-libraries/entries/gdx_vector3/main.py",
-      "module_sha256": "e04ffbc466a2c29037817f0333e7e467a0581a65bc017eec0e18eb0cde058f64",
+      "module_sha256": "1f2662e373f061c9332559a0cafc671c1a19dae0b8f2ed94c9989fe63487bf74",
       "inputs": {
-        "examples/module-libraries/entries/gdx_vector3/main.py": "9923d6d74b90f6c75c25b19c73ada785d2170cc5b64d4db2ec396daba186f296",
-        "examples/module-libraries/entries/gdx_vector3/binding.c": "9eba2d7a8b35bb69fce2c9f49b915e3a734e3cef868b986a3251790c9367ff27",
+        "examples/module-libraries/entries/gdx_vector3/main.py": "e018cad37812d7ce94a85a4befc6491b98515993c88e0640ea9d5d51619f5da3",
+        "examples/module-libraries/entries/gdx_vector3/binding.c": "47f85df70c9dccacd1209f10db9deb95eb28f6c6945ce541c5ceb686509417e9",
         "examples/module-libraries/entries/gdx_vector3/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
       "compiler_sha256": "1cbd1e4649f30de5e7d11e0307be132485fa7f9ccfdd99412bfaef6627d42356",
       "runner_sha256": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
       "prepared_fixture": {},
-      "seconds": 0.377,
+      "seconds": 0.475,
       "diagnostic": "",
-      "verified_at": "2026-12-27T01:01:41.385752+00:00",
+      "verified_at": "2026-12-27T01:10:57.015221+00:00",
       "package": "ziran/gdx",
       "entry": "vector3",
       "module_source": "modules/gdx/vector3.c",
-      "assertions": 25,
+      "assertions": 29,
       "operations": [
         "vector = construct(m.Vector3, 2, 3, 6)",
         "vector.len()",
@@ -21371,7 +21395,13 @@
         "four.isCollinearOpposite(target)",
         "four.mulAdd(target, 0.5)",
         "four.isZero()",
-        "target.toString()"
+        "target.toString()",
+        "volume = construct(m.Frustum)",
+        "volume.pointInFrustum(0, 0, 0)",
+        "oriented = construct(m.OrientedBoundingBox)",
+        "oriented.contains(construct(m.Vector3))",
+        "oriented.contains(construct(m.Vector3, 1, 0, 0))",
+        "volume.boundsInFrustum(oriented)"
       ]
     },
     {
@@ -21380,25 +21410,25 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/gdx_vector3/main.ts",
-      "source_sha256": "c5ee5064c7a09f2e55cfb844d11f2536dc2b2dba726d7ae3a8d9c7c93216170d",
+      "source_sha256": "48e568e88d9982e331e6d5cfb0f673cdb53cc4ce4433b8e1900a19e2048cc8e6",
       "runner_entry": "examples/module-libraries/entries/gdx_vector3/main.ts",
-      "module_sha256": "e04ffbc466a2c29037817f0333e7e467a0581a65bc017eec0e18eb0cde058f64",
+      "module_sha256": "1f2662e373f061c9332559a0cafc671c1a19dae0b8f2ed94c9989fe63487bf74",
       "inputs": {
-        "examples/module-libraries/entries/gdx_vector3/main.ts": "c5ee5064c7a09f2e55cfb844d11f2536dc2b2dba726d7ae3a8d9c7c93216170d",
-        "examples/module-libraries/entries/gdx_vector3/binding.c": "9eba2d7a8b35bb69fce2c9f49b915e3a734e3cef868b986a3251790c9367ff27",
+        "examples/module-libraries/entries/gdx_vector3/main.ts": "48e568e88d9982e331e6d5cfb0f673cdb53cc4ce4433b8e1900a19e2048cc8e6",
+        "examples/module-libraries/entries/gdx_vector3/binding.c": "47f85df70c9dccacd1209f10db9deb95eb28f6c6945ce541c5ceb686509417e9",
         "examples/module-libraries/entries/gdx_vector3/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
         "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
       "compiler_sha256": "1cbd1e4649f30de5e7d11e0307be132485fa7f9ccfdd99412bfaef6627d42356",
       "runner_sha256": "56147519c07f0b67b5262e057d577552e92a4413b35331260c068a4c4f97dc5f",
       "prepared_fixture": {},
-      "seconds": 0.222,
+      "seconds": 0.376,
       "diagnostic": "",
-      "verified_at": "2026-12-27T01:01:41.385830+00:00",
+      "verified_at": "2026-12-27T01:10:57.015305+00:00",
       "package": "ziran/gdx",
       "entry": "vector3",
       "module_source": "modules/gdx/vector3.c",
-      "assertions": 25,
+      "assertions": 29,
       "operations": [
         "vector = construct(m.Vector3, 2, 3, 6)",
         "vector.len()",
@@ -21443,7 +21473,13 @@
         "four.isCollinearOpposite(target)",
         "four.mulAdd(target, 0.5)",
         "four.isZero()",
-        "target.toString()"
+        "target.toString()",
+        "volume = construct(m.Frustum)",
+        "volume.pointInFrustum(0, 0, 0)",
+        "oriented = construct(m.OrientedBoundingBox)",
+        "oriented.contains(construct(m.Vector3))",
+        "oriented.contains(construct(m.Vector3, 1, 0, 0))",
+        "volume.boundsInFrustum(oriented)"
       ]
     },
     {
@@ -69502,10 +69538,9 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-27T01:04:06.866640+00:00",
+  "updated_at": "2026-12-27T01:10:57.027014+00:00",
   "refreshed_modules": [
-    "gdx/arrays",
-    "gdx/collections"
+    "gdx/vector3"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

@@ -10,6 +10,41 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 
 
+def verify_saved(output):
+    code = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, 'probe.SavedKt'], text=True, timeout=30)
+    if not re.search(r'String savedFields\(int, .*androidx\.compose\.runtime\.Composer, int\)', code):
+        raise ValueError('savedFields did not receive a Composer')
+    fields = code.split('androidx/compose/runtime/saveable/RememberSaveableKt.rememberSaveable:')
+    if len(fields) != 4:
+        raise ValueError('expected three rememberSaveable calls')
+    # Only the second input array should contain the boxed id parameter.
+    for field, size in zip(fields, (0, 1, 0)):
+        if not re.search(rf'iconst_{size}\s+\d+: anewarray .*// class java/lang/Object', field):
+            raise ValueError(f'expected {size} rememberSaveable inputs')
+    if not re.search(r'iload_0\s+\d+: invokestatic .*Integer.valueOf:\(I\).*\s+\d+: aastore', fields[1]):
+        raise ValueError('query missing savedFields id input')
+    for operation, count in [('mutableIntStateOf', 1), ('mutableStateOf$default', 2),
+                             ('getIntValue', 1), ('setIntValue', 1), ('getValue', 2), ('setValue', 2)]:
+        if code.count(f'.{operation}:') != count:
+            raise ValueError(f'expected {count} saved state calls to {operation}')
+
+
+def verify_columns(output):
+    code = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, 'probe.ColumnsKt'], text=True, timeout=30)
+    if not re.search(r'void cardBox\(.*Function3<.*ColumnScope, .*Composer, .*Integer, .*Unit>', code):
+        raise ValueError('cardBox missing composable ColumnScope content')
+    # Column is inline. Its measure policy appears in both the wrapper and the content.
+    operations = iter(code.splitlines())
+    for operation in ('ColumnKt.columnMeasurePolicy:', 'ColumnScopeInstance.INSTANCE:',
+                      'Function3.invoke:', 'void cards(', 'Method cardBox:',
+                      'Composer.rememberedValue:', 'Composer.updateRememberedValue:',
+                      'Function1.invoke:', 'ColumnKt.columnMeasurePolicy:', 'Function1.invoke:'):
+        if not any(operation in line for line in operations):
+            raise ValueError(f'missing or out-of-order Column operation {operation}')
+
+
 def verify(paths, output):
     compiler = [
         'java', '-XX:ActiveProcessorCount=1', '-Xmx512m', '-cp', paths['compiler'],
@@ -17,6 +52,7 @@ def verify(paths, output):
         '-jvm-target', '17', '-Xrender-internal-diagnostic-names',
         '-Xplugin=' + paths['plugin'], '-classpath', paths['libraries'],
         '-d', output, HERE / 'State.kt', HERE / 'Rows.kt', HERE / 'Content.kt',
+        HERE / 'Saved.kt', HERE / 'Columns.kt',
     ]
     subprocess.run(compiler, check=True, timeout=120)
     code = subprocess.check_output(
@@ -40,6 +76,8 @@ def verify(paths, output):
             raise ValueError(f'missing lazy list operation {operation}')
     if not re.search(r'androidx/compose/material3/ScaffoldKt\."Scaffold-[\w-]+":', rows):
         raise ValueError('missing Material 3 scaffold call')
+    verify_saved(output)
+    verify_columns(output)
     result = subprocess.run([*compiler, HERE / 'Invalid.kt', HERE / 'InvalidRows.kt'],
                             capture_output=True, text=True, timeout=120)
     if result.returncode != 1:
@@ -51,7 +89,7 @@ def verify(paths, output):
     if result.stderr.count("error:") != 6 or errors != [('6', 'COMPOSABLE_EXPECTED'), ('6', 'COMPOSABLE_INVOCATION'),
                   ('9', 'COMPOSABLE_INVOCATION'), ('12', 'COMPOSABLE_INVOCATION')]:
         raise ValueError(result.stderr)
-    print('Kotlin Compose reference passed: state, content, scaffold, lazy items and five invalid call sites')
+    print('Kotlin Compose reference passed: state, saved fields, columns, content, scaffold, lazy items and five invalid call sites')
 
 
 if __name__ == '__main__':

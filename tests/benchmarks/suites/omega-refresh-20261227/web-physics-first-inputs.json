@@ -1,0 +1,43 @@
+{
+  "report_sha256": "2fc4a7f7ab93b7d22c3e1814f53337757e069b496e060236ee7f03c12431eedd",
+  "before": {
+    "suite": "love",
+    "target": "web",
+    "utc": "2026-12-27T20:10:29.549210+00:00",
+    "host": "omega",
+    "load": [
+      6.99169921875,
+      9.48876953125,
+      10.22412109375
+    ],
+    "revisions": {
+      ".": "4fc56a7e3c9db1d69d78a3b2373428948a4afa42",
+      "src/compiler": "48e03cefba174f4aaa5dac8f659bc81e5dbb87aa",
+      "zx-runtime": "4bcbe4f9fec56f3d90877255fd2b67104da98415",
+      "zx-runner": "a7985d13f48c60a428f412b62e9bbbc4d06e228a"
+    },
+    "source_files": 2829,
+    "sources_sha256": "1ca508305382a6f1a18c02b819b9ac499cb860cdd94dccffe72d9403de34c743"
+  },
+  "after": {
+    "suite": "love",
+    "target": "web",
+    "utc": "2026-12-27T20:10:57.491522+00:00",
+    "host": "omega",
+    "load": [
+      8.5810546875,
+      9.63427734375,
+      10.2490234375
+    ],
+    "revisions": {
+      ".": "4fc56a7e3c9db1d69d78a3b2373428948a4afa42",
+      "src/compiler": "48e03cefba174f4aaa5dac8f659bc81e5dbb87aa",
+      "zx-runtime": "4bcbe4f9fec56f3d90877255fd2b67104da98415",
+      "zx-runner": "a7985d13f48c60a428f412b62e9bbbc4d06e228a"
+    },
+    "source_files": 2829,
+    "sources_sha256": "1ca508305382a6f1a18c02b819b9ac499cb860cdd94dccffe72d9403de34c743"
+  },
+  "peak_child_rss_kib": 556236,
+  "command_id": "b4f885f99a7bf88866d361bbdc6a2457c3a9"
+}

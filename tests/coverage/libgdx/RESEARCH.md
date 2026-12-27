@@ -537,3 +537,14 @@ and cells. Both negative and upper bounds are checked before indexing.
 Opacity and combined tint follow parents immediately. Render offsets instead
 refresh both axes together on invalidation, recomputing ancestors even when
 an ancestor has cached its previous position. No host tile loader is involved.
+
+### Static tiles and mutable texture regions
+
+`StaticTiledMapTile.java` and `TextureRegion.java` in the same Apache-2.0
+sources separate a region's coordinates from its image. Use the existing
+`game.c` Texture dimensions and direct references. A static tile copy retains
+its ID and region but resets offsets and blend mode. The region's UV setters
+write the coordinate before dereferencing the texture for the pixel extent,
+so that write remains observable on an untextured region even if the setter
+throws. Test this with the upstream empty constructor. No host GL context or
+substitute texture is needed to compare those operations.

@@ -11,11 +11,12 @@ def inventory():
     return json.loads(Path(__file__).with_name('contracts_inventory.json').read_text())
 
 
-MAP_CLASSES = ('com.badlogic.gdx.maps.MapLayer', 'com.badlogic.gdx.maps.tiled.TiledMapTileLayer')
+MAP_CLASSES = ('com.badlogic.gdx.maps.MapLayer', 'com.badlogic.gdx.maps.tiled.TiledMapTileLayer',
+               'com.badlogic.gdx.graphics.g2d.TextureRegion', 'com.badlogic.gdx.maps.tiled.tiles.StaticTiledMapTile')
 
 
 def map_cases():
-    layer, tiled = MAP_CLASSES
+    layer, tiled = MAP_CLASSES[:2]
     cell = tiled + '$Cell'
     base = 'var a = new MapLayer(); '
     parents = base+'var b = new MapLayer(); var c = new MapLayer(); a.setParent(b); b.setParent(c); '
@@ -87,7 +88,59 @@ def map_cases():
         yield cell, 'setRotation(int)', item+f'return a.setRotation({value}) == a ? a.getRotation() : -1;'
 
 
+
+def tile_cases():
+    _, tiled, region, tile = MAP_CLASSES
+    cell = tiled+'$Cell'
+    base = 'var r = new TextureRegion(); '
+    yield region, '<init>()', base+'return r.getTexture() == null ? 1 : 0;'
+    for prop in ['RegionWidth', 'RegionHeight']:
+        yield region, 'get'+prop+'()', base+f'return r.get{prop}();'
+    # An untextured setter mutates the UV before the texture access throws.
+    setup = base
+    for prop, value in [('U', '0.875'), ('V', '-0.25'), ('U2', '-0.375'), ('V2', '0.5')]:
+        call = f'r.set{prop}({value}f); '
+        yield region, 'set'+prop+'(float)', base+'try { '+call+'return -77; } catch (Exception e) { return r.get'+prop+'(); }'
+        setup += 'try { '+call+'} catch (Exception e) { } '
+    for prop in ['U', 'V', 'U2', 'V2']:
+        yield region, 'get'+prop+'()', setup+'return r.get'+prop+'();'
+    for x in ['true','false']:
+        for y in ['true','false']:
+            flipped = setup+f'r.flip({x},{y}); '
+            for prop in ['U', 'V', 'U2', 'V2']:
+                yield region, 'flip(boolean,boolean)', flipped+'return r.get'+prop+'();'
+            for axis in 'XY':
+                yield region, 'isFlip'+axis+'()', flipped+'return r.isFlip'+axis+'() ? 1 : 0;'
+    make = base+'var t = new StaticTiledMapTile(r); '
+    ctor = '<init>('+region+')'
+    yield tile, ctor, make+'return t.getTextureRegion() == r ? 1 : 0;'
+    yield tile, ctor, make+'return t.getBlendMode() == BlendMode.ALPHA ? 1 : 0;'
+    for prop,typ,vals in [('Id','int',['-7','2147483647']),('OffsetX','float',['1.75f','-0.375f']),('OffsetY','float',['-2.25f','12.5f'])]:
+        getter = 'get'+prop+'()'
+        yield tile, getter, make+'return t.'+getter+';'
+        for value in vals:
+            yield tile, 'set'+prop+'('+typ+')', make+f't.set{prop}({value}); return t.{getter};'
+    for mode in ['BlendMode.NONE', 'BlendMode.ALPHA', 'null']:
+        yield tile, 'setBlendMode(com.badlogic.gdx.maps.tiled.TiledMapTile$BlendMode)', make+f't.setBlendMode({mode}); return t.getBlendMode() == {mode} ? 1 : 0;'
+    yield tile, 'getBlendMode()', make+'t.setBlendMode(BlendMode.NONE); return t.getBlendMode() == BlendMode.NONE ? 1 : 0;'
+    put = 'setTextureRegion('+region+')'
+    yield tile, put, make+'t.setTextureRegion(null); return t.getTextureRegion() == null ? 1 : 0;'
+    yield tile, put, make+'var other = new TextureRegion(); t.setTextureRegion(other); return t.getTextureRegion() == other ? 1 : 0;'
+    yield tile, 'getTextureRegion()', make+'return t.getTextureRegion() == r ? 1 : 0;'
+    copy = make+'t.setBlendMode(BlendMode.NONE); t.setId(42); t.setOffsetX(3); t.setOffsetY(-7); var b = new StaticTiledMapTile(t); t.setId(5); t.setTextureRegion(null); '
+    for expr in ['b.getId()', 'b.getOffsetX()', 'b.getOffsetY()', 'b.getTextureRegion() == r ? 1 : 0', 'b.getBlendMode() == BlendMode.ALPHA ? 1 : 0']:
+        yield tile, '<init>('+tile+')', copy+'return '+expr+';'
+    mounted = make+'var a = new Cell(); '
+    put = 'setTile(com.badlogic.gdx.maps.tiled.TiledMapTile)'
+    yield cell, put, mounted+'return a.setTile(t) == a ? 1 : 0;'
+    yield cell, put, mounted+'a.setTile(t).setTile(null); return a.getTile() == null ? 1 : 0;'
+    yield cell, put, mounted+'var b = new StaticTiledMapTile(t); a.setTile(t).setTile(b); return a.getTile() == b ? 1 : 0;'
+    yield cell, 'getTile()', mounted+'a.setTile(t); return a.getTile() == t ? 1 : 0;'
+    yield cell, 'getTile()', mounted+'a.setTile(t); t.setId(94); var linked = a.getTile(); if (linked == null) return -1; return linked.getId();'
+
+
 def fixtures():
+    yield from tile_cases()
     yield from map_cases()
     for owner, names in inventory()['enums'].items():
         name = owner.rsplit('.', 1)[1].rsplit('$', 1)[-1]

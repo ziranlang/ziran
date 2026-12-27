@@ -60,6 +60,38 @@ export function main() {
     throw new Error("tiles.getTileHeight()");
   }
   const tileCell: any = new m.Cell();
+  const region: any = new m.TextureRegion();
+  if (!((region as any).getRegionWidth() == 0)) {
+    throw new Error("region.getRegionWidth()");
+  }
+  if (!((region as any).isFlipY() == false)) {
+    throw new Error("region.isFlipY()");
+  }
+  const tile: any = new m.StaticTiledMapTile(region);
+  (tile as any).setId(17);
+  (tile as any).setOffsetY(4);
+  (tile as any).setBlendMode((m.BlendMode as any).NONE);
+  const duplicate: any = new m.StaticTiledMapTile(tile);
+  if (!((duplicate as any).getId() == 17)) {
+    throw new Error("duplicate.getId()");
+  }
+  if (!((duplicate as any).getOffsetY() == 0)) {
+    throw new Error("duplicate.getOffsetY()");
+  }
+  if (!(((duplicate as any).getBlendMode() as any).name() == "ALPHA")) {
+    throw new Error("duplicate.getBlendMode().name()");
+  }
+  if (!(((duplicate as any).getTextureRegion() == region) == true)) {
+    throw new Error("equal(duplicate.getTextureRegion(), region)");
+  }
+  (tileCell as any).setTile(duplicate);
+  if (!(((tileCell as any).getTile() == duplicate) == true)) {
+    throw new Error("equal(tileCell.getTile(), duplicate)");
+  }
+  (duplicate as any).setId(25);
+  if (!(((tileCell as any).getTile() as any).getId() == 25)) {
+    throw new Error("tileCell.getTile().getId()");
+  }
   if (!(((tileCell as any).setTile(null) == tileCell) == true)) {
     throw new Error("equal(tileCell.setTile(None), tileCell)");
   }

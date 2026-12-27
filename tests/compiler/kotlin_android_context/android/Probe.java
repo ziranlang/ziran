@@ -18,6 +18,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.Log;
+import com.ziran.app.BroadcastMessage;
+import org.json.JSONException;
+import org.json.JSONObject;
 import java.io.File;
 import java.io.FileInputStream;
 import java.nio.ByteBuffer;
@@ -65,7 +68,25 @@ public final class Probe extends Instrumentation {
         }
     }
 
-    private static void verifyBroadcasts(Context app) throws InterruptedException {
+    private static void verifyBroadcasts(Context app) throws InterruptedException, JSONException {
+        Intent explicit = new Intent().setClassName(app, "xyz.waozi.sleep.HueReceiver")
+            .putExtra("due", Long.MAX_VALUE).putExtra("at", Long.MIN_VALUE);
+        JSONObject wire = new JSONObject(BroadcastMessage.encode(explicit));
+        check(!wire.has("action") && !wire.has("packageName"), "component-only broadcast");
+        JSONObject component = wire.getJSONObject("component");
+        check(app.getPackageName().equals(component.getString("packageName"))
+            && "xyz.waozi.sleep.HueReceiver".equals(component.getString("className")),
+            "source class and installed package");
+        JSONObject times = wire.getJSONObject("extras");
+        check("9223372036854775807".equals(times.getJSONObject("due").get("value"))
+            && "-9223372036854775808".equals(times.getJSONObject("at").get("value")),
+            "lossless signed timestamps");
+        try {
+            BroadcastMessage.encode(new Intent().putExtra("bad", 1.25));
+            throw new AssertionError("unsupported extras accepted");
+        } catch (IllegalArgumentException expected) {
+            // Unsupported values must not silently disappear.
+        }
         ArrayBlockingQueue<Intent> received = new ArrayBlockingQueue<>(2);
         BroadcastReceiver receiver = new BroadcastReceiver() {
             @Override
@@ -103,6 +124,17 @@ public final class Probe extends Instrumentation {
                     check(intent.getBooleanExtra("enabled", false), "boolean extra");
                     check("ñ 🌙".equals(intent.getStringExtra("label")),
                         "string extra");
+                    JSONObject incoming = new JSONObject(BroadcastMessage.encode(intent));
+                    JSONObject extras = incoming.getJSONObject("extras");
+                    check(types.equals(incoming.getString("action"))
+                        && app.getPackageName().equals(incoming.getString("packageName"))
+                        && "int".equals(extras.getJSONObject("minute").getString("type"))
+                        && "360".equals(extras.getJSONObject("minute").get("value"))
+                        && "long".equals(extras.getJSONObject("smallLong").getString("type"))
+                        && "1".equals(extras.getJSONObject("smallLong").get("value"))
+                        && Boolean.TRUE.equals(extras.getJSONObject("enabled").get("value"))
+                        && "ñ 🌙".equals(extras.getJSONObject("label").get("value")),
+                        "incoming broadcast wire values");
                     gotTypes = true;
                 }
             }

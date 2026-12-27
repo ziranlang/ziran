@@ -61,5 +61,36 @@ export function main() {
   if (!(out.y == 10)) {
     throw new Error("out.y");
   }
+  const triangle = m.Polygon([0, 0, 4, 0, 0, 3]);
+  if (!(triangle.area() == 6)) {
+    throw new Error("triangle.area()");
+  }
+  if (!(triangle.contains(1, 1) == true)) {
+    throw new Error("triangle.contains(1, 1)");
+  }
+  if (!(triangle.contains(3, 2) == false)) {
+    throw new Error("triangle.contains(3, 2)");
+  }
+  triangle.setScale(2, 1);
+  if (!(triangle.area() == 12)) {
+    throw new Error("triangle.area()");
+  }
+  if (!(triangle.getBoundingRectangle().width == 8)) {
+    throw new Error("triangle.getBoundingRectangle().width");
+  }
+  const route = m.Polyline([0, 0, 3, 4]);
+  if (!(route.getLength() == 5)) {
+    throw new Error("route.getLength()");
+  }
+  route.setScale(2, 2);
+  if (!(route.getScaledLength() == 10)) {
+    throw new Error("route.getScaledLength()");
+  }
+  if (!(m.GeometryUtils.triangleArea(0, 0, 4, 0, 0, 3) == 6)) {
+    throw new Error("m.GeometryUtils.triangleArea(0, 0, 4, 0, 0, 3)");
+  }
+  if (!(m.GeometryUtils.lowestPositiveRoot(1, -5, 6) == 2)) {
+    throw new Error("m.GeometryUtils.lowestPositiveRoot(1, -5, 6)");
+  }
   print("PASS gdx/gdx -> modules/gdx/gdx.c");
 }

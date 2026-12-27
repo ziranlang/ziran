@@ -61,5 +61,36 @@ export function main() {
   if (!((out as any).y == 10)) {
     throw new Error("out.y");
   }
+  const triangle: any = new m.Polygon([0, 0, 4, 0, 0, 3]);
+  if (!((triangle as any).area() == 6)) {
+    throw new Error("triangle.area()");
+  }
+  if (!((triangle as any).contains(1, 1) == true)) {
+    throw new Error("triangle.contains(1, 1)");
+  }
+  if (!((triangle as any).contains(3, 2) == false)) {
+    throw new Error("triangle.contains(3, 2)");
+  }
+  (triangle as any).setScale(2, 1);
+  if (!((triangle as any).area() == 12)) {
+    throw new Error("triangle.area()");
+  }
+  if (!(((triangle as any).getBoundingRectangle() as any).width == 8)) {
+    throw new Error("triangle.getBoundingRectangle().width");
+  }
+  const route: any = new m.Polyline([0, 0, 3, 4]);
+  if (!((route as any).getLength() == 5)) {
+    throw new Error("route.getLength()");
+  }
+  (route as any).setScale(2, 2);
+  if (!((route as any).getScaledLength() == 10)) {
+    throw new Error("route.getScaledLength()");
+  }
+  if (!((m.GeometryUtils as any).triangleArea(0, 0, 4, 0, 0, 3) == 6)) {
+    throw new Error("m.GeometryUtils.triangleArea(0, 0, 4, 0, 0, 3)");
+  }
+  if (!((m.GeometryUtils as any).lowestPositiveRoot(1, -5, 6) == 2)) {
+    throw new Error("m.GeometryUtils.lowestPositiveRoot(1, -5, 6)");
+  }
   print("PASS gdx/gdx -> modules/gdx/gdx.c");
 }

@@ -83,6 +83,51 @@ int main(void) {
     zxv_print(zx("FAIL gdx/gdx: assertion"));
     return 1;
   };
+  Value triangle =
+      zx_call(zx_import("ziran/gdx/gdx", "Polygon"), zx_list(0, 0, 4, 0, 0, 3));
+  if (!zx_equal(zx_method(triangle, "area"), 6)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(triangle, "contains", 1, 1), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(triangle, "contains", 3, 2), zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  zx_method(triangle, "setScale", 2, 1);
+  if (!zx_equal(zx_method(triangle, "area"), 12)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_method(triangle, "getBoundingRectangle"), "width"), 8)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  Value route = zx_call(zx_import("ziran/gdx/gdx", "Polyline"), zx_list(0, 0, 3, 4));
+  if (!zx_equal(zx_method(route, "getLength"), 5)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  zx_method(route, "setScale", 2, 2);
+  if (!zx_equal(zx_method(route, "getScaledLength"), 10)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/gdx", "GeometryUtils"), "triangleArea",
+                          0, 0, 4, 0, 0, 3),
+                6)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/gdx", "GeometryUtils"),
+                          "lowestPositiveRoot", 1, -5, 6),
+                2)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/gdx -> modules/gdx/gdx.c"));
   return 0;
 }

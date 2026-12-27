@@ -10,6 +10,15 @@ static void zx_module_init(void) {
   zxv_export("_isUndefined", zx_get(api, "_isUndefined"));
   zxv_export("_record",
              zx_get(zx_import("../../../python-libs/values.c", "Values"), "record"));
+  Value v_GeometryUtils = zx_import("ziran/gdx/gdx", "GeometryUtils");
+  zx_set(api, "GeometryUtils", v_GeometryUtils);
+  zxv_export("GeometryUtils", v_GeometryUtils);
+  Value v_Polygon = zx_import("ziran/gdx/gdx", "Polygon");
+  zx_set(api, "Polygon", v_Polygon);
+  zxv_export("Polygon", v_Polygon);
+  Value v_Polyline = zx_import("ziran/gdx/gdx", "Polyline");
+  zx_set(api, "Polyline", v_Polyline);
+  zxv_export("Polyline", v_Polyline);
   Value v_Rectangle = zx_import("ziran/gdx/gdx", "Rectangle");
   zx_set(api, "Rectangle", v_Rectangle);
   zxv_export("Rectangle", v_Rectangle);

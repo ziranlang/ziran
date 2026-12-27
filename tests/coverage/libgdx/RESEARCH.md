@@ -303,3 +303,25 @@ bounds. Compare each integer exactly, even when the client prints an exponent.
 The string probes check empty arrays, a truncated array with unused storage,
 null and empty separators, UTF-16 elements, signed zero and a subnormal float.
 The adapter reuses the queue's portable join and the vector float formatter.
+
+## Polygon, polyline and geometry utilities
+
+The Apache-2.0 references are libGDX 1.14.2
+[Polygon](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Polygon.java),
+[Polyline](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Polyline.java)
+and [GeometryUtils](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/GeometryUtils.java).
+The C99 physics implementation in `modules/math/geometry.c` works in double
+precision on bounded convex hulls. The new BSD-3-Clause `ziran_polygon.h`
+accumulates single-precision edge moments and horizontal crossings for arbitrary
+vertex counts, including concave shapes. It also supplies barycentric weights,
+triangle metrics and quadratic roots. It uses only C99 scalar math. No additional
+library or host allocation is needed. Both the polygon and static utility calls
+use this core. The adapter supplies the existing degree lookup, mutable ZX
+vertices, output vectors, rectangle identity and libGDX cache invalidation.
+
+Check both windings, degenerate shapes, boundary crossings, vector reuse and
+nonzero offsets. In 1.14.2, reversing a subrange subtracts the absolute vertex
+index from the last x index. Inspect the prefix and suffix as well as the range.
+After a shrink, the polyline can retain a larger world buffer. Its cached lengths
+survive vertex replacement until explicitly invalidated. Also check short inputs,
+odd vertex counts, near-collinear triangles and linear, repeated or absent roots.

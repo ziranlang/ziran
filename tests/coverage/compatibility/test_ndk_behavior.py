@@ -76,7 +76,7 @@ class NdkProbes(unittest.TestCase):
                     self.assertTrue(set(original.INPUTS).issubset(probe.INPUTS))
 
     def test_pipe_calls_are_distinct_and_require_every_result(self):
-        self.check_complete_probe('pipes', 6, 76)
+        self.check_complete_probe('pipes', 6, 81)
 
     def test_timer_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('timers', 3, 37)

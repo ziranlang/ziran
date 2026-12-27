@@ -95,3 +95,24 @@ def checks():
     yield 'splice', 'negative output offset leaves input intact', start + fd + '''
         pos=-1;ok=write(a[1],"q",1)==1 && splice(a[0],NULL,fd,&pos,2,0)==-1 && errno==EINVAL &&
             read(a[0],out,1)==1 && *out=='q' && pos==-1 && lseek(fd,0,SEEK_CUR)==2 && !close(fd);''' + finish
+    yield 'splice', 'overlapping output sees prior writes to the same file', start + fd + '''
+        off64_t to=15;pos=6;
+        ok=pwrite(fd,"abcdefghijklmnopqr",18,0)==18 && splice(fd,&pos,a[1],NULL,12,0)==12 &&
+            splice(a[0],NULL,fd,&to,12,0)==12 && pos==18 && to==27 && lseek(fd,0,SEEK_CUR)==2 &&
+            pread(fd,out,12,15)==12 && !memcmp(out,"ghijklmnoghi",12) && !close(fd);''' + finish
+    yield 'tee', 'file changes visible through both pipes after close', start + fd + '''
+        ok=splice(fd,&pos,a[1],NULL,5,0)==5 && tee(a[0],b[1],5,0)==5 &&
+            pwrite(fd,"XY",2,2)==2 && !close(fd) && read(a[0],out,5)==5 &&
+            read(b[0],out+5,2)==2 && read(b[0],out+7,3)==3 && !memcmp(out,"bXYefbXYef",10);''' + finish
+    for length, expected in [(0, 'abcdef!'), (3, r'abc\0\0\0!')]:
+        yield 'splice', f'queued bytes after truncate to {length}', start + fd + f'''
+            pos=0;ok=splice(fd,&pos,a[1],NULL,6,0)==6 && write(a[1],"!",1)==1 &&
+                !ftruncate(fd,{length}) && !close(fd) && read(a[0],out,7)==7 &&
+                !memcmp(out,"{expected}",7);''' + finish
+    yield 'splice', 'reopening for write detaches queued pages before regrowth', start + '''
+        int fd=open("reopen",O_RDWR|O_CREAT|O_EXCL,0600); off64_t pos=0;
+        if(fd<0 || write(fd,"old",3)!=3 || splice(fd,&pos,a[1],NULL,3,0)!=3) return 16;
+        FILE *f=fopen("reopen","w");
+        ok=f && fwrite("new",1,3,f)==3 && !fclose(f) && !unlink("reopen") &&
+            pread(fd,out,3,0)==3 && !close(fd) && read(a[0],out+3,3)==3 &&
+            !memcmp(out,"newold",6);''' + finish

@@ -446,7 +446,7 @@ exports retain their complete tests in the kernel-specific programs.
 
 ## Pipe transfers and advisory locks
 
-Run `python3 tests/coverage/compatibility/ndk_pipes_reference.py` for 76
+Run `python3 tests/coverage/compatibility/ndk_pipes_reference.py` for 81
 checks on six Bionic exports on i686 and x86_64 and an ARMv7 link check.
 Use `npm run coverage:android-ndk -- --pipes` for ZX and native, then
 `python3 tests/benchmarks/coverage/android_ndk.py --pipes --report site/assets/android-ndk-pipes.json`

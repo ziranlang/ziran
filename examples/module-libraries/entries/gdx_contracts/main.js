@@ -146,6 +146,32 @@ export function main() {
   if (!(duplicate.getObjects().getCount() == 2)) {
     throw new Error("duplicate.getObjects().getCount()");
   }
+  const ground = m.TiledMapTileSet();
+  ground.setName("terrain");
+  const overlay = m.TiledMapTileSet();
+  overlay.setName("terrain");
+  ground.putTile(0, tile);
+  overlay.putTile(0, duplicate);
+  if (!(ground.size() == 1)) {
+    throw new Error("ground.size()");
+  }
+  const sets = m.TiledMapTileSets();
+  sets.addTileSet(ground);
+  sets.addTileSet(overlay);
+  if (!((sets.getTileSet("terrain") == ground) == true)) {
+    throw new Error('equal(sets.getTileSet("terrain"), ground)');
+  }
+  if (!((sets.getTile(0) == duplicate) == true)) {
+    throw new Error("equal(sets.getTile(0), duplicate)");
+  }
+  overlay.removeTile(0);
+  if (!((sets.getTile(0) == tile) == true)) {
+    throw new Error("equal(sets.getTile(0), tile)");
+  }
+  sets.removeTileSet(0);
+  if (!((sets.getTileSet(0) == overlay) == true)) {
+    throw new Error("equal(sets.getTileSet(0), overlay)");
+  }
   if (!(duplicate.getId() == 17)) {
     throw new Error("duplicate.getId()");
   }

@@ -156,6 +156,35 @@ public class Main {
             throw new RuntimeException(("duplicate.getObjects().getCoun"
                 + "t()"));
         };
+        var ground = Library.TiledMapTileSet();
+        ground.setName("terrain");
+        var overlay = Library.TiledMapTileSet();
+        overlay.setName("terrain");
+        ground.putTile(0, tile);
+        overlay.putTile(0, duplicate);
+        if (!(Values.equal(ground.size(), 1))) {
+            throw new RuntimeException("ground.size()");
+        };
+        var sets = Library.TiledMapTileSets();
+        sets.addTileSet(ground);
+        sets.addTileSet(overlay);
+        if (!(Values.equal(Values.equal(sets.getTileSet("terrain"), ground), true))) {
+            throw new RuntimeException(("equal(sets.getTileSet(\"terrai"
+                + "n\"), ground)"));
+        };
+        if (!(Values.equal(Values.equal(sets.getTile(0), duplicate), true))) {
+            throw new RuntimeException(("equal(sets.getTile(0), duplica"
+                + "te)"));
+        };
+        overlay.removeTile(0);
+        if (!(Values.equal(Values.equal(sets.getTile(0), tile), true))) {
+            throw new RuntimeException("equal(sets.getTile(0), tile)");
+        };
+        sets.removeTileSet(0);
+        if (!(Values.equal(Values.equal(sets.getTileSet(0), overlay), true))) {
+            throw new RuntimeException(("equal(sets.getTileSet(0), over"
+                + "lay)"));
+        };
         if (!(Values.equal(duplicate.getId(), 17))) {
             throw new RuntimeException("duplicate.getId()");
         };

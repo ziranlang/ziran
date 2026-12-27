@@ -156,6 +156,32 @@ export function main() {
   if (!(((duplicate as any).getObjects() as any).getCount() == 2)) {
     throw new Error("duplicate.getObjects().getCount()");
   }
+  const ground: any = new m.TiledMapTileSet();
+  (ground as any).setName("terrain");
+  const overlay: any = new m.TiledMapTileSet();
+  (overlay as any).setName("terrain");
+  (ground as any).putTile(0, tile);
+  (overlay as any).putTile(0, duplicate);
+  if (!((ground as any).size() == 1)) {
+    throw new Error("ground.size()");
+  }
+  const sets: any = new m.TiledMapTileSets();
+  (sets as any).addTileSet(ground);
+  (sets as any).addTileSet(overlay);
+  if (!(((sets as any).getTileSet("terrain") == ground) == true)) {
+    throw new Error('equal(sets.getTileSet("terrain"), ground)');
+  }
+  if (!(((sets as any).getTile(0) == duplicate) == true)) {
+    throw new Error("equal(sets.getTile(0), duplicate)");
+  }
+  (overlay as any).removeTile(0);
+  if (!(((sets as any).getTile(0) == tile) == true)) {
+    throw new Error("equal(sets.getTile(0), tile)");
+  }
+  (sets as any).removeTileSet(0);
+  if (!(((sets as any).getTileSet(0) == overlay) == true)) {
+    throw new Error("equal(sets.getTileSet(0), overlay)");
+  }
   if (!((duplicate as any).getId() == 17)) {
     throw new Error("duplicate.getId()");
   }

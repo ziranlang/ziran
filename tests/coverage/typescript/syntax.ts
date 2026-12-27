@@ -668,6 +668,32 @@ export function main() {}`
     "TS2869",
     "BinaryExpression"
   );
+  run(
+    "constrained-membership",
+    "print(has('x', { x: 1 }), has('y', { x: 1 }));",
+    "true false",
+    "function has<K extends string>(k: K, obj: object) { return k in obj; }",
+    "BinaryExpression"
+  );
+  reject(
+    "boolean-membership",
+    "function has<K extends boolean>(k: K, obj: object) { return k in obj; }",
+    "TS2322",
+    "BinaryExpression"
+  );
+  run(
+    "infer-argument-bound",
+    "const n: Test<42> = 42; const s: Test<'x'> = 'no'; print(n, s);",
+    "42 no",
+    "type Num<T extends number> = T; type Test<T> = T extends Num<infer U> ? U : 'no';",
+    "InferType"
+  );
+  reject(
+    "infer-bound-conflict",
+    "type Num<T extends number> = T; type Test<T> = T extends Num<infer U extends string> ? U : never;",
+    "TS2344",
+    "InferType"
+  );
   reject("variable-predicate", "var x: this is string;", "TS1228", "TypePredicate");
   reject(
     "unbound-this-query",

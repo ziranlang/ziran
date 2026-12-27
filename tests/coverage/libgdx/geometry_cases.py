@@ -63,6 +63,22 @@ def fixtures():
         yield name,f'add({prim})',base+f'a.x=2147483647; a.add({",".join(["1"]*n)}); return a.x;'
 
 
+    owner = 'com.badlogic.gdx.utils.Scaling'
+    modes = ['fit', 'contain', 'fill', 'fillX', 'fillY', 'stretch', 'stretchX', 'stretchY', 'none']
+    for index, mode in enumerate(modes):
+        other = modes[(index + 1) % len(modes)]
+        field = f'Scaling.{mode}'
+        yield owner, mode, f'return {field} == Scaling.{other} ? 0 : 1;'
+        yield owner, mode, f'return {field}.apply(4,3,10,8).x;'
+        saved = f'var a = {field}.apply(3,2,17,11); var b = Scaling.{other}.apply(5,3,15,12); '
+        yield owner, mode, saved+'return a == b ? a.y : -1;'
+        yield owner, mode, saved+'var saved = b.cpy(); a.setZero(); return saved.x;'
+        for args in ('8,6,32,24', '16,9,6,8', '9,16,8,6', '7,3,19,13', '5,9,0,3', '5,9,3,0',
+                     '0,4,9,3', '4,0,9,3', '0,0,0,0', '-7,3,8,5', '16777217,9,160,90'):
+            for axis in 'xy':
+                yield owner, 'apply(float,float,float,float)', f'return {field}.apply({args}).{axis};'
+
+
 def cases():
     for coords in ('1,2,3', '-0.0f,-3.25f,0.125f', '1.0e7f,0.001f,0.0001f'):
         yield 'Circle', 'toString()', f'new Circle({coords}).toString()'

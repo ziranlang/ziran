@@ -12,6 +12,14 @@ assert (m.Touchable.valueOf("disabled") == m.Touchable.disabled) == True, "equal
 tokens = m.Touchable.values()
 assert len(tokens) == 3, "length(tokens)"
 assert (m.Touchable.values()[0] == m.Touchable.enabled) == True, "equal(m.Touchable.values()[0], m.Touchable.enabled)"
+initialState = m.Base.StateInit()
+assert m.Base.StateIsCharState(initialState) == True, "m.Base.StateIsCharState(initialState)"
+matchState = m.Base.StateUpdateMatch(initialState)
+assert matchState == 7, "matchState"
+assert m.Base.StateUpdateRep(matchState) == 11, "m.Base.StateUpdateRep(matchState)"
+assert m.Base.StateUpdateShortRep(initialState) == 9, "m.Base.StateUpdateShortRep(initialState)"
+assert m.Base.StateUpdateChar(matchState) == 4, "m.Base.StateUpdateChar(matchState)"
+assert m.Base.GetLenToPosState(6) == 3, "m.Base.GetLenToPosState(6)"
 parentLayer = m.MapLayer()
 parentLayer.setOffsetX(8)
 tiles = m.TiledMapTileLayer(3, 2, 16, 24)
@@ -91,6 +99,21 @@ overlay.removeTile(0)
 assert (sets.getTile(0) == tile) == True, "equal(sets.getTile(0), tile)"
 sets.removeTileSet(0)
 assert (sets.getTileSet(0) == overlay) == True, "equal(sets.getTileSet(0), overlay)"
+baseMap = m.Map()
+baseLayers = baseMap.getLayers()
+baseLayers.add(group)
+baseMap.dispose()
+assert baseMap.getLayers().getCount() == 1, "baseMap.getLayers().getCount()"
+world = m.TiledMap()
+assert world.getLayers().getCount() == 0, "world.getLayers().getCount()"
+worldProps = world.getProperties()
+worldProps.put("level", 3)
+worldSets = world.getTileSets()
+worldSets.addTileSet(ground)
+world.setOwnedResources(None)
+world.dispose()
+assert world.getProperties().get("level") == 3, "world.getProperties().get(\"level\")"
+assert (world.getTileSets().getTile(0) == tile) == True, "equal(world.getTileSets().getTile(0), tile)"
 assert duplicate.getId() == 17, "duplicate.getId()"
 assert duplicate.getOffsetY() == 0, "duplicate.getOffsetY()"
 assert duplicate.getBlendMode().name() == "ALPHA", "duplicate.getBlendMode().name()"

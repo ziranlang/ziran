@@ -17,6 +17,7 @@ MAP_CLASSES = ('com.badlogic.gdx.maps.MapLayer', 'com.badlogic.gdx.maps.tiled.Ti
                'com.badlogic.gdx.maps.MapObjects', 'com.badlogic.gdx.maps.MapLayers', 'com.badlogic.gdx.maps.MapGroupLayer')
 
 
+MAP_TYPES = ('com.badlogic.gdx.maps.Map', 'com.badlogic.gdx.maps.tiled.TiledMap')
 TILE_SETS = ('com.badlogic.gdx.maps.tiled.TiledMapTileSet', 'com.badlogic.gdx.maps.tiled.TiledMapTileSets')
 OBJECT_SHAPES = ('Rectangle', 'Circle', 'Ellipse', 'Point', 'Polygon', 'Polyline', 'Text', 'Texture')
 OBJECT_CLASSES = tuple('com.badlogic.gdx.maps.objects.'+shape+'MapObject' for shape in OBJECT_SHAPES)
@@ -339,7 +340,67 @@ def tileset_cases():
     yield many, 'removeTileSet('+single+')', layered+'sets.removeTileSet(new TiledMapTileSet()); return sets.getTileSet(0) == a ? 1 : 0;'
 
 
+def map_filter_cases():
+    select = 'getByType(java.lang.Class)'
+    reuse = 'getByType(java.lang.Class,com.badlogic.gdx.utils.Array)'
+    for owner, base, subclasses in [
+        (MAP_CLASSES[6], 'MapObject', [name+'MapObject' for name in OBJECT_SHAPES]),
+        (MAP_CLASSES[7], 'MapLayer', ['MapGroupLayer', 'TiledMapTileLayer']),
+    ]:
+        start = f'var list = new {base}s(); '
+        yield owner, select, start+f'return list.getByType({base}.class).size;'
+        yield owner, select, start+'return list.getByType(null).size;'
+        yield owner, select, start+f'list.add(new {base}()); try {{ list.getByType(null); return -1; }} catch (Exception e) {{ return 1; }}'
+        yield owner, reuse, start+f'try {{ list.getByType({base}.class, null); return -1; }} catch (Exception e) {{ return 1; }}'
+        for i, name in enumerate(subclasses):
+            params = {'TiledMapTileLayer':'1,1,16,16', 'PolygonMapObject':'new float[]{0,0,3,0,3,4}',
+                      'PolylineMapObject':'new float[]{0,0,3,4}'}.get(name, '')
+            create = f'new {name}({params})'
+            setup = start+f'var a = {create}; var b = {create}; list.add(a); list.add(new {base}()); list.add(null); list.add(b); list.add(a); '
+            yield owner, select, setup+f'return list.getByType({base}.class).size;'
+            yield owner, select, setup+f'var selected = list.getByType({name}.class); return selected.get(0) == a && selected.get(1) == b && selected.get(2) == a ? selected.size : -1;'
+            other = subclasses[(i+1) % len(subclasses)]
+            yield owner, select, setup+f'return list.getByType({other}.class).size;'
+            fill = setup+f'var out = new Array<{name}>(); out.add(b); var result = list.getByType({name}.class, out); '
+            yield owner, reuse, fill+'return result == out && out.get(0) == a ? out.size : -1;'
+            yield owner, reuse, fill+f'out.clear(); return list.getByType({name}.class).size;'
+            yield owner, reuse, fill+f'list.remove(b); list.getByType({name}.class, out); return out.size;'
+
+
+def map_resource_cases():
+    owner, tiled = MAP_TYPES
+    base = 'var a = new Map(); '
+    yield owner, '<init>()', base+'return a.getLayers().getCount();'
+    yield owner, 'dispose()', base+'a.getLayers().add(new MapLayer()); a.dispose(); a.dispose(); return a.getLayers().getCount();'
+    yield owner, 'getLayers()', base+'var layer = new MapLayer(); a.getLayers().add(layer); return a.getLayers().get(0) == layer ? 1 : 0;'
+    yield owner, 'getProperties()', base+'a.getProperties().put("owner", a); return a.getProperties().get("owner") == a ? 1 : 0;'
+    yield owner, 'getProperties()', base+'return new Map().getProperties() != a.getProperties() ? 1 : 0;'
+    start = 'var map = new TiledMap(); '
+    yield tiled, '<init>()', start+'return map.getLayers().size();'
+    yield tiled, 'getTileSets()', start+'var set = new TiledMapTileSet(); map.getTileSets().addTileSet(set); return map.getTileSets().getTileSet(0) == set ? 1 : 0;'
+    yield tiled, 'getTileSets()', start+'return map.getTileSets() != new TiledMap().getTileSets() ? 1 : 0;'
+    yield tiled, 'dispose()', start+'map.dispose(); return map.getLayers().getCount();'
+    own = 'setOwnedResources(com.badlogic.gdx.utils.Array)'
+    assigned = start+'var resources = new Array<TiledMap>(); map.setOwnedResources(resources); '
+    invalid = 'try { map.dispose(); return -1; } catch (Exception e) { return resources.size; }'
+    yield tiled, own, assigned+'resources.add(null); '+invalid
+    yield tiled, own, assigned+'resources.add(null); map.setOwnedResources(null); map.dispose(); return resources.size;'
+    yield tiled, own, assigned+'resources.add(null); map.setOwnedResources(new Array<TiledMap>()); map.dispose(); return resources.size;'
+    yield tiled, 'dispose()', assigned+'resources.add(new TiledMap()); map.dispose(); resources.add(null); '+invalid
+    nested = assigned+'var child = new TiledMap(); var inner = new Array<TiledMap>(); inner.add(new TiledMap()); child.setOwnedResources(inner); '
+    # Obtaining a second pooled iterator invalidates the first. This observes
+    # traversal of the child's resources without a mock Disposable.
+    check = 'try { it.next(); return 0; } catch (Exception e) { return 1; }'
+    yield tiled, 'dispose()', nested+'resources.add(child); var it = inner.iterator(); map.dispose(); '+check
+    yield tiled, 'dispose()', nested+'resources.add(child); map.dispose(); var it = inner.iterator(); map.dispose(); '+check
+    for sequence in ('resources.add(null); resources.add(child); ', 'resources.add(child); resources.add(null); '):
+        yield tiled, 'dispose()', nested+sequence+'var it = inner.iterator(); try { map.dispose(); return -1; } catch (Exception e) {} '+check
+    yield tiled, 'dispose()', nested+'resources.add(child); inner.add(null); '+invalid
+
+
 def fixtures():
+    yield from map_resource_cases()
+    yield from map_filter_cases()
     yield from tileset_cases()
     yield from object_cases()
     yield from metadata_cases()
@@ -404,6 +465,14 @@ def cases():
         yield 'com.badlogic.gdx.Input$Keys', 'valueOf(java.lang.String)', f'Keys.valueOf({json.dumps(value)})'
     for index, (owner, signature, _) in enumerate(fixtures()):
         yield owner, signature, f'contractCase{index}()'
+
+    base = 'com.badlogic.gdx.utils.compression.lzma.Base'
+    yield base, 'StateInit()', 'Base.StateInit()'
+    for state in (*range(12), -1, 12, -2147483648, 2147483647):
+        for method in ('StateUpdateChar', 'StateUpdateMatch', 'StateUpdateRep', 'StateUpdateShortRep', 'StateIsCharState'):
+            yield base, method+'(int)', f'Base.{method}({state})'
+    for length in (-2147483648, -2147483647, -1, 0, 1, 2, 3, 4, 5, 6, 273, 2147483647):
+        yield base, 'GetLenToPosState(int)', f'Base.GetLenToPosState({length})'
 
     status = 'com.badlogic.gdx.net.HttpStatus'
     for value in (-2147483648, -1, 0, 99, 100, 200, 418, 503, 600, 2147483647):
@@ -476,7 +545,8 @@ def helpers(language):
             body = re.sub(r'("[^"]*")\.equals\(a.getName\(\)\)', r'\1 === a.getName()', body)
             body = re.sub(r'new float\[\]\{([^}]*)\}', r'[\1]', body)
             body = body.replace('"North".equals(a.getText())', '"North" === a.getText()')
-            body = body.replace('MapObject.class', 'MapObject')
+            body = re.sub(r'\b(\w+)\.class\b', r'\1', body)
+            body = body.replace('new Array<', 'new GdxArray<')
             body = body.replace('Vector3[] empty = new Vector3[1]', 'const empty: any = [null]')
             body = re.sub(r'\b[A-Z]\w*\[\] (\w+) =', r'const \1 =', body)
             body = body.replace('var ', 'const ').replace('catch (Exception e)', 'catch (e)').replace('(null)', '(null as any)')
@@ -487,9 +557,9 @@ def helpers(language):
 
 def java_imports():
     data = inventory()
-    return ''.join('import ' + owner.replace('$', '.') + '; ' for owner in list(data['constants']) + list(data['enums']) + list(MAP_CLASSES + OBJECT_CLASSES + TILE_SETS) if not owner.endswith('.ModelTexture'))
+    return ''.join('import ' + owner.replace('$', '.') + '; ' for owner in list(data['constants']) + list(data['enums']) + list(MAP_CLASSES + OBJECT_CLASSES + TILE_SETS + MAP_TYPES) if not owner.endswith('.ModelTexture'))
 
 
 def exports():
     data = inventory()
-    return ', '.join(owner.rsplit('.', 1)[1].rsplit('$', 1)[-1] for owner in list(data['constants']) + list(data['enums']) + list(MAP_CLASSES + OBJECT_CLASSES + TILE_SETS) if not owner.endswith('.ModelTexture'))
+    return ', '.join(owner.rsplit('.', 1)[1].rsplit('$', 1)[-1] for owner in list(data['constants']) + list(data['enums']) + list(MAP_CLASSES + OBJECT_CLASSES + TILE_SETS + MAP_TYPES) if not owner.endswith('.ModelTexture'))

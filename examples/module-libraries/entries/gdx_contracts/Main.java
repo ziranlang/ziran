@@ -33,6 +33,30 @@ public class Main {
             throw new RuntimeException(("equal(Library.Touchable.values()[0],"
                 + " Library.Touchable.enabled)"));
         };
+        var initialState = Library.Base.StateInit();
+        if (!(Values.equal(Library.Base.StateIsCharState(initialState), true))) {
+            throw new RuntimeException(("Library.Base.StateIsCharState(initia"
+                + "lState)"));
+        };
+        var matchState = Library.Base.StateUpdateMatch(initialState);
+        if (!(Values.equal(matchState, 7))) {
+            throw new RuntimeException("matchState");
+        };
+        if (!(Values.equal(Library.Base.StateUpdateRep(matchState), 11))) {
+            throw new RuntimeException(("Library.Base.StateUpdateRep(matchSta"
+                + "te)"));
+        };
+        if (!(Values.equal(Library.Base.StateUpdateShortRep(initialState), 9))) {
+            throw new RuntimeException(("Library.Base.StateUpdateShortRep(ini"
+                + "tialState)"));
+        };
+        if (!(Values.equal(Library.Base.StateUpdateChar(matchState), 4))) {
+            throw new RuntimeException(("Library.Base.StateUpdateChar(matchSt"
+                + "ate)"));
+        };
+        if (!(Values.equal(Library.Base.GetLenToPosState(6), 3))) {
+            throw new RuntimeException("Library.Base.GetLenToPosState(6)");
+        };
         var parentLayer = Library.MapLayer();
         parentLayer.setOffsetX(8);
         var tiles = Library.TiledMapTileLayer(3, 2, 16, 24);
@@ -184,6 +208,31 @@ public class Main {
         if (!(Values.equal(Values.equal(sets.getTileSet(0), overlay), true))) {
             throw new RuntimeException(("equal(sets.getTileSet(0), over"
                 + "lay)"));
+        };
+        var baseMap = Library.Map();
+        var baseLayers = baseMap.getLayers();
+        baseLayers.add(group);
+        baseMap.dispose();
+        if (!(Values.equal(baseMap.getLayers().getCount(), 1))) {
+            throw new RuntimeException("baseMap.getLayers().getCount()");
+        };
+        var world = Library.TiledMap();
+        if (!(Values.equal(world.getLayers().getCount(), 0))) {
+            throw new RuntimeException("world.getLayers().getCount()");
+        };
+        var worldProps = world.getProperties();
+        worldProps.put("level", 3);
+        var worldSets = world.getTileSets();
+        worldSets.addTileSet(ground);
+        world.setOwnedResources(null);
+        world.dispose();
+        if (!(Values.equal(world.getProperties().get("level"), 3))) {
+            throw new RuntimeException(("world.getProperties().get(\"le"
+                + "vel\")"));
+        };
+        if (!(Values.equal(Values.equal(world.getTileSets().getTile(0), tile), true))) {
+            throw new RuntimeException(("equal(world.getTileSets().getT"
+                + "ile(0), tile)"));
         };
         if (!(Values.equal(duplicate.getId(), 17))) {
             throw new RuntimeException("duplicate.getId()");

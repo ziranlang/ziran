@@ -500,7 +500,7 @@ def client_sources(directory, probes):
         'math': ('Polygon', 'Polyline', 'GeometryUtils', 'Frustum', 'Plane', 'Affine2', 'Matrix3', 'Matrix4', 'Quaternion', 'WindowedMean', 'CumulativeDistribution', 'FloatCounter', 'MathUtils', 'RandomXS128',
                  'Circle', 'Ellipse', 'GridPoint2', 'GridPoint3', 'Vector2', 'Vector3', 'Vector4', 'Rectangle'),
         'graphics': ('Color', 'GL20', 'GL30', 'GL31', 'GL32'),
-        'utils': ('ArrayMap', 'ArrayMap.Entries', 'ArrayMap.Values', 'PooledLinkedList', 'OrderedSet', 'OrderedMap', 'OrderedSet.OrderedSetIterator', 'OrderedMap.OrderedMapKeys',
+        'utils': ('Scaling', 'ArrayMap', 'ArrayMap.Entries', 'ArrayMap.Values', 'PooledLinkedList', 'OrderedSet', 'OrderedMap', 'OrderedSet.OrderedSetIterator', 'OrderedMap.OrderedMapKeys',
                   'OrderedMap.OrderedMapEntries', 'OrderedMap.OrderedMapValues', 'ObjectSet', 'ObjectSet.ObjectSetIterator', 'IntSet', 'IntSet.IntSetIterator', 'LongSet', 'LongSet.LongSetIterator', 'SnapshotArray', 'DelayedRemovalArray', 'LongMap', 'ObjectLongMap', 'LongQueue', 'SortedIntList', 'SortedIntList.Node', 'Bits', 'Sort', 'Select', 'QuickSelect', 'Collections', 'Array.ArrayIterator', 'Array.ArrayIterable', 'Queue', 'Queue.QueueIterator', 'Queue.QueueIterable', 'ObjectMap',
                   'ObjectIntMap', 'ObjectFloatMap', 'IntMap', 'IntIntMap', 'IntFloatMap', 'Array',
                   'CharArray', 'BooleanArray', 'IntArray', 'LongArray', 'FloatArray', 'ByteArray', 'ShortArray'),
@@ -522,7 +522,7 @@ def client_sources(directory, probes):
             java.write('}\n')
         java.write('}\n')
     client.write_text('import {print} from "ziran";\n'
-                      + f'import {{Vector2, Rectangle, Polygon, Polyline, GeometryUtils}} from "{ROOT}/modules/gdx/gdx.c";\n'
+                      + f'import {{Vector2, Rectangle, Polygon, Polyline, GeometryUtils, Scaling}} from "{ROOT}/modules/gdx/gdx.c";\n'
                       + f'import {{Vector3, Vector4, Frustum, Plane, OrientedBoundingBox, {", ".join(collision_cases.CLASSES)}}} from "{ROOT}/modules/gdx/vector3.c";\n'
                       + f'import {{IntArray, LongArray, FloatArray, ByteArray, ShortArray, CharArray, BooleanArray}} from "{ROOT}/modules/gdx/arrays.c";\n'
                       + f'import {{GL20, GL30, GL31, GL32}} from "{ROOT}/modules/gdx/gl.c";\n'

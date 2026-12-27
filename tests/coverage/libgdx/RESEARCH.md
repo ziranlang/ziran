@@ -579,3 +579,30 @@ of its own mutable ID. Duplicate set names resolve from the front, while tile
 lookups resolve from the back and skip null values. Reuse the portable IntMap,
 Array, property map and index/identity removal operations. Keep this order
 observable when a set or individual tile is removed.
+
+### Map ownership and selection
+
+`Map`, `TiledMap`, `MapObjects` and `MapLayers` in the pinned Apache-2.0
+sources retain layer, property and tile-set identity. A base map leaves its
+contents intact on disposal. A tiled map walks the current resource array in
+order on every call. The probes use nested tiled maps and real pooled Array
+iterators to observe traversal before and after a failing element.
+
+Both `getByType` overloads clear the output before scanning the input by
+index. Preserve duplicate entries, ordering and object identity. Java passes
+the imported class's binary name through the class literal. Other clients use
+the corresponding constructor. Check the base types and all supported object
+and layer subtypes, including empty selections and reused output arrays.
+
+### Scaling and LZMA state transitions
+
+The pinned `utils/Scaling.java` compares height-to-width ratios in single
+precision. The direction of the comparison determines which axis limits a fit
+or fill. All nine modes write to one shared vector. Exercise this alias across
+modes, a copied result, zero dimensions, aspect-ratio ties and the binary32
+integer precision boundary.
+
+`utils/compression/lzma/Base.java` defines twelve integer states. Check every
+state for the four update operations and literal classification. Exercise the
+length mapping at its subtraction and saturation boundaries, including signed
+32-bit overflow. These checks cover the state functions only.

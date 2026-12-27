@@ -27,6 +27,26 @@ export function main() {
   if (!((m.Touchable.values()[0] == m.Touchable.enabled) == true)) {
     throw new Error("equal(m.Touchable.values()[0], m.Touchable.enabled)");
   }
+  const initialState = m.Base.StateInit();
+  if (!(m.Base.StateIsCharState(initialState) == true)) {
+    throw new Error("m.Base.StateIsCharState(initialState)");
+  }
+  const matchState = m.Base.StateUpdateMatch(initialState);
+  if (!(matchState == 7)) {
+    throw new Error("matchState");
+  }
+  if (!(m.Base.StateUpdateRep(matchState) == 11)) {
+    throw new Error("m.Base.StateUpdateRep(matchState)");
+  }
+  if (!(m.Base.StateUpdateShortRep(initialState) == 9)) {
+    throw new Error("m.Base.StateUpdateShortRep(initialState)");
+  }
+  if (!(m.Base.StateUpdateChar(matchState) == 4)) {
+    throw new Error("m.Base.StateUpdateChar(matchState)");
+  }
+  if (!(m.Base.GetLenToPosState(6) == 3)) {
+    throw new Error("m.Base.GetLenToPosState(6)");
+  }
   const parentLayer = m.MapLayer();
   parentLayer.setOffsetX(8);
   const tiles = m.TiledMapTileLayer(3, 2, 16, 24);
@@ -171,6 +191,29 @@ export function main() {
   sets.removeTileSet(0);
   if (!((sets.getTileSet(0) == overlay) == true)) {
     throw new Error("equal(sets.getTileSet(0), overlay)");
+  }
+  const baseMap = m.Map();
+  const baseLayers = baseMap.getLayers();
+  baseLayers.add(group);
+  baseMap.dispose();
+  if (!(baseMap.getLayers().getCount() == 1)) {
+    throw new Error("baseMap.getLayers().getCount()");
+  }
+  const world = m.TiledMap();
+  if (!(world.getLayers().getCount() == 0)) {
+    throw new Error("world.getLayers().getCount()");
+  }
+  const worldProps = world.getProperties();
+  worldProps.put("level", 3);
+  const worldSets = world.getTileSets();
+  worldSets.addTileSet(ground);
+  world.setOwnedResources(null);
+  world.dispose();
+  if (!(world.getProperties().get("level") == 3)) {
+    throw new Error('world.getProperties().get("level")');
+  }
+  if (!((world.getTileSets().getTile(0) == tile) == true)) {
+    throw new Error("equal(world.getTileSets().getTile(0), tile)");
   }
   if (!(duplicate.getId() == 17)) {
     throw new Error("duplicate.getId()");

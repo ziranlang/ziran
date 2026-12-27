@@ -37,6 +37,26 @@ export function main() {
   ) {
     throw new Error("equal(m.Touchable.values()[0], m.Touchable.enabled)");
   }
+  const initialState: any = (m.Base as any).StateInit();
+  if (!((m.Base as any).StateIsCharState(initialState) == true)) {
+    throw new Error("m.Base.StateIsCharState(initialState)");
+  }
+  const matchState: any = (m.Base as any).StateUpdateMatch(initialState);
+  if (!(matchState == 7)) {
+    throw new Error("matchState");
+  }
+  if (!((m.Base as any).StateUpdateRep(matchState) == 11)) {
+    throw new Error("m.Base.StateUpdateRep(matchState)");
+  }
+  if (!((m.Base as any).StateUpdateShortRep(initialState) == 9)) {
+    throw new Error("m.Base.StateUpdateShortRep(initialState)");
+  }
+  if (!((m.Base as any).StateUpdateChar(matchState) == 4)) {
+    throw new Error("m.Base.StateUpdateChar(matchState)");
+  }
+  if (!((m.Base as any).GetLenToPosState(6) == 3)) {
+    throw new Error("m.Base.GetLenToPosState(6)");
+  }
   const parentLayer: any = new m.MapLayer();
   (parentLayer as any).setOffsetX(8);
   const tiles: any = new m.TiledMapTileLayer(3, 2, 16, 24);
@@ -181,6 +201,29 @@ export function main() {
   (sets as any).removeTileSet(0);
   if (!(((sets as any).getTileSet(0) == overlay) == true)) {
     throw new Error("equal(sets.getTileSet(0), overlay)");
+  }
+  const baseMap: any = new m.Map();
+  const baseLayers: any = (baseMap as any).getLayers();
+  (baseLayers as any).add(group);
+  (baseMap as any).dispose();
+  if (!(((baseMap as any).getLayers() as any).getCount() == 1)) {
+    throw new Error("baseMap.getLayers().getCount()");
+  }
+  const world: any = new m.TiledMap();
+  if (!(((world as any).getLayers() as any).getCount() == 0)) {
+    throw new Error("world.getLayers().getCount()");
+  }
+  const worldProps: any = (world as any).getProperties();
+  (worldProps as any).put("level", 3);
+  const worldSets: any = (world as any).getTileSets();
+  (worldSets as any).addTileSet(ground);
+  (world as any).setOwnedResources(null);
+  (world as any).dispose();
+  if (!(((world as any).getProperties() as any).get("level") == 3)) {
+    throw new Error('world.getProperties().get("level")');
+  }
+  if (!((((world as any).getTileSets() as any).getTile(0) == tile) == true)) {
+    throw new Error("equal(world.getTileSets().getTile(0), tile)");
   }
   if (!((duplicate as any).getId() == 17)) {
     throw new Error("duplicate.getId()");

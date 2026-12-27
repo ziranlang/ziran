@@ -26,6 +26,47 @@ int main(void) {
     zxv_print(zx("FAIL gdx/gdx: assertion"));
     return 1;
   };
+  Value fitted = zx_method(zx_get(zx_import("ziran/gdx/gdx", "Scaling"), "fit"),
+                           "apply", 8, 4, 32, 12);
+  if (!zx_equal(zx_get(fitted, "x"), 24)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(fitted, "y"), 12)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  Value savedSize = zx_method(fitted, "cpy");
+  Value filled = zx_method(zx_get(zx_import("ziran/gdx/gdx", "Scaling"), "fill"),
+                           "apply", 8, 4, 32, 12);
+  if (!zx_equal(zx_bool(zx_equal(fitted, filled)), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(fitted, "y"), 16)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(savedSize, "y"), 12)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_get(zx_method(zx_get(zx_import("ziran/gdx/gdx", "Scaling"), "contain"),
+                           "apply", 8, 4, 32, 12),
+                 "x"),
+          8)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_get(zx_method(zx_get(zx_import("ziran/gdx/gdx", "Scaling"), "stretchY"),
+                           "apply", 8, 4, 32, 12),
+                 "y"),
+          12)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
   Value limited = zx_call(zx_import("ziran/gdx/gdx", "Vector2"), 0, 4);
   if (!zx_equal(zx_bool(zx_equal(zx_method(limited, "limit", 2), limited)),
                 zx_bool(1))) {

@@ -18,6 +18,32 @@ public class Main {
         if (!(Values.equal(rectangle.contains(2, 3), true))) {
             throw new RuntimeException("rectangle.contains(2, 3)");
         };
+        var fitted = Library.Scaling.fit.apply(8, 4, 32, 12);
+        if (!(Values.equal(fitted.x, 24))) {
+            throw new RuntimeException("fitted.x");
+        };
+        if (!(Values.equal(fitted.y, 12))) {
+            throw new RuntimeException("fitted.y");
+        };
+        var savedSize = fitted.cpy();
+        var filled = Library.Scaling.fill.apply(8, 4, 32, 12);
+        if (!(Values.equal(Values.equal(fitted, filled), true))) {
+            throw new RuntimeException("equal(fitted, filled)");
+        };
+        if (!(Values.equal(fitted.y, 16))) {
+            throw new RuntimeException("fitted.y");
+        };
+        if (!(Values.equal(savedSize.y, 12))) {
+            throw new RuntimeException("savedSize.y");
+        };
+        if (!(Values.equal(Library.Scaling.contain.apply(8, 4, 32, 12).x, 8))) {
+            throw new RuntimeException(("Library.Scaling.contain.apply(8, 4, "
+                + "32, 12).x"));
+        };
+        if (!(Values.equal(Library.Scaling.stretchY.apply(8, 4, 32, 12).y, 12))) {
+            throw new RuntimeException(("Library.Scaling.stretchY.apply(8, 4,"
+                + " 32, 12).y"));
+        };
         var limited = Library.Vector2(0, 4);
         if (!(Values.equal(Values.equal(limited.limit(2), limited), true))) {
             throw new RuntimeException(("equal(limited.limit(2), limite"

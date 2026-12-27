@@ -11,6 +11,16 @@ assert vector.x == 6, "vector.x"
 rectangle = m.Rectangle(1, 2, 6, 7)
 assert rectangle.area() == 42, "rectangle.area()"
 assert rectangle.contains(2, 3) == True, "rectangle.contains(2, 3)"
+fitted = m.Scaling.fit.apply(8, 4, 32, 12)
+assert fitted.x == 24, "fitted.x"
+assert fitted.y == 12, "fitted.y"
+savedSize = fitted.cpy()
+filled = m.Scaling.fill.apply(8, 4, 32, 12)
+assert (fitted == filled) == True, "equal(fitted, filled)"
+assert fitted.y == 16, "fitted.y"
+assert savedSize.y == 12, "savedSize.y"
+assert m.Scaling.contain.apply(8, 4, 32, 12).x == 8, "m.Scaling.contain.apply(8, 4, 32, 12).x"
+assert m.Scaling.stretchY.apply(8, 4, 32, 12).y == 12, "m.Scaling.stretchY.apply(8, 4, 32, 12).y"
 limited = m.Vector2(0, 4)
 assert (limited.limit(2) == limited) == True, "equal(limited.limit(2), limited)"
 assert limited.y == 2, "limited.y"

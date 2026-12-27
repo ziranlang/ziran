@@ -54,6 +54,43 @@ int main(void) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;
   };
+  Value initialState = zx_method(zx_import("ziran/gdx/contracts", "Base"), "StateInit");
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/contracts", "Base"), "StateIsCharState",
+                          initialState),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  Value matchState = zx_method(zx_import("ziran/gdx/contracts", "Base"),
+                               "StateUpdateMatch", initialState);
+  if (!zx_equal(matchState, 7)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/contracts", "Base"), "StateUpdateRep",
+                          matchState),
+                11)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/contracts", "Base"),
+                          "StateUpdateShortRep", initialState),
+                9)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/contracts", "Base"), "StateUpdateChar",
+                          matchState),
+                4)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_method(zx_import("ziran/gdx/contracts", "Base"), "GetLenToPosState", 6),
+          3)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
   Value parentLayer = zx_call(zx_import("ziran/gdx/contracts", "MapLayer"));
   zx_method(parentLayer, "setOffsetX", 8);
   Value tiles =
@@ -242,6 +279,35 @@ int main(void) {
   };
   zx_method(sets, "removeTileSet", 0);
   if (!zx_equal(zx_bool(zx_equal(zx_method(sets, "getTileSet", 0), overlay)),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  Value baseMap = zx_call(zx_import("ziran/gdx/contracts", "Map"));
+  Value baseLayers = zx_method(baseMap, "getLayers");
+  zx_method(baseLayers, "add", group);
+  zx_method(baseMap, "dispose");
+  if (!zx_equal(zx_method(zx_method(baseMap, "getLayers"), "getCount"), 1)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  Value world = zx_call(zx_import("ziran/gdx/contracts", "TiledMap"));
+  if (!zx_equal(zx_method(zx_method(world, "getLayers"), "getCount"), 0)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  Value worldProps = zx_method(world, "getProperties");
+  zx_method(worldProps, "put", "level", 3);
+  Value worldSets = zx_method(world, "getTileSets");
+  zx_method(worldSets, "addTileSet", ground);
+  zx_method(world, "setOwnedResources", zx_null());
+  zx_method(world, "dispose");
+  if (!zx_equal(zx_method(zx_method(world, "getProperties"), "get", "level"), 3)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_bool(zx_equal(
+                    zx_method(zx_method(world, "getTileSets"), "getTile", 0), tile)),
                 zx_bool(1))) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;

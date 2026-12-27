@@ -47,3 +47,19 @@ lengths, an empty packet, every 16-bit pulse with two layouts, battery levels,
 contact loss and recording continuity. It does not run GATT, exercise a radio,
 or add Android SDK passes. The separate Bluetooth coverage command compares
 the Java probe on the ZX backends using its own smaller set of inputs.
+
+## Exercise Room SQL through the ZX SQLite adapter
+
+Run `python3 -B tests/coverage/android/sleep-host/room.py ../kryon/sleep` after
+`compileDebugKotlin`. Use this checkout's `build/libzx.a`, a C compiler and the
+SQLite headers and library under `$SQLITE_HOME` (default `~/.local/sqlite3`).
+Only temporary databases are used.
+
+For each exported schema the test populates every column and applies the SQL
+from the corresponding KSP migration chain through `sqlite.openAt`. It runs
+Store's note update with bound text and a millisecond timestamp, reads the row
+through the adapter, rolls back, reopens, repeats with commit and reopens again.
+It compares table definitions, default values, database version, Room identity
+and every stored field against an independent database built from the exported
+target schema. It checks the actual Linux adapter, without compiling Room's
+Kotlin callbacks or verifying Android lifecycle and Flow behavior.

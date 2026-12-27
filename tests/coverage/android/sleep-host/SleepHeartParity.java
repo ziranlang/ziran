@@ -5,8 +5,9 @@ import xyz.waozi.sleep.HeartKt;
 import xyz.waozi.sleep.HeartMeasurement;
 import xyz.waozi.sleep.HeartStream;
 
-// Exercise the Gradle-compiled Sleep implementation alongside the Android coverage probe.
-// Both run on the JVM here. No framework callbacks or radio operations are simulated.
+// Exercise the Gradle-compiled Sleep implementation alongside the Android coverage
+// probe. Both run on the JVM here. No framework callbacks or radio operations are
+// simulated.
 public class SleepHeartParity {
     private static void equal(String label, Object app, Object probe) {
         if (!app.equals(probe)) {
@@ -29,13 +30,15 @@ public class SleepHeartParity {
                 result.append('/').append(interval);
             }
         }
-        equal(HexFormat.of().formatHex(data), result.toString(), BleHeartRate.decode(data));
+        equal(HexFormat.of().formatHex(data), result.toString(),
+            BleHeartRate.decode(data));
     }
 
     private static void battery(byte[] data) {
         batteries++;
         Integer level = HeartKt.monitorBattery(data);
-        equal("battery " + Arrays.toString(data), level == null ? -1 : level, BleHeartRate.battery(data));
+        equal("battery " + Arrays.toString(data), level == null ? -1 : level,
+            BleHeartRate.battery(data));
     }
 
     private final HeartStream stream = new HeartStream();
@@ -61,7 +64,8 @@ public class SleepHeartParity {
         } else {
             expected = reading == null || time <= last ? "rejected" : "suppressed";
         }
-        equal("sample " + steps + " at " + time, expected, BleHeartRate.record(state, time, data));
+        equal("sample " + steps + " at " + time, expected,
+            BleHeartRate.record(state, time, data));
         steps++;
     }
 

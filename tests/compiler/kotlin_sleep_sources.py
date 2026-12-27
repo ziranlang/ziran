@@ -1,7 +1,7 @@
 """Check every original production Kotlin file, without extracting declarations.
 
 Run python3 tests/compiler/kotlin_sleep_sources.py ../kryon/sleep --output FILE
-from the SDK root. An individual check does not resolve a Gradle project. Keep
+from the SDK root after building ziran-compile. An individual check does not resolve a Gradle project. Keep
 its result separate from whole-app, library, runtime and packaging coverage.
 """
 import argparse
@@ -31,14 +31,16 @@ def measure(root):
     rows = []
     for relative, fingerprint in sources.items():
         path = root / relative
-        result = subprocess.run([ROOT / 'ziran', 'check', path], cwd=ROOT,
-                                env=dict(os.environ, BUILD_DIR=str(binary.parent)),
+        # The checkout launcher can rebuild the compiler mid-scan and mix build
+        # warnings into the first file's diagnostics. Use the measured binary.
+        result = subprocess.run([binary, 'check', path], cwd=ROOT,
+                                env=dict(os.environ, ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(binary.parent)),
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=45)
         if result.returncode < 0:
             raise RuntimeError(f'{relative}: compiler signal {-result.returncode}')
         output = result.stdout.replace(str(path), relative).strip()
-        if result.returncode and not output:
-            raise RuntimeError(f'{relative}: compiler exited without diagnostics')
+        if result.returncode and not output.startswith(relative + ':'):
+            raise RuntimeError(f'{relative}: no source diagnostic at start of output: {output[:240]}')
         rows.append(dict(source=relative, sha256=fingerprint, exit=result.returncode,
                          diagnostic=output[:1600] if result.returncode else ''))
     if sources != inputs(root) or sha256(binary.read_bytes()).hexdigest() != digest:

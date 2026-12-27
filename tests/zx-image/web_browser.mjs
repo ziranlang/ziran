@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 
 // Serve complete compiler outputs, including website _zx/ script assets.
-export async function runBrowser(root, name, validation) {
+export async function runBrowser(root, name, validation, expectedStderr = []) {
   assert.match(name, /^[a-z]+$/);
   // Chromium's singleton socket must fit the Unix-domain path limit, even
   // when the caller puts its build artifacts under a deep temporary path.
@@ -104,6 +104,7 @@ export async function runBrowser(root, name, validation) {
       session;
     const pending = new Map(),
       lines = [],
+      diagnostics = [],
       errors = [];
     ws.addEventListener("message", ({ data }) => {
       const message = JSON.parse(data);
@@ -135,7 +136,13 @@ export async function runBrowser(root, name, validation) {
             .map((arg) => String(arg.value ?? arg.description))
             .join(" ");
           if (type === "error") {
-            errors.push(text);
+            // The guest writes stderr as individual console.error lines. Only
+            // accept the next exact reference line. Exceptions always fail.
+            if (text === expectedStderr[diagnostics.length]) {
+              diagnostics.push(text);
+            } else {
+              errors.push(text);
+            }
           } else if (type === "log") {
             lines.push(text);
           }
@@ -180,13 +187,15 @@ export async function runBrowser(root, name, validation) {
       ? undefined
       : (await readFile(join(root, name + ".txt"), "utf8")).trimEnd();
     const complete = () =>
-      validation
+      diagnostics.length === expectedStderr.length &&
+      (validation
         ? validation.complete(lines.join("\n"))
-        : lines.join("\n").length >= expected.length;
+        : lines.join("\n").length >= expected.length);
     for (let i = 0; i < 600 && !errors.length && !complete(); i++) {
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
     assert.deepEqual(errors, []);
+    assert.deepEqual(diagnostics, expectedStderr);
     if (validation) {
       validation.check(lines.join("\n"));
     } else {
@@ -212,5 +221,13 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 ) {
-  await runBrowser(process.argv[2], process.argv[3]);
+  const expectedStderr = [];
+  if (process.argv[4] === "--stderr") {
+    const text = await readFile(process.argv[5], "utf8");
+    // pageErrors() flushes a final unterminated line and preserves empty lines.
+    if (text) {
+      expectedStderr.push(...text.replace(/\n$/, "").split("\n"));
+    }
+  }
+  await runBrowser(process.argv[2], process.argv[3], undefined, expectedStderr);
 }

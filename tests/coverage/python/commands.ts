@@ -33,9 +33,9 @@ export function commands(root: string, directory: string, env: NodeJS.ProcessEnv
           `${path.basename(command)} exited with ${result.signal ?? result.status}`
       );
     }
-    // Tk.report_callback_exception writes its diagnostic to stderr. Compare both
-    // channels independently and preserve the rejection of empty reference output.
-    return gui && result.stdout
+    // Only program runs supply stdin (including the empty string). Compare the
+    // two streams independently, still rejecting an empty reference stdout.
+    return input !== undefined && result.stdout
       ? JSON.stringify([result.stdout, result.stderr])
       : result.stdout;
   };

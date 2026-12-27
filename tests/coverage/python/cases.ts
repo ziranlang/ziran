@@ -67,9 +67,12 @@ function runPage(expected: string) {
     throw Error("The web build did not select the Wasm C executor");
   }
   fs.copyFileSync(`${output}.html`, path.join(page, "client.html"));
-  fs.writeFileSync(path.join(directory, "page.txt"), expected);
+  const [stdout, stderr] = JSON.parse(expected) as [string, string];
+  fs.writeFileSync(path.join(directory, "page.txt"), stdout);
+  const diagnostics = path.join(directory, "page.stderr");
+  fs.writeFileSync(diagnostics, stderr);
   const driver = path.join(root, "tests/zx-image/web_browser.mjs");
-  run(process.execPath, [driver, directory, "page"]);
+  run(process.execPath, [driver, directory, "page", "--stderr", diagnostics]);
   return expected;
 }
 

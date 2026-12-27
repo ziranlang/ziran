@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import shutil
 import subprocess
 import tomllib
 
@@ -75,6 +76,18 @@ def linked_inputs(project, root=ROOT):
         yield expected
 
 
+def windows_inputs():
+    if os.name != 'nt':
+        raise ValueError('Native Windows capture requires a Windows host')
+    tools = {'ziran-compile.exe': ROOT / 'build/ziran-compile.exe'}
+    for key in ('ZIRAN_WINDOWS_CC', 'ZIRAN_WINDOWS_PKG_CONFIG'):
+        tool = shutil.which(os.environ[key]) if os.environ.get(key) else None
+        if not tool:
+            raise ValueError(f'Set {key} to the executable used by the Windows build')
+        tools[key] = Path(tool)
+    return {'toolchain/' + key: digest(path) for key, path in tools.items()}
+
+
 def snapshot(suite, target):
     roots = [*COMMON, *EXTRA[suite], *('modules/' + name for name in MODULES)]
     if suite not in ('zx01', 'shovey'):
@@ -83,6 +96,7 @@ def snapshot(suite, target):
         for project in EXTRA[suite]:
             if project.startswith('../waozi/'):
                 roots.extend(linked_inputs(project))
+    tools = {}
     if suite == 'love':
         if target == 'android':
             roots.append('android')
@@ -90,17 +104,21 @@ def snapshot(suite, target):
             roots.extend(('../waozi/shovey/scripts/windows.py',
                           '../waozi/shovey/packaging/windows/compiler.json',
                           '../waozi/shovey/packaging/windows/dependencies.json'))
+        elif target == 'windows':
+            tools = windows_inputs()
         elif target not in ('linux', 'web'):
-            raise ValueError('Specify a LÖVE target: linux, android, web or wine')
+            raise ValueError('Specify a LÖVE target: linux, android, web, windows or wine')
     elif target:
         raise ValueError('Only LÖVE needs an explicit target')
     paths = {p for root in set(roots) for p in files(ROOT / root)}
     hashes = {str(p.relative_to(ROOT)): digest(p) for p in sorted(paths)}
+    hashes.update(tools)
     revisions = {name: subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT / name,
                                                text=True).strip()
                  for name in ('.', 'src/compiler', 'zx-runtime', 'zx-runner')}
     return dict(suite=suite, target=target, utc=datetime.now(timezone.utc).isoformat(),
-                host=platform.node(), load=os.getloadavg(), revisions=revisions, files=hashes)
+                host=platform.node(), load=None if os.name == 'nt' else os.getloadavg(),
+                revisions=revisions, files=hashes)
 
 
 def changes(before, after):

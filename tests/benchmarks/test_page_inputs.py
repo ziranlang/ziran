@@ -1,9 +1,10 @@
 """Check capture rejection without running a timing suite."""
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from page_inputs import changes, files, linked_inputs
+from page_inputs import changes, files, linked_inputs, windows_inputs
 
 
 class InputChecks(unittest.TestCase):
@@ -29,7 +30,7 @@ class InputChecks(unittest.TestCase):
             (app.parent / 'entity').mkdir()
             links = app / 'ziran.local.toml'
             links.write_text('[links]\n"waozi/entity" = "../entity"\n'
-                             f'"ziran/ui" = "{root}/modules/ui"\n')
+                             f'"ziran/ui" = "{root.as_posix()}/modules/ui"\n')
             self.assertEqual(list(linked_inputs('../waozi/diary', root)),
                              ['../waozi/entity', 'modules/ui'])
             links.write_text('[links]\n"ziran/ui" = "../entity"\n')
@@ -39,6 +40,18 @@ class InputChecks(unittest.TestCase):
     def test_only_input_bytes_matter_on_same_host(self):
         after = dict(self.before, revisions={'root': 'another commit'}, load=[1, 2, 3])
         self.assertEqual(changes(self.before, after), [])
+
+    @unittest.skipIf(os.name == 'nt', 'Requires a non-Windows host')
+    def test_windows_capture_requires_windows(self):
+        with self.assertRaisesRegex(ValueError, 'Windows host'):
+            windows_inputs()
+
+    def test_windows_and_wine_are_separate(self):
+        native = dict(self.before, target='windows', load=None)
+        with self.assertRaisesRegex(ValueError, 'target'):
+            changes(native, dict(native, target='wine'))
+        rebuilt = dict(native, files={**native['files'], 'toolchain/ZIRAN_WINDOWS_CC': 'd'})
+        self.assertEqual(changes(native, rebuilt), ['toolchain/ZIRAN_WINDOWS_CC'])
 
     def test_detect_new_removed_and_changed_inputs(self):
         after = dict(self.before, files={'sdk': 'd', 'added': 'e', 'harness': 'c'})

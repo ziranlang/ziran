@@ -1,4 +1,5 @@
 # Covers: Yield YieldFrom builtin.frozenset
+# Calls: stdlib.types.GeneratorType.send stdlib.types.GeneratorType.throw stdlib.types.GeneratorType.close
 def t(f, *a):
     try: print(f(*a))
     except BaseException as e: print(type(e).__name__, e, e.args)

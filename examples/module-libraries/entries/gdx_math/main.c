@@ -142,6 +142,41 @@ int main(void) {
     zxv_print(zx("FAIL gdx/math: assertion"));
     return 1;
   };
+  zx_method(world, "setToTranslationAndScaling", 8, -6, 2, 2, 4, 1);
+  if (!zx_equal(zx_method(world, "det"), 8)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  Value inverse = zx_method(world, "cpy");
+  if (!zx_equal(zx_bool(zx_equal(zx_method(inverse, "inv"), inverse)), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_method(inverse, "getValues"), 12), -4)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  zx_method(world, "mul", inverse);
+  if (!zx_equal(zx_get(zx_method(world, "getValues"), 12), 0)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_method(world, "getValues"), 5), 1)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  zx_method(world, "avg",
+            zx_method(zx_call(zx_import("ziran/gdx/math", "Matrix4")),
+                      "setToTranslation", 4, 8, 2),
+            0.25);
+  if (!zx_equal(zx_get(zx_method(world, "getValues"), 12), 3)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_method(world, "getValues"), 13), 6)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/math -> modules/gdx/math.c"));
   return 0;
 }

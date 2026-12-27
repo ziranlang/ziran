@@ -220,3 +220,16 @@ the same `Reference.main` that ZX compiles. Only the core JAR supplies the
 inventory. The checked strided ranges are in bounds, with sentinel values
 outside the transformed triples. The single-vector Java overloads also check
 short inputs. ZX calls the existing portable vector transform for each triple.
+
+## Matrix products and formatting
+
+The 1.14.2 `Matrix4` implementation evaluates the determinant in single
+precision. Grouping the terms into smaller determinants can change the result
+under cancellation. The shared math header evaluates the permutation terms in
+column order and computes the inverse from signed minors. Tests use both
+multiplication orders, aliased inputs, general projective matrices and singular
+transforms. `toNormalMatrix()` clears translation even if the inverse fails.
+
+The string probes compare individual rows to keep the line-oriented harness
+unambiguous. `Matrix4` alone adds a final newline. The pinned `Affine2` prints
+`[0.0|0.0|0.1]` as its last row, independently of its mathematical action.

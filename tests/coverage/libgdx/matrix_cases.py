@@ -35,6 +35,9 @@ def mutations():
 
 
 def fixtures():
+    for row in range(3):
+        yield M, 'toString()', BASE + f'return a.toString().split("\\n")[{row}];'
+    yield M, 'toString()', BASE + 'return a.toString().endsWith("\\n");'
     for i in range(9):
         key = f'M{i % 3}{i // 3}'
         yield M, key, f'return Matrix3.{key};'

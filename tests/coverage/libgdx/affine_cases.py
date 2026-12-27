@@ -36,6 +36,9 @@ def mutations():
 
 
 def fixtures():
+    for row in range(3):
+        yield 'toString()', BASE + f'return a.toString().split("\\n")[{row}];'
+    yield 'toString()', BASE + 'return a.toString().endsWith("\\n");'
     for field in FIELDS:
         yield '<init>()', f'return new Affine2().{field};'
         yield f'<init>({AFFINE})', BASE + f'var copy = new Affine2(a); a.idt(); return copy.{field};'

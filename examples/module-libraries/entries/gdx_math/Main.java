@@ -104,6 +104,31 @@ public class Main {
         if (!(Values.equal(Values.get(world.getValues(), 13), -1))) {
             throw new RuntimeException("world.getValues()[13]");
         };
+        world.setToTranslationAndScaling(8, -6, 2, 2, 4, 1);
+        if (!(Values.equal(world.det(), 8))) {
+            throw new RuntimeException("world.det()");
+        };
+        var inverse = world.cpy();
+        if (!(Values.equal(Values.equal(inverse.inv(), inverse), true))) {
+            throw new RuntimeException("equal(inverse.inv(), inverse)");
+        };
+        if (!(Values.equal(Values.get(inverse.getValues(), 12), -4))) {
+            throw new RuntimeException("inverse.getValues()[12]");
+        };
+        world.mul(inverse);
+        if (!(Values.equal(Values.get(world.getValues(), 12), 0))) {
+            throw new RuntimeException("world.getValues()[12]");
+        };
+        if (!(Values.equal(Values.get(world.getValues(), 5), 1))) {
+            throw new RuntimeException("world.getValues()[5]");
+        };
+        world.avg(Library.Matrix4().setToTranslation(4, 8, 2), 0.25);
+        if (!(Values.equal(Values.get(world.getValues(), 12), 3))) {
+            throw new RuntimeException("world.getValues()[12]");
+        };
+        if (!(Values.equal(Values.get(world.getValues(), 13), 6))) {
+            throw new RuntimeException("world.getValues()[13]");
+        };
         System.out.println(("PASS gdx/math -> modules/gdx/m"
             + "ath.c"));
     }

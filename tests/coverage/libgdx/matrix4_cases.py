@@ -35,6 +35,11 @@ def changes():
     yield f'avg({M},float)', 'avg(a,0.5f)'
     yield f'avg({M}[])', f'avg({items})'
     yield f'avg({M}[],float[])', f'avg({items},new float[]{{0.3f,0.1f,0.6f}})'
+    for op in ('mul', 'mulLeft'):
+        yield f'{op}({M})', f'{op}({second})'
+        yield f'{op}({M})', f'{op}(a)'
+    yield 'inv()', 'inv()'
+    yield 'toNormalMatrix()', 'toNormalMatrix()'
     yield 'scl(float)', 'scl(-1.5f)'
     yield f'lerp({M},float)', 'lerp(new Matrix4().setToTranslation(5,7,9),1.5f)'
     yield f'lerp({M},float)', 'lerp(a,0.25f)'
@@ -71,7 +76,31 @@ def changes():
     yield 'setToTranslationAndScaling(float,float,float,float,float,float)', 'setToTranslationAndScaling(2,-1,4,5,-2,3)'
 
 
+def algebra():
+    for start in (BASE, 'var a = new Matrix4().setToRotation(1,-2,3,45).translate(2,3,-4).scale(2,4,-3); ',
+                  'var a = new Matrix4().setToProjection(1,100,65,1.6f); '):
+        yield M, 'det()', start + 'return a.det();'
+        yield M, 'det(float[])', start + 'return Matrix4.det(a.val);'
+        yield M, 'inv(float[])', start + 'return Matrix4.inv(a.val);'
+        for i in range(16):
+            yield M, 'inv(float[])', start + f'Matrix4.inv(a.val); return a.val[{i}];'
+            yield M, 'inv()', start + f'return a.inv().val[{i}];'
+    for operand in ('a.val', 'new Matrix4().setToTranslationAndScaling(2,-5,1,7,-3,4).val'):
+        for i in range(16):
+            yield M, 'mul(float[],float[])', BASE + f'Matrix4.mul(a.val,{operand}); return a.val[{i}];'
+    singular = 'var a = new Matrix4().setToTranslationAndScaling(3,4,5,1,0,-2); '
+    yield M, 'inv(float[])', singular + 'return Matrix4.inv(a.val);'
+    for i in range(16):
+        yield M, 'inv(float[])', singular + f'Matrix4.inv(a.val); return a.val[{i}];'
+        for op in ('inv()', 'toNormalMatrix()'):
+            yield M, op, singular + f'try {{ a.{op}; return -99; }} catch (Exception e) {{ return a.val[{i}]; }}'
+    for signature, expr in [('det(float[])', 'Matrix4.det(v)'), ('inv(float[])', 'Matrix4.inv(v)'),
+                            ('mul(float[],float[])', 'Matrix4.mul(a.val,v)')]:
+        yield M, signature, BASE + f'var v = new float[15]; try {{ {expr}; return -1; }} catch (Exception e) {{ return a.val[0]; }}'
+
+
 def fixtures():
+    yield from algebra()
     for i in range(4):
         yield M, 'toString()', BASE + f'return a.toString().split("\\n")[{i}];'
     yield M, 'toString()', BASE + 'return a.toString().endsWith("\\n");'

@@ -609,7 +609,7 @@ locally. ARMv7 is linked only. The reference test awards no coverage credit.
 
 ## Callback decompression
 
-`python3 tests/coverage/compatibility/ndk_zlib_reference.py` includes 33
+`python3 tests/coverage/compatibility/ndk_zlib_reference.py` includes 37
 checks of `inflateBackInit_`, `inflateBack` and `inflateBackEnd` on both
 pinned x86 libz archives and checks the ARMv7 link. It awards no credit.
 

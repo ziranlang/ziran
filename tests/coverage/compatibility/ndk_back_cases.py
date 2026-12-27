@@ -124,3 +124,14 @@ def checks():
             ok=inflateBack(&s,take,&r,emit,&w)==Z_DATA_ERROR && !w.calls && s.msg &&
                !strcmp(s.msg,"{message}") && s.next_in==broken+sizeof broken && !s.avail_in;
             if(inflateBackEnd(&s))return 11;'''
+    for size in (10, 35, 36, 40):
+        expected = ('rc==Z_BUF_ERROR && !s.next_in && !s.msg' if size < 36 else
+                    'rc==Z_DATA_ERROR && s.next_in==broken+36 && s.msg && '
+                    '!strcmp(s.msg,"invalid code -- missing end-of-block")')
+        yield 'inflateBack', f'empty code alphabet, {size} bytes', f'''
+            z_stream s={{0}}; if(inflateBackInit(&s,8,window)) return 12;
+            Bytef broken[{size}]={{5}}; struct reader r={{broken,sizeof broken,1,0,0}};
+            struct writer w={{256,0,0,0,0}};
+            int rc=inflateBack(&s,take,&r,emit,&w);
+            ok={expected} && !w.calls && !s.avail_in && r.cursor=={min(size,36)};
+            if(inflateBackEnd(&s)) return 13;'''

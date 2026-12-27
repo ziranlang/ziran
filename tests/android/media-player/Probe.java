@@ -3,6 +3,7 @@ package org.ziranlang.mediaplayer.test;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.media.AudioAttributes;
+import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.PowerManager;
@@ -116,6 +117,31 @@ public final class Probe extends Instrumentation {
         await(radio, "completion");
         check(!call(radio, "isPlaying").getBoolean("value"), "still playing");
         call(radio, "release");
+
+        int clip = call(0, "create").getInt("id");
+        String path = Uri.parse(wav).getPath();
+        JSONObject source = new JSONObject().put("op", "setDataSource").put("id", clip);
+        reject(source.put("path", "").toString());
+        reject(source.put("path", path).put("uri", wav).toString());
+        call(clip, "setDataSource", "path", path);
+        call(clip, "prepareAsync");
+        await(clip, "prepared");
+        JSONObject seek = new JSONObject().put("op", "seekTo").put("id", clip);
+        reject(seek.put("position", 200).put("mode", 4).toString());
+        reject(seek.put("mode", MediaPlayer.SEEK_CLOSEST).put("position", 0.5).toString());
+        reject(seek.put("position", 9007199254740992L).toString());
+        call(clip, "seekTo", "position", 250L, "mode", MediaPlayer.SEEK_CLOSEST);
+        long deadline = SystemClock.elapsedRealtime() + 3000;
+        int position;
+        do {
+            SystemClock.sleep(20);
+            position = call(clip, "currentPosition").getInt("value");
+        } while (position == 0 && SystemClock.elapsedRealtime() < deadline);
+        check(Math.abs(position - 250) <= 20, "seek position " + position);
+        call(clip, "start");
+        await(clip, "completion");
+        call(clip, "release");
+        reject(seek.put("position", 10).toString());
 
         int bad = call(0, "create").getInt("id");
         reject("{\"op\":\"setDataSource\",\"id\":" + bad + ",\"uri\":\"" + wav

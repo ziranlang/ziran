@@ -48,7 +48,8 @@ public final class Probe extends Instrumentation {
         try (FileOutputStream stream = new FileOutputStream(tone)) {
             stream.write(wav.array());
         }
-        require(prefs.edit().clear().putString("tone", android.net.Uri.fromFile(tone).toString()).commit(), "seed alarm tone");
+        require(prefs.edit().clear().putString("tone", android.net.Uri.fromFile(tone).toString())
+            .putString("clip", tone.getPath()).commit(), "seed alarm tone");
         String pkg = context.getPackageName();
         long due = System.currentTimeMillis() + 10000;
         context.sendBroadcast(new Intent("SCHEDULE").setClassName(context, pkg + ".AlarmReceiver")
@@ -82,6 +83,9 @@ public final class Probe extends Instrumentation {
         while (!prefs.getBoolean("played", false) && !prefs.contains("playbackError") && SystemClock.elapsedRealtime() < deadline)
             SystemClock.sleep(50);
         require(prefs.getBoolean("played", false) && !prefs.contains("playbackError"), "alarm playback " + prefs.getAll());
+        while (!prefs.getBoolean("clipPlayed", false) && !prefs.contains("playbackError") && SystemClock.elapsedRealtime() < deadline)
+            SystemClock.sleep(50);
+        require(prefs.getBoolean("clipPlayed", false) && !prefs.contains("playbackError"), "clip playback " + prefs.getAll());
         report.putString("playback", "PASS");
         while (!prefs.getBoolean("motion", false) && SystemClock.elapsedRealtime() < deadline)
             SystemClock.sleep(50);

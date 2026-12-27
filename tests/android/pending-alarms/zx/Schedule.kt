@@ -149,6 +149,26 @@ class Ringer : Service(), SensorEventListener {
     private var player: MediaPlayer? = null
     private var lock: PowerManager.WakeLock? = null
 
+    private fun playClip(path: String, offsetMs: Long) {
+        val clip = MediaPlayer()
+        player = clip
+        clip.setOnPreparedListener {
+            it.setVolume(0f, 0f)
+            it.seekTo(offsetMs, MediaPlayer.SEEK_CLOSEST)
+            it.start()
+        }
+        clip.setOnErrorListener { _, what, _ ->
+            settings.edit().putInt("playbackError", what).commit()
+            true
+        }
+        clip.setOnCompletionListener {
+            check(it === player)
+            check(settings.edit().putBoolean("clipPlayed", true).commit())
+        }
+        clip.setDataSource(path)
+        clip.prepareAsync()
+    }
+
     override fun onBind(intent: Intent?) = null
 
     override fun onCreate() {
@@ -197,6 +217,8 @@ class Ringer : Service(), SensorEventListener {
                 setOnCompletionListener { media ->
                     check(media === player && !media.isLooping)
                     check(settings.edit().putBoolean("played", true).commit())
+                    media.release()
+                    playClip(settings.getString("clip", "")!!, 100L)
                 }
                 setDataSource(applicationContext, android.net.Uri.parse(settings.getString("tone", "")!!))
                 prepareAsync()

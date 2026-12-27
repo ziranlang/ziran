@@ -6,11 +6,13 @@ from hashlib import sha256
 import json
 import re
 from pathlib import Path
+from statistics import median
 
 import coverage_shards
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / 'site/assets/android-coverage.json'
+BENCHMARK = ROOT / 'tests/benchmarks/coverage/android-full.json'
 # Ordered [id, name, kind] rows from constants.py --inventory on the pinned API 37 jar.
 INVENTORY_SHA256 = 'fd47b94a0c2cc310a27d2573be52f21599040090bd7ff14de846ced8875a271f'
 KINDS = {'type': 'Types', 'constructor': 'Constructors', 'method': 'Methods', 'field': 'Fields'}
@@ -224,6 +226,48 @@ def suite(report):
                 features=[], results=[])
 
 
+EXECUTORS = {'reference': 'Reference JVM', 'zx': 'ZX', 'portable': 'Portable', 'native': 'Native'}
+
+
+def benchmark_table(report, benchmark):
+    """Show only the timing capture for these exact batches and frozen inputs."""
+    measurement = report['measurement']
+    metric = ('Sum of launch-to-exit times including stdout over all selected batches, '
+              'one warmup and nine rotating rounds per batch')
+    if (report['failed'] or not measurement.get('imports_stable') or benchmark.get('metric') != metric or
+            any(benchmark.get(key) != report[key] for key in ('pin', 'reference', 'total', 'verified')) or
+            any(benchmark.get(key) != measurement[key]
+                for key in ('android_inputs', 'enum_sdk', 'capture_sha256', 'artifacts'))):
+        raise ValueError('Android SDK benchmark differs from the measured build')
+    batches = []
+    for probe in report['probes']:
+        count = sum(len(probe.get(key, [])) for key in ('fields', 'types', 'enums', 'callbacks'))
+        batch = dict(id=probe['id'], sha256=probe['sha256'], count=count)
+        if 'package_sources' in probe:
+            batch['package_sources'] = probe['package_sources']
+        batches.append(batch)
+    if (not batches or benchmark.get('batches') != batches or
+            sum(batch['count'] for batch in batches) != report['verified']):
+        raise ValueError('Android SDK timing batches differ from the executed probes')
+    samples = benchmark.get('samples_ns', {})
+    if (set(samples) != set(EXECUTORS) or
+            any(not isinstance(values, list) or len(values) != 9 or
+                any(type(n) is not int or n <= 0 for n in values) for values in samples.values())):
+        raise ValueError('Incomplete Android SDK benchmark samples')
+    medians = {name: median(values) for name, values in samples.items()}
+    if benchmark.get('median_ns') != medians:
+        raise ValueError('Incorrect Android SDK benchmark medians')
+    rows = ''.join(f'<tr><th scope="row">{label}</th><td>{medians[name] / 1_000_000:,.3f}</td></tr>'
+                   for name, label in EXECUTORS.items())
+    return ('<h2 id="android-sdk-benchmarks">SDK benchmarks</h2>'
+            f'<p>Each round runs {len(batches):,} batches covering the {report["verified"]:,} passing entries. '
+            'The table shows the median of nine round totals in milliseconds. Each batch runs once '
+            'to warm up, then the executors rotate. Times include process startup and output. '
+            'These measurements run on a host computer and exclude compilation.</p>'
+            '<div class="table-wrap"><table class="inventory"><thead><tr><th scope="col">Executor</th>'
+            f'<th scope="col">Median time (ms)</th></tr></thead><tbody>{rows}</tbody></table></div>')
+
+
 def content(report, scorecard, explorer):
     counts = (report['verified'], report['failed'], report['untested'])
     card = scorecard('android', 'Android', counts, scope='Java APIs')
@@ -241,6 +285,7 @@ def content(report, scorecard, explorer):
                  'Device behavior, constructors and other methods remain untested.'
                  if any(p.get('enums') for p in report['probes']) else
                  'Constructors, methods and other fields remain untested.')
+    timings = '' if report['failed'] else benchmark_table(report, json.loads(BENCHMARK.read_text()))
     return (f'<section id="android"><h1>Android APIs</h1><div class="standards-grid">{card}</div>'
             '<p>Passing entries match the pinned Android SDK in ZX, native and portable execution. '
             'Probes exercise compile-time constants, including shared Java fields when selected. '
@@ -248,6 +293,7 @@ def content(report, scorecard, explorer):
             '<div class="table-wrap"><table class="inventory"><thead><tr><th scope="col">API kind</th>'
             '<th scope="col">Passed</th><th scope="col">Failing</th><th scope="col">Untested</th>'
             f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
+            + timings
             + explorer('android', suite(report), {}, label='Android', units='API entries')
             + '<details><summary>Reproduce / source hashes</summary>'
             '<pre><code>npm run coverage:android -- --report site/assets/android-coverage.json\n'

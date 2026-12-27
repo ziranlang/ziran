@@ -123,6 +123,31 @@ class AndroidShards(unittest.TestCase):
             self.assertGreater(min(values), 0)
         self.assertEqual(benchmark['median_ns'], {key: median(v) for key, v in samples.items()})
 
+        table = site_android.benchmark_table(report, benchmark)
+        self.assertEqual(table.count('<th scope="row">'), 4)
+        self.assertIn(f'{len(batches):,} batches', table)
+        self.assertIn(f'{report["verified"]:,} passing entries', table)
+        for name, label in site_android.EXECUTORS.items():
+            self.assertIn(f'>{label}</th><td>{median(samples[name]) / 1_000_000:,.3f}</td>', table)
+
+    def test_reject_stale_or_incomplete_android_timings(self):
+        report = site_android.read_report()
+        saved = json.loads(site_android.BENCHMARK.read_text())
+        batches = saved['batches']
+        samples = saved['samples_ns']
+        for change in (dict(verified=saved['verified'] + 1), dict(capture_sha256=''), dict(artifacts={}),
+                       dict(metric=''), dict(android_inputs={}), dict(batches=batches[::-1]), dict(batches=batches[:-1]),
+                       dict(batches=[dict(batches[0], sha256='0' * 64), *batches[1:]]),
+                       dict(samples_ns={'native': samples['native']}), dict(median_ns={}),
+                       *(dict(samples_ns=dict(samples, portable=values))
+                         for values in (samples['portable'][:-1], [True] * 9, [0] * 9, [1.5] * 9))):
+            with self.assertRaises(ValueError):
+                site_android.benchmark_table(report, dict(saved, **change))
+        with self.assertRaises(ValueError):
+            site_android.benchmark_table(dict(report, failed=1), saved)
+        failure_page = site_android.content(dict(report, failed=1), lambda *args, **kw: '', lambda *args, **kw: '')
+        self.assertNotIn('android-sdk-benchmarks', failure_page)
+
     def test_measured_report_round_trip(self):
         report = site_android.read_report()
         with tempfile.TemporaryDirectory() as scratch:

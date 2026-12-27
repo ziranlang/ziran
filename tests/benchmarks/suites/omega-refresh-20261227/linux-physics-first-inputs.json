@@ -1,0 +1,43 @@
+{
+  "report_sha256": "3a78244fde8e255626dc7ed685d6ebd2e38a5878657fa0222d47e7307fc17491",
+  "before": {
+    "suite": "love",
+    "target": "linux",
+    "utc": "2026-12-27T20:11:10.194596+00:00",
+    "host": "omega",
+    "load": [
+      7.56884765625,
+      9.38232421875,
+      10.16015625
+    ],
+    "revisions": {
+      ".": "4fc56a7e3c9db1d69d78a3b2373428948a4afa42",
+      "src/compiler": "48e03cefba174f4aaa5dac8f659bc81e5dbb87aa",
+      "zx-runtime": "4bcbe4f9fec56f3d90877255fd2b67104da98415",
+      "zx-runner": "a7985d13f48c60a428f412b62e9bbbc4d06e228a"
+    },
+    "source_files": 2829,
+    "sources_sha256": "1ca508305382a6f1a18c02b819b9ac499cb860cdd94dccffe72d9403de34c743"
+  },
+  "after": {
+    "suite": "love",
+    "target": "linux",
+    "utc": "2026-12-27T20:11:12.902212+00:00",
+    "host": "omega",
+    "load": [
+      7.36279296875,
+      9.3095703125,
+      10.13232421875
+    ],
+    "revisions": {
+      ".": "4fc56a7e3c9db1d69d78a3b2373428948a4afa42",
+      "src/compiler": "48e03cefba174f4aaa5dac8f659bc81e5dbb87aa",
+      "zx-runtime": "4bcbe4f9fec56f3d90877255fd2b67104da98415",
+      "zx-runner": "a7985d13f48c60a428f412b62e9bbbc4d06e228a"
+    },
+    "source_files": 2829,
+    "sources_sha256": "1ca508305382a6f1a18c02b819b9ac499cb860cdd94dccffe72d9403de34c743"
+  },
+  "peak_child_rss_kib": 203456,
+  "command_id": "b4f885f99a7bf88866d361bbdc6a2457c3a9"
+}

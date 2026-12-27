@@ -104,6 +104,24 @@ assert tileActor.getY() == 23, "tileActor.getY()"
 assert tileSlot.isEndRow() == True, "tileSlot.isEndRow()"
 tileSlot.clearActor()
 assert tileActor.hasParent() == False, "tileActor.hasParent()"
+tileActor.setSize(260, 300)
+scroller = m.ScrollPane(tileActor)
+scroller.setSize(60, 100)
+scroller.validate()
+assert scroller.getMaxX() == 200, "scroller.getMaxX()"
+assert scroller.getMaxY() == 200, "scroller.getMaxY()"
+assert scroller.isTopEdge() == True, "scroller.isTopEdge()"
+scroller.setScrollPercentX(0.5)
+scroller.setScrollY(75)
+scroller.updateVisualScroll()
+scroller.layout()
+assert tileActor.getX() == -100, "tileActor.getX()"
+assert tileActor.getY() == -125, "tileActor.getY()"
+assert scroller.isLeftEdge() == False, "scroller.isLeftEdge()"
+scroller.fling(1, 40, -20)
+scroller.act(0.25)
+assert scroller.getScrollX() == 90, "scroller.getScrollX()"
+assert scroller.getScrollY() == 80, "scroller.getScrollY()"
 widget = m.Widget()
 frame = m.WidgetGroup()
 frame.setSize(50, 30)

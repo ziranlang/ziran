@@ -272,6 +272,48 @@ int main(void) {
     zxv_print(zx("FAIL gdx/scene: assertion"));
     return 1;
   };
+  zx_method(tileActor, "setSize", 260, 300);
+  Value scroller = zx_call(zx_import("ziran/gdx/scene", "ScrollPane"), tileActor);
+  zx_method(scroller, "setSize", 60, 100);
+  zx_method(scroller, "validate");
+  if (!zx_equal(zx_method(scroller, "getMaxX"), 200)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(scroller, "getMaxY"), 200)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(scroller, "isTopEdge"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  zx_method(scroller, "setScrollPercentX", 0.5);
+  zx_method(scroller, "setScrollY", 75);
+  zx_method(scroller, "updateVisualScroll");
+  zx_method(scroller, "layout");
+  if (!zx_equal(zx_method(tileActor, "getX"), -100)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(tileActor, "getY"), -125)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(scroller, "isLeftEdge"), zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  zx_method(scroller, "fling", 1, 40, -20);
+  zx_method(scroller, "act", 0.25);
+  if (!zx_equal(zx_method(scroller, "getScrollX"), 90)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(scroller, "getScrollY"), 80)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
   Value widget = zx_call(zx_import("ziran/gdx/scene", "Widget"));
   Value frame = zx_call(zx_import("ziran/gdx/scene", "WidgetGroup"));
   zx_method(frame, "setSize", 50, 30);

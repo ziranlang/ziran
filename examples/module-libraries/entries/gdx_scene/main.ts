@@ -211,6 +211,40 @@ export function main() {
   if (!((tileActor as any).hasParent() == false)) {
     throw new Error("tileActor.hasParent()");
   }
+  (tileActor as any).setSize(260, 300);
+  const scroller: any = new m.ScrollPane(tileActor);
+  (scroller as any).setSize(60, 100);
+  (scroller as any).validate();
+  if (!((scroller as any).getMaxX() == 200)) {
+    throw new Error("scroller.getMaxX()");
+  }
+  if (!((scroller as any).getMaxY() == 200)) {
+    throw new Error("scroller.getMaxY()");
+  }
+  if (!((scroller as any).isTopEdge() == true)) {
+    throw new Error("scroller.isTopEdge()");
+  }
+  (scroller as any).setScrollPercentX(0.5);
+  (scroller as any).setScrollY(75);
+  (scroller as any).updateVisualScroll();
+  (scroller as any).layout();
+  if (!((tileActor as any).getX() == -100)) {
+    throw new Error("tileActor.getX()");
+  }
+  if (!((tileActor as any).getY() == -125)) {
+    throw new Error("tileActor.getY()");
+  }
+  if (!((scroller as any).isLeftEdge() == false)) {
+    throw new Error("scroller.isLeftEdge()");
+  }
+  (scroller as any).fling(1, 40, -20);
+  (scroller as any).act(0.25);
+  if (!((scroller as any).getScrollX() == 90)) {
+    throw new Error("scroller.getScrollX()");
+  }
+  if (!((scroller as any).getScrollY() == 80)) {
+    throw new Error("scroller.getScrollY()");
+  }
   const widget: any = new m.Widget();
   const frame: any = new m.WidgetGroup();
   (frame as any).setSize(50, 30);

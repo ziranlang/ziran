@@ -689,6 +689,21 @@ rules with different line origins and directions. Both adapters share line
 measurement and placement. The JVM probes compare cached sizes, line breaks,
 reverse ordering, per-line alignment, sizing limits and child validation.
 
+## Scene2D scrolling
+
+The `ScrollPane` workload uses the upstream 1.14.2 headless application for
+`GestureDetector` and `Timer.Task`. The JVM loads the pinned desktop library
+by absolute path once and disables automatic extraction of a second copy. No
+render loop runs. The Java source compiled for ZX is the same client executed
+by the JVM. The TypeScript program uses the same event sequences and deltas.
+
+The probes vary background insets, scrollbar sizes and positions, content
+sizes, culling, percentages, forced and disabled axes, and visible bounds.
+They dispatch wheel, knob and single-pointer pan events. Timed probes start
+flings with explicit velocities so the input device clock does not affect
+results. They measure overscroll, clamping, recovery and visual offsets.
+No draw, stage focus or multi-touch result is inferred from these checks.
+
 ## Scene2D event dispatch
 
 `Actor`, `Group`, `InputListener`, `ClickListener` and `DragListener` in the

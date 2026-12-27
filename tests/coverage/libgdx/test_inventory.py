@@ -27,6 +27,18 @@ class InventoryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'IDs changed'):
             suite.core_inventory([changed, *self.rows[1:]])
 
+    def test_integer_observations_never_use_float_tolerance(self):
+        for owner, method in [('com.badlogic.gdx.utils.IntArray', 'get(int)'),
+                              ('com.badlogic.gdx.math.MathUtils', 'nextPowerOfTwo(int)'),
+                              ('com.badlogic.gdx.graphics.GL30', 'GL_INVALID_INDEX'),
+                              ('com.badlogic.gdx.utils.Array', 'removeIndex(int)')]:
+            with self.subTest(owner=owner, method=method):
+                self.assertFalse(suite.probe_equal(owner, '16777217', '16777216', method))
+                self.assertFalse(suite.probe_equal(owner, '-2147483647', '-2147483648', method))
+                self.assertFalse(suite.probe_equal(owner, '0.0000001', '0', method))
+                self.assertTrue(suite.probe_equal(owner, '1.6777216e7', '16777216', method))
+        self.assertTrue(suite.probe_equal('Vector2', '1.0000001', '1.0', 'len()'))
+
     def test_exact_text_and_long_comparisons(self):
         self.assertFalse(suite.probe_equal(suite.queue_cases.LONG, '4294967298', '4294967299', 'first()'))
         for method in ('quoteName(java.lang.String)', 'quoteValue(java.lang.Object)'):

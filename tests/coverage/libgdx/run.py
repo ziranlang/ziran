@@ -388,7 +388,10 @@ def probe_equal(owner, actual, expected, method=''):
         return False
     exact_long = owner.partition('$')[0] in ('com.badlogic.gdx.utils.LongArray', queue_cases.LONG,
         'com.badlogic.gdx.utils.LongMap', 'com.badlogic.gdx.utils.ObjectLongMap', set_cases.LONG) or method == 'clamp(long,long,long)'
-    if owner == bits_cases.OWNER or method == 'hashCode()' or exact_random or exact_long:
+    # println includes a decimal point for finite floats, even for 1.0f.
+    # Helpers can observe an integer on a method that returns a different type.
+    integer_result = re.fullmatch(r'-?[0-9]+', expected) is not None
+    if integer_result or owner == bits_cases.OWNER or method == 'hashCode()' or exact_random or exact_long:
         try:
             # Existing numeric helpers can print the same int in exponent notation.
             return Decimal(actual) == Decimal(expected)

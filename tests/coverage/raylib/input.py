@@ -107,7 +107,7 @@ if __name__ == '__main__':
         raise SystemExit('Start without a desktop display')
     with tempfile.TemporaryDirectory() as temp:
         env = dict(os.environ, HOME=temp, HARMONY_DESKTOP_RECOVERY='0', XDG_CURRENT_DESKTOP='X-Generic',
-                   NO_AT_BRIDGE='1', GIO_USE_VFS='local')
+                   NO_AT_BRIDGE='1', GIO_USE_VFS='local', XCURSOR_THEME='Adwaita', XCURSOR_SIZE='24')
         for key in ('XDG_DATA_HOME', 'XDG_DATA_DIRS', 'XDG_CONFIG_HOME', 'XDG_CONFIG_DIRS',
                     'XDG_CACHE_HOME', 'XDG_RUNTIME_DIR'):
             env[key] = temp

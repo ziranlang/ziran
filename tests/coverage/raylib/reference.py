@@ -145,7 +145,7 @@ def main():
     binary = directory / ('reference' if name == 'cases' else f'{name}-reference')
     observe = ['-DRAYLIB_REFERENCE', '-Wl,--wrap=free'] if args.suite == 'raylib' else []
     if args.window:
-        observe.append('-lXfixes')
+        observe.extend(['-lXfixes', '-lXcursor'])
     elif args.managed or args.borderless:
         observe = ['-DRAYLIB_REFERENCE']
     subprocess.run(['cc', '-std=c99', '-O2', '-I', directory, source, *observe,

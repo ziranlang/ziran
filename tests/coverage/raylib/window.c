@@ -10,6 +10,7 @@
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
 #include <X11/extensions/Xfixes.h>
+#include <X11/Xcursor/Xcursor.h>
 #undef Font
 static Display *display;
 
@@ -36,21 +37,43 @@ static int titled(const char *title) {
   return find_window(title) != 0;
 }
 
-/* Normalize the X11 cursor theme's names to the host's system cursor IDs. */
+// GLFW can create unnamed X11 cursors. Compare the complete displayed shape
+// and hotspot to the system theme, separately from the requested cursor ID.
+static XFixesCursorImage *default_shape;
+
 static int active_cursor(void) {
   XFixesCursorImage *shape = XFixesGetCursorImage(display);
-  if (!shape || !shape->name) {
+  if (!shape || !default_shape) {
     abort();
   }
+  static const char *names[] = {
+      "default",   "text",        "crosshair",   "pointer",    "ew-resize",
+      "ns-resize", "nwse-resize", "nesw-resize", "all-scroll", "not-allowed"};
+  static const int ids[] = {0, 1, 3, 11, 7, 8, 5, 6, 9, 10};
   int id = -1;
-  if (!strcmp(shape->name, "left_ptr")) {
+  if (shape->width == default_shape->width && shape->height == default_shape->height &&
+      shape->xhot == default_shape->xhot && shape->yhot == default_shape->yhot &&
+      !memcmp(shape->pixels, default_shape->pixels,
+              shape->width * shape->height * sizeof(*shape->pixels))) {
     id = 0;
-  } else if (!strcmp(shape->name, "xterm")) {
-    id = 1;
-  } else if (!strcmp(shape->name, "crosshair")) {
-    id = 3;
-  } else if (!strcmp(shape->name, "hand2")) {
-    id = 11;
+  }
+  for (int i = 0; i < 10; i++) {
+    XcursorImage *icon = XcursorLibraryLoadImage(names[i], "Adwaita", 24);
+    if (!icon) {
+      abort();
+    }
+    int match = shape->width == icon->width && shape->height == icon->height &&
+                shape->xhot == icon->xhot && shape->yhot == icon->yhot;
+    for (unsigned j = 0; match && j < icon->width * icon->height; j++) {
+      match = (unsigned)shape->pixels[j] == icon->pixels[j];
+    }
+    if (match) {
+      if (id >= 0 && id != ids[i]) {
+        abort();
+      }
+      id = ids[i];
+    }
+    XcursorImageDestroy(icon);
   }
   XFree(shape);
   if (id < 0) {
@@ -300,6 +323,14 @@ static void transfers(void) {
 #endif
 }
 
+#define HEADER(name, expression) printf("header/%s %d\n", #name, (int)(expression))
+
+static int cursor_id(MouseCursor shape) {
+  SetMouseCursor(shape);
+  PollInputEvents();
+  return active_cursor();
+}
+
 int main(void) {
   SetTraceLogLevel(LOG_NONE);
   int beforeInit = SetGamepadMappings("");
@@ -390,6 +421,9 @@ int main(void) {
   SetWindowOpacity(1);
   SetMousePosition(19, 15);
   PollInputEvents();
+#ifdef RAYLIB_REFERENCE
+  default_shape = XFixesGetCursorImage(display);
+#endif
   int shapes[] = {MOUSE_CURSOR_IBEAM, MOUSE_CURSOR_CROSSHAIR,
                   MOUSE_CURSOR_POINTING_HAND, MOUSE_CURSOR_ARROW};
   int active[4];
@@ -399,6 +433,21 @@ int main(void) {
     active[i] = active_cursor();
   }
   printf("SetMouseCursor %d %d %d %d\n", active[0], active[1], active[2], active[3]);
+  HEADER(MouseCursor, cursor_id((MouseCursor)MOUSE_CURSOR_RESIZE_NS));
+  HEADER(MOUSE_CURSOR_POINTING_HAND, cursor_id(MOUSE_CURSOR_POINTING_HAND));
+  HEADER(MOUSE_CURSOR_DEFAULT, cursor_id(MOUSE_CURSOR_DEFAULT));
+  HEADER(MOUSE_CURSOR_IBEAM, cursor_id(MOUSE_CURSOR_IBEAM));
+  HEADER(MOUSE_CURSOR_CROSSHAIR, cursor_id(MOUSE_CURSOR_CROSSHAIR));
+  HEADER(MOUSE_CURSOR_RESIZE_EW, cursor_id(MOUSE_CURSOR_RESIZE_EW));
+  HEADER(MOUSE_CURSOR_RESIZE_NS, cursor_id(MOUSE_CURSOR_RESIZE_NS));
+  HEADER(MOUSE_CURSOR_RESIZE_NWSE, cursor_id(MOUSE_CURSOR_RESIZE_NWSE));
+  HEADER(MOUSE_CURSOR_RESIZE_NESW, cursor_id(MOUSE_CURSOR_RESIZE_NESW));
+  HEADER(MOUSE_CURSOR_RESIZE_ALL, cursor_id(MOUSE_CURSOR_RESIZE_ALL));
+  HEADER(MOUSE_CURSOR_NOT_ALLOWED, cursor_id(MOUSE_CURSOR_NOT_ALLOWED));
+  HEADER(MOUSE_CURSOR_ARROW, cursor_id(MOUSE_CURSOR_ARROW));
+#ifdef RAYLIB_REFERENCE
+  XFree(default_shape);
+#endif
   int start = IsCursorHidden();
   HideCursor();
   int hidden = IsCursorHidden();

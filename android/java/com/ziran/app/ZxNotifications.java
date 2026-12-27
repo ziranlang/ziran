@@ -81,6 +81,9 @@ public final class ZxNotifications {
         if (notice.has("category")) {
             builder.setCategory(field(notice, "category", String.class));
         }
+        if (notice.has("autoCancel")) {
+            builder.setAutoCancel(field(notice, "autoCancel", Boolean.class));
+        }
         if (notice.has("ongoing")) {
             builder.setOngoing(field(notice, "ongoing", Boolean.class));
         }
@@ -118,8 +121,8 @@ public final class ZxNotifications {
             for (int i = 0; i < actions.length(); i++) {
                 JSONObject action = actions.getJSONObject(i);
                 Icon icon = action.has("icon")
-                    ? Icon.createWithResource(context,
-                          (int) number(action, "icon", 1, Integer.MAX_VALUE))
+                    ? Icon.createWithResource(
+                          context, (int) number(action, "icon", 1, Integer.MAX_VALUE))
                     : null;
                 builder.addAction(new Notification.Action
                         .Builder(icon, required(action, "title"),

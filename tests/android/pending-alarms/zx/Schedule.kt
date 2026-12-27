@@ -66,6 +66,9 @@ class AlarmReceiver : BroadcastReceiver() {
                 .addAction(Notification.Action.Builder(Icon.createWithResource(context, android.R.drawable.ic_media_play), "I’m awake", reply).build())
             val notice: Notification = builder.build()
             builder.setContentTitle("Are you awake?")
+            manager.notify(8, Notification.Builder(context, "awake")
+                .setSmallIcon(android.R.drawable.ic_media_play)
+                .setContentTitle("Bedtime").setContentIntent(reply).setAutoCancel(true).build())
             manager.notify("awake", 0, notice)
         } else if (intent.action == "CONFIRM") {
             Toast.makeText(context, "Wake-up confirmed", Toast.LENGTH_SHORT).show()
@@ -73,7 +76,9 @@ class AlarmReceiver : BroadcastReceiver() {
             check(intent.dataString == "sleep://awake/0/1777000555000")
             check(intent.data?.lastPathSegment == "1777000555000")
             check(intent.getLongExtra("at", -1L) == 1777000555000L)
-            context.getSystemService(NotificationManager::class.java)!!.cancel("awake", 0)
+            val manager = context.getSystemService(NotificationManager::class.java)!!
+            manager.cancel(8)
+            manager.cancel("awake", 0)
             check(context.getSharedPreferences("alarm", Context.MODE_PRIVATE).edit().putBoolean("confirmed", true).commit())
         } else if (intent.action == "SCHEDULE") {
             val due = intent.getLongExtra("due", 0L)

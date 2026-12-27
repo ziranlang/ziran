@@ -50,12 +50,12 @@ if [ "${1:-}" = run ] && [ -x "$BUILD_DIR/ziran-compile" ] &&
         exec "$BUILD_DIR/ziran-compile" "$@"
     fi
 fi
-# Make also relinks when a frontend archive is replaced independently.
+# Make also relinks when a frontend archive is replaced independently. FTLC builds have none.
 checkout_build() {
     [ -x "$BUILD_DIR/ziran-compile" ] && checkout_driver || return 1
     for frontend in java c99 lua python typescript; do
         archive=$BUILD_DIR/libziran-$frontend.a
-        [ -f "$archive" ] && [ "$BUILD_DIR/ziran-compile" -nt "$archive" ] || return 1
+        [ ! -f "$archive" ] || [ "$BUILD_DIR/ziran-compile" -nt "$archive" ] || return 1
     done
 }
 # Only native compilation needs the installed host library search paths.

@@ -11,6 +11,11 @@ PROJECT_KEY = $(shell printf '%s' '$(CURDIR)' | sha256sum | cut -d' ' -f1)
 PROJECT_CACHE = $(CACHE_HOME)/ziran/projects/$(PROJECT_KEY)
 
 CC ?= cc
+# Self-contained tools build with FTLC 0.4.28 or later when it is installed. An
+# explicit CC, or an empty FTLC, builds them with CC. FTLC links no system libraries.
+FTLC ?= $(if $(filter default file,$(origin CC)),$(shell sh tools/find-ftlc.sh))
+HOST_FTLC := $(FTLC)
+FTLC_FLAGS := -j 4 -march=x86-64 -w -include src/platform/posix/ftlc.h
 CPPFLAGS ?= -Isrc
 CFLAGS ?= -std=gnu11 -Os -Wall -Wextra -ffunction-sections -fdata-sections
 LDFLAGS ?= -s -Wl,--gc-sections -Wl,--as-needed
@@ -55,7 +60,7 @@ $(BUILD_DIR)/ziran-cache: Makefile src/compiler/tools/cache-retain.c src/compile
 	@mkdir -p $(BUILD_DIR)
 	@set -e; output=$$(mktemp "$(@D)/.ziran-cache.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \
-	$(CC) -std=c99 -O2 -Wall -Wextra -o "$$output" src/compiler/tools/cache-retain.c; \
+	$(if $(HOST_FTLC),$(HOST_FTLC) $(FTLC_FLAGS),$(CC)) -std=c99 -O2 -Wall -Wextra -o "$$output" src/compiler/tools/cache-retain.c; \
 	chmod u+x "$$output"; mv -f "$$output" "$@"
 
 .PHONY: all check android android-install android-run clean
@@ -125,30 +130,28 @@ $(BUILD_DIR)/ziran-android-crypto: src/compiler/tools/android_crypto/main.c src/
 	@mkdir -p $(BUILD_DIR)
 	$(ANDROID_PROFILE_CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/tools/android_crypto/main.c src/compiler/tools/android_crypto/profile.c
 
-CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py $(FRONTEND_MAKEFILES)
+CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py tools/find-ftlc.sh src/platform/posix/ftlc.h $(FRONTEND_MAKEFILES)
+# FTLC compiles every source at once, faster than the archives and the cache can help.
+CLI_ARCHIVES := $(if $(HOST_FTLC),,$(FRONTEND_ARCHIVES))
+define BUILD_CLI
+$(if $(HOST_FTLC),sh tools/build-steady.sh $(1) $(filter-out ziran-compiler-mode,$^) -- $(HOST_FTLC) $(COMPILER_FLAGS) $(FTLC_FLAGS) $(2) $(CLI_CHECK_FLAGS) $(sort $(COMPILER_SRCS) $(ZX_CORE)) -lm -o $(1),python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler" $(1) $(CC) $(COMPILER_FLAGS) $(2) $(CLI_CHECK_FLAGS) -- $(CLI_COMPILER_SRCS) $(ZX_CORE) --link $(FRONTEND_ARCHIVES) -lm)
+endef
 # Keep patterns in the compiler so a new header is visible before the next build.
 # Expand the runner list at recipe time, after both targets have been declared.
 CLI_CHECK_FLAGS = '-DZIRAN_COMPILER_INPUTS="$(sort $(CLI_COMPILER_INPUTS) $(COMPILER_GLOBS))"' '-DZIRAN_RUNNER_INPUTS="$(sort $(CLI_RUNNER_INPUTS) $(RUNNER_GLOBS))"'
-$(BUILD_DIR)/ziran-compile: $(CLI_COMPILER_INPUTS) $(wildcard $(COMPILER_GLOBS)) $(FRONTEND_ARCHIVES) | ziran-compiler-mode
+$(BUILD_DIR)/ziran-compile: $(CLI_COMPILER_INPUTS) $(wildcard $(COMPILER_GLOBS)) $(CLI_ARCHIVES) | ziran-compiler-mode
 	@mkdir -p $(BUILD_DIR)
 	# Concurrent inspect-html calls must never see a half-linked compiler.
 	@set -e; output=$$(mktemp "$(@D)/.ziran-compile.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \
-	python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler" "$$output" $(CC) $(COMPILER_FLAGS) $(CLI_CHECK_FLAGS) -- $(CLI_COMPILER_SRCS) $(ZX_CORE) --link $(FRONTEND_ARCHIVES) -lm; \
+	$(call BUILD_CLI,"$$output"); \
 	chmod u+x "$$output"; \
 	mv -f "$$output" "$@"
-
-# Optional clean build with FTLC (https://github.com/rysana-os/ftlc). It compiles every
-# source at once into a static compiler, without the frontend archives or the cache.
-FTLC ?= ftlc
-$(BUILD_DIR)/ziran-compile-ftlc: $(CLI_COMPILER_INPUTS) $(wildcard $(COMPILER_GLOBS)) src/platform/posix/ftlc.h
-	@mkdir -p $(BUILD_DIR)
-	@$(STEADY) $(FTLC) $(COMPILER_FLAGS) -w -include src/platform/posix/ftlc.h $(CLI_CHECK_FLAGS) $(sort $(COMPILER_SRCS) $(ZX_CORE)) -lm -o "$(PARTIAL)" && $(PUBLISH)
 
 # Its programs overwrite a record or an array where they would otherwise use its memory
 # again, for tests/zx-image/record_shapes.py --spoil.
 $(BUILD_DIR)/ziran-compile-spoil: $(BUILD_DIR)/ziran-compile
-	@python3 tools/compiler-cache.py "$(PROJECT_CACHE)/compiler" "$@" $(CC) $(COMPILER_FLAGS) -DZIRAN_SPOIL $(CLI_CHECK_FLAGS) -- $(CLI_COMPILER_SRCS) $(ZX_CORE) --link $(FRONTEND_ARCHIVES) -lm
+	@$(call BUILD_CLI,"$@",-DZIRAN_SPOIL)
 
 # Make timestamps do not record permission changes. Repair a current compiler
 # before launchers hand it to native-env, preserving the owner umask.

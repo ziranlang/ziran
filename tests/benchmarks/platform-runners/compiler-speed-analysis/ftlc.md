@@ -1,6 +1,6 @@
 # FTLC on Ziran's C tools
 
-[FTLC](https://github.com/rysana-os/ftlc) worked on all four standalone ZX specification tools. The current Linux compiler driver and native application build both failed with FTLC. The SDK keeps its native compiler and linker. Self-contained checks and the Android dependency helper now prefer FTLC if installed. Set `CC` to choose another compiler.
+[FTLC](https://github.com/rysana-os/ftlc) worked on all four standalone ZX specification tools. The Linux compiler driver failed with FTLC 0.4.25 and builds with 0.4.28 and `src/platform/posix/ftlc.h`. Make uses FTLC 0.4.28 or later for `build/ziran-compile` and `build/ziran-cache` if installed. Self-contained checks and the Android dependency helper also prefer it. Native applications, `ziran-run` and shared providers need system libraries and keep the native compiler and linker. Set `CC` to choose another compiler.
 
 ## Measurements on Omega
 

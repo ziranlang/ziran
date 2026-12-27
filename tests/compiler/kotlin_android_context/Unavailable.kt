@@ -2,6 +2,7 @@ package xyz.waozi.sleep
 
 import android.content.Context as AndroidContext
 import android.content.Intent
+import java.io.IOException
 
 fun main() {
     val context: AndroidContext = ProbeApp()
@@ -17,6 +18,8 @@ fun main() {
     catch (e: IllegalStateException) { println("commit failed") }
     try { context.getDatabasePath("probe.db") }
     catch (e: IllegalStateException) { println("database failed") }
+    try { context.noBackupFilesDir }
+    catch (e: IOException) { println("files unavailable") }
     val intent = Intent("org.ziranlang.kotlincontext.TYPES").putExtra("smallLong", 1L)
     println(intent.getLongExtra("smallLong", -1L))
     println(intent.getIntExtra("smallLong", -1))

@@ -1,7 +1,7 @@
-"""Exercise Sleep's preference and broadcast calls with ZX and Android's SDK declarations.
+"""Exercise Sleep's recording, preference and broadcast calls with ZX and Android's SDK declarations.
 
 The Linux run must reject Android reads and writes. The device image uses
-only the test application's preference file and package-scoped receiver.
+only the test application's own private files, preferences and receiver.
 """
 import argparse
 import os
@@ -81,6 +81,17 @@ object Events {
     return settings, broadcast
 
 
+def recording_sources(package, directory):
+    heart = (package / 'Heart.kt').read_text()
+    noise = (package / 'NoiseLog.kt').read_text()
+    rows = directory / 'RecordingRows.kt'
+    rows.write_text('package xyz.waozi.sleep\nimport java.io.File\n'
+                    + heart[heart.index('internal data class HeartMeasurement'):heart.index('// 0x2A37')]
+                    + heart[heart.index('internal class HeartStream'):heart.index('@SuppressLint("MissingPermission")')]
+                    + noise[noise.index('internal data class SoundLevel'):noise.index('/** Each frame')])
+    return [rows, package / 'RecordingLog.kt', HERE / 'Recordings.kt']
+
+
 def check(app, device):
     package = app / 'src/main/java/xyz/waozi/sleep'
     rules = package / 'AutomationRules.kt'
@@ -91,7 +102,8 @@ def check(app, device):
         settings, broadcast = declarations(package)
         shared.write_text(settings)
         events.write_text(broadcast)
-        android_compile(directory, shared, events, rules, HERE / 'Device.kt', HERE / 'Unavailable.kt')
+        files = recording_sources(package, directory)
+        android_compile(directory, shared, events, rules, *files, HERE / 'Device.kt', HERE / 'Unavailable.kt')
         runner = host(directory)
         image = directory / 'settings.zx'
         for sources in ([shared, rules, events, HERE / 'Unavailable.kt'],
@@ -99,12 +111,12 @@ def check(app, device):
             run('build/ziran-compile', 'source', *sources, '-o', image)
             actual = run(runner, image, capture_output=True, text=True).stdout.splitlines()
             expected = ['true', '0', 'private mode', 'read failed', 'apply failed',
-                        'commit failed', 'database failed', '1', '-1', 'false',
+                        'commit failed', 'database failed', 'files unavailable', '1', '-1', 'false',
                         'broadcast unavailable', 'package required']
             if actual != expected:
                 raise RuntimeError(f'Unexpected host output {actual!r}')
         print('PASS Android identity, types and unavailable services in both source orders')
-        sources = [shared, rules, events, HERE / 'Device.kt']
+        sources = [shared, rules, events, *files, HERE / 'Device.kt']
         for order in (sources[::-1], sources):
             run('build/ziran-compile', 'source', *order, '-o', device or image)
         print('PASS compiled Android preferences and broadcasts (device execution separate)')

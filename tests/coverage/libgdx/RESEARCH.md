@@ -790,3 +790,30 @@ pinned desktop natives for matrix inversion. They inspect transformed axes,
 viewport coordinates, matrix elements and frustum planes before and after
 `update(false)` and `update()`. Projection uses explicit viewport bounds.
 Screen-dependent overloads that need a graphics backend remain uncovered.
+
+## Paths, controls and data exchange
+
+The 1.14.2 `Bezier`, `CatmullRomSpline` and `BSpline` sources define the
+polynomial weights, span selection and nearest-point projections. The
+geometry entry applies these weights with the supplied vector's own methods.
+It uses the existing libGDX array adapter for control points and knots. This
+keeps vector type, output identity and mutation visible to callers. Tests
+exercise both the concrete classes and the generic `Path` interface.
+
+`Stack` and `ProgressBar` reuse the Scene2D widget, event and interpolation
+code. The cases check invalidation, constraints from mixed children, step
+rounding, range changes and interrupted animations. They run without drawing.
+
+`InputMultiplexer` uses the existing snapshot array. `InputEventQueue` stores
+event arguments and timestamps until a drain, coalescing drags per pointer.
+The recorder measures which handlers run and the arguments they receive.
+`HttpRequest` and its builder use the existing map adapter for headers. The
+cases examine stream identity, reset, defaults and invalid builder states
+without sending requests or installing a network backend.
+
+`Base64Coder` reuses the shared text module's Unicode rules, including UTF-16
+pairs and UTF-8 sequence bounds. Invalid byte sequences are compared with
+Java's string conversion. `JsonString` and `JsonWriter` use `OutputType` for
+quoting and exercise nesting, raw fragments, sink replacement and errors.
+Java numeric subtype information is unavailable for `setQuoteLongValues`,
+so neither overload is claimed. No external implementation was vendored.

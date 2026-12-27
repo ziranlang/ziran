@@ -67,6 +67,12 @@ import mesh_cases
 import tree_cases
 import camera_cases
 import instance_cases
+import curve_cases
+import http_cases
+import processor_cases
+import encoding_cases
+import writer_cases
+import control_cases
 import json_cases
 import particle_cases
 import widget_cases
@@ -244,7 +250,7 @@ def probe_blocks():
         (records_cases, scene_cases, action_cases, layout_cases, asset_cases, light_cases,
          listener_cases, xml_cases, dispatch_cases, input_cases),
         (material_cases, surface_cases, bundle_cases, mesh_cases, tree_cases, instance_cases, camera_cases,
-         json_cases, particle_cases, widget_cases, object_array_cases),
+         curve_cases, http_cases, processor_cases, encoding_cases, writer_cases, control_cases, json_cases, particle_cases, widget_cases, object_array_cases),
         (bits_cases, vector_cases, vector4_cases, random_cases, array_random_cases,
          array_text_cases, rectangle_cases, collision_cases, frustum_cases, affine_cases,
          matrix_cases, matrix4_cases, quaternion_cases),
@@ -552,6 +558,12 @@ def client_sources(directory, probes):
     imports += ''.join(f'import {name};\n' for name in (tree_cases.NODE, tree_cases.MODEL, tree_cases.DISP))
     imports += f'import {instance_cases.OWNER};\n'
     imports += ''.join(f'import {name};\n' for name in (camera_cases.OWNER, camera_cases.ORTHO, camera_cases.PERSP))
+    imports += ''.join(f'import {name};\n' for name, _ in curve_cases.IMPORTS if name.split('.')[-1] in ['Bezier', 'CatmullRomSpline', 'BSpline', 'Path'])
+    imports += ''.join(f'import {name};\n' for name, _ in http_cases.IMPORTS if name.split('.')[-1] in ['HttpRequest', 'HttpRequestBuilder'])
+    imports += ''.join(f'import {name};\n' for name, _ in processor_cases.IMPORTS if name.split('.')[-1] in ['InputProcessor', 'InputAdapter', 'InputMultiplexer', 'InputEventQueue'])
+    imports += ''.join(f'import {name};\n' for name, _ in encoding_cases.IMPORTS if name.split('.')[-1] in ['Base64Coder', 'CharMap'])
+    imports += ''.join(f'import {name};\n' for name, _ in writer_cases.IMPORTS if name.split('.')[-1] in ['JsonWriter', 'JsonString'])
+    imports += ''.join(f'import {name};\n' for name, _ in control_cases.IMPORTS if name.split('.')[-1] in ['Stack', 'ProgressBar'])
     blocks = probe_blocks()
     with upstream.open('w') as java:
         java.write(imports + array_map_cases.java_import(Path(directory)) + layout_cases.java_import(Path(directory))
@@ -609,6 +621,12 @@ def client_sources(directory, probes):
                       + f'import {{ Node, Model, Disposable }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ ModelInstance }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Camera, OrthographicCamera, PerspectiveCamera }} from "{ROOT}/modules/gdx/vector3.c";\n'
+                      + f'import {{ Bezier, CatmullRomSpline, BSpline, Path }} from "{ROOT}/modules/gdx/geometry.c";\n'
+                      + f'import {{ HttpRequest, HttpRequestBuilder }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + f'import {{ InputProcessor, InputAdapter, InputMultiplexer, InputEventQueue }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + f'import {{ Base64Coder, CharMap }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + f'import {{ JsonWriter, JsonString }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + f'import {{ Stack, ProgressBar }} from "{ROOT}/modules/gdx/scene.c";\n'
                       + ''.join(source for block in blocks for source in client_helpers('typescript', block))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return upstream, client

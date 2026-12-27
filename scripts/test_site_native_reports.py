@@ -188,7 +188,9 @@ class NativeReports(unittest.TestCase):
             'finalizers', 'environment', 'memfd', 'sockets', 'accounts', 'numeric', 'services',
             'diagnostics', 'err', 'errx', 'verr', 'verrx', 'zones', 'calendar', 'back',
             'filenames', 'priorities', 'randomdraws', 'randomflags', 'questions', 'loc',
-            'pathlimits', 'hostnames', 'deflate', 'inflate', 'interfaces', 'ttypairs', 'ttycontrols',
+            'pathlimits', 'hostnames', 'deflate', 'inflate', 'cxxabi', 'nodes', 'metadata', 'notify',
+            'senders', 'messages', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
+            'logins', 'intervals', 'mappings', 'semops', 'interfaces', 'ttypairs', 'ttycontrols',
             'alignment', 'machine', 'printq',
             'rrtext', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
         ):
@@ -232,6 +234,58 @@ class NativeReports(unittest.TestCase):
                                 '__timespec.h', 'errno.h', *probe.MODULE_INPUTS])
             if key == 'calendar':
                 headers.extend(['__strptime.h', 'strings.h', 'ctype.h', 'locale.h', '__locale.h'])
+            if key == 'semops':
+                headers.extend(('compiled_main.c', 'sys/ipc.h', 'sys/sem.h', '__identity.h', '__filesystem.h',
+                                'sched.h', 'time.h', '__clock_wait.h', 'errno.h', *probe.MODULE_INPUTS))
+            if key == 'mappings':
+                headers.extend(('compiled_main.c', 'sys/mman.h', '__mapping.h', '__map_advice.h', '__aligned.h',
+                                '__sysconf.h', '__filesystem.h', '__descriptors.h', 'fcntl.h', 'unistd.h',
+                                'errno.h', *probe.MODULE_INPUTS))
+            if key == 'intervals':
+                headers.extend(('compiled_main.c', 'sys/time.h', '__intervals.h', '__resources.h', '__signal_mask.h',
+                                '__signal_queue.h', '__signal_wait.h', '__clock_read.h', 'signal.h',
+                                'unistd.h', 'errno.h', *probe.MODULE_INPUTS))
+            if key == 'logins':
+                headers.extend(('compiled_main.c', 'unistd.h', '__login.h', 'pwd.h', '__accounts.h', '__identity.h',
+                                'utmp.h', 'sys/time.h', 'errno.h', *probe.MODULE_INPUTS))
+            if key == 'hostfile':
+                headers.extend(('compiled_main.c', 'netdb.h', '__hostent.h', '__hostfile.h', '__host_reverse.h',
+                                'arpa/inet.h', 'stdio.h', 'errno.h', '__filesystem.h', '__paths.h'))
+            if key == 'namedsem':
+                headers.extend(('compiled_main.c', 'semaphore.h', '__sync_deadline.h', 'limits.h', 'fcntl.h', 'errno.h'))
+            if key == 'limits':
+                headers.extend(('compiled_main.c', 'sys/resource.h', '__resources.h', '__prlimit.h', '__fd_limits.h',
+                                '__identity.h', '__sysconf.h', 'unistd.h', '__descriptors.h', 'fcntl.h', 'errno.h',
+                                *probe.MODULE_INPUTS))
+            if key == 'properties':
+                headers.extend(('compiled_main.c', 'sys/system_properties.h', 'android/api-level.h', 'string.h', 'time.h', '__clock_read.h',
+                                '__clock_wait.h', 'stdint.h', 'stdlib.h', *probe.MODULE_INPUTS))
+            if key == 'resstate':
+                headers.extend(('compiled_main.c', 'resolv.h', '__resolver_questions.h', '__resolver_state.h',
+                                '__entropy.h', 'arpa/nameser.h', 'arpa/inet.h', 'netinet/in.h', '__environment.h',
+                                'errno.h', *probe.MODULE_INPUTS))
+            if key == 'libstate':
+                headers.extend(('compiled_main.c', 'ctype.h', 'stdio.h', 'stdio_ext.h', '__stream_descriptors.h',
+                                'threads.h', 'pthread.h', 'sched.h', '__identity.h', 'errno.h', *probe.MODULE_INPUTS))
+            if key == 'messages':
+                headers.extend(('compiled_main.c', 'sys/ipc.h', 'sys/msg.h', '__identity.h', '__filesystem.h',
+                                'sched.h', 'limits.h', 'unistd.h', 'errno.h', *probe.MODULE_INPUTS))
+            if key == 'senders':
+                headers.extend(('compiled_main.c', 'signal.h', '__signal_core.h', '__signal_mask.h', '__signal_wait.h',
+                                '__sigval.h', '__signal_queue.h', '__signal_calls.h', '__fd_channels.h',
+                                '__descriptors.h', '__identity.h', 'sys/signalfd.h', 'pthread.h', 'errno.h',
+                                'unistd.h', *probe.MODULE_INPUTS))
+            if key == 'notify':
+                headers.extend(['sys/inotify.h', '__notify_events.h', '__notify_queue.h', '__fd_io.h', 'stdio.h', 'poll.h'])
+            if key in ('nodes', 'metadata', 'notify'):
+                headers.extend(['compiled_main.c', '__descriptors.h', '__fd_channels.h', '__filesystem.h',
+                                '__paths.h', '__file_types.h', 'sys/stat.h', 'fcntl.h', 'unistd.h', 'errno.h'])
+            if key == 'cxxabi':
+                headers.extend(['compiled_main.c', 'cxxabi.h', 'stdio.h', '__aligned.h', 'stdlib.h', 'stdint.h', 'errno.h'])
+            if key == 'nodes':
+                headers.extend(['__fifo.h', '__pipe_spans.h', '__fd_io.h', 'dirent.h', 'poll.h', 'stdio.h'])
+            if key == 'metadata':
+                headers.extend(['__file_owner.h', '__identity.h', '__statx.h', '__utimens.h', *probe.MODULE_INPUTS])
             if key == 'interfaces':
                 headers.extend(['compiled_main.c', '__host_info.h', 'net/if.h', 'ifaddrs.h', 'netdb.h',
                                 'arpa/inet.h', 'netinet/in.h', 'sys/socket.h', 'errno.h', *probe.MODULE_INPUTS])

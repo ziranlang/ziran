@@ -5,7 +5,7 @@ From the SDK root with Sleep's smooth dependencies available locally, run
 ```sh
 paths=$(mktemp "$TMPDIR/sleep-compose.XXXXXX")
 trap 'unlink "$paths"' EXIT
-(cd ../kryon/sleep && ./gradlew --offline --max-workers=1 \
+(cd ../../kryon/sleep && ./gradlew --offline --max-workers=1 \
   -I ../../ziran/tests/compiler/kotlin_compose/classpath.gradle \
   -PcomposePaths="$paths" sleepComposeClasspath)
 python3 -B tests/compiler/kotlin_compose/reference.py "$paths"

@@ -95,11 +95,18 @@ the packaged image's root module.
   and `string` use their JSON values. Other extra types are rejected.
 - Return `done` when finished or `pending` to keep the Android result open.
   `AndroidBroadcastServiceFrame(): boolean` advances pending work for all
-  receivers and returns whether more work remains. Each frame advances ready asynchronous jobs, including delays scheduled
+  receivers and returns whether more work remains. Each frame advances
+  ready asynchronous jobs, including delays scheduled
   through `ziran/process/schedule`. The next delay can wake the service
   before its regular 250 ms poll. The runtime finishes the
   corresponding Android results when the frame returns false. Android result
   ownership expires after 8.5 seconds. Use a service for longer work.
+
+For independent completion, return `pending:` followed by a unique token of
+1 to 16 decimal digits. Export `AndroidBroadcastResultService(request: string): string`
+to return `done` or `pending` for `poll:<token>` and release the token on
+`expire:<token>`. A completed delivery is acknowledged immediately, even
+when another receiver still has work in the same process.
 
 `sh tests/android/zx-receivers.sh` checks the root exports, manifest scope
 and Java compilation. The Kotlin context device probe checks message types.

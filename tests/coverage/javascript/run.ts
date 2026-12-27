@@ -175,19 +175,18 @@ export async function javascript(
     path.join(import.meta.dirname, "../conformance/execute.ts"),
     worker
   );
-  if (library) {
-    freezeWorker(
-      root,
-      path.join(import.meta.dirname, "../portable.ts"),
-      libraryWorker,
-      true
-    );
-  }
+  freezeWorker(
+    root,
+    path.join(import.meta.dirname, "../portable.ts"),
+    libraryWorker,
+    true
+  );
   const buildRuntime = freezeNativeRuntime(
     root,
     scratch,
     requireCommand,
-    path.join(frozenRoot, "src")
+    path.join(frozenRoot, "src"),
+    ["modules/host/services.c"]
   );
   const engine = freezeWebEngine(root, scratch, compiler, (name, args) =>
     requireCommand(name, args, undefined, 600000)
@@ -226,6 +225,7 @@ export async function javascript(
     "zx-html.so": html,
     "zx-modules.so": modules,
     worker,
+    library_worker: libraryWorker,
     reference: builtins,
     engine262,
     web_worker: engine.worker,
@@ -242,7 +242,6 @@ export async function javascript(
     ),
     ...(library
       ? {
-          library_worker: hash(fs.readFileSync(libraryWorker)),
           library_programs: hash(library.evidence())
         }
       : {}),
@@ -283,6 +282,7 @@ export async function javascript(
             compiler,
             runner,
             worker,
+            libraryWorker,
             engine,
             references,
             includeDirectory: path.join(frozenRoot, "src"),

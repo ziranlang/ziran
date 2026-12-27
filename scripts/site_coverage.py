@@ -585,7 +585,7 @@ def capture(name):
             "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
         paths.update(python_library_sources())
     if name == "javascript":
-        directories.append("tests/coverage/conformance")
+        directories += ["tests/coverage/conformance", "modules/javascript"]
         # JavaScript consumes the shared behavior tables and the independent
         # reference emitter. The portable API worker also hosts DOM programs.
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "tests/coverage/typescript").glob("*.ts"))
@@ -2198,6 +2198,8 @@ def validated_capture(suite):
         inputs = {item["path"] for item in measurement.get("capture", {}).get("inputs", [])}
         if "tools/runner/register.c" in inputs:
             expected_artifacts.add("zx-modules.so")
+        if "modules/javascript/temporal.c" in inputs:
+            expected_artifacts.add("library_worker")
         if any(row["id"].startswith("api/") for row in suite["results"]):
             expected_artifacts.update({"library_worker", "library_programs"})
             required = {"tests/coverage/javascript/library.ts", "tests/coverage/typescript/programs.ts",

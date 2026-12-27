@@ -4,6 +4,8 @@ import path from "node:path";
 import { buildSync } from "esbuild";
 import type { SpawnSyncReturns } from "node:child_process";
 import { webArguments } from "../freeze.ts";
+import { decode } from "../../../src/zx/format.ts";
+import { webBindings } from "../../../src/platform/web/execution.ts";
 
 import {
   scriptHarness,
@@ -42,6 +44,7 @@ type Adapter = {
   compiler: string;
   runner: string;
   worker: string;
+  page?: { worker: string; build: (image: string) => string };
   engine: { worker: string; module: string; whole: string[] };
   references: References;
   corpus: { harness: Record<string, string> };
@@ -135,6 +138,7 @@ export function runtimeAdapter({
   compiler,
   runner,
   worker,
+  page,
   engine,
   references,
   corpus,
@@ -291,10 +295,16 @@ export function runtimeAdapter({
     // Test262 workers compile and execute concurrently. Count queueing and
     // disk stalls in a bounded wall-clock budget, with no retries or lost errors.
     const caseTimeout = upstream ? 30000 : undefined;
+    let documentHost: Adapter["page"];
     try {
       const result = command(compiler, ["source", file], undefined, caseTimeout);
       if (result.status !== 0) {
         throw Error(result.stderr.toString() || "Compilation failed");
+      }
+      // Script-level `this` can require a Window without explicitly naming
+      // document. Reject an invalid image as a compiler failure for this case.
+      if (page && webBindings(decode(result.stdout)).natives.has("html.document")) {
+        documentHost = page;
       }
       fs.writeFileSync(image, result.stdout);
     } catch (error) {
@@ -348,7 +358,11 @@ export function runtimeAdapter({
         process.execPath,
         [
           "--max-old-space-size=192",
-          ...webArguments(image, [worker, "portable"], engine),
+          ...webArguments(
+            image,
+            documentHost ? [documentHost.worker] : [worker, "portable"],
+            engine
+          ),
           ...(upstream && !item.async ? ["--test262-sync"] : [])
         ],
         undefined,
@@ -356,7 +370,7 @@ export function runtimeAdapter({
       )
     );
     try {
-      const executable = build(image);
+      const executable = documentHost ? documentHost.build(image) : build(image);
       check("native", () => complete(executable, []));
     } catch (error) {
       backends.nativeBuild = "fail";

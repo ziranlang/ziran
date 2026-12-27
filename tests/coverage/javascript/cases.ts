@@ -1,4 +1,5 @@
 import path from "node:path";
+import fs from "node:fs";
 import { parentPort, workerData } from "node:worker_threads";
 import { nativeLinker } from "../native.ts";
 import { runtimeAdapter } from "../conformance/adapter.ts";
@@ -12,6 +13,7 @@ const {
   compiler,
   runner,
   worker,
+  libraryWorker,
   engine,
   references,
   includeDirectory,
@@ -26,6 +28,20 @@ const build = nativeLinker(
   includeDirectory,
   path.join(scratch, "runtime.o")
 );
+fs.symlinkSync(path.join(scratch, "zx-html.so"), path.join(directory, "zx-html.so"));
+const page = {
+  worker: libraryWorker,
+  build: nativeLinker(
+    directory,
+    requireCommand,
+    compiler,
+    includeDirectory,
+    path.join(scratch, "runtime.o"),
+    undefined,
+    [],
+    true
+  )
+};
 const detail = (error: unknown) =>
   (error instanceof Error ? error.message : String(error))
     .replaceAll(directory, "<case>")
@@ -38,6 +54,7 @@ const compare = runtimeAdapter({
   compiler,
   runner,
   worker,
+  page,
   engine,
   references,
   corpus: { harness },

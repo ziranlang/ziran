@@ -628,17 +628,18 @@ class CoverageEvidenceTest(unittest.TestCase):
         self.assertFalse(any('..' in path.split('/') for path in paths))
         required = {'zx-runner/desktop.mk', 'zx-runtime/portable.mk', 'src/ui/html/provider.c',
                     'src/ui/html/dom.c', 'src/ui/html/dom_viewport.h', 'tests/coverage/native.ts',
+                    'modules/javascript/temporal.c', 'tests/coverage/portable.ts', 'tests/coverage/javascript/cases.ts',
                     'tools/runner/register.c', 'modules/time/clock-host.c', 'modules/host/clib.c'}
         self.assertFalse(required - paths)
         artifacts = ('compiler', 'runner', 'worker', 'reference', 'engine262', 'native_runtime',
-                     'native_headers', 'zx-html.so', 'zx-modules.so', 'web_worker', 'web_module', 'web_wasm')
+                     'native_headers', 'library_worker', 'zx-html.so', 'zx-modules.so', 'web_worker', 'web_module', 'web_wasm')
         data = json.dumps(capture, separators=(',', ':'), ensure_ascii=False).encode()
         measurement = dict(capture=capture, capture_sha256=hashlib.sha256(data).hexdigest(),
                            validated_before_and_after_freeze=True, artifacts_stable=True,
                            artifacts={name: '0' * 64 for name in artifacts})
-        suite = dict(name='javascript', measurement=measurement)
+        suite = dict(name='javascript', measurement=measurement, results=[])
         self.assertEqual(site.validated_capture(suite), capture)
-        for key in ('zx-html.so', 'zx-modules.so'):
+        for key in ('zx-html.so', 'zx-modules.so', 'library_worker'):
             value = measurement['artifacts'].pop(key)
             with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
                 site.validated_capture(suite)

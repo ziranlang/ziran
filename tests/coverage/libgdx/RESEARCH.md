@@ -833,3 +833,9 @@ containers, including minimum size conflicts and input events sent through
 events. The tests compare iteration order, rollback and last-selected values.
 The reference uses toggle mode so it can run without a keyboard provider.
 No drawing, skin or keyboard coverage is inferred from these observations.
+
+The `Sprite` cases follow libGDX 1.14.2 `Sprite.java` and the packed color
+rules in `NumberUtils.java` (Apache-2.0). They observe the same vertex array
+before and after changes and compare rotated bounds, copied tint state and
+UV permutations. Unique coordinates written directly to the four corners
+make flips and rotations observable without a texture or a renderer.

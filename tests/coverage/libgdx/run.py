@@ -76,6 +76,7 @@ import control_cases
 import profile_cases
 import panel_cases
 import selection_cases
+import sprite_cases
 import json_cases
 import particle_cases
 import widget_cases
@@ -262,7 +263,7 @@ def probe_blocks():
          matrix_cases, matrix4_cases, quaternion_cases),
         (queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases,
          ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
-        (profile_cases, panel_cases, selection_cases),
+        (profile_cases, panel_cases, selection_cases, sprite_cases),
     )
 
 
@@ -576,6 +577,7 @@ def client_sources(directory, probes):
     imports += selection_cases.java_import(Path(directory))
     imports += ''.join(f'import {name};\n' for name, _ in panel_cases.IMPORTS if name.split('.')[-1] in ['Image', 'SplitPane'])
     imports += ''.join(f'import {name};\n' for name, _ in selection_cases.IMPORTS if name.split('.')[-1] in ['Selection'])
+    imports += ''.join(f'import {name};\n' for name, _ in sprite_cases.IMPORTS if name.split('.')[-1] in ['Sprite'])
     blocks = probe_blocks()
     with upstream.open('w') as java:
         java.write(imports + array_map_cases.java_import(Path(directory)) + layout_cases.java_import(Path(directory))
@@ -642,6 +644,7 @@ def client_sources(directory, probes):
                       + f'import {{ GL20Interceptor, GL30Interceptor, GL31Interceptor, GL32Interceptor, GLInterceptor, GL32Calls }} from "{ROOT}/modules/gdx/gl.c";\n'
                       + f'import {{ Image, SplitPane }} from "{ROOT}/modules/gdx/scene.c";\n'
                       + f'import {{ Selection }} from "{ROOT}/modules/gdx/scene.c";\n'
+                      + f'import {{ Sprite }} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + ''.join(source for block in blocks for source in client_helpers('typescript', block))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return upstream, client

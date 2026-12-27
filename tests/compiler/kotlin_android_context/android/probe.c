@@ -5,6 +5,7 @@
 #include <time.h>
 
 void zx_private_storage_prepare(ZxRuntime *, void *);
+void zx_broadcasts_prepare(ZxRuntime *, void *);
 
 JNIEXPORT void JNICALL Java_org_ziranlang_kotlincontext_test_Probe_runImage(
     JNIEnv *env, jclass type, jobject application, jobject assets) {
@@ -18,6 +19,7 @@ JNIEXPORT void JNICALL Java_org_ziranlang_kotlincontext_test_Probe_runImage(
                                  sizeof error)) {
     ZxAndroidContext context = {env, application, NULL};
     zx_private_storage_prepare(&runtime, &context);
+    zx_broadcasts_prepare(&runtime, &context);
     zx_start(&runtime);
     while (zx_async_pending(&runtime)) {
       if (!zx_async_pump(&runtime)) {

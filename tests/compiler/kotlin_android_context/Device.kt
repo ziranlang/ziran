@@ -1,14 +1,26 @@
 package xyz.waozi.sleep
 
 import android.content.Context
+import android.content.Intent as EventIntent
 
 fun main() {
     val context: Context = ProbeApp()
     val channel = AutomationChannel.BROADCAST
     val events = setOf(AutomationEvent.ALARM_ALERT_START, AutomationEvent.ALARM_ALERT_DISMISS)
-    val rule = AutomationRule(channel, "org.example.receiver", events, true)
+    val rule = AutomationRule(channel, "org.ziranlang.kotlincontext.test", events, true)
     Automation.save(context, rule)
     require(Automation.read(context, channel) == rule)
+    val stored = Automation.read(context, channel)
+    require(stored.allows(AutomationEvent.ALARM_ALERT_START))
+    var rejected = false
+    try { context.sendBroadcast(EventIntent("org.ziranlang.kotlincontext.TYPES")) }
+    catch (e: IllegalArgumentException) { rejected = true }
+    require(rejected)
+    Events.broadcast(context, stored, AutomationMessage(AutomationEvent.ALARM_ALERT_START, 1777000555000L))
+    val extra: EventIntent = EventIntent("org.ziranlang.kotlincontext.TYPES").setPackage(stored.target)
+    extra.putExtra("minute", 42).putExtra("minute", 360).putExtra("enabled", true)
+    extra.putExtra("label", "ñ 🌙").putExtra("smallLong", 1L)
+    context.sendBroadcast(extra)
     val settings = context.options
     require(settings.getString("native", null) == "from Android")
     val edit = settings.edit().clear().putInt("minute", 360).putFloat("Rain", .75f)

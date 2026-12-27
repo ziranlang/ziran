@@ -83,6 +83,20 @@ int main(void) {
     zxv_print(zx("FAIL gdx/gdx: assertion"));
     return 1;
   };
+  if (!zx_equal(zx_bool(zx_equal(zx_method(rectangle, "fromString", "[1.5,-3,4,5]"),
+                                 rectangle)),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(rectangle, "toString"), "[1.5,-3.0,4.0,5.0]")) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(rectangle, "area"), 20)) {
+    zxv_print(zx("FAIL gdx/gdx: assertion"));
+    return 1;
+  };
   Value triangle =
       zx_call(zx_import("ziran/gdx/gdx", "Polygon"), zx_list(0, 0, 4, 0, 0, 3));
   if (!zx_equal(zx_method(triangle, "area"), 6)) {

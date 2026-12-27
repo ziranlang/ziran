@@ -15,4 +15,9 @@ assert point.y == 5, "point.y"
 ellipse = m.Ellipse(2, 3, 8, 4)
 assert ellipse.contains(2, 3) == True, "ellipse.contains(2, 3)"
 assert ellipse.contains(7, 3) == False, "ellipse.contains(7, 3)"
+assert circle.toString() == "2.0,3.0,5.0", "circle.toString()"
+assert ellipse.toString() == "[2.0,3.0,8.0,4.0]", "ellipse.toString()"
+assert point.toString() == "(1, 5, 12)", "point.toString()"
+tile = m.GridPoint2(-4, 9)
+assert tile.toString() == "(-4, 9)", "tile.toString()"
 print("PASS gdx/geometry -> modules/gdx/geometry.c")

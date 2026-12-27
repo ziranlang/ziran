@@ -141,6 +141,17 @@ public class Main {
         if (!(Values.equal(rng.nextInt(), -1999104143))) {
             throw new RuntimeException("rng.nextInt()");
         };
+        var counter = Library.FloatCounter(2);
+        counter.put(4);
+        counter.put(6);
+        if (!(Values.equal(counter.toString(),
+                (("FloatCounter{count=2, total=10"
+                     + ".0, min=5")
+                    + (".0, max=5.0, average=5.0, late"
+                        + "st=6.0, v")
+                    + "alue=5.0}")))) {
+            throw new RuntimeException("counter.toString()");
+        };
         var choices = Library.CumulativeDistribution();
         choices.add("oak", 1);
         choices.add("pine", 3);

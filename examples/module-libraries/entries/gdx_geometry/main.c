@@ -40,6 +40,23 @@ int main(void) {
     zxv_print(zx("FAIL gdx/geometry: assertion"));
     return 1;
   };
+  if (!zx_equal(zx_method(circle, "toString"), "2.0,3.0,5.0")) {
+    zxv_print(zx("FAIL gdx/geometry: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(ellipse, "toString"), "[2.0,3.0,8.0,4.0]")) {
+    zxv_print(zx("FAIL gdx/geometry: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(point, "toString"), "(1, 5, 12)")) {
+    zxv_print(zx("FAIL gdx/geometry: assertion"));
+    return 1;
+  };
+  Value tile = zx_call(zx_import("ziran/gdx/geometry", "GridPoint2"), -4, 9);
+  if (!zx_equal(zx_method(tile, "toString"), "(-4, 9)")) {
+    zxv_print(zx("FAIL gdx/geometry: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/geometry -> modules/gdx/geometry.c"));
   return 0;
 }

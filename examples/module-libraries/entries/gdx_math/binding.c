@@ -17,6 +17,9 @@ static void zx_module_init(void) {
       zx_import("ziran/gdx/math", "CumulativeDistribution");
   zx_set(api, "CumulativeDistribution", v_CumulativeDistribution);
   zxv_export("CumulativeDistribution", v_CumulativeDistribution);
+  Value v_FloatCounter = zx_import("ziran/gdx/math", "FloatCounter");
+  zx_set(api, "FloatCounter", v_FloatCounter);
+  zxv_export("FloatCounter", v_FloatCounter);
   Value v_MathUtils = zx_import("ziran/gdx/math", "MathUtils");
   zx_set(api, "MathUtils", v_MathUtils);
   zxv_export("MathUtils", v_MathUtils);

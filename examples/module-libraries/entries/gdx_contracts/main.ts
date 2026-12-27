@@ -37,6 +37,33 @@ export function main() {
   ) {
     throw new Error("equal(m.Touchable.values()[0], m.Touchable.enabled)");
   }
+  if (!(((m.TextureFilter as any).Linear as any).isMipMap() == false)) {
+    throw new Error("m.TextureFilter.Linear.isMipMap()");
+  }
+  if (!(((m.TextureFilter as any).MipMap as any).isMipMap() == true)) {
+    throw new Error("m.TextureFilter.MipMap.isMipMap()");
+  }
+  if (!(((m.TextureFilter as any).MipMap as any).getGLEnum() == 9987)) {
+    throw new Error("m.TextureFilter.MipMap.getGLEnum()");
+  }
+  if (!(((m.TextureWrap as any).Repeat as any).getGLEnum() == 10497)) {
+    throw new Error("m.TextureWrap.Repeat.getGLEnum()");
+  }
+  if (!(((m.CubemapSide as any).NegativeZ as any).index == 5)) {
+    throw new Error("m.CubemapSide.NegativeZ.index");
+  }
+  if (!(((m.CubemapSide as any).PositiveX as any).glEnum == 34069)) {
+    throw new Error("m.CubemapSide.PositiveX.glEnum");
+  }
+  if (!(((m.CubemapSide as any).NegativeZ as any).getGLEnum() == 34074)) {
+    throw new Error("m.CubemapSide.NegativeZ.getGLEnum()");
+  }
+  if (!(((m.ShapeType as any).Filled as any).getGlType() == 4)) {
+    throw new Error("m.ShapeType.Filled.getGlType()");
+  }
+  if (!(((m.ImageFormat as any).PNG as any).getExtension() == ".png")) {
+    throw new Error("m.ImageFormat.PNG.getExtension()");
+  }
   if (!(((m.Justify as any).ParagraphBySpace as any).matchChar(32) == true)) {
     throw new Error("m.Justify.ParagraphBySpace.matchChar(32)");
   }

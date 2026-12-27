@@ -30,5 +30,18 @@ export function main() {
   if (!((ellipse as any).contains(7, 3) == false)) {
     throw new Error("ellipse.contains(7, 3)");
   }
+  if (!((circle as any).toString() == "2.0,3.0,5.0")) {
+    throw new Error("circle.toString()");
+  }
+  if (!((ellipse as any).toString() == "[2.0,3.0,8.0,4.0]")) {
+    throw new Error("ellipse.toString()");
+  }
+  if (!((point as any).toString() == "(1, 5, 12)")) {
+    throw new Error("point.toString()");
+  }
+  const tile: any = new m.GridPoint2(-4, 9);
+  if (!((tile as any).toString() == "(-4, 9)")) {
+    throw new Error("tile.toString()");
+  }
   print("PASS gdx/geometry -> modules/gdx/geometry.c");
 }

@@ -33,6 +33,39 @@ public class Main {
             throw new RuntimeException(("equal(Library.Touchable.values()[0],"
                 + " Library.Touchable.enabled)"));
         };
+        if (!(Values.equal(Library.TextureFilter.Linear.isMipMap(), false))) {
+            throw new RuntimeException(("Library.TextureFilter.Linear.isMipMa"
+                + "p()"));
+        };
+        if (!(Values.equal(Library.TextureFilter.MipMap.isMipMap(), true))) {
+            throw new RuntimeException(("Library.TextureFilter.MipMap.isMipMa"
+                + "p()"));
+        };
+        if (!(Values.equal(Library.TextureFilter.MipMap.getGLEnum(), 9987))) {
+            throw new RuntimeException(("Library.TextureFilter.MipMap.getGLEn"
+                + "um()"));
+        };
+        if (!(Values.equal(Library.TextureWrap.Repeat.getGLEnum(), 10497))) {
+            throw new RuntimeException(("Library.TextureWrap.Repeat.getGLEnum"
+                + "()"));
+        };
+        if (!(Values.equal(Library.CubemapSide.NegativeZ.index, 5))) {
+            throw new RuntimeException("Library.CubemapSide.NegativeZ.index");
+        };
+        if (!(Values.equal(Library.CubemapSide.PositiveX.glEnum, 34069))) {
+            throw new RuntimeException("Library.CubemapSide.PositiveX.glEnum");
+        };
+        if (!(Values.equal(Library.CubemapSide.NegativeZ.getGLEnum(), 34074))) {
+            throw new RuntimeException(("Library.CubemapSide.NegativeZ.getGLE"
+                + "num()"));
+        };
+        if (!(Values.equal(Library.ShapeType.Filled.getGlType(), 4))) {
+            throw new RuntimeException("Library.ShapeType.Filled.getGlType()");
+        };
+        if (!(Values.equal(Library.ImageFormat.PNG.getExtension(), ".png"))) {
+            throw new RuntimeException(("Library.ImageFormat.PNG.getExtension"
+                + "()"));
+        };
         if (!(Values.equal(Library.Justify.ParagraphBySpace.matchChar(32), true))) {
             throw new RuntimeException(("Library.Justify.ParagraphBySpace.mat"
                 + "chChar(32)"));

@@ -140,6 +140,17 @@ export function main() {
   if (!((rng as any).nextInt() == -1999104143)) {
     throw new Error("rng.nextInt()");
   }
+  const counter: any = new m.FloatCounter(2);
+  (counter as any).put(4);
+  (counter as any).put(6);
+  if (
+    !(
+      (counter as any).toString() ==
+      "FloatCounter{count=2, total=10.0, min=5.0, max=5.0, average=5.0, latest=6.0, value=5.0}"
+    )
+  ) {
+    throw new Error("counter.toString()");
+  }
   const choices: any = new m.CumulativeDistribution();
   (choices as any).add("oak", 1);
   (choices as any).add("pine", 3);

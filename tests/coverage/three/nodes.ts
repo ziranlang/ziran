@@ -74,6 +74,233 @@ export function nodes() {
     m.elements[12],
     batch.unusedVertexCount
   ];
+  const items = new THREE.InstancedMesh(geo, mat, 3);
+  const transforms = items.instanceMatrix;
+  result["InstancedMesh.instance.isInstancedMesh"] = items.isInstancedMesh;
+  result["InstancedMesh.instance.instanceMatrix"] = [
+    transforms.isInstancedBufferAttribute,
+    transforms.itemSize,
+    transforms.count,
+    transforms.array[0],
+    transforms.array[21],
+    transforms.array[47]
+  ];
+  const move = new THREE.Matrix4().makeTranslation(1 / 7, -3, 9);
+  items.setMatrixAt(2, move);
+  move.identity();
+  result["InstancedMesh.prototype.setMatrixAt"] = [
+    transforms.array[44],
+    transforms.array[45],
+    transforms.array[46],
+    move.elements[14]
+  ];
+  transforms.array[45] = -17;
+  items.getMatrixAt(2, move);
+  result["InstancedMesh.prototype.getMatrixAt"] = move.elements.slice();
+  const blank = items.instanceColor === null;
+  items.count = 2;
+  const tint = new THREE.Color(0.25, 0.125, 1 / 3);
+  items.setColorAt(1, tint);
+  const colors = items.instanceColor!;
+  result["InstancedMesh.instance.count"] = [
+    items.count,
+    transforms.count,
+    colors.count
+  ];
+  result["InstancedMesh.instance.instanceColor"] = [
+    blank,
+    colors.isInstancedBufferAttribute,
+    colors.itemSize,
+    colors.array[0],
+    colors.array[8]
+  ];
+  tint.set(0);
+  result["InstancedMesh.prototype.setColorAt"] = [
+    colors.array[3],
+    colors.array[4],
+    colors.array[5]
+  ];
+  colors.array[3] = 0.75;
+  items.getColorAt(1, tint);
+  result["InstancedMesh.prototype.getColorAt"] = [tint.r, tint.g, tint.b];
+  const morph: any = { morphTargetInfluences: [0.25, 0.125] };
+  const beforeMorph = items.morphTexture === null;
+  items.setMorphAt(1, morph);
+  const texture: any = items.morphTexture!;
+  result["InstancedMesh.instance.morphTexture"] = [
+    beforeMorph,
+    texture.image.width,
+    texture.image.height,
+    texture.type,
+    texture.format
+  ];
+  const relative: any = items.geometry;
+  relative.morphTargetsRelative = true;
+  items.setMorphAt(0, morph);
+  relative.morphTargetsRelative = false;
+  const image = texture.image.data;
+  result["InstancedMesh.prototype.setMorphAt"] = [
+    image[0],
+    image[1],
+    image[2],
+    image[3],
+    image[4],
+    image[5]
+  ];
+  morph.morphTargetInfluences = [0, 0];
+  items.getMorphAt(1, morph);
+  result["InstancedMesh.prototype.getMorphAt"] = morph.morphTargetInfluences;
+  let textureEvents = 0,
+    instanceEvents = 0;
+  items.addEventListener("dispose", () => {
+    instanceEvents++;
+  });
+  texture.addEventListener("dispose", () => {
+    textureEvents++;
+  });
+  items.dispose();
+  items.dispose();
+  result["InstancedMesh.prototype.dispose"] = [
+    textureEvents,
+    instanceEvents,
+    items.morphTexture === null
+  ];
+
+  const tile = new THREE.BufferGeometry()
+    .setFromPoints([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(2, 0, 0),
+      new THREE.Vector3(0, 2, 0)
+    ])
+    .setIndex([0, 1, 2]);
+  const pool: any = new THREE.BatchedMesh(4, 20, 30, mat);
+  const first = pool.addGeometry(tile, 5, 6),
+    second = pool.addGeometry(tile);
+  result["BatchedMesh.prototype.addGeometry"] = [
+    first,
+    second,
+    pool.getGeometryRangeAt(first)
+  ];
+  result["BatchedMesh.prototype.unusedVertexCount"] = pool.unusedVertexCount;
+  result["BatchedMesh.prototype.unusedIndexCount"] = pool.unusedIndexCount;
+  const range: any = {};
+  result["BatchedMesh.prototype.getGeometryRangeAt"] = [
+    pool.getGeometryRangeAt(second, range) === range,
+    range
+  ];
+  const i0 = pool.addInstance(second),
+    i1 = pool.addInstance(first);
+  result["BatchedMesh.prototype.addInstance"] = [i0, i1, pool.getVisibleAt(i0)];
+  result["BatchedMesh.prototype.instanceCount"] = pool.instanceCount;
+  result["BatchedMesh.prototype.maxInstanceCount"] = pool.maxInstanceCount;
+  result["BatchedMesh.instance.isBatchedMesh"] = pool.isBatchedMesh;
+  result["BatchedMesh.prototype.setGeometryIdAt"] = [
+    pool.getGeometryIdAt(i1),
+    pool.setGeometryIdAt(i1, second) === pool
+  ];
+  result["BatchedMesh.prototype.getGeometryIdAt"] = [
+    pool.getGeometryIdAt(i0),
+    pool.getGeometryIdAt(i1)
+  ];
+  result["BatchedMesh.prototype.setVisibleAt"] = [
+    pool.setVisibleAt(i0, false) === pool,
+    pool.getVisibleAt(i0)
+  ];
+  result["BatchedMesh.prototype.getVisibleAt"] = [
+    pool.getVisibleAt(i0),
+    pool.getVisibleAt(i1)
+  ];
+  result["BatchedMesh.prototype.setColorAt"] = pool.setColorAt(i0, tint) === pool;
+  tint.set(0);
+  result["BatchedMesh.prototype.getColorAt"] = [
+    pool.getColorAt(i0, tint) === tint,
+    tint.r,
+    tint.g,
+    tint.b,
+    pool.getColorAt(i1, tint).getHex()
+  ];
+  result["BatchedMesh.prototype.setMatrixAt"] = pool.setMatrixAt(i1, move) === pool;
+  move.identity();
+  result["BatchedMesh.prototype.getMatrixAt"] = [
+    pool.getMatrixAt(i1, move) === move,
+    move.elements.slice()
+  ];
+  const sorted = () => {};
+  const noSort = pool.customSort === null;
+  result["BatchedMesh.prototype.setCustomSort"] = [
+    pool.setCustomSort(sorted) === pool,
+    pool.customSort === sorted
+  ];
+  pool.setCustomSort(null);
+  result["BatchedMesh.instance.customSort"] = [noSort, pool.customSort === null];
+  function validates(method: string, index: number) {
+    try {
+      pool[method](index);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  result["BatchedMesh.prototype.validateInstanceId"] = [
+    validates("validateInstanceId", i1),
+    validates("validateInstanceId", 2),
+    validates("validateInstanceId", -1)
+  ];
+  result["BatchedMesh.prototype.validateGeometryId"] = [
+    validates("validateGeometryId", first),
+    validates("validateGeometryId", 2),
+    validates("validateGeometryId", -1)
+  ];
+  const quad = new THREE.BufferGeometry()
+    .setFromPoints([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(2, 0, 0),
+      new THREE.Vector3(0, 2, 0),
+      new THREE.Vector3(2, 2, 0)
+    ])
+    .setIndex([0, 1, 2, 2, 1, 3]);
+  let rejected = false;
+  try {
+    pool.setGeometryAt(second, quad);
+  } catch {
+    rejected = true;
+  }
+  result["BatchedMesh.prototype.setGeometryAt"] = [
+    pool.setGeometryAt(first, quad),
+    pool.getGeometryRangeAt(first),
+    rejected,
+    pool.getGeometryRangeAt(second)
+  ];
+  const removed = pool.deleteInstance(i0);
+  const invalid = !validates("validateInstanceId", i0);
+  const next = pool.addInstance(first);
+  result["BatchedMesh.prototype.deleteInstance"] = [
+    removed === pool,
+    invalid,
+    next,
+    pool.getVisibleAt(next),
+    pool.getMatrixAt(next, move).elements.slice(),
+    pool.getColorAt(next, tint).getHex()
+  ];
+  const freed = pool.deleteGeometry(first);
+  result["BatchedMesh.prototype.deleteGeometry"] = [
+    freed === pool,
+    pool.instanceCount,
+    validates("validateGeometryId", first),
+    validates("validateInstanceId", next),
+    pool.getGeometryIdAt(i1),
+    pool.unusedVertexCount
+  ];
+  const compacted = pool.optimize();
+  const recycled = pool.addGeometry(tile);
+  result["BatchedMesh.prototype.optimize"] = [
+    compacted === pool,
+    pool.getGeometryRangeAt(second),
+    recycled,
+    pool.getGeometryRangeAt(recycled),
+    pool.unusedVertexCount,
+    pool.unusedIndexCount
+  ];
   const weights = new THREE.Float32BufferAttribute([2, 1, 1, 0, 0, 0, 0, 0], 4);
   const skin = new THREE.SkinnedMesh(
     new THREE.BufferGeometry().setAttribute("skinWeight", weights),

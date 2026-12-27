@@ -360,8 +360,8 @@ class CoverageEvidenceTest(unittest.TestCase):
                 ('built-ins/Temporal/PlainDateTime/prototype/microsecond/prop-desc.js', 4)]:
             row = rows['test/' + name]
             self.assertEqual(row['expected'], str(count))
-            for observed in row.get('assertions', {}).values():
-                self.assertEqual(observed, count)
+            self.assertEqual(row['status'], 'pass', name)
+            self.assertEqual(row['assertions'], dict.fromkeys(('zx', 'portable', 'native'), count), name)
         row = next(r for r in rows.values() if r['id'].startswith('test/') and r['status'] == 'pass')
         counts = row['assertions']
         for invalid in [None, {}, {k: v for k, v in counts.items() if k != 'zx'},

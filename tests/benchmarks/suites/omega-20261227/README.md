@@ -82,6 +82,28 @@ The [960 samples](love-android-4.json) passed all result checks. The [2,720 inpu
 | Sprite batch | 5.191269 | 5.204269 | 5.891385 | 1.132× | +0.25% | -2.98% |
 | Scrolling scene | 51.754385 | 53.539653 | 46.449077 | 0.868× | +3.45% | +1.39% |
 
+### Where the Moto spent its time
+
+A separate [instrumented run](../../love/README.md#android-rendering-diagnostics) used the fourth-round image and Lua implementations. The players passed all 24 output checks in each process. All 2,728 [input hashes](love-android-phases-4-inputs.json) matched. The [raw timings](love-android-phases-4.json) contain 440 measured frames across both players. Both temporary packages were removed.
+
+Each column gives the median time in milliseconds for one phase of one frame. There are 160 scrolling frames and 20 tiled frames per player. Readback includes any outstanding GPU work. Instrumentation adds clock reads, so the tables above remain the score.
+
+| Phase | Scrolling stock | Scrolling ZX | Tiled stock | Tiled ZX |
+| --- | ---: | ---: | ---: | ---: |
+| Create canvas | 0.6711 | 0.5888 | 0.6354 | 0.7137 |
+| Bind, clear and set color | 0.2934 | 0.0866 | 0.2783 | 0.0895 |
+| Draw | 0.3811 | 0.2014 | 0.9305 | 0.4677 |
+| Unbind | 0.2689 | 0.3175 | 0.2880 | 0.5473 |
+| Allocate destination | 0.0871 | 0.0708 | 0.2105 | 0.0979 |
+| Read canvas | 2.2827 | 2.3420 | 2.1253 | 2.4844 |
+| Paste | 0.1379 | 0.2342 | 0.1423 | 0.3816 |
+| Get byte string | 0.2359 | 0.3568 | 0.2169 | 0.2792 |
+| Build expected row | 0.0180 | 0.1416 | — | — |
+| Build expected frame | 0.8852 | 0.7597 | — | — |
+| Compare all bytes | 0.0028 | 0.4668 | — | — |
+
+For scrolling, comparing the 262,144-byte strings was the largest median disadvantage. The mean time across all timed phases per frame was 6.356 ms for ZX and 5.573 ms for stock. For tiles, ZX spent more time unbinding, reading and pasting than it saved on setup and drawing. Its mean was 5.155 ms versus 4.952 ms. These means use the sum for each individual frame. The tiled workload checks its fixed expected value outside those intervals.
+
 ## Third round across three targets
 
 ZX won 69 of 72 workload comparisons. All 72 ZX medians fell against the corresponding [26 December suite](../omega-20261226/README.md). The table gives the geometric mean of the stock median divided by the ZX median, with equal weight per workload. A ratio above 1 favors ZX. The numeric loop reduces exact periodic arithmetic to a short calculation and takes as little as 0.3 µs on Wine. The last column excludes it to show how much it affects the result.

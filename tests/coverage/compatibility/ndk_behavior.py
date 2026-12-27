@@ -1,6 +1,7 @@
 """Compare C99 calls with the static NDK implementations on each measured ABI."""
 
 from hashlib import sha256
+import json
 import math
 import os
 from pathlib import Path
@@ -324,14 +325,76 @@ def compare_checks(inventory, outputs, abis, checks, libraries):
     return rows
 
 
-def measure(inventory, samples=0, moto=False, extensions=False):
+def extra_program(extensions, posix):
+    if extensions and posix:
+        raise ValueError('Choose one NDK probe per capture')
+    if posix:
+        import ndk_posix
+        return ndk_posix
+    if extensions:
+        import ndk_extensions
+        return ndk_extensions
+    return None
+
+
+def record_moto(inventory, destination, samples, *, extensions=False, posix=False):
+    """Collect the physical reference when device and host timing slots differ."""
+    if destination.exists():
+        raise FileExistsError(destination)
+    probe = extra_program(extensions, posix)
+    sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
+    tools = sdk / 'ndk' / inventory['version'].split()[0] / 'toolchains/llvm/prebuilt/linux-x86_64'
+    abi = targets.ARM
+    with tempfile.TemporaryDirectory(prefix='ndk-arm-') as scratch:
+        src = Path(scratch) / 'calls.c'
+        src.write_text(probe.program() if probe else program())
+        names = set(probe.groups()) if probe else {name for name, _, _ in cases()}
+        inputs = {path.name: digest(path) for path in targets.archives(tools, abi)}
+        if inputs != targets.ARCHIVES[abi]:
+            raise ValueError('ARM reference archive mismatch')
+        binary = targets.build(tools, abi, src, names)
+        identity = moto_identity(inventory, src, binary)
+        outputs, times, device = targets.moto_runs(binary, samples)
+        if identity != moto_identity(inventory, src, binary):
+            raise ValueError('ARM reference changed during device run')
+        measured = (probe.parse if probe else parse)(outputs[abi])
+        if set(measured) != names or (probe and any(not all(row) for row in measured.values())):
+            failures = [name for name, row in measured.items() if probe and not all(row)]
+            raise ValueError(f'Incomplete or failed ARM reference: {failures}')
+        payload = dict(identity=identity, output=outputs[abi], samples_ns=times[abi], device=device)
+        with destination.open('x') as stream:
+            json.dump(payload, stream)
+        print(f'{len(names)} symbols on {device["model"]}, {samples} samples, median {median(times[abi])} ns')
+
+
+def moto_identity(inventory, source, binary):
+    return dict(pin=inventory['sha256'], source=digest(source), binary=digest(binary),
+                inventory=digest(HERE / 'native.py'),
+                runner=digest(HERE / 'ndk_targets.py'), harness=digest(Path(__file__)),
+                benchmark=digest(ROOT / 'tests/benchmarks/coverage/android_ndk.py'))
+
+
+def read_moto(path, expected, samples):
+    saved = json.loads(path.read_text())
+    times, device = saved['samples_ns'], saved['device']
+    if (saved['identity'] != expected or device.get('model') != 'Moto e6 play' or
+            device.get('abi') != 'armeabi-v7a' or type(device.get('api')) is not int or
+            len(times) != samples or
+            any(type(n) is not int or n <= 0 for n in times)):
+        raise ValueError('ARM capture does not match this NDK build or sample count')
+    return {targets.ARM: saved['output']}, {targets.ARM: times}, device
+
+
+def measure(inventory, samples=0, moto=False, extensions=False, posix=False, moto_capture=None):
     if platform.system() != 'Linux' or platform.machine() != 'x86_64':
         raise RuntimeError('NDK behavior requires a Linux x86-64 host with IA32 execution')
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
     release = inventory['version'].split()[0]
     tools = sdk / 'ndk' / release / 'toolchains/llvm/prebuilt/linux-x86_64'
     abis = [*targets.HOST]
-    if moto:
+    if moto and moto_capture:
+        raise ValueError('Choose one ARM reference')
+    if moto or moto_capture:
         abis.append(targets.ARM)
     command('make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run')
     headers = ROOT / 'src/compiler/frontends/c99/include'
@@ -339,10 +402,11 @@ def measure(inventory, samples=0, moto=False, extensions=False):
               HERE / 'ndk_conversions.py', HERE / 'ndk_stdio.py', HERE / 'ndk_process.py',
               ROOT / 'tests/benchmarks/coverage/android_ndk.py', HERE / 'android-ndk.json']
 
-    if extensions:
-        import ndk_extensions
-        inputs.extend(Path(module.__file__) for module in (ndk_extensions, *ndk_extensions.SUITES))
-        checks = ndk_extensions.groups()
+    probe = extra_program(extensions, posix)
+    if probe:
+        dependencies = probe.INPUTS if posix else probe.SUITES
+        inputs.extend(Path(module.__file__) for module in (probe, *dependencies))
+        checks = probe.groups()
 
     def fingerprint():
         hashes = {p.name: digest(p) for p in inputs}
@@ -358,20 +422,24 @@ def measure(inventory, samples=0, moto=False, extensions=False):
     with tempfile.TemporaryDirectory(prefix='ndk-api-') as scratch:
         directory = Path(scratch)
         source, image, binary = (directory / f'calls{ext}' for ext in ('.c', '.zx', ''))
-        source.write_text(ndk_extensions.program() if extensions else program())
-        names = set(checks) if extensions else {name for name, _, _ in cases()}
+        source.write_text(probe.program() if probe else program())
+        names = set(checks) if probe else {name for name, _, _ in cases()}
         references = {abi: targets.build(tools, abi, source, names) for abi in abis}
         command(COMPILER, 'source', source, '-o', image)
         command(COMPILER, 'build', image, '--target', 'native', '-o', binary)
         raw, timings = targets.host_runs(references, RUNNER, image, binary, samples)
         device = None
-        if moto:
-            phone, elapsed, device = targets.moto_runs(references[targets.ARM], samples)
+        if moto or moto_capture:
+            arm = references[targets.ARM]
+            if moto_capture:
+                phone, elapsed, device = read_moto(moto_capture, moto_identity(inventory, source, arm), samples)
+            else:
+                phone, elapsed, device = targets.moto_runs(arm, samples)
             raw.update(phone)
             timings.update(elapsed)
-        if extensions:
-            outputs = {key: ndk_extensions.parse(text) for key, text in raw.items()}
-            rows = compare_checks(inventory, outputs, abis, checks, ndk_extensions.LIBRARIES)
+        if probe:
+            outputs = {key: probe.parse(text) for key, text in raw.items()}
+            rows = compare_checks(inventory, outputs, abis, checks, probe.LIBRARIES)
         else:
             outputs = {key: parse(text) for key, text in raw.items()}
             rows = compare_targets(inventory, outputs, abis)

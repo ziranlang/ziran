@@ -126,3 +126,40 @@ original allocation are checked. Reentrant random numbers must replay for
 matching seeds within each implementation. Floating-point checks include
 both outputs of `sincos`, gamma signs and the nearest representable value
 on either side of one relative to each target's `LDBL_EPSILON`.
+
+## POSIX attributes and checked libc calls
+
+Run `npm run coverage:android-ndk -- --posix` for the additional comparison.
+Its program exercises caller-owned thread, barrier, condition, mutex,
+read-write lock and spawn attributes. It sets and retrieves priorities,
+policies, signal masks and default handlers without starting processes or
+threads. Stack and signal checks use the target's own minimum and set width.
+The Bionic condition flags stay enabled when a second call writes zero.
+Reinitialization clears them. The CPU set tests use dynamically sized masks,
+including one larger than the fixed set. The resolver cases read and write
+unaligned fields and inspect local error and IPv6 address objects offline.
+
+The probe also calls the external floating-point classification routines and
+checked memory, string, formatting and stream symbols. It verifies the returned
+pointers, byte counts, truncation, padding and untouched bytes. In Bionic the
+second bound on `__stpncpy_chk2` changes the return convention compared with
+`__stpncpy_chk`. The two-bound routine returns the destination.
+
+Run `python3 tests/coverage/compatibility/ndk_checked_failures.py` after building
+the compiler and runner. Each intentionally short bound runs in a separate
+process and must match the same executor's `abort()` control. A normal return
+control runs first. Those checks run on x86 and both ZX executors only. They
+are separate from the successful calls used for timings and counts.
+
+Run `python3 tests/benchmarks/coverage/android_ndk.py --posix --report site/assets/android-ndk-posix.json`
+for the benchmark. Add `--moto` only in a coordinated device window. When
+host and device slots differ, use the following commands in their respective
+windows. Choose a new path for each capture. The first command checks the
+phone output but cannot produce a coverage report. The second rebuilds the
+ARM reference and checks the inventory, source, binary, harness, model, ABI
+and sample count before comparing the recorded output to both executors.
+
+```sh
+python3 tests/benchmarks/coverage/android_ndk.py --posix --record-moto "$TMPDIR/ndk-arm-posix.json"
+python3 tests/benchmarks/coverage/android_ndk.py --posix --use-moto "$TMPDIR/ndk-arm-posix.json" --report site/assets/android-ndk-posix.json
+```

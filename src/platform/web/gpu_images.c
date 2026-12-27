@@ -10,14 +10,14 @@
 
 void web_image_decode(int job, const unsigned char *, size_t, const char *);
 void web_image_measure(const unsigned char *, size_t, int resource, const char *);
-int web_svg_draw(const double *, size_t, int, int, double, unsigned char *);
+int web_svg_draw(const double *, size_t, int, int, double, double, unsigned char *);
 
 enum { IDLE_BYTES = 32 << 20, SVG_ENTRIES = 256, SIZE_SETS = 256, SIZE_WAYS = 16 };
 
 typedef struct {
   uint64_t hash, used;
   int width, height;
-  float scale;
+  int logical_width, logical_height;
   GpuImage *image;
 } SvgRaster;
 
@@ -140,7 +140,7 @@ static uint64_t hash_doubles(const double *p, size_t n) {
   return h;
 }
 
-static GpuImage *svg_image(const SvgImage *svg, int width, int height, float scale) {
+static GpuImage *svg_image(const SvgImage *svg, int width, int height, int pw, int ph) {
   size_t count = 0;
   for (size_t i = 0; i < svg->count; i++) {
     count += 8 + svg->paths[i].count * 3;
@@ -164,11 +164,11 @@ static GpuImage *svg_image(const SvgImage *svg, int width, int height, float sca
     }
   }
   uint64_t h = hash_doubles(data, count);
-  int pw = (int)lroundf(width * scale), ph = (int)lroundf(height * scale);
   SvgRaster *known = NULL;
   for (size_t i = 0; i < svgs.count && !known; i++) {
     SvgRaster *r = &svgs.entries[i];
-    if (r->hash == h && r->width == pw && r->height == ph && r->scale == scale) {
+    if (r->hash == h && r->width == pw && r->height == ph &&
+        r->logical_width == width && r->logical_height == height) {
       known = r;
     }
   }
@@ -182,7 +182,8 @@ static GpuImage *svg_image(const SvgImage *svg, int width, int height, float sca
                             ? malloc((size_t)pw * ph * 4)
                             : NULL;
   GpuImage *image = NULL;
-  if (rgba && web_svg_draw(data, count, pw, ph, scale, rgba)) {
+  if (rgba && web_svg_draw(data, count, pw, ph, (double)pw / width,
+                           (double)ph / height, rgba)) {
     image = gpu_image_take(rgba, pw, ph, 0);
   } else {
     free(rgba);
@@ -219,22 +220,24 @@ static GpuImage *svg_image(const SvgImage *svg, int width, int height, float sca
     svgs.capacity = capacity;
   }
   gpu_image_retain(image);
-  svgs.entries[svgs.count++] = (SvgRaster){h, ++svgs.clock, pw, ph, scale, image};
+  svgs.entries[svgs.count++] = (SvgRaster){h, ++svgs.clock, pw, ph, width, height, image};
   return image;
 }
 
 int web_gpu_capture_image(void *user, GpuBuilder *b, const AppImage *image) {
-  WebGpuCapture *host = user;
+  (void)user;
   if (image->w <= 0 || image->h <= 0) {
     return 1;
   }
-  float scale = host->scale > 0 ? host->scale : 1;
   if (image->svg) {
-    GpuImage *svg = svg_image(image->svg, image->w, image->h, scale);
+    float box[] = {image->x, image->y, image->w, image->h};
+    int width, height;
+    gpu_builder_snap(b, box, &width, &height);
+    GpuImage *svg = svg_image(image->svg, image->w, image->h, width, height);
     if (!svg) {
       return 0;
     }
-    int ok = gpu_builder_image(b, svg, image->x, image->y, image->w, image->h,
+    int ok = gpu_builder_image(b, svg, box[0], box[1], box[2], box[3],
                                image->radius, 0xffffffff, 0, 0, 1, 1);
     gpu_image_release(svg);
     return ok;

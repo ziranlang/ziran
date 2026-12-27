@@ -129,6 +129,18 @@ public class Main {
         if (!(Values.equal(Values.get(world.getValues(), 13), 6))) {
             throw new RuntimeException("world.getValues()[13]");
         };
+        var rng = Library.RandomXS128(0);
+        if (!(Values.equal(rng.nextInt(), -1590123911))) {
+            throw new RuntimeException("rng.nextInt()");
+        };
+        rng.setState(7, -2);
+        if (!(Values.equal(rng.nextInt(), 58720708))) {
+            throw new RuntimeException("rng.nextInt()");
+        };
+        rng.setSeed(42);
+        if (!(Values.equal(rng.nextInt(), -1999104143))) {
+            throw new RuntimeException("rng.nextInt()");
+        };
         System.out.println(("PASS gdx/math -> modules/gdx/m"
             + "ath.c"));
     }

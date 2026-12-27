@@ -25,5 +25,8 @@ static void zx_module_init(void) {
   Value v_Quaternion = zx_import("ziran/gdx/math", "Quaternion");
   zx_set(api, "Quaternion", v_Quaternion);
   zxv_export("Quaternion", v_Quaternion);
+  Value v_RandomXS128 = zx_import("ziran/gdx/math", "RandomXS128");
+  zx_set(api, "RandomXS128", v_RandomXS128);
+  zxv_export("RandomXS128", v_RandomXS128);
   zxv_export("Library", api);
 }

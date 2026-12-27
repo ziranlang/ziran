@@ -21,6 +21,7 @@ import queue_cases
 import unicode_cases
 import vector_cases
 import vector4_cases
+import random_cases
 import rectangle_cases
 import collision_cases
 import affine_cases
@@ -206,6 +207,7 @@ def cases():
     yield from bits_cases.cases()
     yield from vector_cases.cases()
     yield from vector4_cases.cases()
+    yield from random_cases.cases()
     yield from rectangle_cases.cases()
     yield from collision_cases.cases()
     yield from affine_cases.cases()
@@ -351,7 +353,9 @@ def probe_equal(owner, actual, expected, method=''):
     # Even one low bit of a large integer hash matters.
     if owner == unicode_cases.OWNER and method.startswith(('codePoint', 'offsetByCodePoints')):
         return actual == expected
-    if owner == bits_cases.OWNER or method == 'hashCode()':
+    exact_random = (owner == random_cases.R and method not in ('nextDouble()', 'nextFloat()', 'nextBoolean()', '<init>()')) or (
+        owner == random_cases.M and method == 'random')
+    if owner == bits_cases.OWNER or method == 'hashCode()' or exact_random:
         try:
             # Existing numeric helpers can print the same int in exponent notation.
             return Decimal(actual) == Decimal(expected)
@@ -428,7 +432,7 @@ def suite_data(api, game):
 
 
 def client_helpers(language):
-    groups = (bits_cases, vector_cases, vector4_cases, rectangle_cases, collision_cases, affine_cases,
+    groups = (bits_cases, vector_cases, vector4_cases, random_cases, rectangle_cases, collision_cases, affine_cases,
               matrix_cases, matrix4_cases, quaternion_cases, queue_cases, unicode_cases, counter_cases, interpolation_cases,
               arrays_cases, geometry_cases, contracts_cases, collections_cases,
               array_extra_cases, color_cases, records_cases, object_array_cases)
@@ -442,7 +446,7 @@ def client_sources(directory, probes):
     client = Path(directory) / 'client.ts'
     classes = {
         'math.collision': collision_cases.CLASSES,
-        'math': ('Plane', 'Affine2', 'Matrix3', 'Matrix4', 'Quaternion', 'WindowedMean', 'FloatCounter', 'MathUtils',
+        'math': ('Plane', 'Affine2', 'Matrix3', 'Matrix4', 'Quaternion', 'WindowedMean', 'FloatCounter', 'MathUtils', 'RandomXS128',
                  'Circle', 'Ellipse', 'GridPoint2', 'GridPoint3', 'Vector2', 'Vector3', 'Vector4', 'Rectangle'),
         'graphics': ('Color', 'GL20', 'GL30', 'GL31', 'GL32'),
         'utils': ('Bits', 'Queue', 'Queue.QueueIterator', 'Queue.QueueIterable', 'ObjectMap',
@@ -471,7 +475,7 @@ def client_sources(directory, probes):
                       + f'import {{IntArray, FloatArray, ByteArray, ShortArray, CharArray, BooleanArray}} from "{ROOT}/modules/gdx/arrays.c";\n'
                       + f'import {{GL20, GL30, GL31, GL32}} from "{ROOT}/modules/gdx/gl.c";\n'
                       + f'import {{Circle, Ellipse, GridPoint2, GridPoint3}} from "{ROOT}/modules/gdx/geometry.c";\n'
-                      + f'import {{Affine2, Matrix3, Matrix4, Quaternion, MathUtils, WindowedMean, FloatCounter, {interpolation_cases.exports()}}} from "{ROOT}/modules/gdx/math.c";\n'
+                      + f'import {{Affine2, Matrix3, Matrix4, Quaternion, MathUtils, RandomXS128, WindowedMean, FloatCounter, {interpolation_cases.exports()}}} from "{ROOT}/modules/gdx/math.c";\n'
                       + f'import {{ {contracts_cases.exports().replace("ModelTexture, ", "")} }} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + f'import {{Bits, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
                       + f'import {{ Color }} from "{ROOT}/modules/gdx/color.c";\n'

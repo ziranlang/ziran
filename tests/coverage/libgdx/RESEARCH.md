@@ -251,3 +251,17 @@ uses component ratios for `isOnLine`. The fixture checks every mask of zero
 coordinates, then changes the fourth coordinate to test the decision again.
 Other probes distinguish copies from shared values, check the sign of zero
 in comparisons and hashes, and inspect all four coordinates after mutation.
+
+## Seeded streams and directions
+
+[RandomXS128.java](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/RandomXS128.java)
+uses the upper bits for floats and doubles. Its byte method fills the array
+in reverse order, starting a new draw after eight bytes. The probes inspect
+eleven signed bytes, compare integer outputs exactly, and check that rejecting
+a nonpositive bound leaves the stream unchanged. The no-argument constructor
+is tested by range and the singleton bound, without comparing unrelated seeds.
+
+Each direction probe reseeds `MathUtils.random`. It checks the receiver,
+individual components, length and the next draw. In four dimensions the next
+draw also checks how many pairs the polar rejection loop consumed. No result
+from the Java reference is supplied to either client as an input.

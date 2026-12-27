@@ -25,7 +25,7 @@ def collection_or_vector_sources(directory, probes, cases):
     elif cases is suite.quaternion_cases:
         imports = [(cases.Q, 'math.c'), (cases.M, 'math.c'), (cases.M3, 'math.c'), (cases.V, 'vector3.c')]
     elif cases is suite.matrix4_cases:
-        imports = [(cases.M, 'math.c'), (cases.M3, 'math.c'), (cases.A, 'math.c'),
+        imports = [(cases.M, 'math.c'), (cases.M3, 'math.c'), (cases.A, 'math.c'), (cases.Q, 'math.c'),
                    (cases.V, 'vector3.c'), (cases.RAY, 'vector3.c'), (cases.BOX, 'vector3.c')]
     elif cases is suite.matrix_cases:
         imports = [(cases.M, 'math.c'), (cases.AFFINE, 'math.c'), (cases.V2, 'gdx.c'), (cases.V3, 'vector3.c')]

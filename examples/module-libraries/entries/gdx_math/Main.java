@@ -86,6 +86,24 @@ public class Main {
         if (!(Values.equal(rotation.w, -0.5))) {
             throw new RuntimeException("rotation.w");
         };
+        world.setToScaling(2, 3, -4);
+        world.translate(-1, 2, 3);
+        if (!(Values.equal(Values.get(world.getValues(), 14), -12))) {
+            throw new RuntimeException("world.getValues()[14]");
+        };
+        if (!(Values.equal(world.det3x3(), -24))) {
+            throw new RuntimeException("world.det3x3()");
+        };
+        if (!(Values.equal(world.getScaleZ(), 4))) {
+            throw new RuntimeException("world.getScaleZ()");
+        };
+        world.setToOrtho2D(0, 0, 4, 8);
+        if (!(Values.equal(Values.get(world.getValues(), 0), 0.5))) {
+            throw new RuntimeException("world.getValues()[0]");
+        };
+        if (!(Values.equal(Values.get(world.getValues(), 13), -1))) {
+            throw new RuntimeException("world.getValues()[13]");
+        };
         System.out.println(("PASS gdx/math -> modules/gdx/m"
             + "ath.c"));
     }

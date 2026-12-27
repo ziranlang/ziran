@@ -718,6 +718,55 @@ export function nodes() {
     Array.from(jointColors.array)
   ];
   chain.dispose();
+  const exhibit = new THREE.Group();
+  exhibit.position.set(6, 8, -2);
+  exhibit.scale.set(2, 3, 1);
+  const triangle = new THREE.Mesh(tile, mat);
+  triangle.position.set(1, 2, 3);
+  triangle.rotation.z = Math.PI / 4;
+  exhibit.add(triangle);
+  const worldBox = new THREE.Box3();
+  const coarse = worldBox.setFromObject(exhibit) === worldBox;
+  const upper = worldBox.max.toArray();
+  result["Box3.prototype.setFromObject"] = [
+    coarse,
+    upper,
+    worldBox.setFromObject(exhibit, true) === worldBox,
+    worldBox.min.toArray(),
+    worldBox.max.toArray()
+  ];
+  result["Box3.prototype.expandByObject"] = [
+    worldBox.expandByObject(placed) === worldBox,
+    worldBox.min.toArray(),
+    worldBox.max.toArray()
+  ];
+  const frame = new THREE.BoxHelper(exhibit);
+  const framePoints = frame.geometry.getAttribute("position");
+  result["BoxHelper.instance.object"] = [
+    (frame as typeof frame & { object: unknown }).object === exhibit,
+    framePoints.getZ(0)
+  ];
+  exhibit.position.z = 12;
+  frame.update();
+  result["BoxHelper.prototype.update"] = [
+    framePoints === frame.geometry.getAttribute("position"),
+    framePoints.getZ(0),
+    frame.geometry.boundingSphere?.center.toArray()
+  ];
+  result["BoxHelper.prototype.setFromObject"] = [
+    frame.setFromObject(placed) === frame,
+    (frame as typeof frame & { object: unknown }).object === placed,
+    framePoints.getX(0),
+    framePoints.getX(1)
+  ];
+  const secondFrame = new THREE.BoxHelper(exhibit);
+  result["BoxHelper.prototype.copy"] = [
+    secondFrame.copy(frame, false) === secondFrame,
+    (secondFrame as typeof frame & { object: unknown }).object === placed,
+    secondFrame.geometry === frame.geometry,
+    secondFrame.material === frame.material
+  ];
+  frame.dispose();
   const release = (helper: any, part: any) => {
     const events: string[] = [];
     part.geometry.addEventListener("dispose", () => {

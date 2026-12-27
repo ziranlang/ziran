@@ -606,3 +606,16 @@ zone name and offset, and partial field changes on failure. Android's header
 redirects `strptime_l` to `strptime`, so the probe names the locale symbol
 explicitly and checks both ELF references. The two pinned x86 archives run
 locally. ARMv7 is linked only. The reference test awards no coverage credit.
+
+## Callback decompression
+
+`python3 tests/coverage/compatibility/ndk_zlib_reference.py` includes 33
+checks of `inflateBackInit_`, `inflateBack` and `inflateBackEnd` on both
+pinned x86 libz archives and checks the ARMv7 link. It awards no credit.
+
+Stored, fixed and dynamic blocks exercise caller-owned windows, split input,
+bytes left after the final block, callback failures and reuse. The tests
+check the output buffer address, every emitted byte and each chunk length
+through the output callback. The Android fast decoder also uses `avail_out`
+as internal scratch space. Callback callers receive unused input through
+`next_in` and `avail_in` and output through their callback.

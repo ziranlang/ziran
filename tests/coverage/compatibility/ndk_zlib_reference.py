@@ -10,6 +10,7 @@ import zlib
 from native import inventory
 import ndk_behavior as behavior
 import ndk_targets as targets
+import ndk_back
 import ndk_gzip
 import ndk_zlib
 
@@ -94,7 +95,7 @@ def main():
         for abi in (*targets.HOST, targets.ARM):
             if {p.name: behavior.digest(p) for p in targets.archives(tools, abi)} != targets.ARCHIVES[abi]:
                 raise ValueError('Unexpected NDK libraries')
-            for probe in (ndk_zlib, ndk_gzip):
+            for probe in (ndk_zlib, ndk_gzip, ndk_back):
                 groups = probe.groups()
                 source.write_text(probe.program())
                 missing = {f'{abi}/libz.so:{name}' for name in groups} - entries

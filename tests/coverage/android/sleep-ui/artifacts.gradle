@@ -1,0 +1,16 @@
+// Resolve the same runtime graph as the installed development variant. Keep
+// the machine-local paths in a temporary manifest outside the checkout.
+import groovy.json.JsonOutput
+
+gradle.projectsEvaluated {
+    def app = gradle.rootProject
+    app.tasks.register('sleepUiArtifacts') {
+        def runtime = app.configurations.getByName('smoothRuntimeClasspath')
+        doLast {
+            def entries = runtime.resolvedConfiguration.resolvedArtifacts.collect { artifact ->
+                [id: artifact.moduleVersion.id.toString(), file: artifact.file.canonicalPath]
+            }.sort { it.id }
+            new File(app.providers.gradleProperty('sleepUiManifest').get()).text = JsonOutput.toJson(entries)
+        }
+    }
+}

@@ -8,15 +8,21 @@ import org.json.JSONObject;
 
 /** Inverse of the typed extras accepted by the Android broadcasts service. */
 public final class BroadcastMessage {
-    private BroadcastMessage() {}
+    private BroadcastMessage() {
+    }
 
     public static String encode(Intent intent) throws JSONException {
+        return object(intent).toString();
+    }
+
+    static JSONObject object(Intent intent) throws JSONException {
         JSONObject message = new JSONObject();
         ComponentName component = intent.getComponent();
         if (component != null) {
-            message.put("component", new JSONObject()
-                .put("packageName", component.getPackageName())
-                .put("className", component.getClassName()));
+            message.put("component",
+                new JSONObject()
+                    .put("packageName", component.getPackageName())
+                    .put("className", component.getClassName()));
         }
         message.put("action", intent.getAction());
         message.put("packageName", intent.getPackage());
@@ -39,11 +45,12 @@ public final class BroadcastMessage {
                 } else if (value instanceof String) {
                     type = "string";
                 } else {
-                    throw new IllegalArgumentException("Unsupported Android broadcast extra");
+                    throw new IllegalArgumentException(
+                        "Unsupported Android broadcast extra");
                 }
                 extras.put(key, new JSONObject().put("type", type).put("value", value));
             }
         }
-        return message.put("extras", extras).toString();
+        return message.put("extras", extras);
     }
 }

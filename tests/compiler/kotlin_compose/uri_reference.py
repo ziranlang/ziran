@@ -92,7 +92,12 @@ def verify(paths, directory):
         '-Xplugin=' + paths['plugin'], '-classpath', paths['libraries'], '-d', directory,
     ]
     verify_invalid(compiler, directory)
-    subprocess.run([*compiler, SOURCE], check=True, timeout=120)
+    subprocess.run([*compiler, SOURCE, SOURCE.with_name('DiaryStreams.kt')], check=True, timeout=120)
+    result = subprocess.check_output([
+        'java', '-XX:ActiveProcessorCount=1', '-Xmx128m', '-cp', f"{directory}:{paths['libraries']}",
+        'probe.DiaryStreamsKt'], text=True, timeout=30)
+    if result != 'Diary streams passed\n':
+        raise ValueError(result)
 
     def disassemble(name):
         return subprocess.check_output(
@@ -100,7 +105,7 @@ def verify(paths, directory):
              'probe.' + name], text=True, timeout=30)
 
     verify_bytecode(disassemble('UriAccessKt'), disassemble('PickSnapshot'))
-    print('URI reference passed for persisted grants, tree queries, streams, picker and 7 diagnostics')
+    print('URI reference passed for persisted grants, tree queries, UTF-8 diary round trips, picker and 7 diagnostics')
 
 
 if __name__ == '__main__':

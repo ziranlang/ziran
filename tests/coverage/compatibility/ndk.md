@@ -163,3 +163,27 @@ and sample count before comparing the recorded output to both executors.
 python3 tests/benchmarks/coverage/android_ndk.py --posix --record-moto "$TMPDIR/ndk-arm-posix.json"
 python3 tests/benchmarks/coverage/android_ndk.py --posix --use-moto "$TMPDIR/ndk-arm-posix.json" --report site/assets/android-ndk-posix.json
 ```
+
+## Streams, options and descriptor settings
+
+Run `npm run coverage:android-ndk -- --io` to compare the next group.
+The stream checks use explicit buffers and inspect capacity, pending output,
+read-ahead, pushback, purging, line flushing and error state. They read lines
+with embedded zeros and lines spanning several refills. The allocation tests
+check formatted lengths, contents and termination. The two exported purge
+names are called separately. The locking check measures the reported policy
+on a single thread. It does not measure synchronization between threads.
+
+Option parsing uses controlled argument vectors, including clustered options,
+missing arguments, ambiguity, reordering and reset. The diagnostic check
+verifies whether output is emitted. Mount checks read a private fixture and
+leave the device's mount table alone. Resolver checks compare error text.
+Descriptor checks cover bit sets and Android owner tag encoding, type names
+and sign extension. Terminal checks change in-memory settings only. They leave
+real descriptors, terminal drivers and descriptor ownership untouched.
+
+Run `python3 tests/benchmarks/coverage/android_ndk.py --io --report site/assets/android-ndk-io.json`
+for matching evidence and timings. Use the same coordinated ARM options as
+above with a separate capture file. The invalid-bound checks in
+`ndk_checked_failures.py` also exercise negative descriptors, the upper limit
+and short set sizes separately from these measurements.

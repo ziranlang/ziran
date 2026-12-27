@@ -325,9 +325,12 @@ def compare_checks(inventory, outputs, abis, checks, libraries):
     return rows
 
 
-def extra_program(extensions, posix):
-    if extensions and posix:
+def extra_program(extensions, posix, io):
+    if sum((extensions, posix, io)) > 1:
         raise ValueError('Choose one NDK probe per capture')
+    if io:
+        import ndk_io
+        return ndk_io
     if posix:
         import ndk_posix
         return ndk_posix
@@ -337,11 +340,11 @@ def extra_program(extensions, posix):
     return None
 
 
-def record_moto(inventory, destination, samples, *, extensions=False, posix=False):
+def record_moto(inventory, destination, samples, *, extensions=False, posix=False, io=False):
     """Collect the physical reference when device and host timing slots differ."""
     if destination.exists():
         raise FileExistsError(destination)
-    probe = extra_program(extensions, posix)
+    probe = extra_program(extensions, posix, io)
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
     tools = sdk / 'ndk' / inventory['version'].split()[0] / 'toolchains/llvm/prebuilt/linux-x86_64'
     abi = targets.ARM
@@ -385,7 +388,7 @@ def read_moto(path, expected, samples):
     return {targets.ARM: saved['output']}, {targets.ARM: times}, device
 
 
-def measure(inventory, samples=0, moto=False, extensions=False, posix=False, moto_capture=None):
+def measure(inventory, samples=0, moto=False, extensions=False, posix=False, moto_capture=None, io=False):
     if platform.system() != 'Linux' or platform.machine() != 'x86_64':
         raise RuntimeError('NDK behavior requires a Linux x86-64 host with IA32 execution')
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
@@ -402,7 +405,7 @@ def measure(inventory, samples=0, moto=False, extensions=False, posix=False, mot
               HERE / 'ndk_conversions.py', HERE / 'ndk_stdio.py', HERE / 'ndk_process.py',
               ROOT / 'tests/benchmarks/coverage/android_ndk.py', HERE / 'android-ndk.json']
 
-    probe = extra_program(extensions, posix)
+    probe = extra_program(extensions, posix, io)
     if probe:
         dependencies = probe.INPUTS if posix else probe.SUITES
         inputs.extend(Path(module.__file__) for module in (probe, *dependencies))

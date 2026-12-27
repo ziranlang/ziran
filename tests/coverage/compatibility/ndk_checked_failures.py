@@ -10,6 +10,7 @@ import tempfile
 import ndk_behavior as behavior
 import ndk_checked
 import ndk_local
+import ndk_settings
 import ndk_targets as targets
 
 
@@ -18,6 +19,10 @@ def invalid_calls():
     # call reports a smaller object size and must terminate before returning.
     for op in ('memcpy', 'memmove', 'mempcpy'):
         yield f'__{op}_chk(dst, src, 4, 3)'
+    for op in ('SET', 'CLR', 'ISSET'):
+        yield f'__FD_{op}_chk(0, &fds, sizeof(fds)-1)'
+        yield f'__FD_{op}_chk(-1, &fds, sizeof(fds))'
+        yield f'__FD_{op}_chk(FD_SETSIZE, &fds, sizeof(fds))'
     yield '__memset_chk(dst, 0, 4, 3)'
     for op in ('memchr', 'memrchr'):
         yield f'__{op}_chk(src, 0, 4, 3)'
@@ -42,8 +47,8 @@ def invalid_calls():
 
 def program(calls):
     lines = ['#define _GNU_SOURCE 1', '#include <stdio.h>', '#include <stdlib.h>', '#include <string.h>',
-             *ndk_checked.declarations(), *ndk_local.declarations(capacity=3),
-             'int main(void) {', '  char src[16] = "abcd", dst[16] = "x";',
+             *ndk_checked.declarations(), *ndk_local.declarations(capacity=3), *ndk_settings.declarations(),
+             'int main(void) {', '  fd_set fds; FD_ZERO(&fds);', '  char src[16] = "abcd", dst[16] = "x";',
              '  int which = atoi(getenv("NDK_CHECK"));', '  if (which == 0) return 0;',
              '  if (which == 1) abort();']
     for i, call in enumerate(calls, 2):

@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 325,
+  "library_entries": 326,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -40,26 +40,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 292,
+  "example_entries": 293,
   "unexercised_entries": 33,
   "matrix": {
     "python": {
-      "passed": 292
+      "passed": 293
     },
     "ts": {
-      "passed": 292
+      "passed": 293
     },
     "js": {
-      "passed": 292
+      "passed": 293
     },
     "lua": {
-      "passed": 292
+      "passed": 293
     },
     "c99": {
-      "passed": 292
+      "passed": 293
     },
     "java": {
-      "passed": 292
+      "passed": 293
     }
   },
   "modules": [
@@ -30607,6 +30607,198 @@
         "namespace.sumPrecise(fixture(\"javascript-realm.ts\", \"numbers\", 10000000000000000.0, 1, -10000000000000000.0))",
         "sum = m.createSumPrecise(fixture(\"javascript-realm.ts\", \"iteratorKey\"))",
         "sum(fixture(\"javascript-realm.ts\", \"numbers\", 1, 42, 0))"
+      ]
+    },
+    {
+      "module": "javascript/number-predicates",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_number_predicates/main.c",
+      "source_sha256": "75ff2a997c5438c1d2b9c13692bcb196442ea0dda8f5ea988b9fd2082ce63ee2",
+      "runner_entry": "examples/module-libraries/entries/javascript_number_predicates/main.c",
+      "module_sha256": "066ff7767091595405305f8d436cc4b126f0c7d515d78196c577d84d9c9eae59",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_number_predicates/main.c": "75ff2a997c5438c1d2b9c13692bcb196442ea0dda8f5ea988b9fd2082ce63ee2",
+        "examples/module-libraries/entries/javascript_number_predicates/binding.c": "f6723aa5f913751a3dba5c8fc32901b30cc8b4cfbbc7eff78371c9ba18d2ed3f",
+        "examples/module-libraries/entries/javascript_number_predicates/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "231af3e2b2feef752949eb18fd7f1793efe0e8d2afdebde2fa6b5b718b48100c",
+      "runner_sha256": "08235166543b1b2e6a636130cf6d2f4389bbf39c88d739121b396f1320041ea7",
+      "prepared_fixture": {},
+      "seconds": 0.173,
+      "diagnostic": "",
+      "verified_at": "2026-12-27T12:41:56.302767+00:00",
+      "package": "ziran/javascript",
+      "entry": "number-predicates",
+      "module_source": "modules/javascript/number-predicates.c",
+      "assertions": 4,
+      "operations": [
+        "m.isFinite(\" 42 \")",
+        "m.isFinite(\"Infinity\")",
+        "m.isNaN(\"not a number\")",
+        "m.isNaN(\"0x10\")"
+      ]
+    },
+    {
+      "module": "javascript/number-predicates",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_number_predicates/Main.java",
+      "source_sha256": "1fcbf4b9e14e28b4fc38e93b4a6e9dfbae811ef3495983b9633780aed35fba0e",
+      "runner_entry": "examples/module-libraries/entries/javascript_number_predicates/Main.java",
+      "module_sha256": "066ff7767091595405305f8d436cc4b126f0c7d515d78196c577d84d9c9eae59",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_number_predicates/Main.java": "1fcbf4b9e14e28b4fc38e93b4a6e9dfbae811ef3495983b9633780aed35fba0e",
+        "examples/module-libraries/entries/javascript_number_predicates/binding.c": "f6723aa5f913751a3dba5c8fc32901b30cc8b4cfbbc7eff78371c9ba18d2ed3f",
+        "examples/module-libraries/entries/javascript_number_predicates/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "231af3e2b2feef752949eb18fd7f1793efe0e8d2afdebde2fa6b5b718b48100c",
+      "runner_sha256": "08235166543b1b2e6a636130cf6d2f4389bbf39c88d739121b396f1320041ea7",
+      "prepared_fixture": {},
+      "seconds": 0.173,
+      "diagnostic": "",
+      "verified_at": "2026-12-27T12:41:56.303031+00:00",
+      "package": "ziran/javascript",
+      "entry": "number-predicates",
+      "module_source": "modules/javascript/number-predicates.c",
+      "assertions": 4,
+      "operations": [
+        "m.isFinite(\" 42 \")",
+        "m.isFinite(\"Infinity\")",
+        "m.isNaN(\"not a number\")",
+        "m.isNaN(\"0x10\")"
+      ]
+    },
+    {
+      "module": "javascript/number-predicates",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_number_predicates/main.js",
+      "source_sha256": "605232f93d117b0f19ee23a4b74dfb014f09c66ca04ad614e5a31d5a6cc5b58a",
+      "runner_entry": "examples/module-libraries/entries/javascript_number_predicates/main.js",
+      "module_sha256": "066ff7767091595405305f8d436cc4b126f0c7d515d78196c577d84d9c9eae59",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_number_predicates/main.js": "605232f93d117b0f19ee23a4b74dfb014f09c66ca04ad614e5a31d5a6cc5b58a",
+        "examples/module-libraries/entries/javascript_number_predicates/binding.c": "f6723aa5f913751a3dba5c8fc32901b30cc8b4cfbbc7eff78371c9ba18d2ed3f",
+        "examples/module-libraries/entries/javascript_number_predicates/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "231af3e2b2feef752949eb18fd7f1793efe0e8d2afdebde2fa6b5b718b48100c",
+      "runner_sha256": "08235166543b1b2e6a636130cf6d2f4389bbf39c88d739121b396f1320041ea7",
+      "prepared_fixture": {},
+      "seconds": 0.173,
+      "diagnostic": "",
+      "verified_at": "2026-12-27T12:41:56.303120+00:00",
+      "package": "ziran/javascript",
+      "entry": "number-predicates",
+      "module_source": "modules/javascript/number-predicates.c",
+      "assertions": 4,
+      "operations": [
+        "m.isFinite(\" 42 \")",
+        "m.isFinite(\"Infinity\")",
+        "m.isNaN(\"not a number\")",
+        "m.isNaN(\"0x10\")"
+      ]
+    },
+    {
+      "module": "javascript/number-predicates",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_number_predicates/main.lua",
+      "source_sha256": "bf1b9cc7616a46ee2dbb56970b49fa71e0ecf83872aa66d54e7cd09fdc80f7e8",
+      "runner_entry": "examples/module-libraries/entries/javascript_number_predicates/main.lua",
+      "module_sha256": "066ff7767091595405305f8d436cc4b126f0c7d515d78196c577d84d9c9eae59",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_number_predicates/main.lua": "bf1b9cc7616a46ee2dbb56970b49fa71e0ecf83872aa66d54e7cd09fdc80f7e8",
+        "examples/module-libraries/entries/javascript_number_predicates/binding.c": "f6723aa5f913751a3dba5c8fc32901b30cc8b4cfbbc7eff78371c9ba18d2ed3f",
+        "examples/module-libraries/entries/javascript_number_predicates/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "231af3e2b2feef752949eb18fd7f1793efe0e8d2afdebde2fa6b5b718b48100c",
+      "runner_sha256": "08235166543b1b2e6a636130cf6d2f4389bbf39c88d739121b396f1320041ea7",
+      "prepared_fixture": {},
+      "seconds": 0.223,
+      "diagnostic": "",
+      "verified_at": "2026-12-27T12:41:56.303201+00:00",
+      "package": "ziran/javascript",
+      "entry": "number-predicates",
+      "module_source": "modules/javascript/number-predicates.c",
+      "assertions": 4,
+      "operations": [
+        "m.isFinite(\" 42 \")",
+        "m.isFinite(\"Infinity\")",
+        "m.isNaN(\"not a number\")",
+        "m.isNaN(\"0x10\")"
+      ]
+    },
+    {
+      "module": "javascript/number-predicates",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_number_predicates/main.py",
+      "source_sha256": "94c9b1f384b3ae173a855bb9439a5292c7b3083e3bc7b084fbf50ab152290693",
+      "runner_entry": "examples/module-libraries/entries/javascript_number_predicates/main.py",
+      "module_sha256": "066ff7767091595405305f8d436cc4b126f0c7d515d78196c577d84d9c9eae59",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_number_predicates/main.py": "94c9b1f384b3ae173a855bb9439a5292c7b3083e3bc7b084fbf50ab152290693",
+        "examples/module-libraries/entries/javascript_number_predicates/binding.c": "f6723aa5f913751a3dba5c8fc32901b30cc8b4cfbbc7eff78371c9ba18d2ed3f",
+        "examples/module-libraries/entries/javascript_number_predicates/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "231af3e2b2feef752949eb18fd7f1793efe0e8d2afdebde2fa6b5b718b48100c",
+      "runner_sha256": "08235166543b1b2e6a636130cf6d2f4389bbf39c88d739121b396f1320041ea7",
+      "prepared_fixture": {},
+      "seconds": 0.323,
+      "diagnostic": "",
+      "verified_at": "2026-12-27T12:41:56.303277+00:00",
+      "package": "ziran/javascript",
+      "entry": "number-predicates",
+      "module_source": "modules/javascript/number-predicates.c",
+      "assertions": 4,
+      "operations": [
+        "m.isFinite(\" 42 \")",
+        "m.isFinite(\"Infinity\")",
+        "m.isNaN(\"not a number\")",
+        "m.isNaN(\"0x10\")"
+      ]
+    },
+    {
+      "module": "javascript/number-predicates",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/javascript_number_predicates/main.ts",
+      "source_sha256": "6540e488696016dff5f6c49451cb734561e77b8e67e5cc6d6b6b6bd5dc650f23",
+      "runner_entry": "examples/module-libraries/entries/javascript_number_predicates/main.ts",
+      "module_sha256": "066ff7767091595405305f8d436cc4b126f0c7d515d78196c577d84d9c9eae59",
+      "inputs": {
+        "examples/module-libraries/entries/javascript_number_predicates/main.ts": "6540e488696016dff5f6c49451cb734561e77b8e67e5cc6d6b6b6bd5dc650f23",
+        "examples/module-libraries/entries/javascript_number_predicates/binding.c": "f6723aa5f913751a3dba5c8fc32901b30cc8b4cfbbc7eff78371c9ba18d2ed3f",
+        "examples/module-libraries/entries/javascript_number_predicates/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "231af3e2b2feef752949eb18fd7f1793efe0e8d2afdebde2fa6b5b718b48100c",
+      "runner_sha256": "08235166543b1b2e6a636130cf6d2f4389bbf39c88d739121b396f1320041ea7",
+      "prepared_fixture": {},
+      "seconds": 0.173,
+      "diagnostic": "",
+      "verified_at": "2026-12-27T12:41:56.303351+00:00",
+      "package": "ziran/javascript",
+      "entry": "number-predicates",
+      "module_source": "modules/javascript/number-predicates.c",
+      "assertions": 4,
+      "operations": [
+        "m.isFinite(\" 42 \")",
+        "m.isFinite(\"Infinity\")",
+        "m.isNaN(\"not a number\")",
+        "m.isNaN(\"0x10\")"
       ]
     },
     {
@@ -73235,11 +73427,9 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-27T09:29:10.018527+00:00",
+  "updated_at": "2026-12-27T12:41:56.322737+00:00",
   "refreshed_modules": [
-    "gdx/gdx",
-    "gdx/geometry",
-    "gdx/records"
+    "javascript/number-predicates"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

@@ -786,6 +786,13 @@
     "unexercised": "Linked by the compiler for the language feature; tested by tests/zx-image/collection_methods.py."
   },
   {
+    "module": "javascript/number-predicates",
+    "source": "javascript/number-predicates.c",
+    "package": "ziran/javascript",
+    "entry": "number-predicates",
+    "example": true
+  },
+  {
     "module": "javascript/number-methods",
     "source": "javascript/number-methods.c",
     "package": "ziran/javascript",

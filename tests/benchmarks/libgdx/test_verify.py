@@ -85,13 +85,21 @@ class EvidenceTests(unittest.TestCase):
                     verify.check_report(report, key, report['scope'], report['cases'], report['inputs'], report['java'])
 
     def test_missing_native_reference(self):
-        for key in ('frustum', 'matrix4', 'cameras', 'scroll', 'viewports', 'shaders', 'executable-probes'):
-            headless = key not in ('frustum', 'matrix4', 'cameras')
+        for key in ('clipping', 'ray-queries', 'frustum', 'matrix4', 'cameras', 'scroll', 'viewports', 'shaders', 'executable-probes'):
+            headless = key not in ('clipping', 'ray-queries', 'frustum', 'matrix4', 'cameras')
             for digest in (None, '0' * 64):
                 report = dict(self.report, natives_sha256=digest,
                               headless_sha256=verify.benchmark.suite.HEADLESS_SHA if headless else None)
                 with self.assertRaisesRegex(ValueError, 'reference library'):
                     verify.check_report(report, key, report['scope'], report['cases'], report['inputs'], report['java'])
+
+    def test_geometry_accepts_the_pinned_native_reference(self):
+        report = dict(self.report, headless_sha256=None,
+                      natives_sha256=verify.benchmark.suite.NATIVES_SHA)
+        for key in ('clipping', 'ray-queries'):
+            with self.subTest(key=key):
+                verify.check_report(report, key, report['scope'], report['cases'],
+                                    report['inputs'], report['java'])
 
     def test_incomplete_scope(self):
         with self.assertRaisesRegex(ValueError, 'cases'):

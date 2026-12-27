@@ -228,14 +228,9 @@ class Session:
     def _try_attach(self, t):
         """Attach to the app's own top-level window, retrying with backoff.
 
-        Renderer libraries (Mesa's EGL/llvmpipe on this stack) open their own
-        X connection and create a small InputOnly helper window before the
-        app creates anything; that window is never mapped and can never carry
-        pixels. The app's content window is the first top-level InputOutput
-        window, so InputOnly candidates are dropped and damage plus pixel
-        sampling attach to the first window that can show content. One failed
-        attempt can follow a transient parse error; attachment must not
-        depend on a single try.
+        Libraries can create both InputOnly and unmapped InputOutput helper
+        windows before the app creates its content window. GetImage on an
+        unmapped helper raises BadMatch. Only attach to a viewable window.
         """
         if self.window is not None or self._window_id is None:
             return
@@ -252,13 +247,16 @@ class Session:
             if attrs.win_class != X.InputOutput:
                 self._candidates.remove(window_id)
                 continue
+            if attrs.map_state != X.IsViewable:
+                continue
             try:
                 self.window = AppWindow(self.probe, window_id)
             except Exception as exc:  # noqa: BLE001
                 self._attach_error = f"{type(exc).__name__}: {exc}"
                 return
-            self._mapped = attrs.map_state == X.IsViewable
-            if self._mapped and not any(k == "map" for k, _, _ in self.stamps):
+            self._window_id = window_id
+            self._mapped = True
+            if not any(k == "map" for k, _, _ in self.stamps):
                 # The window may have mapped before attachment; the recorded
                 # event time is the true map time.
                 self.stamps.append(("map", self._map_events.get(window_id, t), window_id))
@@ -379,6 +377,10 @@ class Session:
                         self.window.height = event.height
                 elif kind == X.MapNotify:
                     self._map_events[event.window.id] = t
+                    if self.window is None:
+                        # Don't add the retry delay to first-frame latency.
+                        self._last_attach = -1.0
+                        self._try_attach(t)
                     if self.window is not None and event.window.id == self.window.window.id:
                         self._mapped = True
                         if not any(k == "map" for k, _, _ in self.stamps):

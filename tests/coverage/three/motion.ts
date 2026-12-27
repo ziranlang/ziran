@@ -412,6 +412,88 @@ export function motion() {
   other.add(replacement);
   path.setValue([6], 0);
   result["PropertyBinding.prototype.unbind"] = [arm.position.z, replacement.position.z];
+  const rigRoot: any = new THREE.Group();
+  const rigChild: any = new THREE.Group();
+  rigChild.name = "arm.segment";
+  rigRoot.add(rigChild);
+  const finger = new THREE.Bone();
+  finger.name = "Finger.1";
+  rigRoot.skeleton = new THREE.Skeleton([finger]);
+  rigChild.material = { materials: [{ opacity: 1 }, { opacity: 0.8 }] };
+  rigChild.geometry = { morphAttributes: {} };
+  rigChild.morphTargetDictionary = { blink: 1 };
+  rigChild.morphTargetInfluences = [0, 0];
+  const paths = [
+    ".position[x]",
+    "body/upper:arm.segment.material.opacity",
+    "arm.segment.materials[1].opacity",
+    ".bones[Finger.1].position[z]",
+    "body/腕.左.map.offset[y]",
+    "arm.segment.morphTargetInfluences[blink]"
+  ];
+  const fragments = paths.map((value: string) =>
+    THREE.PropertyBinding.parseTrackName(value)
+  );
+  const invalidTracks = [];
+  for (const invalid of ["", "single", "x.", ".position[]", "a[b].x"]) {
+    try {
+      THREE.PropertyBinding.parseTrackName(invalid);
+      invalidTracks.push(false);
+    } catch {
+      invalidTracks.push(true);
+    }
+  }
+  // JSON drops undefined object members. Preserve both their presence and type.
+  function describePath(fields: any) {
+    return Object.keys(fields)
+      .sort()
+      .map((key: string) => [
+        key,
+        typeof fields[key],
+        fields[key] === undefined ? null : fields[key]
+      ]);
+  }
+  result["PropertyBinding.parseTrackName"] = [
+    fragments.map(describePath),
+    invalidTracks
+  ];
+  result["PropertyBinding.sanitizeNodeName"] = [
+    THREE.PropertyBinding.sanitizeNodeName("A [left].b:one/two\t3"),
+    THREE.PropertyBinding.sanitizeNodeName("腕.左\u00a0手 /🎵")
+  ];
+  result["PropertyBinding.findNode"] = [
+    THREE.PropertyBinding.findNode(rigRoot, -1) === rigRoot,
+    THREE.PropertyBinding.findNode(rigRoot, ".") === rigRoot,
+    THREE.PropertyBinding.findNode(rigRoot, "arm.segment") === rigChild,
+    THREE.PropertyBinding.findNode(rigRoot, rigChild.uuid) === rigChild,
+    THREE.PropertyBinding.findNode(rigRoot, "Finger.1") === finger,
+    THREE.PropertyBinding.findNode(rigRoot, "absent") === null
+  ];
+  const materialPath = new THREE.PropertyBinding(rigRoot, paths[2], fragments[2]);
+  const bonePath = new THREE.PropertyBinding(rigRoot, paths[3]);
+  const morphPath = new THREE.PropertyBinding(rigRoot, paths[5]);
+  materialPath.setValue([0.25], 0);
+  finger.matrixWorldNeedsUpdate = false;
+  bonePath.setValue([7], 0);
+  morphPath.setValue([0.75], 0);
+  result["PropertyBinding.instance.parsedPath"] = [
+    materialPath.parsedPath === fragments[2],
+    describePath(bonePath.parsedPath),
+    rigChild.material.materials[1].opacity,
+    finger.position.z,
+    finger.matrixWorldNeedsUpdate,
+    rigChild.morphTargetInfluences
+  ];
+  const nodeMatch = morphPath.node === rigChild;
+  morphPath.unbind();
+  const cleared = morphPath.node === null;
+  morphPath.bind();
+  result["PropertyBinding.instance.node"] = [
+    nodeMatch,
+    cleared,
+    morphPath.node === rigChild,
+    bonePath.node === rigRoot
+  ];
   const weight = new THREE.PropertyMixer(path, "number", 1);
   result["PropertyMixer.instance.binding"] = weight.binding === path;
   result["PropertyMixer.instance.valueSize"] = weight.valueSize;

@@ -170,6 +170,28 @@ class EvidenceChecks(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'inputs changed.*' + Path(name).name):
                     capture.unchanged(before, after, allow_build=True)
 
+    def test_installed_native_files_match_the_lock(self):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, XDG_CACHE_HOME=folder):
+            app = Path(folder) / 'app'
+            (app / 'modules').mkdir(parents=True)
+            stamp = 'a' * 64
+            marker = app / 'modules/.ziran-installed'
+            marker.write_text(stamp)
+            project = hashlib.sha256(str(app.resolve()).encode()).hexdigest()
+            source = Path(folder) / 'ziran/projects' / project / 'packages' / stamp / 'ziran/love/module.c'
+            source.parent.mkdir(parents=True)
+            packages = {'ziran/love': {'files': {'module.c': hashlib.sha256(b'provider').hexdigest()}}}
+            with self.assertRaisesRegex(ValueError, 'Empty Shovey lock cache'):
+                capture.installed_sources(app, packages)
+            source.write_bytes(b'provider')
+            self.assertEqual(capture.installed_sources(app, packages), {str(source): run.sha256(source)})
+            source.write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError, 'differs from Shovey lock: ziran/love/module.c'):
+                capture.installed_sources(app, packages)
+            marker.write_text('../outside')
+            with self.assertRaisesRegex(ValueError, 'Invalid Shovey installation stamp'):
+                capture.installed_sources(app, packages)
+
     def test_changed_source_and_tool_are_rejected(self):
         snapshot = {'files': {'x': 'old'}, 'libraries': {}, 'luajit': {}, 'environment': {},
                     'tools': {'cc': 'same', 'ziran-compile': 'before'}}

@@ -4,6 +4,7 @@
 import argparse
 from datetime import datetime, timezone
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -22,6 +23,29 @@ def save(path, value):
     temporary = path.with_suffix(path.suffix + '.tmp')
     temporary.write_text(json.dumps(value, indent=2, allow_nan=False) + '\n')
     temporary.replace(path)
+
+
+def installed_sources(app, packages):
+    """Verify the installed native sources actually consumed by the player."""
+    stamp = (app / 'modules/.ziran-installed').read_text().strip()
+    verify.require(re.fullmatch('[0-9a-f]{64}', stamp), 'Invalid Shovey installation stamp')
+    cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache'))
+    project = hashlib.sha256(str(app.resolve()).encode()).hexdigest()
+    installed = cache / 'ziran/projects' / project / 'packages' / stamp
+    verify.require(installed.is_dir(), 'Missing canonical Shovey lock cache')
+    files = {}
+    for source in installed.rglob('*'):
+        if not source.is_file():
+            continue
+        relative = source.relative_to(installed)
+        package = '/'.join(relative.parts[:2])
+        name = '/'.join(relative.parts[2:])
+        expected = packages.get(package, {}).get('files', {}).get(name)
+        digest = run.sha256(source)
+        verify.require(digest == expected, f'Installed source differs from Shovey lock: {relative}')
+        files[str(source)] = digest
+    verify.require(files, 'Empty Shovey lock cache')
+    return files
 
 
 def snapshot():
@@ -71,6 +95,8 @@ def snapshot():
     for path in (app / 'modules').rglob('*'):
         if path.is_file():
             files[str(path)] = run.sha256(path)
+    if packages:
+        files.update(installed_sources(app, packages))
     # Native module headers can refer to sibling cores outside the package graph.
     pending = [Path(name) for name in files if Path(name).suffix in ('.c', '.h')]
     while pending:

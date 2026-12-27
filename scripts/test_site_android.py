@@ -67,6 +67,27 @@ class AndroidShards(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'callback contracts'):
             site_android.check_dispatch([dict(id='Callbacks0', callbacks=['android/example#foo()V'], sha256='a' * 64)])
 
+    def test_java_callbacks_need_distinct_module_and_generator_evidence(self):
+        keys = ['java/io/Closeable#close()V', 'java/sql/Driver#getMajorVersion()I']
+        modules = ['java.base/java/io/Closeable', 'java.sql/java/sql/Driver']
+        inputs = dict.fromkeys(('callbacks/generate.py', 'java-types/java_types.py',
+                                'java-types/bootstrap.py', 'java-types/functions.py'), 'b' * 64)
+        measurement = dict(enum_sdk='android-37.0', android_inputs=inputs)
+        probe = dict(id='JavaCallbacks0', callbacks=keys, module_callbacks=modules,
+                     bootclasspath='c' * 64, sha256='a' * 64)
+        self.assertTrue(site_android.check_java_callbacks(probe, measurement))
+        self.assertFalse(site_android.check_functions(probe, measurement))
+        for overrides in (dict(module_callbacks=modules[::-1]), dict(module_callbacks=[]),
+                          dict(module_types=modules), dict(module_functions=modules),
+                          dict(bootclasspath=None), dict(callbacks=keys + ['android/other#m()I'])):
+            with self.assertRaisesRegex(ValueError, 'callback module'):
+                site_android.check_java_callbacks(dict(probe, **overrides), measurement)
+        for missing in inputs:
+            with self.assertRaisesRegex(ValueError, 'callback module'):
+                site_android.check_java_callbacks(probe, dict(measurement, android_inputs=dict(inputs, **{missing: ''})))
+        with self.assertRaisesRegex(ValueError, 'callback contracts'):
+            site_android.check_dispatch([probe])
+
     def test_functions_require_the_exact_patch_and_executed_source(self):
         owner = 'java/util/function/IntSupplier'
         keys = [owner + '#getAsInt()I']

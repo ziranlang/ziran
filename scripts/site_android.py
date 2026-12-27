@@ -70,6 +70,13 @@ def check_readers(probe, packages, jar_digest):
 # The same output (true) is expected for each invocation, so bind every ID
 # and its position to the actual generated implementation and caller.
 CALLBACK_SHA256 = {
+    837: 'a9e51e2d7cb01faf5ddc93789f89786db1653cfab35fd6c2afd1f047bddc490f',
+    168: 'adf135fe32388ae95fff1138ab5a03d81945836c6a921f0ad515f6ac198417e4',
+    1005: '53dd315aa69d81c83eeda235dc8986e64d41d9ee9954eaeb195ed2137a05a426',
+    265: 'e3f8b2963919545fe0aa68f4ad6d14a24ebbfcc3f2bcbfb92915902bb761938b',
+    1102: 'e2add5813fd54a8146fa273797190733660455f05fb9926dfd682d4ccf5df2bf',
+    433: 'dbfb63b732f3d697964aed399d1b190504d489724c1770afaf626b3e512b305d',
+    1270: '2dcb330941540e9c7fa8bbd4e4a6bc6c32e447f89c111172b3ba3f8b049488c2',
     734: '6152b513e5d5bc491f1eacecd2f37a069a37db7b2078b889969556553c8bb492',
     120: '41a97e06cc71aaea83e97ae4b608a65c50ce70792003a10486941d985bac44a7',
     854: '83bcf44d8d4aa9a02add37b219ba4149cc0b1dc324dd5ae5bab386fa1a9f5f07',
@@ -96,7 +103,7 @@ FUNCTION_SHA256 = {
 
 def check_functions(probe, measurement):
     keys = probe.get('callbacks', [])
-    if 'module_functions' not in probe and not any(k.startswith('java/') for k in keys):
+    if 'module_functions' not in probe and ('module_callbacks' in probe or not any(k.startswith('java/') for k in keys)):
         return False
     inputs = measurement['android_inputs']
     contract = [probe['id'], keys, probe['sha256']]
@@ -107,6 +114,22 @@ def check_functions(probe, measurement):
             or measurement.get('enum_sdk') != 'android-37.0'
             or not inputs.get('java-types/functions.py') or not inputs.get('java-types/java_types.py')):
         raise ValueError('Invalid Android function interface evidence')
+    return True
+
+
+def check_java_callbacks(probe, measurement):
+    if 'module_callbacks' not in probe:
+        return False
+    keys = probe.get('callbacks', [])
+    owners = list(dict.fromkeys(key.partition('#')[0] for key in keys))
+    inputs = measurement['android_inputs']
+    if (not owners or not all(owner.startswith('java/') for owner in owners)
+            or probe['module_callbacks'] != [f'{type_module(owner)}/{owner}' for owner in owners]
+            or 'module_types' in probe or 'module_functions' in probe
+            or not probe.get('bootclasspath') or measurement.get('enum_sdk') != 'android-37.0'
+            or not all(inputs.get(path) for path in ('callbacks/generate.py', 'java-types/java_types.py',
+                                                     'java-types/bootstrap.py', 'java-types/functions.py'))):
+        raise ValueError('Invalid Android Java callback module evidence')
     return True
 
 
@@ -196,7 +219,8 @@ def read_report():
         check_readers(probe, packages, pin['sha256'])
         patched.update(module_enums(probe))
         function = check_functions(probe, measurement)
-        module = check_modules(probe, measurement) or function
+        java_callback = check_java_callbacks(probe, measurement)
+        module = check_modules(probe, measurement) or function or java_callback
         kinds = [key for key in ('types', 'enums', 'callbacks') if key in probe]
         if kinds:
             key = kinds[0]
@@ -315,7 +339,7 @@ def content(report, scorecard, explorer):
         rows.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
     types = ('Class checks resolve a binary name through its class loader, compare object identity, '
              'name and modifiers, and reject null instances. ' if any(p.get('types') for p in report['probes']) else '')
-    dispatch = ('Callback probes test calls through Android interfaces to app implementations. '
+    dispatch = ('Callback probes test calls through SDK interfaces to app implementations. '
                 if any(p.get('callbacks') for p in report['probes']) else '')
     remaining = ('Enum probes check names, ordinals, values() and valueOf(String) in the pinned jar. '
                  'Device behavior, constructors and other methods remain untested.'

@@ -1,11 +1,18 @@
-// Shared strict-function Test262 adapter. Upstream sources stay in the cache.
+// Shared function-body Test262 adapter. Upstream sources stay in the cache.
 import fs from "node:fs";
 import path from "node:path";
 import { buildSync } from "esbuild";
 import type { SpawnSyncReturns } from "node:child_process";
 import { webArguments } from "../freeze.ts";
 
-type Fixture = { id: string; source: string };
+import {
+  scriptHarness,
+  scriptBody,
+  scriptProgram,
+  type ScriptCase
+} from "./scripts.ts";
+
+type Fixture = ScriptCase & { id: string };
 export type Result = {
   id: string;
   status: "pass" | "fail" | "unresolved";
@@ -137,9 +144,11 @@ export function runtimeAdapter({
   detail
 }: Adapter) {
   const image = path.join(scratch, "case.zx");
-  function compare({ id, source }: Fixture, upstream = false): Result {
-    // The Test262 filter excludes module flags. Match counted()'s strict Script
-    // goal so ordinary functions can still use await as an identifier.
+  function compare(item: Fixture, upstream = false): Result {
+    const { id, source, includes } = item;
+    const helpers = includes && scriptHarness(corpus.harness, includes);
+    // Use the Script grammar for Test262 function bodies so ordinary
+    // functions can still use await as an identifier.
     const file = path.join(scratch, upstream ? "case.js" : "case.mjs");
     let expected: string | undefined;
     let reference: string | undefined;
@@ -172,13 +181,34 @@ export function runtimeAdapter({
           ]
         ]
       : [[undefined, process.execPath, node, 5000]];
-    const input = JSON.stringify({
-      source,
-      harness: upstream ? corpus.harness : undefined
-    });
+    // Send only helpers requested by this file. Async completion needs a
+    // process event loop, which engine262's synchronous worker cannot verify.
+    if (item.async) {
+      engines.splice(2);
+    }
+    const input = JSON.stringify(
+      helpers
+        ? { source: scriptBody(item), helpers, async: item.async }
+        : {
+            source,
+            harness: upstream
+              ? {
+                  "harness/sta.js": corpus.harness["harness/sta.js"],
+                  "harness/assert.js": corpus.harness["harness/assert.js"]
+                }
+              : undefined
+          }
+    );
     for (const [name, executable, args, timeout] of engines) {
       try {
         expected = requireCommand(executable, args, input, timeout).replace(/\n$/, "");
+        if (
+          upstream &&
+          (!/^(?:0|[1-9]\d*)$/.test(expected) || !Number.isSafeInteger(+expected))
+        ) {
+          expected = undefined;
+          throw Error("Reference did not report a completed assertion count");
+        }
         reference = name;
         break;
       } catch (error) {
@@ -203,8 +233,10 @@ export function runtimeAdapter({
       source.includes("$262") || source.includes("\\u")
         ? "const $262 = {evalScript: eval, createRealm() {return {global: createRealm()};}};"
         : "";
-    const body = upstream
-      ? `"use strict";
+    const body = helpers
+      ? scriptProgram(item, helpers)
+      : upstream
+        ? `"use strict";
       ${host}
       let __checks = 0;
       const assert = {sameValue(a, b, message) {
@@ -212,7 +244,7 @@ export function runtimeAdapter({
         __checks++;
       }};
       ${source}\nprint(__checks);`
-      : source;
+        : source;
     fs.writeFileSync(
       file,
       `import { print, createRealm } from "ziran";\nexport function main() {\n${body}\n}\n`
@@ -265,7 +297,7 @@ export function runtimeAdapter({
       const output = result.stdout.toString();
       if (
         result.status === 0 ||
-        (upstream && result.status === 1 && /^\d+\n$/.test(output))
+        (upstream && !item.async && result.status === 1 && /^\d+\n$/.test(output))
       ) {
         return output;
       }
@@ -278,7 +310,7 @@ export function runtimeAdapter({
         [
           "--max-old-space-size=192",
           ...webArguments(image, [worker, "portable"], engine),
-          ...(upstream ? ["--test262-sync"] : [])
+          ...(upstream && !item.async ? ["--test262-sync"] : [])
         ],
         undefined,
         caseTimeout ?? 10000

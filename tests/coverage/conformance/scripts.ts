@@ -1,0 +1,67 @@
+// The inventory suite also runs tests with includes and non-SameValue checks.
+// Keep the actual Test262 comparisons and their failure paths on both sides.
+export type ScriptCase = {
+  source: string;
+  includes?: string[];
+  strict?: boolean;
+  async?: boolean;
+};
+
+export function countedAssertions(source: string) {
+  // Each pattern identifies exactly one successful return in pinned assert.js.
+  // Never count the unreachable returns following a thrown Test262Error.
+  for (const pattern of [
+    /if \(mustBeTrue === true\) \{\s*return;/g,
+    /if \(assert\._isSameValue\(actual, expected\)\) \{\s*return;/g,
+    /if \(!assert\._isSameValue\(actual, unexpected\)\) \{\s*return;/g,
+    /return;(?=\s*\}\s*message \+= 'Expected a ' \+ expectedErrorConstructor\.name)/g,
+    /if \(result\) return;/g
+  ]) {
+    if (source.match(pattern)?.length !== 1) {
+      throw Error(`Unexpected Test262 assertion implementation ${pattern}`);
+    }
+    source = source.replace(pattern, (match) =>
+      match.replace("return;", "{ __checks++; return; }")
+    );
+  }
+  return `let __checks = 0;\n${source}`;
+}
+
+export function scriptHarness(harness: Record<string, string>, includes: string[]) {
+  return [...new Set(["sta.js", "assert.js", ...includes])]
+    .map((name) => {
+      const source = harness[`harness/${name}`];
+      if (!source) {
+        throw Error(`Missing Test262 helper ${name}`);
+      }
+      return name === "assert.js" ? countedAssertions(source) : source;
+    })
+    .join("\n");
+}
+
+// Use the same function boundary and directive in each engine. Script-level
+// `this` is the global object even for a strict body.
+export function scriptBody({ source, strict }: ScriptCase) {
+  const call = /\bthis\b/.test(source) ? ".call(globalThis)" : "()";
+  return `function __test262() {\n${strict ? '"use strict";' : ""}\n${source}\n}\n__test262${call};`;
+}
+
+export function scriptProgram(item: ScriptCase, helpers: string) {
+  const text = helpers + item.source;
+  const host = /\$262|\\u/.test(text)
+    ? `const $262 = {
+    evalScript: eval,
+    ${text.includes("$262.global") ? "global: globalThis," : ""}
+    createRealm() {return {global: createRealm()};},
+    detachArrayBuffer(buffer) { if (!buffer.detached) buffer.transfer(); }
+  };`
+    : "";
+  const done = item.async
+    ? `function $DONE(error) {
+    if (error) { print("Test262:AsyncTestFailure"); throw error; }
+    print(__checks);
+  }
+  ${item.includes?.includes("asyncHelpers.js") ? "globalThis.$DONE = $DONE;" : ""}`
+    : "";
+  return `${host}\n${done}\n${helpers}\n${scriptBody(item)}\n${item.async ? "" : "print(__checks);"}`;
+}

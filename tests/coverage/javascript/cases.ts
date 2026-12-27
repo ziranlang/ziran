@@ -2,6 +2,7 @@ import path from "node:path";
 import { parentPort, workerData } from "node:worker_threads";
 import { nativeLinker } from "../native.ts";
 import { runtimeAdapter } from "../conformance/adapter.ts";
+import { parseCase } from "./syntax.ts";
 import { commands } from "./commands.ts";
 
 const {
@@ -25,6 +26,13 @@ const build = nativeLinker(
   includeDirectory,
   path.join(scratch, "runtime.o")
 );
+const detail = (error: unknown) =>
+  (error instanceof Error ? error.message : String(error))
+    .replaceAll(directory, "<case>")
+    .replaceAll(scratch, "<case>")
+    .replaceAll(root + "/", "")
+    .trim()
+    .slice(0, 320);
 const compare = runtimeAdapter({
   scratch: directory,
   compiler,
@@ -36,14 +44,12 @@ const compare = runtimeAdapter({
   build,
   command,
   requireCommand,
-  detail: (error: unknown) =>
-    (error instanceof Error ? error.message : String(error))
-      .replaceAll(directory, "<case>")
-      .replaceAll(scratch, "<case>")
-      .replaceAll(root + "/", "")
-      .trim()
-      .slice(0, 320)
+  detail
 });
 for (const item of cases) {
-  parentPort!.postMessage(compare(item, true));
+  parentPort!.postMessage(
+    item.parse
+      ? parseCase(item, workerData, { command, requireCommand }, detail)
+      : compare(item, true)
+  );
 }

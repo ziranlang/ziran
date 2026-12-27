@@ -47,7 +47,7 @@ They stay in the list as failures. The other 1,780 are gaps to close.
 
 The fixtures remain with their upstream projects. See the licenses for [Test262](https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/LICENSE), [Microsoft TypeScript](https://github.com/microsoft/TypeScript/blob/1e4744d68260a7cb91b62b12edc3f6a2187faaf1/LICENSE.txt) and [Web Platform Tests](https://github.com/web-platform-tests/wpt/blob/3d7a5a5ccb0373abe7072dab20be08072ac99753/LICENSE.md).
 
-The JavaScript inventory suite (`npm run coverage:javascript`) reuses the same `adapter.ts`, `execute.ts`, corpus filter and upstream pins. It measures a bounded Test262 sample without running the other conformance profiles. See [the inventory workflow](../README.md#javascript--test262) for denominators and saved site updates.
+The JavaScript inventory suite (`npm run coverage:javascript`) shares `adapter.ts`, `execute.ts` and the upstream pins. Its broader profile also runs helpers, async scripts and syntax rejection checks. See [the inventory workflow](../README.md#javascript--test262) for denominators and saved site updates.
 
 Runtime suites report `execution` for ZX, portable and native. Each backend shares the suite's total corpus, exclusions, eligible and selected counts. `attempted` counts runner calls, including failed calls. `notRun` counts selected cases blocked before that call by `compiler` or `nativeBuild` failures. A completed run without a reference is unresolved and receives no passing credit. A runner error remains visible even if the overall case is unresolved. These counts describe behavior and do not certify runtime language independence.
 

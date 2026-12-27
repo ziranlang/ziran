@@ -15,7 +15,7 @@ import {
 } from "@engine262/engine262";
 import { counted, counter } from "./assertions.ts";
 
-const { source, harness } = JSON.parse(fs.readFileSync(0, "utf8"));
+const { source, harness, helpers } = JSON.parse(fs.readFileSync(0, "utf8"));
 // The default agent enables proposals from stage 3 onward.
 setSurroundingAgent(new Agent());
 const realm = new ManagedRealm({});
@@ -40,10 +40,16 @@ function run(body: string) {
 }
 
 inRealm(() => createTest262Intrinsics(realm, false));
-run(harness["harness/sta.js"]);
-run(harness["harness/assert.js"]);
-run(counter);
-const count = ValueOfNormalCompletion(run(counted(source)));
+if (helpers) {
+  run(helpers);
+} else {
+  run(harness["harness/sta.js"]);
+  run(harness["harness/assert.js"]);
+  run(counter);
+}
+const count = ValueOfNormalCompletion(
+  run(helpers ? source + "\n__checks;" : counted(source))
+);
 if (!(count instanceof NumberValue)) {
   throw Error("The assertion counter is not a number");
 }

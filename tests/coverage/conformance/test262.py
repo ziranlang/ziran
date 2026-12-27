@@ -67,7 +67,7 @@ MAIN = '''export function main() {
 SKIPPED = {'IsHTMLDDA', 'host-gc-required', 'CanBlockIsFalse', 'CanBlockIsTrue'}
 
 
-def read():
+def read(*, original=False):
     spec = corpus.SOURCES['test262']
     url = f"https://codeload.github.com/{spec['repo']}/tar.gz/{spec['revision']}"
     files, harness = {}, {}
@@ -79,6 +79,8 @@ def read():
                     harness[name[8:]] = archive.extractfile(entry).read().decode()
                 elif name.startswith('test/'):
                     files[name] = archive.extractfile(entry).read().decode('utf-8', 'surrogatepass')
+    if original:
+        return files, harness
     # These subclasses come from `new Function`, whose text no compiler sees in advance.
     file = 'resizableArrayBufferUtils.js'
     harness[file] = re.sub(r"= subClass\('(\w+)'\)", r'= class My\1 extends \1 {}', harness[file])

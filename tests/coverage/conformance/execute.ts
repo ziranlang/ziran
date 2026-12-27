@@ -18,6 +18,7 @@ function createRealm(builtins: vm.Script | undefined, reference = false) {
       writable: true,
       value: {
         global: globalThis,
+        detachArrayBuffer(buffer) { if (!buffer.detached) buffer.transfer(); },
         createRealm() {return makeChild();},
         evalScript(source) {return evaluate(String(source));}
       }
@@ -42,7 +43,22 @@ function createRealm(builtins: vm.Script | undefined, reference = false) {
   return { context, host };
 }
 
-if (process.argv[2] === "portable") {
+if (process.argv[2] === "parse") {
+  const source = fs.readFileSync(0, "utf8");
+  try {
+    if (process.argv[3] === "module") {
+      new vm.SourceTextModule(source);
+    } else {
+      new vm.Script(source);
+    }
+    throw Error("Reference parsed a negative test");
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) {
+      throw error;
+    }
+    console.log("SyntaxError");
+  }
+} else if (process.argv[2] === "portable") {
   const { Runtime } = await import("../../../src/platform/web/runtime.ts");
   const { decode } = await import("../../../src/zx/format.ts");
   await new Runtime(decode(fs.readFileSync(process.argv[3])), {
@@ -57,19 +73,20 @@ if (process.argv[2] === "portable") {
     process.on("unhandledRejection", () => {});
   }
 } else {
-  const { source, harness } = JSON.parse(fs.readFileSync(0, "utf8"));
+  const { source, harness, helpers, async } = JSON.parse(fs.readFileSync(0, "utf8"));
   const builtins =
-    harness && process.argv[3]
+    (harness || helpers) && process.argv[3]
       ? new vm.Script(fs.readFileSync(process.argv[3], "utf8"))
       : undefined;
-  const realm = harness
-    ? createRealm(builtins, true).context
-    : vm.createContext(
-        {},
-        {
-          codeGeneration: { strings: false, wasm: false }
-        }
-      );
+  const realm =
+    harness || helpers
+      ? createRealm(builtins, true).context
+      : vm.createContext(
+          {},
+          {
+            codeGeneration: { strings: false, wasm: false }
+          }
+        );
   function run(body: string) {
     try {
       return vm.runInContext(body, realm, { timeout: 1500 });
@@ -79,7 +96,29 @@ if (process.argv[2] === "portable") {
       process.exit(1);
     }
   }
-  if (harness) {
+  if (helpers) {
+    if (async) {
+      run(`let __result;
+        function $DONE(error) {
+          if (__result !== undefined) { __result = -1; return; }
+          __result = error ? -1 : __checks;
+        }`);
+      process.once("beforeExit", () => {
+        const value = run("__result");
+        if (!Number.isSafeInteger(value) || value < 0) {
+          throw Error("Expected exactly one successful $DONE()");
+        }
+        console.log(value);
+      });
+    } else {
+      process.on("unhandledRejection", () => {});
+    }
+    run(helpers);
+    run(source);
+    if (!async) {
+      console.log(run("__checks"));
+    }
+  } else if (harness) {
     // Test262 judges a synchronous file by its completion. A rejection that
     // nothing handles afterwards is not a failure.
     process.on("unhandledRejection", () => {});

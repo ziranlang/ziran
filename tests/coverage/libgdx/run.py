@@ -561,6 +561,36 @@ def client_helpers(language, groups):
         yield source if isinstance(source, str) else ''.join(source)
 
 
+def java_probe_methods(helpers, expressions):
+    """Group single-line Object probes without sharing any per-call state."""
+    # Tens of thousands of separate methods make Java name resolution expensive.
+    # Each switch arm retains the original body, return type and local scope.
+    # Keep other helpers (including typed overloads) intact.
+    calls = {}
+    source = []
+    used = set(expressions)
+    pattern = re.compile(r'static Object (\w+\(\)) *\{(.*)\}')
+    arms = []
+    for line in helpers.split('\n'):
+        match = pattern.fullmatch(line)
+        if not match or match[1] not in used:
+            source.append(line)
+            continue
+        expr, body = match.groups()
+        if expr in calls:
+            raise ValueError(f'Duplicate Java helper {expr}')
+        method, slot = divmod(len(arms), 16)
+        calls[expr] = f'observe{method}({slot})'
+        arms.append(f'case {slot}: {{{body}}} // {expr}')
+    for index in range(0, len(arms), 16):
+        source.append(f'static Object observe{index // 16}(int probeId) {{')
+        source.append('switch (probeId) {')
+        source.extend(arms[index:index + 16])
+        source.append('default: throw new IllegalArgumentException();')
+        source.append('}}')
+    return '\n'.join(source) + '\n', [calls.get(expr, expr) for expr in expressions]
+
+
 def client_sources(directory, probes):
     upstream = Path(directory) / 'Reference.java'
     client = Path(directory) / 'client.ts'
@@ -640,7 +670,8 @@ def client_sources(directory, probes):
                 raise ValueError(f'Java probe order changed in block {i}')
             offset = end
             java.write(f'class ProbeBlock{i} {{\n')
-            java.writelines(client_helpers('java', block))
+            helpers, expressions = java_probe_methods(''.join(client_helpers('java', block)), expressions)
+            java.write(helpers)
             # Bound each method's bytecode as well as the class constant pool.
             batches = range(0, len(expressions), 200)
             java.write('static void run() {\n')

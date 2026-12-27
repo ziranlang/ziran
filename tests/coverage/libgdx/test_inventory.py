@@ -1,5 +1,6 @@
 """Integrity checks for the fixed libGDX inventory and the comparison rules."""
 
+import re
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -33,6 +34,38 @@ class InventoryTests(unittest.TestCase):
                     list(suite.inventory_probes(api))
         self.assertTrue(all(row['status'] == 'untested' for row in api.values()))
 
+    def java_calls(self, source):
+        # Recover the original expressions independently from the generated
+        # dispatch. Verify the complete body for each slot, not just its label.
+        sections = source.read_text().split('class ProbeBlock')[1:]
+        for section, block in zip(sections, suite.probe_blocks(), strict=True):
+            helpers = ''.join(suite.client_helpers('java', block))
+            bodies = dict(re.findall(r'^static Object (\w+\(\)) *\{(.*)\}$', helpers, re.M))
+            dispatch = {}
+            for part in section.split('static Object observe')[1:]:
+                method = part.partition('(')[0]
+                for slot, body, expr in re.findall(r'^case (\d+): \{(.*)\} // (\w+\(\))$', part, re.M):
+                    call = f'observe{method}({slot})'
+                    self.assertNotIn(call, dispatch)
+                    self.assertEqual(body, bodies[expr])
+                    dispatch[call] = expr
+            executed = set()
+            for call in re.findall(r'^System\.out\.println\((.*)\);$', section, re.M):
+                if call in dispatch:
+                    executed.add(call)
+                    call = dispatch[call]
+                yield f'System.out.println({call});'
+            self.assertEqual(executed, dispatch.keys())
+
+    def test_java_probe_methods_preserve_repetition_and_typed_calls(self):
+        helpers = ('static Object sample() { return 3; }\n'
+                   'static int count() { return 9; }\n')
+        source, calls = suite.java_probe_methods(helpers, ['sample()', 'count()', 'sample()'])
+        self.assertIn('static int count() { return 9; }', source)
+        self.assertEqual(calls, ['observe0(0)', 'count()', 'observe0(0)'])
+        with self.assertRaisesRegex(ValueError, 'Duplicate Java helper'):
+            suite.java_probe_methods(helpers + helpers, ['sample()'])
+
     def test_aggregate_clients_keep_every_expression_in_order(self):
         probes = list(suite.cases())
         with TemporaryDirectory() as directory:
@@ -40,8 +73,11 @@ class InventoryTests(unittest.TestCase):
             for source, prefix, convert in [(java, 'System.out.println(', str),
                                             (ts, 'print(', suite.ts_expression)]:
                 with self.subTest(source=source.name):
-                    with source.open() as lines:
-                        calls = [line.rstrip() for line in lines if line.startswith(prefix)]
+                    if source == java:
+                        calls = list(self.java_calls(source))
+                    else:
+                        with source.open() as lines:
+                            calls = [line.rstrip() for line in lines if line.startswith(prefix)]
                     self.assertEqual(len(calls), len(probes))
                     for call, (_, _, expr) in zip(calls, probes, strict=True):
                         self.assertEqual(call, f'{prefix}{convert(expr)});')

@@ -1,5 +1,5 @@
 {
-  "argparse": {"passes": 37, "backends": {"c-zx": 37, "java-zx": 37, "js-zx": 37, "lua-zx": 37, "py-native": 37, "py-zx": 37, "ts-zx": 37}, "known": []},
+  "argparse": {"passes": 81, "backends": {"c-zx": 81, "java-zx": 81, "js-zx": 81, "lua-zx": 81, "py-native": 81, "py-zx": 81, "ts-zx": 81}, "known": []},
   "c": {"passes": 1461, "backends": {"compile": 7, "native": 1454, "portable": 1454, "zx": 1454}, "known": []},
   "collections": {"passes": 163, "backends": {"c-zx": 163, "java-zx": 163, "js-zx": 163, "lua-zx": 163, "py-native": 163, "py-zx": 163, "ts-zx": 163}, "known": []},
   "commonmark": {"passes": 697, "backends": {"typescript/zx": 697}, "known": []},

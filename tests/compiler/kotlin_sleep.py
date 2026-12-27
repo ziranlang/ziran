@@ -2,6 +2,8 @@
 
 From the SDK root run python3 tests/compiler/kotlin_sleep.py ../kryon/sleep
 Append case names to isolate failures. No Android dependencies or compiler build.
+Use --jvm to verify the expected values with the Kotlin 2.3.20 Gradle cache.
+The JVM reference run is separate from the ZX result.
 """
 
 import argparse
@@ -67,6 +69,31 @@ CASES = {
         ('MonitorStatus("ok", 1).fresh(30000)', "true"),
         ('MonitorStatus("ok", 1).fresh(30001)', "false"),
     ]),
+    "heart_rows": ("Heart", ["internal data class HeartMeasurement("], [
+        ('HeartMeasurement(70, emptyList()).row(0L, true)', "0,70"),
+        ('HeartMeasurement(66, emptyList()).row(23200L, true, true)', "23200,66,resume"),
+        ('HeartMeasurement(61, listOf(992)).row(0L, true)', "0,61,start,1,992"),
+        ('HeartMeasurement(62, listOf(960, 1024)).row(900L, false)', "900,62,rr,2,960,1024"),
+    ]),
+    "heart_packets": ("Heart", ["internal data class HeartMeasurement(",
+                                "internal fun heartMeasurement(", "internal fun heartRate("], [
+        ('heartRate(byteArrayOf())', "null"), ('heartRate(byteArrayOf(4, 60))', "null"),
+        ('heartRate(byteArrayOf(0, -76))', "180"), ('heartRate(byteArrayOf(1, 4, 1))', "260"),
+        ('heartRate(byteArrayOf(1, 45, 1))', "null"), ('heartRate(byteArrayOf(16, 60, 0))', "null"),
+        ('heartMeasurement(byteArrayOf(31, 4, 1, 52, 18, 0, 4, -64, 3, 64, 4))?.row(0L, true)',
+         "0,260,start,3,1024,960,1088"),
+    ]),
+    "heart_segments": ("Heart", ["internal data class HeartPoint(",
+                                 "internal const val HEART_STALE_MS =", "internal data class HeartNight("], [
+        ('HeartNight(listOf(HeartPoint(0, 61)), null).startsSegment(0)', "true"),
+        ('HeartNight(listOf(HeartPoint(0, 61), HeartPoint(29999, 62)), null).startsSegment(1)', "false"),
+        ('HeartNight(listOf(HeartPoint(0, 61), HeartPoint(30000, 62)), null).startsSegment(1)', "true"),
+        ('HeartNight(listOf(HeartPoint(0, 61), HeartPoint(900, 62)), null, setOf(1)).startsSegment(1)', "true"),
+    ]),
+    "log_tags": ("DiaryTools", ["internal fun normalizeTags("], [
+        ('normalizeTags("#Coffee,   coffee #Travel").joinToString(" ")', "#coffee #travel"),
+        ('normalizeTags(" , # ").size', "0"),
+    ]),
     "events": ("AutomationRules", ["enum class AutomationEvent("], [
         ("AutomationEvent.ALARM_ALERT_START.label", "Alarm ringing"),
         ("AutomationEvent.LULLABY_STOP.ordinal", "12"),
@@ -93,12 +120,47 @@ def declaration(lines, anchor):
     return "\n".join(lines[start:end])
 
 
-def check(directory, scratch, name):
-    stem, anchors, checks = CASES[name]
+def declarations(directory, name):
+    stem, anchors, _ = CASES[name]
     lines = (directory / f"{stem}.kt").read_text().splitlines()
     if "package xyz.waozi.sleep" not in lines:
         raise ValueError(f"unexpected package in {stem}.kt")
-    body = ["package xyz.waozi.sleep", *(declaration(lines, anchor) for anchor in anchors)]
+    return [declaration(lines, anchor) for anchor in anchors]
+
+
+def verify_jvm(directory, scratch, cases):
+    cache = Path(os.environ.get("GRADLE_USER_HOME", Path.home() / ".gradle")) / "caches/modules-2/files-2.1"
+
+    def jar(name, version="2.3.20", group="org.jetbrains.kotlin"):
+        paths = list((cache / group / name / version).glob(f"*/{name}-{version}.jar"))
+        if len(paths) != 1:
+            raise ValueError(f"Expected one {name}-{version}.jar under {cache}")
+        return str(paths[0])
+
+    stdlib = jar("kotlin-stdlib")
+    compiler = os.pathsep.join([stdlib, jar("kotlin-compiler-embeddable"), jar("kotlin-script-runtime"),
+                                jar("kotlin-reflect", "2.2.10"), jar("annotations", "13.0", "org.jetbrains"),
+                                jar("kotlinx-coroutines-core-jvm", "1.8.0", "org.jetbrains.kotlinx")])
+    # One compilation, preserving the real package and shared declarations exactly once.
+    body = dict.fromkeys(item for name in cases for item in declarations(directory, name))
+    checks = [(name, expr, value) for name in cases for expr, value in CASES[name][2]]
+    source = scratch / "SleepReference.kt"
+    source.write_text("\n".join(["package xyz.waozi.sleep", *body, "fun main() {",
+                                  *(f"    println({expr})" for _, expr, _ in checks), "}", ""]))
+    java = ["java", "-XX:ActiveProcessorCount=1", "-Xmx384m", "-Dfile.encoding=UTF-8", "-cp"]
+    subprocess.run([*java, compiler, "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "-no-stdlib", "-no-reflect",
+                    "-classpath", stdlib, "-jvm-target", "17", "-d", scratch, source], check=True, timeout=120)
+    output = subprocess.check_output([*java, os.pathsep.join([str(scratch), stdlib]),
+                                      "xyz.waozi.sleep.SleepReferenceKt"], text=True, timeout=15)
+    for (name, expr, expected), actual in zip(checks, output.splitlines(), strict=True):
+        if actual != expected:
+            raise ValueError(f"{name}: {expr} produced {actual!r}, expected {expected!r}")
+    print(f"Kotlin/JVM matched {len(checks)} expressions across {len(cases)} cases")
+
+
+def check(directory, scratch, name):
+    checks = CASES[name][2]
+    body = ["package xyz.waozi.sleep", *declarations(directory, name)]
     calls = [f"    println({expr})" for expr, _ in checks]
     source = scratch / f"{name}.kt"
     image = source.with_suffix(".zx")
@@ -122,6 +184,7 @@ def check(directory, scratch, name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--jvm", action="store_true", help="check expected outputs against Kotlin/JVM only")
     parser.add_argument("sleep", type=Path)
     parser.add_argument("cases", nargs="*", help=", ".join(CASES))
     args = parser.parse_args()
@@ -130,6 +193,9 @@ def main():
         parser.error("unknown case")
     directory = args.sleep / "src/main/java/xyz/waozi/sleep"
     with tempfile.TemporaryDirectory() as scratch:
+        if args.jvm:
+            verify_jvm(directory, Path(scratch), cases)
+            return 0
         passed = sum(check(directory, Path(scratch), name) for name in cases)
     print(f"{passed}/{len(cases)} passed")
     return int(passed != len(cases))

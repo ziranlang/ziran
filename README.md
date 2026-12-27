@@ -7,6 +7,8 @@ native host or package it for the web or Android.
 ## Build and run
 
 The command-line tools need a C11 compiler, GNU Make 4.2+, Python 3 and `ar`.
+On x86-64 Linux, [FTLC](https://rysana.com/ftlc) builds the compiler. Without FTLC
+0.4.28 or later on `PATH`, the first build downloads and verifies it with `curl`.
 Initialize the pinned dependencies from the repository root. Use a checkout
 with symbolic links enabled. These three repositories define the toolchain.
 

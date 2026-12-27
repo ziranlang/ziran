@@ -11,10 +11,13 @@ PROJECT_KEY = $(shell printf '%s' '$(CURDIR)' | sha256sum | cut -d' ' -f1)
 PROJECT_CACHE = $(CACHE_HOME)/ziran/projects/$(PROJECT_KEY)
 
 CC ?= cc
-# On x86-64 Linux, self-contained tools always build with FTLC, which tools/ftlc.sh finds
-# or fetches. Other systems, or an explicit CC, use CC. FTLC links no system libraries.
-FTLC ?= $(if $(filter default file,$(origin CC)),$(if $(filter Linux/x86_64,$(shell uname -s)/$(shell uname -m)),sh tools/ftlc.sh))
-HOST_FTLC := $(FTLC)
+# CC builds every tool. FTLC=1, or ZIRAN_FTLC=1 in the environment, builds the
+# self-contained ones (ziran-compile, ziran-cache, the Android helper) with FTLC instead,
+# much faster; tools/ftlc.sh finds or fetches it. FTLC needs x86-64 Linux with AVX2 and
+# BMI2: elsewhere Make says so, fetches nothing and uses CC. FTLC=0 turns it off again.
+# FTLC links no system libraries.
+FTLC ?= $(ZIRAN_FTLC)
+HOST_FTLC := $(if $(filter-out 0 no off false,$(FTLC)),$(if $(shell sh tools/ftlc.sh --check '$(CC)' && echo yes),sh tools/ftlc.sh))
 FTLC_FLAGS := -j 4 -march=x86-64 -w -include src/platform/posix/ftlc.h
 CPPFLAGS ?= -Isrc
 CFLAGS ?= -std=gnu11 -Os -Wall -Wextra -ffunction-sections -fdata-sections

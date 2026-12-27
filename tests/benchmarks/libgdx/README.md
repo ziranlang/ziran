@@ -4,28 +4,29 @@ Run from the Ziran checkout with the coverage suite's JDK, pinned libGDX
 1.14.2 reference and current checkout compiler and runner.
 
 ```sh
-JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --output "$TMPDIR/libgdx.json"
-python3 -B tests/benchmarks/libgdx/benchmark.py --math-extensions --output "$TMPDIR/math-extensions.json"
-JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --bits --output "$TMPDIR/bits.json"
-JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --vectors --output "$TMPDIR/vectors.json"
-JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --rectangle --output "$TMPDIR/rectangle.json"
-JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --queue --output "$TMPDIR/queue.json"
-JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --unicode --output "$TMPDIR/unicode.json"
-JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --collision --output "$TMPDIR/collision.json"
-JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --affine --output "$TMPDIR/affine.json"
-JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m' python3 -B tests/benchmarks/libgdx/benchmark.py --matrix --output "$TMPDIR/matrix.json"
+export JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m'
+python3 -B tests/benchmarks/libgdx/benchmark.py --output "$TMPDIR/libgdx.json"
+for scope in geometry gl color array-extra maps object-array records contracts \
+    math-utils math-extensions bits vectors vector4 rectangle queue unicode \
+    collision frustum affine matrix matrix4 quaternion random arrays array-random array-text
+do
+    python3 -B tests/benchmarks/libgdx/benchmark.py "--$scope" --output "$TMPDIR/$scope.json" || exit 1
+done
 ```
 
 The default workload runs every executable API probe from `tests/coverage/libgdx`.
-The focused workloads use the same math, vector, rectangle, collision, transform,
-`Bits`, queue or `CharArray` cases with only their required imports and helpers.
+The focused workloads split the same cases across the math, graphics,
+collection and data APIs. Before running the aggregate workload, the harness
+compares the two lists by owner, signature, expression and repetition count.
+It rejects any missing or extra probes. `--gl` checks token values only.
 Timing grants no coverage credit. Untested API entries, language controls and
 the Petal Catch replay are outside these timings.
 
 The benchmark compiles the Java reference with `javac` and builds separate ZX
 images from Java and TypeScript. It compares each output with the pinned JAR
-before timing. `Bits` integers, code point results and hash codes must match
-exactly. Other numeric results use the suite's tolerance. Six rounds rotate
+before timing. Array text, long integers, `Bits` integers, code point results,
+integer stream draws and hash codes must match exactly. Floating-point results
+use the suite's tolerance. Six rounds rotate
 the first process. Each timed output must reproduce that engine's verified lines exactly.
 The clock includes process startup, execution, printing, output collection and
 exit. The ZX build times and image sizes are separate. Changed compiler, runner,

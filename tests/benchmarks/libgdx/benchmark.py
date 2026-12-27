@@ -1,5 +1,6 @@
 """Compare fresh processes for the executable libGDX coverage probes."""
 import argparse
+from collections import Counter
 import hashlib
 import json
 from pathlib import Path
@@ -22,13 +23,40 @@ def ts_import(name):
 def collection_or_vector_sources(directory, probes, cases):
     java = directory / 'Reference.java'
     ts = directory / 'client.ts'
-    if cases is suite.bits_cases:
+    if cases is suite.geometry_cases:
+        imports = [(suite.PACKAGE + name, 'geometry.c') for name in ('Circle', 'Ellipse', 'GridPoint2', 'GridPoint3')]
+        imports.extend([(suite.PACKAGE + 'Vector2', 'gdx.c'), (suite.PACKAGE + 'Rectangle', 'gdx.c'),
+                        (suite.PACKAGE + 'Vector3', 'vector3.c')])
+    elif cases is suite.gl_cases:
+        imports = [(f'com.badlogic.gdx.graphics.GL{version}', 'gl.c') for version in (20, 30, 31, 32)]
+    elif cases is suite.color_cases:
+        imports = [(cases.OWNER, 'color.c'), (suite.PACKAGE + 'Vector2', 'gdx.c')]
+    elif cases is suite.array_extra_cases:
+        imports = [('com.badlogic.gdx.utils.' + name, 'arrays.c') for name in ('CharArray', 'BooleanArray')]
+    elif cases in (suite.collections_cases, suite.object_array_cases):
+        imports = [('com.badlogic.gdx.utils.Array', 'collections.c'), (suite.PACKAGE + 'GridPoint2', 'geometry.c')]
+        if cases is suite.collections_cases:
+            imports.extend((cases.PACKAGE + name, 'collections.c') for name, *_ in cases.MAPS)
+            imports.extend((cases.PACKAGE + name, 'arrays.c') for name in ('IntArray', 'FloatArray'))
+    elif cases is suite.records_cases:
+        material = ('com.badlogic.gdx.graphics.g3d.model.data.ModelMaterial.MaterialType', 'contracts.c')
+        imports = [material, ('com.badlogic.gdx.utils.Array', 'collections.c'), ('com.badlogic.gdx.graphics.Color', 'color.c'),
+                   (suite.PACKAGE + 'Vector2', 'gdx.c'), (suite.PACKAGE + 'Vector3', 'vector3.c')]
+    elif cases is suite.contracts_cases:
+        imports = [('com.badlogic.gdx.graphics.g3d.model.data.ModelTexture', 'records.c')]
+    elif cases is suite.bits_cases:
         imports = [('com.badlogic.gdx.utils.Bits', 'collections.c')]
     elif cases is suite.unicode_cases:
         imports = [('com.badlogic.gdx.utils.CharArray', 'arrays.c')]
-    elif cases is suite.array_random_cases:
+    elif cases is suite.math_cases:
+        imports = [(suite.PACKAGE + 'MathUtils', 'math.c')]
+    elif cases is suite.arrays_cases:
+        imports = [('com.badlogic.gdx.utils.' + name, 'arrays.c') for name, _ in cases.TYPES]
+    elif cases in (suite.array_random_cases, suite.array_text_cases):
         imports = [(cases.PACKAGE + name, 'arrays.c') for name in cases.TYPES if name != 'Array']
-        imports.extend([(cases.PACKAGE + 'Array', 'collections.c'), (suite.random_cases.M, 'math.c')])
+        imports.append((cases.PACKAGE + 'Array', 'collections.c'))
+        if cases is suite.array_random_cases:
+            imports.append((suite.random_cases.M, 'math.c'))
     elif cases is suite.random_cases:
         imports = [(cases.M, 'math.c'), (cases.R, 'math.c'), (cases.V + '2', 'gdx.c'),
                    (cases.V + '3', 'vector3.c'), (cases.V + '4', 'vector3.c')]
@@ -56,15 +84,29 @@ def collection_or_vector_sources(directory, probes, cases):
                    ('com.badlogic.gdx.utils.Queue.QueueIterator', 'collections.c'),
                    ('com.badlogic.gdx.utils.Queue.QueueIterable', 'collections.c'),
                    ('com.badlogic.gdx.math.GridPoint2', 'geometry.c')]
-    else:
+    elif cases is suite.vector_cases:
         imports = [('com.badlogic.gdx.math.Vector2', 'gdx.c'), ('com.badlogic.gdx.math.Vector3', 'vector3.c')]
-    java.write_text(''.join(f'import {name};\n' for name, _ in imports) + 'class Reference {\n'
-                    + ''.join(cases.helpers('java')) + 'public static void main(String[] args) {\n'
+    else:
+        raise ValueError(f'No benchmark imports for {cases.__name__}')
+
+    def helpers(language):
+        if cases in (suite.math_cases, suite.gl_cases):
+            return ''
+        return ''.join(cases.helpers(language))
+
+    java_extra = ts_extra = ''
+    if cases in (suite.contracts_cases, suite.records_cases):
+        java_extra = cases.java_imports()
+        entry = 'contracts' if cases is suite.contracts_cases else 'records'
+        ts_extra = f'import {{ {cases.exports()} }} from "{ROOT}/modules/gdx/{entry}.c";\n'
+
+    java.write_text(java_extra + ''.join(f'import {name};\n' for name, _ in imports) + 'class Reference {\n'
+                    + helpers('java') + 'public static void main(String[] args) {\n'
                     + ''.join(f'System.out.println({expr});\n' for _, _, expr in probes) + '}}\n')
     ts.write_text('import {print} from "ziran";\n'
                   + ''.join(f'import {{{ts_import(name)}}} from "{ROOT}/modules/gdx/{file}";\n'
                             for name, file in imports)
-                  + ''.join(cases.helpers('typescript')) + 'export function main() {\n'
+                  + ts_extra + helpers('typescript') + 'export function main() {\n'
                   + ''.join(f'print({suite.ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return java, ts
 
@@ -100,33 +142,82 @@ def inputs():
         paths.extend(p for p in directory.iterdir() if p.suffix in {
             '.py', '.java', '.json', '.c', '.h', '.ts', '.bindings'})
     paths.extend([Path(__file__).resolve(), ROOT / 'modules/text/ziran_text.h',
-                  ROOT / 'modules/bytes/ieee754.h', ROOT / 'modules/math/ziran_vector.h',
+                  ROOT / 'modules/bytes/ieee754.h', ROOT / 'modules/math/random.h',
+                  ROOT / 'modules/math/ziran_math.h', ROOT / 'modules/math/ziran_batch.h',
+                  ROOT / 'modules/math/ziran_vector.h',
                   ROOT / 'modules/math/ziran_vector3.h', ROOT / 'modules/math/ziran_matrix3.h',
                   ROOT / 'modules/math/ziran_matrix4.h', ROOT / 'modules/math/ziran_quaternion.h',
                   ROOT / 'modules/ui/components.h'])
     return {str(p.relative_to(ROOT)): digest(p) for p in sorted(paths)}
 
 
-def measure(directory, scope, rounds):
+# Each focused command owns one subset of the aggregate probe list.
+WORKLOADS = {
+    'geometry': ('geometry and base vectors', suite.geometry_cases),
+    'gl': ('GL constants', suite.gl_cases),
+    'color': ('Color', suite.color_cases),
+    'array-extra': ('BooleanArray and CharArray', suite.array_extra_cases),
+    'maps': ('maps', suite.collections_cases),
+    'object-array': ('generic arrays', suite.object_array_cases),
+    'records': ('records', suite.records_cases),
+    'contracts': ('contracts', suite.contracts_cases),
+    'math-extensions': ('interpolation and counters', (curves, counters)),
+    'bits': ('Bits', suite.bits_cases),
+    'array-text': ('array strings', suite.array_text_cases),
+    'math-utils': ('MathUtils', suite.math_cases),
+    'arrays': ('primitive arrays', suite.arrays_cases),
+    'array-random': ('array sampling', suite.array_random_cases),
+    'random': ('seeded streams and directions', suite.random_cases),
+    'vector4': ('4D vectors', suite.vector4_cases),
+    'vectors': ('vector extensions', suite.vector_cases),
+    'queue': ('Queue', suite.queue_cases),
+    'unicode': ('CharArray Unicode', suite.unicode_cases),
+    'rectangle': ('Rectangle', suite.rectangle_cases),
+    'matrix': ('3x3 matrices', suite.matrix_cases),
+    'quaternion': ('quaternions', suite.quaternion_cases),
+    'matrix4': ('4x4 matrices', suite.matrix4_cases),
+    'affine': ('affine transforms', suite.affine_cases),
+    'frustum': ('frustum', suite.frustum_cases),
+    'collision': ('collision primitives', suite.collision_cases),
+}
+
+
+def group_probes(cases):
+    if isinstance(cases, tuple):
+        for group in cases:
+            yield from group.cases()
+        return
+    if cases is suite.geometry_cases:
+        yield from suite.vector_rectangle_cases()
+        yield from suite.vector3_cases()
+    yield from cases.cases()
+
+
+def all_probes():
+    probes = list(suite.cases())
+    focused = Counter(p for _, cases in WORKLOADS.values() for p in group_probes(cases))
+    expected = Counter(probes)
+    if focused != expected:
+        missing = sum((expected - focused).values())
+        extra = sum((focused - expected).values())
+        raise ValueError(f'Focused workloads have {missing} missing and {extra} extra probes')
+    return probes
+
+
+def measure(directory, workload, rounds):
     jar = suite.reference()
     before = inputs()
-    groups = {'Bits': suite.bits_cases, 'vector extensions': suite.vector_cases, 'Queue': suite.queue_cases,
-              'CharArray Unicode': suite.unicode_cases, 'Rectangle': suite.rectangle_cases,
-              'collision primitives': suite.collision_cases, 'affine transforms': suite.affine_cases,
-              '3x3 matrices': suite.matrix_cases, '4x4 matrices': suite.matrix4_cases,
-              'quaternions': suite.quaternion_cases, '4D vectors': suite.vector4_cases,
-              'seeded streams and directions': suite.random_cases,
-              'array sampling': suite.array_random_cases, 'frustum': suite.frustum_cases}
-    if scope in groups:
-        cases = groups[scope]
-        probes = list(cases.cases())
-        java, ts = collection_or_vector_sources(directory, probes, cases)
-    elif scope == 'interpolation and counters':
-        probes = [*curves.cases(), *counters.cases()]
-        java, ts = focused_sources(directory, probes)
-    else:
-        probes = list(suite.cases())
+    if workload is None:
+        scope = 'all executable probes'
+        probes = all_probes()
         java, ts = suite.client_sources(directory, probes)
+    else:
+        scope, cases = WORKLOADS[workload]
+        probes = list(group_probes(cases))
+        if workload == 'math-extensions':
+            java, ts = focused_sources(directory, probes)
+        else:
+            java, ts = collection_or_vector_sources(directory, probes, cases)
     native = scope in {'frustum', '4x4 matrices', 'all executable probes'}
     commands = {'libgdx-jvm': suite.jvm_command(jar, java, native=native)}
     images = {}
@@ -169,29 +260,15 @@ def measure(directory, scope, rounds):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
-    group.add_argument('--math-extensions', dest='scope', action='store_const', const='interpolation and counters')
-    group.add_argument('--bits', dest='scope', action='store_const', const='Bits')
-    group.add_argument('--array-random', dest='scope', action='store_const', const='array sampling')
-    group.add_argument('--random', dest='scope', action='store_const', const='seeded streams and directions')
-    group.add_argument('--vector4', dest='scope', action='store_const', const='4D vectors')
-    group.add_argument('--vectors', dest='scope', action='store_const', const='vector extensions')
-    group.add_argument('--queue', dest='scope', action='store_const', const='Queue')
-    group.add_argument('--unicode', dest='scope', action='store_const', const='CharArray Unicode')
-    group.add_argument('--rectangle', dest='scope', action='store_const', const='Rectangle')
-    group.add_argument('--matrix', dest='scope', action='store_const', const='3x3 matrices')
-    group.add_argument('--quaternion', dest='scope', action='store_const', const='quaternions')
-    group.add_argument('--matrix4', dest='scope', action='store_const', const='4x4 matrices')
-    group.add_argument('--affine', dest='scope', action='store_const', const='affine transforms')
-    group.add_argument('--frustum', dest='scope', action='store_const', const='frustum')
-    group.add_argument('--collision', dest='scope', action='store_const', const='collision primitives')
-    parser.set_defaults(scope='all executable probes')
+    for flag, (description, _) in WORKLOADS.items():
+        group.add_argument('--' + flag, dest='workload', action='store_const', const=flag, help=description)
     parser.add_argument('--rounds', type=int, default=6)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error('rounds must be positive')
     with TemporaryDirectory() as tmp:
-        result = measure(Path(tmp), args.scope, args.rounds)
+        result = measure(Path(tmp), args.workload, args.rounds)
     if args.output:
         args.output.write_text(json.dumps(result, indent=2) + '\n')
     print(result['scope'], result['cases'], 'cases, medians (ns)', result['median_ns'])

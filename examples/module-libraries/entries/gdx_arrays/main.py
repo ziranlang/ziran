@@ -34,4 +34,11 @@ text.replaceFirst("😀", "λ")
 assert text.toString() == "éZλá", "text.toString()"
 text.deleteAll("Z")
 assert text.toString() == "éλá", "text.toString()"
+wide = m.LongArray(2)
+wide.add(1073741824, -3)
+wide.mul(4)
+assert wide.toString() == "[4294967296, -12]", "wide.toString()"
+wide.sort()
+assert wide.toString("|") == "-12|4294967296", "wide.toString(\"|\")"
+assert flags.toString() == "[true, false]", "flags.toString()"
 print("PASS gdx/arrays -> modules/gdx/arrays.c")

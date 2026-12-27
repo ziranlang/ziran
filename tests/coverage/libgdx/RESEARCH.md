@@ -4,8 +4,10 @@ The compatibility denominator is the declared public surface of libGDX core
 1.14.2: 14,986 stable IDs, read by `Inventory.java` from the Maven core JAR.
 The pinned JAR SHA-256 is
 `a835710bb135c2c687723b9474d5620f8158af90a96e07ce492f6169d7eee8cc`.
-The 20% threshold is 2,998 passing IDs. Unsupported declarations remain in the
-inventory; adding probes does not add API members.
+`run.py` checks the count and SHA-256 of the sorted IDs joined with line feeds.
+The digest matches both the pinned JAR inventory and the 14,986 published IDs.
+Untested declarations remain in the denominator. Only executable comparisons
+can change their status.
 
 Reference sources reviewed (Apache-2.0):
 
@@ -29,8 +31,7 @@ Primitive-array adapters use the existing portable runtime's array storage,
 slice, search, reverse and overlap-safe copy operations. The adapter owns libGDX
 capacity growth, visible size/backing storage, ordered versus unordered removal,
 argument defaults and signed primitive narrowing. No external collection backend,
-Java bytecode or JVM is shipped. Long arrays, randomization and numeric-to-text formatting require further work;
-their unmeasured inventory rows remain unsupported. Boolean and UTF-16 character
+Java bytecode or JVM is shipped. Boolean and UTF-16 character
 arrays extend the same storage adapter. Character construction, appending, ranges
 and searches use the portable string core and preserve Java code-unit indices.
 
@@ -266,7 +267,7 @@ individual components, length and the next draw. In four dimensions the next
 draw also checks how many pairs the polar rejection loop consumed. No result
 from the Java reference is supplied to either client as an input.
 
-`Array` and six primitive array classes use the same generator for `random()`
+`Array` and seven primitive array classes use the same generator for `random()`
 and `shuffle()`. Check empty, singleton and longer arrays. Compare each active
 slot, an unused slot with a sentinel, storage identity and the next stream draw.
 The singleton shuffle consumes a draw even though the permutation cannot change.
@@ -283,3 +284,22 @@ vectors, retained vertex references, transformed containment, intersection,
 contact, and singular transforms. The upstream sources are
 [Frustum.java](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Frustum.java)
 and [OrientedBoundingBox.java](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/collision/OrientedBoundingBox.java).
+
+## Long arrays and array text
+
+[LongArray.java](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/LongArray.java)
+folds the high and low halves of each long into the ordered hash. Check values
+above 32 bits with the same low word, signed sort order, copying, mutation,
+removal, and the exact Java frontend limit of 2⁵³ − 1. Larger values are outside
+the frontend's numeric domain. Arithmetic uses unsigned 64-bit values for Java
+wraparound before checking whether the signed result is representable. An
+empty `LongArray.pop()` checks size before the decrement. The other numeric
+arrays decrement size before the failed access. Check the state after both.
+
+`MathUtils.clamp(long,long,long)` reuses the existing comparisons on unrounded
+inputs. Probe adjacent values beyond 32 bits, both exact endpoints, and reversed
+bounds. Compare each integer exactly, even when the client prints an exponent.
+
+The string probes check empty arrays, a truncated array with unused storage,
+null and empty separators, UTF-16 elements, signed zero and a subnormal float.
+The adapter reuses the queue's portable join and the vector float formatter.

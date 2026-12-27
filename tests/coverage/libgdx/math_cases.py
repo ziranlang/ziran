@@ -17,6 +17,16 @@ def cases():
             yield 'MathUtils',f'{method}(int)',f'MathUtils.{method}({value})'
     for primitive,exprs in [('short',['(short)-4,(short)-2,(short)3','(short)8,(short)-2,(short)3']),('int',['-4,-2,3','1,-2,3','8,-2,3']),('float',['-4.2f,-2,3','.1f,-2,3','8.2f,-2,3']),('double',['-4.2,-2.0,3.0','.1,-2.0,3.0','8.2,-2.0,3.0'])]:
         for args in exprs:yield 'MathUtils',f'clamp({primitive},{primitive},{primitive})',f'MathUtils.clamp({args})'
+    # Adjacent integers above 32 bits must remain distinct. Include both
+    # signed endpoints of the exact numeric range and reversed bounds.
+    for value, lower, upper in [(-9007199254740991, -4294967299, 4294967299),
+                                (-4294967298, -4294967299, 4294967299),
+                                (4294967298, -4294967299, 4294967299),
+                                (9007199254740991, -4294967299, 4294967299),
+                                (9007199254740991, 0, 9007199254740991),
+                                (-9007199254740991, -9007199254740991, 0),
+                                (0, 4294967299, -4294967299)]:
+        yield 'MathUtils', 'clamp(long,long,long)', f'MathUtils.clamp({value}L,{lower}L,{upper}L)'
     for method in ['lerp','norm','lerpAngle','lerpAngleDeg']:
         for args in ['2,8,0.25f','8,-2,0.5f','350,10,0.5f','-5,6,1.2f']:
             yield 'MathUtils',f'{method}(float,float,float)',f'MathUtils.{method}({args})'

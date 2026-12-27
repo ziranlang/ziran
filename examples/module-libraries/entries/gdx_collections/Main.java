@@ -7,7 +7,8 @@ public class Main {
         var map = Library.ObjectIntMap();
         map.put("red", 3);
         if (!(Values.equal(map.getAndIncrement("red", 0, 4), 3))) {
-            throw new RuntimeException("map.getAndIncrement(\"red\", 0, 4)");
+            throw new RuntimeException(("map.getAndIncrement(\"red\", 0"
+                + ", 4)"));
         };
         if (!(Values.equal(map.get("red", -1), 7))) {
             throw new RuntimeException("map.get(\"red\", -1)");
@@ -34,6 +35,11 @@ public class Main {
         if (!(Values.equal(objects.first(), "two"))) {
             throw new RuntimeException("objects.first()");
         };
-        System.out.println("PASS gdx/collections -> modules/gdx/collections.c");
+        objects.add("three");
+        if (!(Values.equal(objects.toString("|"), "two|three"))) {
+            throw new RuntimeException("objects.toString(\"|\")");
+        };
+        System.out.println(("PASS gdx/collections -> module"
+            + "s/gdx/collections.c"));
     }
 }

@@ -59,7 +59,7 @@ def fixtures():
         ('length()',base+'return a.length();'),('capacity()',base+'return a.capacity();'),
         ('charAt(int)',base+'return (int)a.charAt(3);'),
         ('toString()',base+'return a.toString();'),
-        ('toString(java.lang.String)',base+'return utf16Digest(a.toString("|"));'),
+        ('toString(java.lang.String)',base+'return utf16Units(a.toString("|"));'),
         ('substring(int)',base+'return a.substring(2);'),
         ('substring(int,int)',base+'return a.substring(2,4);'),
         ('subSequence(int,int)',base+'return a.subSequence(1,4).toString();'),
@@ -98,7 +98,7 @@ def fixtures():
         ('append(char[],int,int)',base+'return a.append(new char[]{65,66,67},1,2).toString();'),
         ('append(com.badlogic.gdx.utils.CharArray)',base+'return a.append(new CharArray("xy")).toString();'),
         ('append(com.badlogic.gdx.utils.CharArray,int,int)',base+'return a.append(new CharArray("wxyz"),1,3).toString();'),
-        ('leftString(int)',base+'return utf16Digest(a.leftString(3));'),('rightString(int)',base+'return utf16Digest(a.rightString(3));'),('midString(int,int)',base+'return utf16Digest(a.midString(2,2));'),
+        ('leftString(int)',base+'return utf16Units(a.leftString(3));'),('rightString(int)',base+'return utf16Units(a.rightString(3));'),('midString(int,int)',base+'return utf16Units(a.midString(2,2));'),
         ('wrap(char[])','char[] source=new char[]{65,66}; CharArray a=CharArray.wrap(source); source[0]=(char)90; return a.items==source ? (int)a.get(0) : -1;'),
         ('wrap(char[],int)','char[] source=new char[]{65,66,67}; CharArray a=CharArray.wrap(source,2); return a.size*100+(int)a.get(1);'),
     ]
@@ -118,7 +118,12 @@ def cases():
 
 
 def helpers(language):
-    out=['static double utf16Digest(String text) { double total=0; for(int i=0;i<text.length();i++)total+=(i+1)*text.charAt(i); return total; }' if language=='java' else 'function utf16Digest(text: string): number { let total=0; for(let i=0;i<text.length;i++)total+=(i+1)*text.charCodeAt(i); return total; }']
+    # A separator can split a surrogate pair. Compare all UTF-16 units
+    # without lossy stdout replacement or collisions in a numeric checksum.
+    if language == 'java':
+        out = ['static String utf16Units(String text) { String units=""; for(int i=0;i<text.length();i++)units+="/"+(int)text.charAt(i); return units; }']
+    else:
+        out = ['function utf16Units(text: string): string { let units=""; for(let i=0;i<text.length;i++)units+="/"+text.charCodeAt(i); return units; }']
     out.append('static class FixtureSequence implements CharSequence { String text; FixtureSequence(String s) {text=s;} public int length() {return text.length();} public char charAt(int i) {return text.charAt(i);} public CharSequence subSequence(int a,int b) {return text.substring(a,b);} public String toString() {return text;} }' if language=='java' else 'class FixtureSequence { text: string; constructor(s: string) {this.text=s;} length(): number {return this.text.length;} charAt(i: number): number {return this.text.charCodeAt(i);} toString(): string {return this.text;} }')
     for index,(_,_,body) in enumerate(fixtures()):
         if language=='java':out.append(f'static Object arrayExtraCase{index}() {{ {body} }}')

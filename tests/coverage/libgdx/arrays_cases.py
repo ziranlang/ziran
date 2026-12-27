@@ -1,10 +1,10 @@
 """Stateful upstream/ZX primitive-array programs, with no adapter dispatch."""
 
-TYPES = [('IntArray', 'int'), ('FloatArray', 'float'), ('ByteArray', 'byte'), ('ShortArray', 'short'), ('CharArray', 'char')]
+TYPES = [('IntArray', 'int'), ('FloatArray', 'float'), ('ByteArray', 'byte'), ('ShortArray', 'short'), ('CharArray', 'char'), ('LongArray', 'long')]
 
 
 def scenarios(name, primitive):
-    p = lambda value: f'({primitive}){value}'
+    p = lambda value: f'{value}L' if primitive == 'long' else f'({primitive}){value}'
     base = f'{name} a = new {name}(true, 2); a.add({p(3)}, {p(7)}); '
     # Every result observes the real backing storage, size or method result.
     # Ordered and unordered cases are distinct inputs of the same API row.
@@ -129,10 +129,10 @@ def helpers(language):
         if language == 'java':
             out.append(f'static double arrayCase{index}() {{ {body} }}')
         else:
-            body = re.sub(r'\((?:int|float|byte|short|char)\)', '', body)
-            body = re.sub(r'(?<=\d)f\b', '', body)
-            body = re.sub(r'new (?:int|float|byte|short|char)\[\] \{([^}]*)\}', r'[\1]', body)
-            body = re.sub(r'(?:IntArray|FloatArray|ByteArray|ShortArray|CharArray|boolean|(?:int|float|byte|short|char)\[\]) (\w+)\s*=', r'const \1 =', body)
+            body = re.sub(r'\((?:int|float|byte|short|char|long)\)', '', body)
+            body = re.sub(r'(?<=\d)[Lf]\b', '', body)
+            body = re.sub(r'new (?:int|float|byte|short|char|long)\[\] \{([^}]*)\}', r'[\1]', body)
+            body = re.sub(r'(?:IntArray|LongArray|FloatArray|ByteArray|ShortArray|CharArray|boolean|(?:int|float|byte|short|char|long)\[\]) (\w+)\s*=', r'const \1 =', body)
             body = body.replace('catch (Exception e)', 'catch (e)')
             out.append(f'function arrayCase{index}() {{ {body} }}')
     return '\n'.join(out) + '\n'

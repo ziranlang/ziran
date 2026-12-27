@@ -19,5 +19,8 @@ static void zx_module_init(void) {
   Value v_IntArray = zx_import("ziran/gdx/arrays", "IntArray");
   zx_set(api, "IntArray", v_IntArray);
   zxv_export("IntArray", v_IntArray);
+  Value v_LongArray = zx_import("ziran/gdx/arrays", "LongArray");
+  zx_set(api, "LongArray", v_LongArray);
+  zxv_export("LongArray", v_LongArray);
   zxv_export("Library", api);
 }

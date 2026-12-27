@@ -68,6 +68,19 @@ public class Main {
         if (!(Values.equal(text.toString(), "éλá"))) {
             throw new RuntimeException("text.toString()");
         };
+        var wide = Library.LongArray(2);
+        wide.add(1073741824, -3);
+        wide.mul(4);
+        if (!(Values.equal(wide.toString(), "[4294967296, -12]"))) {
+            throw new RuntimeException("wide.toString()");
+        };
+        wide.sort();
+        if (!(Values.equal(wide.toString("|"), "-12|4294967296"))) {
+            throw new RuntimeException("wide.toString(\"|\")");
+        };
+        if (!(Values.equal(flags.toString(), "[true, false]"))) {
+            throw new RuntimeException("flags.toString()");
+        };
         System.out.println(("PASS gdx/arrays -> modules/gdx"
             + "/arrays.c"));
     }

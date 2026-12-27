@@ -23,6 +23,7 @@ import vector_cases
 import vector4_cases
 import random_cases
 import array_random_cases
+import array_text_cases
 import rectangle_cases
 import collision_cases
 import frustum_cases
@@ -46,6 +47,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 VERSION = '1.14.2'
 CORE_IDS = 14_986
+CORE_ID_SHA = '721f75c1e80bf5f9d057a767bc67f264edf4e148cb10bda5edff8255c5e824d3'
 SHA = 'a835710bb135c2c687723b9474d5620f8158af90a96e07ce492f6169d7eee8cc'
 PACKAGE = 'com.badlogic.gdx.math.'
 NATIVES_SHA = 'f4847981d27c6524a30f5665036ec8c11f48c8eda7610bb63f742de95ffe1970'
@@ -96,7 +98,7 @@ def jvm_command(jar, source, *, native):
     return [*command, '--enable-native-access=ALL-UNNAMED', 'NativeReference', str(library.resolve())]
 
 
-def cases():
+def vector_rectangle_cases():
     v = 'new Vector2(3,4)'
     r = 'new Rectangle(1,2,4,6)'
     for signature, expression in [
@@ -193,6 +195,10 @@ def cases():
     for component in ['x', 'y', 'width', 'height']:
         yield 'Rectangle', 'merge(Vector2)', f'{r}.merge(new Vector2(-2,12)).{component}'
         yield 'Rectangle', 'merge(float,float)', f'{r}.merge(12,-2).{component}'
+
+
+def cases():
+    yield from vector_rectangle_cases()
     yield from arrays_cases.cases()
     yield from vector3_cases()
     yield from gl_cases.cases()
@@ -211,6 +217,7 @@ def cases():
     yield from vector4_cases.cases()
     yield from random_cases.cases()
     yield from array_random_cases.cases()
+    yield from array_text_cases.cases()
     yield from rectangle_cases.cases()
     yield from collision_cases.cases()
     yield from frustum_cases.cases()
@@ -279,7 +286,7 @@ def lines(*command):
 
 
 def ts_expression(expression):
-    return re.sub(r'\((?:byte|short|float|int|char)\)', '', re.sub(r'(?<=[0-9])f\b', '', expression))
+    return re.sub(r'\((?:byte|short|float|int|char)\)', '', re.sub(r'(?<=[0-9])[fL]\b', '', expression))
 
 
 def client_image(directory, source):
@@ -354,12 +361,17 @@ def equal(actual, expected):
 
 
 def probe_equal(owner, actual, expected, method=''):
+    if actual == expected:
+        return True
     # Even one low bit of a large integer hash matters.
     if owner == unicode_cases.OWNER and method.startswith(('codePoint', 'offsetByCodePoints')):
         return actual == expected
     exact_random = (owner == random_cases.R and method not in ('nextDouble()', 'nextFloat()', 'nextBoolean()', '<init>()')) or (
         owner == random_cases.M and method == 'random')
-    if owner == bits_cases.OWNER or method == 'hashCode()' or exact_random:
+    if method in ('toString()', 'toString(java.lang.String)'):
+        return False
+    exact_long = owner == 'com.badlogic.gdx.utils.LongArray' or method == 'clamp(long,long,long)'
+    if owner == bits_cases.OWNER or method == 'hashCode()' or exact_random or exact_long:
         try:
             # Existing numeric helpers can print the same int in exponent notation.
             return Decimal(actual) == Decimal(expected)
@@ -436,7 +448,7 @@ def suite_data(api, game):
 
 
 def client_helpers(language):
-    groups = (bits_cases, vector_cases, vector4_cases, random_cases, array_random_cases, rectangle_cases, collision_cases, frustum_cases, affine_cases,
+    groups = (bits_cases, vector_cases, vector4_cases, random_cases, array_random_cases, array_text_cases, rectangle_cases, collision_cases, frustum_cases, affine_cases,
               matrix_cases, matrix4_cases, quaternion_cases, queue_cases, unicode_cases, counter_cases, interpolation_cases,
               arrays_cases, geometry_cases, contracts_cases, collections_cases,
               array_extra_cases, color_cases, records_cases, object_array_cases)
@@ -455,7 +467,7 @@ def client_sources(directory, probes):
         'graphics': ('Color', 'GL20', 'GL30', 'GL31', 'GL32'),
         'utils': ('Bits', 'Queue', 'Queue.QueueIterator', 'Queue.QueueIterable', 'ObjectMap',
                   'ObjectIntMap', 'ObjectFloatMap', 'IntMap', 'IntIntMap', 'IntFloatMap', 'Array',
-                  'CharArray', 'BooleanArray', 'IntArray', 'FloatArray', 'ByteArray', 'ShortArray'),
+                  'CharArray', 'BooleanArray', 'IntArray', 'LongArray', 'FloatArray', 'ByteArray', 'ShortArray'),
     }
     imports = ''.join(f'import com.badlogic.gdx.{package}.{name};\n'
                       for package, names in classes.items() for name in names)
@@ -476,7 +488,7 @@ def client_sources(directory, probes):
     client.write_text('import {print} from "ziran";\n'
                       + f'import {{Vector2, Rectangle}} from "{ROOT}/modules/gdx/gdx.c";\n'
                       + f'import {{Vector3, Vector4, Frustum, Plane, OrientedBoundingBox, {", ".join(collision_cases.CLASSES)}}} from "{ROOT}/modules/gdx/vector3.c";\n'
-                      + f'import {{IntArray, FloatArray, ByteArray, ShortArray, CharArray, BooleanArray}} from "{ROOT}/modules/gdx/arrays.c";\n'
+                      + f'import {{IntArray, LongArray, FloatArray, ByteArray, ShortArray, CharArray, BooleanArray}} from "{ROOT}/modules/gdx/arrays.c";\n'
                       + f'import {{GL20, GL30, GL31, GL32}} from "{ROOT}/modules/gdx/gl.c";\n'
                       + f'import {{Circle, Ellipse, GridPoint2, GridPoint3}} from "{ROOT}/modules/gdx/geometry.c";\n'
                       + f'import {{Affine2, Matrix3, Matrix4, Quaternion, MathUtils, RandomXS128, WindowedMean, FloatCounter, {interpolation_cases.exports()}}} from "{ROOT}/modules/gdx/math.c";\n'
@@ -515,7 +527,23 @@ def core_inventory(rows):
         api[key] = dict(kind=kind, signature=signature, status='untested')
     if len(api) != CORE_IDS:
         raise ValueError(f'libGDX {VERSION} inventory has {len(api)} IDs, expected {CORE_IDS}')
+    if hashlib.sha256('\n'.join(sorted(api)).encode('utf-8')).hexdigest() != CORE_ID_SHA:
+        raise ValueError(f'libGDX {VERSION} inventory IDs changed')
     return api, packages
+
+
+def inventory_probes(api):
+    """Resolve each executable probe to a pinned public member before building."""
+    for name, method, expr in cases():
+        owner = name if '.' in name else PACKAGE + name
+        for param in ['IntArray', 'LongArray', 'FloatArray', 'ByteArray', 'ShortArray', 'CharArray', 'BooleanArray']:
+            method = re.sub(r'(?<![\w.$])' + param + r'\b', 'com.badlogic.gdx.utils.' + param, method)
+        for param in ['Rectangle', 'Vector2', 'Vector3', 'Circle', 'Ellipse', 'GridPoint2', 'GridPoint3']:
+            method = re.sub(r'(?<![\w.$])' + param + r'\b', PACKAGE + param, method)
+        key = owner + '#' + method
+        if key not in api:
+            raise ValueError(f'Unknown libGDX probe ID {key}')
+        yield owner, method, expr
 
 
 def main():
@@ -547,7 +575,7 @@ def main():
     jar = reference()
     java = ['java', '-cp', jar]
     api, packages = core_inventory(lines(*java, HERE / 'Inventory.java', jar))
-    probes = list(cases())
+    probes = list(inventory_probes(api))
     with TemporaryDirectory() as tmp:
         frontend = frontend_checks(Path(tmp), args.targets, args.lua_reference)
         upstream, client = client_sources(tmp, probes)
@@ -564,12 +592,7 @@ def main():
                         raise RuntimeError(f'Incomplete {name} on {target} results: {len(values)}')
                     targets[f'{name} on {target}'] = values
         game = replay(Path(tmp), jar)
-    for index, ((name, method, expr), ref, got, java_result) in enumerate(zip(probes, expected, actual, java_client, strict=True)):
-        owner = name if '.' in name else PACKAGE + name
-        for param in ['IntArray', 'FloatArray', 'ByteArray', 'ShortArray', 'CharArray', 'BooleanArray']:
-            method = re.sub(r'(?<![\w.$])' + param + r'\b', 'com.badlogic.gdx.utils.' + param, method)
-        for param in ['Rectangle', 'Vector2', 'Vector3', 'Circle', 'Ellipse', 'GridPoint2', 'GridPoint3']:
-            method = re.sub(r'(?<![\w.$])' + param + r'\b', PACKAGE + param, method)
+    for index, ((owner, method, expr), ref, got, java_result) in enumerate(zip(probes, expected, actual, java_client, strict=True)):
         item = api[owner + '#' + method]
         measured = {target: values[index] for target, values in targets.items()}
         passed = all(probe_equal(owner, value, ref, method) for value in (got, java_result, *measured.values()))

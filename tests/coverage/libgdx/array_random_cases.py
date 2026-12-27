@@ -3,7 +3,7 @@
 import re
 
 PACKAGE = 'com.badlogic.gdx.utils.'
-TYPES = ('IntArray', 'FloatArray', 'ByteArray', 'ShortArray', 'CharArray', 'BooleanArray', 'Array')
+TYPES = ('IntArray', 'FloatArray', 'ByteArray', 'ShortArray', 'CharArray', 'BooleanArray', 'LongArray', 'Array')
 
 
 def fixtures():

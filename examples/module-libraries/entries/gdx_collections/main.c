@@ -46,6 +46,11 @@ int main(void) {
     zxv_print(zx("FAIL gdx/collections: assertion"));
     return 1;
   };
+  zx_method(objects, "add", "three");
+  if (!zx_equal(zx_method(objects, "toString", "|"), "two|three")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/collections -> modules/gdx/collections.c"));
   return 0;
 }

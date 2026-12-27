@@ -19,6 +19,9 @@ static void zx_module_init(void) {
   Value v_Cell = zx_import("ziran/gdx/scene", "Cell");
   zx_set(api, "Cell", v_Cell);
   zxv_export("Cell", v_Cell);
+  Value v_Container = zx_import("ziran/gdx/scene", "Container");
+  zx_set(api, "Container", v_Container);
+  zxv_export("Container", v_Container);
   Value v_Event = zx_import("ziran/gdx/scene", "Event");
   zx_set(api, "Event", v_Event);
   zxv_export("Event", v_Event);
@@ -40,5 +43,11 @@ static void zx_module_init(void) {
   Value v_Value = zx_import("ziran/gdx/scene", "Value");
   zx_set(api, "Value", v_Value);
   zxv_export("Value", v_Value);
+  Value v_Widget = zx_import("ziran/gdx/scene", "Widget");
+  zx_set(api, "Widget", v_Widget);
+  zxv_export("Widget", v_Widget);
+  Value v_WidgetGroup = zx_import("ziran/gdx/scene", "WidgetGroup");
+  zx_set(api, "WidgetGroup", v_WidgetGroup);
+  zxv_export("WidgetGroup", v_WidgetGroup);
   zxv_export("Library", api);
 }

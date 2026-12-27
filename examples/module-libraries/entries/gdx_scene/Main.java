@@ -180,6 +180,35 @@ public class Main {
         if (!(Values.equal(cell.getFillX(), 0))) {
             throw new RuntimeException("cell.getFillX()");
         };
+        var widget = Library.Widget();
+        var frame = Library.WidgetGroup();
+        frame.setSize(50, 30);
+        frame.addActor(widget);
+        widget.setFillParent(true);
+        widget.validate();
+        if (!(Values.equal(widget.getWidth(), 50))) {
+            throw new RuntimeException("widget.getWidth()");
+        };
+        if (!(Values.equal(widget.needsLayout(), false))) {
+            throw new RuntimeException("widget.needsLayout()");
+        };
+        var box = Library.Container(leaf);
+        box.setSize(80, 50);
+        box.pad(1, 2, 3, 4);
+        box.fill();
+        box.validate();
+        if (!(Values.equal(leaf.getWidth(), 74))) {
+            throw new RuntimeException("leaf.getWidth()");
+        };
+        if (!(Values.equal(leaf.getX(), 2))) {
+            throw new RuntimeException("leaf.getX()");
+        };
+        if (!(Values.equal(leaf.getHeight(), 46))) {
+            throw new RuntimeException("leaf.getHeight()");
+        };
+        if (!(Values.equal(leaf.getY(), 3))) {
+            throw new RuntimeException("leaf.getY()");
+        };
         System.out.println(("PASS gdx/scene -> modules/gdx/"
             + "scene.c"));
     }

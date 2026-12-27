@@ -649,3 +649,15 @@ Store each constraint as a value object so a percentage observes later changes
 to the actor. The probes compare identity, cached integer boundaries, sizing,
 spacing, padding, alignment, growth and reset behavior. Table layout and
 rendering remain outside the standalone cell workload.
+
+## Scene2D widgets and containers
+
+The JVM reference uses `Widget`, `WidgetGroup` and `Container` from the same
+Apache-2.0 libGDX 1.14.2 core JAR. The portable implementation builds on the
+actor hierarchy and the value constraints shared with `Cell`. It preserves
+actor identity in typed Java arrays using the module's existing Java type
+markers. A container reuses its own child-relative culling rectangle.
+
+The probes check deferred validation, propagation to ancestors and descendants,
+child ownership, layout rounding, padding from a drawable, clipping and culling.
+Drawing a widget or its background still requires rendering tests.

@@ -234,6 +234,41 @@ int main(void) {
     zxv_print(zx("FAIL gdx/scene: assertion"));
     return 1;
   };
+  Value widget = zx_call(zx_import("ziran/gdx/scene", "Widget"));
+  Value frame = zx_call(zx_import("ziran/gdx/scene", "WidgetGroup"));
+  zx_method(frame, "setSize", 50, 30);
+  zx_method(frame, "addActor", widget);
+  zx_method(widget, "setFillParent", zx_bool(1));
+  zx_method(widget, "validate");
+  if (!zx_equal(zx_method(widget, "getWidth"), 50)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(widget, "needsLayout"), zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  Value box = zx_call(zx_import("ziran/gdx/scene", "Container"), leaf);
+  zx_method(box, "setSize", 80, 50);
+  zx_method(box, "pad", 1, 2, 3, 4);
+  zx_method(box, "fill");
+  zx_method(box, "validate");
+  if (!zx_equal(zx_method(leaf, "getWidth"), 74)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(leaf, "getX"), 2)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(leaf, "getHeight"), 46)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(leaf, "getY"), 3)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/scene -> modules/gdx/scene.c"));
   return 0;
 }

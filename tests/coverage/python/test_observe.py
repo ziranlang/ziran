@@ -209,6 +209,22 @@ limit = other.maxsize
         self.assertEqual(observe(source, 'queues.py', '@reads'), [
             'stdlib.asyncio.LifoQueue.maxsize'])
 
+    def test_posix_records_use_public_os_identity(self):
+        source = """
+import os
+
+record = os.times_result((4, 3, 2, 1, 0))
+record.count(4)
+value = record.elapsed
+record.user
+if False:
+    record.index(3)
+"""
+        self.assertEqual(observe(source, 'times.py', '@stdlib'), [
+            'stdlib.os.times_result', 'stdlib.os.times_result.count'])
+        self.assertEqual(observe(source, 'times.py', '@reads'), [
+            'stdlib.os.times_result.elapsed'])
+
     def test_public_path_class_requires_concrete_receiver(self):
         source = """
 from pathlib import PurePosixPath

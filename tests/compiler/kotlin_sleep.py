@@ -52,6 +52,10 @@ CASES = {
     "dream": ("Dreams", ["internal fun validDream("], [
         ('validDream("ñéüß汉字١٢٣٤")', "true"), ('validDream("012345678!")', "false"),
         ('validDream("abc123456!")', "false"), ('validDream("abc1234567")', "true"),
+        ('validDream("123456789²Ⅷ")', "false"), ('validDream("123456789𐐀")', "false"),
+        ('validDream("123456789\\u0301")', "false"), ('validDream("123456789九")', "true"),
+        ('validDream("' + 'a' * 3998 + '🌙")', "true"),
+        ('validDream("' + 'a' * 3999 + '🌙")', "false"),
     ]),
     "battery": ("Heart", ["internal fun monitorBattery("], [
         ("monitorBattery(byteArrayOf())", "null"),

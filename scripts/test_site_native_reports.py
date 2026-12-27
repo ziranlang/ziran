@@ -188,7 +188,7 @@ class NativeReports(unittest.TestCase):
             'finalizers', 'environment', 'memfd', 'sockets', 'accounts', 'numeric', 'services',
             'diagnostics', 'err', 'errx', 'verr', 'verrx', 'zones', 'calendar', 'back',
             'filenames', 'priorities', 'randomdraws', 'randomflags', 'questions', 'loc',
-            'pathlimits', 'hostnames', 'deflate', 'inflate', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
+            'pathlimits', 'hostnames', 'deflate', 'inflate', 'rrtext', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
         ):
             path, probe, _ = site_ndk.CAPTURES[key]
             report = json.loads(path.read_text())
@@ -230,6 +230,10 @@ class NativeReports(unittest.TestCase):
                                 '__timespec.h', 'errno.h', *probe.MODULE_INPUTS])
             if key == 'calendar':
                 headers.extend(['__strptime.h', 'strings.h', 'ctype.h', 'locale.h', '__locale.h'])
+            if key == 'rrtext':
+                headers.extend(['arpa/nameser.h', '__resolver_records.h', '__resolver_rdata.h', 'arpa/inet.h',
+                                '__resolver_symbols.h', '__resolver_encoding.h', '__resolver_loc.h', 'errno.h',
+                                'time.h', '__tzif.h', 'modules/text/ziran_text.h', *probe.MODULE_INPUTS])
             if key == 'regex':
                 headers.extend(['regex.h', '__regex_pattern.h', 'wctype.h', 'ctype.h',
                                 'modules/text/ziran_text.h', *probe.MODULE_INPUTS])

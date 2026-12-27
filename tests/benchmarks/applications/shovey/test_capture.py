@@ -196,8 +196,8 @@ class ScratchLinks(unittest.TestCase):
         self.scratch = root / 'other/score'
 
     def test_scored_and_phase_links_use_original_packages(self):
-        relative = '../../ziran/modules/lua'
-        lua = run.APP.parents[1] / 'ziran/modules/lua'
+        relative = '../../ziran/ziran/modules/lua'
+        lua = run.APP.parents[1] / 'ziran/ziran/modules/lua'
         lua.mkdir(parents=True)
         other = lua.parent / 'quoted "package"'
         other.mkdir()

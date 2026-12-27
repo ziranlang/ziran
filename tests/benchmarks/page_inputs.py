@@ -26,9 +26,9 @@ EXTRA = {
     'react-native': ('modules/react', 'modules/ui', 'android'),
     'zx01': ('tests/benchmarks/zx01/uxn', 'tests/benchmarks/zx01/comparison'),
     'gui': ('modules/react', 'modules/ui', 'modules/mui', 'examples/counter',
-            'examples/account-forms', 'examples/mui', '../waozi/diary', '../waozi/practice',
-            '../waozi/breeze'),
-    'shovey': (*LOVE, 'tests/benchmarks/applications/shovey', '../waozi/shovey'),
+            'examples/account-forms', 'examples/mui', '../../waozi/diary', '../../waozi/practice',
+            '../../waozi/breeze'),
+    'shovey': (*LOVE, 'tests/benchmarks/applications/shovey', '../../waozi/shovey'),
     'cleverwasm': (),
 }
 SKIP = {'.git', '.gitea', '.github', 'node_modules', 'build', '__pycache__', '.gradle', '.deps'}
@@ -71,7 +71,7 @@ def linked_inputs(project, root=ROOT):
         namespace, name = key.split('/', 1)
         if namespace not in ('waozi', 'ziran') or not name or '/' in name or name in ('.', '..'):
             raise ValueError('Unexpected linked package: ' + key)
-        expected = ('modules/' if namespace == 'ziran' else '../waozi/') + name
+        expected = ('modules/' if namespace == 'ziran' else '../../waozi/') + name
         if (links.parent / location).resolve(strict=True) != (root / expected).resolve(strict=True):
             raise ValueError('Link outside the canonical checkout: ' + key)
         yield expected
@@ -95,16 +95,16 @@ def snapshot(suite, target):
         roots.append('tests/benchmarks/' + suite)
     if suite == 'gui':
         for project in EXTRA[suite]:
-            if project.startswith('../waozi/'):
+            if project.startswith('../../waozi/'):
                 roots.extend(linked_inputs(project))
     tools = {}
     if suite == 'love':
         if target == 'android':
             roots.append('android')
         elif target == 'wine':
-            roots.extend(('../waozi/shovey/scripts/windows.py',
-                          '../waozi/shovey/packaging/windows/compiler.json',
-                          '../waozi/shovey/packaging/windows/dependencies.json'))
+            roots.extend(('../../waozi/shovey/scripts/windows.py',
+                          '../../waozi/shovey/packaging/windows/compiler.json',
+                          '../../waozi/shovey/packaging/windows/dependencies.json'))
         elif target == 'windows':
             tools = windows_inputs()
         elif target not in ('linux', 'web'):

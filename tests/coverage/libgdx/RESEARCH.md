@@ -606,3 +606,20 @@ integer precision boundary.
 state for the four update operations and literal classification. Exercise the
 length mapping at its subtraction and saturation boundaries, including signed
 32-bit overflow. These checks cover the state functions only.
+
+### Scene2D actors and events
+
+The 1.14.2 `Actor`, `Group`, `Event` and `InputEvent` sources (Apache-2.0)
+define the reference behavior. Use the existing portable `SnapshotArray` for
+ordered children, `Color` for mutable tints and the shared enum implementation
+for event types. Keep actor references live across frontend record conversion.
+The adapter applies the reference float operations around the actor origin.
+Generic double-precision rotation would round at different points and miss
+the unit-scale translation path.
+
+The focused `scene` workload and aggregate suite use the same helpers. They
+exercise parent changes, ordered hit tests, nested coordinate transfers,
+mutable output identity and the distinction between freshly constructed and
+reset input events. Every expectation comes from the pinned JVM library.
+Rendering, window focus, event dispatch and Stage ownership are outside these
+probes. The inventory retains those members as untested.

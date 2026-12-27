@@ -51,6 +51,7 @@ import collections_cases
 import array_extra_cases
 import color_cases
 import records_cases
+import scene_cases
 import object_array_cases
 
 HERE = Path(__file__).resolve().parent
@@ -223,6 +224,7 @@ def cases():
     yield from array_extra_cases.cases()
     yield from color_cases.cases()
     yield from records_cases.cases()
+    yield from scene_cases.cases()
     yield from object_array_cases.cases()
     yield from bits_cases.cases()
     yield from vector_cases.cases()
@@ -486,7 +488,7 @@ def client_helpers(language):
     groups = (bits_cases, vector_cases, vector4_cases, random_cases, array_random_cases, array_text_cases, rectangle_cases, collision_cases, frustum_cases, affine_cases,
               matrix_cases, matrix4_cases, quaternion_cases, queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases, ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases, counter_cases, distribution_cases, interpolation_cases,
               arrays_cases, geometry_cases, polygon_cases, contracts_cases, collections_cases,
-              array_extra_cases, color_cases, records_cases, object_array_cases)
+              array_extra_cases, color_cases, records_cases, scene_cases, object_array_cases)
     for group in groups:
         source = group.helpers(language)
         yield source if isinstance(source, str) else ''.join(source)
@@ -499,6 +501,7 @@ def client_sources(directory, probes):
         'math.collision': (*collision_cases.CLASSES, 'OrientedBoundingBox'),
         'math': ('Polygon', 'Polyline', 'GeometryUtils', 'Frustum', 'Plane', 'Affine2', 'Matrix3', 'Matrix4', 'Quaternion', 'WindowedMean', 'CumulativeDistribution', 'FloatCounter', 'MathUtils', 'RandomXS128',
                  'Circle', 'Ellipse', 'GridPoint2', 'GridPoint3', 'Vector2', 'Vector3', 'Vector4', 'Rectangle'),
+        'scenes.scene2d': scene_cases.CLASSES,
         'graphics': ('Color', 'GL20', 'GL30', 'GL31', 'GL32'),
         'utils': ('Scaling', 'ArrayMap', 'ArrayMap.Entries', 'ArrayMap.Values', 'PooledLinkedList', 'OrderedSet', 'OrderedMap', 'OrderedSet.OrderedSetIterator', 'OrderedMap.OrderedMapKeys',
                   'OrderedMap.OrderedMapEntries', 'OrderedMap.OrderedMapValues', 'ObjectSet', 'ObjectSet.ObjectSetIterator', 'IntSet', 'IntSet.IntSetIterator', 'LongSet', 'LongSet.LongSetIterator', 'SnapshotArray', 'DelayedRemovalArray', 'LongMap', 'ObjectLongMap', 'LongQueue', 'SortedIntList', 'SortedIntList.Node', 'Bits', 'Sort', 'Select', 'QuickSelect', 'Collections', 'Array.ArrayIterator', 'Array.ArrayIterable', 'Queue', 'Queue.QueueIterator', 'Queue.QueueIterable', 'ObjectMap',
@@ -532,6 +535,7 @@ def client_sources(directory, probes):
                       + f'import {{ArrayMap, Keys as ArrayMapKeys, Entries, Values, PooledLinkedList, OrderedSet, OrderedSetIterator, OrderedMap, OrderedMapKeys, OrderedMapValues, OrderedMapEntries, ObjectSet, ObjectSetIterator, IntSet, IntSetIterator, LongSet, LongSetIterator, SnapshotArray, DelayedRemovalArray, LongMap, ObjectLongMap, LongQueue, SortedIntList, Node, Bits, Sort, Select, QuickSelect, Collections, ArrayIterator, ArrayIterable, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
                       + f'import {{ Color }} from "{ROOT}/modules/gdx/color.c";\n'
                       + f'import {{ {records_cases.exports()} }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + f'import {{ Actor, Group, Event, InputEvent, Type }} from "{ROOT}/modules/gdx/scene.c";\n'
                       + ''.join(client_helpers('typescript'))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return upstream, client

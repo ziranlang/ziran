@@ -53,8 +53,13 @@ public final class ZxPower implements AutoCloseable {
         if (lock == null || !lock.isHeld()) {
             PowerManager manager = context.getSystemService(PowerManager.class);
             lock = manager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, tag);
-            lock.setReferenceCounted(false);
         }
+        if (request.has("referenceCounted")
+            && !(request.get("referenceCounted") instanceof Boolean)) {
+            throw new JSONException("Invalid referenceCounted");
+        }
+        lock.setReferenceCounted(
+            request.has("referenceCounted") && request.getBoolean("referenceCounted"));
         lock.acquire(timeout);
         locks.put(id, lock);
     }
@@ -121,7 +126,9 @@ public final class ZxPower implements AutoCloseable {
                 if (lock != null && lock.isHeld()) {
                     lock.release();
                 }
-                locks.remove(id);
+                if (lock == null || !lock.isHeld()) {
+                    locks.remove(id);
+                }
                 break;
             }
             case "vibrate":
@@ -141,6 +148,7 @@ public final class ZxPower implements AutoCloseable {
         closed = true;
         try {
             for (PowerManager.WakeLock lock : locks.values()) {
+                lock.setReferenceCounted(false);
                 if (lock.isHeld()) {
                     lock.release();
                 }

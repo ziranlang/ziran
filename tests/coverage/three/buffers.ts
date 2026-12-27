@@ -316,5 +316,143 @@ export function buffers() {
     geometry.getAttribute("position").getX(0),
     geometry.getAttribute("position").getZ(1)
   ];
+  const indexedMesh = new THREE.BufferGeometry();
+  const next = new THREE.BufferGeometry();
+  const fields = "BufferGeometry.instance.",
+    methods = "BufferGeometry.prototype.";
+  result[fields + "id"] = [Number.isInteger(indexedMesh.id), next.id > indexedMesh.id];
+  result[fields + "uuid"] = [
+    indexedMesh.uuid.length,
+    indexedMesh.uuid !== next.uuid,
+    indexedMesh.uuid[14]
+  ];
+  result[fields + "name"] = [indexedMesh.name, (indexedMesh.name = "triangle")];
+  result[fields + "userData"] = [
+    Object.keys(indexedMesh.userData),
+    (indexedMesh.userData.label = "primary"),
+    Object.keys(next.userData)
+  ];
+  result[fields + "groups"] = [
+    indexedMesh.groups.length,
+    indexedMesh.groups !== next.groups
+  ];
+  result[fields + "drawRange"] = [
+    indexedMesh.drawRange.start,
+    indexedMesh.drawRange.count === Infinity
+  ];
+  result[fields + "indirect"] = indexedMesh.indirect === null;
+  const cmd: any = new THREE.Uint32BufferAttribute([3, 1, 0, 0, 0], 1);
+  result[methods + "setIndirect"] = [
+    indexedMesh.setIndirect(cmd) === indexedMesh,
+    indexedMesh.indirect === cmd
+  ];
+  result[methods + "getIndirect"] = [
+    indexedMesh.getIndirect() === cmd,
+    indexedMesh.setIndirect(null).getIndirect() === null
+  ];
+  const range = indexedMesh.drawRange;
+  indexedMesh.setDrawRange(3, 3);
+  result[methods + "setDrawRange"] = [
+    range === indexedMesh.drawRange,
+    range.start,
+    range.count
+  ];
+  indexedMesh.addGroup(0, 3);
+  indexedMesh.addGroup(3, 3, 7);
+  result[methods + "addGroup"] = indexedMesh.groups.map((g) => [
+    g.start,
+    g.count,
+    g.materialIndex
+  ]);
+  indexedMesh.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], 3)
+  );
+  indexedMesh.setIndex([0, 1, 2, 0, 2, 3]);
+  const morph = new THREE.Float32BufferAttribute(
+    [0, 0, 0, 1, 2, 0, 0, 1, 0, 0, 0, 1],
+    3
+  );
+  result[fields + "morphAttributes"] = [
+    Object.keys(indexedMesh.morphAttributes),
+    indexedMesh.morphAttributes !== next.morphAttributes
+  ];
+  indexedMesh.morphAttributes.position = [morph];
+  result[fields + "morphTargetsRelative"] = [
+    indexedMesh.morphTargetsRelative,
+    (indexedMesh.morphTargetsRelative = true)
+  ];
+  const packedRows = new THREE.InterleavedBuffer(
+    new THREE.Float32BufferAttribute([7, 1, 8, 2, 9, 3, 10, 4], 1).array,
+    2
+  );
+  indexedMesh.setAttribute(
+    "weight",
+    new THREE.InterleavedBufferAttribute(packedRows, 1, 1)
+  );
+  const expanded = indexedMesh.toNonIndexed();
+  expanded.getAttribute("position").setX(1, 5);
+  result[methods + "toNonIndexed"] = [
+    expanded.index === null,
+    expanded.getAttribute("position").count,
+    expanded.getAttribute("position").getY(4),
+    indexedMesh.getAttribute("position").getX(1),
+    expanded.getAttribute("weight").getX(5),
+    expanded.morphAttributes.position![0].getY(1),
+    expanded.morphTargetsRelative,
+    expanded.groups[1].materialIndex
+  ];
+  const duplicate = indexedMesh.clone();
+  duplicate.getAttribute("position").setX(1, 4);
+  duplicate.getIndex()!.setX(1, 3);
+  duplicate.morphAttributes.position![0].setY(1, 8);
+  duplicate.groups[1].start = 0;
+  const solid = new THREE.TetrahedronGeometry(2, 1);
+  const clonedSolid = solid.clone();
+  result[methods + "clone"] = [
+    clonedSolid.type,
+    clonedSolid.parameters.radius,
+    clonedSolid.parameters !== solid.parameters,
+    clonedSolid.getAttribute("position").count,
+    duplicate.name,
+    duplicate.uuid !== indexedMesh.uuid,
+    duplicate.userData === indexedMesh.userData,
+    duplicate.drawRange !== indexedMesh.drawRange,
+    duplicate.drawRange.start,
+    duplicate.morphTargetsRelative,
+    duplicate.getAttribute("position").getX(1),
+    indexedMesh.getAttribute("position").getX(1),
+    indexedMesh.getIndex()!.getX(1),
+    morph.getY(1),
+    indexedMesh.groups[1].start
+  ];
+  next.addGroup(123, 456, 789);
+  next.setAttribute("color", morph);
+  const beforeCopy = next.uuid;
+  result[methods + "copy"] = [
+    next.copy(indexedMesh) === next,
+    beforeCopy === next.uuid,
+    next.hasAttribute("color"),
+    next.groups.length,
+    next.groups[1].materialIndex,
+    next.getIndex() !== indexedMesh.getIndex(),
+    next.morphAttributes.position![0].getY(1)
+  ];
+  const previousGroups = indexedMesh.groups;
+  indexedMesh.clearGroups();
+  result[methods + "clearGroups"] = [
+    indexedMesh.groups.length,
+    previousGroups.length,
+    next.groups.length
+  ];
+  const events: any[] = [];
+  const disposed = (e: any) => {
+    events.push([e.type, e.target === indexedMesh]);
+  };
+  indexedMesh.addEventListener("dispose", disposed);
+  indexedMesh.dispose();
+  indexedMesh.removeEventListener("dispose", disposed);
+  indexedMesh.dispose();
+  result[methods + "dispose"] = events;
   return result;
 }

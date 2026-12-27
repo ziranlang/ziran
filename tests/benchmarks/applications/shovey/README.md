@@ -24,6 +24,16 @@ python3 -B tests/benchmarks/applications/shovey/capture.py \
   --memory-mib 8192 --headroom-mib 2048 --scratch-mib 4096
 ```
 
+For a current SDK comparison, check the production provider selection first.
+The Lua frontend reads the SDK's `modules/love/native.json`. A player built
+with an older locked provider can fail on a new native entry such as
+`love.denseTable`. A failed launch yields no score. The [27 December
+capture](../../suites/omega-20261227/shovey.md) explicitly used development
+links for `ziran/love`, `ziran/lua`, `ziran/zip` and `ziran/crypto` to the
+corresponding SDK modules. Use the [local package link workflow](../../../../docs/packaging.md#local-module-development)
+for that comparison. Preserve existing links and remove only temporary links
+after verification. Report linked SDK results separately from locked builds.
+
 The resource values are conservative allowances supplied by the caller,
 not measured build peaks. Review previous receipts and current workload size
 before choosing them. Admission occurs after acquiring the shared lock and
@@ -38,10 +48,13 @@ command result before launching another capture. A failure preserves evidence
 and never publishes a partial report. This command does not commit or deploy.
 
 Before/after manifests freeze source bytes, installed locked packages, LuaJIT
-headers, compiler/runner and host tools. The source manifest also reads the
-compiler, runtime and runner repositories directly, including new untracked
-sources. A rejected capture identifies the first changed paths. HEADs remain provenance; unrelated
-documentation commits do not change the source-byte verdict. The separate
+headers, compiler/runner and host tools. Each snapshot checks the installed
+host source files under the project cache against `ziran.lock` and records
+their hashes, so edits or removals during a capture invalidate the result.
+The source manifest reads the compiler, runtime and runner repositories
+directly, including new untracked sources. A rejected capture identifies the
+first changed paths. The source-byte check allows unrelated documentation
+commits and records HEADs separately. The separate
 phase report is tied to the exact scored report SHA-256. Temporary builds,
 saves and raw traces remain outside Git. The instrumented build reuses the
 canonical game's exact installed lock cache, without updating package versions.

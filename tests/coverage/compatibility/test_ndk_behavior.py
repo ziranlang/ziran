@@ -164,6 +164,33 @@ class NdkProbes(unittest.TestCase):
     def test_host_records_are_distinct_and_require_every_result(self):
         self.check_complete_probe('hostnames', 4, 66)
 
+    def test_aligned_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('alignment', 3, 150)
+
+    def test_machine_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('machine', 32, 313)
+        checks = behavior.extra_program(machine=True).groups()['sysconf']
+        self.assertEqual(len(checks), 155)
+
+    def test_dns_diagnostics_require_exact_text_and_return_state(self):
+        probe = behavior.extra_program(printq=True)
+        groups = probe.groups()
+        self.assertEqual((len(groups), sum(map(len, groups.values()))), (3, 49))
+        self.assertTrue(groups.keys().isdisjoint(name for name, _, _ in behavior.cases()))
+        for name in behavior.PROBES.keys() - {'printq'}:
+            self.assertTrue(groups.keys().isdisjoint(behavior.extra_program(**{name: True}).groups()), name)
+        output = ''.join(f'{text}|{name} 1\n' for name, _, _, text, _ in probe.cases())
+        self.assertEqual(probe.parse(output), {name: [1] * len(group) for name, group in groups.items()})
+        for name in groups:
+            marker = f'|{name} 1\n'
+            for damaged in (output.replace(marker, 'x' + marker, 1),
+                            output.replace(marker, f'|{name} 0\n', 1)):
+                self.assertIn(0, probe.parse(damaged)[name])
+            for damaged in (output.replace(marker, '', 1), output.replace(marker, f'|{name} 2\n', 1),
+                            output[:-1], output + 'trailing'):
+                with self.assertRaises(ValueError):
+                    probe.parse(damaged)
+
     def test_record_text_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('rrtext', 2, 202)
 

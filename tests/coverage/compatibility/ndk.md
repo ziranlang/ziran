@@ -744,6 +744,39 @@ launches produced inconsistent results. Only the two x86 ABIs receive
 `getrandom` credit and timings. Neither program changes any inputs or
 assertions. Coordinate Moto use before adding `--moto`.
 
+## Aligned storage, system queries and DNS output
+
+Run each standalone check with `python3 tests/coverage/compatibility/ndk_NAME_reference.py`.
+Use `alignment`, `machine` or `printq` for `NAME`. Each checks the pinned x86
+libraries and verifies the ARMv7 link. For nine timed samples run
+`python3 tests/benchmarks/coverage/android_ndk.py --NAME --report site/assets/android-ndk-NAME.json`.
+Coordinate Moto access before adding `--moto` or recording a separate ARM run.
+
+The 150 allocation checks exercise `aligned_alloc`, `posix_memalign` and
+`memalign` with zero, valid and invalid sizes, guards, resizing, writes and
+release. The 49 DNS checks compare complete stream and standard output bytes,
+packet preservation and error state, including single EDNS options. A separate
+multi-option case repeatedly printed the same option on Bionic and was stopped.
+ZX advances through the options. This case earns no credit.
+
+The 313 system checks cover 32 exports. The 150 named `sysconf` selectors and
+five invalid numbers all belong to one export. Tests compare ABI-specific
+limits, live kernel quantities and write boundaries. The first successful
+CPU discovery can change `errno` on Bionic. Check both return values and the
+second call's `errno`. Cache discovery separately checks the first and
+repeated calls. The Moto lacks the CPU cache directory, so the first lookup
+returns zero and sets `ENOENT`. Subsequent lookups preserve `errno`.
+Thread name changes are restored in the same process.
+Cleanup checks exercise paired pushes and pops, including a nested handler.
+No thread creation, thread exit or scheduling policy changes are tested.
+
+Thirty-eight checks exercise five POSIX timer exports with `SIGEV_NONE`.
+They cover five clocks, independent timers, replacement, invalid times and
+expired absolute deadlines. Host timer behavior is kernel-specific. On the
+Linux reference host, disarming a `SIGEV_NONE` wall timer cleared its interval
+but still reported time remaining. This observation earns no extra credit.
+These checks do not cover signals or thread notifications.
+
 ## DNS resource record presentation
 
 `python3 tests/coverage/compatibility/ndk_rrtext_reference.py` runs 202 checks

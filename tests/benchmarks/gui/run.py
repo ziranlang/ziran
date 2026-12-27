@@ -49,6 +49,9 @@ SCRATCH = os.path.join(ROOT, "build", "gui")
 sys.path.insert(0, HERE)
 from session import MEASURED_CPU, Session, Xvfb  # noqa: E402
 
+sys.path.insert(0, os.path.dirname(HERE))
+from page_inputs import changes, snapshot  # noqa: E402
+
 
 def git(*args):
     return subprocess.check_output(["git", "-C", ROOT, *args], text=True).strip()
@@ -81,6 +84,15 @@ def workspace(destination):
 def file_digest(path):
     with open(path, "rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def check_build_inputs(before, built, output):
+    built["changed"] = changes(before, built)
+    with output.open("x") as stream:
+        json.dump(built, stream, indent=2)
+        stream.write("\n")
+    if built["changed"]:
+        raise ValueError("GUI inputs changed during packaging: " + ", ".join(built["changed"][:30]))
 
 
 def launch_inputs(builds):
@@ -756,6 +768,7 @@ def main():
                         help="comma-separated: current,baseline,web")
     parser.add_argument("--baseline-root", help="explicit ZX01 comparison SDK with Git provenance")
     parser.add_argument("--work", help="new directory in which to keep packages and session logs")
+    parser.add_argument("--inputs", type=Path, help="GUI page_inputs.py manifest taken before building")
     parser.add_argument("--output", default=os.path.join(SCRATCH, "report.json"))
     parser.add_argument("--check", action="store_true",
                         help="one quick counter session, no baseline, no files")
@@ -820,6 +833,7 @@ def capture(args, apps, variants, chains, baseline_commit, work):
     if "baseline" in variants:
         report["baseline"] = {"commit": baseline_commit}
 
+    before = json.loads(args.inputs.read_bytes()) if args.inputs else None
     # Build everything first; a failed build records a failure and no timing.
     for app in apps:
         entry = {}
@@ -842,6 +856,8 @@ def capture(args, apps, variants, chains, baseline_commit, work):
 
     # Freeze the actual packaged binaries, providers, configuration and browser files.
     report["launch_sha256"] = {key: launch_inputs(entry) for key, entry in report["builds"].items()}
+    if before is not None:
+        check_build_inputs(before, snapshot("gui", None), Path(work) / "inputs-built.json")
     print("GUI builds complete, launch inputs hashed", flush=True)
     report["hosts"] = {}
     for variant, chain in chains.items():
@@ -895,6 +911,12 @@ def capture(args, apps, variants, chains, baseline_commit, work):
                 raise ValueError("Launch inputs changed during sampling")
         except (OSError, ValueError) as error:
             report["failures"].append({"app": key, "step": "verify launch inputs", "reason": str(error)})
+
+    if before is not None:
+        # The browser harness is opened afresh for each app after packaging.
+        harness = Path(HERE) / "web.mjs"
+        if file_digest(harness) != before["files"][str(harness.relative_to(ROOT))]:
+            raise ValueError("GUI browser harness changed during sampling")
 
     # Aggregate.
     by_key = {}

@@ -53,16 +53,28 @@ start, latency and CPU, and read frame cadence per leg on its own terms.
 From the repository root, through the managed project command service, one
 heavy run at a time. Use a free measurement window.
 
+    mkdir -p build/gui
+    python3 -B tests/benchmarks/page_inputs.py gui --output build/gui/before.json
+    make -j1 build/ziran-ui
     python3 -B tests/benchmarks/gui/run.py --sessions 8 \
+      --inputs build/gui/before.json --work build/gui/capture \
       --variants current,web --output build/gui/report.json
+
+Use a fresh output location on each run. With `--inputs`, the runner records
+`inputs-built.json` in the work directory. A change to the SDK, apps, linked
+modules or harness during packaging stops the run before the first session.
+Practice and Breeze both consume Three. Keep linked modules stable until the
+runner prints `GUI builds complete, launch inputs hashed`. During measurement
+keep the harness and packaged launch inputs stable. SDK source files are no
+longer consumed at that point.
 
 Quick self-check with one native counter session and two measured web visits
 
     python3 tests/benchmarks/gui/run.py --check
 
-The suite exits nonzero when any requested build or session failed, so
-scripted runs surface partial captures instead of reporting success; the
-report JSON always carries the failing steps with their compiler output.
+The suite exits nonzero when any requested build or session fails. The report
+records failing steps and compiler output. A rejected source check stops before
+timing and leaves the changed paths in `inputs-built.json`.
 
 For an explicit comparison, select `--variants current,baseline,web` and
 pass `--baseline-root` with the path to a clean ZX01 SDK with Git history.

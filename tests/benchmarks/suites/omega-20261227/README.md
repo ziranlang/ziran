@@ -1,5 +1,13 @@
 # LÖVE 11.5 and ZX on Omega and the Moto e6 play, 27 December 2026
 
+The latest verified runs give ZX **70 wins in 72 comparisons** across three platforms. These are the most recent results per target. [Wine](#win64-under-wine) was measured in round three, before the follow-up changes. Native Windows remains unmeasured.
+
+| Target | Wins | Geometric mean stock / ZX | Without numeric loop |
+| --- | ---: | ---: | ---: |
+| [Linux](#linux-follow-up) | 24/24 | 3.331× | 2.919× |
+| [Android](#android-follow-up) | 22/24 | 4.745× | 3.641× |
+| [Win64 under Wine](#win64-under-wine) | 24/24 | 3.936× | 3.284× |
+
 ## Fourth round
 
 This follow-up uses [direct circle bounds and translation](https://git.waozi.xyz/ziran/math/commit/176fc4408ca845712a25acb90edc974b742ddfe0) and [contiguous image transfers](https://git.waozi.xyz/ziran/love/commit/a6475187108e1366620646237ec2a2c1f07e1e81). It uses the same workload code and protocol as the [third round](#third-round-across-three-targets). In this section, both change columns compare with that round on the same platform. Times are in milliseconds. The input receipts also identify the original 26 December baselines.
@@ -38,6 +46,41 @@ All 960 [Linux samples](love-linux-4.json) were valid and all 2,673 [input hashe
 | Sprite draws | 0.328931 | 0.314706 | 0.652425 | 2.073× | -4.32% | +6.53% |
 | Sprite batch | 0.254201 | 0.275295 | 0.704695 | 2.560× | +8.30% | +14.61% |
 | Scrolling scene | 1.535105 | 1.707163 | 3.758830 | 2.202× | +11.21% | +10.10% |
+
+### Android follow-up
+
+A clean retry on the Moto e6 play produced **22 of 24 wins** and a **4.745×** geometric mean speedup, or **3.641×** without the numeric loop. Scrolling took 15.27% longer than stock and lost all four pairs. Tiled geometry took 0.90% longer by the pooled median, though ZX won three pairs. Contact detection improved 6.43% over round three. The rendering results show no measured benefit from the full-width copy change in this run.
+
+Fourteen ZX medians and 16 stock medians rose since round three. The median changes were +0.53% and +0.41%. Image copying rose the most on ZX (+16.86%) but still finished 8.90% ahead of stock. That test copies narrow tiles, so it does not use the new full-width transfer. All 24 ZX medians remained below the 26 December baseline.
+
+The [960 samples](love-android-4.json) passed all result checks. The [2,720 input hashes](love-android-4-inputs.json) matched across the retry, which used a newer shared compiler than the Linux run. The benchmark packages and their private data were removed.
+
+| Workload | Prior ZX | ZX | Stock | Stock / ZX | ZX change | Stock change |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Numeric loop | 0.004000 | 0.004115 | 8.641923 | 2099.899× | +2.88% | +0.41% |
+| Entity updates | 0.589923 | 0.569193 | 5.711000 | 10.034× | -3.51% | -1.47% |
+| Draw order | 0.826461 | 0.812539 | 4.323615 | 5.321× | -1.68% | +0.69% |
+| Dialogue assembly | 0.153653 | 0.160077 | 0.586538 | 3.664× | +4.18% | +2.90% |
+| Camera transform | 0.642384 | 0.630423 | 3.578962 | 5.677× | -1.86% | +0.22% |
+| Path sampling | 1.230731 | 1.219039 | 7.902615 | 6.483× | -0.95% | +4.84% |
+| Rigid bodies | 7.246539 | 6.861538 | 26.908423 | 3.922× | -5.31% | +0.16% |
+| Contact detection | 3.331385 | 3.117116 | 7.682001 | 2.464× | -6.43% | +1.28% |
+| Event dispatch | 2.376230 | 2.408423 | 8.533076 | 3.543× | +1.35% | +1.09% |
+| SHA-256 | 18.257270 | 18.404346 | 22.140999 | 1.203× | +0.81% | -0.09% |
+| Base64 | 5.955039 | 6.089923 | 25.207000 | 4.139× | +2.27% | -0.27% |
+| zlib compression | 7.783577 | 7.939654 | 18.150500 | 2.286× | +2.01% | +0.40% |
+| lz4 compression | 0.945423 | 0.925731 | 1.116346 | 1.206× | -2.08% | -0.05% |
+| Packet encoding | 1.125423 | 1.116385 | 3.553000 | 3.183× | -0.80% | +2.31% |
+| Save and reload | 6.375154 | 7.075923 | 20.043962 | 2.833× | +10.99% | +12.39% |
+| PCM samples | 0.055192 | 0.048653 | 7.104615 | 146.025× | -11.85% | -0.60% |
+| Pixel shading | 0.564654 | 0.593461 | 11.811115 | 19.902× | +5.10% | +0.14% |
+| Image copying | 1.755693 | 2.051616 | 2.252000 | 1.098× | +16.86% | +4.64% |
+| PNG round trip | 1.186692 | 1.216923 | 4.210539 | 3.460× | +2.55% | +0.89% |
+| Pixel callbacks | 0.400577 | 0.394615 | 8.580269 | 21.743× | -1.49% | -0.12% |
+| Tiled geometry | 5.108500 | 5.372962 | 5.325192 | 0.991× | +5.18% | +4.63% |
+| Sprite draws | 5.347846 | 5.350192 | 6.056654 | 1.132× | +0.04% | -0.58% |
+| Sprite batch | 5.191269 | 5.204269 | 5.891385 | 1.132× | +0.25% | -2.98% |
+| Scrolling scene | 51.754385 | 53.539653 | 46.449077 | 0.868× | +3.45% | +1.39% |
 
 ## Third round across three targets
 

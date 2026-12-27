@@ -38,11 +38,8 @@ The measured phone was a Moto e6 play running Android 9, ARMv7. Keep native
 Windows distinct from the Wine measurements. The other unmeasured or unsupported
 platforms are listed explicitly in the platform index.
 
-The [game logic replay](applications/shovey/REPLAY.md) is a separate three-way
-CPU experiment involving two identified ZX builds and stock LÖVE. `replay.py
-validate` checks the existing six orders and 176 final boards. It cannot generate
-those builds or replace a new experiment. Apply the twofold Shovey goal only to
-launch-to-exit medians from the same verified rendered run.
+Apply the twofold Shovey goal only to launch-to-exit medians from the same
+verified rendered run.
 
 ## Input identity
 

@@ -1,6 +1,6 @@
 # Omega benchmark diagnostics, 26–27 December 2026
 
-All 12 runnable benchmark groups were measured serially. The [input inventory](inventory.md) identifies the missing historical Shovey CPU replay tools and unavailable platforms. The final cleverWASM run crossed local midnight.
+All 12 runnable benchmark groups were measured serially. The [input inventory](inventory.md) lists the hosts, baselines and unavailable platforms. The final cleverWASM run crossed local midnight.
 
 These pre-d19 measurements used the shared AMD Ryzen 9 9950X Linux host for desktop tests and builds, and a physical Moto e6 play for Android. The folder date uses Asunción local time. The input receipts use UTC. The GUI capture records local time with its offset. The SDK was modified. No release candidate was selected. The measurements are independent of the website and no app locks were changed. The SDK build compiler was byte-identical across Linux LÖVE, CUI and WASM-4. The before and after source manifests matched for each run. All times are milliseconds.
 

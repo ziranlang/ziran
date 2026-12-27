@@ -258,23 +258,24 @@ def native(cache, plan):
                 next(options)
             elif not arg.startswith(("-I", "-D", "-U", "-Wp,", "-include", "-imacros")):
                 codegen.append(arg)
-        # Hash the driver and its code generator/assembler, not only their
-        # version strings. In-place toolchain updates invalidate old objects.
-        tools = []
-        for name in [argv[0], *[
-                run([argv[0], "-print-prog-name=" + name], check=True,
-                    stdout=subprocess.PIPE, env=env).stdout.decode().strip()
-                for name in ("cc1", "as")]]:
-            resolved = shutil.which(name)
-            if resolved:
-                path = Path(resolved).resolve()
-                tools.append([str(path), checksum(path)])
-        configuration = json.dumps([
-            "native-object-2", argv[0], tools, str(Path.cwd()),
-            {key: os.environ.get(key) for key in (
-                "PATH", "GCC_EXEC_PREFIX", "COMPILER_PATH", "LD_LIBRARY_PATH",
-                "LD_PRELOAD", "SOURCE_DATE_EPOCH", "GCC_COMPARE_DEBUG")}
-        ], sort_keys=True).encode()
+        def configuration():
+            # Hash the driver and its code generator/assembler, not only their
+            # version strings. In-place toolchain updates invalidate old objects.
+            tools = []
+            for name in [argv[0], *[
+                    run([argv[0], "-print-prog-name=" + name], check=True,
+                        stdout=subprocess.PIPE, env=env).stdout.decode().strip()
+                    for name in ("cc1", "as")]]:
+                resolved = shutil.which(name)
+                if resolved:
+                    path = Path(resolved).resolve()
+                    tools.append([str(path), checksum(path)])
+            return json.dumps([
+                "native-object-2", argv[0], tools, str(Path.cwd()),
+                {key: os.environ.get(key) for key in (
+                    "PATH", "GCC_EXEC_PREFIX", "COMPILER_PATH", "LD_LIBRARY_PATH",
+                    "LD_PRELOAD", "SOURCE_DATE_EPOCH", "GCC_COMPARE_DEBUG")}
+            ], sort_keys=True).encode()
 
         def compile_one(item):
             position, source = item
@@ -294,7 +295,7 @@ def native(cache, plan):
             run([argv[0], *unit_flags, "-E", "-CC", "-MD", "-MF", depfile, "-MT", "unit",
                  source, "-o", preprocessed], check=True, env=env)
             dependencies = read_dependencies(depfile)
-            digest = hashlib.sha256(configuration)
+            digest = hashlib.sha256(config.result())
             digest.update(json.dumps(unit_flags).encode())
             with preprocessed.open("rb") as file:
                 for block in iter(lambda: file.read(65536), b""):
@@ -317,6 +318,9 @@ def native(cache, plan):
 
         workers = worker_limit()
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+            # Submit first so a single worker also makes progress. Hash the
+            # toolchain while other workers preprocess the largest units.
+            config = pool.submit(configuration)
             # Largest translation units start first; restore link order by
             # replacing each source at its original argument position.
             ordered = sorted(sources, key=lambda item: Path(item[1]).stat().st_size,
@@ -329,6 +333,7 @@ def native(cache, plan):
                 changed = [dep for dep in dependencies if newer(dep, begun)]
                 if not changed:
                     break
+            config.result()  # Propagate tool failures even for link-only plans.
         refuse_changes(changed)
         for position, obj, _, _ in compiled:
             argv[position] = obj

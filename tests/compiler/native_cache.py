@@ -62,7 +62,8 @@ def main():
                     return stream.getvalue()
 
             assert 'reused=0' in build(3)
-            assert 'reused=1' in build(3)
+            with patch.dict(os.environ, ZIRAN_BUILD_JOBS='1'):
+                assert 'reused=1' in build(3)
             # Content changes invalidate even when timestamps are restored.
             stamp = header.stat()
             header.write_text('#define VALUE 5\n')

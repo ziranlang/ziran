@@ -245,6 +245,208 @@ export function buffers() {
     shared,
     "isInterleavedBuffer"
   );
+  // GLBufferAttribute retains an opaque handle. These checks exercise the
+  // descriptor API and versioning without issuing GPU calls.
+  const glField = "GLBufferAttribute.instance.",
+    glMethod = "GLBufferAttribute.prototype.";
+  const handle = {},
+    replacement = {};
+  const stream = new THREE.GLBufferAttribute(handle, 5126, 3, 4, 6, true);
+  result[glField + "buffer"] = stream.buffer === handle;
+  result[glField + "isGLBufferAttribute"] = marker(stream, "isGLBufferAttribute");
+  result[glField + "count"] = stream.count;
+  result[glField + "type"] = stream.type;
+  result[glField + "itemSize"] = stream.itemSize;
+  result[glField + "elementSize"] = stream.elementSize;
+  result[glField + "normalized"] = [stream.normalized, gpu.normalized];
+  result[glField + "name"] = [stream.name, (stream.name = "vertices"), stream.name];
+  result[glMethod + "setBuffer"] = [
+    stream.setBuffer(replacement) === stream,
+    stream.buffer === replacement,
+    stream.buffer === handle
+  ];
+  result[glMethod + "setType"] = [
+    stream.setType(5123, 2) === stream,
+    stream.type,
+    stream.elementSize
+  ];
+  result[glMethod + "setCount"] = [stream.setCount(12) === stream, stream.count];
+  result[glMethod + "setItemSize"] = [
+    stream.setItemSize(2) === stream,
+    stream.itemSize
+  ];
+  result[glField + "version"] = stream.version;
+  function dirty(type: string, target: any, targetStorage: any) {
+    const versions = [targetStorage.version];
+    for (const flag of [true, false, 1, true]) {
+      target.needsUpdate = flag;
+      versions.push(targetStorage.version);
+    }
+    result[type + ".prototype.needsUpdate"] = [
+      versions,
+      target.needsUpdate === undefined
+    ];
+  }
+  dirty("GLBufferAttribute", stream, stream);
+  dirty("BufferAttribute", plain, plain);
+  dirty("InterleavedBuffer", shared, shared);
+  dirty("InterleavedBufferAttribute", view, shared);
+  const attrKey = "BufferAttribute.prototype.",
+    rowKey = "InterleavedBuffer.prototype.";
+  const sourceAttr = new THREE.Float32BufferAttribute([1, 2, 3, 4, 5, 6], 3);
+  sourceAttr.name = "normal";
+  sourceAttr.setUsage(THREE.DynamicDrawUsage);
+  const destAttr = new THREE.Float32BufferAttribute([0, 1, 2, 3], 2);
+  result["BufferAttribute.instance.id"] = [
+    Number.isInteger(sourceAttr.id),
+    destAttr.id === sourceAttr.id + 1,
+    Object.keys(sourceAttr).includes("id")
+  ];
+  result["BufferAttribute.instance.gpuType"] = [
+    sourceAttr.gpuType,
+    (sourceAttr.gpuType = THREE.IntType),
+    sourceAttr.gpuType
+  ];
+  result[attrKey + "copyAt"] = [
+    destAttr.copyAt(0, sourceAttr, 1) === destAttr,
+    Array.from(destAttr.array)
+  ];
+  result[attrKey + "copyArray"] = [
+    destAttr.copyArray([9, 8, 7]) === destAttr,
+    Array.from(destAttr.array)
+  ];
+  result[attrKey + "copy"] = [
+    destAttr.copy(sourceAttr) === destAttr,
+    destAttr.name,
+    destAttr.count,
+    destAttr.itemSize,
+    destAttr.normalized,
+    destAttr.usage,
+    destAttr.gpuType,
+    destAttr.array !== sourceAttr.array,
+    Array.from(destAttr.array)
+  ];
+  const clonedAttr = sourceAttr.clone();
+  clonedAttr.setZ(0, 17);
+  result[attrKey + "clone"] = [
+    clonedAttr !== sourceAttr,
+    clonedAttr.name,
+    clonedAttr.usage,
+    clonedAttr.gpuType,
+    clonedAttr.getZ(0),
+    sourceAttr.getZ(0)
+  ];
+  const ibSource = new THREE.InterleavedBuffer(sourceAttr.array, 3).setUsage(
+    THREE.DynamicDrawUsage
+  );
+  const ibDest = new THREE.InterleavedBuffer(
+    new THREE.Float32BufferAttribute([10, 20, 30, 40], 2).array,
+    2
+  );
+  const linkedView = new THREE.InterleavedBufferAttribute(ibDest, 2, 1);
+  result["InterleavedBuffer.instance.uuid"] = [
+    ibSource.uuid.length,
+    ibSource.uuid[14],
+    ibSource.uuid !== ibDest.uuid
+  ];
+  result[rowKey + "copyAt"] = [
+    // The r180 implementation reads stride from a buffer. Its declaration
+    // incorrectly specifies an attribute view here.
+    (
+      ibDest as unknown as {
+        copyAt(i: number, source: typeof ibSource, j: number): unknown;
+      }
+    ).copyAt(1, ibSource, 0) === ibDest,
+    Array.from(ibDest.array)
+  ];
+  result[rowKey + "copy"] = [
+    ibDest.copy(ibSource) === ibDest,
+    ibDest.array !== ibSource.array,
+    ibDest.count,
+    ibDest.stride,
+    ibDest.usage,
+    linkedView.array === ibDest.array,
+    linkedView.count,
+    linkedView.getX(1),
+    Array.from(ibDest.array)
+  ];
+  const destInstanced = new THREE.InstancedBufferAttribute(destAttr.array, 3);
+  result["InstancedBufferAttribute.instance.isInstancedBufferAttribute"] = marker(
+    instanced,
+    "isInstancedBufferAttribute"
+  );
+  result["InstancedBufferAttribute.prototype.copy"] = [
+    destInstanced.copy(instanced) === destInstanced,
+    destInstanced.meshPerAttribute,
+    destInstanced.itemSize,
+    destInstanced.array !== instanced.array
+  ];
+  const destPacked = new THREE.InstancedInterleavedBuffer(destAttr.array, 3);
+  result["InstancedInterleavedBuffer.instance.isInstancedInterleavedBuffer"] = marker(
+    packed,
+    "isInstancedInterleavedBuffer"
+  );
+  result["InstancedInterleavedBuffer.prototype.copy"] = [
+    destPacked.copy(packed) === destPacked,
+    destPacked.meshPerAttribute,
+    destPacked.stride,
+    destPacked.array !== packed.array
+  ];
+  const fromBytes = new THREE.Uint8BufferAttribute([0, 127, 255], 3, true);
+  const encoded = fromBytes.toJSON();
+  fromBytes.setX(0, 1);
+  result[attrKey + "toJSON"] = [
+    sourceAttr.toJSON(),
+    encoded,
+    fromBytes.getX(0),
+    plain.toJSON()
+  ];
+  result["InstancedBufferAttribute.prototype.toJSON"] = destInstanced.toJSON();
+  function mapRows(type: string, target: any) {
+    const key = type + ".prototype.";
+    const translation = new THREE.Matrix4().makeTranslation(3, 5, 7);
+    const normal = new THREE.Matrix3().set(0, -1, 0, 1, 0, 0, 0, 0, 1);
+    result[key + "applyMatrix4"] = [
+      target.applyMatrix4(translation) === target,
+      Array.from(target.array)
+    ];
+    result[key + "applyNormalMatrix"] = [
+      target.applyNormalMatrix(normal) === target,
+      Array.from(target.array)
+    ];
+    result[key + "transformDirection"] = [
+      target.transformDirection(translation) === target,
+      Array.from(target.array)
+    ];
+  }
+  const positionRows = new THREE.Float32BufferAttribute([-2, -5, -7, -3, -1, -7], 3);
+  const strided = new THREE.InterleavedBuffer(
+    new THREE.Float32BufferAttribute([44, -2, -5, -7, 45, -3, -1, -7], 4).array,
+    4
+  );
+  mapRows("BufferAttribute", positionRows);
+  mapRows(
+    "InterleavedBufferAttribute",
+    new THREE.InterleavedBufferAttribute(strided, 3, 1)
+  );
+  // The second pair needs Float32 rounding after normalization, even with
+  // an interleaved view and a nonzero offset into the backing array.
+  const mixedRows = new THREE.InterleavedBuffer(
+    new THREE.Float32BufferAttribute([13, 3, 4, 0, 17, -2, 1, 3], 4).array,
+    4
+  );
+  const directions = new THREE.InterleavedBufferAttribute(mixedRows, 3, 1);
+  directions.applyNormalMatrix(new THREE.Matrix3());
+  result["InterleavedBufferAttribute.prototype.applyNormalMatrix"].push(
+    Array.from(mixedRows.array)
+  );
+  const transform2 = new THREE.Matrix3().makeTranslation(2, 4);
+  const pairAttr = new THREE.Float32BufferAttribute([1, 2, 3, 4], 2);
+  result[attrKey + "applyMatrix3"] = [
+    pairAttr.applyMatrix3(transform2) === pairAttr,
+    Array.from(pairAttr.array),
+    Array.from(positionRows.applyMatrix3(transform2).array)
+  ];
   const bits = new THREE.Float16BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0], 4);
   components("Float16BufferAttribute", bits);
   result["Float16BufferAttribute.instance.isFloat16BufferAttribute"] = marker(

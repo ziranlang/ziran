@@ -41,7 +41,10 @@ the SDK modules directly, and `export` names a non-`App` export, as the
 gallery showcase does. Set `stylesheet` to the name of a sibling CSS file imported
 by the fixture. Both staged sources resolve the same stylesheet. The report
 includes its SHA-256 and the React bundle's CSS transfer size. The showcase
-checks the computed grid layout on each runtime before accepting startup.
+checks the rendered card bounds on each runtime before accepting startup.
+The sampler spans both columns, with the album and settings side by side below.
+ZX draws to a canvas and positions the accessibility elements over it. Their
+CSS display property describes the overlay, so it cannot establish grid layout.
 
 ## Reading the results
 

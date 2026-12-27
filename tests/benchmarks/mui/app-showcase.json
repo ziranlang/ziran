@@ -3,7 +3,7 @@
   "staged": true,
   "stylesheet": "showcase.css",
   "export": "Showcase",
-  "ready": "!!document.querySelector('.showcase') && getComputedStyle(document.querySelector('.showcase')).display==='grid' && document.querySelector('.cart-actions output')?.textContent==='0 items in cart' && !!document.querySelector('.song-settings input') && !!document.querySelector('[aria-label=\"Play music\"]')",
+  "ready": "(() => { const [top, album, settings] = ['.sampler', '.album', '.song-settings'].map(s => document.querySelector('.showcase > ' + s)?.getBoundingClientRect()); return top?.height > 0 && album?.width > 0 && settings?.width > 0 && album.top > top.bottom && album.right < settings.left && Math.abs(album.top - settings.top) < 2 && top.width > album.width + settings.width; })() && document.querySelector('.cart-actions output')?.textContent==='0 items in cart' && !!document.querySelector('.song-settings input') && !!document.querySelector('[aria-label=\"Play music\"]')",
   "steps": [
     {
       "name": "Add to cart",

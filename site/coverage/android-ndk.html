@@ -183,7 +183,7 @@
               aria-labelledby="android-ndk-diagram-title"
             >
               <title id="android-ndk-diagram-title">
-                Android NDK · 2,751 passed, 0 failing, 15,702 untested
+                Android NDK · 2,802 passed, 0 failing, 15,651 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -191,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="41.21508 276.46015"
+                stroke-dasharray="41.97916 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -200,16 +200,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-41.21508"
+                stroke-dashoffset="-41.97916"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">14.9%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">15.2%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android NDK">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  >2,751</strong
+                  >2,802</strong
                 >
               </li>
               <li>
@@ -217,7 +217,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >15,702</strong
+                  >15,651</strong
                 >
               </li>
             </ul>
@@ -269,6 +269,13 @@
           arm-linux-androideabi.
         </p>
         <p>
+          The file actions program checks list lifetime and descriptor errors without
+          starting a child process. It also checks catalog errors, conversion bytes,
+          buffer positions, partial writes, seeded sequences and restored generator
+          state. Its measured targets are i686-linux-android, x86_64-linux-android,
+          arm-linux-androideabi.
+        </p>
+        <p>
           The trap program checks exception masks, held environments and synchronous
           SIGFPE delivery from explicit raises. It does not test implicit arithmetic
           traps. Its measured targets are i686-linux-android, x86_64-linux-android.
@@ -292,21 +299,21 @@
               </tr>
               <tr>
                 <th scope="row">arm-linux-androideabi</th>
-                <td>915</td>
+                <td>932</td>
                 <td>0</td>
-                <td>3,749</td>
+                <td>3,732</td>
               </tr>
               <tr>
                 <th scope="row">i686-linux-android</th>
-                <td>918</td>
+                <td>935</td>
                 <td>0</td>
-                <td>3,719</td>
+                <td>3,702</td>
               </tr>
               <tr>
                 <th scope="row">x86_64-linux-android</th>
-                <td>918</td>
+                <td>935</td>
                 <td>0</td>
-                <td>3,658</td>
+                <td>3,641</td>
               </tr>
             </tbody>
           </table>
@@ -385,6 +392,15 @@
                 <td>26.945</td>
                 <td>14.836</td>
                 <td>74.990</td>
+              </tr>
+              <tr>
+                <th scope="row">File actions and conversion</th>
+                <td>759</td>
+                <td>1.524</td>
+                <td>1.485</td>
+                <td>10.261</td>
+                <td>3.810</td>
+                <td>61.592</td>
               </tr>
               <tr>
                 <th scope="row">Floating-point trap</th>
@@ -1519,6 +1535,27 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:catclose@@LIBC_O</th>
+                <td>unavailable catalog</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:catgets@@LIBC_O</th>
+                <td>message 0 · message 1 · message -1</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:catopen@@LIBC_O</th>
+                <td>
+                  &quot;&quot;, 0 · &quot;ziran&quot;, NL_CAT_LOCALE ·
+                  &quot;/missing/file&quot;, 0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:cfgetispeed@@LIBC</th>
                 <td>B0 · B9600 · B115200 · B4000000</td>
                 <td>Passed</td>
@@ -2216,6 +2253,156 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:iconv@@LIBC_P</th>
+                <td>
+                  reset with absent input · invalid handle · resume after a short write
+                  at a surrogate pair · resume after an incomplete character · UTF-8 to
+                  UTF-8, 41c3a1e6bca2f09f8c80f48fbfbf, 14 bytes · UTF-8 to UTF-8,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 13 bytes · UTF-8 to UTF-16LE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 14 bytes · UTF-8 to UTF-16LE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 13 bytes · UTF-8 to UTF-16BE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 14 bytes · UTF-8 to UTF-16BE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 13 bytes · UTF-8 to UTF-32LE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 20 bytes · UTF-8 to UTF-32LE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 19 bytes · UTF-8 to UTF-32BE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 20 bytes · UTF-8 to UTF-32BE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 19 bytes · UTF-8 to WCHAR_T,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 20 bytes · UTF-8 to WCHAR_T,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 19 bytes · UTF-8 to US-ASCII, 417a217f,
+                  4 bytes · UTF-8 to US-ASCII, 417a217f, 3 bytes · UTF-16LE to UTF-8,
+                  4100e100226f3cd800dfffdbffdf, 14 bytes · UTF-16LE to UTF-8,
+                  4100e100226f3cd800dfffdbffdf, 13 bytes · UTF-16LE to UTF-16LE,
+                  4100e100226f3cd800dfffdbffdf, 14 bytes · UTF-16LE to UTF-16LE,
+                  4100e100226f3cd800dfffdbffdf, 13 bytes · UTF-16LE to UTF-16BE,
+                  4100e100226f3cd800dfffdbffdf, 14 bytes · UTF-16LE to UTF-16BE,
+                  4100e100226f3cd800dfffdbffdf, 13 bytes · UTF-16LE to UTF-32LE,
+                  4100e100226f3cd800dfffdbffdf, 20 bytes · UTF-16LE to UTF-32LE,
+                  4100e100226f3cd800dfffdbffdf, 19 bytes · UTF-16LE to UTF-32BE,
+                  4100e100226f3cd800dfffdbffdf, 20 bytes · UTF-16LE to UTF-32BE,
+                  4100e100226f3cd800dfffdbffdf, 19 bytes · UTF-16LE to WCHAR_T,
+                  4100e100226f3cd800dfffdbffdf, 20 bytes · UTF-16LE to WCHAR_T,
+                  4100e100226f3cd800dfffdbffdf, 19 bytes · UTF-16LE to US-ASCII,
+                  41007a0021007f00, 4 bytes · UTF-16LE to US-ASCII, 41007a0021007f00, 3
+                  bytes · UTF-16BE to UTF-8, 004100e16f22d83cdf00dbffdfff, 14 bytes ·
+                  UTF-16BE to UTF-8, 004100e16f22d83cdf00dbffdfff, 13 bytes · UTF-16BE
+                  to UTF-16LE, 004100e16f22d83cdf00dbffdfff, 14 bytes · UTF-16BE to
+                  UTF-16LE, 004100e16f22d83cdf00dbffdfff, 13 bytes · UTF-16BE to
+                  UTF-16BE, 004100e16f22d83cdf00dbffdfff, 14 bytes · UTF-16BE to
+                  UTF-16BE, 004100e16f22d83cdf00dbffdfff, 13 bytes · UTF-16BE to
+                  UTF-32LE, 004100e16f22d83cdf00dbffdfff, 20 bytes · UTF-16BE to
+                  UTF-32LE, 004100e16f22d83cdf00dbffdfff, 19 bytes · UTF-16BE to
+                  UTF-32BE, 004100e16f22d83cdf00dbffdfff, 20 bytes · UTF-16BE to
+                  UTF-32BE, 004100e16f22d83cdf00dbffdfff, 19 bytes · UTF-16BE to
+                  WCHAR_T, 004100e16f22d83cdf00dbffdfff, 20 bytes · UTF-16BE to WCHAR_T,
+                  004100e16f22d83cdf00dbffdfff, 19 bytes · UTF-16BE to US-ASCII,
+                  0041007a0021007f, 4 bytes · UTF-16BE to US-ASCII, 0041007a0021007f, 3
+                  bytes · UTF-32LE to UTF-8, 41000000e1000000226f000000f30100ffff1000,
+                  14 bytes · UTF-32LE to UTF-8,
+                  41000000e1000000226f000000f30100ffff1000, 13 bytes · UTF-32LE to
+                  UTF-16LE, 41000000e1000000226f000000f30100ffff1000, 14 bytes ·
+                  UTF-32LE to UTF-16LE, 41000000e1000000226f000000f30100ffff1000, 13
+                  bytes · UTF-32LE to UTF-16BE,
+                  41000000e1000000226f000000f30100ffff1000, 14 bytes · UTF-32LE to
+                  UTF-16BE, 41000000e1000000226f000000f30100ffff1000, 13 bytes ·
+                  UTF-32LE to UTF-32LE, 41000000e1000000226f000000f30100ffff1000, 20
+                  bytes · UTF-32LE to UTF-32LE,
+                  41000000e1000000226f000000f30100ffff1000, 19 bytes · UTF-32LE to
+                  UTF-32BE, 41000000e1000000226f000000f30100ffff1000, 20 bytes ·
+                  UTF-32LE to UTF-32BE, 41000000e1000000226f000000f30100ffff1000, 19
+                  bytes · UTF-32LE to WCHAR_T, 41000000e1000000226f000000f30100ffff1000,
+                  20 bytes · UTF-32LE to WCHAR_T,
+                  41000000e1000000226f000000f30100ffff1000, 19 bytes · UTF-32LE to
+                  US-ASCII, 410000007a000000210000007f000000, 4 bytes · UTF-32LE to
+                  US-ASCII, 410000007a000000210000007f000000, 3 bytes · UTF-32BE to
+                  UTF-8, 00000041000000e100006f220001f3000010ffff, 14 bytes · UTF-32BE
+                  to UTF-8, 00000041000000e100006f220001f3000010ffff, 13 bytes ·
+                  UTF-32BE to UTF-16LE, 00000041000000e100006f220001f3000010ffff, 14
+                  bytes · UTF-32BE to UTF-16LE,
+                  00000041000000e100006f220001f3000010ffff, 13 bytes · UTF-32BE to
+                  UTF-16BE, 00000041000000e100006f220001f3000010ffff, 14 bytes ·
+                  UTF-32BE to UTF-16BE, 00000041000000e100006f220001f3000010ffff, 13
+                  bytes · UTF-32BE to UTF-32LE,
+                  00000041000000e100006f220001f3000010ffff, 20 bytes · UTF-32BE to
+                  UTF-32LE, 00000041000000e100006f220001f3000010ffff, 19 bytes ·
+                  UTF-32BE to UTF-32BE, 00000041000000e100006f220001f3000010ffff, 20
+                  bytes · UTF-32BE to UTF-32BE,
+                  00000041000000e100006f220001f3000010ffff, 19 bytes · UTF-32BE to
+                  WCHAR_T, 00000041000000e100006f220001f3000010ffff, 20 bytes · UTF-32BE
+                  to WCHAR_T, 00000041000000e100006f220001f3000010ffff, 19 bytes ·
+                  UTF-32BE to US-ASCII, 000000410000007a000000210000007f, 4 bytes ·
+                  UTF-32BE to US-ASCII, 000000410000007a000000210000007f, 3 bytes ·
+                  WCHAR_T to UTF-8, 41000000e1000000226f000000f30100ffff1000, 14 bytes ·
+                  WCHAR_T to UTF-8, 41000000e1000000226f000000f30100ffff1000, 13 bytes ·
+                  WCHAR_T to UTF-16LE, 41000000e1000000226f000000f30100ffff1000, 14
+                  bytes · WCHAR_T to UTF-16LE, 41000000e1000000226f000000f30100ffff1000,
+                  13 bytes · WCHAR_T to UTF-16BE,
+                  41000000e1000000226f000000f30100ffff1000, 14 bytes · WCHAR_T to
+                  UTF-16BE, 41000000e1000000226f000000f30100ffff1000, 13 bytes · WCHAR_T
+                  to UTF-32LE, 41000000e1000000226f000000f30100ffff1000, 20 bytes ·
+                  WCHAR_T to UTF-32LE, 41000000e1000000226f000000f30100ffff1000, 19
+                  bytes · WCHAR_T to UTF-32BE, 41000000e1000000226f000000f30100ffff1000,
+                  20 bytes · WCHAR_T to UTF-32BE,
+                  41000000e1000000226f000000f30100ffff1000, 19 bytes · WCHAR_T to
+                  WCHAR_T, 41000000e1000000226f000000f30100ffff1000, 20 bytes · WCHAR_T
+                  to WCHAR_T, 41000000e1000000226f000000f30100ffff1000, 19 bytes ·
+                  WCHAR_T to US-ASCII, 410000007a000000210000007f000000, 4 bytes ·
+                  WCHAR_T to US-ASCII, 410000007a000000210000007f000000, 3 bytes ·
+                  US-ASCII to UTF-8, 417a217f, 4 bytes · US-ASCII to UTF-8, 417a217f, 3
+                  bytes · US-ASCII to UTF-16LE, 417a217f, 8 bytes · US-ASCII to
+                  UTF-16LE, 417a217f, 7 bytes · US-ASCII to UTF-16BE, 417a217f, 8 bytes
+                  · US-ASCII to UTF-16BE, 417a217f, 7 bytes · US-ASCII to UTF-32LE,
+                  417a217f, 16 bytes · US-ASCII to UTF-32LE, 417a217f, 15 bytes ·
+                  US-ASCII to UTF-32BE, 417a217f, 16 bytes · US-ASCII to UTF-32BE,
+                  417a217f, 15 bytes · US-ASCII to WCHAR_T, 417a217f, 16 bytes ·
+                  US-ASCII to WCHAR_T, 417a217f, 15 bytes · US-ASCII to US-ASCII,
+                  417a217f, 4 bytes · US-ASCII to US-ASCII, 417a217f, 3 bytes · UTF8 to
+                  UTF8, 80, 100 bytes · UTF8 to UTF8, c080, 100 bytes · UTF8 to UTF8,
+                  e282, 100 bytes · UTF8 to UTF8, eda080, 100 bytes · UTF16LE to UTF8,
+                  41, 100 bytes · UTF16BE to UTF8, d800, 100 bytes · UTF16LE to UTF8,
+                  00dc, 100 bytes · UTF32BE to UTF8, 000041, 100 bytes · ASCII to UTF8,
+                  80, 100 bytes · UTF8 to UTF8, , 0 bytes · UTF8 to ASCII,
+                  61c3a1e6bca27a, 100 bytes · UTF8 to ASCII//TRANSLIT, 61c3a1e6bca27a,
+                  100 bytes · UTF8 to ASCII//IGNORE, 61c3a1e6bca27a, 100 bytes · UTF8 to
+                  UTF16LE, 00, 3 bytes · UTF16LE to UTF8, 410000005a00, 100 bytes ·
+                  UTF32LE to UTF8, 41000000000000005a000000, 100 bytes · UTF16BE to
+                  UTF8, 00410000005a, 100 bytes · UTF32BE to UTF8,
+                  00000041000000000000005a, 100 bytes · UTF8 to UTF32BE, f0908080, 0
+                  bytes · UTF8 to UTF32BE, f0908080, 1 bytes · UTF8 to UTF32BE,
+                  f0908080, 2 bytes · UTF8 to UTF32BE, f0908080, 3 bytes · UTF8 to
+                  UTF32BE, f0908080, 4 bytes · UTF8 to UTF8, c0, 100 bytes · UTF8 to
+                  UTF8, c1, 100 bytes · UTF8 to UTF8, eda0, 100 bytes · UTF8 to UTF8,
+                  f5, 100 bytes · UTF8 to UTF8, f080, 100 bytes · UTF8 to UTF8, f4a0,
+                  100 bytes · UTF8 to UTF8, f7, 100 bytes · UTF8 to UTF8, e261, 100
+                  bytes · UTF8 to UTF8, f8, 100 bytes · UTF8 to UTF8, ff, 100 bytes ·
+                  UTF8 to UTF8, f5808080, 100 bytes · UTF8 to UTF8, f7808080, 100 bytes
+                  · UTF16BE to UTF8, d8000041, 100 bytes · UTF16BE to UTF8, dbffdbff,
+                  100 bytes · UTF32BE to UTF8, 0000d800, 100 bytes · UTF32BE to UTF8,
+                  00110000, 100 bytes · UTF32BE to UTF8, 001fffff, 100 bytes · UTF32BE
+                  to UTF8, 00200000, 100 bytes · UTF32BE to UTF8, ffffffff, 100 bytes
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:iconv_close@@LIBC_P</th>
+                <td>invalid handle · independent handles</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:iconv_open@@LIBC_P</th>
+                <td>
+                  UTF-8 · UTF-16LE · UTF-16BE · UTF-32LE · UTF-32BE · WCHAR_T · US-ASCII
+                  · UTF008 · ut F-8 · us_ascii · ASCII//TRANSLIT · ASCII//IGNORE ·
+                  reject &quot;&quot; · reject &quot;utf16&quot; · reject
+                  &quot;latin1&quot; · reject &quot;UTF-7&quot; · reject
+                  &quot;UTF8//ignore&quot; · reject &quot;utf8//other&quot; · reject
+                  &quot;utf32&quot; · source suffix
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:imaxabs@@LIBC</th>
                 <td>imaxabs(-319) · imaxabs(0) · imaxabs(477)</td>
                 <td>Passed</td>
@@ -2330,6 +2517,18 @@
                   256.1.2.3 · invalid 1..2.3 · invalid ::1:: · invalid 1:2: · invalid
                   1:2:3:4:5:6:7:8:9 · invalid ::ffff:256.0.1.1 · invalid 1:gg:: ·
                   unsupported family
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:initstate@@LIBC</th>
+                <td>
+                  reject 0 bytes · reject 1 bytes · reject 7 bytes · 8 bytes, state type
+                  0 · 31 bytes, state type 0 · 32 bytes, state type 1 · 63 bytes, state
+                  type 1 · 64 bytes, state type 2 · 127 bytes, state type 2 · 128 bytes,
+                  state type 3 · 255 bytes, state type 3 · 256 bytes, state type 4 · 320
+                  bytes, state type 4
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -3242,6 +3441,78 @@
               </tr>
               <tr>
                 <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawn_file_actions_addchdir_np@@LIBC_U
+                </th>
+                <td>
+                  defer &quot;&quot; · defer &quot;.&quot; · defer &quot;..&quot; ·
+                  defer &quot;/missing/path&quot;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawn_file_actions_addclose@@LIBC_P
+                </th>
+                <td>INT_MIN · -1 · 0 · 1 · 27 · INT_MAX</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawn_file_actions_adddup2@@LIBC_P
+                </th>
+                <td>
+                  1, INT_MIN · 1, -1 · 1, 0 · 1, 1 · 1, 27 · 1, INT_MAX · INT_MIN, 2 ·
+                  -1, 2 · 0, 2 · 1, 2 · 27, 2 · INT_MAX, 2
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawn_file_actions_addfchdir_np@@LIBC_U
+                </th>
+                <td>INT_MIN · -1 · 0 · 1 · 27 · INT_MAX</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawn_file_actions_addopen@@LIBC_P
+                </th>
+                <td>
+                  INT_MIN, &quot;out&quot;, O_CREAT | O_WRONLY | O_TRUNC, 0640 · -1,
+                  &quot;out&quot;, O_CREAT | O_WRONLY | O_TRUNC, 0640 · 0,
+                  &quot;out&quot;, O_CREAT | O_WRONLY | O_TRUNC, 0640 · 1,
+                  &quot;out&quot;, O_CREAT | O_WRONLY | O_TRUNC, 0640 · 27,
+                  &quot;out&quot;, O_CREAT | O_WRONLY | O_TRUNC, 0640 · INT_MAX,
+                  &quot;out&quot;, O_CREAT | O_WRONLY | O_TRUNC, 0640
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawn_file_actions_destroy@@LIBC_P
+                </th>
+                <td>
+                  release 0 actions and reinitialize · release 1 actions and
+                  reinitialize · release 40 actions and reinitialize
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:posix_spawn_file_actions_init@@LIBC_P
+                </th>
+                <td>two independent lists</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
                   arm-linux-androideabi/libc.so:posix_spawnattr_destroy@@LIBC_P
                 </th>
                 <td>initialize, change, destroy and initialize again</td>
@@ -3871,6 +4142,21 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:random@@LIBC</th>
+                <td>
+                  initial state and range · srand(0), sixth value · rand_r(0) leaves the
+                  shared state alone · srand(1), sixth value · rand_r(1) leaves the
+                  shared state alone · srand(1234567), sixth value · rand_r(1234567)
+                  leaves the shared state alone · srand(2147483647), sixth value ·
+                  rand_r(2147483647) leaves the shared state alone · srand(2147483648),
+                  sixth value · rand_r(2147483648) leaves the shared state alone ·
+                  srand(4294967295), sixth value · rand_r(4294967295) leaves the shared
+                  state alone
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:realloc@@LIBC</th>
                 <td>realloc(p, 3) · realloc(p, 8) · realloc(p, 32)</td>
                 <td>Passed</td>
@@ -3953,6 +4239,19 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:setmntent@@LIBC</th>
                 <td>invalid rows, two complete records and EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:setstate@@LIBC</th>
+                <td>
+                  suspend after two draws, 8 bytes · suspend after two draws, 31 bytes ·
+                  suspend after two draws, 32 bytes · suspend after two draws, 63 bytes
+                  · suspend after two draws, 64 bytes · suspend after two draws, 127
+                  bytes · suspend after two draws, 128 bytes · suspend after two draws,
+                  255 bytes · suspend after two draws, 256 bytes · suspend after two
+                  draws, 320 bytes
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -4073,6 +4372,17 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:srand@@LIBC</th>
                 <td>repeat seed 37, change to 91, compare 16 draws and range</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:srandom@@LIBC</th>
+                <td>
+                  seed 0, interleaved rand and random · seed 1, interleaved rand and
+                  random · seed 1234567, interleaved rand and random · seed 2147483647,
+                  interleaved rand and random · seed 2147483648, interleaved rand and
+                  random · seed 4294967295, interleaved rand and random
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -8457,6 +8767,27 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:catclose@@LIBC_O</th>
+                <td>unavailable catalog</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:catgets@@LIBC_O</th>
+                <td>message 0 · message 1 · message -1</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:catopen@@LIBC_O</th>
+                <td>
+                  &quot;&quot;, 0 · &quot;ziran&quot;, NL_CAT_LOCALE ·
+                  &quot;/missing/file&quot;, 0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:cfgetispeed@@LIBC</th>
                 <td>B0 · B9600 · B115200 · B4000000</td>
                 <td>Passed</td>
@@ -9134,6 +9465,156 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:iconv@@LIBC_P</th>
+                <td>
+                  reset with absent input · invalid handle · resume after a short write
+                  at a surrogate pair · resume after an incomplete character · UTF-8 to
+                  UTF-8, 41c3a1e6bca2f09f8c80f48fbfbf, 14 bytes · UTF-8 to UTF-8,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 13 bytes · UTF-8 to UTF-16LE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 14 bytes · UTF-8 to UTF-16LE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 13 bytes · UTF-8 to UTF-16BE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 14 bytes · UTF-8 to UTF-16BE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 13 bytes · UTF-8 to UTF-32LE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 20 bytes · UTF-8 to UTF-32LE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 19 bytes · UTF-8 to UTF-32BE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 20 bytes · UTF-8 to UTF-32BE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 19 bytes · UTF-8 to WCHAR_T,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 20 bytes · UTF-8 to WCHAR_T,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 19 bytes · UTF-8 to US-ASCII, 417a217f,
+                  4 bytes · UTF-8 to US-ASCII, 417a217f, 3 bytes · UTF-16LE to UTF-8,
+                  4100e100226f3cd800dfffdbffdf, 14 bytes · UTF-16LE to UTF-8,
+                  4100e100226f3cd800dfffdbffdf, 13 bytes · UTF-16LE to UTF-16LE,
+                  4100e100226f3cd800dfffdbffdf, 14 bytes · UTF-16LE to UTF-16LE,
+                  4100e100226f3cd800dfffdbffdf, 13 bytes · UTF-16LE to UTF-16BE,
+                  4100e100226f3cd800dfffdbffdf, 14 bytes · UTF-16LE to UTF-16BE,
+                  4100e100226f3cd800dfffdbffdf, 13 bytes · UTF-16LE to UTF-32LE,
+                  4100e100226f3cd800dfffdbffdf, 20 bytes · UTF-16LE to UTF-32LE,
+                  4100e100226f3cd800dfffdbffdf, 19 bytes · UTF-16LE to UTF-32BE,
+                  4100e100226f3cd800dfffdbffdf, 20 bytes · UTF-16LE to UTF-32BE,
+                  4100e100226f3cd800dfffdbffdf, 19 bytes · UTF-16LE to WCHAR_T,
+                  4100e100226f3cd800dfffdbffdf, 20 bytes · UTF-16LE to WCHAR_T,
+                  4100e100226f3cd800dfffdbffdf, 19 bytes · UTF-16LE to US-ASCII,
+                  41007a0021007f00, 4 bytes · UTF-16LE to US-ASCII, 41007a0021007f00, 3
+                  bytes · UTF-16BE to UTF-8, 004100e16f22d83cdf00dbffdfff, 14 bytes ·
+                  UTF-16BE to UTF-8, 004100e16f22d83cdf00dbffdfff, 13 bytes · UTF-16BE
+                  to UTF-16LE, 004100e16f22d83cdf00dbffdfff, 14 bytes · UTF-16BE to
+                  UTF-16LE, 004100e16f22d83cdf00dbffdfff, 13 bytes · UTF-16BE to
+                  UTF-16BE, 004100e16f22d83cdf00dbffdfff, 14 bytes · UTF-16BE to
+                  UTF-16BE, 004100e16f22d83cdf00dbffdfff, 13 bytes · UTF-16BE to
+                  UTF-32LE, 004100e16f22d83cdf00dbffdfff, 20 bytes · UTF-16BE to
+                  UTF-32LE, 004100e16f22d83cdf00dbffdfff, 19 bytes · UTF-16BE to
+                  UTF-32BE, 004100e16f22d83cdf00dbffdfff, 20 bytes · UTF-16BE to
+                  UTF-32BE, 004100e16f22d83cdf00dbffdfff, 19 bytes · UTF-16BE to
+                  WCHAR_T, 004100e16f22d83cdf00dbffdfff, 20 bytes · UTF-16BE to WCHAR_T,
+                  004100e16f22d83cdf00dbffdfff, 19 bytes · UTF-16BE to US-ASCII,
+                  0041007a0021007f, 4 bytes · UTF-16BE to US-ASCII, 0041007a0021007f, 3
+                  bytes · UTF-32LE to UTF-8, 41000000e1000000226f000000f30100ffff1000,
+                  14 bytes · UTF-32LE to UTF-8,
+                  41000000e1000000226f000000f30100ffff1000, 13 bytes · UTF-32LE to
+                  UTF-16LE, 41000000e1000000226f000000f30100ffff1000, 14 bytes ·
+                  UTF-32LE to UTF-16LE, 41000000e1000000226f000000f30100ffff1000, 13
+                  bytes · UTF-32LE to UTF-16BE,
+                  41000000e1000000226f000000f30100ffff1000, 14 bytes · UTF-32LE to
+                  UTF-16BE, 41000000e1000000226f000000f30100ffff1000, 13 bytes ·
+                  UTF-32LE to UTF-32LE, 41000000e1000000226f000000f30100ffff1000, 20
+                  bytes · UTF-32LE to UTF-32LE,
+                  41000000e1000000226f000000f30100ffff1000, 19 bytes · UTF-32LE to
+                  UTF-32BE, 41000000e1000000226f000000f30100ffff1000, 20 bytes ·
+                  UTF-32LE to UTF-32BE, 41000000e1000000226f000000f30100ffff1000, 19
+                  bytes · UTF-32LE to WCHAR_T, 41000000e1000000226f000000f30100ffff1000,
+                  20 bytes · UTF-32LE to WCHAR_T,
+                  41000000e1000000226f000000f30100ffff1000, 19 bytes · UTF-32LE to
+                  US-ASCII, 410000007a000000210000007f000000, 4 bytes · UTF-32LE to
+                  US-ASCII, 410000007a000000210000007f000000, 3 bytes · UTF-32BE to
+                  UTF-8, 00000041000000e100006f220001f3000010ffff, 14 bytes · UTF-32BE
+                  to UTF-8, 00000041000000e100006f220001f3000010ffff, 13 bytes ·
+                  UTF-32BE to UTF-16LE, 00000041000000e100006f220001f3000010ffff, 14
+                  bytes · UTF-32BE to UTF-16LE,
+                  00000041000000e100006f220001f3000010ffff, 13 bytes · UTF-32BE to
+                  UTF-16BE, 00000041000000e100006f220001f3000010ffff, 14 bytes ·
+                  UTF-32BE to UTF-16BE, 00000041000000e100006f220001f3000010ffff, 13
+                  bytes · UTF-32BE to UTF-32LE,
+                  00000041000000e100006f220001f3000010ffff, 20 bytes · UTF-32BE to
+                  UTF-32LE, 00000041000000e100006f220001f3000010ffff, 19 bytes ·
+                  UTF-32BE to UTF-32BE, 00000041000000e100006f220001f3000010ffff, 20
+                  bytes · UTF-32BE to UTF-32BE,
+                  00000041000000e100006f220001f3000010ffff, 19 bytes · UTF-32BE to
+                  WCHAR_T, 00000041000000e100006f220001f3000010ffff, 20 bytes · UTF-32BE
+                  to WCHAR_T, 00000041000000e100006f220001f3000010ffff, 19 bytes ·
+                  UTF-32BE to US-ASCII, 000000410000007a000000210000007f, 4 bytes ·
+                  UTF-32BE to US-ASCII, 000000410000007a000000210000007f, 3 bytes ·
+                  WCHAR_T to UTF-8, 41000000e1000000226f000000f30100ffff1000, 14 bytes ·
+                  WCHAR_T to UTF-8, 41000000e1000000226f000000f30100ffff1000, 13 bytes ·
+                  WCHAR_T to UTF-16LE, 41000000e1000000226f000000f30100ffff1000, 14
+                  bytes · WCHAR_T to UTF-16LE, 41000000e1000000226f000000f30100ffff1000,
+                  13 bytes · WCHAR_T to UTF-16BE,
+                  41000000e1000000226f000000f30100ffff1000, 14 bytes · WCHAR_T to
+                  UTF-16BE, 41000000e1000000226f000000f30100ffff1000, 13 bytes · WCHAR_T
+                  to UTF-32LE, 41000000e1000000226f000000f30100ffff1000, 20 bytes ·
+                  WCHAR_T to UTF-32LE, 41000000e1000000226f000000f30100ffff1000, 19
+                  bytes · WCHAR_T to UTF-32BE, 41000000e1000000226f000000f30100ffff1000,
+                  20 bytes · WCHAR_T to UTF-32BE,
+                  41000000e1000000226f000000f30100ffff1000, 19 bytes · WCHAR_T to
+                  WCHAR_T, 41000000e1000000226f000000f30100ffff1000, 20 bytes · WCHAR_T
+                  to WCHAR_T, 41000000e1000000226f000000f30100ffff1000, 19 bytes ·
+                  WCHAR_T to US-ASCII, 410000007a000000210000007f000000, 4 bytes ·
+                  WCHAR_T to US-ASCII, 410000007a000000210000007f000000, 3 bytes ·
+                  US-ASCII to UTF-8, 417a217f, 4 bytes · US-ASCII to UTF-8, 417a217f, 3
+                  bytes · US-ASCII to UTF-16LE, 417a217f, 8 bytes · US-ASCII to
+                  UTF-16LE, 417a217f, 7 bytes · US-ASCII to UTF-16BE, 417a217f, 8 bytes
+                  · US-ASCII to UTF-16BE, 417a217f, 7 bytes · US-ASCII to UTF-32LE,
+                  417a217f, 16 bytes · US-ASCII to UTF-32LE, 417a217f, 15 bytes ·
+                  US-ASCII to UTF-32BE, 417a217f, 16 bytes · US-ASCII to UTF-32BE,
+                  417a217f, 15 bytes · US-ASCII to WCHAR_T, 417a217f, 16 bytes ·
+                  US-ASCII to WCHAR_T, 417a217f, 15 bytes · US-ASCII to US-ASCII,
+                  417a217f, 4 bytes · US-ASCII to US-ASCII, 417a217f, 3 bytes · UTF8 to
+                  UTF8, 80, 100 bytes · UTF8 to UTF8, c080, 100 bytes · UTF8 to UTF8,
+                  e282, 100 bytes · UTF8 to UTF8, eda080, 100 bytes · UTF16LE to UTF8,
+                  41, 100 bytes · UTF16BE to UTF8, d800, 100 bytes · UTF16LE to UTF8,
+                  00dc, 100 bytes · UTF32BE to UTF8, 000041, 100 bytes · ASCII to UTF8,
+                  80, 100 bytes · UTF8 to UTF8, , 0 bytes · UTF8 to ASCII,
+                  61c3a1e6bca27a, 100 bytes · UTF8 to ASCII//TRANSLIT, 61c3a1e6bca27a,
+                  100 bytes · UTF8 to ASCII//IGNORE, 61c3a1e6bca27a, 100 bytes · UTF8 to
+                  UTF16LE, 00, 3 bytes · UTF16LE to UTF8, 410000005a00, 100 bytes ·
+                  UTF32LE to UTF8, 41000000000000005a000000, 100 bytes · UTF16BE to
+                  UTF8, 00410000005a, 100 bytes · UTF32BE to UTF8,
+                  00000041000000000000005a, 100 bytes · UTF8 to UTF32BE, f0908080, 0
+                  bytes · UTF8 to UTF32BE, f0908080, 1 bytes · UTF8 to UTF32BE,
+                  f0908080, 2 bytes · UTF8 to UTF32BE, f0908080, 3 bytes · UTF8 to
+                  UTF32BE, f0908080, 4 bytes · UTF8 to UTF8, c0, 100 bytes · UTF8 to
+                  UTF8, c1, 100 bytes · UTF8 to UTF8, eda0, 100 bytes · UTF8 to UTF8,
+                  f5, 100 bytes · UTF8 to UTF8, f080, 100 bytes · UTF8 to UTF8, f4a0,
+                  100 bytes · UTF8 to UTF8, f7, 100 bytes · UTF8 to UTF8, e261, 100
+                  bytes · UTF8 to UTF8, f8, 100 bytes · UTF8 to UTF8, ff, 100 bytes ·
+                  UTF8 to UTF8, f5808080, 100 bytes · UTF8 to UTF8, f7808080, 100 bytes
+                  · UTF16BE to UTF8, d8000041, 100 bytes · UTF16BE to UTF8, dbffdbff,
+                  100 bytes · UTF32BE to UTF8, 0000d800, 100 bytes · UTF32BE to UTF8,
+                  00110000, 100 bytes · UTF32BE to UTF8, 001fffff, 100 bytes · UTF32BE
+                  to UTF8, 00200000, 100 bytes · UTF32BE to UTF8, ffffffff, 100 bytes
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:iconv_close@@LIBC_P</th>
+                <td>invalid handle · independent handles</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:iconv_open@@LIBC_P</th>
+                <td>
+                  UTF-8 · UTF-16LE · UTF-16BE · UTF-32LE · UTF-32BE · WCHAR_T · US-ASCII
+                  · UTF008 · ut F-8 · us_ascii · ASCII//TRANSLIT · ASCII//IGNORE ·
+                  reject &quot;&quot; · reject &quot;utf16&quot; · reject
+                  &quot;latin1&quot; · reject &quot;UTF-7&quot; · reject
+                  &quot;UTF8//ignore&quot; · reject &quot;utf8//other&quot; · reject
+                  &quot;utf32&quot; · source suffix
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:imaxabs@@LIBC</th>
                 <td>imaxabs(-319) · imaxabs(0) · imaxabs(477)</td>
                 <td>Passed</td>
@@ -9246,6 +9727,18 @@
                   256.1.2.3 · invalid 1..2.3 · invalid ::1:: · invalid 1:2: · invalid
                   1:2:3:4:5:6:7:8:9 · invalid ::ffff:256.0.1.1 · invalid 1:gg:: ·
                   unsupported family
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:initstate@@LIBC</th>
+                <td>
+                  reject 0 bytes · reject 1 bytes · reject 7 bytes · 8 bytes, state type
+                  0 · 31 bytes, state type 0 · 32 bytes, state type 1 · 63 bytes, state
+                  type 1 · 64 bytes, state type 2 · 127 bytes, state type 2 · 128 bytes,
+                  state type 3 · 255 bytes, state type 3 · 256 bytes, state type 4 · 320
+                  bytes, state type 4
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -10156,6 +10649,78 @@
               </tr>
               <tr>
                 <th scope="row">
+                  i686-linux-android/libc.so:posix_spawn_file_actions_addchdir_np@@LIBC_U
+                </th>
+                <td>
+                  defer &quot;&quot; · defer &quot;.&quot; · defer &quot;..&quot; ·
+                  defer &quot;/missing/path&quot;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawn_file_actions_addclose@@LIBC_P
+                </th>
+                <td>INT_MIN · -1 · 0 · 1 · 27 · INT_MAX</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawn_file_actions_adddup2@@LIBC_P
+                </th>
+                <td>
+                  1, INT_MIN · 1, -1 · 1, 0 · 1, 1 · 1, 27 · 1, INT_MAX · INT_MIN, 2 ·
+                  -1, 2 · 0, 2 · 1, 2 · 27, 2 · INT_MAX, 2
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawn_file_actions_addfchdir_np@@LIBC_U
+                </th>
+                <td>INT_MIN · -1 · 0 · 1 · 27 · INT_MAX</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawn_file_actions_addopen@@LIBC_P
+                </th>
+                <td>
+                  INT_MIN, &quot;out&quot;, O_CREAT | O_WRONLY | O_TRUNC, 0640 · -1,
+                  &quot;out&quot;, O_CREAT | O_WRONLY | O_TRUNC, 0640 · 0,
+                  &quot;out&quot;, O_CREAT | O_WRONLY | O_TRUNC, 0640 · 1,
+                  &quot;out&quot;, O_CREAT | O_WRONLY | O_TRUNC, 0640 · 27,
+                  &quot;out&quot;, O_CREAT | O_WRONLY | O_TRUNC, 0640 · INT_MAX,
+                  &quot;out&quot;, O_CREAT | O_WRONLY | O_TRUNC, 0640
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawn_file_actions_destroy@@LIBC_P
+                </th>
+                <td>
+                  release 0 actions and reinitialize · release 1 actions and
+                  reinitialize · release 40 actions and reinitialize
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:posix_spawn_file_actions_init@@LIBC_P
+                </th>
+                <td>two independent lists</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
                   i686-linux-android/libc.so:posix_spawnattr_destroy@@LIBC_P
                 </th>
                 <td>initialize, change, destroy and initialize again</td>
@@ -10781,6 +11346,21 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:random@@LIBC</th>
+                <td>
+                  initial state and range · srand(0), sixth value · rand_r(0) leaves the
+                  shared state alone · srand(1), sixth value · rand_r(1) leaves the
+                  shared state alone · srand(1234567), sixth value · rand_r(1234567)
+                  leaves the shared state alone · srand(2147483647), sixth value ·
+                  rand_r(2147483647) leaves the shared state alone · srand(2147483648),
+                  sixth value · rand_r(2147483648) leaves the shared state alone ·
+                  srand(4294967295), sixth value · rand_r(4294967295) leaves the shared
+                  state alone
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:realloc@@LIBC</th>
                 <td>realloc(p, 3) · realloc(p, 8) · realloc(p, 32)</td>
                 <td>Passed</td>
@@ -10863,6 +11443,19 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:setmntent@@LIBC</th>
                 <td>invalid rows, two complete records and EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:setstate@@LIBC</th>
+                <td>
+                  suspend after two draws, 8 bytes · suspend after two draws, 31 bytes ·
+                  suspend after two draws, 32 bytes · suspend after two draws, 63 bytes
+                  · suspend after two draws, 64 bytes · suspend after two draws, 127
+                  bytes · suspend after two draws, 128 bytes · suspend after two draws,
+                  255 bytes · suspend after two draws, 256 bytes · suspend after two
+                  draws, 320 bytes
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -10983,6 +11576,17 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:srand@@LIBC</th>
                 <td>repeat seed 37, change to 91, compare 16 draws and range</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:srandom@@LIBC</th>
+                <td>
+                  seed 0, interleaved rand and random · seed 1, interleaved rand and
+                  random · seed 1234567, interleaved rand and random · seed 2147483647,
+                  interleaved rand and random · seed 2147483648, interleaved rand and
+                  random · seed 4294967295, interleaved rand and random
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -15257,6 +15861,27 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:catclose@@LIBC_O</th>
+                <td>unavailable catalog</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:catgets@@LIBC_O</th>
+                <td>message 0 · message 1 · message -1</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:catopen@@LIBC_O</th>
+                <td>
+                  &quot;&quot;, 0 · &quot;ziran&quot;, NL_CAT_LOCALE ·
+                  &quot;/missing/file&quot;, 0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:cfgetispeed@@LIBC</th>
                 <td>B0 · B9600 · B115200 · B4000000</td>
                 <td>Passed</td>
@@ -15940,6 +16565,156 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:iconv@@LIBC_P</th>
+                <td>
+                  reset with absent input · invalid handle · resume after a short write
+                  at a surrogate pair · resume after an incomplete character · UTF-8 to
+                  UTF-8, 41c3a1e6bca2f09f8c80f48fbfbf, 14 bytes · UTF-8 to UTF-8,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 13 bytes · UTF-8 to UTF-16LE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 14 bytes · UTF-8 to UTF-16LE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 13 bytes · UTF-8 to UTF-16BE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 14 bytes · UTF-8 to UTF-16BE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 13 bytes · UTF-8 to UTF-32LE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 20 bytes · UTF-8 to UTF-32LE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 19 bytes · UTF-8 to UTF-32BE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 20 bytes · UTF-8 to UTF-32BE,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 19 bytes · UTF-8 to WCHAR_T,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 20 bytes · UTF-8 to WCHAR_T,
+                  41c3a1e6bca2f09f8c80f48fbfbf, 19 bytes · UTF-8 to US-ASCII, 417a217f,
+                  4 bytes · UTF-8 to US-ASCII, 417a217f, 3 bytes · UTF-16LE to UTF-8,
+                  4100e100226f3cd800dfffdbffdf, 14 bytes · UTF-16LE to UTF-8,
+                  4100e100226f3cd800dfffdbffdf, 13 bytes · UTF-16LE to UTF-16LE,
+                  4100e100226f3cd800dfffdbffdf, 14 bytes · UTF-16LE to UTF-16LE,
+                  4100e100226f3cd800dfffdbffdf, 13 bytes · UTF-16LE to UTF-16BE,
+                  4100e100226f3cd800dfffdbffdf, 14 bytes · UTF-16LE to UTF-16BE,
+                  4100e100226f3cd800dfffdbffdf, 13 bytes · UTF-16LE to UTF-32LE,
+                  4100e100226f3cd800dfffdbffdf, 20 bytes · UTF-16LE to UTF-32LE,
+                  4100e100226f3cd800dfffdbffdf, 19 bytes · UTF-16LE to UTF-32BE,
+                  4100e100226f3cd800dfffdbffdf, 20 bytes · UTF-16LE to UTF-32BE,
+                  4100e100226f3cd800dfffdbffdf, 19 bytes · UTF-16LE to WCHAR_T,
+                  4100e100226f3cd800dfffdbffdf, 20 bytes · UTF-16LE to WCHAR_T,
+                  4100e100226f3cd800dfffdbffdf, 19 bytes · UTF-16LE to US-ASCII,
+                  41007a0021007f00, 4 bytes · UTF-16LE to US-ASCII, 41007a0021007f00, 3
+                  bytes · UTF-16BE to UTF-8, 004100e16f22d83cdf00dbffdfff, 14 bytes ·
+                  UTF-16BE to UTF-8, 004100e16f22d83cdf00dbffdfff, 13 bytes · UTF-16BE
+                  to UTF-16LE, 004100e16f22d83cdf00dbffdfff, 14 bytes · UTF-16BE to
+                  UTF-16LE, 004100e16f22d83cdf00dbffdfff, 13 bytes · UTF-16BE to
+                  UTF-16BE, 004100e16f22d83cdf00dbffdfff, 14 bytes · UTF-16BE to
+                  UTF-16BE, 004100e16f22d83cdf00dbffdfff, 13 bytes · UTF-16BE to
+                  UTF-32LE, 004100e16f22d83cdf00dbffdfff, 20 bytes · UTF-16BE to
+                  UTF-32LE, 004100e16f22d83cdf00dbffdfff, 19 bytes · UTF-16BE to
+                  UTF-32BE, 004100e16f22d83cdf00dbffdfff, 20 bytes · UTF-16BE to
+                  UTF-32BE, 004100e16f22d83cdf00dbffdfff, 19 bytes · UTF-16BE to
+                  WCHAR_T, 004100e16f22d83cdf00dbffdfff, 20 bytes · UTF-16BE to WCHAR_T,
+                  004100e16f22d83cdf00dbffdfff, 19 bytes · UTF-16BE to US-ASCII,
+                  0041007a0021007f, 4 bytes · UTF-16BE to US-ASCII, 0041007a0021007f, 3
+                  bytes · UTF-32LE to UTF-8, 41000000e1000000226f000000f30100ffff1000,
+                  14 bytes · UTF-32LE to UTF-8,
+                  41000000e1000000226f000000f30100ffff1000, 13 bytes · UTF-32LE to
+                  UTF-16LE, 41000000e1000000226f000000f30100ffff1000, 14 bytes ·
+                  UTF-32LE to UTF-16LE, 41000000e1000000226f000000f30100ffff1000, 13
+                  bytes · UTF-32LE to UTF-16BE,
+                  41000000e1000000226f000000f30100ffff1000, 14 bytes · UTF-32LE to
+                  UTF-16BE, 41000000e1000000226f000000f30100ffff1000, 13 bytes ·
+                  UTF-32LE to UTF-32LE, 41000000e1000000226f000000f30100ffff1000, 20
+                  bytes · UTF-32LE to UTF-32LE,
+                  41000000e1000000226f000000f30100ffff1000, 19 bytes · UTF-32LE to
+                  UTF-32BE, 41000000e1000000226f000000f30100ffff1000, 20 bytes ·
+                  UTF-32LE to UTF-32BE, 41000000e1000000226f000000f30100ffff1000, 19
+                  bytes · UTF-32LE to WCHAR_T, 41000000e1000000226f000000f30100ffff1000,
+                  20 bytes · UTF-32LE to WCHAR_T,
+                  41000000e1000000226f000000f30100ffff1000, 19 bytes · UTF-32LE to
+                  US-ASCII, 410000007a000000210000007f000000, 4 bytes · UTF-32LE to
+                  US-ASCII, 410000007a000000210000007f000000, 3 bytes · UTF-32BE to
+                  UTF-8, 00000041000000e100006f220001f3000010ffff, 14 bytes · UTF-32BE
+                  to UTF-8, 00000041000000e100006f220001f3000010ffff, 13 bytes ·
+                  UTF-32BE to UTF-16LE, 00000041000000e100006f220001f3000010ffff, 14
+                  bytes · UTF-32BE to UTF-16LE,
+                  00000041000000e100006f220001f3000010ffff, 13 bytes · UTF-32BE to
+                  UTF-16BE, 00000041000000e100006f220001f3000010ffff, 14 bytes ·
+                  UTF-32BE to UTF-16BE, 00000041000000e100006f220001f3000010ffff, 13
+                  bytes · UTF-32BE to UTF-32LE,
+                  00000041000000e100006f220001f3000010ffff, 20 bytes · UTF-32BE to
+                  UTF-32LE, 00000041000000e100006f220001f3000010ffff, 19 bytes ·
+                  UTF-32BE to UTF-32BE, 00000041000000e100006f220001f3000010ffff, 20
+                  bytes · UTF-32BE to UTF-32BE,
+                  00000041000000e100006f220001f3000010ffff, 19 bytes · UTF-32BE to
+                  WCHAR_T, 00000041000000e100006f220001f3000010ffff, 20 bytes · UTF-32BE
+                  to WCHAR_T, 00000041000000e100006f220001f3000010ffff, 19 bytes ·
+                  UTF-32BE to US-ASCII, 000000410000007a000000210000007f, 4 bytes ·
+                  UTF-32BE to US-ASCII, 000000410000007a000000210000007f, 3 bytes ·
+                  WCHAR_T to UTF-8, 41000000e1000000226f000000f30100ffff1000, 14 bytes ·
+                  WCHAR_T to UTF-8, 41000000e1000000226f000000f30100ffff1000, 13 bytes ·
+                  WCHAR_T to UTF-16LE, 41000000e1000000226f000000f30100ffff1000, 14
+                  bytes · WCHAR_T to UTF-16LE, 41000000e1000000226f000000f30100ffff1000,
+                  13 bytes · WCHAR_T to UTF-16BE,
+                  41000000e1000000226f000000f30100ffff1000, 14 bytes · WCHAR_T to
+                  UTF-16BE, 41000000e1000000226f000000f30100ffff1000, 13 bytes · WCHAR_T
+                  to UTF-32LE, 41000000e1000000226f000000f30100ffff1000, 20 bytes ·
+                  WCHAR_T to UTF-32LE, 41000000e1000000226f000000f30100ffff1000, 19
+                  bytes · WCHAR_T to UTF-32BE, 41000000e1000000226f000000f30100ffff1000,
+                  20 bytes · WCHAR_T to UTF-32BE,
+                  41000000e1000000226f000000f30100ffff1000, 19 bytes · WCHAR_T to
+                  WCHAR_T, 41000000e1000000226f000000f30100ffff1000, 20 bytes · WCHAR_T
+                  to WCHAR_T, 41000000e1000000226f000000f30100ffff1000, 19 bytes ·
+                  WCHAR_T to US-ASCII, 410000007a000000210000007f000000, 4 bytes ·
+                  WCHAR_T to US-ASCII, 410000007a000000210000007f000000, 3 bytes ·
+                  US-ASCII to UTF-8, 417a217f, 4 bytes · US-ASCII to UTF-8, 417a217f, 3
+                  bytes · US-ASCII to UTF-16LE, 417a217f, 8 bytes · US-ASCII to
+                  UTF-16LE, 417a217f, 7 bytes · US-ASCII to UTF-16BE, 417a217f, 8 bytes
+                  · US-ASCII to UTF-16BE, 417a217f, 7 bytes · US-ASCII to UTF-32LE,
+                  417a217f, 16 bytes · US-ASCII to UTF-32LE, 417a217f, 15 bytes ·
+                  US-ASCII to UTF-32BE, 417a217f, 16 bytes · US-ASCII to UTF-32BE,
+                  417a217f, 15 bytes · US-ASCII to WCHAR_T, 417a217f, 16 bytes ·
+                  US-ASCII to WCHAR_T, 417a217f, 15 bytes · US-ASCII to US-ASCII,
+                  417a217f, 4 bytes · US-ASCII to US-ASCII, 417a217f, 3 bytes · UTF8 to
+                  UTF8, 80, 100 bytes · UTF8 to UTF8, c080, 100 bytes · UTF8 to UTF8,
+                  e282, 100 bytes · UTF8 to UTF8, eda080, 100 bytes · UTF16LE to UTF8,
+                  41, 100 bytes · UTF16BE to UTF8, d800, 100 bytes · UTF16LE to UTF8,
+                  00dc, 100 bytes · UTF32BE to UTF8, 000041, 100 bytes · ASCII to UTF8,
+                  80, 100 bytes · UTF8 to UTF8, , 0 bytes · UTF8 to ASCII,
+                  61c3a1e6bca27a, 100 bytes · UTF8 to ASCII//TRANSLIT, 61c3a1e6bca27a,
+                  100 bytes · UTF8 to ASCII//IGNORE, 61c3a1e6bca27a, 100 bytes · UTF8 to
+                  UTF16LE, 00, 3 bytes · UTF16LE to UTF8, 410000005a00, 100 bytes ·
+                  UTF32LE to UTF8, 41000000000000005a000000, 100 bytes · UTF16BE to
+                  UTF8, 00410000005a, 100 bytes · UTF32BE to UTF8,
+                  00000041000000000000005a, 100 bytes · UTF8 to UTF32BE, f0908080, 0
+                  bytes · UTF8 to UTF32BE, f0908080, 1 bytes · UTF8 to UTF32BE,
+                  f0908080, 2 bytes · UTF8 to UTF32BE, f0908080, 3 bytes · UTF8 to
+                  UTF32BE, f0908080, 4 bytes · UTF8 to UTF8, c0, 100 bytes · UTF8 to
+                  UTF8, c1, 100 bytes · UTF8 to UTF8, eda0, 100 bytes · UTF8 to UTF8,
+                  f5, 100 bytes · UTF8 to UTF8, f080, 100 bytes · UTF8 to UTF8, f4a0,
+                  100 bytes · UTF8 to UTF8, f7, 100 bytes · UTF8 to UTF8, e261, 100
+                  bytes · UTF8 to UTF8, f8, 100 bytes · UTF8 to UTF8, ff, 100 bytes ·
+                  UTF8 to UTF8, f5808080, 100 bytes · UTF8 to UTF8, f7808080, 100 bytes
+                  · UTF16BE to UTF8, d8000041, 100 bytes · UTF16BE to UTF8, dbffdbff,
+                  100 bytes · UTF32BE to UTF8, 0000d800, 100 bytes · UTF32BE to UTF8,
+                  00110000, 100 bytes · UTF32BE to UTF8, 001fffff, 100 bytes · UTF32BE
+                  to UTF8, 00200000, 100 bytes · UTF32BE to UTF8, ffffffff, 100 bytes
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:iconv_close@@LIBC_P</th>
+                <td>invalid handle · independent handles</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:iconv_open@@LIBC_P</th>
+                <td>
+                  UTF-8 · UTF-16LE · UTF-16BE · UTF-32LE · UTF-32BE · WCHAR_T · US-ASCII
+                  · UTF008 · ut F-8 · us_ascii · ASCII//TRANSLIT · ASCII//IGNORE ·
+                  reject &quot;&quot; · reject &quot;utf16&quot; · reject
+                  &quot;latin1&quot; · reject &quot;UTF-7&quot; · reject
+                  &quot;UTF8//ignore&quot; · reject &quot;utf8//other&quot; · reject
+                  &quot;utf32&quot; · source suffix
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:imaxabs@@LIBC</th>
                 <td>imaxabs(-319) · imaxabs(0) · imaxabs(477)</td>
                 <td>Passed</td>
@@ -16054,6 +16829,18 @@
                   256.1.2.3 · invalid 1..2.3 · invalid ::1:: · invalid 1:2: · invalid
                   1:2:3:4:5:6:7:8:9 · invalid ::ffff:256.0.1.1 · invalid 1:gg:: ·
                   unsupported family
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:initstate@@LIBC</th>
+                <td>
+                  reject 0 bytes · reject 1 bytes · reject 7 bytes · 8 bytes, state type
+                  0 · 31 bytes, state type 0 · 32 bytes, state type 1 · 63 bytes, state
+                  type 1 · 64 bytes, state type 2 · 127 bytes, state type 2 · 128 bytes,
+                  state type 3 · 255 bytes, state type 3 · 256 bytes, state type 4 · 320
+                  bytes, state type 4
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -17125,6 +17912,78 @@
               </tr>
               <tr>
                 <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawn_file_actions_addchdir_np@@LIBC_U
+                </th>
+                <td>
+                  defer &quot;&quot; · defer &quot;.&quot; · defer &quot;..&quot; ·
+                  defer &quot;/missing/path&quot;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawn_file_actions_addclose@@LIBC_P
+                </th>
+                <td>INT_MIN · -1 · 0 · 1 · 27 · INT_MAX</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawn_file_actions_adddup2@@LIBC_P
+                </th>
+                <td>
+                  1, INT_MIN · 1, -1 · 1, 0 · 1, 1 · 1, 27 · 1, INT_MAX · INT_MIN, 2 ·
+                  -1, 2 · 0, 2 · 1, 2 · 27, 2 · INT_MAX, 2
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawn_file_actions_addfchdir_np@@LIBC_U
+                </th>
+                <td>INT_MIN · -1 · 0 · 1 · 27 · INT_MAX</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawn_file_actions_addopen@@LIBC_P
+                </th>
+                <td>
+                  INT_MIN, &quot;out&quot;, O_CREAT | O_WRONLY | O_TRUNC, 0640 · -1,
+                  &quot;out&quot;, O_CREAT | O_WRONLY | O_TRUNC, 0640 · 0,
+                  &quot;out&quot;, O_CREAT | O_WRONLY | O_TRUNC, 0640 · 1,
+                  &quot;out&quot;, O_CREAT | O_WRONLY | O_TRUNC, 0640 · 27,
+                  &quot;out&quot;, O_CREAT | O_WRONLY | O_TRUNC, 0640 · INT_MAX,
+                  &quot;out&quot;, O_CREAT | O_WRONLY | O_TRUNC, 0640
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawn_file_actions_destroy@@LIBC_P
+                </th>
+                <td>
+                  release 0 actions and reinitialize · release 1 actions and
+                  reinitialize · release 40 actions and reinitialize
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:posix_spawn_file_actions_init@@LIBC_P
+                </th>
+                <td>two independent lists</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
                   x86_64-linux-android/libc.so:posix_spawnattr_destroy@@LIBC_P
                 </th>
                 <td>initialize, change, destroy and initialize again</td>
@@ -17752,6 +18611,21 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:random@@LIBC</th>
+                <td>
+                  initial state and range · srand(0), sixth value · rand_r(0) leaves the
+                  shared state alone · srand(1), sixth value · rand_r(1) leaves the
+                  shared state alone · srand(1234567), sixth value · rand_r(1234567)
+                  leaves the shared state alone · srand(2147483647), sixth value ·
+                  rand_r(2147483647) leaves the shared state alone · srand(2147483648),
+                  sixth value · rand_r(2147483648) leaves the shared state alone ·
+                  srand(4294967295), sixth value · rand_r(4294967295) leaves the shared
+                  state alone
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:realloc@@LIBC</th>
                 <td>realloc(p, 3) · realloc(p, 8) · realloc(p, 32)</td>
                 <td>Passed</td>
@@ -17834,6 +18708,19 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:setmntent@@LIBC</th>
                 <td>invalid rows, two complete records and EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:setstate@@LIBC</th>
+                <td>
+                  suspend after two draws, 8 bytes · suspend after two draws, 31 bytes ·
+                  suspend after two draws, 32 bytes · suspend after two draws, 63 bytes
+                  · suspend after two draws, 64 bytes · suspend after two draws, 127
+                  bytes · suspend after two draws, 128 bytes · suspend after two draws,
+                  255 bytes · suspend after two draws, 256 bytes · suspend after two
+                  draws, 320 bytes
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -17954,6 +18841,17 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:srand@@LIBC</th>
                 <td>repeat seed 37, change to 91, compare 16 draws and range</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:srandom@@LIBC</th>
+                <td>
+                  seed 0, interleaved rand and random · seed 1, interleaved rand and
+                  random · seed 1234567, interleaved rand and random · seed 2147483647,
+                  interleaved rand and random · seed 2147483648, interleaved rand and
+                  random · seed 4294967295, interleaved rand and random
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -21319,6 +22217,10 @@
             >Download special functions and locale measurements</a
           >
           ·
+          <a href="/assets/android-ndk-objects.json" download
+            >Download file actions and conversion measurements</a
+          >
+          ·
           <a href="/assets/android-ndk-traps.json" download
             >Download floating-point trap measurements</a
           >
@@ -21337,6 +22239,8 @@ npm run coverage:android-ndk -- --records --moto
 python3 tests/benchmarks/coverage/android_ndk.py --records --moto
 npm run coverage:android-ndk -- --special --moto
 python3 tests/benchmarks/coverage/android_ndk.py --special --moto
+npm run coverage:android-ndk -- --objects --moto
+python3 tests/benchmarks/coverage/android_ndk.py --objects --moto
 npm run coverage:android-ndk -- --traps
 python3 tests/benchmarks/coverage/android_ndk.py --traps</code></pre>
         </details>

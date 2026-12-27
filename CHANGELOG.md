@@ -41,7 +41,7 @@
 - Web builds select the appropriate engine and explain when a page needs native modules.
 - Arabic and Hebrew text, mixed-direction selections and the caret follow Unicode bidirectional rules.
 - CSS grids, flex layouts, overflow, sticky positioning and text wrapping match browsers more closely.
-- Dialogs focus the first field where appropriate. Controls keep focus and edits through layout changes.
+- Dialogs focus the first field where appropriate. Enter in a single-line field activates the dialog’s explicit submit button. Controls keep focus and edits through layout changes.
 - React DOM and React Native improve accessibility, animations, gestures and timers.
 - `onFrame` can request a repaint without rebuilding the layout. Static 3D content redraws less often. Progress bars keep updating locally after leaving a cached list.
 - Native pages support more DOM events, workers, stylesheets and media queries. JavaScript adds variable-length regex lookbehind, typed array spreads and more standard error cases.

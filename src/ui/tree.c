@@ -207,6 +207,22 @@ int ui_form_implicit_target(const Bundle *b, int index) {
   }
   int form = ui_form_owner(b, index), fields = 0;
   if (form < 0) {
+    /* A modal may designate an accept button without wrapping its contents
+     * in a form. Never infer it from button order (Close often comes first). */
+    int modal = b->modal_root - 1;
+    if (modal >= 0 && ui_node_contains(b, modal, index)) {
+      for (int i = modal + 1; i < b->nnode; i++) {
+        const Node *button = &b->node[i];
+        if (ui_node_tag(button, "button") && keyword(control_type(button), "submit") &&
+            ui_node_contains(b, modal, i) && ui_node_visible(b, i) &&
+            ui_form_owner(b, i) < 0) {
+          return ui_node_flag(button, SEM_DISABLED) ||
+                         ui_form_disabled_by_fieldset(b, i)
+                     ? UI_FORM_ENTER_BLOCKED
+                     : i;
+        }
+      }
+    }
     return UI_FORM_ENTER_IGNORED;
   }
   for (int i = 0; i < b->nnode; i++) {

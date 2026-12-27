@@ -5,6 +5,8 @@ import hashlib
 import json
 import math
 import os
+import platform
+import zipfile
 import re
 import shutil
 from decimal import Decimal, InvalidOperation
@@ -42,23 +44,52 @@ VERSION = '1.14.2'
 CORE_IDS = 14_986
 SHA = 'a835710bb135c2c687723b9474d5620f8158af90a96e07ce492f6169d7eee8cc'
 PACKAGE = 'com.badlogic.gdx.math.'
+NATIVES_SHA = 'f4847981d27c6524a30f5665036ec8c11f48c8eda7610bb63f742de95ffe1970'
 
 
-def reference():
+def artifact(module, suffix, checksum):
     cache = Path(os.getenv('XDG_CACHE_HOME', Path.home() / '.cache')) / 'ziran' / 'coverage'
     cache.mkdir(parents=True, exist_ok=True)
-    jar = cache / f'gdx-{VERSION}.jar'
+    jar = cache / f'{module}-{VERSION}{suffix}.jar'
     if jar.exists():
         data = jar.read_bytes()
     else:
-        url = f'https://repo.maven.apache.org/maven2/com/badlogicgames/gdx/gdx/{VERSION}/{jar.name}'
+        url = f'https://repo.maven.apache.org/maven2/com/badlogicgames/gdx/{module}/{VERSION}/{jar.name}'
         with urllib.request.urlopen(url, timeout=60) as response:
             data = response.read()
-    if hashlib.sha256(data).hexdigest() != SHA:
-        raise SystemExit(f'libGDX {VERSION} checksum mismatch')
+    if hashlib.sha256(data).hexdigest() != checksum:
+        raise SystemExit(f'{jar.name} checksum mismatch')
     if not jar.exists():
         jar.write_bytes(data)
     return jar
+
+
+def reference():
+    return artifact('gdx', '', SHA)
+
+
+def jvm_command(jar, source, *, native):
+    """Compile the exact Java client sent to ZX. Keep JNI in a separate JVM entry."""
+    directory = source.parent
+    command = ['java', '-cp', os.pathsep.join([str(directory), str(jar)])]
+    if not native:
+        lines('javac', '-cp', jar, '-d', directory, source)
+        return [*command, 'Reference']
+    names = {
+        'Linux': {'x86_64': 'libgdx64.so', 'aarch64': 'libgdxarm64.so',
+                  'armv7l': 'libgdxarm.so', 'riscv64': 'libgdxriscv64.so'},
+        'Darwin': {'x86_64': 'libgdx64.dylib', 'arm64': 'libgdxarm64.dylib'},
+        'Windows': {'amd64': 'gdx64.dll', 'x86': 'gdx.dll'},
+    }
+    name = names.get(platform.system(), {}).get(platform.machine().lower())
+    if not name:
+        raise RuntimeError(f'No pinned libGDX desktop JNI library for {platform.system()} {platform.machine()}')
+    archive = artifact('gdx-platform', '-natives-desktop', NATIVES_SHA)
+    library = directory / name
+    with zipfile.ZipFile(archive) as files:
+        library.write_bytes(files.read(name))
+    lines('javac', '-cp', jar, '-d', directory, source, HERE / 'NativeReference.java')
+    return [*command, '--enable-native-access=ALL-UNNAMED', 'NativeReference', str(library.resolve())]
 
 
 def cases():
@@ -510,7 +541,7 @@ def main():
     with TemporaryDirectory() as tmp:
         frontend = frontend_checks(Path(tmp), args.targets, args.lua_reference)
         upstream, client = client_sources(tmp, probes)
-        expected = lines(*java, upstream)
+        expected = lines(*jvm_command(jar, upstream, native=True))
         ts_image = client_image(Path(tmp), client)
         java_image = client_image(Path(tmp), upstream)
         actual = lines(ROOT / 'ziran', 'run', ts_image)
@@ -536,7 +567,7 @@ def main():
         if item['status'] != 'failing':
             item['status'] = 'passing' if passed else 'failing'
     counts = Counter(entry['status'] for entry in api.values())
-    report = dict(version=VERSION, sha256=SHA, scope='gdx core', packages=packages,
+    report = dict(version=VERSION, sha256=SHA, natives_sha256=NATIVES_SHA, scope='gdx core', packages=packages,
                   totals=counts, replay=game, frontend=frontend, declarations=list(api.values()), rendering='unmeasured', platforms='unmeasured')
     if capture is not None:
         current = capture_inputs('libgdx')

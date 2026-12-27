@@ -59,6 +59,15 @@ def changes():
 
 
 def fixtures():
+    for op in ('mulVec', 'prj', 'rot'):
+        for args in ('', ',1,2,5', ',0,3,3', ',2,0,4'):
+            sig = f'{op}(float[],float[]' + (',int,int,int)' if args else ')')
+            start = BASE + 'var v = new float[]{3,-2,5,7,-9,-4,2,1,3,8}; '
+            for i in range(10):
+                yield M, sig, start + f'Matrix4.{op}(a.val,v{args}); return v[{i}];'
+        # Only Java's single-vector operations bounds-check their arguments.
+        yield M, f'{op}(float[],float[])', BASE + ('var v = new float[]{3,-2}; try { '
+            f'Matrix4.{op}(a.val,v); return 0; }} catch (Exception e) {{ return v[0]; }}')
     for i in range(16):
         key = f'M{i % 4}{i // 4}'
         yield M, key, BASE + f'return a.val[Matrix4.{key}];'

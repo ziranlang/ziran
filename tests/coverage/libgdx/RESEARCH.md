@@ -209,3 +209,14 @@ and Java's printed binary32 values. The probes compare returned objects, all
 components, partial destination writes, aliasing, signed zero, exponent
 thresholds, and rotations around each of the three half-turn axes. They leave
 the standalone type declaration outside the tested member IDs.
+
+## Packed Matrix4 vectors
+
+The five-argument `mulVec`, `prj` and `rot` methods on the JVM are native.
+`NativeReference.java` loads the host library from the pinned 1.14.2
+`gdx-platform-1.14.2-natives-desktop.jar` archive (SHA-256
+`f4847981d27c6524a30f5665036ec8c11f48c8eda7610bb63f742de95ffe1970`) and calls
+the same `Reference.main` that ZX compiles. Only the core JAR supplies the
+inventory. The checked strided ranges are in bounds, with sentinel values
+outside the transformed triples. The single-vector Java overloads also check
+short inputs. ZX calls the existing portable vector transform for each triple.

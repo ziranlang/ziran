@@ -31,7 +31,9 @@ including during warmup, or missing measured visit fails the suite. The
 report retains the error and the number of successful visits.
 
 Diary starts with a blank editor in each private profile. Both runners type
-40 numbered lines before measurement, then scroll up from the end. The
+40 numbered lines before measurement, then scroll up from the end six times.
+Each step sends one 48-pixel X11 wheel detent or the same browser delta.
+Larger jumps reach the top before all six inputs have a visible effect. The
 browser pairs each input with the first animation frame after it arrives,
 including wheel events delivered asynchronously. The Material UI browser
 script scrolls to the dialog button, opens the dialog twice and verifies

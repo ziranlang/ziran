@@ -404,7 +404,7 @@ def script_diary(session):
     scroll_count = 6
     for _ in range(scroll_count):
         t = _now(session)
-        session.scroll(width // 2, height // 2, clicks=3, down=False)
+        session.scroll(width // 2, height // 2, clicks=1, down=False)
         landed = session.wait_for_frame(t, 1.5)
         if landed is not None:
             latencies.append(round((landed - t) * 1000, 3))

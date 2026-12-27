@@ -72,3 +72,7 @@ a callback to supply a square's edge, along with the spacing and weights of
 Sleep's settings rows. `Destinations.kt` exercises bottom navigation labels,
 selection, a disabled filter chip and a fully qualified Material text button.
 The reference compiles both layouts against Sleep's Compose libraries.
+
+`Settings.kt` pairs a labeled switch with the stepped Sleep goal and sound
+threshold sliders, a continuous mix slider and a polite live region. It uses
+the same Material 3 value and change callback signatures as the app.

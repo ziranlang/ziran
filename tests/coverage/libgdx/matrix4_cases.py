@@ -6,6 +6,7 @@ M = 'com.badlogic.gdx.math.Matrix4'
 M3 = 'com.badlogic.gdx.math.Matrix3'
 A = 'com.badlogic.gdx.math.Affine2'
 V = 'com.badlogic.gdx.math.Vector3'
+Q = 'com.badlogic.gdx.math.Quaternion'
 RAY = 'com.badlogic.gdx.math.collision.Ray'
 BOX = 'com.badlogic.gdx.math.collision.BoundingBox'
 VALUES = 'new float[]{1,-2,3,4,5,-6,7,8,-9,10,11,-12,13,14,-15,16}'
@@ -14,6 +15,31 @@ AFFINE = 'new Affine2().setToShearing(2,-3).translate(4,5)'
 
 
 def changes():
+    f3 = 'float,float,float'
+    f4 = f3 + ',float'
+    f6 = f3 + ',' + f3
+    for method in ('translate', 'scl', 'scale'):
+        yield f'{method}({f3})', f'{method}(-2,3,0.5f)'
+        if method != 'scale':
+            yield f'{method}({V})', f'{method}(new Vector3(-2,3,0.5f))'
+    yield 'scl(float)', 'scl(-1.5f)'
+    yield f'lerp({M},float)', 'lerp(new Matrix4().setToTranslation(5,7,9),1.5f)'
+    yield f'lerp({M},float)', 'lerp(a,0.25f)'
+    yield f'setToOrtho2D({f4})', 'setToOrtho2D(4,-7,9,14)'
+    yield f'setToProjection({f4})', 'setToProjection(1,500,60,1.25f)'
+    for op in ('setToOrtho', 'setToOrtho2D', 'setToProjection'):
+        yield f'{op}({f6})', f'{op}(-5,2,-6,3,1,300)'
+    yield f'rotate({Q})', 'rotate(new Quaternion(0.5f,-0.5f,0.5f,0.5f))'
+    yield f'setToRotation({f6})', 'setToRotation(1,0,0,0,1,0)'
+    for suffix in ('', 'Rad'):
+        yield f'setFromEulerAngles{suffix}({f3})', f'setFromEulerAngles{suffix}(2,-7,25)'
+        for name in ('setToRotation', 'rotate'):
+            op = name + suffix
+            yield f'{op}({V},float)', f'{op}(new Vector3(1,2,-3),-25)'
+            yield f'{op}({f4})', f'{op}(3,-7,10,1.25f)'
+            yield f'{op}({f4})', f'{op}(3,7,10,0)'
+            if not suffix:
+                yield f'{op}({V},{V})', f'{op}(new Vector3(0,1,0),new Vector3(0,0,1))'
     yield 'idt()', 'idt()'
     yield 'tra()', 'tra()'
     yield 'set(float[])', 'set(new float[]{1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17})'
@@ -69,6 +95,13 @@ def fixtures():
 
     for start in (BASE, 'var a = new Matrix4().setToTranslationAndScaling(4,-5,6,2,-3,0.5f); ',
                   'var a = new Matrix4().setToScaling(0,0,0); '):
+        yield M, 'det3x3()', start + 'return a.det3x3();'
+        for axis in 'XYZ':
+            for suffix in ('', 'Squared'):
+                op = f'getScale{axis}{suffix}()'
+                yield M, op, start + f'return a.{op};'
+        for value in ('result == v', 'v.x', 'v.y', 'v.z'):
+            yield M, f'getScale({V})', start + f'var v = new Vector3(); var result = a.getScale(v); return {value};'
         for op in ('mul', 'traMul', 'prj', 'rot', 'unrotate', 'untransform', 'mul4x3'):
             packed = op == 'mul4x3'
             setup = 'var packed = new float[12]; a.extract4x3Matrix(packed); ' if packed else ''

@@ -40,4 +40,12 @@ world.getRotation(rotation)
 assert rotation.w == 0.5, "rotation.w"
 rotation.mul(rotation)
 assert rotation.w == -0.5, "rotation.w"
+world.setToScaling(2, 3, -4)
+world.translate(-1, 2, 3)
+assert world.getValues()[14] == -12, "world.getValues()[14]"
+assert world.det3x3() == -24, "world.det3x3()"
+assert world.getScaleZ() == 4, "world.getScaleZ()"
+world.setToOrtho2D(0, 0, 4, 8)
+assert world.getValues()[0] == 0.5, "world.getValues()[0]"
+assert world.getValues()[13] == -1, "world.getValues()[13]"
 print("PASS gdx/math -> modules/gdx/math.c")

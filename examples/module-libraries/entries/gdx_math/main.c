@@ -119,6 +119,29 @@ int main(void) {
     zxv_print(zx("FAIL gdx/math: assertion"));
     return 1;
   };
+  zx_method(world, "setToScaling", 2, 3, -4);
+  zx_method(world, "translate", -1, 2, 3);
+  if (!zx_equal(zx_get(zx_method(world, "getValues"), 14), -12)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(world, "det3x3"), -24)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(world, "getScaleZ"), 4)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  zx_method(world, "setToOrtho2D", 0, 0, 4, 8);
+  if (!zx_equal(zx_get(zx_method(world, "getValues"), 0), 0.5)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_method(world, "getValues"), 13), -1)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/math -> modules/gdx/math.c"));
   return 0;
 }

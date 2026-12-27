@@ -85,5 +85,23 @@ export function main() {
   if (!(rotation.w == -0.5)) {
     throw new Error("rotation.w");
   }
+  world.setToScaling(2, 3, -4);
+  world.translate(-1, 2, 3);
+  if (!(world.getValues()[14] == -12)) {
+    throw new Error("world.getValues()[14]");
+  }
+  if (!(world.det3x3() == -24)) {
+    throw new Error("world.det3x3()");
+  }
+  if (!(world.getScaleZ() == 4)) {
+    throw new Error("world.getScaleZ()");
+  }
+  world.setToOrtho2D(0, 0, 4, 8);
+  if (!(world.getValues()[0] == 0.5)) {
+    throw new Error("world.getValues()[0]");
+  }
+  if (!(world.getValues()[13] == -1)) {
+    throw new Error("world.getValues()[13]");
+  }
   print("PASS gdx/math -> modules/gdx/math.c");
 }

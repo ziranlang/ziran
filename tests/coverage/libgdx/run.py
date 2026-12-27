@@ -64,6 +64,7 @@ import material_cases
 import surface_cases
 import bundle_cases
 import mesh_cases
+import tree_cases
 import json_cases
 import particle_cases
 import widget_cases
@@ -260,6 +261,7 @@ def cases():
     yield from surface_cases.cases()
     yield from bundle_cases.cases()
     yield from mesh_cases.cases()
+    yield from tree_cases.cases()
     yield from json_cases.cases()
     yield from particle_cases.cases()
     yield from widget_cases.cases()
@@ -536,7 +538,7 @@ def client_helpers(language):
               array_extra_cases, color_cases, records_cases, scene_cases, action_cases, layout_cases,
               asset_cases, light_cases, listener_cases, xml_cases, dispatch_cases, input_cases, material_cases,
               surface_cases, bundle_cases, mesh_cases,
-              json_cases, particle_cases, widget_cases, object_array_cases)
+              tree_cases, json_cases, particle_cases, widget_cases, object_array_cases)
     for group in groups:
         source = group.helpers(language)
         yield source if isinstance(source, str) else ''.join(source)
@@ -554,7 +556,7 @@ def client_sources(directory, probes):
         'scenes.scene2d.actions': (*action_cases.CLASSES, 'Actions'),
         'graphics': ('Color', 'GL20', 'GL30', 'GL31', 'GL32'),
         'utils': ('JsonValue', 'Scaling', 'ArrayMap', 'ArrayMap.Entries', 'ArrayMap.Values', 'PooledLinkedList', 'OrderedSet', 'OrderedMap', 'OrderedSet.OrderedSetIterator', 'OrderedMap.OrderedMapKeys',
-                  'OrderedMap.OrderedMapEntries', 'OrderedMap.OrderedMapValues', 'ObjectSet', 'ObjectSet.ObjectSetIterator', 'IntSet', 'IntSet.IntSetIterator', 'LongSet', 'LongSet.LongSetIterator', 'SnapshotArray', 'DelayedRemovalArray', 'LongMap', 'ObjectLongMap', 'LongQueue', 'SortedIntList', 'SortedIntList.Node', 'Bits', 'Sort', 'Select', 'QuickSelect', 'Collections', 'Array.ArrayIterator', 'Array.ArrayIterable', 'Queue', 'Queue.QueueIterator', 'Queue.QueueIterable', 'ObjectMap',
+                  'OrderedMap.OrderedMapEntries', 'OrderedMap.OrderedMapValues', 'ObjectSet', 'ObjectSet.ObjectSetIterator', 'IntSet', 'IntSet.IntSetIterator', 'LongSet', 'LongSet.LongSetIterator', 'SnapshotArray', 'DelayedRemovalArray', 'LongMap', 'ObjectLongMap', 'LongQueue', 'SortedIntList', 'Bits', 'Sort', 'Select', 'QuickSelect', 'Collections', 'Array.ArrayIterator', 'Array.ArrayIterable', 'Queue', 'Queue.QueueIterator', 'Queue.QueueIterable', 'ObjectMap',
                   'ObjectIntMap', 'ObjectFloatMap', 'IntMap', 'IntIntMap', 'IntFloatMap', 'Array',
                   'CharArray', 'BooleanArray', 'IntArray', 'LongArray', 'FloatArray', 'ByteArray', 'ShortArray'),
     }
@@ -571,10 +573,12 @@ def client_sources(directory, probes):
     imports += ''.join(f'import {name};\n' for name, entry in surface_cases.IMPORTS if entry in ('records.c', 'game.c'))
     imports += ''.join(f'import {name};\n' for name in (bundle_cases.SET, bundle_cases.MAT, bundle_cases.ENV, bundle_cases.BASE))
     imports += ''.join(f'import {name};\n' for name, entry in mesh_cases.IMPORTS if entry == 'records.c' and name not in (bundle_cases.MAT, bundle_cases.ENV))
+    imports += ''.join(f'import {name};\n' for name in (tree_cases.NODE, tree_cases.MODEL, tree_cases.DISP))
     # Keep the reference's main method below the JVM bytecode limit.
     batches = range(0, len(probes), 200)
     with upstream.open('w') as java:
         java.write(imports + array_map_cases.java_import(Path(directory)) + layout_cases.java_import(Path(directory))
+                   + sorted_list_cases.java_import(Path(directory))
                    + interpolation_cases.java_imports() + contracts_cases.java_imports()
                    + records_cases.java_imports() + 'class Reference {\n')
         java.writelines(client_helpers('java'))
@@ -594,7 +598,7 @@ def client_sources(directory, probes):
                       + f'import {{Circle, Ellipse, GridPoint2, GridPoint3}} from "{ROOT}/modules/gdx/geometry.c";\n'
                       + f'import {{Affine2, Matrix3, Matrix4, Quaternion, MathUtils, RandomXS128, WindowedMean, CumulativeDistribution, FloatCounter, {interpolation_cases.exports()}}} from "{ROOT}/modules/gdx/math.c";\n'
                       + f'import {{ {contracts_cases.exports().replace("ModelTexture, ", "")} }} from "{ROOT}/modules/gdx/contracts.c";\n'
-                      + f'import {{ArrayMap, Keys as ArrayMapKeys, Entries, Values, PooledLinkedList, OrderedSet, OrderedSetIterator, OrderedMap, OrderedMapKeys, OrderedMapValues, OrderedMapEntries, ObjectSet, ObjectSetIterator, IntSet, IntSetIterator, LongSet, LongSetIterator, SnapshotArray, DelayedRemovalArray, LongMap, ObjectLongMap, LongQueue, SortedIntList, Node, Bits, Sort, Select, QuickSelect, Collections, ArrayIterator, ArrayIterable, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
+                      + f'import {{ArrayMap, Keys as ArrayMapKeys, Entries, Values, PooledLinkedList, OrderedSet, OrderedSetIterator, OrderedMap, OrderedMapKeys, OrderedMapValues, OrderedMapEntries, ObjectSet, ObjectSetIterator, IntSet, IntSetIterator, LongSet, LongSetIterator, SnapshotArray, DelayedRemovalArray, LongMap, ObjectLongMap, LongQueue, SortedIntList, Node as SortedListNode, Bits, Sort, Select, QuickSelect, Collections, ArrayIterator, ArrayIterable, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
                       + f'import {{ Color }} from "{ROOT}/modules/gdx/color.c";\n'
                       + f'import {{ JsonValue, {records_cases.exports()} }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Actor, Group, Event, InputEvent, Type, {", ".join(listener_cases.CLASSES)}, Value, Fixed, Cell as LayoutCell, Widget, WidgetGroup, Container, HorizontalGroup, VerticalGroup, {", ".join(action_cases.CLASSES)}, Actions }} from "{ROOT}/modules/gdx/scene.c";\n'
@@ -610,6 +614,7 @@ def client_sources(directory, probes):
                       + f'import {{ TextureDescriptor, DirectionalLightsAttribute, PointLightsAttribute, SpotLightsAttribute, TextureAttribute, CubemapAttribute }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Attributes, Material, Environment, BaseLight }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ MeshPart, NodeAnimation, NodeKeyframe, Animation, NodePart, Renderable, VertexInfo }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + f'import {{ Node, Model, Disposable }} from "{ROOT}/modules/gdx/records.c";\n'
                       + ''.join(client_helpers('typescript'))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return upstream, client

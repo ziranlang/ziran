@@ -762,3 +762,13 @@ both present and absent targets. `MeshPart` copies bounds by value, and the
 `Renderable` and `NodePart` clients check separately which references are
 retained. Animation probes check keyframe time and value ownership. All mesh
 references here are unbound. Buffer upload and drawing remain untested.
+
+## Model hierarchy
+
+`model.Node` and `Model` use real parent and child links, typed bone arrays,
+quaternions and matrices. The clients reparent existing children, reject
+cycles, check recursive and case-sensitive searches, and compare local, world
+and bone transforms after scaling and translation. Bounds checks use disabled
+parts and empty models. They do not count mesh geometry. The model manages
+one client disposable twice and checks that each disposal visits it once.
+`probes.SortedNodes` isolates the other `Node` import used by `SortedIntList`.

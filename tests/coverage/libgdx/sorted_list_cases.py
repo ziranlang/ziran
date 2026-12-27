@@ -55,9 +55,11 @@ def fixtures():
 def helpers(language):
     for i, (_, _, body) in enumerate(fixtures()):
         if language == 'java':
+            body = body.replace('new Node<String>()', 'SortedNodes.create()')
             yield f'static Object sortedListCase{i}() {{ {body} }}\n'
         else:
             body = body.replace('var ', 'const ').replace('int k', 'const k').replace('<String>', '')
+            body = body.replace('new Node()', 'new SortedListNode()')
             body = body.replace('catch (Exception e)', 'catch (e)')
             yield f'function sortedListCase{i}(): any {{ {body} }}\n'
 
@@ -65,3 +67,16 @@ def helpers(language):
 def cases():
     for i, (owner, method, _) in enumerate(fixtures()):
         yield owner, method, f'sortedListCase{i}()'
+
+
+def java_import(directory):
+    # The model hierarchy also imports a class named Node.
+    path = directory / 'probes/SortedNodes.java'
+    path.parent.mkdir(exist_ok=True)
+    path.write_text('''package probes;
+import com.badlogic.gdx.utils.SortedIntList.Node;
+public final class SortedNodes {
+    public static Node<String> create() { return new Node<String>(); }
+}
+''')
+    return 'import probes.SortedNodes;\n'

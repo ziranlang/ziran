@@ -22,6 +22,7 @@ import unicode_cases
 import vector_cases
 import vector4_cases
 import random_cases
+import array_random_cases
 import rectangle_cases
 import collision_cases
 import affine_cases
@@ -208,6 +209,7 @@ def cases():
     yield from vector_cases.cases()
     yield from vector4_cases.cases()
     yield from random_cases.cases()
+    yield from array_random_cases.cases()
     yield from rectangle_cases.cases()
     yield from collision_cases.cases()
     yield from affine_cases.cases()
@@ -432,7 +434,7 @@ def suite_data(api, game):
 
 
 def client_helpers(language):
-    groups = (bits_cases, vector_cases, vector4_cases, random_cases, rectangle_cases, collision_cases, affine_cases,
+    groups = (bits_cases, vector_cases, vector4_cases, random_cases, array_random_cases, rectangle_cases, collision_cases, affine_cases,
               matrix_cases, matrix4_cases, quaternion_cases, queue_cases, unicode_cases, counter_cases, interpolation_cases,
               arrays_cases, geometry_cases, contracts_cases, collections_cases,
               array_extra_cases, color_cases, records_cases, object_array_cases)

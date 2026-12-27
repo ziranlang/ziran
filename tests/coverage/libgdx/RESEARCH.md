@@ -265,3 +265,8 @@ Each direction probe reseeds `MathUtils.random`. It checks the receiver,
 individual components, length and the next draw. In four dimensions the next
 draw also checks how many pairs the polar rejection loop consumed. No result
 from the Java reference is supplied to either client as an input.
+
+`Array` and six primitive array classes use the same generator for `random()`
+and `shuffle()`. Check empty, singleton and longer arrays. Compare each active
+slot, an unused slot with a sentinel, storage identity and the next stream draw.
+The singleton shuffle consumes a draw even though the permutation cannot change.

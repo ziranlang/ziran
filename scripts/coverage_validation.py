@@ -169,6 +169,29 @@ def validate_script_rejection(row, codes):
         raise ValueError(f"Inconsistent Test262 syntax rejection for {row['id']}")
 
 
+def validate_javascript_api(row):
+    key, feature = row['id'], row['feature']
+    targets = row.get('backends', {})
+    # Only the six stream comparisons are intentionally ZX-only. An API
+    # case cannot opt out of the independent oracle by changing its prefix.
+    if key.startswith('console/'):
+        member = key.removeprefix('console/')
+        valid = (member in {'console', 'log', 'info', 'debug', 'warn', 'error'}
+                 and feature == ('library/console' if member == 'console' else f'library/console.{member}')
+                 and row['status'] in {'pass', 'fail'} and targets == {'zx': row['status']})
+    else:
+        if (not key.startswith('api/') or key == 'api/' or not feature.startswith('library/')
+                or row.get('reference') not in {'node', 'chromium'}
+                or not isinstance(row.get('expected'), str)):
+            raise ValueError(f'Missing JavaScript API reference for {key}')
+        states = set(targets.values())
+        valid = ((targets == {'compile': 'fail'} and row['status'] == 'fail')
+                 or (set(targets) == {'zx', 'native', 'portable'} and states <= {'pass', 'fail'}
+                     and row['status'] == ('fail' if 'fail' in states else 'pass')))
+    if not valid:
+        raise ValueError(f'Inconsistent JavaScript API evidence for {key}')
+
+
 def validate_ui_result(name, row):
     status = row['status']
     targets = row.get('backends')
@@ -258,15 +281,14 @@ def validate_scores(suite):
             if row['id'] in syntax_cases:
                 validate_script_rejection(row, syntax_codes)
                 continue
-            if row['id'].startswith('api/') and (not row['feature'].startswith('library/')
-                    or row.get('reference') not in {'node', 'chromium'}
-                    or not isinstance(row.get('expected'), str)):
-                raise ValueError(f"Missing JavaScript API reference for {row['id']}")
+            if not row['id'].startswith('test/'):
+                validate_javascript_api(row)
+                continue
         targets = row.get('backends', {})
         states = set(targets.values())
         negative = name == 'typescript' and targets == {'reference': 'reject', 'ziran': 'reject'}
         required = {'zx', 'native', 'portable'}
-        if name in {'javascript', 'typescript'} and row['id'].startswith('console/') and (
+        if name == 'typescript' and row['id'].startswith('console/') and (
                 row['feature'] == 'library/console' or row['feature'].startswith('library/console.')):
             required = {'zx'}
         if name in {'java', 'kotlin', 'python'}:

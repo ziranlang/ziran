@@ -183,7 +183,7 @@ export function main() {
   BoxGeometry:box.props.args,PlaneGeometry:plane.props.args,SphereGeometry:sphere.props.args,CircleGeometry:circle.props.args,
   MeshBasicMaterial:[basic.props.opacity,basic.props.transparent],MeshLambertMaterial:diffuse.props.color,
   MeshStandardMaterial:[ink.props.color,ink.props.roughness,ink.props.metalness],
-  Shape:shape.path.flat(),ShapeGeometry:[flat.children[0].props.array.length/3,flat.children[3].props.array.length],
+  Shape:shape.getPoints().flatMap((point:any)=>[point.x,point.y]),ShapeGeometry:[flat.children[0].props.array.length/3,flat.children[3].props.array.length],
   ExtrudeGeometry:[min,max,raised.children[3].props.array.length/3],
   AmbientLight:ambient.props.intensity,DirectionalLight:[sun.props.intensity,sun.position.y],HemisphereLight:[sky.props.groundColor,sky.props.intensity]
  }));

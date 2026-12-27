@@ -319,6 +319,71 @@ export function curves() {
     THREE.ShapeUtils.isClockWise([a, b, c, d]),
     THREE.ShapeUtils.isClockWise([d, c, b, a])
   ];
+  const panel = new THREE.Shape([
+    new THREE.Vector2(0, 0),
+    new THREE.Vector2(10, 0),
+    new THREE.Vector2(10, 8)
+  ]);
+  panel.quadraticCurveTo(5, 10, 0, 8);
+  panel.closePath();
+  const cutout = new THREE.Path();
+  cutout.moveTo(1, 1).lineTo(1, 4).quadraticCurveTo(5, 4, 4, 1);
+  cutout.closePath();
+  const slot = new THREE.Path();
+  slot.moveTo(7, 2).lineTo(7, 3).lineTo(8, 3).lineTo(8, 2);
+  slot.closePath();
+  const emptyHoles = panel.getPointsHoles(3);
+  panel.holes.push(cutout, slot);
+  result["Shape.instance.type"] = panel.type;
+  result["Shape.instance.uuid"] = [
+    panel.uuid.length,
+    panel.uuid[14],
+    "89ab".includes(panel.uuid[19]),
+    panel.uuid !== panel.clone().uuid
+  ];
+  result["Shape.instance.holes"] = [
+    emptyHoles,
+    panel.holes.length,
+    panel.holes[1] === slot
+  ];
+  result["Shape.prototype.getPointsHoles"] = panel.getPointsHoles(2).map(samples);
+  const extracted = panel.extractPoints(4);
+  result["Shape.prototype.extractPoints"] = [
+    samples(extracted.shape),
+    extracted.holes.map(samples)
+  ];
+  const replica = new THREE.Shape();
+  const identity = replica.uuid;
+  const copied = replica.copy(panel);
+  replica.holes[0].lineTo(9, 9);
+  replica.lineTo(12, 12);
+  result["Shape.prototype.copy"] = [
+    copied === replica,
+    replica.uuid === identity,
+    replica.holes[0] !== cutout,
+    replica.curves[0] !== panel.curves[0],
+    replica.holes[0].curves[0] !== cutout.curves[0],
+    samples(replica.getPoints(2)),
+    samples(panel.getPoints(2)),
+    replica.getPointsHoles(2).map(samples),
+    panel.getPointsHoles(2).map(samples)
+  ];
+  const encodedShape = panel.toJSON();
+  const restoredShape = new THREE.Shape();
+  restoredShape.holes.push(slot);
+  const decoded = restoredShape.fromJSON(encodedShape);
+  result["Shape.prototype.fromJSON"] = [
+    decoded === restoredShape,
+    restoredShape.uuid === panel.uuid,
+    restoredShape.currentPoint.toArray(),
+    restoredShape.holes[1] !== slot,
+    samples(restoredShape.getPoints(2)),
+    restoredShape.getPointsHoles(2).map(samples)
+  ];
+  // Check the random UUID by identity, then compare the full deterministic payload.
+  const preserved = encodedShape.uuid === panel.uuid;
+  encodedShape.uuid = "";
+  result["Shape.prototype.toJSON"] = [preserved, encodedShape];
   const framePath = new THREE.CubicBezierCurve3(p, q, r, s);
   const frame = framePath.computeFrenetFrames(5, false);
   const ring = new THREE.CatmullRomCurve3(

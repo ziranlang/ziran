@@ -12,7 +12,7 @@ import time
 
 from baseline_proc import stat
 from editor_cycles import (backing, check_replacement, finish_editor, guest_range,
-                           pilot, sample, save, start_editor)
+                           pilot, sample, save, spreadsheet_provider, start_editor)
 
 
 def identity(app):
@@ -68,12 +68,15 @@ def exercise(out):
         live = {k: start(k, 1) for k in 'AB'}
         images = {k: backing(app, hashes, guest) for k, app in live.items()}
         ids = {k: identity(app) for k, app in live.items()}
+        provider = spreadsheet_provider(live['A'])
+        if spreadsheet_provider(producers['A']) != provider:
+            raise RuntimeError('spreadsheet provider changed between launches')
         for k, app in producers.items():
             assert backing(app, hashes, guest) == images[k]
             finish_editor(conn, app)
         if any(app['exe'] != hashes['ziran-ui'] for app in (producers['A'], live['A'])):
             raise RuntimeError('renderer changed at launch, warm the current build first')
-        print(json.dumps(dict(hashes=hashes, images=images, ids=ids)), file=out, flush=True)
+        print(json.dumps(dict(hashes=hashes, provider=provider, images=images, ids=ids)), file=out, flush=True)
         for i in range(1, 241):
             elapsed, prefixes = {}, {}
             for k in ('AB' if i % 2 else 'BA'):
@@ -96,6 +99,8 @@ def exercise(out):
                 ticks[k] = info['user_ticks'] + info['system_ticks']
             print(json.dumps(dict(round=i, resources=resources, swap=swap, seconds=elapsed,
                                   prefixes=prefixes, pss=pss, ticks=ticks)), file=out, flush=True)
+        if spreadsheet_provider(live['A']) != provider:
+            raise RuntimeError('spreadsheet provider changed during editing')
         finish_editor(conn, live['A'])
         save(conn, live['B'], 7777)
         finish_editor(conn, live['B'])

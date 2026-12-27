@@ -9,7 +9,7 @@ import time
 
 from chart_import import chart_fixture, check_chart
 import document_check
-from editor_cycles import backing, guest_range, pilot
+from editor_cycles import backing, guest_range, pilot, spreadsheet_provider
 from editor_stress import close, enter, open_editor
 
 
@@ -26,7 +26,10 @@ def run(order):
         values = [17, 29]
         paths = [chart_fixture(profiles[i], kind, values[i]) for i, kind in enumerate(order)]
 
+        provider = None
+
         def launch(i):
+            nonlocal provider
             kind, env = order[i], profiles[i]
             if kind == 'A':
                 env['ZIRAN_SHARE_IMAGE'] = '1'
@@ -34,6 +37,11 @@ def run(order):
             app['kind'] = kind
             app['exe'] = hashes['ziran-ui' if kind == 'A' else 'werk']
             app['image'] = backing(app, hashes, guest)
+            if kind == 'A':
+                current = spreadsheet_provider(app)
+                if provider is not None and current != provider:
+                    raise RuntimeError('spreadsheet provider changed on launch')
+                provider = current
             return app
 
         def verify(i):
@@ -68,7 +76,7 @@ def run(order):
             close(conn, live[i])
             verify(i)
         assert pilot.binaries(order) == hashes, 'changed inputs'
-        print(json.dumps(dict(order=order, hashes=hashes, images=images, values=values)))
+        print(json.dumps(dict(order=order, hashes=hashes, provider=provider, images=images, values=values)))
 
 
 if __name__ == '__main__':

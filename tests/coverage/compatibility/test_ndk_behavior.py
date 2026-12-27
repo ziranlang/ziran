@@ -59,12 +59,18 @@ class NdkProbes(unittest.TestCase):
             for name, checks in group.items():
                 self.assertEqual(list(checks.items()), list(combined[name].items()))
 
+    def test_sync_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('sync', 73, 128)
+
     def test_readiness_calls_are_distinct_and_require_every_result(self):
-        probe = behavior.extra_program(readiness=True)
+        self.check_complete_probe('readiness', 56, 235)
+
+    def check_complete_probe(self, key, symbols, assertions):
+        probe = behavior.extra_program(**{key: True})
         groups = probe.groups()
-        self.assertEqual((len(groups), sum(map(len, groups.values()))), (56, 235))
+        self.assertEqual((len(groups), sum(map(len, groups.values()))), (symbols, assertions))
         self.assertTrue(groups.keys().isdisjoint(name for name, _, _ in behavior.cases()))
-        for name in behavior.PROBES.keys() - {'readiness'}:
+        for name in behavior.PROBES.keys() - {key}:
             self.assertTrue(groups.keys().isdisjoint(behavior.extra_program(**{name: True}).groups()), name)
         output = ''.join(name + ' 1' * len(cases) + '\n' for name, cases in groups.items())
         self.assertEqual(probe.parse(output), {key: [1] * len(v) for key, v in groups.items()})
@@ -109,7 +115,7 @@ class NdkProbes(unittest.TestCase):
 
     def test_invalid_rows_never_count_as_evidence(self):
         for name in ('records', 'special', 'traps', 'objects', 'signals', 'files',
-                     'fileops', 'linkmeta', 'storage', 'zlib', 'gzip', 'console', 'quick'):
+                     'fileops', 'linkmeta', 'storage', 'zlib', 'gzip', 'console', 'quick', 'sync', 'readiness'):
             args = self.parser.parse_args(['--' + name])
             probe = behavior.extra_program(**behavior.probe_options(args))
             with self.subTest(name=name):

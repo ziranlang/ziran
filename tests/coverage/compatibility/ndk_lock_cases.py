@@ -40,6 +40,11 @@ def checks():
         ok=depth==8;
         while(depth>0) { if(pthread_mutex_unlock(&m)) return 11; depth--; }
         ok=ok && pthread_mutex_unlock(&m)==EPERM && !pthread_mutex_destroy(&m);'''
+    yield 'pthread_mutex_trylock', 'Bionic recursion limit and recovery', recursive + '''
+        for(int i=0;i<2048;i++) if(pthread_mutex_trylock(&m)) return 15;
+        ok=pthread_mutex_trylock(&m)==EAGAIN && !pthread_mutex_unlock(&m) && !pthread_mutex_trylock(&m);
+        for(int i=0;i<2048;i++) if(pthread_mutex_unlock(&m)) return 16;
+        ok=ok && !pthread_mutex_destroy(&m);'''
     yield 'pthread_mutex_trylock', 'busy then available', default + '''
         ok=!pthread_mutex_trylock(&m) && pthread_mutex_trylock(&m)==EBUSY &&
            !pthread_mutex_unlock(&m) && !pthread_mutex_trylock(&m) &&
@@ -88,6 +93,9 @@ def checks():
             ok=!pthread_rwlock_rdlock(&r) && !pthread_rwlock_tryrdlock(&r) && pthread_rwlock_trywrlock(&r)==EBUSY &&
                !pthread_rwlock_unlock(&r) && pthread_rwlock_trywrlock(&r)==EBUSY && !pthread_rwlock_unlock(&r) &&
                !pthread_rwlock_trywrlock(&r) && !pthread_rwlock_unlock(&r) && !pthread_rwlock_destroy(&r);'''
+    yield 'pthread_rwlock_tryrdlock', 'both tries are busy under the write lock', rw + '''
+        ok=!pthread_rwlock_wrlock(&r) && pthread_rwlock_tryrdlock(&r)==EBUSY &&
+           pthread_rwlock_trywrlock(&r)==EBUSY && !pthread_rwlock_unlock(&r) && !pthread_rwlock_destroy(&r);'''
     yield 'pthread_rwlock_wrlock', 'writer deadlock detection', rw + '''
         ok=!pthread_rwlock_wrlock(&r) && pthread_rwlock_rdlock(&r)==EDEADLK &&
            pthread_rwlock_wrlock(&r)==EDEADLK && !pthread_rwlock_unlock(&r) && !pthread_rwlock_destroy(&r);'''

@@ -401,3 +401,17 @@ both x86 references and an ARMv7 link check. It also verifies three SIGABRT
 terminations for undersized poll arrays. Run `python3 tests/coverage/compatibility/ndk_readiness_failures.py`
 for the corresponding ZX and native rejections. These separate process checks
 and link-only results add no coverage credit.
+
+## Single-thread synchronization
+
+Run `python3 tests/coverage/compatibility/ndk_sync_reference.py` to compare
+73 exports and 128 assertions on both x86 Bionic targets and check the ARMv7
+link. Run `npm run coverage:android-ndk -- --sync` for executor comparison
+and `python3 tests/benchmarks/coverage/android_ndk.py --sync --report site/assets/android-ndk-sync.json`
+for the paired capture. Timings include real waits and 2,048 recursive
+acquisitions and releases. The program checks deadlines, re-acquisition,
+permit overflow, local values, one-time callbacks, ownership, spin locks,
+readers and writers, thread identity and a single participant at a barrier.
+The measurements do not exercise another thread, wakeups from a producer,
+process-shared objects or destructors on thread exit. Deleting a local key
+must not call its destructor.

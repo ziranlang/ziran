@@ -63,6 +63,8 @@ def checks():
             ok=mtx_lock(&m)==thrd_success && mtx_trylock(&m)==thrd_success &&
                mtx_unlock(&m)==thrd_success && mtx_unlock(&m)==thrd_success;
             mtx_destroy(&m);'''
+    for mode in ('0', 'mtx_recursive', 'mtx_timed|mtx_plain', 'mtx_timed|mtx_plain|mtx_recursive', '8'):
+        yield 'mtx_init', 'invalid mode ' + mode, f'mtx_t m; ok=mtx_init(&m,{mode})==thrd_error;'
     yield 'mtx_trylock', 'plain mutex is busy', '''
         mtx_t m; if(mtx_init(&m,mtx_plain)!=thrd_success) return 34;
         ok=mtx_lock(&m)==thrd_success && mtx_trylock(&m)==thrd_busy &&

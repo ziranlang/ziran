@@ -269,6 +269,47 @@ int main(void) {
     zxv_print(zx("FAIL gdx/scene: assertion"));
     return 1;
   };
+  Value row = zx_call(zx_import("ziran/gdx/scene", "HorizontalGroup"));
+  zx_method(row, "setSize", 18, 40);
+  Value first = zx_call(zx_import("ziran/gdx/scene", "Actor"));
+  zx_method(first, "setSize", 9, 6);
+  Value second = zx_call(zx_import("ziran/gdx/scene", "Actor"));
+  zx_method(second, "setSize", 8, 7);
+  zx_method(row, "addActor", first);
+  zx_method(row, "addActor", second);
+  zx_method(row, "space", 2);
+  zx_method(row, "wrap");
+  zx_method(row, "validate");
+  if (!zx_equal(zx_method(row, "getRows"), 2)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(row, "getPrefHeight"), 13)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  Value column = zx_call(zx_import("ziran/gdx/scene", "VerticalGroup"));
+  zx_method(column, "setSize", 30, 40);
+  zx_method(column, "addActor", first);
+  zx_method(column, "addActor", second);
+  zx_method(column, "space", 3);
+  zx_method(column, "validate");
+  if (!zx_equal(zx_method(column, "getPrefHeight"), 16)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(first, "getY"), 34)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(second, "getY"), 24)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(row, "hasChildren"), zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/scene -> modules/gdx/scene.c"));
   return 0;
 }

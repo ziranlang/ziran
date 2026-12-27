@@ -8,24 +8,27 @@ import { inventory } from "../../coverage/three/inventory.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 const [group, output] = process.argv.slice(2);
-if (
-  ![
-    "maths",
-    "buffers",
-    "spatial",
-    "curves",
-    "motion",
-    "sceneItems",
-    "shaderSources",
-    "materials",
-    "textures"
-  ].includes(group) ||
-  !output
-) {
-  throw Error(
-    "Supply maths, buffers, curves, motion, sceneItems, shaderSources, materials, textures or spatial and the benchmark JSON destination"
-  );
+const groups = [
+  "audio",
+  "buffers",
+  "curves",
+  "loaders",
+  "materials",
+  "maths",
+  "motion",
+  "nodes",
+  "providers",
+  "sceneItems",
+  "shaderSources",
+  "solids",
+  "spatial",
+  "textures",
+  "views"
+];
+if (!groups.includes(group) || !output) {
+  throw Error(`Supply one of ${groups.join(", ")} and the benchmark JSON destination`);
 }
+const graphics = group === "providers";
 const fixture = `tests/coverage/three/${group}.ts`;
 const operation = (await import(path.join(root, fixture)))[group];
 const pin = "tests/coverage/three/inventory.json";
@@ -41,34 +44,20 @@ const inputs = () =>
     [
       fixture,
       "tests/coverage/three/reference.ts",
-      "modules/three/buffers.c",
-      "modules/three/objects.c",
-      "modules/three/providers.c",
-      "modules/three/shader_chunks.h",
+      "tests/coverage/three/inventory.ts",
+      "tests/benchmarks/coverage/three-members.ts",
+      ...(graphics ? ["tests/coverage/three/oracle.ts"] : []),
+      ...fs
+        .readdirSync(path.join(root, "modules/three"))
+        .filter((name) => /\.(?:c|h|ts)$/.test(name))
+        .sort()
+        .map((name) => `modules/three/${name}`),
       "node_modules/three/build/three.core.js",
       "node_modules/three/build/three.module.js",
-      "modules/three/textures.c",
-      "modules/three/color.h",
-      "modules/three/materials.c",
-      "modules/three/uniforms.h",
-      "modules/three/motion.c",
-      "modules/three/playback.h",
-      "modules/three/precision.h",
-      "modules/three/core.h",
-      "modules/three/core.c",
-      "modules/three/nodes.h",
-      "modules/three/views.h",
-      "modules/three/curves.c",
-      "modules/three/spatial.c",
-      "modules/three/space.h",
       pin,
       compiler,
       runner,
       "build/libzx.a",
-      "modules/three/matrices.h",
-      "modules/three/vectors.h",
-      "modules/three/numerics.c",
-      "modules/three/three.ts",
       "modules/math/ziran_vector3.h"
     ].map((file) => [file, digest(file)])
   );
@@ -83,7 +72,9 @@ const before = inputs();
 const reference = inventory();
 assert.deepEqual(reference, JSON.parse(read(pin)));
 const ids = new Set(reference.features.map((f) => f.id));
-const expected = operation();
+const expected = graphics
+  ? await (await import("../../coverage/three/oracle.ts")).providerReference()
+  : operation();
 assert(Object.keys(expected).length > 0);
 for (const [key, value] of Object.entries(expected)) {
   assert(ids.has(key) && value !== undefined, `Invalid Three.js observation ${key}`);
@@ -113,7 +104,9 @@ try {
         process.execPath,
         "--input-type=module",
         "-e",
-        `import {${group}} from "./${fixture}"; console.log(JSON.stringify(${group}()));`
+        graphics
+          ? `import {providerReference} from "./tests/coverage/three/oracle.ts"; console.log(JSON.stringify(await providerReference()));`
+          : `import {${group}} from "./${fixture}"; console.log(JSON.stringify(${group}()));`
       ]
     },
     { name: "zx", cmd: [runner, image] },
@@ -143,7 +136,7 @@ try {
   );
   const report = {
     measured: new Date().toISOString(),
-    scope: `Three.js r180 ${group} observations, fresh process through output and exit, one warmup and nine rotating rounds. Reference includes Node startup and TypeScript loading.`,
+    scope: `Three.js r180 ${group} observations, fresh process through output and exit, one warmup and nine rotating rounds. Reference includes Node startup and TypeScript loading${graphics ? ", plus starting and closing private offline Chromium" : ""}.`,
     node: process.version,
     platform: process.platform,
     cpu: os.cpus()[0].model,

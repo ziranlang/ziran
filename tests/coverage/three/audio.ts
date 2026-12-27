@@ -244,5 +244,244 @@ export function audio() {
     meter.getAverageFrequency(),
     taken()
   ];
+  // Inspect host commands as well as the public state. No sample is played
+  // through the desktop speakers by this trace.
+  result["AudioContext.getContext"] = shared === host;
+  result["AudioContext.setContext"] = [
+    listener.context === host,
+    sound.context === host
+  ];
+  result["AudioListener.instance.context"] = listener.context === shared;
+  result["AudioListener.instance.type"] = listener.type;
+  result["AudioListener.instance.gain"] = [
+    listener.gain.name,
+    listener.gain.gain.value
+  ];
+  result["AudioListener.instance.timeDelta"] = [
+    Number.isFinite(listener.timeDelta),
+    listener.timeDelta >= 0
+  ];
+  result["AudioListener.prototype.getInput"] = listener.getInput() === listener.gain;
+  const initialFilter = listener.filter;
+  result["AudioListener.prototype.setFilter"] = [
+    listener.setFilter(low) === listener,
+    listener.filter === low,
+    taken()
+  ];
+  result["AudioListener.prototype.getFilter"] = [
+    filtered,
+    listener.getFilter() === low
+  ];
+  listener.setFilter(high);
+  result["AudioListener.instance.filter"] = [
+    initialFilter === null,
+    listener.filter === high,
+    taken()
+  ];
+  result["AudioListener.prototype.removeFilter"] = [
+    listener.removeFilter() === listener,
+    listener.filter === null,
+    taken()
+  ];
+  const previousVolume = listener.getMasterVolume();
+  result["AudioListener.prototype.setMasterVolume"] = [
+    listener.setMasterVolume(0.8) === listener,
+    taken()
+  ];
+  result["AudioListener.prototype.getMasterVolume"] = [
+    previousVolume,
+    listener.getMasterVolume()
+  ];
+  listener.position.set(2, 3, -1);
+  listener.updateMatrixWorld();
+  result["AudioListener.prototype.updateMatrixWorld"] = taken();
+
+  const cue: any = new THREE.Audio(listener);
+  result["Audio.instance.type"] = cue.type;
+  result["Audio.instance.listener"] = cue.listener === listener;
+  result["Audio.instance.context"] = cue.context === host;
+  result["Audio.instance.gain"] = [cue.gain.name, cue.gain !== sound.gain, taken()];
+  result["Audio.prototype.getOutput"] = cue.getOutput() === cue.gain;
+  result["Audio.instance.hasPlaybackControl"] = [
+    cue.hasPlaybackControl,
+    live.hasPlaybackControl,
+    tape.hasPlaybackControl,
+    feed.hasPlaybackControl
+  ];
+  result["Audio.prototype.setNodeSource"] = [
+    live.source === stream,
+    live.sourceType,
+    live.hasPlaybackControl
+  ];
+  result["Audio.prototype.setMediaElementSource"] = [
+    tape.sourceType,
+    tape.source.element.kind,
+    tape.hasPlaybackControl
+  ];
+  result["Audio.prototype.setMediaStreamSource"] = [
+    feed.sourceType,
+    feed.source.stream.kind,
+    feed.hasPlaybackControl
+  ];
+  const originalBuffer = cue.buffer;
+  const originalType = cue.sourceType;
+  const originalSource = cue.source;
+  const originalOffset = cue.offset;
+  const originalDuration = cue.duration;
+  const originalAutoplay = cue.autoplay;
+  cue.offset = 0.125;
+  cue.duration = 1.75;
+  cue.autoplay = true;
+  result["Audio.prototype.setBuffer"] = [
+    cue.setBuffer(clip) === cue,
+    cue.buffer === clip,
+    cue.isPlaying,
+    taken()
+  ];
+  result["Audio.instance.autoplay"] = [originalAutoplay, cue.autoplay, cue.isPlaying];
+  result["Audio.instance.duration"] = [originalDuration === undefined, cue.duration];
+  result["Audio.instance.offset"] = [originalOffset, cue.offset];
+  result["Audio.instance.buffer"] = [
+    originalBuffer === null,
+    cue.source.buffer === cue.buffer
+  ];
+  result["Audio.instance.source"] = [
+    originalSource === null,
+    cue.source.name,
+    cue.source !== sound.source
+  ];
+  result["Audio.instance.sourceType"] = [
+    originalType,
+    cue.sourceType,
+    tape.sourceType,
+    feed.sourceType,
+    live.sourceType
+  ];
+  result["Audio.prototype.setDetune"] = [cue.setDetune(-24) === cue, taken()];
+  result["Audio.prototype.getDetune"] = [sound.getDetune(), cue.getDetune()];
+  result["Audio.instance.detune"] = [cue.detune, cue.source.detune.value];
+  result["Audio.prototype.setPlaybackRate"] = [
+    cue.setPlaybackRate(1.25) === cue,
+    taken()
+  ];
+  result["Audio.prototype.getPlaybackRate"] = [
+    cue.getPlaybackRate(),
+    sound.getPlaybackRate()
+  ];
+  result["Audio.instance.playbackRate"] = [
+    cue.playbackRate,
+    cue.source.playbackRate.value
+  ];
+  result["Audio.prototype.setVolume"] = [cue.setVolume(0.625) === cue, taken()];
+  result["Audio.prototype.getVolume"] = [sound.getVolume(), cue.getVolume()];
+  result["Audio.prototype.setLoop"] = [cue.setLoop(true) === cue, cue.source.loop];
+  result["Audio.prototype.getLoop"] = [sound.getLoop(), cue.getLoop()];
+  result["Audio.instance.loop"] = [sound.loop, cue.loop];
+  result["Audio.prototype.setLoopStart"] = [
+    cue.setLoopStart(0.25) === cue,
+    cue.loopStart
+  ];
+  result["Audio.prototype.setLoopEnd"] = [cue.setLoopEnd(2.25) === cue, cue.loopEnd];
+  const firstSource = cue.source;
+  host.currentTime = 9.5;
+  result["Audio.prototype.pause"] = [
+    cue.pause() === cue,
+    cue.isPlaying,
+    firstSource.onended === null,
+    taken()
+  ];
+  result["Audio.prototype.play"] = [
+    cue.play(0.5) === cue,
+    cue.source !== firstSource,
+    cue.isPlaying,
+    taken()
+  ];
+  result["Audio.instance.loopStart"] = [cue.loopStart, cue.source.loopStart];
+  result["Audio.instance.loopEnd"] = [cue.loopEnd, cue.source.loopEnd];
+  const chain = [low, high];
+  result["Audio.prototype.setFilters"] = [
+    cue.setFilters(chain) === cue,
+    cue.filters !== chain,
+    taken()
+  ];
+  chain.pop();
+  result["Audio.instance.filters"] = [cue.filters.length, cue.filters[1] === high];
+  result["Audio.prototype.getFilters"] = [
+    cue.getFilters() === cue.filters,
+    cue.getFilters().length
+  ];
+  result["Audio.prototype.setFilter"] = [cue.setFilter(high) === cue, taken()];
+  result["Audio.prototype.getFilter"] = [
+    cue.getFilter() === high,
+    sound.getFilter() === low
+  ];
+  result["Audio.prototype.disconnect"] = [cue.disconnect() === cue, taken()];
+  result["Audio.prototype.connect"] = [cue.connect() === cue, taken()];
+  const priorPlaying = cue.isPlaying;
+  cue.onEnded();
+  result["Audio.prototype.onEnded"] = [priorPlaying, cue.isPlaying];
+  result["Audio.instance.isPlaying"] = [
+    started[0],
+    paused[0],
+    ended,
+    priorPlaying,
+    cue.isPlaying
+  ];
+  cue.play();
+  const restarted = taken();
+  result["Audio.prototype.stop"] = [
+    restarted,
+    cue.stop(0.25) === cue,
+    cue.isPlaying,
+    taken()
+  ];
+
+  result["PositionalAudio.prototype.getOutput"] = voice.getOutput() === voice.panner;
+  result["PositionalAudio.instance.panner"] = [
+    voice.panner.panningModel,
+    voice.panner.name
+  ];
+  result["PositionalAudio.prototype.getRefDistance"] = voice.getRefDistance();
+  result["PositionalAudio.prototype.getMaxDistance"] = voice.getMaxDistance();
+  result["PositionalAudio.prototype.getDistanceModel"] = voice.getDistanceModel();
+  result["PositionalAudio.prototype.getRolloffFactor"] = voice.getRolloffFactor();
+  result["PositionalAudio.prototype.setRefDistance"] = [
+    voice.setRefDistance(1.5) === voice,
+    voice.panner.refDistance
+  ];
+  result["PositionalAudio.prototype.setMaxDistance"] = [
+    voice.setMaxDistance(330) === voice,
+    voice.panner.maxDistance
+  ];
+  result["PositionalAudio.prototype.setDistanceModel"] = [
+    voice.setDistanceModel("exponential") === voice,
+    voice.panner.distanceModel
+  ];
+  result["PositionalAudio.prototype.setRolloffFactor"] = [
+    voice.setRolloffFactor(3) === voice,
+    voice.panner.rolloffFactor
+  ];
+  result["PositionalAudio.prototype.setDirectionalCone"] = [
+    voice.setDirectionalCone(60, 90, 0.5) === voice,
+    voice.panner.coneInnerAngle,
+    voice.panner.coneOuterAngle,
+    voice.panner.coneOuterGain
+  ];
+  result["PositionalAudio.prototype.updateMatrixWorld"] = [silent, tracked];
+  result["PositionalAudio.prototype.connect"] = [voice.connect() === voice, taken()];
+  result["PositionalAudio.prototype.disconnect"] = [
+    voice.disconnect() === voice,
+    taken()
+  ];
+  result["AudioAnalyser.instance.analyser"] = [
+    meter.analyser.fftSize,
+    meter.analyser.frequencyBinCount
+  ];
+  result["AudioAnalyser.instance.data"] = [meter.data === data, meter.data.length];
+  result["AudioAnalyser.prototype.getFrequencyData"] = [
+    meter.getFrequencyData() === data,
+    levels
+  ];
+  result["AudioAnalyser.prototype.getAverageFrequency"] = meter.getAverageFrequency();
   return result;
 }

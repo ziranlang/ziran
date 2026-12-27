@@ -93,13 +93,15 @@ These short runs on a shared machine are sensitive to scheduling and filesystem 
 
 ## Three.js member probes
 
-Run from the SDK root with the current compiler, runner and native library built. Choose `buffers`, `curves`, `maths` or `spatial` and a destination for raw samples.
+Run from the SDK root with the current compiler, runner and native library built. Choose a coverage fixture and a destination for raw samples. The available fixtures are `audio`, `buffers`, `curves`, `loaders`, `materials`, `maths`, `motion`, `nodes`, `providers`, `sceneItems`, `shaderSources`, `solids`, `spatial`, `textures` and `views`.
 
 ```sh
 node tests/benchmarks/coverage/three-members.ts buffers tests/benchmarks/coverage/three-buffers.json
 ```
 
 Each run verifies the pinned r180 inventory, builds one ZX probe from the coverage fixture and compiles that image to native code. The reference uses the same function with the upstream package. One warmup and nine rotating rounds check every observation on each target. The runner rejects changes to the recorded inputs during measurement. Elapsed times include startup, output and exit, including TypeScript loading in Node. The focused results do not update catalog counts.
+
+The `providers` reference starts a new private offline Chromium process for each sample. This includes browser startup, software rendering and shutdown. The `shaderSources` fixture checks the complete shader strings. Its timings include serialization and writing the entire source collection. Neither fixture measures sustained rendering speed.
 
 ## Tkinter widget behavior
 

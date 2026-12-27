@@ -44,7 +44,7 @@ def main():
     check([CASES / "First.kt", CASES / "Second.kt", CASES / "Parent.kt"],
           expected="true\nfalse\ntrue\n16\n")
     check([CASES / 'Usage.kt', CASES / 'Values.kt', CASES / 'Other.kt'],
-          expected='21\n45\n42\n5\n-3\n-3\n')
+          expected='21\n45\n42\n5\n1\n1\n-1\n0\n0\n-3\n-3\n')
     check([*sources, sources[0]], diagnostic='duplicate kotlin source')
     check([*sources, CASES / 'Foreign.kt'], diagnostic='package')
     check([CASES / 'Private.kt', CASES / 'Other.kt'], diagnostic='offset')

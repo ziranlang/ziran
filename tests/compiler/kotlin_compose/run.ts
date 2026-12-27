@@ -521,6 +521,16 @@ export function main() {
       const line = svg.children[0].props;
       const circle = svg.children[1].props;
       const diagonal = svg.children[3].props;
+      for (let ring = 1; ring <= 3; ring++) {
+        if (svg.children[3 + ring].props.r !== 90 * (0.25 + ring * 0.125))
+          throw new Error("range circle radius");
+      }
+      for (let i = 0; i < 2; i++) {
+        const ray = svg.children[7 + i].props;
+        const x = width * (0.625 + 0.125 * i);
+        if (ray.x1 !== x - 1 || ray.x2 !== x + 1 || ray.y1 !== 45 + i * 4)
+          throw new Error("range offset arithmetic");
+      }
       if (
         diagonal.x1 !== width / 2 - 10 ||
         diagonal.y1 !== 35 ||

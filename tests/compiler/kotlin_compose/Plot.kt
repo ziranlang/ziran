@@ -31,5 +31,7 @@ fun plot() {
             size = Size(size.width * .9f, size.height * .8f),
             style = Stroke(width = 1.dp.toPx())
         )
+        val halfCell = (Offset(20f, 0f) + Offset(0f, 20f)) / 2f
+        drawLine(color, center - halfCell, center + halfCell)
     }
 }

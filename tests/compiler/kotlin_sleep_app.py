@@ -5,9 +5,11 @@ This measures source compilation and image structure only. Android packaging,
 installation and runtime behavior require separate checks.
 """
 import argparse
+from collections import Counter
 from hashlib import sha256
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -54,7 +56,16 @@ def compile_sources(root, order, sources):
             result = subprocess.run(command, cwd=ROOT, env=env, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, text=True, timeout=180)
             output = result.stdout.replace(str(root) + '/', '').replace(str(directory) + '/', '')
-            report['stages'].append(dict(stage=stage, exit=result.returncode, output=output[:4096]))
+            record = dict(stage=stage, exit=result.returncode, output=output[:4096])
+            if stage == 'compile':
+                # Count every emitted source diagnostic before clipping the log. A
+                # compiler may stop early, so this is not a count of missing APIs.
+                counts = Counter()
+                for match in re.finditer(r'^(.+?\.kt):\d+:\d+: (.+)$', output, re.MULTILINE):
+                    counts[match[1]] += 1
+                record['diagnostics_by_source'] = dict(sorted(counts.items()))
+                record['diagnostics_emitted'] = sum(counts.values())
+            report['stages'].append(record)
             if result.returncode:
                 break
             if stage == 'compile':
@@ -75,5 +86,9 @@ if __name__ == '__main__':
     args.output.write_text(json.dumps(report, indent=2) + '\n')
     print(len(report['sources']), 'production sources')
     for row in report['stages']:
+        if 'diagnostics_emitted' in row:
+            print(row['diagnostics_emitted'], 'Kotlin source diagnostics emitted')
+            for name, count in Counter(row['diagnostics_by_source']).most_common(10):
+                print(count, name)
         print(row['stage'], 'exit', row['exit'], row['output'].strip())
     raise SystemExit(int(any(row['exit'] for row in report['stages'])))

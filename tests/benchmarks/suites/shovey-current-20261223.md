@@ -1,6 +1,6 @@
 # Shovey Linux comparison on 23 December UTC
 
-The [scored capture](../../../site/assets/shovey-benchmarks-linux.json) began
+The [scored capture](https://git.waozi.xyz/ziran/ziran/src/commit/e95baab83d375f4f00140bab01e4a7e6506907e3/site/assets/shovey-benchmarks-linux.json) began
 at 00:37 UTC on 23 December (21:37 on 22 December in Asunción). Shovey 0.6.180
 ran on an Intel Core i7-8700 using private Xvfb, software GL and ext4 saves.
 The reference was stock LÖVE with LuaJIT 2.1.1737090214.
@@ -13,7 +13,7 @@ in 51 moves at cell 226. A separate execution trace counted 3,542,396 compiled
 entries and zero interpreted entries in the root runtime.
 
 The 176-level campaign took 1,816.823 ms for Ziran and 438.562 ms for LÖVE.
-The [separate phase diagnostic](../../../site/assets/shovey-phases-linux.json)
+The [separate phase diagnostic](https://git.waozi.xyz/ziran/ziran/src/commit/e95baab83d375f4f00140bab01e4a7e6506907e3/site/assets/shovey-phases-linux.json)
 identifies the scored report by its SHA-256. Each column below is an independent
 median across seven runs, in milliseconds.
 

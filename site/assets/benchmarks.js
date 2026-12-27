@@ -2030,8 +2030,14 @@ function showGameProfile(data) {
   const { heap } = zx.execution;
   const artifact = data.artifacts.zx;
   const build = zx.revisions.ziran.dirty ? " · local SDK changes" : "";
+  const packages = data.inputs.game["ziran.local.toml"]
+    ? "local package configuration"
+    : "locked packages";
   for (const [label, value] of [
-    ["Game", `Shovey ${data.application.version} · Classic ${game.level}`],
+    [
+      "Game",
+      `Shovey ${data.application.version} · Classic ${game.level} · ${packages}`
+    ],
     [
       "Validation",
       `${2 * pairs} matching runs · ${game.moves} moves · ${game.result_frames} result frames · identical save bytes`

@@ -102,22 +102,22 @@
     },
     "shovey": {
       "report": "site/assets/shovey-benchmarks-linux.json",
-      "sha256": "7d3df1ee0db4137b95a90fba57d6c489a97b82ff4eec319af59d15b49ddc01e8",
-      "measured": "2026-12-23T00:37:42+00:00",
+      "sha256": "ca68fd8237c73eb52f283c3d9d2b4bb37ac3a133c6bfcaae6ee4a97de0636393",
+      "measured": "2026-12-27T19:58:09+00:00",
       "metrics": 26,
       "alternating_pairs": 7,
       "levels": 176,
-      "speedup": 1.2823603159443333,
+      "speedup": 1.1665935267883116,
       "verdict": "missed",
-      "summary": "tests/benchmarks/suites/shovey-current-20261223.md",
+      "summary": "tests/benchmarks/suites/omega-locked-20261227/README.md",
       "configuration": "zx01-aot"
     },
     "shovey-phases": {
       "report": "site/assets/shovey-phases-linux.json",
-      "sha256": "40f2d3a05db30f54083b8f35b7e714de5493c5ec134ec72df1d504ab52e7997e",
-      "measured": "2026-12-23T00:42:01+00:00",
+      "sha256": "0a96c65c19cbf55836df0cf95026ffc30fe919a433e95b96f950ae70b541cf79",
+      "measured": "2026-12-27T19:59:49+00:00",
       "samples_per_runtime": 7,
-      "summary": "tests/benchmarks/suites/shovey-current-20261223.md"
+      "summary": "tests/benchmarks/suites/omega-locked-20261227/README.md"
     },
     "cleverwasm": {
       "report": "site/assets/cleverwasm-benchmarks-linux.json",
@@ -149,7 +149,7 @@
   "open": {
     "cleverwasm": "The full December 17 archive paired 152 of 162 inputs. ZX04 took 219.18 times as long on the geometric mean of warm medians. All paired inputs favored cleverWASM.",
     "wasm4": "ZX01 takes 1.24 times as long as stock WASM-4 across nine paired median ratios and wins three workloads. Monochrome sprites have the largest gap at 1.96 times the stock median.",
-    "shovey": "ZX01 AOT took 1,724.481 ms versus 2,211.406 ms for stock L\u00d6VE across seven rendered pairs. The 2\u00d7 goal remains open. Campaign actions took 949.119 ms versus 68.348 ms.",
+    "shovey": "Shovey 0.7.1 with locked packages took 1,203.174 ms versus 1,403.615 ms for stock LÖVE across seven rendered pairs on Linux. The 2× goal remains open. Campaign actions took 193.620 ms versus 34.074 ms.",
     "android": "Downloaded ZX01 execution and ARMv7 checks do not establish ARM64 native promotion or Android performance parity."
   }
 }

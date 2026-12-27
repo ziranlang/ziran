@@ -32,7 +32,7 @@
   "pathlib": {"passes": 265, "backends": {"c-zx": 265, "java-zx": 265, "js-zx": 265, "lua-zx": 265, "py-native": 265, "py-zx": 265, "ts-zx": 265}, "known": []},
   "python": {"passes": 16228, "backends": {"browser": 7360, "compile": 16498, "native": 16243, "portable": 1, "zx": 16243}, "known": []},
   "random": {"passes": 136, "backends": {"c-zx": 136, "java-zx": 136, "js-zx": 136, "lua-zx": 136, "py-native": 136, "py-zx": 136, "ts-zx": 136}, "known": []},
-  "raygui": {"passes": 61, "backends": {"browser": 61, "compile": 61, "native": 61, "portable": 61, "zx": 61}, "known": []},
+  "raygui": {"passes": 484, "backends": {"browser": 484, "compile": 484, "native": 484, "portable": 484, "zx": 484}, "known": []},
   "raylib": {"passes": 612, "backends": {"browser": 612, "compile": 612, "native": 612, "portable": 513, "zx": 612}, "known": []},
   "re": {"passes": 84, "backends": {"c-zx": 84, "java-zx": 84, "js-zx": 84, "lua-zx": 84, "py-native": 84, "py-zx": 84, "ts-zx": 84}, "known": []},
   "react": {"passes": 136, "backends": {"browser": 85, "compile": 136, "native": 51}, "known": []},

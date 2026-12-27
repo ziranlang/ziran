@@ -86,6 +86,9 @@ def collection_or_vector_sources(directory, probes, cases):
                    ('com.badlogic.gdx.math.Circle', 'geometry.c')]
     elif cases is suite.sorted_list_cases:
         imports = [(cases.PACKAGE + name, 'collections.c') for name in ('SortedIntList', 'SortedIntList.Node', 'Collections')]
+    elif cases is suite.array_iteration_cases:
+        imports = [(cases.PACKAGE + name, 'collections.c') for name in ('Array', 'SnapshotArray', 'DelayedRemovalArray')]
+        imports.append((suite.PACKAGE + 'MathUtils', 'math.c'))
     elif cases is suite.ranking_cases:
         imports = [(cases.PACKAGE + name, 'collections.c') for name in ('Sort', 'Select', 'QuickSelect', 'Array')]
     elif cases is suite.iterator_cases:
@@ -187,6 +190,7 @@ WORKLOADS = {
     'vector4': ('4D vectors', suite.vector4_cases),
     'vectors': ('vector extensions', suite.vector_cases),
     'sorted-list': ('sorted integer lists', suite.sorted_list_cases),
+    'array-iteration': ('SnapshotArray and DelayedRemovalArray', suite.array_iteration_cases),
     'ranking': ('sorting and ranked selection', suite.ranking_cases),
     'iterators': ('collection iterators', suite.iterator_cases),
     'queue': ('Queue and LongQueue', suite.queue_cases),

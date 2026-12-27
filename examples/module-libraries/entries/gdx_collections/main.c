@@ -36,8 +36,8 @@ int main(void) {
     zxv_print(zx("FAIL gdx/collections: assertion"));
     return 1;
   };
-  Value values = zx_method(zx_method(copy, "values"), "toArray");
-  if (!zx_equal(zx_method(values, "get", 0), 7)) {
+  Value mapValues = zx_method(zx_method(copy, "values"), "toArray");
+  if (!zx_equal(zx_method(mapValues, "get", 0), 7)) {
     zxv_print(zx("FAIL gdx/collections: assertion"));
     return 1;
   };
@@ -95,6 +95,39 @@ int main(void) {
   Value sorter = zx_call(zx_import("ziran/gdx/collections", "Sort"));
   zx_method(sorter, "sort", objects);
   if (!zx_equal(zx_method(objects, "toString", "|"), "alpha|three|zero")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  Value snapshot = zx_call(zx_import("ziran/gdx/collections", "SnapshotArray"));
+  zx_method(snapshot, "add", "red", "blue");
+  Value saved = zx_method(snapshot, "begin");
+  zx_method(snapshot, "set", 0, "green");
+  if (!zx_equal(zx_get(saved, 0), "red")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(snapshot, "get", 0), "green")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  zx_method(snapshot, "end");
+  Value delayed = zx_call(zx_import("ziran/gdx/collections", "DelayedRemovalArray"));
+  zx_method(delayed, "add", "one", "two");
+  zx_method(delayed, "begin");
+  if (!zx_equal(zx_method(delayed, "removeIndex", 0), "one")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(delayed, "size"), 2)) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  zx_method(delayed, "end");
+  if (!zx_equal(zx_method(delayed, "first"), "two")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(delayed, "size"), 1)) {
     zxv_print(zx("FAIL gdx/collections: assertion"));
     return 1;
   };

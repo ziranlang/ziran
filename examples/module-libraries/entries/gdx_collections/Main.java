@@ -27,9 +27,9 @@ public class Main {
             throw new RuntimeException(("copy.entries().next().toString"
                 + "()"));
         };
-        var values = copy.values().toArray();
-        if (!(Values.equal(values.get(0), 7))) {
-            throw new RuntimeException("values.get(0)");
+        var mapValues = copy.values().toArray();
+        if (!(Values.equal(mapValues.get(0), 7))) {
+            throw new RuntimeException("mapValues.get(0)");
         };
         var objects = Library.Array();
         objects.add("one", "two");
@@ -74,6 +74,33 @@ public class Main {
         sorter.sort(objects);
         if (!(Values.equal(objects.toString("|"), "alpha|three|zero"))) {
             throw new RuntimeException("objects.toString(\"|\")");
+        };
+        var snapshot = Library.SnapshotArray();
+        snapshot.add("red", "blue");
+        var saved = snapshot.begin();
+        snapshot.set(0, "green");
+        if (!(Values.equal(Values.get(saved, 0), "red"))) {
+            throw new RuntimeException("saved[0]");
+        };
+        if (!(Values.equal(snapshot.get(0), "green"))) {
+            throw new RuntimeException("snapshot.get(0)");
+        };
+        snapshot.end();
+        var delayed = Library.DelayedRemovalArray();
+        delayed.add("one", "two");
+        delayed.begin();
+        if (!(Values.equal(delayed.removeIndex(0), "one"))) {
+            throw new RuntimeException("delayed.removeIndex(0)");
+        };
+        if (!(Values.equal(delayed.size, 2))) {
+            throw new RuntimeException("delayed.size");
+        };
+        delayed.end();
+        if (!(Values.equal(delayed.first(), "two"))) {
+            throw new RuntimeException("delayed.first()");
+        };
+        if (!(Values.equal(delayed.size, 1))) {
+            throw new RuntimeException("delayed.size");
         };
         var ordered = Library.SortedIntList();
         ordered.insert(6, "last");

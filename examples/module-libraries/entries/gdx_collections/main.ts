@@ -26,9 +26,9 @@ export function main() {
   if (!((((copy as any).entries() as any).next() as any).toString() == "red=7")) {
     throw new Error("copy.entries().next().toString()");
   }
-  const values: any = ((copy as any).values() as any).toArray();
-  if (!((values as any).get(0) == 7)) {
-    throw new Error("values.get(0)");
+  const mapValues: any = ((copy as any).values() as any).toArray();
+  if (!((mapValues as any).get(0) == 7)) {
+    throw new Error("mapValues.get(0)");
   }
   const objects: any = new m.Array();
   (objects as any).add("one", "two");
@@ -73,6 +73,33 @@ export function main() {
   (sorter as any).sort(objects);
   if (!((objects as any).toString("|") == "alpha|three|zero")) {
     throw new Error('objects.toString("|")');
+  }
+  const snapshot: any = new m.SnapshotArray();
+  (snapshot as any).add("red", "blue");
+  const saved: any = (snapshot as any).begin();
+  (snapshot as any).set(0, "green");
+  if (!((saved as any)[0] == "red")) {
+    throw new Error("saved[0]");
+  }
+  if (!((snapshot as any).get(0) == "green")) {
+    throw new Error("snapshot.get(0)");
+  }
+  (snapshot as any).end();
+  const delayed: any = new m.DelayedRemovalArray();
+  (delayed as any).add("one", "two");
+  (delayed as any).begin();
+  if (!((delayed as any).removeIndex(0) == "one")) {
+    throw new Error("delayed.removeIndex(0)");
+  }
+  if (!((delayed as any).size == 2)) {
+    throw new Error("delayed.size");
+  }
+  (delayed as any).end();
+  if (!((delayed as any).first() == "two")) {
+    throw new Error("delayed.first()");
+  }
+  if (!((delayed as any).size == 1)) {
+    throw new Error("delayed.size");
   }
   const ordered: any = new m.SortedIntList();
   (ordered as any).insert(6, "last");

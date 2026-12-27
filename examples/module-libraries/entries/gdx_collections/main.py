@@ -13,8 +13,8 @@ assert map.remove("red", -1) == 7, "map.remove(\"red\", -1)"
 assert copy.size == 1, "copy.size"
 assert copy.get("red", -1) == 7, "copy.get(\"red\", -1)"
 assert copy.entries().next().toString() == "red=7", "copy.entries().next().toString()"
-values = copy.values().toArray()
-assert values.get(0) == 7, "values.get(0)"
+mapValues = copy.values().toArray()
+assert mapValues.get(0) == 7, "mapValues.get(0)"
 objects = m.Array()
 objects.add("one", "two")
 assert objects.removeIndex(0) == "one", "objects.removeIndex(0)"
@@ -37,6 +37,21 @@ objects.add("zero", "alpha")
 sorter = m.Sort()
 sorter.sort(objects)
 assert objects.toString("|") == "alpha|three|zero", "objects.toString(\"|\")"
+snapshot = m.SnapshotArray()
+snapshot.add("red", "blue")
+saved = snapshot.begin()
+snapshot.set(0, "green")
+assert saved[0] == "red", "saved[0]"
+assert snapshot.get(0) == "green", "snapshot.get(0)"
+snapshot.end()
+delayed = m.DelayedRemovalArray()
+delayed.add("one", "two")
+delayed.begin()
+assert delayed.removeIndex(0) == "one", "delayed.removeIndex(0)"
+assert delayed.size == 2, "delayed.size"
+delayed.end()
+assert delayed.first() == "two", "delayed.first()"
+assert delayed.size == 1, "delayed.size"
 ordered = m.SortedIntList()
 ordered.insert(6, "last")
 ordered.insert(-2, "first")

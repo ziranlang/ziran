@@ -572,6 +572,15 @@ export function main() {
     );
     const view = composeView(root);
     const controls = view();
+    const box = controls[5].props;
+    if (
+      box.role !== "checkbox" ||
+      box.type !== "checkbox" ||
+      !box.checked ||
+      box.disabled ||
+      box["aria-label"] !== "Light"
+    )
+      throw new Error("Material checkbox");
     const toggle = controls[0].props;
     const slider = controls[1].props;
     const continuous = controls[2].children[0].props;
@@ -594,8 +603,10 @@ export function main() {
     slider.onInput("495");
     slider.onChange("495");
     continuous.onInput("0.1");
+    box.onChange(false);
     if (
-      values.length !== 4 ||
+      values.length !== 5 ||
+      values[4] !== false ||
       values[0] !== false ||
       values[1] !== 495 ||
       values[2] !== "saved" ||
@@ -605,6 +616,9 @@ export function main() {
     writeState(enabled, false);
     const off = view();
     if (
+      !off[5].props.disabled ||
+      off[5].props.onChange !== undefined ||
+      off[5].props.id !== box.id ||
       !off[0].props.disabled ||
       !off[1].props.disabled ||
       off[0].props.onChange !== undefined ||

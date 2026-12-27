@@ -14,4 +14,5 @@ fun settings(active: Boolean, enabled: Boolean, toggle: (Boolean) -> Unit, updat
     Row { Slider(.25f, update, Modifier.weight(1f)) }
     Slider(-40f, update, valueRange = -60f..-15f, steps = 8)
     Text("Goal", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    Checkbox(active, toggle, Modifier.semantics { contentDescription = "Light" }, enabled)
 }

@@ -68,6 +68,24 @@ public class Main {
         if (!(Values.equal(text.toString(), "éλá"))) {
             throw new RuntimeException("text.toString()");
         };
+        if (!(Values.equal(text.indexOfIgnoreCase("ΛÁ", 0), 1))) {
+            throw new RuntimeException(("text.indexOfIgnoreCase(\"ΛÁ\","
+                + " 0)"));
+        };
+        if (!(Values.equal(text.equalsIgnoreCase("ÉΛÁ"), true))) {
+            throw new RuntimeException("text.equalsIgnoreCase(\"ÉΛÁ\")");
+        };
+        text.append(-23, 4, 95);
+        if (!(Values.equal(text.toString(), "éλá-__23"))) {
+            throw new RuntimeException("text.toString()");
+        };
+        text.appendWithSeparators(Values.array("kit", "tea"), "/");
+        if (!(Values.equal(text.toString(), "éλá-__23kit/tea"))) {
+            throw new RuntimeException("text.toString()");
+        };
+        if (!(Values.equal(Library.CharArray.numChars(-255, 16), 3))) {
+            throw new RuntimeException("Library.CharArray.numChars(-255, 16)");
+        };
         var wide = Library.LongArray(2);
         wide.add(1073741824, -3);
         wide.mul(4);

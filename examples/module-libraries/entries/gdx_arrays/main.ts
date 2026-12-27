@@ -69,6 +69,23 @@ export function main() {
   if (!((text as any).toString() == "éλá")) {
     throw new Error("text.toString()");
   }
+  if (!((text as any).indexOfIgnoreCase("ΛÁ", 0) == 1)) {
+    throw new Error('text.indexOfIgnoreCase("ΛÁ", 0)');
+  }
+  if (!((text as any).equalsIgnoreCase("ÉΛÁ") == true)) {
+    throw new Error('text.equalsIgnoreCase("ÉΛÁ")');
+  }
+  (text as any).append(-23, 4, 95);
+  if (!((text as any).toString() == "éλá-__23")) {
+    throw new Error("text.toString()");
+  }
+  (text as any).appendWithSeparators(["kit", "tea"], "/");
+  if (!((text as any).toString() == "éλá-__23kit/tea")) {
+    throw new Error("text.toString()");
+  }
+  if (!((m.CharArray as any).numChars(-255, 16) == 3)) {
+    throw new Error("m.CharArray.numChars(-255, 16)");
+  }
   const wide: any = new m.LongArray(2);
   (wide as any).add(1073741824, -3);
   (wide as any).mul(4);

@@ -54,6 +54,13 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'returned 0 of 1'):
             check([probe], outputs)
 
+    def test_no_engine_may_be_skipped_before_timing(self):
+        for missing in verify.ENGINES:
+            outputs = {key: ['7'] for key in verify.ENGINES if key != missing}
+            for probes in (None, [('com.badlogic.gdx.utils.IntArray', 'get(int)', 'a.get(0)')]):
+                with self.subTest(missing=missing, replay=probes is None), self.assertRaisesRegex(ValueError, 'exactly'):
+                    verify.benchmark.validate_outputs(probes, outputs)
+
     def test_missing_round(self):
         self.report['samples_ns']['java-zx'].pop()
         with self.assertRaisesRegex(ValueError, 'six positive'):
@@ -70,10 +77,19 @@ class EvidenceTests(unittest.TestCase):
             verify.check_samples(self.report)
 
     def test_layout_requires_the_pinned_backend(self):
-        for key in ('layout', 'tables', 'scroll', 'viewports', 'textures', 'regions', 'polygon-sprites', 'nine-patch', 'gl-profile', 'executable-probes'):
+        for key in ('layout', 'tables', 'scroll', 'viewports', 'textures', 'regions', 'polygon-sprites', 'nine-patch', 'drawables', 'shaders', 'gl-profile', 'executable-probes'):
             for digest in (None, '0' * 64):
                 report = dict(self.report, headless_sha256=digest,
-                              natives_sha256=None if key not in ('scroll', 'viewports', 'executable-probes') else verify.benchmark.suite.NATIVES_SHA)
+                              natives_sha256=None if key not in ('scroll', 'viewports', 'shaders', 'executable-probes') else verify.benchmark.suite.NATIVES_SHA)
+                with self.assertRaisesRegex(ValueError, 'reference library'):
+                    verify.check_report(report, key, report['scope'], report['cases'], report['inputs'], report['java'])
+
+    def test_missing_native_reference(self):
+        for key in ('frustum', 'matrix4', 'cameras', 'scroll', 'viewports', 'shaders', 'executable-probes'):
+            headless = key not in ('frustum', 'matrix4', 'cameras')
+            for digest in (None, '0' * 64):
+                report = dict(self.report, natives_sha256=digest,
+                              headless_sha256=verify.benchmark.suite.HEADLESS_SHA if headless else None)
                 with self.assertRaisesRegex(ValueError, 'reference library'):
                     verify.check_report(report, key, report['scope'], report['cases'], report['inputs'], report['java'])
 

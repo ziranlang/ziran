@@ -43,6 +43,9 @@ static void zx_module_init(void) {
   Value v_ListStyle = zx_import("ziran/gdx/records", "ListStyle");
   zx_set(api, "ListStyle", v_ListStyle);
   zxv_export("ListStyle", v_ListStyle);
+  Value v_MeshBuilder = zx_import("ziran/gdx/records", "MeshBuilder");
+  zx_set(api, "MeshBuilder", v_MeshBuilder);
+  zxv_export("MeshBuilder", v_MeshBuilder);
   Value v_ModelData = zx_import("ziran/gdx/records", "ModelData");
   zx_set(api, "ModelData", v_ModelData);
   zxv_export("ModelData", v_ModelData);
@@ -59,6 +62,9 @@ static void zx_module_init(void) {
       zx_import("ziran/gdx/records", "NativeInputConfiguration");
   zx_set(api, "NativeInputConfiguration", v_NativeInputConfiguration);
   zxv_export("NativeInputConfiguration", v_NativeInputConfiguration);
+  Value v_NinePatchDrawable = zx_import("ziran/gdx/records", "NinePatchDrawable");
+  zx_set(api, "NinePatchDrawable", v_NinePatchDrawable);
+  zxv_export("NinePatchDrawable", v_NinePatchDrawable);
   Value v_ParticleEmitter = zx_import("ziran/gdx/records", "ParticleEmitter");
   zx_set(api, "ParticleEmitter", v_ParticleEmitter);
   zxv_export("ParticleEmitter", v_ParticleEmitter);

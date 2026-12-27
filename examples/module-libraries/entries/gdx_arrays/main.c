@@ -89,6 +89,30 @@ int main(void) {
     zxv_print(zx("FAIL gdx/arrays: assertion"));
     return 1;
   };
+  if (!zx_equal(zx_method(text, "indexOfIgnoreCase", "ΛÁ", 0), 1)) {
+    zxv_print(zx("FAIL gdx/arrays: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(text, "equalsIgnoreCase", "ÉΛÁ"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/arrays: assertion"));
+    return 1;
+  };
+  zx_method(text, "append", -23, 4, 95);
+  if (!zx_equal(zx_method(text, "toString"), "éλá-__23")) {
+    zxv_print(zx("FAIL gdx/arrays: assertion"));
+    return 1;
+  };
+  zx_method(text, "appendWithSeparators", zx_list("kit", "tea"), "/");
+  if (!zx_equal(zx_method(text, "toString"), "éλá-__23kit/tea")) {
+    zxv_print(zx("FAIL gdx/arrays: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_method(zx_import("ziran/gdx/arrays", "CharArray"), "numChars", -255, 16),
+          3)) {
+    zxv_print(zx("FAIL gdx/arrays: assertion"));
+    return 1;
+  };
   Value wide = zx_call(zx_import("ziran/gdx/arrays", "LongArray"), 2);
   zx_method(wide, "add", 1073741824, -3);
   zx_method(wide, "mul", 4);

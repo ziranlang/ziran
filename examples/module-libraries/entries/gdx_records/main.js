@@ -32,6 +32,28 @@ export function main() {
   if (!(model.nodes.size == 1)) {
     throw new Error("model.nodes.size");
   }
+  const builder = m.MeshBuilder();
+  builder.begin(1, 4);
+  if (!(builder.vertex([0, 0, 0, 1, 0, 0, 0, 1, 0]) == 2)) {
+    throw new Error("builder.vertex([0, 0, 0, 1, 0, 0, 0, 1, 0])");
+  }
+  builder.triangle(0, 1, 2);
+  if (!(builder.getNumVertices() == 3)) {
+    throw new Error("builder.getNumVertices()");
+  }
+  if (!(builder.getNumIndices() == 3)) {
+    throw new Error("builder.getNumIndices()");
+  }
+  const patch = m.NinePatchDrawable();
+  patch.setPadding(3);
+  const patchCopy = m.NinePatchDrawable(patch);
+  patch.setPadding(7);
+  if (!(patchCopy.getRightWidth() == 3)) {
+    throw new Error("patchCopy.getRightWidth()");
+  }
+  if (!(patch.getRightWidth() == 7)) {
+    throw new Error("patch.getRightWidth()");
+  }
   drawable.setPadding(2, 3, 4, 5);
   if (!(drawable.getLeftWidth() == 3)) {
     throw new Error("drawable.getLeftWidth()");

@@ -4,6 +4,11 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        if (!(Values.equal(Library.ShaderProgram.getManagedStatus(),
+                "Managed shaders/app: { }"))) {
+            throw new RuntimeException(("Library.ShaderProgram.getManagedStat"
+                + "us()"));
+        };
         var decalRegion = Library.TextureRegion();
         var decal = Library.Decal.newDecal(8, 6, decalRegion, true);
         decal.setPosition(5, 3, 7);

@@ -21,6 +21,18 @@ assert buttonCopy.up.getMinWidth() == 42, "buttonCopy.up.getMinWidth()"
 model = m.ModelData()
 model.nodes.add(m.ModelNode())
 assert model.nodes.size == 1, "model.nodes.size"
+builder = m.MeshBuilder()
+builder.begin(1, 4)
+assert builder.vertex([0, 0, 0, 1, 0, 0, 0, 1, 0]) == 2, "builder.vertex([0, 0, 0, 1, 0, 0, 0, 1, 0])"
+builder.triangle(0, 1, 2)
+assert builder.getNumVertices() == 3, "builder.getNumVertices()"
+assert builder.getNumIndices() == 3, "builder.getNumIndices()"
+patch = m.NinePatchDrawable()
+patch.setPadding(3)
+patchCopy = m.NinePatchDrawable(patch)
+patch.setPadding(7)
+assert patchCopy.getRightWidth() == 3, "patchCopy.getRightWidth()"
+assert patch.getRightWidth() == 7, "patch.getRightWidth()"
 drawable.setPadding(2, 3, 4, 5)
 assert drawable.getLeftWidth() == 3, "drawable.getLeftWidth()"
 drawable.setMinSize(24, 12)

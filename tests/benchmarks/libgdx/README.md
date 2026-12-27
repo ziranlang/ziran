@@ -7,7 +7,7 @@ Run from the Ziran checkout with the coverage suite's JDK, pinned libGDX
 export JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=2 -Xmx768m'
 python3 -B tests/benchmarks/libgdx/benchmark.py --output "$TMPDIR/executable-probes.json"
 python3 -B tests/benchmarks/libgdx/benchmark.py --replay --output "$TMPDIR/replay.json"
-for scope in particle-spawn geometry polygon gl gl-profile color array-extra maps object-array xml-elements interfaces input-config materials surfaces attribute-sets mesh-parts model-nodes cameras model-instances paths requests processors base64 json-output controls panels selection sprites quadtree binary-heap vertex-layouts intersections json-values records scene listeners actions layout tables scroll viewports runtime-types decals textures regions polygon-sprites nine-patch assets lighting particles widgets contracts \
+for scope in particle-spawn geometry polygon gl gl-profile color array-extra maps object-array xml-elements interfaces input-config materials surfaces attribute-sets mesh-parts model-nodes cameras model-instances paths requests processors base64 json-output controls panels selection sprites quadtree binary-heap vertex-layouts intersections json-values records scene listeners actions layout tables scroll viewports runtime-types decals textures regions polygon-sprites nine-patch drawables shaders mesh-builder assets lighting particles widgets contracts \
     math-utils math-extensions distribution bits vectors vector4 rectangle queue iterators array-map pooled-list ordered sets array-iteration ranking sorted-list unicode \
     collision frustum affine matrix matrix4 quaternion random arrays array-random array-text
 do
@@ -21,11 +21,12 @@ and pinned references. It rejects missing or stale groups, changed inputs,
 missing engines, incomplete rounds and medians that disagree with the samples.
 The results below describe the inputs recorded in each report.
 
-The `--layout`, `--tables`, `--scroll`, `--viewports`, `--gl-profile` and aggregate workloads
-use the pinned 1.14.2 headless backend and record its SHA-256. The reference
-for `--scroll`, `--viewports` and the aggregate initializes a headless application without a
-render loop so Scene2D gesture timers have an application. These workloads also record
-the pinned desktop JNI archive used for that application.
+The layout, table, scrolling, viewport, texture, region, polygon sprite,
+nine-patch, drawable, shader, GL profiler and aggregate workloads use the
+pinned 1.14.2 headless backend and record its SHA-256. Scrolling, viewport,
+shader and aggregate references also start a headless application without
+a render loop and record the desktop JNI archive used by that application.
+Matrix4, frustum and camera references load the same archive directly.
 
 The default workload runs every executable API probe from `tests/coverage/libgdx`.
 The focused workloads split the same cases across the math, graphics,
@@ -37,6 +38,11 @@ includes recorder construction, profiler installation, argument checking,
 listener dispatch and removal. It performs no rendering.
 `--viewports` includes camera updates, projections, picking, display scaling,
 clipping and the recording of GL calls. It does not measure GPU rendering.
+`--mesh-builder` covers vertex and index staging, transforms, part bounds
+and primitive assembly, including planar and solid shapes, before GPU upload.
+`--shaders` measures program management and parameter submission with a GL20
+recorder, including failure paths. It does not time GPU shader execution.
+`--drawables` measures Scene2D layout, tint and transformed batch submissions.
 `--nine-patch` measures region slicing, layout and submission of patch and
 sprite vertices. The recording batch copies each submitted array without GPU work.
 `--polygon-sprites` measures UV interpolation, live vertices, color packing,
@@ -47,7 +53,7 @@ splitting. It includes texture initialization against the same GL recorder.
 including recording the GL calls. It measures no GPU time or pixel transfers.
 `--decals` measures cached quad updates, rotation, tint packing, UV assignment,
 material comparison and blend factors without a graphics context.
-`--runtime-types` measures typed dispatch and reflection with enums, maps,
+`--runtime-types` measures typed dispatch and reflection with primitive arrays, enums, maps,
 model records, socket hints, glyphs and styles, including class mismatches and mutations through aliases.
 Timing grants no coverage credit. Untested API entries and language controls
 are outside these timings.

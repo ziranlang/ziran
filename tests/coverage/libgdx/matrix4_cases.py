@@ -22,6 +22,19 @@ def changes():
         yield f'{method}({f3})', f'{method}(-2,3,0.5f)'
         if method != 'scale':
             yield f'{method}({V})', f'{method}(new Vector3(-2,3,0.5f))'
+    pos, direction, up = 'new Vector3(2,5,3)', 'new Vector3(-3,1,7)', 'new Vector3(0,1,2)'
+    for op in ('setToLookAt', 'rotateTowardDirection', 'rotateTowardTarget'):
+        yield f'{op}({V},{V})', f'{op}({direction},{up})'
+    yield f'setToLookAt({V},{V})', f'setToLookAt(new Vector3(),{up})'
+    for op in ('setToLookAt', 'setToWorld'):
+        yield f'{op}({V},{V},{V})', f'{op}({pos},{direction},{up})'
+    first = 'new Matrix4().setToRotation(1,2,3,35).setTranslation(4,5,6)'
+    second = 'new Matrix4().setToTranslationAndScaling(-7,2,3,1,2,3)'
+    items = f'new Matrix4[]{{{first},{second},new Matrix4().setToRotation(1,0,0,-30)}}'
+    yield f'avg({M},float)', f'avg({first},0.25f)'
+    yield f'avg({M},float)', 'avg(a,0.5f)'
+    yield f'avg({M}[])', f'avg({items})'
+    yield f'avg({M}[],float[])', f'avg({items},new float[]{{0.3f,0.1f,0.6f}})'
     yield 'scl(float)', 'scl(-1.5f)'
     yield f'lerp({M},float)', 'lerp(new Matrix4().setToTranslation(5,7,9),1.5f)'
     yield f'lerp({M},float)', 'lerp(a,0.25f)'
@@ -59,6 +72,12 @@ def changes():
 
 
 def fixtures():
+    for i in range(4):
+        yield M, 'toString()', BASE + f'return a.toString().split("\\n")[{i}];'
+    yield M, 'toString()', BASE + 'return a.toString().endsWith("\\n");'
+    for signature, expr in [(f'avg({M}[])', 'Matrix4[] empty = new Matrix4[0]; a.avg(empty)'),
+                            (f'avg({M}[],float[])', 'a.avg(new Matrix4[]{a},new float[]{})')]:
+        yield M, signature, BASE + f'try {{ {expr}; return 0; }} catch (Exception e) {{ return a.val[2]; }}'
     for op in ('mulVec', 'prj', 'rot'):
         for args in ('', ',1,2,5', ',0,3,3', ',2,0,4'):
             sig = f'{op}(float[],float[]' + (',int,int,int)' if args else ')')
@@ -137,7 +156,8 @@ def helpers(language):
             yield f'static Object matrix4Case{i}() {{ {body} }}\n'
         else:
             body = re.sub(r'(?<=[0-9])f\b', '', body.replace('var ', 'const ').replace('catch (Exception e)', 'catch (e)'))
-            body = re.sub(r'new float\[\]\{([^}]*)\}', r'[\1]', body)
+            body = body.replace('Matrix4[] empty = new Matrix4[0]', 'const empty: Matrix4[] = []')
+            body = re.sub(r'new (?:float|Matrix4)\[\]\{([^}]*)\}', r'[\1]', body)
             body = re.sub(r'new float\[(\d+)\]', r'new Array<number>(\1)', body)
             yield f'function matrix4Case{i}(): any {{ {body} }}\n'
 

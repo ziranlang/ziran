@@ -1,5 +1,5 @@
 # Covers: stdlib.zipfile
-# Calls: stdlib.zipfile.Path
+# Calls: stdlib.zipfile.Path stdlib.zipfile.Path.exists stdlib.zipfile.Path.is_dir stdlib.zipfile.Path.is_file stdlib.zipfile.Path.iterdir stdlib.zipfile.Path.joinpath stdlib.zipfile.Path.read_bytes stdlib.zipfile.Path.read_text
 from zipfile import ZipFile, Path
 from io import BytesIO
 
@@ -18,5 +18,7 @@ with ZipFile(stream) as f:
     print(child.at, child.name, child.parent.at, child.is_dir())
     for item in child.iterdir():
         print(item.at, item.is_file(), item.suffix, item.suffixes, item.stem, list(item.read_bytes()))
-    print(child.joinpath('a.txt').read_text().splitlines(), (root / 'none').exists())
+    text = child.joinpath('a.txt')
+    missing = root / 'none'
+    print(text.read_text().splitlines(), missing.exists())
     print([(p.at, p.is_file()) for p in root.joinpath('pkg').iterdir()])

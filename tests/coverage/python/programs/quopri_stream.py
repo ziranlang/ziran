@@ -1,4 +1,6 @@
 # Covers: stdlib.quopri stdlib.io
+# Calls: stdlib.quopri.decode stdlib.quopri.encode
+import quopri
 from io import BytesIO
 from quopri import *
 
@@ -11,3 +13,11 @@ dest = BytesIO()
 print(decode(encoded, dest, header=True))
 print(len(dest.getvalue()), dest.getvalue() == decodestring(encoded.getvalue(), True))
 print(list(dest.getvalue()[-12:]))
+
+stream = BytesIO()
+quopri.encode(BytesIO(b'a b=c\t\n'), stream, quotetabs=True)
+print(stream.getvalue())
+stream.seek(0)
+plain = BytesIO()
+quopri.decode(stream, plain)
+print(plain.getvalue())

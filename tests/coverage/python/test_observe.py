@@ -304,6 +304,27 @@ if False:
         self.assertEqual(observe(source, 'times.py', '@reads'), [
             'stdlib.os.times_result.elapsed'])
 
+    def test_zip_path_attributes_require_an_exported_path(self):
+        source = """
+from zipfile import Path, ZipFile
+from io import BytesIO
+
+class Derived(Path):
+    pass
+
+with ZipFile(BytesIO(), 'w') as archive:
+    entry = Path(archive, 'report.txt')
+    name = entry.stem
+    entry.is_file()
+    other = Derived(archive, 'other.zip')
+    suffix = other.suffix
+    other.is_dir()
+"""
+        self.assertEqual(observe(source, 'archive.py', '@reads'), ['stdlib.zipfile.Path.stem'])
+        self.assertEqual(observe(source, 'archive.py', '@stdlib'), [
+            'stdlib.io.BytesIO', 'stdlib.zipfile.Path', 'stdlib.zipfile.Path.is_file',
+            'stdlib.zipfile.ZipFile'])
+
     def test_public_path_class_requires_concrete_receiver(self):
         source = """
 from pathlib import PurePosixPath

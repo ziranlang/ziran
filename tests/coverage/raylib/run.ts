@@ -9,11 +9,19 @@ function observations(output: string) {
   return parse(output, true);
 }
 
+export type RayProgram = {
+  source: string;
+  expected: ReadonlyMap<string, string>;
+  targets: Record<string, () => string>;
+  binaries: [string, string];
+};
+
 export function raylib(
   root: string,
   scratch: string,
   env: NodeJS.ProcessEnv,
-  suite: "raylib" | "raygui" = "raylib"
+  suite: "raylib" | "raygui" = "raylib",
+  benchmark?: (program: RayProgram) => void
 ) {
   env = { ...env, HARMONY_DESKTOP_RECOVERY: "0", SDL_VIDEODRIVER: "x11" };
   for (const key of [
@@ -37,6 +45,23 @@ export function raylib(
   }
   const frozen = freeze(suite, root, dir, run, { audio: suite === "raylib" });
   const { compiler, runner, worker, native, capture, finish } = frozen;
+  // Every browser program uses the same image as its ZX and native runs.
+  // Keep the Wasm engine and Emscripten loader stable alongside the page,
+  // including builds that now emit those files for offscreen rendering.
+  const engines = new Map<string, string>();
+  const digest = (file: string) =>
+    createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+  function packageWeb(image: string, web: string) {
+    run(compiler, ["build", image, "--target", "web", "-o", web]);
+    frozen.verifyInputs();
+    if (digest(image) !== digest(web + "-web.zx")) {
+      throw Error(`Packaged ${web} differs from the interpreter image`);
+    }
+    for (const suffix of ["-native-module.mjs", ".wasm"]) {
+      const file = web + suffix;
+      engines.set(path.basename(file), digest(file));
+    }
+  }
   const source = `tests/coverage/${suite}/cases.c`;
   const image = path.join(dir, "cases.zx");
   const reference = run("python3", [
@@ -115,6 +140,40 @@ export function raylib(
       };
     });
   }
+  // Run the exact same linked program and service drivers for coverage and
+  // timing. The next native link reuses the scratch executable, so finish
+  // sampling this fixture before moving on to the next one.
+  function exercise(
+    file: string,
+    wanted: Map<string, string>,
+    binary: string,
+    launches: Record<string, () => string>,
+    driver?: string
+  ) {
+    const actual = Object.fromEntries(
+      Object.entries(launches).map(([target, launch]) => [
+        target,
+        observations(launch())
+      ])
+    );
+    const rows = compare(file, wanted, actual);
+    if (benchmark && rows.every((row) => row.status === "pass")) {
+      const stem = path.basename(file, ".c");
+      const main = stem === "cases";
+      const upstream = path.join(dir, main ? "upstream" : `upstream-${stem}`);
+      const executable = path.join(upstream, main ? "reference" : `${stem}-reference`);
+      const reference = driver
+        ? () => run("python3", [driver, executable], upstream)
+        : () => run(path.join(root, "tools/private-display"), [executable], upstream);
+      benchmark({
+        source: file,
+        expected: wanted,
+        targets: { reference, ...launches },
+        binaries: [executable, binary]
+      });
+    }
+    return rows;
+  }
   const results: ReturnType<typeof compare> = [];
   const references = [reference];
   const browserWorker = path.join(dir, "browser.mjs");
@@ -127,11 +186,7 @@ export function raylib(
   const mainWeb = path.join(dir, main);
   const mainFeatures = path.join(dir, `${main}-features.json`);
   fs.writeFileSync(mainFeatures, JSON.stringify([...expected.keys()]));
-  run(compiler, ["build", image, "--target", "web", "-o", mainWeb]);
-  frozen.verifyInputs();
-  if (!fs.readFileSync(image).equals(fs.readFileSync(mainWeb + "-web.zx"))) {
-    throw Error(`Packaged ${suite} image differs from the interpreter image`);
-  }
+  packageWeb(image, mainWeb);
   frozen.addArtifacts({
     [suite === "raygui" ? "browser_worker" : "audio_browser_worker"]: browserWorker,
     [`${main}_image`]: image,
@@ -156,8 +211,7 @@ export function raylib(
     run(compiler, ["source", audioSource, "-o", audioImage]);
     frozen.verifyInputs();
     const web = path.join(dir, "audio-web");
-    run(compiler, ["build", audioImage, "--target", "web", "-o", web]);
-    frozen.verifyInputs();
+    packageWeb(audioImage, web);
     frozen.addArtifacts({
       audio_image: audioImage,
       audio_web_html: web + ".html",
@@ -187,8 +241,7 @@ export function raylib(
         seen.add(name);
       }
       run(compiler, ["source", source, "-o", image]);
-      run(compiler, ["build", image, "--target", "web", "-o", web]);
-      frozen.verifyInputs();
+      packageWeb(image, web);
       frozen.addArtifacts({
         [`${program}_image`]: image,
         [`${program}_web_html`]: web + ".html",
@@ -227,40 +280,51 @@ export function raylib(
         ]
       })
     );
-    const audioActual = {
-      zx: observations(run(runner, ["--config", config], dir)),
-      browser: observations(
-        run(process.execPath, [browserWorker, root, web, features])
-      ),
-      native: observations(run(native(audioImage), [], dir))
-    };
-    results.push(...compare(audioSource, audioExpected, audioActual));
+    const audioBinary = native(audioImage);
+    results.push(
+      ...exercise(audioSource, audioExpected, audioBinary, {
+        zx: () => run(runner, ["--config", config], dir),
+        browser: () => run(process.execPath, [browserWorker, root, web, features]),
+        native: () => run(audioBinary, [], dir)
+      })
+    );
     references.push(audioReference);
     for (const test of windows) {
-      const observed = {
-        zx: observations(
-          run("python3", [test.driver, runner, "--config", test.config], dir)
-        ),
-        browser: observations(
-          run(process.execPath, [browserWorker, root, test.web, test.features])
-        ),
-        native: observations(
-          run("python3", [test.driver, frozen.windowNative(test.image)], dir)
+      const binary = frozen.windowNative(test.image);
+      results.push(
+        ...exercise(
+          test.source,
+          test.expected,
+          binary,
+          {
+            zx: () =>
+              run("python3", [test.driver, runner, "--config", test.config], dir),
+            browser: () =>
+              run(process.execPath, [browserWorker, root, test.web, test.features]),
+            native: () => run("python3", [test.driver, binary], dir)
+          },
+          test.driver
         )
-      };
-      results.push(...compare(test.source, test.expected, observed));
+      );
       references.push(test.reference);
     }
   }
+  const binary = native(image);
   results.unshift(
-    ...compare(source, expected, {
-      zx: observations(run(runner, [image], dir)),
-      portable: observations(run(process.execPath, [worker, image], dir)),
-      browser: observations(
-        run(process.execPath, [browserWorker, root, mainWeb, mainFeatures])
-      ),
-      native: observations(run(native(image), [], dir))
+    ...exercise(source, expected, binary, {
+      zx: () => run(runner, [image], dir),
+      portable: () => run(process.execPath, [worker, image], dir),
+      browser: () =>
+        run(process.execPath, [browserWorker, root, mainWeb, mainFeatures]),
+      native: () => run(binary, [], dir)
     })
   );
-  return Object.assign(results, { measurement: finish(references) });
+  for (const [name, before] of engines) {
+    if (digest(path.join(dir, name)) !== before) {
+      throw Error(`${name} changed during measurement`);
+    }
+  }
+  return Object.assign(results, {
+    measurement: { ...finish(references), web_engines: Object.fromEntries(engines) }
+  });
 }

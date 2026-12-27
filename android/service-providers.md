@@ -100,18 +100,24 @@ values. Select the target of an `<activity-alias>` only. Android keeps control
 of permissions, intent filters, launch modes and alias resolution.
 
 Each selected class extends `com.ziran.app.ZxActivity` and inherits its launch
-path. The UI root calls the following imported function internally.
-Re-exporting it from the public TSX root is optional.
+path. A Kotlin entry containing activities and no `main` function supplies a
+window, handles Back events and disposes the screen on destruction. A custom
+TSX window can call this function and bind the returned `view` and
+`onDocumentKeyDown` callbacks.
 
 ```ts
 function AndroidCurrentActivityService(frame: () => void, saved: unknown[] | null = null): any
 ```
 
-The generator checks for the symbol in an imported module. The image omits
-type descriptors for imported exports, so this check cannot verify the
-signature, Kotlin class dispatch, new intent delivery or saved state restoration.
+The generator requires a window and checks the root export signature. For an
+import used inside a custom window, it checks the symbol because imported
+exports lack type descriptors. Packaging does not prove Kotlin class dispatch,
+new intent delivery or saved state restoration.
 Run `sh tests/android/zx-activities.sh`
-to check generation with the existing compiler.
+to check generation with the existing compiler. Run
+`python3 -B tests/compiler/kotlin_compose/check.py` to exercise the generated
+window through three native lifecycle cycles with a test intent. The probe
+also renders between destruction and recreation to catch stale owners.
 
 ## Private ZX broadcast receivers
 

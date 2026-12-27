@@ -1,0 +1,88 @@
+/* Exercise the generated Kotlin entry without a TSX wrapper. Supply only the
+ * intent boundary here. The lifecycle transitions use the native provider. */
+#include "services.h"
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+void zx_native_bind(ZxRuntime *);
+void zx_private_storage_prepare(ZxRuntime *, void *);
+
+static ZxValue intent(ZxRuntime *r, void *data, ZxValue request) {
+  unsigned *starts = data;
+  char *body = zx_to_utf8(r, request);
+  assert(!strcmp(body, "{\"op\":\"currentIntent\"}"));
+  free(body);
+  ++*starts;
+  return zx_utf8(
+      r, "{\"ok\":true,\"intent\":{\"component\":{\"className\":\"probe.Launch\"},"
+         "\"action\":\"search\"}}");
+}
+
+static ZxValue field(ZxRuntime *r, ZxValue obj, const char *name) {
+  return zx_get(r, obj, zx_utf8(r, name));
+}
+
+static ZxValue child(ZxRuntime *r, ZxValue obj) {
+  return zx_get(r, field(r, obj, "children"), zx_number(0));
+}
+
+static void render(ZxRuntime *r, ZxValue view, const char *expected) {
+  ZxValue value = zx_call(r, view, NULL, 0);
+  /* JSX child expressions evaluate to a deferred view callback. */
+  if (value.type == ZX_FUNCTION) {
+    value = zx_call(r, value, NULL, 0);
+  }
+  if (!expected) {
+    assert(value.type == ZX_NULL);
+    return;
+  }
+  char *text = zx_to_utf8(r, value);
+  if (strcmp(text, expected)) {
+    fprintf(stderr, "expected %s, rendered %s\n", expected, text);
+    abort();
+  }
+  free(text);
+}
+
+int main(int argc, char **argv) {
+  assert(argc == 2);
+  FILE *file = fopen(argv[1], "rb");
+  assert(file && !fseek(file, 0, SEEK_END));
+  long size = ftell(file);
+  assert(size > 0);
+  rewind(file);
+  unsigned char *bytes = malloc(size);
+  assert(bytes && fread(bytes, 1, size, file) == (size_t)size);
+  fclose(file);
+  ZxRuntime runtime = {0}, *r = &runtime;
+  unsigned starts = 0;
+  zx_load(r, bytes, size);
+  zx_native_bind(r);
+  zx_private_storage_prepare(r, NULL);
+  zx_register_service(r, "activity-results", intent, &starts, NULL);
+  ZxValue area = child(r, zx_start(r));
+  ZxValue view = child(r, area);
+  ZxValue handler = field(r, field(r, area, "props"), "onDocumentKeyDown");
+  assert(!starts && view.type == ZX_FUNCTION && handler.type == ZX_FUNCTION);
+  ZxValue key = zx_utf8(r, "key"), escape = zx_utf8(r, "Escape");
+  ZxValue back = zx_object(r, &key, &escape, 1);
+  ZxRoots root = {r->roots, &back, 1};
+  r->roots = &root;
+  for (unsigned i = 1; i <= 3; ++i) {
+    r->window_state(r, "created");
+    r->window_state(r, "active");
+    render(r, view, "search:search");
+    assert(zx_truth(zx_call(r, handler, &back, 1)));
+    render(r, view, "search:show");
+    assert(starts == i);
+    r->window_state(r, "destroyed");
+    assert(!zx_truth(zx_call(r, handler, &back, 1)));
+    render(r, view, NULL);
+  }
+  r->roots = root.parent;
+  zx_dispose(r);
+  free(bytes);
+  puts("Activity window passed");
+}

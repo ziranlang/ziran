@@ -1,5 +1,6 @@
 import { AndroidActivityService } from "./Activity.kt";
 import { print } from "ziran";
+
 export function main() {
   let frames = 0,
     closed = 0;
@@ -20,12 +21,33 @@ export function main() {
   }
   const a = open("log"),
     b = open("sound");
-  if (a.view() !== "log:log" || b.view() !== "sound:sound")
+  if (a.view() !== "log:log" || b.view() !== "sound:sound") {
     throw new Error("initial " + a.view());
+  }
   const before = frames;
   a.newIntent(input("show"));
-  if (frames <= before || a.view() !== "log:show" || b.view() !== "sound:sound")
+  if (frames <= before || a.view() !== "log:show" || b.view() !== "sound:sound") {
     throw new Error("delivery");
+  }
+  const back = { key: "Escape" };
+  if (a.onDocumentKeyDown({ key: "Enter" }) || b.onDocumentKeyDown(back)) {
+    throw new Error("disabled");
+  }
+  a.newIntent(input("search"));
+  if (
+    a.view() !== "log:search" ||
+    !a.onDocumentKeyDown(back) ||
+    a.view() !== "log:show"
+  ) {
+    throw new Error("search back");
+  }
+  if (
+    !a.onDocumentKeyDown(back) ||
+    a.view() !== "log:log" ||
+    a.onDocumentKeyDown(back)
+  ) {
+    throw new Error("page back");
+  }
   const state = a.save();
   a.destroy();
   a.destroy();
@@ -35,12 +57,21 @@ export function main() {
   } catch {
     rejected = true;
   }
-  if (!rejected) throw new Error("destroy");
+  if (a.onDocumentKeyDown(back)) {
+    throw new Error("stale back");
+  }
+  if (!rejected) {
+    throw new Error("destroy");
+  }
   const c = open("again", state);
-  if (c.view() !== "log:again") throw new Error("restore " + c.view());
+  if (c.view() !== "log:again") {
+    throw new Error("restore " + c.view());
+  }
   c.newIntent(input("close"));
   c.newIntent(input("close"));
-  if (closed !== 1) throw new Error("finish");
+  if (closed !== 1) {
+    throw new Error("finish");
+  }
   b.destroy();
   c.destroy();
   print("Activity lifecycle passed");

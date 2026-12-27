@@ -23,12 +23,14 @@ def run(*command, diagnostic=None):
     return result.stdout
 
 
-def window_host(directory):
+def window_host(directory, activity=False):
     # Bind the real window and scroll services without opening a desktop window.
-    binary = Path(directory) / 'window-host'
+    binary = Path(directory) / ('activity-window' if activity else 'window-host')
+    driver = [HERE / 'activity-window.c', 'modules/private-storage/posix.c'] if activity else [
+        'tests/zx-image/run-native.c']
     gtk = shlex.split(run('pkg-config', '--cflags', '--libs', 'gtk+-3.0'))
     run('cc', '-std=gnu11', '-Isrc', '-Imodules/host', '-Wl,--export-dynamic',
-        '-o', binary, HERE / 'window-host.c', 'tests/zx-image/run-native.c',
+        '-o', binary, HERE / 'window-host.c', *driver,
         'modules/react/platform.c', 'modules/react/pictures.c', 'modules/scroll/host.c',
         'modules/host/services.c', 'modules/host/activity-lifecycle/native.c',
         'modules/json/host.c', 'src/zx/context.c', 'src/zx/apps.c',
@@ -86,6 +88,10 @@ with tempfile.TemporaryDirectory() as directory:
         run(ROOT / 'spec/zx-spec/build/zx01-check', image)
         if run(context_host, image) != expected + '\n':
             raise ValueError(source)
+    run(COMPILER, 'source', HERE / 'Activity.kt', '-o', image)
+    run(ROOT / 'spec/zx-spec/build/zx01-check', image)
+    if run(window_host(directory, activity=True), image) != 'Activity window passed\n':
+        raise ValueError('Standalone Kotlin activity window')
     # A compiler may stop at the first error. Isolate each rejected call and
     # reverse the source order to exercise the package declaration pass.
     header, *cases = (HERE / 'Invalid.kt').read_text().strip().split('\n\n')
@@ -189,10 +195,12 @@ with tempfile.TemporaryDirectory() as directory:
     ]:
         invalid.write_text(layout + source + '\n')
         run(COMPILER, 'check', invalid, diagnostic=message)
-    activity = ('import androidx.activity.compose.rememberLauncherForActivityResult\n'
+    activity = ('import androidx.activity.compose.BackHandler\n'
+                'import androidx.activity.compose.rememberLauncherForActivityResult\n'
                 'import androidx.activity.result.contract.ActivityResultContracts\n'
                 'import androidx.compose.runtime.Composable\n')
     for source, message in [
+        ('fun outside() { BackHandler {} }', 'BackHandler outside composition'),
         ('fun outside() { rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {} }',
          'activity launcher outside composition'),
         ('@Composable fun bad() { rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) }',
@@ -214,4 +222,4 @@ with tempfile.TemporaryDirectory() as directory:
                        'class SleepSessionRecord\n'
                        'fun bad() = HealthPermission.getReadPermission(SleepSessionRecord::class)\n')
     run(COMPILER, 'source', invalid, '-o', image, diagnostic='expected a Health Connect record class')
-    print('Kotlin composition passed on ZX and rejected seventy-nine invalid inputs')
+    print('Kotlin composition passed on ZX and rejected eighty invalid inputs')

@@ -62,15 +62,41 @@ compile bad.ts
 generate ""
 test ! -s "$work/services.java"
 rm "$work/services.java"
-reject "$app.Main" 'require an imported AndroidCurrentActivityService'
-echo 'import { AndroidCurrentActivityService } from "./Screen.kt"; export function main(): void { AndroidCurrentActivityService(() => {}); }' > "$work/hidden.tsx"
+reject "$app.Main" 'require a window'
+cat > "$work/wrong.tsx" <<'TS'
+export function AndroidCurrentActivityService(): string { return ""; }
+export default () => <window title="Test" w={360} h={800}><div /></window>;
+TS
+compile wrong.tsx
+reject "$app.Main" 'require AndroidCurrentActivityService with type'
+cat > "$work/entry.kt" <<'KT'
+package org.example.clock
+fun main() { println("explicit entry") }
+KT
+for order in 'entry.kt Screen.kt' 'Screen.kt entry.kt'; do
+    set -- $order
+    "$compiler" source "$work/$1" "$work/$2" -o "$work/app.zx"
+    reject "$app.Main" 'require a window'
+done
+cat > "$work/hidden.tsx" <<'TS'
+import { AndroidCurrentActivityService } from "./Screen.kt";
+const activity = AndroidCurrentActivityService(() => {});
+export default () => <window title="Test" w={360} h={800}><div>{activity.view}</div></window>;
+TS
 compile hidden.tsx
 generate "$app.Main"
 test "$(wc -l < "$work/services.java")" -eq 1
 test ! -e "$work/receivers/org/example/clock/Ringing.java"
 rm "$work/services.java"
-echo 'export { AndroidCurrentActivityService } from "./Screen.kt";' > "$work/public.tsx"
-compile public.tsx
+compile Screen.kt
+generate "$app.Main"
+rm "$work/services.java"
+echo 'package org.example.clock' > "$work/Other.kt"
+"$compiler" source "$work/Other.kt" "$work/Screen.kt" -o "$work/app.zx"
+"$compiler" inspect "$work/app.zx" | python3 -c 'import json, sys
+image = json.load(sys.stdin)
+assert image["view"] >= 0
+assert {"private-storage", "activity-results", "activity-lifecycle"} <= set(image["services"])'
 generate "$app.Main,$app.Ringing"
 for name in Main Ringing; do
     source=$work/receivers/org/example/clock/$name.java

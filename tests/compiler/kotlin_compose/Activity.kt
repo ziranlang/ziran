@@ -1,5 +1,6 @@
 package probe
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity as Screen
@@ -7,6 +8,11 @@ import androidx.activity.compose.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
+
+val Context.app
+    get() = applicationContext
+
+fun Context.appOwner(): Context = app
 
 class Launch : Screen() {
     private var incoming by mutableStateOf<Intent?>(null)
@@ -18,6 +24,9 @@ class Launch : Screen() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (app !== application || appOwner() !== application) error("context extension")
+        val app = this
+        if (app !== this) error("local shadow")
         incoming = intent
         setContent {
             val first by rememberSaveable { mutableStateOf(intent.action) }

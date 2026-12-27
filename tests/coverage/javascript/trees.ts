@@ -1,0 +1,145 @@
+import { browserProbes } from "./browser.ts";
+import type { Probes } from "../typescript/probes.ts";
+
+// Check each mutation before the microtask checkpoint so delivery timing and
+// unrelated document edits cannot affect which records are observed.
+export function trees(p: Probes) {
+  const { run, group } = browserProbes(p);
+  const tree = `const root=document.createElement("div"), a=document.createElement("a"), b=document.createElement("b"), text=document.createTextNode("one");
+    a.appendChild(text);root.appendChild(a);root.appendChild(b);`;
+  const observer = tree + `const o=new MutationObserver(()=>{});`;
+  const children =
+    observer +
+    `o.observe(root,{childList:true});const x=document.createElement("i");root.insertBefore(x,b);x.remove();`;
+  const records = children + `const [add,remove]=o.takeRecords();`;
+  run(
+    "MutationObserver",
+    children + "print(o instanceof MutationObserver,o.takeRecords().length);"
+  );
+  group("MutationObserver", observer, {
+    prototype: "print(Object.getPrototypeOf(o)===MutationObserver.prototype);",
+    observe:
+      'o.observe(a,{attributes:true});a.id="a";b.id="b";print(o.takeRecords().length);',
+    disconnect:
+      "o.observe(root,{childList:true});b.remove();o.disconnect();a.remove();print(o.takeRecords().length);",
+    takeRecords:
+      "o.observe(root,{childList:true});b.remove();print(o.takeRecords()[0].removedNodes[0]===b,o.takeRecords().length);"
+  });
+  run(
+    "MutationRecord",
+    records + "print(add instanceof MutationRecord, remove instanceof MutationRecord);"
+  );
+  group("MutationRecord", records, {
+    prototype: "print(Object.getPrototypeOf(add)===MutationRecord.prototype);",
+    addedNodes:
+      "print(add.addedNodes.length,add.addedNodes[0]===x,remove.addedNodes.length);",
+    removedNodes:
+      "print(remove.removedNodes.length,remove.removedNodes[0]===x,add.removedNodes.length);",
+    target: "print(add.target===root,remove.target===root);",
+    nextSibling: "print(add.nextSibling===b,remove.nextSibling===b);",
+    previousSibling: "print(add.previousSibling===a,remove.previousSibling===a);",
+    type: 'o.observe(a,{attributes:true});a.id="a";print(add.type,o.takeRecords()[0].type);'
+  });
+  group(
+    "MutationRecord",
+    observer +
+      `a.id="old";o.observe(a,{attributeOldValue:true});a.id="new";a.setAttributeNS("urn:tree","p:name","value");const [id,ns]=o.takeRecords();`,
+    {
+      attributeName: "print(id.attributeName,ns.attributeName);",
+      attributeNamespace: "print(id.attributeNamespace,ns.attributeNamespace);",
+      oldValue: "print(id.oldValue,ns.oldValue);"
+    }
+  );
+  group("MutationObserverInit", observer, {
+    attributeFilter:
+      'o.observe(a,{attributeFilter:["title"]});a.id="x";a.title="y";const changes=o.takeRecords();print(changes.length,changes[0].attributeName);',
+    attributes:
+      'o.observe(a,{attributes:true});a.id="x";text.remove();print(o.takeRecords().length);',
+    attributeOldValue:
+      'a.id="old";o.observe(a,{attributeOldValue:true});a.id="new";print(o.takeRecords()[0].oldValue);',
+    characterData:
+      'o.observe(text,{characterData:true});text.data="two";print(o.takeRecords()[0].type);',
+    characterDataOldValue:
+      'o.observe(text,{characterDataOldValue:true});text.data="two";print(o.takeRecords()[0].oldValue);',
+    childList:
+      'o.observe(root,{childList:true});b.remove();a.id="x";print(o.takeRecords().length);',
+    subtree:
+      'o.observe(root,{subtree:true,characterData:true});text.data="two";print(o.takeRecords()[0].target===text);'
+  });
+  const host = tree + 'const shadow=root.attachShadow({mode:"open"});';
+  run(
+    "ShadowRoot",
+    host + "print(shadow instanceof ShadowRoot,shadow===root.shadowRoot);"
+  );
+  group("ShadowRoot", host, {
+    prototype: "print(Object.getPrototypeOf(shadow)===ShadowRoot.prototype);",
+    mode: "print(shadow.mode);",
+    host: "print(shadow.host===root,shadow.parentNode);",
+    innerHTML:
+      'shadow.innerHTML="<b>one</b>";print(shadow.firstChild!.nodeName,shadow.innerHTML,root.firstChild===a);',
+    getHTML: "shadow.appendChild(text);print(shadow.getHTML());",
+    setHTMLUnsafe:
+      'shadow.setHTMLUnsafe("<b>text</b>");print(shadow.childNodes.length,shadow.textContent);',
+    clonable:
+      "print(shadow.clonable,(root.cloneNode(true) as HTMLElement).shadowRoot);",
+    delegatesFocus: "print(shadow.delegatesFocus);",
+    serializable: "print(shadow.serializable);",
+    slotAssignment: "print(shadow.slotAssignment);",
+    addEventListener:
+      'let count=0;shadow.addEventListener("edit",()=>count++);shadow.appendChild(text);text.dispatchEvent(new Event("edit",{bubbles:true}));print(count);',
+    removeEventListener:
+      'let count=0;const listen=()=>count++;shadow.addEventListener("edit",listen);shadow.dispatchEvent(new Event("edit"));shadow.removeEventListener("edit",listen);shadow.dispatchEvent(new Event("edit"));print(count);',
+    onslotchange:
+      'let count=0;shadow.onslotchange=()=>count++;shadow.dispatchEvent(new Event("slotchange"));print(count);'
+  });
+  group("ShadowRootInit", tree, {
+    mode: 'const s=root.attachShadow({mode:"closed"});print(s.mode,root.shadowRoot);',
+    clonable:
+      'root.attachShadow({mode:"open",clonable:true}).appendChild(text);print((root.cloneNode(true) as HTMLElement).shadowRoot!.textContent);',
+    delegatesFocus:
+      'print(root.attachShadow({mode:"open",delegatesFocus:true}).delegatesFocus);',
+    serializable:
+      'print(root.attachShadow({mode:"open",serializable:true}).serializable);',
+    slotAssignment:
+      'print(root.attachShadow({mode:"open",slotAssignment:"manual"}).slotAssignment);'
+  });
+  const slot = host + 'const s=document.createElement("slot");shadow.appendChild(s);';
+  run(
+    "Slottable.assignedSlot",
+    slot + "print(a.assignedSlot===s);s.remove();print(a.assignedSlot);"
+  );
+  run(
+    "HTMLSlotElement.assignedNodes",
+    slot +
+      "root.appendChild(text);print(s.assignedNodes().length,s.assignedNodes()[2]===text);"
+  );
+  run(
+    "HTMLSlotElement.assignedElements",
+    slot +
+      "root.appendChild(text);print(s.assignedElements().length,s.assignedElements()[0]===a);"
+  );
+  run(
+    "HTMLSlotElement.assign",
+    tree +
+      'const sh=root.attachShadow({mode:"open",slotAssignment:"manual"}),s=document.createElement("slot");sh.appendChild(s);s.assign(b,a);print(s.assignedElements()[0]===b,s.assignedElements()[1]===a);'
+  );
+  run(
+    "ShadowRootEventMap.slotchange",
+    slot +
+      'shadow.addEventListener("slotchange",e=>print(e.type,e.target===s));s.dispatchEvent(new Event("slotchange",{bubbles:true}));'
+  );
+  run(
+    "HTMLTemplateElement.content",
+    'const t=document.createElement("template");t.innerHTML="<b>one</b>";print(t.childNodes.length,t.content.childNodes.length,t.content.textContent);'
+  );
+  run(
+    "Element.slot",
+    tree +
+      'a.slot="x";print(a.getAttribute("slot"));a.setAttribute("slot","y");print(a.slot);'
+  );
+  run(
+    "Element.part",
+    tree +
+      'a.part.add("leaf");print(a.getAttribute("part"));a.setAttribute("part","red blue");print(a.part.length);'
+  );
+}

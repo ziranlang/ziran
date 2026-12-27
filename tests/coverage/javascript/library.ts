@@ -8,6 +8,10 @@ import { documents } from "./document.ts";
 import { attributes } from "./attributes.ts";
 import { selections } from "./selection.ts";
 import { forms } from "./forms.ts";
+import { trees } from "./trees.ts";
+import { xml } from "./xml.ts";
+import { listeners } from "./listeners.ts";
+import { cssom } from "./cssom.ts";
 import { oracle } from "../typescript/oracle.ts";
 import { suite } from "../typescript/suite.ts";
 import { runPrograms } from "../typescript/programs.ts";
@@ -19,6 +23,10 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   attributes(probes);
   selections(probes);
   forms(probes);
+  trees(probes);
+  xml(probes);
+  listeners(probes);
+  cssom(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

@@ -196,3 +196,14 @@ All sizes are bytes. The first snapshot costs more during the copy. With the ful
 Rebuilt Workbook `52c4c0f` with `../../ziran/ziran build .`. Both standalone and guest images matched the previous images byte for byte. After comparing `guest.zx` with `build/workbook.zx.bin`, rebuilt Werkzeug `87af85a` from `linux.tsx` and `tests/workbook-grants.ts` with the native target and compiler `0e3d0cbc`. The [grant receipt](results/compact-grants.json) identifies all outputs. Both native executables contained exactly one matching guest. `method_snapshot` in both the standalone mapped library `28b93180` and the new native host `82171ff7` calls `g_memdup2`, confirming compact snapshot storage from Gnumeric `985d9a4` in each.
 
 `python3 -B editor_grants.py` passed on private Xvfb. The probe denied arbitrary path access and the other document ID, then replaced its own file twice, once with standalone live and once after exit. The standalone file retained its digest. The surviving Werkzeug guest saved 7890 and the recalculated value passed independent readback. This establishes broker behavior for these builds and does not qualify the cross-process memory or latency gates.
+
+## Sustained private edits with compact undo
+
+The [240-round ledger](results/compact-lifetime.jsonl) used the same five launch files and standalone provider as the grant check. Run `python3 -B editor_lifetime.py results/compact-lifetime.jsonl` to replay it. This was an untimed Linux isolation run on one logical CPU at low priority with other work on the machine. It is unsuitable for a latency comparison. The two original processes closed before the sustained edits. Both surviving processes kept their identities and mappings, completed all 480 alternating edits, and passed independent readback. The controlled 616 then 6165 autosave sequence passed. Four initial writes and a final Werkzeug save after standalone exit bring the total to 485 explicit saves.
+
+| Editor | Active private KiB 121–160 | 161–200 | 201–240 | Last two idle samples in KiB |
+| --- | ---: | ---: | ---: | ---: |
+| Standalone | 86,468 | 87,112 | 87,030 | 78,336 and 78,264 |
+| Werkzeug | 128,710 | 129,250 | 129,798 | 116,440 and 115,988 |
+
+Descriptor, thread and mapping counts stayed at 25, 10 and 1,107 for standalone and 28, 11 and 995 for Werkzeug throughout all 240 rounds. No sampled swap. Combined process-tree PSS had median 256,407 KiB and sampled maximum 276,167 KiB. The last standalone active median decreased by 82 KiB from the preceding window. Werkzeug's active median rose 1,088 KiB across these three windows, after a larger earlier decrease. The idle readings fluctuate. A single run cannot distinguish retained objects from allocator effects or establish long-term stability. Check the longer standalone controls and repeat the mixed run before drawing a leak or performance conclusion.

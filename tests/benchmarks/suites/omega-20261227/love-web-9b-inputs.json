@@ -1,0 +1,46 @@
+{
+  "command_id": "72910a59e1f3d566d8bd47259af5c612c694",
+  "baseline": "../omega-20261226/love-web.json",
+  "baseline_sha256": "5558f7fef8b5b91e75ad0689a4244a9353b0df3541f9aaf67fe0bcf9371efcc2",
+  "report_sha256": "ec3e87bdb32c098483c145304b09a8c07af1c09bca5a980059051b072c9055b5",
+  "before": {
+    "suite": "love",
+    "target": "web",
+    "utc": "2026-12-27T16:00:01.059220+00:00",
+    "host": "omega",
+    "load": [
+      13.64453125,
+      11.64697265625,
+      10.9482421875
+    ],
+    "revisions": {
+      ".": "2ff28eb2b94afaeaf1882287296bbc2db2d8ac59",
+      "src/compiler": "0c2993c717f8d7563c2c6e29f9994f51db399a67",
+      "zx-runtime": "4bcbe4f9fec56f3d90877255fd2b67104da98415",
+      "zx-runner": "a7985d13f48c60a428f412b62e9bbbc4d06e228a"
+    },
+    "source_files": 2781,
+    "sources_sha256": "03e52cfab57a16be8aab2dd78b3c2777041ea6ce305f2a4795c91a9a27b1111e"
+  },
+  "after": {
+    "suite": "love",
+    "target": "web",
+    "utc": "2026-12-27T16:00:13.768760+00:00",
+    "host": "omega",
+    "load": [
+      16.1689453125,
+      12.265625,
+      11.15771484375
+    ],
+    "revisions": {
+      ".": "2ff28eb2b94afaeaf1882287296bbc2db2d8ac59",
+      "src/compiler": "0c2993c717f8d7563c2c6e29f9994f51db399a67",
+      "zx-runtime": "4bcbe4f9fec56f3d90877255fd2b67104da98415",
+      "zx-runner": "a7985d13f48c60a428f412b62e9bbbc4d06e228a"
+    },
+    "source_files": 2781,
+    "sources_sha256": "03e52cfab57a16be8aab2dd78b3c2777041ea6ce305f2a4795c91a9a27b1111e"
+  },
+  "changed": [],
+  "environment_changes": {}
+}

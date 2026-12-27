@@ -332,7 +332,11 @@ To regenerate the inventory after updating the pinned release, use
 
 The public `ziran/raylib` package contains separate `raylib.c` and `raygui.c`
 entries. `npm run coverage:raygui` uses the same comparison runner with the pinned
-raygui 5.0 header and all 61 public declarations. The runner packages the same
+raygui 5.0 header. In addition to the 61 functions, [typed probes](raygui/members.h)
+exercise 423 public types, fields, enum values and macros. They compare control
+events, style writes and readback, font and image data, and the formatted label
+and pixel digest of each named icon. These are source-level checks. They do not
+establish binary layout compatibility. The runner packages the same
 ZX image for private Chromium and checks byte identity before execution. Each
 control, style and rendering observation must match the reference on ZX, portable
 JavaScript, packaged Chromium and native execution. The report records the image,

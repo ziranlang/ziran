@@ -3,7 +3,11 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { freeze, freezeWorker } from "../freeze.ts";
-import { agrees, observations } from "../graphics.ts";
+import { agrees, observations as parse } from "../graphics.ts";
+
+function observations(output: string) {
+  return parse(output, true);
+}
 
 export function raylib(
   root: string,
@@ -69,8 +73,28 @@ export function raylib(
       }
     }
     const program = fs.readFileSync(path.join(root, file), "utf8");
+    const members = program.includes('#include "members.h"')
+      ? fs.readFileSync(path.join(root, path.dirname(file), "members.h"), "utf8")
+      : "";
+    const probes = new Set(
+      Array.from(
+        members.matchAll(
+          /^\s*(?:HEADER|ICON_CASE|STATE_CASE|STYLE_CASE)\(\s*(\w+(?:\.\w+)?)\s*[,)]/gm
+        ),
+        ([, name]) => `header/${name}`
+      )
+    );
+    for (const probe of probes) {
+      if (!wanted.has(probe)) {
+        throw Error(`No upstream observation for ${probe}`);
+      }
+    }
     return Array.from(wanted, ([feature, value]) => {
-      if (!new RegExp(`\\b${feature}\\s*\\(`).test(program)) {
+      if (feature.startsWith("header/")) {
+        if (!probes.has(feature)) {
+          throw Error(`No header probe for ${feature}`);
+        }
+      } else if (!new RegExp(`\\b${feature}\\s*\\(`).test(program)) {
         throw Error(`No call to ${feature}`);
       }
       const errors: string[] = [];

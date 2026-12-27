@@ -125,6 +125,8 @@ static void resources(void) {
   FileRemove("mono.rgi");
 }
 
+#include "members.h"
+
 int main(void) {
   SetTraceLogLevel(LOG_NONE);
   SetConfigFlags(FLAG_WINDOW_HIDDEN);
@@ -302,6 +304,7 @@ int main(void) {
   GuiSetIconScale(1);
   icons[8] = saved;
   controls();
+  gui_members();
   resources();
   UnloadTexture(tex);
   UnloadImage(atlas);

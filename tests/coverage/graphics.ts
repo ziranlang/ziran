@@ -1,7 +1,8 @@
-export function observations(output: string) {
+export function observations(output: string, headers = false) {
+  const row = headers ? /^(\w+|header\/\w+(?:\.\w+)?) (.+)$/ : /^(\w+) (.+)$/;
   const cases = new Map<string, string>();
   for (const line of output.trimEnd().split("\n")) {
-    const match = /^(\w+) (.+)$/.exec(line);
+    const match = row.exec(line);
     if (!match || cases.has(match[1])) {
       throw Error(`Invalid or duplicate C API result: ${line}`);
     }

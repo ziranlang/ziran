@@ -78,7 +78,7 @@ export function raylib(
       : "";
     const probes = new Set(
       Array.from(
-        members.matchAll(
+        (program + "\n" + members).matchAll(
           /^\s*(?:HEADER|ICON_CASE|STATE_CASE|STYLE_CASE)\(\s*(\w+(?:\.\w+)?)\s*[,)]/gm
         ),
         ([, name]) => `header/${name}`

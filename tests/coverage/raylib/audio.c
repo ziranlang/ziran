@@ -5,6 +5,8 @@
 #include <math.h>
 #include <stdio.h>
 
+#define HEADER(name, expression) printf("header/%s %d\n", #name, (int)(expression))
+
 static int scaled(float x) {
   return (int)round(x * 1000);
 }
@@ -25,7 +27,18 @@ static void sound_cases(void) {
     UnloadSound(a);
     return;
   }
+  Wave decoded = LoadWave("sound-probe.wav");
+  HEADER(Wave, IsWaveValid(decoded));
+  HEADER(Wave.frameCount, decoded.frameCount);
+  HEADER(Wave.sampleRate, decoded.sampleRate);
+  HEADER(Wave.sampleSize, decoded.sampleSize);
+  HEADER(Wave.channels, decoded.channels);
+  HEADER(Wave.data, ((short *)decoded.data)[150]);
+  UnloadWave(decoded);
   Sound file = LoadSound("sound-probe.wav");
+  HEADER(Sound, IsSoundValid(file));
+  HEADER(Sound.stream, IsAudioStreamValid(file.stream));
+  HEADER(Sound.frameCount, file.frameCount == file.stream.sampleRate);
   printf("LoadSound %d %d %d\n", IsSoundValid(file), file.frameCount == a.frameCount,
          file.stream.buffer != a.stream.buffer);
   UnloadWave(wave);
@@ -66,6 +79,12 @@ static void stream_cases(void) {
   AudioStream stream = LoadAudioStream(48000, 32, 2);
   printf("LoadAudioStream %d %d %d %d\n", IsAudioStreamValid(stream), stream.sampleRate,
          stream.sampleSize, stream.channels);
+  HEADER(AudioStream, IsAudioStreamValid(stream));
+  HEADER(AudioStream.buffer, stream.buffer != NULL);
+  HEADER(AudioStream.processor, stream.processor == NULL);
+  HEADER(AudioStream.sampleRate, stream.sampleRate);
+  HEADER(AudioStream.sampleSize, stream.sampleSize);
+  HEADER(AudioStream.channels, stream.channels);
   AudioStream bad = stream;
   bad.sampleSize = 0;
   printf("IsAudioStreamValid %d %d %d\n", IsAudioStreamValid(stream),
@@ -112,6 +131,12 @@ static void music_cases(void) {
   unsigned char *bytes = LoadFileData("sound-probe.wav", &length);
   Music music = LoadMusicStreamFromMemory(".wav", bytes, length);
   Music file = LoadMusicStream("sound-probe.wav");
+  HEADER(Music, scaled(GetMusicTimeLength(music)));
+  HEADER(Music.stream, IsAudioStreamValid(music.stream));
+  HEADER(Music.frameCount, music.frameCount);
+  HEADER(Music.looping, music.looping);
+  HEADER(Music.ctxType, music.ctxType);
+  HEADER(Music.ctxData, music.ctxData && file.ctxData && music.ctxData != file.ctxData);
   printf("LoadMusicStreamFromMemory %d %d %d %d %d %d\n", IsMusicValid(music),
          music.frameCount, music.stream.sampleRate, music.stream.sampleSize,
          music.stream.channels, music.looping);

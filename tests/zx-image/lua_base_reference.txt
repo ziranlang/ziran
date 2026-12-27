@@ -19,6 +19,13 @@ unpack-empty -> 1 0
 tonumber-hex -> 3 16 12 nil:nil
 tonumber-base -> 3 2 35 nil:nil
 tonumber-base-range !! bad argument #2 to 'tonumber' (base out of range)
+tonumber-short -> 4 7 42 999999999999999 9007199254740992
+tonumber-mixed -> 3 nil:nil -3 nil:nil
+tonumber-nul -> 1 nil:nil
+assert-one -> 1 0
+assert-two -> 2 boolean:true nil:nil
+assert-pack -> 2 42 boolean:false
+assert-empty-pack -> 1 string:
 assert-pass -> 3 1 string:two 3
 assert-default !! assertion failed!
 assert-message !! boom

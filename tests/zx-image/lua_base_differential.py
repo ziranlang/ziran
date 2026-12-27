@@ -81,7 +81,20 @@ case("tonumber-hex", function() return tonumber("0x10"), tonumber("  12  "), ton
 case("tonumber-base", function() return tonumber("10", 2), tonumber("z", 36), tonumber("8", 8) end)
 case("tonumber-base-range", function() local r = tonumber("1", 1) return r end)
 
+case("tonumber-short", function()
+  return tonumber("7"), tonumber("00042"), tonumber("999999999999999"), tonumber("9007199254740993")
+end)
+case("tonumber-mixed", function()
+  return tonumber("9x"), tonumber("-3"), tonumber("０")
+end)
+
+case("tonumber-nul", function() return tonumber("12\0003") end)
+
 -- assert and error
+case("assert-one", function() return assert(0) end)
+case("assert-two", function() return assert(true, nil) end)
+case("assert-pack", function() return assert((function() return 42, false end)()) end)
+case("assert-empty-pack", function() return assert("", (function() end)()) end)
 case("assert-pass", function() return assert(1, "two", 3) end)
 case("assert-default", function() return assert(false) end)
 case("assert-message", function() return assert(nil, "boom") end)
@@ -168,8 +181,9 @@ end
 '''
 
 # Where LuaJIT 2.1 differs from Lua 5.1 and Ziran follows Lua 5.1, the exact
-# Lua 5.1 result for that row. None so far.
-LUA51 = {}
+# Lua 5.1 result for that row. The shared parser reads through the first NUL
+# as in lua_number_differential.py, including when more digits follow it.
+LUA51 = {"tonumber-nul": "tonumber-nul -> 1 12"}
 
 CONF = r'''
 function love.conf(t)

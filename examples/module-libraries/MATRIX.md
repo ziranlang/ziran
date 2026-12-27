@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-292 example entries / 324 manifest library entries outside the Python compatibility inventory.
+292 example entries / 325 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -227,6 +227,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/process:os` | [process/os.ts](../../modules/process/os.ts) | P | P | P | P | P | P |
 | `ziran/process:path` | [process/path.ts](../../modules/process/path.ts) | P | P | P | P | P | P |
 | `ziran/process:process` | [process/process.ts](../../modules/process/process.ts) | P | P | P | P | P | P |
+| `ziran/process:schedule` | [process/schedule.c](../../modules/process/schedule.c) | U | U | U | U | U | U |
 | `ziran/process:timers-promises` | [process/timers-promises.c](../../modules/process/timers-promises.c) | P | P | P | P | P | P |
 | `ziran/process:util` | [process/util.c](../../modules/process/util.c) | P | P | P | P | P | P |
 | `ziran/python:awaiting` | [python/awaiting.c](../../modules/python/awaiting.c) | U | U | U | U | U | U |

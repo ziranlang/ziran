@@ -1586,6 +1586,14 @@
     "example": true
   },
   {
+    "module": "process/schedule",
+    "source": "process/schedule.c",
+    "package": "ziran/process",
+    "entry": "schedule",
+    "example": false,
+    "unexercised": "No representative standalone example authored in this batch; behavior remains untested."
+  },
+  {
     "module": "process/timers-promises",
     "source": "process/timers-promises.c",
     "package": "ziran/process",

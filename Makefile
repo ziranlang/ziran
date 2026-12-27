@@ -11,9 +11,9 @@ PROJECT_KEY = $(shell printf '%s' '$(CURDIR)' | sha256sum | cut -d' ' -f1)
 PROJECT_CACHE = $(CACHE_HOME)/ziran/projects/$(PROJECT_KEY)
 
 CC ?= cc
-# Self-contained tools build with FTLC 0.4.28 or later when it is installed. An
-# explicit CC, or an empty FTLC, builds them with CC. FTLC links no system libraries.
-FTLC ?= $(if $(filter default file,$(origin CC)),$(shell sh tools/find-ftlc.sh))
+# On x86-64 Linux, self-contained tools always build with FTLC, which tools/ftlc.sh finds
+# or fetches. Other systems, or an explicit CC, use CC. FTLC links no system libraries.
+FTLC ?= $(if $(filter default file,$(origin CC)),$(if $(filter Linux/x86_64,$(shell uname -s)/$(shell uname -m)),sh tools/ftlc.sh))
 HOST_FTLC := $(FTLC)
 FTLC_FLAGS := -j 4 -march=x86-64 -w -include src/platform/posix/ftlc.h
 CPPFLAGS ?= -Isrc
@@ -125,12 +125,12 @@ $(BUILD_DIR)/ziran-icons: src/compiler/tools/icons.c
 	$(CC) -std=c99 -O2 -Wall -Wextra $(shell pkg-config --cflags libpng) -o $@ $< $(shell pkg-config --libs libpng)
 
 # Only this host utility is self-contained. The NDK builds the target libraries.
-ANDROID_PROFILE_CC = $(if $(and $(filter default,$(origin CC)),$(shell command -v ftlc 2>/dev/null)),ftlc -j 1,$(CC))
+ANDROID_PROFILE_CC = $(if $(HOST_FTLC),$(HOST_FTLC) -j 1,$(CC))
 $(BUILD_DIR)/ziran-android-crypto: src/compiler/tools/android_crypto/main.c src/compiler/tools/android_crypto/profile.c src/compiler/tools/android_crypto/profile.h Makefile
 	@mkdir -p $(BUILD_DIR)
 	$(ANDROID_PROFILE_CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/tools/android_crypto/main.c src/compiler/tools/android_crypto/profile.c
 
-CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py tools/find-ftlc.sh src/platform/posix/ftlc.h $(FRONTEND_MAKEFILES)
+CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py tools/ftlc.sh src/platform/posix/ftlc.h $(FRONTEND_MAKEFILES)
 # FTLC compiles every source at once, faster than the archives and the cache can help.
 CLI_ARCHIVES := $(if $(HOST_FTLC),,$(FRONTEND_ARCHIVES))
 define BUILD_CLI

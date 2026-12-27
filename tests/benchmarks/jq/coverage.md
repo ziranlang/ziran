@@ -36,13 +36,13 @@ Linux x86-64, jq 1.7, identical totals in fused and materialized modes.
 | File | Pass | Fail | Unsupported | Total |
 | --- | ---: | ---: | ---: | ---: |
 | base64.test | 0 | 0 | 7 | 7 |
-| jq.test | 5 | 4 | 433 | 442 |
-| man.test | 11 | 1 | 212 | 224 |
+| jq.test | 15 | 0 | 427 | 442 |
+| man.test | 25 | 0 | 199 | 224 |
 | manonig.test | 0 | 0 | 17 | 17 |
 | onig.test | 0 | 0 | 40 | 40 |
 | optional.test | 0 | 0 | 3 | 3 |
-| **Total** | **16** | **5** | **712** | **733** |
+| **Total** | **40** | **0** | **693** | **733** |
 
-The native JSON parser rejected a byte order mark (`jq.test` line 46) and
-nonfinite inputs (lines 1147, 1928 and 2005). The identity filter rounded the
-long decimal at `man.test` line 5 to `0.12345678901234568`.
+The evaluator accepts a leading byte order mark and preserves the spelling of
+an unchanged decimal scalar. The three nonfinite input cases parse and then
+reach unsupported filters (`.[] = 1`, `tojson | fromjson` and `try` inside `map`).

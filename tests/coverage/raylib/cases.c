@@ -2212,6 +2212,8 @@ static void drawing(void) {
   UnloadRenderTexture(target);
 }
 
+#include "members.h"
+
 int main(void) {
   SetTraceLogLevel(LOG_NONE);
   geometry();
@@ -2276,6 +2278,8 @@ int main(void) {
   printf("GetFrameTime %d\n", paced);
   printf("GetFPS %d %d\n", GetFPS() > 0, GetFPS() <= 26);
   SetTargetFPS(0);
+  header_inputs();
+  header_formats();
   CloseWindow();
   printf("CloseWindow %d\n", IsWindowReady());
   return 0;

@@ -15,10 +15,15 @@ export function AndroidBroadcastService(request: string): string {
     if (calls === 1 && name === app + ".AlarmReceiver" && intent.action === "FIRE") {
         marker = extras.marker.value;
         console.log(marker + " cold FIRE");
+        return "done";
+    }
+    if (calls === 2 && name === app + ".AlarmReceiver" && intent.action === "CHECK" &&
+        marker === extras.marker.value) {
+        console.log(marker + " warm CHECK");
         frames = 3;
         return "pending";
     }
-    if (calls === 2 && name === app + ".HueReceiver" && !intent.action &&
+    if (calls === 3 && name === app + ".HueReceiver" && !intent.action &&
         frames === 0 && marker === extras.marker.value) {
         console.log(marker + " warm Hue");
         return "done";
@@ -33,5 +38,5 @@ export function AndroidBroadcastServiceFrame(): boolean {
 }
 
 export function main(): void {
-    console.log("receiver test should not launch an activity");
+    throw new Error("receiver test should not invoke main");
 }

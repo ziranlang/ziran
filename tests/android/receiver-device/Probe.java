@@ -2,7 +2,9 @@ package org.ziranlang.receiverdriver;
 
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.app.AlarmManager;
 import android.app.Instrumentation;
+import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -30,10 +32,35 @@ public final class Probe extends Instrumentation {
         return 0;
     }
 
+    private Intent message(String name, String action) {
+        Context app = getTargetContext();
+        return new Intent(action).setClassName(app, app.getPackageName() + "." + name)
+            .putExtra("due", Long.MAX_VALUE).putExtra("id", 9).putExtra("marker", marker);
+    }
+
+    private long coldAlarm() throws InterruptedException {
+        Context app = getTargetContext();
+        AlarmManager alarms = app.getSystemService(AlarmManager.class);
+        PendingIntent fire = PendingIntent.getBroadcast(app, 9, message("AlarmReceiver", "FIRE"),
+            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        long due = SystemClock.elapsedRealtime() + 6000;
+        try {
+            alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, due, fire);
+            while (receiverPid() == 0 && SystemClock.elapsedRealtime() < due + 5000)
+                Thread.sleep(100);
+            long delay = SystemClock.elapsedRealtime() - due;
+            if (delay < 0 || receiverPid() <= 0)
+                throw new AssertionError("unexpected cold alarm timing " + delay);
+            return delay;
+        } finally {
+            alarms.cancel(fire);
+            fire.cancel();
+        }
+    }
+
     private long send(String name, String action) throws InterruptedException {
         Context app = getTargetContext();
-        Intent intent = new Intent(action).setClassName(app, app.getPackageName() + "." + name)
-            .putExtra("due", Long.MAX_VALUE).putExtra("id", 9).putExtra("marker", marker);
+        Intent intent = message(name, action);
         CountDownLatch complete = new CountDownLatch(1);
         long start = SystemClock.elapsedRealtime();
         app.sendOrderedBroadcast(intent, null, new BroadcastReceiver() {
@@ -52,8 +79,9 @@ public final class Probe extends Instrumentation {
         int code = Activity.RESULT_CANCELED;
         try {
             if (receiverPid() != 0) throw new AssertionError("expected a cold receiver process");
-            long elapsed = send("AlarmReceiver", "FIRE");
+            result.putLong("alarmProcessObservedAfterDueMs", coldAlarm());
             int pid = receiverPid();
+            long elapsed = send("AlarmReceiver", "CHECK");
             if (pid <= 0 || elapsed < 500 || elapsed >= 8500)
                 throw new AssertionError("pending delivery pid=" + pid + " elapsed=" + elapsed);
             result.putInt("receiverPid", pid);

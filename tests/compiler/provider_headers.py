@@ -35,11 +35,28 @@ def main():
 
         revision = subprocess.check_output(
             ['git', '-C', str(ROOT / 'modules/host'), 'rev-parse', 'HEAD'], text=True).strip()
-        (project / 'ziran.toml').write_text(
-            '[app]\nid = "header-probe"\nsource = "main.ts"\napi = 1\nsequence = 1\n'
-            '[services]\npublic-header = "provider"\n'
-            '[dependencies]\n"ziran/host" = "' + revision + '"\n'
-            '[sources]\n"ziran/host" = ' + json.dumps(os.path.relpath(ROOT / 'modules/host', project)) + '\n')
+        def pin_host(commit):
+            # The header revisions can have different transitive dependencies.
+            # Resolve both from their pinned Git trees, including unpublished ones.
+            sources = {}
+
+            def include(name, revision):
+                if name in sources:
+                    return
+                repo = ROOT / 'modules' / name.removeprefix('ziran/')
+                sources[name] = os.path.relpath(repo, project)
+                package = json.loads(run('git', '-C', repo, 'show', revision + ':zx-package.json'))
+                for dep, pin in package.get('dependencies', {}).items():
+                    include(dep, pin)
+
+            include('ziran/host', commit)
+            (project / 'ziran.toml').write_text(
+                '[app]\nid = "header-probe"\nsource = "main.ts"\napi = 1\nsequence = 1\n'
+                '[services]\npublic-header = "provider"\n'
+                f'[dependencies]\n"ziran/host" = "{commit}"\n[sources]\n' + ''.join(
+                    f'"{name}" = {json.dumps(path)}\n' for name, path in sources.items()))
+            run(ROOT / 'build/ziran-compile', 'update')
+
         (project / 'main.ts').write_text(
             'import {valueService} from "ziran";\n'
             'const request=valueService("public-header");\n'
@@ -53,7 +70,7 @@ def main():
             ' (void)runtime; (void)context; (void)args; return zx_number(43);\n}\n'
             'void header_probe_prepare(ZxRuntime *runtime, void *platform) {\n'
             ' (void)platform; zx_register_value_service(runtime,"public-header",answer,0,0);\n}\n')
-        run(ROOT / 'build/ziran-compile', 'update')
+        pin_host(revision)
         lock = (project / 'ziran.lock').read_bytes()
         stamp = hashlib.sha256(b'modules/OWNER/NAME.zx-or-directory;cached-hosts-v2\n' + lock).hexdigest()
         snapshot = work / 'cache/ziran/projects' / hashlib.sha256(str(project).encode()).hexdigest() / 'packages' / stamp
@@ -86,9 +103,7 @@ def main():
             ['git', '-C', str(ROOT / 'modules/host'), 'show', commit + ':services.h']) != original
             and b'zx_register_value_service' in subprocess.check_output(
                 ['git', '-C', str(ROOT / 'modules/host'), 'show', commit + ':services.h']))
-        manifest = project / 'ziran.toml'
-        manifest.write_text(manifest.read_text().replace(revision, previous))
-        run(ROOT / 'build/ziran-compile', 'update')
+        pin_host(previous)
         assert package('changed-header') != first, 'new locked public headers reused a stale provider'
         source.write_text(source.read_text().replace('ziran/host/services.h', 'ziran/files/workspace.h'))
         failure = run(ROOT / 'build/ziran-compile', 'package', 'main.ts', '-o', work / 'undeclared', success=False)

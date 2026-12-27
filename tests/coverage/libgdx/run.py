@@ -102,6 +102,7 @@ import vertex_cases
 import intersect_cases
 import ray_cases
 import clip_cases
+import pool_cases
 import json_cases
 import particle_cases
 import widget_cases
@@ -290,7 +291,7 @@ def probe_blocks():
          array_text_cases, rectangle_cases, collision_cases, frustum_cases, affine_cases,
          matrix_cases, matrix4_cases, quaternion_cases),
         (queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases,
-         ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
+         ordered_cases, pool_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
         (scroll_cases, viewport_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
          vertex_cases, intersect_cases, ray_cases, clip_cases, spawn_cases, table_cases),
         (type_cases, math_type_cases, decal_cases, texture_cases, region_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases),
@@ -661,6 +662,7 @@ def client_sources(directory, probes):
     imports += ''.join(f'import {name};\n' for name, _ in heap_cases.IMPORTS if name.split('.')[-1] in ['BinaryHeap'])
     imports += ''.join(f'import {name};\n' for name,_ in clip_cases.IMPORTS[:2])
     imports += f'import {vertex_cases.OWNER};\nimport {intersect_cases.OWNER};\n'
+    imports += ''.join(f'import {name};\n' for name,_ in pool_cases.IMPORTS[:len(pool_cases.TYPES)])
     blocks = probe_blocks()
     with upstream.open('w') as java:
         java.write(imports + array_map_cases.java_import(Path(directory)) + layout_cases.java_import(Path(directory))
@@ -700,7 +702,7 @@ def client_sources(directory, probes):
                       + f'import {{Circle, Ellipse, GridPoint2, GridPoint3}} from "{ROOT}/modules/gdx/geometry.c";\n'
                       + f'import {{Affine2, Matrix3, Matrix4, Quaternion, MathUtils, RandomXS128, WindowedMean, CumulativeDistribution, FloatCounter, {interpolation_cases.exports()}}} from "{ROOT}/modules/gdx/math.c";\n'
                       + f'import {{ {contracts_cases.exports().replace("ModelTexture, ", "").replace("MeshBuilder, ", "")} }} from "{ROOT}/modules/gdx/contracts.c";\n'
-                      + f'import {{ArrayMap, Keys as ArrayMapKeys, Entries, Values, PooledLinkedList, OrderedSet, OrderedSetIterator, OrderedMap, OrderedMapKeys, OrderedMapValues, OrderedMapEntries, ObjectSet, ObjectSetIterator, IntSet, IntSetIterator, LongSet, LongSetIterator, SnapshotArray, DelayedRemovalArray, LongMap, ObjectLongMap, LongQueue, SortedIntList, Node as SortedListNode, Bits, Sort, Select, QuickSelect, Collections, ArrayIterator, ArrayIterable, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
+                      + f'import {{Pool, Poolable, PoolSupplier, DefaultPool, ReflectionPool, PoolManager, ArrayMap, Keys as ArrayMapKeys, Entries, Values, PooledLinkedList, OrderedSet, OrderedSetIterator, OrderedMap, OrderedMapKeys, OrderedMapValues, OrderedMapEntries, ObjectSet, ObjectSetIterator, IntSet, IntSetIterator, LongSet, LongSetIterator, SnapshotArray, DelayedRemovalArray, LongMap, ObjectLongMap, LongQueue, SortedIntList, Node as SortedListNode, Bits, Sort, Select, QuickSelect, Collections, ArrayIterator, ArrayIterable, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
                       + f'import {{ Color }} from "{ROOT}/modules/gdx/color.c";\n'
                       + f'import {{ JsonValue, {records_cases.exports()} }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Actor, Group, Event, InputEvent, Type, {", ".join(listener_cases.CLASSES)}, Value, Fixed, Cell as LayoutCell, Table, ScrollPane, Widget, WidgetGroup, Container, HorizontalGroup, VerticalGroup, {", ".join(action_cases.CLASSES)}, Actions }} from "{ROOT}/modules/gdx/scene.c";\n'
@@ -779,7 +781,7 @@ def probe_key(owner, method):
 def inventory_probes(api):
     """Resolve each executable probe to a pinned public member before building."""
     type_checks = {(owner, expr) for owner, method, expr in type_cases.cases() if method == type_cases.TYPE}
-    for group in (math_type_cases, clip_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
+    for group in (math_type_cases, clip_cases, pool_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
         type_checks.update((owner, expr) for owner, _, expr in group.type_checks())
     for name, method, expr in cases():
         owner = name if '.' in name else PACKAGE + name

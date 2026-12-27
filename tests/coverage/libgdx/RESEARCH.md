@@ -1105,3 +1105,14 @@ The bounding box tests compare the list overload with upstream extrema and
 chain identity, then check translated, rotated and scaled oriented boxes.
 The implementation extends the existing points loop and delegates containment
 to the same point test for all eight transformed vertices.
+
+### Pool ownership and reuse
+
+In 1.14.2 `Pool.freeAll` skips null entries, leaves the source array intact
+and updates the high-water mark after the loop. Both returning and discarding
+an object reset `Poolable` instances. `PoolManager.addPool` stores the new
+registration before reporting a duplicate. Its `clear` method clears the
+registered pools and preserves the mapping. The `pools` workload compares
+identity, mutations, free counts and reset state with the upstream JVM. It
+uses typed suppliers, registered constructors and actual glyph runs and layouts.
+The abstract `Pool` constructors remain outside the exercised set.

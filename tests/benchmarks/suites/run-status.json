@@ -12,8 +12,8 @@
     },
     "python": {
       "report": "tests/benchmarks/suites/python.json",
-      "sha256": "64aa5413859ed90d0aa120362d1937ef4ff4cb4c2ec5657a9c87c37e757806e9",
-      "measured": "2026-12-16T13:24:41.387514+00:00",
+      "sha256": "95cc4485b930294d58d85cc674f61db680d4df401162ab15a2bfdd9cb38fc04f",
+      "measured": "2026-12-27T04:02:43.299432+00:00",
       "cases": 6
     },
     "cui": {

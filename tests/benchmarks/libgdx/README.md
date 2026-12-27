@@ -7,7 +7,7 @@ Run from the Ziran checkout with the coverage suite's JDK, pinned libGDX
 export JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=2 -Xmx768m'
 python3 -B tests/benchmarks/libgdx/benchmark.py --output "$TMPDIR/executable-probes.json"
 python3 -B tests/benchmarks/libgdx/benchmark.py --replay --output "$TMPDIR/replay.json"
-for scope in geometry polygon gl color array-extra maps object-array xml-elements interfaces input-config materials surfaces attribute-sets mesh-parts model-nodes cameras model-instances json-values records scene listeners actions layout assets lighting particles widgets contracts \
+for scope in geometry polygon gl color array-extra maps object-array xml-elements interfaces input-config materials surfaces attribute-sets mesh-parts model-nodes cameras model-instances paths requests processors base64 json-output controls json-values records scene listeners actions layout assets lighting particles widgets contracts \
     math-utils math-extensions distribution bits vectors vector4 rectangle queue iterators array-map pooled-list ordered sets array-iteration ranking sorted-list unicode \
     collision frustum affine matrix matrix4 quaternion random arrays array-random array-text
 do
@@ -50,6 +50,9 @@ exit. The ZX build times and image sizes are separate. Changed compiler, runner,
 module or probe inputs invalidate the measurement.
 
 ## Six-round results
+
+These measurements predate the paths, requests, processors, Base64, JSON
+output and controls groups. The commands above include the new workloads.
 
 All 24,926 aggregate observations matched the upstream JVM before timing.
 The 55 focused workloads below contain the same probes, including repetitions.

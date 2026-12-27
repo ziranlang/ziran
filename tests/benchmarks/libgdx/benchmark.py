@@ -53,7 +53,7 @@ def collection_or_vector_sources(directory, probes, cases):
                    suite.profile_cases, suite.panel_cases, suite.selection_cases, suite.sprite_cases,
                    suite.spatial_cases, suite.heap_cases, suite.vertex_cases, suite.intersect_cases,
                    suite.json_cases, suite.action_cases,
-                   suite.layout_cases, suite.table_cases, suite.scroll_cases, suite.viewport_cases, suite.type_cases, suite.decal_cases, suite.texture_cases, suite.region_cases, suite.polygon_sprite_cases, suite.nine_patch_cases, suite.drawable_cases, suite.shader_cases, suite.font_cases, suite.bitmap_cases, suite.atlas_cases, suite.mesh_data_cases, suite.builder_cases, suite.uniform_cases, suite.asset_cases, suite.light_cases, suite.particle_cases, suite.widget_cases):
+                   suite.layout_cases, suite.table_cases, suite.scroll_cases, suite.viewport_cases, suite.type_cases, suite.math_type_cases, suite.decal_cases, suite.texture_cases, suite.region_cases, suite.polygon_sprite_cases, suite.nine_patch_cases, suite.drawable_cases, suite.shader_cases, suite.font_cases, suite.bitmap_cases, suite.atlas_cases, suite.mesh_data_cases, suite.builder_cases, suite.uniform_cases, suite.asset_cases, suite.light_cases, suite.particle_cases, suite.widget_cases):
         imports = cases.IMPORTS
     elif cases is suite.records_cases:
         material = ('com.badlogic.gdx.graphics.g3d.model.data.ModelMaterial.MaterialType', 'contracts.c')
@@ -271,6 +271,7 @@ WORKLOADS = {
     'regions': ('Texture regions, splitting and sprite coordinates', suite.region_cases),
     'textures': ('Texture data, GL uploads and material binding', suite.texture_cases),
     'decals': ('Decal transforms, texture regions and blending', suite.decal_cases),
+    'math-types': ('Math and camera runtime types and interpolation inheritance', suite.math_type_cases),
     'runtime-types': ('Runtime type identity and reflection', suite.type_cases),
     'viewports': ('Viewport, picking and scissor transforms', suite.viewport_cases),
     'scroll': ('Scene2D scrolling, gestures and fling motion', suite.scroll_cases),

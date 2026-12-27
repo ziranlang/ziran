@@ -18,7 +18,8 @@ def fixtures():
     for seed in (0, 1, -17, 42, 2147483647):
         init = f'var rng = new RandomXS128({seed}); '
         yield R, '<init>(long)', init + 'return rng.nextInt();'
-        yield R, '<init>(long,long)', f'return new RandomXS128({seed},-2).nextInt();'
+        for second in (-2,0):
+            yield R, '<init>(long,long)', f'return new RandomXS128({seed},{second}).nextInt();'
         yield R, 'setState(long,long)', init + 'rng.setState(7,-2); return rng.nextInt();'
         yield R, 'setSeed(long)', init + f'rng.nextInt(); rng.setSeed({seed}); return rng.nextInt();'
         for method in ('nextFloat()', 'nextDouble()', 'nextBoolean()', 'nextInt()'):

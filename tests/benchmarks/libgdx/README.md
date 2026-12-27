@@ -7,7 +7,7 @@ Run from the Ziran checkout with the coverage suite's JDK, pinned libGDX
 export JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=2 -Xmx768m'
 python3 -B tests/benchmarks/libgdx/benchmark.py --output "$TMPDIR/executable-probes.json"
 python3 -B tests/benchmarks/libgdx/benchmark.py --replay --output "$TMPDIR/replay.json"
-for scope in particle-spawn geometry polygon gl gl-profile color array-extra maps object-array xml-elements interfaces input-config materials surfaces attribute-sets mesh-parts model-nodes cameras model-instances paths requests processors base64 json-output controls panels selection sprites quadtree binary-heap vertex-layouts intersections json-values records scene listeners actions layout tables scroll viewports runtime-types decals textures regions polygon-sprites nine-patch drawables shaders shader-inputs glyph-runs bitmap-fonts texture-atlas mesh-data mesh-builder assets lighting particles widgets contracts \
+for scope in particle-spawn geometry polygon gl gl-profile color array-extra maps object-array xml-elements interfaces input-config materials surfaces attribute-sets mesh-parts model-nodes cameras model-instances paths requests processors base64 json-output controls panels selection sprites quadtree binary-heap vertex-layouts intersections json-values records scene listeners actions layout tables scroll viewports runtime-types math-types decals textures regions polygon-sprites nine-patch drawables shaders shader-inputs glyph-runs bitmap-fonts texture-atlas mesh-data mesh-builder assets lighting particles widgets contracts \
     math-utils math-extensions distribution bits vectors vector4 rectangle queue iterators array-map pooled-list ordered sets array-iteration ranking sorted-list unicode \
     collision frustum affine matrix matrix4 quaternion random arrays array-random array-text
 do
@@ -40,6 +40,7 @@ listener dispatch and removal. It performs no rendering.
 clipping and the recording of GL calls. It does not measure GPU rendering.
 `--texture-atlas` measures in-memory page loading, sprite transforms, lookups and patch creation.
 `--bitmap-fonts` measures layout caching and recorded batch submissions on supplied texture pages.
+`--math-types` checks typed aliasing, construction and interpolation inheritance.
 `--glyph-runs` measures font metrics, glyph advances and wrapping on the CPU.
 `--mesh-data` measures CPU vertex arrays with interleaved texture coordinates and indexed bounds.
 `--mesh-builder` covers vertex and index staging, transforms, part bounds

@@ -1055,3 +1055,15 @@ layout checks, capacity checks and part assignment without a GL allocation.
 `MeshPart.update` shares the existing mesh bounds calculation. The probes use
 both builder interfaces and compare remapped indices and interleaved floats,
 including repeated indices and an unused source vertex.
+
+### Math, color and camera identity
+
+The public classes in libGDX 1.14.2 use ordinary Java class identity. The
+`Interpolation` hierarchy in particular makes `Bounce` and `BounceIn`
+subclasses of `BounceOut`, while `SwingIn` and `SwingOut` extend the base
+class directly. The adapter attaches the existing class registry markers
+where each object is created, including copies and built-in curves. The
+`math-types` workload widens each value, rejects an unrelated instance,
+recovers a typed alias and observes a mutation or curve calculation. It also
+compares fresh reflective construction, class names and assignability to
+the JVM. It gives no credit for a name or declaration alone.

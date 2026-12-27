@@ -12,7 +12,8 @@ ENV = dict(os.environ, ZIRAN_ROOT=str(ROOT))
 
 
 def check(sources, *, expected=None, diagnostic=None):
-    for order in (sources, sources[::-1]):
+    orders = (sources, sources[::-1]) if len(sources) > 1 else (sources,)
+    for order in orders:
         label = ', '.join(path.name for path in order)
         with tempfile.TemporaryDirectory(prefix='kotlin-package-') as directory:
             image = Path(directory) / 'output.zx'
@@ -31,7 +32,7 @@ def check(sources, *, expected=None, diagnostic=None):
                                  stdout=subprocess.PIPE, text=True, check=True, timeout=60)
             if run.stdout != expected:
                 raise SystemExit(f'{label}: expected {expected!r}, got {run.stdout!r}')
-    print(f'PASS {label} in both orders')
+    print(f'PASS {label}' + (' in both orders' if len(sources) > 1 else ''))
 
 
 def main():
@@ -40,6 +41,9 @@ def main():
     args = parser.parse_args()
     sources = [CASES / 'Main.kt', CASES / 'Other.kt']
     check(sources, expected='14\n28\n31\n')
+    check([CASES / 'Usage.kt', CASES / 'Values.kt', CASES / 'Other.kt'],
+          expected='21\n45\n42\n5\n')
+    check([*sources, sources[0]], diagnostic='duplicate kotlin source')
     check([*sources, CASES / 'Foreign.kt'], diagnostic='package')
     check([CASES / 'Private.kt', CASES / 'Other.kt'], diagnostic='offset')
     if args.sleep:

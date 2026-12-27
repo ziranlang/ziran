@@ -675,6 +675,7 @@ public class ZxActivity extends ResultActivity {
     protected void onPause() {
         if (tilt != null)
             tilt.stop();
+        if (started) view.rememberReaderFocus();
         resumed = false;
         watchRecents(false);
         if (started) {
@@ -1288,8 +1289,11 @@ public class ZxActivity extends ResultActivity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         nativeWindowState(hasFocus ? "focus" : "blur");
-        if (hasFocus)
+        if (hasFocus) {
             updateMotionScale();
+            if (started && view.pausedResource != null)
+                view.postOnAnimation(view::restoreReaderFocus);
+        }
         // SystemUI re-applies bar appearance when the keyguard or the shade
         // goes away, which can leave dark icons over the black bars. Assert
         // the configured look again on every focus gain.
@@ -2662,6 +2666,35 @@ public class ZxActivity extends ResultActivity {
             updateVisibility();
         }
 
+        // The native tree may temporarily lose its focused node when another
+        // activity covers the surface. Never restore by position alone.
+        private int readerId, pausedId;
+        private String readerResource, pausedResource;
+
+        private void rememberReaderFocus() {
+            pausedId = readerId;
+            pausedResource = readerResource;
+        }
+
+        private void restoreReaderFocus() {
+            if (!started || !resumed || !hasWindowFocus() || pausedResource == null)
+                return;
+            String expected = pausedResource;
+            pausedResource = null;
+            if (!accessibilityEnabled())
+                return;
+            AccessibilityNodeInfo node = provider.createAccessibilityNodeInfo(pausedId);
+            if (node == null)
+                return;
+            try {
+                if (node.isVisibleToUser() && node.isEnabled() && node.isFocusable()
+                    && expected.equals(node.getViewIdResourceName()) && !node.isAccessibilityFocused())
+                    provider.performAction(pausedId, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+            } finally {
+                node.recycle();
+            }
+        }
+
         private final AccessibilityNodeProvider provider =
             new AccessibilityNodeProvider() {
                 private int accessibilityFocus = HOST_VIEW_ID;
@@ -2711,6 +2744,10 @@ public class ZxActivity extends ResultActivity {
                             return false;
                         int previous = accessibilityFocus;
                         accessibilityFocus = acquire ? id : HOST_VIEW_ID;
+                        readerId = accessibilityFocus;
+                        readerResource = acquire ? node.getViewIdResourceName() : null;
+                        if (resumed)
+                            pausedResource = null;
                         if (old != null)
                             announceFocus(previous, old,
                                 AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);

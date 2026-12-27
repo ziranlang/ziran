@@ -21,7 +21,30 @@ def run(*args):
     return result.returncode, result.stdout, last
 
 
+def check_script_cache(folder):
+    # Python range and remainder expressions can link implicit SDK libraries.
+    # Their fixed paths allow reuse, but a changed sibling must still relink.
+    program = folder / 'cached.py'
+    helper = folder / 'numbers_for_cache.py'
+    program.write_text('from numbers_for_cache import limit\n'
+                       'print([i % 3 for i in range(limit)])\n')
+    cache = folder / 'cache'
+    env = dict(os.environ, ZIRAN_ROOT=str(ROOT), XDG_CACHE_HOME=str(cache))
+    command = [ROOT / 'build/ziran-compile', 'run', program]
+    for limit in (5, 8):
+        helper.write_text(f'limit = {limit}\n')
+        reference = subprocess.check_output([sys.executable, '-E', '-s', '-B', program],
+                                            cwd=folder, timeout=30)
+        assert subprocess.check_output(command, cwd=folder, env=env, timeout=30) == reference
+        image, = cache.glob('ziran/projects/*/compiler/zx01/*')
+        stamp = image.stat().st_ctime_ns
+        assert subprocess.check_output(command, cwd=folder, env=env, timeout=30) == reference
+        assert image.stat().st_ctime_ns == stamp, 'warm Python run rewrote the linked image'
+
+
 with tempfile.TemporaryDirectory(prefix='python-linking-') as temp:
+    if sys.platform == 'linux':
+        check_script_cache(Path(temp))
     image = Path(temp) / 'program.zx'
     for source in sorted((ROOT / 'tests/compiler/python_linking').glob('*.py')):
         assert run('build/ziran-compile', 'build', source, '-o', image)[0] == 0, source

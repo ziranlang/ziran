@@ -86,3 +86,43 @@ measurement and the matching behavior evidence from the timed build. The host
 rotates the two references and both ZX executors inside the namespace. The
 separate ARMv7 samples include USB ADB transport. Compare those timings only
 with other measurements using the same transport.
+
+## Extension measurements
+
+Run `npm run coverage:android-ndk -- --extensions` for a fresh comparison.
+Use `python3 tests/benchmarks/coverage/android_ndk.py --extensions --report site/assets/android-ndk-extensions.json`
+for the nine-round benchmark and evidence. Add `--moto` to both commands
+only after coordinating device access. The original and extension builds
+have separate input hashes, artifact hashes and timing samples. Each build
+uses the same complete API 35 inventory. The extension download omits
+unmeasured rows already listed in the original download. The site checks
+both captures against the pin and rejects a missing, repeated, overlapping
+or unknown measurement before calculating totals.
+
+The extension program enables `_GNU_SOURCE` on both sides. Each output bit
+represents a checked postcondition. The reference must satisfy every one.
+The probes bypass header-only aliases for bit scans, locale conversions and
+network byte order. They check external relocations and the static definitions
+in the linked ELF. Tests include unterminated input at a bound, untouched
+buffer tails, independent duplicate strings, empty tokens, C locale handles,
+number endpoints and both signatures of `strerror_r`. The C locale checks
+cover ASCII classification, not general Unicode case folding. The error text
+checks use Bionic's wording in the extended C headers.
+
+The UTF-16 and UTF-32 cases exercise partial input, surrogate pairs, invalid
+sequences and the bytes Bionic accepts in its encoder. Bounded conversions
+also check the resulting source position. Signal sets cover every bit of
+each target's set and reject invalid numbers without changing members.
+These tests do not change the host signal mask. Tree, hash and path cases
+check caller-owned keys, visitation order and both basename variants.
+IPv4, IPv6, Ethernet and NSAP tests use numeric addresses without sockets.
+
+Stream cases check partial elements, delimiter retention, embedded NUL,
+EOF and error flags, caller buffers, appending and seeking on small files.
+They do not exercise concurrent access or files larger than the portable
+image can address. Calendar tests use `TZ=UTC0`. An intentional `reallocarray`
+overflow can print a Bionic diagnostic. Its return value, `errno` and the
+original allocation are checked. Reentrant random numbers must replay for
+matching seeds within each implementation. Floating-point checks include
+both outputs of `sincos`, gamma signs and the nearest representable value
+on either side of one relative to each target's `LDBL_EPSILON`.

@@ -146,14 +146,15 @@ if __name__ == "__main__":
     parser.add_argument("--refresh-pin", action="store_true")
     parser.add_argument("--inventory-only", action="store_true")
     parser.add_argument("--report", type=Path)
+    parser.add_argument('--extensions', action='store_true', help='Run the Bionic extension probe separately')
     parser.add_argument('--moto', action='store_true', help='Also run the static ARMv7 reference on the shared Moto')
     parser.add_argument('--windows-samples', type=int, default=0,
                         help='Time this many validated launches of each Windows probe executor')
     parser.add_argument("--linux-guest", action="store_true", help="Run all x86 ABIs in a diskless KVM guest")
     parser.add_argument("--generate-linux-table", action="store_true")
     args = parser.parse_args()
-    if args.moto and (args.suite != 'android-ndk' or args.inventory_only or args.refresh_pin):
-        parser.error('--moto requires an Android NDK behavior run')
+    if (args.moto or args.extensions) and (args.suite != 'android-ndk' or args.inventory_only or args.refresh_pin):
+        parser.error('--moto and --extensions require an Android NDK behavior run')
     if args.windows_samples and (args.windows_samples < 0 or args.suite != 'windows' or
                                  args.inventory_only or args.refresh_pin):
         parser.error('--windows-samples requires a Windows behavior run and a positive count')
@@ -173,7 +174,7 @@ if __name__ == "__main__":
         result = measure(result, guest=args.linux_guest)
     elif args.suite == 'android-ndk' and not args.inventory_only and not args.refresh_pin:
         from ndk_behavior import measure
-        result = measure(result, moto=args.moto)
+        result = measure(result, moto=args.moto, extensions=args.extensions)
     elif args.suite == 'windows' and not args.inventory_only and not args.refresh_pin:
         from windows_behavior import measure
         result = measure(result, samples=args.windows_samples)

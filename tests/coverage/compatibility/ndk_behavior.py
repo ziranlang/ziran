@@ -291,7 +291,40 @@ def compare_targets(inventory, outputs, abis):
     return rows
 
 
-def measure(inventory, samples=0, moto=False):
+def compare_checks(inventory, outputs, abis, checks, libraries):
+    """Only credit an exact library, ABI and symbol with all postconditions."""
+    if set(outputs) != {*abis, 'zx', 'native'} or any(set(row) != set(checks) for row in outputs.values()):
+        raise ValueError('Incomplete NDK extension calls')
+    pending = {(abi, libraries.get(name, 'libc.so'), name) for abi in abis for name in checks}
+    rows = []
+    for entry in inventory['symbols']:
+        abi, symbol = entry.split('/', 1)
+        library, versioned = symbol.split(':', 1)
+        name = versioned.split('@@', 1)[0]
+        key = abi, library, name
+        if key not in pending:
+            rows.append(dict(id=entry, status='untested'))
+            continue
+        pending.remove(key)
+        arguments = list(checks[name])
+        expected = outputs[abi][name]
+        if not arguments or expected != [1] * len(arguments):
+            raise ValueError(f'Invalid NDK postcondition for {abi}/{name}: {expected}')
+        executors = {}
+        for backend in ('zx', 'native'):
+            values = outputs[backend][name]
+            if len(values) != len(arguments) or set(values) - {0, 1}:
+                raise ValueError(f'Invalid {backend} results for {name}')
+            executors[backend] = dict(passed=values == expected, values=values)
+        status = 'pass' if all(r['passed'] for r in executors.values()) else 'fail'
+        rows.append(dict(id=entry, arguments=arguments, reference=expected,
+                         relative_tolerance=0, executors=executors, status=status))
+    if pending or len(rows) != inventory['total']:
+        raise ValueError(f'NDK extensions disagree with pinned inventory: {sorted(pending)}')
+    return rows
+
+
+def measure(inventory, samples=0, moto=False, extensions=False):
     if platform.system() != 'Linux' or platform.machine() != 'x86_64':
         raise RuntimeError('NDK behavior requires a Linux x86-64 host with IA32 execution')
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
@@ -304,10 +337,16 @@ def measure(inventory, samples=0, moto=False):
     headers = ROOT / 'src/compiler/frontends/c99/include'
     inputs = [COMPILER, RUNNER, Path(__file__), HERE / 'native.py', HERE / 'ndk_targets.py',
               HERE / 'ndk_conversions.py', HERE / 'ndk_stdio.py', HERE / 'ndk_process.py',
-              *sorted(headers.glob('*.h'))]
+              ROOT / 'tests/benchmarks/coverage/android_ndk.py', HERE / 'android-ndk.json']
+
+    if extensions:
+        import ndk_extensions
+        inputs.extend(Path(module.__file__) for module in (ndk_extensions, *ndk_extensions.SUITES))
+        checks = ndk_extensions.groups()
 
     def fingerprint():
         hashes = {p.name: digest(p) for p in inputs}
+        hashes.update({str(p.relative_to(headers)): digest(p) for p in sorted(headers.rglob('*.h'))})
         for abi in abis:
             archives = {p.name: digest(p) for p in targets.archives(tools, abi)}
             if archives != targets.ARCHIVES[abi]:
@@ -319,8 +358,8 @@ def measure(inventory, samples=0, moto=False):
     with tempfile.TemporaryDirectory(prefix='ndk-api-') as scratch:
         directory = Path(scratch)
         source, image, binary = (directory / f'calls{ext}' for ext in ('.c', '.zx', ''))
-        source.write_text(program())
-        names = {name for name, _, _ in cases()}
+        source.write_text(ndk_extensions.program() if extensions else program())
+        names = set(checks) if extensions else {name for name, _, _ in cases()}
         references = {abi: targets.build(tools, abi, source, names) for abi in abis}
         command(COMPILER, 'source', source, '-o', image)
         command(COMPILER, 'build', image, '--target', 'native', '-o', binary)
@@ -330,10 +369,14 @@ def measure(inventory, samples=0, moto=False):
             phone, elapsed, device = targets.moto_runs(references[targets.ARM], samples)
             raw.update(phone)
             timings.update(elapsed)
-        outputs = {key: parse(text) for key, text in raw.items()}
-        rows = compare_targets(inventory, outputs, abis)
+        if extensions:
+            outputs = {key: ndk_extensions.parse(text) for key, text in raw.items()}
+            rows = compare_checks(inventory, outputs, abis, checks, ndk_extensions.LIBRARIES)
+        else:
+            outputs = {key: parse(text) for key, text in raw.items()}
+            rows = compare_targets(inventory, outputs, abis)
         after = fingerprint()
-        changed = sorted(key for key in before if before[key] != after[key])
+        changed = sorted(key for key in before.keys() | after.keys() if before.get(key) != after.get(key))
         if changed:
             raise ValueError('NDK inputs changed during measurement: ' + ', '.join(changed))
         artifacts = {p.name: digest(p) for p in (source, image, binary, *references.values())}

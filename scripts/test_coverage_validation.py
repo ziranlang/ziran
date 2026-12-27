@@ -360,6 +360,25 @@ class CoverageEvidenceTest(unittest.TestCase):
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'syntax rejection'):
                 evidence.validate_script_rejection(dict(row, **change), codes)
 
+    def test_javascript_api_evidence(self):
+        targets = dict.fromkeys(('zx', 'native', 'portable'), 'pass')
+        row = dict(id='api/array-map', feature='library/Array.map', reference='node',
+                   expected='2,4', status='pass', backends=targets)
+        evidence.validate_javascript_api(row)
+        for failure in [{'compile': 'fail'}, dict(targets, portable='fail')]:
+            evidence.validate_javascript_api(dict(row, status='fail', backends=failure))
+        for change in [dict(id='array-map'), dict(reference='zx'), dict(expected=None),
+                       dict(status='fail'), dict(backends={'zx': 'pass'}),
+                       dict(status='fail', backends={}), dict(backends=dict(targets, native='fail'))]:
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'JavaScript API'):
+                evidence.validate_javascript_api(dict(row, **change))
+        console = dict(id='console/log', feature='library/console.log', status='pass', backends={'zx': 'pass'})
+        evidence.validate_javascript_api(console)
+        for change in [dict(feature='library/console.warn'), dict(backends={'zx': 'fail'}),
+                       dict(id='console/timeEnd', feature='library/console.timeEnd')]:
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'JavaScript API'):
+                evidence.validate_javascript_api(dict(console, **change))
+
     def test_test262_timeout_evidence(self):
         # The compiler timeout produced no counts. The three ZX timeouts
         # retained native and portable counts but cannot establish a pass.

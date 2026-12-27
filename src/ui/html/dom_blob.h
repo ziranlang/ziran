@@ -6,6 +6,7 @@
 
 typedef struct {
   size_t size;
+  int file;
   char *bytes;
 } BlobData;
 
@@ -217,6 +218,33 @@ static ZxValue blob_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return result;
 }
 
+/* A File owns the same immutable byte sequence and readers as a Blob. */
+static ZxValue file_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                size_t count) {
+  if (count < 2 || args[0].type != ZX_ARRAY) {
+    dom_exception(r, "TypeError", "File requires parts and a name");
+  }
+  ZxValue options = count > 2 ? args[2] : zx_void();
+  ZxValue parts[] = {args[0], options};
+  ZxValue name = zx_text(r, args[1]);
+  ZxValue modified = init_field(r, options, "lastModified", zx_void());
+  if (modified.type == ZX_VOID) {
+    struct timespec now;
+    clock_gettime(CLOCK_REALTIME, &now);
+    modified = zx_number((double)now.tv_sec * 1000 + now.tv_nsec / 1000000);
+  } else {
+    modified = zx_number(event_number(r, modified, 1));
+  }
+  ZxValue file = blob_constructor(r, fn, parts, 2);
+  BlobData *data = zx_userdata_data(file, &blob_class);
+  data->file = 1;
+  ZxValue fields = file.heap->items[0].heap->items[0];
+  define_hidden(r, fields, "name", name, 0);
+  define_hidden(r, fields, "lastModified", modified, 0);
+  define_hidden(r, fields, "webkitRelativePath", zx_utf8(r, ""), 0);
+  return file;
+}
+
 static ZxValue blob_registry(ZxRuntime *r) {
   return host_state(r).heap->items[4];
 }
@@ -298,6 +326,7 @@ static void blob_constructors(ZxRuntime *r, ZxValue fields) {
   url.heap->function_properties = url.heap->items;
   put(r, fields, "URL", url);
   put(r, fields, "Blob", zx_native_closure(r, blob_constructor, NULL, 0));
+  put(r, fields, "File", zx_native_closure(r, file_constructor, NULL, 0));
 }
 
 static void resource_constructors(ZxRuntime *r, Node *doc, ZxValue fields) {

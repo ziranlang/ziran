@@ -445,6 +445,33 @@ static ZxValue window_fetch(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       *c = (char)toupper((unsigned char)*c);
     }
   }
+  ZxValue address = resolve_url(r, args[0], document_base(r, doc));
+  char *url = zx_to_utf8(r, address);
+  if (!strncasecmp(url, "blob:", 5)) {
+    /* Object URLs belong to the in-process registry. Resolve before returning
+     * so later revocation cannot invalidate an already acquired response. */
+    ZxValue promise = zx_promise_new(r);
+    char *origin = zx_to_utf8(r, field(r, doc->window, "origin"));
+    size_t length = strlen(origin);
+    int local = !strncmp(url + 5, origin, length) && url[5 + length] == '/';
+    ZxValue blob =
+        local && (!method || !strcmp(method, "GET")) ? lookup_blob(r, url) : zx_void();
+    free(origin);
+    free(method);
+    free(url);
+    BlobData *data = zx_userdata_data(blob, &blob_class);
+    if (!data) {
+      return zx_promise_reject(r, promise,
+                               dom_error(r, "TypeError", "Failed to fetch"));
+    }
+    ZxValue headers = new_headers(r, zx_void(), 1), list = header_list(headers);
+    header_append(r, list, zx_utf8(r, "content-type"), field(r, blob, "type"));
+    header_append(r, list, zx_utf8(r, "content-length"),
+                  zx_text(r, zx_number((double)data->size)));
+    ZxValue response =
+        response_object(r, address, 200, blob, headers, zx_utf8(r, "OK"), 1);
+    return zx_promise_resolve(r, promise, response);
+  }
   ZxValue body_value = requested ? field(r, options, "body") : zx_void();
   char *body = body_value.type == ZX_STRING ? zx_to_utf8(r, body_value) : NULL;
   const char *request_headers[32] = {NULL};
@@ -470,8 +497,6 @@ static ZxValue window_fetch(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       request_headers[header_count++] = line;
     }
   }
-  ZxValue address = resolve_url(r, args[0], document_base(r, doc));
-  char *url = zx_to_utf8(r, address);
   HttpResponse reply = {0};
   int ok = http_send(&reply, url, request_headers, method, body);
   free(body);

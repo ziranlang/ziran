@@ -199,6 +199,31 @@ static ZxValue url_query(ZxRuntime *r, ZxValue url, ZxValue search) {
   return zx_join_strings(r, zx_join_strings(r, head, search), tail);
 }
 
+static void location_navigate(ZxRuntime *r, Node *doc, ZxValue url, int replace) {
+  char *scheme = zx_to_utf8(r, url_part(r, url, "protocol"));
+  int script = !strcasecmp(scheme, "javascript:");
+  free(scheme);
+  if (script) {
+    javascript_navigation(r, doc, url);
+  } else {
+    navigate_fragment(r, doc, url, replace);
+  }
+}
+
+static ZxValue location_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t count) {
+  if (!count) {
+    dom_exception(r, "TypeError", "missing location URL");
+  }
+  Node *doc = unwrap(fn.heap->items[0]);
+  ZxValue url = try_url(r, args[0], document_url(r, doc));
+  if (url.type == ZX_NULL) {
+    dom_exception(r, "SyntaxError", "invalid location URL");
+  }
+  location_navigate(r, doc, url, zx_truth(fn.heap->items[1]));
+  return zx_void();
+}
+
 static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   ZxValue state = fn.heap->items[0];
   Node *doc = zx_userdata_data(state, &node_class);
@@ -234,14 +259,7 @@ static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
       return zx_void();
     }
     if (doc) {
-      char *scheme = zx_to_utf8(r, url_part(r, url, "protocol"));
-      int script = !strcasecmp(scheme, "javascript:");
-      free(scheme);
-      if (script) {
-        javascript_navigation(r, doc, url);
-      } else {
-        navigate_fragment(r, doc, url);
-      }
+      location_navigate(r, doc, url, 0);
     } else {
       state.heap->items[0] = url;
       if (strcmp(key, "hash")) {
@@ -252,6 +270,10 @@ static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   }
   if (token_in("toString toJSON", key)) {
     return zx_native_closure(r, url_to_string, args, 1);
+  }
+  if (doc && token_in("assign replace", key)) {
+    ZxValue data[] = {state, zx_boolean(!strcmp(key, "replace"))};
+    return zx_native_closure(r, location_method, data, 2);
   }
   if (doc && !strcmp(key, "ancestorOrigins")) {
     ZxValue result = zx_array(r, NULL, 0);

@@ -110,6 +110,7 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 #include "dom_storage.h"
 #include "dom_channels.h"
 #include "dom_memory.h"
+#include "dom_performance.h"
 
 /* Use the same array storage and methods as the main realm. Only the
  * constructor and prototype identities belong to the child Window. */
@@ -179,7 +180,12 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   window_events(r, doc, fields);
   put(r, fields, "VTTCue", zx_native_closure(r, vtt_cue, NULL, 0));
   put(r, fields, "Sanitizer", zx_native_closure(r, sanitizer, NULL, 0));
-  put(r, fields, "DataTransfer", zx_native_closure(r, data_transfer, NULL, 0));
+  put(r, fields, "DataTransfer", zx_native_closure(r, data_transfer, &fields, 1));
+  put(r, fields, "DataTransferItem",
+      zx_native_closure(r, illegal_constructor, NULL, 0));
+  put(r, fields, "DataTransferItemList",
+      zx_native_closure(r, illegal_constructor, NULL, 0));
+  put(r, fields, "FileList", zx_native_closure(r, illegal_constructor, NULL, 0));
   put(r, fields, "navigator", navigator_object(r));
   custom_globals(r, doc, fields);
   put(r, fields, "find", zx_native_closure(r, find_in_page, &doc->self, 1));

@@ -52,7 +52,7 @@ struct Node {
   int image_pending;
   double media_time;
   size_t index;
-  int closed, isolated, plain_text, windows_1252;
+  int closed, isolated, plain_text, windows_1252, initial_blank, inherited_standards;
   int writing_script;
   int script_started, separate_group, opaque_origin;
   int sheet_disabled, require_corp;
@@ -638,7 +638,7 @@ static _Noreturn void dom_exception(ZxRuntime *r, const char *name,
   zx_throw(r, dom_error(r, name, message));
 }
 
-static void navigate_fragment(ZxRuntime *, Node *, ZxValue);
+static void navigate_fragment(ZxRuntime *, Node *, ZxValue, int);
 
 static Node *document_type(Node *document) {
   Node *node = first(document);
@@ -650,6 +650,9 @@ static Node *document_type(Node *document) {
 
 /* Whether a page is laid out by the standard and not as old pages were. */
 static int standard_document(Node *document) {
+  if (document->inherited_standards) {
+    return 1;
+  }
   Node *type = document_type(document);
   return type && type->html.name && !strcasecmp(type->html.name, "html");
 }
@@ -762,6 +765,13 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   char method[64];
   member_name(fn.heap->items[1], method);
   ZxValue result = zx_void();
+  if (!strcmp(method, "getSVGDocument")) {
+    ZxValue window = frame_window(r, node);
+    Node *doc = window.type == ZX_USERDATA ? unwrap(node->content) : NULL;
+    return doc && !doc->isolated && doc->mime && !strcmp(doc->mime, "image/svg+xml")
+               ? doc->self
+               : zx_null();
+  }
   if (!strcmp(method, "evaluate")) {
     return xpath_evaluate(r, args, count);
   }
@@ -1146,6 +1156,9 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     }
     if (element_in(node, "track") && !strcmp(name, "track")) {
       return element_track(r, node);
+    }
+    if (element_in(node, "iframe") && !strcmp(name, "getSVGDocument")) {
+      return method(r, node, key);
     }
     if (element_in(node, "iframe frame") &&
         token_in("contentWindow contentDocument", name)) {
@@ -1557,6 +1570,8 @@ static int html_constructor(ZxNative entry) {
                                           element_constructor,
                                           url_constructor,
                                           blob_constructor,
+                                          file_constructor,
+                                          mark_constructor,
                                           event_source,
                                           xml_serializer,
                                           new_memory,

@@ -11,8 +11,9 @@ static const char window_members[] =
     "innerWidth innerHeight scrollY pageYOffset";
 static const char cross_members[] =
     "self window frames parent top closed length then postMessage";
-static const char location_members[] = "href origin hash search pathname host hostname "
-                                       "port protocol ancestorOrigins toString toJSON";
+static const char location_members[] =
+    "href origin hash search pathname host hostname "
+    "port protocol ancestorOrigins toString toJSON assign replace";
 
 enum {
   PROPERTY_WRITE = 1,

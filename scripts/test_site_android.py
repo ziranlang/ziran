@@ -67,6 +67,26 @@ class AndroidShards(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'callback contracts'):
             site_android.check_dispatch([dict(id='Callbacks0', callbacks=['android/example#foo()V'], sha256='a' * 64)])
 
+    def test_functions_require_the_exact_patch_and_executed_source(self):
+        owner = 'java/util/function/IntSupplier'
+        keys = [owner + '#getAsInt()I']
+        probe = dict(id='AndroidFunctions', callbacks=keys, sha256='a' * 64,
+                     module_functions=['java.base/' + owner])
+        inputs = {'java-types/functions.py': 'b' * 64, 'java-types/java_types.py': 'c' * 64}
+        measurement = dict(enum_sdk='android-37.0', android_inputs=inputs)
+        with self.assertRaisesRegex(ValueError, 'function interface'):
+            site_android.check_functions(probe, measurement)
+        digest = site_android.sha256(coverage_shards.encode([probe['id'], keys, probe['sha256']])).hexdigest()
+        with patch.object(site_android, 'FUNCTION_SHA256', digest):
+            self.assertTrue(site_android.check_functions(probe, measurement))
+            for change in (dict(module_functions=[]), dict(module_functions=['java.base/java/util/Map']),
+                           dict(bootclasspath='unpatched'), dict(sha256='d' * 64), dict(callbacks=[])):
+                with self.assertRaisesRegex(ValueError, 'function interface'):
+                    site_android.check_functions(dict(probe, **change), measurement)
+            for change in (dict(enum_sdk='jdk-21'), dict(android_inputs={})):
+                with self.assertRaisesRegex(ValueError, 'function interface'):
+                    site_android.check_functions(probe, dict(measurement, **change))
+
     def test_evidence_preserves_inventory_and_batch_boundaries(self):
         report = site_android.read_report()
         row = next(item for item in report['results'] if item['status'] == 'untested')

@@ -78,8 +78,28 @@ CALLBACK_SHA256 = {
 }
 
 
+# Ordered class name, declared method IDs and executable source from functions.py.
+FUNCTION_SHA256 = '49fbb200936a25aaee35bc79bce93cbfd9dc8b76aaf6cee8f8bab7d01db2be28'
+
+
+def check_functions(probe, measurement):
+    keys = probe.get('callbacks', [])
+    if 'module_functions' not in probe and not any(k.startswith('java/') for k in keys):
+        return False
+    inputs = measurement['android_inputs']
+    contract = [probe['id'], keys, probe['sha256']]
+    if (sha256(coverage_shards.encode(contract)).hexdigest() != FUNCTION_SHA256
+            or probe.get('module_functions') != ['java.base/' + key.split('#')[0] for key in keys]
+            or 'bootclasspath' in probe or 'module_types' in probe
+            or measurement.get('enum_sdk') != 'android-37.0'
+            or not inputs.get('java-types/functions.py') or not inputs.get('java-types/java_types.py')):
+        raise ValueError('Invalid Android function interface evidence')
+    return True
+
+
 def check_dispatch(probes):
-    callbacks = [[p['id'], p['callbacks'], p['sha256']] for p in probes if 'callbacks' in p]
+    callbacks = [[p['id'], p['callbacks'], p['sha256']] for p in probes
+                 if 'callbacks' in p and 'module_functions' not in p]
     count = sum(len(ids) for _, ids, _ in callbacks)
     if callbacks and sha256(coverage_shards.encode(callbacks)).hexdigest() != CALLBACK_SHA256.get(count):
         raise ValueError('Inconsistent Android callback contracts')
@@ -162,15 +182,18 @@ def read_report():
     for probe in report['probes']:
         check_readers(probe, packages, pin['sha256'])
         patched.update(module_enums(probe))
-        module = check_modules(probe, measurement)
+        function = check_functions(probe, measurement)
+        module = check_modules(probe, measurement) or function
         kinds = [key for key in ('types', 'enums', 'callbacks') if key in probe]
         if kinds:
             key = kinds[0]
             expected_loader = measurement['android_inputs'].get('java-types/JavaTypeLoader.java') if module else loader
             if (len(kinds) != 1 or probe['fields'] or not probe[key]
-                    or probe.get('classpath') != pin['sha256'] or probe.get('bootclasspath') != pin['sha256']
+                    or probe.get('classpath') != pin['sha256']
+                    or (not function and probe.get('bootclasspath') != pin['sha256'])
                     or not expected_loader or probe.get('loader_sha256') != expected_loader
-                    or (key == 'callbacks' and not measurement['android_inputs'].get('callbacks/generate.py'))):
+                    or (key == 'callbacks' and not function
+                        and not measurement['android_inputs'].get('callbacks/generate.py'))):
                 raise ValueError('Invalid Android executable probe for the pinned jar')
             {'types': types, 'enums': enums, 'callbacks': callbacks}[key].extend(probe[key])
     probed.extend(callbacks)
@@ -193,7 +216,7 @@ def read_report():
         if (row['status'] == 'pass') != all(value == 'pass' for value in row['backends'].values()):
             raise ValueError('Android entry disagrees with its execution results')
         if row['id'] in callback_ids:
-            if row['kind'] != 'method' or not row['id'].startswith(('android/', 'javax/', 'org/')):
+            if row['kind'] != 'method' or not row['id'].startswith(('android/', 'javax/', 'org/', 'java/util/function/')):
                 raise ValueError('Invalid Android interface method')
             if row['id'].startswith(('javax/', 'org/')) and measurement.get('enum_sdk') != 'android-37.0':
                 raise ValueError('Shared callback requires the Android SDK profile')

@@ -6,6 +6,7 @@ Run from the Ziran checkout with the coverage suite's JDK, pinned libGDX
 ```sh
 export JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m'
 python3 -B tests/benchmarks/libgdx/benchmark.py --output "$TMPDIR/executable-probes.json"
+python3 -B tests/benchmarks/libgdx/benchmark.py --replay --output "$TMPDIR/replay.json"
 for scope in geometry polygon gl color array-extra maps object-array records contracts \
     math-utils math-extensions distribution bits vectors vector4 rectangle queue iterators ordered sets array-iteration ranking sorted-list unicode \
     collision frustum affine matrix matrix4 quaternion random arrays array-random array-text
@@ -25,8 +26,13 @@ The focused workloads split the same cases across the math, graphics,
 collection and data APIs. Before running the aggregate workload, the harness
 compares the two lists by owner, signature, expression and repetition count.
 It rejects any missing or extra probes. `--gl` checks token values only.
-Timing grants no coverage credit. Untested API entries, language controls and
-the Petal Catch replay are outside these timings.
+Timing grants no coverage credit. Untested API entries and language controls
+are outside these timings.
+
+`--replay` measures the Petal Catch simulation separately from the API probes.
+Java and TypeScript drive the same 540 ticks as the coverage suite. Both must
+match the JVM on six fields at each of 54 checkpoints, including at least one
+catch and the third miss. The replay has no renderer or frame-rate measurement.
 
 The benchmark compiles the Java reference with `javac` and builds separate ZX
 images from Java and TypeScript. It compares each output with the pinned JAR

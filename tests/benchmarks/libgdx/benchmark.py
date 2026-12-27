@@ -45,7 +45,7 @@ def collection_or_vector_sources(directory, probes, cases):
             imports.extend((cases.PACKAGE + name, 'arrays.c') for name in ('IntArray', 'FloatArray', 'LongArray'))
     elif cases in (suite.scene_cases, suite.listener_cases, suite.xml_cases, suite.dispatch_cases, suite.input_cases,
                    suite.material_cases, suite.surface_cases, suite.bundle_cases, suite.mesh_cases, suite.tree_cases,
-                   suite.instance_cases, suite.camera_cases, suite.curve_cases, suite.http_cases, suite.processor_cases, suite.encoding_cases, suite.writer_cases, suite.control_cases, suite.json_cases, suite.action_cases,
+                   suite.instance_cases, suite.camera_cases, suite.curve_cases, suite.http_cases, suite.processor_cases, suite.encoding_cases, suite.writer_cases, suite.control_cases, suite.profile_cases, suite.json_cases, suite.action_cases,
                    suite.layout_cases, suite.asset_cases, suite.light_cases, suite.particle_cases, suite.widget_cases):
         imports = cases.IMPORTS
     elif cases is suite.records_cases:
@@ -137,6 +137,9 @@ def collection_or_vector_sources(directory, probes, cases):
         return ''.join(cases.helpers(language))
 
     java_extra = ts_extra = ''
+    if cases is suite.profile_cases:
+        java_extra = cases.java_import(directory)
+        ts_extra = f'import {{GL32Calls}} from "{ROOT}/modules/gdx/gl.c";\n'
     if cases is suite.sorted_list_cases:
         java_extra = cases.java_import(directory)
         ts_extra = f'import {{Node as SortedListNode}} from "{ROOT}/modules/gdx/collections.c";\n'
@@ -208,6 +211,7 @@ WORKLOADS = {
     'geometry': ('geometry and base vectors', suite.geometry_cases),
     'polygon': ('polygons, polylines and geometry utilities', suite.polygon_cases),
     'gl': ('GL constants', suite.gl_cases),
+    'gl-profile': ('GL profiling interceptors', suite.profile_cases),
     'color': ('Color', suite.color_cases),
     'array-extra': ('BooleanArray and CharArray', suite.array_extra_cases),
     'maps': ('maps', suite.collections_cases),

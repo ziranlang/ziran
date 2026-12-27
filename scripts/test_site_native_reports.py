@@ -182,7 +182,7 @@ class NativeReports(unittest.TestCase):
 
     def test_ndk_special_inputs_and_trap_targets_are_required(self):
         prior = json.loads(site_ndk.REPORT.read_text())['results']
-        for key in ('special', 'traps', 'objects', 'signals', 'console', 'quick', 'storeops', 'storekernel', 'waitops', 'pwait2', 'sync', 'memstreams', 'fileops', 'linkmeta', 'zlib', 'gzip'):
+        for key in ('special', 'traps', 'objects', 'signals', 'console', 'quick', 'storeops', 'storekernel', 'waitops', 'pwait2', 'sync', 'memstreams', 'pipes', 'timers', 'finalizers', 'environment', 'memfd', 'sockets', 'accounts', 'numeric', 'fileops', 'linkmeta', 'zlib', 'gzip'):
             path, probe, _ = site_ndk.CAPTURES[key]
             report = json.loads(path.read_text())
             headers = ['modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h']
@@ -193,6 +193,29 @@ class NativeReports(unittest.TestCase):
                 headers.extend(['wchar.h', '__wide_io.h', '__format.h', 'locale.h', 'stdarg.h', 'errno.h', '__filesystem.h'])
             if key == 'quick':
                 headers.extend(['compiled_main.c', 'unistd.h', '__descriptors.h', '__fd_io.h'])
+            if key == 'numeric':
+                headers.extend(['compiled_main.c', 'netdb.h', 'sys/socket.h', 'netinet/in.h', 'arpa/inet.h',
+                                '__numeric_address.h', '__net_hex.h', 'errno.h'])
+            if key == 'accounts':
+                headers.extend(['compiled_main.c', 'pwd.h', 'grp.h', '__accounts.h', '__identity.h', 'errno.h'])
+            if key == 'memfd':
+                headers.extend(['compiled_main.c', 'linux/memfd.h', 'sys/mman.h', 'sys/stat.h',
+                                '__fd_space.h', '__fd_channels.h', '__splice.h', '__pipe_spans.h'])
+            if key == 'sockets':
+                headers.extend(['compiled_main.c', 'sys/socket.h', 'sys/un.h', 'sys/uio.h', 'netinet/in.h',
+                                '__iovec.h', '__fd_channels.h', '__fd_socket.h', '__socket_messages.h',
+                                '__socket_names.h', 'poll.h', 'sys/epoll.h', 'signal.h'])
+            if key == 'finalizers':
+                headers.extend(['compiled_main.c', 'unistd.h', '__descriptors.h', '__fd_io.h', 'stdlib.h'])
+            if key == 'environment':
+                headers.extend(['compiled_main.c', '__environment.h', 'stdlib.h', 'unistd.h', 'errno.h'])
+            if key == 'pipes':
+                headers.extend(['compiled_main.c', 'sys/file.h', 'sys/uio.h', 'signal.h', '__fd_channels.h',
+                                '__iovec.h', '__pipe_spans.h', '__splice.h', '__file_locks.h', '__fd_transfer.h'])
+            if key == 'timers':
+                headers.extend(['compiled_main.c', 'sys/timerfd.h', '__fd_channels.h', '__fd_timer.h',
+                                'poll.h', 'sys/epoll.h', 'sys/select.h', 'time.h', 'sys/time.h', '__clockid.h',
+                                '__timespec.h', '__clock_read.h', '__clock_wait.h', *probe.MODULE_INPUTS])
             if key == 'memstreams':
                 headers.extend(['compiled_main.c', '__memstream.h', '__memstream_open.h', '__stream_hooks.h',
                                 '__stream_open.h', '__stream_descriptors.h', '__stream_ext.h', '__multibyte.h',
@@ -211,7 +234,7 @@ class NativeReports(unittest.TestCase):
                                 'sys/sendfile.h', 'sys/uio.h', 'linux/close_range.h', 'linux/fs.h', 'android/fdsan.h', 'linux/xattr.h', 'sys/xattr.h'])
             if key == 'signals':
                 headers.extend(['signal.h', '__sigset.h', '__signal_mask.h', 'setjmp.h', 'stdlib.h', 'errno.h'])
-            if key in ('fileops', 'linkmeta', 'storeops', 'storekernel', 'waitops', 'pwait2', 'memstreams', 'gzip'):
+            if key in ('fileops', 'linkmeta', 'storeops', 'storekernel', 'waitops', 'pwait2', 'memstreams', 'pipes', 'timers', 'memfd', 'sockets', 'gzip'):
                 headers.extend(['__filesystem.h', '__descriptors.h', '__fd_io.h'])
             if key in ('zlib', 'gzip'):
                 headers.extend(['zlib.h', '__gzfile.h', *probe.MODULE_INPUTS])

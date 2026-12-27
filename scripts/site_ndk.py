@@ -33,6 +33,14 @@ try:
     import ndk_readiness
     import ndk_sync
     import ndk_memstreams
+    import ndk_pipes
+    import ndk_timers
+    import ndk_finalizers
+    import ndk_environment
+    import ndk_memfd
+    import ndk_sockets
+    import ndk_accounts
+    import ndk_numeric
     import ndk_objects
     import ndk_records
     import ndk_signals
@@ -86,7 +94,7 @@ def validate(report, *, probe=None):
         modules = getattr(probe, 'INPUTS', probe.SUITES)
         expected.update(('android_ndk.py', 'android-ndk.json', Path(probe.__file__).name))
         expected.update(Path(module.__file__).name for module in modules)
-        if probe in (ndk_special, ndk_traps, ndk_objects, ndk_signals, ndk_console, ndk_quick, *STORAGE_PROBES, *READINESS_PROBES, ndk_sync, ndk_memstreams, *FILE_PROBES, ndk_zlib, ndk_gzip):
+        if probe in (ndk_special, ndk_traps, ndk_objects, ndk_signals, ndk_console, ndk_quick, *STORAGE_PROBES, *READINESS_PROBES, ndk_sync, ndk_memstreams, ndk_pipes, ndk_timers, ndk_finalizers, ndk_environment, ndk_memfd, ndk_sockets, ndk_accounts, ndk_numeric, *FILE_PROBES, ndk_zlib, ndk_gzip):
             expected.update(('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'))
         if probe is ndk_objects:
             expected.update(('modules/text/ziran_text.h', 'iconv.h', 'nl_types.h', 'spawn.h', 'fcntl.h',
@@ -95,6 +103,29 @@ def validate(report, *, probe=None):
             expected.update(('wchar.h', '__wide_io.h', '__format.h', 'locale.h', 'stdarg.h', 'errno.h', '__filesystem.h'))
         if probe is ndk_quick:
             expected.update(('compiled_main.c', 'unistd.h', '__descriptors.h', '__fd_io.h'))
+        if probe is ndk_numeric:
+            expected.update(('compiled_main.c', 'netdb.h', 'sys/socket.h', 'netinet/in.h', 'arpa/inet.h',
+                             '__numeric_address.h', '__net_hex.h', 'errno.h'))
+        if probe is ndk_accounts:
+            expected.update(('compiled_main.c', 'pwd.h', 'grp.h', '__accounts.h', '__identity.h', 'errno.h'))
+        if probe is ndk_memfd:
+            expected.update(('compiled_main.c', 'linux/memfd.h', 'sys/mman.h', 'sys/stat.h',
+                             '__fd_space.h', '__fd_channels.h', '__splice.h', '__pipe_spans.h'))
+        if probe is ndk_sockets:
+            expected.update(('compiled_main.c', 'sys/socket.h', 'sys/un.h', 'sys/uio.h', 'netinet/in.h',
+                             '__iovec.h', '__fd_channels.h', '__fd_socket.h', '__socket_messages.h',
+                             '__socket_names.h', 'poll.h', 'sys/epoll.h', 'signal.h'))
+        if probe is ndk_finalizers:
+            expected.update(('compiled_main.c', 'unistd.h', '__descriptors.h', '__fd_io.h', 'stdlib.h'))
+        if probe is ndk_environment:
+            expected.update(('compiled_main.c', '__environment.h', 'stdlib.h', 'unistd.h', 'errno.h'))
+        if probe is ndk_pipes:
+            expected.update(('compiled_main.c', 'sys/file.h', 'sys/uio.h', 'signal.h', '__fd_channels.h',
+                             '__iovec.h', '__pipe_spans.h', '__splice.h', '__file_locks.h', '__fd_transfer.h'))
+        if probe is ndk_timers:
+            expected.update(('compiled_main.c', 'sys/timerfd.h', '__fd_channels.h', '__fd_timer.h',
+                             'poll.h', 'sys/epoll.h', 'sys/select.h', 'time.h', 'sys/time.h', '__clockid.h',
+                             '__timespec.h', '__clock_read.h', '__clock_wait.h', *probe.MODULE_INPUTS))
         if probe is ndk_memstreams:
             expected.update(('compiled_main.c', '__memstream.h', '__memstream_open.h', '__stream_hooks.h',
                              '__stream_open.h', '__stream_descriptors.h', '__stream_ext.h', '__multibyte.h',
@@ -113,7 +144,7 @@ def validate(report, *, probe=None):
                              'sys/sendfile.h', 'sys/uio.h', 'linux/close_range.h', 'linux/fs.h', 'android/fdsan.h', 'linux/xattr.h', 'sys/xattr.h'))
         if probe is ndk_signals:
             expected.update(('signal.h', '__sigset.h', '__signal_mask.h', 'setjmp.h', 'stdlib.h', 'errno.h'))
-        if probe in (*FILE_PROBES, *STORAGE_PROBES, *READINESS_PROBES, ndk_memstreams, ndk_gzip):
+        if probe in (*FILE_PROBES, *STORAGE_PROBES, *READINESS_PROBES, ndk_memstreams, ndk_pipes, ndk_timers, ndk_memfd, ndk_sockets, ndk_gzip):
             expected.update(('fcntl.h', 'unistd.h', 'stdio.h', '__filesystem.h', '__paths.h', '__file_types.h',
                              '__descriptors.h', '__fd_io.h', '__at_ops.h', 'errno.h'))
         if probe in FILE_PROBES:
@@ -194,6 +225,14 @@ CAPTURES = {
     'objects': (REPORT.with_name('android-ndk-objects.json'), ndk_objects, 'file actions and conversion'),
     'fileops': (REPORT.with_name('android-ndk-fileops.json'), ndk_fileops, 'files and directories'),
     'quick': (REPORT.with_name('android-ndk-quick.json'), ndk_quick, 'quick exit and descriptor output'),
+    'numeric': (REPORT.with_name('android-ndk-numeric.json'), ndk_numeric, 'numeric address and service conversion'),
+    'accounts': (REPORT.with_name('android-ndk-accounts.json'), ndk_accounts, 'Android user and group records'),
+    'memfd': (REPORT.with_name('android-ndk-memfd.json'), ndk_memfd, 'anonymous files and seals'),
+    'sockets': (REPORT.with_name('android-ndk-sockets.json'), ndk_sockets, 'local sockets and message queues'),
+    'finalizers': (REPORT.with_name('android-ndk-finalizers.json'), ndk_finalizers, 'scoped finalization and immediate exit'),
+    'environment': (REPORT.with_name('android-ndk-environment.json'), ndk_environment, 'process names and environment mutation'),
+    'pipes': (REPORT.with_name('android-ndk-pipes.json'), ndk_pipes, 'pipe transfers and advisory locks'),
+    'timers': (REPORT.with_name('android-ndk-timers.json'), ndk_timers, 'timer descriptors and wakeups'),
     'memstreams': (REPORT.with_name('android-ndk-memstreams.json'), ndk_memstreams, 'memory, descriptor and cookie streams'),
     'sync': (REPORT.with_name('android-ndk-sync.json'), ndk_sync, 'single-thread synchronization'),
     'waitops': (REPORT.with_name('android-ndk-waitops.json'), ndk_waitops, 'descriptor waits, clocks and identity'),
@@ -342,6 +381,26 @@ def content(report, scorecard):
             '<p>The I/O program checks explicit stream buffers, option parsing, mount records, '
             'terminal settings, descriptor sets and owner tags, and resolver error messages. '
             f'Its measured targets are {measured["io"]}.</p>'
+            f'<p>Numeric address checks on {measured["numeric"]} compare IPv4 and IPv6 address lists, '
+            'ports, protocol filters, canonical names and buffer limits without DNS.</p>'
+            f'<p>Account checks on {measured["accounts"]} compare built-in names, per-user IDs, '
+            'storage groups, enumeration and reentrant lookups with caller-owned buffers. '
+            'Vendor account files are outside the measured scope.</p>'
+            f'<p>Anonymous file checks on {measured["memfd"]} verify inode lifetime and seal enforcement. '
+            f'Local socket checks on {measured["sockets"]} use unnamed pairs and abstract Unix addresses. '
+            'They exercise streams, packets, message vectors, readiness and shutdown within a process.</p>'
+            f'<p>Finalizer checks on {measured["finalizers"]} compare callback order, reentrant registration, '
+            'per-library selection and immediate exit. '
+            f'Environment checks on {measured["environment"]} cover program names, copied and borrowed '
+            'assignments, replacement and removal within one process.</p>'
+            '<p>On the Moto, the pipe program failed three invalid flag checks, the socket program '
+            'failed the datagram listen check and the anonymous file program failed four seal and '
+            'execution checks. All 30 ARMv7 entries in those programs remain unverified.</p>'
+            f'<p>Pipe and lock checks on {measured["pipes"]} compare transferred bytes, offsets, '
+            'descriptor sharing and lock release within one process. They do not measure kernel '
+            'page pinning or lock contention between processes. '
+            f'Timer checks on {measured["timers"]} include periodic overruns, disarming and '
+            'wakeups through poll, select and epoll. The timings include the waits.</p>'
             f'<p>Stream checks on {measured["memstreams"]} exercise fixed and growing buffers, '
             'wide conversion errors, shared descriptor offsets, recursive locking on one thread, '
             'formatted output, callback retries and close failures.</p>'

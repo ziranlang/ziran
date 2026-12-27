@@ -582,7 +582,7 @@ export class Engine {
     while (reader.at < body.end) {
       const start = reader.at;
       const op = bytes[reader.at++];
-      const top = dead ? undefined : stack[stack.length - 1];
+      const top: Entry | undefined = dead ? undefined : stack[stack.length - 1];
       let leaves = false;
       switch (op) {
         case Op.Block:
@@ -594,7 +594,7 @@ export class Engine {
           if (dead) {
             inside++;
           } else if (op === Op.If && top?.value !== undefined) {
-            const known = top.value !== 0;
+            const known: boolean = top.value !== 0;
             forget();
             stack = [];
             out.byte(Op.Block);

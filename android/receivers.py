@@ -1,4 +1,4 @@
-"""Generate Android application, private receiver and started service classes for checked ZX exports."""
+"""Generate Android component classes for checked ZX exports."""
 import json
 from pathlib import Path
 import re
@@ -9,6 +9,7 @@ from xml.etree import ElementTree as ET
 compiler, image, manifest, build, selected = sys.argv[1:6]
 application = sys.argv[6] if len(sys.argv) > 6 else ''
 services = sys.argv[7].split(',') if len(sys.argv) > 7 and sys.argv[7] else []
+activities = sys.argv[8].split(',') if len(sys.argv) > 8 and sys.argv[8] else []
 android = '{http://schemas.android.com/apk/res/android}'
 root = ET.parse(manifest).getroot()
 namespace = root.get('package', '')
@@ -51,10 +52,32 @@ if services:
         if name in components or name in receivers or (node is not None and name == qualified(node)):
             raise SystemExit(f'Duplicate ZX component {name}')
         components[name] = 'ZxService'
+if activities:
+    manifest_activities = {}
+    occupied = {qualified(item) for item in root.findall('application/*')
+                if item.tag in ('receiver', 'service', 'provider', 'activity-alias')}
+    if node is not None:
+        occupied.add(qualified(node))
+    for activity in root.findall('application/activity'):
+        name = qualified(activity)
+        if name in manifest_activities:
+            raise SystemExit(f'Duplicate Android activity {name}')
+        manifest_activities[name] = activity
+    for name in activities:
+        if name in components or name in occupied:
+            raise SystemExit(f'Duplicate ZX component {name}')
+        if name in ('com.ziran.app.ZxActivity', 'com.ziran.app.LoveActivity', 'com.ziran.app.RunnerActivity'):
+            raise SystemExit(f'Reserved Android host class {name}')
+        components[name] = 'ZxActivity'
 for name, base in components.items():
     if not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)+', name):
         raise SystemExit(f'Invalid ZX component name {name}')
     if name == application:
+        continue
+    if base == 'ZxActivity':
+        activity = manifest_activities.get(name)
+        if activity is None or activity.get(android + 'exported') not in ('true', 'false'):
+            raise SystemExit(f'Expected a manifest activity with explicit android:exported for {name}')
         continue
     if base == 'ZxService':
         if name not in declared or declared[name].get(android + 'exported') != 'false':
@@ -73,6 +96,12 @@ if services:
     signatures['AndroidStartedService'] = '(string) => string'
     if 'AndroidStartedServiceFrame' in exports:
         signatures['AndroidStartedServiceFrame'] = '() => boolean'
+# The UI root calls this binding internally. Imported exports lack type descriptors.
+if activities and not any(
+        item['name'] == 'AndroidCurrentActivityService' and item['kind'] == 'dynamic'
+        for index, module in enumerate(info['modules']) if index != info['root']
+        for item in module['exports']):
+    raise SystemExit('ZX activities require an imported AndroidCurrentActivityService')
 if names and 'AndroidBroadcastResultService' in exports:
     signatures['AndroidBroadcastResultService'] = '(string) => string'
 for symbol, signature in signatures.items():

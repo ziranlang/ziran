@@ -45,6 +45,45 @@ def verify_columns(output):
             raise ValueError(f'missing or out-of-order Column operation {operation}')
 
 
+def verify_text_styles(output):
+    code = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, 'probe.TextStylesKt'], text=True, timeout=30)
+    signature = 'void textStyles(java.lang.String, androidx.compose.runtime.Composer, int)'
+    if signature not in code:
+        raise ValueError('textStyles missing label or Composer')
+    body = code.split(signature, 1)[1].split('\n\n', 1)[0]
+    calls = re.split(r'invokestatic .*// Method androidx/compose/material3/TextKt\."Text-[\w-]+":'
+                     r'\(Ljava/lang/String;.*', body)
+    if len(calls) != 3:
+        raise ValueError('expected two Material 3 String Text calls')
+
+    # Kotlin evaluates named expressions in source order, then reloads their
+    # temporaries in Text parameter order. Resolve slots without fixing local IDs.
+    getters = ('RowScope.weight$default:', 'ColorScheme."getError-', 'FontWeight$Companion.getSemiBold:',
+               'TextOverflow$Companion."getEllipsis-', 'Typography.getLabelLarge:')
+    for index, expected in enumerate((getters, getters[::-1])):
+        instructions = re.findall(r'^\s*\d+: (.+)$', calls[index], re.MULTILINE)
+        ops = [' '.join(line.split('//')[0].split()) for line in instructions]
+        loads = {}
+        for i, line in enumerate(instructions):
+            for getter in getters:
+                if getter in line:
+                    if getter == getters[0] and ops[i-4:i] != ['fconst_1', 'iconst_0', 'iconst_2', 'aconst_null']:
+                        raise ValueError('expected RowScope.weight(1f) with default fill')
+                    loads[getter] = ops[i+1].replace('store', 'load')
+        if tuple(loads) != expected:
+            raise ValueError(f'Text {index + 1} evaluated {tuple(loads)} instead of {expected}')
+        modifier, color, weight, overflow, style = (loads[key] for key in getters)
+        start = len(ops) - 1 - ops[::-1].index('aload_0')
+        args = ops[start:start+17]
+        if [args[i] for i in (1, 2, 5, 11, 13, 16)] != [modifier, color, weight, overflow, 'iconst_1', style]:
+            raise ValueError(f'Text {index + 1} incorrect argument slots: {args}')
+        # All other parameters must use Material defaults, including softWrap and minLines.
+        defaults = sum(1 << i for i in range(17) if i not in (0, 1, 2, 5, 11, 13, 16))
+        if not instructions[-1].endswith(f'// int {defaults}'):
+            raise ValueError(f'Text {index + 1} incorrect default mask: {instructions[-1]}')
+
+
 def verify(paths, output):
     compiler = [
         'java', '-XX:ActiveProcessorCount=1', '-Xmx512m', '-cp', paths['compiler'],
@@ -53,6 +92,7 @@ def verify(paths, output):
         '-Xplugin=' + paths['plugin'], '-classpath', paths['libraries'],
         '-d', output, HERE / 'State.kt', HERE / 'Rows.kt', HERE / 'Content.kt',
         HERE / 'Saved.kt', HERE / 'Columns.kt', HERE / 'Dialog.kt', HERE / 'Box.kt', HERE / 'Flow.kt', HERE / 'Buttons.kt', HERE / 'Field.kt', HERE / 'Surfaces.kt', HERE / 'Effects.kt',
+        HERE / 'TextStyles.kt',
     ]
     subprocess.run(compiler, check=True, timeout=120)
     code = subprocess.check_output(
@@ -114,6 +154,7 @@ def verify(paths, output):
     for operation in ('LaunchedEffect:', 'produceState:'):
         if operation not in effects:
             raise ValueError(f'missing Compose effect {operation}')
+    verify_text_styles(output)
     verify_saved(output)
     verify_columns(output)
     result = subprocess.run([*compiler, HERE / 'Invalid.kt', HERE / 'InvalidRows.kt'],
@@ -127,7 +168,7 @@ def verify(paths, output):
     if result.stderr.count("error:") != 6 or errors != [('6', 'COMPOSABLE_EXPECTED'), ('6', 'COMPOSABLE_INVOCATION'),
                   ('9', 'COMPOSABLE_INVOCATION'), ('12', 'COMPOSABLE_INVOCATION')]:
         raise ValueError(result.stderr)
-    print('Kotlin Compose reference passed: state, saved fields, columns, boxes, wrapping rows, buttons, password fields, movable groups, content, scaffold, dialog, lazy items and five invalid call sites')
+    print('Kotlin Compose reference passed: state, saved fields, columns, boxes, wrapping rows, styled text, buttons, password fields, movable groups, content, scaffold, dialog, lazy items and five invalid call sites')
 
 
 if __name__ == '__main__':

@@ -5,6 +5,7 @@ import ndk_rrtext_cases
 
 SUITES = (ndk_rrtext_cases,)
 INPUTS = (*SUITES, ndk_io)
+MODULE_INPUTS = ('modules/time/tzif.h', 'modules/time/zone.h', 'modules/time/gregorian.h')
 LIBRARIES = {}
 
 

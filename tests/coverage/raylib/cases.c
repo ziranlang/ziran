@@ -4,6 +4,9 @@
 #include <math.h>
 #include <string.h>
 #include "releases.h"
+#ifdef RAYLIB_REFERENCE
+#include <rlgl.h>
+#endif
 
 static void header_font(Font font);
 static void header_glyphs(const int *digests);
@@ -1743,6 +1746,8 @@ static void drawing(void) {
   image("UpdateTextureRec", read);
   UnloadImage(read);
   UpdateTexture(tex, stamp.data);
+  Texture originalShapes = GetShapesTexture();
+  Rectangle originalRegion = GetShapesTextureRectangle();
   SetShapesTexture(tex, (Rectangle){0, 1, 2, 3});
   printf("SetShapesTexture %d\n", GetShapesTexture().id == tex.id);
   Texture2D shapes = GetShapesTexture();
@@ -2224,6 +2229,8 @@ static void drawing(void) {
   EndMode3D();
   DrawRectangleRec(rec, BLUE);
   observe("EndMode3D");
+  // A later texture may reuse this name. Restore the drawing state first.
+  SetShapesTexture(originalShapes, originalRegion);
   UnloadTexture(tex);
   UnloadImage(stamp);
   UnloadRenderTexture(target);
@@ -2304,6 +2311,9 @@ int main(void) {
   header_layouts();
   header_patches();
   header_uniforms();
+  header_blends();
+  header_samplers();
+  HEADER(SHADER_UNIFORM_SAMPLER2D, sampler_units(SHADER_UNIFORM_SAMPLER2D));
   CloseWindow();
   printf("CloseWindow %d\n", IsWindowReady());
   header_flags();

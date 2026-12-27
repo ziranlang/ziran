@@ -897,3 +897,122 @@ static void header_uniforms(void) {
   HEADER(SHADER_UNIFORM_UIVEC3, uniform_pixel(SHADER_UNIFORM_UIVEC3, "uvec3", triple));
   HEADER(SHADER_UNIFORM_UIVEC4, uniform_pixel(SHADER_UNIFORM_UIVEC4, "uvec4", quad));
 }
+
+static int blend_pixel(BlendMode mode, Color background, Color foreground) {
+  RenderTexture buffer = LoadRenderTexture(3, 3);
+  BeginTextureMode(buffer);
+  ClearBackground(background);
+  BeginBlendMode(mode);
+  DrawRectangle(0, 0, 3, 3, foreground);
+  EndBlendMode();
+  EndTextureMode();
+  Image image = LoadImageFromTexture(buffer.texture);
+  Color color = GetImageColor(image, 1, 1);
+  UnloadImage(image);
+  UnloadRenderTexture(buffer);
+  return ColorToInt(color);
+}
+
+static void header_blends(void) {
+  Color a = {60, 120, 210, 170}, b = {180, 90, 30, 85};
+  HEADER(BlendMode, blend_pixel((BlendMode)BLEND_ALPHA, b, a));
+  HEADER(BLEND_ALPHA, blend_pixel(BLEND_ALPHA, a, b));
+  HEADER(BLEND_ADDITIVE, blend_pixel(BLEND_ADDITIVE, a, b));
+  HEADER(BLEND_MULTIPLIED, blend_pixel(BLEND_MULTIPLIED, a, b));
+  HEADER(BLEND_ADD_COLORS, blend_pixel(BLEND_ADD_COLORS, a, b));
+  HEADER(BLEND_SUBTRACT_COLORS, blend_pixel(BLEND_SUBTRACT_COLORS, a, b));
+  HEADER(BLEND_ALPHA_PREMULTIPLY, blend_pixel(BLEND_ALPHA_PREMULTIPLY, a, b));
+  rlSetBlendFactors(RL_DST_ALPHA, RL_ONE, RL_FUNC_REVERSE_SUBTRACT);
+  HEADER(BLEND_CUSTOM, blend_pixel(BLEND_CUSTOM, a, b));
+  rlSetBlendFactorsSeparate(RL_ONE_MINUS_DST_ALPHA, RL_ONE, RL_ONE, RL_ONE, RL_FUNC_ADD,
+                            RL_MIN);
+  HEADER(BLEND_CUSTOM_SEPARATE, blend_pixel(BLEND_CUSTOM_SEPARATE, a, b));
+}
+
+static int sampler_row(Texture texture, TextureWrap wrap, TextureFilter filter,
+                       Rectangle source, int width) {
+  SetTextureFilter(texture, filter);
+  SetTextureWrap(texture, wrap);
+  RenderTexture buffer = LoadRenderTexture(width, 1);
+  BeginTextureMode(buffer);
+  ClearBackground(BLANK);
+  DrawTexturePro(texture, source, (Rectangle){0, 0, width, 1}, (Vector2){0}, 0, WHITE);
+  EndTextureMode();
+  Image image = LoadImageFromTexture(buffer.texture);
+  int digest = 0;
+  for (int x = 0; x < width; x++) {
+    Color pixel = GetImageColor(image, x, 0);
+    digest = (31 * digest + pixel.r + pixel.a * 256) % 10000019;
+  }
+  UnloadImage(image);
+  UnloadRenderTexture(buffer);
+  return digest;
+}
+
+static void header_samplers(void) {
+  Color strip[] = {{0, 0, 0, 255}, {64, 0, 0, 255}, {128, 0, 0, 255}, {224, 0, 0, 255}};
+  Texture t =
+      LoadTextureFromImage((Image){strip, 4, 1, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8});
+  Rectangle span = {-3, 0, 12, 1}, full = {0, 0, 4, 1};
+  HEADER(TextureWrap, sampler_row(t, (TextureWrap)TEXTURE_WRAP_REPEAT,
+                                  TEXTURE_FILTER_POINT, (Rectangle){-1, 0, 6, 1}, 6));
+  HEADER(TEXTURE_WRAP_REPEAT,
+         sampler_row(t, TEXTURE_WRAP_REPEAT, TEXTURE_FILTER_POINT, span, 12));
+  HEADER(TEXTURE_WRAP_CLAMP,
+         sampler_row(t, TEXTURE_WRAP_CLAMP, TEXTURE_FILTER_POINT, span, 12));
+  HEADER(TEXTURE_WRAP_MIRROR_REPEAT,
+         sampler_row(t, TEXTURE_WRAP_MIRROR_REPEAT, TEXTURE_FILTER_POINT, span, 12));
+  HEADER(TEXTURE_WRAP_MIRROR_CLAMP,
+         sampler_row(t, TEXTURE_WRAP_MIRROR_CLAMP, TEXTURE_FILTER_POINT, span, 12));
+  HEADER(TextureFilter, sampler_row(t, TEXTURE_WRAP_REPEAT,
+                                    (TextureFilter)TEXTURE_FILTER_BILINEAR, full, 8));
+  HEADER(TEXTURE_FILTER_POINT,
+         sampler_row(t, TEXTURE_WRAP_CLAMP, TEXTURE_FILTER_POINT, full, 8));
+  HEADER(TEXTURE_FILTER_BILINEAR,
+         sampler_row(t, TEXTURE_WRAP_CLAMP, TEXTURE_FILTER_BILINEAR, full, 8));
+  GenTextureMipmaps(&t);
+  HEADER(TEXTURE_FILTER_TRILINEAR,
+         sampler_row(t, TEXTURE_WRAP_CLAMP, TEXTURE_FILTER_TRILINEAR, full, 2));
+  UnloadTexture(t);
+}
+
+// Bind two extra textures to separate units, then redirect the sampler to
+// each unit, including the base texture, before submitting the draw.
+static int sampler_units(ShaderUniformDataType type) {
+  Color colors[] = {{11, 22, 33, 255}, {44, 55, 66, 255}, {77, 88, 99, 255}};
+  Texture tex[3];
+  for (int i = 0; i < 3; i++) {
+    tex[i] = LoadTextureFromImage(
+        (Image){colors + i, 1, 1, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8});
+  }
+  Shader shader = LoadShaderFromMemory(
+      NULL, "#version 330\nin vec2 fragTexCoord; out vec4 result;\n"
+            "uniform sampler2D layer;\nvoid main() { "
+            "result=texture(layer,fragTexCoord); }\n");
+  int loc = GetShaderLocation(shader, "layer");
+  if (!IsShaderValid(shader) || loc < 0) {
+    abort();
+  }
+  RenderTexture dst = LoadRenderTexture(1, 1);
+  int result = 0;
+  for (int unit = 0; unit < 3; unit++) {
+    BeginTextureMode(dst);
+    ClearBackground(BLACK);
+    BeginShaderMode(shader);
+    SetShaderValueTexture(shader, loc, tex[1]);
+    SetShaderValueTexture(shader, loc, tex[2]);
+    SetShaderValue(shader, loc, &unit, type);
+    DrawTexture(tex[0], 0, 0, WHITE);
+    EndShaderMode();
+    EndTextureMode();
+    Image image = LoadImageFromTexture(dst.texture);
+    result = result * 256 + GetImageColor(image, 0, 0).r;
+    UnloadImage(image);
+  }
+  UnloadRenderTexture(dst);
+  UnloadShader(shader);
+  for (int i = 0; i < 3; i++) {
+    UnloadTexture(tex[i]);
+  }
+  return result;
+}

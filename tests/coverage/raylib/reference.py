@@ -82,7 +82,7 @@ def extract(directory):
         subprocess.run(['curl', '-fsSL', ARCHIVE, '-o', archive], check=True)
     verify(archive, ARCHIVE_SHA)
     with tarfile.open(archive, 'r:gz') as release:
-        for member in ['include/raylib.h', 'lib/libraylib.a']:
+        for member in ['include/raylib.h', 'include/rlgl.h', 'lib/libraylib.a']:
             with release.extractfile(f'{BASE}/{member}') as source:
                 (directory / Path(member).name).write_bytes(source.read())
     header = directory / 'raylib.h'

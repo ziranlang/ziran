@@ -121,6 +121,33 @@ public class Main {
             throw new RuntimeException(("volume.boundsInFrustum(oriente"
                 + "d)"));
         };
+        var sun = Library.DirectionalLight();
+        sun.set(1, 1, 1, 0, 0, -4);
+        if (!(Values.equal(sun.direction.z, -1))) {
+            throw new RuntimeException("sun.direction.z");
+        };
+        var point = Library.PointLight();
+        point.setPosition(1, 2, 3);
+        if (!(Values.equal(point.position.len2(), 14))) {
+            throw new RuntimeException("point.position.len2()");
+        };
+        var spot = Library.SpotLight();
+        spot.setPosition(1, 2, 0);
+        spot.setTarget(point.position);
+        if (!(Values.equal(spot.direction.z, 1))) {
+            throw new RuntimeException("spot.direction.z");
+        };
+        var ambient = Library.AmbientCubemap();
+        ambient.add(2, 3, 4);
+        ambient.clamp();
+        if (!(Values.equal(Values.get(ambient.data, 15), 1))) {
+            throw new RuntimeException("ambient.data[15]");
+        };
+        var harmonics = Library.SphericalHarmonics();
+        harmonics.set(2, 3, 4);
+        if (!(Values.equal(Values.get(harmonics.data, 26), 4))) {
+            throw new RuntimeException("harmonics.data[26]");
+        };
         System.out.println(("PASS gdx/vector3 -> modules/gd"
             + "x/vector3.c"));
     }

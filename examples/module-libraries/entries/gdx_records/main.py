@@ -37,4 +37,21 @@ assert attribute.getKey() == 1027, "attribute.getKey()"
 assert attribute.getSizeInBytes() == 8, "attribute.getSizeInBytes()"
 assert attribute.alias == "a_texCoord3", "attribute.alias"
 assert attribute.copy().offset == 0, "attribute.copy().offset"
+bounds = m.Bounds(3, 4, 8, 16)
+assert bounds.width == 8, "bounds.width"
+bounds.set(-3, 2, 4, 12)
+assert bounds.x == -3, "bounds.x"
+assert bounds.height == 12, "bounds.height"
+settings = m.ModelParameters()
+assert settings.textureParameter.genMipMaps == False, "settings.textureParameter.genMipMaps"
+atlas = m.TextureAtlasParameter(True)
+assert atlas.flip == True, "atlas.flip"
+emitter = m.ParticleEmitter()
+emitter.getXScale().setHigh(3, 7)
+clone = m.ParticleEmitter(emitter)
+emitter.scaleSize(2, 3)
+assert emitter.getXScale().getHighMax() == 14, "emitter.getXScale().getHighMax()"
+assert clone.getXScale().getHighMax() == 7, "clone.getXScale().getHighMax()"
+emitter.allowCompletion()
+assert emitter.isComplete() == True, "emitter.isComplete()"
 print("PASS gdx/records -> modules/gdx/records.c")

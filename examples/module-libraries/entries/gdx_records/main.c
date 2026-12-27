@@ -92,6 +92,49 @@ int main(void) {
     zxv_print(zx("FAIL gdx/records: assertion"));
     return 1;
   };
+  Value bounds = zx_call(zx_import("ziran/gdx/records", "Bounds"), 3, 4, 8, 16);
+  if (!zx_equal(zx_get(bounds, "width"), 8)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  zx_method(bounds, "set", -3, 2, 4, 12);
+  if (!zx_equal(zx_get(bounds, "x"), -3)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(bounds, "height"), 12)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  Value settings = zx_call(zx_import("ziran/gdx/records", "ModelParameters"));
+  if (!zx_equal(zx_get(zx_get(settings, "textureParameter"), "genMipMaps"),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  Value atlas =
+      zx_call(zx_import("ziran/gdx/records", "TextureAtlasParameter"), zx_bool(1));
+  if (!zx_equal(zx_get(atlas, "flip"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  Value emitter = zx_call(zx_import("ziran/gdx/records", "ParticleEmitter"));
+  zx_method(zx_method(emitter, "getXScale"), "setHigh", 3, 7);
+  Value clone = zx_call(zx_import("ziran/gdx/records", "ParticleEmitter"), emitter);
+  zx_method(emitter, "scaleSize", 2, 3);
+  if (!zx_equal(zx_method(zx_method(emitter, "getXScale"), "getHighMax"), 14)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_method(clone, "getXScale"), "getHighMax"), 7)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  zx_method(emitter, "allowCompletion");
+  if (!zx_equal(zx_method(emitter, "isComplete"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/records -> modules/gdx/records.c"));
   return 0;
 }

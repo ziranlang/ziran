@@ -244,5 +244,36 @@ export function main() {
   if (!((row as any).hasChildren() == false)) {
     throw new Error("row.hasChildren()");
   }
+  const drag: any = new m.DragListener();
+  const dragEvent: any = new m.InputEvent();
+  (dragEvent as any).setStageX(31);
+  if (!((drag as any).touchDown(dragEvent, 2, 3, 0, 0) == true)) {
+    throw new Error("drag.touchDown(dragEvent, 2, 3, 0, 0)");
+  }
+  (drag as any).touchDragged(dragEvent, 17, 5, 0);
+  if (!((drag as any).isDragging() == true)) {
+    throw new Error("drag.isDragging()");
+  }
+  (drag as any).touchDragged(dragEvent, 20, 9, 0);
+  if (!((drag as any).getDragDistance() == 5)) {
+    throw new Error("drag.getDragDistance()");
+  }
+  if (!((drag as any).getStageTouchDownX() == 31)) {
+    throw new Error("drag.getStageTouchDownX()");
+  }
+  (drag as any).cancel();
+  if (!((drag as any).isDragging() == false)) {
+    throw new Error("drag.isDragging()");
+  }
+  if (!((first as any).addListener(drag) == true)) {
+    throw new Error("first.addListener(drag)");
+  }
+  if (!((first as any).addListener(drag) == false)) {
+    throw new Error("first.addListener(drag)");
+  }
+  (first as any).clearListeners();
+  if (!(((first as any).getListeners() as any).size == 0)) {
+    throw new Error("first.getListeners().size");
+  }
   print("PASS gdx/scene -> modules/gdx/scene.c");
 }

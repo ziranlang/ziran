@@ -22,6 +22,9 @@ static void zx_module_init(void) {
   Value v_Container = zx_import("ziran/gdx/scene", "Container");
   zx_set(api, "Container", v_Container);
   zxv_export("Container", v_Container);
+  Value v_DragListener = zx_import("ziran/gdx/scene", "DragListener");
+  zx_set(api, "DragListener", v_DragListener);
+  zxv_export("DragListener", v_DragListener);
   Value v_Event = zx_import("ziran/gdx/scene", "Event");
   zx_set(api, "Event", v_Event);
   zxv_export("Event", v_Event);

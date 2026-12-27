@@ -54,4 +54,21 @@ oriented = m.OrientedBoundingBox()
 assert oriented.contains(m.Vector3()) == True, "oriented.contains(construct(m.Vector3))"
 assert oriented.contains(m.Vector3(1, 0, 0)) == False, "oriented.contains(construct(m.Vector3, 1, 0, 0))"
 assert volume.boundsInFrustum(oriented) == True, "volume.boundsInFrustum(oriented)"
+sun = m.DirectionalLight()
+sun.set(1, 1, 1, 0, 0, -4)
+assert sun.direction.z == -1, "sun.direction.z"
+point = m.PointLight()
+point.setPosition(1, 2, 3)
+assert point.position.len2() == 14, "point.position.len2()"
+spot = m.SpotLight()
+spot.setPosition(1, 2, 0)
+spot.setTarget(point.position)
+assert spot.direction.z == 1, "spot.direction.z"
+ambient = m.AmbientCubemap()
+ambient.add(2, 3, 4)
+ambient.clamp()
+assert ambient.data[15] == 1, "ambient.data[15]"
+harmonics = m.SphericalHarmonics()
+harmonics.set(2, 3, 4)
+assert harmonics.data[26] == 4, "harmonics.data[26]"
 print("PASS gdx/vector3 -> modules/gdx/vector3.c")

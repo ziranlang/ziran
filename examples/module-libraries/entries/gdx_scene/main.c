@@ -310,6 +310,45 @@ int main(void) {
     zxv_print(zx("FAIL gdx/scene: assertion"));
     return 1;
   };
+  Value drag = zx_call(zx_import("ziran/gdx/scene", "DragListener"));
+  Value dragEvent = zx_call(zx_import("ziran/gdx/scene", "InputEvent"));
+  zx_method(dragEvent, "setStageX", 31);
+  if (!zx_equal(zx_method(drag, "touchDown", dragEvent, 2, 3, 0, 0), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  zx_method(drag, "touchDragged", dragEvent, 17, 5, 0);
+  if (!zx_equal(zx_method(drag, "isDragging"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  zx_method(drag, "touchDragged", dragEvent, 20, 9, 0);
+  if (!zx_equal(zx_method(drag, "getDragDistance"), 5)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(drag, "getStageTouchDownX"), 31)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  zx_method(drag, "cancel");
+  if (!zx_equal(zx_method(drag, "isDragging"), zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(first, "addListener", drag), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(first, "addListener", drag), zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
+  zx_method(first, "clearListeners");
+  if (!zx_equal(zx_get(zx_method(first, "getListeners"), "size"), 0)) {
+    zxv_print(zx("FAIL gdx/scene: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/scene -> modules/gdx/scene.c"));
   return 0;
 }

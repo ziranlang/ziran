@@ -113,5 +113,32 @@ export function main() {
   if (!(volume.boundsInFrustum(oriented) == true)) {
     throw new Error("volume.boundsInFrustum(oriented)");
   }
+  const sun = m.DirectionalLight();
+  sun.set(1, 1, 1, 0, 0, -4);
+  if (!(sun.direction.z == -1)) {
+    throw new Error("sun.direction.z");
+  }
+  const point = m.PointLight();
+  point.setPosition(1, 2, 3);
+  if (!(point.position.len2() == 14)) {
+    throw new Error("point.position.len2()");
+  }
+  const spot = m.SpotLight();
+  spot.setPosition(1, 2, 0);
+  spot.setTarget(point.position);
+  if (!(spot.direction.z == 1)) {
+    throw new Error("spot.direction.z");
+  }
+  const ambient = m.AmbientCubemap();
+  ambient.add(2, 3, 4);
+  ambient.clamp();
+  if (!(ambient.data[15] == 1)) {
+    throw new Error("ambient.data[15]");
+  }
+  const harmonics = m.SphericalHarmonics();
+  harmonics.set(2, 3, 4);
+  if (!(harmonics.data[26] == 4)) {
+    throw new Error("harmonics.data[26]");
+  }
   print("PASS gdx/vector3 -> modules/gdx/vector3.c");
 }

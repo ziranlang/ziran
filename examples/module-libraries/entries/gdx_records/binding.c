@@ -13,6 +13,9 @@ static void zx_module_init(void) {
   Value v_BaseDrawable = zx_import("ziran/gdx/records", "BaseDrawable");
   zx_set(api, "BaseDrawable", v_BaseDrawable);
   zxv_export("BaseDrawable", v_BaseDrawable);
+  Value v_Bounds = zx_import("ziran/gdx/records", "Bounds");
+  zx_set(api, "Bounds", v_Bounds);
+  zxv_export("Bounds", v_Bounds);
   Value v_ButtonStyle = zx_import("ziran/gdx/records", "ButtonStyle");
   zx_set(api, "ButtonStyle", v_ButtonStyle);
   zxv_export("ButtonStyle", v_ButtonStyle);
@@ -34,6 +37,16 @@ static void zx_module_init(void) {
   Value v_ModelNode = zx_import("ziran/gdx/records", "ModelNode");
   zx_set(api, "ModelNode", v_ModelNode);
   zxv_export("ModelNode", v_ModelNode);
+  Value v_ModelParameters = zx_import("ziran/gdx/records", "ModelParameters");
+  zx_set(api, "ModelParameters", v_ModelParameters);
+  zxv_export("ModelParameters", v_ModelParameters);
+  Value v_ParticleEmitter = zx_import("ziran/gdx/records", "ParticleEmitter");
+  zx_set(api, "ParticleEmitter", v_ParticleEmitter);
+  zxv_export("ParticleEmitter", v_ParticleEmitter);
+  Value v_TextureAtlasParameter =
+      zx_import("ziran/gdx/records", "TextureAtlasParameter");
+  zx_set(api, "TextureAtlasParameter", v_TextureAtlasParameter);
+  zxv_export("TextureAtlasParameter", v_TextureAtlasParameter);
   Value v_VertexAttribute = zx_import("ziran/gdx/records", "VertexAttribute");
   zx_set(api, "VertexAttribute", v_VertexAttribute);
   zxv_export("VertexAttribute", v_VertexAttribute);

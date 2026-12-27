@@ -157,6 +157,38 @@ int main(void) {
     zxv_print(zx("FAIL gdx/vector3: assertion"));
     return 1;
   };
+  Value sun = zx_call(zx_import("ziran/gdx/vector3", "DirectionalLight"));
+  zx_method(sun, "set", 1, 1, 1, 0, 0, -4);
+  if (!zx_equal(zx_get(zx_get(sun, "direction"), "z"), -1)) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  Value point = zx_call(zx_import("ziran/gdx/vector3", "PointLight"));
+  zx_method(point, "setPosition", 1, 2, 3);
+  if (!zx_equal(zx_method(zx_get(point, "position"), "len2"), 14)) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  Value spot = zx_call(zx_import("ziran/gdx/vector3", "SpotLight"));
+  zx_method(spot, "setPosition", 1, 2, 0);
+  zx_method(spot, "setTarget", zx_get(point, "position"));
+  if (!zx_equal(zx_get(zx_get(spot, "direction"), "z"), 1)) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  Value ambient = zx_call(zx_import("ziran/gdx/vector3", "AmbientCubemap"));
+  zx_method(ambient, "add", 2, 3, 4);
+  zx_method(ambient, "clamp");
+  if (!zx_equal(zx_get(zx_get(ambient, "data"), 15), 1)) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
+  Value harmonics = zx_call(zx_import("ziran/gdx/vector3", "SphericalHarmonics"));
+  zx_method(harmonics, "set", 2, 3, 4);
+  if (!zx_equal(zx_get(zx_get(harmonics, "data"), 26), 4)) {
+    zxv_print(zx("FAIL gdx/vector3: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/vector3 -> modules/gdx/vector3.c"));
   return 0;
 }

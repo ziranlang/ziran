@@ -140,5 +140,45 @@ export function main() {
   if (!((leaf as any).hasActions() == false)) {
     throw new Error("leaf.hasActions()");
   }
+  const cell: any = new m.Cell();
+  (cell as any).pad(1, 2, 3, 5);
+  if (!((cell as any).getPadX() == 7)) {
+    throw new Error("cell.getPadX()");
+  }
+  if (!((cell as any).getPadY() == 4)) {
+    throw new Error("cell.getPadY()");
+  }
+  (cell as any).growX();
+  if (!((cell as any).getFillX() == 1)) {
+    throw new Error("cell.getFillX()");
+  }
+  if (!((cell as any).getExpandX() == 1)) {
+    throw new Error("cell.getExpandX()");
+  }
+  if (!((cell as any).getExpandY() == 0)) {
+    throw new Error("cell.getExpandY()");
+  }
+  (cell as any).width((m.Value as any).percentWidth(0.5, leaf));
+  if (!((cell as any).getMinWidth() == 4)) {
+    throw new Error("cell.getMinWidth()");
+  }
+  (leaf as any).setWidth(18);
+  if (!((cell as any).getPrefWidth() == 9)) {
+    throw new Error("cell.getPrefWidth()");
+  }
+  if (!((cell as any).getMaxWidth() == 9)) {
+    throw new Error("cell.getMaxWidth()");
+  }
+  (cell as any).height((m.Fixed as any).valueOf(11));
+  if (!((cell as any).getMinHeight() == 11)) {
+    throw new Error("cell.getMinHeight()");
+  }
+  (cell as any).reset();
+  if (!((cell as any).getPadX() == 0)) {
+    throw new Error("cell.getPadX()");
+  }
+  if (!((cell as any).getFillX() == 0)) {
+    throw new Error("cell.getFillX()");
+  }
   print("PASS gdx/scene -> modules/gdx/scene.c");
 }

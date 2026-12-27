@@ -7,7 +7,7 @@ Run from the Ziran checkout with the coverage suite's JDK, pinned libGDX
 export JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m'
 python3 -B tests/benchmarks/libgdx/benchmark.py --output "$TMPDIR/executable-probes.json"
 python3 -B tests/benchmarks/libgdx/benchmark.py --replay --output "$TMPDIR/replay.json"
-for scope in geometry polygon gl color array-extra maps object-array records scene actions contracts \
+for scope in geometry polygon gl color array-extra maps object-array records scene actions layout contracts \
     math-utils math-extensions distribution bits vectors vector4 rectangle queue iterators array-map pooled-list ordered sets array-iteration ranking sorted-list unicode \
     collision frustum affine matrix matrix4 quaternion random arrays array-random array-text
 do
@@ -20,6 +20,10 @@ The verifier checks the complete set against the current checkout, Java version
 and pinned references. It rejects missing or stale groups, changed inputs,
 missing engines, incomplete rounds and medians that disagree with the samples.
 The archived runs below describe their own inputs and case counts.
+
+The `--layout` and aggregate workloads initialize `Gdx.files` with `HeadlessFiles`
+from the pinned 1.14.2 headless backend. Both record its SHA-256 because
+Scene2D cell defaults depend on the active file service.
 
 The default workload runs every executable API probe from `tests/coverage/libgdx`.
 The focused workloads split the same cases across the math, graphics,

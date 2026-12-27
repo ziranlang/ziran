@@ -43,7 +43,7 @@ def collection_or_vector_sources(directory, probes, cases):
         if cases is suite.collections_cases:
             imports.extend((cases.PACKAGE + name, 'collections.c') for name, *_ in cases.MAPS)
             imports.extend((cases.PACKAGE + name, 'arrays.c') for name in ('IntArray', 'FloatArray', 'LongArray'))
-    elif cases in (suite.scene_cases, suite.action_cases):
+    elif cases in (suite.scene_cases, suite.action_cases, suite.layout_cases):
         imports = cases.IMPORTS
     elif cases is suite.records_cases:
         material = ('com.badlogic.gdx.graphics.g3d.model.data.ModelMaterial.MaterialType', 'contracts.c')
@@ -134,6 +134,9 @@ def collection_or_vector_sources(directory, probes, cases):
         return ''.join(cases.helpers(language))
 
     java_extra = ts_extra = ''
+    if cases is suite.layout_cases:
+        java_extra = cases.java_import(directory)
+        ts_extra = f'import {{Cell as LayoutCell}} from "{ROOT}/modules/gdx/scene.c";\n'
     if cases is suite.array_map_cases:
         java_extra = cases.java_import(directory)
         ts_extra = f'import {{Keys as ArrayMapKeys}} from "{ROOT}/modules/gdx/collections.c";\n'
@@ -206,6 +209,7 @@ WORKLOADS = {
     'records': ('records', suite.records_cases),
     'scene': ('Scene2D actors, groups and events', suite.scene_cases),
     'actions': ('Scene2D actions', suite.action_cases),
+    'layout': ('Scene2D values and cell constraints', suite.layout_cases),
     'contracts': ('contracts', suite.contracts_cases),
     'math-extensions': ('interpolation and counters', (curves, counters)),
     'bits': ('Bits', suite.bits_cases),
@@ -295,9 +299,10 @@ def measure(directory, workload, rounds):
             java, ts = focused_sources(directory, probes)
         else:
             java, ts = collection_or_vector_sources(directory, probes, cases)
+    headless = workload in ('layout', None)
     native = workload in ('frustum', 'matrix4', None)
     if workload != 'replay':
-        reference = suite.jvm_command(jar, java, native=native)
+        reference = suite.jvm_command(jar, java, native=native, headless=headless)
     commands = {'libgdx-jvm': reference}
     images = {}
     for source, frontend in [(java, 'java-zx'), (ts, 'typescript-zx')]:
@@ -326,6 +331,7 @@ def measure(directory, workload, rounds):
     return dict(scope=scope,
                 **evidence, version=suite.VERSION, jar_sha256=suite.SHA,
                 natives_sha256=suite.NATIVES_SHA if native else None,
+                headless_sha256=suite.HEADLESS_SHA if headless else None,
                 java=suite.lines('java', '--version')[0], inputs=before, images=images,
                 samples_ns=samples, median_ns={k: median(v) for k, v in samples.items()})
 

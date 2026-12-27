@@ -69,6 +69,14 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'exactly'):
             verify.check_samples(self.report)
 
+    def test_layout_requires_the_pinned_backend(self):
+        for key in ('layout', 'executable-probes'):
+            for digest in (None, '0' * 64):
+                report = dict(self.report, headless_sha256=digest,
+                              natives_sha256=None if key == 'layout' else verify.benchmark.suite.NATIVES_SHA)
+                with self.assertRaisesRegex(ValueError, 'reference library'):
+                    verify.check_report(report, key, report['scope'], report['cases'], report['inputs'], report['java'])
+
     def test_incomplete_scope(self):
         with self.assertRaisesRegex(ValueError, 'cases'):
             verify.check_report(self.report, 'executable-probes', self.report['scope'],

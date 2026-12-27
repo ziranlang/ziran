@@ -69,4 +69,22 @@ assert leaf.hasActions() == True, "leaf.hasActions()"
 leaf.act(0)
 assert leaf.isVisible() == True, "leaf.isVisible()"
 assert leaf.hasActions() == False, "leaf.hasActions()"
+cell = m.Cell()
+cell.pad(1, 2, 3, 5)
+assert cell.getPadX() == 7, "cell.getPadX()"
+assert cell.getPadY() == 4, "cell.getPadY()"
+cell.growX()
+assert cell.getFillX() == 1, "cell.getFillX()"
+assert cell.getExpandX() == 1, "cell.getExpandX()"
+assert cell.getExpandY() == 0, "cell.getExpandY()"
+cell.width(m.Value.percentWidth(0.5, leaf))
+assert cell.getMinWidth() == 4, "cell.getMinWidth()"
+leaf.setWidth(18)
+assert cell.getPrefWidth() == 9, "cell.getPrefWidth()"
+assert cell.getMaxWidth() == 9, "cell.getMaxWidth()"
+cell.height(m.Fixed.valueOf(11))
+assert cell.getMinHeight() == 11, "cell.getMinHeight()"
+cell.reset()
+assert cell.getPadX() == 0, "cell.getPadX()"
+assert cell.getFillX() == 0, "cell.getFillX()"
 print("PASS gdx/scene -> modules/gdx/scene.c")

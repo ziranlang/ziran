@@ -5,6 +5,7 @@ import importlib.util
 import io
 import os
 from pathlib import Path
+from unittest.mock import patch
 import subprocess
 import tempfile
 from contextlib import nullcontext, redirect_stderr
@@ -18,6 +19,16 @@ spec.loader.exec_module(cache_helper)
 def main():
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
+        helper = work / 'ziran-cache'
+        with patch.dict(os.environ, MAKEFLAGS='', MAKEFILES='', GNUMAKEFLAGS=''):
+            assert not cache_helper.helper_current(ROOT, helper)
+            helper.touch(mode=0o700)
+            assert cache_helper.helper_current(ROOT, helper)
+            os.environ['MAKEFLAGS'] = '-B'
+            assert not cache_helper.helper_current(ROOT, helper)
+            os.environ['MAKEFLAGS'] = ''
+            os.utime(helper, (1, 1))
+            assert not cache_helper.helper_current(ROOT, helper)
         cache = work / 'cache'
         deps = work / 'unit.d'
         deps.write_text('unit: main.c common.h \\\n  extra.h $$generated.h\n')

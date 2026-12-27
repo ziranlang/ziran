@@ -103,5 +103,30 @@ export function main() {
   if (!(world.getValues()[13] == -1)) {
     throw new Error("world.getValues()[13]");
   }
+  world.setToTranslationAndScaling(8, -6, 2, 2, 4, 1);
+  if (!(world.det() == 8)) {
+    throw new Error("world.det()");
+  }
+  const inverse = world.cpy();
+  if (!((inverse.inv() == inverse) == true)) {
+    throw new Error("equal(inverse.inv(), inverse)");
+  }
+  if (!(inverse.getValues()[12] == -4)) {
+    throw new Error("inverse.getValues()[12]");
+  }
+  world.mul(inverse);
+  if (!(world.getValues()[12] == 0)) {
+    throw new Error("world.getValues()[12]");
+  }
+  if (!(world.getValues()[5] == 1)) {
+    throw new Error("world.getValues()[5]");
+  }
+  world.avg(m.Matrix4().setToTranslation(4, 8, 2), 0.25);
+  if (!(world.getValues()[12] == 3)) {
+    throw new Error("world.getValues()[12]");
+  }
+  if (!(world.getValues()[13] == 6)) {
+    throw new Error("world.getValues()[13]");
+  }
   print("PASS gdx/math -> modules/gdx/math.c");
 }

@@ -48,4 +48,15 @@ assert world.getScaleZ() == 4, "world.getScaleZ()"
 world.setToOrtho2D(0, 0, 4, 8)
 assert world.getValues()[0] == 0.5, "world.getValues()[0]"
 assert world.getValues()[13] == -1, "world.getValues()[13]"
+world.setToTranslationAndScaling(8, -6, 2, 2, 4, 1)
+assert world.det() == 8, "world.det()"
+inverse = world.cpy()
+assert (inverse.inv() == inverse) == True, "equal(inverse.inv(), inverse)"
+assert inverse.getValues()[12] == -4, "inverse.getValues()[12]"
+world.mul(inverse)
+assert world.getValues()[12] == 0, "world.getValues()[12]"
+assert world.getValues()[5] == 1, "world.getValues()[5]"
+world.avg(m.Matrix4().setToTranslation(4, 8, 2), 0.25)
+assert world.getValues()[12] == 3, "world.getValues()[12]"
+assert world.getValues()[13] == 6, "world.getValues()[13]"
 print("PASS gdx/math -> modules/gdx/math.c")

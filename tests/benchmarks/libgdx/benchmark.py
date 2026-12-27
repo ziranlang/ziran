@@ -88,7 +88,8 @@ def inputs():
     paths.extend([Path(__file__).resolve(), ROOT / 'modules/text/ziran_text.h',
                   ROOT / 'modules/bytes/ieee754.h', ROOT / 'modules/math/ziran_vector.h',
                   ROOT / 'modules/math/ziran_vector3.h', ROOT / 'modules/math/ziran_matrix3.h',
-                  ROOT / 'modules/math/ziran_quaternion.h', ROOT / 'modules/ui/components.h'])
+                  ROOT / 'modules/math/ziran_matrix4.h', ROOT / 'modules/math/ziran_quaternion.h',
+                  ROOT / 'modules/ui/components.h'])
     return {str(p.relative_to(ROOT)): digest(p) for p in sorted(paths)}
 
 

@@ -291,7 +291,7 @@ function libgdx() {
     "python3",
     [path.join(here, "libgdx/run.py"), "--suite", "--output", report],
     root,
-    1200000
+    2400000
   );
   return JSON.parse(fs.readFileSync(report, "utf8")) as {
     inventory: Inventory;

@@ -76,6 +76,7 @@ import control_cases
 import spawn_cases
 import table_cases
 import type_cases
+import decal_cases
 import viewport_cases
 import scroll_cases
 import profile_cases
@@ -275,7 +276,7 @@ def probe_blocks():
          ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
         (scroll_cases, viewport_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
          vertex_cases, intersect_cases, spawn_cases, table_cases),
-        (type_cases,),
+        (type_cases, decal_cases),
     )
 
 

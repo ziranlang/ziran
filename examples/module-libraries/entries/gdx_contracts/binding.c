@@ -28,6 +28,9 @@ static void zx_module_init(void) {
   Value v_CubemapSide = zx_import("ziran/gdx/contracts", "CubemapSide");
   zx_set(api, "CubemapSide", v_CubemapSide);
   zxv_export("CubemapSide", v_CubemapSide);
+  Value v_Decal = zx_import("ziran/gdx/contracts", "Decal");
+  zx_set(api, "Decal", v_Decal);
+  zxv_export("Decal", v_Decal);
   Value v_EllipseMapObject = zx_import("ziran/gdx/contracts", "EllipseMapObject");
   zx_set(api, "EllipseMapObject", v_EllipseMapObject);
   zxv_export("EllipseMapObject", v_EllipseMapObject);

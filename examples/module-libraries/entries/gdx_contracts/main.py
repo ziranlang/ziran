@@ -4,6 +4,19 @@ from binding import _record
 def add(a, b):
     return a + b
 
+decalRegion = m.TextureRegion()
+decal = m.Decal.newDecal(8, 6, decalRegion, True)
+decal.setPosition(5, 3, 7)
+decal.setScale(2, 1)
+decalPoints = decal.getVertices()
+assert decalPoints[0] == -3, "decalPoints[0]"
+assert decalPoints[1] == 6, "decalPoints[1]"
+assert decalPoints[2] == 7, "decalPoints[2]"
+decal.translateX(2)
+assert decal.getVertices()[0] == -1, "decal.getVertices()[0]"
+assert decal.getMaterial().getSrcBlendFactor() == 770, "decal.getMaterial().getSrcBlendFactor()"
+decal.setBlending(-1, -1)
+assert decal.getMaterial().isOpaque() == True, "decal.getMaterial().isOpaque()"
 spawn = m.PointSpawnShapeValue()
 spawn.setDimensions(3, 4, 5)
 spawn.xOffsetValue.setLow(2)

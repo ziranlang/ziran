@@ -2,6 +2,7 @@
 import re
 import contracts_cases as contracts
 import records_cases as records
+import decal_cases as decals
 
 REFLECT = 'com.badlogic.gdx.utils.reflect.ClassReflection'
 CLASS = 'java.lang.Class'
@@ -10,6 +11,8 @@ LAYER, TILED, _, _, _, OBJECT, _, _, GROUP = contracts.MAP_CLASSES
 MAPS = (OBJECT, *contracts.OBJECT_CLASSES, LAYER, GROUP, TILED)
 IMPORTS = [(name.replace('$', '.'), 'contracts.c') for name in [REFLECT, *ENUMS, *MAPS]]
 RECORDS = records.inventory()['fields']
+ALIASES = (*RECORDS, decals.OWNER, decals.MAT)
+IMPORTS += [(owner, 'contracts.c') for owner in (decals.OWNER, decals.MAT)]
 IMPORTS += [(name.replace('$','.'), 'records.c') for name in RECORDS]
 IMPORTS.append(('com.badlogic.gdx.scenes.scene2d.utils.BaseDrawable','records.c'))
 TYPE = '@type'
@@ -47,7 +50,7 @@ def reflection():
         yield f'newInstance({CLASS})',f'try {{ var a=ClassReflection.newInstance({name}.class); var b=ClassReflection.newInstance({name}.class); return a!=b && ClassReflection.isInstance({name}.class,a); }} catch(Exception e) {{ return false; }}'
 
 
-    for owner in RECORDS:
+    for owner in ALIASES:
         name = short(owner)
         yield f'newInstance({CLASS})',f'try {{ var a=ClassReflection.newInstance({name}.class); return ClassReflection.isInstance({name}.class,a); }} catch(Exception e) {{ return false; }}'
     for base,sub in [('ButtonStyle','TextButtonStyle'), ('ButtonStyle','ImageTextButtonStyle'),
@@ -59,6 +62,10 @@ def reflection():
 
 def record_body(owner):
     name = short(owner)
+    if owner == decals.OWNER:
+        return 'value.setWidth(seed); alias.setScale(2); return value.getVertices()[6];'
+    if owner == decals.MAT:
+        return 'var d=new Decal(value); d.setBlending(seed,3); return alias.getSrcBlendFactor();'
     if name.endswith('Style'):
         field = next(f for f,t in RECORDS[owner] if t.endswith('.Drawable'))
         return (f'var d=new BaseDrawable(); value.{field}=d; d.setMinWidth(seed); '
@@ -79,7 +86,7 @@ def cases():
         else:
             for label in ('first', 'second'):
                 yield owner,TYPE,f'mapIdentity{i}({value},{foreign},"{label}")'
-    for i,owner in enumerate(RECORDS):
+    for i,owner in enumerate(ALIASES):
         name = short(owner)
         other = 'ModelMaterial' if name=='ModelMesh' else 'ModelMesh'
         for seed in (7,103):
@@ -117,7 +124,7 @@ def helpers(language):
         if not java:
             body = body.replace('var ','const ').replace('0.5f','0.5')
         yield f'{header} {{ {body} }}\n'
-    for i,owner in enumerate(RECORDS):
+    for i,owner in enumerate(ALIASES):
         name = short(owner)
         body = record_body(owner)
         if java:

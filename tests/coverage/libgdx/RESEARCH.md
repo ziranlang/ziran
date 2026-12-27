@@ -23,6 +23,13 @@ check the resulting state. Styles use live drawables and exercise inheritance
 across button and slider hierarchies. Reflection operations have their own comparisons
 against libGDX 1.14.2 `utils/reflect/ClassReflection.java`.
 
+The 3D decal adapter follows libGDX 1.14.2 `graphics/g3d/decals/Decal.java`
+and `DecalMaterial.java` (Apache-2.0). It reuses the shared quaternion product,
+vector, texture region and color operations. Multiplying by the conjugate
+last preserves the reference rounding order even for non-unit rotations.
+The tests observe cached geometry, packed colors, material sharing and
+UVs on untextured regions. They do not credit `DecalMaterial.set()` or drawing.
+
 Reference sources reviewed (Apache-2.0):
 
 - [Matrix3](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Matrix3.java)

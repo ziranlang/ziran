@@ -5,14 +5,20 @@ Run from the Ziran checkout with the coverage suite's JDK, pinned libGDX
 
 ```sh
 export JAVA_TOOL_OPTIONS='-XX:ActiveProcessorCount=1 -Xmx256m'
-python3 -B tests/benchmarks/libgdx/benchmark.py --output "$TMPDIR/libgdx.json"
+python3 -B tests/benchmarks/libgdx/benchmark.py --output "$TMPDIR/executable-probes.json"
 for scope in geometry polygon gl color array-extra maps object-array records contracts \
     math-utils math-extensions distribution bits vectors vector4 rectangle queue iterators ranking sorted-list unicode \
     collision frustum affine matrix matrix4 quaternion random arrays array-random array-text
 do
     python3 -B tests/benchmarks/libgdx/benchmark.py "--$scope" --output "$TMPDIR/$scope.json" || exit 1
 done
+python3 -B tests/benchmarks/libgdx/verify.py "$TMPDIR"
 ```
+
+The verifier checks the complete set against the current checkout, Java version
+and pinned references. It rejects missing or stale groups, changed inputs,
+missing engines, incomplete rounds and medians that disagree with the samples.
+The archived runs below describe their own inputs and case counts.
 
 The default workload runs every executable API probe from `tests/coverage/libgdx`.
 The focused workloads split the same cases across the math, graphics,

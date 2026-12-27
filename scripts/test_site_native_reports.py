@@ -157,16 +157,23 @@ class NativeReports(unittest.TestCase):
                 self.assertIn(f'<td>{ns / 1_000_000:.3f}</td>', table)
         self.assertEqual(site_ndk.benchmark_table({}), '')
 
-    def test_ndk_file_partitions_preserve_every_host_measurement(self):
+    def test_ndk_partitions_preserve_every_host_measurement(self):
+        for key, probe, parts in [('files', site_ndk.ndk_files, ('fileops', 'linkmeta')),
+                                  ('storage', site_ndk.ndk_storage, ('storeops', 'storekernel')),
+                                  ('readiness', site_ndk.ndk_readiness, ('waitops', 'pwait2'))]:
+            with self.subTest(key=key):
+                self.check_partitions(key, probe, parts)
+
+    def check_partitions(self, group, original_probe, parts):
         base = json.loads(site_ndk.REPORT.read_text())
-        path = site_ndk.REPORT.with_name('android-ndk-files.json')
+        path = site_ndk.REPORT.with_name(f'android-ndk-{group}.json')
         original = json.loads(path.read_text())
-        site_ndk.merge_capture(base['results'], original, site_ndk.ndk_files)
+        site_ndk.merge_capture(base['results'], original, original_probe)
         saved = site_ndk.ROOT / 'tests/benchmarks/coverage' / path.name
         site_ndk.check_benchmark(original, json.loads(saved.read_text()))
         self.assertEqual(original['abis'], list(site_ndk.targets.HOST))
         combined = base['results']
-        for key in ('fileops', 'linkmeta'):
+        for key in parts:
             path, probe, _ = site_ndk.CAPTURES[key]
             combined = site_ndk.merge_capture(combined, json.loads(path.read_text()), probe)
         additions = [row for old, row in zip(base['results'], combined)
@@ -175,7 +182,7 @@ class NativeReports(unittest.TestCase):
 
     def test_ndk_special_inputs_and_trap_targets_are_required(self):
         prior = json.loads(site_ndk.REPORT.read_text())['results']
-        for key in ('special', 'traps', 'objects', 'signals', 'console', 'quick', 'storage', 'readiness', 'sync', 'memstreams', 'fileops', 'linkmeta', 'zlib', 'gzip'):
+        for key in ('special', 'traps', 'objects', 'signals', 'console', 'quick', 'storeops', 'storekernel', 'waitops', 'pwait2', 'sync', 'memstreams', 'fileops', 'linkmeta', 'zlib', 'gzip'):
             path, probe, _ = site_ndk.CAPTURES[key]
             report = json.loads(path.read_text())
             headers = ['modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h']
@@ -194,17 +201,17 @@ class NativeReports(unittest.TestCase):
                 headers.extend(['compiled_main.c', 'errno.h', 'limits.h', 'pthread.h', 'threads.h', 'semaphore.h',
                                 '__pthread_locks.h', '__pthread_local.h', '__sync_deadline.h', '__identity.h',
                                 '__clockid.h', '__timespec.h', '__clock_read.h', '__clock_wait.h', *probe.MODULE_INPUTS])
-            if key == 'readiness':
+            if key in ('waitops', 'pwait2'):
                 headers.extend(['compiled_main.c', 'signal.h', '__signal_mask.h', '__signal_wait.h', '__sigset.h',
                                 '__identity.h', '__fd_channels.h', 'sys/eventfd.h', 'sys/signalfd.h', 'sys/uio.h',
                                 'poll.h', 'sys/epoll.h', 'sys/select.h', 'time.h', 'sys/time.h', '__clockid.h',
                                 '__timespec.h', '__clock_read.h', '__clock_wait.h', *probe.MODULE_INPUTS])
-            if key == 'storage':
+            if key in ('storeops', 'storekernel'):
                 headers.extend(['compiled_main.c', 'sys/stat.h', '__fd_space.h', '__temp.h', '__fd_transfer.h',
                                 'sys/sendfile.h', 'sys/uio.h', 'linux/close_range.h', 'linux/fs.h', 'android/fdsan.h', 'linux/xattr.h', 'sys/xattr.h'])
             if key == 'signals':
                 headers.extend(['signal.h', '__sigset.h', '__signal_mask.h', 'setjmp.h', 'stdlib.h', 'errno.h'])
-            if key in ('fileops', 'linkmeta', 'storage', 'readiness', 'memstreams', 'gzip'):
+            if key in ('fileops', 'linkmeta', 'storeops', 'storekernel', 'waitops', 'pwait2', 'memstreams', 'gzip'):
                 headers.extend(['__filesystem.h', '__descriptors.h', '__fd_io.h'])
             if key in ('zlib', 'gzip'):
                 headers.extend(['zlib.h', '__gzfile.h', *probe.MODULE_INPUTS])

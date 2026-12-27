@@ -26,6 +26,10 @@ try:
     import ndk_console
     import ndk_quick
     import ndk_storage
+    import ndk_storeops
+    import ndk_storekernel
+    import ndk_waitops
+    import ndk_pwait2
     import ndk_readiness
     import ndk_sync
     import ndk_memstreams
@@ -44,6 +48,8 @@ finally:
 
 
 FILE_PROBES = (ndk_files, ndk_fileops, ndk_linkmeta)
+STORAGE_PROBES = (ndk_storage, ndk_storeops, ndk_storekernel)
+READINESS_PROBES = (ndk_readiness, ndk_waitops, ndk_pwait2)
 
 
 def validate(report, *, probe=None):
@@ -80,7 +86,7 @@ def validate(report, *, probe=None):
         modules = getattr(probe, 'INPUTS', probe.SUITES)
         expected.update(('android_ndk.py', 'android-ndk.json', Path(probe.__file__).name))
         expected.update(Path(module.__file__).name for module in modules)
-        if probe in (ndk_special, ndk_traps, ndk_objects, ndk_signals, ndk_console, ndk_quick, ndk_storage, ndk_readiness, ndk_sync, ndk_memstreams, *FILE_PROBES, ndk_zlib, ndk_gzip):
+        if probe in (ndk_special, ndk_traps, ndk_objects, ndk_signals, ndk_console, ndk_quick, *STORAGE_PROBES, *READINESS_PROBES, ndk_sync, ndk_memstreams, *FILE_PROBES, ndk_zlib, ndk_gzip):
             expected.update(('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'))
         if probe is ndk_objects:
             expected.update(('modules/text/ziran_text.h', 'iconv.h', 'nl_types.h', 'spawn.h', 'fcntl.h',
@@ -97,17 +103,17 @@ def validate(report, *, probe=None):
             expected.update(('compiled_main.c', 'errno.h', 'limits.h', 'pthread.h', 'threads.h', 'semaphore.h',
                              '__pthread_locks.h', '__pthread_local.h', '__sync_deadline.h', '__identity.h',
                              '__clockid.h', '__timespec.h', '__clock_read.h', '__clock_wait.h', *probe.MODULE_INPUTS))
-        if probe is ndk_readiness:
+        if probe in READINESS_PROBES:
             expected.update(('compiled_main.c', 'signal.h', '__signal_mask.h', '__signal_wait.h', '__sigset.h',
                              '__identity.h', '__fd_channels.h', 'sys/eventfd.h', 'sys/signalfd.h', 'sys/uio.h',
                              'poll.h', 'sys/epoll.h', 'sys/select.h', 'time.h', 'sys/time.h', '__clockid.h',
                              '__timespec.h', '__clock_read.h', '__clock_wait.h', *probe.MODULE_INPUTS))
-        if probe is ndk_storage:
+        if probe in STORAGE_PROBES:
             expected.update(('compiled_main.c', 'sys/stat.h', '__fd_space.h', '__temp.h', '__fd_transfer.h',
                              'sys/sendfile.h', 'sys/uio.h', 'linux/close_range.h', 'linux/fs.h', 'android/fdsan.h', 'linux/xattr.h', 'sys/xattr.h'))
         if probe is ndk_signals:
             expected.update(('signal.h', '__sigset.h', '__signal_mask.h', 'setjmp.h', 'stdlib.h', 'errno.h'))
-        if probe in (*FILE_PROBES, ndk_storage, ndk_readiness, ndk_memstreams, ndk_gzip):
+        if probe in (*FILE_PROBES, *STORAGE_PROBES, *READINESS_PROBES, ndk_memstreams, ndk_gzip):
             expected.update(('fcntl.h', 'unistd.h', 'stdio.h', '__filesystem.h', '__paths.h', '__file_types.h',
                              '__descriptors.h', '__fd_io.h', '__at_ops.h', 'errno.h'))
         if probe in FILE_PROBES:
@@ -190,8 +196,10 @@ CAPTURES = {
     'quick': (REPORT.with_name('android-ndk-quick.json'), ndk_quick, 'quick exit and descriptor output'),
     'memstreams': (REPORT.with_name('android-ndk-memstreams.json'), ndk_memstreams, 'memory, descriptor and cookie streams'),
     'sync': (REPORT.with_name('android-ndk-sync.json'), ndk_sync, 'single-thread synchronization'),
-    'readiness': (REPORT.with_name('android-ndk-readiness.json'), ndk_readiness, 'descriptor waits, clocks and identity'),
-    'storage': (REPORT.with_name('android-ndk-storage.json'), ndk_storage, 'ranges, transfers and ownership'),
+    'waitops': (REPORT.with_name('android-ndk-waitops.json'), ndk_waitops, 'descriptor waits, clocks and identity'),
+    'pwait2': (REPORT.with_name('android-ndk-pwait2.json'), ndk_pwait2, 'epoll_pwait2 variants'),
+    'storeops': (REPORT.with_name('android-ndk-storeops.json'), ndk_storeops, 'ranges, transfers and ownership'),
+    'storekernel': (REPORT.with_name('android-ndk-storekernel.json'), ndk_storekernel, 'kernel-specific storage checks'),
     'linkmeta': (REPORT.with_name('android-ndk-linkmeta.json'), ndk_linkmeta, 'links and file metadata'),
     'zlib': (REPORT.with_name('android-ndk-zlib.json'), ndk_zlib, 'zlib compression and checksums'),
     'gzip': (REPORT.with_name('android-ndk-gzip.json'), ndk_gzip, 'gzip files'),
@@ -341,16 +349,20 @@ def content(report, scorecard):
             'read and write exclusion, semaphore counts, timed waits, thread identity, local keys and '
             'one-time callbacks. Timings include finite waits. These checks exclude thread creation, '
             'cross-thread wakeups, process sharing and thread exit destructors.</p>'
-            f'<p>Readiness checks on {measured["readiness"]} exercise pipes, event counters, blocked '
+            f'<p>Readiness checks on {measured["waitops"]} exercise pipes, event counters, blocked '
             'signals and level, edge and one-shot notifications. Timings include finite waits. Clock '
             'checks compare readings in the same time domain. Identity checks read the executing process, '
             'thread, session, user and groups. The image handles its own pending signals. These cases '
             'exclude external senders, nested epoll queues and indefinite waits with no ready event.</p>'
-            f'<p>File range and transfer checks on {measured["storage"]} compare readback, size and '
-            'offsets after allocation, hole punching, vector I/O and same-file copies. Temporary files '
+            f'<p>File range and transfer checks on {measured["storeops"]} compare readback, size and '
+            'offsets after allocation, hole punching, vector I/O and transfers. Temporary files '
             'and directories must preserve permissions and suffixes. Descriptor ownership checks cover '
             'tag changes, duplication and reuse. Binary user attributes follow the inode across renames and unlinking. The image keeps file data in memory. Host disk '
             'persistence and Android warning delivery are outside these measurements.</p>'
+            f'<p>Both epoll_pwait2 variants have measurements on {measured["pwait2"]}. '
+            f'Twelve storage exports have measurements on {measured["storekernel"]}. These include '
+            'descriptor range closure, same-file copies, vector append, file advice and extended '
+            'attributes. The Moto failed checks in these groups, so the ARMv7 entries remain unverified.</p>'
             f'<p>The quick exit program on {measured["quick"]} checks the exact order of repeated callbacks. '
             'A callback terminates the process with a new status. Descriptor writes must survive while '
             'pending stream output and older handlers stay silent.</p>'

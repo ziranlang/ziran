@@ -84,19 +84,19 @@ settings. Measure cold builds and a real app-only edit; distinguish an unchanged
 repeat from that edit. Share the initial cold APK build with the update lane.
 
 For that shared control/update build, call the SDK Android script directly on
-the frozen `../waozi/diary/build/diary.zx`. The Diary wrapper rebuilds the image
+the frozen `../../waozi/diary/build/diary.zx`. The Diary wrapper rebuilds the image
 and currently defaults to version code 7, below the installed version 9. The
 agreed control APK uses these inputs, with worker settings recorded separately:
 
 ```sh
-env ZIRAN_ANDROID_MANIFEST=../waozi/diary/android/AndroidManifest.xml \
+env ZIRAN_ANDROID_MANIFEST=../../waozi/diary/android/AndroidManifest.xml \
     ZIRAN_ANDROID_PACKAGE=xyz.waozi.diary ZIRAN_ANDROID_VERSION_CODE=10 \
-    ZIRAN_ANDROID_APK=../waozi/diary/build/diary.apk \
+    ZIRAN_ANDROID_APK=../../waozi/diary/build/diary.apk \
     ZIRAN_ANDROID_SIGNING=debug ZIRAN_ANDROID_EDITION=standard \
     ZIRAN_ANDROID_EXECUTION=aot \
     ZIRAN_ANDROID_OPTIMIZATION=-Os \
     ZIRAN_ANDROID_ABIS='armeabi-v7a arm64-v8a' \
-    android/build.sh build ../waozi/diary/build/diary.zx
+    android/build.sh build ../../waozi/diary/build/diary.zx
 ```
 
 The SDK stages Diary's launcher icon without extra wrapper assets. Preserve the

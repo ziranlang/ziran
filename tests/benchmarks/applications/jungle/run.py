@@ -17,7 +17,7 @@ from PIL import ImageGrab, ImageStat
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-APP = ROOT.parent / 'waozi/jungle'
+APP = ROOT.parents[1] / 'waozi/jungle'
 
 # The four horizontal bands cover the illustrated part of each screen.
 EXPECTED = json.loads((HERE / 'regions.json').read_text())

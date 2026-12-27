@@ -32,7 +32,7 @@ from PIL import ImageGrab, ImageStat
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-APP = ROOT.parent / 'waozi/jungle'
+APP = ROOT.parents[1] / 'waozi/jungle'
 SPEC = json.loads((HERE / 'captions-en.json').read_text())
 # The chooser checkpoint reuses the walk's own region gate.
 EXPECTED = json.loads((HERE / 'regions.json').read_text())

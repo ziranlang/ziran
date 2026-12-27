@@ -1,6 +1,6 @@
 # Jungle Academy on Linux
 
-From Ziran with the sibling `../waozi/jungle` checkout and its assets available,
+From Ziran with the sibling `../../waozi/jungle` checkout and its assets available,
 run the following with Python 3.11+, Pillow with XCB, Xvfb, xdotool and
 tesseract with the eng language.
 

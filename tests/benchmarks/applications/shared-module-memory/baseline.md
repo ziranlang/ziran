@@ -5,8 +5,8 @@ Use the checkout with installed app dependencies, Xvfb, python-xlib, xdotool and
 ```sh
 bench=tests/benchmarks/applications/shared-module-memory
 python3 -B "$bench/baseline.py" prepare
-(cd ../kryon/workbook && ../../ziran/ziran build .)
-(cd ../waozi/werkzeug && make linux)
+(cd ../../kryon/workbook && ../../ziran/ziran/ziran build .)
+(cd ../../waozi/werkzeug && make linux)
 python3 -B "$bench/baseline.py" verify
 python3 -B "$bench/baseline.py" pilot-inputs
 python3 -B "$bench/baseline.py" pilot

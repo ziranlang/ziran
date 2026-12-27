@@ -108,7 +108,7 @@ def sources(app):
     repos = {app}
     for name, relative in list(lock['sources'].items()) + list(links.items()):
         repo = (app/relative).resolve()
-        check((ROOT/'modules' in repo.parents or repo.parent == ROOT.parent/'waozi') and
+        check((ROOT/'modules' in repo.parents or repo.parent == ROOT.parents[1]/'waozi') and
               (repo/'.git').exists(), 'unknown module root')
         repos.add(repo)
         package = lock['packages'].get(name, {})

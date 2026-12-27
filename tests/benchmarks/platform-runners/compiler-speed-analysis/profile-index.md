@@ -21,7 +21,7 @@ make -j1 build/ziran-compile
 for app in breeze practice; do
   python3 "$d/profile-index-measure.py" "$TMPDIR/$app.json.gz" "$app"
 done
-ZIRAN_C99_CACHE=0 python3 -B "$d/sample-hotspots.py" "$TMPDIR/pc.json" ../waozi/breeze/app.tsx ../waozi/practice/app.tsx --runs 1
+ZIRAN_C99_CACHE=0 python3 -B "$d/sample-hotspots.py" "$TMPDIR/pc.json" ../../waozi/breeze/app.tsx ../../waozi/practice/app.tsx --runs 1
 git -C src/compiler apply -R "$patch"
 unlink "$patch"
 make -j1 build/ziran-compile

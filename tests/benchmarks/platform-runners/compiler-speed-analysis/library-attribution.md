@@ -47,7 +47,7 @@ Run plain commands through registered desktop_run in the canonical Ziran project
 ```sh
 d=tests/benchmarks/platform-runners/compiler-speed-analysis
 python3 -B "$d/sample-hotspots-check.py"
-ZIRAN_C99_CACHE=0 python3 -B "$d/sample-hotspots.py" "$d/hotspots-new.json" ../waozi/breeze/app.tsx ../waozi/practice/app.tsx --runs 1
+ZIRAN_C99_CACHE=0 python3 -B "$d/sample-hotspots.py" "$d/hotspots-new.json" ../../waozi/breeze/app.tsx ../../waozi/practice/app.tsx --runs 1
 python3 -B "$d/resolve-library-pcs.py" "$d/hotspots-new.json" /lib/x86_64-linux-gnu/libc.so.6 "$d/library-debug-new.json"
 ```
 

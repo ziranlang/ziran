@@ -15,7 +15,7 @@ if '/xvfb-run.' not in os.environ.get('XAUTHORITY', '') or os.getenv('HARMONY_DE
     sys.exit('Use tests/benchmarks/kryon/run to start a private display')
 
 home = Path.home()
-apps = Path.cwd().parent
+apps = Path.cwd().parents[1]
 name = sys.argv[1]
 xlib = c.CDLL('libX11.so.6')
 xtest = c.CDLL('libXtst.so.6')

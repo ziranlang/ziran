@@ -52,7 +52,17 @@ def verify(paths, directory):
         '-jvm-target', '17', '-Xrender-internal-diagnostic-names',
         '-Xplugin=' + paths['plugin'], '-classpath', paths['libraries'], '-d', directory,
     ]
-    subprocess.run([*compiler, SOURCE, SOURCE.with_name('AudioLifecycle.kt')], check=True, timeout=120)
+    subprocess.run([*compiler, SOURCE, SOURCE.with_name('AudioLifecycle.kt'),
+                    SOURCE.with_name('LifecycleTrace.kt')], check=True, timeout=120)
+    trace = subprocess.check_output(
+        ['java', '-XX:ActiveProcessorCount=1', '-cp', f"{directory}:{paths['libraries']}",
+         'probe.LifecycleTraceKt'], text=True, timeout=30)
+    if trace.splitlines() != [
+        'ON_CREATE CREATED', 'ON_START STARTED', 'ON_RESUME RESUMED',
+        'ON_PAUSE STARTED', 'ON_RESUME RESUMED', 'ON_PAUSE STARTED',
+        'ON_STOP CREATED', 'ON_START STARTED', 'ON_STOP CREATED', 'ON_DESTROY DESTROYED',
+    ]:
+        raise ValueError(f'unexpected AndroidX transitions: {trace}')
     code = subprocess.check_output(
         ['javap', '-J-XX:ActiveProcessorCount=1', '-p', '-c', '-classpath', directory,
          'probe.FlowLifecycleKt'], text=True, timeout=30)

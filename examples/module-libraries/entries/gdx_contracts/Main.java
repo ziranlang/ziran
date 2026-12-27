@@ -76,6 +76,43 @@ public class Main {
         parentLayer.setOffsetX(8);
         var tiles = Library.TiledMapTileLayer(3, 2, 16, 24);
         tiles.setParent(parentLayer);
+        if (!(Values.equal(Library.ClassReflection.getSimpleName(Library.Touchable),
+                "Touchable"))) {
+            throw new RuntimeException(("Library.ClassReflection.getSimpleNam"
+                + "e(Library.Touchable)"));
+        };
+        if (!(Values.equal(Library.ClassReflection.isEnum(Library.Touchable), true))) {
+            throw new RuntimeException(("Library.ClassReflection.isEnum(Library.Tou"
+                + "chable)"));
+        };
+        if (!(Values.equal(
+                Library.ClassReflection.isInstance(Library.MapLayer, tiles), true))) {
+            throw new RuntimeException(("Library.ClassReflection.isInstance(m"
+                + ".MapLayer, tiles)"));
+        };
+        if (!(Values.equal(Library.ClassReflection.isInstance(
+                               Library.MapLayer, Library.Touchable.enabled),
+                false))) {
+            throw new RuntimeException((("Library.ClassReflection.isInstance(m"
+                                            + ".MapLayer")
+                + ", Library.Touchable.enabled)"));
+        };
+        if (!(Values.equal(Library.ClassReflection.isAssignableFrom(
+                               Library.MapLayer, Library.TiledMapTileLayer),
+                true))) {
+            throw new RuntimeException((("Library.ClassReflection.isAssignable"
+                                            + "From(Library.Ma")
+                + "pLayer, Library.TiledMapTileLayer)"));
+        };
+        if (!(Values.equal(Library.ClassReflection.isInstance(Library.MapLayer,
+                               Library.ClassReflection.newInstance(Library.MapLayer)),
+                true))) {
+            throw new RuntimeException((("Library.ClassReflection.isInstance(m"
+                                            + ".MapLayer")
+                + (", Library.ClassReflection.newInstanc"
+                    + "e(Library.MapLa")
+                + "yer))"));
+        };
         tiles.setOffsetX(3);
         if (!(Values.equal(tiles.getRenderOffsetX(), 11))) {
             throw new RuntimeException("tiles.getRenderOffsetX()");

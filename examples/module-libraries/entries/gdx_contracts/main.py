@@ -33,6 +33,12 @@ parentLayer = m.MapLayer()
 parentLayer.setOffsetX(8)
 tiles = m.TiledMapTileLayer(3, 2, 16, 24)
 tiles.setParent(parentLayer)
+assert m.ClassReflection.getSimpleName(m.Touchable) == "Touchable", "m.ClassReflection.getSimpleName(m.Touchable)"
+assert m.ClassReflection.isEnum(m.Touchable) == True, "m.ClassReflection.isEnum(m.Touchable)"
+assert m.ClassReflection.isInstance(m.MapLayer, tiles) == True, "m.ClassReflection.isInstance(m.MapLayer, tiles)"
+assert m.ClassReflection.isInstance(m.MapLayer, m.Touchable.enabled) == False, "m.ClassReflection.isInstance(m.MapLayer, m.Touchable.enabled)"
+assert m.ClassReflection.isAssignableFrom(m.MapLayer, m.TiledMapTileLayer) == True, "m.ClassReflection.isAssignableFrom(m.MapLayer, m.TiledMapTileLayer)"
+assert m.ClassReflection.isInstance(m.MapLayer, m.ClassReflection.newInstance(m.MapLayer)) == True, "m.ClassReflection.isInstance(m.MapLayer, m.ClassReflection.newInstance(m.MapLayer))"
 tiles.setOffsetX(3)
 assert tiles.getRenderOffsetX() == 11, "tiles.getRenderOffsetX()"
 parentLayer.setOffsetX(16)

@@ -22,6 +22,9 @@ static void zx_module_init(void) {
   Value v_CircleMapObject = zx_import("ziran/gdx/contracts", "CircleMapObject");
   zx_set(api, "CircleMapObject", v_CircleMapObject);
   zxv_export("CircleMapObject", v_CircleMapObject);
+  Value v_ClassReflection = zx_import("ziran/gdx/contracts", "ClassReflection");
+  zx_set(api, "ClassReflection", v_ClassReflection);
+  zxv_export("ClassReflection", v_ClassReflection);
   Value v_CubemapSide = zx_import("ziran/gdx/contracts", "CubemapSide");
   zx_set(api, "CubemapSide", v_CubemapSide);
   zxv_export("CubemapSide", v_CubemapSide);

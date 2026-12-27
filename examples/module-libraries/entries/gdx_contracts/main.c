@@ -114,6 +114,51 @@ int main(void) {
   Value tiles =
       zx_call(zx_import("ziran/gdx/contracts", "TiledMapTileLayer"), 3, 2, 16, 24);
   zx_method(tiles, "setParent", parentLayer);
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/contracts", "ClassReflection"),
+                          "getSimpleName",
+                          zx_import("ziran/gdx/contracts", "Touchable")),
+                "Touchable")) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/contracts", "ClassReflection"), "isEnum",
+                          zx_import("ziran/gdx/contracts", "Touchable")),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/contracts", "ClassReflection"),
+                          "isInstance", zx_import("ziran/gdx/contracts", "MapLayer"),
+                          tiles),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_method(zx_import("ziran/gdx/contracts", "ClassReflection"), "isInstance",
+                    zx_import("ziran/gdx/contracts", "MapLayer"),
+                    zx_get(zx_import("ziran/gdx/contracts", "Touchable"), "enabled")),
+          zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/contracts", "ClassReflection"),
+                          "isAssignableFrom",
+                          zx_import("ziran/gdx/contracts", "MapLayer"),
+                          zx_import("ziran/gdx/contracts", "TiledMapTileLayer")),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/contracts", "ClassReflection"),
+                          "isInstance", zx_import("ziran/gdx/contracts", "MapLayer"),
+                          zx_method(zx_import("ziran/gdx/contracts", "ClassReflection"),
+                                    "newInstance",
+                                    zx_import("ziran/gdx/contracts", "MapLayer"))),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
   zx_method(tiles, "setOffsetX", 3);
   if (!zx_equal(zx_method(tiles, "getRenderOffsetX"), 11)) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));

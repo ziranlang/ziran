@@ -76,6 +76,45 @@ export function main() {
   (parentLayer as any).setOffsetX(8);
   const tiles: any = new m.TiledMapTileLayer(3, 2, 16, 24);
   (tiles as any).setParent(parentLayer);
+  if (!((m.ClassReflection as any).getSimpleName(m.Touchable) == "Touchable")) {
+    throw new Error("m.ClassReflection.getSimpleName(m.Touchable)");
+  }
+  if (!((m.ClassReflection as any).isEnum(m.Touchable) == true)) {
+    throw new Error("m.ClassReflection.isEnum(m.Touchable)");
+  }
+  if (!((m.ClassReflection as any).isInstance(m.MapLayer, tiles) == true)) {
+    throw new Error("m.ClassReflection.isInstance(m.MapLayer, tiles)");
+  }
+  if (
+    !(
+      (m.ClassReflection as any).isInstance(m.MapLayer, (m.Touchable as any).enabled) ==
+      false
+    )
+  ) {
+    throw new Error("m.ClassReflection.isInstance(m.MapLayer, m.Touchable.enabled)");
+  }
+  if (
+    !(
+      (m.ClassReflection as any).isAssignableFrom(m.MapLayer, m.TiledMapTileLayer) ==
+      true
+    )
+  ) {
+    throw new Error(
+      "m.ClassReflection.isAssignableFrom(m.MapLayer, m.TiledMapTileLayer)"
+    );
+  }
+  if (
+    !(
+      (m.ClassReflection as any).isInstance(
+        m.MapLayer,
+        (m.ClassReflection as any).newInstance(m.MapLayer)
+      ) == true
+    )
+  ) {
+    throw new Error(
+      "m.ClassReflection.isInstance(m.MapLayer, m.ClassReflection.newInstance(m.MapLayer))"
+    );
+  }
   (tiles as any).setOffsetX(3);
   if (!((tiles as any).getRenderOffsetX() == 11)) {
     throw new Error("tiles.getRenderOffsetX()");

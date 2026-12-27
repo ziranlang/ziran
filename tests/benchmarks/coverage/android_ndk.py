@@ -9,7 +9,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'coverage/compatibility'))
 from native import inventory
-from ndk_behavior import measure, record_moto
+from ndk_behavior import add_probes, measure, probe_options, record_moto
 
 
 def main():
@@ -19,16 +19,14 @@ def main():
     arm.add_argument('--record-moto', type=Path, help='Measure only ARMv7 and save for a matching host run')
     arm.add_argument('--use-moto', type=Path, help='Verify and include ARMv7 measurements from --record-moto')
     arm.add_argument('--moto', action='store_true', help='Include the ARMv7 reference over USB ADB')
-    probes = parser.add_mutually_exclusive_group()
-    probes.add_argument('--records', action='store_true', help='Check DNS records and seeded generators')
-    probes.add_argument('--io', action='store_true', help='Compare streams, option parsing and descriptor settings')
-    probes.add_argument('--posix', action='store_true', help='Run the separate POSIX and libc probe')
-    probes.add_argument('--extensions', action='store_true', help='Run the separate Bionic extension probe')
+    add_probes(parser)
     args = parser.parse_args()
+    if args.traps and (args.record_moto or args.use_moto or args.moto):
+        parser.error('--traps requires x86 references')
     if args.record_moto and args.report:
         parser.error('ARM-only measurements cannot produce a coverage report')
     pin = inventory('android-ndk', symbols=True)
-    options = dict(extensions=args.extensions, posix=args.posix, io=args.io, records=args.records)
+    options = probe_options(args)
     if args.record_moto:
         record_moto(pin, args.record_moto, samples=9, **options)
         return

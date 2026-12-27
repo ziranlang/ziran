@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.ziranlang.receiverprobe">
+    <application android:allowBackup="false" android:debuggable="true">
+        <receiver android:name=".AlarmReceiver" android:exported="false" android:process=":alarms" />
+        <receiver android:name=".HueReceiver" android:exported="false" android:process=":alarms" />
+    </application>
+</manifest>

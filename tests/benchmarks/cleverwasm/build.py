@@ -55,7 +55,9 @@ def build_external_host(work, cpu, *, root=ROOT):
     Called in refresh's canonical source capture window. This creates its own
     cache outside Git and captures the actual transitive preprocessing closure.
     """
-    query = ['make', '-s', '-j1', '-Bn', '--no-print-directory', 'build/ziran-run']
+    # Make matches targets literally. The runtime exports an absolute BUILD_DIR,
+    # but both the canonical build and its dry run request relative build/ targets.
+    query = ['make', '-s', '-j1', '-Bn', '--no-print-directory', 'BUILD_DIR=build', 'build/ziran-run']
     def read_recipe():
         plan = execute(query, cwd=root, phase='external host recipe', timeout=45).stdout
         return runner_recipe(plan.decode())
@@ -214,7 +216,7 @@ def main(work, *, inputs_only=False):
     if inputs_only:
         print(f'Prepared {len(rows)} unique workloads for refresh.py')
         return
-    subprocess.run(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run'], check=True)
+    subprocess.run(['make', '-s', '-j1', 'BUILD_DIR=build', 'build/ziran-compile', 'build/ziran-run'], check=True)
     for name in ['ziran-compile', 'ziran-run']:
         shutil.copy2(ROOT / 'build' / name, work)
     (work / 'revision.json').write_text(json.dumps({

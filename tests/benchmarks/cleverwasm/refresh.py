@@ -210,7 +210,7 @@ def refresh(options, budget):
     before = snapshot()
     save(work / 'inputs-before.json', before)
     os.environ.update(MAKEFLAGS='-j1', ZIRAN_ROOT=str(ROOT), BUILD_DIR=str(ROOT / 'build'))
-    execute(['make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run'],
+    execute(['make', '-s', '-j1', 'BUILD_DIR=build', 'build/ziran-compile', 'build/ziran-run'],
             cwd=ROOT, phase='canonical compiler and runner build')
     assert snapshot() == before, 'Inputs changed during canonical build'
     for name in ['ziran-compile', 'ziran-run']:
@@ -225,9 +225,13 @@ def refresh(options, budget):
         if source.suffix in {'.py', '.h', '.c', '.sh'}:
             copy_file(source, frozen / source.name)
     sdk = work / 'sdk'
-    for sub in ['src', 'modules/host']:
+    # Even a C entry can import SDK code for value parents and JSON. Keep
+    # those implementation files and their shared headers in the frozen SDK.
+    for sub in ['src', 'modules/host', 'modules/javascript', 'modules/json',
+                'modules/bytes', 'modules/math', 'modules/text', 'modules/time']:
         for source in (ROOT / sub).rglob('*'):
             if source.is_file() and (source.suffix in {'.h', '.inc', '.def'} or
+                                     (sub == 'modules/javascript' and source.suffix == '.c') or
                                      source.name in {'compiled.c', 'provider_abi.c'}):
                 copy_file(source, sdk / source.relative_to(ROOT))
     sdk_inputs = manifest(sdk)

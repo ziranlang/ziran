@@ -5,9 +5,9 @@ The inventory includes every entry in the pinned upstream conformance directory.
 It runs standalone `.ts` scripts regardless of size or compiler-option comments.
 Declaration files, other source kinds, virtual projects, references, dependency
 imports and suppression directives remain visible as untested. The filter is
-conservative. It ignores full-line `//` comments after screening directives,
-but mentions in trailing or block comments can still exclude a file. Both
-compilers receive the original source.
+conservative. After screening directives it ignores `//` comments on lines
+with no earlier quote, backtick or slash. Mentions in other comments can still
+exclude a file. Both compilers receive the original source.
 
 For each selected script, `conformance.ts` compares acceptance or the first error
 code with TypeScript 7.0.2. Both checkers see one file at a time with strict

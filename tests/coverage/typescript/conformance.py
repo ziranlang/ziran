@@ -19,9 +19,9 @@ def standalone(name, source):
         return False
     if re.search(r'<reference\b|@ts-', source):
         return False
-    # A comment on its own line can describe imports without loading them.
-    # Keep the original source intact for both compilers.
-    body = re.sub(r'^[ \t]*//[^\r\n]*', '', source, flags=re.M)
+    # Ignore line comments only when no preceding quote, template or slash
+    # could put // inside another token. Both checkers see the original text.
+    body = re.sub(r"""^([^'"`/\r\n]*)//[^\r\n]*""", r'\1', source, flags=re.M)
     return not re.search(r'\b(?:import|require)\b|\bfrom\s*[\'\"]', body)
 
 

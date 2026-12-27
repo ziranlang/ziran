@@ -106,6 +106,9 @@ class NdkProbes(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Wrong ARM reference symbols'):
             behavior.check_moto_results(probe, names, {})
 
+    def test_service_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('services', 5, 33)
+
     def test_numeric_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('numeric', 3, 37)
 

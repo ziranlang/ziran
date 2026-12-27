@@ -7,7 +7,7 @@ import ndk_behavior as behavior
 
 
 HEADERS = ('stdlib.h', 'android/fdsan.h', 'sys/xattr.h', 'signal.h', 'unistd.h', 'sys/stat.h', 'zlib.h',
-           'sys/file.h', 'sys/uio.h', 'sys/un.h', 'sys/socket.h', 'sys/mman.h', 'pwd.h', 'grp.h')
+           'sys/file.h', 'sys/uio.h', 'sys/un.h', 'sys/socket.h', 'sys/mman.h', 'pwd.h', 'grp.h', 'netdb.h')
 COMMON = '''#include <zx.h>
 /* Application identifiers must not collide with the zip implementation. */
 typedef struct { int a; } Output;
@@ -29,6 +29,8 @@ size_t length;
 FIRST = '''
     char *argv[]={"app","-abvalue",NULL};
     if (optind!=1 || opterr!=1 || optopt!=63 || getopt(2,argv,"ab:")!='a') return zxv_number(-1);
+    setservent(1);
+    if (!getservent()) return zxv_number(-45);
     setpwent();
     setgrent();
     if (!getpwent() || !getgrent() || !getgrent()) return zxv_number(-43);
@@ -74,6 +76,9 @@ SECOND = '''
     if (opterr || getopt(2,argv,"ab:")!='b' || optind!=2 || !optarg || strcmp(optarg,"value")) {
         return zxv_number(-7);
     }
+    struct servent *service=getservent();
+    if (!service || strcmp(service->s_name,"echo") || service->s_port!=htons(7)) return zxv_number(-46);
+    endservent();
     struct passwd *user=getpwent();
     struct group *group=getgrent();
     if (!user || strcmp(user->pw_name,"daemon") || !group || strcmp(group->gr_name,"bin")) {
@@ -158,7 +163,7 @@ export function main() {
             actual = behavior.command(*command).split()
             if actual != ['1', '2']:
                 raise ValueError(f'{command[0].name} returned {actual}')
-            print(command[0].name, 'shared file, seal, socket, account, pipe, lock, stream, environment, signal, option and compression state passed')
+            print(command[0].name, 'shared file, seal, socket, account, service, pipe, lock, stream, environment, signal, option and compression state passed')
 
 
 if __name__ == '__main__':

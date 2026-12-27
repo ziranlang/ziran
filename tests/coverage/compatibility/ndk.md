@@ -570,6 +570,13 @@ Both x86 references enumerate 545 records. They return aliases in the result
 but match only primary names, distinguish protocol case, take ports in network
 byte order and preserve the enumeration position across direct lookups.
 
+Run `python3 tests/coverage/compatibility/ndk_service_table.py` to compare
+all service records and 48 named resolution and formatting results with both
+x86 Bionic references, ZX and native. The extra comparisons add no API credit.
+Use `npm run coverage:android-ndk -- --services` for the five exported functions
+and `python3 tests/benchmarks/coverage/android_ndk.py --services --report site/assets/android-ndk-services.json`
+for timing. Coordinate Moto use before adding `--moto`.
+
 ## Diagnostic output and termination
 
 `python3 tests/coverage/compatibility/ndk_diagnostics_reference.py` checks

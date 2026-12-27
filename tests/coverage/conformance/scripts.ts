@@ -5,6 +5,9 @@ export type ScriptCase = {
   includes?: string[];
   strict?: boolean;
   async?: boolean;
+  module?: boolean;
+  dependencies?: Record<string, string>;
+  throws?: string;
 };
 
 export function countedAssertions(source: string) {
@@ -41,9 +44,28 @@ export function scriptHarness(harness: Record<string, string>, includes: string[
 
 // Use the same function boundary and directive in each engine. Script-level
 // `this` is the global object even for a strict body.
-export function scriptBody({ source, strict }: ScriptCase) {
+export function scriptBody({ source, strict, module, throws }: ScriptCase) {
+  if (module) {
+    return source;
+  }
   const call = /\bthis\b/.test(source) ? ".call(globalThis)" : "()";
-  return `function __test262() {\n${strict ? '"use strict";' : ""}\n${source}\n}\n__test262${call};`;
+  const invoke = `__test262${call}`;
+  if (
+    throws &&
+    ![
+      "TypeError",
+      "ReferenceError",
+      "SyntaxError",
+      "RangeError",
+      "Test262Error"
+    ].includes(throws)
+  ) {
+    throw Error(`Unknown Test262 exception ${throws}`);
+  }
+  const check = throws
+    ? `assert.throws(${throws}, function(){ ${invoke}; });`
+    : invoke + ";";
+  return `function __test262() {\n${strict ? '"use strict";' : ""}\n${source}\n}\n${check}`;
 }
 
 export function scriptProgram(item: ScriptCase, helpers: string) {

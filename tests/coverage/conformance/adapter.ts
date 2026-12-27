@@ -145,11 +145,39 @@ export function runtimeAdapter({
 }: Adapter) {
   const image = path.join(scratch, "case.zx");
   function compare(item: Fixture, upstream = false): Result {
+    if (!item.dependencies) {
+      return runCase(item, upstream);
+    }
+    // Keep relative module names and self imports intact, with no files left
+    // over for the next case that intentionally imports a missing module.
+    const folder = fs.mkdtempSync(path.join(scratch, "graph-"));
+    try {
+      const local = (name: string) => {
+        if (
+          !name.startsWith("test/") ||
+          path.normalize(name) !== name ||
+          !name.endsWith(".js")
+        ) {
+          throw Error(`Invalid Test262 module path ${name}`);
+        }
+        const file = path.join(folder, name);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        return file;
+      };
+      for (const [name, text] of Object.entries(item.dependencies)) {
+        fs.writeFileSync(local(name), text);
+      }
+      return runCase(item, upstream, local(item.id));
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true });
+    }
+  }
+  function runCase(item: Fixture, upstream: boolean, entry?: string): Result {
     const { id, source, includes } = item;
     const helpers = includes && scriptHarness(corpus.harness, includes);
     // Use the Script grammar for Test262 function bodies so ordinary
     // functions can still use await as an identifier.
-    const file = path.join(scratch, upstream ? "case.js" : "case.mjs");
+    const file = entry ?? path.join(scratch, upstream ? "case.js" : "case.mjs");
     let expected: string | undefined;
     let reference: string | undefined;
     const referenceErrors: string[] = [];
@@ -162,6 +190,7 @@ export function runtimeAdapter({
       );
     const node = [
       "--max-old-space-size=192",
+      ...(entry ? ["--experimental-vm-modules"] : []),
       worker,
       "reference",
       ...(useCoreJs ? [references.builtins] : [])
@@ -183,12 +212,21 @@ export function runtimeAdapter({
       : [[undefined, process.execPath, node, 5000]];
     // Send only helpers requested by this file. Async completion needs a
     // process event loop, which engine262's synchronous worker cannot verify.
-    if (item.async) {
+    if (entry) {
+      engines.splice(1);
+    } else if (item.async) {
       engines.splice(2);
     }
     const input = JSON.stringify(
       helpers
-        ? { source: scriptBody(item), helpers, async: item.async }
+        ? {
+            source: scriptBody(item),
+            helpers,
+            async: item.async,
+            id,
+            module: item.module,
+            dependencies: item.dependencies
+          }
         : {
             source,
             harness: upstream
@@ -247,7 +285,8 @@ export function runtimeAdapter({
         : source;
     fs.writeFileSync(
       file,
-      `import { print, createRealm } from "ziran";\nexport function main() {\n${body}\n}\n`
+      `import { print, createRealm } from "ziran";\n` +
+        (item.module ? body : `export function main() {\n${body}\n}\n`)
     );
     // Test262 workers compile and execute concurrently. Count queueing and
     // disk stalls in a bounded wall-clock budget, with no retries or lost errors.

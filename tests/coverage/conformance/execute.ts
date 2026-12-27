@@ -1,6 +1,7 @@
 // Run in a disposable process. The parent enforces wall time and output limits.
 import fs from "node:fs";
 import vm from "node:vm";
+import { runGraph } from "./modules.ts";
 import { counted, counter } from "./assertions.ts";
 
 // Test262 exercises the realm's Function and GeneratorFunction constructors
@@ -73,7 +74,9 @@ if (process.argv[2] === "parse") {
     process.on("unhandledRejection", () => {});
   }
 } else {
-  const { source, harness, helpers, async } = JSON.parse(fs.readFileSync(0, "utf8"));
+  const { source, harness, helpers, async, id, module, dependencies } = JSON.parse(
+    fs.readFileSync(0, "utf8")
+  );
   const builtins =
     (harness || helpers) && process.argv[3]
       ? new vm.Script(fs.readFileSync(process.argv[3], "utf8"))
@@ -114,7 +117,16 @@ if (process.argv[2] === "parse") {
       process.on("unhandledRejection", () => {});
     }
     run(helpers);
-    run(source);
+    if (dependencies) {
+      try {
+        await runGraph(realm, id, source, module, dependencies);
+      } catch (error) {
+        console.error(String(error));
+        process.exit(1);
+      }
+    } else {
+      run(source);
+    }
     if (!async) {
       console.log(run("__checks"));
     }

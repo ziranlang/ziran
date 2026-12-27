@@ -158,6 +158,36 @@ probe(
 );
 probe("java.lang.Class.getName()", "int[][].class.getName()");
 probe(
+  "java.lang.Class.getTypeName()",
+  'int[][].class.getTypeName()+"/"+String[].class.getTypeName()+"/"+Main.class.getTypeName()'
+);
+probe(
+  "java.lang.Class.descriptorString()",
+  'initial+"/"+void.class.descriptorString()+"/"+boolean.class.descriptorString()+"/"+int[][].class.descriptorString()+"/"+String[][].class.descriptorString()+"/"+Main.class.descriptorString()+"/"+java.util.Map.Entry.class.descriptorString()',
+  "",
+  "",
+  "static String initial = int.class.descriptorString();"
+);
+probe(
+  "java.lang.Class.getPackageName()",
+  'void.class.getPackageName()+"/"+long[][].class.getPackageName()+"/"+String.class.getPackageName()+"/"+Main[].class.getPackageName()'
+);
+probe(
+  "java.lang.Class.isPrimitive()",
+  "void.class.isPrimitive() && double.class.isPrimitive() && !int[].class.isPrimitive() && !String.class.isPrimitive()"
+);
+probe(
+  "java.lang.Class.componentType()",
+  "String[][].class.componentType()==String[].class && byte[].class.componentType()==byte.class && Main.class.componentType()==null"
+);
+probe(
+  "java.lang.Class.getModifiers()",
+  'initial+"/"+String.class.getModifiers()',
+  "",
+  "",
+  "static int initial = java.util.Map.Entry.class.getModifiers();"
+);
+probe(
   "java.lang.Class.isInstance(java.lang.Object)",
   "Parent.class.isInstance(child) && !Parent.class.isInstance(null) && !Child.class.isInstance(new Parent())",
   "Child child=new Child();",

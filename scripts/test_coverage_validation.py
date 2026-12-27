@@ -293,6 +293,19 @@ class CoverageEvidenceTest(unittest.TestCase):
         self.assertEqual(counts['passed'], observations.count('pass'))
         self.assertEqual(counts.get('rejected', 0), observations.count('reject'))
 
+    def test_typescript_conformance_evidence(self):
+        suite = site.read_snapshot('typescript')['typescript']
+        cases = [r for r in suite['results'] if r['id'].startswith('conformance/')]
+        for row in cases:
+            evidence.validate_ts_conformance(row)
+        accepted = next(r for r in cases if r['expected'] == 'accept' and r['status'] == 'pass')
+        rejected = next(r for r in cases if r['expected'] != 'accept' and r['status'] == 'pass')
+        for bad in [dict(accepted, observed='TS2322'), dict(rejected, observed=None),
+                    dict(accepted, feature=rejected['feature']), dict(rejected, status='fail'),
+                    dict(rejected, backends=accepted['backends'])]:
+            with self.subTest(case=bad['id']), self.assertRaisesRegex(ValueError, 'conformance'):
+                evidence.validate_ts_conformance(bad)
+
     def test_lua_references_and_totals(self):
         suite = site.read_snapshot('lua')['lua']
         self.assertIn('Lua 5.1 + LuaJIT 2.1.1737090214', site.catalog_suite_card('lua', suite))

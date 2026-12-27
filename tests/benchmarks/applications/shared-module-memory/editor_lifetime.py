@@ -2,6 +2,7 @@
 from contextlib import ExitStack
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 from statistics import median
@@ -70,7 +71,8 @@ def exercise(out):
         for k, app in producers.items():
             assert backing(app, hashes, guest) == images[k]
             finish_editor(conn, app)
-        hashes['ziran-ui'] = live['A']['exe']
+        if any(app['exe'] != hashes['ziran-ui'] for app in (producers['A'], live['A'])):
+            raise RuntimeError('renderer changed at launch, warm the current build first')
         print(json.dumps(dict(hashes=hashes, images=images, ids=ids)), file=out, flush=True)
         for i in range(1, 241):
             elapsed, prefixes = {}, {}
@@ -84,15 +86,24 @@ def exercise(out):
                     assert identity(app) == ids[k] and backing(app, hashes, guest) == images[k]
                     pilot.check(app['env'], app['path'], app['value'])
             resources = {k: sample(a) for k, a in live.items()}
-            swap = {k: pilot.rollup(a['proc'].pid)['SwapPss'] for k, a in live.items()}
-            print(json.dumps(dict(round=i, resources=resources, swap=swap, seconds=elapsed, prefixes=prefixes)), file=out, flush=True)
+            swap, pss, ticks = {}, {}, {}
+            for k, app in live.items():
+                pid = app['proc'].pid
+                memory = [pilot.rollup(child) for child in pilot.tree(pid)]
+                swap[k] = sum(m['SwapPss'] for m in memory)
+                pss[k] = sum(m['Pss'] for m in memory)
+                info = stat(pid)
+                ticks[k] = info['user_ticks'] + info['system_ticks']
+            print(json.dumps(dict(round=i, resources=resources, swap=swap, seconds=elapsed,
+                                  prefixes=prefixes, pss=pss, ticks=ticks)), file=out, flush=True)
         finish_editor(conn, live['A'])
         save(conn, live['B'], 7777)
         finish_editor(conn, live['B'])
         for app in producers.values():
             pilot.check(app['env'], app['path'], app['value'])
         final = pilot.binaries('AB')
-        assert all(final[k] == hashes[k] for k in ('workbook.zx', 'werk', 'workbook.zx.bin'))
+        if final != hashes:
+            raise RuntimeError('binary drift during editor run')
         print(json.dumps(dict(closed=True)), file=out)
 
 
@@ -103,19 +114,39 @@ def report(path):
         raise ValueError('incomplete sequence')
     if header['ids']['A'] == header['ids']['B'] or header['images']['A'][:2] == header['images']['B'][:2]:
         raise ValueError('expected distinct editors and images')
+    extended = any('pss' in row or 'ticks' in row for row in rows)
+    previous = dict.fromkeys('AB', 0)
     for row in rows:
         for k in 'AB':
             values = row['resources'][k]
             if len(values) != 4 or any(type(x) is not int or x <= 0 for x in values):
                 raise ValueError(f"invalid sample at round {row['round']}")
+            duration = row['seconds'][k]
+            if type(duration) not in (float, int) or not math.isfinite(duration) or duration <= 0:
+                raise ValueError('invalid edit time')
+            if extended:
+                pss = row.get('pss', {}).get(k)
+                ticks = row.get('ticks', {}).get(k)
+                if type(pss) is not int or pss <= 0 or type(ticks) is not int or ticks < previous[k]:
+                    raise ValueError('invalid PSS or CPU sample')
+                previous[k] = ticks
             if row['swap'][k]:
                 raise ValueError(f"swapped {k} at round {row['round']}, exclude from memory comparison")
+    if extended:
+        combined = [row['pss']['A'] + row['pss']['B'] for row in rows]
+        print('combined sampled PSS KiB median and maximum', median(combined), max(combined))
     for k in 'AB':
-        print('max edit and readback seconds', max(row['seconds'][k] for row in rows))
-        print(k, header['ids'][k], 'rounds, median descriptors, threads, maps, private KiB, idle private KiB')
+        elapsed = sorted(row['seconds'][k] for row in rows)
+        print(k, 'edit and readback seconds median, p95, max',
+              median(elapsed), elapsed[math.ceil(.95*len(elapsed))-1], elapsed[-1])
+        if extended:
+            print(k, 'main process CPU ticks between first and last sample',
+                  rows[-1]['ticks'][k] - rows[0]['ticks'][k])
+        print(k, header['ids'][k], 'rounds, median descriptors, threads, maps, active private KiB, idle private KiB')
         for i in range(0, len(rows), 40):
             block = [row['resources'][k] for row in rows[i:i+40]]
-            print(i+1, i+40, *map(median, zip(*block)), block[19][-1], block[39][-1])
+            active = [r[-1] for j, r in enumerate(block, 1) if j % 20]
+            print(i+1, i+40, *list(map(median, zip(*block)))[:3], median(active), block[19][-1], block[39][-1])
 
 
 if __name__ == '__main__':

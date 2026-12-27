@@ -157,9 +157,25 @@ class NativeReports(unittest.TestCase):
                 self.assertIn(f'<td>{ns / 1_000_000:.3f}</td>', table)
         self.assertEqual(site_ndk.benchmark_table({}), '')
 
+    def test_ndk_file_partitions_preserve_every_host_measurement(self):
+        base = json.loads(site_ndk.REPORT.read_text())
+        path = site_ndk.REPORT.with_name('android-ndk-files.json')
+        original = json.loads(path.read_text())
+        site_ndk.merge_capture(base['results'], original, site_ndk.ndk_files)
+        saved = site_ndk.ROOT / 'tests/benchmarks/coverage' / path.name
+        site_ndk.check_benchmark(original, json.loads(saved.read_text()))
+        self.assertEqual(original['abis'], list(site_ndk.targets.HOST))
+        combined = base['results']
+        for key in ('fileops', 'linkmeta'):
+            path, probe, _ = site_ndk.CAPTURES[key]
+            combined = site_ndk.merge_capture(combined, json.loads(path.read_text()), probe)
+        additions = [row for old, row in zip(base['results'], combined)
+                     if row != old and row['id'].split('/')[0] in site_ndk.targets.HOST]
+        self.assertEqual(additions, original['results'])
+
     def test_ndk_special_inputs_and_trap_targets_are_required(self):
         prior = json.loads(site_ndk.REPORT.read_text())['results']
-        for key in ('special', 'traps', 'objects', 'signals', 'files', 'zlib', 'gzip'):
+        for key in ('special', 'traps', 'objects', 'signals', 'fileops', 'linkmeta', 'zlib', 'gzip'):
             path, probe, _ = site_ndk.CAPTURES[key]
             report = json.loads(path.read_text())
             headers = ['modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h']
@@ -168,7 +184,7 @@ class NativeReports(unittest.TestCase):
                                 'stdlib.h', '__random.h', 'errno.h'])
             if key == 'signals':
                 headers.extend(['signal.h', '__sigset.h', '__signal_mask.h', 'setjmp.h', 'stdlib.h', 'errno.h'])
-            if key in ('files', 'gzip'):
+            if key in ('fileops', 'linkmeta', 'gzip'):
                 headers.extend(['__filesystem.h', '__descriptors.h', '__fd_io.h'])
             if key in ('zlib', 'gzip'):
                 headers.extend(['zlib.h', '__gzfile.h', *probe.MODULE_INPUTS])

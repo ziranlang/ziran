@@ -42,6 +42,30 @@ def checks():
         if (other < 0) return 31;
         ok = !{read}(other) && {read}(fd) == owner;
         if (close(other) || {release}(fd, owner)) return 32;''' + END
+    # dup2/dup3 and close_range operate below Bionic's tagged close. The
+    # tag stays with the number even when the kernel replaces its file.
+    for op in ('dup2(other, fd)', 'dup3(other, fd, O_CLOEXEC)'):
+        flag = 'FD_CLOEXEC' if 'dup3' in op else '0'
+        yield read, 'replace owned descriptor via ' + op, START + f'''
+            int other = open("owned", O_CREAT | O_EXCL | O_RDWR, 0600);
+            if (other < 0 || unlink("owned") || write(other, "y", 1) != 1) return 38;
+            {exchange}(fd, 0, owner);
+            char byte = 0;
+            ok = {op} == fd && fcntl(fd, F_GETFD) == {flag} &&
+                 pread(fd, &byte, 1, 0) == 1 && byte == 'y' &&
+                 {read}(fd) == owner && !{read}(other);
+            if ({release}(fd, owner) || close(other)) return 39;''' + END
+    for op in ('close_range(fd, fd, 0)', 'close(fd)'):
+        disable = f'{put}(ANDROID_FDSAN_ERROR_LEVEL_DISABLED);' if op == 'close(fd)' else ''
+        yield read, 'ownership after ' + op, START + f'''
+            {exchange}(fd, 0, owner);
+            {disable}
+            if ({op}) return 40;
+            errno = 0;
+            ok = fcntl(fd, F_GETFD) == -1 && errno == EBADF && {read}(fd) == owner;
+            int other = open("owned", O_CREAT | O_EXCL | O_RDWR, 0600);
+            ok = ok && other == fd && {read}(other) == owner;
+            if (other < 0 || unlink("owned") || {release}(other, owner)) return 41;''' + END
     yield exchange, 'acquire transfer and clear', START + f'''
         ok = !{read}(fd);
         {exchange}(fd, 0, owner);

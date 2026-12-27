@@ -2,7 +2,7 @@
 
 The [rendered comparison](shovey-benchmarks-linux.json) measured **1.188696×** on Linux. Over seven alternating pairs, ZX took 1,384.721 ms and stock LÖVE 11.5 with LuaJIT took 1,646.013 ms from launch to exit. ZX was 15.87% quicker by elapsed time. The 1.2× threshold required at most 1,371.6775 ms at this stock median. The shared 2× goal required at most 823.0065 ms. Both remain open.
 
-The [earlier run](../../../../site/assets/shovey-benchmarks-linux.json) had a higher ratio of 1.282360× on Alpha, an Intel Core i7-8700. These measurements used a Ryzen 9 9950X, different game and SDK inputs, and a different stock installation. The ratios describe the respective pairs. The difference cannot isolate the effect of a code change.
+The [earlier run](https://git.waozi.xyz/ziran/ziran/src/commit/e95baab83d375f4f00140bab01e4a7e6506907e3/site/assets/shovey-benchmarks-linux.json) had a higher ratio of 1.282360× on Alpha, an Intel Core i7-8700. These measurements used a Ryzen 9 9950X, different game and SDK inputs, and a different stock installation. The ratios describe the respective pairs. The difference cannot isolate the effect of a code change.
 
 The [verification](shovey-verification.json) covered 5,909 artifacts and passed again on the retained build before cleanup. The score includes every sample, including the 3,017.243 ms LÖVE launch. All 14 rendered runs solved Classic 1 in 51 moves at cell 226. Every campaign replay matched all 176 boards. A separate CPU profile had 507 overruns for 164 samples and cannot identify the cause of the performance gap.
 

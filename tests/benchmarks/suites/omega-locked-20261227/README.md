@@ -19,7 +19,7 @@ All seven pairs matched the final states of all 176 boards. The separate campaig
 
 ## Evidence
 
-[Rendered and campaign samples](../../../../site/assets/shovey-benchmarks-linux.json) · [Phase samples](../../../../site/assets/shovey-phases-linux.json) · [Verification](verification.json) · [Procedure](../../applications/shovey/README.md)
+[Rendered and campaign samples](https://git.waozi.xyz/ziran/ziran/src/commit/22ecd2fed0ef4fed0e5fa72107a2c28f3367c775/site/assets/shovey-benchmarks-linux.json) · [Phase samples](https://git.waozi.xyz/ziran/ziran/src/commit/22ecd2fed0ef4fed0e5fa72107a2c28f3367c775/site/assets/shovey-phases-linux.json) · [Verification](verification.json) · [Procedure](../../applications/shovey/README.md)
 
 Job `c151ce2f67430d64453394059204688548b0` used an AMD Ryzen 9 9950X with private Xvfb, software GL and ext4 on a shared host with intermittent swap activity. All three snapshots of 8,634 files had SHA-256 `1b9970d650addf5c7360ad5a02d5e55aa2939e2f42f398cd25d4ecba7571e19e`. Verification checked 5,912 artifacts. The largest reaped child reached 1,847,963,648 bytes of resident memory.
 

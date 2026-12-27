@@ -40,7 +40,7 @@ the guest and C99 adapter and exclude the host. Each body's ID is counted
 once per image when entered.
 
 The [raw expanded report](cleverwasm-expanded.json) retains the other 151
-rows from the [fixed report](../../../site/assets/cleverwasm-benchmarks-linux.json)
+rows from the [fixed report](https://git.waozi.xyz/ziran/ziran/src/commit/8d7b0e145efda1da0a73fc9059e61684c6878572/site/assets/cleverwasm-benchmarks-linux.json)
 unchanged. The new pairs add 440 warm calls and 264 warmups from 88 fresh
 processes. All returned the expected result. The [same timing protocol](../cleverwasm/README.md)
 applies to both sets. Among the 86 unpaired inputs, 84 have no measurement

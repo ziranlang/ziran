@@ -98,13 +98,13 @@ Separate loading and execution-only intervals remain unmeasured here. Saved core
 | [uxn](zx01-uxn.json) | Not recorded in JSON; file date is not a capture timestamp | Original suite contract only; no inferred UI/runtime parity |
 | [loading](zx01-current-load.json) | Not recorded in JSON; file date is not a capture timestamp | Original suite contract only; no inferred UI/runtime parity |
 | [production](zx01-production.json) | Not recorded in JSON; file date is not a capture timestamp | Original suite contract only; no inferred UI/runtime parity |
-| [core](../../../site/assets/core-results.json) | 2026-12-17T19:33:12.006244+00:00 | Saved core clients: fresh-process ZX versus CPython; math reference uses NumPy |
+| [core](https://git.waozi.xyz/ziran/ziran/src/commit/0d9264aea3b635de4e35a8da72ba0195a4171257/site/assets/core-results.json) | 2026-12-17T19:33:12.006244+00:00 | Saved core clients: fresh-process ZX versus CPython; math reference uses NumPy |
 | [typed](typed-frame.json) | Not recorded in JSON; file date is not a capture timestamp | Saved typed before/after cases; not a cross-runtime comparison |
 | [wasm](cleverwasm-current-20261217-fixed65.json) | 2026-12-17T01:07:53+00:00 | Saved cleverWASM suite: original warm exports and packaging, 65 matched contracts |
 | [ui](gui-current-20261218.json) | 2026-12-18T00:36:46-0300 | Saved actual UI sessions, including counter; no Uxn/JVM/Dis parity |
 | [application](shovey-current-20261219-verification.json) | Not recorded in JSON; file date is not a capture timestamp | Saved Shovey verification: 7 rendered win pairs; ZX01 AOT versus stock LOVE/LuaJIT |
-| [application_raw](../../../site/assets/shovey-benchmarks-linux.json) | 2026-12-19T08:04:49+00:00 | Original Shovey scored report with raw samples, artifacts and environment |
-| [application_phases](../../../site/assets/shovey-phases-linux.json) | 2026-12-19T08:16:57+00:00 | Separate instrumented Shovey campaign phases; not the rendered score |
+| [application_raw](https://git.waozi.xyz/ziran/ziran/src/commit/0d9264aea3b635de4e35a8da72ba0195a4171257/site/assets/shovey-benchmarks-linux.json) | 2026-12-19T08:04:49+00:00 | Original Shovey scored report with raw samples, artifacts and environment |
+| [application_phases](https://git.waozi.xyz/ziran/ziran/src/commit/0d9264aea3b635de4e35a8da72ba0195a4171257/site/assets/shovey-phases-linux.json) | 2026-12-19T08:16:57+00:00 | Separate instrumented Shovey campaign phases; not the rendered score |
 
 These saved captures were not rerun or certified against this SDK. Their original raw samples and source/tool hashes define their scope. Selected saved measurements, including real core allocation counters and the application result, are copied into JSON without merging them into the new process comparison.
 

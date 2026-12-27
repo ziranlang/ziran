@@ -33,7 +33,7 @@ The [GUI capture](gui.md) supplies 51 paired Linux and Chromium measurements acr
 
 ## Linux LÖVE
 
-[Earlier report](../../../../site/assets/love-benchmarks-linux.json) measured 2026-12-16. [Raw samples](love-linux.json) measured 2026-12-26T19:39:38+00:00.
+[Earlier report](https://git.waozi.xyz/ziran/ziran/src/commit/e95baab83d375f4f00140bab01e4a7e6506907e3/site/assets/love-benchmarks-linux.json) measured 2026-12-16. [Raw samples](love-linux.json) measured 2026-12-26T19:39:38+00:00.
 
 LÖVE 11.5 used stock LuaJIT. Both players used llvmpipe. The ZX guest reports a LuaJIT compatibility version, which does not identify its execution engine. The current runner executes the compiled ZX image. This capture does not count native or interpreted entries. The native timer is unchanged by the WebGL-only batching edit. The old numeric-loop median was under one microsecond for 100,000 steps. The ratio is highly sensitive to that small denominator and does not isolate an SDK change.
 
@@ -66,7 +66,7 @@ LÖVE 11.5 used stock LuaJIT. Both players used llvmpipe. The ZX guest reports a
 
 ## CUI
 
-[Earlier report](../../../../site/assets/cui-benchmarks.json) measured 2026-12-16. [Raw samples](cui.json) measured 2026-12-26T19:40:38+00:00.
+[Earlier report](https://git.waozi.xyz/ziran/ziran/src/commit/e95baab83d375f4f00140bab01e4a7e6506907e3/site/assets/cui-benchmarks.json) measured 2026-12-16. [Raw samples](cui.json) measured 2026-12-26T19:40:38+00:00.
 
 All 57 RGBA digests per scene matched direct C, every pair and the earlier baseline. Both implementations became faster. The initial driver link failed before timing. The working driver links the SDK JSON host and uses the current header and package import paths.
 
@@ -83,7 +83,7 @@ All 57 RGBA digests per scene matched direct C, every pair and the earlier basel
 
 ## WASM-4
 
-[Earlier report](../../../../site/assets/wasm4-benchmarks.json) measured 2026-12-17. [Raw samples](wasm4.json) measured 2026-12-26T19:41:44.147Z.
+[Earlier report](https://git.waozi.xyz/ziran/ziran/src/commit/e95baab83d375f4f00140bab01e4a7e6506907e3/site/assets/wasm4-benchmarks.json) measured 2026-12-17. [Raw samples](wasm4.json) measured 2026-12-26T19:41:44.147Z.
 
 The initial harness required obsolete zero feature bits. The fresh run used the current ZX01 mask and compared all seven seeded framebuffers per workload across both engines. The 128-call brackets exclude the separate execution diagnostic. It found 68 image bodies, 68 JavaScript compiled bodies, 21 numeric candidates and 13 linked roots. All 16,926 numeric attempts succeeded, with zero guard rejections and zero interpreted entries. Chromium changed from 156.0.8078.114 to 156.0.8078.159.
 
@@ -103,7 +103,7 @@ The initial harness required obsolete zero feature bits. The fresh run used the 
 
 Both apps used the same PowerVR Rogue GE8320 on Android 9, ARMv7. The numeric loop was the only ZX improvement. Pixel callbacks went from 21.420 to 980.186 ms while stock stayed near 8.5 ms. Rigid bodies and contact detection still beat stock despite regressing against the earlier ZX values. The current ZX guest returns a LuaJIT compatibility version. This run has no execution counters. The host also ran independent app builds during the device test. Both disposable packages were removed and their absence was verified.
 
-[Earlier report](../../../../site/assets/love-benchmarks-android.json) measured 2026-12-16. [Raw samples](love-android.json) measured 2026-12-27T00:03:51+00:00. [Input checks](love-android-inputs.json) cover 2,519 files. All 960 samples passed validation. ZX was faster than the current reference in 2 of 24 workloads.
+[Earlier report](https://git.waozi.xyz/ziran/ziran/src/commit/e95baab83d375f4f00140bab01e4a7e6506907e3/site/assets/love-benchmarks-android.json) measured 2026-12-16. [Raw samples](love-android.json) measured 2026-12-27T00:03:51+00:00. [Input checks](love-android-inputs.json) cover 2,519 files. All 960 samples passed validation. ZX was faster than the current reference in 2 of 24 workloads.
 
 Across 24 comparable rows, ZX improved on 1 and slowed on 23. Median row time changed by +263.8% on ZX and -0.4% on the reference.
 
@@ -138,7 +138,7 @@ Across 24 comparable rows, ZX improved on 1 and slowed on 23. Median row time ch
 
 Four alternating pairs on the Moto compared the ZX grid with React Native 0.88.1 and release Hermes. Each timed tap includes dispatch, drawing and readback of all 144 cell centers. Startup and the reset tap are excluded. The reference median took 1.87–4.78 times as long as the ZX median, depending on the pattern. The updated probe reads the renderer’s `SurfaceView` when present. Dashes omit changes against the older window-only probe because the readback path changed. The four disposable packages were removed. An independent device check confirmed no grid or LÖVE packages or retained data remained.
 
-[Earlier report](../../../../site/assets/react-native-benchmarks.json) measured 2026-12-16. [Raw samples](react-native.json) measured 2026-12-27T00:10:48+00:00. [Input checks](react-native-inputs.json) cover 2,551 files. All 320 samples passed validation. ZX was faster than the current reference in 8 of 8 workloads.
+[Earlier report](https://git.waozi.xyz/ziran/ziran/src/commit/e95baab83d375f4f00140bab01e4a7e6506907e3/site/assets/react-native-benchmarks.json) measured 2026-12-16. [Raw samples](react-native.json) measured 2026-12-27T00:10:48+00:00. [Input checks](react-native-inputs.json) cover 2,551 files. All 320 samples passed validation. ZX was faster than the current reference in 8 of 8 workloads.
 
 | Workload | Earlier ZX | Current ZX | Change | Earlier reference | Current reference | Change |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -155,7 +155,7 @@ Four alternating pairs on the Moto compared the ZX grid with React Native 0.88.1
 
 Chromium changed from 156.0.8078.114 to 156.0.8078.159. Both runs used the same LÖVE.js revision, WebGL 1 for stock and WebGL 2 for ZX. The numeric loop reports time per call in a 64-call batch. Its earlier 0.003125 ms median makes the percentage particularly sensitive to the denominator. The scrolling scene improved on both engines and was the only current ZX win. The raw engine string in the ZX report is a compatibility value. This run supplies no per-body counters.
 
-[Earlier report](../../../../site/assets/love-benchmarks-web.json) measured 2026-12-16. [Raw samples](love-web.json) measured 2026-12-27T00:15:35+00:00. [Input checks](love-web-inputs.json) cover 2,475 files. All 960 samples passed validation. ZX was faster than the current reference in 1 of 24 workloads.
+[Earlier report](https://git.waozi.xyz/ziran/ziran/src/commit/e95baab83d375f4f00140bab01e4a7e6506907e3/site/assets/love-benchmarks-web.json) measured 2026-12-16. [Raw samples](love-web.json) measured 2026-12-27T00:15:35+00:00. [Input checks](love-web-inputs.json) cover 2,475 files. All 960 samples passed validation. ZX was faster than the current reference in 1 of 24 workloads.
 
 Across 24 comparable rows, ZX improved on 6 and slowed on 18. Median row time changed by +409.2% on ZX and -46.6% on the reference.
 
@@ -190,7 +190,7 @@ Across 24 comparable rows, ZX improved on 6 and slowed on 18. Median row time ch
 
 Both Win64 binaries ran under Wine 10.0 on Linux in one temporary prefix. This measures the compatibility layer. Native Windows remains unmeasured. Rigid bodies, contact detection and save and reload were the three current ZX wins. The last comparison also reflects a large increase in stock I/O time. The web and Wine builds used the same compiler digest recorded in the Wine report. Neither harness counts executed native bodies.
 
-[Earlier report](../../../../site/assets/love-benchmarks-windows-wine.json) measured 2026-12-16. [Raw samples](love-wine.json) measured 2026-12-27T00:17:25+00:00. [Input checks](love-wine-inputs.json) cover 2,478 files. All 960 samples passed validation. ZX was faster than the current reference in 3 of 24 workloads.
+[Earlier report](https://git.waozi.xyz/ziran/ziran/src/commit/e95baab83d375f4f00140bab01e4a7e6506907e3/site/assets/love-benchmarks-windows-wine.json) measured 2026-12-16. [Raw samples](love-wine.json) measured 2026-12-27T00:17:25+00:00. [Input checks](love-wine-inputs.json) cover 2,478 files. All 960 samples passed validation. ZX was faster than the current reference in 3 of 24 workloads.
 
 Across 24 comparable rows, ZX improved on 4 and slowed on 20. Median row time changed by +182.3% on ZX and -35.7% on the reference.
 
@@ -223,7 +223,7 @@ Across 24 comparable rows, ZX improved on 4 and slowed on 20. Median row time ch
 
 ## Material UI
 
-[Earlier report](../../../../site/assets/mui-benchmarks.json) measured 2026-12-16. [Raw samples](mui.json) measured 2026-12-27T00:25:36.014Z. [Input checks](mui-inputs.json) cover 2,621 files. All 1,200 samples passed validation. ZX was faster than the current reference in 2 of 30 workloads.
+[Earlier report](https://git.waozi.xyz/ziran/ziran/src/commit/e95baab83d375f4f00140bab01e4a7e6506907e3/site/assets/mui-benchmarks.json) measured 2026-12-16. [Raw samples](mui.json) measured 2026-12-27T00:25:36.014Z. [Input checks](mui-inputs.json) cover 2,621 files. All 1,200 samples passed validation. ZX was faster than the current reference in 2 of 30 workloads.
 
 Across 24 comparable rows, ZX improved on 0 and slowed on 24. Median row time changed by +55.1% on ZX and -44.7% on the reference.
 

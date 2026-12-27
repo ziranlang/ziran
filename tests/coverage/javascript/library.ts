@@ -7,6 +7,7 @@ import { builtins } from "./builtins.ts";
 import { documents } from "./document.ts";
 import { attributes } from "./attributes.ts";
 import { selections } from "./selection.ts";
+import { forms } from "./forms.ts";
 import { oracle } from "../typescript/oracle.ts";
 import { suite } from "../typescript/suite.ts";
 import { runPrograms } from "../typescript/programs.ts";
@@ -17,6 +18,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   documents(probes);
   attributes(probes);
   selections(probes);
+  forms(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

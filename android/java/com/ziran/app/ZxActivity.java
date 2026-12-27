@@ -2664,6 +2664,67 @@ public class ZxActivity extends ResultActivity {
 
         private final AccessibilityNodeProvider provider =
             new AccessibilityNodeProvider() {
+                private int accessibilityFocus = HOST_VIEW_ID;
+
+                @Override
+                public AccessibilityNodeInfo findFocus(int focus) {
+                    if (focus != AccessibilityNodeInfo.FOCUS_ACCESSIBILITY
+                        || accessibilityFocus == HOST_VIEW_ID)
+                        return null;
+                    AccessibilityNodeInfo node = createAccessibilityNodeInfo(accessibilityFocus);
+                    if (node != null && node.isAccessibilityFocused())
+                        return node;
+                    if (node != null)
+                        node.recycle();
+                    accessibilityFocus = HOST_VIEW_ID;
+                    return null;
+                }
+
+                private void announceFocus(int id, AccessibilityNodeInfo node, int type) {
+                    if (!accessibilityEnabled() || getParent() == null)
+                        return;
+                    AccessibilityEvent event = AccessibilityEvent.obtain(type);
+                    event.setPackageName(getPackageName());
+                    event.setClassName(node.getClassName());
+                    event.setEnabled(node.isEnabled());
+                    event.setContentDescription(node.getContentDescription());
+                    event.setSource(SceneView.this, id);
+                    getParent().requestSendAccessibilityEvent(SceneView.this, event);
+                }
+
+                // Subtree updates alone do not tell a screen reader which virtual
+                // control to speak. Dispatch only transitions the runtime accepted.
+                private boolean changeFocus(int id, int action) {
+                    if (id == HOST_VIEW_ID)
+                        return false;
+                    boolean acquire = action == AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS;
+                    AccessibilityNodeInfo node = createAccessibilityNodeInfo(id);
+                    if (node == null)
+                        return false;
+                    AccessibilityNodeInfo old = null;
+                    try {
+                        if (!node.isFocusable() || node.isAccessibilityFocused() == acquire)
+                            return false;
+                        if (acquire)
+                            old = findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
+                        if (!nativeAction(id, action))
+                            return false;
+                        int previous = accessibilityFocus;
+                        accessibilityFocus = acquire ? id : HOST_VIEW_ID;
+                        if (old != null)
+                            announceFocus(previous, old,
+                                AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
+                        announceFocus(id, node, acquire
+                            ? AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED
+                            : AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
+                        return true;
+                    } finally {
+                        if (old != null)
+                            old.recycle();
+                        node.recycle();
+                    }
+                }
+
                 @Override
                 public AccessibilityNodeInfo createAccessibilityNodeInfo(int id) {
                     boolean host = id == HOST_VIEW_ID;
@@ -2757,15 +2818,13 @@ public class ZxActivity extends ResultActivity {
                     info.setClickable((flags & 256) != 0 || role.equals("textbox"));
                     info.setFocusable((flags & 128) != 0);
                     info.setEditable(role.equals("textbox") && (flags & 32) == 0);
-                    info.setAccessibilityFocused((flags & 64) != 0);
+                    info.setAccessibilityFocused(!host && (flags & 64) != 0);
                     if (info.isClickable())
                         info.addAction(AccessibilityNodeInfo.ACTION_CLICK);
-                    if (info.isFocusable()) {
-                        info.addAction(
-                            AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS);
-                        info.addAction(
-                            AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS);
-                    }
+                    if (!host && info.isFocusable())
+                        info.addAction(info.isAccessibilityFocused()
+                            ? AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS
+                            : AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS);
                     // Add declared actions last so their labels replace default labels.
                     for (int i = 14; i + 1 < data.length; i += 2) {
                         if (data[i] == null)
@@ -2797,6 +2856,9 @@ public class ZxActivity extends ResultActivity {
                 }
                 @Override
                 public boolean performAction(int id, int action, Bundle arguments) {
+                    if (started && (action == AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS
+                            || action == AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS))
+                        return changeFocus(id, action);
                     if (started
                         && (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
                             || action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD))

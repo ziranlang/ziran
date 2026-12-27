@@ -2,9 +2,68 @@ package com.ziran.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Color;
+import android.os.Build;
+import android.view.View;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 
 /** One-shot platform results shared by optional Java service providers. */
 public abstract class ResultActivity extends Activity implements ResultHost {
+    protected int statusBarColor = Color.BLACK;
+    protected int navigationBarColor = Color.BLACK;
+    protected boolean edgeToEdge;
+
+    @SuppressWarnings("deprecation")
+    public final void setDarkSystemBars(int status, int navigation) {
+        edgeToEdge = true;
+        statusBarColor = status;
+        navigationBarColor = navigation;
+        if (Build.VERSION.SDK_INT >= 30)
+            getWindow().setDecorFitsSystemWindows(false);
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams attributes = getWindow().getAttributes();
+            attributes.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
+                ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(attributes);
+        }
+        configureSystemBars();
+        View decor = getWindow().getDecorView();
+        decor.requestApplyInsets();
+        decor.invalidate();
+    }
+
+    @SuppressWarnings("deprecation")
+    protected final void configureSystemBars() {
+        getWindow().setStatusBarColor(statusBarColor);
+        getWindow().setNavigationBarColor(navigationBarColor);
+        if (Build.VERSION.SDK_INT >= 29) {
+            getWindow().setStatusBarContrastEnforced(false);
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                controller.setSystemBarsAppearance(0, light);
+            }
+        } else {
+            View decor = getWindow().getDecorView();
+            int flags = decor.getSystemUiVisibility();
+            if (edgeToEdge)
+                flags |= View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+            if (Build.VERSION.SDK_INT >= 23)
+                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= 26)
+                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            decor.setSystemUiVisibility(flags);
+        }
+    }
+
     private final Results results = new Results();
     public int registerResult(Result result) {
         return results.register(result);

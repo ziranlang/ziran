@@ -81,6 +81,10 @@ public final class Probe extends Instrumentation {
         try {
             runImage(app, app.getAssets(), new AtomicReference<>(activity));
             check(activity.isFinishing(), "Kotlin finish");
+            check(((probe.Launch) activity).barsVerified,
+                "Kotlin system bar colors and restoration");
+            check(((probe.Launch) activity).insetsVerified,
+                "renderer system bar padding");
             SharedPreferences state =
                 app.getSharedPreferences("activity_probe", Context.MODE_PRIVATE);
             check(
@@ -320,6 +324,7 @@ public final class Probe extends Instrumentation {
             result.putString("preferences", "PASS");
             verifyActivity(app);
             result.putString("activity", "PASS");
+            result.putString("bars", "PASS");
             verifyShortcuts(app);
             result.putString("shortcuts", "PASS");
             code = Activity.RESULT_OK;

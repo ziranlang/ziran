@@ -60,7 +60,6 @@ import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
-import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
@@ -567,7 +566,38 @@ public class ZxActivity extends ResultActivity {
         // not also let decor resize the content for the same keyboard.
         if (Build.VERSION.SDK_INT >= 30)
             getWindow().setDecorFitsSystemWindows(false);
-        root = new FrameLayout(this);
+        root = new FrameLayout(this) {
+            private final Paint barPaint = new Paint();
+
+            @Override
+            protected void onDraw(Canvas canvas) {
+                super.onDraw(canvas);
+                // Android 15 ignores Window bar colors. Only paint the bar strips,
+                // never the IME or the cutout padding owned by applyContentInsets.
+                if (Build.VERSION.SDK_INT >= 35 && edgeToEdge) {
+                    WindowInsets insets = getRootWindowInsets();
+                    if (insets == null)
+                        return;
+                    android.graphics.Insets status =
+                        insets.getInsets(WindowInsets.Type.statusBars());
+                    android.graphics.Insets nav =
+                        insets.getInsets(WindowInsets.Type.navigationBars());
+                    int w = getWidth(), h = getHeight();
+                    barPaint.setColor(statusBarColor);
+                    canvas.drawRect(0, 0, w, status.top, barPaint);
+                    barPaint.setColor(navigationBarColor);
+                    if (nav.left > 0)
+                        canvas.drawRect(0, 0, nav.left, h, barPaint);
+                    if (nav.right > 0)
+                        canvas.drawRect(w - nav.right, 0, w, h, barPaint);
+                    if (nav.bottom > 0)
+                        canvas.drawRect(0, h - nav.bottom, w, h, barPaint);
+                }
+            }
+        };
+        root.setBackgroundColor(Color.BLACK);
+        if (Build.VERSION.SDK_INT >= 35)
+            root.setWillNotDraw(false);
         view = new SceneView();
         root.addView(view, new FrameLayout.LayoutParams(-1, -1));
         if (layout != 0) {
@@ -684,7 +714,8 @@ public class ZxActivity extends ResultActivity {
     protected void onPause() {
         if (tilt != null)
             tilt.stop();
-        if (started) view.rememberReaderFocus();
+        if (started)
+            view.rememberReaderFocus();
         resumed = false;
         watchRecents(false);
         if (started) {
@@ -1285,8 +1316,7 @@ public class ZxActivity extends ResultActivity {
     private void updateSystemBars(int background) {
         // The scene repaints its whole content area every frame and the insets
         // listener keeps that content above every system bar. The activity only
-        // paints black behind the bar areas and keeps the system icons light.
-        // This never depends on the deprecated bar colors Android 15 ignores.
+        // keeps the configured scrims and light icons when the scene repaints.
         if (systemBarsConfigured)
             return;
         if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -1307,37 +1337,11 @@ public class ZxActivity extends ResultActivity {
                 view.postOnAnimation(view::restoreReaderFocus);
         }
         // SystemUI re-applies bar appearance when the keyguard or the shade
-        // goes away, which can leave dark icons over the black bars. Assert
+        // goes away, which can leave dark icons over dark bars. Assert
         // the configured look again on every focus gain.
         if (hasFocus && systemBarsConfigured
             && Looper.myLooper() == Looper.getMainLooper())
             configureSystemBars();
-    }
-
-    private void configureSystemBars() {
-        root.setBackgroundColor(Color.BLACK);
-        getWindow().setStatusBarColor(Color.BLACK);
-        getWindow().setNavigationBarColor(Color.BLACK);
-        if (Build.VERSION.SDK_INT >= 29) {
-            getWindow().setStatusBarContrastEnforced(false);
-            getWindow().setNavigationBarContrastEnforced(false);
-        }
-        if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController controller = getWindow().getInsetsController();
-            if (controller != null) {
-                int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                controller.setSystemBarsAppearance(0, light);
-            }
-        } else {
-            View decor = getWindow().getDecorView();
-            int flags = decor.getSystemUiVisibility();
-            if (Build.VERSION.SDK_INT >= 23)
-                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            if (Build.VERSION.SDK_INT >= 26)
-                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            decor.setSystemUiVisibility(flags);
-        }
     }
 
     public int measure(String text, float size, int weight, int italic) {
@@ -2700,8 +2704,10 @@ public class ZxActivity extends ResultActivity {
                 return;
             try {
                 if (node.isVisibleToUser() && node.isEnabled() && node.isFocusable()
-                    && expected.equals(node.getViewIdResourceName()) && !node.isAccessibilityFocused())
-                    provider.performAction(pausedId, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+                    && expected.equals(node.getViewIdResourceName())
+                    && !node.isAccessibilityFocused())
+                    provider.performAction(pausedId,
+                        AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
             } finally {
                 node.recycle();
             }
@@ -2716,7 +2722,8 @@ public class ZxActivity extends ResultActivity {
                     if (focus != AccessibilityNodeInfo.FOCUS_ACCESSIBILITY
                         || accessibilityFocus == HOST_VIEW_ID)
                         return null;
-                    AccessibilityNodeInfo node = createAccessibilityNodeInfo(accessibilityFocus);
+                    AccessibilityNodeInfo node =
+                        createAccessibilityNodeInfo(accessibilityFocus);
                     if (node != null && node.isAccessibilityFocused())
                         return node;
                     if (node != null)
@@ -2725,7 +2732,8 @@ public class ZxActivity extends ResultActivity {
                     return null;
                 }
 
-                private void announceFocus(int id, AccessibilityNodeInfo node, int type) {
+                private void announceFocus(
+                    int id, AccessibilityNodeInfo node, int type) {
                     if (!accessibilityEnabled() || getParent() == null)
                         return;
                     AccessibilityEvent event = AccessibilityEvent.obtain(type);
@@ -2742,13 +2750,15 @@ public class ZxActivity extends ResultActivity {
                 private boolean changeFocus(int id, int action) {
                     if (id == HOST_VIEW_ID)
                         return false;
-                    boolean acquire = action == AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS;
+                    boolean acquire =
+                        action == AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS;
                     AccessibilityNodeInfo node = createAccessibilityNodeInfo(id);
                     if (node == null)
                         return false;
                     AccessibilityNodeInfo old = null;
                     try {
-                        if (!node.isFocusable() || node.isAccessibilityFocused() == acquire)
+                        if (!node.isFocusable()
+                            || node.isAccessibilityFocused() == acquire)
                             return false;
                         if (acquire)
                             old = findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
@@ -2762,10 +2772,12 @@ public class ZxActivity extends ResultActivity {
                             pausedResource = null;
                         if (old != null)
                             announceFocus(previous, old,
-                                AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
-                        announceFocus(id, node, acquire
-                            ? AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED
-                            : AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
+                                AccessibilityEvent
+                                    .TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
+                        announceFocus(id, node,
+                            acquire ? AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED
+                                    : AccessibilityEvent
+                                          .TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED);
                         return true;
                     } finally {
                         if (old != null)
@@ -2872,8 +2884,8 @@ public class ZxActivity extends ResultActivity {
                         info.addAction(AccessibilityNodeInfo.ACTION_CLICK);
                     if (!host && info.isFocusable())
                         info.addAction(info.isAccessibilityFocused()
-                            ? AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS
-                            : AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS);
+                                ? AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS
+                                : AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS);
                     // Add declared actions last so their labels replace default labels.
                     for (int i = 14; i + 1 < data.length; i += 2) {
                         if (data[i] == null)
@@ -2905,8 +2917,11 @@ public class ZxActivity extends ResultActivity {
                 }
                 @Override
                 public boolean performAction(int id, int action, Bundle arguments) {
-                    if (started && (action == AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS
-                            || action == AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS))
+                    if (started
+                        && (action == AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS
+                            || action
+                                == AccessibilityNodeInfo
+                                    .ACTION_CLEAR_ACCESSIBILITY_FOCUS))
                         return changeFocus(id, action);
                     if (started
                         && (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD

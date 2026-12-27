@@ -28,7 +28,7 @@ mkdir -p "$lib" "$tmp/assets"
 make -s -f "$here/Makefile" CC="$ndk/armv7a-linux-androideabi24-clang" OUT="$lib"
 javac -J-XX:ActiveProcessorCount=1 -J-Xmx128m --release 11 -encoding UTF-8 \
     -classpath "$platform" -d "$tmp" android/java/com/ziran/app/*.java modules/private-storage/java/{PredecessorPreferences,PrivatePreferences,RecordingFiles}.java modules/host/broadcasts/java/Broadcasts.java modules/host/gatt/java/Gatt.java modules/host/pcm/java/Pcm.java \
-    modules/host/activity-results/java/ActivityResults.java "$here/Launch.java" "$here/Probe.java"
+    modules/host/activity-results/java/ActivityResults.java "$here/InsetsProbe.java" "$here/Launch.java" "$here/Probe.java"
 "$tools/d8" --thread-count 1 --min-api 24 --lib "$platform" --output "$tmp" \
     "$tmp"/probe/*.class "$tmp"/com/ziran/app/*.class "$tmp"/com/ziran/modules/*.class "$tmp"/org/ziranlang/kotlincontext/test/*.class
 "$tools/aapt2" link -I "$platform" --manifest "$here/AndroidManifest.xml" -o "$tmp/probe.apk"
@@ -75,5 +75,6 @@ grep -Fx 'INSTRUMENTATION_RESULT: bluetooth=PASS' result
 grep -Fx 'INSTRUMENTATION_RESULT: dispatch=PASS' result
 grep -Fx 'INSTRUMENTATION_RESULT: audio=PASS' result
 grep -Fx 'INSTRUMENTATION_RESULT: activity=PASS' result
+grep -Fx 'INSTRUMENTATION_RESULT: bars=PASS' result
 grep -Fx 'INSTRUMENTATION_RESULT: shortcuts=PASS' result
 grep -Fx 'INSTRUMENTATION_CODE: -1' result

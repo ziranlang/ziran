@@ -62,6 +62,7 @@ import dispatch_cases
 import input_cases
 import material_cases
 import surface_cases
+import bundle_cases
 import json_cases
 import particle_cases
 import widget_cases
@@ -256,6 +257,7 @@ def cases():
     yield from input_cases.cases()
     yield from material_cases.cases()
     yield from surface_cases.cases()
+    yield from bundle_cases.cases()
     yield from json_cases.cases()
     yield from particle_cases.cases()
     yield from widget_cases.cases()
@@ -531,7 +533,7 @@ def client_helpers(language):
               arrays_cases, geometry_cases, polygon_cases, contracts_cases, collections_cases,
               array_extra_cases, color_cases, records_cases, scene_cases, action_cases, layout_cases,
               asset_cases, light_cases, listener_cases, xml_cases, dispatch_cases, input_cases, material_cases,
-              surface_cases, json_cases, particle_cases, widget_cases, object_array_cases)
+              surface_cases, bundle_cases, json_cases, particle_cases, widget_cases, object_array_cases)
     for group in groups:
         source = group.helpers(language)
         yield source if isinstance(source, str) else ''.join(source)
@@ -564,6 +566,7 @@ def client_sources(directory, probes):
     imports += ''.join(f'import {name};\n' for name, entry in input_cases.IMPORTS if entry == 'records.c')
     imports += ''.join(f'import {name};\n' for name, entry in material_cases.IMPORTS if entry == 'records.c')
     imports += ''.join(f'import {name};\n' for name, entry in surface_cases.IMPORTS if entry in ('records.c', 'game.c'))
+    imports += ''.join(f'import {name};\n' for name in (bundle_cases.SET, bundle_cases.MAT, bundle_cases.ENV, bundle_cases.BASE))
     # Keep the reference's main method below the JVM bytecode limit.
     batches = range(0, len(probes), 200)
     with upstream.open('w') as java:
@@ -601,6 +604,7 @@ def client_sources(directory, probes):
                       + f'import {{ NativeInputConfiguration, TextInputWrapper, InputStringValidator, NativeInputCloseCallback }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Attribute, ColorAttribute, FloatAttribute, IntAttribute, BlendingAttribute, DepthTestAttribute }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ TextureDescriptor, DirectionalLightsAttribute, PointLightsAttribute, SpotLightsAttribute, TextureAttribute, CubemapAttribute }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + f'import {{ Attributes, Material, Environment, BaseLight }} from "{ROOT}/modules/gdx/records.c";\n'
                       + ''.join(client_helpers('typescript'))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')
     return upstream, client

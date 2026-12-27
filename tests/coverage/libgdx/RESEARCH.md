@@ -745,3 +745,11 @@ hashes, only hash agreement across copies is compared. Descriptor probes
 exercise unbound textures with real sampler enums, UV transforms and region
 assignment. No GL handles, upload, rendering or bound-texture hashes are
 inferred from these results.
+
+## Attribute collections
+
+`Attributes` keeps its entries sorted by type. The probes use reverse and mixed
+orders, replacement, combined masks, class-token and output-array lookup, and
+comparison with and without values. Material copies preserve the ID and own
+new attributes. Environment probes add and remove individual, duplicate and
+mixed lights, checking the mask after the last light leaves each group.

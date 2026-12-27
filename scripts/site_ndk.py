@@ -27,12 +27,17 @@ try:
     import ndk_records
     import ndk_signals
     import ndk_files
+    import ndk_fileops
+    import ndk_linkmeta
     import ndk_zlib
     import ndk_gzip
     import ndk_special
     import ndk_traps
 finally:
     sys.path.pop(0)
+
+
+FILE_PROBES = (ndk_files, ndk_fileops, ndk_linkmeta)
 
 
 def validate(report, *, probe=None):
@@ -69,17 +74,17 @@ def validate(report, *, probe=None):
         modules = getattr(probe, 'INPUTS', probe.SUITES)
         expected.update(('android_ndk.py', 'android-ndk.json', Path(probe.__file__).name))
         expected.update(Path(module.__file__).name for module in modules)
-        if probe in (ndk_special, ndk_traps, ndk_objects, ndk_signals, ndk_files, ndk_zlib, ndk_gzip):
+        if probe in (ndk_special, ndk_traps, ndk_objects, ndk_signals, *FILE_PROBES, ndk_zlib, ndk_gzip):
             expected.update(('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'))
         if probe is ndk_objects:
             expected.update(('modules/text/ziran_text.h', 'iconv.h', 'nl_types.h', 'spawn.h', 'fcntl.h',
                              'stdlib.h', '__random.h', 'errno.h'))
         if probe is ndk_signals:
             expected.update(('signal.h', '__sigset.h', '__signal_mask.h', 'setjmp.h', 'stdlib.h', 'errno.h'))
-        if probe in (ndk_files, ndk_gzip):
+        if probe in (*FILE_PROBES, ndk_gzip):
             expected.update(('fcntl.h', 'unistd.h', 'stdio.h', '__filesystem.h', '__paths.h', '__file_types.h',
                              '__descriptors.h', '__fd_io.h', '__at_ops.h', 'errno.h'))
-        if probe is ndk_files:
+        if probe in FILE_PROBES:
             expected.update(('sys/uio.h', 'sys/stat.h', 'dirent.h', '__dir_scan.h', 'glob.h', 'fnmatch.h', 'ftw.h', 'fts.h'))
         if probe in (ndk_zlib, ndk_gzip):
             expected.update(('zlib.h', '__gzfile.h', *probe.MODULE_INPUTS))
@@ -154,7 +159,8 @@ CAPTURES = {
     'records': (REPORT.with_name('android-ndk-records.json'), ndk_records, 'DNS and generator'),
     'special': (REPORT.with_name('android-ndk-special.json'), ndk_special, 'special functions and locale'),
     'objects': (REPORT.with_name('android-ndk-objects.json'), ndk_objects, 'file actions and conversion'),
-    'files': (REPORT.with_name('android-ndk-files.json'), ndk_files, 'files and directories'),
+    'fileops': (REPORT.with_name('android-ndk-fileops.json'), ndk_fileops, 'files and directories'),
+    'linkmeta': (REPORT.with_name('android-ndk-linkmeta.json'), ndk_linkmeta, 'links and file metadata'),
     'zlib': (REPORT.with_name('android-ndk-zlib.json'), ndk_zlib, 'zlib compression and checksums'),
     'gzip': (REPORT.with_name('android-ndk-gzip.json'), ndk_gzip, 'gzip files'),
     'signals': (REPORT.with_name('android-ndk-signals.json'), ndk_signals, 'signal masks and jumps'),
@@ -308,8 +314,12 @@ def content(report, scorecard):
             'partial writes, seeded sequences and restored generator state. '
             f'Its measured targets are {measured["objects"]}.</p>'
             '<p>File checks compare image-local paths, descriptor offsets, tree walks, pathname matching, '
-            f'permissions and timestamps against {measured["files"]}. The Moto denied hard-link creation '
-            'during setup, so the ARMv7 file suite remains untested.</p>'
+            f'permissions and timestamps against {measured["fileops"]}. '
+            f'Link and metadata checks cover {measured["linkmeta"]}. On ARMv7 the Moto denied '
+            'hard-link creation, preventing full tests of six exports. With '
+            'AT_SYMLINK_NOFOLLOW, fstatat and fstatat64 reported 18 bytes for a link whose '
+            'target readlinkat returned in four bytes. Both x86 references and both Ziran '
+            'executors reported four bytes. All eight ARMv7 exports remain uncredited.</p>'
             '<p>Checks against the pinned static libz archives cover checksums, combining partial '
             f'checksums, buffer limits, compressed data and invalid streams on {measured["zlib"]}. '
             f'Gzip file checks on {measured["gzip"]} include appends, flushes, file positions, '

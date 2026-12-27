@@ -183,7 +183,7 @@
               aria-labelledby="android-ndk-diagram-title"
             >
               <title id="android-ndk-diagram-title">
-                Android NDK · 3,212 passed, 0 failing, 15,241 untested
+                Android NDK · 3,310 passed, 0 failing, 15,143 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -191,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="48.12172 276.46015"
+                stroke-dasharray="49.58994 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -200,16 +200,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-48.12172"
+                stroke-dashoffset="-49.58994"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">17.4%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">17.9%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android NDK">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  >3,212</strong
+                  >3,310</strong
                 >
               </li>
               <li>
@@ -217,7 +217,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >15,241</strong
+                  >15,143</strong
                 >
               </li>
             </ul>
@@ -278,8 +278,12 @@
         <p>
           File checks compare image-local paths, descriptor offsets, tree walks,
           pathname matching, permissions and timestamps against i686-linux-android,
-          x86_64-linux-android. The Moto denied hard-link creation during setup, so the
-          ARMv7 file suite remains untested.
+          x86_64-linux-android, arm-linux-androideabi. Link and metadata checks cover
+          i686-linux-android, x86_64-linux-android. On ARMv7 the Moto denied hard-link
+          creation, preventing full tests of six exports. With AT_SYMLINK_NOFOLLOW,
+          fstatat and fstatat64 reported 18 bytes for a link whose target readlinkat
+          returned in four bytes. Both x86 references and both Ziran executors reported
+          four bytes. All eight ARMv7 exports remain uncredited.
         </p>
         <p>
           Checks against the pinned static libz archives cover checksums, combining
@@ -321,9 +325,9 @@
               </tr>
               <tr>
                 <th scope="row">arm-linux-androideabi</th>
-                <td>998</td>
+                <td>1,096</td>
                 <td>0</td>
-                <td>3,666</td>
+                <td>3,568</td>
               </tr>
               <tr>
                 <th scope="row">i686-linux-android</th>
@@ -426,11 +430,20 @@
               </tr>
               <tr>
                 <th scope="row">Files and directories</th>
-                <td>850</td>
-                <td>23.388</td>
-                <td>11.217</td>
-                <td>36.528</td>
-                <td>11.279</td>
+                <td>1,185</td>
+                <td>15.284</td>
+                <td>14.005</td>
+                <td>31.720</td>
+                <td>9.590</td>
+                <td>287.718</td>
+              </tr>
+              <tr>
+                <th scope="row">Links and file metadata</th>
+                <td>60</td>
+                <td>1.902</td>
+                <td>1.945</td>
+                <td>4.178</td>
+                <td>2.708</td>
                 <td>Untested</td>
               </tr>
               <tr>
@@ -735,6 +748,15 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__get_h_errno@@LIBC</th>
                 <td>resolver error independent of errno</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__getcwd_chk@@LIBC_N</th>
+                <td>
+                  current directory with capacity sizeof buf · current directory with
+                  capacity 1 · current directory with capacity 0
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -1047,6 +1069,18 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__open_2@@LIBC</th>
+                <td>refuse final symlink</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__openat_2@@LIBC</th>
+                <td>retained directory after rename · reject invalid directory fd</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__p_cdname@@LIBC</th>
                 <td>
                   offset 0 · offset 4 · offset 8 · offset 9 · offset 12 · offset 19
@@ -1169,6 +1203,24 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__pread64_chk@@LIBC</th>
+                <td>
+                  from byte two, length 0 · from byte two, length 2 · from byte two,
+                  length 6 · invalid descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__pread_chk@@LIBC</th>
+                <td>
+                  from byte two, length 0 · from byte two, length 2 · from byte two,
+                  length 6 · invalid descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__putlong@@LIBC</th>
                 <td>unaligned with sentinels</td>
                 <td>Passed</td>
@@ -1177,6 +1229,56 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__putshort@@LIBC</th>
                 <td>unaligned with sentinels</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:__pwrite64_chk@@LIBC_N
+                </th>
+                <td>
+                  from byte two, length 0 · from byte two, length 2 · from byte two,
+                  length 6 · invalid descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__pwrite_chk@@LIBC_N</th>
+                <td>
+                  from byte two, length 0 · from byte two, length 2 · from byte two,
+                  length 6 · invalid descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__read_chk@@LIBC</th>
+                <td>
+                  from byte two, length 0 · from byte two, length 2 · from byte two,
+                  length 6 · invalid descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__readlink_chk@@LIBC</th>
+                <td>
+                  dangling target with capacity 0 · dangling target with capacity 1 ·
+                  dangling target with capacity 5 · dangling target with capacity 6 ·
+                  dangling target with capacity 9
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:__readlinkat_chk@@LIBC
+                </th>
+                <td>
+                  link target with capacity 0 · link target with capacity 1 · link
+                  target with capacity 4 · link target with capacity 12
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -1410,6 +1512,15 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__umask_chk@@LIBC</th>
+                <td>
+                  mask 000 before mkdir · mask 002 before mkdir · mask 027 before mkdir
+                  · mask 077 before mkdir · mask 777 before mkdir
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__vsnprintf_chk@@LIBC</th>
                 <td>format arguments and check required length and tail</td>
                 <td>Passed</td>
@@ -1418,6 +1529,15 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__vsprintf_chk@@LIBC</th>
                 <td>format arguments and check required length and tail</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__write_chk@@LIBC_N</th>
+                <td>
+                  from byte two, length 0 · from byte two, length 2 · from byte two,
+                  length 6 · invalid descriptor
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -1466,6 +1586,24 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:abs@@LIBC</th>
                 <td>abs(-319) · abs(0) · abs(477)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:access@@LIBC</th>
+                <td>F_OK · R_OK · W_OK · R_OK|W_OK · X_OK · 8 · ENOENT</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:alphasort64@@LIBC</th>
+                <td>aa vs ab · same vs same · a0 vs a</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:alphasort@@LIBC</th>
+                <td>aa vs ab · same vs same · a0 vs a</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -1671,6 +1809,21 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:chdir@@LIBC</th>
+                <td>relative symlink and parent component · ENOTDIR</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:chmod@@LIBC</th>
+                <td>
+                  change through alias to 600 · change through alias to 640 · change
+                  through alias to 700 · change through alias to 755 · ENOENT
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:clearerr@@LIBC</th>
                 <td>empty stream before and after clearing EOF</td>
                 <td>Passed</td>
@@ -1691,6 +1844,30 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:close@@LIBC</th>
+                <td>double close and stale fd</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:closedir@@LIBC</th>
+                <td>close while entries remain</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:creat64@@LIBC</th>
+                <td>create then truncate</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:creat@@LIBC</th>
+                <td>create then truncate</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:ctime@@LIBC</th>
                 <td>UTC0 leap day and next-day normalization</td>
                 <td>Passed</td>
@@ -1705,6 +1882,12 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:difftime@@LIBC</th>
                 <td>-1 minus 60 · 0 minus 60 · 951782400 minus 60</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:dirfd@@LIBC</th>
+                <td>open relative to stream and close with it</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -1741,6 +1924,30 @@
                   seed 0, four draws · seed 1, four draws · seed -1, four draws · seed
                   1234567, four draws
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:dup2@@LIBC</th>
+                <td>
+                  shared offset and independent lifetime · old and new descriptor
+                  identical
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:dup3@@LIBC</th>
+                <td>
+                  shared offset and independent lifetime · old and new descriptor
+                  identical
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:dup@@LIBC</th>
+                <td>shared offset and independent lifetime</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -1797,8 +2004,46 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:faccessat@@LIBC</th>
+                <td>
+                  access via link F_OK · access via link R_OK · access via link X_OK
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fchdir@@LIBC</th>
+                <td>change by open directory</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fchmod@@LIBC</th>
+                <td>shared inode permissions</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fchmodat@@LIBC</th>
+                <td>follow link and update target mode</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:fclose@@LIBC</th>
                 <td>close stream with pending output</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fcntl@@LIBC</th>
+                <td>descriptor flags independent and status flags shared</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fdopendir@@LIBC</th>
+                <td>transfer only on success</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -1922,6 +2167,57 @@
                 <th scope="row">arm-linux-androideabi/libc.so:fgetws@@LIBC</th>
                 <td>
                   line break after abc, capacity 3 · line break after abc, capacity 8
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fnmatch@@LIBC</th>
+                <td>
+                  &#x27;&#x27; vs &#x27;&#x27;, 0 · &#x27;*&#x27; vs &#x27;&#x27;, 0 ·
+                  &#x27;?&#x27; vs &#x27;&#x27;, 0 · &#x27;a**b*c?&#x27; vs
+                  &#x27;abbccc1&#x27;, 0 · &#x27;a*b*c?&#x27; vs &#x27;abc&#x27;, 0 ·
+                  &#x27;a?b&#x27; vs &#x27;a/b&#x27;, 0 · &#x27;[a-c]x[!1-4]&#x27; vs
+                  &#x27;ax0&#x27;, 0 · &#x27;[a-c]x[!1-4]&#x27; vs &#x27;bx3&#x27;, 0 ·
+                  &#x27;[^A-C]&#x27; vs &#x27;B&#x27;, 0 · &#x27;[]-]&#x27; vs
+                  &#x27;]&#x27;, 0 · &#x27;[]-]&#x27; vs &#x27;-&#x27;, 0 ·
+                  &#x27;x[&#x27; vs &#x27;x[&#x27;, 0 · &#x27;a\\*b&#x27; vs
+                  &#x27;a*b&#x27;, 0 · &#x27;a\\*b&#x27; vs &#x27;axxb&#x27;, 0 ·
+                  &#x27;a\\*b&#x27; vs &#x27;a\\xxb&#x27;, FNM_NOESCAPE · &#x27;a*&#x27;
+                  vs &#x27;Axx&#x27;, 0 · &#x27;[a-c]X&#x27; vs &#x27;Bx&#x27;,
+                  FNM_CASEFOLD · &#x27;A??&#x27; vs &#x27;abc&#x27;, FNM_IGNORECASE ·
+                  &#x27;src&#x27; vs &#x27;src/a/b&#x27;, FNM_LEADING_DIR ·
+                  &#x27;src&#x27; vs &#x27;srcx/a&#x27;, FNM_LEADING_DIR ·
+                  &#x27;*.c&#x27; vs &#x27;a/b.c&#x27;, 0 · &#x27;[.]x&#x27; vs
+                  &#x27;.x&#x27;, FNM_PERIOD · &#x27;.*&#x27; vs &#x27;.x&#x27;,
+                  FNM_PERIOD · &#x27;*&#x27; vs &#x27;.x&#x27;, FNM_PERIOD ·
+                  &#x27;a/*&#x27; vs &#x27;a/.x&#x27;, FNM_PERIOD · &#x27;a*b&#x27; vs
+                  &#x27;a/b&#x27;, FNM_PATHNAME · &#x27;a?b&#x27; vs &#x27;a/b&#x27;,
+                  FNM_PATHNAME · &#x27;a[/]b&#x27; vs &#x27;a/b&#x27;, FNM_PATHNAME ·
+                  &#x27;a/*&#x27; vs &#x27;a/.x&#x27;, FNM_PATHNAME|FNM_PERIOD ·
+                  &#x27;*/?&#x27; vs &#x27;a/.&#x27;, FNM_PATHNAME|FNM_PERIOD ·
+                  &#x27;a/*/c&#x27; vs &#x27;a/.b/c&#x27;, FNM_PATHNAME|FNM_PERIOD ·
+                  &#x27;a/*&#x27; vs &#x27;a/b/c&#x27;, FNM_FILE_NAME|FNM_LEADING_DIR ·
+                  &#x27;*.c/*.*&#x27; vs &#x27;a.c/b.c&#x27;, FNM_PATHNAME ·
+                  &#x27;&#x27; vs &#x27;/&#x27;, FNM_LEADING_DIR · &#x27;*&#x27; vs
+                  &#x27;/&#x27;, FNM_PATHNAME|FNM_LEADING_DIR · &#x27;*a&#x27; vs
+                  &#x27;a/b&#x27;, FNM_LEADING_DIR · &#x27;*a&#x27; vs &#x27;a/b&#x27;,
+                  FNM_PATHNAME|FNM_LEADING_DIR · &#x27;a[!/]&#x27; vs &#x27;ab&#x27;,
+                  FNM_PATHNAME · &#x27;[\\/a]&#x27; vs &#x27;a&#x27;, FNM_PATHNAME ·
+                  &#x27;[[:unknown:]]&#x27; vs &#x27;[]&#x27;, 0 ·
+                  &#x27;[[:alpha:]0]&#x27; vs &#x27;0&#x27;, 0 ·
+                  &#x27;[![:digit:]]&#x27; vs &#x27;8&#x27;, 0 · &#x27;[[:lower:]]&#x27;
+                  vs &#x27;A&#x27;, FNM_CASEFOLD · &#x27;[[:upper:]]&#x27; vs
+                  &#x27;A&#x27;, FNM_CASEFOLD · &#x27;[[:upper:]]&#x27; vs
+                  &#x27;a&#x27;, FNM_CASEFOLD · &#x27;[[:alpha:]]&#x27; vs
+                  &#x27;Z&#x27;, 0 · &#x27;[[:alnum:]]&#x27; vs &#x27;0&#x27;, 0 ·
+                  &#x27;[[:blank:]]&#x27; vs &#x27;\t&#x27;, 0 · &#x27;[[:cntrl:]]&#x27;
+                  vs &#x27;\r&#x27;, 0 · &#x27;[[:digit:]]&#x27; vs &#x27;4&#x27;, 0 ·
+                  &#x27;[[:graph:]]&#x27; vs &#x27;@&#x27;, 0 · &#x27;[[:lower:]]&#x27;
+                  vs &#x27;a&#x27;, 0 · &#x27;[[:print:]]&#x27; vs &#x27; &#x27;, 0 ·
+                  &#x27;[[:punct:]]&#x27; vs &#x27;!&#x27;, 0 · &#x27;[[:space:]]&#x27;
+                  vs &#x27;\n&#x27;, 0 · &#x27;[[:upper:]]&#x27; vs &#x27;Y&#x27;, 0 ·
+                  &#x27;[[:xdigit:]]&#x27; vs &#x27;b&#x27;, 0
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -2075,6 +2371,18 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fstat64@@LIBC</th>
+                <td>unlinked file held open</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fstat@@LIBC</th>
+                <td>unlinked file held open</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:ftell@@LIBC</th>
                 <td>1 binary pairs including NUL · 3 binary pairs including NUL</td>
                 <td>Passed</td>
@@ -2089,6 +2397,111 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:ftello@@LIBC</th>
                 <td>relative, absolute and end offsets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:ftruncate64@@LIBC</th>
+                <td>
+                  resize to -1, preserve offset · resize to 0, preserve offset · resize
+                  to 2, preserve offset · resize to 9, preserve offset
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:ftruncate@@LIBC</th>
+                <td>
+                  resize to -1, preserve offset · resize to 0, preserve offset · resize
+                  to 2, preserve offset · resize to 9, preserve offset
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fts_children@@LIBC</th>
+                <td>
+                  root list before traversal · sorted child list 0 · sorted child list
+                  FTS_NAMEONLY · reject invalid instruction
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fts_close@@LIBC</th>
+                <td>
+                  close before first read · restore directory after partial traversal
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fts_open@@LIBC</th>
+                <td>unsupported option · sort multiple starting paths</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fts_read@@LIBC</th>
+                <td>
+                  sorted traversal FTS_LOGICAL · sorted traversal FTS_PHYSICAL · missing
+                  argument path reports entry error · detect ancestor cycle
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fts_set@@LIBC</th>
+                <td>
+                  skip descendants and preserve user data · refresh after changing file
+                  length · follow link on request · invalid instruction
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:ftw64@@LIBC</th>
+                <td>
+                  0, max descriptors 1, stop 0 · 0, max descriptors 3, stop 2 · reject
+                  zero descriptor budget
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:ftw@@LIBC</th>
+                <td>
+                  0, max descriptors 1, stop 0 · 0, max descriptors 3, stop 2 · reject
+                  zero descriptor budget
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:futimens@@LIBC</th>
+                <td>
+                  nanoseconds 0 · nanoseconds 1 · nanoseconds 999999999 · reject -1
+                  without changing first timestamp · reject 1000000000 without changing
+                  first timestamp · omit access time and set modification time to now
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:futimes@@LIBC_O</th>
+                <td>
+                  microseconds 0 · microseconds 123456 · microseconds 999999 · invalid
+                  microseconds -1 · invalid microseconds 1000000
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:futimesat@@LIBC_O</th>
+                <td>
+                  microseconds 0 · microseconds 123456 · microseconds 999999 · invalid
+                  microseconds -1 · invalid microseconds 1000000
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -2161,6 +2574,15 @@
                   arm-linux-androideabi/libc.so:getchar_unlocked@@LIBC
                 </th>
                 <td>redirect stdin, 255 and EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:getcwd@@LIBC</th>
+                <td>
+                  current directory with capacity sizeof buf · current directory with
+                  capacity 1 · current directory with capacity 0 · allocated nested path
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -2244,6 +2666,23 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:getwchar@@LIBC</th>
                 <td>read redirected stdin to EOF</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:glob@@LIBC_P</th>
+                <td>
+                  tree/*, 0 · tree/*, GLOB_MARK · tree/*/???, 0 · tree/[as]*, 0 ·
+                  tree/.d*, 0 · tree/ref, 0 · tree/{z*,a*}, GLOB_BRACE · tree/x*,
+                  GLOB_NOCHECK · tree/missing, GLOB_NOMAGIC · append with two reserved
+                  slots · no matches · absent parent directory skips callback
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:globfree@@LIBC_P</th>
+                <td>release and reuse vector</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -3196,6 +3635,33 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:lseek64@@LIBC</th>
+                <td>
+                  SEEK_SET offset 1 · SEEK_CUR offset -1 · SEEK_END offset 2 · SEEK_SET
+                  offset -1 · 99 offset 0 · zero fill a hole
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:lseek@@LIBC</th>
+                <td>
+                  SEEK_SET offset 1 · SEEK_CUR offset -1 · SEEK_END offset 2 · SEEK_SET
+                  offset -1 · 99 offset 0 · zero fill a hole
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:lutimes@@LIBC_O</th>
+                <td>
+                  microseconds 0 · microseconds 123456 · microseconds 999999 · invalid
+                  microseconds -1 · invalid microseconds 1000000
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:malloc@@LIBC</th>
                 <td>malloc(1) · malloc(7) · malloc(63)</td>
                 <td>Passed</td>
@@ -3391,6 +3857,21 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:mkdir@@LIBC</th>
+                <td>
+                  directory mode 700 and duplicate · directory mode 750 and duplicate ·
+                  directory mode 711 and duplicate · ENOENT
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:mkdirat@@LIBC</th>
+                <td>retained directory and existing entry</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:mktime@@LIBC</th>
                 <td>UTC0 leap day and next-day normalization</td>
                 <td>Passed</td>
@@ -3408,6 +3889,40 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:newlocale@@LIBC</th>
                 <td>C locale and invalid name</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:nftw64@@LIBC</th>
+                <td>
+                  0, max descriptors 1, stop 0 · 0, max descriptors 3, stop 2 ·
+                  FTW_PHYS, max descriptors 1, stop 0 · FTW_PHYS, max descriptors 3,
+                  stop 2 · FTW_DEPTH, max descriptors 1, stop 0 · FTW_DEPTH, max
+                  descriptors 3, stop 2 · FTW_PHYS|FTW_DEPTH|FTW_MOUNT, max descriptors
+                  1, stop 0 · FTW_PHYS|FTW_DEPTH|FTW_MOUNT, max descriptors 3, stop 2 ·
+                  FTW_PHYS|FTW_CHDIR, max descriptors 1, stop 0 · FTW_PHYS|FTW_CHDIR,
+                  max descriptors 3, stop 2 · FTW_PHYS|FTW_CHDIR|FTW_DEPTH, max
+                  descriptors 1, stop 0 · FTW_PHYS|FTW_CHDIR|FTW_DEPTH, max descriptors
+                  3, stop 2 · physical chdir on absolute path · reject zero descriptor
+                  budget
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:nftw@@LIBC</th>
+                <td>
+                  0, max descriptors 1, stop 0 · 0, max descriptors 3, stop 2 ·
+                  FTW_PHYS, max descriptors 1, stop 0 · FTW_PHYS, max descriptors 3,
+                  stop 2 · FTW_DEPTH, max descriptors 1, stop 0 · FTW_DEPTH, max
+                  descriptors 3, stop 2 · FTW_PHYS|FTW_DEPTH|FTW_MOUNT, max descriptors
+                  1, stop 0 · FTW_PHYS|FTW_DEPTH|FTW_MOUNT, max descriptors 3, stop 2 ·
+                  FTW_PHYS|FTW_CHDIR, max descriptors 1, stop 0 · FTW_PHYS|FTW_CHDIR,
+                  max descriptors 3, stop 2 · FTW_PHYS|FTW_CHDIR|FTW_DEPTH, max
+                  descriptors 1, stop 0 · FTW_PHYS|FTW_CHDIR|FTW_DEPTH, max descriptors
+                  3, stop 2 · physical chdir on absolute path · reject zero descriptor
+                  budget
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -3476,6 +3991,50 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:ntohs@@LIBC</th>
                 <td>0 · 0x80ff · 0x1234</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:open64@@LIBC</th>
+                <td>
+                  exclusive create and reopen · missing file, no creation · truncate and
+                  append after seek · refuse final symlink
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:open@@LIBC</th>
+                <td>
+                  exclusive create and reopen · missing file, no creation · truncate and
+                  append after seek · refuse final symlink
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:openat64@@LIBC</th>
+                <td>
+                  exclusive create and reopen · missing file, no creation · truncate and
+                  append after seek · retained directory after rename · reject invalid
+                  directory fd
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:openat@@LIBC</th>
+                <td>
+                  exclusive create and reopen · missing file, no creation · truncate and
+                  append after seek · retained directory after rename · reject invalid
+                  directory fd
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:opendir@@LIBC</th>
+                <td>ENOTDIR · ENOENT · two independent cursors</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -3729,6 +4288,42 @@
                   arm-linux-androideabi/libc.so:posix_spawnattr_setsigmask@@LIBC_P
                 </th>
                 <td>copy first and last signal, isolate sets</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:pread64@@LIBC</th>
+                <td>
+                  from byte two, length 0 · from byte two, length 2 · from byte two,
+                  length 6 · invalid descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:pread@@LIBC</th>
+                <td>
+                  from byte two, length 0 · from byte two, length 2 · from byte two,
+                  length 6 · invalid descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:preadv64@@LIBC_N</th>
+                <td>
+                  0 buffers including empty · 2 buffers including empty · 3 buffers
+                  including empty
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:preadv@@LIBC_N</th>
+                <td>
+                  0 buffers including empty · 2 buffers including empty · 3 buffers
+                  including empty
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -4210,6 +4805,42 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:pwrite64@@LIBC</th>
+                <td>
+                  from byte two, length 0 · from byte two, length 2 · from byte two,
+                  length 6 · invalid descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:pwrite@@LIBC</th>
+                <td>
+                  from byte two, length 0 · from byte two, length 2 · from byte two,
+                  length 6 · invalid descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:pwritev64@@LIBC_N</th>
+                <td>
+                  0 buffers including empty · 2 buffers including empty · 3 buffers
+                  including empty
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:pwritev@@LIBC_N</th>
+                <td>
+                  0 buffers including empty · 2 buffers including empty · 3 buffers
+                  including empty
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:qsort@@LIBC</th>
                 <td>
                   qsort(values, 0, sizeof(int), compare_int) · qsort(values, 1,
@@ -4252,6 +4883,67 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:read@@LIBC</th>
+                <td>
+                  from byte two, length 0 · from byte two, length 2 · from byte two,
+                  length 6 · invalid descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:readdir64@@LIBC</th>
+                <td>exact immediate names, types and end of directory</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:readdir64_r@@LIBC</th>
+                <td>exact immediate names, types and end of directory</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:readdir@@LIBC</th>
+                <td>exact immediate names, types and end of directory</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:readdir_r@@LIBC</th>
+                <td>exact immediate names, types and end of directory</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:readlink@@LIBC</th>
+                <td>
+                  dangling target with capacity 0 · dangling target with capacity 1 ·
+                  dangling target with capacity 5 · dangling target with capacity 6 ·
+                  dangling target with capacity 9 · EINVAL
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:readlinkat@@LIBC</th>
+                <td>
+                  link target with capacity 0 · link target with capacity 1 · link
+                  target with capacity 4 · link target with capacity 12
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:readv@@LIBC</th>
+                <td>
+                  0 buffers including empty · 2 buffers including empty · 3 buffers
+                  including empty
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:realloc@@LIBC</th>
                 <td>realloc(p, 3) · realloc(p, 8) · realloc(p, 32)</td>
                 <td>Passed</td>
@@ -4282,8 +4974,56 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:renameat@@LIBC</th>
+                <td>move between directories and replace destination</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:rewind@@LIBC</th>
                 <td>1 binary pairs including NUL · 3 binary pairs including NUL</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:rewinddir@@LIBC</th>
+                <td>restart after end, readdir · restart after end, readdir64</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:rmdir@@LIBC</th>
+                <td>reject nonempty directory and regular file</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:scandir64@@LIBC</th>
+                <td>
+                  only files with alphasort · only files with reverse · all entries
+                  without callbacks
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:scandir@@LIBC</th>
+                <td>
+                  only files with alphasort · only files with reverse · all entries
+                  without callbacks
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:scandirat64@@LIBC_N</th>
+                <td>scanned relative to moved directory</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:scandirat@@LIBC_N</th>
+                <td>scanned relative to moved directory</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -4296,6 +5036,16 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:seed48@@LIBC</th>
                 <td>return old state and replace all three words</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:seekdir@@LIBC</th>
+                <td>
+                  cursor 0 using readdir · cursor 1 using readdir · cursor 3 using
+                  readdir · cursor 5 using readdir · cursor 0 using readdir64 · cursor 1
+                  using readdir64 · cursor 3 using readdir64 · cursor 5 using readdir64
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -5158,6 +5908,18 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:symlink@@LIBC</th>
+                <td>resolve relative to link directory</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:symlinkat@@LIBC</th>
+                <td>relative payload preserved</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:sys_siglist@@LIBC</th>
                 <td>
                   SIGHUP · SIGINT · SIGQUIT · SIGILL · SIGTRAP · SIGABRT · SIGBUS ·
@@ -5192,6 +5954,16 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:tdestroy@@LIBC</th>
                 <td>dispose all seven keys once</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:telldir@@LIBC</th>
+                <td>
+                  cursor 0 using readdir · cursor 1 using readdir · cursor 3 using
+                  readdir · cursor 5 using readdir · cursor 0 using readdir64 · cursor 1
+                  using readdir64 · cursor 3 using readdir64 · cursor 5 using readdir64
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -5328,6 +6100,24 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:truncate64@@LIBC</th>
+                <td>
+                  file length -1 · file length 0 · file length 2 · file length 5 · file
+                  length 11 · file length 256
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:truncate@@LIBC</th>
+                <td>
+                  file length -1 · file length 0 · file length 2 · file length 5 · file
+                  length 11 · file length 256
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:tsearch@@LIBC</th>
                 <td>equal key keeps original pointer</td>
                 <td>Passed</td>
@@ -5336,6 +6126,15 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:twalk@@LIBC</th>
                 <td>visit order, depths and leaf count</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:umask@@LIBC</th>
+                <td>
+                  mask 000 before mkdir · mask 002 before mkdir · mask 027 before mkdir
+                  · mask 077 before mkdir · mask 777 before mkdir
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -5352,8 +6151,46 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:unlink@@LIBC</th>
+                <td>directory rejected, open stream retained</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:unlinkat@@LIBC</th>
+                <td>directory flag and file type · remove link and retain target</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:uselocale@@LIBC</th>
                 <td>select, query and restore</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:utime@@LIBC</th>
+                <td>exact seconds through symlink · missing path</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:utimensat@@LIBC</th>
+                <td>
+                  nanoseconds 0 · nanoseconds 1 · nanoseconds 999999999 · reject -1
+                  without changing first timestamp · reject 1000000000 without changing
+                  first timestamp · omit access time and set modification time to now ·
+                  link timestamps without changing target
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:utimes@@LIBC</th>
+                <td>
+                  microseconds 0 · microseconds 123456 · microseconds 999999 · invalid
+                  microseconds -1 · invalid microseconds 1000000
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -6022,6 +6859,24 @@
                 <th scope="row">arm-linux-androideabi/libc.so:wmemset@@LIBC</th>
                 <td>
                   wmemset(wide, 937, 0) · wmemset(wide, 937, 1) · wmemset(wide, 937, 4)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:write@@LIBC</th>
+                <td>
+                  from byte two, length 0 · from byte two, length 2 · from byte two,
+                  length 6 · invalid descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:writev@@LIBC</th>
+                <td>
+                  0 buffers including empty · 2 buffers including empty · 3 buffers
+                  including empty
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -25690,8 +26545,12 @@
             >Download file actions and conversion measurements</a
           >
           ·
-          <a href="/assets/android-ndk-files.json" download
+          <a href="/assets/android-ndk-fileops.json" download
             >Download files and directories measurements</a
+          >
+          ·
+          <a href="/assets/android-ndk-linkmeta.json" download
+            >Download links and file metadata measurements</a
           >
           ·
           <a href="/assets/android-ndk-zlib.json" download
@@ -25726,8 +26585,10 @@ npm run coverage:android-ndk -- --special --moto
 python3 tests/benchmarks/coverage/android_ndk.py --special --moto
 npm run coverage:android-ndk -- --objects --moto
 python3 tests/benchmarks/coverage/android_ndk.py --objects --moto
-npm run coverage:android-ndk -- --files
-python3 tests/benchmarks/coverage/android_ndk.py --files
+npm run coverage:android-ndk -- --fileops --moto
+python3 tests/benchmarks/coverage/android_ndk.py --fileops --moto
+npm run coverage:android-ndk -- --linkmeta
+python3 tests/benchmarks/coverage/android_ndk.py --linkmeta
 npm run coverage:android-ndk -- --zlib --moto
 python3 tests/benchmarks/coverage/android_ndk.py --zlib --moto
 npm run coverage:android-ndk -- --gzip --moto

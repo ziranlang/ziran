@@ -753,3 +753,12 @@ orders, replacement, combined masks, class-token and output-array lookup, and
 comparison with and without values. Material copies preserve the ID and own
 new attributes. Environment probes add and remove individual, duplicate and
 mixed lights, checking the mask after the last light leaves each group.
+
+## Model parts
+
+`MeshPartBuilder.VertexInfo` resets channel values while retaining presence
+flags. Setting a single null channel clears only its flag. Interpolation checks
+both present and absent targets. `MeshPart` copies bounds by value, and the
+`Renderable` and `NodePart` clients check separately which references are
+retained. Animation probes check keyframe time and value ownership. All mesh
+references here are unbound. Buffer upload and drawing remain untested.

@@ -64,3 +64,11 @@ including disabled actions, custom sRGB colors and an explicit corner radius.
 `Field.kt` uses conditional password masking and a composable trailing action
 in the same form as Sleep's automation destination. The JVM reference checks
 the generated Material calls against the libraries used by Sleep.
+
+`TextStyles.kt` puts the same Material 3 text arguments in opposite orders.
+The JVM check follows argument evaluation and reloads through the compiler's
+local slots and verifies the mask of omitted defaults. `Dimensions.kt` uses
+a callback to supply a square's edge, along with the spacing and weights of
+Sleep's settings rows. `Destinations.kt` exercises bottom navigation labels,
+selection, a disabled filter chip and a fully qualified Material text button.
+The reference compiles both layouts against Sleep's Compose libraries.

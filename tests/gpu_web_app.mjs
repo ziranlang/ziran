@@ -182,16 +182,16 @@ try {
       "an idle view must not call WebGL"
     );
     const { left, top, right, bottom } = first.button;
-    const cursorAt = async (x, y) => {
-      await page.mouse.move(x, y);
-      return page.evaluate(
+    const cursorAt = (x, y) =>
+      page.evaluate(
         ([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor,
         [x, y]
       );
-    };
     const x = (left + right) / 2,
       y = (top + bottom) / 2;
+    await page.mouse.move(x, y);
     assert.equal(await cursorAt(x, y), "pointer", "hand over the semantic button");
+    await page.mouse.move(2, 2);
     assert.equal(await cursorAt(2, 2), "default", "leave clears the hand");
     await page.mouse.click(x, y);
     await page.waitForFunction(

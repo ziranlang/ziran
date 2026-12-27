@@ -31,6 +31,51 @@ check(interp, interp)
         self.assertEqual(observe(source, 'calls.py', 'widget'), [
             'stdlib.tkinter.Tk.getboolean', 'stdlib.tkinter.Tk.getdouble'])
 
+    def test_pickle_tracks_the_actual_constructor(self):
+        source = '''
+import io, pickle, _pickle
+from pickle import Unpickler as Reader
+stream = io.BytesIO()
+writer = pickle.Pickler(stream)
+private = _pickle.Pickler(stream)
+writer.dump(17)
+private.clear_memo()
+stream.seek(0)
+reader = Reader(stream)
+reader.load()
+_ = writer.bin, private.fast, reader.memo
+writer = private
+writer.clear_memo()
+if False:
+    reader.find_class('builtins', 'int')
+'''
+        self.assertEqual(observe(source, 'pickle_origin.py', '@stdlib'), [
+            'stdlib._pickle.Pickler', 'stdlib._pickle.Pickler.clear_memo',
+            'stdlib.io.BytesIO', 'stdlib.io.BytesIO.seek', 'stdlib.pickle.Pickler',
+            'stdlib.pickle.Pickler.dump', 'stdlib.pickle.Unpickler',
+            'stdlib.pickle.Unpickler.load'])
+        self.assertEqual(observe(source, 'pickle_origin.py', '@reads'), [
+            'stdlib._pickle.Pickler.fast', 'stdlib.pickle.Pickler.bin',
+            'stdlib.pickle.Unpickler.memo'])
+
+    def test_failed_pickle_constructor_keeps_private_receiver(self):
+        source = '''
+import io, pickle, _pickle
+stream = io.BytesIO()
+writer = _pickle.Pickler(stream)
+try:
+    writer = pickle.Pickler(None)
+except TypeError:
+    pass
+writer.dump(3)
+_ = writer.bin
+'''
+        calls = observe(source, 'pickle_failed.py', '@stdlib')
+        self.assertIn('stdlib._pickle.Pickler.dump', calls)
+        self.assertNotIn('stdlib.pickle.Pickler.dump', calls)
+        self.assertEqual(observe(source, 'pickle_failed.py', '@reads'), [
+            'stdlib._pickle.Pickler.bin'])
+
     def test_blake2_requires_a_real_hashlib_constructor(self):
         source = '''
 import hashlib

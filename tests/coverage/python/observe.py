@@ -220,6 +220,14 @@ def observe(source, filename, receiver):
             for name in loop_types:
                 cls = vars(asyncio)[name]
                 factories[f'stdlib.asyncio.{name}'] = (cls, cls, 'asyncio', name)
+        # pickle re-exports _pickle's classes. Only an observed call to
+        # the public constructor establishes this origin for the receiver.
+        pickle_types = names.intersection(('Pickler', 'Unpickler'))
+        if pickle_types and any(item.split('.')[0] == 'pickle' for group in imports.values() for item in group):
+            import _pickle
+            for name in pickle_types:
+                cls = vars(_pickle)[name]
+                factories[f'stdlib.pickle.{name}'] = (cls, cls, 'pickle', name)
         if 'ParserCreate' in names:
             from pyexpat import ParserCreate, XMLParserType
             for module in ('pyexpat', 'xml.parsers.expat'):

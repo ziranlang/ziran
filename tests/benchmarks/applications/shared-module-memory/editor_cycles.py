@@ -11,7 +11,7 @@ import tempfile
 import time
 
 import baseline_pilot as pilot
-from editor_stress import close, enter, sample
+from editor_stress import close, enter, focus_editor, require_alive, sample
 from isolation import SEALS
 
 
@@ -22,6 +22,16 @@ def guest_range(executable=pilot.HOST):
         if offset < 0 or host.find(guest, offset + 1) >= 0:
             raise ValueError('expected one complete guest in Werkzeug')
     return offset, offset + len(guest)
+
+
+def image_fds(root, target):
+    for fd in (root/'fd').iterdir():
+        try:
+            if os.readlink(fd) == target:
+                yield fd
+        except FileNotFoundError:
+            # An unrelated descriptor may close during enumeration.
+            continue
 
 
 def spreadsheet_provider(app):
@@ -43,9 +53,7 @@ def spreadsheet_provider(app):
             if int(offset, 16):
                 continue
             data = None
-            for fd in (root/'fd').iterdir():
-                if os.readlink(fd) != target:
-                    continue
+            for fd in image_fds(root, target):
                 with fd.open('rb') as stream:
                     st = os.fstat(stream.fileno())
                     if st.st_ino != int(inode):
@@ -73,6 +81,19 @@ def spreadsheet_provider(app):
 
 
 def backing(app, hashes, guest):
+    deadline = time.monotonic() + 8
+    while True:
+        require_alive(app)
+        region = read_backing(app, hashes, guest)
+        if region is not None:
+            app['mapping_seen'] = True
+            return region
+        if app.get('mapping_seen') or time.monotonic() >= deadline:
+            raise RuntimeError('missing image mapping')
+        time.sleep(.05)
+
+
+def read_backing(app, hashes, guest):
     root = Path('/proc') / str(app['proc'].pid)
     standalone = app['kind'] == 'A'
     if pilot.digest(root/'exe') != app['exe']:
@@ -85,9 +106,7 @@ def backing(app, hashes, guest):
             if path != ['/memfd:ziran-image (deleted)']:
                 continue
             assert offset == 0 and end-start >= pilot.IMAGES[0].stat().st_size
-            for fd in (root/'fd').iterdir():
-                if os.readlink(fd) != path[0]:
-                    continue
+            for fd in image_fds(root, path[0]):
                 with fd.open('rb') as stream:
                     st = os.fstat(stream.fileno())
                     if st.st_ino != int(inode):
@@ -105,23 +124,30 @@ def backing(app, hashes, guest):
         assert perms == 'r--p' and int(inode) == st.st_ino
         assert tuple(int(x, 16) for x in dev.split(':')) == (os.major(st.st_dev), os.minor(st.st_dev))
         return dev, int(inode), offset
-    raise RuntimeError('missing image mapping')
+    return None
 
 
-def check_replacement(app, before, value, timeout=8):
+def wait_replacement(app, previous, timeout=30, interval=.02):
     deadline = time.monotonic() + timeout
-    while app['path'].stat().st_ino == before:
-        if time.monotonic() > deadline:
-            raise TimeoutError(f"{app['kind']} save of {value}, exit={app['proc'].poll()}")
-        time.sleep(.02)
+    while True:
+        require_alive(app)
+        if not os.path.samestat(previous, app['path'].stat()):
+            return
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"no replacement of {app['path']}")
+        time.sleep(interval)
+
+
+def check_replacement(app, before, value, timeout=30):
+    wait_replacement(app, before, timeout)
     pilot.check(app['env'], app['path'], value)
     app['value'] = value
 
 
 def save(conn, app, value):
-    before = app['path'].stat().st_ino
-    enter(conn, app, value)
-    check_replacement(app, before, value)
+    with app['path'].open('rb') as old:
+        enter(conn, app, value)
+        check_replacement(app, os.fstat(old.fileno()), value)
 
 
 def start_editor(stack, conn, tmp, name, hashes, kind, i):
@@ -143,6 +169,7 @@ def start_editor(stack, conn, tmp, name, hashes, kind, i):
         raise RuntimeError('unexpected executable at launch')
     time.sleep(1)
     if kind == 'B':
+        focus_editor(conn, app)
         pilot.keys(env, 'Tab', 'Tab')
     save(conn, app, 1000+i if kind == 'A' else 2000+i)
     return app

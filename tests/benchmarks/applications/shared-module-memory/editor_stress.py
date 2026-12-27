@@ -11,11 +11,30 @@ import time
 import baseline_pilot as pilot
 
 
+def require_alive(app):
+    status = app['proc'].poll()
+    if status is not None:
+        raise RuntimeError(f'editor exited with {status}')
+
+
+def focus_editor(conn, app):
+    deadline = time.monotonic() + 8
+    while True:
+        require_alive(app)
+        pilot.focus(conn, app['window'])
+        if conn.get_input_focus().focus == app['window']:
+            return
+        if time.monotonic() >= deadline:
+            raise TimeoutError('editor did not receive focus')
+        time.sleep(.02)
+
+
 def open_editor(stack, conn, env, kind, path):
     app, previous = pilot.launch(stack, conn, env, kind, path)
     pilot.opened(conn, app, previous)
     time.sleep(1)
     if kind == 'B':
+        focus_editor(conn, app)
         pilot.keys(env, 'Tab', 'Tab')
     return app
 
@@ -25,7 +44,7 @@ def close(conn, app):
 
 
 def enter(conn, app, value, *moves):
-    pilot.focus(conn, app['window'])
+    focus_editor(conn, app)
     keys = ['ctrl+Home', *moves, *str(value), 'Return', 'ctrl+s']
     subprocess.run(['xdotool', 'key', '--delay', '30', *keys], env=app['env'],
                    check=True, timeout=8)
@@ -60,30 +79,49 @@ def sample_tree(app):
     vanished child restarts the whole sample; a vanished editor is a real
     failure.
     """
+    return retry_sample([app], lambda: read_tree(app))
+
+
+def retry_sample(apps, read, *, during_exec=False):
+    transient = (ProcessLookupError, FileNotFoundError)
+    if during_exec:
+        # /proc access can briefly be denied across compiler exec.
+        transient += (PermissionError,)
     for attempt in range(4):
-        if app['proc'].poll() is not None:
-            raise RuntimeError(f'editor exited with {app["proc"].returncode}')
+        for app in apps:
+            require_alive(app)
         try:
-            return read_tree(app)
-        except ProcessLookupError:
+            result = read()
+        except transient:
+            for app in apps:
+                require_alive(app)
             if attempt == 3:
                 raise
             time.sleep(.05)
+        else:
+            for app in apps:
+                require_alive(app)
+            return result
     raise AssertionError('unreachable')
 
 
 def read_tree(app):
     fds = threads = maps = private = dirty = pss = swap = 0
-    for pid in pilot.tree(app['proc'].pid):
-        root = Path('/proc') / str(pid)
-        fds += len(list((root / 'fd').iterdir()))
-        threads += len(list((root / 'task').iterdir()))
-        maps += len((root / 'maps').read_text().splitlines())
-        memory = pilot.rollup(pid)
-        private += memory['Private_Clean'] + memory['Private_Dirty']
-        dirty += memory['Private_Dirty']
-        pss += memory['Pss']
-        swap += memory['SwapPss']
+    try:
+        for pid in pilot.tree(app['proc'].pid):
+            root = Path('/proc') / str(pid)
+            fds += len(list((root / 'fd').iterdir()))
+            threads += len(list((root / 'task').iterdir()))
+            maps += len((root / 'maps').read_text().splitlines())
+            memory = pilot.rollup(pid)
+            private += memory['Private_Clean'] + memory['Private_Dirty']
+            dirty += memory['Private_Dirty']
+            pss += memory['Pss']
+            swap += memory['SwapPss']
+    except (ProcessLookupError, FileNotFoundError):
+        if swap:
+            raise RuntimeError('swap in interrupted editor sample')
+        raise
     return (fds, threads, maps, private), dirty, pss, swap
 
 

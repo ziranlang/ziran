@@ -15,8 +15,9 @@ from threading import Event
 
 import baseline_pilot as pilot
 from baseline_proc import mappings, rollup, stat, tree
-from instances import measure, close, enter, documents
-from editor_cycles import spreadsheet_provider
+from instances import MissingImage, measure, close, enter, documents
+from editor_cycles import spreadsheet_provider, wait_replacement
+from editor_stress import retry_sample
 from overlap_review import stats
 
 
@@ -30,6 +31,18 @@ def fingerprint(folder, kind):
 
 
 def checkpoint(apps, shared):
+    # Only the newly launched window can still be awaiting its first image.
+    deadline = time.monotonic() + 8
+    while True:
+        try:
+            return retry_sample(apps, lambda: read_checkpoint(apps, shared))
+        except MissingImage as exc:
+            if exc.pid != apps[-1]['proc'].pid or time.monotonic() >= deadline:
+                raise
+            time.sleep(.05)
+
+
+def read_checkpoint(apps, shared):
     rows = measure(apps)
     for app, row in zip(apps, rows):
         pid = row['pid']
@@ -49,22 +62,23 @@ def checkpoint(apps, shared):
     return rows
 
 
+def combined_pss(active):
+    pids = {pid for app in active for pid in tree(app['proc'].pid)}
+    total = 0
+    for pid in pids:
+        memory = rollup(pid)
+        if memory['SwapPss']:
+            raise RuntimeError('swap during peak sampling')
+        total += memory['Pss']
+    return total
+
+
 def monitor(apps, stop, peaks):
     while not stop.is_set():
         active = apps[:]
         if active:
-            try:
-                pids = {pid for app in active for pid in tree(app['proc'].pid)}
-                total = 0
-                for pid in pids:
-                    memory = rollup(pid)
-                    if memory['SwapPss']:
-                        raise RuntimeError('swap during peak sampling')
-                    total += memory['Pss']
-                peaks[len(active)] = max(total, peaks.get(len(active), 0))
-            except (FileNotFoundError, ProcessLookupError, PermissionError):
-                # Compiler helpers can exit between enumeration and sampling.
-                pass
+            total = retry_sample(active, lambda: combined_pss(active), during_exec=True)
+            peaks[len(active)] = max(total, peaks.get(len(active), 0))
         stop.wait(.05)
 
 
@@ -114,11 +128,9 @@ def arm(folder, kind, shared, hashes, count, inputs):
                     inode = os.fstat(previous_file.fileno())
                     start = time.monotonic()
                     enter(conn, app, 101+i)
-                    while os.path.samestat(path.stat(), inode):
-                        if time.monotonic()-start > 8:
-                            raise TimeoutError('save')
-                        time.sleep(.01)
-                    app.update(path=path, edit_ms=round(1000*(time.monotonic()-start), 2))
+                    app['path'] = path
+                    wait_replacement(app, inode, interval=.01)
+                    app['edit_ms'] = round(1000*(time.monotonic()-start), 2)
                 documents.check(env, path, 101+i)
             time.sleep(1.6)
             if i+1 in (1, 2, count):

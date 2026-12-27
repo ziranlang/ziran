@@ -7,6 +7,7 @@ import sys
 import tempfile
 import time
 
+from editor_stress import require_alive
 from editor_cycles import backing, finish_editor, guest_range, pilot, save, spreadsheet_provider, start_editor
 
 
@@ -37,8 +38,14 @@ def run():
         before = path.stat().st_ino
         child = stack.enter_context(pilot.process([probe], env=env, cwd=pilot.B, stdout=sys.stderr))
         deadline = time.monotonic()+30
-        while not (root/'ready').exists():
-            if child.poll() is not None or time.monotonic() > deadline:
+        while True:
+            require_alive(first)
+            require_alive(other)
+            if child.poll() is not None:
+                raise RuntimeError(f'grant probe exited before close, status {child.returncode}')
+            if (root/'ready').exists():
+                break
+            if time.monotonic() > deadline:
                 raise RuntimeError(f'grant probe failed before close, status {child.poll()}')
             time.sleep(.05)
         assert pilot.digest(first['path']) == original

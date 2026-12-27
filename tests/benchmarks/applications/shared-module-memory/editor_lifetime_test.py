@@ -6,11 +6,12 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from types import SimpleNamespace
 
 from editor_lifetime import report, reject_swap
-from editor_stress import sample_tree
+from editor_cycles import backing, check_replacement
+from editor_stress import focus_editor, sample_tree
 
 
 class LifetimeTest(unittest.TestCase):
@@ -49,7 +50,7 @@ class LifetimeTest(unittest.TestCase):
             self.replay()
 
     def test_tree_accounting(self):
-        app = {'proc': SimpleNamespace(pid=os.getpid())}
+        app = {'proc': SimpleNamespace(pid=os.getpid(), poll=lambda: None)}
         resources, dirty, pss, swap = sample_tree(app)
         self.assertGreaterEqual(resources[-1], dirty)
         self.assertGreater(pss, 0)
@@ -63,6 +64,36 @@ class LifetimeTest(unittest.TestCase):
         self.assertEqual((resources[-1], dirty, pss, swap), (17, 12, 20, 1))
         with self.assertRaisesRegex(ValueError, 'swapped B at startup'):
             reject_swap({'A': 0, 'B': swap}, 'startup')
+
+    def test_interrupted_sample(self):
+        app = {'proc': SimpleNamespace(pid=os.getpid(), poll=lambda: None)}
+        memory = dict(Private_Clean=3, Private_Dirty=7, Pss=12, SwapPss=0)
+        with patch('editor_stress.pilot.tree', side_effect=[[os.getpid(), os.getppid()], [os.getpid()]]), \
+                patch('editor_stress.pilot.rollup', side_effect=[memory, ProcessLookupError(), memory]):
+            self.assertEqual(sample_tree(app)[1:], (7, 12, 0))
+        memory['SwapPss'] = 1
+        with patch('editor_stress.pilot.tree', return_value=[os.getpid(), os.getppid()]), \
+                patch('editor_stress.pilot.rollup', side_effect=[memory, FileNotFoundError()]), \
+                self.assertRaisesRegex(RuntimeError, 'swap'):
+            sample_tree(app)
+
+    def test_readiness(self):
+        conn = Mock()
+        app = dict(proc=SimpleNamespace(poll=lambda: None), window=object(), path=Mock(), env={})
+        conn.get_input_focus.side_effect = [SimpleNamespace(focus=None), SimpleNamespace(focus=app['window'])]
+        with patch('editor_stress.pilot.focus') as focus:
+            focus_editor(conn, app)
+            self.assertEqual(focus.call_count, 2)
+        before = SimpleNamespace(st_dev=1, st_ino=2)
+        app['path'].stat.side_effect = [before, SimpleNamespace(st_dev=1, st_ino=3)]
+        with patch('editor_cycles.pilot.check', side_effect=ValueError('wrong cells')) as check, \
+                self.assertRaisesRegex(ValueError, 'wrong cells'):
+            check_replacement(app, before, 42)
+        check.assert_called_once()
+        with patch('editor_cycles.read_backing', side_effect=[None, (1, 2, 0), None]):
+            self.assertEqual(backing(app, {}, None), (1, 2, 0))
+            with self.assertRaisesRegex(RuntimeError, 'missing image'):
+                backing(app, {}, None)
 
     def test_dirty(self):
         for r in self.rows:

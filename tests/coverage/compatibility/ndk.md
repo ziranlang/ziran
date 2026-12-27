@@ -14,9 +14,9 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 29 programs cover 17,447 cases and verify 4,043 entries. The two
-x86 ABIs each account for 1,366 entries and ARMv7 accounts for 1,311. The other
-14,410 entries remain unverified. The benchmark stores nine measured samples
+The published 48 programs cover 20,196 cases and verify 4,324 entries. The two
+x86 ABIs each account for 1,460 entries and ARMv7 accounts for 1,404. The other
+14,129 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
@@ -50,8 +50,8 @@ reported counts as well as the written text or assigned values. Variadic
 probes pass an actual `va_list`. UTC tests cover a pre-epoch second, the
 Unix epoch and leap day in 2000. Local calendar conversions run with the
 fixed POSIX `TZ=UTC0` setting and normalize February 30 to March 1. Bionic
-on Linux can warn that Android's zone database is absent. Named time zones
-and daylight saving transitions remain untested.
+on Linux can warn that Android's zone database is absent. The separate timezone tests below
+check named zones and daylight saving transitions without awarding credit for them.
 
 Named file checks reopen in append mode, rename the file and remove it while
 reading from an open handle. Bionic uses an isolated working directory and
@@ -715,9 +715,12 @@ Run `npm run coverage:android-ndk -- --entropy` for all 46 checks. For timing,
 use `python3 tests/benchmarks/coverage/android_ndk.py --randomdraws --report site/assets/android-ndk-randomdraws.json`
 and `python3 tests/benchmarks/coverage/android_ndk.py --randomflags --report site/assets/android-ndk-randomflags.json`.
 The first program covers 29 checks of five exports. The second keeps all 17
-`getrandom` checks together because the Moto kernel handles some flags
-differently. Neither program changes any inputs or assertions. Coordinate
-Moto use before adding `--moto`.
+`getrandom` checks together. On the Moto, 32-byte requests failed with
+`GRND_RANDOM | GRND_NONBLOCK`, `GRND_INSECURE` and
+`GRND_INSECURE | GRND_NONBLOCK` during the initial comparison. Repeated
+launches produced inconsistent results. Only the two x86 ABIs receive
+`getrandom` credit and timings. Neither program changes any inputs or
+assertions. Coordinate Moto use before adding `--moto`.
 
 ## Offline DNS questions
 

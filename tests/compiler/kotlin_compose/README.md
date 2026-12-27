@@ -26,3 +26,8 @@ The check rejects each invalid call in both source orders, an unrelated
 annotation and a call to a later composable declared via an import alias.
 It does not exercise Android widgets, lazy list receivers or frame scheduling
 on a device. The whole app gate is `tests/compiler/kotlin_sleep_app.py`.
+
+`Rows.kt` covers the alarm list's callback boundaries. Kotlin accepts a
+composable inside `item` and `items` content. `InvalidRows.kt` checks that
+both `key` and `contentType` reject `remember`. These two files are currently
+reference checks only. They require the Foundation library from Sleep.

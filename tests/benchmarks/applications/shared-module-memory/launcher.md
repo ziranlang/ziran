@@ -96,3 +96,7 @@ For new Workbook comparisons `launch_pairs.py` fingerprints the native spreadshe
 ## Resource exhaustion and private index
 
 Runner `fdc2f78` extends `tests/shared_image.c`. With a live publisher, the test limits available descriptors to zero, one, two and three in turn. Every failed lookup leaves the original sealed descriptor usable, retains no index or extra descriptor, and returns to the starting descriptor count. Four available slots allow reuse again. A group-readable index, a second hard link and a symbolic link each prevent adoption. Restoring the private, empty, single-link index permits reuse of the same producer. Both optimized and ASan/UBSan builds passed these checks together with the 100 reuse and mismatch cycles, stalled producer, peer death and replacement tests. The default remains private.
+
+## Current Workbook image limit
+
+For the [compact undo builds](results/compact-grants.json), standalone `workbook.zx` is 682,252 bytes. On Omega's 4,096-byte pages it occupies at most 167 base pages, or 668 KiB. With two standalone launches that is the upper bound on the redundant image pages removable by same-file reuse. The embedded guest is 642,328 bytes with a different digest. A standalone launch plus Werkzeug has no duplicate of this complete image for the Linux launcher to reuse. This is an image-only calculation. It neither estimates total process PSS nor counts any decoded state, chart resources or undo buffers as shared.

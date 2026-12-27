@@ -10,6 +10,8 @@ ZX beat stock LÖVE in **72 of 72 workload medians** and 477 of 480 process pair
 | [Moto e6 play](round-nine.md#android) | 5.077× | 17/24 | Scrolling at 1.070× |
 | [Win64 under Wine](round-nine.md#win64-under-wine) | 4.131× | 21/24 | Image copying at 1.200× |
 
+[Shovey with local SDK modules](shovey.md) reached 1.896× stock from launch to exit on Linux. The separate campaign took 92.31% longer than stock. The original locked provider could not launch with the current compiler. No app pins changed.
+
 ## Eighth round
 
 ZX had the lower median in **72 of 72 workload comparisons** in round eight. It won 471 of 480 individual process pairs. The [Win64 runs under Wine](#eighth-round-under-wine) on Linux satisfy the Windows verification requirement for Waozi apps.

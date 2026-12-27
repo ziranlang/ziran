@@ -178,7 +178,15 @@ def main():
             )
             assert failure.returncode and f"failure.lua:1: {message}" in failure.stderr.decode(), failure
         # A native with a similar name can still discover arbitrary callbacks.
-        for native, retained in [("host.getenv", False), ("host.getenvExtra", True)]:
+        for native, retained in [
+            ("host.getenv", False),
+            ("host.getenvExtra", True),
+            ("time.clock", False),
+            ("time.clockExtra", True),
+            ("time.zoneFile", False),
+            ("time.zoneFiles", True),
+            ("time.zonefile", True),
+        ]:
             (work / "binding.c").write_text(
                 f"""#include <zx.h>
 static zx_value extra(zx_value x) {{ return x; }}

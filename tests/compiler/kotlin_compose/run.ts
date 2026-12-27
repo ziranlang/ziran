@@ -2,6 +2,7 @@ import { print } from "ziran";
 import {
   createComposition,
   composeView,
+  composeList,
   disposeComposition,
   mutableState,
   readState,
@@ -49,5 +50,55 @@ export function main() {
   if (frames !== 3 || view() !== null) {
     throw new Error("disposed reader");
   }
+  let ids = [7, 20];
+  let mounted = [0, 1];
+  const handlers: any[] = [];
+  const render = (scope: any, index: number) => {
+    const id = ids[index];
+    return screen(scope, id, (handler: () => void) => {
+      handlers[id] = handler;
+    });
+  };
+  const list = createComposition(
+    (scope: any) =>
+      composeList(scope, "alarms", {
+        id: "alarms",
+        count: () => ids.length,
+        rowHeight: 60,
+        mountedRows: () => mounted,
+        rowKey: (index: number) => String(ids[index]),
+        render
+      }),
+    () => {
+      frames++;
+    }
+  );
+  const listView = composeView(list);
+  const rows = () => listView().children[0]();
+  const value = (items: any, index: number) => items[index].children[0][1].children[0];
+  const initial = rows();
+  if (value(initial, 0) !== 7 || value(initial, 1) !== 20) {
+    throw new Error("initial counters");
+  }
+  handlers[7]();
+  handlers[20]();
+  ids = [20, 7];
+  const moved = rows();
+  if (frames !== 4 || value(moved, 0) !== 21 || value(moved, 1) !== 8) {
+    throw new Error("moved state");
+  }
+  mounted = [0];
+  rows();
+  handlers[7]();
+  handlers[7]();
+  if (frames !== 4) {
+    throw new Error("unmounted handler");
+  }
+  mounted = [0, 1];
+  const returned = rows();
+  if (value(returned, 0) !== 21 || value(returned, 1) !== 7) {
+    throw new Error("remounted state");
+  }
+  disposeComposition(list);
   print("Kotlin composition passed");
 }

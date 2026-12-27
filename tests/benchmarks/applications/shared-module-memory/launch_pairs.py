@@ -1,7 +1,9 @@
 """Balanced Linux launch trials. Use a fresh output path for each build and app."""
-from contextlib import ExitStack
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 import json
+import math
 import os
 from pathlib import Path
 import random
@@ -9,11 +11,12 @@ from statistics import median
 import sys
 import tempfile
 import time
-from threading import Event, Thread
+from threading import Event
 
 import baseline_pilot as pilot
 from baseline_proc import mappings, rollup, stat, tree
 from instances import measure, close, enter, documents
+from editor_cycles import spreadsheet_provider
 from overlap_review import stats
 
 
@@ -52,7 +55,12 @@ def monitor(apps, stop, peaks):
         if active:
             try:
                 pids = {pid for app in active for pid in tree(app['proc'].pid)}
-                total = sum(rollup(pid)['Pss'] for pid in pids)
+                total = 0
+                for pid in pids:
+                    memory = rollup(pid)
+                    if memory['SwapPss']:
+                        raise RuntimeError('swap during peak sampling')
+                    total += memory['Pss']
                 peaks[len(active)] = max(total, peaks.get(len(active), 0))
             except (FileNotFoundError, ProcessLookupError, PermissionError):
                 # Compiler helpers can exit between enumeration and sampling.
@@ -60,13 +68,12 @@ def monitor(apps, stop, peaks):
         stop.wait(.05)
 
 
-def arm(folder, kind, shared, hashes, count):
+def arm(folder, kind, shared, hashes, count, inputs):
     samples = {}
     with tempfile.TemporaryDirectory() as tmp, pilot.server() as (name, conn), ExitStack() as stack:
         apps, peaks, stop = [], {}, Event()
-        sampler = Thread(target=monitor, args=(apps, stop, peaks))
-        sampler.start()
-        stack.callback(sampler.join)
+        pool = stack.enter_context(ThreadPoolExecutor(max_workers=1))
+        sampler = pool.submit(monitor, apps, stop, peaks)
         stack.callback(stop.set)
         for i in range(count):
             env = pilot.profile(Path(tmp)/str(i), name)
@@ -86,20 +93,27 @@ def arm(folder, kind, shared, hashes, count):
                 raise BuildChanged('renderer changed')
             if kind == 'workbook':
                 time.sleep(1)
-                inode = path.stat().st_ino
-                start = time.monotonic()
-                enter(conn, app, 101+i)
-                while path.stat().st_ino == inode:
-                    if time.monotonic()-start > 8:
-                        raise TimeoutError('save')
-                    time.sleep(.01)
-                app.update(path=path, edit_ms=round(1000*(time.monotonic()-start), 2))
+                with path.open('rb') as previous_file:
+                    inode = os.fstat(previous_file.fileno())
+                    start = time.monotonic()
+                    enter(conn, app, 101+i)
+                    while os.path.samestat(path.stat(), inode):
+                        if time.monotonic()-start > 8:
+                            raise TimeoutError('save')
+                        time.sleep(.01)
+                    app.update(path=path, edit_ms=round(1000*(time.monotonic()-start), 2))
                 documents.check(env, path, 101+i)
             time.sleep(1.6)
             if i+1 in (1, 2, count):
                 samples[str(i+1)] = checkpoint(apps, shared)
         stop.set()
-        sampler.join()
+        sampler.result()
+        # Fingerprint outside the measured interval, while every mapping is live.
+        if kind == 'workbook':
+            for app in apps:
+                provider = spreadsheet_provider(app)
+                if inputs.setdefault('provider', provider) != provider:
+                    raise BuildChanged('spreadsheet provider changed')
         for n, group in samples.items():
             group[-1]['combined_peak'] = max(peaks[k] for k in range(1, int(n)+1))
         for i, app in reversed(list(enumerate(apps))):
@@ -118,10 +132,18 @@ def run(out, kind, count, pairs, resume=False):
     order = [i % 2 for i in range(pairs)]
     random.Random(28467).shuffle(order)
     first, retry = 0, 0
+    accepted_inputs = {}
     if resume:
         with out.open() as stream:
             prior = [json.loads(line) for line in stream]
         last = prior[-1]
+        rejected = {(r['pair'], r['attempt']) for r in prior if 'reject' in r}
+        accepted = [r for r in prior if (r['pair'], r['attempt']) not in rejected]
+        if accepted and kind == 'workbook':
+            validate_inputs(accepted)
+            if 'provider' not in accepted[0]:
+                raise ValueError('cannot resume legacy Workbook trials')
+            accepted_inputs['provider'] = accepted[0]['provider']
         if 'reject' not in last or last['app'] != kind or last['pair'] >= pairs:
             raise ValueError('resume only a rejected pair in the same experiment')
         first, retry = last['pair'], last['attempt'] + 1
@@ -132,10 +154,12 @@ def run(out, kind, count, pairs, resume=False):
             start_attempt = retry if i == first else 0
             for attempt in range(start_attempt, start_attempt+4):
                 hashes = fingerprint(folder, kind)
+                inputs = dict(accepted_inputs)
                 for shared in [False, True][::-1 if reverse else 1]:
                     row = dict(app=kind, pair=i, attempt=attempt, shared=shared, hashes=hashes)
                     try:
-                        row['samples'] = arm(folder, kind, shared, hashes, count)
+                        row['samples'] = arm(folder, kind, shared, hashes, count, inputs)
+                        row.update(inputs)
                         if fingerprint(folder, kind) != hashes:
                             raise BuildChanged('build changed')
                     except BuildChanged:
@@ -150,9 +174,35 @@ def run(out, kind, count, pairs, resume=False):
                         break
                     print(i, shared, sum(r['pss'] for r in row['samples'][str(count)]), flush=True)
                 else:
+                    accepted_inputs = inputs
                     break
             else:
                 raise BuildChanged('repeated rebuilds')
+
+
+def validate_inputs(rows):
+    if any('provider' in row for row in rows):
+        for row in rows:
+            provider = row.get('provider')
+            if (row['app'] != 'workbook' or not isinstance(provider, dict)
+                    or set(provider) != {'key', 'sha256'}
+                    or any(not isinstance(v, str) or len(v) != 64 or
+                           any(c not in '0123456789abcdef' for c in v) for v in provider.values())):
+                raise ValueError('invalid or missing spreadsheet provider')
+            if provider != rows[0]['provider']:
+                raise ValueError('spreadsheet provider changed across trials')
+    elif rows[0]['app'] == 'workbook':
+        print('legacy samples without spreadsheet provider identity')
+    for row in rows:
+        for group in row['samples'].values():
+            for sample in group:
+                if not (0 < sample['image_pss'] <= sample['pss'] <= sample['rss']
+                        and 0 <= sample['private'] <= sample['pss']):
+                    raise ValueError('invalid memory sample')
+                for key in ('frame_ms', 'edit_ms') if row['app'] == 'workbook' else ('frame_ms',):
+                    value = sample[key]
+                    if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+                        raise ValueError('invalid timing sample')
 
 
 def audit(path):
@@ -165,6 +215,7 @@ def audit(path):
         raise ValueError('expected 12 balanced pairs')
     if list(rows[0]["samples"]) not in (["1", "2"], ["1", "2", "5"]):
         raise ValueError("unexpected checkpoints")
+    validate_inputs(rows)
     pairs = []
     for i in range(12):
         pair = rows[2*i:2*i+2]

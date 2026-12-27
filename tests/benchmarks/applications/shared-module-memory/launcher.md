@@ -86,3 +86,9 @@ Two-window image PSS always fell from 1,392 to 696 KiB. Whole-process PSS increa
 On the last build `python3 -B launch_cold.py` released five waiting processes together, each with its own private display and profile. [All five](results/launch-cold.json) mapped one image, saved distinct values and passed post-close readback. The [producer loss and rollback rerun](results/launch-survivor-atomic.json) also passed with atomic publication.
 
 Keep Linux exchange opt-in. Breeze benefits materially, while Workbook fails the net memory gate. The header validation record in `zx-runner/src/platform/image_file.h` and the installed artifact integrity check in `zx-runner/src/zx/apps.c` do not classify a user-owned file as distributable. Size alone cannot make that decision. Unknown or sensitive programs should stay private. No cross-image benefit, platform expansion, release or installation is implied. The separate native resource optimization remains independent of this setting.
+
+## Launch input and sampler checks
+
+For new Workbook comparisons `launch_pairs.py` fingerprints the native spreadsheet library in every live process after sampling. All accepted arms must use one provider, including resumed runs. An interrupted older Workbook campaign without these fingerprints needs a fresh ledger. Historical runs remain readable and are labeled separately. Each edit keeps the old file open through replacement to prevent inode reuse. The sampler now propagates errors to the trial driver and rejects swap observed in helpers as well as editors between checkpoints. This cannot exclude swap between samples.
+
+`python3 -B launch_pairs_test.py` exercises provider changes, invalid memory or latency readings and helper swap. Replaying the two historical ledgers reproduced the two-window Workbook and five-window Breeze results above. The Workbook pair remains below the deployment threshold. Breeze alone cannot establish privacy eligibility or a gain for the editor pair.

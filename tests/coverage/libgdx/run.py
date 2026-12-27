@@ -363,9 +363,9 @@ def ts_expression(expression):
 
 
 def build_client(source, image):
-    # The aggregate Java client contains more than 20,000 probe methods.
+    # Compiling the aggregate Java client exceeded 15 minutes at 36,995 probes.
     # Keep the execution limit separate from the cost of compiling that source.
-    lines(ROOT / 'ziran', 'build', source, '-o', image, timeout=900)
+    lines(ROOT / 'ziran', 'build', source, '-o', image, timeout=1800)
 
 
 def client_image(directory, source):

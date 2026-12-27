@@ -1,0 +1,48 @@
+# Upstream jq case coverage
+
+Run from the Ziran checkout with Python 3.9+ and jq 1.7. The following fetches
+all six [jq 1.7 test files](https://github.com/jqlang/jq/tree/jq-1.7/tests)
+into a temporary directory. Use trusted fixtures because jq executes the filters.
+
+```sh
+(
+  corpus=$(mktemp -d) || exit 1
+  trap 'rm -rf "$corpus"' EXIT
+  for name in base64 jq man manonig onig optional; do
+    curl -fsSL "https://raw.githubusercontent.com/jqlang/jq/jq-1.7/tests/$name.test" \
+      -o "$corpus/$name.test" || exit 1
+  done
+  python3 -B tests/benchmarks/jq/coverage.py "$corpus"/*.test
+)
+```
+
+The runner builds `filter.ts` for native execution using `run.py`. It defaults to
+`fused`. Use `--mode materialized` to check the other path, `--verbose` to show
+each classification, or pass individual `.test` paths to narrow the run.
+
+Each program counts once, including repeated programs with distinct inputs.
+Compile-error records (`%%FAIL` variants) count as unsupported because the CLI
+has no compile diagnostic mode. All other records go to the native CLI with
+the original input line. Explicit filter grammar and operand type rejections
+count as unsupported. A pass requires native output to match both `jq -c` and
+the upstream expected JSON stream, including output count, order, types and
+exact decimal values. Object key order is ignored. Other errors, timeouts and
+mismatches count as failures and cause exit 1. Unsupported cases alone do not.
+
+## Local results
+
+Linux x86-64, jq 1.7, identical totals in fused and materialized modes.
+
+| File | Pass | Fail | Unsupported | Total |
+| --- | ---: | ---: | ---: | ---: |
+| base64.test | 0 | 0 | 7 | 7 |
+| jq.test | 5 | 4 | 433 | 442 |
+| man.test | 11 | 1 | 212 | 224 |
+| manonig.test | 0 | 0 | 17 | 17 |
+| onig.test | 0 | 0 | 40 | 40 |
+| optional.test | 0 | 0 | 3 | 3 |
+| **Total** | **16** | **5** | **712** | **733** |
+
+The native JSON parser rejected a byte order mark (`jq.test` line 46) and
+nonfinite inputs (lines 1147, 1928 and 2005). The identity filter rounded the
+long decimal at `man.test` line 5 to `0.12345678901234568`.

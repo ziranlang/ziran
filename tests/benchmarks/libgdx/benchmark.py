@@ -45,7 +45,7 @@ def collection_or_vector_sources(directory, probes, cases):
             imports.extend((cases.PACKAGE + name, 'arrays.c') for name in ('IntArray', 'FloatArray', 'LongArray'))
     elif cases in (suite.scene_cases, suite.listener_cases, suite.xml_cases, suite.dispatch_cases, suite.input_cases,
                    suite.material_cases, suite.surface_cases, suite.bundle_cases, suite.mesh_cases, suite.tree_cases,
-                   suite.instance_cases, suite.camera_cases, suite.curve_cases, suite.http_cases, suite.processor_cases, suite.encoding_cases, suite.writer_cases, suite.control_cases, suite.profile_cases, suite.panel_cases, suite.selection_cases, suite.sprite_cases, suite.spatial_cases, suite.json_cases, suite.action_cases,
+                   suite.instance_cases, suite.camera_cases, suite.curve_cases, suite.http_cases, suite.processor_cases, suite.encoding_cases, suite.writer_cases, suite.control_cases, suite.profile_cases, suite.panel_cases, suite.selection_cases, suite.sprite_cases, suite.spatial_cases, suite.heap_cases, suite.json_cases, suite.action_cases,
                    suite.layout_cases, suite.asset_cases, suite.light_cases, suite.particle_cases, suite.widget_cases):
         imports = cases.IMPORTS
     elif cases is suite.records_cases:
@@ -137,6 +137,9 @@ def collection_or_vector_sources(directory, probes, cases):
         return ''.join(cases.helpers(language))
 
     java_extra = ts_extra = ''
+    if cases is suite.heap_cases:
+        java_extra = cases.java_import(directory)
+        ts_extra = f'import {{Node as HeapNode}} from "{ROOT}/modules/gdx/arrays.c";\n'
     if cases is suite.selection_cases:
         java_extra = cases.java_import(directory)
     if cases is suite.profile_cases:
@@ -238,6 +241,7 @@ WORKLOADS = {
     'selection': ('Scene2D ordered selection and cancellation', suite.selection_cases),
     'sprites': ('Sprite geometry, color and UV coordinates', suite.sprite_cases),
     'quadtree': ('Float quadtree subdivision and searches', suite.spatial_cases),
+    'binary-heap': ('Binary heaps and node priorities', suite.heap_cases),
     'json-values': ('JSON values, trees and iterators', suite.json_cases),
     'records': ('records', suite.records_cases),
     'scene': ('Scene2D actors, groups and events', suite.scene_cases),

@@ -845,3 +845,9 @@ iteration order and query output against libGDX 1.14.2. A custom root still
 obtains children with the default capacity from the shared pool. Coincident
 points exercise growth at the depth limit. Radius and nearest queries include
 points on quadrant edges, duplicate coordinates and distant empty searches.
+
+The `BinaryHeap` cases check min and max ordering against the pinned Java
+class, including equal priorities, node identity, replacement in either
+direction, index maintenance after removal, hashing and float text. The Java
+client imports `BinaryHeap.Node` in a separate helper to avoid a collision
+with model and sorted-list nodes in the aggregate program.

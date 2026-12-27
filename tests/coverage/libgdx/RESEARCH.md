@@ -507,3 +507,12 @@ the existing Vector3 constructor and preserve reference identity. Exercise
 all six orientations, null output, mutation through an alias and independent
 copies. Share the Vector3 value implementation through a C99 header. Importing
 the vector module from contracts would create a cycle via PlaneSide.
+
+### Pixmap formats and HTTP status values
+
+The pinned `Pixmap.java` and `Gdx2DPixmap.java` distinguish enum ordinals,
+pixel formats, GL layout and element types. Intensity encodes as Alpha.
+Reuse the contract enum factory, keep a single conversion table for both
+classes, and compare the GL constants with `gl.c`. These static conversions
+perform no pixel allocation or GPU work. `HttpStatus.java` stores the supplied
+signed integer unchanged, including codes outside the predefined constants.

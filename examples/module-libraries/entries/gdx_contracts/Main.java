@@ -33,6 +33,35 @@ public class Main {
             throw new RuntimeException(("equal(Library.Touchable.values()[0],"
                 + " Library.Touchable.enabled)"));
         };
+        var status = Library.HttpStatus(Library.HttpStatus.SC_CREATED);
+        if (!(Values.equal(status.getStatusCode(), 201))) {
+            throw new RuntimeException("status.getStatusCode()");
+        };
+        if (!(Values.equal(
+                Library.Format.toGdx2DPixmapFormat(Library.Format.Intensity), 1))) {
+            throw new RuntimeException(("Library.Format.toGdx2DPixmapFormat(m"
+                + ".Format.Intensity)"));
+        };
+        if (!(Values.equal(Values.equal(Library.Format.fromGdx2DPixmapFormat(1),
+                               Library.Format.Alpha),
+                true))) {
+            throw new RuntimeException(("equal(Library.Format.fromGdx2DPixmap"
+                + "Format(1), Library.Format.Alpha)"));
+        };
+        if (!(Values.equal(Library.Format.toGlFormat(Library.Format.RGB565), 6407))) {
+            throw new RuntimeException(("Library.Format.toGlFormat(Library.Format.R"
+                + "GB565)"));
+        };
+        if (!(Values.equal(Library.Format.toGlType(Library.Format.RGBA4444), 32819))) {
+            throw new RuntimeException(("Library.Format.toGlType(Library.Format.RGB"
+                + "A4444)"));
+        };
+        if (!(Values.equal(Library.Gdx2DPixmap.toGlFormat(2), 6410))) {
+            throw new RuntimeException("Library.Gdx2DPixmap.toGlFormat(2)");
+        };
+        if (!(Values.equal(Library.Gdx2DPixmap.toGlType(5), 33635))) {
+            throw new RuntimeException("Library.Gdx2DPixmap.toGlType(5)");
+        };
         if (!(Values.equal(Library.TextureFilter.Linear.isMipMap(), false))) {
             throw new RuntimeException(("Library.TextureFilter.Linear.isMipMa"
                 + "p()"));

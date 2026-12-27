@@ -40,6 +40,14 @@ def fixtures():
             yield owner, signature, f'Vector3[] empty = new Vector3[1]; try {{ {call}(empty[0]); return -1; }} catch (Exception e) {{ return 7; }}'
             yield owner, signature, (f'var saved = {source}.cpy(); {source}.set(7,8,9); '
                                      f'var copy = {call}(new Vector3()); {source}.set(saved); return copy.y;')
+    fmt = 'com.badlogic.gdx.graphics.Pixmap$Format'
+    raw = 'com.badlogic.gdx.graphics.g2d.Gdx2DPixmap'
+    for method in ('toGdx2DPixmapFormat', 'toGlFormat', 'toGlType'):
+        yield fmt, f'{method}({fmt})', f'try {{ Format.{method}(null); return -1; }} catch (Exception e) {{ return 7; }}'
+    for code in (-2147483648, -1, 0, 7, 2147483647):
+        for owner, name, method in ((fmt, 'Format', 'fromGdx2DPixmapFormat'),
+                                    (raw, 'Gdx2DPixmap', 'toGlFormat'), (raw, 'Gdx2DPixmap', 'toGlType')):
+            yield owner, method + '(int)', f'try {{ {name}.{method}({code}); return -1; }} catch (Exception e) {{ return 7; }}'
     owner = 'com.badlogic.gdx.Input$Keys'
     for value in [-1, 256]:
         yield owner, 'toString(int)', f'try {{ Keys.toString({value}); return -1; }} catch (Exception e) {{ return 7; }}'
@@ -63,6 +71,23 @@ def cases():
         yield 'com.badlogic.gdx.Input$Keys', 'valueOf(java.lang.String)', f'Keys.valueOf({json.dumps(value)})'
     for index, (owner, signature, _) in enumerate(fixtures()):
         yield owner, signature, f'contractCase{index}()'
+
+    status = 'com.badlogic.gdx.net.HttpStatus'
+    for value in (-2147483648, -1, 0, 99, 100, 200, 418, 503, 600, 2147483647):
+        yield status, '<init>(int)', f'new HttpStatus({value}).getStatusCode()'
+    for constant in data['constants'][status]:
+        yield status, 'getStatusCode()', f'new HttpStatus(HttpStatus.{constant}).getStatusCode()'
+
+    fmt = 'com.badlogic.gdx.graphics.Pixmap$Format'
+    raw = 'com.badlogic.gdx.graphics.g2d.Gdx2DPixmap'
+    for field in data['enums'][fmt]:
+        for method in ('toGdx2DPixmapFormat', 'toGlFormat', 'toGlType'):
+            yield fmt, f'{method}({fmt})', f'Format.{method}(Format.{field})'
+        yield fmt, 'fromGdx2DPixmapFormat(int)', f'Format.fromGdx2DPixmapFormat(Format.toGdx2DPixmapFormat(Format.{field})).name()'
+    for code in range(1, 7):
+        yield fmt, 'fromGdx2DPixmapFormat(int)', f'Format.fromGdx2DPixmapFormat({code}).ordinal()'
+        for method in ('toGlFormat', 'toGlType'):
+            yield raw, method + '(int)', f'Gdx2DPixmap.{method}({code})'
 
     for owner, members in {
         'com.badlogic.gdx.graphics.Texture$TextureFilter': ('getGLEnum()', 'isMipMap()'),

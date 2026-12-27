@@ -844,6 +844,22 @@ alias lookups see a real `HOSTALIASES` file. No query is transmitted.
 
 ## Bionic library state
 
+`--codetables` reads both Android libz encoder tables. It compares every
+length from 3 to 258 and every distance from 1 to 32,768 against the
+symbol boundaries in RFC 1951, including the special last length and
+the two unused slots. Link traces must resolve both data exports from
+the pinned static archive. No internal tree functions receive credit.
+
+`--volumes` compares 56 checks for `statfs`, `statvfs`, their descriptor
+forms and all four `64` variants. Successful reads must agree on stable
+mount attributes and report consistent space counters. The program checks
+open files after unlink, duplicate descriptors after close, directory
+handles and symlink traversal. It checks both `errno` and untouched output
+storage for invalid descriptors, missing paths, loops and long names.
+The ZX image stores files in memory. It reports backing memory in pages
+from one system sample, with no separate inode quota. Free space varies
+between calls. No host filesystem, disk capacity or binary layout is inferred.
+
 `--libstate` checks 42 results for two data exports and one function.
 The reference reads the EOF slot and every byte mask in `_ctype_`.
 It checks each address in `__sF` against the public handles before

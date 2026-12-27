@@ -137,6 +137,9 @@ class NdkProbes(unittest.TestCase):
     def test_deflate_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('deflate', 17, 154)
 
+    def test_code_tables_require_every_symbol_interval(self):
+        self.check_complete_probe('codetables', 2, 60)
+
     def test_back_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('back', 3, 37)
 
@@ -225,6 +228,9 @@ class NdkProbes(unittest.TestCase):
 
     def test_resstate_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('resstate', 6, 80)
+
+    def test_volume_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('volumes', 8, 56)
 
     def test_libstate_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('libstate', 3, 42)

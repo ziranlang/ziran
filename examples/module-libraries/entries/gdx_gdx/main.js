@@ -20,6 +20,30 @@ export function main() {
   if (!(rectangle.contains(2, 3) == true)) {
     throw new Error("rectangle.contains(2, 3)");
   }
+  const fitted = m.Scaling.fit.apply(8, 4, 32, 12);
+  if (!(fitted.x == 24)) {
+    throw new Error("fitted.x");
+  }
+  if (!(fitted.y == 12)) {
+    throw new Error("fitted.y");
+  }
+  const savedSize = fitted.cpy();
+  const filled = m.Scaling.fill.apply(8, 4, 32, 12);
+  if (!((fitted == filled) == true)) {
+    throw new Error("equal(fitted, filled)");
+  }
+  if (!(fitted.y == 16)) {
+    throw new Error("fitted.y");
+  }
+  if (!(savedSize.y == 12)) {
+    throw new Error("savedSize.y");
+  }
+  if (!(m.Scaling.contain.apply(8, 4, 32, 12).x == 8)) {
+    throw new Error("m.Scaling.contain.apply(8, 4, 32, 12).x");
+  }
+  if (!(m.Scaling.stretchY.apply(8, 4, 32, 12).y == 12)) {
+    throw new Error("m.Scaling.stretchY.apply(8, 4, 32, 12).y");
+  }
   const limited = m.Vector2(0, 4);
   if (!((limited.limit(2) == limited) == true)) {
     throw new Error("equal(limited.limit(2), limited)");

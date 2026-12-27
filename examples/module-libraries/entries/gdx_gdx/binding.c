@@ -22,6 +22,9 @@ static void zx_module_init(void) {
   Value v_Rectangle = zx_import("ziran/gdx/gdx", "Rectangle");
   zx_set(api, "Rectangle", v_Rectangle);
   zxv_export("Rectangle", v_Rectangle);
+  Value v_Scaling = zx_import("ziran/gdx/gdx", "Scaling");
+  zx_set(api, "Scaling", v_Scaling);
+  zxv_export("Scaling", v_Scaling);
   Value v_Vector2 = zx_import("ziran/gdx/gdx", "Vector2");
   zx_set(api, "Vector2", v_Vector2);
   zxv_export("Vector2", v_Vector2);

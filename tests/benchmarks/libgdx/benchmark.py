@@ -29,7 +29,8 @@ def collection_or_vector_sources(directory, probes, cases):
         imports = [(suite.PACKAGE + name, 'gdx.c') for name in ('Polygon', 'Polyline', 'Vector2', 'GeometryUtils')]
     elif cases is suite.geometry_cases:
         imports = [(suite.PACKAGE + name, 'geometry.c') for name in ('Circle', 'Ellipse', 'GridPoint2', 'GridPoint3')]
-        imports.extend([(suite.PACKAGE + 'Vector2', 'gdx.c'), (suite.PACKAGE + 'Rectangle', 'gdx.c'),
+        imports.extend([('com.badlogic.gdx.utils.Scaling', 'gdx.c'),
+                        (suite.PACKAGE + 'Vector2', 'gdx.c'), (suite.PACKAGE + 'Rectangle', 'gdx.c'),
                         (suite.PACKAGE + 'Vector3', 'vector3.c')])
     elif cases is suite.gl_cases:
         imports = [(f'com.badlogic.gdx.graphics.GL{version}', 'gl.c') for version in (20, 30, 31, 32)]
@@ -49,6 +50,7 @@ def collection_or_vector_sources(directory, probes, cases):
                    (suite.PACKAGE + 'Quaternion', 'math.c')]
     elif cases is suite.contracts_cases:
         imports = [('com.badlogic.gdx.graphics.g3d.model.data.ModelTexture', 'records.c'),
+                   ('com.badlogic.gdx.utils.Array', 'collections.c'),
                    (suite.PACKAGE + 'Vector3', 'vector3.c')]
     elif cases is suite.bits_cases:
         imports = [('com.badlogic.gdx.utils.Bits', 'collections.c')]

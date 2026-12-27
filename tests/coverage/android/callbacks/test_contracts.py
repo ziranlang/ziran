@@ -29,13 +29,21 @@ class ContractsTest(unittest.TestCase):
             imports = [line for line in batch['source'].splitlines() if line.startswith('import ')]
             self.assertEqual(len(imports), len({line.split('.')[-1] for line in imports}))
 
+    def test_framework_result_identity(self):
+        self.check_identity("makeView", """import android.view.View;
+import android.view.MotionEvent;
+import android.widget.ViewSwitcher.ViewFactory;
+public class Click implements ViewFactory {
+    public %s makeView() { return null; }
+    public static void main(String[] args) {
+        ViewFactory factory = new Click();
+        System.out.println(factory.makeView() == null);
+    }
+}
+""")
+
     def test_framework_parameter_identity(self):
-        root = generate.HEADER.parents[4]
-        with tempfile.TemporaryDirectory() as directory:
-            source = Path(directory) / 'Click.java'
-            for parameter in ('View', 'MotionEvent'):
-                with self.subTest(parameter=parameter):
-                    source.write_text('''import android.view.View;
+        self.check_identity("onClick", '''import android.view.View;
 import android.view.MotionEvent;
 import android.view.View.OnClickListener;
 public class Click implements OnClickListener {
@@ -45,7 +53,15 @@ public class Click implements OnClickListener {
         listener.onClick(null);
     }
 }
-''' % parameter)
+''')
+
+    def check_identity(self, method, template):
+        root = generate.HEADER.parents[4]
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'Click.java'
+            for parameter in ('View', 'MotionEvent'):
+                with self.subTest(parameter=parameter):
+                    source.write_text(template % parameter)
                     for command in (['javac', '-source', '8', '-target', '8', '-bootclasspath',
                                      self.jar, '-Xlint:none', '-d', directory, source],
                                     [root / 'build/ziran-compile', 'source', source,
@@ -56,7 +72,7 @@ public class Click implements OnClickListener {
                             self.assertEqual(result.returncode, 0, result.stderr)
                         else:
                             self.assertNotEqual(result.returncode, 0)
-                            self.assertIn('onClick', result.stderr)
+                            self.assertIn(method, result.stderr)
 
 
 if __name__ == '__main__':

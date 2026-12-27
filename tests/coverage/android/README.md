@@ -105,7 +105,7 @@ integrity without exercising APIs or adding passing credit.
   `valueOf(String)` must return the matching singleton for every declared name.
   Ordering is specific to this SDK jar. Device ordering and invalid lookups
   are outside the scope of these measurements.
-- `--callbacks` executes 459 abstract methods through 318 public Android
+- `--callbacks` executes 476 abstract methods through 334 public Android
   interfaces with app-defined receivers. Each call must select the correct
   implementation, deliver its arguments and return the expected result.
   See [callback contracts](callbacks/README.md) for scope and limitations.
@@ -144,7 +144,7 @@ Run `node tests/coverage/android/behavior.ts --report "$TMPDIR/android-full.json
 The published 83-batch run covered 26,694 constant fields, 5,572 class identities, 1,165 enum
 fields, 326 generated enum methods and 150 callback contracts. It left 65,611
 entries untested in the inventory of 99,518. A new run also selects 689 additional
-Java types and 309 additional callback methods. The published benchmark
+Java types and 326 additional callback methods. The published benchmark
 records the probe source digests, execution artifacts and nine samples from
 the same run as the published results. Check them with `python3 scripts/test_site_android.py`.
 

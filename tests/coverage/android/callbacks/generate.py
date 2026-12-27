@@ -42,7 +42,7 @@ def storage(t):
 
 
 def references(methods):
-    return sorted({t for _, _, args, _ in methods for t in args if reference(t)})
+    return sorted({t for _, _, args, result in methods for t in [*args, result] if reference(t)})
 
 
 def contracts(jar):
@@ -68,7 +68,7 @@ def contracts(jar):
             descriptor = raw.decode('ascii')
             args, result = descriptor[1:].split(')')
             if (access != 0x401 or not re.fullmatch('(?:' + token + ')*', args) or
-                    not re.fullmatch(r'Ljava/lang/String;|[CZIBSDFV]', result)):
+                    not re.fullmatch(r'Landroid/[^;]+;|Ljava/lang/String;|[CZIBSDFV]', result)):
                 break
             params = [t if t != 'Ljava/lang/String;' else 'L' for t in re.findall(token, args)]
             signatures.append((name.decode('ascii'), descriptor, params,
@@ -91,7 +91,7 @@ def header(interfaces, digest):
         parts = []
         for name, _, args, result in methods:
             params = ','.join(f'p{i}:{storage(t)}' for i, t in enumerate(args))
-            parts.append(f'{name}({params}):{TS[result]};')
+            parts.append(f'{name}({params}):{storage(result)};')
         canonical = owner.replace('/', '.').replace('$', '.')
         lines.append('{' + json.dumps(canonical) + ',' + json.dumps(''.join(parts)) + '},')
     lines.extend(['};', 'static const struct { const char *name, *storage; } android_callback_refs[] = {'])
@@ -149,7 +149,7 @@ def probe(batch, index):
                 calls.append(f'System.out.println({verify} && instance.hit == {n});')
             else:
                 calls.extend([f'{invoke};', f'System.out.println(instance.hit == {n});'])
-            members.append(f'public {JAVA[result]} {name}({params}) {{ {body} }}')
+            members.append(f'public {java_type(result)} {name}({params}) {{ {body} }}')
     source = '\n'.join(imports + [f'public class {cls} implements {", ".join(names)} {{',
                         'int hit;', *members, 'public static void main(String[] args) {',
                         f'{cls} instance = new {cls}();', *calls, '}', '}', ''])

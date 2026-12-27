@@ -1,12 +1,12 @@
 # Android interface dispatch
 
-The Java frontend supports explicit imports of 318 public Android interfaces
-with 459 abstract methods. The generator reads complete, standalone contracts
+The Java frontend supports explicit imports of 334 public Android interfaces
+with 476 abstract methods. The generator reads complete, standalone contracts
 from the pinned SDK. It skips annotations, inherited interfaces, default and
 static methods, overloaded method names and unsupported signatures. Reference
-parameters are opaque nullable Android types. The frontend keeps different
+parameters and results are opaque nullable Android types. The frontend keeps different
 framework types distinct and does not implement their constructors or members.
-Probes pass null for those arguments and check both elements of primitive arrays.
+Probes use null for those arguments and results and check both elements of primitive arrays.
 The Bluetooth scope includes LE scan and profile service listener dispatch.
 The frontend maps numeric parameters to the shared numeric type. These tests
 do not establish Java overload resolution or exact numeric type rejection.
@@ -16,7 +16,7 @@ to check the compiler header or add `--write` to regenerate it. Build
 `build/ziran-compile` and `build/ziran-run` before testing.
 
 - `python3 tests/coverage/android/callbacks/test_contracts.py` checks batch integrity
-  and verifies that both compilers reject a listener with the wrong object type.
+  and verifies that both compilers reject a listener with the wrong parameter or return type.
 - `node tests/coverage/android/callbacks/run.ts --check` compares the ZX
   interpreter with the reference JVM. It writes no coverage report.
 - `node tests/coverage/android/callbacks/run.ts "$TMPDIR/android-callbacks.json"`

@@ -69,6 +69,7 @@ def check_readers(probe, packages, jar_digest):
 # and its position to the actual generated implementation and caller.
 CALLBACK_SHA256 = {
     150: '57fa63ef5c872bdd8838b3662811ac5f408563f9bf0f0e43c5d31e5e343068a9',
+    476: 'd486cb50ce063723905c390ed408394df98d660beb3594cb03f4af6f8ee2e83f',
     459: '0fff4ef690634c38d962d1b45e5ffed62918c37dc666ea20cbd20212bade7cd2',
 }
 

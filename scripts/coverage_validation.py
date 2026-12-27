@@ -134,11 +134,20 @@ def expand_inventory(suite):
 def corpus_counts(suite):
     sample = suite['sampling']
     files = [f for f in suite['features'] if f['id'].startswith('test/')]
-    eligible = sum(f['category'] != 'Outside adapter' for f in files)
+    allowed = {f['id'] for f in files if f['category'] != 'Outside adapter'}
+    eligible = len(allowed)
+    selected = set()
+    for row in suite['results']:
+        key, feature = row['id'], row['feature']
+        if not (key.startswith('test/') or feature.startswith('test/')):
+            continue
+        if key != feature or key not in allowed or key in selected:
+            raise ValueError(f'Invalid Test262 case mapping: {key} to {feature}')
+        selected.add(key)
     excluded = sum(item['count'] for item in suite['excluded'])
     if (sample['eligible'] != eligible or sample['excluded_files'] != excluded
             or len(files) != eligible + excluded
-            or sample['selected'] != len({r['feature'] for r in suite['results'] if r['feature'].startswith('test/')})
+            or sample['selected'] != len(selected)
             or sample['selected'] != min(sample['limit'], eligible)):
         raise ValueError('Inconsistent Test262 sample or exclusion counts')
     return eligible, excluded

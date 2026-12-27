@@ -320,6 +320,21 @@ class CoverageEvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'exclusion counts'):
             evidence.corpus_counts(suite)
 
+    def test_test262_case_identity(self):
+        suite = site.read_snapshot('javascript')['javascript']
+        evidence.expand_inventory(suite)
+        rows = suite['results']
+        first, second = [r for r in rows if r['id'].startswith('test/')][:2]
+        excluded = next(f['id'] for f in suite['features']
+                        if f['id'].startswith('test/') and f['category'] == 'Outside adapter')
+        swapped = {first['id']: second['id'], second['id']: first['id']}
+        for label, results in [
+                ('swapped', [dict(r, id=swapped.get(r['id'], r['id'])) for r in rows]),
+                ('excluded', [dict(r, id=excluded, feature=excluded) if r is first else r for r in rows]),
+                ('duplicate', rows + [first])]:
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, 'Test262 case mapping'):
+                evidence.corpus_counts(dict(suite, results=results))
+
     def test_three_math_inputs(self):
         paths = {item['path'] for item in site.capture('three')['inputs']}
         for header in ('random.h', 'ziran_math.h', 'ziran_vector.h', 'ziran_vector3.h'):

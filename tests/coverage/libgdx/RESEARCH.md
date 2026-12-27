@@ -1067,3 +1067,18 @@ where each object is created, including copies and built-in curves. The
 recovers a typed alias and observes a mutation or curve calculation. It also
 compares fresh reflective construction, class names and assignability to
 the JVM. It gives no credit for a name or declaration alone.
+
+### 3D intersection queries
+
+The Apache-2.0 `Intersector.java` in the pinned 1.14.2 source archive defines
+line, segment and ray parameter ranges, including their different coplanar
+cases. `geometry.c` reuses the portable `ziran_vector3.h` arithmetic, the
+adapter's float dot product and vector accessors, and the existing bounding
+box and frustum methods. The fast box query uses the box's cached dimensions.
+The precise query examines its current faces. The oriented overload projects
+onto the transform columns. The frustum query checks corners in both directions.
+
+The `ray-queries` workload compares flags, parameters, hit coordinates, fresh
+and untouched outputs, parallel and coplanar rays, nearest triangles in packed
+and indexed buffers, malformed lengths and touching volumes. The Java List
+overload is still untested. None of these checks requires a rendering backend.

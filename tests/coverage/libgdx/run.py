@@ -100,6 +100,7 @@ import spatial_cases
 import heap_cases
 import vertex_cases
 import intersect_cases
+import ray_cases
 import json_cases
 import particle_cases
 import widget_cases
@@ -290,7 +291,7 @@ def probe_blocks():
         (queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases,
          ordered_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
         (scroll_cases, viewport_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
-         vertex_cases, intersect_cases, spawn_cases, table_cases),
+         vertex_cases, intersect_cases, ray_cases, spawn_cases, table_cases),
         (type_cases, math_type_cases, decal_cases, texture_cases, region_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases),
     )
 

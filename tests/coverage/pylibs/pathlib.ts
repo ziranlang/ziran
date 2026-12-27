@@ -120,7 +120,44 @@ function windowsNames() {
   const local = make("D:relative.txt");
   const rooted = make("\\logs");
   const f = (k: string, v: Expr) => probe("PureWindowsPath." + k, v);
+  const parser = field(x, "parser"),
+    ntpath = field(local, "ntpath");
   return [
+    f(
+      "parser",
+      array(
+        field(parser, "sep"),
+        field(parser, "altsep"),
+        method(parser, "join", "D:\\apps", "d:reports", "item.txt"),
+        method(parser, "join", "D:\\apps", "\\logs", ""),
+        method(parser, "join", "D:/apps", "E:other", "work"),
+        method(parser, "join", "//host/share", "folder", "photo.png"),
+        method(parser, "splitroot", "D:relative"),
+        method(parser, "splitroot", "//server/share/path"),
+        method(parser, "splitroot", "\\\\?\\UNC\\server\\root\\dir"),
+        method(parser, "splitroot", "\\rooted")
+      )
+    ),
+    f(
+      "ntpath",
+      array(
+        method(ntpath, "normcase", "D:/Documents/MÜNCHEN"),
+        method(ntpath, "splitdrive", "//server/share/path"),
+        method(ntpath, "splitext", "D:\\docs.v2\\file.tar.gz"),
+        method(ntpath, "splitext", "D:\\docs.v2\\.hidden"),
+        method(ntpath, "normpath", x),
+        method(ntpath, "split", "D:\\folder\\item"),
+        method(ntpath, "basename", "c:page.txt"),
+        method(ntpath, "dirname", "c:/parent//item"),
+        method(ntpath, "normpath", "C:/one/../Two//./more"),
+        method(ntpath, "normpath", "..\\A\\..\\.."),
+        method(ntpath, "normpath", "//host/share/../../report"),
+        method(ntpath, "isabs", "D:/folder"),
+        method(ntpath, "isabs", "D:folder"),
+        method(ntpath, "isabs", "\\folder"),
+        method(ntpath, "isabs", "//server/share")
+      )
+    ),
     ...["name", "stem", "suffix", "suffixes"].map((k) => f(k, field(x, k))),
     ...["drive", "root", "anchor", "parts"].map((k) =>
       f(k, array(...[x, local, rooted, unc].map((p) => field(p, k))))
@@ -433,6 +470,12 @@ function posixFiles() {
   ];
 }
 
+const unsupported = variable("unsupported");
+const createUnsupported = assign(
+  "unsupported",
+  lib("UnsupportedOperation", "unavailable")
+);
+
 export const pathlibCases = [
   probe("PosixPath", posix(lib("PosixPath", "/var", "lib", "./db"))),
   probe(
@@ -482,6 +525,16 @@ export const pathlibCases = [
   ...posixNames("PosixPath"),
   ...posixFiles(),
   ...windowsNames(),
+  probe("UnsupportedOperation.add_note", field(unsupported, "__notes__"), [
+    createUnsupported,
+    step(method(unsupported, "add_note", "first")),
+    step(method(unsupported, "add_note", "more context"))
+  ]),
+  probe(
+    "UnsupportedOperation.with_traceback",
+    same(method(unsupported, "with_traceback", null), unsupported),
+    [createUnsupported]
+  ),
   probe(
     "UnsupportedOperation.args",
     field(lib("UnsupportedOperation", "not available", 42), "args")

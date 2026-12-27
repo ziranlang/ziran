@@ -612,6 +612,15 @@ A separate reference check records a difference for `1719792000` with
 the x86-64 archive reports EDT at UTC−04:00. The common conversion tests
 cover fixed offsets only. Neither reference program awards coverage credit.
 
+`python3 tests/coverage/compatibility/ndk_zone_transitions.py` compares 61
+calendar results with x86-64 Bionic, including both directions at the spring
+and autumn transitions. `python3 tests/coverage/compatibility/ndk_zone_files.py`
+checks 50 projections and inverse conversions against the host's timezone
+files, including dates after 2038. These extra tests award no coverage credit.
+Use `npm run coverage:android-ndk -- --zones` for the shared checks and
+`python3 tests/benchmarks/coverage/android_ndk.py --zones --report site/assets/android-ndk-zones.json`
+for timing. Coordinate Moto use before adding `--moto`.
+
 ## Calendar parsing
 
 `python3 tests/coverage/compatibility/ndk_calendar_reference.py` runs 61

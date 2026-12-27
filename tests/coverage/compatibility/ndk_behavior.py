@@ -350,6 +350,7 @@ PROBES = {
     'errx': 'Check fatal diagnostics without errno and exit handlers',
     'verr': 'Check fatal variadic diagnostics with errno and exit handlers',
     'verrx': 'Check fatal variadic diagnostics without errno and exit handlers',
+    'zones': 'Check timezone handles, calendar conversions and process offsets',
     'numeric': 'Check numeric address lists and host and service formatting',
     'sockets': 'Check local sockets, message boundaries and connection queues',
     'memstreams': 'Check memory, descriptor and cookie streams, including short writes and close errors',

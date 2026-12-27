@@ -1,17 +1,28 @@
 # Android interface dispatch
 
-The Java frontend supports explicit imports of 438 public Android interfaces
-with 734 abstract methods. Selecting `ZIRAN_JAVA_ENUM_SDK=android-37.0` enables
-38 more interfaces with 120 abstract methods in `javax.*` and `org.*`, including
-DOM, transform, SAX and row set contracts. The generator selects declared
+The Java frontend supports explicit imports of 480 public Android interfaces
+with 837 abstract methods. Selecting `ZIRAN_JAVA_ENUM_SDK=android-37.0` enables
+49 more interfaces with 168 abstract methods in `javax.*` and `org.*`, including
+DOM, transform, SAX and row set contracts. The same profile enables 119
+`java.*` interfaces with 265 abstract methods. Java callback probes compile
+against the pinned SDK and patch its classes into their JVM modules. The
+loader verifies each interface against the jar before dispatch. The generator selects declared
 abstract methods in the pinned SDK. A derived listener must implement all
 inherited abstract methods. Each probe calls those methods and checks their
 results as part of the derived contract. Only methods declared by the listener
 receive IDs. The generator skips annotations, overloaded abstract methods and
-unsupported signatures. Framework callbacks can accept opaque `javax.*` and
-`org.*` parameters when using the pinned SDK. A shared listener cannot also
-be an opaque parameter. A listener may also
-have default or static methods. The probes never invoke or credit those methods.
+unsupported signatures. The Android profile resolves explicit imports of
+`java.*`, `javax.*` and `org.*` parameter and return types used by these
+contracts. A listener cannot also be an opaque parameter. The probes never
+invoke or credit default or static methods.
+
+The probes call listeners that take `Runnable` or raw `Consumer` twice, first
+with null and then with an app implementation. The receiver invokes each live
+action once. The probe checks the effect on the app counter and reports one
+result for the declared listener method. This adds no IDs for helper methods.
+Other Java library references use typed nulls. These checks cover dispatch and
+type identity, without claiming behavior of the referenced library classes.
+
 `Object` and `CharSequence` arguments and results use nonempty strings.
 Framework references use opaque nullable types. The frontend keeps different
 framework types distinct and does not implement their constructors or members.
@@ -31,6 +42,8 @@ to check the compiler header or add `--write` to regenerate it. Build
 - `node tests/coverage/android/callbacks/run.ts --check` compares the ZX
   interpreter with the reference JVM. It writes no coverage report.
   Append `--shared` for the separate `javax.*` and `org.*` batches.
+- `node tests/coverage/android/behavior.ts --java-callbacks --report "$TMPDIR/java.json"`
+  checks the Java interfaces separately from the lambda probes.
 - `node tests/coverage/android/behavior.ts --shared-callbacks --report "$TMPDIR/shared.json"`
   checks all three executors and retains every SDK inventory entry.
 - `node tests/coverage/android/callbacks/run.ts "$TMPDIR/android-callbacks.json"`

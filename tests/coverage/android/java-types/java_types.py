@@ -25,6 +25,14 @@ PACKAGES = {
 MODULES = {package: module for module, packages in PACKAGES.items() for package in packages}
 
 
+def module_for(owner):
+    # ModulePatcher uses these to read the patch files themselves.
+    if owner in ('java/nio/channels/Channels', 'java/nio/channels/FileChannel',
+                 'java/nio/channels/spi/AbstractInterruptibleChannel'):
+        return None
+    return 'java.base' if patchable(owner) else MODULES.get(owner.rpartition('/')[0])
+
+
 def prepare(directory, owners=None):
     pin = run.load_pin()
     jar = run.resolve_jar(pin)
@@ -37,12 +45,7 @@ def prepare(directory, owners=None):
         for entry in sorted(sdk.namelist()):
             if not entry.endswith('.class'):
                 continue
-            module = 'java.base' if patchable(entry[:-6]) else MODULES.get(entry.rpartition('/')[0])
-            # ModulePatcher uses these to read the patch files themselves.
-            if entry in ('java/nio/channels/Channels.class',
-                         'java/nio/channels/FileChannel.class',
-                         'java/nio/channels/spi/AbstractInterruptibleChannel.class'):
-                continue
+            module = module_for(entry[:-6])
             if not module or (owners is not None and entry[:-6] not in owners):
                 continue
             data = sdk.read(entry)

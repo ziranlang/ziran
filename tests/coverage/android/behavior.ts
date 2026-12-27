@@ -15,7 +15,7 @@ const enumSdk = "android-37.0";
 const reportPath = args[args.indexOf("--report") + 1];
 if (!args.includes("--report") || !reportPath) {
   throw Error(
-    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth [--moto] | --additional | --types | --protected | --inherited | --package-fields | --long | --enums | --java-enums | --java-types | --callbacks | --shared-callbacks | --functions] [--benchmark FILE]"
+    "Usage: node tests/coverage/android/behavior.ts --report FILE [--limit N] [--bluetooth [--moto] | --additional | --types | --protected | --inherited | --package-fields | --long | --enums | --java-enums | --java-types | --callbacks | --shared-callbacks | --java-callbacks | --functions] [--benchmark FILE]"
   );
 }
 const limit = args.includes("--limit")
@@ -179,8 +179,9 @@ try {
   const javaTypes = args.includes("--java-types");
   const callbacks = args.includes("--callbacks");
   const sharedCallbacks = args.includes("--shared-callbacks");
+  const javaCallbacks = args.includes("--java-callbacks");
   const functions = args.includes("--functions");
-  const extra = javaTypes || callbacks || sharedCallbacks || functions;
+  const extra = javaTypes || callbacks || sharedCallbacks || javaCallbacks || functions;
   const scopes = [
     bluetooth,
     additional,
@@ -254,6 +255,7 @@ try {
   const moduleTypes: Row[] = [];
   const dispatch: { probe: Callback; selected: Row[] }[] = [];
   const functionRoot = path.join(directory, "functions");
+  const callbackRoot = path.join(directory, "java-callbacks");
   let functionProbe: Callback | undefined;
   if ((!scopes.length || javaTypes || types) && candidates.length < limit) {
     const data: {
@@ -276,20 +278,33 @@ try {
     }
   }
   if (
-    (!scopes.length || callbacks || sharedCallbacks || bluetooth) &&
+    (!scopes.length || callbacks || sharedCallbacks || javaCallbacks || bluetooth) &&
     candidates.length < limit
   ) {
-    const data: { jar: string; sha256: string; probes: Callback[] } = JSON.parse(
+    fs.mkdirSync(callbackRoot);
+    const data: {
+      jar: string;
+      sha256: string;
+      probes: Callback[];
+      modules: Record<string, string>;
+    } = JSON.parse(
       run("python3", [
         "tests/coverage/android/callbacks/generate.py",
         "--probes",
+        "--java-modules",
+        callbackRoot,
         ...(bluetooth
           ? ["--bluetooth"]
-          : !scopes.length || (callbacks && sharedCallbacks)
-            ? ["--all"]
-            : sharedCallbacks
-              ? ["--shared"]
-              : [])
+          : javaCallbacks && !callbacks && !sharedCallbacks
+            ? ["--java"]
+            : [
+                ...(!scopes.length || (callbacks && sharedCallbacks)
+                  ? ["--all"]
+                  : sharedCallbacks
+                    ? ["--shared"]
+                    : []),
+                ...(!scopes.length || javaCallbacks ? ["--include-java"] : [])
+              ])
       ])
     );
     if (data.jar !== jar || data.sha256 !== pin.sha256) {
@@ -302,8 +317,17 @@ try {
       }
       const selected = probe.ids.map((key) => {
         const row = byId.get(key);
-        if (!row || row.kind !== "method" || !/^(android|javax|org)\//.test(key)) {
+        if (!row || row.kind !== "method") {
           throw Error(`Unknown callback ${key}`);
+        }
+        if (probe.name.startsWith("JavaCallbacks")) {
+          const module = data.modules[key.split("#")[0]];
+          if (!module || !key.startsWith("java/")) {
+            throw Error(`Unpatched callback ${key}`);
+          }
+          row.module = module;
+        } else if (!/^(android|javax|org)\//.test(key)) {
+          throw Error(`Unexpected callback owner ${key}`);
         }
         return row;
       });
@@ -360,6 +384,7 @@ try {
     module_enums?: string[];
     module_types?: string[];
     module_functions?: string[];
+    module_callbacks?: string[];
     callbacks?: string[];
     types?: string[];
     enums?: string[];
@@ -398,11 +423,12 @@ try {
     const checkEnum = selected[0].enum_index !== undefined || !!selected[0].enum_names;
     const usesJar = checkType || checkEnum || !!callback;
     const isFunction = !!callback && callback === functionProbe;
-    const moduleIds = isFunction
-      ? [...new Set(selected.map((row) => `${row.module}/${row.id.split("#")[0]}`))]
-      : selected[0].module
-        ? selected.map((row) => `${row.module}/${row.id}`)
-        : [];
+    const moduleIds =
+      callback && selected[0].module
+        ? [...new Set(selected.map((row) => `${row.module}/${row.id.split("#")[0]}`))]
+        : selected[0].module
+          ? selected.map((row) => `${row.module}/${row.id}`)
+          : [];
     const packageAccess = !!selected[0].access_package;
     const imported = !usesJar && !packageAccess && batch % 2 === 0;
     const owners = usesJar
@@ -497,9 +523,11 @@ try {
         : [];
     const patchRoot = isFunction
       ? path.join(functionRoot, "modules")
-      : moduleIds.length
-        ? typeModules
-        : modules;
+      : callback && moduleIds.length
+        ? path.join(callbackRoot, "modules")
+        : moduleIds.length
+          ? typeModules
+          : modules;
     const patches =
       patched.length || moduleIds.length
         ? fs
@@ -557,7 +585,9 @@ try {
       ...(isFunction
         ? { module_functions: moduleIds }
         : moduleIds.length
-          ? { module_types: moduleIds }
+          ? callback
+            ? { module_callbacks: moduleIds }
+            : { module_types: moduleIds }
           : {}),
       ...(boot && !isFunction ? { bootclasspath: pin.sha256 } : {}),
       ...(usesJar

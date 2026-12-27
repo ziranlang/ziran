@@ -2,6 +2,8 @@
 let frames = 0;
 let calls = 0;
 let marker = "";
+let first = "";
+let expired = false;
 
 export function AndroidBroadcastService(request: string): string {
     const intent = JSON.parse(request);
@@ -28,10 +30,31 @@ export function AndroidBroadcastService(request: string): string {
         console.log(marker + " warm Hue");
         return "done";
     }
+    if (marker !== extras.marker.value) return "error";
+    if (intent.action === "PAIR") {
+        if (calls === 4) {
+            first = name;
+            return "pending";
+        }
+        if (calls === 5 && name !== first) {
+            console.log(marker + " overlapping receivers");
+            frames = 2;
+            return "pending";
+        }
+    }
+    if (calls === 6 && intent.action === "EXPIRE") {
+        expired = true;
+        return "pending";
+    }
+    if (calls === 7 && expired && intent.action === "RECOVER") {
+        console.log(marker + " recovered");
+        return "done";
+    }
     return "error";
 }
 
 export function AndroidBroadcastServiceFrame(): boolean {
+    if (calls === 4 || expired) return true;
     frames--;
     console.log(marker + " frame " + frames);
     return frames > 0;

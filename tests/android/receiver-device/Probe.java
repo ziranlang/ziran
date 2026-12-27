@@ -58,17 +58,20 @@ public final class Probe extends Instrumentation {
         }
     }
 
-    private long send(String name, String action) throws InterruptedException {
+    private void dispatch(Intent intent, CountDownLatch complete) {
         Context app = getTargetContext();
-        Intent intent = message(name, action);
-        CountDownLatch complete = new CountDownLatch(1);
-        long start = SystemClock.elapsedRealtime();
         app.sendOrderedBroadcast(intent, null, new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent delivered) {
                 complete.countDown();
             }
         }, null, 0, null, null);
+    }
+
+    private long send(String name, String action) throws InterruptedException {
+        CountDownLatch complete = new CountDownLatch(1);
+        long start = SystemClock.elapsedRealtime();
+        dispatch(message(name, action), complete);
         if (!complete.await(10, TimeUnit.SECONDS)) throw new AssertionError("delivery timeout");
         return SystemClock.elapsedRealtime() - start;
     }
@@ -87,6 +90,20 @@ public final class Probe extends Instrumentation {
             result.putInt("receiverPid", pid);
             result.putLong("pendingMs", elapsed);
             result.putLong("warmMs", send("HueReceiver", null));
+            // Android maintains separate ordered queues for foreground and
+            // background delivery. Neither callback can finish before both arrive.
+            CountDownLatch pair = new CountDownLatch(2);
+            long start = SystemClock.elapsedRealtime();
+            dispatch(message("AlarmReceiver", "PAIR"), pair);
+            dispatch(message("HueReceiver", "PAIR").addFlags(Intent.FLAG_RECEIVER_FOREGROUND), pair);
+            if (!pair.await(5, TimeUnit.SECONDS)) throw new AssertionError("overlap timeout");
+            long pairMs = SystemClock.elapsedRealtime() - start;
+            if (pairMs < 250) throw new AssertionError("overlap completed early");
+            result.putLong("pairMs", pairMs);
+            long expiry = send("AlarmReceiver", "EXPIRE");
+            if (expiry < 8500 || expiry >= 10000) throw new AssertionError("deadline " + expiry);
+            result.putLong("expiryMs", expiry);
+            result.putLong("recoveryMs", send("AlarmReceiver", "RECOVER"));
             if (receiverPid() != pid) throw new AssertionError("receiver process restarted");
             code = Activity.RESULT_OK;
         } catch (Throwable error) {

@@ -52,7 +52,7 @@ def verify(paths, output):
         '-jvm-target', '17', '-Xrender-internal-diagnostic-names',
         '-Xplugin=' + paths['plugin'], '-classpath', paths['libraries'],
         '-d', output, HERE / 'State.kt', HERE / 'Rows.kt', HERE / 'Content.kt',
-        HERE / 'Saved.kt', HERE / 'Columns.kt', HERE / 'Dialog.kt',
+        HERE / 'Saved.kt', HERE / 'Columns.kt', HERE / 'Dialog.kt', HERE / 'Box.kt', HERE / 'Flow.kt', HERE / 'Buttons.kt', HERE / 'Field.kt', HERE / 'Surfaces.kt',
     ]
     subprocess.run(compiler, check=True, timeout=120)
     code = subprocess.check_output(
@@ -80,6 +80,35 @@ def verify(paths, output):
         ['javap', '-p', '-c', '-classpath', output, 'probe.DialogKt'], text=True, timeout=30)
     if not re.search(r'androidx/compose/material3/\w+\."?AlertDialog[-\w]*"?:', dialog):
         raise ValueError('missing Material 3 alert dialog call')
+    box = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, 'probe.BoxKt'], text=True, timeout=30)
+    for operation in ('BoxScope', 'BoxKt.', 'void week(', 'void nights(',
+                      'Composer.startMovableGroup:', 'Composer.endMovableGroup:'):
+        if operation not in box:
+            raise ValueError(f'missing Box or movable group operation {operation}')
+    flow = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, 'probe.FlowKt'], text=True, timeout=30)
+    for operation in ('FlowRowScope', 'SizeKt.fillMaxWidth', 'getSpaceBetween:', 'getCenterVertically:'):
+        if operation not in flow:
+            raise ValueError(f'missing flow layout operation {operation}')
+    if flow.count('FlowLayoutKt.FlowRow:') != 2 or flow.count('spacedBy-') != 2:
+        raise ValueError('expected two FlowRow calls and two spacing values')
+    buttons = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, 'probe.ButtonsKt'], text=True, timeout=30)
+    for operation in ('TextButton', 'Button', 'OutlinedButton', 'FilledTonalButton'):
+        if f'ButtonKt.{operation}:' not in buttons:
+            raise ValueError(f'missing Material button operation {operation}')
+    field = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, 'probe.FieldKt'], text=True, timeout=30)
+    for operation in ('OutlinedTextFieldKt.OutlinedTextField:', 'PasswordVisualTransformation',
+                      'getAscii-', 'getPassword-', 'getNone:'):
+        if operation not in field:
+            raise ValueError(f'missing editable field operation {operation}')
+    surfaces = subprocess.check_output(
+        ['javap', '-p', '-c', '-classpath', output, 'probe.SurfacesKt'], text=True, timeout=30)
+    for operation in ('MaterialThemeKt.MaterialTheme', 'SurfaceKt.', 'CardKt.', 'ListItemKt.'):
+        if operation not in surfaces:
+            raise ValueError(f'missing Material surface operation {operation}')
     verify_saved(output)
     verify_columns(output)
     result = subprocess.run([*compiler, HERE / 'Invalid.kt', HERE / 'InvalidRows.kt'],
@@ -93,7 +122,7 @@ def verify(paths, output):
     if result.stderr.count("error:") != 6 or errors != [('6', 'COMPOSABLE_EXPECTED'), ('6', 'COMPOSABLE_INVOCATION'),
                   ('9', 'COMPOSABLE_INVOCATION'), ('12', 'COMPOSABLE_INVOCATION')]:
         raise ValueError(result.stderr)
-    print('Kotlin Compose reference passed: state, saved fields, columns, content, scaffold, dialog, lazy items and five invalid call sites')
+    print('Kotlin Compose reference passed: state, saved fields, columns, boxes, wrapping rows, buttons, password fields, movable groups, content, scaffold, dialog, lazy items and five invalid call sites')
 
 
 if __name__ == '__main__':

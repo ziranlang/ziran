@@ -53,3 +53,14 @@ process restoration or measure a rendered layout.
 and two action slots each use `remember`. The ZX test checks composition order
 and dispatches a cancel event after rendering. Negative cases reject missing
 or duplicate arguments and composable calls in the dismissal callback.
+
+`Box.kt` exercises `BoxScope`, indexed chart entries, repeated weekdays and
+multi-key groups that move with a changing list. `Flow.kt` passes a
+`FlowRowScope` through a wrapper and uses the spacing and distribution of
+Sleep's alarm and monitor controls. Native layout tests live in `modules/ui/tests`.
+
+`Buttons.kt` distinguishes rendering from clicks for four Material variants,
+including disabled actions, custom sRGB colors and an explicit corner radius.
+`Field.kt` uses conditional password masking and a composable trailing action
+in the same form as Sleep's automation destination. The JVM reference checks
+the generated Material calls against the libraries used by Sleep.

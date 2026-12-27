@@ -18,3 +18,8 @@ fun cards(tick: (Int) -> Unit) {
         Column { tick(9) }
     }
 }
+
+@Composable
+fun sensorColumn(tick: (Int) -> Unit) = androidx.compose.foundation.layout.Column {
+    tick(remember { 42 })
+}

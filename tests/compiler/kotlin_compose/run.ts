@@ -54,7 +54,7 @@ import { calendarScroll } from "./Scroll.kt";
 import { toolbar, eventScope } from "./Toolbar.kt";
 import { roundedIcons } from "./Icons.kt";
 import { bars, gradients, trendLayout, alarmDay } from "./TrendLayout.kt";
-import { plot, movementPlot, cachedPlot, stagePalette } from "./Plot.kt";
+import { plot, sampleChart, movementPlot, cachedPlot, stagePalette } from "./Plot.kt";
 import { settings } from "./Settings.kt";
 import { destinations } from "./Destinations.kt";
 import { print } from "ziran";
@@ -549,6 +549,22 @@ export function main() {
         throw new Error("chart geometry or paint");
     }
     if (frames !== 2) throw new Error("chart redraw count");
+    disposeComposition(root);
+  }
+  {
+    const root = createComposition(
+      (scope: any) => sampleChart(scope, 1700000000000),
+      () => {}
+    );
+    const view = composeView(root);
+    let chart = view();
+    for (const width of [100, 400]) {
+      chart.children[0].props.onLayout({ width, height: 100 });
+      chart = view();
+      const line = chart.children[0].children[0].children[0].props;
+      if (line.x1 !== width / 4 || line.x2 !== width / 4 || line.y1 !== 100 || line.y2 !== 50)
+        throw new Error("destructured sample geometry " + JSON.stringify(line));
+    }
     disposeComposition(root);
   }
   {

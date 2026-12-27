@@ -3,6 +3,8 @@ package probe
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -75,5 +77,18 @@ fun stagePalette(index: Int) {
     val ink = Color(colors[index])
     Canvas(Modifier.fillMaxWidth().height(16.dp)) {
         drawRect(ink)
+    }
+}
+
+data class Sample(val at: Long, val db: Int)
+
+@Composable
+fun sampleChart(start: Long) {
+    val levels by remember { mutableStateOf(listOf<Sample>(Sample(start + 25L, -48))) }
+    Canvas(Modifier.fillMaxWidth().height(100.dp)) {
+        for ((at, db) in levels) {
+            val x = size.width * ((at - start).toFloat() / 100L).coerceIn(0f, 1f)
+            drawLine(Color.Blue, Offset(x, size.height), Offset(x, size.height * (-db / 96f)))
+        }
     }
 }

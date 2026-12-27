@@ -56,6 +56,17 @@ def _now():
 MEASURED_CPU = _measured_cpu()
 
 
+def _terminate_and_reap(process):
+    process.terminate()
+    try:
+        process.wait(timeout=3)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        # A child blocked in kernel I/O may take longer to leave after SIGKILL.
+        # Reap it before removing its display and temporary HOME.
+        process.wait()
+
+
 def _swallow(_error, _request):
     return None
 
@@ -107,12 +118,7 @@ class Xvfb:
 
     def close(self):
         if self.process.poll() is None:
-            self.process.terminate()
-            try:
-                self.process.wait(timeout=3)
-            except subprocess.TimeoutExpired:
-                self.process.kill()
-                self.process.wait(timeout=3)
+            _terminate_and_reap(self.process)
         for path in (self.lock, self.socket):
             try:
                 os.remove(path)
@@ -615,12 +621,7 @@ class Session:
             self._stop.set()
             if self.process is not None and self.process.poll() is None:
                 self.exit_status = "killed"
-                self.process.terminate()
-                try:
-                    self.process.wait(timeout=3)
-                except subprocess.TimeoutExpired:
-                    self.process.kill()
-                    self.process.wait(timeout=3)
+                _terminate_and_reap(self.process)
                 self.stamps.append(("terminate", _now() - self.t_launch, None))
             elif self.process is not None:
                 self.exit_status = self.process.returncode

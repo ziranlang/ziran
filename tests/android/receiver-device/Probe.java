@@ -16,10 +16,12 @@ import java.util.concurrent.TimeUnit;
 public final class Probe extends Instrumentation {
     private String marker;
     private boolean independent;
+    private boolean nativeReference;
 
     @Override
     public void onCreate(Bundle args) {
         marker = args.getString("marker");
+        nativeReference = "true".equals(args.getString("native"));
         independent = "true".equals(args.getString("independent"));
         start();
     }
@@ -102,10 +104,24 @@ public final class Probe extends Instrumentation {
             long pairMs = SystemClock.elapsedRealtime() - start;
             if (pairMs < 250) throw new AssertionError("overlap completed early");
             result.putLong("pairMs", pairMs);
-            long expiry = send("AlarmReceiver", "EXPIRE");
-            if (expiry < 8500 || expiry >= 10000) throw new AssertionError("deadline " + expiry);
-            result.putLong("expiryMs", expiry);
-            result.putLong("recoveryMs", send("AlarmReceiver", "RECOVER"));
+            if (nativeReference) {
+                // The Android framework does not apply the ZX host's deadline.
+                // An unfinished native result still owns the background queue.
+                CountDownLatch outstanding = new CountDownLatch(1);
+                dispatch(message("AlarmReceiver", "EXPIRE"), outstanding);
+                if (outstanding.await(8500, TimeUnit.MILLISECONDS))
+                    throw new AssertionError("framework released unfinished result early");
+                CountDownLatch recovered = new CountDownLatch(1);
+                dispatch(message("AlarmReceiver", "RECOVER").addFlags(Intent.FLAG_RECEIVER_FOREGROUND), recovered);
+                if (!recovered.await(5, TimeUnit.SECONDS))
+                    throw new AssertionError("foreground queue blocked by unfinished result");
+                result.putString("nativePending", "PASS");
+            } else {
+                long expiry = send("AlarmReceiver", "EXPIRE");
+                if (expiry < 8500 || expiry >= 10000) throw new AssertionError("deadline " + expiry);
+                result.putLong("expiryMs", expiry);
+                result.putLong("recoveryMs", send("AlarmReceiver", "RECOVER"));
+            }
             if (independent) {
                 CountDownLatch slow = new CountDownLatch(1);
                 CountDownLatch fast = new CountDownLatch(1);

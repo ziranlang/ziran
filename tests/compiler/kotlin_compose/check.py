@@ -1,6 +1,8 @@
 """Compile and execute the same State.kt used by the Kotlin Compose reference."""
 
 import os
+import runpy
+import shlex
 from pathlib import Path
 import subprocess
 import tempfile
@@ -21,13 +23,32 @@ def run(*command, diagnostic=None):
     return result.stdout
 
 
+def window_host(directory):
+    # Bind the real window and scroll services without opening a desktop window.
+    binary = Path(directory) / 'window-host'
+    gtk = shlex.split(run('pkg-config', '--cflags', '--libs', 'gtk+-3.0'))
+    run('cc', '-std=gnu11', '-Isrc', '-Imodules/host', '-Wl,--export-dynamic',
+        '-o', binary, HERE / 'window-host.c', 'tests/zx-image/run-native.c',
+        'modules/react/platform.c', 'modules/react/pictures.c', 'modules/scroll/host.c',
+        'modules/host/services.c', 'modules/json/host.c', 'src/zx/context.c', 'src/zx/apps.c',
+        'build/zx-view.so', 'build/zx-html.so', '-Wl,--whole-archive', 'build/libzx.a',
+        '-Wl,--no-whole-archive', *gtk, '-l:libcurl.so.4', '-lm', '-ldl', '-lpthread')
+    return binary
+
+
 with tempfile.TemporaryDirectory() as directory:
     image = Path(directory) / 'composition.zx'
     run(COMPILER, 'source', HERE / 'run.ts', '-o', image)
     run(ROOT / 'spec/zx-spec/build/zx01-check', image)
-    output = run(ROOT / 'build/ziran-run', image)
+    output = run(window_host(directory), image)
     if output != 'Kotlin composition passed\n':
         raise ValueError(output)
+    # Android Context references require the private storage service.
+    host = runpy.run_path(str(HERE.parent / 'kotlin_android_context/check.py'))['host']
+    run(COMPILER, 'source', HERE / 'host-context.ts', '-o', image)
+    run(ROOT / 'spec/zx-spec/build/zx01-check', image)
+    if run(host(Path(directory)), image) != 'Host context passed\n':
+        raise ValueError('composition context failed')
     # A compiler may stop at the first error. Isolate each rejected call and
     # reverse the source order to exercise the package declaration pass.
     header, *cases = (HERE / 'Invalid.kt').read_text().strip().split('\n\n')
@@ -55,10 +76,48 @@ with tempfile.TemporaryDirectory() as directory:
         run(COMPILER, 'check', invalid, diagnostic='remember outside composition')
     layout = ('import androidx.compose.runtime.*\n'
               'import androidx.compose.runtime.saveable.rememberSaveable\n'
+              'import androidx.lifecycle.compose.LifecycleResumeEffect\n'
               'import androidx.compose.material3.*\n'
               'import androidx.compose.foundation.layout.*\n'
+              'import androidx.compose.ui.graphics.Color\n'
+              'import androidx.compose.foundation.Canvas\n'
+              'import androidx.compose.foundation.gestures.*\n'
+              'import androidx.compose.ui.input.pointer.pointerInput\n'
+              'import androidx.compose.ui.draw.drawWithCache\n'
+              'import androidx.compose.ui.Modifier\n'
               'import androidx.compose.foundation.lazy.LazyColumn\n')
     for source, message in [
+        ('fun outside() = Icon(1, null)', 'composable call outside composition: Icon'),
+        ('@Composable fun missing() = Icon(1)', 'Icon requires imageVector and contentDescription'),
+        ('fun outside() = rememberCoroutineScope()', 'rememberCoroutineScope outside composition'),
+        ('fun outside() = HorizontalDivider()', 'composable call outside composition: HorizontalDivider'),
+        ('fun outside() = IconButton({}) {}', 'composable call outside composition: IconButton'),
+        ('@Composable fun missing() = IconButton({})', 'missing layout content'),
+        ('@Composable fun bad() = IconButton({ rememberCoroutineScope() }) {}', 'rememberCoroutineScope outside composition'),
+        ('@Composable fun bad() = Canvas(Modifier.pointerInput() { detectTapGestures {} }) {}', 'pointerInput requires a key'),
+        ('@Composable fun bad() = Canvas(Modifier.pointerInput(1) { detectHorizontalDragGestures {} }) {}', 'horizontal drag requires change and distance'),
+        ('@Composable fun bad() = Canvas(Modifier.pointerInput(1) { detectTapGestures { remember { 1 } } }) {}', 'remember outside composition'),
+        ('@Composable fun bad() = Spacer(Modifier.drawWithCache { onDrawBehind { remember { 1 } } })', 'remember outside composition'),
+        ('fun bad() = Color(0.5f)', 'packed Color requires an integer'),
+        ('fun bad() = Color("blue")', 'TS2345'),
+        ('fun outside() = Canvas(Modifier) {}', 'Canvas outside composition'),
+        ('@Composable fun missing() = Canvas(Modifier)', 'Canvas requires onDraw'),
+        ('@Composable fun bad() = Canvas(Modifier) { Text("log") }', 'composable call outside composition: Text'),
+        ('fun outside() = Text("log")', 'composable call outside composition: Text'),
+        ('@Composable fun missing() = Text(color = 1)', 'Text requires text'),
+        ('@Composable fun duplicate() = Text("x", text = "y")', 'unexpected or duplicate composition argument'),
+        ('@Composable fun missing() = Spacer()', 'layout requires modifier'),
+        ('@Composable fun bad() = LifecycleResumeEffect(1) { 42 }', 'TS2345'),
+        ('@Composable fun bad() = DisposableEffect(1) { 42 }', 'TS2345'),
+        ('fun outside() = LifecycleResumeEffect(1) { onPauseOrDispose {} }', 'effect outside composition: LifecycleResumeEffect'),
+        ('@Composable fun bad() = LifecycleResumeEffect() { onPauseOrDispose {} }', 'LifecycleResumeEffect requires a key'),
+        ('@Composable fun bad() = LifecycleResumeEffect(1) { onPauseOrDispose { remember { 1 } } }', 'remember outside composition'),
+        ('fun outside() = DisposableEffect(1) { onDispose {} }', 'effect outside composition: DisposableEffect'),
+        ('@Composable fun bad() = DisposableEffect() { onDispose {} }', 'DisposableEffect requires a key'),
+        ('@Composable fun bad() = DisposableEffect(1) { remember { 1 }; onDispose {} }', 'remember outside composition'),
+        ('@Composable fun bad() = DisposableEffect(1) { onDispose { remember { 1 } } }', 'remember outside composition'),
+        ('@Composable fun bad() = DisposableEffect(1) { arg -> onDispose {} }', 'effect takes no explicit parameter'),
+        ('@Composable fun bad() = DisposableEffect(1) { onDispose { arg -> 1 } }', 'effect takes no explicit parameter'),
         ('fun outside() = LaunchedEffect(1) {}', 'effect outside composition: LaunchedEffect'),
         ('fun outside() = produceState(1) {}', 'effect outside composition: produceState'),
         ('@Composable fun missing() = LaunchedEffect() {}', 'LaunchedEffect requires a key'),
@@ -93,4 +152,4 @@ with tempfile.TemporaryDirectory() as directory:
     ]:
         invalid.write_text(layout + source + '\n')
         run(COMPILER, 'check', invalid, diagnostic=message)
-    print('Kotlin composition passed on ZX and rejected forty invalid inputs')
+    print('Kotlin composition passed on ZX and rejected seventy-one invalid inputs')

@@ -8,9 +8,11 @@ The native build runs the same TypeScript evaluator in two modes. Fusing `map`
 with a following reduction avoids storing and traversing the mapped results.
 `length` and `map(.n)` are controls with identical execution in both modes.
 
-This benchmark accepts one JSON document, simple ASCII field paths, array
+See [upstream case coverage](coverage.md) for the full test inventory.
+The evaluator accepts one document and supports standalone `.[]`, field paths,
+`sort`, `unique`, `keys`, `reverse`, `flatten`, `transpose`, `type`, `utf8bytelength`,
 `length`, `any`, `all`, numeric `add` with nulls, nested `map` and `map(select(path))` in
-pipelines. It measures a subset, not jq language conformance. It uses Ziran's
+pipelines. These filters cover a subset of jq. It uses Ziran's
 JSON and process support. No external jq code is linked. The harness compares
 parsed outputs against jq on every run, preserving array order and JSON types.
 Each workload gets one untimed check, then rotating launch order. Medians
@@ -27,11 +29,17 @@ listed queries and cannot be compared to Kova’s 38-workload geometric mean.
 
 | Filter | jq | kjq | Ziran materialized | Ziran fused |
 | --- | ---: | ---: | ---: | ---: |
-| `.a` | 2.643 | 0.651 | 4.666 | 4.940 |
-| `length` | 6.874 | 1.843 | 6.796 | 6.545 |
-| `map(.n)` | 9.957 | 2.449 | 8.268 | 8.187 |
-| `map(.n) \| add` | 11.171 | 4.113 | 9.048 | 8.841 |
-| `map(select(.ok)) \| length` | 9.703 | 2.631 | 8.226 | 7.976 |
-| `map(.ok) \| any` | 9.654 | 2.696 | 8.243 | 7.689 |
-| `map(.ok) \| all` | 9.283 | 2.709 | 8.230 | 7.645 |
-| `map(select(.ok)) \| map(.n) \| add` | 17.538 | 2.971 | 10.280 | 9.058 |
+| `.a` | 3.526 | 1.939 | 8.720 | 7.257 |
+| `length` | 11.788 | 3.630 | 12.074 | 10.250 |
+| `map(.n)` | 13.670 | 4.089 | 12.212 | 11.514 |
+| `map(.n) \| add` | 16.499 | 5.032 | 13.512 | 12.362 |
+| `map(select(.ok)) \| length` | 17.880 | 4.627 | 12.304 | 11.990 |
+| `map(.ok) \| any` | 12.909 | 4.104 | 11.949 | 11.640 |
+| `map(.ok) \| all` | 12.515 | 3.536 | 9.229 | 9.618 |
+| `map(select(.ok)) \| map(.n) \| add` | 23.237 | 5.618 | 14.097 | 12.239 |
+| `map(.a.n) \| add` | 23.539 | 5.355 | 14.615 | 15.070 |
+| `map(.a) \| map(.n) \| add` | 23.747 | 3.935 | 14.109 | 12.948 |
+| `map(map(.n))` | 17.081 | 5.164 | 14.663 | 13.913 |
+
+With `ZIRAN_BUILD_JOBS=2` and `--build-rounds 5`, the median unchanged native build took 928.7 ms, including
+8 ms for the cached LLVM link. Wall times varied under concurrent machine load.

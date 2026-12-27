@@ -12,7 +12,24 @@ import time
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 CASES = [
+    ('sort', [False, 9, '😀', None, '𐀀', '\ue000', 3, True, [], {}, [2], [1, 9], {'x': 2}, {'x': 1}]),
+    ('unique', [2, 1, 2, True, False, 1, [0], [0], {'a': 1}, {'a': 1}]),
+    ('keys', {'b': 2, 'a': 1}),
+    ('keys', [1, 2]),
+    ('flatten', [[], 1, [[None]], [2, 3]]),
+    ('reverse', [0, 2, 3]),
+    ('transpose', [[1], [], [2, 3]]),
+    ('type', None),
+    ('type', []),
+    ('length', -8),
+    ('length', {'a': 1}),
+    ('length', 'é😀'),
+    ('utf8bytelength', 'é😀'),
+    ('.[]', [0, False, None, ['é']]),
+    ('.[]', []),
     ('map(map(.a.x))', [[{'a': {'x': 7}}, None], [], [{}]]),
+    ('map(.a) | map(.x) | add', [{'a': {'x': 42}}, {}, None]),
+    ('map(map(select(.ok)))', [[{'ok': False}, {'ok': 0}], [], [None]]),
     ('any', []),
     ('all', []),
     ('any', [False, None, 0]),
@@ -53,7 +70,7 @@ def run(commands, query, path, rounds):
             start = time.perf_counter_ns()
             raw = subprocess.check_output([*commands[name], query, path], timeout=30)
             elapsed = (time.perf_counter_ns() - start) / 1e6
-            result = json.dumps(json.loads(raw), sort_keys=True)
+            result = json.dumps([json.loads(line) for line in raw.splitlines()], sort_keys=True)
             if expected is None:
                 expected = result
             elif result != expected:
@@ -116,6 +133,13 @@ def main():
         for query in ['length', 'map(.n)', 'map(.n) | add', 'map(select(.ok)) | length',
                       'map(.ok) | any', 'map(.ok) | all', 'map(select(.ok)) | map(.n) | add']:
             run(commands, query, path, args.rounds)
+
+        path.write_text(json.dumps([{'a': row} for row in rows], separators=(',', ':')), encoding='utf8')
+        for query in ['map(.a.n) | add', 'map(.a) | map(.n) | add']:
+            run(commands, query, path, args.rounds)
+        groups = [rows[i:i + 4] for i in range(0, len(rows), 4)]
+        path.write_text(json.dumps(groups, separators=(',', ':')), encoding='utf8')
+        run(commands, 'map(map(.n))', path, args.rounds)
 
 
 if __name__ == '__main__':

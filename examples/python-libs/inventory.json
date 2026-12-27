@@ -532,6 +532,13 @@
     "limit": null
   },
   {
+    "module": "os",
+    "source": "python/os.c",
+    "package": "ziran/python",
+    "entry": "os",
+    "limit": null
+  },
+  {
     "module": "collections",
     "source": "python-collections/collections.c",
     "package": "ziran/python-collections",

@@ -1,5 +1,10 @@
 """Observable module operations rendered into each frontend, not a demo bridge."""
 CASES = {
+    'os.c': [
+        ('m.WIFEXITED(1792)', True), ('m.WEXITSTATUS(1792)', 7),
+        ('m.waitstatus_to_exitcode(9)', -9), ('m.fspath("dir/data")', 'dir/data'),
+        ('m.O_RDWR', 2),
+    ],
     'string_methods.c': [
         ('high = m.character(55296)', None),
         ('low = m.character(56320)', None),

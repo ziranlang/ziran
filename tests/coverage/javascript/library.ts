@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { builtins } from "./builtins.ts";
+import { documents } from "./document.ts";
 import { oracle } from "../typescript/oracle.ts";
 import { suite } from "../typescript/suite.ts";
 import { runPrograms } from "../typescript/programs.ts";
@@ -11,6 +12,7 @@ import { runPrograms } from "../typescript/programs.ts";
 export function libraryProbes(limit: number, selected?: Set<string>) {
   const probes = suite();
   builtins(probes);
+  documents(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

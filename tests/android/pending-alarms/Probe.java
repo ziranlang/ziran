@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -23,6 +24,14 @@ public final class Probe extends Instrumentation {
     private static final LinkedBlockingQueue<Delivery> events =
         new LinkedBlockingQueue<>();
     private final Set<PendingIntent> tokens = new HashSet<>();
+
+    public static final class Home extends Activity {
+        @Override
+        protected void onCreate(Bundle state) {
+            super.onCreate(state);
+            finish();
+        }
+    }
 
     private static final class Delivery {
         final long received = System.currentTimeMillis();
@@ -65,6 +74,20 @@ public final class Probe extends Instrumentation {
         return token;
     }
 
+    private static void verifyClock(AlarmManager alarms, long due, PendingIntent home) {
+        AlarmManager.AlarmClockInfo next = alarms.getNextAlarmClock();
+        require(next != null && next.getTriggerTime() == due, "wrong next alarm time");
+        require(home.equals(next.getShowIntent()), "wrong show intent");
+    }
+
+    private static void verifyRestored(AlarmManager alarms, AlarmManager.AlarmClockInfo before) {
+        AlarmManager.AlarmClockInfo after = alarms.getNextAlarmClock();
+        require(before == null ? after == null
+                : after != null && before.getTriggerTime() == after.getTriggerTime()
+                    && Objects.equals(before.getShowIntent(), after.getShowIntent()),
+            "next alarm changed");
+    }
+
     private void exercise(AlarmManager alarms, Bundle report)
         throws InterruptedException {
         PendingIntent fire = lookup(AlarmReceiver.class, FIRE, 0);
@@ -77,15 +100,25 @@ public final class Probe extends Instrumentation {
         report.putInt("distinctTokens", tokens.size());
 
         long due = System.currentTimeMillis() + 10000;
-        alarms.setExact(AlarmManager.RTC_WAKEUP, due - 3000, check);
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due - 3000, bedtime);
-        alarms.cancel(lookup(AlarmReceiver.class, CHECK, due));
-        alarms.cancel(lookup(Bedtime.class, REMIND, -1));
-        require(tokens.size() == 5, "cancel lookup created another token");
+        Context context = getTargetContext();
+        PendingIntent home = PendingIntent.getActivity(context, 0, new Intent(context, Home.class), FLAGS);
+        require(tokens.add(home), "show intent collided with broadcast");
+        alarms.setAlarmClock(new AlarmManager.AlarmClockInfo(due, home), fire);
+        verifyClock(alarms, due, home);
+        report.putString("alarmClockShow", "PASS");
 
-        // Keep the device's next alarm clock untouched. Both operations are one-shot,
-        // but their PendingIntents must remain reusable after delivery.
-        alarms.setExact(AlarmManager.RTC_WAKEUP, due, fire);
+        // Sleep's earlier awake check shares the home intent and wake id with FIRE.
+        long at = due - 3000;
+        alarms.setAlarmClock(new AlarmManager.AlarmClockInfo(at, home),
+            lookup(AlarmReceiver.class, CHECK, at));
+        verifyClock(alarms, at, home);
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, bedtime);
+        alarms.cancel(lookup(AlarmReceiver.class, CHECK, 0));
+        alarms.cancel(lookup(Bedtime.class, REMIND, -1));
+        require(tokens.size() == 6, "cancel lookup created another token");
+        verifyClock(alarms, due, home);
+        report.putString("alarmClockCancel", "PASS");
+
         alarms.cancel(hue);
         alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due - 1500, hue);
         require(fire.equals(lookup(AlarmReceiver.class, FIRE, due)), "FIRE update");
@@ -106,7 +139,7 @@ public final class Probe extends Instrumentation {
                     && intent.getLongExtra("due", -1) == due,
                 "stale extras " + intent.getExtras());
             long late = event.received - (isHue ? due - 1500 : due);
-            require(late >= 0, "early delivery " + late);
+            require(late >= 0 && late <= 2000, "dispatch outside 0-2000 ms: " + late);
             report.putLong(isHue ? "hueLateMs" : "fireLateMs", late);
         }
         require(events.poll(5000, TimeUnit.MILLISECONDS) == null,
@@ -133,16 +166,24 @@ public final class Probe extends Instrumentation {
         AlarmManager alarms = getTargetContext().getSystemService(AlarmManager.class);
         int result = Activity.RESULT_CANCELED;
         try {
-            exercise(alarms, report);
+            AlarmManager.AlarmClockInfo before = alarms.getNextAlarmClock();
+            require(before == null || before.getTriggerTime() > System.currentTimeMillis() + 90000,
+                "refusing to overlap an imminent user alarm");
+            try {
+                exercise(alarms, report);
+                verifyRestored(alarms, before);
+            } finally {
+                for (PendingIntent token : tokens) {
+                    alarms.cancel(token);
+                    token.cancel();
+                }
+                verifyRestored(alarms, before);
+            }
+            report.putString("alarmClockRestored", "PASS");
             report.putString("pendingAlarms", "PASS");
             result = Activity.RESULT_OK;
         } catch (Throwable failure) {
             report.putString("failure", Log.getStackTraceString(failure));
-        } finally {
-            for (PendingIntent token : tokens) {
-                alarms.cancel(token);
-                token.cancel();
-            }
         }
         finish(result, report);
     }

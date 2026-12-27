@@ -75,6 +75,42 @@ class NativeReports(unittest.TestCase):
             with self.assertRaises(ValueError):
                 site_ndk.check_benchmark(evidence, dict(saved, **change))
 
+    def test_ndk_rejects_changed_executor_zero_sign(self):
+        report = json.loads(site_ndk.REPORT.read_text())
+        abi = site_ndk.targets.X64
+        row = next(row for row in report['results'] if row['id'].startswith(abi + '/')
+                   and row['status'] == 'pass' and 0 in row['executors']['zx']['values'])
+        values = row['executors']['zx']['values']
+        position = values.index(0)
+        values[position] = -values[position]
+        with self.assertRaises(ValueError):
+            site_ndk.validate(report)
+
+    def test_ndk_rejects_boolean_results_in_place_of_measurements(self):
+        base = json.loads(site_ndk.REPORT.read_text())
+        path, probe, _ = site_ndk.CAPTURES['objects']
+        capture = json.loads(path.read_text())
+        row = capture['results'][0]
+        for values in (row['reference'], row['executors']['zx']['values'], row['executors']['native']['values']):
+            self.assertEqual(values[0], 1)
+            values[0] = True
+            with self.assertRaises(ValueError):
+                site_ndk.merge_capture(base['results'], capture, probe)
+            values[0] = 1
+        row = next(r for r in base['results'] if r['status'] == 'pass' and 1 in r['reference'])
+        row['reference'][row['reference'].index(1)] = True
+        with self.assertRaises(ValueError):
+            site_ndk.validate(base)
+
+    def test_ndk_timings_require_the_recorded_method_and_host(self):
+        for name, asset in [('android-ndk', site_ndk.REPORT), ('android-ndk-traps', site_ndk.CAPTURES['traps'][0])]:
+            evidence = json.loads(asset.read_text())
+            path = site_ndk.ROOT / 'tests/benchmarks/coverage' / (name + '.json')
+            saved = json.loads(path.read_text())
+            for change in (dict(host=''), dict(metric='CPU time'), dict(cases=float(saved['cases']))):
+                with self.subTest(name=name, change=change), self.assertRaises(ValueError):
+                    site_ndk.check_benchmark(evidence, dict(saved, **change))
+
     def test_ndk_table_reports_whole_program_medians_by_executor(self):
         report = site_ndk.read_report()
         table = site_ndk.benchmark_table(report['timings'])
@@ -116,10 +152,10 @@ class NativeReports(unittest.TestCase):
                            if row['id'].startswith(abi + '/libc.so:vsnprintf@@'))
                 self.assertEqual(row['status'], 'pass')
                 self.assertEqual(row['reference'], [1] * len(row['arguments']))
-                row['reference'][-1] = 0
+                row['reference'][-1] = 0.0
                 with self.assertRaisesRegex(ValueError, 'Invalid NDK postcondition'):
                     site_ndk.validate(report)
-                row['reference'][-1] = 1
+                row['reference'][-1] = 1.0
 
     def test_ndk_process_and_classification_checks(self):
         report = site_ndk.read_report()

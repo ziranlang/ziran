@@ -1,12 +1,117 @@
 # LÖVE 11.5 and ZX on Omega and the Moto e6 play, 27 December 2026
 
-ZX won **72 of 72 workload comparisons** in the latest measurements for each platform. Linux includes a newer physics change. Android and Wine were measured in round six. Native Windows remains unmeasured.
+ZX had the lower median in **72 of 72 workload comparisons** in round eight. It won 471 of 480 individual process pairs. Native Windows remains unmeasured because no Windows host was registered. [Wine](#eighth-round-under-wine) measures Win64 players on Linux.
 
-| Target | Wins | Geometric mean stock / ZX | Without numeric loop |
-| --- | ---: | ---: | ---: |
-| [Linux](#seventh-round-on-linux) | 24/24 | 3.278× | 2.875× |
-| [Android](#sixth-round-on-android) | 24/24 | 4.912× | 3.771× |
-| [Win64 under Wine](#sixth-round-under-wine) | 24/24 | 4.105× | 3.426× |
+| Target | Wins | Geometric mean stock / ZX | Without numeric loop | Without numeric loop or save and reload |
+| --- | ---: | ---: | ---: | ---: |
+| [Linux](#eighth-round-on-linux) | 24/24 | 3.382× | 2.967× | 2.585× |
+| [Android](#eighth-round-on-android) | 24/24 | 4.853× | 3.731× | 3.779× |
+| [Win64 under Wine](#eighth-round-under-wine) | 24/24 | 4.128× | 3.449× | 3.172× |
+
+These ratios summarize individual workloads. [Shovey](../omega-20261226/shovey.md) measures a whole game separately. The [Linux history](#linux) covers the earlier regression after Lua execution moved between modules. These are local diagnostics on a shared host. The public page and application pins are unchanged.
+
+## Eighth round
+
+All five accepted runs used the [same physics implementation](https://git.waozi.xyz/ziran/love/commit/858bc45cbf3e68e632dd027a9f03b466a3fe7642), compiler revision `61a264f`, ZX runtime `4bcbe4f` and LÖVE 11.5 game. The Lua and `.love` hashes matched throughout. Linux and Wine used byte-identical `.zx` images. The shared SDK had local edits. All 4,800 accepted timings passed result checks, and input hashes matched before and after each run.
+
+The first Wine attempt failed the input check when `package.json` changed. Its timings are excluded. Across the accepted snapshots, 2,740 of 2,741 common files matched. I verified the two `package.json` hashes differed only by the [removal of five unrelated app checks](https://git.waozi.xyz/ziran/ziran/commit/460b1f2d05693db701926f10efce74d2db79e84d). The fresh Wine attempt ran with that manifest unchanged.
+
+Times are medians in milliseconds. Each pair compares two processes with two warmups and five timed samples per workload each. The two change columns compare each player with its own [sixth round](#sixth-round) measurement, the previous round to cover all three platforms. All 72 ZX medians were below their 26 December values. The host load and compiler changed between rounds, so the results cannot isolate one change.
+
+### Eighth round on Linux
+
+[Run A](love-linux-8a.json) won 23 of 24. Entity updates took 0.060110 ms versus 0.058685 ms for stock and split the four pairs. Stock save and reload rose to 45.10 ms, then returned to 10.90 and 10.07 ms. I repeated the entire suite twice to check variability. [Run B](love-linux-8b.json) and [run C](love-linux-8c.json) each won all 24. All three runs are included with equal weight, pooling 60 samples per player and workload. All reported player and game hashes matched. Each [A](love-linux-8a-inputs.json), [B](love-linux-8b-inputs.json) and [C](love-linux-8c-inputs.json) receipt covers 2,741 files.
+
+ZX won 283 of 288 pairs. Contact detection won 11 of 12 and took 8.67% less time than stock. Entity updates won 10 of 12 and took 8.00% less time. Eleven ZX medians rose against round six. Image copying rose most at +19.00%, with stock up 30.30%.
+
+| Workload | Prior ZX | ZX | Stock | Stock / ZX | Pairs won | ZX change | Stock change |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Numeric loop | 0.001175 | 0.001140 | 0.078265 | 68.654× | 12/12 | -2.98% | +0.14% |
+| Entity updates | 0.049000 | 0.053795 | 0.058475 | 1.087× | 10/12 | +9.79% | +3.20% |
+| Draw order | 0.145525 | 0.149461 | 0.662990 | 4.436× | 12/12 | +2.70% | +4.99% |
+| Dialogue assembly | 0.015710 | 0.017295 | 0.025850 | 1.495× | 12/12 | +10.09% | +7.11% |
+| Camera transform | 0.030840 | 0.029145 | 0.190550 | 6.538× | 12/12 | -5.50% | +3.55% |
+| Path sampling | 0.048590 | 0.046015 | 0.210105 | 4.566× | 12/12 | -5.30% | +4.25% |
+| Rigid bodies | 0.497269 | 0.468886 | 0.778925 | 1.661× | 12/12 | -5.71% | +2.42% |
+| Contact detection | 0.229749 | 0.209966 | 0.229905 | 1.095× | 11/12 | -8.61% | +1.17% |
+| Event dispatch | 0.174739 | 0.164700 | 0.255960 | 1.554× | 12/12 | -5.74% | +0.26% |
+| SHA-256 | 0.434129 | 0.413906 | 2.709920 | 6.547× | 12/12 | -4.66% | +0.35% |
+| Base64 | 0.487439 | 0.462956 | 1.356025 | 2.929× | 12/12 | -5.02% | +0.98% |
+| zlib compression | 0.346989 | 0.333125 | 1.217020 | 3.653× | 12/12 | -4.00% | -0.89% |
+| lz4 compression | 0.039925 | 0.040331 | 0.066735 | 1.655× | 12/12 | +1.02% | +4.02% |
+| Packet encoding | 0.058165 | 0.055250 | 0.216355 | 3.916× | 12/12 | -5.01% | -1.70% |
+| Save and reload | 0.192774 | 0.182460 | 11.257790 | 61.700× | 12/12 | -5.35% | +10.92% |
+| PCM samples | 0.006325 | 0.006260 | 0.016270 | 2.599× | 12/12 | -1.03% | +17.86% |
+| Pixel shading | 0.057470 | 0.055865 | 0.219670 | 3.932× | 12/12 | -2.79% | +1.47% |
+| Image copying | 0.171034 | 0.203531 | 0.257010 | 1.263× | 10/12 | +19.00% | +30.30% |
+| PNG round trip | 0.064030 | 0.064450 | 0.284000 | 4.406× | 12/12 | +0.66% | +13.23% |
+| Pixel callbacks | 0.024940 | 0.025320 | 0.069815 | 2.757× | 12/12 | +1.52% | +5.09% |
+| Tiled geometry | 0.251754 | 0.261496 | 0.577475 | 2.208× | 12/12 | +3.87% | +8.99% |
+| Sprite draws | 0.326409 | 0.345676 | 0.706200 | 2.043× | 12/12 | +5.90% | +20.94% |
+| Sprite batch | 0.240859 | 0.246456 | 0.652550 | 2.648× | 12/12 | +2.32% | +5.45% |
+| Scrolling scene | 1.412463 | 1.565424 | 3.590955 | 2.294× | 12/12 | +10.83% | +15.21% |
+
+### Eighth round on Android
+
+The [Moto e6 play run](love-android-8.json) won 93 of 96 pairs with [2,803 stable inputs](love-android-8-inputs.json). Scrolling took 44.114 ms per eight frames versus 45.566 ms for stock. ZX won three of four scrolling pairs and two of four image copying pairs. Twelve ZX medians rose, with the largest increase in dialogue assembly at +9.67%. Both temporary packages and their data were removed.
+
+| Workload | Prior ZX | ZX | Stock | Stock / ZX | Pairs won | ZX change | Stock change |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Numeric loop | 0.004000 | 0.004192 | 8.622076 | 2056.565× | 4/4 | +4.81% | +0.30% |
+| Entity updates | 0.572846 | 0.545385 | 5.725115 | 10.497× | 4/4 | -4.79% | -1.28% |
+| Draw order | 0.786269 | 0.782038 | 4.271539 | 5.462× | 4/4 | -0.54% | -0.05% |
+| Dialogue assembly | 0.171461 | 0.188038 | 0.571192 | 3.038× | 4/4 | +9.67% | -2.67% |
+| Camera transform | 0.610346 | 0.605423 | 3.606577 | 5.957× | 4/4 | -0.81% | +1.29% |
+| Path sampling | 1.210346 | 1.195231 | 7.667654 | 6.415× | 4/4 | -1.25% | +1.87% |
+| Rigid bodies | 6.826538 | 6.954500 | 26.683115 | 3.837× | 4/4 | +1.87% | +0.46% |
+| Contact detection | 3.098077 | 3.090961 | 7.560962 | 2.446× | 4/4 | -0.23% | +0.57% |
+| Event dispatch | 2.376116 | 2.366500 | 8.500424 | 3.592× | 4/4 | -0.40% | +0.38% |
+| SHA-256 | 18.306385 | 18.254923 | 21.834770 | 1.196× | 4/4 | -0.28% | -0.30% |
+| Base64 | 5.982346 | 5.952308 | 25.136808 | 4.223× | 4/4 | -0.50% | +0.50% |
+| zlib compression | 7.680693 | 7.701230 | 17.885077 | 2.322× | 4/4 | +0.27% | -1.14% |
+| lz4 compression | 0.889038 | 0.881346 | 1.117924 | 1.268× | 4/4 | -0.87% | +5.01% |
+| Packet encoding | 1.082116 | 1.085539 | 3.539923 | 3.261× | 4/4 | +0.32% | +1.33% |
+| Save and reload | 6.487269 | 6.340808 | 17.853385 | 2.816× | 4/4 | -2.26% | -3.09% |
+| PCM samples | 0.043154 | 0.045730 | 7.136615 | 156.058× | 4/4 | +5.97% | -0.06% |
+| Pixel shading | 0.567576 | 0.554230 | 11.796500 | 21.284× | 4/4 | -2.35% | -1.73% |
+| Image copying | 1.935269 | 1.995846 | 2.140231 | 1.072× | 2/4 | +3.13% | -2.51% |
+| PNG round trip | 1.105038 | 1.120654 | 4.154269 | 3.707× | 4/4 | +1.41% | -0.11% |
+| Pixel callbacks | 0.372269 | 0.391115 | 8.492731 | 21.714× | 4/4 | +5.06% | -0.67% |
+| Tiled geometry | 4.805153 | 4.722923 | 5.078885 | 1.075× | 4/4 | -1.71% | -1.72% |
+| Sprite draws | 4.999692 | 4.999692 | 5.991423 | 1.198× | 4/4 | +0.00% | +0.32% |
+| Sprite batch | 4.633346 | 4.787192 | 5.803500 | 1.212× | 4/4 | +3.32% | -6.68% |
+| Scrolling scene | 44.078615 | 44.114270 | 45.565731 | 1.033× | 3/4 | +0.08% | +0.59% |
+
+### Eighth round under Wine
+
+The [fresh Wine run](love-wine-8.json) won 95 of 96 pairs with [2,744 stable inputs](love-wine-8-inputs.json). Entity updates won three of four. Eighteen ZX medians rose and one was unchanged. Dialogue assembly rose most at +24.77%. Stock save and reload rose 210.03%, which increases the geometric mean. The summary also reports the result with that workload and the short numeric loop excluded.
+
+| Workload | Prior ZX | ZX | Stock | Stock / ZX | Pairs won | ZX change | Stock change |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Numeric loop | 0.000300 | 0.000300 | 0.077200 | 257.332× | 4/4 | +0.00% | -1.97% |
+| Entity updates | 0.052650 | 0.053500 | 0.058050 | 1.085× | 3/4 | +1.61% | -3.65% |
+| Draw order | 0.149650 | 0.151350 | 0.382400 | 2.527× | 4/4 | +1.14% | -4.73% |
+| Dialogue assembly | 0.016550 | 0.020650 | 0.030350 | 1.470× | 4/4 | +24.77% | +3.76% |
+| Camera transform | 0.028450 | 0.028550 | 0.229550 | 8.040× | 4/4 | +0.35% | -3.08% |
+| Path sampling | 0.052050 | 0.053250 | 0.454600 | 8.537× | 4/4 | +2.31% | -2.51% |
+| Rigid bodies | 0.452800 | 0.462800 | 2.116750 | 4.574× | 4/4 | +2.21% | -2.41% |
+| Contact detection | 0.205600 | 0.196250 | 0.583750 | 2.975× | 4/4 | -4.55% | -1.53% |
+| Event dispatch | 0.150000 | 0.166150 | 0.468050 | 2.817× | 4/4 | +10.77% | -4.22% |
+| SHA-256 | 0.419100 | 0.420400 | 2.781650 | 6.617× | 4/4 | +0.31% | -1.39% |
+| Base64 | 0.484400 | 0.495750 | 1.721850 | 3.473× | 4/4 | +2.34% | -1.95% |
+| zlib compression | 0.397650 | 0.404500 | 1.488850 | 3.681× | 4/4 | +1.72% | -2.30% |
+| lz4 compression | 0.055000 | 0.054150 | 0.072350 | 1.336× | 4/4 | -1.55% | -2.03% |
+| Packet encoding | 0.057400 | 0.057350 | 0.203200 | 3.543× | 4/4 | -0.09% | -5.44% |
+| Save and reload | 1.621250 | 1.634350 | 35.732150 | 21.863× | 4/4 | +0.81% | +210.03% |
+| PCM samples | 0.003050 | 0.003300 | 0.018750 | 5.682× | 4/4 | +8.20% | -0.27% |
+| Pixel shading | 0.054200 | 0.058450 | 0.586400 | 10.033× | 4/4 | +7.84% | +0.15% |
+| Image copying | 0.259700 | 0.253500 | 0.294100 | 1.160× | 4/4 | -2.39% | +0.77% |
+| PNG round trip | 0.054950 | 0.054700 | 0.264350 | 4.833× | 4/4 | -0.46% | +0.94% |
+| Pixel callbacks | 0.023000 | 0.023500 | 0.073300 | 3.119× | 4/4 | +2.17% | +3.09% |
+| Tiled geometry | 0.263800 | 0.288700 | 0.581400 | 2.014× | 4/4 | +9.44% | -0.15% |
+| Sprite draws | 0.271400 | 0.282100 | 0.697800 | 2.474× | 4/4 | +3.94% | -7.90% |
+| Sprite batch | 0.259000 | 0.265400 | 0.663600 | 2.500× | 4/4 | +2.47% | +4.64% |
+| Scrolling scene | 1.235200 | 1.416650 | 2.865900 | 2.023× | 4/4 | +14.69% | +17.28% |
 
 ## Seventh round on Linux
 

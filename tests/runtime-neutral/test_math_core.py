@@ -175,6 +175,14 @@ def main():
         command = shlex.split(os.environ.get("CC", "cc"))
         subprocess.run(command + ["-std=c99", "-pedantic", "-Wall", "-Wextra", "-Werror", "-I", str(ROOT / "modules/math"), str(source), str(ROOT / "modules/math/numeric.c"), "-lm", "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)
+        # Exercise both precisions, including singular axis-angle conversions.
+        for test in ("quaternion", "rotation3"):
+            target = directory / test
+            subprocess.run(command + [
+                "-std=c99", "-pedantic", "-Wall", "-Wextra", "-Werror",
+                str(ROOT / "modules/math/tests" / f"{test}.c"), "-lm", "-o", str(target),
+            ], check=True)
+            subprocess.run([str(target)], check=True)
         # Portable libm: the same digests under any host compiler and flags.
         libm = directory / "libm"
         subprocess.run(command + ["-std=c99", "-pedantic", "-Wall", "-Wextra", "-Werror", str(ROOT / "modules/math/tests/libm.c"), "-lm", "-o", str(libm)], check=True)

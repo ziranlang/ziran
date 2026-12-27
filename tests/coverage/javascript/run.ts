@@ -6,6 +6,7 @@ import { Worker } from "node:worker_threads";
 import { availableParallelism } from "node:os";
 import { consoleCases } from "../console.ts";
 import { libraryProbes, prepareLibrary, runLibrary } from "./library.ts";
+import { test262Log } from "./progress.ts";
 import { commands } from "./commands.ts";
 import { freezeWebEngine, freezeWorker } from "../freeze.ts";
 import { freezeNativeRuntime } from "../native.ts";
@@ -267,6 +268,13 @@ export async function javascript(
   let unresolved = 0;
   const count = Math.min(jobs, corpus.cases.length);
   const workers: Worker[] = [];
+  const captureHash = hash(JSON.stringify(captured));
+  const log = test262Log(env.ZIRAN_TEST262_LOG, {
+    seed,
+    selected: results.length,
+    capture_sha256: captureHash,
+    artifacts: frozen
+  });
   const runs = Array.from(
     { length: count },
     (_, index) =>
@@ -297,6 +305,12 @@ export async function javascript(
             reject(Error(`Unexpected JavaScript result: ${result.id}`));
             return;
           }
+          try {
+            log?.record(next, result);
+          } catch (error) {
+            reject(error);
+            return;
+          }
           results[next] = { ...result, feature: result.id };
           next += count;
           failed += Number(result.status === "fail");
@@ -320,7 +334,11 @@ export async function javascript(
   try {
     await Promise.all(runs);
   } finally {
-    await Promise.all(workers.map((task) => task.terminate()));
+    try {
+      await Promise.all(workers.map((task) => task.terminate()));
+    } finally {
+      log?.close();
+    }
   }
   if (library) {
     results.push(
@@ -347,7 +365,7 @@ export async function javascript(
   return Object.assign(results, {
     measurement: {
       capture: captured,
-      capture_sha256: hash(JSON.stringify(captured)),
+      capture_sha256: captureHash,
       artifacts: frozen,
       validated_before_and_after_freeze: true,
       artifacts_stable: true,

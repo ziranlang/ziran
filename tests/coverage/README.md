@@ -463,6 +463,13 @@ use separate directories for generated programs. The HTML provider stays beside
 the frozen runner for scripts that access the document. For images importing
 `html.document`, including through script-level `this`, link the same provider
 on native and run the portable interpreter in a private Chromium page.
+
+For long runs, set `ZIRAN_TEST262_LOG` to a new file outside the checkout.
+The first JSON line records the seed, selection size and frozen input and artifact
+hashes. Each following line records a Test262 result and its zero-based index in
+the selection, in completion order. After an interruption use complete lines to
+identify cases for `--only`. This diagnostic log never supplies coverage credit.
+
 Each selected runtime file uses the pinned harness for its
 assertions. The original strict SameValue subset retains its direct SameValue
 check on Ziran. Other tests load the helpers listed in the metadata and count

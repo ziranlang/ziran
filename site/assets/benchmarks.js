@@ -93,7 +93,7 @@ function measuredPlatforms(suite, index) {
       platform?.compatibility?.wine?.status === "measured" &&
       platform.compatibility.wine.report
     ) {
-      entries.push([id, "Windows · Wine on Linux"]);
+      entries.push([id, "Windows under Wine on Linux"]);
     }
   }
   return entries;
@@ -128,7 +128,10 @@ const manifest = Promise.all([
     groups[suite.kind].push([id, title]);
   }
   if (Object.keys(paired.apps).length) {
-    groups.applications.push(["gui", "Linux / Web"]);
+    for (const [id, entry] of Object.entries(paired.apps)) {
+      groups.applications.push([id, entry.title]);
+    }
+    groups.applications.push(["gui", "All GUI examples"]);
   }
   return { ...index, paired, groups };
 });
@@ -1669,10 +1672,22 @@ function showCampaignPhases(data, phases, reportHash) {
   const largest = gaps.indexOf(Math.max(...gaps));
   const times = (i) =>
     `${zx[i].toFixed(1)} ms in Ziran and ${love[i].toFixed(1)} ms in LÖVE`;
+  const actions = data.campaign_replay.levels.reduce(
+    (total, row) => total + row.actions,
+    0
+  );
+  const perAction = (ms) => `${((1000 * ms) / actions).toFixed(2)} µs`;
+  byId("action-times").replaceChildren(
+    raceBars(
+      "Average time per action · moves only",
+      { zx: zx[1], love: love[1] },
+      perAction
+    )
+  );
   byId("phase-summary").textContent =
     (gaps[largest] > 0 ? `${labels[largest]} accounted for the largest gap. ` : "") +
-    `Playing all ${data.campaign_replay.levels.reduce((total, row) => total + row.actions, 0).toLocaleString("en-US")} actions took ${times(1)}. Board setup took ${times(0)}. ` +
-    `Encoding the final states took ${times(2)}.`;
+    `Playing all ${actions.toLocaleString("en-US")} actions took ${times(1)}. Board setup took ${times(0)}. ` +
+    `Encoding the final states took ${times(2)}. These medians come from a separate timed replay on ${measurementDay(phases.measured)}.`;
 }
 
 function showCampaign(campaign, pairs) {
@@ -1883,8 +1898,14 @@ function showGameProfile(data) {
     for (const button of bars.children) {
       button.setAttribute("aria-pressed", String(button === bars.children[i]));
     }
+    const zx = samples.zx[i];
+    const love = samples.love[i];
+    const result =
+      zx === love
+        ? "Equal times"
+        : `${zx < love ? "Ziran" : "LÖVE"} was ${(Math.max(zx, love) / Math.min(zx, love)).toFixed(2)}× faster`;
     note.replaceChildren(
-      `Run ${i + 1} · ${(samples.love[i] / samples.zx[i]).toFixed(2)}× LÖVE/Ziran`,
+      `Run ${i + 1} · ${result}`,
       ...engines.map((key) =>
         element(
           "strong",
@@ -1972,11 +1993,11 @@ function showGameProfile(data) {
     }
   }
   byId("intro").textContent =
-    `Full game · ${measurementDay(data.measured)} · Classic ${game.level} · ${game.moves} moves`;
+    `Rendered game · Classic ${game.level} · ${game.moves} moves · Lower time wins`;
   const stock = data.participants.love;
   const version = stock.version.replace(/^LOVE /, "LÖVE ").split(" (")[0];
   byId("platform-note").textContent =
-    `Full game · ${measurementDate(data.measured)} · Linux · ZX01 AOT vs ${version} + LuaJIT`;
+    `Launch to exit · ${measurementDate(data.measured)} · Linux · ZX01 AOT vs ${version} + LuaJIT`;
   byId("rendered-title").textContent = `Full game · Classic ${game.level}`;
   const totalWrites = (run) => run.moves_ms.reduce((sum, move) => sum + move.write, 0);
   const writes = engines.map((key) => median(runs[key].map(totalWrites)));
@@ -2207,7 +2228,7 @@ async function select(id, platform, kind) {
     byId("love-command").textContent =
       `tests/benchmarks/love/run --platform ${platform}${platform === "android" ? " --serial DEVICE_ID" : ""}${execution === "wine" ? " --wine" : ""} --output /tmp/love-benchmarks-${platform}${execution === "wine" ? "-wine" : ""}.json`;
     const platformTitle =
-      execution === "wine" ? "Windows · Wine on Linux" : index.platforms[platform];
+      execution === "wine" ? "Windows under Wine on Linux" : index.platforms[platform];
     byId("platform-note").textContent = platformTitle;
     if (!record || record.status !== "measured") {
       byId("status").textContent =
@@ -2298,6 +2319,9 @@ function comparisonTable(headings, rows) {
         td.classList.add("lower");
       }
     }
+    if (values.length === 1) {
+      continue;
+    }
     const diff = tr.insertCell();
     const [a, b] = values;
     if (a === b) {
@@ -2312,8 +2336,8 @@ function comparisonTable(headings, rows) {
   byId("paired-table").replaceChildren(table);
 }
 
-function showPairs(data, id, url) {
-  const app = id === "gui";
+function showPairs(data, id, url, platform) {
+  const app = id === "gui" || Object.hasOwn(data.apps, id);
   const title = byId("paired-title");
   const context = byId("paired-context");
   const notes = byId("paired-notes");
@@ -2321,17 +2345,26 @@ function showPairs(data, id, url) {
   byId("paired-method").open = location.hash === "#paired-method";
   byId("statistic-label").hidden = app;
   if (app) {
-    title.textContent = "Linux vs Web";
-    const apps = Object.values(data.apps);
+    const all = id === "gui";
+    const apps = all ? Object.values(data.apps) : [data.apps[id]];
+    const both = platform === "both";
+    const side = platform === "linux" ? 0 : 1;
+    const label = ["Linux", "Web"][side];
+    title.textContent = all ? "All GUI examples" : apps[0].title;
     const rows = apps.flatMap((entry) =>
       Object.keys(entry.rows).map((key) => [
-        `${entry.title} · ${key}`,
-        entry.rows[key],
+        all ? `${entry.title} · ${key}` : key,
+        both ? entry.rows[key] : [entry.rows[key][side]],
         (n) => amount(n, 3)
       ])
     );
-    comparisonTable(["Measurement", "Linux", "Web", "Lower value"], rows);
-    context.textContent = `${apps.length} applications · Native Linux and Chromium · Same build for each pair`;
+    comparisonTable(
+      both ? ["Measurement", "Linux", "Web", "Lower value"] : ["Measurement", label],
+      rows
+    );
+    context.textContent = both
+      ? "Native Linux and Chromium · Same build for each pair"
+      : ["Native Linux", "Web · Chromium"][side];
     notes.replaceChildren(
       ...apps.map((entry) =>
         element(
@@ -2450,7 +2483,8 @@ async function fromLocation() {
     }
     const id = wanted || entries[0][0];
     const app = kind === "applications";
-    const paired = kind === "runtimes" || id === "gui";
+    const gui = app && (id === "gui" || Object.hasOwn(index.paired.apps, id));
+    const paired = kind === "runtimes" || gui;
     options("benchmark-kind", choices, kind);
     options("framework", app ? [] : entries, id);
     options("application", app ? entries : [], id);
@@ -2466,11 +2500,20 @@ async function fromLocation() {
         "This comparison has no measured results. Choose a listed comparison."
       );
     }
-    const platforms = paired ? [] : measuredPlatforms(index.suites[id], index);
+    const platforms = gui
+      ? [
+          ["both", "Linux vs Web"],
+          ["linux", "Linux"],
+          ["web", "Web"]
+        ]
+      : paired
+        ? [["linux", "Linux"]]
+        : measuredPlatforms(index.suites[id], index);
     const platform =
-      params.get("platform") || (paired ? "linux" : index.suites[id].defaultPlatform);
+      params.get("platform") ||
+      (paired ? platforms[0][0] : index.suites[id].defaultPlatform);
     options("platform", platforms, platform);
-    byId("platform-label").hidden = platforms.length <= 1;
+    byId("platform-label").hidden = !app && platforms.length <= 1;
     if (params.has("execution")) {
       const target = paired ? null : index.suites[id].platforms[platform];
       const execution =
@@ -2491,7 +2534,9 @@ async function fromLocation() {
       }
       history.replaceState(null, "", url);
     }
-    if (paired ? platform !== "linux" : !platforms.some(([key]) => key === platform)) {
+    if (!platforms.some(([key]) => key === platform)) {
+      byId("platform-label").hidden = false;
+      byId("platform").selectedIndex = -1;
       throw new Error(
         "No paired report for this platform. Choose a measured comparison."
       );
@@ -2501,7 +2546,7 @@ async function fromLocation() {
     if (paired) {
       request?.abort();
       selection = null;
-      showPairs(index.paired, id, url);
+      showPairs(index.paired, id, url, platform);
     } else if (selection !== `${kind}/${id}/${platform}`) {
       await select(id, platform, kind);
     }

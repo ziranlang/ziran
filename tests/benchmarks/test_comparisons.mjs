@@ -154,6 +154,21 @@ try {
   const game = JSON.parse(
     readFileSync(join(site, index.suites.shovey.platforms.linux.report))
   );
+  const phases = JSON.parse(
+    readFileSync(join(site, "assets/shovey-phases-linux.json"))
+  );
+  const median = (values) => [...values].sort((a, b) => a - b)[3];
+  const actions = game.campaign_replay.levels.reduce(
+    (sum, level) => sum + level.actions,
+    0
+  );
+  for (const key of ["zx", "love"]) {
+    const moves = median(phases.samples[key].map((row) => row[1]));
+    assert.equal(
+      await page.textContent(`#action-times .${key} strong`),
+      `${((1000 * moves) / actions).toFixed(2)} µs`
+    );
+  }
   const day = (date) =>
     new Date(date).toLocaleDateString("en-GB", {
       dateStyle: "medium",
@@ -183,6 +198,36 @@ try {
       }
     }
   }
+  assert.ok(await page.isVisible("#platform-label"));
+  assert.deepEqual(await choices("platform"), ["linux"]);
+  assert.deepEqual(await choices("application"), [
+    "shovey",
+    ...Object.keys(summary.apps),
+    "gui"
+  ]);
+  assert.doesNotMatch(await page.textContent("#application"), /Linux|Web/);
+  for (const [id, app] of Object.entries(summary.apps)) {
+    await page.selectOption("#application", id);
+    await page.locator("#paired").waitFor();
+    assert.equal(await page.textContent("#paired-title"), app.title);
+    assert.deepEqual(await choices("platform"), ["both", "linux", "web"]);
+    for (const [i, platform] of ["linux", "web"].entries()) {
+      await page.selectOption("#platform", platform);
+      const view = await rows();
+      assert.equal(view.length, Object.keys(app.rows).length);
+      for (const [key, value, ...extra] of view) {
+        assert.equal(extra.length, 0);
+        assert.equal(
+          value,
+          app.rows[key][i].toLocaleString("en-US", { maximumFractionDigits: 3 })
+        );
+      }
+      await page.reload();
+      await page.locator("#paired").waitFor();
+      assert.equal(await page.inputValue("#application"), id);
+      assert.equal(await page.inputValue("#platform"), platform);
+    }
+  }
   await page.selectOption("#application", "gui");
   await page.locator("#paired").waitFor();
   assert.equal(
@@ -196,6 +241,13 @@ try {
   for (const width of [1280, 390, 320]) {
     await noOverflow(width);
   }
+  await page.goto(`${url}?compare=shovey&kind=applications&platform=web`);
+  await page.locator("#status").filter({ hasText: "No paired report" }).waitFor();
+  assert.ok(await page.isHidden("#comparison"));
+  assert.equal(await page.inputValue("#platform"), "");
+  await page.selectOption("#platform", "linux");
+  await page.locator("#application-results").waitFor();
+  assert.equal(await page.inputValue("#application"), "shovey");
   await page.goto(`${url}?compare=shovey&kind=applications#game-campaign`);
   await page.locator("#game-campaign").waitFor();
   assert.ok(await page.locator("#campaign-link").isVisible());

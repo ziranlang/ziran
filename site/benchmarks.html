@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="assets/header.css?v=9316da5a7f80" />
     <link rel="stylesheet" href="assets/coverage.css?v=bed2cb050e1c" />
     <link rel="stylesheet" href="assets/benchmarks.css?v=520bf301251d" />
-    <script defer src="assets/benchmarks.js?v=8a062418db7f"></script>
+    <script defer src="assets/benchmarks.js?v=496370b68b7a"></script>
     <link rel="stylesheet" href="assets/syntax.css?v=2c735ba97d24" />
     <script defer data-manual src="assets/syntax.js?v=f59475ff7be2"></script>
   </head>
@@ -356,7 +356,8 @@
             <h2 id="campaign-title">Campaign replay · 176 levels</h2>
             <p class="muted" id="campaign-description"></p>
             <div class="game-grid" id="campaign-charts"></div>
-            <h3>Where does the time go?</h3>
+            <h3>Game logic · 176 boards</h3>
+            <div id="action-times"></div>
             <p id="phase-summary"></p>
             <details class="sample-numbers" id="phase-comparison">
               <summary>Campaign breakdown · 7 pairs</summary>
@@ -714,9 +715,9 @@
           </div>
           <div data-suite="shovey" hidden>
             <p>
-              This run used the released Ziran toolchain pinned by Shovey. Both
-              players were built on one Linux machine from the committed files
-              and timed on an Intel i7-8700. Every run used Mesa software GL.
+              Both players solved Classic 1 on the same Linux host. Launch to exit
+              includes startup, drawing and save writes. The 176-board replay
+              measures a separate run. See the machine and build details above.
             </p>
             <pre><code id="application-command" class="language-sh">tests/benchmarks/applications/run --app shovey --platform linux --zx01-aot --cpu-profile --campaign --runs 7 --output /tmp/shovey-benchmarks-linux.json</code></pre>
             <div class="links">

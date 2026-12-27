@@ -149,7 +149,7 @@ def declarations(directory, name):
     return body
 
 
-def run_jvm(source, scratch, output, *dependencies):
+def run_jvm(source, scratch, output, *dependencies, coroutines=False):
     cache = Path(os.environ.get("GRADLE_USER_HOME", Path.home() / ".gradle")) / "caches/modules-2/files-2.1"
 
     def jar(name, version="2.3.20", group="org.jetbrains.kotlin"):
@@ -162,10 +162,13 @@ def run_jvm(source, scratch, output, *dependencies):
     compiler = os.pathsep.join([stdlib, jar("kotlin-compiler-embeddable"), jar("kotlin-script-runtime"),
                                 jar("kotlin-reflect", "2.2.10"), jar("annotations", "13.0", "org.jetbrains"),
                                 jar("kotlinx-coroutines-core-jvm", "1.8.0", "org.jetbrains.kotlinx")])
+    runtime = [stdlib]
+    if coroutines:
+        runtime.append(jar("kotlinx-coroutines-core-jvm", "1.10.2", "org.jetbrains.kotlinx"))
     java = ["java", "-XX:ActiveProcessorCount=1", "-Xmx384m", "-Dfile.encoding=UTF-8", "-cp"]
     subprocess.run([*java, compiler, "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "-no-stdlib", "-no-reflect",
-                    "-classpath", stdlib, "-jvm-target", "17", "-d", scratch, source, *dependencies], check=True, timeout=120)
-    subprocess.run([*java, os.pathsep.join([str(scratch), stdlib]),
+                    "-classpath", os.pathsep.join(runtime), "-jvm-target", "17", "-d", scratch, source, *dependencies], check=True, timeout=120)
+    subprocess.run([*java, os.pathsep.join([str(scratch), *runtime]),
                     f"xyz.waozi.sleep.{source.stem}Kt"], stdout=output, check=True, timeout=60)
 
 

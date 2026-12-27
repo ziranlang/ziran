@@ -181,6 +181,12 @@ def main():
         for native, retained in [
             ("host.getenv", False),
             ("host.getenvExtra", True),
+            ("host.terminal", False),
+            ("host.terminals", True),
+            ("host.interfaces", False),
+            ("host.interface", True),
+            ("host.interfacesExtra", True),
+            ("host.Terminal", True),
             ("time.clock", False),
             ("time.clockExtra", True),
             ("time.zoneFile", False),

@@ -342,6 +342,7 @@ PROBES = {
     'files': 'Check file, directory and timestamp operations',
     'pipes': 'Check pipe transfers, open description locks and byte ranges',
     'timers': 'Check one-shot and periodic timer descriptors and readiness',
+    'memfd': 'Check anonymous file creation, lifetime and sealing',
     'memstreams': 'Check memory, descriptor and cookie streams, including short writes and close errors',
     'sync': 'Check single-thread locks, local keys, semaphores and absolute waits',
     'waitops': 'Check descriptor waits, clocks and identity separately from epoll_pwait2',
@@ -395,6 +396,22 @@ def reference_inputs(tools, probe, abi):
     return hashes
 
 
+def check_moto_results(probe, names, measured):
+    if set(measured) != names:
+        raise ValueError(f'Wrong ARM reference symbols: {sorted(names ^ set(measured))}')
+    if not probe:
+        return
+    groups = probe.groups()
+    failures = []
+    for name, values in measured.items():
+        if len(values) != len(groups[name]):
+            raise ValueError(f'Incomplete ARM reference for {name}')
+        failures.extend(f'{name}: {label}' for label, value in zip(groups[name], values, strict=True)
+                        if type(value) is not int or value != 1)
+    if failures:
+        raise ValueError(f'Failed ARM reference checks: {failures}')
+
+
 def record_moto(inventory, destination, samples, **options):
     """Collect the physical reference when device and host timing slots differ."""
     probe = extra_program(**options)
@@ -416,9 +433,7 @@ def record_moto(inventory, destination, samples, **options):
         if identity != moto_identity(inventory, src, binary):
             raise ValueError('ARM reference changed during device run')
         measured = (probe.parse if probe else parse)(outputs[abi])
-        if set(measured) != names or (probe and any(not all(row) for row in measured.values())):
-            failures = [name for name, row in measured.items() if probe and not all(row)]
-            raise ValueError(f'Incomplete or failed ARM reference: {failures}')
+        check_moto_results(probe, names, measured)
         payload = dict(identity=identity, output=outputs[abi], samples_ns=times[abi], device=device)
         with destination.open('x') as stream:
             json.dump(payload, stream)

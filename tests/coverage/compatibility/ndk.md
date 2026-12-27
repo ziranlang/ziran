@@ -489,3 +489,16 @@ for timings. The program changes the process name and checks the exported
 name pointer directly. It checks owned and borrowed storage, overwrite
 rules, invalid keys, removal and reuse after clearing. It does not measure
 enumeration of the host environment or propagation into subprocesses.
+
+## Anonymous files
+
+Run `python3 tests/coverage/compatibility/ndk_memfd_reference.py` to check
+25 observations of `memfd_create` on both x86 Bionic targets and validate
+the ARMv7 link. Use `npm run coverage:android-ndk -- --memfd` for ZX and
+native. Record timings with
+`python3 tests/benchmarks/coverage/android_ndk.py --memfd --report site/assets/android-ndk-memfd.json`.
+
+The program checks name lengths, creation flags, inode independence, alias
+lifetime, offsets, seal permanence and the effects of seals on writes,
+allocation, truncation, modes and pipe transfers. Recent execution and
+future-write seals require kernel support on the reference target.

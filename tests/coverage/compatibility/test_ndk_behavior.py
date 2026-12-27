@@ -84,6 +84,25 @@ class NdkProbes(unittest.TestCase):
     def test_environment_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('environment', 7, 32)
 
+    def test_memfd_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('memfd', 1, 25)
+
+    def test_arm_reference_reports_failed_checks_before_saving_timings(self):
+        probe = behavior.extra_program(memfd=True)
+        groups = probe.groups()
+        names = set(groups)
+        rows = {name: [1] * len(cases) for name, cases in groups.items()}
+        behavior.check_moto_results(probe, names, rows)
+        for invalid in (0, 2, True):
+            rows['memfd_create'][-1] = invalid
+            with self.assertRaisesRegex(ValueError, 'memfd_create: sealed destination rejects pipe splice'):
+                behavior.check_moto_results(probe, names, rows)
+        rows['memfd_create'].pop()
+        with self.assertRaisesRegex(ValueError, 'Incomplete ARM reference for memfd_create'):
+            behavior.check_moto_results(probe, names, rows)
+        with self.assertRaisesRegex(ValueError, 'Wrong ARM reference symbols'):
+            behavior.check_moto_results(probe, names, {})
+
     def test_memstream_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('memstreams', 13, 77)
 

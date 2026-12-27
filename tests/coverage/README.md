@@ -221,9 +221,10 @@ selection covers centering on a single display. Match the Xvfb name against a
 named virtual Chromium display with Window Management permission and check
 both out-of-range indices. Check icon replacement and
 ordered dimensions through X11 properties and favicon links. Input cases use
-`xdotool` and `xwininfo` on private X11. The reference needs XFixes development
-files to inspect active cursor names. Compare four cursor shapes with SDL's
-active cursor and the browser's computed CSS. Chromium dispatches synthetic DOM key
+`xdotool` and `xwininfo` on private X11. The reference needs XFixes and
+Xcursor development files and the Adwaita cursor theme. Compare four X11 cursor
+bitmaps and hotspots with the 24-pixel theme images. Check SDL's active cursor
+and the browser's computed CSS. Chromium dispatches synthetic DOM key
 and pointer events during real focus changes. Compare exit key remapping,
 focus recovery, cursor visibility, pointer crossings and recentering. These
 checks do not establish that asynchronous pointer lock was granted.
@@ -280,6 +281,11 @@ neither a physical output size nor a mode clock.
 Run `node tests/coverage/raylib/suspension.ts` to check nested synchronous
 calls to a separate Blob reader in the interpreter and compiled web runtime.
 Check cancellation, rejection, cleanup, ordinary promise identity and call counts.
+Run `node --experimental-transform-types tests/coverage/raylib/suspension-wasm.ts`
+with `build/ziran-compile` and Emscripten installed. This runs a C program on
+the WebAssembly executor and checks that a Blob read resumes exactly once on
+success, rejection and cancellation. A second read and a synchronous size query
+must still complete in order.
 Run `python3 tests/coverage/raylib/supplement.py` for the unscored rendering,
 trace callback and browser permission checks. This needs the same release and
 browser dependencies as the main suite and no connected gamepad.

@@ -4,6 +4,7 @@ Use the host and application resources together, as in android/build.sh. The
 resource-only archive is for inspection and cannot run the application.
 """
 import argparse
+import json
 import os
 from pathlib import Path
 import re
@@ -14,7 +15,21 @@ HOST = ROOT / 'android'
 IDENTIFIER = r'[a-zA-Z_][a-zA-Z_0-9]*'
 
 
-def generate(namespace, symbols):
+def images(resources):
+    """Map each drawable backed by one bitmap to its file. Compose loads these from the ZX image.
+
+    Density variants need a choice at run time and vectors need a renderer, so both are left
+    out. Referring to one from painterResource fails at compile time.
+    """
+    files = {}
+    for path in sorted(resources.glob('drawable*/*')):
+        files.setdefault(path.stem, []).append(path)
+    return {name: paths[0].resolve() for name, paths in files.items()
+            if len(paths) == 1 and paths[0].suffix in ('.webp', '.png', '.jpg')
+            and not paths[0].name.endswith('.9.png')}
+
+
+def generate(namespace, symbols, drawables=None):
     if not all(re.fullmatch(IDENTIFIER, part) for part in namespace.split('.')):
         raise ValueError(f'Invalid Android namespace {namespace!r}')
     groups = {}
@@ -38,7 +53,12 @@ def generate(namespace, symbols):
     lines.append('internal object R {')
     for kind in sorted(groups):
         lines.append(f'    val {kind}: ZxResource_{kind} = ZxResource_{kind}()')
-    return '\n'.join([*lines, '}', ''])
+    lines.append('}')
+    for name, path in (drawables or {}).items():
+        if name not in groups.get('drawable', {}):
+            raise ValueError(f'Unlinked Android drawable {name!r}')
+        lines.append(f'internal val zxDrawable_{name} = zxImage({json.dumps(str(path))})')
+    return '\n'.join([*lines, ''])
 
 
 def link(resources, namespace, api, directory):
@@ -59,7 +79,7 @@ def link(resources, namespace, api, directory):
                     '--output-text-symbols', symbols, '-o', directory / 'resources.apk',
                     *archives], check=True)
     source = directory / 'R.kt'
-    source.write_text(generate(namespace, symbols.read_text()))
+    source.write_text(generate(namespace, symbols.read_text(), images(resources)))
     return source, aapt
 
 

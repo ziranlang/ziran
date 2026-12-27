@@ -104,7 +104,8 @@ def check(app, device):
         settings, broadcast = declarations(package)
         shared.write_text(settings)
         events.write_text(broadcast)
-        files = [*recording_sources(package, directory), HERE / 'Bluetooth.kt', HERE / 'Audio.kt']
+        files = [*recording_sources(package, directory), package / 'PcmTransfer.kt',
+                 HERE / 'Bluetooth.kt', HERE / 'Audio.kt']
         android_compile(directory, shared, events, rules, *files, HERE / 'Device.kt', HERE / 'Unavailable.kt')
         runner = host(directory)
         image = directory / 'settings.zx'

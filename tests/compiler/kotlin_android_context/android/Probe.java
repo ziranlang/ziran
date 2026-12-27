@@ -19,8 +19,6 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.Log;
 import com.ziran.app.BroadcastMessage;
-import org.json.JSONException;
-import org.json.JSONObject;
 import java.io.File;
 import java.io.FileInputStream;
 import java.nio.ByteBuffer;
@@ -31,9 +29,12 @@ import java.util.HashSet;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 public final class Probe extends Instrumentation {
-    private static native void runImage(Context app, AssetManager assets, AtomicReference<Activity> window);
+    private static native void runImage(
+        Context app, AssetManager assets, AtomicReference<Activity> window);
 
     @Override
     public void onCreate(Bundle arguments) {
@@ -48,18 +49,22 @@ public final class Probe extends Instrumentation {
 
     private void verifyActivity(Context app) {
         Activity activity = startActivitySync(new Intent(app, probe.Launch.class)
-            .setAction("xyz.waozi.sleep.OPEN_DIARY")
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            .putExtra("alarm", 1777000555000L));
+                .setAction("xyz.waozi.sleep.OPEN_DIARY")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra("alarm", 1777000555000L));
         try {
             runImage(app, app.getAssets(), new AtomicReference<>(activity));
             check(activity.isFinishing(), "Kotlin finish");
-            SharedPreferences state = app.getSharedPreferences("activity_probe", Context.MODE_PRIVATE);
-            check("xyz.waozi.sleep.OPEN_DIARY".equals(state.getString("action", null)), "activity action");
+            SharedPreferences state =
+                app.getSharedPreferences("activity_probe", Context.MODE_PRIVATE);
+            check(
+                "xyz.waozi.sleep.OPEN_DIARY".equals(state.getString("action", null)),
+                "activity action");
             check(state.getLong("alarm", -1L) == 1777000555000L, "activity alarm");
             check(state.getBoolean("disposed", false), "activity disposal");
         } finally {
-            if (!activity.isFinishing()) runOnMainSync(activity::finish);
+            if (!activity.isFinishing())
+                runOnMainSync(activity::finish);
         }
     }
 
@@ -86,11 +91,20 @@ public final class Probe extends Instrumentation {
         }
     }
 
-    private static void verifyBroadcasts(Context app) throws InterruptedException, JSONException {
-        Intent explicit = new Intent().setClassName(app, "xyz.waozi.sleep.HueReceiver")
-            .putExtra("due", Long.MAX_VALUE).putExtra("at", Long.MIN_VALUE);
-        JSONObject alarm = new JSONObject().put("className", "xyz.waozi.sleep.Wake")
-            .put("values", new org.json.JSONArray().put(7).put(1777000555000L).put(true).put("ñ 🌙"));
+    private static void verifyBroadcasts(Context app)
+        throws InterruptedException, JSONException {
+        Intent explicit = new Intent()
+                              .setClassName(app, "xyz.waozi.sleep.HueReceiver")
+                              .putExtra("due", Long.MAX_VALUE)
+                              .putExtra("at", Long.MIN_VALUE);
+        JSONObject alarm = new JSONObject()
+                               .put("className", "xyz.waozi.sleep.Wake")
+                               .put("values",
+                                   new org.json.JSONArray()
+                                       .put(7)
+                                       .put(1777000555000L)
+                                       .put(true)
+                                       .put("ñ 🌙"));
         BroadcastMessage.putDataExtra(explicit, "wake", alarm);
         android.os.Parcel parcel = android.os.Parcel.obtain();
         try {
@@ -98,14 +112,16 @@ public final class Probe extends Instrumentation {
             parcel.setDataPosition(0);
             explicit = Intent.CREATOR.createFromParcel(parcel);
             explicit.setExtrasClassLoader(BroadcastMessage.class.getClassLoader());
-            check(explicit.getSerializableExtra("wake") != null, "parcelled serializable extra");
+            check(explicit.getSerializableExtra("wake") != null,
+                "parcelled serializable extra");
         } finally {
             parcel.recycle();
         }
         JSONObject wire = new JSONObject(BroadcastMessage.encode(explicit));
         JSONObject wake = wire.getJSONObject("extras").getJSONObject("wake");
         check("data".equals(wake.getString("type"))
-            && alarm.toString().equals(wake.getJSONObject("value").toString()), "data class values");
+                && alarm.toString().equals(wake.getJSONObject("value").toString()),
+            "data class values");
         try {
             BroadcastMessage.putDataExtra(new Intent("implicit"), "wake", alarm);
             throw new AssertionError("implicit data extra accepted");
@@ -113,20 +129,23 @@ public final class Probe extends Instrumentation {
             // A class in the portable image is only meaningful to that app.
         }
         try {
-            BroadcastMessage.putDataExtra(explicit, "bad", alarm.put("values",
-                new org.json.JSONArray().put(new JSONObject())));
+            BroadcastMessage.putDataExtra(explicit, "bad",
+                alarm.put("values", new org.json.JSONArray().put(new JSONObject())));
             throw new AssertionError("arbitrary nested data accepted");
         } catch (IllegalArgumentException expected) {
             // Nested objects require an explicit codec.
         }
-        check(!wire.has("action") && !wire.has("packageName"), "component-only broadcast");
+        check(!wire.has("action") && !wire.has("packageName"),
+            "component-only broadcast");
         JSONObject component = wire.getJSONObject("component");
         check(app.getPackageName().equals(component.getString("packageName"))
-            && "xyz.waozi.sleep.HueReceiver".equals(component.getString("className")),
+                && "xyz.waozi.sleep.HueReceiver".equals(
+                    component.getString("className")),
             "source class and installed package");
         JSONObject times = wire.getJSONObject("extras");
         check("9223372036854775807".equals(times.getJSONObject("due").get("value"))
-            && "-9223372036854775808".equals(times.getJSONObject("at").get("value")),
+                && "-9223372036854775808".equals(
+                    times.getJSONObject("at").get("value")),
             "lossless signed timestamps");
         try {
             BroadcastMessage.encode(new Intent().putExtra("bad", 1.25));
@@ -171,16 +190,24 @@ public final class Probe extends Instrumentation {
                     check(intent.getBooleanExtra("enabled", false), "boolean extra");
                     check("ñ 🌙".equals(intent.getStringExtra("label")),
                         "string extra");
-                    JSONObject incoming = new JSONObject(BroadcastMessage.encode(intent));
+                    JSONObject incoming =
+                        new JSONObject(BroadcastMessage.encode(intent));
                     JSONObject extras = incoming.getJSONObject("extras");
                     check(types.equals(incoming.getString("action"))
-                        && app.getPackageName().equals(incoming.getString("packageName"))
-                        && "int".equals(extras.getJSONObject("minute").getString("type"))
-                        && "360".equals(extras.getJSONObject("minute").get("value"))
-                        && "long".equals(extras.getJSONObject("smallLong").getString("type"))
-                        && "1".equals(extras.getJSONObject("smallLong").get("value"))
-                        && Boolean.TRUE.equals(extras.getJSONObject("enabled").get("value"))
-                        && "ñ 🌙".equals(extras.getJSONObject("label").get("value")),
+                            && app.getPackageName().equals(
+                                incoming.getString("packageName"))
+                            && "int".equals(
+                                extras.getJSONObject("minute").getString("type"))
+                            && "360".equals(
+                                extras.getJSONObject("minute").get("value"))
+                            && "long".equals(
+                                extras.getJSONObject("smallLong").getString("type"))
+                            && "1".equals(
+                                extras.getJSONObject("smallLong").get("value"))
+                            && Boolean.TRUE.equals(
+                                extras.getJSONObject("enabled").get("value"))
+                            && "ñ 🌙".equals(
+                                extras.getJSONObject("label").get("value")),
                         "incoming broadcast wire values");
                     gotTypes = true;
                 }
@@ -242,6 +269,7 @@ public final class Probe extends Instrumentation {
             check(audio.getInt("mode", Integer.MIN_VALUE)
                     == app.getSystemService(AudioManager.class).getMode(),
                 "audio mode");
+            check(audio.getBoolean("cancelled", false), "cancel a stalled PCM write");
             result.putString("audio", "PASS");
             result.putString("broadcasts", "PASS");
             File heart = new File(app.getNoBackupFilesDir(), "heart");

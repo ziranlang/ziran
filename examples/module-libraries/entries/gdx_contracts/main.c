@@ -265,6 +265,36 @@ int main(void) {
   Value tile = zx_call(zx_import("ziran/gdx/contracts", "StaticTiledMapTile"), region);
   zx_method(tile, "setId", 17);
   zx_method(tile, "setOffsetY", 4);
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/contracts", "ClassReflection"),
+                          "isInstance",
+                          zx_import("ziran/gdx/contracts", "TiledMapTile"), tile),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/contracts", "ClassReflection"),
+                          "isInstance",
+                          zx_import("ziran/gdx/contracts", "TiledMapTile"), region),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/contracts", "ClassReflection"),
+                          "isAssignableFrom",
+                          zx_import("ziran/gdx/contracts", "MapLayer"),
+                          zx_import("ziran/gdx/contracts", "TiledMapImageLayer")),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_import("ziran/gdx/contracts", "ClassReflection"),
+                          "isAssignableFrom",
+                          zx_import("ziran/gdx/contracts", "TextureMapObject"),
+                          zx_import("ziran/gdx/contracts", "TiledMapTileMapObject")),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
   Value props = zx_method(tile, "getProperties");
   zx_method(props, "put", "name", "ground");
   if (!zx_equal(zx_method(props, "containsKey", "name"), zx_bool(1))) {

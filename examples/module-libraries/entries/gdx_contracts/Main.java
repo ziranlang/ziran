@@ -198,6 +198,34 @@ public class Main {
         var tile = Library.StaticTiledMapTile(region);
         tile.setId(17);
         tile.setOffsetY(4);
+        if (!(Values.equal(
+                Library.ClassReflection.isInstance(Library.TiledMapTile, tile),
+                true))) {
+            throw new RuntimeException(("Library.ClassReflection.isInstance(m"
+                + ".TiledMapTile, tile)"));
+        };
+        if (!(Values.equal(
+                Library.ClassReflection.isInstance(Library.TiledMapTile, region),
+                false))) {
+            throw new RuntimeException(("Library.ClassReflection.isInstance(m"
+                + ".TiledMapTile, region)"));
+        };
+        if (!(Values.equal(Library.ClassReflection.isAssignableFrom(
+                               Library.MapLayer, Library.TiledMapImageLayer),
+                true))) {
+            throw new RuntimeException((("Library.ClassReflection.isAssignable"
+                                            + "From(Library.Ma")
+                + "pLayer, Library.TiledMapImageLayer)"));
+        };
+        if (!(Values.equal(Library.ClassReflection.isAssignableFrom(
+                               Library.TextureMapObject, Library.TiledMapTileMapObject),
+                true))) {
+            throw new RuntimeException((("Library.ClassReflection.isAssignable"
+                                            + "From(Library.Te")
+                + ("xtureMapObject, Library.TiledMapTile"
+                    + "MapObject")
+                + ")"));
+        };
         var props = tile.getProperties();
         props.put("name", "ground");
         if (!(Values.equal(props.containsKey("name"), true))) {

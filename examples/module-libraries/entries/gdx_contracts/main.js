@@ -175,6 +175,27 @@ export function main() {
   const tile = m.StaticTiledMapTile(region);
   tile.setId(17);
   tile.setOffsetY(4);
+  if (!(m.ClassReflection.isInstance(m.TiledMapTile, tile) == true)) {
+    throw new Error("m.ClassReflection.isInstance(m.TiledMapTile, tile)");
+  }
+  if (!(m.ClassReflection.isInstance(m.TiledMapTile, region) == false)) {
+    throw new Error("m.ClassReflection.isInstance(m.TiledMapTile, region)");
+  }
+  if (!(m.ClassReflection.isAssignableFrom(m.MapLayer, m.TiledMapImageLayer) == true)) {
+    throw new Error(
+      "m.ClassReflection.isAssignableFrom(m.MapLayer, m.TiledMapImageLayer)"
+    );
+  }
+  if (
+    !(
+      m.ClassReflection.isAssignableFrom(m.TextureMapObject, m.TiledMapTileMapObject) ==
+      true
+    )
+  ) {
+    throw new Error(
+      "m.ClassReflection.isAssignableFrom(m.TextureMapObject, m.TiledMapTileMapObject)"
+    );
+  }
   const props = tile.getProperties();
   props.put("name", "ground");
   if (!(props.containsKey("name") == true)) {

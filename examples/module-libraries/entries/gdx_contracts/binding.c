@@ -119,9 +119,19 @@ static void zx_module_init(void) {
   Value v_TiledMap = zx_import("ziran/gdx/contracts", "TiledMap");
   zx_set(api, "TiledMap", v_TiledMap);
   zxv_export("TiledMap", v_TiledMap);
+  Value v_TiledMapImageLayer = zx_import("ziran/gdx/contracts", "TiledMapImageLayer");
+  zx_set(api, "TiledMapImageLayer", v_TiledMapImageLayer);
+  zxv_export("TiledMapImageLayer", v_TiledMapImageLayer);
+  Value v_TiledMapTile = zx_import("ziran/gdx/contracts", "TiledMapTile");
+  zx_set(api, "TiledMapTile", v_TiledMapTile);
+  zxv_export("TiledMapTile", v_TiledMapTile);
   Value v_TiledMapTileLayer = zx_import("ziran/gdx/contracts", "TiledMapTileLayer");
   zx_set(api, "TiledMapTileLayer", v_TiledMapTileLayer);
   zxv_export("TiledMapTileLayer", v_TiledMapTileLayer);
+  Value v_TiledMapTileMapObject =
+      zx_import("ziran/gdx/contracts", "TiledMapTileMapObject");
+  zx_set(api, "TiledMapTileMapObject", v_TiledMapTileMapObject);
+  zxv_export("TiledMapTileMapObject", v_TiledMapTileMapObject);
   Value v_TiledMapTileSet = zx_import("ziran/gdx/contracts", "TiledMapTileSet");
   zx_set(api, "TiledMapTileSet", v_TiledMapTileSet);
   zxv_export("TiledMapTileSet", v_TiledMapTileSet);

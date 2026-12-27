@@ -209,6 +209,25 @@ limit = other.maxsize
         self.assertEqual(observe(source, 'queues.py', '@reads'), [
             'stdlib.asyncio.LifoQueue.maxsize'])
 
+    def test_struct_methods_require_the_exported_receiver(self):
+        source = """
+import struct
+
+class Derived(struct.Struct):
+    pass
+
+record = struct.Struct('>i')
+record.pack(41)
+size = record.size
+other = Derived('>i')
+other.unpack(b'1234')
+text = other.format
+"""
+        self.assertEqual(observe(source, 'record.py', '@stdlib'), [
+            'stdlib.struct.Struct', 'stdlib.struct.Struct.pack'])
+        self.assertEqual(observe(source, 'record.py', '@reads'), [
+            'stdlib.struct.Struct.size'])
+
     def test_posix_records_use_public_os_identity(self):
         source = """
 import os

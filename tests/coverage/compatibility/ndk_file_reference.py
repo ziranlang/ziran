@@ -10,6 +10,8 @@ from native import inventory
 import ndk_behavior as behavior
 import ndk_checked_failures as checked
 import ndk_files as files
+import ndk_io
+import ndk_storage_cases
 import ndk_targets as targets
 
 
@@ -34,7 +36,8 @@ def main():
     pin = inventory('android-ndk', symbols=True)
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
     tools = sdk / 'ndk' / pin['version'].split()[0] / 'toolchains/llvm/prebuilt/linux-x86_64'
-    checks = files.groups()
+    suites = (*files.SUITES, ndk_storage_cases)
+    checks = ndk_io.groups(suites)
     calls = list(invalid_calls())
     guards = {call.split('(')[0] for call in calls}
     if not guards <= checks.keys():
@@ -45,7 +48,7 @@ def main():
         work = root / 'work'
         work.mkdir()
         source = root / 'calls.c'
-        source.write_text(files.program())
+        source.write_text(ndk_io.program(suites))
         invalid = root / 'invalid.c'
         invalid.write_text(checked.program(calls, declarations=files.SUITES))
         for abi in targets.HOST:
@@ -57,7 +60,7 @@ def main():
             command = ['unshare', '--user', '--map-current-user', '--pid', '--fork']
             binary = targets.build(tools, abi, source, set(checks))
             output = subprocess.check_output([*command, binary], cwd=work, text=True, timeout=30)
-            for name, values in files.parse(output).items():
+            for name, values in ndk_io.parse(output, suites).items():
                 for label, passed in zip(checks[name], values, strict=True):
                     if not passed:
                         raise ValueError(f'{abi} {name} failed {label}')

@@ -269,7 +269,10 @@ own state. This regression check adds no inventory entries or timing samples.
 Run `python3 tests/coverage/compatibility/ndk_file_reference.py` to check the
 pinned x86 and x86-64 Android libraries in an empty temporary directory. The
 program checks paths, links, directory entries, descriptor ownership, shared
-offsets, positioned and vector I/O, timestamps, error codes and cleanup. Each
+offsets, positioned and vector I/O, timestamps, error codes and cleanup.
+It also exercises file allocation, hole punching, advice, synchronization and
+terminal detection. These reference-only checks do not extend the timed
+`--files` program or change its evidence. Each
 invalid bounds, mode or creation call runs separately and must match the
 reference abort control. These reference checks produce no coverage entries
 or benchmark samples. ARMv7 and executor measurements require separate runs.

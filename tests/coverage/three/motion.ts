@@ -236,6 +236,115 @@ export function motion() {
   result["QuaternionKeyframeTrack.prototype.ValueTypeName"] = orientation.ValueTypeName;
   result["StringKeyframeTrack.prototype.ValueTypeName"] = name.ValueTypeName;
 
+  result["KeyframeTrack.prototype.DefaultInterpolation"] = [
+    track.DefaultInterpolation,
+    keys.DefaultInterpolation,
+    keys.getInterpolation()
+  ];
+  result["BooleanKeyframeTrack.prototype.DefaultInterpolation"] = [
+    on.DefaultInterpolation,
+    on.getInterpolation()
+  ];
+  result["StringKeyframeTrack.prototype.DefaultInterpolation"] = [
+    name.DefaultInterpolation,
+    name.getInterpolation()
+  ];
+  result["KeyframeTrack.toJSON"] = [
+    THREE.KeyframeTrack.toJSON(keys),
+    THREE.KeyframeTrack.toJSON(on),
+    THREE.KeyframeTrack.toJSON(orientation)
+  ];
+  const flattenTimes = [-1],
+    flattened = [6, 7, 8];
+  const positions: any = [
+    { time: 0 },
+    { time: 1, pos: new THREE.Vector3(1, 0, -1) },
+    { time: 2 },
+    { time: 4, pos: new THREE.Vector3(4, 5, 8) }
+  ];
+  THREE.AnimationUtils.flattenJSON(positions, flattenTimes, flattened, "pos");
+  result["AnimationUtils.flattenJSON"] = [flattenTimes, flattened];
+  const dataClip = new THREE.AnimationClip("intro", -1, [
+    vector,
+    on,
+    name,
+    number.clone().setInterpolation(THREE.InterpolateSmooth)
+  ]);
+  dataClip.userData = { labels: ["fade", "move"], speed: 3 };
+  const clonedClip = dataClip.clone();
+  const clonedLabels: any = clonedClip.userData.labels;
+  clonedLabels.push("hold");
+  result["AnimationClip.instance.userData"] = [
+    dataClip.userData,
+    clonedClip.userData,
+    clonedClip.uuid !== dataClip.uuid
+  ];
+  const encodedClip = THREE.AnimationClip.toJSON(dataClip);
+  const sameId = encodedClip.uuid === dataClip.uuid;
+  encodedClip.uuid = "clip-1";
+  const decodedClip = THREE.AnimationClip.parse(encodedClip);
+  result["AnimationClip.toJSON"] = [sameId, encodedClip];
+  result["AnimationClip.prototype.toJSON"] = decodedClip.toJSON();
+  const keyData: any = {
+    name: "timed",
+    duration: -1,
+    uuid: "clip-2",
+    fps: 4,
+    tracks: [
+      {
+        name: ".position",
+        type: "Vector3",
+        keys: [
+          { time: 0, value: [0, 1, 2] },
+          { time: 4 },
+          { time: 8, value: [2, 3, 4] }
+        ]
+      },
+      {
+        name: ".opacity",
+        type: "FLOAT",
+        keys: [
+          { time: 0, value: 0 },
+          { time: 4, value: 1 }
+        ]
+      },
+      { name: ".visible", type: "boolean", times: [0, 4], values: [false, true] }
+    ]
+  };
+  const timedClip = THREE.AnimationClip.parse(keyData);
+  let badData = false,
+    badType = false;
+  try {
+    THREE.AnimationClip.parse({ name: "bad", tracks: [], userData: "{" } as any);
+  } catch {
+    badData = true;
+  }
+  try {
+    THREE.AnimationClip.parse({
+      name: "bad",
+      tracks: [{ type: "unsupported" }]
+    } as any);
+  } catch {
+    badType = true;
+  }
+  result["AnimationClip.parse"] = [
+    timedClip.toJSON(),
+    timedClip.tracks[0].createInterpolant().evaluate(1)[2],
+    decodedClip.userData,
+    keyData.tracks[0].times,
+    badData,
+    badType
+  ];
+  const clipOwner: any = { animations: [dataClip, timedClip] };
+  const original = THREE.AnimationClip.findByName(clipOwner, "intro");
+  clipOwner.geometry = { animations: [decodedClip] };
+  result["AnimationClip.findByName"] = [
+    original === dataClip,
+    THREE.AnimationClip.findByName(clipOwner, "intro") === decodedClip,
+    THREE.AnimationClip.findByName([dataClip, decodedClip], "intro") === dataClip,
+    THREE.AnimationClip.findByName(clipOwner, "timed") === null
+  ];
+
   const repeated = new THREE.NumberKeyframeTrack(
     ".position[x]",
     [-1, 0, 1, 2, 3, 4],

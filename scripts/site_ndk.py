@@ -23,6 +23,7 @@ try:
     import ndk_extensions as extensions
     import ndk_posix as posix
     import ndk_io
+    import ndk_objects
     import ndk_records
     import ndk_special
     import ndk_traps
@@ -60,8 +61,11 @@ def validate(report, *, probe=None):
         expected = {'ziran-compile', 'ziran-run', 'android_ndk.py', 'android-ndk.json',
                     'ndk_behavior.py', 'ndk_targets.py', Path(probe.__file__).name, 'native.py',
                     *(Path(module.__file__).name for module in modules)}
-        if probe in (ndk_special, ndk_traps):
+        if probe in (ndk_special, ndk_traps, ndk_objects):
             expected.update(('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'))
+        if probe is ndk_objects:
+            expected.update(('modules/text/ziran_text.h', 'iconv.h', 'nl_types.h', 'spawn.h', 'fcntl.h',
+                             'stdlib.h', '__random.h', 'errno.h'))
         if any(not re.fullmatch('[0-9a-f]{64}', report['inputs'].get(key, '')) for key in expected):
             raise ValueError('Missing NDK extension input fingerprint')
     names = set(probe.groups()) if probe else {name for name, _, _ in behavior.cases()}
@@ -121,6 +125,7 @@ CAPTURES = {
     'io': (IO, ndk_io, 'I/O'),
     'records': (REPORT.with_name('android-ndk-records.json'), ndk_records, 'DNS and generator'),
     'special': (REPORT.with_name('android-ndk-special.json'), ndk_special, 'special functions and locale'),
+    'objects': (REPORT.with_name('android-ndk-objects.json'), ndk_objects, 'file actions and conversion'),
     'traps': (REPORT.with_name('android-ndk-traps.json'), ndk_traps, 'floating-point trap'),
 }
 
@@ -252,6 +257,10 @@ def content(report, scorecard):
             '<p>The special functions program checks integer-order Bessel functions, locale selection, '
             'column widths, signal names, DNS presentation and Base64 conversion. '
             f'Its measured targets are {measured["special"]}.</p>'
+            '<p>The file actions program checks list lifetime and descriptor errors without starting '
+            'a child process. It also checks catalog errors, conversion bytes, buffer positions, '
+            'partial writes, seeded sequences and restored generator state. '
+            f'Its measured targets are {measured["objects"]}.</p>'
             '<p>The trap program checks exception masks, held environments and synchronous SIGFPE '
             'delivery from explicit raises. It does not test implicit arithmetic traps. '
             f'Its measured targets are {measured["traps"]}.</p>'

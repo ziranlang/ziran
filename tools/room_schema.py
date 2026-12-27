@@ -92,7 +92,16 @@ def metadata(directory):
             raise ValueError(f'Duplicate Room entity at {path}')
         versions.append(dict(identity=identity, upgrade=migration(previous, db) if previous else []))
         previous = db
-    return dict(versions=versions, create=create, setup=setup)
+    tables = []
+    for entity in previous['entities']:
+        keys = entity['primaryKey']['columnNames']
+        columns = []
+        for field in entity['fields']:
+            name = field['columnName']
+            columns.append([name, field['affinity'], int(field['notNull']), field.get('defaultValue'),
+                            keys.index(name) + 1 if name in keys else 0])
+        tables.append(dict(name=entity['tableName'], columns=columns))
+    return dict(versions=versions, create=create, tables=tables, setup=setup)
 
 
 def generate(directory):

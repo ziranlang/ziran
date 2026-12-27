@@ -36,6 +36,8 @@ four Compose errors at three call sites. Passing by rejecting the annotation
 itself would miss the distinction between a render and an event callback.
 
 Run `python3 -B tests/compiler/kotlin_compose/check.py` with the built SDK.
+Run `python3 -B tests/compiler/kotlin_compose/brushes.py` to compare gradients, borders, bundled
+images and padded sizes with Compose geometry in a window on a private display.
 The ZX host imports the same Kotlin source and passes its rendering scope to
 `screen`. It checks updates after clicks, changes the key while the handler
 is disabled, verifies independent state retention, then disposes the root.

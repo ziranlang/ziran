@@ -72,6 +72,11 @@ case "${1:-}" in
             previous=$argument
         done
         case "$target" in
+            native)
+                if checkout_build; then
+                    exec sh "$ZIRAN_ROOT/tools/native-env" "$BUILD_DIR/ziran-compile" --checkout-build "$@"
+                fi
+                ;;
             zx|zx01|web)
                 if checkout_build; then
                     exec "$BUILD_DIR/ziran-compile" --checkout-build "$@"

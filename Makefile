@@ -51,7 +51,7 @@ clean:
 	rm -rf $(BUILD_DIR) "$(PROJECT_CACHE)"
 
 # Bootstrap the shared native retention policy without the compiler archive.
-$(BUILD_DIR)/ziran-cache: src/compiler/tools/cache-retain.c src/compiler/driver/cache_retention.h
+$(BUILD_DIR)/ziran-cache: Makefile src/compiler/tools/cache-retain.c src/compiler/driver/cache_retention.h
 	@mkdir -p $(BUILD_DIR)
 	@set -e; output=$$(mktemp "$(@D)/.ziran-cache.XXXXXXXX"); \
 	trap 'rm -f "$$output"' EXIT; \

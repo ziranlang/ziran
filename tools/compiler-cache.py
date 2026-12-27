@@ -561,6 +561,23 @@ def providers(cache, plan):
                 os.replace(staged, path)
 
 
+def helper_current(root, helper):
+    # Mirror the ziran-cache prerequisites in Makefile for a standard checkout.
+    if os.environ.get("MAKEFLAGS", "") not in ("", "-j1") or any(
+            os.environ.get(key) for key in ("MAKEFILES", "GNUMAKEFLAGS")):
+        return False
+    if any((root / name).exists() for name in ("GNUmakefile", "makefile")):
+        return False
+    try:
+        built = helper.stat().st_mtime_ns
+        inputs = ("Makefile", "src/compiler/tools/cache-retain.c",
+                  "src/compiler/driver/cache_retention.h")
+        return helper.is_file() and os.access(helper, os.X_OK) and all(
+            (root / name).stat().st_mtime_ns <= built for name in inputs)
+    except OSError:
+        return False
+
+
 def main():
     if sys.argv[1:] == ["--jobs"]:
         print(worker_limit())
@@ -571,8 +588,9 @@ def main():
         if not build_dir.is_absolute():
             build_dir = root / build_dir
         helper = build_dir / "ziran-cache"
-        run(["make", "-s", "-C", str(root), "BUILD_DIR=" + str(build_dir),
-             str(helper)], check=True)
+        if not helper_current(root, helper):
+            run(["make", "-s", "-C", str(root), "BUILD_DIR=" + str(build_dir),
+                 str(helper)], check=True)
         os.execv(helper, [str(helper), sys.executable, __file__, *sys.argv[1:]])
     if sys.argv[1] == "--prepare-native":
         prepare_native_host(Path(sys.argv[2]), sys.argv[3])

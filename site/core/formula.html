@@ -114,17 +114,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 45d2cbfa4</p>
+          <p class="eyebrow">C99 module · ca2c6af46</p>
           <a
-            href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/reference.c"
+            href="https://git.waozi.xyz/ziran/formula/src/commit/ca2c6af4691026ba45171356072641a5015c6fb8/reference.c"
             >reference.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/zx-package.json"
+            href="https://git.waozi.xyz/ziran/formula/src/commit/ca2c6af4691026ba45171356072641a5015c6fb8/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/formula/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67"
+            href="https://git.waozi.xyz/ziran/formula/commit/ca2c6af4691026ba45171356072641a5015c6fb8"
             >Pinned commit ↗</a
           >
         </div>
@@ -475,7 +475,7 @@ export interface CellReference {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/reference.c"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/ca2c6af4691026ba45171356072641a5015c6fb8/reference.c"
                 >Source · reference.c ↗</a
               >
               <div class="tags">
@@ -551,7 +551,7 @@ export interface FormulaError {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/calculate.c"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/ca2c6af4691026ba45171356072641a5015c6fb8/calculate.c"
                 >Source · calculate.c ↗</a
               >
               <div class="tags">
@@ -619,7 +619,7 @@ export interface FormulaError {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/integer.ts"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/ca2c6af4691026ba45171356072641a5015c6fb8/integer.ts"
                 >Source · integer.ts ↗</a
               >
               <div class="tags">
@@ -677,7 +677,7 @@ export interface FormulaError {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/number.ts"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/ca2c6af4691026ba45171356072641a5015c6fb8/number.ts"
                 >Source · number.ts ↗</a
               >
               <div class="tags">
@@ -736,7 +736,7 @@ static inline bool formula_shift_interval(int *first, int *last, int start, int 
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/axis.h"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/ca2c6af4691026ba45171356072641a5015c6fb8/axis.h"
                 >Header · axis.h ↗</a
               >
             </div>
@@ -774,7 +774,7 @@ static inline FormulaTime formula_time(double serial, int digits, bool *carry);<
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/dates.h"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/ca2c6af4691026ba45171356072641a5015c6fb8/dates.h"
                 >Header · dates.h ↗</a
               >
             </div>
@@ -794,7 +794,7 @@ static inline bool formula_decimal_places(const char *pattern, int limit, int *m
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/decimal.h"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/ca2c6af4691026ba45171356072641a5015c6fb8/decimal.h"
                 >Header · decimal.h ↗</a
               >
             </div>
@@ -825,7 +825,7 @@ static inline double formula_decimal_value(const FormulaDecimal *decimal);</code
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/decimal_digits.h"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/ca2c6af4691026ba45171356072641a5015c6fb8/decimal_digits.h"
                 >Header · decimal_digits.h ↗</a
               >
             </div>
@@ -865,6 +865,7 @@ typedef enum {
 
   FORMULA_ERROR_CIRCULAR,
   FORMULA_ERROR_MEMORY,
+  FORMULA_ERROR_CALC,
   FORMULA_ERROR_COUNT
 } FormulaError;
 typedef struct {
@@ -960,6 +961,12 @@ typedef struct {
   bool subtotal;
 
   double width;
+
+  const FormulaTree *tree;
+  int32_t row_shift, column_shift;
+
+  bool array;
+  int32_t array_row, array_column;
 } FormulaCellInfo;
 typedef struct {
   void *state;
@@ -984,6 +991,10 @@ typedef struct {
   double (*now)(void *state);
   double (*zone)(void *state, double serial);
   double (*random)(void *state);
+
+  bool (*pivot)(void *state, const FormulaArea *table, const FormulaValue *measure,
+                const FormulaValue *pairs, int count, int32_t *row, int32_t *column);
+  FormulaLastValue last_value;
 } FormulaHost;
 typedef struct FormulaContext {
   const FormulaHost *host;
@@ -997,6 +1008,8 @@ typedef struct FormulaContext {
   bool array;
   bool from_1904;
   int depth;
+  const struct FormulaBinding *bindings;
+  struct FormulaTrial *trial;
 } FormulaContext;
 typedef struct {
   const char *name;
@@ -1072,7 +1085,7 @@ void formula_append_column(FormulaText *out, int32_t column);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/engine.h"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/ca2c6af4691026ba45171356072641a5015c6fb8/engine.h"
                 >Header · engine.h ↗</a
               >
             </div>
@@ -1101,7 +1114,7 @@ typedef struct {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/formula/src/commit/45d2cbfa42a1a2aa199b704707055c108a6b9b67/reference.h"
+                href="https://git.waozi.xyz/ziran/formula/src/commit/ca2c6af4691026ba45171356072641a5015c6fb8/reference.h"
                 >Header · reference.h ↗</a
               >
             </div>

@@ -116,17 +116,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 69c7b0762</p>
+          <p class="eyebrow">C99 module · 3d04c0c97</p>
           <a
-            href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/69c7b0762e9eaa3260003e5c4e4e670ee01e4d8d/workbook.c"
+            href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/3d04c0c97ce5bdcfe9babce9b073b050b4d33e51/workbook.c"
             >workbook.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/69c7b0762e9eaa3260003e5c4e4e670ee01e4d8d/zx-package.json"
+            href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/3d04c0c97ce5bdcfe9babce9b073b050b4d33e51/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/spreadsheet/commit/69c7b0762e9eaa3260003e5c4e4e670ee01e4d8d"
+            href="https://git.waozi.xyz/ziran/spreadsheet/commit/3d04c0c97ce5bdcfe9babce9b073b050b4d33e51"
             >Pinned commit ↗</a
           >
         </div>
@@ -395,7 +395,7 @@ public class Main {
             <p class="eyebrow">Generated from pinned exports</p>
             <h2>API reference</h2>
           </div>
-          <span class="muted">1 entry · 2 exports · 14 types</span>
+          <span class="muted">1 entry · 2 exports · 17 types</span>
         </div>
         <details
           class="entry"
@@ -433,6 +433,9 @@ createWorkbook: () =&gt; Workbook | null</code></pre>
               <pre><code class="language-typescript">export interface Workbook {
   free: () =&gt; void;
   revision: () =&gt; number;
+  importOmissions: () =&gt; string[];
+  unsupportedFunctions: () =&gt; string[];
+  sheetLayout: (arg0: number, arg1: number) =&gt; SheetLayout | null;
   sheetCount: () =&gt; number;
   sheetName: (arg0: number) =&gt; string;
   sheetVisible: (arg0: number) =&gt; boolean;
@@ -521,6 +524,27 @@ createWorkbook: () =&gt; Workbook | null</code></pre>
   chartCount: (arg0: number) =&gt; number;
   chart: (arg0: number, arg1: number) =&gt; SheetChart | null;
 }
+export interface SheetLayout {
+  id: number;
+  features: string[];
+  cells: CellPosition[];
+  styles: MergeRange[];
+  merges: MergeRange[];
+  rows: AxisSpan[];
+  columns: AxisSpan[];
+  defaultWidth: number;
+  defaultHeight: number;
+}
+export interface CellPosition {
+  row: number;
+  column: number;
+}
+export interface AxisSpan {
+  first: number;
+  last: number;
+  points: number;
+  hidden: boolean;
+}
 export interface TabColor {
   bgRgba: number;
   fgRgba: number;
@@ -538,6 +562,12 @@ export interface MergeRange {
   endCol: number;
 }
 export interface CellStyle {
+  dataBarRgba: number;
+  dataBarStart: number;
+  dataBarEnd: number;
+  iconSet: string;
+  iconIndex: number;
+  hideValue: boolean;
   bgRgba: number;
   fgRgba: number;
   hasBg: boolean;
@@ -647,7 +677,7 @@ export interface ChartPoint {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/69c7b0762e9eaa3260003e5c4e4e670ee01e4d8d/workbook.c"
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/3d04c0c97ce5bdcfe9babce9b073b050b4d33e51/workbook.c"
                 >Source · workbook.c ↗</a
               >
               <div class="tags">
@@ -692,7 +722,7 @@ export interface ChartPoint {
         <details class="entry header-entry" id="header-workbook-h">
           <summary>
             <div class="entry-title">
-              <code>workbook.h</code><span class="entry-count">62 fns · 19 types</span>
+              <code>workbook.h</code><span class="entry-count">65 fns · 20 types</span>
             </div>
             <span class="entry-symbols">#include &quot;workbook.h&quot;</span>
           </summary>
@@ -703,6 +733,8 @@ export interface ChartPoint {
   double (*now)(void *state);
   double (*zone)(void *state, double serial);
   double (*random)(void *state);
+
+  FormulaLastValue last_value;
 } WorkbookHost;
 typedef struct {
   int32_t top, left, bottom, right;
@@ -772,6 +804,13 @@ typedef struct {
 
   const char *element;
 } WorkbookObject;
+typedef struct {
+  uint32_t fill, bar_color;
+  double bar_start, bar_end;
+  const char *icon_set;
+  int32_t icon;
+  bool hide_value;
+} WorkbookVisual;
 typedef enum {
   CHART_COLUMNS,
   CHART_BARS,
@@ -782,6 +821,9 @@ typedef enum {
   CHART_SCATTER,
   CHART_BUBBLES,
   CHART_RADAR,
+  CHART_STOCK,
+  CHART_SURFACE,
+  CHART_SURFACE_3D,
   CHART_KINDS
 } WorkbookChartKind;
 enum { CHART_PLAIN, CHART_STACKED, CHART_PERCENT };
@@ -833,11 +875,13 @@ typedef struct {
   WorkbookPlot plots[CHART_PLOTS];
   int32_t count;
 } WorkbookChart;
-typedef enum { WORKBOOK_GNUMERIC, WORKBOOK_ODS } WorkbookFormat;</code></pre>
+typedef enum { WORKBOOK_GNUMERIC, WORKBOOK_ODS, WORKBOOK_XLSX } WorkbookFormat;</code></pre>
             <h4>C functions</h4>
             <pre><code class="language-c">Workbook *workbook_create(const WorkbookHost *host);
 void workbook_free(Workbook *book);
 uint32_t workbook_revision(const Workbook *book);
+bool workbook_unsupported_functions(Workbook *book, WorkbookFunctionVisit visit, void *state);
+void workbook_import_omissions(const Workbook *book, WorkbookFunctionVisit visit, void *state);
 int32_t workbook_sheet_count(const Workbook *book);
 const char *workbook_sheet_name(const Workbook *book, int32_t sheet);
 bool workbook_sheet_visible(const Workbook *book, int32_t sheet);
@@ -869,6 +913,7 @@ double workbook_size(const Workbook *book, int32_t sheet, bool rows, int32_t at)
 bool workbook_set_size(Workbook *book, int32_t sheet, bool rows, int32_t first, int32_t last, double points);
 double workbook_distance(const Workbook *book, int32_t sheet, bool rows, int32_t from, int32_t to);
 const WorkbookLook *workbook_look(const Workbook *book, int32_t sheet, int32_t row, int32_t column);
+WorkbookVisual workbook_visual(Workbook *book, int32_t sheet, int32_t row, int32_t column);
 uint32_t workbook_ink(Workbook *book, int32_t sheet, int32_t row, int32_t column);
 bool workbook_set_look(Workbook *book, int32_t sheet, const WorkbookArea *area, const WorkbookLook *look);
 bool workbook_style(Workbook *book, int32_t sheet, const WorkbookArea *area, uint32_t fill, uint32_t ink, bool bold);
@@ -900,7 +945,7 @@ void workbook_step_free(Workbook *book, WorkbookStep *step);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/69c7b0762e9eaa3260003e5c4e4e670ee01e4d8d/workbook.h"
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/3d04c0c97ce5bdcfe9babce9b073b050b4d33e51/workbook.h"
                 >Header · workbook.h ↗</a
               >
             </div>

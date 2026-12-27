@@ -1,9 +1,10 @@
-"""Offline Android host enumeration in a private filesystem root."""
+"""Offline Android host enumeration and reverse lookup in a private filesystem root."""
 
 import ndk_hostfile_cases
 import ndk_io
+import ndk_reverse_cases
 
-SUITES = (ndk_hostfile_cases,)
+SUITES = (ndk_hostfile_cases, ndk_reverse_cases)
 INPUTS = (*SUITES, ndk_io)
 LIBRARIES = {}
 

@@ -737,3 +737,11 @@ then check single and mixed masks. Color factories and copy constructors check
 channel ownership. Scalar, blending and depth cases cover constructor defaults,
 field mutation, hash codes and ordering, including the float tolerance and
 reverse opacity order. The probes exercise material data without a GL context.
+
+
+Light attribute probes preserve object identity across a copy and clear the
+original array to check independent storage. For objects with JVM identity
+hashes, only hash agreement across copies is compared. Descriptor probes
+exercise unbound textures with real sampler enums, UV transforms and region
+assignment. No GL handles, upload, rendering or bound-texture hashes are
+inferred from these results.

@@ -44,6 +44,36 @@ int main(void) {
     zxv_print(zx("FAIL gdx/records: assertion"));
     return 1;
   };
+  Value mesh = zx_call(zx_import("ziran/gdx/records", "ModelMesh"));
+  zx_method(model, "addMesh", mesh);
+  if (!zx_equal(zx_get(zx_get(model, "meshes"), "size"), 1)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_bool(zx_equal(zx_method(zx_get(model, "meshes"), "get", 0), mesh)),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  Value glyph = zx_call(zx_import("ziran/gdx/records", "Glyph"));
+  if (!zx_equal(zx_method(glyph, "getKerning", 511), 0)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  zx_method(glyph, "setKerning", 511, 255);
+  zx_method(glyph, "setKerning", 512, 128);
+  if (!zx_equal(zx_method(glyph, "getKerning", 511), -1)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(glyph, "getKerning", 512), -128)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(glyph, "getKerning", 513), 0)) {
+    zxv_print(zx("FAIL gdx/records: assertion"));
+    return 1;
+  };
   Value attribute =
       zx_method(zx_import("ziran/gdx/records", "VertexAttribute"), "TexCoords", 3);
   if (!zx_equal(zx_method(attribute, "getKey"), 1027)) {

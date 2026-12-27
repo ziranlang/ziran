@@ -10,7 +10,8 @@ public class Main {
         var style = Library.LabelStyle(null, color);
         var copy = Library.LabelStyle(style);
         if (!(Values.equal(Values.equal(copy.fontColor, style.fontColor), false))) {
-            throw new RuntimeException("equal(copy.fontColor, style.fontColor)");
+            throw new RuntimeException(("equal(copy.fontColor, style.fo"
+                + "ntColor)"));
         };
         color.set(0, 0, 0, 1);
         if (!(Values.equal(copy.fontColor.r, 1))) {
@@ -31,6 +32,30 @@ public class Main {
         if (!(Values.equal(model.nodes.size, 1))) {
             throw new RuntimeException("model.nodes.size");
         };
+        var mesh = Library.ModelMesh();
+        model.addMesh(mesh);
+        if (!(Values.equal(model.meshes.size, 1))) {
+            throw new RuntimeException("model.meshes.size");
+        };
+        if (!(Values.equal(Values.equal(model.meshes.get(0), mesh), true))) {
+            throw new RuntimeException(("equal(model.meshes.get(0), mes"
+                + "h)"));
+        };
+        var glyph = Library.Glyph();
+        if (!(Values.equal(glyph.getKerning(511), 0))) {
+            throw new RuntimeException("glyph.getKerning(511)");
+        };
+        glyph.setKerning(511, 255);
+        glyph.setKerning(512, 128);
+        if (!(Values.equal(glyph.getKerning(511), -1))) {
+            throw new RuntimeException("glyph.getKerning(511)");
+        };
+        if (!(Values.equal(glyph.getKerning(512), -128))) {
+            throw new RuntimeException("glyph.getKerning(512)");
+        };
+        if (!(Values.equal(glyph.getKerning(513), 0))) {
+            throw new RuntimeException("glyph.getKerning(513)");
+        };
         var attribute = Library.VertexAttribute.TexCoords(3);
         if (!(Values.equal(attribute.getKey(), 1027))) {
             throw new RuntimeException("attribute.getKey()");
@@ -44,6 +69,7 @@ public class Main {
         if (!(Values.equal(attribute.copy().offset, 0))) {
             throw new RuntimeException("attribute.copy().offset");
         };
-        System.out.println("PASS gdx/records -> modules/gdx/records.c");
+        System.out.println(("PASS gdx/records -> modules/gd"
+            + "x/records.c"));
     }
 }

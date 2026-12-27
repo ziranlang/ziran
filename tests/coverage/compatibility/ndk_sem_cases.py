@@ -3,6 +3,7 @@
 
 def declarations():
     yield '#include <sched.h>'
+    yield '#include <time.h>'
     yield '#include <sys/sem.h>'
     yield '''
 static int change(int id,unsigned short n,short amount) {
@@ -79,3 +80,17 @@ def checks():
         struct sembuf op={1,-1,0};
         ok=semtimedop(id,&op,1,&zero)==-1 && errno==EAGAIN && !change(id,1,1) &&
            !semtimedop(id,&op,1,NULL) && exact(id,1,0);'''
+    yield 'semtimedop', 'relative timeout expires without consuming earlier increments', START + '''
+        struct timespec wait={0,1000000}, start, end;
+        struct sembuf ops[2]={{0,2,0},{1,-1,0}};
+        ok=!clock_gettime(CLOCK_MONOTONIC,&start) && semtimedop(id,ops,2,&wait)==-1 &&
+           errno==EAGAIN && !clock_gettime(CLOCK_MONOTONIC,&end) &&
+           (end.tv_sec-start.tv_sec)*1000000000LL+end.tv_nsec-start.tv_nsec>=1000000 &&
+           !wait.tv_sec && wait.tv_nsec==1000000 && exact(id,0,0) && exact(id,1,0);'''
+    for name in ('semop', 'semtimedop'):
+        args = 'id,ops,3' + (',&zero' if name == 'semtimedop' else '')
+        yield name, 'undo adjustment overflow rolls back the entire batch', START + f'''
+            struct sembuf ops[3]={{{{0,SEMVMX,SEM_UNDO}},{{0,-SEMVMX,0}},{{0,2,SEM_UNDO}}}};
+            ok={name}({args})==-1 && errno==ERANGE && exact(id,0,0);
+            ops[2].sem_op=1;
+            ok=ok && !{name}({args}) && exact(id,0,1);'''

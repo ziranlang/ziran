@@ -113,6 +113,37 @@ export function maths() {
   function signed(values: number[]) {
     return values.map((n: number) => (n === 0 && 1 / n < 0 ? "-0" : n));
   }
+  // Random streams differ across hosts. Compare the range, unit length,
+  // mutation and variation of each coordinate over repeated draws.
+  function sampleVectors(target: any, direction: boolean) {
+    const initial = target.toArray();
+    const changed = initial.map(() => false);
+    let inRange = true,
+      returned = true;
+    for (let i = 0; i < 16; i++) {
+      const sampled = direction ? target.randomDirection() : target.random();
+      returned = returned && sampled === target;
+      const row = target.toArray();
+      let square = 0;
+      for (let j = 0; j < row.length; j++) {
+        const value = row[j];
+        if (i === 0) {
+          initial[j] = value;
+        }
+        if (initial[j] !== value) {
+          changed[j] = true;
+        }
+        if (!direction) {
+          inRange = inRange && value >= 0 && value < 1;
+        }
+        square += value * value;
+      }
+      if (direction) {
+        inRange = inRange && Math.abs(1 - square) < 1e-12;
+      }
+    }
+    return [returned, inRange, changed];
+  }
   function vectorMembers(type: string, a: any, b: any) {
     const key = type + ".prototype.";
     result[type + ".instance.x"] = [a.x, b.x];
@@ -137,6 +168,111 @@ export function maths() {
     result[key + "equals"] = [a.equals(b), a.equals(a.clone())];
     result[key + "toArray"] = a.toArray([13], 1);
     result[key + "fromArray"] = a.clone().fromArray([33, 9, 8, 7, 6], 1).toArray();
+    result[key + "random"] = sampleVectors(a.clone(), false);
+    const count = a.toArray().length;
+    const fractions = a.clone().fromArray([-1.5, -0.125, 1.75, 2.5]);
+    const divisor = a.clone().fromArray([2, -4, 4, -8]);
+    const lower = a.clone().fromArray([-1, -2, -3, -4]);
+    const upper = a.clone().fromArray([1, 2, 3, 4]);
+    const origin = a.clone().setScalar(0);
+    result[key + "addScalar"] = fractions.clone().addScalar(0.5).toArray();
+    result[key + "subScalar"] = fractions.clone().subScalar(1.5).toArray();
+    result[key + "addScaledVector"] = fractions
+      .clone()
+      .addScaledVector(divisor, -0.25)
+      .toArray();
+    result[key + "multiply"] = fractions.clone().multiply(divisor).toArray();
+    result[key + "divide"] = fractions.clone().divide(divisor).toArray();
+    const out = divisor.clone();
+    result[key + "addVectors"] = [
+      out.addVectors(fractions, out) === out,
+      out.toArray()
+    ];
+    result[key + "subVectors"] = [
+      out.subVectors(fractions, out) === out,
+      out.toArray()
+    ];
+    result[key + "lerpVectors"] = [
+      out.lerpVectors(out, fractions, 0.125) === out,
+      out.toArray()
+    ];
+    const negativeZero = origin.clone().negate();
+    result[key + "max"] = [
+      a.clone().max(b).toArray(),
+      signed(origin.clone().max(negativeZero).toArray())
+    ];
+    result[key + "min"] = [
+      a.clone().min(b).toArray(),
+      signed(negativeZero.clone().min(origin).toArray())
+    ];
+    result[key + "clamp"] = divisor.clone().clamp(lower, upper).toArray();
+    result[key + "clampScalar"] = fractions.clone().clampScalar(-1, 1).toArray();
+    result[key + "clampLength"] = [
+      a.clone().clampLength(0.5, 1).toArray(),
+      origin.clone().clampLength(2, 4).toArray(),
+      a.clone().clampLength(16, 24).toArray()
+    ];
+    result[key + "setLength"] = [
+      a.clone().setLength(7).toArray(),
+      origin.clone().setLength(5).toArray()
+    ];
+    result[key + "manhattanLength"] = fractions.manhattanLength();
+    if (count !== 4) {
+      result[key + "manhattanDistanceTo"] = fractions.manhattanDistanceTo(divisor);
+      result[key + "angleTo"] = [
+        Math.round(a.angleTo(b) * 1e9),
+        Math.round(a.angleTo(origin) * 1e9),
+        a.angleTo(a)
+      ];
+    }
+    for (const name of ["floor", "ceil", "round", "roundToZero", "negate"]) {
+      const target = fractions.clone();
+      result[key + name] = [target[name]() === target, signed(target.toArray())];
+    }
+    const read: number[] = [];
+    const setters = ["setX", "setY", "setZ", "setW"];
+    const write = a.clone();
+    for (let j = 0; j < count; j++) {
+      const method = setters[j];
+      result[key + method] = [write[method](10 + j) === write, write.toArray()];
+      read.push(fractions.getComponent(j));
+      write.setComponent(j, -10 - j);
+    }
+    let badRead = false,
+      badWrite = false;
+    try {
+      write.getComponent(count);
+    } catch {
+      badRead = true;
+    }
+    try {
+      write.setComponent(-1, 99);
+    } catch {
+      badWrite = true;
+    }
+    let fractionalIndex = false;
+    try {
+      write.getComponent(0.5);
+    } catch {
+      fractionalIndex = true;
+    }
+    result[key + "getComponent"] = [read, badRead, fractionalIndex];
+    result[key + "setComponent"] = [write.toArray(), badWrite];
+    if (count !== 3) {
+      const w = write.width,
+        h = write.height;
+      write.width = 88;
+      result[key + "width"] = [w, write.toArray()];
+      write.height = 99;
+      result[key + "height"] = [h, write.toArray()];
+    }
+    const row = new THREE.Float32BufferAttribute([1, 2, 3, 4, -5, 6, -7, 8], 4);
+    const compressed = new THREE.Int8BufferAttribute([-127, 0, 127, -128], 4, true);
+    result[key + "fromBufferAttribute"] = [
+      write.fromBufferAttribute(row, 1) === write,
+      write.toArray(),
+      write.fromBufferAttribute(compressed, 0).toArray()
+    ];
   }
   const a2 = new THREE.Vector2(-4, 0),
     b2 = new THREE.Vector2(-1, 4);
@@ -147,6 +283,14 @@ export function maths() {
   result["Vector2.prototype.distanceTo"] = a2.distanceTo(b2);
   result["Vector2.prototype.distanceToSquared"] = a2.distanceToSquared(b2);
   result["Vector2.prototype.applyMatrix3"] = a2.clone().applyMatrix3(m3).toArray();
+  result["Vector2.prototype.angle"] = [a2, b2, new THREE.Vector2(0, -1)].map((v) =>
+    Math.round(v.angle() * 1e9)
+  );
+  result["Vector2.prototype.rotateAround"] = a2
+    .clone()
+    .rotateAround(b2, Math.PI / 3)
+    .toArray()
+    .map((n) => Math.round(n * 1e9));
   const a3 = new THREE.Vector3(0, 0, -8),
     b3 = new THREE.Vector3(2, 3, -2);
   vectorMembers("Vector3", a3, b3);
@@ -157,6 +301,57 @@ export function maths() {
   result["Vector3.prototype.distanceTo"] = a3.distanceTo(b3);
   result["Vector3.prototype.distanceToSquared"] = a3.distanceToSquared(b3);
   result["Vector3.prototype.applyMatrix4"] = b3.clone().applyMatrix4(m4).toArray();
+  const combinedVector = new THREE.Vector3(3, 2, -4);
+  result["Vector3.prototype.multiplyVectors"] = combinedVector
+    .multiplyVectors(b3, combinedVector)
+    .toArray();
+  result["Vector3.prototype.crossVectors"] = combinedVector
+    .crossVectors(combinedVector, b3)
+    .toArray();
+  result["Vector3.prototype.setFromColor"] = combinedVector
+    .setFromColor(new THREE.Color(0.25, 0.5, 0.75))
+    .toArray();
+  result["Vector3.prototype.setFromEuler"] = combinedVector
+    .setFromEuler(new THREE.Euler(0.25, 0.5, 0.75, "XYZ"))
+    .toArray();
+  result["Vector3.prototype.setFromMatrix3Column"] = combinedVector
+    .setFromMatrix3Column(m3, 1)
+    .toArray();
+  result["Vector3.prototype.setFromMatrixColumn"] = combinedVector
+    .setFromMatrixColumn(m4, 2)
+    .toArray();
+  result["Vector3.prototype.setFromMatrixPosition"] = combinedVector
+    .setFromMatrixPosition(m4)
+    .toArray();
+  result["Vector3.prototype.setFromMatrixScale"] = combinedVector
+    .setFromMatrixScale(m4)
+    .toArray();
+  result["Vector3.prototype.applyMatrix3"] = b3.clone().applyMatrix3(m3).toArray();
+  const unitVector = (vec: any) =>
+    vec.toArray().map((n: number) => Math.round(n * 1e9) + 0);
+  result["Vector3.prototype.applyNormalMatrix"] = unitVector(
+    b3.clone().applyNormalMatrix(m3)
+  );
+  result["Vector3.prototype.transformDirection"] = unitVector(
+    b3.clone().transformDirection(m4)
+  );
+  const axis = new THREE.Vector3(0, 1, 0);
+  result["Vector3.prototype.randomDirection"] = sampleVectors(b3.clone(), true);
+  const projected = [],
+    restored = [];
+  for (const camera of [
+    new THREE.OrthographicCamera(-2, 4, 5, -3, 0.1, 20),
+    new THREE.PerspectiveCamera(60, 1.5, 0.1, 30)
+  ]) {
+    camera.position.set(1, -1, 3);
+    camera.updateMatrixWorld();
+    const point = b3.clone();
+    projected.push([point.project(camera) === point, unitVector(point)]);
+    restored.push([point.unproject(camera) === point, unitVector(point)]);
+  }
+  result["Vector3.prototype.project"] = projected;
+  result["Vector3.prototype.unproject"] = restored;
+  result["Vector3.prototype.reflect"] = b3.clone().reflect(axis).toArray();
   const a4 = new THREE.Vector4(-1, 1, -1, 1),
     b4 = new THREE.Vector4(5, 2, -2, 3);
   vectorMembers("Vector4", a4, b4);
@@ -164,7 +359,21 @@ export function maths() {
   result["Vector4.instance.z"] = [a4.z, b4.z];
   result["Vector4.instance.w"] = [a4.w, b4.w];
   result["Vector4.prototype.set"] = a4.clone().set(-3, 8, 12, 2).toArray();
+  result["Vector4.prototype.setFromMatrixPosition"] = a4
+    .clone()
+    .setFromMatrixPosition(m4)
+    .toArray();
   result["Vector4.prototype.applyMatrix4"] = b4.clone().applyMatrix4(m4).toArray();
+  // Chains must retain the concrete receiver type across the compiled library boundary.
+  result["Vector2.prototype.addScalar"].push(
+    new THREE.Vector2(0, 2).addScalar(3).rotateAround(new THREE.Vector2(), 0).width
+  );
+  result["Vector3.prototype.clampScalar"].push(
+    new THREE.Vector3(1, 2, 3).clampScalar(-2, 2).setZ(5).z
+  );
+  result["Vector4.prototype.round"].push(
+    new THREE.Vector4(4, 3, 2, 1).round().setW(-2).w
+  );
   const two = new THREE.Matrix2().set(-1, 2, 3, 4);
   result["Matrix2.prototype.set"] = two.elements.slice();
   result["Matrix2.instance.elements"] = new THREE.Matrix2().elements.slice();

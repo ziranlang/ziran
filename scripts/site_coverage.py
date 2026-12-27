@@ -641,6 +641,8 @@ def capture(name):
         directories.append("src/platform/posix")
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
         directories += ["src/compiler", "src/zx", "src/ui/html", "modules/three", "modules/host"]
+        paths.update(f"modules/math/{header}" for header in (
+            "random.h", "ziran_math.h", "ziran_vector.h", "ziran_vector3.h"))
         paths.update(["modules/ui/components.h", "tools/compiler-cache.py",
                       "node_modules/three/build/three.module.js", "node_modules/three/build/three.core.js"])
     elif name in {"react", "react-native", "mui", "x-charts", "cui"}:

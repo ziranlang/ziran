@@ -320,6 +320,11 @@ class CoverageEvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'exclusion counts'):
             evidence.corpus_counts(suite)
 
+    def test_three_math_inputs(self):
+        paths = {item['path'] for item in site.capture('three')['inputs']}
+        for header in ('random.h', 'ziran_math.h', 'ziran_vector.h', 'ziran_vector3.h'):
+            self.assertIn('modules/math/' + header, paths)
+
     def test_headless_coverage_inputs(self):
         for name in ('ip', 'tcpip', 're', 'requests'):
             with self.subTest(name=name):

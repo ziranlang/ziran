@@ -242,6 +242,50 @@ ignored = third.CurrentByteIndex
             'stdlib.pyexpat.XMLParserType.CurrentLineNumber',
             'stdlib.xml.parsers.expat.XMLParserType.CurrentByteIndex'])
 
+    def test_system_random_requires_the_executed_secrets_constructor(self):
+        source = """
+import random
+import secrets
+from secrets import SystemRandom as Source
+
+base = random.SystemRandom()
+secure = Source()
+saved = secure
+secure = base
+secure.getrandbits(3)
+saved.randbytes(2)
+if False:
+    saved.random()
+class Lookalike:
+    SystemRandom = random.SystemRandom
+secrets = Lookalike()
+other = secrets.SystemRandom()
+other.seed(4)
+"""
+        self.assertEqual(observe(source, 'system.py', '@stdlib'), [
+            'stdlib.random.SystemRandom', 'stdlib.random.SystemRandom.getrandbits',
+            'stdlib.random.SystemRandom.seed', 'stdlib.secrets.SystemRandom',
+            'stdlib.secrets.SystemRandom.randbytes'])
+
+    def test_contextvars_checks_the_public_export_and_receiver(self):
+        source = """
+import contextvars
+key = contextvars.ContextVar('key')
+token = key.set('value')
+name = key.name
+var = token.var
+if False:
+    key.reset(token)
+class Fake:
+    def get(self): return None
+key = Fake()
+key.get()
+"""
+        self.assertEqual(observe(source, 'context.py', '@stdlib'), [
+            'stdlib.contextvars.ContextVar', 'stdlib.contextvars.ContextVar.set'])
+        self.assertEqual(observe(source, 'context.py', '@reads'), [
+            'stdlib.contextvars.ContextVar.name', 'stdlib.contextvars.Token.var'])
+
     def test_types_aliases_require_concrete_identity_and_executed_operations(self):
         source = """
 import types

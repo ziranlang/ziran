@@ -1,5 +1,5 @@
 # Covers: stdlib.secrets stdlib.random builtin.range builtin.KeyError builtin.TypeError
-# Calls: stdlib.random.Random.choice stdlib.random.Random.randbytes stdlib.random.SystemRandom.getrandbits stdlib.random.SystemRandom.randbytes stdlib.random.SystemRandom.seed stdlib.random.SystemRandom.setstate stdlib.secrets.SystemRandom stdlib.secrets.choice
+# Calls: stdlib.random.Random.choice stdlib.random.Random.randbytes stdlib.random.SystemRandom.getrandbits stdlib.random.SystemRandom.randbytes stdlib.random.SystemRandom.seed stdlib.random.SystemRandom.setstate stdlib.secrets.SystemRandom stdlib.secrets.choice stdlib.secrets.SystemRandom.getrandbits stdlib.secrets.SystemRandom.randbytes stdlib.secrets.SystemRandom.seed stdlib.secrets.SystemRandom.setstate
 import random
 from collections import deque
 from secrets import choice, SystemRandom
@@ -21,10 +21,12 @@ for seq in ({7: 'missing'}, {1}, iter([1]), None):
 print(choice(deque([9])), choice(Indexed()))
 rng = random.Random(37)
 print(rng.choice(range(1, 100, 2)), rng.choice('🌙a'), list(rng.randbytes(n=5)))
-system = SystemRandom(7)
-print(system.seed(99), len(system.randbytes(n=17)), system.getrandbits(k=0))
-for op in (system.getstate, lambda: system.setstate(None)):
-    try:
-        op()
-    except NotImplementedError as exc:
-        print(str(exc))
+public = SystemRandom(7)
+original = random.SystemRandom(7)
+for system in (public, original):
+    print(system.seed(99), len(system.randbytes(n=17)), system.getrandbits(k=0))
+    for op in (system.getstate, lambda: system.setstate(None)):
+        try:
+            op()
+        except NotImplementedError as exc:
+            print(str(exc))

@@ -98,7 +98,7 @@ def public_member(value, name, origins):
     # Resolve CPython's private implementation modules only when the public
     # package exports the very same concrete class (checked below).
     module = {'_io': 'io', '_struct': 'struct', 'pathlib._local': 'pathlib',
-              'posix': 'os', 'zipfile._path': 'zipfile'}.get(module, module)
+              'posix': 'os', 'zipfile._path': 'zipfile', '_contextvars': 'contextvars'}.get(module, module)
     if module == '_asyncio' or module.startswith('asyncio.'):
         module = 'asyncio'
     export = cls.__name__
@@ -204,11 +204,19 @@ def observe(source, filename, receiver):
     calls = {}
     loads = {}
     pending = {}
-    # pyexpat and xml.parsers.expat both export XMLParserType. Only attribute
-    # a parser to the public factory that actually produced this instance.
-    track_parser = (library or reads) and any(path[-1] == 'ParserCreate' for path in paths.values())
-    if track_parser:
-        from pyexpat import ParserCreate, XMLParserType
+    # Public modules can export the same factory or class. Credit the
+    # spelling used to create this receiver only after a successful store.
+    factories = {}
+    if library or reads:
+        names = {path[-1] for path in paths.values()}
+        names.update(name.split('.')[-1] for options in imports.values() for name in options)
+        if 'ParserCreate' in names:
+            from pyexpat import ParserCreate, XMLParserType
+            for module in ('pyexpat', 'xml.parsers.expat'):
+                factories[f'stdlib.{module}.ParserCreate'] = (ParserCreate, XMLParserType, module, 'XMLParserType')
+        if 'SystemRandom' in names:
+            from random import SystemRandom
+            factories['stdlib.secrets.SystemRandom'] = (SystemRandom, SystemRandom, 'secrets', 'SystemRandom')
     stores = {}
     creating = {}
     origins = {}
@@ -226,13 +234,13 @@ def observe(source, filename, receiver):
             loads[code] = dict(attribute_reads(code))
             if loads[code]:
                 events |= tool.events.INSTRUCTION
-        if not reads or track_parser:
+        if not reads or factories:
             ops = list(dis.get_instructions(code))
             for i, op in enumerate(ops):
                 if op.opname not in ('CALL', 'CALL_KW'):
                     continue
                 calls[code, op.offset] = op.positions
-                if track_parser and i + 2 < len(ops):
+                if factories and i + 2 < len(ops):
                     store, after = ops[i + 1:i + 3]
                     if store.opname in ('STORE_NAME', 'STORE_FAST') and not store.is_jump_target:
                         stores[code, op.offset] = (store.offset, after.offset, store.argval)
@@ -244,15 +252,15 @@ def observe(source, filename, receiver):
     def instruction(code, offset):
         frame = sys._getframe(1)
         if frame in creating:
-            store, after, name, module = creating[frame]
+            store, after, name, cls, module, export = creating[frame]
             if offset == store:
-                creating[frame] = (None, after, name, module)
+                creating[frame] = (None, after, name, cls, module, export)
             else:
                 del creating[frame]
                 if store is None and offset == after:
                     value = frame.f_locals.get(name)
-                    if type(value) is XMLParserType:
-                        origins[id(value)] = (value, module, 'XMLParserType')
+                    if type(value) is cls:
+                        origins[id(value)] = (value, module, export)
         if not reads:
             return
         # A failing descriptor jumps to a handler or unwinds the frame. Only
@@ -289,9 +297,10 @@ def observe(source, filename, receiver):
                 return
             frame = sys._getframe(1)
             target = library_call(frame, paths[position], imports, function, first, origins)
-            if (track_parser and function is ParserCreate and (code, offset) in stores
-                    and target in ('stdlib.pyexpat.ParserCreate', 'stdlib.xml.parsers.expat.ParserCreate')):
-                creating[frame] = (*stores[code, offset], target.removeprefix('stdlib.').removesuffix('.ParserCreate'))
+            if target in factories and (code, offset) in stores:
+                factory, cls, module, export = factories[target]
+                if function is factory:
+                    creating[frame] = (*stores[code, offset], cls, module, export)
             if reads:
                 return
         else:

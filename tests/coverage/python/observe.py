@@ -211,6 +211,15 @@ def observe(source, filename, receiver):
     if library or reads:
         names = {path[-1] for path in paths.values()}
         names.update(name.split('.')[-1] for options in imports.values() for name in options)
+        # CPython exposes the same selector class through two public names.
+        # Only a directly observed constructor and its own stored result can
+        # select the spelling credited for later verified calls.
+        loop_types = names.intersection(('SelectorEventLoop', 'EventLoop', 'DefaultEventLoopPolicy'))
+        if loop_types and any(item.split('.')[0] == 'asyncio' for group in imports.values() for item in group):
+            import asyncio
+            for name in loop_types:
+                cls = vars(asyncio)[name]
+                factories[f'stdlib.asyncio.{name}'] = (cls, cls, 'asyncio', name)
         if 'ParserCreate' in names:
             from pyexpat import ParserCreate, XMLParserType
             for module in ('pyexpat', 'xml.parsers.expat'):

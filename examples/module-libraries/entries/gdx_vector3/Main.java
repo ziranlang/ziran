@@ -104,6 +104,23 @@ public class Main {
         if (!(Values.equal(target.toString(), "(-2.0,4.0,-6.0,8.0)"))) {
             throw new RuntimeException("target.toString()");
         };
+        var volume = Library.Frustum();
+        if (!(Values.equal(volume.pointInFrustum(0, 0, 0), true))) {
+            throw new RuntimeException("volume.pointInFrustum(0, 0, 0)");
+        };
+        var oriented = Library.OrientedBoundingBox();
+        if (!(Values.equal(oriented.contains(Library.Vector3()), true))) {
+            throw new RuntimeException(("oriented.contains(construct(Library."
+                + "Vector3))"));
+        };
+        if (!(Values.equal(oriented.contains(Library.Vector3(1, 0, 0)), false))) {
+            throw new RuntimeException(("oriented.contains(construct(Library."
+                + "Vector3, 1, 0, 0))"));
+        };
+        if (!(Values.equal(volume.boundsInFrustum(oriented), true))) {
+            throw new RuntimeException(("volume.boundsInFrustum(oriente"
+                + "d)"));
+        };
         System.out.println(("PASS gdx/vector3 -> modules/gd"
             + "x/vector3.c"));
     }

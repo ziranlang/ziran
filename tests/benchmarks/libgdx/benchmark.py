@@ -43,6 +43,8 @@ def collection_or_vector_sources(directory, probes, cases):
         imports = [(cases.M, 'math.c'), (cases.AFFINE, 'math.c'), (cases.V2, 'gdx.c'), (cases.V3, 'vector3.c')]
     elif cases is suite.affine_cases:
         imports = [(cases.AFFINE, 'math.c'), (cases.VECTOR, 'gdx.c')]
+    elif cases is suite.frustum_cases:
+        imports = [(cases.OBB, 'vector3.c'), (cases.F, 'vector3.c'), (cases.M, 'math.c'), (cases.V, 'vector3.c'), (cases.BOX, 'vector3.c')]
     elif cases is suite.collision_cases:
         imports = [(cases.V, 'vector3.c'), (cases.PLANE, 'vector3.c'), (cases.PLANE + '.PlaneSide', 'contracts.c')]
         imports.extend((cases.PACKAGE + name, 'vector3.c') for name in cases.CLASSES)
@@ -114,7 +116,7 @@ def measure(directory, scope, rounds):
               '3x3 matrices': suite.matrix_cases, '4x4 matrices': suite.matrix4_cases,
               'quaternions': suite.quaternion_cases, '4D vectors': suite.vector4_cases,
               'seeded streams and directions': suite.random_cases,
-              'array sampling': suite.array_random_cases}
+              'array sampling': suite.array_random_cases, 'frustum': suite.frustum_cases}
     if scope in groups:
         cases = groups[scope]
         probes = list(cases.cases())
@@ -125,7 +127,7 @@ def measure(directory, scope, rounds):
     else:
         probes = list(suite.cases())
         java, ts = suite.client_sources(directory, probes)
-    native = scope in {'4x4 matrices', 'all executable probes'}
+    native = scope in {'frustum', '4x4 matrices', 'all executable probes'}
     commands = {'libgdx-jvm': suite.jvm_command(jar, java, native=native)}
     images = {}
     for source, frontend in [(java, 'java-zx'), (ts, 'typescript-zx')]:
@@ -180,6 +182,7 @@ def main():
     group.add_argument('--quaternion', dest='scope', action='store_const', const='quaternions')
     group.add_argument('--matrix4', dest='scope', action='store_const', const='4x4 matrices')
     group.add_argument('--affine', dest='scope', action='store_const', const='affine transforms')
+    group.add_argument('--frustum', dest='scope', action='store_const', const='frustum')
     group.add_argument('--collision', dest='scope', action='store_const', const='collision primitives')
     parser.set_defaults(scope='all executable probes')
     parser.add_argument('--rounds', type=int, default=6)

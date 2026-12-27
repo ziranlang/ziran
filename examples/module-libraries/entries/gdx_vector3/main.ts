@@ -99,5 +99,19 @@ export function main() {
   if (!((target as any).toString() == "(-2.0,4.0,-6.0,8.0)")) {
     throw new Error("target.toString()");
   }
+  const volume: any = new m.Frustum();
+  if (!((volume as any).pointInFrustum(0, 0, 0) == true)) {
+    throw new Error("volume.pointInFrustum(0, 0, 0)");
+  }
+  const oriented: any = new m.OrientedBoundingBox();
+  if (!((oriented as any).contains(new m.Vector3()) == true)) {
+    throw new Error("oriented.contains(construct(m.Vector3))");
+  }
+  if (!((oriented as any).contains(new m.Vector3(1, 0, 0)) == false)) {
+    throw new Error("oriented.contains(construct(m.Vector3, 1, 0, 0))");
+  }
+  if (!((volume as any).boundsInFrustum(oriented) == true)) {
+    throw new Error("volume.boundsInFrustum(oriented)");
+  }
   print("PASS gdx/vector3 -> modules/gdx/vector3.c");
 }

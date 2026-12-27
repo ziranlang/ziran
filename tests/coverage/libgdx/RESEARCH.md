@@ -270,3 +270,16 @@ from the Java reference is supplied to either client as an input.
 and `shuffle()`. Check empty, singleton and longer arrays. Compare each active
 slot, an unused slot with a sentinel, storage identity and the next stream draw.
 The singleton shuffle consumes a draw even though the permutation cannot change.
+
+## Camera visibility and oriented boxes
+
+The JVM uses the pinned native projection library for `Frustum.update`.
+Compare each of the eight corners and all six plane equations after identity,
+translation with nonuniform scaling and inverse perspective transforms. Check
+contact at the clipping boundaries and distinguish side-only sphere tests.
+
+The oriented-box probes check copied constructor inputs, the eight output
+vectors, retained vertex references, transformed containment, intersection,
+contact, and singular transforms. The upstream sources are
+[Frustum.java](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Frustum.java)
+and [OrientedBoundingBox.java](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/collision/OrientedBoundingBox.java).

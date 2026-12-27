@@ -13,6 +13,12 @@ static void zx_module_init(void) {
   Value v_BoundingBox = zx_import("ziran/gdx/vector3", "BoundingBox");
   zx_set(api, "BoundingBox", v_BoundingBox);
   zxv_export("BoundingBox", v_BoundingBox);
+  Value v_Frustum = zx_import("ziran/gdx/vector3", "Frustum");
+  zx_set(api, "Frustum", v_Frustum);
+  zxv_export("Frustum", v_Frustum);
+  Value v_OrientedBoundingBox = zx_import("ziran/gdx/vector3", "OrientedBoundingBox");
+  zx_set(api, "OrientedBoundingBox", v_OrientedBoundingBox);
+  zxv_export("OrientedBoundingBox", v_OrientedBoundingBox);
   Value v_Plane = zx_import("ziran/gdx/vector3", "Plane");
   zx_set(api, "Plane", v_Plane);
   zxv_export("Plane", v_Plane);

@@ -53,4 +53,19 @@ with tempfile.TemporaryDirectory() as directory:
     for replace, valid in [('remember { it }', 'it'), ('remember { "alarm" }', '"alarm"')]:
         invalid.write_text(selectors.replace(replace, valid))
         run(COMPILER, 'check', invalid, diagnostic='remember outside composition')
-    print('Kotlin composition passed on ZX and rejected eleven invalid inputs')
+    layout = ('import androidx.compose.runtime.*\n'
+              'import androidx.compose.runtime.saveable.rememberSaveable\n'
+              'import androidx.compose.foundation.layout.*\n'
+              'import androidx.compose.foundation.lazy.LazyColumn\n')
+    for source, message in [
+        ('fun outside() = remember { 1 }', 'remember outside composition'),
+        ('fun outside() = rememberSaveable { mutableIntStateOf(1) }',
+         'rememberSaveable outside composition'),
+        ('fun outside() = LazyColumn {}', 'composable call outside composition: LazyColumn'),
+        ('fun outside() = Column {}', 'layout outside composition'),
+        ('@Composable fun missing() = Row()', 'missing layout content'),
+        ('@Composable fun duplicate() = Column(content = {}) {}', 'duplicate layout content'),
+    ]:
+        invalid.write_text(layout + source + '\n')
+        run(COMPILER, 'check', invalid, diagnostic=message)
+    print('Kotlin composition passed on ZX and rejected seventeen invalid inputs')

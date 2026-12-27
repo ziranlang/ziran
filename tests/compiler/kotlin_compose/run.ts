@@ -2,17 +2,72 @@ import { print } from "ziran";
 import {
   createComposition,
   composeView,
+  saveComposition,
+  restoreComposition,
   composeList,
   disposeComposition,
   mutableState,
   readState,
   writeState
 } from "ziran/ui/composition";
+import { cards } from "./Columns.kt";
+import { savedFields } from "./Saved.kt";
 import { displayed } from "./Content.kt";
 import { scaffoldRows } from "./Rows.kt";
 import { screen } from "./State.kt";
 
 export function main() {
+  const events: number[] = [];
+  const card = createComposition(
+    (scope: any) =>
+      cards(scope, (n: number) => {
+        events.push(n);
+      }),
+    () => {}
+  );
+  const outer = composeView(card)();
+  if (
+    events.join() !== "7,9" ||
+    !outer.props.style.includes("flex-direction:column") ||
+    !outer.children[0].props.style.includes("flex-direction:column")
+  ) {
+    throw new Error("ColumnScope content and nested columns");
+  }
+  disposeComposition(card);
+  const input = mutableState(1);
+  let edit: () => void = () => {
+    throw new Error("missing saved fields callback");
+  };
+  const fields = () =>
+    createComposition(
+      (scope: any) =>
+        savedFields(scope, readState(scope, input), (handler: () => void) => {
+          edit = handler;
+        }),
+      () => {}
+    );
+  const original = fields();
+  const current = composeView(original);
+  if (current() !== "0//null") {
+    throw new Error("initial saved fields");
+  }
+  edit();
+  if (current() !== "1/sleep/12345") {
+    throw new Error("edited fields");
+  }
+  const snapshot = JSON.parse(JSON.stringify(saveComposition(original)));
+  disposeComposition(original);
+  const recreated = fields();
+  restoreComposition(recreated, snapshot);
+  const restored = composeView(recreated);
+  if (restored() !== "1/sleep/12345") {
+    throw new Error("restored fields");
+  }
+  writeState(input, 2);
+  if (restored() !== "1//12345") {
+    throw new Error("keyed query reset");
+  }
+  disposeComposition(recreated);
   const bump = mutableState(1);
   const content = createComposition(
     (scope: any) => displayed(scope, readState(scope, bump)),

@@ -7,6 +7,7 @@ from the SDK root. Use --jvm for a reference-only run.
 import argparse
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -21,15 +22,39 @@ from kotlin_sleep import ROOT, declaration, run_jvm
 STAMPS = (-1, 0, 951782400123, 1710053999999, 1710054000000,
           1730613599999, 1730613600000, 1712415599999, 1712415600000,
           1704046499999, 1704046500000)
-ZONES = ('America/New_York', 'Australia/Lord_Howe', 'Asia/Kathmandu', 'Etc/UTC')
+ZONES = ('America/New_York', 'Australia/Lord_Howe', 'Asia/Kathmandu', 'Etc/UTC', 'Pacific/Apia')
+
+
+# Each call runs in every zone. Include the two sides of the first occurrence
+# in a fold, a weekly repeat, a skipped Friday in Apia, and Wake's overrides.
+ALARMS = (
+    'Wake(1, 150).next(1710046800000L)',  # New York spring 02:30
+    'Wake(2, 90).next(1730611799999L)',  # New York fall 01:30
+    'Wake(3, 90).next(1730611800000L)',
+    'Wake(4, 105).next(1712412000000L)',  # Lord Howe fall 01:45
+    'Wake(5, 135).next(1728135000000L)',  # Lord Howe spring 02:15
+    'Wake(6, 480, days = 16).next(1325152800000L)',  # Apia, Dec 29 2011
+    'Wake(7, 90, days = 64).next(1730611800000L)',
+    'Wake(8, 480, days = 1, skipUntil = 1710162000000L).next(1710046800000L)',
+    'Wake(9, 0).next(-1L, ZoneId.systemDefault())',
+    'Wake(10, 480, fixedAt = 1234567890123L).next(0L)',
+    'Wake(11, 480, snooze = 1710046800001L).next(1710046800000L)',
+    'Wake(12, 90).accepts(1730611800000L, 1730615400000L)',
+    'Wake(13, 90).accepts(1730615400000L, 1730615400000L)',
+)
 
 
 def fixture(sleep):
     model = sleep / 'src/main/java/xyz/waozi/sleep/Model.kt'
-    lines = model.read_text().splitlines()
+    text = model.read_text()
+    lines = text.splitlines()
+    start = text.index('data class Wake(')
+    # Keep the complete production class, stripping only Room annotations.
+    wake = text[start:text.index('\n}', start) + 2]
+    wake = re.sub(r'@PrimaryKey |@ColumnInfo\([^)]*\) ', '', wake)
     anchors = ('package ', 'import java.time.*', 'import java.time.format.DateTimeFormatter',
                'val timeFormat:', 'fun clock(', 'fun day(', 'fun now(')
-    return '\n'.join([*(declaration(lines, name) for name in anchors), '''
+    return '\n'.join([*(declaration(lines, name) for name in anchors), wake, '''
 fun probe(ms: Long) {
     println(day(ms).toString())
     println(clock(ms).toString())
@@ -39,14 +64,15 @@ fun probe(ms: Long) {
 fun main() {
     println(now())
     println(LocalTime.of(3, 4).format(timeFormat))''',
-        *(f'    probe({stamp}L)' for stamp in STAMPS), '}', ''])
+        *(f'    probe({stamp}L)' for stamp in STAMPS),
+        *(f'    println({call})' for call in ALARMS), '}', ''])
 
 
 def checked(output, start):
     stamp, *rows = output.splitlines()
     if not start <= int(stamp) <= time.time_ns() // 1000000:
         raise AssertionError(f'currentTimeMillis outside process interval: {stamp}')
-    if len(rows) != 1 + len(STAMPS) * 4 or rows[0] != '03:04':
+    if len(rows) != 1 + len(STAMPS) * 4 + len(ALARMS) or rows[0] != '03:04':
         raise AssertionError(rows)
     return rows
 
@@ -88,8 +114,11 @@ def main():
                                  cwd=ROOT, text=True, timeout=30), start)
                 for i, (actual, expected) in enumerate(zip(result, reference)):
                     if actual != expected:
-                        raise AssertionError((zone, STAMPS[(i - 1) // 4], actual, expected))
-            print('JVM' if args.jvm else 'JVM = ZX', zone, len(STAMPS), 'instants')
+                        alarm = i - 1 - len(STAMPS) * 4
+                        case = ALARMS[alarm] if alarm >= 0 else STAMPS[(i - 1) // 4]
+                        raise AssertionError((zone, case, actual, expected))
+            print('JVM' if args.jvm else 'JVM = ZX', zone, len(STAMPS), 'instants',
+                  len(ALARMS), 'alarm checks')
 
 
 if __name__ == '__main__':

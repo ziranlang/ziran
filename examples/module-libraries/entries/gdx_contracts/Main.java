@@ -94,6 +94,56 @@ public class Main {
             throw new RuntimeException(("equal(groupLayers.get(0), tile"
                 + "s)"));
         };
+        var caption = Library.TextMapObject(3, 5, 7, 9, "Oak");
+        if (!(Values.equal(caption.getText(), "Oak"))) {
+            throw new RuntimeException("caption.getText()");
+        };
+        if (!(Values.equal(caption.getPixelSize(), 16))) {
+            throw new RuntimeException("caption.getPixelSize()");
+        };
+        caption.setBold(true);
+        if (!(Values.equal(caption.isBold(), true))) {
+            throw new RuntimeException("caption.isBold()");
+        };
+        if (!(Values.equal(caption.getRectangle().width, 7))) {
+            throw new RuntimeException("caption.getRectangle().width");
+        };
+        if (!(Values.equal(caption.getVerticalAlign(), "top"))) {
+            throw new RuntimeException("caption.getVerticalAlign()");
+        };
+        var textureObject = Library.TextureMapObject(region);
+        if (!(Values.equal(textureObject.getScaleX(), 1))) {
+            throw new RuntimeException("textureObject.getScaleX()");
+        };
+        textureObject.setOriginX(4);
+        if (!(Values.equal(textureObject.getOriginX(), 4))) {
+            throw new RuntimeException("textureObject.getOriginX()");
+        };
+        var marker = Library.PointMapObject(4, 5);
+        if (!(Values.equal(marker.getPoint().y, 5))) {
+            throw new RuntimeException("marker.getPoint().y");
+        };
+        var zone = Library.RectangleMapObject(1, 2, 6, 7);
+        if (!(Values.equal(zone.getRectangle().height, 7))) {
+            throw new RuntimeException("zone.getRectangle().height");
+        };
+        var lake = Library.EllipseMapObject(2, 3, 4, 5);
+        if (!(Values.equal(lake.getEllipse().width, 4))) {
+            throw new RuntimeException("lake.getEllipse().width");
+        };
+        var ring = Library.CircleMapObject(3, 4, 5);
+        if (!(Values.equal(ring.getCircle().radius, 5))) {
+            throw new RuntimeException("ring.getCircle().radius");
+        };
+        var outline = Library.PolygonMapObject(Values.array(0, 0, 3, 0, 3, 4));
+        if (!(Values.equal(outline.getPolygon().area(), 6))) {
+            throw new RuntimeException("outline.getPolygon().area()");
+        };
+        var pathObject = Library.PolylineMapObject(Values.array(0, 0, 3, 0, 3, 4));
+        if (!(Values.equal(pathObject.getPolyline().getLength(), 7))) {
+            throw new RuntimeException(("pathObject.getPolyline().getLe"
+                + "ngth()"));
+        };
         tile.setBlendMode(Library.BlendMode.NONE);
         var duplicate = Library.StaticTiledMapTile(tile);
         props.clear();

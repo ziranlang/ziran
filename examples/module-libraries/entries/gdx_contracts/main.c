@@ -129,6 +129,74 @@ int main(void) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;
   };
+  Value caption =
+      zx_call(zx_import("ziran/gdx/contracts", "TextMapObject"), 3, 5, 7, 9, "Oak");
+  if (!zx_equal(zx_method(caption, "getText"), "Oak")) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(caption, "getPixelSize"), 16)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  zx_method(caption, "setBold", zx_bool(1));
+  if (!zx_equal(zx_method(caption, "isBold"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_method(caption, "getRectangle"), "width"), 7)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(caption, "getVerticalAlign"), "top")) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  Value textureObject =
+      zx_call(zx_import("ziran/gdx/contracts", "TextureMapObject"), region);
+  if (!zx_equal(zx_method(textureObject, "getScaleX"), 1)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  zx_method(textureObject, "setOriginX", 4);
+  if (!zx_equal(zx_method(textureObject, "getOriginX"), 4)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  Value marker = zx_call(zx_import("ziran/gdx/contracts", "PointMapObject"), 4, 5);
+  if (!zx_equal(zx_get(zx_method(marker, "getPoint"), "y"), 5)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  Value zone =
+      zx_call(zx_import("ziran/gdx/contracts", "RectangleMapObject"), 1, 2, 6, 7);
+  if (!zx_equal(zx_get(zx_method(zone, "getRectangle"), "height"), 7)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  Value lake =
+      zx_call(zx_import("ziran/gdx/contracts", "EllipseMapObject"), 2, 3, 4, 5);
+  if (!zx_equal(zx_get(zx_method(lake, "getEllipse"), "width"), 4)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  Value ring = zx_call(zx_import("ziran/gdx/contracts", "CircleMapObject"), 3, 4, 5);
+  if (!zx_equal(zx_get(zx_method(ring, "getCircle"), "radius"), 5)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  Value outline = zx_call(zx_import("ziran/gdx/contracts", "PolygonMapObject"),
+                          zx_list(0, 0, 3, 0, 3, 4));
+  if (!zx_equal(zx_method(zx_method(outline, "getPolygon"), "area"), 6)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  Value pathObject = zx_call(zx_import("ziran/gdx/contracts", "PolylineMapObject"),
+                             zx_list(0, 0, 3, 0, 3, 4));
+  if (!zx_equal(zx_method(zx_method(pathObject, "getPolyline"), "getLength"), 7)) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
   zx_method(tile, "setBlendMode",
             zx_get(zx_import("ziran/gdx/contracts", "BlendMode"), "NONE"));
   Value duplicate =

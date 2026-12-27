@@ -126,5 +126,289 @@ export function views() {
   probe.fromJSON({ sh: values, intensity: 2.5 });
   values[5] = 0;
   result.LightProbe = [probe.sh.coefficients[1].z, probe.intensity];
+  const fixed = (v: number) => Math.round(v * 1000000);
+  const parent = new THREE.Group();
+  parent.position.set(3, -2, 1);
+  parent.add(base);
+  base.lookAt(3, -2, 0);
+  base.getWorldDirection(p);
+  base.updateMatrixWorld();
+  result["Camera.prototype.updateMatrixWorld"] = base.matrixWorld.elements.slice(
+    12,
+    15
+  );
+  result["Camera.instance.matrixWorldInverse"] = base.matrixWorldInverse.elements.slice(
+    12,
+    15
+  );
+  result["Camera.prototype.getWorldDirection"] = [base.getWorldDirection(p) === p, p.z];
+  result["Camera.prototype.reversedDepth"] = base.reversedDepth;
+  result["Camera.instance.type"] = base.type;
+  result["Camera.instance.isCamera"] = base.isCamera;
+  result["Camera.instance.coordinateSystem"] = base.coordinateSystem;
+  base.projectionMatrix.makeScale(3, 4, 5);
+  base.projectionMatrixInverse.copy(base.projectionMatrix).invert();
+  result["Camera.instance.projectionMatrix"] = base.projectionMatrix.elements[5];
+  result["Camera.instance.projectionMatrixInverse"] =
+    base.projectionMatrixInverse.elements[5];
+
+  const min = new THREE.Vector2(),
+    max = new THREE.Vector2();
+  camera.filmGauge = 42;
+  camera.filmOffset = 3;
+  camera.setFocalLength(21);
+  result["PerspectiveCamera.prototype.setFocalLength"] = fixed(camera.fov);
+  result["PerspectiveCamera.prototype.getFocalLength"] = fixed(camera.getFocalLength());
+  result["PerspectiveCamera.prototype.getFilmWidth"] = camera.getFilmWidth();
+  result["PerspectiveCamera.prototype.getFilmHeight"] = camera.getFilmHeight();
+  result["PerspectiveCamera.prototype.getEffectiveFOV"] = fixed(
+    camera.getEffectiveFOV()
+  );
+  camera.setViewOffset(320, 480, 16, 120, 120, 90);
+  const crop = camera.view;
+  camera.setViewOffset(320, 480, 64, 70, 200, 120);
+  result["PerspectiveCamera.prototype.setViewOffset"] = [
+    camera.view === crop,
+    fixed(camera.projectionMatrix.elements[8]),
+    fixed(camera.projectionMatrix.elements[9])
+  ];
+  result["PerspectiveCamera.instance.view"] = [
+    crop?.offsetX,
+    crop?.offsetY,
+    crop?.width,
+    crop?.height,
+    crop?.enabled
+  ];
+  camera.getViewBounds(9, min, max);
+  result["PerspectiveCamera.prototype.getViewBounds"] = [
+    fixed(min.x),
+    fixed(min.y),
+    fixed(max.x),
+    fixed(max.y)
+  ];
+  result["PerspectiveCamera.prototype.getViewSize"] = [
+    camera.getViewSize(9, size) === size,
+    fixed(size.x),
+    fixed(size.y)
+  ];
+  camera.clearViewOffset();
+  result["PerspectiveCamera.prototype.clearViewOffset"] = [
+    crop?.enabled,
+    fixed(camera.projectionMatrix.elements[8])
+  ];
+  camera.coordinateSystem = THREE.WebGPUCoordinateSystem;
+  camera.updateProjectionMatrix();
+  result["PerspectiveCamera.prototype.updateProjectionMatrix"] = [
+    fixed(camera.projectionMatrix.elements[10]),
+    fixed(camera.projectionMatrixInverse.elements[11])
+  ];
+  result["PerspectiveCamera.instance.type"] = camera.type;
+  result["PerspectiveCamera.instance.isPerspectiveCamera"] = camera.isPerspectiveCamera;
+  result["PerspectiveCamera.instance.fov"] = fixed(camera.fov);
+  result["PerspectiveCamera.instance.aspect"] = camera.aspect;
+  result["PerspectiveCamera.instance.filmGauge"] = camera.filmGauge;
+  result["PerspectiveCamera.instance.filmOffset"] = camera.filmOffset;
+  result["PerspectiveCamera.instance.near"] = camera.near;
+  result["PerspectiveCamera.instance.far"] = camera.far;
+  result["PerspectiveCamera.instance.zoom"] = camera.zoom;
+  result["PerspectiveCamera.instance.focus"] = camera.focus;
+
+  const tile = ortho.view;
+  ortho.setViewOffset(400, 200, 50, 50, 100, 100);
+  result["OrthographicCamera.prototype.setViewOffset"] = [
+    tile === ortho.view,
+    projection[12],
+    projection[5]
+  ];
+  result["OrthographicCamera.instance.view"] = [
+    tile?.offsetX,
+    tile?.offsetY,
+    tile?.enabled
+  ];
+  ortho.clearViewOffset();
+  result["OrthographicCamera.prototype.clearViewOffset"] = [
+    tile?.enabled,
+    projection[0]
+  ];
+  ortho.right = 12;
+  ortho.bottom = -6;
+  ortho.updateProjectionMatrix();
+  result["OrthographicCamera.prototype.updateProjectionMatrix"] = [
+    projection[0],
+    projection[5],
+    projection[12],
+    projection[13]
+  ];
+  result["OrthographicCamera.instance.type"] = ortho.type;
+  result["OrthographicCamera.instance.isOrthographicCamera"] =
+    ortho.isOrthographicCamera;
+  result["OrthographicCamera.instance.left"] = ortho.left;
+  result["OrthographicCamera.instance.right"] = ortho.right;
+  result["OrthographicCamera.instance.top"] = ortho.top;
+  result["OrthographicCamera.instance.bottom"] = ortho.bottom;
+  result["OrthographicCamera.instance.near"] = ortho.near;
+  result["OrthographicCamera.instance.far"] = ortho.far;
+  result["OrthographicCamera.instance.zoom"] = ortho.zoom;
+  result["ArrayCamera.instance.cameras"] = [
+    pair.cameras.length,
+    pair.cameras[0] === camera
+  ];
+  result["ArrayCamera.instance.isArrayCamera"] = pair.isArrayCamera;
+  result["ArrayCamera.instance.isMultiViewCamera"] = pair.isMultiViewCamera;
+  stereo.aspect = 0.5;
+  right.focus = 6;
+  stereo.update(right);
+  result["StereoCamera.prototype.update"] = [
+    fixed(stereo.cameraR.projectionMatrix.elements[0]),
+    fixed(stereo.cameraL.projectionMatrix.elements[8])
+  ];
+  result["StereoCamera.instance.cameraL"] = [
+    stereo.cameraL.layers.mask,
+    stereo.cameraL.matrixWorld.elements[12]
+  ];
+  result["StereoCamera.instance.cameraR"] = [
+    stereo.cameraR.layers.mask,
+    stereo.cameraR.matrixWorld.elements[12]
+  ];
+  result["StereoCamera.instance.type"] = stereo.type;
+  result["StereoCamera.instance.eyeSep"] = stereo.eyeSep;
+  result["StereoCamera.instance.aspect"] = stereo.aspect;
+  cube.coordinateSystem = THREE.WebGPUCoordinateSystem;
+  cube.updateCoordinateSystem();
+  result["CubeCamera.prototype.updateCoordinateSystem"] = [
+    faces[0].getWorldDirection(p).x,
+    faces[1].up.y,
+    faces[3].up.z
+  ];
+  result["CubeCamera.instance.coordinateSystem"] = cube.coordinateSystem;
+  result["CubeCamera.instance.type"] = cube.type;
+  result["CubeCamera.instance.renderTarget"] = cube.renderTarget.width;
+  result["CubeCamera.instance.activeMipmapLevel"] = cube.activeMipmapLevel;
+
+  const state: any = controls;
+  result["Controls.prototype.connect"] = controls.domElement === surface;
+  result["Controls.instance.domElement"] = controls.domElement.width;
+  result["Controls.instance.object"] = controls.object === camera;
+  result["Controls.instance.enabled"] = state.enabled;
+  result["Controls.instance.state"] = state.state;
+  state.keys.UP = "ArrowUp";
+  const sibling: any = new THREE.Controls(right);
+  result["Controls.instance.keys"] = [state.keys.UP, Object.keys(sibling.keys).length];
+  state.mouseButtons.LEFT = 2;
+  result["Controls.instance.mouseButtons"] = [
+    state.mouseButtons.LEFT,
+    sibling.mouseButtons.LEFT,
+    state.mouseButtons.MIDDLE,
+    state.mouseButtons.RIGHT
+  ];
+  state.touches.TWO = 3;
+  result["Controls.instance.touches"] = [
+    state.touches.ONE,
+    state.touches.TWO,
+    sibling.touches.TWO
+  ];
+  const xr: any = controller;
+  const hand = xr.getHandSpace();
+  result["WebXRController.prototype.getHandSpace"] = [
+    hand === xr.getHandSpace(),
+    hand.inputState.pinching,
+    hand.visible
+  ];
+  result["WebXRController.prototype.getTargetRaySpace"] = [
+    ray === xr.getTargetRaySpace(),
+    xr.getTargetRaySpace().linearVelocity.toArray()
+  ];
+  result["WebXRController.prototype.getGripSpace"] = [
+    grip === xr.getGripSpace(),
+    xr.getGripSpace().hasAngularVelocity
+  ];
+  const events: string[] = [];
+  hand.addEventListener("connected", (event: any) => {
+    events.push(event.data.handedness);
+  });
+  hand.addEventListener("select", (event: any) => {
+    events.push(event.type);
+  });
+  hand.addEventListener("disconnected", () => {
+    if (grip.visible) {
+      events.push("grip still visible");
+    }
+  });
+  result["WebXRController.prototype.connect"] = [
+    xr.connect(source) === xr,
+    connected,
+    events.length
+  ];
+  result["WebXRController.prototype.dispatchEvent"] = [
+    xr.dispatchEvent({ type: "select" }) === xr,
+    events.slice()
+  ];
+  grip.visible = true;
+  hand.visible = true;
+  result["WebXRController.prototype.disconnect"] = [
+    xr.disconnect(source) === xr,
+    events,
+    grip.visible,
+    hand.visible
+  ];
+
+  result["LOD.prototype.addLevel"] = [
+    lod.addLevel(low, -20, 0.1) === lod,
+    low.parent === lod
+  ];
+  result["LOD.instance.levels"] = [
+    lod.levels[0].distance,
+    lod.levels[1].distance,
+    lod.levels[1].hysteresis
+  ];
+  result["LOD.instance.autoUpdate"] = lod.autoUpdate;
+  result["LOD.instance.isLOD"] = lod.isLOD;
+  result["LOD.instance.type"] = lod.type;
+  const eye = new THREE.PerspectiveCamera();
+  eye.zoom = 2;
+  lod.position.z = 5;
+  lod.updateMatrixWorld();
+  const selected: number[] = [];
+  const visibility: boolean[] = [];
+  for (const z of [35, 43, 45, 43, 41, 40]) {
+    eye.position.z = z;
+    eye.updateMatrixWorld();
+    lod.update(eye);
+    selected.push(lod.getCurrentLevel());
+    visibility.push(high.visible, low.visible);
+  }
+  result["LOD.prototype.getCurrentLevel"] = selected;
+  result["LOD.prototype.update"] = visibility;
+  result["LOD.prototype.getObjectForDistance"] = [
+    lod.getObjectForDistance(19) === high,
+    lod.getObjectForDistance(20) === low
+  ];
+  result["LOD.prototype.removeLevel"] = [
+    lod.removeLevel(-20),
+    lod.removeLevel(20),
+    lod.removeLevel(20),
+    low.parent === null
+  ];
+  result["RectAreaLight.instance.width"] = [other.width, light.width];
+  result["RectAreaLight.instance.height"] = light.height;
+  result["RectAreaLight.instance.type"] = light.type;
+  result["RectAreaLight.instance.isRectAreaLight"] = light.isRectAreaLight;
+  const power = light.power;
+  light.power = 240 * Math.PI;
+  light.height = 10;
+  result["RectAreaLight.prototype.power"] = [
+    power,
+    light.intensity,
+    light.power,
+    other.power
+  ];
+  result["LightProbe.instance.isLightProbe"] = probe.isLightProbe;
+  result["LightProbe.instance.sh"] = probe.sh.toArray();
+  values[8] = 12;
+  result["LightProbe.prototype.fromJSON"] = [
+    probe.fromJSON({ sh: values, intensity: 0.75 }) === probe,
+    probe.sh.coefficients[2].z,
+    probe.intensity
+  ];
   return result;
 }

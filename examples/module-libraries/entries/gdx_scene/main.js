@@ -209,6 +209,40 @@ export function main() {
   if (!(tileActor.hasParent() == false)) {
     throw new Error("tileActor.hasParent()");
   }
+  tileActor.setSize(260, 300);
+  const scroller = m.ScrollPane(tileActor);
+  scroller.setSize(60, 100);
+  scroller.validate();
+  if (!(scroller.getMaxX() == 200)) {
+    throw new Error("scroller.getMaxX()");
+  }
+  if (!(scroller.getMaxY() == 200)) {
+    throw new Error("scroller.getMaxY()");
+  }
+  if (!(scroller.isTopEdge() == true)) {
+    throw new Error("scroller.isTopEdge()");
+  }
+  scroller.setScrollPercentX(0.5);
+  scroller.setScrollY(75);
+  scroller.updateVisualScroll();
+  scroller.layout();
+  if (!(tileActor.getX() == -100)) {
+    throw new Error("tileActor.getX()");
+  }
+  if (!(tileActor.getY() == -125)) {
+    throw new Error("tileActor.getY()");
+  }
+  if (!(scroller.isLeftEdge() == false)) {
+    throw new Error("scroller.isLeftEdge()");
+  }
+  scroller.fling(1, 40, -20);
+  scroller.act(0.25);
+  if (!(scroller.getScrollX() == 90)) {
+    throw new Error("scroller.getScrollX()");
+  }
+  if (!(scroller.getScrollY() == 80)) {
+    throw new Error("scroller.getScrollY()");
+  }
   const widget = m.Widget();
   const frame = m.WidgetGroup();
   frame.setSize(50, 30);

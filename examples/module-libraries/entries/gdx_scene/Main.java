@@ -211,6 +211,40 @@ public class Main {
         if (!(Values.equal(tileActor.hasParent(), false))) {
             throw new RuntimeException("tileActor.hasParent()");
         };
+        tileActor.setSize(260, 300);
+        var scroller = Library.ScrollPane(tileActor);
+        scroller.setSize(60, 100);
+        scroller.validate();
+        if (!(Values.equal(scroller.getMaxX(), 200))) {
+            throw new RuntimeException("scroller.getMaxX()");
+        };
+        if (!(Values.equal(scroller.getMaxY(), 200))) {
+            throw new RuntimeException("scroller.getMaxY()");
+        };
+        if (!(Values.equal(scroller.isTopEdge(), true))) {
+            throw new RuntimeException("scroller.isTopEdge()");
+        };
+        scroller.setScrollPercentX(0.5);
+        scroller.setScrollY(75);
+        scroller.updateVisualScroll();
+        scroller.layout();
+        if (!(Values.equal(tileActor.getX(), -100))) {
+            throw new RuntimeException("tileActor.getX()");
+        };
+        if (!(Values.equal(tileActor.getY(), -125))) {
+            throw new RuntimeException("tileActor.getY()");
+        };
+        if (!(Values.equal(scroller.isLeftEdge(), false))) {
+            throw new RuntimeException("scroller.isLeftEdge()");
+        };
+        scroller.fling(1, 40, -20);
+        scroller.act(0.25);
+        if (!(Values.equal(scroller.getScrollX(), 90))) {
+            throw new RuntimeException("scroller.getScrollX()");
+        };
+        if (!(Values.equal(scroller.getScrollY(), 80))) {
+            throw new RuntimeException("scroller.getScrollY()");
+        };
         var widget = Library.Widget();
         var frame = Library.WidgetGroup();
         frame.setSize(50, 30);

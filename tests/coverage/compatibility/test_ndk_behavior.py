@@ -148,6 +148,12 @@ class NdkProbes(unittest.TestCase):
     def test_location_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('loc', 2, 57)
 
+    def test_path_limits_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('pathlimits', 5, 88)
+
+    def test_host_records_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('hostnames', 4, 66)
+
     def test_numeric_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('numeric', 3, 37)
 

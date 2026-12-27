@@ -703,6 +703,15 @@ Bionic's `__res_queriesmatch` reports a parse error in the first argument
 but can return a match for an incomplete second argument. Validate both
 messages independently before comparing them.
 
+Run `npm run coverage:android-ndk -- --hostnames` for numeric `hostent`
+records, network bytes, alias lists and caller-owned buffers. No name server
+is involved. Use `--pathlimits` for all 20 path selectors, invalid selectors,
+file and pipe descriptors, symlinks and terminal name errors. These checks
+do not exercise an attached terminal. Time each program separately with
+`python3 tests/benchmarks/coverage/android_ndk.py --hostnames --report site/assets/android-ndk-hostnames.json`
+or `python3 tests/benchmarks/coverage/android_ndk.py --pathlimits --report site/assets/android-ndk-pathlimits.json`.
+Coordinate Moto use before adding `--moto`.
+
 Compare offline LOC records with `npm run coverage:android-ndk -- --loc`.
 The checks compare wire bytes, formatted coordinates, fractional altitude,
 precision, invalid axes, unknown versions and truncated output. Time them with

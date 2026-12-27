@@ -1,0 +1,48 @@
+"""Compile and execute the same State.kt used by the Kotlin Compose reference."""
+
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+COMPILER = ROOT / 'build/ziran-compile'
+
+
+def run(*command, diagnostic=None):
+    result = subprocess.run(command, cwd=ROOT, env=dict(os.environ, ZIRAN_ROOT=str(ROOT)),
+                            capture_output=True, text=True, timeout=90)
+    if diagnostic is None:
+        if result.returncode:
+            raise ValueError(result.stderr + result.stdout)
+    elif result.returncode != 1 or diagnostic not in result.stderr:
+        raise ValueError((diagnostic, result.returncode, result.stderr))
+    return result.stdout
+
+
+with tempfile.TemporaryDirectory() as directory:
+    image = Path(directory) / 'composition.zx'
+    run(COMPILER, 'source', HERE / 'run.ts', '-o', image)
+    run(ROOT / 'spec/zx-spec/build/zx01-check', image)
+    output = run(ROOT / 'build/ziran-run', image)
+    if output != 'Kotlin composition passed\n':
+        raise ValueError(output)
+    # A compiler may stop at the first error. Isolate each rejected call and
+    # reverse the source order to exercise the package declaration pass.
+    header, *cases = (HERE / 'Invalid.kt').read_text().strip().split('\n\n')
+    imports, *calls = cases
+    if len(calls) != 3:
+        raise ValueError(calls)
+    invalid = Path(directory) / 'Invalid.kt'
+    state = HERE / 'State.kt'
+    for call in calls:
+        invalid.write_text('\n\n'.join([header, imports, call]))
+        for pair in [(state, invalid), (invalid, state)]:
+            run(COMPILER, 'check', *pair, diagnostic='composable call outside composition: counter')
+    invalid.write_text('import other.Composable\n@Composable fun unrelated() = 1\n')
+    run(COMPILER, 'check', invalid, diagnostic='unsupported Kotlin annotation Composable')
+    invalid.write_text('import androidx.compose.runtime.Composable as UI\n'
+                       'fun outside() = later()\n@UI fun later() = 1\n')
+    run(COMPILER, 'check', invalid, diagnostic='composable call outside composition: later')
+    print('Kotlin composition passed on ZX and rejected eight invalid inputs')

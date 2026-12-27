@@ -569,3 +569,16 @@ archives and verifies the ARMv7 link. It awards no coverage credit.
 Both x86 references enumerate 545 records. They return aliases in the result
 but match only primary names, distinguish protocol case, take ports in network
 byte order and preserve the enumeration position across direct lookups.
+
+## Diagnostic output and termination
+
+`python3 tests/coverage/compatibility/ndk_diagnostics_reference.py` checks
+16 exports in five programs on both pinned x86 Bionic targets and verifies
+the ARMv7 links. These reference checks award no coverage credit.
+
+The first program checks 44 results, including the exact bytes written to
+redirected standard error, argument forwarding, custom prefixes, reporting
+counts, duplicate source locations, resolver failures and signal messages.
+`err`, `errx`, `verr` and `verrx` each run in their own process. Each test
+requires the expected diagnostic, a cleanup marker from an `atexit` handler
+and a successful exit. A return from the fatal call fails the test.

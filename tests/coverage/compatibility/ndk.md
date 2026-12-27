@@ -645,3 +645,16 @@ and have their high bit set. The two archives can leave different values in
 `errno` on the first successful `res_randomid` call. Only the returned ID is
 compared there. The probe records no random bytes and makes no claim about
 statistical quality or the security of a random source.
+
+## Offline DNS questions
+
+`python3 tests/coverage/compatibility/ndk_questions_reference.py` runs 58
+checks of three resolver exports on each pinned x86 Bionic archive. It links
+ARMv7 only and awards no coverage credit. No packets leave the process.
+
+The checks compare standard, inverse and notify messages byte for byte after
+the transaction ID, then check ID changes separately. They cover compressed
+labels, class and type, question order and truncation in either argument.
+Bionic's `__res_queriesmatch` reports a parse error in the first argument
+but can return a match for an incomplete second argument. Validate both
+messages independently before comparing them.

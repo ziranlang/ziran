@@ -39,7 +39,7 @@ suspend fun exercise(): Int {
         store.save(Wake(7, 500))
         println(store.alarm(7)?.minute)
         println(store.latest()?.note)
-        println(store.importNights(listOf(Night(300L, 400L), Night(150L, 190L))))
+        println(store.importNights(listOf(Night(300L, 400L), Night(150L, 190L), Night(600L, 700L))))
         println(store.retime(100L, 120L, 330L))
         println(store.retime(100L, 120L, 290L))
         return store.records().size
@@ -108,12 +108,25 @@ def exercise(binary, image, directory, schemas):
             check.assertEqual(db.execute('PRAGMA integrity_check').fetchone(), ('ok',))
             return db.execute('PRAGMA user_version').fetchone()[0], contents(db)
 
-    version, data = execute("500\nL'été 🌙\n1\n0\n1\n2\n")
+    version, data = execute("500\nL'été 🌙\n2\n0\n1\n3\n")
     check.assertEqual(version, 10)
     check.assertEqual(data['Night'][1], [(120, 290, '', "L'été 🌙", 4, 'tag', 0, '', ''),
-                                         (300, 400, '', '', 0, '', 0, '', '')])
+                                         (300, 400, '', '', 0, '', 0, '', ''),
+                                         (600, 700, '', '', 0, '', 0, '', '')])
     check.assertEqual(data['Dream'][1], [(100, 'Second')])
     check.assertEqual(execute('0\n'), (version, data))
+    path.unlink()
+    # Fail the second non-overlapping insert after the first has succeeded.
+    with closing(sqlite3.connect(path)) as db:
+        create(db, schemas[-1])
+        db.execute("CREATE TRIGGER fail_save BEFORE INSERT ON Night WHEN NEW.start=600 "
+                   "BEGIN SELECT RAISE(ABORT, 'second insert failed'); END")
+        db.commit()
+    version, rolled_back = execute("500\nL'été 🌙\nrejected\n")
+    check.assertEqual(version, 10)
+    check.assertEqual(rolled_back['Night'][1], [(100, 200, '', "L'été 🌙", 4, 'tag', 0, '', '')])
+    for table in ('Dream', 'Wake'):
+        check.assertEqual(rolled_back[table], data[table])
     path.unlink()
     for original in schemas:
         with closing(sqlite3.connect(path)) as db, closing(sqlite3.connect(':memory:')) as ref:
@@ -142,7 +155,7 @@ def exercise(binary, image, directory, schemas):
             before = db.execute('PRAGMA user_version').fetchone()[0], contents(db)
         check.assertEqual(execute('rejected\n'), before, sql)
         path.unlink()
-    print('Kotlin Room passed fresh writes, reopen, 10 versions and 5 rejected upgrades')
+    print('Kotlin Room passed fresh writes, import rollback, reopen, 10 versions and 5 rejected upgrades')
 
 
 def main(app):

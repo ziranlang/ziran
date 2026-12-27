@@ -85,7 +85,8 @@ def run_linux(work):
     run_scene_test(work / "gpu-scene-linux", flags, ["tests/gpu_scene_test.c"])
     run_scene_test(work / "gpu-raster-linux", flags, [
         "tests/gpu_raster_test.c", "src/platform/gpu/raster.c",
-        "-Wl,--wrap,gpu_renderer_draw", "-Wl,--wrap,gpu_renderer_viewport"])
+        "-Wl,--wrap,gpu_renderer_draw", "-Wl,--wrap,gpu_renderer_viewport",
+        "-Wl,--wrap,gpu_renderer_destroy"])
 
 
 def run_scene_test(test, flags, sources):

@@ -4,7 +4,8 @@
  * Then come scenes that test lacks: the text kinds with their gamma, a long list at
  * 125 %, and partial redraws, which must leave what a whole redraw leaves.
  * Build: gpu_scene_test.c's sources plus src/platform/gpu/raster.c and
- * -Wl,--wrap,gpu_renderer_draw -Wl,--wrap,gpu_renderer_viewport. */
+ * -Wl,--wrap,gpu_renderer_draw -Wl,--wrap,gpu_renderer_viewport
+ * -Wl,--wrap,gpu_renderer_destroy. */
 #define main gpu_scene_main
 #include "gpu_scene_test.c"
 #undef main
@@ -25,6 +26,7 @@ typedef struct {
 static Viewport viewports[16];
 
 void __real_gpu_renderer_viewport(GpuRenderer *, int, int);
+void __real_gpu_renderer_destroy(GpuRenderer *);
 int __real_gpu_renderer_draw(GpuRenderer *, const GpuScene *, unsigned, int);
 
 void __wrap_gpu_renderer_viewport(GpuRenderer *r, int w, int h) {
@@ -35,6 +37,17 @@ void __wrap_gpu_renderer_viewport(GpuRenderer *r, int w, int h) {
       return;
     }
   }
+}
+
+/* Viewports are found by renderer address, and a renderer made after this one is
+ * destroyed may get the same address: it must not inherit this one's size. */
+void __wrap_gpu_renderer_destroy(GpuRenderer *r) {
+  for (int i = 0; i < 16; i++) {
+    if (viewports[i].renderer == r) {
+      viewports[i].w = viewports[i].h = 0;
+    }
+  }
+  __real_gpu_renderer_destroy(r);
 }
 
 static void output_size(const GpuRenderer *r, const GpuScene *s, int *w, int *h) {

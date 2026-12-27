@@ -183,7 +183,7 @@
               aria-labelledby="android-ndk-diagram-title"
             >
               <title id="android-ndk-diagram-title">
-                Android NDK · 2,616 passed, 0 failing, 15,837 untested
+                Android NDK · 2,751 passed, 0 failing, 15,702 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -191,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="39.19253 276.46015"
+                stroke-dasharray="41.21508 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -200,16 +200,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-39.19253"
+                stroke-dashoffset="-41.21508"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">14.2%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">14.9%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android NDK">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  >2,616</strong
+                  >2,751</strong
                 >
               </li>
               <li>
@@ -217,7 +217,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >15,837</strong
+                  >15,702</strong
                 >
               </li>
             </ul>
@@ -262,6 +262,17 @@
           underscores. Its measured targets are i686-linux-android,
           x86_64-linux-android, arm-linux-androideabi.
         </p>
+        <p>
+          The special functions program checks integer-order Bessel functions, locale
+          selection, column widths, signal names, DNS presentation and Base64
+          conversion. Its measured targets are i686-linux-android, x86_64-linux-android,
+          arm-linux-androideabi.
+        </p>
+        <p>
+          The trap program checks exception masks, held environments and synchronous
+          SIGFPE delivery from explicit raises. It does not test implicit arithmetic
+          traps. Its measured targets are i686-linux-android, x86_64-linux-android.
+        </p>
         <div class="table-wrap">
           <table class="inventory">
             <thead>
@@ -281,21 +292,21 @@
               </tr>
               <tr>
                 <th scope="row">arm-linux-androideabi</th>
-                <td>872</td>
+                <td>915</td>
                 <td>0</td>
-                <td>3,792</td>
+                <td>3,749</td>
               </tr>
               <tr>
                 <th scope="row">i686-linux-android</th>
-                <td>872</td>
+                <td>918</td>
                 <td>0</td>
-                <td>3,765</td>
+                <td>3,719</td>
               </tr>
               <tr>
                 <th scope="row">x86_64-linux-android</th>
-                <td>872</td>
+                <td>918</td>
                 <td>0</td>
-                <td>3,704</td>
+                <td>3,658</td>
               </tr>
             </tbody>
           </table>
@@ -335,6 +346,81 @@
                 <td>
                   bit 0 and neighbor · bit 31 and neighbor · bit 63 and neighbor · bit
                   64 and neighbor · bit 1023 and neighbor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__b64_ntop@@LIBC</th>
+                <td>
+                  capacity 0 · capacity 1 · capacity 2 · 66 capacity 0 · 66 capacity 2 ·
+                  66 capacity 4 · 66 capacity 5 · 66 capacity 6 · 666f capacity 0 · 666f
+                  capacity 2 · 666f capacity 4 · 666f capacity 5 · 666f capacity 6 ·
+                  666f6f capacity 0 · 666f6f capacity 2 · 666f6f capacity 4 · 666f6f
+                  capacity 5 · 666f6f capacity 6 · 666f6f62 capacity 0 · 666f6f62
+                  capacity 4 · 666f6f62 capacity 8 · 666f6f62 capacity 9 · 666f6f62
+                  capacity 10 · 666f6f6261 capacity 0 · 666f6f6261 capacity 4 ·
+                  666f6f6261 capacity 8 · 666f6f6261 capacity 9 · 666f6f6261 capacity 10
+                  · 666f6f626172 capacity 0 · 666f6f626172 capacity 4 · 666f6f626172
+                  capacity 8 · 666f6f626172 capacity 9 · 666f6f626172 capacity 10 · fbff
+                  capacity 0 · fbff capacity 2 · fbff capacity 4 · fbff capacity 5 ·
+                  fbff capacity 6 · 000000 capacity 0 · 000000 capacity 2 · 000000
+                  capacity 4 · 000000 capacity 5 · 000000 capacity 6 ·
+                  000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+                  capacity 0 ·
+                  000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+                  capacity 22 ·
+                  000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+                  capacity 44 ·
+                  000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+                  capacity 45 ·
+                  000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+                  capacity 46
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__b64_pton@@LIBC</th>
+                <td>
+                  &quot;&quot; capacity 0 · &quot;&quot; capacity 1 · &quot;Zg==&quot;
+                  capacity 0 · &quot;Zg==&quot; capacity 1 · &quot;Zg==&quot; capacity 2
+                  · &quot;Zm8=&quot; capacity 0 · &quot;Zm8=&quot; capacity 1 ·
+                  &quot;Zm8=&quot; capacity 2 · &quot;Zm8=&quot; capacity 3 ·
+                  &quot;Zm9v&quot; capacity 0 · &quot;Zm9v&quot; capacity 1 ·
+                  &quot;Zm9v&quot; capacity 3 · &quot;Zm9v&quot; capacity 4 ·
+                  &quot;Zm9vYg==&quot; capacity 0 · &quot;Zm9vYg==&quot; capacity 2 ·
+                  &quot;Zm9vYg==&quot; capacity 4 · &quot;Zm9vYg==&quot; capacity 5 ·
+                  &quot;Zm9vYmE=&quot; capacity 0 · &quot;Zm9vYmE=&quot; capacity 2 ·
+                  &quot;Zm9vYmE=&quot; capacity 5 · &quot;Zm9vYmE=&quot; capacity 6 ·
+                  &quot;Zm9vYmFy&quot; capacity 0 · &quot;Zm9vYmFy&quot; capacity 3 ·
+                  &quot;Zm9vYmFy&quot; capacity 6 · &quot;Zm9vYmFy&quot; capacity 7 ·
+                  &quot;+/8=&quot; capacity 0 · &quot;+/8=&quot; capacity 1 ·
+                  &quot;+/8=&quot; capacity 2 · &quot;+/8=&quot; capacity 3 ·
+                  &quot;AAAA&quot; capacity 0 · &quot;AAAA&quot; capacity 1 ·
+                  &quot;AAAA&quot; capacity 3 · &quot;AAAA&quot; capacity 4 ·
+                  &quot;AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=&quot; capacity 0 ·
+                  &quot;AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=&quot; capacity 16 ·
+                  &quot;AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=&quot; capacity 32 ·
+                  &quot;AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=&quot; capacity 33 ·
+                  reject Zg · reject Zh== · reject Zm9= · reject Zg= · reject Zg=== ·
+                  reject Zg==A · reject == · reject A=== · reject A · reject --__ ·
+                  reject !!!! · reject Zg=X · whitespace &quot;Zg= =&quot; · whitespace
+                  &quot;Z g = = &quot; · whitespace &quot;\r\tZg==\n&quot;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:__ctype_get_mb_cur_max@@LIBC
+                </th>
+                <td>
+                  initial encoding · LC_NUMERIC selects &quot;C&quot; · LC_NUMERIC
+                  selects &quot;POSIX&quot; · LC_NUMERIC selects &quot;C.UTF-8&quot; ·
+                  LC_NUMERIC selects &quot;en_US.UTF-8&quot; · LC_NUMERIC selects
+                  &quot;&quot; · failed selection leaves encoding intact · duplicate,
+                  change global, select and restore
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -581,6 +667,22 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:__libc_current_sigrtmax@@LIBC
+                </th>
+                <td>last application signal</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:__libc_current_sigrtmin@@LIBC
+                </th>
+                <td>first application signal</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__memchr_chk@@LIBC</th>
                 <td>find duplicate and miss · find terminator</td>
                 <td>Passed</td>
@@ -784,6 +886,128 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__p_cdname@@LIBC</th>
+                <td>
+                  offset 0 · offset 4 · offset 8 · offset 9 · offset 12 · offset 19
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__p_cdnname@@LIBC</th>
+                <td>
+                  offset 0, limit 23 · offset 0, limit 1 · offset 4, limit 23 · offset
+                  4, limit 5 · offset 8, limit 23 · offset 9, limit 23 · offset 9, limit
+                  10 · offset 12, limit 23 · offset 19, limit 23 · offset 19, limit 20
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__p_class@@LIBC</th>
+                <td>
+                  -1 · 0 · 1 · 2 · 3 · 4 · 52 · 54 · 56 · 98 · 100 · 248 · 254 · 255 ·
+                  257 · 32768 · 65535 · 65536
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__p_class_syms@@LIBC</th>
+                <td>
+                  entry 0, IN · entry 1, CH · entry 2, CHAOS · entry 3, HS · entry 4,
+                  HESIOD · entry 5, ANY · entry 6, NONE · entry 7, terminator
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__p_fqname@@LIBC</th>
+                <td>
+                  offset 0 · offset 4 · offset 8 · offset 9 · offset 12 · offset 19
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__p_fqnname@@LIBC</th>
+                <td>
+                  offset 0, capacity 1 · offset 0, capacity 3 · offset 0, capacity 4 ·
+                  offset 0, capacity 16 · offset 4, capacity 1 · offset 4, capacity 5 ·
+                  offset 4, capacity 6 · offset 4, capacity 16 · offset 8, capacity 1 ·
+                  offset 8, capacity 2 · offset 8, capacity 16 · offset 9, capacity 1 ·
+                  offset 9, capacity 2 · offset 9, capacity 3 · offset 9, capacity 16 ·
+                  offset 12, capacity 1 · offset 12, capacity 16 · offset 19, capacity 1
+                  · offset 19, capacity 3 · offset 19, capacity 4 · offset 19, capacity
+                  16
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__p_option@@LIBC</th>
+                <td>
+                  0x0 · 0x3 · 0x1 · 0x2 · 0x4 · 0x8 · 0x10 · 0x20 · 0x40 · 0x80 · 0x100
+                  · 0x200 · 0x400 · 0x800 · 0x1000 · 0x2000 · 0x4000 · 0x8000 · 0x10000
+                  · 0x20000 · 0x40000 · 0x80000 · 0x100000 · 0x200000 · 0x400000 ·
+                  0x800000 · 0x1000000 · 0x2000000 · 0x4000000 · 0x8000000 · 0x10000000
+                  · 0x20000000 · 0x40000000 · 0x80000000 · 0xffffffff
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__p_rcode@@LIBC</th>
+                <td>
+                  -1 · 0 · 1 · 2 · 3 · 4 · 5 · 6 · 7 · 8 · 9 · 10 · 11 · 12 · 13 · 14 ·
+                  15 · 16 · 17 · 18 · 19 · 255 · 65535
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__p_secstodate@@LIBC</th>
+                <td>
+                  0 as time_t · 1 as time_t · 60 as time_t · 61 as time_t · 3600 as
+                  time_t · 604801 as time_t · 951827696 as time_t · 2147483647 as time_t
+                  · 2147483648 as time_t · 4294967295 as time_t
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__p_time@@LIBC</th>
+                <td>
+                  0 · 1 · 60 · 61 · 3600 · 604801 · 951827696 · 2147483647 · 2147483648
+                  · 4294967295
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__p_type@@LIBC</th>
+                <td>
+                  -1 · 0 · 1 · 2 · 3 · 4 · 5 · 6 · 7 · 8 · 9 · 10 · 11 · 12 · 13 · 14 ·
+                  15 · 16 · 17 · 18 · 19 · 20 · 21 · 22 · 23 · 24 · 25 · 26 · 27 · 28 ·
+                  29 · 30 · 31 · 32 · 33 · 34 · 35 · 36 · 37 · 38 · 39 · 40 · 41 · 42 ·
+                  43 · 44 · 45 · 46 · 47 · 48 · 49 · 50 · 51 · 52 · 54 · 55 · 56 · 98 ·
+                  99 · 100 · 248 · 249 · 250 · 251 · 252 · 253 · 254 · 255 · 256 · 257 ·
+                  32768 · 32769 · 65535 · 65536
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__p_type_syms@@LIBC</th>
+                <td>
+                  entry 0, A · entry 14, MX · entry 27, AAAA · entry 37, A · entry 40,
+                  apl · entry 56, ZXFR · entry 62, A6 · entry 66, ANY · entry 67, DLV ·
+                  entry 68, terminator
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__putlong@@LIBC</th>
                 <td>unaligned with sentinels</td>
                 <td>Passed</td>
@@ -792,6 +1016,86 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__putshort@@LIBC</th>
                 <td>unaligned with sentinels</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__res_dnok@@LIBC</th>
+                <td>
+                  &quot;&quot; · &quot;.&quot; · &quot;..&quot; · &quot;a&quot; ·
+                  &quot;.a&quot; · &quot;x..y&quot; · &quot;a_b&quot; · &quot;_&quot; ·
+                  &quot;_a&quot; · &quot;a_&quot; · &quot;-a&quot; · &quot;x-&quot; ·
+                  &quot;a-b&quot; · &quot;a.-x&quot; · &quot;x-.y&quot; · &quot;*&quot;
+                  · &quot;*.&quot; · &quot;*.example.com&quot; · &quot;*a.b&quot; ·
+                  &quot;@.a&quot; · &quot;a@b.c&quot; · &quot;a .b&quot; · &quot;a\\
+                  b.c&quot; · &quot;a\\.b.c&quot; · &quot;a\\.b&quot; ·
+                  &quot;a\\\\.b&quot; · &quot;a.b\\&quot; · &quot;192.168.0.1&quot; ·
+                  &quot;a.*.z&quot; · &quot;a.9&quot; · &quot;x.abc.&quot; ·
+                  &quot;*.a_&quot; · &quot;x.a_b&quot; · byte 1 in first label · byte 9
+                  in first label · byte 10 in first label · byte 31 in first label ·
+                  byte 32 in first label · byte 127 in first label · byte 128 in first
+                  label · byte 255 in first label
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__res_hnok@@LIBC</th>
+                <td>
+                  &quot;&quot; · &quot;.&quot; · &quot;..&quot; · &quot;a&quot; ·
+                  &quot;.a&quot; · &quot;x..y&quot; · &quot;a_b&quot; · &quot;_&quot; ·
+                  &quot;_a&quot; · &quot;a_&quot; · &quot;-a&quot; · &quot;x-&quot; ·
+                  &quot;a-b&quot; · &quot;a.-x&quot; · &quot;x-.y&quot; · &quot;*&quot;
+                  · &quot;*.&quot; · &quot;*.example.com&quot; · &quot;*a.b&quot; ·
+                  &quot;@.a&quot; · &quot;a@b.c&quot; · &quot;a .b&quot; · &quot;a\\
+                  b.c&quot; · &quot;a\\.b.c&quot; · &quot;a\\.b&quot; ·
+                  &quot;a\\\\.b&quot; · &quot;a.b\\&quot; · &quot;192.168.0.1&quot; ·
+                  &quot;a.*.z&quot; · &quot;a.9&quot; · &quot;x.abc.&quot; ·
+                  &quot;*.a_&quot; · &quot;x.a_b&quot; · byte 1 in first label · byte 9
+                  in first label · byte 10 in first label · byte 31 in first label ·
+                  byte 32 in first label · byte 127 in first label · byte 128 in first
+                  label · byte 255 in first label
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__res_mailok@@LIBC</th>
+                <td>
+                  &quot;&quot; · &quot;.&quot; · &quot;..&quot; · &quot;a&quot; ·
+                  &quot;.a&quot; · &quot;x..y&quot; · &quot;a_b&quot; · &quot;_&quot; ·
+                  &quot;_a&quot; · &quot;a_&quot; · &quot;-a&quot; · &quot;x-&quot; ·
+                  &quot;a-b&quot; · &quot;a.-x&quot; · &quot;x-.y&quot; · &quot;*&quot;
+                  · &quot;*.&quot; · &quot;*.example.com&quot; · &quot;*a.b&quot; ·
+                  &quot;@.a&quot; · &quot;a@b.c&quot; · &quot;a .b&quot; · &quot;a\\
+                  b.c&quot; · &quot;a\\.b.c&quot; · &quot;a\\.b&quot; ·
+                  &quot;a\\\\.b&quot; · &quot;a.b\\&quot; · &quot;192.168.0.1&quot; ·
+                  &quot;a.*.z&quot; · &quot;a.9&quot; · &quot;x.abc.&quot; ·
+                  &quot;*.a_&quot; · &quot;x.a_b&quot; · byte 1 in first label · byte 9
+                  in first label · byte 10 in first label · byte 31 in first label ·
+                  byte 32 in first label · byte 127 in first label · byte 128 in first
+                  label · byte 255 in first label
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__res_ownok@@LIBC</th>
+                <td>
+                  &quot;&quot; · &quot;.&quot; · &quot;..&quot; · &quot;a&quot; ·
+                  &quot;.a&quot; · &quot;x..y&quot; · &quot;a_b&quot; · &quot;_&quot; ·
+                  &quot;_a&quot; · &quot;a_&quot; · &quot;-a&quot; · &quot;x-&quot; ·
+                  &quot;a-b&quot; · &quot;a.-x&quot; · &quot;x-.y&quot; · &quot;*&quot;
+                  · &quot;*.&quot; · &quot;*.example.com&quot; · &quot;*a.b&quot; ·
+                  &quot;@.a&quot; · &quot;a@b.c&quot; · &quot;a .b&quot; · &quot;a\\
+                  b.c&quot; · &quot;a\\.b.c&quot; · &quot;a\\.b&quot; ·
+                  &quot;a\\\\.b&quot; · &quot;a.b\\&quot; · &quot;192.168.0.1&quot; ·
+                  &quot;a.*.z&quot; · &quot;a.9&quot; · &quot;x.abc.&quot; ·
+                  &quot;*.a_&quot; · &quot;x.a_b&quot; · byte 1 in first label · byte 9
+                  in first label · byte 10 in first label · byte 31 in first label ·
+                  byte 32 in first label · byte 127 in first label · byte 128 in first
+                  label · byte 255 in first label
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -913,6 +1217,34 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:__strrchr_chk@@LIBC</th>
                 <td>find duplicate and miss · find terminator</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__sym_ntop@@LIBC</th>
+                <td>
+                  lookup 42 · lookup 5 · lookup 0 · lookup -1 · lookup 2147483647 ·
+                  lookup -2147483648 · match without description
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__sym_ntos@@LIBC</th>
+                <td>
+                  lookup 42 · lookup 5 · lookup 0 · lookup -1 · lookup 2147483647 ·
+                  lookup -2147483648
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:__sym_ston@@LIBC</th>
+                <td>
+                  lookup &quot;ABC&quot; · lookup &quot;abc&quot; · lookup
+                  &quot;xYz&quot; · lookup &quot;ALIAS&quot; · lookup &quot;First&quot;
+                  · lookup &quot;42&quot; · lookup &quot;&quot;
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -2724,6 +3056,52 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:nl_langinfo@@LIBC_O</th>
+                <td>
+                  CODESET in &quot;C&quot; · CODESET in &quot;POSIX&quot; · CODESET in
+                  &quot;C.UTF-8&quot; · CODESET in &quot;en_US.UTF-8&quot; · CODESET in
+                  &quot;&quot; · D_T_FMT · D_FMT · T_FMT · T_FMT_AMPM · AM_STR · PM_STR
+                  · DAY_1 · ABDAY_1 · DAY_2 · ABDAY_2 · DAY_3 · ABDAY_3 · DAY_4 ·
+                  ABDAY_4 · DAY_5 · ABDAY_5 · DAY_6 · ABDAY_6 · DAY_7 · ABDAY_7 · MON_1
+                  · ABMON_1 · MON_2 · ABMON_2 · MON_3 · ABMON_3 · MON_4 · ABMON_4 ·
+                  MON_5 · ABMON_5 · MON_6 · ABMON_6 · MON_7 · ABMON_7 · MON_8 · ABMON_8
+                  · MON_9 · ABMON_9 · MON_10 · ABMON_10 · MON_11 · ABMON_11 · MON_12 ·
+                  ABMON_12 · RADIXCHAR · YESEXPR · NOEXPR · ERA · ERA_D_FMT ·
+                  ERA_D_T_FMT · ERA_T_FMT · ALT_DIGITS · THOUSEP · CRNCYSTR · -1 · 0 ·
+                  56
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:nl_langinfo_l@@LIBC_O</th>
+                <td>
+                  D_T_FMT with C handle · D_FMT with C handle · T_FMT with C handle ·
+                  T_FMT_AMPM with C handle · AM_STR with C handle · PM_STR with C handle
+                  · DAY_1 with C handle · ABDAY_1 with C handle · DAY_2 with C handle ·
+                  ABDAY_2 with C handle · DAY_3 with C handle · ABDAY_3 with C handle ·
+                  DAY_4 with C handle · ABDAY_4 with C handle · DAY_5 with C handle ·
+                  ABDAY_5 with C handle · DAY_6 with C handle · ABDAY_6 with C handle ·
+                  DAY_7 with C handle · ABDAY_7 with C handle · MON_1 with C handle ·
+                  ABMON_1 with C handle · MON_2 with C handle · ABMON_2 with C handle ·
+                  MON_3 with C handle · ABMON_3 with C handle · MON_4 with C handle ·
+                  ABMON_4 with C handle · MON_5 with C handle · ABMON_5 with C handle ·
+                  MON_6 with C handle · ABMON_6 with C handle · MON_7 with C handle ·
+                  ABMON_7 with C handle · MON_8 with C handle · ABMON_8 with C handle ·
+                  MON_9 with C handle · ABMON_9 with C handle · MON_10 with C handle ·
+                  ABMON_10 with C handle · MON_11 with C handle · ABMON_11 with C handle
+                  · MON_12 with C handle · ABMON_12 with C handle · RADIXCHAR with C
+                  handle · YESEXPR with C handle · NOEXPR with C handle · ERA with C
+                  handle · ERA_D_FMT with C handle · ERA_D_T_FMT with C handle ·
+                  ERA_T_FMT with C handle · ALT_DIGITS with C handle · THOUSEP with C
+                  handle · CRNCYSTR with C handle · -1 with C handle · 0 with C handle ·
+                  56 with C handle · CODESET follows active locale with opposite
+                  explicit handle
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:nrand48@@LIBC</th>
                 <td>
                   seed 0, four draws and final state · seed 1, four draws and final
@@ -3916,6 +4294,19 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:strsignal@@LIBC</th>
+                <td>
+                  SIGHUP · SIGINT · SIGQUIT · SIGILL · SIGTRAP · SIGABRT · SIGBUS ·
+                  SIGFPE · SIGKILL · SIGUSR1 · SIGSEGV · SIGUSR2 · SIGPIPE · SIGALRM ·
+                  SIGTERM · SIGSTKFLT · SIGCHLD · SIGCONT · SIGSTOP · SIGTSTP · SIGTTIN
+                  · SIGTTOU · SIGURG · SIGXCPU · SIGXFSZ · SIGVTALRM · SIGPROF ·
+                  SIGWINCH · SIGIO · SIGPWR · -2147483648 · -1 · 0 · 31 · 32 · 41 · 42 ·
+                  43 · 52 · 64 · 65 · 2147483647
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:strspn@@LIBC</th>
                 <td>
                   strspn(text, &quot;ab&quot;) · strspn(text, &quot;r&quot;) ·
@@ -4124,6 +4515,32 @@
                 <td>
                   &quot;%d:%x&quot; on &quot;-37:Af&quot; · &quot;%d:%x&quot; on
                   &quot;8:q&quot; · &quot;%d:%x&quot; on &quot;x:1&quot;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:sys_siglist@@LIBC</th>
+                <td>
+                  SIGHUP · SIGINT · SIGQUIT · SIGILL · SIGTRAP · SIGABRT · SIGBUS ·
+                  SIGFPE · SIGKILL · SIGUSR1 · SIGSEGV · SIGUSR2 · SIGPIPE · SIGALRM ·
+                  SIGTERM · SIGSTKFLT · SIGCHLD · SIGCONT · SIGSTOP · SIGTSTP · SIGTTIN
+                  · SIGTTOU · SIGURG · SIGXCPU · SIGXFSZ · SIGVTALRM · SIGPROF ·
+                  SIGWINCH · SIGIO · SIGPWR · SIGSYS · unassigned 0 · unassigned 32 ·
+                  unassigned 41 · unassigned 42 · unassigned 64
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:sys_signame@@LIBC</th>
+                <td>
+                  SIGHUP · SIGINT · SIGQUIT · SIGILL · SIGTRAP · SIGABRT · SIGBUS ·
+                  SIGFPE · SIGKILL · SIGUSR1 · SIGSEGV · SIGUSR2 · SIGPIPE · SIGALRM ·
+                  SIGTERM · SIGSTKFLT · SIGCHLD · SIGCONT · SIGSTOP · SIGTSTP · SIGTTIN
+                  · SIGTTOU · SIGURG · SIGXCPU · SIGXFSZ · SIGVTALRM · SIGPROF ·
+                  SIGWINCH · SIGIO · SIGPWR · SIGSYS · unassigned 0 · unassigned 32 ·
+                  unassigned 41 · unassigned 42 · unassigned 64
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -4837,6 +5254,15 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:wcswidth@@LIBC</th>
+                <td>
+                  empty · zero limit · printable · early NUL · before control · control
+                  · combining mark · wide
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:wcsxfrm@@LIBC</th>
                 <td>
                   wcsxfrm(wide, L&quot;&quot;, 12) · wcsxfrm(wide, L&quot;b&quot;, 12) ·
@@ -4898,6 +5324,15 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:wctype_l@@LIBC</th>
                 <td>digit and unknown class</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:wcwidth@@LIBC</th>
+                <td>
+                  U+0000 · U+0001 · U+0009 · U+001F · U+0020 · U+0041 · U+007E · U+007F
+                  · U+0080 · U+00A0 · U+0301 · U+4E00 · U+D800 · U+1F600 · U+110000
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -6092,6 +6527,68 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libm.so:j0@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libm.so:j0f@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libm.so:j1@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libm.so:j1f@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libm.so:jn@@LIBC</th>
+                <td>
+                  -5, 2.0 · -5, -2.0 · 0, 0.5 · 1, 2.0 · 2, 0.25 · 4, 1.875 · 3, 4.0 ·
+                  3, -4.0 · 8, 4.0 · 8, -4.0 · 4, 8.0 · 16, 16.0 · 35, 18.0 · 42, 42.0 ·
+                  80, 256.0 · -3, 0.0 · -2, 0.0 · -1, -0.0 · 0, -0.0 · 1, -0.0 · 2, -0.0
+                  · 3, -0.0 · 2, INFINITY · -3, INFINITY · 3, -INFINITY · 2, NAN
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libm.so:jnf@@LIBC</th>
+                <td>
+                  -5, 2.0 · -5, -2.0 · 0, 0.5 · 1, 2.0 · 2, 0.25 · 4, 1.875 · 3, 4.0 ·
+                  3, -4.0 · 8, 4.0 · 8, -4.0 · 4, 8.0 · 16, 16.0 · 35, 18.0 · 42, 42.0 ·
+                  80, 256.0 · -3, 0.0 · -2, 0.0 · -1, -0.0 · 0, -0.0 · 1, -0.0 · 2, -0.0
+                  · 3, -0.0 · 2, INFINITY · -3, INFINITY · 3, -INFINITY · 2, NAN
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libm.so:ldexpf@@LIBC</th>
                 <td>(-1.25, 3) · (0.75, -4) · (2.0, 0)</td>
                 <td>Passed</td>
@@ -6719,6 +7216,68 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libm.so:y0@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libm.so:y0f@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libm.so:y1@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libm.so:y1f@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libm.so:yn@@LIBC</th>
+                <td>
+                  -5, 2.0 · -5, -2.0 · 0, 0.5 · 1, 2.0 · 2, 0.25 · 4, 1.875 · 3, 4.0 ·
+                  3, -4.0 · 8, 4.0 · 8, -4.0 · 4, 8.0 · 16, 16.0 · 35, 18.0 · 42, 42.0 ·
+                  80, 256.0 · -3, 0.0 · -2, 0.0 · -1, -0.0 · 0, -0.0 · 1, -0.0 · 2, -0.0
+                  · 3, -0.0 · 2, INFINITY · -3, INFINITY · 3, -INFINITY · 2, NAN
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libm.so:ynf@@LIBC</th>
+                <td>
+                  -5, 2.0 · -5, -2.0 · 0, 0.5 · 1, 2.0 · 2, 0.25 · 4, 1.875 · 3, 4.0 ·
+                  3, -4.0 · 8, 4.0 · 8, -4.0 · 4, 8.0 · 16, 16.0 · 35, 18.0 · 42, 42.0 ·
+                  80, 256.0 · -3, 0.0 · -2, 0.0 · -1, -0.0 · 0, -0.0 · 1, -0.0 · 2, -0.0
+                  · 3, -0.0 · 2, INFINITY · -3, INFINITY · 3, -INFINITY · 2, NAN
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:__FD_CLR_chk@@LIBC</th>
                 <td>
                   bit 0 and neighbor · bit 31 and neighbor · bit 63 and neighbor · bit
@@ -6741,6 +7300,81 @@
                 <td>
                   bit 0 and neighbor · bit 31 and neighbor · bit 63 and neighbor · bit
                   64 and neighbor · bit 1023 and neighbor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__b64_ntop@@LIBC</th>
+                <td>
+                  capacity 0 · capacity 1 · capacity 2 · 66 capacity 0 · 66 capacity 2 ·
+                  66 capacity 4 · 66 capacity 5 · 66 capacity 6 · 666f capacity 0 · 666f
+                  capacity 2 · 666f capacity 4 · 666f capacity 5 · 666f capacity 6 ·
+                  666f6f capacity 0 · 666f6f capacity 2 · 666f6f capacity 4 · 666f6f
+                  capacity 5 · 666f6f capacity 6 · 666f6f62 capacity 0 · 666f6f62
+                  capacity 4 · 666f6f62 capacity 8 · 666f6f62 capacity 9 · 666f6f62
+                  capacity 10 · 666f6f6261 capacity 0 · 666f6f6261 capacity 4 ·
+                  666f6f6261 capacity 8 · 666f6f6261 capacity 9 · 666f6f6261 capacity 10
+                  · 666f6f626172 capacity 0 · 666f6f626172 capacity 4 · 666f6f626172
+                  capacity 8 · 666f6f626172 capacity 9 · 666f6f626172 capacity 10 · fbff
+                  capacity 0 · fbff capacity 2 · fbff capacity 4 · fbff capacity 5 ·
+                  fbff capacity 6 · 000000 capacity 0 · 000000 capacity 2 · 000000
+                  capacity 4 · 000000 capacity 5 · 000000 capacity 6 ·
+                  000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+                  capacity 0 ·
+                  000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+                  capacity 22 ·
+                  000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+                  capacity 44 ·
+                  000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+                  capacity 45 ·
+                  000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+                  capacity 46
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__b64_pton@@LIBC</th>
+                <td>
+                  &quot;&quot; capacity 0 · &quot;&quot; capacity 1 · &quot;Zg==&quot;
+                  capacity 0 · &quot;Zg==&quot; capacity 1 · &quot;Zg==&quot; capacity 2
+                  · &quot;Zm8=&quot; capacity 0 · &quot;Zm8=&quot; capacity 1 ·
+                  &quot;Zm8=&quot; capacity 2 · &quot;Zm8=&quot; capacity 3 ·
+                  &quot;Zm9v&quot; capacity 0 · &quot;Zm9v&quot; capacity 1 ·
+                  &quot;Zm9v&quot; capacity 3 · &quot;Zm9v&quot; capacity 4 ·
+                  &quot;Zm9vYg==&quot; capacity 0 · &quot;Zm9vYg==&quot; capacity 2 ·
+                  &quot;Zm9vYg==&quot; capacity 4 · &quot;Zm9vYg==&quot; capacity 5 ·
+                  &quot;Zm9vYmE=&quot; capacity 0 · &quot;Zm9vYmE=&quot; capacity 2 ·
+                  &quot;Zm9vYmE=&quot; capacity 5 · &quot;Zm9vYmE=&quot; capacity 6 ·
+                  &quot;Zm9vYmFy&quot; capacity 0 · &quot;Zm9vYmFy&quot; capacity 3 ·
+                  &quot;Zm9vYmFy&quot; capacity 6 · &quot;Zm9vYmFy&quot; capacity 7 ·
+                  &quot;+/8=&quot; capacity 0 · &quot;+/8=&quot; capacity 1 ·
+                  &quot;+/8=&quot; capacity 2 · &quot;+/8=&quot; capacity 3 ·
+                  &quot;AAAA&quot; capacity 0 · &quot;AAAA&quot; capacity 1 ·
+                  &quot;AAAA&quot; capacity 3 · &quot;AAAA&quot; capacity 4 ·
+                  &quot;AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=&quot; capacity 0 ·
+                  &quot;AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=&quot; capacity 16 ·
+                  &quot;AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=&quot; capacity 32 ·
+                  &quot;AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=&quot; capacity 33 ·
+                  reject Zg · reject Zh== · reject Zm9= · reject Zg= · reject Zg=== ·
+                  reject Zg==A · reject == · reject A=== · reject A · reject --__ ·
+                  reject !!!! · reject Zg=X · whitespace &quot;Zg= =&quot; · whitespace
+                  &quot;Z g = = &quot; · whitespace &quot;\r\tZg==\n&quot;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:__ctype_get_mb_cur_max@@LIBC
+                </th>
+                <td>
+                  initial encoding · LC_NUMERIC selects &quot;C&quot; · LC_NUMERIC
+                  selects &quot;POSIX&quot; · LC_NUMERIC selects &quot;C.UTF-8&quot; ·
+                  LC_NUMERIC selects &quot;en_US.UTF-8&quot; · LC_NUMERIC selects
+                  &quot;&quot; · failed selection leaves encoding intact · duplicate,
+                  change global, select and restore
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -6983,6 +7617,22 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:__libc_current_sigrtmax@@LIBC
+                </th>
+                <td>last application signal</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:__libc_current_sigrtmin@@LIBC
+                </th>
+                <td>first application signal</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:__memchr_chk@@LIBC</th>
                 <td>find duplicate and miss · find terminator</td>
                 <td>Passed</td>
@@ -7178,6 +7828,128 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:__p_cdname@@LIBC</th>
+                <td>
+                  offset 0 · offset 4 · offset 8 · offset 9 · offset 12 · offset 19
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__p_cdnname@@LIBC</th>
+                <td>
+                  offset 0, limit 23 · offset 0, limit 1 · offset 4, limit 23 · offset
+                  4, limit 5 · offset 8, limit 23 · offset 9, limit 23 · offset 9, limit
+                  10 · offset 12, limit 23 · offset 19, limit 23 · offset 19, limit 20
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__p_class@@LIBC</th>
+                <td>
+                  -1 · 0 · 1 · 2 · 3 · 4 · 52 · 54 · 56 · 98 · 100 · 248 · 254 · 255 ·
+                  257 · 32768 · 65535 · 65536
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__p_class_syms@@LIBC</th>
+                <td>
+                  entry 0, IN · entry 1, CH · entry 2, CHAOS · entry 3, HS · entry 4,
+                  HESIOD · entry 5, ANY · entry 6, NONE · entry 7, terminator
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__p_fqname@@LIBC</th>
+                <td>
+                  offset 0 · offset 4 · offset 8 · offset 9 · offset 12 · offset 19
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__p_fqnname@@LIBC</th>
+                <td>
+                  offset 0, capacity 1 · offset 0, capacity 3 · offset 0, capacity 4 ·
+                  offset 0, capacity 16 · offset 4, capacity 1 · offset 4, capacity 5 ·
+                  offset 4, capacity 6 · offset 4, capacity 16 · offset 8, capacity 1 ·
+                  offset 8, capacity 2 · offset 8, capacity 16 · offset 9, capacity 1 ·
+                  offset 9, capacity 2 · offset 9, capacity 3 · offset 9, capacity 16 ·
+                  offset 12, capacity 1 · offset 12, capacity 16 · offset 19, capacity 1
+                  · offset 19, capacity 3 · offset 19, capacity 4 · offset 19, capacity
+                  16
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__p_option@@LIBC</th>
+                <td>
+                  0x0 · 0x3 · 0x1 · 0x2 · 0x4 · 0x8 · 0x10 · 0x20 · 0x40 · 0x80 · 0x100
+                  · 0x200 · 0x400 · 0x800 · 0x1000 · 0x2000 · 0x4000 · 0x8000 · 0x10000
+                  · 0x20000 · 0x40000 · 0x80000 · 0x100000 · 0x200000 · 0x400000 ·
+                  0x800000 · 0x1000000 · 0x2000000 · 0x4000000 · 0x8000000 · 0x10000000
+                  · 0x20000000 · 0x40000000 · 0x80000000 · 0xffffffff
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__p_rcode@@LIBC</th>
+                <td>
+                  -1 · 0 · 1 · 2 · 3 · 4 · 5 · 6 · 7 · 8 · 9 · 10 · 11 · 12 · 13 · 14 ·
+                  15 · 16 · 17 · 18 · 19 · 255 · 65535
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__p_secstodate@@LIBC</th>
+                <td>
+                  0 as time_t · 1 as time_t · 60 as time_t · 61 as time_t · 3600 as
+                  time_t · 604801 as time_t · 951827696 as time_t · 2147483647 as time_t
+                  · 2147483648 as time_t · 4294967295 as time_t
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__p_time@@LIBC</th>
+                <td>
+                  0 · 1 · 60 · 61 · 3600 · 604801 · 951827696 · 2147483647 · 2147483648
+                  · 4294967295
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__p_type@@LIBC</th>
+                <td>
+                  -1 · 0 · 1 · 2 · 3 · 4 · 5 · 6 · 7 · 8 · 9 · 10 · 11 · 12 · 13 · 14 ·
+                  15 · 16 · 17 · 18 · 19 · 20 · 21 · 22 · 23 · 24 · 25 · 26 · 27 · 28 ·
+                  29 · 30 · 31 · 32 · 33 · 34 · 35 · 36 · 37 · 38 · 39 · 40 · 41 · 42 ·
+                  43 · 44 · 45 · 46 · 47 · 48 · 49 · 50 · 51 · 52 · 54 · 55 · 56 · 98 ·
+                  99 · 100 · 248 · 249 · 250 · 251 · 252 · 253 · 254 · 255 · 256 · 257 ·
+                  32768 · 32769 · 65535 · 65536
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__p_type_syms@@LIBC</th>
+                <td>
+                  entry 0, A · entry 14, MX · entry 27, AAAA · entry 37, A · entry 40,
+                  apl · entry 56, ZXFR · entry 62, A6 · entry 66, ANY · entry 67, DLV ·
+                  entry 68, terminator
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:__putlong@@LIBC</th>
                 <td>unaligned with sentinels</td>
                 <td>Passed</td>
@@ -7186,6 +7958,86 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:__putshort@@LIBC</th>
                 <td>unaligned with sentinels</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__res_dnok@@LIBC</th>
+                <td>
+                  &quot;&quot; · &quot;.&quot; · &quot;..&quot; · &quot;a&quot; ·
+                  &quot;.a&quot; · &quot;x..y&quot; · &quot;a_b&quot; · &quot;_&quot; ·
+                  &quot;_a&quot; · &quot;a_&quot; · &quot;-a&quot; · &quot;x-&quot; ·
+                  &quot;a-b&quot; · &quot;a.-x&quot; · &quot;x-.y&quot; · &quot;*&quot;
+                  · &quot;*.&quot; · &quot;*.example.com&quot; · &quot;*a.b&quot; ·
+                  &quot;@.a&quot; · &quot;a@b.c&quot; · &quot;a .b&quot; · &quot;a\\
+                  b.c&quot; · &quot;a\\.b.c&quot; · &quot;a\\.b&quot; ·
+                  &quot;a\\\\.b&quot; · &quot;a.b\\&quot; · &quot;192.168.0.1&quot; ·
+                  &quot;a.*.z&quot; · &quot;a.9&quot; · &quot;x.abc.&quot; ·
+                  &quot;*.a_&quot; · &quot;x.a_b&quot; · byte 1 in first label · byte 9
+                  in first label · byte 10 in first label · byte 31 in first label ·
+                  byte 32 in first label · byte 127 in first label · byte 128 in first
+                  label · byte 255 in first label
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__res_hnok@@LIBC</th>
+                <td>
+                  &quot;&quot; · &quot;.&quot; · &quot;..&quot; · &quot;a&quot; ·
+                  &quot;.a&quot; · &quot;x..y&quot; · &quot;a_b&quot; · &quot;_&quot; ·
+                  &quot;_a&quot; · &quot;a_&quot; · &quot;-a&quot; · &quot;x-&quot; ·
+                  &quot;a-b&quot; · &quot;a.-x&quot; · &quot;x-.y&quot; · &quot;*&quot;
+                  · &quot;*.&quot; · &quot;*.example.com&quot; · &quot;*a.b&quot; ·
+                  &quot;@.a&quot; · &quot;a@b.c&quot; · &quot;a .b&quot; · &quot;a\\
+                  b.c&quot; · &quot;a\\.b.c&quot; · &quot;a\\.b&quot; ·
+                  &quot;a\\\\.b&quot; · &quot;a.b\\&quot; · &quot;192.168.0.1&quot; ·
+                  &quot;a.*.z&quot; · &quot;a.9&quot; · &quot;x.abc.&quot; ·
+                  &quot;*.a_&quot; · &quot;x.a_b&quot; · byte 1 in first label · byte 9
+                  in first label · byte 10 in first label · byte 31 in first label ·
+                  byte 32 in first label · byte 127 in first label · byte 128 in first
+                  label · byte 255 in first label
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__res_mailok@@LIBC</th>
+                <td>
+                  &quot;&quot; · &quot;.&quot; · &quot;..&quot; · &quot;a&quot; ·
+                  &quot;.a&quot; · &quot;x..y&quot; · &quot;a_b&quot; · &quot;_&quot; ·
+                  &quot;_a&quot; · &quot;a_&quot; · &quot;-a&quot; · &quot;x-&quot; ·
+                  &quot;a-b&quot; · &quot;a.-x&quot; · &quot;x-.y&quot; · &quot;*&quot;
+                  · &quot;*.&quot; · &quot;*.example.com&quot; · &quot;*a.b&quot; ·
+                  &quot;@.a&quot; · &quot;a@b.c&quot; · &quot;a .b&quot; · &quot;a\\
+                  b.c&quot; · &quot;a\\.b.c&quot; · &quot;a\\.b&quot; ·
+                  &quot;a\\\\.b&quot; · &quot;a.b\\&quot; · &quot;192.168.0.1&quot; ·
+                  &quot;a.*.z&quot; · &quot;a.9&quot; · &quot;x.abc.&quot; ·
+                  &quot;*.a_&quot; · &quot;x.a_b&quot; · byte 1 in first label · byte 9
+                  in first label · byte 10 in first label · byte 31 in first label ·
+                  byte 32 in first label · byte 127 in first label · byte 128 in first
+                  label · byte 255 in first label
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__res_ownok@@LIBC</th>
+                <td>
+                  &quot;&quot; · &quot;.&quot; · &quot;..&quot; · &quot;a&quot; ·
+                  &quot;.a&quot; · &quot;x..y&quot; · &quot;a_b&quot; · &quot;_&quot; ·
+                  &quot;_a&quot; · &quot;a_&quot; · &quot;-a&quot; · &quot;x-&quot; ·
+                  &quot;a-b&quot; · &quot;a.-x&quot; · &quot;x-.y&quot; · &quot;*&quot;
+                  · &quot;*.&quot; · &quot;*.example.com&quot; · &quot;*a.b&quot; ·
+                  &quot;@.a&quot; · &quot;a@b.c&quot; · &quot;a .b&quot; · &quot;a\\
+                  b.c&quot; · &quot;a\\.b.c&quot; · &quot;a\\.b&quot; ·
+                  &quot;a\\\\.b&quot; · &quot;a.b\\&quot; · &quot;192.168.0.1&quot; ·
+                  &quot;a.*.z&quot; · &quot;a.9&quot; · &quot;x.abc.&quot; ·
+                  &quot;*.a_&quot; · &quot;x.a_b&quot; · byte 1 in first label · byte 9
+                  in first label · byte 10 in first label · byte 31 in first label ·
+                  byte 32 in first label · byte 127 in first label · byte 128 in first
+                  label · byte 255 in first label
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -7303,6 +8155,34 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:__strrchr_chk@@LIBC</th>
                 <td>find duplicate and miss · find terminator</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__sym_ntop@@LIBC</th>
+                <td>
+                  lookup 42 · lookup 5 · lookup 0 · lookup -1 · lookup 2147483647 ·
+                  lookup -2147483648 · match without description
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__sym_ntos@@LIBC</th>
+                <td>
+                  lookup 42 · lookup 5 · lookup 0 · lookup -1 · lookup 2147483647 ·
+                  lookup -2147483648
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__sym_ston@@LIBC</th>
+                <td>
+                  lookup &quot;ABC&quot; · lookup &quot;abc&quot; · lookup
+                  &quot;xYz&quot; · lookup &quot;ALIAS&quot; · lookup &quot;First&quot;
+                  · lookup &quot;42&quot; · lookup &quot;&quot;
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -9090,6 +9970,52 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:nl_langinfo@@LIBC_O</th>
+                <td>
+                  CODESET in &quot;C&quot; · CODESET in &quot;POSIX&quot; · CODESET in
+                  &quot;C.UTF-8&quot; · CODESET in &quot;en_US.UTF-8&quot; · CODESET in
+                  &quot;&quot; · D_T_FMT · D_FMT · T_FMT · T_FMT_AMPM · AM_STR · PM_STR
+                  · DAY_1 · ABDAY_1 · DAY_2 · ABDAY_2 · DAY_3 · ABDAY_3 · DAY_4 ·
+                  ABDAY_4 · DAY_5 · ABDAY_5 · DAY_6 · ABDAY_6 · DAY_7 · ABDAY_7 · MON_1
+                  · ABMON_1 · MON_2 · ABMON_2 · MON_3 · ABMON_3 · MON_4 · ABMON_4 ·
+                  MON_5 · ABMON_5 · MON_6 · ABMON_6 · MON_7 · ABMON_7 · MON_8 · ABMON_8
+                  · MON_9 · ABMON_9 · MON_10 · ABMON_10 · MON_11 · ABMON_11 · MON_12 ·
+                  ABMON_12 · RADIXCHAR · YESEXPR · NOEXPR · ERA · ERA_D_FMT ·
+                  ERA_D_T_FMT · ERA_T_FMT · ALT_DIGITS · THOUSEP · CRNCYSTR · -1 · 0 ·
+                  56
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:nl_langinfo_l@@LIBC_O</th>
+                <td>
+                  D_T_FMT with C handle · D_FMT with C handle · T_FMT with C handle ·
+                  T_FMT_AMPM with C handle · AM_STR with C handle · PM_STR with C handle
+                  · DAY_1 with C handle · ABDAY_1 with C handle · DAY_2 with C handle ·
+                  ABDAY_2 with C handle · DAY_3 with C handle · ABDAY_3 with C handle ·
+                  DAY_4 with C handle · ABDAY_4 with C handle · DAY_5 with C handle ·
+                  ABDAY_5 with C handle · DAY_6 with C handle · ABDAY_6 with C handle ·
+                  DAY_7 with C handle · ABDAY_7 with C handle · MON_1 with C handle ·
+                  ABMON_1 with C handle · MON_2 with C handle · ABMON_2 with C handle ·
+                  MON_3 with C handle · ABMON_3 with C handle · MON_4 with C handle ·
+                  ABMON_4 with C handle · MON_5 with C handle · ABMON_5 with C handle ·
+                  MON_6 with C handle · ABMON_6 with C handle · MON_7 with C handle ·
+                  ABMON_7 with C handle · MON_8 with C handle · ABMON_8 with C handle ·
+                  MON_9 with C handle · ABMON_9 with C handle · MON_10 with C handle ·
+                  ABMON_10 with C handle · MON_11 with C handle · ABMON_11 with C handle
+                  · MON_12 with C handle · ABMON_12 with C handle · RADIXCHAR with C
+                  handle · YESEXPR with C handle · NOEXPR with C handle · ERA with C
+                  handle · ERA_D_FMT with C handle · ERA_D_T_FMT with C handle ·
+                  ERA_T_FMT with C handle · ALT_DIGITS with C handle · THOUSEP with C
+                  handle · CRNCYSTR with C handle · -1 with C handle · 0 with C handle ·
+                  56 with C handle · CODESET follows active locale with opposite
+                  explicit handle
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:nrand48@@LIBC</th>
                 <td>
                   seed 0, four draws and final state · seed 1, four draws and final
@@ -10276,6 +11202,19 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:strsignal@@LIBC</th>
+                <td>
+                  SIGHUP · SIGINT · SIGQUIT · SIGILL · SIGTRAP · SIGABRT · SIGBUS ·
+                  SIGFPE · SIGKILL · SIGUSR1 · SIGSEGV · SIGUSR2 · SIGPIPE · SIGALRM ·
+                  SIGTERM · SIGSTKFLT · SIGCHLD · SIGCONT · SIGSTOP · SIGTSTP · SIGTTIN
+                  · SIGTTOU · SIGURG · SIGXCPU · SIGXFSZ · SIGVTALRM · SIGPROF ·
+                  SIGWINCH · SIGIO · SIGPWR · -2147483648 · -1 · 0 · 31 · 32 · 41 · 42 ·
+                  43 · 52 · 64 · 65 · 2147483647
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:strspn@@LIBC</th>
                 <td>
                   strspn(text, &quot;ab&quot;) · strspn(text, &quot;r&quot;) ·
@@ -10484,6 +11423,32 @@
                 <td>
                   &quot;%d:%x&quot; on &quot;-37:Af&quot; · &quot;%d:%x&quot; on
                   &quot;8:q&quot; · &quot;%d:%x&quot; on &quot;x:1&quot;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sys_siglist@@LIBC</th>
+                <td>
+                  SIGHUP · SIGINT · SIGQUIT · SIGILL · SIGTRAP · SIGABRT · SIGBUS ·
+                  SIGFPE · SIGKILL · SIGUSR1 · SIGSEGV · SIGUSR2 · SIGPIPE · SIGALRM ·
+                  SIGTERM · SIGSTKFLT · SIGCHLD · SIGCONT · SIGSTOP · SIGTSTP · SIGTTIN
+                  · SIGTTOU · SIGURG · SIGXCPU · SIGXFSZ · SIGVTALRM · SIGPROF ·
+                  SIGWINCH · SIGIO · SIGPWR · SIGSYS · unassigned 0 · unassigned 32 ·
+                  unassigned 41 · unassigned 42 · unassigned 64
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sys_signame@@LIBC</th>
+                <td>
+                  SIGHUP · SIGINT · SIGQUIT · SIGILL · SIGTRAP · SIGABRT · SIGBUS ·
+                  SIGFPE · SIGKILL · SIGUSR1 · SIGSEGV · SIGUSR2 · SIGPIPE · SIGALRM ·
+                  SIGTERM · SIGSTKFLT · SIGCHLD · SIGCONT · SIGSTOP · SIGTSTP · SIGTTIN
+                  · SIGTTOU · SIGURG · SIGXCPU · SIGXFSZ · SIGVTALRM · SIGPROF ·
+                  SIGWINCH · SIGIO · SIGPWR · SIGSYS · unassigned 0 · unassigned 32 ·
+                  unassigned 41 · unassigned 42 · unassigned 64
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -11197,6 +12162,15 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:wcswidth@@LIBC</th>
+                <td>
+                  empty · zero limit · printable · early NUL · before control · control
+                  · combining mark · wide
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:wcsxfrm@@LIBC</th>
                 <td>
                   wcsxfrm(wide, L&quot;&quot;, 12) · wcsxfrm(wide, L&quot;b&quot;, 12) ·
@@ -11258,6 +12232,15 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:wctype_l@@LIBC</th>
                 <td>digit and unknown class</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:wcwidth@@LIBC</th>
+                <td>
+                  U+0000 · U+0001 · U+0009 · U+001F · U+0020 · U+0041 · U+007E · U+007F
+                  · U+0080 · U+00A0 · U+0301 · U+4E00 · U+D800 · U+1F600 · U+110000
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -12118,6 +13101,42 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libm.so:fedisableexcept@@LIBC</th>
+                <td>
+                  FE_INVALID, flags stay observable without a trap · FE_DIVBYZERO, flags
+                  stay observable without a trap · FE_OVERFLOW, flags stay observable
+                  without a trap · FE_UNDERFLOW, flags stay observable without a trap ·
+                  FE_INEXACT, flags stay observable without a trap · mask 0, clear
+                  subset and repeat · mask FE_INVALID, clear subset and repeat · mask
+                  FE_DIVBYZERO, clear subset and repeat · mask FE_OVERFLOW, clear subset
+                  and repeat · mask FE_UNDERFLOW, clear subset and repeat · mask
+                  FE_INEXACT, clear subset and repeat · mask FE_DIVBYZERO | FE_OVERFLOW,
+                  clear subset and repeat · mask FE_ALL_EXCEPT, clear subset and repeat
+                  · mask 0x40000000, clear subset and repeat
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libm.so:feenableexcept@@LIBC</th>
+                <td>
+                  FE_INVALID, feraiseexcept delivers SIGFPE · FE_INVALID, feupdateenv
+                  delivers SIGFPE · FE_DIVBYZERO, feraiseexcept delivers SIGFPE ·
+                  FE_DIVBYZERO, feupdateenv delivers SIGFPE · FE_OVERFLOW, feraiseexcept
+                  delivers SIGFPE · FE_OVERFLOW, feupdateenv delivers SIGFPE ·
+                  FE_UNDERFLOW, feraiseexcept delivers SIGFPE · FE_UNDERFLOW,
+                  feupdateenv delivers SIGFPE · FE_INEXACT, feraiseexcept delivers
+                  SIGFPE · FE_INEXACT, feupdateenv delivers SIGFPE · mask 0, union and
+                  repeat · mask FE_INVALID, union and repeat · mask FE_DIVBYZERO, union
+                  and repeat · mask FE_OVERFLOW, union and repeat · mask FE_UNDERFLOW,
+                  union and repeat · mask FE_INEXACT, union and repeat · mask
+                  FE_DIVBYZERO | FE_OVERFLOW, union and repeat · mask FE_ALL_EXCEPT,
+                  union and repeat · mask 0x40000000, union and repeat
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libm.so:fegetenv@@LIBC</th>
                 <td>
                   feraiseexcept(FE_INVALID) == 0 &amp;&amp; fegetenv(&amp;env) == 0
@@ -12129,6 +13148,19 @@
                   feraiseexcept(FE_OVERFLOW) == 0 &amp;&amp; fegetenv(&amp;env) == 0
                   &amp;&amp; feclearexcept(FE_OVERFLOW) == 0 &amp;&amp;
                   fesetenv(&amp;env) == 0 &amp;&amp; fetestexcept(FE_OVERFLOW)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libm.so:fegetexcept@@LIBC</th>
+                <td>
+                  mask 0, hold, restore, reset · mask FE_INVALID, hold, restore, reset ·
+                  mask FE_DIVBYZERO, hold, restore, reset · mask FE_OVERFLOW, hold,
+                  restore, reset · mask FE_UNDERFLOW, hold, restore, reset · mask
+                  FE_INEXACT, hold, restore, reset · mask FE_DIVBYZERO | FE_OVERFLOW,
+                  hold, restore, reset · mask FE_ALL_EXCEPT, hold, restore, reset · mask
+                  0x40000000, hold, restore, reset
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -12448,6 +13480,68 @@
               <tr>
                 <th scope="row">i686-linux-android/libm.so:ilogbl@@LIBC</th>
                 <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libm.so:j0@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libm.so:j0f@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libm.so:j1@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libm.so:j1f@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libm.so:jn@@LIBC</th>
+                <td>
+                  -5, 2.0 · -5, -2.0 · 0, 0.5 · 1, 2.0 · 2, 0.25 · 4, 1.875 · 3, 4.0 ·
+                  3, -4.0 · 8, 4.0 · 8, -4.0 · 4, 8.0 · 16, 16.0 · 35, 18.0 · 42, 42.0 ·
+                  80, 256.0 · -3, 0.0 · -2, 0.0 · -1, -0.0 · 0, -0.0 · 1, -0.0 · 2, -0.0
+                  · 3, -0.0 · 2, INFINITY · -3, INFINITY · 3, -INFINITY · 2, NAN
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libm.so:jnf@@LIBC</th>
+                <td>
+                  -5, 2.0 · -5, -2.0 · 0, 0.5 · 1, 2.0 · 2, 0.25 · 4, 1.875 · 3, 4.0 ·
+                  3, -4.0 · 8, 4.0 · 8, -4.0 · 4, 8.0 · 16, 16.0 · 35, 18.0 · 42, 42.0 ·
+                  80, 256.0 · -3, 0.0 · -2, 0.0 · -1, -0.0 · 0, -0.0 · 1, -0.0 · 2, -0.0
+                  · 3, -0.0 · 2, INFINITY · -3, INFINITY · 3, -INFINITY · 2, NAN
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -13079,6 +14173,68 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libm.so:y0@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libm.so:y0f@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libm.so:y1@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libm.so:y1f@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libm.so:yn@@LIBC</th>
+                <td>
+                  -5, 2.0 · -5, -2.0 · 0, 0.5 · 1, 2.0 · 2, 0.25 · 4, 1.875 · 3, 4.0 ·
+                  3, -4.0 · 8, 4.0 · 8, -4.0 · 4, 8.0 · 16, 16.0 · 35, 18.0 · 42, 42.0 ·
+                  80, 256.0 · -3, 0.0 · -2, 0.0 · -1, -0.0 · 0, -0.0 · 1, -0.0 · 2, -0.0
+                  · 3, -0.0 · 2, INFINITY · -3, INFINITY · 3, -INFINITY · 2, NAN
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libm.so:ynf@@LIBC</th>
+                <td>
+                  -5, 2.0 · -5, -2.0 · 0, 0.5 · 1, 2.0 · 2, 0.25 · 4, 1.875 · 3, 4.0 ·
+                  3, -4.0 · 8, 4.0 · 8, -4.0 · 4, 8.0 · 16, 16.0 · 35, 18.0 · 42, 42.0 ·
+                  80, 256.0 · -3, 0.0 · -2, 0.0 · -1, -0.0 · 0, -0.0 · 1, -0.0 · 2, -0.0
+                  · 3, -0.0 · 2, INFINITY · -3, INFINITY · 3, -INFINITY · 2, NAN
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:__FD_CLR_chk@@LIBC</th>
                 <td>
                   bit 0 and neighbor · bit 31 and neighbor · bit 63 and neighbor · bit
@@ -13101,6 +14257,81 @@
                 <td>
                   bit 0 and neighbor · bit 31 and neighbor · bit 63 and neighbor · bit
                   64 and neighbor · bit 1023 and neighbor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__b64_ntop@@LIBC</th>
+                <td>
+                  capacity 0 · capacity 1 · capacity 2 · 66 capacity 0 · 66 capacity 2 ·
+                  66 capacity 4 · 66 capacity 5 · 66 capacity 6 · 666f capacity 0 · 666f
+                  capacity 2 · 666f capacity 4 · 666f capacity 5 · 666f capacity 6 ·
+                  666f6f capacity 0 · 666f6f capacity 2 · 666f6f capacity 4 · 666f6f
+                  capacity 5 · 666f6f capacity 6 · 666f6f62 capacity 0 · 666f6f62
+                  capacity 4 · 666f6f62 capacity 8 · 666f6f62 capacity 9 · 666f6f62
+                  capacity 10 · 666f6f6261 capacity 0 · 666f6f6261 capacity 4 ·
+                  666f6f6261 capacity 8 · 666f6f6261 capacity 9 · 666f6f6261 capacity 10
+                  · 666f6f626172 capacity 0 · 666f6f626172 capacity 4 · 666f6f626172
+                  capacity 8 · 666f6f626172 capacity 9 · 666f6f626172 capacity 10 · fbff
+                  capacity 0 · fbff capacity 2 · fbff capacity 4 · fbff capacity 5 ·
+                  fbff capacity 6 · 000000 capacity 0 · 000000 capacity 2 · 000000
+                  capacity 4 · 000000 capacity 5 · 000000 capacity 6 ·
+                  000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+                  capacity 0 ·
+                  000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+                  capacity 22 ·
+                  000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+                  capacity 44 ·
+                  000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+                  capacity 45 ·
+                  000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+                  capacity 46
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__b64_pton@@LIBC</th>
+                <td>
+                  &quot;&quot; capacity 0 · &quot;&quot; capacity 1 · &quot;Zg==&quot;
+                  capacity 0 · &quot;Zg==&quot; capacity 1 · &quot;Zg==&quot; capacity 2
+                  · &quot;Zm8=&quot; capacity 0 · &quot;Zm8=&quot; capacity 1 ·
+                  &quot;Zm8=&quot; capacity 2 · &quot;Zm8=&quot; capacity 3 ·
+                  &quot;Zm9v&quot; capacity 0 · &quot;Zm9v&quot; capacity 1 ·
+                  &quot;Zm9v&quot; capacity 3 · &quot;Zm9v&quot; capacity 4 ·
+                  &quot;Zm9vYg==&quot; capacity 0 · &quot;Zm9vYg==&quot; capacity 2 ·
+                  &quot;Zm9vYg==&quot; capacity 4 · &quot;Zm9vYg==&quot; capacity 5 ·
+                  &quot;Zm9vYmE=&quot; capacity 0 · &quot;Zm9vYmE=&quot; capacity 2 ·
+                  &quot;Zm9vYmE=&quot; capacity 5 · &quot;Zm9vYmE=&quot; capacity 6 ·
+                  &quot;Zm9vYmFy&quot; capacity 0 · &quot;Zm9vYmFy&quot; capacity 3 ·
+                  &quot;Zm9vYmFy&quot; capacity 6 · &quot;Zm9vYmFy&quot; capacity 7 ·
+                  &quot;+/8=&quot; capacity 0 · &quot;+/8=&quot; capacity 1 ·
+                  &quot;+/8=&quot; capacity 2 · &quot;+/8=&quot; capacity 3 ·
+                  &quot;AAAA&quot; capacity 0 · &quot;AAAA&quot; capacity 1 ·
+                  &quot;AAAA&quot; capacity 3 · &quot;AAAA&quot; capacity 4 ·
+                  &quot;AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=&quot; capacity 0 ·
+                  &quot;AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=&quot; capacity 16 ·
+                  &quot;AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=&quot; capacity 32 ·
+                  &quot;AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=&quot; capacity 33 ·
+                  reject Zg · reject Zh== · reject Zm9= · reject Zg= · reject Zg=== ·
+                  reject Zg==A · reject == · reject A=== · reject A · reject --__ ·
+                  reject !!!! · reject Zg=X · whitespace &quot;Zg= =&quot; · whitespace
+                  &quot;Z g = = &quot; · whitespace &quot;\r\tZg==\n&quot;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:__ctype_get_mb_cur_max@@LIBC
+                </th>
+                <td>
+                  initial encoding · LC_NUMERIC selects &quot;C&quot; · LC_NUMERIC
+                  selects &quot;POSIX&quot; · LC_NUMERIC selects &quot;C.UTF-8&quot; ·
+                  LC_NUMERIC selects &quot;en_US.UTF-8&quot; · LC_NUMERIC selects
+                  &quot;&quot; · failed selection leaves encoding intact · duplicate,
+                  change global, select and restore
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -13345,6 +14576,22 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:__libc_current_sigrtmax@@LIBC
+                </th>
+                <td>last application signal</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:__libc_current_sigrtmin@@LIBC
+                </th>
+                <td>first application signal</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:__memchr_chk@@LIBC</th>
                 <td>find duplicate and miss · find terminator</td>
                 <td>Passed</td>
@@ -13381,6 +14628,128 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__p_cdname@@LIBC</th>
+                <td>
+                  offset 0 · offset 4 · offset 8 · offset 9 · offset 12 · offset 19
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__p_cdnname@@LIBC</th>
+                <td>
+                  offset 0, limit 23 · offset 0, limit 1 · offset 4, limit 23 · offset
+                  4, limit 5 · offset 8, limit 23 · offset 9, limit 23 · offset 9, limit
+                  10 · offset 12, limit 23 · offset 19, limit 23 · offset 19, limit 20
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__p_class@@LIBC</th>
+                <td>
+                  -1 · 0 · 1 · 2 · 3 · 4 · 52 · 54 · 56 · 98 · 100 · 248 · 254 · 255 ·
+                  257 · 32768 · 65535 · 65536
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__p_class_syms@@LIBC</th>
+                <td>
+                  entry 0, IN · entry 1, CH · entry 2, CHAOS · entry 3, HS · entry 4,
+                  HESIOD · entry 5, ANY · entry 6, NONE · entry 7, terminator
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__p_fqname@@LIBC</th>
+                <td>
+                  offset 0 · offset 4 · offset 8 · offset 9 · offset 12 · offset 19
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__p_fqnname@@LIBC</th>
+                <td>
+                  offset 0, capacity 1 · offset 0, capacity 3 · offset 0, capacity 4 ·
+                  offset 0, capacity 16 · offset 4, capacity 1 · offset 4, capacity 5 ·
+                  offset 4, capacity 6 · offset 4, capacity 16 · offset 8, capacity 1 ·
+                  offset 8, capacity 2 · offset 8, capacity 16 · offset 9, capacity 1 ·
+                  offset 9, capacity 2 · offset 9, capacity 3 · offset 9, capacity 16 ·
+                  offset 12, capacity 1 · offset 12, capacity 16 · offset 19, capacity 1
+                  · offset 19, capacity 3 · offset 19, capacity 4 · offset 19, capacity
+                  16
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__p_option@@LIBC</th>
+                <td>
+                  0x0 · 0x3 · 0x1 · 0x2 · 0x4 · 0x8 · 0x10 · 0x20 · 0x40 · 0x80 · 0x100
+                  · 0x200 · 0x400 · 0x800 · 0x1000 · 0x2000 · 0x4000 · 0x8000 · 0x10000
+                  · 0x20000 · 0x40000 · 0x80000 · 0x100000 · 0x200000 · 0x400000 ·
+                  0x800000 · 0x1000000 · 0x2000000 · 0x4000000 · 0x8000000 · 0x10000000
+                  · 0x20000000 · 0x40000000 · 0x80000000 · 0xffffffff
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__p_rcode@@LIBC</th>
+                <td>
+                  -1 · 0 · 1 · 2 · 3 · 4 · 5 · 6 · 7 · 8 · 9 · 10 · 11 · 12 · 13 · 14 ·
+                  15 · 16 · 17 · 18 · 19 · 255 · 65535
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__p_secstodate@@LIBC</th>
+                <td>
+                  0 as time_t · 1 as time_t · 60 as time_t · 61 as time_t · 3600 as
+                  time_t · 604801 as time_t · 951827696 as time_t · 2147483647 as time_t
+                  · 2147483648 as time_t · 4294967295 as time_t
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__p_time@@LIBC</th>
+                <td>
+                  0 · 1 · 60 · 61 · 3600 · 604801 · 951827696 · 2147483647 · 2147483648
+                  · 4294967295
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__p_type@@LIBC</th>
+                <td>
+                  -1 · 0 · 1 · 2 · 3 · 4 · 5 · 6 · 7 · 8 · 9 · 10 · 11 · 12 · 13 · 14 ·
+                  15 · 16 · 17 · 18 · 19 · 20 · 21 · 22 · 23 · 24 · 25 · 26 · 27 · 28 ·
+                  29 · 30 · 31 · 32 · 33 · 34 · 35 · 36 · 37 · 38 · 39 · 40 · 41 · 42 ·
+                  43 · 44 · 45 · 46 · 47 · 48 · 49 · 50 · 51 · 52 · 54 · 55 · 56 · 98 ·
+                  99 · 100 · 248 · 249 · 250 · 251 · 252 · 253 · 254 · 255 · 256 · 257 ·
+                  32768 · 32769 · 65535 · 65536
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__p_type_syms@@LIBC</th>
+                <td>
+                  entry 0, A · entry 14, MX · entry 27, AAAA · entry 37, A · entry 40,
+                  apl · entry 56, ZXFR · entry 62, A6 · entry 66, ANY · entry 67, DLV ·
+                  entry 68, terminator
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:__putlong@@LIBC</th>
                 <td>unaligned with sentinels</td>
                 <td>Passed</td>
@@ -13389,6 +14758,86 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:__putshort@@LIBC</th>
                 <td>unaligned with sentinels</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__res_dnok@@LIBC</th>
+                <td>
+                  &quot;&quot; · &quot;.&quot; · &quot;..&quot; · &quot;a&quot; ·
+                  &quot;.a&quot; · &quot;x..y&quot; · &quot;a_b&quot; · &quot;_&quot; ·
+                  &quot;_a&quot; · &quot;a_&quot; · &quot;-a&quot; · &quot;x-&quot; ·
+                  &quot;a-b&quot; · &quot;a.-x&quot; · &quot;x-.y&quot; · &quot;*&quot;
+                  · &quot;*.&quot; · &quot;*.example.com&quot; · &quot;*a.b&quot; ·
+                  &quot;@.a&quot; · &quot;a@b.c&quot; · &quot;a .b&quot; · &quot;a\\
+                  b.c&quot; · &quot;a\\.b.c&quot; · &quot;a\\.b&quot; ·
+                  &quot;a\\\\.b&quot; · &quot;a.b\\&quot; · &quot;192.168.0.1&quot; ·
+                  &quot;a.*.z&quot; · &quot;a.9&quot; · &quot;x.abc.&quot; ·
+                  &quot;*.a_&quot; · &quot;x.a_b&quot; · byte 1 in first label · byte 9
+                  in first label · byte 10 in first label · byte 31 in first label ·
+                  byte 32 in first label · byte 127 in first label · byte 128 in first
+                  label · byte 255 in first label
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__res_hnok@@LIBC</th>
+                <td>
+                  &quot;&quot; · &quot;.&quot; · &quot;..&quot; · &quot;a&quot; ·
+                  &quot;.a&quot; · &quot;x..y&quot; · &quot;a_b&quot; · &quot;_&quot; ·
+                  &quot;_a&quot; · &quot;a_&quot; · &quot;-a&quot; · &quot;x-&quot; ·
+                  &quot;a-b&quot; · &quot;a.-x&quot; · &quot;x-.y&quot; · &quot;*&quot;
+                  · &quot;*.&quot; · &quot;*.example.com&quot; · &quot;*a.b&quot; ·
+                  &quot;@.a&quot; · &quot;a@b.c&quot; · &quot;a .b&quot; · &quot;a\\
+                  b.c&quot; · &quot;a\\.b.c&quot; · &quot;a\\.b&quot; ·
+                  &quot;a\\\\.b&quot; · &quot;a.b\\&quot; · &quot;192.168.0.1&quot; ·
+                  &quot;a.*.z&quot; · &quot;a.9&quot; · &quot;x.abc.&quot; ·
+                  &quot;*.a_&quot; · &quot;x.a_b&quot; · byte 1 in first label · byte 9
+                  in first label · byte 10 in first label · byte 31 in first label ·
+                  byte 32 in first label · byte 127 in first label · byte 128 in first
+                  label · byte 255 in first label
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__res_mailok@@LIBC</th>
+                <td>
+                  &quot;&quot; · &quot;.&quot; · &quot;..&quot; · &quot;a&quot; ·
+                  &quot;.a&quot; · &quot;x..y&quot; · &quot;a_b&quot; · &quot;_&quot; ·
+                  &quot;_a&quot; · &quot;a_&quot; · &quot;-a&quot; · &quot;x-&quot; ·
+                  &quot;a-b&quot; · &quot;a.-x&quot; · &quot;x-.y&quot; · &quot;*&quot;
+                  · &quot;*.&quot; · &quot;*.example.com&quot; · &quot;*a.b&quot; ·
+                  &quot;@.a&quot; · &quot;a@b.c&quot; · &quot;a .b&quot; · &quot;a\\
+                  b.c&quot; · &quot;a\\.b.c&quot; · &quot;a\\.b&quot; ·
+                  &quot;a\\\\.b&quot; · &quot;a.b\\&quot; · &quot;192.168.0.1&quot; ·
+                  &quot;a.*.z&quot; · &quot;a.9&quot; · &quot;x.abc.&quot; ·
+                  &quot;*.a_&quot; · &quot;x.a_b&quot; · byte 1 in first label · byte 9
+                  in first label · byte 10 in first label · byte 31 in first label ·
+                  byte 32 in first label · byte 127 in first label · byte 128 in first
+                  label · byte 255 in first label
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__res_ownok@@LIBC</th>
+                <td>
+                  &quot;&quot; · &quot;.&quot; · &quot;..&quot; · &quot;a&quot; ·
+                  &quot;.a&quot; · &quot;x..y&quot; · &quot;a_b&quot; · &quot;_&quot; ·
+                  &quot;_a&quot; · &quot;a_&quot; · &quot;-a&quot; · &quot;x-&quot; ·
+                  &quot;a-b&quot; · &quot;a.-x&quot; · &quot;x-.y&quot; · &quot;*&quot;
+                  · &quot;*.&quot; · &quot;*.example.com&quot; · &quot;*a.b&quot; ·
+                  &quot;@.a&quot; · &quot;a@b.c&quot; · &quot;a .b&quot; · &quot;a\\
+                  b.c&quot; · &quot;a\\.b.c&quot; · &quot;a\\.b&quot; ·
+                  &quot;a\\\\.b&quot; · &quot;a.b\\&quot; · &quot;192.168.0.1&quot; ·
+                  &quot;a.*.z&quot; · &quot;a.9&quot; · &quot;x.abc.&quot; ·
+                  &quot;*.a_&quot; · &quot;x.a_b&quot; · byte 1 in first label · byte 9
+                  in first label · byte 10 in first label · byte 31 in first label ·
+                  byte 32 in first label · byte 127 in first label · byte 128 in first
+                  label · byte 255 in first label
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -13506,6 +14955,34 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:__strrchr_chk@@LIBC</th>
                 <td>find duplicate and miss · find terminator</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__sym_ntop@@LIBC</th>
+                <td>
+                  lookup 42 · lookup 5 · lookup 0 · lookup -1 · lookup 2147483647 ·
+                  lookup -2147483648 · match without description
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__sym_ntos@@LIBC</th>
+                <td>
+                  lookup 42 · lookup 5 · lookup 0 · lookup -1 · lookup 2147483647 ·
+                  lookup -2147483648
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__sym_ston@@LIBC</th>
+                <td>
+                  lookup &quot;ABC&quot; · lookup &quot;abc&quot; · lookup
+                  &quot;xYz&quot; · lookup &quot;ALIAS&quot; · lookup &quot;First&quot;
+                  · lookup &quot;42&quot; · lookup &quot;&quot;
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -15303,6 +16780,52 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:nl_langinfo@@LIBC_O</th>
+                <td>
+                  CODESET in &quot;C&quot; · CODESET in &quot;POSIX&quot; · CODESET in
+                  &quot;C.UTF-8&quot; · CODESET in &quot;en_US.UTF-8&quot; · CODESET in
+                  &quot;&quot; · D_T_FMT · D_FMT · T_FMT · T_FMT_AMPM · AM_STR · PM_STR
+                  · DAY_1 · ABDAY_1 · DAY_2 · ABDAY_2 · DAY_3 · ABDAY_3 · DAY_4 ·
+                  ABDAY_4 · DAY_5 · ABDAY_5 · DAY_6 · ABDAY_6 · DAY_7 · ABDAY_7 · MON_1
+                  · ABMON_1 · MON_2 · ABMON_2 · MON_3 · ABMON_3 · MON_4 · ABMON_4 ·
+                  MON_5 · ABMON_5 · MON_6 · ABMON_6 · MON_7 · ABMON_7 · MON_8 · ABMON_8
+                  · MON_9 · ABMON_9 · MON_10 · ABMON_10 · MON_11 · ABMON_11 · MON_12 ·
+                  ABMON_12 · RADIXCHAR · YESEXPR · NOEXPR · ERA · ERA_D_FMT ·
+                  ERA_D_T_FMT · ERA_T_FMT · ALT_DIGITS · THOUSEP · CRNCYSTR · -1 · 0 ·
+                  56
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:nl_langinfo_l@@LIBC_O</th>
+                <td>
+                  D_T_FMT with C handle · D_FMT with C handle · T_FMT with C handle ·
+                  T_FMT_AMPM with C handle · AM_STR with C handle · PM_STR with C handle
+                  · DAY_1 with C handle · ABDAY_1 with C handle · DAY_2 with C handle ·
+                  ABDAY_2 with C handle · DAY_3 with C handle · ABDAY_3 with C handle ·
+                  DAY_4 with C handle · ABDAY_4 with C handle · DAY_5 with C handle ·
+                  ABDAY_5 with C handle · DAY_6 with C handle · ABDAY_6 with C handle ·
+                  DAY_7 with C handle · ABDAY_7 with C handle · MON_1 with C handle ·
+                  ABMON_1 with C handle · MON_2 with C handle · ABMON_2 with C handle ·
+                  MON_3 with C handle · ABMON_3 with C handle · MON_4 with C handle ·
+                  ABMON_4 with C handle · MON_5 with C handle · ABMON_5 with C handle ·
+                  MON_6 with C handle · ABMON_6 with C handle · MON_7 with C handle ·
+                  ABMON_7 with C handle · MON_8 with C handle · ABMON_8 with C handle ·
+                  MON_9 with C handle · ABMON_9 with C handle · MON_10 with C handle ·
+                  ABMON_10 with C handle · MON_11 with C handle · ABMON_11 with C handle
+                  · MON_12 with C handle · ABMON_12 with C handle · RADIXCHAR with C
+                  handle · YESEXPR with C handle · NOEXPR with C handle · ERA with C
+                  handle · ERA_D_FMT with C handle · ERA_D_T_FMT with C handle ·
+                  ERA_T_FMT with C handle · ALT_DIGITS with C handle · THOUSEP with C
+                  handle · CRNCYSTR with C handle · -1 with C handle · 0 with C handle ·
+                  56 with C handle · CODESET follows active locale with opposite
+                  explicit handle
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:nrand48@@LIBC</th>
                 <td>
                   seed 0, four draws and final state · seed 1, four draws and final
@@ -16652,6 +18175,19 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:strsignal@@LIBC</th>
+                <td>
+                  SIGHUP · SIGINT · SIGQUIT · SIGILL · SIGTRAP · SIGABRT · SIGBUS ·
+                  SIGFPE · SIGKILL · SIGUSR1 · SIGSEGV · SIGUSR2 · SIGPIPE · SIGALRM ·
+                  SIGTERM · SIGSTKFLT · SIGCHLD · SIGCONT · SIGSTOP · SIGTSTP · SIGTTIN
+                  · SIGTTOU · SIGURG · SIGXCPU · SIGXFSZ · SIGVTALRM · SIGPROF ·
+                  SIGWINCH · SIGIO · SIGPWR · -2147483648 · -1 · 0 · 31 · 32 · 41 · 42 ·
+                  43 · 52 · 64 · 65 · 2147483647
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:strspn@@LIBC</th>
                 <td>
                   strspn(text, &quot;ab&quot;) · strspn(text, &quot;r&quot;) ·
@@ -16860,6 +18396,32 @@
                 <td>
                   &quot;%d:%x&quot; on &quot;-37:Af&quot; · &quot;%d:%x&quot; on
                   &quot;8:q&quot; · &quot;%d:%x&quot; on &quot;x:1&quot;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sys_siglist@@LIBC</th>
+                <td>
+                  SIGHUP · SIGINT · SIGQUIT · SIGILL · SIGTRAP · SIGABRT · SIGBUS ·
+                  SIGFPE · SIGKILL · SIGUSR1 · SIGSEGV · SIGUSR2 · SIGPIPE · SIGALRM ·
+                  SIGTERM · SIGSTKFLT · SIGCHLD · SIGCONT · SIGSTOP · SIGTSTP · SIGTTIN
+                  · SIGTTOU · SIGURG · SIGXCPU · SIGXFSZ · SIGVTALRM · SIGPROF ·
+                  SIGWINCH · SIGIO · SIGPWR · SIGSYS · unassigned 0 · unassigned 32 ·
+                  unassigned 41 · unassigned 42 · unassigned 64
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sys_signame@@LIBC</th>
+                <td>
+                  SIGHUP · SIGINT · SIGQUIT · SIGILL · SIGTRAP · SIGABRT · SIGBUS ·
+                  SIGFPE · SIGKILL · SIGUSR1 · SIGSEGV · SIGUSR2 · SIGPIPE · SIGALRM ·
+                  SIGTERM · SIGSTKFLT · SIGCHLD · SIGCONT · SIGSTOP · SIGTSTP · SIGTTIN
+                  · SIGTTOU · SIGURG · SIGXCPU · SIGXFSZ · SIGVTALRM · SIGPROF ·
+                  SIGWINCH · SIGIO · SIGPWR · SIGSYS · unassigned 0 · unassigned 32 ·
+                  unassigned 41 · unassigned 42 · unassigned 64
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -17573,6 +19135,15 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:wcswidth@@LIBC</th>
+                <td>
+                  empty · zero limit · printable · early NUL · before control · control
+                  · combining mark · wide
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:wcsxfrm@@LIBC</th>
                 <td>
                   wcsxfrm(wide, L&quot;&quot;, 12) · wcsxfrm(wide, L&quot;b&quot;, 12) ·
@@ -17634,6 +19205,15 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:wctype_l@@LIBC</th>
                 <td>digit and unknown class</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:wcwidth@@LIBC</th>
+                <td>
+                  U+0000 · U+0001 · U+0009 · U+001F · U+0020 · U+0041 · U+007E · U+007F
+                  · U+0080 · U+00A0 · U+0301 · U+4E00 · U+D800 · U+1F600 · U+110000
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -18494,6 +20074,42 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libm.so:fedisableexcept@@LIBC</th>
+                <td>
+                  FE_INVALID, flags stay observable without a trap · FE_DIVBYZERO, flags
+                  stay observable without a trap · FE_OVERFLOW, flags stay observable
+                  without a trap · FE_UNDERFLOW, flags stay observable without a trap ·
+                  FE_INEXACT, flags stay observable without a trap · mask 0, clear
+                  subset and repeat · mask FE_INVALID, clear subset and repeat · mask
+                  FE_DIVBYZERO, clear subset and repeat · mask FE_OVERFLOW, clear subset
+                  and repeat · mask FE_UNDERFLOW, clear subset and repeat · mask
+                  FE_INEXACT, clear subset and repeat · mask FE_DIVBYZERO | FE_OVERFLOW,
+                  clear subset and repeat · mask FE_ALL_EXCEPT, clear subset and repeat
+                  · mask 0x40000000, clear subset and repeat
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libm.so:feenableexcept@@LIBC</th>
+                <td>
+                  FE_INVALID, feraiseexcept delivers SIGFPE · FE_INVALID, feupdateenv
+                  delivers SIGFPE · FE_DIVBYZERO, feraiseexcept delivers SIGFPE ·
+                  FE_DIVBYZERO, feupdateenv delivers SIGFPE · FE_OVERFLOW, feraiseexcept
+                  delivers SIGFPE · FE_OVERFLOW, feupdateenv delivers SIGFPE ·
+                  FE_UNDERFLOW, feraiseexcept delivers SIGFPE · FE_UNDERFLOW,
+                  feupdateenv delivers SIGFPE · FE_INEXACT, feraiseexcept delivers
+                  SIGFPE · FE_INEXACT, feupdateenv delivers SIGFPE · mask 0, union and
+                  repeat · mask FE_INVALID, union and repeat · mask FE_DIVBYZERO, union
+                  and repeat · mask FE_OVERFLOW, union and repeat · mask FE_UNDERFLOW,
+                  union and repeat · mask FE_INEXACT, union and repeat · mask
+                  FE_DIVBYZERO | FE_OVERFLOW, union and repeat · mask FE_ALL_EXCEPT,
+                  union and repeat · mask 0x40000000, union and repeat
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libm.so:fegetenv@@LIBC</th>
                 <td>
                   feraiseexcept(FE_INVALID) == 0 &amp;&amp; fegetenv(&amp;env) == 0
@@ -18505,6 +20121,19 @@
                   feraiseexcept(FE_OVERFLOW) == 0 &amp;&amp; fegetenv(&amp;env) == 0
                   &amp;&amp; feclearexcept(FE_OVERFLOW) == 0 &amp;&amp;
                   fesetenv(&amp;env) == 0 &amp;&amp; fetestexcept(FE_OVERFLOW)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libm.so:fegetexcept@@LIBC</th>
+                <td>
+                  mask 0, hold, restore, reset · mask FE_INVALID, hold, restore, reset ·
+                  mask FE_DIVBYZERO, hold, restore, reset · mask FE_OVERFLOW, hold,
+                  restore, reset · mask FE_UNDERFLOW, hold, restore, reset · mask
+                  FE_INEXACT, hold, restore, reset · mask FE_DIVBYZERO | FE_OVERFLOW,
+                  hold, restore, reset · mask FE_ALL_EXCEPT, hold, restore, reset · mask
+                  0x40000000, hold, restore, reset
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -18824,6 +20453,68 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libm.so:ilogbl@@LIBC</th>
                 <td>(0.5) · (1.25) · (8.0)</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libm.so:j0@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libm.so:j0f@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libm.so:j1@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libm.so:j1f@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libm.so:jn@@LIBC</th>
+                <td>
+                  -5, 2.0 · -5, -2.0 · 0, 0.5 · 1, 2.0 · 2, 0.25 · 4, 1.875 · 3, 4.0 ·
+                  3, -4.0 · 8, 4.0 · 8, -4.0 · 4, 8.0 · 16, 16.0 · 35, 18.0 · 42, 42.0 ·
+                  80, 256.0 · -3, 0.0 · -2, 0.0 · -1, -0.0 · 0, -0.0 · 1, -0.0 · 2, -0.0
+                  · 3, -0.0 · 2, INFINITY · -3, INFINITY · 3, -INFINITY · 2, NAN
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libm.so:jnf@@LIBC</th>
+                <td>
+                  -5, 2.0 · -5, -2.0 · 0, 0.5 · 1, 2.0 · 2, 0.25 · 4, 1.875 · 3, 4.0 ·
+                  3, -4.0 · 8, 4.0 · 8, -4.0 · 4, 8.0 · 16, 16.0 · 35, 18.0 · 42, 42.0 ·
+                  80, 256.0 · -3, 0.0 · -2, 0.0 · -1, -0.0 · 0, -0.0 · 1, -0.0 · 2, -0.0
+                  · 3, -0.0 · 2, INFINITY · -3, INFINITY · 3, -INFINITY · 2, NAN
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -19454,6 +21145,68 @@
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libm.so:y0@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libm.so:y0f@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libm.so:y1@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libm.so:y1f@@LIBC</th>
+                <td>
+                  0.0009765625 · 0.5 · -0.5 · 1.0 · 1.875 · 2.0 · -2.0 · 2.125 · 2.5 ·
+                  4.0 · 12.0 · -12.0 · 32.0 · 65.0 · 1024.0 · 100000000.0 · NAN ·
+                  INFINITY · -INFINITY · -0.0 · 0.0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libm.so:yn@@LIBC</th>
+                <td>
+                  -5, 2.0 · -5, -2.0 · 0, 0.5 · 1, 2.0 · 2, 0.25 · 4, 1.875 · 3, 4.0 ·
+                  3, -4.0 · 8, 4.0 · 8, -4.0 · 4, 8.0 · 16, 16.0 · 35, 18.0 · 42, 42.0 ·
+                  80, 256.0 · -3, 0.0 · -2, 0.0 · -1, -0.0 · 0, -0.0 · 1, -0.0 · 2, -0.0
+                  · 3, -0.0 · 2, INFINITY · -3, INFINITY · 3, -INFINITY · 2, NAN
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libm.so:ynf@@LIBC</th>
+                <td>
+                  -5, 2.0 · -5, -2.0 · 0, 0.5 · 1, 2.0 · 2, 0.25 · 4, 1.875 · 3, 4.0 ·
+                  3, -4.0 · 8, 4.0 · 8, -4.0 · 4, 8.0 · 16, 16.0 · 35, 18.0 · 42, 42.0 ·
+                  80, 256.0 · -3, 0.0 · -2, 0.0 · -1, -0.0 · 0, -0.0 · 1, -0.0 · 2, -0.0
+                  · 3, -0.0 · 2, INFINITY · -3, INFINITY · 3, -INFINITY · 2, NAN
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -19474,6 +21227,14 @@
           <a href="/assets/android-ndk-records.json" download
             >Download DNS and generator measurements</a
           >
+          ·
+          <a href="/assets/android-ndk-special.json" download
+            >Download special functions and locale measurements</a
+          >
+          ·
+          <a href="/assets/android-ndk-traps.json" download
+            >Download floating-point trap measurements</a
+          >
         </p>
         <details>
           <summary>Reproduce</summary>
@@ -19486,7 +21247,11 @@ python3 tests/benchmarks/coverage/android_ndk.py --posix --moto
 npm run coverage:android-ndk -- --io --moto
 python3 tests/benchmarks/coverage/android_ndk.py --io --moto
 npm run coverage:android-ndk -- --records --moto
-python3 tests/benchmarks/coverage/android_ndk.py --records --moto</code></pre>
+python3 tests/benchmarks/coverage/android_ndk.py --records --moto
+npm run coverage:android-ndk -- --special --moto
+python3 tests/benchmarks/coverage/android_ndk.py --special --moto
+npm run coverage:android-ndk -- --traps
+python3 tests/benchmarks/coverage/android_ndk.py --traps</code></pre>
         </details>
       </section>
     </main>

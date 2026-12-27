@@ -61,6 +61,23 @@ class NativeReports(unittest.TestCase):
         self.assertEqual({key: median(values) for key, values in samples.items()},
                          benchmark['benchmark']['median_ns'])
 
+    def test_ndk_special_inputs_and_trap_targets_are_required(self):
+        prior = json.loads(site_ndk.REPORT.read_text())['results']
+        for key in ('special', 'traps'):
+            path, probe, _ = site_ndk.CAPTURES[key]
+            report = json.loads(path.read_text())
+            for header in ('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'):
+                with self.subTest(probe=key, header=header):
+                    inputs = report['inputs'].copy()
+                    del inputs[header]
+                    with self.assertRaisesRegex(ValueError, 'fingerprint'):
+                        site_ndk.merge_capture(prior, dict(report, inputs=inputs), probe)
+        path, probe, _ = site_ndk.CAPTURES['traps']
+        report = json.loads(path.read_text())
+        report['abis'].append(site_ndk.targets.ARM)
+        with self.assertRaisesRegex(ValueError, 'require x86'):
+            site_ndk.merge_capture(prior, report, probe)
+
     def test_ndk_stream_evidence_is_required_on_every_measured_cpu(self):
         report = json.loads(site_ndk.REPORT.read_text())
         for abi in report['abis']:

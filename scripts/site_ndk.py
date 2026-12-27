@@ -23,6 +23,8 @@ try:
     import ndk_posix as posix
     import ndk_io
     import ndk_records
+    import ndk_special
+    import ndk_traps
 finally:
     sys.path.pop(0)
 
@@ -41,6 +43,8 @@ def validate(report, *, probe=None):
     abis = report['abis']
     if abis not in (list(targets.HOST), [*targets.HOST, targets.ARM]):
         raise ValueError('Invalid set of measured NDK targets')
+    if probe is ndk_traps and abis != list(targets.HOST):
+        raise ValueError('Explicit traps require x86 references')
     device = report['device']
     if ((targets.ARM in abis) != bool(device) or
             (device and (device['abi'] != 'armeabi-v7a' or device['model'] != 'Moto e6 play'))):
@@ -55,6 +59,8 @@ def validate(report, *, probe=None):
         expected = {'ziran-compile', 'ziran-run', 'android_ndk.py', 'android-ndk.json',
                     'ndk_behavior.py', 'ndk_targets.py', Path(probe.__file__).name, 'native.py',
                     *(Path(module.__file__).name for module in modules)}
+        if probe in (ndk_special, ndk_traps):
+            expected.update(('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'))
         if any(not re.fullmatch('[0-9a-f]{64}', report['inputs'].get(key, '')) for key in expected):
             raise ValueError('Missing NDK extension input fingerprint')
     names = set(probe.groups()) if probe else {name for name, _, _ in behavior.cases()}
@@ -113,6 +119,8 @@ CAPTURES = {
     'posix': (POSIX, posix, 'POSIX'),
     'io': (IO, ndk_io, 'I/O'),
     'records': (REPORT.with_name('android-ndk-records.json'), ndk_records, 'DNS and generator'),
+    'special': (REPORT.with_name('android-ndk-special.json'), ndk_special, 'special functions and locale'),
+    'traps': (REPORT.with_name('android-ndk-traps.json'), ndk_traps, 'floating-point trap'),
 }
 
 
@@ -193,6 +201,12 @@ def content(report, scorecard):
             'resource records and seeded 48-bit sequences. It sends no network traffic. '
             'On 32-bit targets the NDK exports its ns_* functions with two leading underscores. '
             f'Its measured targets are {measured["records"]}.</p>'
+            '<p>The special functions program checks integer-order Bessel functions, locale selection, '
+            'column widths, signal names, DNS presentation and Base64 conversion. '
+            f'Its measured targets are {measured["special"]}.</p>'
+            '<p>The trap program checks exception masks, held environments and synchronous SIGFPE '
+            'delivery from explicit raises. It does not test implicit arithmetic traps. '
+            f'Its measured targets are {measured["traps"]}.</p>'
             '<div class="table-wrap"><table class="inventory"><thead><tr><th>ABI</th><th>Passed</th>'
             f'<th>Failing</th><th>Untested</th></tr></thead><tbody>{summary}</tbody></table></div>'
             '<h2 id="android-ndk-features">Measured symbols</h2><div class="table-wrap">'

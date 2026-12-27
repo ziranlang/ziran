@@ -517,3 +517,21 @@ message vectors and batches, address lengths, socket options, descriptor
 flags, connection queues, shutdown, polling and invalid calls. It exercises
 control header traversal separately from message payloads. No external
 service, DNS resolver or physical network is involved.
+
+## Android accounts
+
+Run `python3 tests/coverage/compatibility/ndk_accounts_reference.py` for
+96 checks of 15 account and group exports on both x86 Bionic targets and
+an ARMv7 link. Use `npm run coverage:android-ndk -- --accounts` for ZX and
+native execution. Record timings with
+`python3 tests/benchmarks/coverage/android_ndk.py --accounts --report site/assets/android-ndk-accounts.json`.
+
+The built-in table uses the matching first 117 `getpwent` and `getgrent`
+records from the pinned static Bionic archives, ending at `overflowuid`.
+`python3 tests/coverage/compatibility/ndk_account_table.py` compares each
+record and performs reentrant round trips without adding coverage credit.
+Tests check selected system entries, application and storage group ranges,
+name normalization, missing entries, aligned and unaligned caller buffers,
+independent enumeration and primary group capacity. Shell checks require
+an absolute path ending in `/sh` because the host and Android directories
+differ. No host or vendor account file contents are part of the expected data.

@@ -7,7 +7,7 @@ import ndk_behavior as behavior
 
 
 HEADERS = ('stdlib.h', 'android/fdsan.h', 'sys/xattr.h', 'signal.h', 'unistd.h', 'sys/stat.h', 'zlib.h',
-           'sys/file.h', 'sys/uio.h', 'sys/un.h', 'sys/socket.h', 'sys/mman.h')
+           'sys/file.h', 'sys/uio.h', 'sys/un.h', 'sys/socket.h', 'sys/mman.h', 'pwd.h', 'grp.h')
 COMMON = '''#include <zx.h>
 /* Application identifiers must not collide with the zip implementation. */
 typedef struct { int a; } Output;
@@ -29,6 +29,9 @@ size_t length;
 FIRST = '''
     char *argv[]={"app","-abvalue",NULL};
     if (optind!=1 || opterr!=1 || optopt!=63 || getopt(2,argv,"ab:")!='a') return zxv_number(-1);
+    setpwent();
+    setgrent();
+    if (!getpwent() || !getgrent() || !getgrent()) return zxv_number(-43);
     shared_memory=memfd_create("shared",MFD_ALLOW_SEALING);
     if (shared_memory<0 || write(shared_memory,"bit",3)!=3 ||
         fcntl(shared_memory,F_ADD_SEALS,F_SEAL_WRITE)) return zxv_number(-38);
@@ -71,6 +74,13 @@ SECOND = '''
     if (opterr || getopt(2,argv,"ab:")!='b' || optind!=2 || !optarg || strcmp(optarg,"value")) {
         return zxv_number(-7);
     }
+    struct passwd *user=getpwent();
+    struct group *group=getgrent();
+    if (!user || strcmp(user->pw_name,"daemon") || !group || strcmp(group->gr_name,"bin")) {
+        return zxv_number(-44);
+    }
+    endpwent();
+    endgrent();
     char bytes[4];
     if (fcntl(shared_memory,F_GET_SEALS)!=F_SEAL_WRITE || write(shared_memory,"!",1)!=-1 ||
         errno!=EPERM || pread(shared_memory,bytes,3,0)!=3 || memcmp(bytes,"bit",3) ||
@@ -148,7 +158,7 @@ export function main() {
             actual = behavior.command(*command).split()
             if actual != ['1', '2']:
                 raise ValueError(f'{command[0].name} returned {actual}')
-            print(command[0].name, 'shared file, seal, socket, pipe, lock, stream, environment, signal, option and compression state passed')
+            print(command[0].name, 'shared file, seal, socket, account, pipe, lock, stream, environment, signal, option and compression state passed')
 
 
 if __name__ == '__main__':

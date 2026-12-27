@@ -84,6 +84,9 @@ class NdkProbes(unittest.TestCase):
     def test_environment_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('environment', 7, 32)
 
+    def test_account_calls_are_distinct_and_require_every_result(self):
+        self.check_complete_probe('accounts', 15, 96)
+
     def test_memfd_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('memfd', 1, 25)
 

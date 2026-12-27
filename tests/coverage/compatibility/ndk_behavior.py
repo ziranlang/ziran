@@ -342,6 +342,7 @@ PROBES = {
     'files': 'Check file, directory and timestamp operations',
     'pipes': 'Check pipe transfers, open description locks and byte ranges',
     'timers': 'Check one-shot and periodic timer descriptors and readiness',
+    'accounts': 'Check Android built-in user and application group lookups',
     'memfd': 'Check anonymous file creation, lifetime and sealing',
     'sockets': 'Check local sockets, message boundaries and connection queues',
     'memstreams': 'Check memory, descriptor and cookie streams, including short writes and close errors',

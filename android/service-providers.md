@@ -79,3 +79,25 @@ sh android/build.sh build path/to/src/main/java/com/example/MainActivity.kt
 Paths are relative to the SDK root or absolute. This invokes Ziran's Kotlin
 frontend directly. Gradle dependencies and KSP plugins do not run. Unsupported
 source constructs stop packaging before native compilation.
+
+## Private ZX broadcast receivers
+
+Set `ZIRAN_ANDROID_ZX_RECEIVERS` to comma-separated fully qualified classes
+such as `org.example.clock.AlarmReceiver,org.example.clock.Bedtime`. Each
+must be declared with `android:exported="false"` in the manifest. The build
+generates those classes in the source namespace and requires two exports on
+the packaged image's root module.
+
+- `AndroidBroadcastService(request: string): string` receives a JSON object
+  with `component` (`packageName` and `className`), `flags`, `extras` and
+  any supplied `action`, `packageName` and `data` URI. Each extra has `type`
+  and `value`. The types `int` and `long` carry decimal strings. `boolean`
+  and `string` use their JSON values. Other extra types are rejected.
+- Return `done` when finished or `pending` to keep the Android result open.
+  `AndroidBroadcastServiceFrame(): boolean` advances pending work for all
+  receivers and returns whether more work remains. The runtime finishes the
+  corresponding Android results when the frame returns false. Android result
+  ownership expires after 8.5 seconds. Use a service for longer work.
+
+`sh tests/android/zx-receivers.sh` checks the root exports, manifest scope
+and Java compilation. The Kotlin context device probe checks message types.

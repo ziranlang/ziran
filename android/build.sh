@@ -443,6 +443,12 @@ if [ -n "${ZIRAN_ANDROID_NAMESPACE:-}" ] || [ "$MIN_SDK" -gt 21 ] || [ -s "$BUIL
     MANIFEST=$BUILD/AndroidManifest.xml
 fi
 
+if [ -n "${ZIRAN_ANDROID_ZX_RECEIVERS:-}" ]; then
+    test "$RUNNER" = 0 || { echo 'ZX receivers require a packaged image' >&2; exit 1; }
+    python3 android/receivers.py "$COMPILER_BUILD/ziran-compile" "$IMAGE" "$MANIFEST" \
+        "$BUILD" "$ZIRAN_ANDROID_ZX_RECEIVERS"
+fi
+
 # Only the launching project contributes a launcher icon. Embedded projects
 # keep their original artwork out of both the APK and the runtime image.
 if [ -z "$RES" ] && grep -Fq 'android:icon="@drawable/icon"' "$MANIFEST"; then

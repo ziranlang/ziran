@@ -1,11 +1,14 @@
 package com.ziran.app;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver.PendingResult;
 import android.content.Context;
 import android.content.res.AssetManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 
 /** Owns the checked runtime for the process. The Activity only owns its window. */
@@ -18,7 +21,7 @@ final class CheckedRuntime {
     private static final AtomicReference<Activity> window = new AtomicReference<>();
     private static final Handler dispatcher = new Handler(Looper.getMainLooper());
     private static final Runnable serviceFrame = CheckedRuntime::advanceService;
-    private static boolean initialized, ownedByProvider;
+    private static boolean initialized, ownedByService;
     private static String pendingService;
 
     private static ZxRuntimeThread runtime;
@@ -119,7 +122,7 @@ final class CheckedRuntime {
     }
 
     static void detach(ZxActivity activity) {
-        if (window.compareAndSet(activity, null) && !ownedByProvider) {
+        if (window.compareAndSet(activity, null) && !ownedByService) {
             nativeDispose();
             initialized = false;
             ZxRuntimeThread detached;
@@ -131,12 +134,94 @@ final class CheckedRuntime {
         }
     }
 
+    // A receiver can be the first component Android creates. All lifecycle
+    // changes and PendingResult ownership stay on the main looper. The image
+    // runs on the runtime thread, behind its initialization command.
+    private static final String BROADCAST = "android-broadcast";
+    private static final ArrayList<Delivery> waiting = new ArrayList<>();
+    private static boolean frameScheduled;
+    private static final Runnable broadcastFrame = CheckedRuntime::advanceBroadcast;
+
+    private static final class Delivery implements Runnable {
+        private PendingResult result;
+
+        Delivery(PendingResult result) {
+            this.result = result;
+        }
+
+        @Override
+        public void run() {
+            Log.e("Ziran", "Android broadcast exceeded its execution deadline");
+            finish();
+        }
+
+        void finish() {
+            if (result == null) return;
+            dispatcher.removeCallbacks(this);
+            waiting.remove(this);
+            result.finish();
+            result = null;
+        }
+
+        void accepted(String reply) {
+            if (result == null) return;
+            if ("pending".equals(reply)) {
+                waiting.add(this);
+                if (!frameScheduled) {
+                    frameScheduled = true;
+                    dispatcher.post(broadcastFrame);
+                }
+            } else {
+                if (!"done".equals(reply)) Log.e("Ziran", "Broadcast handler failed");
+                finish();
+            }
+        }
+    }
+
+    static void broadcast(Context context, String request, PendingResult result) {
+        Delivery delivery = new Delivery(result);
+        try {
+            initialize(context, null);
+            if (request.length() > 1024 * 1024)
+                throw new IllegalArgumentException("Broadcast message exceeds the ZX service limit");
+            dispatcher.postDelayed(delivery, 8500);
+            post(() -> {
+                String reply = runtimeInstalledService(BROADCAST, request, true);
+                dispatcher.post(() -> delivery.accepted(reply));
+            });
+            ownedByService = true;
+        } catch (RuntimeException | Error error) {
+            delivery.finish();
+            throw error;
+        }
+    }
+
+    private static void advanceBroadcast() {
+        if (waiting.isEmpty()) {
+            frameScheduled = false;
+            return;
+        }
+        // A completed frame cannot acknowledge requests queued behind it.
+        ArrayList<Delivery> batch = new ArrayList<>(waiting);
+        post(() -> {
+            boolean more = runtimeServiceFrame(BROADCAST);
+            dispatcher.post(() -> {
+                if (!more) {
+                    for (Delivery delivery : batch) delivery.finish();
+                }
+                frameScheduled = !waiting.isEmpty();
+                if (frameScheduled)
+                    dispatcher.postDelayed(broadcastFrame, SERVICE_FRAME_INTERVAL_MS);
+            });
+        });
+    }
+
     static String dispatch(Context context, String id, String request) {
         initialize(context, null);
         boolean operation = !request.equals("api");
         String reply = nativeInstalledService(id, request, operation);
         if (reply != null) {
-            ownedByProvider = true;
+            ownedByService = true;
             if (operation && pendingService == null) {
                 pendingService = id;
                 dispatcher.post(serviceFrame);

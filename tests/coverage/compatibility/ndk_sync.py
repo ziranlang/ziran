@@ -3,8 +3,9 @@
 import ndk_io
 import ndk_lock_cases
 import ndk_semaphore_cases
+import ndk_thread_cases
 
-SUITES = (ndk_lock_cases, ndk_semaphore_cases)
+SUITES = (ndk_lock_cases, ndk_semaphore_cases, ndk_thread_cases)
 INPUTS = (*SUITES, ndk_io)
 LIBRARIES = {}
 

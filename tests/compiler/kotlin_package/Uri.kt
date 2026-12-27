@@ -38,4 +38,11 @@ fun main() {
     println(failure.isFailure)
     println(result.getOrDefault(next()))
     println(calls)
+    println(result.getOrElse { next() })
+    println(calls)
+    println(failure.getOrElse { if (it === failure.exceptionOrNull()) next() else -1 })
+    println(calls)
+    println(runCatching { URI("relative").host }.getOrElse { "missing" })
+    println(runCatching { URI("%invalid").host }.getOrElse { "Invalid host" })
+    println(runCatching { failure.getOrElse { error("callback") } }.isFailure)
 }

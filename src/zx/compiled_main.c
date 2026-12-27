@@ -20,11 +20,6 @@ void zx_host_prepare(ZxRuntime *);
 void zx_windows_error_log(void);
 #endif
 
-static void write_stdout(void *host, const char *text, size_t length) {
-  (void)host;
-  fwrite(text, 1, length, stdout);
-}
-
 #ifdef ZIRAN_UI_HOST
 extern double (*zx_ui_timers)(ZxRuntime *, int run);
 void zx_ui_timers_install(ZxRuntime *);
@@ -108,7 +103,8 @@ int main(void) {
   /* The linker keeps zx_image read-only for the life of this process. */
   zx_load_static(&r, zx_image, zx_image_size);
   zx_host_prepare(&r);
-  r.write = write_stdout;
+  /* Leave ordinary stdout with the runtime so explicit flushes and write
+   * failures reach the stream. Installed app requests redirect below. */
 #ifdef ZIRAN_PREPARE_SERVICES
   ZIRAN_PREPARE_SERVICES(&r, NULL);
 #endif

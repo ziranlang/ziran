@@ -8,7 +8,7 @@ COMMAND gets a new, empty HOME, XDG_DATA_HOME, XDG_CONFIG_HOME, XDG_CACHE_HOME, 
 XDG_RUNTIME_DIR and ZX_NAMESPACE_ROOT, a display and a session bus of its own, and a network that
 holds only this computer's loopback. The kernel (Landlock) keeps it from every socket that was
 there before, so from the user's session bus and keyring. Of the user's home and of other disks
-(/mnt, /media, /srv) it sees only tools, the folder that holds the ziran checkout, and the project
+(/mnt, /media, /srv) it sees only tools, the SDK, sibling project sources, and the project
 it is started in; in the home it changes nothing. Everything it started ends with it and its
 folders go.
 
@@ -154,6 +154,15 @@ def restrict(homes, own):
     for path in projects(homes):
         at_home = any(path.is_relative_to(home) for home in homes)
         allow(path, READ if at_home else READ | WRITE)
+    # In Projects/ziran/ziran, sibling applications live in other organizations.
+    # Keep those dependencies read-only. Only projects() grants writable paths.
+    checkout = DISPLAY.parents[1]
+    workspace = checkout.parents[1]
+    if checkout.parts[-3:] == ('Projects', 'ziran', 'ziran'):
+        for org in ('waozi', 'kryon', 'taijios'):
+            directory = workspace / org
+            if not directory.is_symlink() and directory.is_dir():
+                allow(directory, READ)
     for path in os.environ.get('PATH', '').split(':'):
         path = Path(path or '/').resolve()
         if any(path.is_relative_to(disk) for disk in CLOSED):

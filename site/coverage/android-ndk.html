@@ -183,7 +183,7 @@
               aria-labelledby="android-ndk-diagram-title"
             >
               <title id="android-ndk-diagram-title">
-                Android NDK · 3,534 passed, 0 failing, 14,919 untested
+                Android NDK · 3,801 passed, 0 failing, 14,652 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -191,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="52.94587 276.46015"
+                stroke-dasharray="56.94603 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -200,16 +200,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-52.94587"
+                stroke-dashoffset="-56.94603"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">19.2%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">20.6%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android NDK">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  >3,534</strong
+                  >3,801</strong
                 >
               </li>
               <li>
@@ -217,7 +217,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >14,919</strong
+                  >14,652</strong
                 >
               </li>
             </ul>
@@ -256,6 +256,19 @@
           arm-linux-androideabi.
         </p>
         <p>
+          Stream checks on i686-linux-android, x86_64-linux-android,
+          arm-linux-androideabi exercise fixed and growing buffers, wide conversion
+          errors, shared descriptor offsets, recursive locking on one thread, formatted
+          output, callback retries and close failures.
+        </p>
+        <p>
+          Single-thread checks on i686-linux-android, x86_64-linux-android,
+          arm-linux-androideabi exercise mutex ownership and recursion, read and write
+          exclusion, semaphore counts, timed waits, thread identity, local keys and
+          one-time callbacks. Timings include finite waits. These checks exclude thread
+          creation, cross-thread wakeups, process sharing and thread exit destructors.
+        </p>
+        <p>
           Readiness checks on i686-linux-android, x86_64-linux-android exercise pipes,
           event counters, blocked signals and level, edge and one-shot notifications.
           Timings include finite waits. Clock checks compare readings in the same time
@@ -274,16 +287,16 @@
           Android warning delivery are outside these measurements.
         </p>
         <p>
-          The quick exit program on i686-linux-android, x86_64-linux-android checks the
-          exact order of repeated callbacks. A callback terminates the process with a
-          new status. Descriptor writes must survive while pending stream output and
-          older handlers stay silent.
+          The quick exit program on i686-linux-android, x86_64-linux-android,
+          arm-linux-androideabi checks the exact order of repeated callbacks. A callback
+          terminates the process with a new status. Descriptor writes must survive while
+          pending stream output and older handlers stay silent.
         </p>
         <p>
-          The standard stream checks on i686-linux-android, x86_64-linux-android compare
-          exact wide output and return counts, error messages and line reads from fixed
-          input files. Normal exit must run both handlers in reverse registration order
-          and return status zero.
+          The standard stream checks on i686-linux-android, x86_64-linux-android,
+          arm-linux-androideabi compare exact wide output and return counts, error
+          messages and line reads from fixed input files. Normal exit must run both
+          handlers in reverse registration order and return status zero.
         </p>
         <p>
           The DNS and generator program checks names, compression pointers, message
@@ -355,21 +368,21 @@
               </tr>
               <tr>
                 <th scope="row">arm-linux-androideabi</th>
-                <td>1,096</td>
+                <td>1,191</td>
                 <td>0</td>
-                <td>3,568</td>
+                <td>3,473</td>
               </tr>
               <tr>
                 <th scope="row">i686-linux-android</th>
-                <td>1,219</td>
+                <td>1,305</td>
                 <td>0</td>
-                <td>3,418</td>
+                <td>3,332</td>
               </tr>
               <tr>
                 <th scope="row">x86_64-linux-android</th>
-                <td>1,219</td>
+                <td>1,305</td>
                 <td>0</td>
-                <td>3,357</td>
+                <td>3,271</td>
               </tr>
             </tbody>
           </table>
@@ -433,12 +446,12 @@
               </tr>
               <tr>
                 <th scope="row">Standard streams and exit</th>
-                <td>38</td>
-                <td>1.455</td>
-                <td>1.446</td>
-                <td>3.301</td>
-                <td>2.594</td>
-                <td>Untested</td>
+                <td>57</td>
+                <td>1.460</td>
+                <td>1.448</td>
+                <td>3.467</td>
+                <td>2.857</td>
+                <td>64.179</td>
               </tr>
               <tr>
                 <th scope="row">DNS and generator</th>
@@ -478,12 +491,30 @@
               </tr>
               <tr>
                 <th scope="row">Quick exit and descriptor output</th>
-                <td>6</td>
-                <td>1.362</td>
-                <td>1.361</td>
-                <td>1.794</td>
-                <td>1.693</td>
-                <td>Untested</td>
+                <td>9</td>
+                <td>1.320</td>
+                <td>1.308</td>
+                <td>1.712</td>
+                <td>1.795</td>
+                <td>58.710</td>
+              </tr>
+              <tr>
+                <th scope="row">Memory, descriptor and cookie streams</th>
+                <td>231</td>
+                <td>1.520</td>
+                <td>1.507</td>
+                <td>5.723</td>
+                <td>3.624</td>
+                <td>70.495</td>
+              </tr>
+              <tr>
+                <th scope="row">Single-thread synchronization</th>
+                <td>384</td>
+                <td>21.918</td>
+                <td>21.725</td>
+                <td>25.272</td>
+                <td>24.000</td>
+                <td>83.656</td>
               </tr>
               <tr>
                 <th scope="row">Descriptor waits, clocks and identity</th>
@@ -1608,6 +1639,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:_exit@@LIBC</th>
+                <td>override status and skip older handlers and pending stdout</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:_flushlbf@@LIBC</th>
                 <td>flush line and fully buffered streams</td>
                 <td>Passed</td>
@@ -1726,6 +1763,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:at_quick_exit@@LIBC</th>
+                <td>register repeated handlers and run them in reverse order</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:atof@@LIBC</th>
                 <td>
                   atof(&quot;-3.25tail&quot;) · atof(&quot; +0.5&quot;) ·
@@ -1796,6 +1839,12 @@
                 <td>
                   0x0 · 0x3a9 · 0xd800 · 0x1f600 · 0x10ffff · outside four-byte range
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:call_once@@LIBC_R</th>
+                <td>each independent control initializes exactly once</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -1922,6 +1971,36 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:cnd_broadcast@@LIBC_R</th>
+                <td>unobserved signals do not prevent timeout or reacquisition</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:cnd_destroy@@LIBC_R</th>
+                <td>unobserved signals do not prevent timeout or reacquisition</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:cnd_init@@LIBC_R</th>
+                <td>unobserved signals do not prevent timeout or reacquisition</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:cnd_signal@@LIBC_R</th>
+                <td>unobserved signals do not prevent timeout or reacquisition</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:cnd_timedwait@@LIBC_R</th>
+                <td>unobserved signals do not prevent timeout or reacquisition</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:creat64@@LIBC</th>
                 <td>create then truncate</td>
                 <td>Passed</td>
@@ -1980,6 +2059,16 @@
                 <td>
                   offset 12 · offset 24 · cycle · invalid offset · truncated label ·
                   root presentation
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:dprintf@@LIBC</th>
+                <td>
+                  padding, embedded NUL and mixed arguments · invalid descriptor · pipe
+                  write leaves descriptor open · maximum signed descriptor · write to
+                  read-only descriptor
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -2070,6 +2159,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:exit@@LIBC</th>
+                <td>zero status and two handlers in reverse order</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:faccessat@@LIBC</th>
                 <td>
                   access via link F_OK · access via link R_OK · access via link X_OK
@@ -2104,6 +2199,17 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:fcntl@@LIBC</th>
                 <td>descriptor flags independent and status flags shared</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fdopen@@LIBC</th>
+                <td>
+                  adopt existing offset, read back and close · write mode does not
+                  truncate · appends after backward seek · read and write ends of a pipe
+                  · invalid mode preserves descriptor · bad descriptor · incompatible
+                  mode preserves descriptor
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -2233,6 +2339,52 @@
                 <th scope="row">arm-linux-androideabi/libc.so:fgetws@@LIBC</th>
                 <td>
                   line break after abc, capacity 3 · line break after abc, capacity 8
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fileno@@LIBC</th>
+                <td>
+                  standard channels · temporary file shares offset and closes descriptor
+                  · buffer-only stream has no descriptor · named file after unlink with
+                  independent duplicate
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:fileno_unlocked@@LIBC_N
+                </th>
+                <td>
+                  standard channels · temporary file shares offset and closes descriptor
+                  · buffer-only stream has no descriptor · named file after unlink with
+                  independent duplicate
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:flockfile@@LIBC</th>
+                <td>recursive acquisition and unlocked I/O</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fmemopen@@LIBC</th>
+                <td>
+                  read entire buffer including embedded zeros and untouched tail ·
+                  update keeps unwritten bytes and does not take ownership · w exact
+                  payload, terminator and retained tail · w+ exact payload, terminator
+                  and retained tail · wb+ exact payload, terminator and retained tail ·
+                  a writes append despite backward seek · a+ writes append despite
+                  backward seek · private backing store and binary round trip · reject
+                  negative and oversized seeks without changing position · reject
+                  invalid mode · w full buffer reports ENOSPC on flush · w+ full buffer
+                  reports ENOSPC on flush · r+ full buffer reports ENOSPC on flush · a
+                  full buffer reports ENOSPC on flush · a+ full buffer reports ENOSPC on
+                  flush · one-byte store has space only for the terminator
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -2485,6 +2637,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:ftrylockfile@@LIBC</th>
+                <td>recursive acquisition and unlocked I/O</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:fts_children@@LIBC</th>
                 <td>
                   root list before traversal · sorted child list 0 · sorted child list
@@ -2539,6 +2697,38 @@
                 <td>
                   0, max descriptors 1, stop 0 · 0, max descriptors 3, stop 2 · reject
                   zero descriptor budget
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:funlockfile@@LIBC</th>
+                <td>recursive acquisition and unlocked I/O</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:funopen64@@LIBC_N</th>
+                <td>
+                  short writes retried, seek, short reads and close once · bad seek
+                  keeps current cursor · reject missing read and write callbacks ·
+                  reader failure sets error instead of EOF · flush failure closes once ·
+                  failure returned by close · write only, no seek hook · failure during
+                  close flush still runs close hook · clear error and retry after failed
+                  write
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:funopen@@LIBC</th>
+                <td>
+                  short writes retried, seek, short reads and close once · bad seek
+                  keeps current cursor · reject missing read and write callbacks ·
+                  reader failure sets error instead of EOF · flush failure closes once ·
+                  failure returned by close · write only, no seek hook · failure during
+                  close flush still runs close hook · clear error and retry after failed
+                  write
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -2713,6 +2903,14 @@
                 <td>
                   permutation, flag, abbreviated name and terminator · ambiguous prefix,
                   exact match, optional and missing argument
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:gets@@LIBC</th>
+                <td>
+                  two lines · empty line · final line without newline · empty file
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -3953,6 +4151,49 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:mtx_destroy@@LIBC_R</th>
+                <td>recursive ownership survives nested try and release</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:mtx_init@@LIBC_R</th>
+                <td>
+                  recursive ownership survives nested try and release · invalid mode 0 ·
+                  invalid mode mtx_recursive · invalid mode mtx_timed|mtx_plain ·
+                  invalid mode mtx_timed|mtx_plain|mtx_recursive · invalid mode 8
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:mtx_lock@@LIBC_R</th>
+                <td>recursive ownership survives nested try and release</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:mtx_timedlock@@LIBC_R</th>
+                <td>immediate success then absolute deadline</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:mtx_trylock@@LIBC_R</th>
+                <td>
+                  recursive ownership survives nested try and release · plain mutex is
+                  busy
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:mtx_unlock@@LIBC_R</th>
+                <td>recursive ownership survives nested try and release</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:newlocale@@LIBC</th>
                 <td>C locale and invalid name</td>
                 <td>Passed</td>
@@ -4079,6 +4320,32 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:open_memstream@@LIBC</th>
+                <td>
+                  empty close returns an owned terminated string · flush then grow and
+                  close · forward seek fills gap with zeros · binary data, formatted
+                  append and ownership after close · backward seek updates size but
+                  preserves the rest of the buffer · flush all streams publishes pending
+                  writes
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:open_wmemstream@@LIBC</th>
+                <td>
+                  empty close returns an owned terminated string · flush then grow and
+                  close · forward seek fills gap with zeros · 1 copies of 955 retain
+                  converted prefix on flush failure · 4 copies of 955 retain converted
+                  prefix on flush failure · 1 copies of 0x1f642 retain converted prefix
+                  on flush failure · 4 copies of 0x1f642 retain converted prefix on
+                  flush failure · zero character prevents progress on flush · failed
+                  flush stops seek, next character follows converted prefix
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:openat64@@LIBC</th>
                 <td>
                   exclusive create and reopen · missing file, no creation · truncate and
@@ -4131,6 +4398,15 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:optreset@@LIBC</th>
                 <td>restart in the middle of a cluster</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:perror@@LIBC</th>
+                <td>
+                  ENOENT with prefix &quot;file&quot; · EACCES with prefix &quot;&quot;
+                  · EINVAL with prefix NULL
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -4569,6 +4845,33 @@
               </tr>
               <tr>
                 <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_barrier_destroy@@LIBC_N
+                </th>
+                <td>single participant receives serial return on every cycle</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_barrier_init@@LIBC_N
+                </th>
+                <td>
+                  single participant receives serial return on every cycle · zero
+                  participants
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_barrier_wait@@LIBC_N
+                </th>
+                <td>single participant receives serial return on every cycle</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
                   arm-linux-androideabi/libc.so:pthread_barrierattr_destroy@@LIBC_N
                 </th>
                 <td>initialize, change, destroy and initialize again</td>
@@ -4601,6 +4904,72 @@
                 <td>
                   default, PTHREAD_PROCESS_SHARED, independent object and write initial
                   value · value other than shared resets to private
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_cond_broadcast@@LIBC
+                </th>
+                <td>notification before wait is not a permit</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_cond_clockwait@@LIBC_R
+                </th>
+                <td>
+                  CLOCK_MONOTONIC timeout restores mutex ownership · CLOCK_MONOTONIC
+                  malformed deadline leaves mutex held · CLOCK_REALTIME timeout restores
+                  mutex ownership · CLOCK_REALTIME malformed deadline leaves mutex held
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_cond_destroy@@LIBC
+                </th>
+                <td>reuse after notifications</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_cond_init@@LIBC
+                </th>
+                <td>use monotonic clock selected by attributes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_cond_signal@@LIBC
+                </th>
+                <td>notification before wait is not a permit</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_cond_timedwait@@LIBC
+                </th>
+                <td>
+                  CLOCK_REALTIME timeout restores mutex ownership · CLOCK_REALTIME
+                  malformed deadline leaves mutex held
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_cond_timedwait_monotonic_np@@LIBC
+                </th>
+                <td>
+                  CLOCK_MONOTONIC timeout restores mutex ownership · CLOCK_MONOTONIC
+                  malformed deadline leaves mutex held
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -4661,6 +5030,140 @@
                   default, PTHREAD_PROCESS_SHARED, independent object and write initial
                   value · reject -1 without changing state
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:pthread_equal@@LIBC</th>
+                <td>same caller and kernel thread ID</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_getcpuclockid@@LIBC
+                </th>
+                <td>same time domain as current thread CPU clock</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_getspecific@@LIBC
+                </th>
+                <td>independent bindings and deletion without destructor</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_gettid_np@@LIBC
+                </th>
+                <td>same caller and kernel thread ID</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_key_create@@LIBC
+                </th>
+                <td>
+                  independent bindings and deletion without destructor · no value
+                  survives deletion and reallocation
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_key_delete@@LIBC
+                </th>
+                <td>independent bindings and deletion without destructor</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_mutex_clocklock@@LIBC_R
+                </th>
+                <td>
+                  CLOCK_REALTIME immediate acquisition before timeout validation ·
+                  CLOCK_REALTIME contended deadline keeps original lock · CLOCK_REALTIME
+                  malformed deadline while busy · CLOCK_MONOTONIC immediate acquisition
+                  before timeout validation · CLOCK_MONOTONIC contended deadline keeps
+                  original lock · CLOCK_MONOTONIC malformed deadline while busy ·
+                  invalid clock leaves mutex unlocked
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_mutex_destroy@@LIBC
+                </th>
+                <td>destroy and initialize the same object again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_mutex_init@@LIBC
+                </th>
+                <td>
+                  NORMAL attribute survives destruction · ERRORCHECK attribute survives
+                  destruction · RECURSIVE attribute survives destruction
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_mutex_lock@@LIBC
+                </th>
+                <td>
+                  error checking detects self-deadlock and preserves errno · recursive
+                  nesting and final release
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_mutex_timedlock@@LIBC
+                </th>
+                <td>
+                  CLOCK_REALTIME immediate acquisition before timeout validation ·
+                  CLOCK_REALTIME contended deadline keeps original lock · CLOCK_REALTIME
+                  malformed deadline while busy
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_mutex_timedlock_monotonic_np@@LIBC_P
+                </th>
+                <td>
+                  CLOCK_MONOTONIC immediate acquisition before timeout validation ·
+                  CLOCK_MONOTONIC contended deadline keeps original lock ·
+                  CLOCK_MONOTONIC malformed deadline while busy
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_mutex_trylock@@LIBC
+                </th>
+                <td>Bionic recursion limit and recovery · busy then available</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_mutex_unlock@@LIBC
+                </th>
+                <td>error checking rejects missing ownership</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -4748,6 +5251,139 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:pthread_once@@LIBC</th>
+                <td>each independent control initializes exactly once</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlock_clockrdlock@@LIBC_R
+                </th>
+                <td>
+                  CLOCK_MONOTONIC available with past deadline · CLOCK_MONOTONIC writer
+                  cannot take read lock · CLOCK_REALTIME available with past deadline ·
+                  CLOCK_REALTIME writer cannot take read lock
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlock_clockwrlock@@LIBC_R
+                </th>
+                <td>
+                  CLOCK_MONOTONIC available with past deadline · CLOCK_MONOTONIC upgrade
+                  times out with read lock held · CLOCK_REALTIME available with past
+                  deadline · CLOCK_REALTIME upgrade times out with read lock held
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlock_destroy@@LIBC
+                </th>
+                <td>reuse after destruction</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlock_init@@LIBC
+                </th>
+                <td>writer preference attribute</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlock_rdlock@@LIBC
+                </th>
+                <td>two readers exclude a writer until the final release</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlock_timedrdlock@@LIBC
+                </th>
+                <td>
+                  CLOCK_REALTIME available with past deadline · CLOCK_REALTIME writer
+                  cannot take read lock
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlock_timedrdlock_monotonic_np@@LIBC_P
+                </th>
+                <td>
+                  CLOCK_MONOTONIC available with past deadline · CLOCK_MONOTONIC writer
+                  cannot take read lock
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlock_timedwrlock@@LIBC
+                </th>
+                <td>
+                  CLOCK_REALTIME available with past deadline · CLOCK_REALTIME upgrade
+                  times out with read lock held
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlock_timedwrlock_monotonic_np@@LIBC_P
+                </th>
+                <td>
+                  CLOCK_MONOTONIC available with past deadline · CLOCK_MONOTONIC upgrade
+                  times out with read lock held
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlock_tryrdlock@@LIBC
+                </th>
+                <td>
+                  two readers exclude a writer until the final release · both tries are
+                  busy under the write lock
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlock_trywrlock@@LIBC
+                </th>
+                <td>two readers exclude a writer until the final release</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlock_unlock@@LIBC
+                </th>
+                <td>two readers exclude a writer until the final release</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_rwlock_wrlock@@LIBC
+                </th>
+                <td>writer deadlock detection</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">
                   arm-linux-androideabi/libc.so:pthread_rwlockattr_destroy@@LIBC
                 </th>
@@ -4808,6 +5444,20 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:pthread_self@@LIBC</th>
+                <td>same caller and kernel thread ID</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_setspecific@@LIBC
+                </th>
+                <td>independent bindings and deletion without destructor</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">
                   arm-linux-androideabi/libc.so:pthread_sigmask64@@LIBC_P
                 </th>
@@ -4829,6 +5479,46 @@
                   SIGSTOP · block and unblock SIGWINCH · block and unblock SIGSYS ·
                   invalid operation -1 · invalid operation 3 · invalid operation 99
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_spin_destroy@@LIBC_N
+                </th>
+                <td>exclusive access followed by reuse</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_spin_init@@LIBC_N
+                </th>
+                <td>exclusive access followed by reuse</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_spin_lock@@LIBC_N
+                </th>
+                <td>exclusive access followed by reuse</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_spin_trylock@@LIBC_N
+                </th>
+                <td>exclusive access followed by reuse</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:pthread_spin_unlock@@LIBC_N
+                </th>
+                <td>exclusive access followed by reuse</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -4867,6 +5557,12 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:putwc@@LIBC</th>
                 <td>wide character 65 · wide character 90</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:putwchar@@LIBC</th>
+                <td>U+0021 · U+03BB · U+1F642</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -4912,6 +5608,12 @@
                   qsort(values, 0, sizeof(int), compare_int) · qsort(values, 1,
                   sizeof(int), compare_int) · qsort(values, 5, sizeof(int), compare_int)
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:quick_exit@@LIBC</th>
+                <td>dispatch the quick stack without the normal exit handler</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -5112,6 +5814,78 @@
                   readdir · cursor 5 using readdir · cursor 0 using readdir64 · cursor 1
                   using readdir64 · cursor 3 using readdir64 · cursor 5 using readdir64
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:sem_clockwait@@LIBC_R</th>
+                <td>
+                  CLOCK_MONOTONIC consume even with expired deadline · CLOCK_MONOTONIC
+                  empty finite timeout and reuse · CLOCK_MONOTONIC invalid timeout ·
+                  CLOCK_REALTIME consume even with expired deadline · CLOCK_REALTIME
+                  empty finite timeout and reuse · CLOCK_REALTIME invalid timeout ·
+                  unsupported clock CLOCK_THREAD_CPUTIME_ID · unsupported clock
+                  CLOCK_BOOTTIME · unsupported clock -1
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:sem_destroy@@LIBC</th>
+                <td>destroy with surplus permits and reuse</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:sem_getvalue@@LIBC</th>
+                <td>balanced and unbalanced operations</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:sem_init@@LIBC</th>
+                <td>
+                  initial count 0 · initial count 1 · initial count 73 · initial count
+                  SEM_VALUE_MAX · out of range
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:sem_post@@LIBC</th>
+                <td>overflow leaves the maximum intact</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:sem_timedwait@@LIBC</th>
+                <td>
+                  CLOCK_REALTIME consume even with expired deadline · CLOCK_REALTIME
+                  empty finite timeout and reuse · CLOCK_REALTIME invalid timeout
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libc.so:sem_timedwait_monotonic_np@@LIBC_P
+                </th>
+                <td>
+                  CLOCK_MONOTONIC consume even with expired deadline · CLOCK_MONOTONIC
+                  empty finite timeout and reuse · CLOCK_MONOTONIC invalid timeout
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:sem_trywait@@LIBC</th>
+                <td>no permit then one permit</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:sem_wait@@LIBC</th>
+                <td>consume previously posted permits exactly once</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -6040,6 +6814,24 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:thrd_current@@LIBC_R</th>
+                <td>C11 and POSIX identify the same calling thread</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:thrd_equal@@LIBC_R</th>
+                <td>C11 and POSIX identify the same calling thread</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:thrd_sleep@@LIBC_R</th>
+                <td>positive relative wait · negative duration</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:time@@LIBC</th>
                 <td>time pointer equals return value</td>
                 <td>Passed</td>
@@ -6190,6 +6982,30 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:tss_create@@LIBC_R</th>
+                <td>C11 and pthread keys share values, deletion skips destructors</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:tss_delete@@LIBC_R</th>
+                <td>C11 and pthread keys share values, deletion skips destructors</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:tss_get@@LIBC_R</th>
+                <td>C11 and pthread keys share values, deletion skips destructors</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:tss_set@@LIBC_R</th>
+                <td>C11 and pthread keys share values, deletion skips destructors</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:twalk@@LIBC</th>
                 <td>visit order, depths and leaf count</td>
                 <td>Passed</td>
@@ -6265,6 +7081,16 @@
                 <td>
                   &quot;%s&quot;, &quot;&quot; · &quot;%s=%d!&quot;, &quot;ab&quot;, -72
                   · &quot;%090d&quot;, 25
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:vdprintf@@LIBC</th>
+                <td>
+                  padding, embedded NUL and mixed arguments · invalid descriptor · pipe
+                  write leaves descriptor open · maximum signed descriptor · write to
+                  read-only descriptor
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -6347,6 +7173,15 @@
                 <td>
                   &quot;%d:%x&quot; on &quot;-37:Af&quot; · &quot;%d:%x&quot; on
                   &quot;8:q&quot; · &quot;%d:%x&quot; on &quot;x:1&quot;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:vwprintf@@LIBC</th>
+                <td>
+                  signed padding and hex · wide text and literal percent · wide
+                  character and field width · precision and left alignment
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -6925,6 +7760,15 @@
                 <th scope="row">arm-linux-androideabi/libc.so:wmemset@@LIBC</th>
                 <td>
                   wmemset(wide, 937, 0) · wmemset(wide, 937, 1) · wmemset(wide, 937, 4)
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:wprintf@@LIBC</th>
+                <td>
+                  signed padding and hex · wide text and literal percent · wide
+                  character and field width · precision and left alignment
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -10513,6 +11357,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:call_once@@LIBC_R</th>
+                <td>each independent control initializes exactly once</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:calloc@@LIBC</th>
                 <td>
                   calloc(1, sizeof(int)) · calloc(7, sizeof(int)) · calloc(63,
@@ -10686,6 +11536,36 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:cnd_broadcast@@LIBC_R</th>
+                <td>unobserved signals do not prevent timeout or reacquisition</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:cnd_destroy@@LIBC_R</th>
+                <td>unobserved signals do not prevent timeout or reacquisition</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:cnd_init@@LIBC_R</th>
+                <td>unobserved signals do not prevent timeout or reacquisition</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:cnd_signal@@LIBC_R</th>
+                <td>unobserved signals do not prevent timeout or reacquisition</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:cnd_timedwait@@LIBC_R</th>
+                <td>unobserved signals do not prevent timeout or reacquisition</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:copy_file_range@@LIBC_U</th>
                 <td>
                   input NULL, output NULL, count 0 · input NULL, output NULL, count 3 ·
@@ -10760,6 +11640,16 @@
                 <td>
                   offset 12 · offset 24 · cycle · invalid offset · truncated label ·
                   root presentation
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:dprintf@@LIBC</th>
+                <td>
+                  padding, embedded NUL and mixed arguments · invalid descriptor · pipe
+                  write leaves descriptor open · maximum signed descriptor · write to
+                  read-only descriptor
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -11047,6 +11937,17 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:fdopen@@LIBC</th>
+                <td>
+                  adopt existing offset, read back and close · write mode does not
+                  truncate · appends after backward seek · read and write ends of a pipe
+                  · invalid mode preserves descriptor · bad descriptor · incompatible
+                  mode preserves descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:fdopendir@@LIBC</th>
                 <td>transfer only on success</td>
                 <td>Passed</td>
@@ -11180,10 +12081,54 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:fileno@@LIBC</th>
+                <td>
+                  standard channels · temporary file shares offset and closes descriptor
+                  · buffer-only stream has no descriptor · named file after unlink with
+                  independent duplicate
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:fileno_unlocked@@LIBC_N</th>
+                <td>
+                  standard channels · temporary file shares offset and closes descriptor
+                  · buffer-only stream has no descriptor · named file after unlink with
+                  independent duplicate
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:flistxattr@@LIBC</th>
                 <td>
                   two distinct nul-terminated names · short buffer · blank file ·
                   missing target
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:flockfile@@LIBC</th>
+                <td>recursive acquisition and unlocked I/O</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:fmemopen@@LIBC</th>
+                <td>
+                  read entire buffer including embedded zeros and untouched tail ·
+                  update keeps unwritten bytes and does not take ownership · w exact
+                  payload, terminator and retained tail · w+ exact payload, terminator
+                  and retained tail · wb+ exact payload, terminator and retained tail ·
+                  a writes append despite backward seek · a+ writes append despite
+                  backward seek · private backing store and binary round trip · reject
+                  negative and oversized seeks without changing position · reject
+                  invalid mode · w full buffer reports ENOSPC on flush · w+ full buffer
+                  reports ENOSPC on flush · r+ full buffer reports ENOSPC on flush · a
+                  full buffer reports ENOSPC on flush · a+ full buffer reports ENOSPC on
+                  flush · one-byte store has space only for the terminator
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -11470,6 +12415,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:ftrylockfile@@LIBC</th>
+                <td>recursive acquisition and unlocked I/O</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:fts_children@@LIBC</th>
                 <td>
                   root list before traversal · sorted child list 0 · sorted child list
@@ -11524,6 +12475,38 @@
                 <td>
                   0, max descriptors 1, stop 0 · 0, max descriptors 3, stop 2 · reject
                   zero descriptor budget
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:funlockfile@@LIBC</th>
+                <td>recursive acquisition and unlocked I/O</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:funopen64@@LIBC_N</th>
+                <td>
+                  short writes retried, seek, short reads and close once · bad seek
+                  keeps current cursor · reject missing read and write callbacks ·
+                  reader failure sets error instead of EOF · flush failure closes once ·
+                  failure returned by close · write only, no seek hook · failure during
+                  close flush still runs close hook · clear error and retry after failed
+                  write
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:funopen@@LIBC</th>
+                <td>
+                  short writes retried, seek, short reads and close once · bad seek
+                  keeps current cursor · reject missing read and write callbacks ·
+                  reader failure sets error instead of EOF · flush failure closes once ·
+                  failure returned by close · write only, no seek hook · failure during
+                  close flush still runs close hook · clear error and retry after failed
+                  write
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -13199,6 +14182,49 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:mtx_destroy@@LIBC_R</th>
+                <td>recursive ownership survives nested try and release</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:mtx_init@@LIBC_R</th>
+                <td>
+                  recursive ownership survives nested try and release · invalid mode 0 ·
+                  invalid mode mtx_recursive · invalid mode mtx_timed|mtx_plain ·
+                  invalid mode mtx_timed|mtx_plain|mtx_recursive · invalid mode 8
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:mtx_lock@@LIBC_R</th>
+                <td>recursive ownership survives nested try and release</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:mtx_timedlock@@LIBC_R</th>
+                <td>immediate success then absolute deadline</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:mtx_trylock@@LIBC_R</th>
+                <td>
+                  recursive ownership survives nested try and release · plain mutex is
+                  busy
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:mtx_unlock@@LIBC_R</th>
+                <td>recursive ownership survives nested try and release</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:nanosleep@@LIBC</th>
                 <td>
                   invalid -1,0 · invalid 0,-1 · invalid 0,1000000000 · relative sleep
@@ -13329,6 +14355,32 @@
                 <td>
                   exclusive create and reopen · missing file, no creation · truncate and
                   append after seek · refuse final symlink
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:open_memstream@@LIBC</th>
+                <td>
+                  empty close returns an owned terminated string · flush then grow and
+                  close · forward seek fills gap with zeros · binary data, formatted
+                  append and ownership after close · backward seek updates size but
+                  preserves the rest of the buffer · flush all streams publishes pending
+                  writes
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:open_wmemstream@@LIBC</th>
+                <td>
+                  empty close returns an owned terminated string · flush then grow and
+                  close · forward seek fills gap with zeros · 1 copies of 955 retain
+                  converted prefix on flush failure · 4 copies of 955 retain converted
+                  prefix on flush failure · 1 copies of 0x1f642 retain converted prefix
+                  on flush failure · 4 copies of 0x1f642 retain converted prefix on
+                  flush failure · zero character prevents progress on flush · failed
+                  flush stops seek, next character follows converted prefix
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -13972,6 +15024,33 @@
               </tr>
               <tr>
                 <th scope="row">
+                  i686-linux-android/libc.so:pthread_barrier_destroy@@LIBC_N
+                </th>
+                <td>single participant receives serial return on every cycle</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_barrier_init@@LIBC_N
+                </th>
+                <td>
+                  single participant receives serial return on every cycle · zero
+                  participants
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_barrier_wait@@LIBC_N
+                </th>
+                <td>single participant receives serial return on every cycle</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
                   i686-linux-android/libc.so:pthread_barrierattr_destroy@@LIBC_N
                 </th>
                 <td>initialize, change, destroy and initialize again</td>
@@ -14004,6 +15083,70 @@
                 <td>
                   default, PTHREAD_PROCESS_SHARED, independent object and write initial
                   value · value other than shared resets to private
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_cond_broadcast@@LIBC
+                </th>
+                <td>notification before wait is not a permit</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_cond_clockwait@@LIBC_R
+                </th>
+                <td>
+                  CLOCK_MONOTONIC timeout restores mutex ownership · CLOCK_MONOTONIC
+                  malformed deadline leaves mutex held · CLOCK_REALTIME timeout restores
+                  mutex ownership · CLOCK_REALTIME malformed deadline leaves mutex held
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_cond_destroy@@LIBC
+                </th>
+                <td>reuse after notifications</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:pthread_cond_init@@LIBC</th>
+                <td>use monotonic clock selected by attributes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_cond_signal@@LIBC
+                </th>
+                <td>notification before wait is not a permit</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_cond_timedwait@@LIBC
+                </th>
+                <td>
+                  CLOCK_REALTIME timeout restores mutex ownership · CLOCK_REALTIME
+                  malformed deadline leaves mutex held
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_cond_timedwait_monotonic_np@@LIBC
+                </th>
+                <td>
+                  CLOCK_MONOTONIC timeout restores mutex ownership · CLOCK_MONOTONIC
+                  malformed deadline leaves mutex held
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -14064,6 +15207,130 @@
                   default, PTHREAD_PROCESS_SHARED, independent object and write initial
                   value · reject -1 without changing state
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:pthread_equal@@LIBC</th>
+                <td>same caller and kernel thread ID</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_getcpuclockid@@LIBC
+                </th>
+                <td>same time domain as current thread CPU clock</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_getspecific@@LIBC
+                </th>
+                <td>independent bindings and deletion without destructor</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:pthread_gettid_np@@LIBC</th>
+                <td>same caller and kernel thread ID</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:pthread_key_create@@LIBC</th>
+                <td>
+                  independent bindings and deletion without destructor · no value
+                  survives deletion and reallocation
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:pthread_key_delete@@LIBC</th>
+                <td>independent bindings and deletion without destructor</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_mutex_clocklock@@LIBC_R
+                </th>
+                <td>
+                  CLOCK_REALTIME immediate acquisition before timeout validation ·
+                  CLOCK_REALTIME contended deadline keeps original lock · CLOCK_REALTIME
+                  malformed deadline while busy · CLOCK_MONOTONIC immediate acquisition
+                  before timeout validation · CLOCK_MONOTONIC contended deadline keeps
+                  original lock · CLOCK_MONOTONIC malformed deadline while busy ·
+                  invalid clock leaves mutex unlocked
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_mutex_destroy@@LIBC
+                </th>
+                <td>destroy and initialize the same object again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:pthread_mutex_init@@LIBC</th>
+                <td>
+                  NORMAL attribute survives destruction · ERRORCHECK attribute survives
+                  destruction · RECURSIVE attribute survives destruction
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:pthread_mutex_lock@@LIBC</th>
+                <td>
+                  error checking detects self-deadlock and preserves errno · recursive
+                  nesting and final release
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_mutex_timedlock@@LIBC
+                </th>
+                <td>
+                  CLOCK_REALTIME immediate acquisition before timeout validation ·
+                  CLOCK_REALTIME contended deadline keeps original lock · CLOCK_REALTIME
+                  malformed deadline while busy
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_mutex_timedlock_monotonic_np@@LIBC_P
+                </th>
+                <td>
+                  CLOCK_MONOTONIC immediate acquisition before timeout validation ·
+                  CLOCK_MONOTONIC contended deadline keeps original lock ·
+                  CLOCK_MONOTONIC malformed deadline while busy
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_mutex_trylock@@LIBC
+                </th>
+                <td>Bionic recursion limit and recovery · busy then available</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_mutex_unlock@@LIBC
+                </th>
+                <td>error checking rejects missing ownership</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -14151,6 +15418,139 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:pthread_once@@LIBC</th>
+                <td>each independent control initializes exactly once</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlock_clockrdlock@@LIBC_R
+                </th>
+                <td>
+                  CLOCK_MONOTONIC available with past deadline · CLOCK_MONOTONIC writer
+                  cannot take read lock · CLOCK_REALTIME available with past deadline ·
+                  CLOCK_REALTIME writer cannot take read lock
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlock_clockwrlock@@LIBC_R
+                </th>
+                <td>
+                  CLOCK_MONOTONIC available with past deadline · CLOCK_MONOTONIC upgrade
+                  times out with read lock held · CLOCK_REALTIME available with past
+                  deadline · CLOCK_REALTIME upgrade times out with read lock held
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlock_destroy@@LIBC
+                </th>
+                <td>reuse after destruction</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlock_init@@LIBC
+                </th>
+                <td>writer preference attribute</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlock_rdlock@@LIBC
+                </th>
+                <td>two readers exclude a writer until the final release</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlock_timedrdlock@@LIBC
+                </th>
+                <td>
+                  CLOCK_REALTIME available with past deadline · CLOCK_REALTIME writer
+                  cannot take read lock
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlock_timedrdlock_monotonic_np@@LIBC_P
+                </th>
+                <td>
+                  CLOCK_MONOTONIC available with past deadline · CLOCK_MONOTONIC writer
+                  cannot take read lock
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlock_timedwrlock@@LIBC
+                </th>
+                <td>
+                  CLOCK_REALTIME available with past deadline · CLOCK_REALTIME upgrade
+                  times out with read lock held
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlock_timedwrlock_monotonic_np@@LIBC_P
+                </th>
+                <td>
+                  CLOCK_MONOTONIC available with past deadline · CLOCK_MONOTONIC upgrade
+                  times out with read lock held
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlock_tryrdlock@@LIBC
+                </th>
+                <td>
+                  two readers exclude a writer until the final release · both tries are
+                  busy under the write lock
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlock_trywrlock@@LIBC
+                </th>
+                <td>two readers exclude a writer until the final release</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlock_unlock@@LIBC
+                </th>
+                <td>two readers exclude a writer until the final release</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_rwlock_wrlock@@LIBC
+                </th>
+                <td>writer deadlock detection</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">
                   i686-linux-android/libc.so:pthread_rwlockattr_destroy@@LIBC
                 </th>
@@ -14211,6 +15611,20 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:pthread_self@@LIBC</th>
+                <td>same caller and kernel thread ID</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_setspecific@@LIBC
+                </th>
+                <td>independent bindings and deletion without destructor</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">
                   i686-linux-android/libc.so:pthread_sigmask64@@LIBC_P
                 </th>
@@ -14232,6 +15646,46 @@
                   SIGSTOP · block and unblock SIGWINCH · block and unblock SIGSYS ·
                   invalid operation -1 · invalid operation 3 · invalid operation 99
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_spin_destroy@@LIBC_N
+                </th>
+                <td>exclusive access followed by reuse</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_spin_init@@LIBC_N
+                </th>
+                <td>exclusive access followed by reuse</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_spin_lock@@LIBC_N
+                </th>
+                <td>exclusive access followed by reuse</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_spin_trylock@@LIBC_N
+                </th>
+                <td>exclusive access followed by reuse</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:pthread_spin_unlock@@LIBC_N
+                </th>
+                <td>exclusive access followed by reuse</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -14593,6 +16047,78 @@
                   pipe, reader ready at EOF · closed descriptor · negative descriptor
                   count · invalid timeout · expired timeout becomes zero
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sem_clockwait@@LIBC_R</th>
+                <td>
+                  CLOCK_MONOTONIC consume even with expired deadline · CLOCK_MONOTONIC
+                  empty finite timeout and reuse · CLOCK_MONOTONIC invalid timeout ·
+                  CLOCK_REALTIME consume even with expired deadline · CLOCK_REALTIME
+                  empty finite timeout and reuse · CLOCK_REALTIME invalid timeout ·
+                  unsupported clock CLOCK_THREAD_CPUTIME_ID · unsupported clock
+                  CLOCK_BOOTTIME · unsupported clock -1
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sem_destroy@@LIBC</th>
+                <td>destroy with surplus permits and reuse</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sem_getvalue@@LIBC</th>
+                <td>balanced and unbalanced operations</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sem_init@@LIBC</th>
+                <td>
+                  initial count 0 · initial count 1 · initial count 73 · initial count
+                  SEM_VALUE_MAX · out of range
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sem_post@@LIBC</th>
+                <td>overflow leaves the maximum intact</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sem_timedwait@@LIBC</th>
+                <td>
+                  CLOCK_REALTIME consume even with expired deadline · CLOCK_REALTIME
+                  empty finite timeout and reuse · CLOCK_REALTIME invalid timeout
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  i686-linux-android/libc.so:sem_timedwait_monotonic_np@@LIBC_P
+                </th>
+                <td>
+                  CLOCK_MONOTONIC consume even with expired deadline · CLOCK_MONOTONIC
+                  empty finite timeout and reuse · CLOCK_MONOTONIC invalid timeout
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sem_trywait@@LIBC</th>
+                <td>no permit then one permit</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:sem_wait@@LIBC</th>
+                <td>consume previously posted permits exactly once</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -15669,6 +17195,24 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:thrd_current@@LIBC_R</th>
+                <td>C11 and POSIX identify the same calling thread</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:thrd_equal@@LIBC_R</th>
+                <td>C11 and POSIX identify the same calling thread</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:thrd_sleep@@LIBC_R</th>
+                <td>positive relative wait · negative duration</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:time@@LIBC</th>
                 <td>time pointer equals return value</td>
                 <td>Passed</td>
@@ -15837,6 +17381,30 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:tss_create@@LIBC_R</th>
+                <td>C11 and pthread keys share values, deletion skips destructors</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:tss_delete@@LIBC_R</th>
+                <td>C11 and pthread keys share values, deletion skips destructors</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:tss_get@@LIBC_R</th>
+                <td>C11 and pthread keys share values, deletion skips destructors</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:tss_set@@LIBC_R</th>
+                <td>C11 and pthread keys share values, deletion skips destructors</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:twalk@@LIBC</th>
                 <td>visit order, depths and leaf count</td>
                 <td>Passed</td>
@@ -15918,6 +17486,16 @@
                 <td>
                   &quot;%s&quot;, &quot;&quot; · &quot;%s=%d!&quot;, &quot;ab&quot;, -72
                   · &quot;%090d&quot;, 25
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:vdprintf@@LIBC</th>
+                <td>
+                  padding, embedded NUL and mixed arguments · invalid descriptor · pipe
+                  write leaves descriptor open · maximum signed descriptor · write to
+                  read-only descriptor
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -20076,6 +21654,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:call_once@@LIBC_R</th>
+                <td>each independent control initializes exactly once</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:calloc@@LIBC</th>
                 <td>
                   calloc(1, sizeof(int)) · calloc(7, sizeof(int)) · calloc(63,
@@ -20251,6 +21835,36 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:cnd_broadcast@@LIBC_R</th>
+                <td>unobserved signals do not prevent timeout or reacquisition</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:cnd_destroy@@LIBC_R</th>
+                <td>unobserved signals do not prevent timeout or reacquisition</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:cnd_init@@LIBC_R</th>
+                <td>unobserved signals do not prevent timeout or reacquisition</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:cnd_signal@@LIBC_R</th>
+                <td>unobserved signals do not prevent timeout or reacquisition</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:cnd_timedwait@@LIBC_R</th>
+                <td>unobserved signals do not prevent timeout or reacquisition</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">
                   x86_64-linux-android/libc.so:copy_file_range@@LIBC_U
                 </th>
@@ -20327,6 +21941,16 @@
                 <td>
                   offset 12 · offset 24 · cycle · invalid offset · truncated label ·
                   root presentation
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:dprintf@@LIBC</th>
+                <td>
+                  padding, embedded NUL and mixed arguments · invalid descriptor · pipe
+                  write leaves descriptor open · maximum signed descriptor · write to
+                  read-only descriptor
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -20616,6 +22240,17 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:fdopen@@LIBC</th>
+                <td>
+                  adopt existing offset, read back and close · write mode does not
+                  truncate · appends after backward seek · read and write ends of a pipe
+                  · invalid mode preserves descriptor · bad descriptor · incompatible
+                  mode preserves descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:fdopendir@@LIBC</th>
                 <td>transfer only on success</td>
                 <td>Passed</td>
@@ -20751,10 +22386,56 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:fileno@@LIBC</th>
+                <td>
+                  standard channels · temporary file shares offset and closes descriptor
+                  · buffer-only stream has no descriptor · named file after unlink with
+                  independent duplicate
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:fileno_unlocked@@LIBC_N
+                </th>
+                <td>
+                  standard channels · temporary file shares offset and closes descriptor
+                  · buffer-only stream has no descriptor · named file after unlink with
+                  independent duplicate
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:flistxattr@@LIBC</th>
                 <td>
                   two distinct nul-terminated names · short buffer · blank file ·
                   missing target
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:flockfile@@LIBC</th>
+                <td>recursive acquisition and unlocked I/O</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:fmemopen@@LIBC</th>
+                <td>
+                  read entire buffer including embedded zeros and untouched tail ·
+                  update keeps unwritten bytes and does not take ownership · w exact
+                  payload, terminator and retained tail · w+ exact payload, terminator
+                  and retained tail · wb+ exact payload, terminator and retained tail ·
+                  a writes append despite backward seek · a+ writes append despite
+                  backward seek · private backing store and binary round trip · reject
+                  negative and oversized seeks without changing position · reject
+                  invalid mode · w full buffer reports ENOSPC on flush · w+ full buffer
+                  reports ENOSPC on flush · r+ full buffer reports ENOSPC on flush · a
+                  full buffer reports ENOSPC on flush · a+ full buffer reports ENOSPC on
+                  flush · one-byte store has space only for the terminator
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -21041,6 +22722,12 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ftrylockfile@@LIBC</th>
+                <td>recursive acquisition and unlocked I/O</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:fts_children@@LIBC</th>
                 <td>
                   root list before traversal · sorted child list 0 · sorted child list
@@ -21095,6 +22782,38 @@
                 <td>
                   0, max descriptors 1, stop 0 · 0, max descriptors 3, stop 2 · reject
                   zero descriptor budget
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:funlockfile@@LIBC</th>
+                <td>recursive acquisition and unlocked I/O</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:funopen64@@LIBC_N</th>
+                <td>
+                  short writes retried, seek, short reads and close once · bad seek
+                  keeps current cursor · reject missing read and write callbacks ·
+                  reader failure sets error instead of EOF · flush failure closes once ·
+                  failure returned by close · write only, no seek hook · failure during
+                  close flush still runs close hook · clear error and retry after failed
+                  write
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:funopen@@LIBC</th>
+                <td>
+                  short writes retried, seek, short reads and close once · bad seek
+                  keeps current cursor · reject missing read and write callbacks ·
+                  reader failure sets error instead of EOF · flush failure closes once ·
+                  failure returned by close · write only, no seek hook · failure during
+                  close flush still runs close hook · clear error and retry after failed
+                  write
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -22776,6 +24495,49 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:mtx_destroy@@LIBC_R</th>
+                <td>recursive ownership survives nested try and release</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:mtx_init@@LIBC_R</th>
+                <td>
+                  recursive ownership survives nested try and release · invalid mode 0 ·
+                  invalid mode mtx_recursive · invalid mode mtx_timed|mtx_plain ·
+                  invalid mode mtx_timed|mtx_plain|mtx_recursive · invalid mode 8
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:mtx_lock@@LIBC_R</th>
+                <td>recursive ownership survives nested try and release</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:mtx_timedlock@@LIBC_R</th>
+                <td>immediate success then absolute deadline</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:mtx_trylock@@LIBC_R</th>
+                <td>
+                  recursive ownership survives nested try and release · plain mutex is
+                  busy
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:mtx_unlock@@LIBC_R</th>
+                <td>recursive ownership survives nested try and release</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:nanosleep@@LIBC</th>
                 <td>
                   invalid -1,0 · invalid 0,-1 · invalid 0,1000000000 · relative sleep
@@ -23065,6 +24827,32 @@
                 <td>
                   exclusive create and reopen · missing file, no creation · truncate and
                   append after seek · refuse final symlink
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:open_memstream@@LIBC</th>
+                <td>
+                  empty close returns an owned terminated string · flush then grow and
+                  close · forward seek fills gap with zeros · binary data, formatted
+                  append and ownership after close · backward seek updates size but
+                  preserves the rest of the buffer · flush all streams publishes pending
+                  writes
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:open_wmemstream@@LIBC</th>
+                <td>
+                  empty close returns an owned terminated string · flush then grow and
+                  close · forward seek fills gap with zeros · 1 copies of 955 retain
+                  converted prefix on flush failure · 4 copies of 955 retain converted
+                  prefix on flush failure · 1 copies of 0x1f642 retain converted prefix
+                  on flush failure · 4 copies of 0x1f642 retain converted prefix on
+                  flush failure · zero character prevents progress on flush · failed
+                  flush stops seek, next character follows converted prefix
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -23712,6 +25500,33 @@
               </tr>
               <tr>
                 <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_barrier_destroy@@LIBC_N
+                </th>
+                <td>single participant receives serial return on every cycle</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_barrier_init@@LIBC_N
+                </th>
+                <td>
+                  single participant receives serial return on every cycle · zero
+                  participants
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_barrier_wait@@LIBC_N
+                </th>
+                <td>single participant receives serial return on every cycle</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
                   x86_64-linux-android/libc.so:pthread_barrierattr_destroy@@LIBC_N
                 </th>
                 <td>initialize, change, destroy and initialize again</td>
@@ -23744,6 +25559,72 @@
                 <td>
                   default, PTHREAD_PROCESS_SHARED, independent object and write initial
                   value · value other than shared resets to private
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_cond_broadcast@@LIBC
+                </th>
+                <td>notification before wait is not a permit</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_cond_clockwait@@LIBC_R
+                </th>
+                <td>
+                  CLOCK_MONOTONIC timeout restores mutex ownership · CLOCK_MONOTONIC
+                  malformed deadline leaves mutex held · CLOCK_REALTIME timeout restores
+                  mutex ownership · CLOCK_REALTIME malformed deadline leaves mutex held
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_cond_destroy@@LIBC
+                </th>
+                <td>reuse after notifications</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_cond_init@@LIBC
+                </th>
+                <td>use monotonic clock selected by attributes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_cond_signal@@LIBC
+                </th>
+                <td>notification before wait is not a permit</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_cond_timedwait@@LIBC
+                </th>
+                <td>
+                  CLOCK_REALTIME timeout restores mutex ownership · CLOCK_REALTIME
+                  malformed deadline leaves mutex held
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_cond_timedwait_monotonic_np@@LIBC
+                </th>
+                <td>
+                  CLOCK_MONOTONIC timeout restores mutex ownership · CLOCK_MONOTONIC
+                  malformed deadline leaves mutex held
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -23804,6 +25685,140 @@
                   default, PTHREAD_PROCESS_SHARED, independent object and write initial
                   value · reject -1 without changing state
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:pthread_equal@@LIBC</th>
+                <td>same caller and kernel thread ID</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_getcpuclockid@@LIBC
+                </th>
+                <td>same time domain as current thread CPU clock</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_getspecific@@LIBC
+                </th>
+                <td>independent bindings and deletion without destructor</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_gettid_np@@LIBC
+                </th>
+                <td>same caller and kernel thread ID</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_key_create@@LIBC
+                </th>
+                <td>
+                  independent bindings and deletion without destructor · no value
+                  survives deletion and reallocation
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_key_delete@@LIBC
+                </th>
+                <td>independent bindings and deletion without destructor</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_mutex_clocklock@@LIBC_R
+                </th>
+                <td>
+                  CLOCK_REALTIME immediate acquisition before timeout validation ·
+                  CLOCK_REALTIME contended deadline keeps original lock · CLOCK_REALTIME
+                  malformed deadline while busy · CLOCK_MONOTONIC immediate acquisition
+                  before timeout validation · CLOCK_MONOTONIC contended deadline keeps
+                  original lock · CLOCK_MONOTONIC malformed deadline while busy ·
+                  invalid clock leaves mutex unlocked
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_mutex_destroy@@LIBC
+                </th>
+                <td>destroy and initialize the same object again</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_mutex_init@@LIBC
+                </th>
+                <td>
+                  NORMAL attribute survives destruction · ERRORCHECK attribute survives
+                  destruction · RECURSIVE attribute survives destruction
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_mutex_lock@@LIBC
+                </th>
+                <td>
+                  error checking detects self-deadlock and preserves errno · recursive
+                  nesting and final release
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_mutex_timedlock@@LIBC
+                </th>
+                <td>
+                  CLOCK_REALTIME immediate acquisition before timeout validation ·
+                  CLOCK_REALTIME contended deadline keeps original lock · CLOCK_REALTIME
+                  malformed deadline while busy
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_mutex_timedlock_monotonic_np@@LIBC_P
+                </th>
+                <td>
+                  CLOCK_MONOTONIC immediate acquisition before timeout validation ·
+                  CLOCK_MONOTONIC contended deadline keeps original lock ·
+                  CLOCK_MONOTONIC malformed deadline while busy
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_mutex_trylock@@LIBC
+                </th>
+                <td>Bionic recursion limit and recovery · busy then available</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_mutex_unlock@@LIBC
+                </th>
+                <td>error checking rejects missing ownership</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -23891,6 +25906,139 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:pthread_once@@LIBC</th>
+                <td>each independent control initializes exactly once</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlock_clockrdlock@@LIBC_R
+                </th>
+                <td>
+                  CLOCK_MONOTONIC available with past deadline · CLOCK_MONOTONIC writer
+                  cannot take read lock · CLOCK_REALTIME available with past deadline ·
+                  CLOCK_REALTIME writer cannot take read lock
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlock_clockwrlock@@LIBC_R
+                </th>
+                <td>
+                  CLOCK_MONOTONIC available with past deadline · CLOCK_MONOTONIC upgrade
+                  times out with read lock held · CLOCK_REALTIME available with past
+                  deadline · CLOCK_REALTIME upgrade times out with read lock held
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlock_destroy@@LIBC
+                </th>
+                <td>reuse after destruction</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlock_init@@LIBC
+                </th>
+                <td>writer preference attribute</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlock_rdlock@@LIBC
+                </th>
+                <td>two readers exclude a writer until the final release</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlock_timedrdlock@@LIBC
+                </th>
+                <td>
+                  CLOCK_REALTIME available with past deadline · CLOCK_REALTIME writer
+                  cannot take read lock
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlock_timedrdlock_monotonic_np@@LIBC_P
+                </th>
+                <td>
+                  CLOCK_MONOTONIC available with past deadline · CLOCK_MONOTONIC writer
+                  cannot take read lock
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlock_timedwrlock@@LIBC
+                </th>
+                <td>
+                  CLOCK_REALTIME available with past deadline · CLOCK_REALTIME upgrade
+                  times out with read lock held
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlock_timedwrlock_monotonic_np@@LIBC_P
+                </th>
+                <td>
+                  CLOCK_MONOTONIC available with past deadline · CLOCK_MONOTONIC upgrade
+                  times out with read lock held
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlock_tryrdlock@@LIBC
+                </th>
+                <td>
+                  two readers exclude a writer until the final release · both tries are
+                  busy under the write lock
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlock_trywrlock@@LIBC
+                </th>
+                <td>two readers exclude a writer until the final release</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlock_unlock@@LIBC
+                </th>
+                <td>two readers exclude a writer until the final release</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_rwlock_wrlock@@LIBC
+                </th>
+                <td>writer deadlock detection</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">
                   x86_64-linux-android/libc.so:pthread_rwlockattr_destroy@@LIBC
                 </th>
@@ -23951,6 +26099,20 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:pthread_self@@LIBC</th>
+                <td>same caller and kernel thread ID</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_setspecific@@LIBC
+                </th>
+                <td>independent bindings and deletion without destructor</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">
                   x86_64-linux-android/libc.so:pthread_sigmask64@@LIBC_P
                 </th>
@@ -23972,6 +26134,46 @@
                   SIGSTOP · block and unblock SIGWINCH · block and unblock SIGSYS ·
                   invalid operation -1 · invalid operation 3 · invalid operation 99
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_spin_destroy@@LIBC_N
+                </th>
+                <td>exclusive access followed by reuse</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_spin_init@@LIBC_N
+                </th>
+                <td>exclusive access followed by reuse</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_spin_lock@@LIBC_N
+                </th>
+                <td>exclusive access followed by reuse</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_spin_trylock@@LIBC_N
+                </th>
+                <td>exclusive access followed by reuse</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:pthread_spin_unlock@@LIBC_N
+                </th>
+                <td>exclusive access followed by reuse</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -24333,6 +26535,78 @@
                   pipe, reader ready at EOF · closed descriptor · negative descriptor
                   count · invalid timeout · expired timeout becomes zero
                 </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sem_clockwait@@LIBC_R</th>
+                <td>
+                  CLOCK_MONOTONIC consume even with expired deadline · CLOCK_MONOTONIC
+                  empty finite timeout and reuse · CLOCK_MONOTONIC invalid timeout ·
+                  CLOCK_REALTIME consume even with expired deadline · CLOCK_REALTIME
+                  empty finite timeout and reuse · CLOCK_REALTIME invalid timeout ·
+                  unsupported clock CLOCK_THREAD_CPUTIME_ID · unsupported clock
+                  CLOCK_BOOTTIME · unsupported clock -1
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sem_destroy@@LIBC</th>
+                <td>destroy with surplus permits and reuse</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sem_getvalue@@LIBC</th>
+                <td>balanced and unbalanced operations</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sem_init@@LIBC</th>
+                <td>
+                  initial count 0 · initial count 1 · initial count 73 · initial count
+                  SEM_VALUE_MAX · out of range
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sem_post@@LIBC</th>
+                <td>overflow leaves the maximum intact</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sem_timedwait@@LIBC</th>
+                <td>
+                  CLOCK_REALTIME consume even with expired deadline · CLOCK_REALTIME
+                  empty finite timeout and reuse · CLOCK_REALTIME invalid timeout
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:sem_timedwait_monotonic_np@@LIBC_P
+                </th>
+                <td>
+                  CLOCK_MONOTONIC consume even with expired deadline · CLOCK_MONOTONIC
+                  empty finite timeout and reuse · CLOCK_MONOTONIC invalid timeout
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sem_trywait@@LIBC</th>
+                <td>no permit then one permit</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:sem_wait@@LIBC</th>
+                <td>consume previously posted permits exactly once</td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -25413,6 +27687,24 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:thrd_current@@LIBC_R</th>
+                <td>C11 and POSIX identify the same calling thread</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:thrd_equal@@LIBC_R</th>
+                <td>C11 and POSIX identify the same calling thread</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:thrd_sleep@@LIBC_R</th>
+                <td>positive relative wait · negative duration</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:time@@LIBC</th>
                 <td>time pointer equals return value</td>
                 <td>Passed</td>
@@ -25583,6 +27875,30 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:tss_create@@LIBC_R</th>
+                <td>C11 and pthread keys share values, deletion skips destructors</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:tss_delete@@LIBC_R</th>
+                <td>C11 and pthread keys share values, deletion skips destructors</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:tss_get@@LIBC_R</th>
+                <td>C11 and pthread keys share values, deletion skips destructors</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:tss_set@@LIBC_R</th>
+                <td>C11 and pthread keys share values, deletion skips destructors</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:twalk@@LIBC</th>
                 <td>visit order, depths and leaf count</td>
                 <td>Passed</td>
@@ -25664,6 +27980,16 @@
                 <td>
                   &quot;%s&quot;, &quot;&quot; · &quot;%s=%d!&quot;, &quot;ab&quot;, -72
                   · &quot;%090d&quot;, 25
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:vdprintf@@LIBC</th>
+                <td>
+                  padding, embedded NUL and mixed arguments · invalid descriptor · pipe
+                  write leaves descriptor open · maximum signed descriptor · write to
+                  read-only descriptor
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -28701,6 +31027,14 @@
             >Download quick exit and descriptor output measurements</a
           >
           ·
+          <a href="/assets/android-ndk-memstreams.json" download
+            >Download memory, descriptor and cookie streams measurements</a
+          >
+          ·
+          <a href="/assets/android-ndk-sync.json" download
+            >Download single-thread synchronization measurements</a
+          >
+          ·
           <a href="/assets/android-ndk-readiness.json" download
             >Download descriptor waits, clocks and identity measurements</a
           >
@@ -28739,8 +31073,8 @@ npm run coverage:android-ndk -- --posix --moto
 python3 tests/benchmarks/coverage/android_ndk.py --posix --moto
 npm run coverage:android-ndk -- --io --moto
 python3 tests/benchmarks/coverage/android_ndk.py --io --moto
-npm run coverage:android-ndk -- --console
-python3 tests/benchmarks/coverage/android_ndk.py --console
+npm run coverage:android-ndk -- --console --moto
+python3 tests/benchmarks/coverage/android_ndk.py --console --moto
 npm run coverage:android-ndk -- --records --moto
 python3 tests/benchmarks/coverage/android_ndk.py --records --moto
 npm run coverage:android-ndk -- --special --moto
@@ -28749,8 +31083,12 @@ npm run coverage:android-ndk -- --objects --moto
 python3 tests/benchmarks/coverage/android_ndk.py --objects --moto
 npm run coverage:android-ndk -- --fileops --moto
 python3 tests/benchmarks/coverage/android_ndk.py --fileops --moto
-npm run coverage:android-ndk -- --quick
-python3 tests/benchmarks/coverage/android_ndk.py --quick
+npm run coverage:android-ndk -- --quick --moto
+python3 tests/benchmarks/coverage/android_ndk.py --quick --moto
+npm run coverage:android-ndk -- --memstreams --moto
+python3 tests/benchmarks/coverage/android_ndk.py --memstreams --moto
+npm run coverage:android-ndk -- --sync --moto
+python3 tests/benchmarks/coverage/android_ndk.py --sync --moto
 npm run coverage:android-ndk -- --readiness
 python3 tests/benchmarks/coverage/android_ndk.py --readiness
 npm run coverage:android-ndk -- --storage

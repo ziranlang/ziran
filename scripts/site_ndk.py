@@ -27,6 +27,8 @@ try:
     import ndk_quick
     import ndk_storage
     import ndk_readiness
+    import ndk_sync
+    import ndk_memstreams
     import ndk_objects
     import ndk_records
     import ndk_signals
@@ -78,7 +80,7 @@ def validate(report, *, probe=None):
         modules = getattr(probe, 'INPUTS', probe.SUITES)
         expected.update(('android_ndk.py', 'android-ndk.json', Path(probe.__file__).name))
         expected.update(Path(module.__file__).name for module in modules)
-        if probe in (ndk_special, ndk_traps, ndk_objects, ndk_signals, ndk_console, ndk_quick, ndk_storage, ndk_readiness, *FILE_PROBES, ndk_zlib, ndk_gzip):
+        if probe in (ndk_special, ndk_traps, ndk_objects, ndk_signals, ndk_console, ndk_quick, ndk_storage, ndk_readiness, ndk_sync, ndk_memstreams, *FILE_PROBES, ndk_zlib, ndk_gzip):
             expected.update(('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'))
         if probe is ndk_objects:
             expected.update(('modules/text/ziran_text.h', 'iconv.h', 'nl_types.h', 'spawn.h', 'fcntl.h',
@@ -87,6 +89,14 @@ def validate(report, *, probe=None):
             expected.update(('wchar.h', '__wide_io.h', '__format.h', 'locale.h', 'stdarg.h', 'errno.h', '__filesystem.h'))
         if probe is ndk_quick:
             expected.update(('compiled_main.c', 'unistd.h', '__descriptors.h', '__fd_io.h'))
+        if probe is ndk_memstreams:
+            expected.update(('compiled_main.c', '__memstream.h', '__memstream_open.h', '__stream_hooks.h',
+                             '__stream_open.h', '__stream_descriptors.h', '__stream_ext.h', '__multibyte.h',
+                             'wchar.h', '__wide_io.h', '__format.h', '__fd_channels.h'))
+        if probe is ndk_sync:
+            expected.update(('compiled_main.c', 'errno.h', 'limits.h', 'pthread.h', 'threads.h', 'semaphore.h',
+                             '__pthread_locks.h', '__pthread_local.h', '__sync_deadline.h', '__identity.h',
+                             '__clockid.h', '__timespec.h', '__clock_read.h', '__clock_wait.h', *probe.MODULE_INPUTS))
         if probe is ndk_readiness:
             expected.update(('compiled_main.c', 'signal.h', '__signal_mask.h', '__signal_wait.h', '__sigset.h',
                              '__identity.h', '__fd_channels.h', 'sys/eventfd.h', 'sys/signalfd.h', 'sys/uio.h',
@@ -97,7 +107,7 @@ def validate(report, *, probe=None):
                              'sys/sendfile.h', 'sys/uio.h', 'linux/close_range.h', 'linux/fs.h', 'android/fdsan.h', 'linux/xattr.h', 'sys/xattr.h'))
         if probe is ndk_signals:
             expected.update(('signal.h', '__sigset.h', '__signal_mask.h', 'setjmp.h', 'stdlib.h', 'errno.h'))
-        if probe in (*FILE_PROBES, ndk_storage, ndk_readiness, ndk_gzip):
+        if probe in (*FILE_PROBES, ndk_storage, ndk_readiness, ndk_memstreams, ndk_gzip):
             expected.update(('fcntl.h', 'unistd.h', 'stdio.h', '__filesystem.h', '__paths.h', '__file_types.h',
                              '__descriptors.h', '__fd_io.h', '__at_ops.h', 'errno.h'))
         if probe in FILE_PROBES:
@@ -178,6 +188,8 @@ CAPTURES = {
     'objects': (REPORT.with_name('android-ndk-objects.json'), ndk_objects, 'file actions and conversion'),
     'fileops': (REPORT.with_name('android-ndk-fileops.json'), ndk_fileops, 'files and directories'),
     'quick': (REPORT.with_name('android-ndk-quick.json'), ndk_quick, 'quick exit and descriptor output'),
+    'memstreams': (REPORT.with_name('android-ndk-memstreams.json'), ndk_memstreams, 'memory, descriptor and cookie streams'),
+    'sync': (REPORT.with_name('android-ndk-sync.json'), ndk_sync, 'single-thread synchronization'),
     'readiness': (REPORT.with_name('android-ndk-readiness.json'), ndk_readiness, 'descriptor waits, clocks and identity'),
     'storage': (REPORT.with_name('android-ndk-storage.json'), ndk_storage, 'ranges, transfers and ownership'),
     'linkmeta': (REPORT.with_name('android-ndk-linkmeta.json'), ndk_linkmeta, 'links and file metadata'),
@@ -322,6 +334,13 @@ def content(report, scorecard):
             '<p>The I/O program checks explicit stream buffers, option parsing, mount records, '
             'terminal settings, descriptor sets and owner tags, and resolver error messages. '
             f'Its measured targets are {measured["io"]}.</p>'
+            f'<p>Stream checks on {measured["memstreams"]} exercise fixed and growing buffers, '
+            'wide conversion errors, shared descriptor offsets, recursive locking on one thread, '
+            'formatted output, callback retries and close failures.</p>'
+            f'<p>Single-thread checks on {measured["sync"]} exercise mutex ownership and recursion, '
+            'read and write exclusion, semaphore counts, timed waits, thread identity, local keys and '
+            'one-time callbacks. Timings include finite waits. These checks exclude thread creation, '
+            'cross-thread wakeups, process sharing and thread exit destructors.</p>'
             f'<p>Readiness checks on {measured["readiness"]} exercise pipes, event counters, blocked '
             'signals and level, edge and one-shot notifications. Timings include finite waits. Clock '
             'checks compare readings in the same time domain. Identity checks read the executing process, '

@@ -29,9 +29,10 @@ def checks():
             yield advice, kind + ' through EOF', START + (
                 f'ok = !{advice}(fd, 1, 0, POSIX_FADV_{kind}) && {unchanged()};') + FINISH
         for label, args, error in [('unknown advice', 'fd, 0, 1, 99', 'EINVAL'),
+                                   ('negative offset', 'fd, -1, 1, POSIX_FADV_NORMAL', 'EINVAL'),
                                    ('negative length', 'fd, 1, -1, POSIX_FADV_NORMAL', 'EINVAL'),
                                    ('bad descriptor', '-1, 1, 1, POSIX_FADV_NORMAL', 'EBADF')]:
-            yield advice, label, START + f'ok = {advice}({args}) == {error} && {unchanged()};' + FINISH
+            yield advice, label, START + f'errno = EDOM; ok = {advice}({args}) == {error} && errno == EDOM && {unchanged()};' + FINISH
         for posix in (False, True):
             name = ('posix_' if posix else '') + 'fallocate' + suffix
             mode = '' if posix else '0, '
@@ -44,10 +45,10 @@ def checks():
                                            ('negative length', 'fd', '1, -2', 'EINVAL'),
                                            ('closed descriptor', '-1', '0, 1', 'EBADF'),
                                            ('read only', 'rd', '0, 1', 'EBADF')]:
-                test = error if posix else '-1 && errno == ' + error
+                test = error + ' && errno == EDOM' if posix else '-1 && errno == ' + error
                 yield name, label, START + f'''
                     int rd = open("range", O_RDONLY); if (rd < 0) return 4;
-                    ok = {name}({fd}, {mode}{args}) == {test} && {unchanged()};
+                    errno = EDOM; ok = {name}({fd}, {mode}{args}) == {test} && {unchanged()};
                     if (close(rd)) return 5;''' + FINISH
             if posix:
                 continue
@@ -57,6 +58,14 @@ def checks():
                 ok = !{name}(fd, FALLOC_FL_PUNCH_HOLE | FALLOC_FL_KEEP_SIZE, 1, 2) &&
                      lseek(fd, 0, SEEK_CUR) == 2 && pread(fd, b, sizeof b, 0) == 5 &&
                      !memcmp(b, "a\\0\\0deX", 6);''' + FINISH
+            yield name, 'zero existing bytes through EOF and extend', START + f"""
+                ok = !{name}(fd, FALLOC_FL_ZERO_RANGE, 3, 5) &&
+                     lseek(fd, 0, SEEK_CUR) == 2 && pread(fd, b, sizeof b, 0) == 8 &&
+                     !memcmp(b, "abc\\0\\0\\0\\0\\0X", 9);""" + FINISH
+            yield name, 'zero past EOF and preserve size', START + f"""
+                ok = !{name}(fd, FALLOC_FL_ZERO_RANGE | FALLOC_FL_KEEP_SIZE, 3, 5) &&
+                     lseek(fd, 0, SEEK_CUR) == 2 && pread(fd, b, sizeof b, 0) == 5 &&
+                     !memcmp(b, "abc\\0\\0X", 6);""" + FINISH
             for flag, error in [('FALLOC_FL_PUNCH_HOLE', 'EOPNOTSUPP'), ('0x40000000', 'EOPNOTSUPP')]:
                 yield name, 'invalid flags ' + flag, START + (
                     f'ok = {name}(fd, {flag}, 0, 1) == -1 && errno == {error} && {unchanged()};') + FINISH

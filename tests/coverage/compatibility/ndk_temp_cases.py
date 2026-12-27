@@ -24,6 +24,9 @@ def checks():
     yield 'mkdtemp', 'absent parent', '''
         char a[] = "absent/work-XXXXXX"; errno = 0;
         ok = !mkdtemp(a) && errno == ENOENT;'''
+    yield 'mkdtemp', 'too few placeholders', """
+        char a[] = "work-XXXXX"; errno = 0;
+        ok = !mkdtemp(a) && errno == EINVAL && !strcmp(a, "work-XXXXX");"""
     for width in ('', '64'):
         for suffix in ('', '.dat'):
             for flags in ('', 'O_APPEND | O_CLOEXEC'):
@@ -49,6 +52,22 @@ def checks():
                 yield name, 'absent parent', f'''
                     char a[] = "absent/work-XXXXXX{suffix}"; errno = 0;
                     ok = {name}(a{args}) == -1 && errno == ENOENT;'''
+                yield name, 'too few placeholders', f"""
+                    char a[] = "work-XXXXX{suffix}"; errno = 0;
+                    ok = {name}(a{args}) == -1 && errno == EINVAL && !strcmp(a, "work-XXXXX{suffix}");"""
+                if flags:
+                    for flag in ('O_RDWR', 'O_CREAT', 'O_NONBLOCK'):
+                        bad = args.replace(flags, flag)
+                        yield name, f'invalid flags {flag}', f"""
+                            char a[] = "work-XXXXXX{suffix}"; errno = 0;
+                            ok = {name}(a{bad}) == -1 && errno == EINVAL;"""
+                    sync = args.replace(flags, 'O_SYNC')
+                    yield name, 'synchronous writes', f"""
+                        char a[] = "work-XXXXXX{suffix}";
+                        int fd = {name}(a{sync});
+                        if (fd < 0) return 6;
+                        ok = (fcntl(fd, F_GETFL) & O_SYNC) == O_SYNC;
+                        if (close(fd) || unlink(a)) return 7;"""
                 if suffix:
                     for length in (32, -1):
                         bad = args.replace(', 4', f', {length}')

@@ -229,7 +229,7 @@ function visitRange(
 }
 
 // A consumer returning false cancels upstream work before the next result.
-function visit(e: Expr, x: any, env: any, take: (v: any) => boolean): boolean {
+export function visit(e: Expr, x: any, env: any, take: (v: any) => boolean): boolean {
   if (e.op === "call" && e.value === "range" && !env["fn:range/" + e.args.length]) {
     return visitRange(e.args, x, env, take);
   }
@@ -359,7 +359,10 @@ function update(e: Expr, x: any, env: any, change: (v: any) => any): any {
           if (k < 0) {
             k += copy.length;
           }
-          if (k < 0 || k > copy.length + 100000) {
+          if (k < 0) {
+            fail("Out of bounds negative array index");
+          }
+          if (k > copy.length + 100000) {
             unsupported();
           }
           while (copy.length < k) {
@@ -401,6 +404,56 @@ export function addValues(items: any[]): any {
   return sum;
 }
 
+function flattenDepth(items: any[], depth: number, out: any[]): void {
+  for (const item of items) {
+    if (depth && Array.isArray(item)) {
+      flattenDepth(item, depth - 1, out);
+    } else {
+      out.push(item);
+    }
+  }
+}
+
+function bindPattern(
+  patterns: any[][],
+  v: any,
+  x: any,
+  env: any,
+  run: (scope: any) => any[]
+): any[] {
+  const base: any = { ...env };
+  for (const pattern of patterns) {
+    for (const binding of pattern) {
+      base[binding.name] = null;
+    }
+  }
+  for (let i = 0; i < patterns.length; i++) {
+    const scope: any = { ...base };
+    try {
+      for (const binding of patterns[i]) {
+        let value = v;
+        for (const part of binding.path) {
+          const keys = emit(part, x, env);
+          if (keys.length !== 1) {
+            unsupported();
+          }
+          value = index(value, keys[0]);
+        }
+        scope[binding.name] = value;
+      }
+      return run(scope);
+    } catch (e: any) {
+      if (
+        i + 1 === patterns.length ||
+        (!e.jqError && e.message !== "expected object")
+      ) {
+        throw e;
+      }
+    }
+  }
+  return unsupported();
+}
+
 function call(name: string, args: Expr[], x: any, env: any): any[] {
   const out: any[] = [];
   const fn = env["fn:" + name + "/" + args.length];
@@ -409,13 +462,84 @@ function call(name: string, args: Expr[], x: any, env: any): any[] {
     if (depth > 128) {
       unsupported();
     }
-    for (const tuple of product(args, x, env)) {
-      const scope: any = { ...fn.env, depth };
-      scope[fn.key] = fn;
-      for (let i = 0; i < tuple.length; i++) {
-        scope[fn.params[i]] = tuple[i];
+    if (fn.filter) {
+      return emit(fn.filter, x, { ...fn.env, depth });
+    }
+    const values: Expr[] = [];
+    const base: any = { ...fn.env, depth };
+    base[fn.key] = fn;
+    for (let i = 0; i < args.length; i++) {
+      const param = fn.params[i];
+      if (param.startsWith("$")) {
+        values.push(args[i]);
+      } else {
+        base["fn:" + param + "/0"] = { filter: args[i], env };
+      }
+    }
+    for (const tuple of product(values, x, env)) {
+      const scope: any = { ...base };
+      let pos = 0;
+      for (const param of fn.params) {
+        if (param.startsWith("$")) {
+          scope[param] = tuple[pos++];
+        }
       }
       append(out, emit(fn.body, x, scope));
+    }
+    return out;
+  }
+  if ((name === "while" || name === "until") && args.length === 2) {
+    const stack = [x];
+    while (stack.length) {
+      const v = stack.pop();
+      const tests = emit(args[0], v, env);
+      if (tests.length !== 1) {
+        unsupported();
+      }
+      const done = truth(tests[0]) === (name === "until");
+      if (done) {
+        if (name === "until") {
+          out.push(v);
+        }
+        continue;
+      }
+      if (name === "while") {
+        out.push(v);
+      }
+      const next = emit(args[1], v, env);
+      for (let i = next.length - 1; i >= 0; i--) {
+        stack.push(next[i]);
+      }
+    }
+    return out;
+  }
+  if (name === "flatten" && args.length === 1) {
+    for (const depth of emit(args[0], x, env)) {
+      if (!Number.isInteger(depth) || depth < 0) {
+        unsupported();
+      }
+      const flat: any[] = [];
+      flattenDepth(rows(x), depth, flat);
+      out.push(flat);
+    }
+    return out;
+  }
+  if (name === "combinations" && args.length <= 1) {
+    for (const size of args.length ? emit(args[0], x, env) : [x.length]) {
+      if (!Number.isInteger(size) || size < 0) {
+        unsupported();
+      }
+      let tuples: any[][] = [[]];
+      for (let i = 0; i < size; i++) {
+        const next: any[][] = [];
+        for (const tuple of tuples) {
+          for (const item of rows(args.length ? x : x[i])) {
+            next.push([...tuple, item]);
+          }
+        }
+        tuples = next;
+      }
+      append(out, tuples);
     }
     return out;
   }
@@ -552,6 +676,9 @@ function call(name: string, args: Expr[], x: any, env: any): any[] {
   if ((name === "limit" || name === "nth") && args.length === 2) {
     for (const n of emit(args[0], x, env)) {
       if (n < 0) {
+        if (name === "nth") {
+          fail("nth doesn't support negative indices");
+        }
         unsupported();
       }
       if (name === "limit" && n === 0) {
@@ -701,20 +828,21 @@ export function emit(expr: Expr, x: any, env: any): any[] {
     return emit(args[1], x, scope);
   }
   if (op === "reduce" || op === "foreach") {
-    const items = emit(args[0], x, env);
     for (let acc of emit(args[1], x, env)) {
-      const scope: any = { ...env };
-      for (const v of items) {
-        scope[expr.value] = v;
-        const values = emit(args[2], acc, scope);
-        if (values.length !== 1) {
-          unsupported();
-        }
-        acc = values[0];
-        if (op === "foreach") {
-          append(out, args.length === 4 ? emit(args[3], acc, scope) : [acc]);
-        }
-      }
+      visit(args[0], x, env, (v: any) => {
+        const next = bindPattern(expr.value, v, x, env, (scope: any) => {
+          const values = emit(args[2], acc, scope);
+          if (values.length !== 1) {
+            unsupported();
+          }
+          if (op === "foreach") {
+            append(out, args.length === 4 ? emit(args[3], values[0], scope) : values);
+          }
+          return values;
+        });
+        acc = next[0];
+        return true;
+      });
       if (op === "reduce") {
         out.push(acc);
       }
@@ -723,12 +851,17 @@ export function emit(expr: Expr, x: any, env: any): any[] {
   }
   if (op === "catch") {
     try {
-      return emit(args[0], x, env);
+      visit(args[0], x, env, (v: any) => {
+        out.push(v);
+        return true;
+      });
+      return out;
     } catch (e: any) {
       if (!e.jqError) {
         throw e;
       }
-      return emit(args[1], e.value, env);
+      append(out, emit(args[1], e.value, env));
+      return out;
     }
   }
   if (op === "|=") {
@@ -742,7 +875,7 @@ export function emit(expr: Expr, x: any, env: any): any[] {
       })
     ];
   }
-  if (["=", "+=", "-=", "*=", "/="].includes(op)) {
+  if (["=", "+=", "-=", "*=", "/=", "%="].includes(op)) {
     for (const rhs of emit(args[1], x, env)) {
       out.push(
         update(args[0], x, env, (v: any) =>
@@ -778,9 +911,10 @@ export function emit(expr: Expr, x: any, env: any): any[] {
     if (op === "|") {
       append(out, emit(args[1], a, env));
     } else if (op === "bind") {
-      const scope: any = { ...env };
-      scope[expr.value] = a;
-      append(out, emit(args[1], x, scope));
+      append(
+        out,
+        bindPattern(expr.value, a, x, env, (scope: any) => emit(args[1], x, scope))
+      );
     } else if (op === "if") {
       append(out, emit(args[truth(a) ? 1 : 2], x, env));
     } else if (op === "iterate") {

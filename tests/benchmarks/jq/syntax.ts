@@ -19,6 +19,67 @@ function digit(c: string): boolean {
   return c >= "0" && c <= "9";
 }
 
+// Nested strings inside interpolation have their own escapes and parentheses.
+function quoted(text: string, start: number, parts?: Expr[], style = "text"): number {
+  let from = start + 1;
+  for (let i = from; i < text.length; i++) {
+    const c = text.charAt(i);
+    if (c === '"') {
+      if (parts) {
+        parts.push(literal(JSON.parse('"' + text.slice(from, i) + '"')));
+      }
+      return i + 1;
+    }
+    if (c !== "\\") {
+      continue;
+    }
+    if (text.charAt(++i) !== "(") {
+      continue;
+    }
+    if (parts) {
+      parts.push(literal(JSON.parse('"' + text.slice(from, i - 1) + '"')));
+    }
+    const begin = i + 1;
+    let depth = 1;
+    while (++i < text.length) {
+      const v = text.charAt(i);
+      if (v === '"') {
+        i = quoted(text, i) - 1;
+      } else if (v === "(") {
+        depth++;
+      } else if (v === ")" && --depth === 0) {
+        break;
+      }
+    }
+    if (depth) {
+      unsupported();
+    }
+    if (parts) {
+      parts.push(
+        node("|", [
+          compile(text.slice(begin, i)),
+          node("call", [literal(style)], "format")
+        ])
+      );
+    }
+    from = i + 1;
+  }
+  return unsupported();
+}
+
+function stringExpr(text: string, style = "text"): Expr {
+  if (!text.includes("\\(")) {
+    return literal(JSON.parse(text));
+  }
+  const parts: Expr[] = [];
+  quoted(text, 0, parts, style);
+  let result = parts[0];
+  for (let i = 1; i < parts.length; i++) {
+    result = node("+", [result, parts[i]]);
+  }
+  return result;
+}
+
 function tokens(text: string): string[] {
   const out: string[] = [];
   let i = 0;
@@ -35,21 +96,7 @@ function tokens(text: string): string[] {
       continue;
     }
     if (c === '"') {
-      while (i < text.length) {
-        const v = text.charAt(i++);
-        if (v === '"') {
-          break;
-        }
-        if (v === "\\") {
-          if (text.charAt(i) === "(") {
-            unsupported();
-          }
-          i++;
-        }
-      }
-      if (i > text.length || text.charAt(i - 1) !== '"') {
-        unsupported();
-      }
+      i = quoted(text, start);
     } else if (letter(c) || c === "$") {
       while (letter(text.charAt(i)) || digit(text.charAt(i))) {
         i++;
@@ -74,7 +121,7 @@ function tokens(text: string): string[] {
         }
       }
     } else if (
-      ["==", "!=", "<=", ">=", "//", "..", "|=", "+=", "-=", "*=", "/="].includes(
+      ["==", "!=", "<=", ">=", "//", "..", "|=", "+=", "-=", "*=", "/=", "%="].includes(
         text.slice(start, i + 1)
       )
     ) {
@@ -89,7 +136,7 @@ const operators = [
   "",
   "|",
   ",",
-  "as = |= += -= *= /=",
+  "as = |= += -= *= /= %=",
   "//",
   "or",
   "and",
@@ -138,7 +185,7 @@ function field(c: Cursor): Expr {
   const key = peek(c);
   c.i++;
   if (key.startsWith('"')) {
-    return literal(JSON.parse(key));
+    return stringExpr(key);
   }
   if (!letter(key.charAt(0))) {
     unsupported();
@@ -149,6 +196,19 @@ function field(c: Cursor): Expr {
 function object(c: Cursor): Expr {
   const args: Expr[] = [];
   while (!eat(c, "}")) {
+    if (peek(c).startsWith("$")) {
+      const v = c.list[c.i++];
+      if (eat(c, ":")) {
+        args.push(node("var", [], v), parse(c, 3));
+      } else {
+        args.push(literal(v.slice(1)), node("var", [], v));
+      }
+      if (eat(c, ",")) {
+        continue;
+      }
+      need(c, "}");
+      break;
+    }
     let key: Expr;
     if (eat(c, "(")) {
       key = parse(c, 1);
@@ -186,6 +246,55 @@ function conditional(c: Cursor): Expr {
   return node("if", [test, yes, no]);
 }
 
+// A pattern is a list of variable bindings with paths relative to the value.
+function pattern(c: Cursor, path: Expr[], bindings: any[]): void {
+  if (peek(c).startsWith("$")) {
+    bindings.push({ name: c.list[c.i++], path });
+    return;
+  }
+  const array = eat(c, "[");
+  if (!array) {
+    need(c, "{");
+  }
+  let pos = 0;
+  do {
+    if (array) {
+      pattern(c, [...path, literal(pos++)], bindings);
+      continue;
+    }
+    const shorthand = peek(c).startsWith("$") ? c.list[c.i++] : "";
+    let key: Expr;
+    if (shorthand) {
+      key = literal(shorthand.slice(1));
+    } else if (eat(c, "(")) {
+      key = parse(c, 1);
+      need(c, ")");
+    } else {
+      key = field(c);
+    }
+    const next = [...path, key];
+    if (shorthand) {
+      bindings.push({ name: shorthand, path: next });
+    }
+    if (eat(c, ":")) {
+      pattern(c, next, bindings);
+    } else if (!shorthand) {
+      unsupported();
+    }
+  } while (eat(c, ","));
+  need(c, array ? "]" : "}");
+}
+
+function patterns(c: Cursor): any[][] {
+  const result: any[][] = [];
+  do {
+    const bindings: any[] = [];
+    pattern(c, [], bindings);
+    result.push(bindings);
+  } while (eat(c, "?") && eat(c, "//"));
+  return result;
+}
+
 function primary(c: Cursor): Expr {
   const t = peek(c);
   c.i++;
@@ -221,11 +330,7 @@ function primary(c: Cursor): Expr {
   if (t === "reduce" || t === "foreach") {
     const seq = parse(c, 4);
     need(c, "as");
-    const variable = peek(c);
-    if (!variable.startsWith("$")) {
-      unsupported();
-    }
-    c.i++;
+    const variable = patterns(c);
     need(c, "(");
     const initial = parse(c, 1);
     need(c, ";");
@@ -250,7 +355,7 @@ function primary(c: Cursor): Expr {
     if (eat(c, "(")) {
       do {
         const p = peek(c);
-        if (!p.startsWith("$")) {
+        if (!p.startsWith("$") && !letter(p.charAt(0))) {
           unsupported();
         }
         params.push(p);
@@ -269,7 +374,21 @@ function primary(c: Cursor): Expr {
   if (t === "-") {
     return node("neg", [parse(c, 10)]);
   }
-  if (t === "true" || t === "false" || t === "null" || t.startsWith('"')) {
+  if (t === "@") {
+    const style = peek(c);
+    if (!letter(style.charAt(0))) {
+      unsupported();
+    }
+    c.i++;
+    if (peek(c).startsWith('"')) {
+      return stringExpr(c.list[c.i++], style);
+    }
+    return node("call", [literal(style)], "format");
+  }
+  if (t.startsWith('"')) {
+    return stringExpr(t);
+  }
+  if (t === "true" || t === "false" || t === "null") {
     return literal(JSON.parse(t));
   }
   if (digit(t.charAt(0)) || t.startsWith(".")) {
@@ -299,6 +418,9 @@ function parse(c: Cursor, min: number): Expr {
       continue;
     }
     if (eat(c, ".")) {
+      if (peek(c) === "[") {
+        continue;
+      }
       x = node("index", [x, field(c)]);
       continue;
     }
@@ -324,11 +446,7 @@ function parse(c: Cursor, min: number): Expr {
     }
     c.i++;
     if (op === "as") {
-      const name = peek(c);
-      if (!name.startsWith("$")) {
-        unsupported();
-      }
-      c.i++;
+      const name = patterns(c);
       need(c, "|");
       x = node("bind", [x, parse(c, 1)], name);
       continue;

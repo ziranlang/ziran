@@ -184,8 +184,12 @@ if [ "$LOCKED_RUNNER" = 1 ]; then
 else
     case "$APP" in
         *.zx) cp "$APP" "$IMAGE" ;;
+        *.kt)
+            make -s "$COMPILER_BUILD/ziran-compile"
+            python3 -B android/kotlin.py "$APP" -o "$IMAGE"
+            ;;
         *.ts|*.tsx|*.lua) ./ziran build "$APP" --target "${ZIRAN_ANDROID_IMAGE_TARGET:-zx}" -o "$IMAGE" ;;
-        *) echo "expected a TypeScript or Lua source or a .zx image: $APP" >&2; exit 1 ;;
+        *) echo "expected a Kotlin, TypeScript or Lua source or a .zx image: $APP" >&2; exit 1 ;;
     esac
 
     # A love game's files, staged by its own build, are read from APK assets.
@@ -223,7 +227,7 @@ if [ -n "$IMAGE" ]; then
             echo "$APP: Android requires a current ZX image. Rebuild the app from source with ./ziran build." >&2
             exit 1 ;;
     esac
-    make -s "$COMPILER_BUILD/ziran-compile"
+    case "$APP" in *.kt) ;; *) make -s "$COMPILER_BUILD/ziran-compile" ;; esac
 fi
 if [ "$EXECUTION" = runner ]; then
     # Providers are native and cached; app instructions stay in the portable image.

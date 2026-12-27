@@ -429,6 +429,10 @@ resize 340 120 true false|legacy true|change true (min-width: 300px) true true|o
 resize 340 150 true false|legacy true
 resize 280 150 true false|change false (min-width: 300px) true true
 resize 350 100 true false|window
+resize true true true
+#resized true
+change true true true
+#narrow true
 """
 
 

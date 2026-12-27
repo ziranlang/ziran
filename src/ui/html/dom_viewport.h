@@ -77,10 +77,24 @@ static ZxValue init_query_observer(ZxRuntime *r, ZxValue query, ZxValue document
   return state;
 }
 
+/* The event inherits its target window's prototype. Restore the active page
+ * before calling listeners so a parent callback still navigates the parent. */
+static ZxValue viewport_event(ZxRuntime *r, Node *doc, const char *class,
+                              const char *type) {
+  ZxValue *host = host_state(r).heap->items, previous = host[0];
+  ZxRoots roots = {r->roots, &previous, 1};
+  r->roots = &roots;
+  host[0] = doc->self;
+  ZxValue event = new_event(r, class, type);
+  host[0] = previous;
+  r->roots = roots.parent;
+  return event;
+}
+
 /* At an event-loop boundary consecutive writes have settled. Send resize
  * before change and let new listeners observe the following turn. */
 static int viewport_changed(ZxRuntime *r, int run) {
-  ZxValue *host = host_state(r).heap->items, views = host[HOST_VIEWPORTS];
+  ZxValue views = host_state(r).heap->items[HOST_VIEWPORTS];
   for (size_t i = views.heap->length; i > 0; i--) {
     ZxValue *view = views.heap->items[i - 1].heap->items;
     Node *doc = unwrap(view[VIEW_DOCUMENT]);
@@ -107,25 +121,19 @@ static int viewport_changed(ZxRuntime *r, int run) {
     }
     view[VIEW_WIDTH] = zx_number(width);
     view[VIEW_HEIGHT] = zx_number(height);
-    ZxValue previous = host[0];
-    ZxRoots roots = {r->roots, &previous, 1};
-    r->roots = &roots;
-    host[0] = doc->self;
     size_t count = queries.heap->length;
-    dispatch_event(r, doc->window, new_event(r, "Event", "resize"));
+    dispatch_event(r, doc->window, viewport_event(r, doc, "Event", "resize"));
     for (size_t j = 0; j < count && doc->window.type == ZX_USERDATA; j++) {
       ZxValue state = queries.heap->items[j], *q = state.heap->items;
       int matches = query_result(r, doc, state);
       if (zx_truth(q[QUERY_MATCH]) != matches) {
         q[QUERY_MATCH] = zx_boolean(matches);
-        ZxValue event = new_event(r, "MediaQueryListEvent", "change");
+        ZxValue event = viewport_event(r, doc, "MediaQueryListEvent", "change");
         set_part(r, event, "matches", q[QUERY_MATCH]);
         set_part(r, event, "media", q[QUERY_MEDIA]);
         dispatch_event(r, q[QUERY_TARGET], event);
       }
     }
-    host[0] = previous;
-    r->roots = roots.parent;
     return 1;
   }
   return 0;

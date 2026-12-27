@@ -91,7 +91,9 @@ int main(void) {
       warm = private_bytes();
     }
   }
-  size_t live = live_masks(), grown = private_bytes() - warm;
+  size_t live = live_masks(), now = private_bytes();
+  /* Memory can also shrink, and an unsigned difference would wrap. */
+  size_t grown = now > warm ? now - warm : 0;
   printf("2000 values: %zu cached masks, %zu pixel bytes, %zu KB more private "
          "memory than after 250\n",
          live, cache.bytes, grown / 1024);

@@ -28,9 +28,10 @@ static void click(const char *id) {
 // the same named controls in the same order on both paths.
 static void check_accessibility(const char *dialog, const char *close,
                                 const char *input) {
-  const char *ids[] = {dialog, close, input};
-  const char *roles[] = {"dialog", "button", "textbox"};
-  const char *names[] = {"Edit", "Close", "Name"};
+  const char *save = !strcmp(dialog, "raw") ? "raw-save" : "composed-save";
+  const char *ids[] = {dialog, close, input, save};
+  const char *roles[] = {"dialog", "button", "textbox", "button"};
+  const char *names[] = {"Edit", "Close", "Name", "Save"};
   int seen = 0;
   assert(a11y_build(zx_ui.bundle) == 0);
   for (int i = 0; i < a11y_count(); i++) {
@@ -38,17 +39,17 @@ static void check_accessibility(const char *dialog, const char *close,
     if (!node->id_attr) {
       continue;
     }
-    assert(seen < 3 && !strcmp(node->id_attr, ids[seen]));
+    assert(seen < 4 && !strcmp(node->id_attr, ids[seen]));
     assert(node->role && !strcmp(node->role, roles[seen]));
     assert(node->name && !strcmp(node->name, names[seen]));
     seen++;
   }
-  assert(seen == 3);
+  assert(seen == 4);
 }
 
 static void check(const char *dialog, const char *opener, const char *input,
                   const char *close) {
-  for (int action = 0; action < 3; action++) {
+  for (int action = 0; action < 4; action++) {
     click(opener);
     assert(zx_ui.bundle->modal_root == index_of(dialog) + 1);
     assert(!strcmp(zx_ui_focused_input(), input));
@@ -62,8 +63,12 @@ static void check(const char *dialog, const char *opener, const char *input,
       zx_ui_update();
     } else if (action == 1) {
       tap(2, zx_ui.bundle->scene.h - 2);
-    } else {
+    } else if (action == 2) {
       click(close);
+    } else {
+      zx_ui_key('x', "x");
+      assert(!strcmp(zx_ui_focused_input(), input));
+      zx_ui_key(0xff0d, "");
     }
     assert(!zx_ui.bundle->modal_root);
     assert(!*zx_ui_focused_input());

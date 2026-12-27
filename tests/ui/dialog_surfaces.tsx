@@ -35,6 +35,9 @@ export default (
         Close
       </button>
       <input id="raw-name" aria-label="Name" />
+      <button id="raw-save" type="submit" onClick={() => (active.value = "")}>
+        Save
+      </button>
     </dialog>
     <Dialog
       id="composed"
@@ -43,7 +46,10 @@ export default (
       width={() => 300}
       onCancel={cancel}
     >
-      <input id="composed-name" aria-label="Name" />
+      <input id="composed-name" autoFocus aria-label="Name" />
+      <button id="composed-save" type="submit" onClick={() => (active.value = "")}>
+        Save
+      </button>
     </Dialog>
   </window>
 );

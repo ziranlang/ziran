@@ -16,6 +16,7 @@ check-dialog-surfaces: $(BUILD_DIR)/ziran-compile
 	    for action in dismiss outside button; do \
 	      printf 'show %s\ncancel %s\n' "$$id" "$$id"; \
 	    done; \
+	    echo "show $$id"; \
 	  done; \
 	done | diff -u - "$$dir/events"; \
 	echo 'PASS native dialog surfaces'

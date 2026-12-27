@@ -33,10 +33,14 @@ export function transfer(p: Probes) {
   });
   run(
     "DataTransfer.files",
-    files + `print(files.length,files[0]===f);list.clear();print(t.files.length);`
+    files +
+      `print(files.length,files[0]===f,t.types.join(","));
+      t.clearData();print(files.length,list.length,t.types.join(","));list.clear();print(t.files.length,files.length);`
   );
   group("DataTransferItemList", setup, {
-    add: `const added=list.add("{ }","Application/JSON");print(list.length,added===list[2],added!.type);`,
+    add: `const added=list.add("{ }","Application/JSON");print(list.length,added===list[2],added!.type);
+      try {list.add("again","text/plain");} catch(e){print((e as Error).name);}
+      print(t.getData("text"),list.length);`,
     clear: `list.clear();print(list.length,t.types.length);`,
     length: `print(list.length);list.remove(0);print(list.length);`,
     remove: `list.remove(0);print(list[0].type,t.getData("text")==="");`,
@@ -59,7 +63,7 @@ export function transfer(p: Probes) {
   );
   group("File", file, {
     lastModified: `print(f.lastModified);`,
-    name: `print(f.name,f.size);`,
+    name: `print(f.name,f.size,f instanceof Blob,f.type,f.slice(1).size);`,
     webkitRelativePath: `print(f.webkitRelativePath==="");`
   });
   run(

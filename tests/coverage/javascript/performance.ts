@@ -30,14 +30,25 @@ export function performanceProbes(p: Probes) {
     timeOrigin: `print(Number.isFinite(clock.timeOrigin),clock.timeOrigin>0,clock.timeOrigin===window.performance.timeOrigin);`,
     toJSON: `print(clock.toJSON().timeOrigin===clock.timeOrigin);`,
     getEntriesByType: `print(clock.getEntriesByType("navigation").length,clock.getEntriesByType("missing").length);`,
-    mark: `const item=clock.mark("here",{startTime:5});print(item.name,item.startTime,item.entryType);`
+    mark: `const item=clock.mark("here",{startTime:5});print(item.name,item.startTime,item.entryType);
+      for (const time of [-1,Infinity,NaN]) {
+        try { clock.mark("bad",{startTime:time}); } catch(e) { print((e as Error).name); }
+      }
+      print(clock.getEntriesByName("bad").length);
+      const separate=new PerformanceMark("alone",{startTime:9});
+      print(separate.startTime,separate.detail===null,clock.getEntriesByName("alone").length);`
   });
   group("Performance", measure, {
     clearMarks: `clock.clearMarks("start");print(clock.getEntriesByType("mark").length);clock.clearMarks();print(clock.getEntriesByType("mark").length);`,
     clearMeasures: `print(clock.getEntriesByType("measure").length);clock.clearMeasures("span");print(clock.getEntriesByType("measure").length);`,
-    getEntries: `print(clock.getEntries().filter(e=>e.entryType==="mark").map(e=>e.name).join(","));`,
+    getEntries: `clock.mark("earlier",{startTime:1});clock.mark("tie",{startTime:3});
+      print(clock.getEntries().filter(e=>e.entryType==="mark").map(e=>e.name).join(","));`,
     getEntriesByName: `print(clock.getEntriesByName("span","measure")[0].duration,clock.getEntriesByName("span","mark").length);`,
-    measure: `print(span.startTime,span.duration,span.name,span.entryType);`
+    measure: `print(span.startTime,span.duration,span.name,span.entryType);
+      clock.mark("start",{startTime:2});print(clock.measure("second","start","stop").duration);
+      try {clock.measure("unknown","absent");} catch(e) {print((e as Error).name);}
+      try {clock.measure("invalid",{start:1,end:3,duration:2});} catch(e) {print((e as Error).name);}
+      print(clock.getEntriesByType("measure").length);`
   });
   group("PerformanceEntry", measure, {
     duration: `print(first.duration,span.duration);`,
@@ -62,7 +73,10 @@ export function performanceProbes(p: Probes) {
     mark + `print(first.startTime,last.startTime);`
   );
   group("PerformanceMeasureOptions", mark, {
-    duration: `const m=clock.measure("part",{duration:4,end:"stop"});print(m.startTime,m.duration);`,
+    duration: `const m=clock.measure("part",{duration:4,end:"stop"});print(m.startTime,m.duration);
+      const next=clock.measure("next",{start:"start",duration:6});print(next.startTime,next.duration);
+      try {clock.measure("bad",{duration:1});} catch(e) {print((e as Error).name);}
+      try {clock.measure("bad",{start:-1});} catch(e) {print((e as Error).name);}`,
     start: `const m=clock.measure("part",{start:"start",end:8});print(m.startTime,m.duration);`,
     end: `const m=clock.measure("part",{start:5,end:"stop"});print(m.startTime,m.duration);`
   });

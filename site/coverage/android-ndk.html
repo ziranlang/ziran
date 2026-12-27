@@ -311,6 +311,93 @@
             </tbody>
           </table>
         </div>
+        <h2 id="android-ndk-benchmarks">Program benchmarks</h2>
+        <p>
+          Times are median milliseconds from launch to exit, including output, over nine
+          runs after one warmup. Each row times a complete passing program. Cases count
+          each input once per measured reference ABI. ZX and native run on the Linux
+          x86-64 host. Moto times include USB transport and are measured separately.
+        </p>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th>Program</th>
+                <th>Cases</th>
+                <th>x86</th>
+                <th>x86-64</th>
+                <th>ZX</th>
+                <th>Native</th>
+                <th>Moto ARMv7</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Math and libc</th>
+                <td>4,632</td>
+                <td>2.138</td>
+                <td>2.322</td>
+                <td>62.918</td>
+                <td>53.208</td>
+                <td>66.356</td>
+              </tr>
+              <tr>
+                <th scope="row">Extension</th>
+                <td>1,776</td>
+                <td>0.958</td>
+                <td>1.003</td>
+                <td>13.934</td>
+                <td>7.630</td>
+                <td>79.332</td>
+              </tr>
+              <tr>
+                <th scope="row">POSIX</th>
+                <td>669</td>
+                <td>0.641</td>
+                <td>0.584</td>
+                <td>5.875</td>
+                <td>3.745</td>
+                <td>65.173</td>
+              </tr>
+              <tr>
+                <th scope="row">I/O</th>
+                <td>408</td>
+                <td>1.879</td>
+                <td>1.751</td>
+                <td>6.042</td>
+                <td>3.919</td>
+                <td>79.891</td>
+              </tr>
+              <tr>
+                <th scope="row">DNS and generator</th>
+                <td>471</td>
+                <td>1.524</td>
+                <td>1.460</td>
+                <td>5.449</td>
+                <td>3.564</td>
+                <td>64.231</td>
+              </tr>
+              <tr>
+                <th scope="row">Special functions and locale</th>
+                <td>3,162</td>
+                <td>2.681</td>
+                <td>2.510</td>
+                <td>26.945</td>
+                <td>14.836</td>
+                <td>74.990</td>
+              </tr>
+              <tr>
+                <th scope="row">Floating-point trap</th>
+                <td>84</td>
+                <td>1.553</td>
+                <td>1.611</td>
+                <td>3.234</td>
+                <td>2.705</td>
+                <td>Untested</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <h2 id="android-ndk-features">Measured symbols</h2>
         <div class="table-wrap">
           <table class="inventory">

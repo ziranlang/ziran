@@ -54,6 +54,55 @@ int main(void) {
     zxv_print(zx("FAIL gdx/contracts: assertion"));
     return 1;
   };
+  if (!zx_equal(zx_method(zx_get(zx_import("ziran/gdx/contracts", "Justify"),
+                                 "ParagraphBySpace"),
+                          "matchChar", 32),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_get(zx_import("ziran/gdx/contracts", "Justify"),
+                                 "ParagraphBySpace"),
+                          "matchChar", 9),
+                zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_get(zx_import("ziran/gdx/contracts", "Justify"),
+                                 "WrappedLinesByGlyph"),
+                          "isWrappedLines"),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_method(zx_import("ziran/gdx/contracts", "Justify"),
+                                    "valueOf", "None"),
+                          "isNone"),
+                zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(zx_get(zx_import("ziran/gdx/contracts", "OutputType"),
+                                 "javascript"),
+                          "quoteName", "field_1"),
+                "field_1")) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_method(zx_get(zx_import("ziran/gdx/contracts", "OutputType"), "minimal"),
+                    "quoteValue", "true"),
+          "\"true\"")) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
+  if (!zx_equal(
+          zx_method(zx_get(zx_import("ziran/gdx/contracts", "OutputType"), "json"),
+                    "quoteName", "key"),
+          "\"key\"")) {
+    zxv_print(zx("FAIL gdx/contracts: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/contracts -> modules/gdx/contracts.c"));
   return 0;
 }

@@ -19,8 +19,9 @@ public class Main {
         if (!(Values.equal(Values.equal(Library.Touchable.valueOf("disabled"),
                                Library.Touchable.disabled),
                 true))) {
-            throw new RuntimeException("equal(Library.Touchable.valueOf(\"disabled\"), "
-                + "Library.Touchable.disabled)");
+            throw new RuntimeException((("equal(Library.Touchable.valueOf(\"di"
+                                            + "sabled\")")
+                + ", Library.Touchable.disabled)"));
         };
         var tokens = Library.Touchable.values();
         if (!(Values.equal(Values.get(tokens, "length"), 3))) {
@@ -29,9 +30,41 @@ public class Main {
         if (!(Values.equal(Values.equal(Values.get(Library.Touchable.values(), 0),
                                Library.Touchable.enabled),
                 true))) {
-            throw new RuntimeException(
-                "equal(Library.Touchable.values()[0], Library.Touchable.enabled)");
+            throw new RuntimeException(("equal(Library.Touchable.values()[0],"
+                + " Library.Touchable.enabled)"));
         };
-        System.out.println("PASS gdx/contracts -> modules/gdx/contracts.c");
+        if (!(Values.equal(Library.Justify.ParagraphBySpace.matchChar(32), true))) {
+            throw new RuntimeException(("Library.Justify.ParagraphBySpace.mat"
+                + "chChar(32)"));
+        };
+        if (!(Values.equal(Library.Justify.ParagraphBySpace.matchChar(9), false))) {
+            throw new RuntimeException(("Library.Justify.ParagraphBySpace.mat"
+                + "chChar(9)"));
+        };
+        if (!(Values.equal(
+                Library.Justify.WrappedLinesByGlyph.isWrappedLines(), true))) {
+            throw new RuntimeException(("Library.Justify.WrappedLinesByGlyph."
+                + "isWrappedLines()"));
+        };
+        if (!(Values.equal(Library.Justify.valueOf("None").isNone(), true))) {
+            throw new RuntimeException(("Library.Justify.valueOf(\"None\").is"
+                + "None()"));
+        };
+        if (!(Values.equal(
+                Library.OutputType.javascript.quoteName("field_1"), "field_1"))) {
+            throw new RuntimeException(("Library.OutputType.javascript.quoteN"
+                + "ame(\"field_1\")"));
+        };
+        if (!(Values.equal(
+                Library.OutputType.minimal.quoteValue("true"), "\"true\""))) {
+            throw new RuntimeException(("Library.OutputType.minimal.quoteValu"
+                + "e(\"true\")"));
+        };
+        if (!(Values.equal(Library.OutputType.json.quoteName("key"), "\"key\""))) {
+            throw new RuntimeException(("Library.OutputType.json.quoteName(\""
+                + "key\")"));
+        };
+        System.out.println(("PASS gdx/contracts -> modules/"
+            + "gdx/contracts.c"));
     }
 }

@@ -60,4 +60,13 @@ assert deque.toString("|") == "3|4|7", "deque.toString(\"|\")"
 assert deque.removeValue(4) == True, "deque.removeValue(4)"
 assert deque.removeLast() == 7, "deque.removeLast()"
 assert deque.first() == 3, "deque.first()"
+ids = m.LongMap()
+ids.put(0, "zero")
+ids.put(-3, "red")
+assert ids.get(-3) == "red", "ids.get(-3)"
+assert ids.keys().toArray().size == 2, "ids.keys().toArray().size"
+totals = m.ObjectLongMap()
+totals.put("a", 8)
+assert totals.getAndIncrement("a", 0, 3) == 8, "totals.getAndIncrement(\"a\", 0, 3)"
+assert totals.values().toArray().get(0) == 11, "totals.values().toArray().get(0)"
 print("PASS gdx/collections -> modules/gdx/collections.c")

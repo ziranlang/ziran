@@ -4,6 +4,9 @@
 #include "../gpu/renderer.h"
 
 typedef struct WindowsGpuView WindowsGpuView;
+/* Whether windows draw on the CPU unless ZIRAN_RENDERER says otherwise: ziran.toml's
+ * [app] renderer picks renderer_cpu.c or renderer_gpu.c, which set it. */
+extern const int windows_renderer_cpu;
 WindowsGpuView *windows_gpu_view_open(HWND window, const GpuCapture *,
                                       const GpuRenderHost *, void (*render_close)(void),
                                       char *, size_t);

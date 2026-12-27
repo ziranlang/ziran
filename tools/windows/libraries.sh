@@ -61,6 +61,10 @@ unzip -q -o -j "$cache/$curl.zip" "$curl/bin/libcurl-x64.dll" \
     "$curl/bin/libcurl-x64.def" -d "$work"
 "$dlltool" -m i386:x86-64 -d "$tools/angle.def" -D av_libglesv2.dll \
     -l "$work/lib/libangle.a"
+# The same functions, loaded at their first call: a program that draws on the CPU
+# links these and runs without the DLL.
+"$dlltool" -m i386:x86-64 -d "$tools/angle.def" -D av_libglesv2.dll \
+    -y "$work/lib/libangle_delay.a"
 "$dlltool" -m i386:x86-64 -d "$work/sqlite3.def" -D sqlite3.dll \
     -l "$work/lib/libsqlite3.a"
 "$dlltool" -m i386:x86-64 -d "$work/libcurl-x64.def" -D libcurl-x64.dll \

@@ -82,13 +82,19 @@ def run_linux(work):
          *SOURCES, "-o", str(fixture), *flags, "-lm"],
         cwd=ROOT, check=True)
     xvfb_run([fixture, work / "linux.raw"])
-    test = work / "gpu-scene-linux"
+    run_scene_test(work / "gpu-scene-linux", flags, ["tests/gpu_scene_test.c"])
+    run_scene_test(work / "gpu-raster-linux", flags, [
+        "tests/gpu_raster_test.c", "src/platform/gpu/raster.c",
+        "-Wl,--wrap,gpu_renderer_draw", "-Wl,--wrap,gpu_renderer_viewport"])
+
+
+def run_scene_test(test, flags, sources):
     subprocess.run(
         ["cc", "-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-Isrc",
          *[f"-Wl,--wrap,{name}" for name in ("glDrawArrays", "glBufferData", "glBufferSubData",
                                              "glTexImage2D", "glTexStorage2D", "glScissor", "glUniform4fv",
                                              "glDeleteTextures", "qsort")],
-         "tests/gpu_scene_test.c", "src/platform/gpu/scene.c", "src/platform/gpu/pace.c", "src/ui/glide.c",
+         *sources, "src/platform/gpu/scene.c", "src/platform/gpu/pace.c", "src/ui/glide.c",
          "src/platform/gpu/renderer.c", "src/platform/gpu/three_snapshot.c",
          "src/ui/masks.c", "src/ui/css/border.c", "src/ui/css/gradient.c",
          "src/ui/css/background.c", "src/ui/css/numeric.c",

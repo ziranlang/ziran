@@ -65,6 +65,58 @@ while (n < 1) {
     source: "export async function main() { print(1 + await Promise.resolve(6)); }",
     expected: "7"
   });
+  p.programs.push({
+    id: "await-contextual-literals",
+    feature: "syntax/AwaitExpression",
+    source: `interface Item { tag: "ok"; }
+async function item(): Promise<Item> {
+  return new Promise(resolve => resolve({tag: "ok"}));
+}
+export async function main() {
+  const a: Item = await {tag: "ok"};
+  const b: Item = await new Promise(resolve => resolve({tag: "ok"}));
+  const pair: [number, string] = await [2, "items"];
+  print(a.tag, b.tag, (await item()).tag, pair[0], pair[1]);
+}`,
+    expected: "ok ok ok 2 items"
+  });
+  reject(
+    "await-explicit-promise-type",
+    'async function f(): Promise<number> { return await new Promise<string>(resolve => resolve("bad")); }',
+    "TS2322",
+    "AwaitExpression"
+  );
+  reject(
+    "async-resolver-argument",
+    'async function f(): Promise<number> { return new Promise(resolve => resolve("bad")); }',
+    "TS2345",
+    "AwaitExpression"
+  );
+  reject(
+    "await-uncontextualized-property",
+    'async function f(): Promise<{tag: "ok"}> { const x = await {tag: "ok"}; return x; }',
+    "TS2322",
+    "AwaitExpression"
+  );
+  run(
+    "boolean-guard-context",
+    'let fn: (s: string) => string; let enabled = true; fn = enabled && (s => s); print(fn("first")); enabled = false; fn = enabled || (s => s); print(fn("second"));',
+    "first\nsecond",
+    "",
+    "BinaryExpression"
+  );
+  reject(
+    "boolean-guard-branch",
+    "function f(change: boolean) { let on = true; if (change) on = false; const value: true = on; }",
+    "TS2322",
+    "BinaryExpression"
+  );
+  reject(
+    "boolean-guard-loop",
+    "function f(change: boolean) { let on = true; while (change) { on = false; change = false; } const value: true = on; }",
+    "TS2322",
+    "BinaryExpression"
+  );
   run("BindingElement", "const { n: value = 8 } = {n: undefined}; print(value);", "8");
   run("Block", "let n = 1; { let n = 2; print(n); } print(n);", "2\n1");
   run(

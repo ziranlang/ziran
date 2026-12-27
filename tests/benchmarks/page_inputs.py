@@ -16,9 +16,11 @@ COMMON = ('src', 'zx-runtime/src', 'zx-runtime/modules', 'zx-runner/src', 'zx-ru
           'tools/runner', 'tools/private-display', 'tools/native-env', 'tools/web', 'package.json',
           'package-lock.json', 'tests/benchmarks/lib', 'tests/benchmarks/page_inputs.py')
 MODULES = ('bytes', 'crypto', 'host', 'javascript', 'json', 'math', 'pcre2', 'text', 'time')
+LOVE = ('modules/love', 'modules/lua', 'modules/audio', 'modules/files', 'modules/zip',
+        'modules/raster')
 EXTRA = {
     'cui': ('modules/cui',),
-    'love': ('modules/love', 'modules/lua', 'modules/audio', 'modules/files', 'modules/zip'),
+    'love': LOVE,
     'wasm4': ('modules/wasm4',),
     'mui': ('modules/mui', 'modules/react', 'modules/ui', 'examples/material-gallery'),
     'react-native': ('modules/react', 'modules/ui', 'android'),
@@ -26,8 +28,7 @@ EXTRA = {
     'gui': ('modules/react', 'modules/ui', 'modules/mui', 'examples/counter',
             'examples/account-forms', 'examples/mui', '../waozi/diary', '../waozi/practice',
             '../waozi/breeze'),
-    'shovey': ('modules/love', 'modules/lua', 'modules/audio', 'modules/files', 'modules/zip',
-               'tests/benchmarks/applications/shovey', '../waozi/shovey'),
+    'shovey': (*LOVE, 'tests/benchmarks/applications/shovey', '../waozi/shovey'),
     'cleverwasm': (),
 }
 SKIP = {'.git', '.gitea', '.github', 'node_modules', 'build', '__pycache__', '.gradle', '.deps'}

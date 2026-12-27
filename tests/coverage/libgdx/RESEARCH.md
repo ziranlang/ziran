@@ -342,3 +342,45 @@ Verify repeated and zero weights, boundary probabilities, stale frequencies,
 reference identity, clearing, resizing, seeded draws and the following RNG state.
 Numeric `setInterval` arguments address an index. The object overload is tested
 with distinct vectors of equal value, repeated references, missing keys and null.
+
+## Iterator reuse and entry formatting
+
+The Apache-2.0 reference implementations are the libGDX 1.14.2
+[Array](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/Array.java),
+[Queue](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/Queue.java),
+[Collections](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/Collections.java)
+and [ObjectMap](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/ObjectMap.java).
+The queue cursor already handled indexed removal, resetting and invalidation.
+Share it with arrays through their existing `get` and `removeIndex` operations.
+The map projections keep their own traversal rules but use the same two-slot
+cache. Independently allocated iterators leave the cached pair intact. Test
+identity after three acquisitions, invalidation, denied removal, reordering,
+null entries, and appending after acquisition. For all six map kinds check both
+allocation policies and the entry string using the existing float formatter.
+
+## Sorting and ranked selection
+
+The Apache-2.0 references are libGDX 1.14.2
+[Sort](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/Sort.java),
+[Select](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/Select.java)
+and [QuickSelect](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/QuickSelect.java).
+Use the existing portable array sort and copy the requested range back to the
+same storage. `Array.sort`, `Sort` and ranked selection share comparator calls.
+The order left by the JVM's median-of-three partition is observable, including
+ties. Implement that partition iteratively in the adapter with constant auxiliary
+storage. The min and max shortcuts apply only to `Select` and the array methods.
+Check ascending and descending comparators, ties, one-based ranks, empty ranges,
+invalid bounds and the entire backing array after selection, including a sentinel
+beyond the active prefix.
+
+## Sorted integer keys
+
+[SortedIntList](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/utils/SortedIntList.java)
+uses public mutable nodes and a single cached iterator. The Apache-2.0 source
+and JVM tests show why a map keyed by an immutable copy of the index would
+lose behavior. Keep links on portable records and reuse cleared nodes from a
+portable array in reverse order. Removal through the cursor leaves that node
+out of the pool. Check signed extremes, insertion before and between nodes,
+replacements returning null, direct writes to node fields and cursor identity
+under both allocation policies. The Java inner iterator constructor and its
+explicit reset are outside the measured cases.

@@ -13,8 +13,20 @@ static void zx_module_init(void) {
   Value v_Array = zx_import("ziran/gdx/collections", "Array");
   zx_set(api, "Array", v_Array);
   zxv_export("Array", v_Array);
+  Value v_ArrayIterable = zx_import("ziran/gdx/collections", "ArrayIterable");
+  zx_set(api, "ArrayIterable", v_ArrayIterable);
+  zxv_export("ArrayIterable", v_ArrayIterable);
+  Value v_ArrayIterator = zx_import("ziran/gdx/collections", "ArrayIterator");
+  zx_set(api, "ArrayIterator", v_ArrayIterator);
+  zxv_export("ArrayIterator", v_ArrayIterator);
   Value v_ObjectIntMap = zx_import("ziran/gdx/collections", "ObjectIntMap");
   zx_set(api, "ObjectIntMap", v_ObjectIntMap);
   zxv_export("ObjectIntMap", v_ObjectIntMap);
+  Value v_Sort = zx_import("ziran/gdx/collections", "Sort");
+  zx_set(api, "Sort", v_Sort);
+  zxv_export("Sort", v_Sort);
+  Value v_SortedIntList = zx_import("ziran/gdx/collections", "SortedIntList");
+  zx_set(api, "SortedIntList", v_SortedIntList);
+  zxv_export("SortedIntList", v_SortedIntList);
   zxv_export("Library", api);
 }

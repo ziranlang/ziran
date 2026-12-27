@@ -31,6 +31,11 @@ int main(void) {
     zxv_print(zx("FAIL gdx/collections: assertion"));
     return 1;
   };
+  if (!zx_equal(zx_method(zx_method(zx_method(copy, "entries"), "next"), "toString"),
+                "red=7")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
   Value values = zx_method(zx_method(copy, "values"), "toArray");
   if (!zx_equal(zx_method(values, "get", 0), 7)) {
     zxv_print(zx("FAIL gdx/collections: assertion"));
@@ -48,6 +53,79 @@ int main(void) {
   };
   zx_method(objects, "add", "three");
   if (!zx_equal(zx_method(objects, "toString", "|"), "two|three")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  Value cursor = zx_method(objects, "iterator");
+  if (!zx_equal(zx_method(cursor, "next"), "two")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  zx_method(cursor, "remove");
+  if (!zx_equal(zx_method(cursor, "next"), "three")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(cursor, "hasNext"), zx_bool(0))) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(objects, "size"), 1)) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  Value sequence =
+      zx_call(zx_import("ziran/gdx/collections", "ArrayIterable"), objects);
+  if (!zx_equal(zx_method(zx_method(sequence, "iterator"), "next"), "three")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  Value reader =
+      zx_call(zx_import("ziran/gdx/collections", "ArrayIterator"), objects, zx_bool(0));
+  if (!zx_equal(zx_method(reader, "next"), "three")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  zx_method(reader, "reset");
+  if (!zx_equal(zx_method(reader, "hasNext"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  zx_method(objects, "add", "zero", "alpha");
+  Value sorter = zx_call(zx_import("ziran/gdx/collections", "Sort"));
+  zx_method(sorter, "sort", objects);
+  if (!zx_equal(zx_method(objects, "toString", "|"), "alpha|three|zero")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  Value ordered = zx_call(zx_import("ziran/gdx/collections", "SortedIntList"));
+  zx_method(ordered, "insert", 6, "last");
+  zx_method(ordered, "insert", -2, "first");
+  zx_method(ordered, "insert", 1, "middle");
+  if (!zx_equal(zx_method(ordered, "size"), 3)) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  Value nodes = zx_method(ordered, "iterator");
+  if (!zx_equal(zx_get(zx_method(nodes, "next"), "index"), -2)) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_method(nodes, "next"), "value"), "middle")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  zx_method(nodes, "remove");
+  if (!zx_equal(zx_method(ordered, "size"), 2)) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(zx_method(nodes, "next"), "value"), "last")) {
+    zxv_print(zx("FAIL gdx/collections: assertion"));
+    return 1;
+  };
+  zx_method(ordered, "clear");
+  if (!zx_equal(zx_method(ordered, "isEmpty"), zx_bool(1))) {
     zxv_print(zx("FAIL gdx/collections: assertion"));
     return 1;
   };

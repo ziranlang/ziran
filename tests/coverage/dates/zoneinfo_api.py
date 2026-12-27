@@ -5,6 +5,10 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 ny = ZoneInfo('America/New_York')
 print(ny.key, str(ny), repr(ny), isinstance(ny, tzinfo))
 print(ny is ZoneInfo(ny.key), ny is ZoneInfo.no_cache(ny.key))
+for zone in (ny, ZoneInfo.no_cache('Asia/Kathmandu'), ZoneInfo('UTC')):
+    for month in (1, 7):
+        date = datetime(2024, month, 15)
+        print(zone.tzname(date), zone.utcoffset(date).total_seconds(), zone.dst(date).total_seconds())
 for month, day, hour in ((3, 10, 2), (11, 3, 1)):
     for fold in (0, 1):
         t = datetime(2024, month, day, hour, 30, tzinfo=ny, fold=fold)

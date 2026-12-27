@@ -10,17 +10,32 @@ from build import ROOT, compile_zx
 
 
 class GuestBits(unittest.TestCase):
-    def invoke(self, body):
+    def invoke(self, body, *, float_memory=False):
         here = Path(__file__).resolve().parent
         tools = Path(os.environ.get('BUILD_DIR', ROOT / 'build'))
         with TemporaryDirectory() as temp:
             source = Path(temp) / 'special.c'
             image = source.with_suffix('.zx')
-            source.write_text((here / 'guest.h').read_text() + (here / 'bits.h').read_text()
+            prefix = '#define GUEST_FLOAT_MEMORY 1\n' if float_memory else ''
+            source.write_text(prefix + (here / 'guest.h').read_text() + (here / 'bits.h').read_text()
                               + '\nint main(void) {\n' + body + '\n}\n')
             compile_zx([tools / 'ziran-compile', 'build', source, '--target', 'zx', '-o', image], 45)
             return subprocess.run(['prlimit', '--core=0', '--', tools / 'ziran-run', image],
                                   timeout=10, capture_output=True)
+
+    def test_bound_data_view_survives_growth(self):
+        result = self.invoke("""
+          page_limit = 2;
+          allocate_memory(1);
+          zxv_call3(setf64, zx(1), zx(1.25), zx(1));
+          if (load64(1) != 0x3ff4000000000000ULL) return 1;
+          if (grow(1) != 1) return 2;
+          if (zxv_as_number(zxv_call2(getf64, zx(1), zx(1))) != 1.25) return 3;
+          zxv_call3(setf32, zx(65537), zx(-2.5), zx(1));
+          if (zxv_as_number(zxv_call2(getu32, zx(65537), zx(1))) != 0xc0200000u) return 4;
+          return 0;
+        """, float_memory=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_special_values(self):
         result = self.invoke('''

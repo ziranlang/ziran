@@ -22,8 +22,12 @@ share those bytes. Other modules keep C99 byte storage, accessing aligned
 16-bit and 32-bit values in the caller. Odd halfwords use two bytes and
 unaligned words span two adjacent slots. The module can grow
 memory without changing representations. Accesses use DataView methods
-bound once per allocation and rebound after growth. These trusted fixtures do
-not modify their prototypes.
+bound once per allocation and rebound after growth. The C99 adapter uses
+`ZX_BUILTIN_BIND` directly. A C99 image can have DataView methods without
+JavaScript's `Function.prototype.bind`. The mixed-access regression in
+`test_bits.py` checks unaligned doubles, integer reads, memory growth and
+single-precision stores into the new page. These trusted fixtures do not
+modify their prototypes.
 The adapter still requires trusted
 input and does not implement general Wasm traps or NaN payload handling.
 

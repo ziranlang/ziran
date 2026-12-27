@@ -186,8 +186,39 @@ def run(*cmd):
     return process.stdout
 
 
+def check_parent_initialization(work):
+    # The string-to-number reader uses free(). Its lazy reference to the
+    # shared allocation table in module.c must not put that module ahead
+    # of the value parents needed by zxv_object() during initialization.
+    (work / 'module.c').write_text('''#include <stdlib.h>
+#include <zx.h>
+static void zx_module_init(void) {
+  zx_value record = zxv_object();
+  zxv_set(record, zxv_string("input"), zxv_string("1.75e2"));
+  zxv_export("record", record);
+}
+''')
+    entry = work / 'entry.ts'
+    entry.write_text('''import {print} from "ziran";
+import {record} from "./module.c";
+export function main(): void {
+  print(String(Number(record.input)), record.hasOwnProperty("input"), record.toString());
+}
+''')
+    image = work / 'parents.zx'
+    run(COMPILER, 'encode', entry, '--sdk-from', ROOT, '-o', image)
+    run(ROOT / 'spec/zx-spec/build/zx01-check', image)
+    expected = b'175 true [object Object]\n'
+    assert run(ROOT / 'build/ziran-run', image) == expected
+    native = work / 'parents.native'
+    run(COMPILER, 'build', image, '--target', 'native', '-o', native)
+    assert run(native) == expected
+    print('PASS C module initialization with shared allocation state and record parents')
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
+        check_parent_initialization(Path(tmp))
         src = Path(tmp) / 'program.c'
         image, native = src.with_suffix('.zx'), src.with_suffix('.native')
         # The smallest console output each program can use.

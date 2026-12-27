@@ -30,9 +30,10 @@ The harness builds `filter.ts` once. It checks ordered JSON outputs against loca
 
 Local parity checks with jq 1.7 and kjq 0.1.1 at the default size passed 36 cases with zero failures. These included one original, 27 scaled, one adapted, one synthetic array and six synthetic JSON Lines inputs. `bf-fib` and `defs` require external programs and remain unsupported. These counts measure output agreement on bounded inputs. They do not establish a full-size performance result.
 
-A separate fused run matched jq and kjq on five original inputs, including three ranges of 1,048,576 elements. Run it with
+A separate fused run matched jq and kjq on eight original inputs, including five ranges of 1,048,576 elements. Run it with
 
 ```sh
 python3 tests/benchmarks/jq/kova.py --kjq /path/to/kjq --original \
+  --case reduce-update --case reduce --case cumsum \
   --case last --case reverse --case min-max --case tree-flatten --case zq-tiny
 ```

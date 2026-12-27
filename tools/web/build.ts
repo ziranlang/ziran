@@ -139,9 +139,12 @@ export async function buildWeb(
     !natives.features.includes("host-suspension");
   const units = cExecutor && !runner && !preview && !waits ? compiledUnits(listed) : [];
   if (hasNatives) {
+    // The engine that an earlier preview prepared is fitted already.
+    const fitted = inputs?.prepared?.identity === JSON.stringify(natives);
     buildNatives(root, output, natives, inputs, units);
-    if (cExecutor && !preview) {
-      const fixed = !runner && !opens;
+    if (cExecutor && !fitted) {
+      // A preview runs every version of its program.
+      const fixed = !runner && !opens && !preview;
       const how = { hosted: !engineOnly, live: !units.length };
       fitEngine(output, fixed ? engineUses(program, bindings, how) : undefined);
     }

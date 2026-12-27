@@ -826,3 +826,10 @@ and error queries. The JVM compiles the Java recorder with the reference
 client. ZX uses the typed recorder in the test-only `probes` namespace.
 The comparison covers forwarding, errors, resets and `FloatCounter` vertex
 statistics. It assigns no credit for GL interface declarations or rendering.
+
+The Scene2D `Image` and `SplitPane` cases measure layout on real actors and
+containers, including minimum size conflicts and input events sent through
+`Actor.fire`. `Selection` uses `OrderedSet` and a listener that cancels change
+events. The tests compare iteration order, rollback and last-selected values.
+The reference uses toggle mode so it can run without a keyboard provider.
+No drawing, skin or keyboard coverage is inferred from these observations.

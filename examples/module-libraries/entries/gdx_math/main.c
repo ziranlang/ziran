@@ -89,6 +89,36 @@ int main(void) {
     zxv_print(zx("FAIL gdx/math: assertion"));
     return 1;
   };
+  Value rotation =
+      zx_call(zx_import("ziran/gdx/math", "Quaternion"), 0.5, 0.5, 0.5, 0.5);
+  if (!zx_equal(zx_method(rotation, "len2"), 1)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_method(rotation, "toString"), "[0.5|0.5|0.5|0.5]")) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  zx_method(world, "set", rotation);
+  if (!zx_equal(zx_get(zx_method(world, "getValues"), 1), 1)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  zx_method(rotation, "idt");
+  if (!zx_equal(zx_method(rotation, "isIdentity"), zx_bool(1))) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  zx_method(world, "getRotation", rotation);
+  if (!zx_equal(zx_get(rotation, "w"), 0.5)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
+  zx_method(rotation, "mul", rotation);
+  if (!zx_equal(zx_get(rotation, "w"), -0.5)) {
+    zxv_print(zx("FAIL gdx/math: assertion"));
+    return 1;
+  };
   zxv_print(zx("PASS gdx/math -> modules/gdx/math.c"));
   return 0;
 }

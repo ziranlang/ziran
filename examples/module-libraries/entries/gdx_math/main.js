@@ -62,5 +62,28 @@ export function main() {
   if (!(affine.m12 == 11)) {
     throw new Error("affine.m12");
   }
+  const rotation = m.Quaternion(0.5, 0.5, 0.5, 0.5);
+  if (!(rotation.len2() == 1)) {
+    throw new Error("rotation.len2()");
+  }
+  if (!(rotation.toString() == "[0.5|0.5|0.5|0.5]")) {
+    throw new Error("rotation.toString()");
+  }
+  world.set(rotation);
+  if (!(world.getValues()[1] == 1)) {
+    throw new Error("world.getValues()[1]");
+  }
+  rotation.idt();
+  if (!(rotation.isIdentity() == true)) {
+    throw new Error("rotation.isIdentity()");
+  }
+  world.getRotation(rotation);
+  if (!(rotation.w == 0.5)) {
+    throw new Error("rotation.w");
+  }
+  rotation.mul(rotation);
+  if (!(rotation.w == -0.5)) {
+    throw new Error("rotation.w");
+  }
   print("PASS gdx/math -> modules/gdx/math.c");
 }

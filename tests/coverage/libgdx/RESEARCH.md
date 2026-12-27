@@ -170,7 +170,7 @@ copies input vectors, normalizes ray directions, excludes tangent spheres and
 caches box centers and dimensions until `update()`. The JAR exercises these
 semantics independently of the ZX adapter. `Plane.java` distinguishes normalized
 constructors from mutable setters and returns the existing `PlaneSide` enum in
-`contracts.c`. The suite leaves unsupported `Matrix4`, list, oriented box
+`contracts.c`. The suite leaves unsupported list, oriented box
 and string overloads in the inventory.
 
 ## Transform composition
@@ -194,3 +194,18 @@ block while `Affine2.set(Matrix4)` takes the fourth column. The reference also
 subtracts `M03` from all three axes in `Vector3.untransform`. The probes use
 unequal translations and distinguish a box transforming its original corners
 from a box extending itself through its changing bounds.
+
+## Quaternion rotations
+
+[Quaternion.java](https://github.com/libgdx/libgdx/blob/1.14.2/gdx/src/com/badlogic/gdx/math/Quaternion.java)
+and Matrix4 in the same source archive define the multiplication order, axis
+normalization, gimbal thresholds and float rounding. The shared C99 header
+`modules/math/ziran_quaternion.h` owns Hamilton products, conjugation, vector
+transformation and the two matrix conversions. Three's animation blend uses
+double precision and normalizes its output. libGDX uses a separate linear
+branch near parallel orientations and accumulates weighted powers for arrays.
+The adapter implements those rules, mutable output fields, row normalization
+and Java's printed binary32 values. The probes compare returned objects, all
+components, partial destination writes, aliasing, signed zero, exponent
+thresholds, and rotations around each of the three half-turn axes. They leave
+the standalone type declaration outside the tested member IDs.

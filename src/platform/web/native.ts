@@ -461,7 +461,7 @@ export async function prepareNatives(
       const { current, pause } = pendingValue!;
       pendingValue = undefined;
       try {
-        const value = await pause.wait;
+        const value = await (pause.wait as PromiseLike<unknown>);
         if (closed) {
           throw Error("native module runtime is closed");
         }
@@ -1005,7 +1005,7 @@ export async function prepareNatives(
         return undefined;
       }
       const owner = activeHost();
-      const data = owner.program.resources?.[index];
+      const data: ResourceData | undefined = owner.program.resources?.[index];
       if (!data) {
         throw Error("invalid native resource reference");
       }

@@ -201,12 +201,14 @@ function tagPart(text: string, part: number | string): string | undefined {
 function availableTag(tag: string, service = 0): string | undefined {
   const base = new Intl.Locale(tag).baseName;
   return keep(`available ${service} ${base}`, () => {
-    const constructor =
+    // They share this part, but not one signature that TypeScript could call.
+    const constructor = (
       service === 1
         ? Intl.Collator
         : service === 2
           ? Intl.PluralRules
-          : Intl.NumberFormat;
+          : Intl.NumberFormat
+    ) as typeof Intl.NumberFormat;
     const options = { localeMatcher: "lookup" } as const;
     return constructor.supportedLocalesOf(base, options).length
       ? [new constructor(base, options).resolvedOptions().locale]

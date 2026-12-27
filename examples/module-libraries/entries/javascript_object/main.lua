@@ -5,7 +5,9 @@ local _fixture_javascript_realm_ts_entries = require("../../javascript-realm.ts"
 local _fixture_javascript_realm_ts_objectRealm = require("../../javascript-realm.ts").objectRealm
 local function add(a, b) return a + b end
 local realm = _fixture_javascript_realm_ts_objectRealm()
-m.installObject(realm.target, realm.descriptor, realm.iterator, realm.primitive)
+m.installFromEntries()
+m.installHasOwn()
+m.installSameValue()
 local record = realm.fromEntries(_fixture_javascript_realm_ts_entries())
 assert(record.answer == 43, "record.answer")
 assert(values.get(record, "__proto__") == 7, "record[\"__proto__\"]")

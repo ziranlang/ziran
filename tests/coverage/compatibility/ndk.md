@@ -632,3 +632,16 @@ codes, directory selection and absence of a created file. They never open a
 randomly generated path. IPC key checks derive expectations from the file's
 own device and inode numbers and compare a symbolic link with its target.
 Priority checks read policy limits without changing the scheduler.
+
+## Entropy and resolver IDs
+
+`python3 tests/coverage/compatibility/ndk_entropy_reference.py` executes
+46 checks of six exports on both pinned x86 Bionic archives and verifies
+the ARMv7 link only. This standalone check awards no coverage credit.
+
+The probe checks bounds, guard bytes, invalid flags, error codes, independent
+draws and isolation from `rand`. The first 512 resolver IDs must be distinct
+and have their high bit set. The two archives can leave different values in
+`errno` on the first successful `res_randomid` call. Only the returned ID is
+compared there. The probe records no random bytes and makes no claim about
+statistical quality or the security of a random source.

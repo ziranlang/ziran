@@ -1,4 +1,4 @@
-Sleep ca469a5e2e90e9680b9545d6735d6742da3c4f75
+Sleep bf8f8b8ec6e5d8ae0f1a299bed8ec376087618f5
 android-37.0 bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177
 action name=android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED owner=.AlarmReceiver
 action name=android.appwidget.action.APPWIDGET_UPDATE owner=.SleepWidget

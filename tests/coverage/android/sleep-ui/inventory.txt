@@ -1,4 +1,4 @@
-Sleep ca469a5e2e90e9680b9545d6735d6742da3c4f75
+Sleep bf8f8b8ec6e5d8ae0f1a299bed8ec376087618f5
 annotations AlarmOptions.kt 6
 annotations AutoSleepSettings.kt 1
 annotations AutomationSettings.kt 3
@@ -10,7 +10,7 @@ annotations DiaryTools.kt 2
 annotations Dreams.kt 1
 annotations FocusChallenges.kt 2
 annotations Goals.kt 1
-annotations HealthHeart.kt 1
+annotations HealthHeart.kt 2
 annotations HealthSettings.kt 1
 annotations HealthStages.kt 2
 annotations HeartPatterns.kt 2
@@ -68,7 +68,7 @@ call Button 13
 call Canvas 9
 call Card 3
 call Checkbox 1
-call Column 45
+call Column 46
 call DisposableEffect 6
 call FilledTonalButton 5
 call FilterChip 15
@@ -79,7 +79,7 @@ call IconButton 9
 call Image 2
 call LaunchedEffect 16
 call LazyColumn 2
-call LifecycleResumeEffect 5
+call LifecycleResumeEffect 6
 call LifecycleStartEffect 2
 call LinearProgressIndicator 2
 call ListItem 1
@@ -106,6 +106,7 @@ call clip 5
 call collectAsState 10
 call collectAsStateWithLifecycle 14
 call darkColorScheme 1
+call derivedStateOf 1
 call detectHorizontalDragGestures 1
 call detectTapGestures 4
 call drawCircle 20
@@ -119,21 +120,21 @@ call height 25
 call heightIn 9
 call horizontalScroll 3
 call imePadding 2
-call item 25
+call item 18
 call items 3
 call mutableIntStateOf 31
 call mutableLongStateOf 6
 call mutableStateOf 91
 call onDispose 6
 call onDrawBehind 1
-call onPauseOrDispose 5
+call onPauseOrDispose 6
 call onStopOrDispose 2
 call padding 20
 call painterResource 2
 call pointerInput 5
 call produceState 2
-call remember 139
-call rememberCoroutineScope 10
+call remember 140
+call rememberCoroutineScope 11
 call rememberLauncherForActivityResult 21
 call rememberLazyListState 1
 call rememberSaveable 53
@@ -220,7 +221,7 @@ import androidx.compose.ui.unit.* 2
 import androidx.compose.ui.unit.dp 26
 import androidx.compose.ui.unit.sp 1
 import androidx.compose.ui.viewinterop.AndroidView 2
-import androidx.lifecycle.compose.LifecycleResumeEffect 4
+import androidx.lifecycle.compose.LifecycleResumeEffect 5
 import androidx.lifecycle.compose.LifecycleStartEffect 1
 import androidx.lifecycle.compose.LocalLifecycleOwner 3
 import androidx.lifecycle.compose.collectAsStateWithLifecycle 5

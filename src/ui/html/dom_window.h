@@ -168,7 +168,11 @@ static ZxValue document_function(ZxRuntime *r, Node *doc) {
   return zx_native_closure(r, function_constructor, &doc->self, 1);
 }
 
-static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
+static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *load) {
+  doc->load_phase = 1;
+  if (!load->received) {
+    load->received = monotonic_ms();
+  }
   r->nonblocking_agent = 1;
   static const ZxClass cls = {"Window", NULL, NULL};
   ZxValue fields = zx_object(r, NULL, NULL, 0);
@@ -250,7 +254,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, fields, "Headers", zx_native_closure(r, headers_constructor, NULL, 0));
   module_globals(r, doc, fields);
   rtc_globals(r, fields);
-  performance_globals(r, doc, fields);
+  performance_globals(r, doc, fields, load);
   put(r, fields, "originAgentCluster", zx_boolean(doc->opaque_origin || doc->isolated));
   error_globals(r, fields);
   put(r, fields, "eval", zx_native_closure(r, window_eval, &doc->self, 1));

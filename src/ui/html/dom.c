@@ -33,7 +33,7 @@ struct Node {
   ZxValue mutations, selection;
   double xpath_version;
   int printing, print_pending, mutation_pending, scroll_pending, selection_pending;
-  unsigned char transient_activation, sticky_activation;
+  unsigned char transient_activation, sticky_activation, load_phase;
   ZxValue cookies;
   double scroll_x, scroll_y;
   size_t style_slot, box_slot; /* in the open page */
@@ -1012,7 +1012,10 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return body.type == ZX_NULL ? find_element(node, "html", 0) : body;
     }
     if (!strcmp(name, "readyState")) {
-      return zx_utf8(r, node->stream.type == ZX_STRING ? "loading" : "complete");
+      return zx_utf8(r, node->stream.type == ZX_STRING || node->load_phase == 1
+                            ? "loading"
+                        : node->load_phase == 2 ? "interactive"
+                                                : "complete");
     }
     if (!strcmp(name, "characterSet") || !strcmp(name, "charset") ||
         !strcmp(name, "inputEncoding")) {
@@ -1580,9 +1583,11 @@ static ZxValue document_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     language_members(r, *scope);
   }
   if (document.type == ZX_VOID) {
+    DocumentLoad load = begin_document_load();
     document = new_html_document(r)->self;
     state.heap->items[0] = document;
-    create_window(r, unwrap(document), zx_void());
+    create_window(r, unwrap(document), zx_void(), &load);
+    finish_document_load(r, unwrap(document), &load);
   }
   if (fn.heap->items[1].type == ZX_VOID) {
     return document;
@@ -1760,6 +1765,11 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_ICE_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_SDP_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_TIMING_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_PERFORMANCE_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_LEGACY_TIMING_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_LEGACY_NAVIGATION_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_NAVIGATION_ENTRY_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_SERVER_TIMING_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_TIMING_LIST_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_READER_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_XHR_KEY] = zx_object(r, NULL, NULL, 0),

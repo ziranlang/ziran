@@ -506,7 +506,15 @@ static ZxValue event_path(ZxRuntime *r, ZxValue target, ZxValue state,
       composed = zx_truth(state.heap->items[EVENT_COMPOSED]);
   free(type);
   push(r, path, target);
-  push(r, path, target);
+  /* A trusted Window load has the document as its legacy target. Scripts
+   * dispatching their own load event keep the ordinary event path. */
+  if (loading && !node && zx_truth(state.heap->items[EVENT_TRUSTED])) {
+    Node *doc = zx_userdata_data(host_state(r).heap->items[0], &node_class);
+    if (doc && doc->window.type == ZX_USERDATA && doc->window.heap == target.heap) {
+      seen = doc->self;
+    }
+  }
+  push(r, path, seen);
   Node *origin = node ? tree_root(node) : NULL;
   while (node) {
     ZxValue up;

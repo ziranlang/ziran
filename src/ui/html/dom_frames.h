@@ -1,5 +1,6 @@
 /* Retain the proxy while replacing its active document and global properties. */
-static void create_window(ZxRuntime *, Node *, ZxValue);
+#include "dom_navigation_timing.h"
+static void create_window(ZxRuntime *, Node *, ZxValue, DocumentLoad *);
 
 #include "dom_fetch.h"
 
@@ -14,6 +15,7 @@ static void frame_load(ZxRuntime *r, Node *frame, int notify) {
     return;
   }
   const char *srcdoc = attribute(frame, "srcdoc"), *src = attribute(frame, "src");
+  DocumentLoad load = begin_document_load();
   Node *child;
   if (srcdoc) {
     child = parse_html_document(r, zx_utf8(r, srcdoc));
@@ -32,15 +34,19 @@ static void frame_load(ZxRuntime *r, Node *frame, int notify) {
       zx_error("out of memory");
     }
     size_t length = decode_percent(body);
+    load.body_size = length;
+    load.received = monotonic_ms();
     ZxValue text = zx_utf8_bytes(r, body, length);
     free(body);
     child = parse_html_document(r, text);
     child->address = zx_utf8(r, src);
     child->opaque_origin = child->isolated = 1;
   } else if (!strncasecmp(src, "http://", 7) || !strncasecmp(src, "https://", 8)) {
-    child = network_document(r, owner, src, 0);
+    child = network_document(r, owner, src, 0, &load);
   } else if (!strncmp(src, "blob:", 5)) {
-    child = blob_document(r, lookup_blob(r, src));
+    ZxValue resource = lookup_blob(r, src);
+    child = blob_document(r, resource);
+    load.body_size = ((BlobData *)zx_userdata_data(resource, &blob_class))->size;
     child->address = zx_utf8(r, src);
   } else {
     zx_error("unsupported frame resource");
@@ -59,8 +65,16 @@ static void frame_load(ZxRuntime *r, Node *frame, int notify) {
     proxy = old->window;
     old->window = zx_void();
   }
-  create_window(r, child, proxy);
+  create_window(r, child, proxy, &load);
+  ZxValue keep[] = {child->self, load.readings[0], load.readings[1]};
+  ZxRoots roots = {r->roots, keep, 3};
+  r->roots = &roots;
   scan_resources(r, child);
+  finish_document_load(r, child, &load);
+  r->roots = roots.parent;
+  if (frame->content.heap != child->self.heap || child->window.type != ZX_USERDATA) {
+    return;
+  }
   if (!child->isolated) {
     dispatch_event(r, child->window, new_event(r, "PageTransitionEvent", "pageshow"));
   }
@@ -130,9 +144,10 @@ static ZxValue window_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (count && args[0].type == ZX_STRING && zx_truth(args[0])) {
     char *url = zx_to_utf8(r, args[0]);
-    Node *popup = network_document(r, doc, url, 1);
+    DocumentLoad load = begin_document_load();
+    Node *popup = network_document(r, doc, url, 1, &load);
     free(url);
-    create_window(r, popup, zx_void());
+    create_window(r, popup, zx_void(), &load);
     ZxValue fields = popup->window.heap->items[0].heap->items[1];
     if (!popup->separate_group) {
       put(r, fields, "opener", doc->window);
@@ -140,9 +155,11 @@ static ZxValue window_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       /* The caller's proxy is severed by the browsing context group switch. */
       popup->closed = 1;
     }
-    ZxRoots root = {r->roots, &popup->self, 1};
+    ZxValue keep[] = {popup->self, load.readings[0], load.readings[1]};
+    ZxRoots root = {r->roots, keep, 3};
     r->roots = &root;
     scan_resources(r, popup);
+    finish_document_load(r, popup, &load);
     r->roots = root.parent;
     return popup->window;
   }

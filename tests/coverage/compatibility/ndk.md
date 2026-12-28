@@ -156,6 +156,16 @@ pointers, byte counts, truncation, padding and untouched bytes. In Bionic the
 second bound on `__stpncpy_chk2` changes the return convention compared with
 `__stpncpy_chk`. The two-bound routine returns the destination.
 
+Run `python3 -B tests/coverage/compatibility/ndk_assertions.py` to compare
+`__assert` and `__assert2` on the two x86 Bionic references, ZX and native.
+The ARMv7 executable is linked only. Each of eight calls must emit the exact
+application diagnostic and die by `SIGABRT` without running normal cleanup.
+An ordinary exit with code 134 and a direct `abort()` distinguish those
+paths. The checks also exercise disabled macro evaluation under `NDEBUG`.
+Linux Bionic emits a second tagged line on stderr. The image emits the
+application line only. The checks give no coverage credit and do not
+verify Android logcat.
+
 Run `python3 tests/coverage/compatibility/ndk_checked_failures.py` after building
 the compiler and runner. Each intentionally short bound runs in a separate
 process and must terminate with `SIGABRT`, like the `abort()` control. Python

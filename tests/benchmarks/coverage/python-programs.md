@@ -764,7 +764,53 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-listeners.json
 ```
 
-For subsequent programs, include all eighteen previous supplements in order.
+## Integer conversion limits
+
+[This supplement](python-digits.json) adds one program at SDK `109e9259200c`.
+The run used compiler `8574d278471b` and host `271dc9a5151f` from the
+checkout while SDK pins were being updated. The JSON records the compiler,
+runner, provider and frozen import hashes.
+The program changes and restores the decimal digit limit. It checks parsing,
+formatting, invalid input, power-of-two bases, the minimum limit and a disabled
+limit. The conversion tests include Unicode digits and byte strings.
+
+All 8 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `sys_digit_limit.py` | 8.303 | 40.910 |
+
+The ZX to CPython ratio was 4.927.
+The twenty reports cover 1,035 distinct programs in 8,280 timed launches
+across multiple builds. The SHA-256 of `python-digits.json` is
+`b2d9a3d01f5a6bf79142a1fe837480f2d40e1803b637af298cb5a5b54b54c876`.
+
+Reproduce this supplement with the 1,035 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-digits.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json \
+  tests/benchmarks/coverage/python-decimal.json \
+  tests/benchmarks/coverage/python-protocols.json \
+  tests/benchmarks/coverage/python-multicall.json \
+  tests/benchmarks/coverage/python-lookaround.json \
+  tests/benchmarks/coverage/python-transport.json \
+  tests/benchmarks/coverage/python-tarfile.json \
+  tests/benchmarks/coverage/python-shutil.json \
+  tests/benchmarks/coverage/python-extraction.json \
+  tests/benchmarks/coverage/python-listeners.json \
+  tests/benchmarks/coverage/python-volume.json
+```
+
+For subsequent programs, include all nineteen previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -785,5 +831,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-shutil.json \
   tests/benchmarks/coverage/python-extraction.json \
   tests/benchmarks/coverage/python-listeners.json \
-  tests/benchmarks/coverage/python-volume.json
+  tests/benchmarks/coverage/python-volume.json \
+  tests/benchmarks/coverage/python-digits.json
 ```

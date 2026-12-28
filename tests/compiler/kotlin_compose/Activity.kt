@@ -17,6 +17,8 @@ fun Context.appOwner(): Context = app
 
 data class Draft(val name: String?, val stamp: Long) : java.io.Serializable
 
+enum class Channel { LIGHT, SOUND }
+
 class Launch : Screen() {
     private var incoming by mutableStateOf<Intent?>(null)
 
@@ -41,6 +43,17 @@ class Launch : Screen() {
             val draft by rememberSaveable { mutableStateOf<Draft?>(Draft(intent.action, 5000000000L)) }
             val order by rememberSaveable { mutableStateOf(listOf(3, intent.action!!.length)) }
             val source by rememberSaveable { mutableStateOf<Uri?>(Uri.parse("content://probe/" + intent.action)) }
+            val channel by rememberSaveable { mutableStateOf(if (intent.action == "again") Channel.LIGHT else Channel.SOUND) }
+            if (channel != (if (first == "again") Channel.LIGHT else Channel.SOUND)) error("saved constant")
+            for (each in Channel.entries) key(each) {
+                val note by rememberSaveable { mutableStateOf(each.name + intent.action) }
+                if (note != each.name + first) error("saved group of " + each.name)
+            }
+            // A key without a saved form only starts its group afresh.
+            key(this) {
+                val note by rememberSaveable { mutableStateOf(intent.action) }
+                if (note != intent.action) error("group of an unknown key")
+            }
             if (draft != Draft(first, 5000000000L)) error("saved draft")
             if (order != listOf(3, first!!.length)) error("saved list")
             val chosen by rememberSaveable { mutableStateOf(setOf("b", intent.action!!)) }

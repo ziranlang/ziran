@@ -75,6 +75,8 @@ function App() {
       <button id="week" role="tab" aria-selected="false">
         Week
       </button>
+      <input id="timer" type="range" min="10" max="120" step="5" value="30" />
+      <input id="mix" type="range" min="0" max="1" step="0.05" value="0.35" />
       <TextInput testID="ordinary" value="Visible" />
       <TextInput
         testID="secret"

@@ -145,7 +145,16 @@ def main():
                         *CONTRACT_LIBS)
                     placed = contracts / binary.name
                     shutil.copyfile(binary, placed)
-                    output = run(placed, cwd=contracts)
+                    extra = {}
+                    if wine and name == 'files_test':
+                        # Wine may follow Unix links without a reparse attribute.
+                        target = contracts / 'child-target'
+                        target.mkdir()
+                        (target / 'real').write_bytes(b'fixture')
+                        (target / 'alias').symlink_to('real')
+                        (contracts / 'child-alias').symlink_to('child-target')
+                        extra['ZIRAN_TEST_LINK_FIXTURE'] = '1'
+                    output = run(placed, cwd=contracts, extra=extra)
                     print(output, end='')
                     assert output.endswith('PASSED\n') and 'FAILURES' not in output, output
                 print('Windows platform contract tests passed')

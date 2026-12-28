@@ -316,6 +316,26 @@ static void parent_main(void) {
   CHECK(host_stat(path, 1, &info) != 0 && errno == ENOENT && !host_exists(path),
         "missing stat");
 
+#ifdef _WIN32
+  if (getenv("ZIRAN_TEST_LINK_FIXTURE")) {
+    HANDLE parent = zx_windows_open_directory(".");
+    HANDLE folder =
+        zx_windows_open_child(parent, "child-target", 1, GENERIC_READ, OPEN_EXISTING);
+    HANDLE regular =
+        zx_windows_open_child(folder, "real", 0, GENERIC_READ, OPEN_EXISTING);
+    CHECK(regular != INVALID_HANDLE_VALUE, "direct child file");
+    CHECK(zx_windows_open_child(parent, "child-alias", 1, GENERIC_READ,
+                                OPEN_EXISTING) == INVALID_HANDLE_VALUE,
+          "refuse redirected folder");
+    CHECK(zx_windows_open_child(folder, "alias", 0, GENERIC_READ, OPEN_EXISTING) ==
+              INVALID_HANDLE_VALUE,
+          "refuse redirected file");
+    CloseHandle(regular);
+    CloseHandle(folder);
+    CloseHandle(parent);
+  }
+#endif
+
   /* Unicode directories and names carry binary bytes unchanged. */
   fill(bytes, sizeof bytes, 7);
   snprintf(path, sizeof path, "%s/Ω 世界/бг", work);

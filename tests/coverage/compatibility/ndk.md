@@ -447,6 +447,19 @@ The measurements do not exercise another thread, wakeups from a producer,
 process-shared objects or destructors on thread exit. Deleting a local key
 must not call its destructor.
 
+## Worker thread reference checks
+
+Run `python3 -B tests/coverage/compatibility/ndk_thread_lifecycle.py` to
+exercise 11 POSIX and C11 exports in 22 cases on each x86 Bionic target.
+The creator and worker exchange a counter under a mutex and condition
+variable. The worker checks its kernel identity, stack bounds, thread-local
+value and detach state. Explicit exit must run the cleanup handler before
+the thread-local destructor. The destructor signals the final handoff even
+for detached workers. Joins check the returned address or signed integer.
+
+The ARMv7 binary is linked only. This command writes no benchmark report
+and awards no coverage. ZX still lacks the worker and wait operations.
+
 ## Memory, descriptor and cookie streams
 
 Run `python3 tests/coverage/compatibility/ndk_memstreams_reference.py` to

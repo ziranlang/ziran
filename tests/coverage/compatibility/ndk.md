@@ -1832,8 +1832,9 @@ reference and comparison. Only paired, timed results qualify for coverage.
 ARMv7 linkage for three [shared memory functions](https://developer.android.com/ndk/reference/group/memory).
 The 20 checks cover zero fill, distinct simultaneous views of the same bytes,
 independence of equal names, exact lengths, duplicate descriptors and mapping
-lifetime. Bulk writes cross a page boundary into an offset view. Private writes
-must leave shared bytes intact. Removing write permission must block new writers
+lifetime. Bulk writes cross a page boundary into an offset view. On the API 28
+Moto, private views start zeroed even at a page offset. Writes to shared and
+private views stay independent. Removing write permission must block new writers
 through either descriptor and prevent `mprotect` from upgrading new views while
 preserving an existing writable mapping. JNI transfer and
 cross-process sharing remain outside the probe.

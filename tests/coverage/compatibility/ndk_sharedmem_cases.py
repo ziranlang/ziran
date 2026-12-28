@@ -51,18 +51,26 @@ def checks():
         memcpy(b + 7, "bytes", 5);
         ok = ok && !memcmp(a + page + 7, "bytes", 5);
         if (munmap(a, page + 19) || munmap(b, 19)) return 66;'''
-    yield 'ASharedMemory_create', 'private writes do not alter shared bytes', '''
-        int fd = ASharedMemory_create("private", 128);
+    yield 'ASharedMemory_create', 'private views start zeroed and isolate writes at both offsets', '''
+        size_t page = getpagesize();
+        int fd = ASharedMemory_create("private", 2 * page);
         if (fd < 0) return 67;
-        unsigned char *a = mmap(NULL, 128, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+        volatile unsigned char *a = mmap(NULL, 2 * page, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
         if (a == MAP_FAILED) return 68;
         a[71] = 53;
-        unsigned char *b = mmap(NULL, 128, PROT_READ | PROT_WRITE, MAP_PRIVATE, fd, 0);
-        if (b == MAP_FAILED || close(fd)) return 69;
-        ok = b[71] == 53;
+        a[page + 5] = 61;
+        volatile unsigned char *b = mmap(NULL, 2 * page, PROT_READ | PROT_WRITE, MAP_PRIVATE, fd, 0);
+        volatile unsigned char *c = mmap(NULL, page, PROT_READ | PROT_WRITE, MAP_PRIVATE, fd, page);
+        if (b == MAP_FAILED || c == MAP_FAILED || close(fd)) return 69;
+        ok = !b[71] && !b[page + 5] && !c[5];
         b[71] = 99;
-        ok = ok && a[71] == 53 && b[71] == 99;
-        if (munmap(a, 128) || munmap(b, 128)) return 70;'''
+        c[5] = 77;
+        ok = ok && a[71] == 53 && a[page + 5] == 61 && !b[page + 5];
+        a[71] = 45;
+        a[page + 5] = 9;
+        ok = ok && b[71] == 99 && !b[page + 5] && c[5] == 77;
+        if (munmap((void *)a, 2 * page) || munmap((void *)b, 2 * page) ||
+            munmap((void *)c, page)) return 70;'''
     yield 'ASharedMemory_create', 'two simultaneous views retain writes across unmap', '''
         int fd = ASharedMemory_create("views", 128);
         int other = dup(fd);

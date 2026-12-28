@@ -21,6 +21,8 @@ static const char *reply(const char *body) {
       {"\"op\":\"newIntents\"", "{\"ok\":true,\"intents\":[]}"},
       /* This window has no system bars to style. */
       {"\"op\":\"darkSystemBars\"", "{\"ok\":true}"},
+      /* Linux has no Android launcher shortcut manager. */
+      {"\"op\":\"shortcutManager\"", "{\"ok\":true,\"value\":false}"},
       {"\"op\":\"getAppWidgetIds\"", "{\"ok\":true,\"value\":[]}"},
       {"\"op\":\"grants\"", "{\"ok\":true,\"value\":[]}"},
       {"\"op\":\"canScheduleExactAlarms\"", "{\"ok\":true,\"allowed\":false}"},

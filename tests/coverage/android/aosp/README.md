@@ -28,6 +28,7 @@ node tests/coverage/android/aosp/measure.ts libcore tests/benchmarks/coverage/an
 node tests/coverage/android/aosp/measure.ts libraries tests/benchmarks/coverage/android-aosp-libraries.json
 node tests/coverage/android/aosp/measure.ts utilities tests/benchmarks/coverage/android-aosp-utilities.json
 node tests/coverage/android/aosp/measure.ts streams tests/benchmarks/coverage/android-aosp-streams.json
+node tests/coverage/android/aosp/measure.ts collections tests/benchmarks/coverage/android-aosp-collections.json
 node tests/coverage/android/aosp/measure.ts exceptions tests/benchmarks/coverage/android-aosp-exceptions.json
 node tests/coverage/android/aosp/measure.ts blocks tests/benchmarks/coverage/android-aosp-blocks.json
 ```
@@ -57,6 +58,11 @@ character conversion, ZIP and JAR data, stream factories and atomic operations.
 It compiles Android’s `BufferedReader` and `Memory` dependencies and extracts
 only `throwInterruptedIoException` from `IoUtils` for the pipe classes. These
 helpers receive no additional coverage credit.
+
+The `collections` suite exercises `Collections` and static chronology factories.
+Both `Collections.sort` overloads depend on the app's target SDK and are excluded.
+The binary searches receive presorted synthetic lists. The compiler sees the
+Android `VMRuntime` declarations, and the host patch excludes that class.
 
 The `exceptions` suite checks 382 forwarding constructors from 180 Android
 classes in separate `java.base` and `java.prefs` patches. The shared

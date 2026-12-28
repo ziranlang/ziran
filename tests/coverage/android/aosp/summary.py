@@ -21,7 +21,7 @@ from coverage_shards import encode
 def check(report, inventory, suite):
     profiles = {'framework': 'android-37.0', 'libcore': 'android-37.0-source',
                 'libraries': 'android-37.0-source', 'utilities': 'android-37.0-source',
-                'exceptions': 'android-37.0-source',
+                'exceptions': 'android-37.0-source', 'collections': 'android-37.0-source',
                 'streams': 'android-37.0-source', 'blocks': 'android-37.0-source'}
     if (report['suite'] != suite or report['profile'] != profiles[suite] or
             report['source_sha256'] != reference.SHA256 or report['warmups'] != 1 or
@@ -31,7 +31,7 @@ def check(report, inventory, suite):
         raise ValueError('Invalid SDK capture or reference pin')
     if suite == "libraries" and report.get("modules") != list(LIBRARIES):
         raise ValueError("Unexpected Android library modules")
-    if suite in ('utilities', 'streams', 'blocks') and report.get('modules') != ['java.base']:
+    if suite in ('utilities', 'streams', 'blocks', 'collections') and report.get('modules') != ['java.base']:
         raise ValueError('Unexpected Android base module')
     probes = report['probes']
     if not probes or set(probes) != set(report['samples_ns']) or set(probes) != set(report['median_ns']):
@@ -41,6 +41,9 @@ def check(report, inventory, suite):
     ids = set()
     artifacts = report['artifacts']
     required = {'compiler', 'runner', 'worker', 'native_runtime', 'aosp/measure.ts', 'aosp/reference.py'}
+    if suite == 'collections':
+        if any(key.startswith(('patch/dalvik/', 'patch/android/')) for key in artifacts):
+            raise ValueError('Compile-only Android dependencies in runtime')
     if suite == 'exceptions':
         required.add('java/throwables.tsv')
         if report.get('modules') != libcore.EXCEPTION_MODULES:
@@ -75,6 +78,8 @@ def check(report, inventory, suite):
             owner = key.split('#')[0]
             if key not in inventory or key in ids or owner.startswith('android/') != (suite == 'framework'):
                 raise ValueError(f'Unexpected or duplicate SDK ID {key}')
+            if suite == 'collections' and (owner not in libcore.COLLECTION_OWNERS or '#sort(' in key):
+                raise ValueError(f'Unexpected collection method {key}')
             if suite == 'streams' and owner not in STREAM_OWNERS:
                 raise ValueError(f'Unexpected Android stream owner {owner}')
             if suite == 'utilities' and owner not in UTILITY_OWNERS:

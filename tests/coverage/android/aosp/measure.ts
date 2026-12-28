@@ -16,12 +16,13 @@ if (
     "utilities",
     "streams",
     "blocks",
-    "exceptions"
+    "exceptions",
+    "collections"
   ].includes(suite) ||
   !output
 ) {
   throw Error(
-    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities|streams|blocks|exceptions FILE"
+    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities|streams|blocks|exceptions|collections FILE"
   );
 }
 const profile = suite !== "framework" ? "android-37.0-source" : "android-37.0";

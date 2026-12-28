@@ -109,3 +109,22 @@ class LibcoreTest(unittest.TestCase):
             self.assertFalse((root / 'patch/java.base/java/util/prefs').exists())
             inventory = {row['id'] for row in summary.site_android.read_report()['results']}
             self.assertEqual(set(observed), libcore.exception_ids(inventory))
+
+    def test_collection_patch(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        cases = [dict(batch=True, api='java.util.Collections.sort(java.util.List)', expression='false'),
+                 dict(batch=True, api='java.util.Collections.binarySearch(java.util.List,java.lang.Object)',
+                      expression='java.util.Collections.binarySearch(a,"lime")'),
+                 dict(batch=True, api='java.util.Collections.binarySearch(java.util.List,java.lang.Object,'
+                                      'java.util.Comparator)',
+                      expression='java.util.Collections.binarySearch(a,"lime",c)'),
+                 dict(batch=True, api='java.time.chrono.Chronology.getId()', expression='false')]
+        with TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            probe = libcore.build(root, cases, 'collections')['probes']['Libcore0']
+            self.assertEqual(probe['output'], '2\n1\n')
+            self.assertEqual(len(probe['ids']), 2)
+            self.assertFalse((root / 'patch/dalvik').exists())
+            self.assertTrue((root / 'patch/java/util/Collections.class').is_file())

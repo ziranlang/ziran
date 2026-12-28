@@ -54,6 +54,8 @@ UTILITIES = {
 FACTORIES = ['java/util/' + name for name in ('List', 'Set', 'Map', 'Comparator',
                                               'stream/IntStream', 'stream/DoubleStream', 'stream/LongStream')]
 UTILITY_OWNERS = FACTORIES + [package + '/' + name for package, names in UTILITIES.items() for name in names.split()]
+COLLECTION_OWNERS = ['java/util/Collections'] + ['java/time/chrono/' + name for name in (
+    'Chronology', 'ChronoLocalDate', 'ChronoLocalDateTime', 'ChronoZonedDateTime', 'ChronoPeriod')]
 UTILITY_SUPPORT = ['jdk/internal/invoke/MhUtil', 'libcore/net/http/HttpDate',
                    'android/compat/annotation/UnsupportedAppUsage']
 ANNOTATIONS = ['dalvik/annotation/codegen/CovariantReturnType', 'android/annotation/SystemApi']
@@ -156,8 +158,8 @@ def inventory(jar, patch, owners):
     ids = {}
     for owner in owners:
         entry = owner + '.class'
-        platform = declarations(jar.read(entry), entry, owner in FACTORIES)
-        implementation = declarations((patch / entry).read_bytes(), entry, owner in FACTORIES)
+        platform = declarations(jar.read(entry), entry, owner in FACTORIES or owner in COLLECTION_OWNERS)
+        implementation = declarations((patch / entry).read_bytes(), entry, owner in FACTORIES or owner in COLLECTION_OWNERS)
         for name, desc in platform & implementation:
             # The existing SDK enum suite owns these generated methods.
             if name in ('values', 'valueOf') and owner in ('java/time/Month', 'java/time/DayOfWeek',
@@ -210,14 +212,17 @@ def array_dependencies(archive, root):
         path.parent.mkdir(parents=True, exist_ok=True)
         files.append(path)
         path.write_text(text.replace('ArraysSupport', 'AndroidArraysSupport').replace('StringUTF16', 'AndroidStringUTF16'))
+    compile_only_vm(archive, root, [(418, 418), (426, 431), (447, 449), (484, 484)])
+    return files
+
+
+def compile_only_vm(archive, root, ranges):
     entry = 'src/dalvik/system/VMRuntime.java'
     lines = archive.read(entry).decode().splitlines()
-    ranges = [(418, 418), (426, 431), (447, 449), (484, 484)]
     body = '\n'.join(line for start, end in ranges for line in lines[start - 1:end])
     path = root / entry
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text('package dalvik.system; public final class VMRuntime {\n' + body + '\n}\n')
-    return files
 
 
 def build(directory, cases, suite='libcore'):
@@ -228,7 +233,7 @@ def build(directory, cases, suite='libcore'):
         arrays = build_patch(directory, cases, 'arrays')
         result['probes'].update(arrays['probes'])
         return result
-    if suite not in ('libcore', 'libraries', 'streams', 'exceptions'):
+    if suite not in ('libcore', 'libraries', 'streams', 'exceptions', 'collections'):
         raise ValueError(f'Unknown library suite {suite}')
     return build_patch(directory, cases, suite)
 
@@ -268,6 +273,11 @@ def build_patch(directory, cases, suite):
             if exceptions:
                 owners = [owner for owner in candidates if exception_module(owner) == target]
             sources = owners if split else owners + ANNOTATIONS
+            if suite == 'collections':
+                owners = sources = COLLECTION_OWNERS
+                # Collections.sort reads the app's target SDK. Compile the actual
+                # declarations, but keep VMRuntime out of the host patch.
+                compile_only_vm(archive, root, [(60, 60), (221, 221), (225, 225), (251, 253), (477, 479)])
             if suite == 'streams':
                 owners = STREAM_OWNERS
                 sources = owners + STREAM_SUPPORT
@@ -293,19 +303,29 @@ def build_patch(directory, cases, suite):
                 files.append(helper)
             if suite == 'arrays':
                 files.extend(array_dependencies(archive, root))
-            options = ['-implicit:none'] if suite == 'arrays' else []
+            options = ['-implicit:none'] if suite in ('arrays', 'collections') else []
             subprocess.run(['javac', *options, '--patch-module', target + '=' + str(root / 'src'), '-d', dest,
                             *files], check=True)
-            if suite == 'arrays' and any((dest / p).exists() for p in ('android', 'dalvik')):
-                raise ValueError('Compile-only Android classes in array runtime')
+            if suite in ('arrays', 'collections') and any((dest / p).exists() for p in ('android', 'dalvik')):
+                raise ValueError('Compile-only Android classes in base runtime')
             ids.update(inventory(platform, dest, owners))
             origins.update(dict.fromkeys(owners, dest))
             module.extend(['--patch-module', target + '=' + str(dest)])
+    if suite == 'collections':
+        cases = [case for case in cases if not (case.get('api') or '').startswith('java.util.Collections.sort(')]
     selected = [(ids[t['api']], t) for t in cases if t.get('batch') and t.get('api') in ids]
     if not selected or len(set(key for key, _ in selected)) != len(selected):
         raise ValueError('Empty or duplicated Android libcore fixtures')
     # Make the exact overload observable and use the declared Android return type.
     for key, test in selected:
+        if key.startswith('java/util/Collections#binarySearch('):
+            # Supply sorted synthetic input without invoking the target-SDK path.
+            custom = 'Ljava/util/Comparator;' in key
+            values = ['peach', 'lime', 'fig', 'ki'] if custom else ['fig', 'fig', 'lime', 'pear']
+            test['setup'] = 'var a=new java.util.ArrayList<String>();' + ''.join(
+                f'a.add("{value}");' for value in values)
+            if custom:
+                test['setup'] += 'java.util.Comparator<String> c=(x,y)->y.length()-x.length();'
         if key == "org/xml/sax/InputSource#<init>()V":
             test["expression"] = "new org.xml.sax.InputSource().getSystemId() == null"
         if key == "java/util/LongSummaryStatistics#accept(J)V":

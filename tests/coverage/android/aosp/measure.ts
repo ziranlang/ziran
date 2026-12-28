@@ -16,6 +16,7 @@ if (
     "utilities",
     "streams",
     "archives",
+    "arithmetic",
     "blocks",
     "exceptions",
     "collections",
@@ -25,7 +26,7 @@ if (
   !output
 ) {
   throw Error(
-    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities|streams|archives|blocks|exceptions|collections|types|fields FILE"
+    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities|streams|archives|arithmetic|blocks|exceptions|collections|types|fields FILE"
   );
 }
 const profile = suite !== "framework" ? "android-37.0-source" : "android-37.0";
@@ -51,6 +52,7 @@ try {
   sourceRoot = frozen.sourceRoot;
   const patched = suite !== "framework";
   const builders: Record<string, string> = {
+    arithmetic: "arithmetic.py",
     types: "boot_types.py",
     fields: "object_fields.py",
     blocks: "blocks.py",
@@ -71,6 +73,9 @@ try {
   if (libcore) {
     inputs.push("aosp/orders.py");
   }
+  if (suite === "arithmetic") {
+    inputs.push("aosp/libcore.py", "aosp/orders.py");
+  }
   if (suite === "types") {
     inputs.push("java-types/java_types.py", "java-types/bootstrap.py");
   }
@@ -80,6 +85,11 @@ try {
   frozen.addArtifacts(
     Object.fromEntries(inputs.map((file) => [file, path.join(android, file)]))
   );
+  if (suite === "arithmetic") {
+    frozen.addArtifacts({
+      "java/mathCalls.ts": path.join(android, "../java/mathCalls.ts")
+    });
+  }
   if (suite === "fields") {
     frozen.addArtifacts({
       "java/descriptors.tsv": path.join(android, "../java/descriptors.tsv"),
@@ -113,7 +123,9 @@ try {
           )
         : suite === "fields"
           ? JSON.stringify((await import("../../java/descriptors.ts")).descriptors)
-          : undefined
+          : suite === "arithmetic"
+            ? JSON.stringify((await import("../../java/mathCalls.ts")).mathCalls)
+            : undefined
     )
   );
   function referenceArgs(name: string): string[] {
@@ -135,7 +147,11 @@ try {
     });
   }
   const probes: Record<string, Probe> = result.probes;
-  for (const folder of patched ? [classes, patch] : [classes]) {
+  const folders = patched ? [classes, patch] : [classes];
+  if (suite === "arithmetic") {
+    folders.push(path.join(directory, "sdk"));
+  }
+  for (const folder of folders) {
     const files = fs
       .readdirSync(folder, { recursive: true, encoding: "utf8" })
       .filter((file) => file.endsWith(".class"))
@@ -167,7 +183,16 @@ try {
     frozen.addArtifacts({
       [`${name}.zx`]: image,
       [`${name}.native`]: binary,
-      ...(patched ? { [`${name}.java`]: source } : {})
+      ...(patched ? { [`${name}.java`]: source } : {}),
+      ...(suite === "arithmetic"
+        ? {
+            [`reference/${name}.java`]: path.join(
+              directory,
+              "reference",
+              `${name}.java`
+            )
+          }
+        : {})
     });
     const javaArgs = [...referenceArgs(name), "-cp", classes, name];
     const targets = Object.entries({

@@ -36,6 +36,7 @@ node tests/coverage/android/aosp/measure.ts framework tests/benchmarks/coverage/
 node tests/coverage/android/aosp/measure.ts libcore tests/benchmarks/coverage/android-aosp-libcore.json
 node tests/coverage/android/aosp/measure.ts libraries tests/benchmarks/coverage/android-aosp-libraries.json
 node tests/coverage/android/aosp/measure.ts utilities tests/benchmarks/coverage/android-aosp-utilities.json
+node tests/coverage/android/aosp/measure.ts arithmetic tests/benchmarks/coverage/android-aosp-arithmetic.json
 node tests/coverage/android/aosp/measure.ts archives tests/benchmarks/coverage/android-aosp-archives.json
 node tests/coverage/android/aosp/measure.ts streams tests/benchmarks/coverage/android-aosp-streams.json
 node tests/coverage/android/aosp/measure.ts fields tests/benchmarks/coverage/android-aosp-fields.json
@@ -64,6 +65,14 @@ the corresponding output line, and the JVM must load each measured owner
 from the patch. The rest of the JVM and unpatched dependencies are OpenJDK 21.
 No credit goes to these dependencies. The tests exclude generated enum
 `values()` and `valueOf(String)` methods already in the SDK suite.
+
+The `arithmetic` suite covers 149 Java implementations from Android’s `Math`
+and `StrictMath`. The host JVM needs `Math.ceil` before startup completes,
+and Android implements it natively. The builder gives both Android classes
+distinct names in `java.lang`, including their calls to each other. Native
+declarations earn no credit. It disassembles the original SDK callers and
+renamed reference callers, verifies each overload on the corresponding line,
+and checks that both reference classes load from the patch.
 
 The `archives` suite exercises in-memory ZIP, GZIP, JAR and sequence streams
 along with `DecimalStyle`. Android’s `InflaterInputStream` and `ZipInputStream`

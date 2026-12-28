@@ -7,6 +7,7 @@ import re
 from statistics import median
 import sys
 
+import arithmetic
 import blocks
 import boot_types
 import libcore
@@ -25,7 +26,7 @@ def check(report, inventory, suite):
                 'libraries': 'android-37.0-source', 'utilities': 'android-37.0-source',
                 'types': 'android-37.0-source', 'exceptions': 'android-37.0-source', 'collections': 'android-37.0-source',
                 'archives': 'android-37.0-source', 'fields': 'android-37.0-source',
-                 'streams': 'android-37.0-source', 'blocks': 'android-37.0-source'}
+                'arithmetic': 'android-37.0-source', 'streams': 'android-37.0-source', 'blocks': 'android-37.0-source'}
     if (report['suite'] != suite or report['profile'] != profiles[suite] or
             report['source_sha256'] != reference.SHA256 or report['warmups'] != 1 or
             report['sdk_sha256'] != reference.sdk.load_pin()['sha256'] or
@@ -34,7 +35,7 @@ def check(report, inventory, suite):
         raise ValueError('Invalid SDK capture or reference pin')
     if suite == "libraries" and report.get("modules") != list(LIBRARIES):
         raise ValueError("Unexpected Android library modules")
-    if suite in ('utilities', 'streams', 'archives', 'blocks', 'collections', 'types') and report.get('modules') != ['java.base']:
+    if suite in ('utilities', 'streams', 'archives', 'arithmetic', 'blocks', 'collections', 'types') and report.get('modules') != ['java.base']:
         raise ValueError('Unexpected Android base module')
     probes = report['probes']
     if not probes or set(probes) != set(report['samples_ns']) or set(probes) != set(report['median_ns']):
@@ -56,6 +57,12 @@ def check(report, inventory, suite):
             raise ValueError('Unexpected Android exception constructors')
         if 'patch/java.base/java/lang/Throwable.class' in artifacts:
             raise ValueError('Bootstrap Throwable replaced')
+    if suite == 'arithmetic':
+        required.update(('aosp/arithmetic.py', 'java/mathCalls.ts', 'patch/' + arithmetic.ANNOTATION + '.class'))
+        if any('patch/' + owner + '.class' in artifacts for owner in arithmetic.OWNERS):
+            raise ValueError('Bootstrap math class replaced')
+        if {name: len(probe['ids']) for name, probe in probes.items()} != {'Arithmetic0': 80, 'Arithmetic80': 69}:
+            raise ValueError('Incomplete arithmetic batches')
     if suite == 'archives':
         required.update('patch/' + owner + '.class' for owner in libcore.ARCHIVE_SUPPORT)
         if {k.split('#')[0] for probe in probes.values() for k in probe['ids']} != set(libcore.ARCHIVE_OWNERS):
@@ -106,6 +113,8 @@ def check(report, inventory, suite):
         if not keys or len(keys) != count or len(probe['output'].splitlines()) != lines:
             raise ValueError(f'Invalid output count for {name}')
         required.update((name + '.java', name + '.zx', name + '.native', 'classes/' + name + '.class'))
+        if suite == 'arithmetic':
+            required.update(('sdk/' + name + '.class', 'reference/' + name + '.java'))
         for key in keys:
             owner = key.split('#')[0]
             if key not in inventory or key in ids or (suite != 'blocks' and
@@ -130,6 +139,10 @@ def check(report, inventory, suite):
                 prefix += object_fields.MODULE[owner] + '/'
             if suite == 'libraries':
                 prefix += LIBRARY_MODULE[owner] + '/'
+            if suite == 'arithmetic':
+                if owner not in arithmetic.OWNERS or '(' not in key:
+                    raise ValueError('Unexpected arithmetic method')
+                owner = arithmetic.relocate(owner)
             required.add(prefix + owner + '.class')
         samples = report['samples_ns'][name]
         if (set(samples) != set(site_android.EXECUTORS) or

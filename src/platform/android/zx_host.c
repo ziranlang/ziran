@@ -1,4 +1,5 @@
 /* Android's platform widgets and Canvas host the same checked ZX UI as X11. */
+#include "../gpu/premultiply.h"
 #include <android/api-level.h>
 #include <android/asset_manager_jni.h>
 #include <android/bitmap.h>
@@ -1824,6 +1825,11 @@ static void decode_avif(int job, const unsigned char *bytes, size_t length) {
   /* Compact into the same buffer and premultiply for the renderer. */
   unsigned char *out = rgba;
   for (int y = 0; y < h; y += step) {
+    if (step == 1) {
+      gpu_premultiply(out, out, w);
+      out += (size_t)w * 4;
+      continue;
+    }
     for (int x = 0; x < w; x += step) {
       const unsigned char *p = rgba + (y * w + x) * 4;
       unsigned alpha = p[3];
@@ -2809,11 +2815,7 @@ static GpuImage *locked_image(const unsigned char *pixels, int width, int height
   if (!alpha) {
     return NULL;
   }
-  for (int y = 0; y < height; y++) {
-    for (int x = 0; x < width; x++) {
-      alpha[(size_t)y * width + x] = pixels[(size_t)y * stride + (size_t)x * 4 + 3];
-    }
-  }
+  text_alpha(alpha, pixels, stride, width, height);
   GpuImage *image =
       gpu_image_create(&(GpuPixels){alpha, width, height, (size_t)width, 1});
   free(alpha);

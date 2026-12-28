@@ -1,3 +1,4 @@
+#include "../gpu/premultiply.h"
 #include "tiny_png.h"
 #include <stdint.h>
 #include <stdlib.h>
@@ -134,6 +135,11 @@ int tiny_png(const unsigned char *file, size_t length,
     unsigned char *line = rows + y * row;
     if (!unfilter(line, y ? line - row : NULL, row - 1, step)) {
       return 0;
+    }
+    if (png.kind == RgbAlpha) {
+      gpu_premultiply(out, line + 1, png.width);
+      out += png.width * 4;
+      continue;
     }
     for (uint32_t x = 0; x < png.width; x++, out += 4) {
       if (!color(&png, line + 1 + x * step, out)) {

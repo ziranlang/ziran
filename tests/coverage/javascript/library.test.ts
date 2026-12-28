@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8230);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8253);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -173,6 +173,17 @@ test("image decoding, loading and retained display objects use Chromium", () => 
   ].map((key) => `HTMLImageElement.${key}`);
   names.push("screen", "visualViewport");
   checkBrowserSelection(names);
+});
+
+test("live table collections and section mutations select Chromium", () => {
+  checkBrowserSelection([
+    "HTMLTableElement.tBodies",
+    "HTMLTableElement.createTHead",
+    "HTMLTableElement.rows",
+    "HTMLTableSectionElement.insertRow",
+    "HTMLTableRowElement.deleteCell",
+    "HTMLTableCellElement.cellIndex"
+  ]);
 });
 
 test("typed CSS arithmetic, iterable collections and property maps use Chromium", () => {

@@ -95,6 +95,7 @@ typedef enum {
   ALL_ELEMENTS,
   AREAS,
   ROWS,
+  TABLE_BODIES,
   CELLS,
   CHILD_ELEMENTS,
   CHILD_NODES,
@@ -169,9 +170,9 @@ static int belongs(Node *node, Node *owner, CollectionKind kind) {
   case AREAS:
     return element_in(node, "area");
   case ROWS:
-    return element_in(node, "tr") &&
-           (parent(node) == owner || (element_in(parent(node), "thead tbody tfoot") &&
-                                      parent(parent(node)) == owner));
+    return element_in(node, "tr") && parent(node) == owner;
+  case TABLE_BODIES:
+    return element_in(node, "tbody") && parent(node) == owner;
   case CELLS:
     return element_in(node, "td th") && parent(node) == owner;
   case LABELS:
@@ -260,12 +261,38 @@ static ZxValue option_value(ZxRuntime *r, Node *node) {
   return value ? zx_utf8(r, value) : collapsed_text(r, node);
 }
 
+/* Table rows are grouped by section type, not simply in document order.
+ * Direct rows and body sections share the middle group. Never descend into
+ * cells, where another table can have rows of its own. */
+static ZxValue collect_table_rows(ZxRuntime *r, Node *table) {
+  ZxValue rows = zx_array(r, NULL, 0);
+  const char *sections[] = {"thead", "tbody", "tfoot"};
+  for (int group = 0; group < 3; group++) {
+    for (Node *part = first(table); part; part = next(part)) {
+      if (group == 1 && element_in(part, "tr")) {
+        push(r, rows, part->self);
+      } else if (element_in(part, sections[group])) {
+        for (Node *row = first(part); row; row = next(row)) {
+          if (element_in(row, "tr")) {
+            push(r, rows, row->self);
+          }
+        }
+      }
+    }
+  }
+  return rows;
+}
+
 static ZxValue collect(ZxRuntime *r, Node *owner, CollectionKind kind,
                        const char *name) {
   Node *root = kind == FORM_ELEMENTS || kind == LABELS ? tree_root(owner) : owner;
   int single = kind == SELECTED_OPTIONS && !attribute(owner, "multiple");
   Node *selected = single ? single_selection(owner) : NULL;
-  int children = kind == CHILD_ELEMENTS || kind == CHILD_NODES;
+  if (kind == ROWS && element_in(owner, "table")) {
+    return collect_table_rows(r, owner);
+  }
+  int children = kind == CHILD_ELEMENTS || kind == CHILD_NODES ||
+                 kind == TABLE_BODIES || kind == ROWS || kind == CELLS;
   ZxValue items = zx_array(r, NULL, 0);
   for (Node *n = root == owner ? first(root) : root; n;
        n = children ? next(n) : following(root, n)) {
@@ -326,6 +353,12 @@ static double collection_index(ZxRuntime *r, ZxValue value) {
   }
   double index = fmod(trunc(n), 4294967296.0);
   return index < 0 ? index + 4294967296.0 : index;
+}
+
+/* Signed Web IDL long for row, cell and range arguments. */
+static double signed_long(ZxRuntime *r, ZxValue value) {
+  double n = collection_index(r, value);
+  return n >= 2147483648.0 ? n - 4294967296.0 : n;
 }
 
 static Node *option_at(ZxRuntime *r, Node *select, ZxValue value) {

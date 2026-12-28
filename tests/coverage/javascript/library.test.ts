@@ -724,6 +724,26 @@ test("WebSocket failures compare event delivery and connection states with Chrom
   assert.match(probes[8].source, /removeEventListener/);
 });
 
+test("WebSocket payloads, closing and typed events select independent browser cases", () => {
+  const probes = checkBrowserSelection([
+    "WebSocket.binaryType",
+    "WebSocket.bufferedAmount",
+    "WebSocket.close",
+    "WebSocket.onopen",
+    "WebSocket.onmessage",
+    "WebSocketEventMap.close",
+    "WebSocketEventMap.error",
+    "WebSocketEventMap.open",
+    "WebSocketEventMap.message"
+  ]);
+  assert.match(probes[0].source, /invalid/);
+  assert.match(probes[1].source, /subarray/);
+  assert.match(probes[2].source, /repeat\(62\)/);
+  for (const probe of probes.slice(5)) {
+    assert.match(probe.source, /e.target===s/);
+  }
+});
+
 test("bitmap option conversion, touch capacity and global fetch select Chromium", () => {
   const programs = checkBrowserSelection([
     "Navigator.maxTouchPoints",

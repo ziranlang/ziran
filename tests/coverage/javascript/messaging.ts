@@ -196,8 +196,22 @@ function socketFailure(p: Probes) {
     onerror: `const events:string[]=[];s.onerror=e=>events.push(e.type,String(e.target===s));${closed}print(events.join(','),e.code);`,
     onclose: `const e=await new Promise<CloseEvent>(resolve=>s.onclose=resolve);print(e.target===s,e.code,e.wasClean,e.reason==='');`,
     addEventListener: `const events:string[]=[];for(const name of ['error','close'])s.addEventListener(name,e=>events.push(e.type));${closed}print(events.join(','),e.code);`,
-    removeEventListener: `let count=0;const removed=()=>{count+=10;};s.addEventListener('error',removed);s.addEventListener('error',()=>count++);s.removeEventListener('error',removed);${closed}print(count,e.type);`
+    removeEventListener: `let count=0;const removed=()=>{count+=10;};s.addEventListener('error',removed);s.addEventListener('error',()=>count++);s.removeEventListener('error',removed);${closed}print(count,e.type);`,
+    binaryType: `print(s.binaryType);s.binaryType='arraybuffer';s.binaryType='invalid' as BinaryType;print(s.binaryType);s.binaryType='blob';${closed}print(s.binaryType);`,
+    bufferedAmount: `print(s.bufferedAmount);${closed}s.send('λ\\0');print(s.bufferedAmount);s.send(new Uint16Array([1,2,3]).subarray(1));print(s.bufferedAmount);s.send(new ArrayBuffer(3));s.send(new Blob(['λ']));print(s.bufferedAmount);`,
+    close: `for(const code of [999,1001,2999,5000,3000]){try{s.close(code,'λ'.repeat(62));}catch(err){print((err as Error).name,err instanceof DOMException,s.readyState);}}s.close(4999,'λ'.repeat(61)+'a');print(s.readyState);s.close();${closed}print(e.code,e.reason,e.wasClean,s.readyState);`,
+    onopen: `let seen='';print(s.onopen===null);s.onopen=()=>seen+='old';s.onopen=e=>seen+=e.type;s.dispatchEvent(new Event('open'));s.onopen=null;s.dispatchEvent(new Event('open'));${closed}print(seen,e.code);`,
+    onmessage: `let seen='';print(s.onmessage===null);s.onmessage=e=>seen+=e.data;s.dispatchEvent(new MessageEvent('message',{data:'λ'}));s.onmessage=null;s.dispatchEvent(new MessageEvent('message',{data:'x'}));${closed}print(seen,e.code);`
   })) {
     run("WebSocket." + name, socket + probe, true);
+  }
+  // Test explicit handler dispatch separately from network delivery.
+  for (const [name, probe] of Object.entries({
+    close: `s.addEventListener('close',e=>print(e instanceof CloseEvent,e.target===s,e.code,e.reason,e.wasClean,s.readyState));`,
+    error: `s.addEventListener('error',e=>print(e instanceof Event,e.target===s,e.type,s.readyState));`,
+    open: `s.addEventListener('open',e=>print(e instanceof Event,e.target===s,e.type),{once:true});s.dispatchEvent(new Event('open'));s.dispatchEvent(new Event('open'));`,
+    message: `s.addEventListener('message',e=>print(e instanceof MessageEvent,e.target===s,e.data),{once:true});s.dispatchEvent(new MessageEvent('message',{data:'abc'}));s.dispatchEvent(new MessageEvent('message',{data:'again'}));`
+  })) {
+    run("WebSocketEventMap." + name, socket + probe + closed + `print(e.code);`, true);
   }
 }

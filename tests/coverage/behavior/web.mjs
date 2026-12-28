@@ -68,6 +68,10 @@ function webCases(origin) {
     "fetch/http-error": `fetch('${origin}/missing').then(r=>print(r.ok+':'+r.status));`,
     "fetch/abort": `const controller=new AbortController(); controller.abort(); fetch('${origin}/data',{signal:controller.signal}).then(()=>print('resolved'),e=>print(e.name));`,
     "socket/receive-and-close": `const socket=new WebSocket('${origin.replace("http:", "ws:")}/stream'); let value=''; socket.onmessage=e=>{value=e.data;}; socket.onclose=e=>print(value+':'+e.code);`,
+    "socket/binary-and-reason": `const socket=new WebSocket('${origin.replace("http:", "ws:")}/binary'); let value='';
+    socket.onopen=()=>{value+='open:';};
+    socket.onmessage=e=>{if(socket.binaryType==='blob'){value+=e.data.size+':';socket.binaryType='arraybuffer';}else{value+=new Uint8Array(e.data).join(',');}};
+    socket.onclose=e=>print(value+':'+e.code+':'+e.reason+':'+e.wasClean);`,
     "worker/message": `const url=URL.createObjectURL(new Blob(['onmessage=e=>postMessage(e.data*2)'],{type:'text/javascript'})); const worker=new Worker(url); worker.onmessage=e=>{print(e.data);worker.terminate();URL.revokeObjectURL(url);};worker.postMessage(21);`,
     "promises/microtask-order": `let log=''; Promise.resolve().then(()=>log+='a').then(()=>log+='c'); queueMicrotask(()=>log+='b'); setTimeout(()=>print(log),0);`,
     "promises/recovery": `let n=0; Promise.reject('x').catch(s=>s+'y').finally(()=>{n++;}).then(s=>print(s+':'+n));`,
@@ -100,8 +104,15 @@ function loopback() {
     socket.write(
       `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${key}\r\n\r\n`
     );
-    // A complete text message followed by a normal-close frame (1000).
-    socket.write(Buffer.from([0x81, 2, 111, 107, 0x88, 2, 3, 232]));
+    if (req.url === "/binary") {
+      // Change binaryType between messages. Close with a UTF-8 reason.
+      socket.write(
+        Buffer.from([0x82, 2, 0, 1, 0x82, 3, 255, 0, 3, 0x88, 4, 3, 232, 0xce, 0xbb])
+      );
+    } else {
+      // A complete text message followed by a normal-close frame (1000).
+      socket.write(Buffer.from([0x81, 2, 111, 107, 0x88, 2, 3, 232]));
+    }
     socket.once("data", () => socket.end());
   });
   return server;

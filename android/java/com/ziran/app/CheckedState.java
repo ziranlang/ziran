@@ -3,10 +3,10 @@ package com.ziran.app;
 import android.os.Build;
 import android.view.accessibility.AccessibilityNodeInfo;
 
-/** Map the shared host's three checked states without a UI library dependency. */
+/** Map the shared host's checked and pressed states without a UI library dependency. */
 final class CheckedState {
     static void apply(AccessibilityNodeInfo info, int flags) {
-        int checked = (flags & 4096) != 0 ? 2 : (flags & 2) != 0 ? 1 : 0;
+        int checked = (flags & 4096) != 0 ? 2 : (flags & (2 | 1048576)) != 0 ? 1 : 0;
         if (Build.VERSION.SDK_INT >= 36)
             Api36.apply(info, checked);
         else {

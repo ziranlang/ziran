@@ -43,6 +43,10 @@ static int sem_bool(const Node *n, int key, int dflt) {
   if (a->type == SEM_INT) {
     return a->int_value != 0;
   }
+  /* React writes ARIA states as text. */
+  if (a->type == SEM_STRING && a->str && !strcmp(a->str, "true")) {
+    return 1;
+  }
   return dflt;
 }
 
@@ -340,6 +344,9 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
   }
   if (sem_bool(src, SEM_ARIA_SELECTED, 0)) {
     out->flags |= A11Y_SELECTED;
+  }
+  if (sem_exists(src, SEM_PRESSED)) {
+    out->flags |= A11Y_TOGGLE | (sem_bool(src, SEM_PRESSED, 0) ? A11Y_PRESSED : 0);
   }
   if (sem_bool(src, SEM_ARIA_REQUIRED, 0) || sem_bool(src, SEM_REQUIRED, 0)) {
     out->flags |= A11Y_REQUIRED;

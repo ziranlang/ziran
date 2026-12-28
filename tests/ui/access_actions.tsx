@@ -63,6 +63,18 @@ function App() {
         accessibilityActions={[{ name: "increment" }]}
         onAccessibilityAction={(event) => console.log(event.nativeEvent.actionName)}
       />
+      <button id="bold" aria-pressed="true">
+        Bold
+      </button>
+      <button id="italic" aria-pressed="false">
+        Italic
+      </button>
+      <button id="day" role="tab" aria-selected="true">
+        Day
+      </button>
+      <button id="week" role="tab" aria-selected="false">
+        Week
+      </button>
       <TextInput testID="ordinary" value="Visible" />
       <TextInput
         testID="secret"

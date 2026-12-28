@@ -32,6 +32,12 @@ int main(int argc, char **argv) {
   zx_react_prepare(&r, NULL);
   zx_start(&r);
   zx_ui_open(&r);
+  /* ARIA states arrive as text. */
+  const unsigned pressed = A11Y_TOGGLE | A11Y_PRESSED;
+  assert((find_view("bold")->flags & pressed) == pressed);
+  assert((find_view("italic")->flags & pressed) == A11Y_TOGGLE);
+  assert((find_view("day")->flags & (pressed | A11Y_SELECTED)) == A11Y_SELECTED);
+  assert(!(find_view("week")->flags & (pressed | A11Y_SELECTED)));
   const A11yNode *ordinary = find_view("ordinary");
   assert(!(ordinary->flags & A11Y_PASSWORD));
   assert(ordinary->value && !strcmp(ordinary->value, "Visible"));

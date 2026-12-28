@@ -221507,7 +221507,7 @@
     },
     {
       "id": "test/language/expressions/dynamic-import/import-attributes/2nd-param-with-enumeration-enumerable.js",
-      "category": "Outside adapter",
+      "category": "language/expressions",
       "name": "language/expressions/dynamic-import/import-attributes/2nd-param-with-enumeration-enumerable.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/expressions/dynamic-import/import-attributes/2nd-param-with-enumeration-enumerable.js"
     },
@@ -221525,7 +221525,7 @@
     },
     {
       "id": "test/language/expressions/dynamic-import/import-attributes/2nd-param-with-type-text.js",
-      "category": "Outside adapter",
+      "category": "language/expressions",
       "name": "language/expressions/dynamic-import/import-attributes/2nd-param-with-type-text.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/expressions/dynamic-import/import-attributes/2nd-param-with-type-text.js"
     },
@@ -248903,13 +248903,13 @@
     },
     {
       "id": "test/language/import/import-attributes/json-extensibility-array.js",
-      "category": "Outside adapter",
+      "category": "language/import",
       "name": "language/import/import-attributes/json-extensibility-array.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/import/import-attributes/json-extensibility-array.js"
     },
     {
       "id": "test/language/import/import-attributes/json-extensibility-object.js",
-      "category": "Outside adapter",
+      "category": "language/import",
       "name": "language/import/import-attributes/json-extensibility-object.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/import/import-attributes/json-extensibility-object.js"
     },
@@ -248921,7 +248921,7 @@
     },
     {
       "id": "test/language/import/import-attributes/json-idempotency.js",
-      "category": "Outside adapter",
+      "category": "language/import",
       "name": "language/import/import-attributes/json-idempotency.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/import/import-attributes/json-idempotency.js"
     },
@@ -248939,43 +248939,43 @@
     },
     {
       "id": "test/language/import/import-attributes/json-value-array.js",
-      "category": "Outside adapter",
+      "category": "language/import",
       "name": "language/import/import-attributes/json-value-array.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/import/import-attributes/json-value-array.js"
     },
     {
       "id": "test/language/import/import-attributes/json-value-boolean.js",
-      "category": "Outside adapter",
+      "category": "language/import",
       "name": "language/import/import-attributes/json-value-boolean.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/import/import-attributes/json-value-boolean.js"
     },
     {
       "id": "test/language/import/import-attributes/json-value-null.js",
-      "category": "Outside adapter",
+      "category": "language/import",
       "name": "language/import/import-attributes/json-value-null.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/import/import-attributes/json-value-null.js"
     },
     {
       "id": "test/language/import/import-attributes/json-value-number.js",
-      "category": "Outside adapter",
+      "category": "language/import",
       "name": "language/import/import-attributes/json-value-number.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/import/import-attributes/json-value-number.js"
     },
     {
       "id": "test/language/import/import-attributes/json-value-object.js",
-      "category": "Outside adapter",
+      "category": "language/import",
       "name": "language/import/import-attributes/json-value-object.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/import/import-attributes/json-value-object.js"
     },
     {
       "id": "test/language/import/import-attributes/json-value-string.js",
-      "category": "Outside adapter",
+      "category": "language/import",
       "name": "language/import/import-attributes/json-value-string.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/import/import-attributes/json-value-string.js"
     },
     {
       "id": "test/language/import/import-attributes/json-via-namespace.js",
-      "category": "Outside adapter",
+      "category": "language/import",
       "name": "language/import/import-attributes/json-via-namespace.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/import/import-attributes/json-via-namespace.js"
     },
@@ -249035,7 +249035,7 @@
     },
     {
       "id": "test/language/import/import-bytes/bytes-from-json.js",
-      "category": "Outside adapter",
+      "category": "language/import",
       "name": "language/import/import-bytes/bytes-from-json.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/import/import-bytes/bytes-from-json.js"
     },
@@ -249047,7 +249047,7 @@
     },
     {
       "id": "test/language/import/import-bytes/bytes-from-txt.js",
-      "category": "Outside adapter",
+      "category": "language/import",
       "name": "language/import/import-bytes/bytes-from-txt.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/import/import-bytes/bytes-from-txt.js"
     },
@@ -249089,7 +249089,7 @@
     },
     {
       "id": "test/language/import/import-defer/deferred-namespace-object/json-module.js",
-      "category": "Outside adapter",
+      "category": "language/import",
       "name": "language/import/import-defer/deferred-namespace-object/json-module.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/import/import-defer/deferred-namespace-object/json-module.js"
     },
@@ -405684,21 +405684,13 @@
     {
       "id": "excluded-2",
       "category": "Adapter exclusions",
-      "name": "15 Test262 files",
-      "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/",
-      "reason": "Non-JavaScript imports",
-      "count": 15
-    },
-    {
-      "id": "excluded-3",
-      "category": "Adapter exclusions",
       "name": "10 Test262 files",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/",
       "reason": "Raw Script goal",
       "count": 10
     },
     {
-      "id": "excluded-4",
+      "id": "excluded-3",
       "category": "Adapter exclusions",
       "name": "190 Test262 files",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/",

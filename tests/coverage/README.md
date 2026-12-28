@@ -503,9 +503,11 @@ build instead, with only the parts that it needs. That takes a little longer and
 parts that a build leaves out by mistake.
 
 The denominator includes **all 54,293 pinned Test262 files** and **13,313
-ECMAScript and DOM entries**. The adapter selects from 53,743 files. The other 550
-include helper modules, specialized hosts, raw scripts, non-JavaScript imports
-and negative module cases. Every excluded file stays searchable and untested.
+ECMAScript and DOM entries**. The adapter selects from 53,758 files. The other 535
+include helper modules, specialized hosts, raw scripts and negative module cases.
+For JSON, text and byte imports the adapter selects engine262 from the declared
+features before execution. It keeps resource bytes separate from executable
+source and checks module identity by resolved path and import attributes. Every excluded file stays searchable and untested.
 ECMA-262 edition 16 supplies intrinsic globals and standard call spellings alongside the pinned ESNext and DOM declarations. File assertions never cover a global API implicitly. JavaScript and TypeScript
 share `library/` IDs, including `library/console` and its 20 declared methods.
 Each language requires its own runtime evidence for those IDs. A type-only

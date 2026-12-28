@@ -67,14 +67,20 @@ MAIN = '''export function main() {
 SKIPPED = {'IsHTMLDDA', 'host-gc-required', 'CanBlockIsFalse', 'CanBlockIsTrue'}
 
 
-def read(*, original=False):
+def read(*, original=False, resources=None):
     spec = corpus.SOURCES['test262']
     url = f"https://codeload.github.com/{spec['repo']}/tar.gz/{spec['revision']}"
     files, harness = {}, {}
     with tarfile.open(corpus.fetch(url, spec['archive']), 'r|gz') as archive:
         for entry in archive:
             name = entry.name.partition('/')[2]
-            if entry.isfile() and name.endswith('.js'):
+            if not entry.isfile():
+                continue
+            if resources is not None and re.fullmatch(
+                    r'test/(?:[^/]+/)*[^/]+_FIXTURE(?:\.(?:json|txt|bin|png))?', name):
+                # Keep file bytes opaque. An empty file is a valid resource.
+                resources[name] = archive.extractfile(entry).read()
+            elif name.endswith('.js'):
                 if name.startswith('harness/'):
                     harness[name[8:]] = archive.extractfile(entry).read().decode()
                 elif name.startswith('test/'):
@@ -135,16 +141,21 @@ def program(source, data, harness):
     return HOST + 'function test() {\n' + strict + host + source + '\n}\n' + main
 
 
-def helpers(name, source, files):
+def helpers(name, source, files, resources=None):
     """The files beside a test that it or its helpers import, by their path from it."""
     found, queue = {}, [(name, source)]
     while queue:
         owner, text = queue.pop()
         for path in re.findall(r"""['"](\.{1,2}/[^'"]+)['"]""", text):
             target = os.path.normpath(os.path.join(os.path.dirname(owner), path))
-            if target in files and target != name and target not in found:
+            if target == name or target in found:
+                continue
+            if target in files:
                 found[target] = files[target]
                 queue.append((target, files[target]))
+            elif resources is not None and target in resources:
+                # Transport bytes as JSON octets. Never scan data for further imports.
+                found[target] = list(resources[target])
     return found
 
 

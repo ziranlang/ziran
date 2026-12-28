@@ -1,12 +1,16 @@
 // The inventory suite also runs tests with includes and non-SameValue checks.
 // Keep the actual Test262 comparisons and their failure paths on both sides.
+import type { Dependencies } from "./resource-files.ts";
+
 export type ScriptCase = {
   source: string;
   includes?: string[];
   strict?: boolean;
   async?: boolean;
   module?: boolean;
-  dependencies?: Record<string, string>;
+  dependencies?: Dependencies;
+  resource?: boolean;
+  immutable?: boolean;
   throws?: string;
 };
 

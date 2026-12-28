@@ -39,14 +39,16 @@ def classify(name, source):
     if negative:
         mode['throws'] = negative['type']
     if module or re.search(r'\bimport\s*\(', source):
-        if re.search(r'''["'][^"'\n]*\.(?:json|wasm|txt)["']''', source):
-            return 'Non-JavaScript imports'
         mode['module'] = module
+        if data['features'] & {'json-modules', 'import-text', 'import-bytes'}:
+            mode['resource'] = True
+            mode['immutable'] = 'immutable-arraybuffer' in data['features']
     return mode
 
 
 def sample(seed, limit):
-    files, harness_files = read(original=True)
+    resources = {}
+    files, harness_files = read(original=True, resources=resources)
     excluded, cases = Counter(), []
     for name, source in files.items():
         mode = classify(name, source)
@@ -54,7 +56,7 @@ def sample(seed, limit):
             excluded[mode] += 1
         else:
             if 'module' in mode:
-                mode['dependencies'] = helpers(name, source, files)
+                mode['dependencies'] = helpers(name, source, files, resources)
             cases.append(dict(id=name, source=source, **mode))
     cases.sort(key=lambda item: hashlib.sha256(f"{seed}:{item['id']}".encode()).digest())
     names = {'sta.js', 'assert.js'} | {n for item in cases for n in item.get('includes', [])}

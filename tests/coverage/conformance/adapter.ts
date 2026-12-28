@@ -1,5 +1,6 @@
 // Shared function-body Test262 adapter. Upstream sources stay in the cache.
 import fs from "node:fs";
+import { prepareGraph } from "./resource-files.ts";
 import path from "node:path";
 import { buildSync } from "esbuild";
 import type { SpawnSyncReturns } from "node:child_process";
@@ -156,22 +157,13 @@ export function runtimeAdapter({
     // over for the next case that intentionally imports a missing module.
     const folder = fs.mkdtempSync(path.join(scratch, "graph-"));
     try {
-      const local = (name: string) => {
-        if (
-          !name.startsWith("test/") ||
-          path.normalize(name) !== name ||
-          !name.endsWith(".js")
-        ) {
-          throw Error(`Invalid Test262 module path ${name}`);
-        }
-        const file = path.join(folder, name);
-        fs.mkdirSync(path.dirname(file), { recursive: true });
-        return file;
-      };
-      for (const [name, text] of Object.entries(item.dependencies)) {
-        fs.writeFileSync(local(name), text);
-      }
-      return runCase(item, upstream, local(item.id));
+      const file = prepareGraph(
+        folder,
+        item.id,
+        item.dependencies,
+        item.resource ? item.source : undefined
+      );
+      return runCase(item, upstream, file);
     } finally {
       fs.rmSync(folder, { recursive: true, force: true });
     }
@@ -199,32 +191,36 @@ export function runtimeAdapter({
       "reference",
       ...(useCoreJs ? [references.builtins] : [])
     ];
-    // V8 judges every file first. Where it lacks a proposal or fails the
-    // file's own assertions, JavaScriptCore and then engine262 establish the
-    // expected count. Results carry the name of any engine other than plain V8.
-    const engines: [string | undefined, string, string[], number][] = upstream
-      ? [
-          [useCoreJs ? "core-js" : undefined, references.node, node, 5000],
-          ["jsc", references.jsc, [worker, "reference"], 5000],
-          [
-            "engine262",
-            references.node,
-            ["--max-old-space-size=512", references.engine262],
-            20000
-          ]
-        ]
-      : [[undefined, process.execPath, node, 5000]];
-    // Send only helpers requested by this file. Async completion needs a
-    // process event loop, which engine262's synchronous worker cannot verify.
-    if (entry) {
-      engines.splice(1);
-    } else if (item.async) {
-      engines.splice(2);
+    // Resource tests need a loader that distinguishes requested module types.
+    // Their metadata selects one reference before any code is executed.
+    type Engine = [string | undefined, string, string[], number];
+    const spec: Engine = [
+      "engine262",
+      references.node,
+      ["--max-old-space-size=512", references.engine262],
+      20000
+    ];
+    const engines: Engine[] = [];
+    if (!upstream) {
+      engines.push([undefined, process.execPath, node, 5000]);
+    } else if (item.resource) {
+      engines.push(spec);
+    } else {
+      engines.push([useCoreJs ? "core-js" : undefined, references.node, node, 5000]);
+      if (!entry) {
+        engines.push(["jsc", references.jsc, [worker, "reference"], 5000]);
+        if (!item.async) {
+          engines.push(spec);
+        }
+      }
     }
     const input = JSON.stringify(
       helpers
         ? {
-            source: scriptBody(item),
+            source: item.resource ? source : scriptBody(item),
+            resource: item.resource,
+            immutable: item.immutable,
+            strict: item.strict,
             helpers,
             async: item.async,
             id,

@@ -1201,6 +1201,23 @@ on i686 and physical ARMv7. The Linux native host obtains both outputs in
 one `getcpu` call. The portable Linux host reads the current CPU from procfs
 and its NUMA topology from sysfs. It reports `ENOSYS` if topology is unavailable.
 
+## LP32 signal actions and page offsets
+
+Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawactions`
+for 39 checks of `__sigaction` and `__rt_sigaction`. The C99 adapter keeps
+legacy masks to one word and accepts eight bytes for the full mask. Both
+raw calls preserve reserved bits and clear `SIGKILL` and `SIGSTOP`. Tests
+inspect prior actions, replacement across mask widths, failed setters and
+restoration. They do not establish a native signal frame ABI.
+
+Select `--suite rawmapping` for 11 checks of `__mmap2`. The adapter converts
+4096-byte offset units into a wide byte offset before calling `mmap64`.
+The checks cover private copies, file position, edits after closing the
+file, discarding private edits, anonymous pages and invalid calls.
+
+Both programs matched i686 Bionic on ZX, portable and native. ARMv7 linked
+only. These untimed checks leave the published coverage unchanged.
+
 ## LP32 local sockets
 
 Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawsockets`

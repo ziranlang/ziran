@@ -189,7 +189,7 @@ def typed_overloads(methods):
     return typed
 
 
-def signatures_for(classes, shared, *, parents, expanded=False):
+def signatures_for(classes, shared, *, parents, expanded=False, abstract_classes=False):
     packages = 'javax|org|java' if shared else 'android|javax|org|java'
     objects = r'L(?:' + packages + r')/[^;]+;|'
     atom = '(?:' + objects + r'[CZIJBSDF])'
@@ -205,7 +205,10 @@ def signatures_for(classes, shared, *, parents, expanded=False):
     for owner, (flags, bases, methods) in classes.items():
         bridges = {(name, desc) for access, name, desc in methods if access & run.ACC_BRIDGE}
         methods = [m for m in methods if m[0] & 0x0400 and not m[0] & run.ACC_BRIDGE]
-        if not flags & 0x200 or flags & 0x2000 or not methods:
+        if abstract_classes:
+            if flags & 0x200 or not flags & 0x400 or not methods:
+                continue
+        elif not flags & 0x200 or flags & 0x2000 or not methods:
             continue
         # WindowManager's own LayoutParams shadows the ViewGroup parameter in ViewManager.
         if not expanded and owner == 'android/view/WindowManager':
@@ -316,7 +319,7 @@ def literal(t, i, *, qualified=False):
             'D': f'{i}.25', 'Z': 'true' if i % 2 else 'false', 'L': f'"arg{i}"'}[t]
 
 
-def probe(batch, index, prefix, *, qualified=False):
+def probe(batch, index, prefix, *, qualified=False, subclass=False):
     def spelling(t):
         return java_type(t, qualified=qualified)
 
@@ -361,8 +364,9 @@ def probe(batch, index, prefix, *, qualified=False):
                     checks.append(f'a{i} == {values[i]}')
             check = ' && '.join(checks) or 'true'
             # Explicit static types disambiguate nulls and distinguish a
-            # String passed as Object from the String overload itself.
-            if shapes[name, len(args)] > 1:
+            # String passed as Object from the String overload itself. A subclass
+            # may also inherit concrete overloads absent from this method list.
+            if subclass or shapes[name, len(args)] > 1:
                 for i, t in enumerate(args):
                     local = f'argument{n}_{i}'
                     calls.append(f'{spelling(t)} {local} = {values[i]};')
@@ -397,7 +401,7 @@ def probe(batch, index, prefix, *, qualified=False):
                     helpers.add(args[i])
                     # The receiver can implement several action interfaces.
                     # Keep the static type used to select the null overload.
-                    if shapes[name, len(args)] > 1:
+                    if subclass or shapes[name, len(args)] > 1:
                         calls.append(f'{values[i]} = instance;')
                     else:
                         values[i] = 'instance'
@@ -444,7 +448,12 @@ def probe(batch, index, prefix, *, qualified=False):
             members.append('public void accept(Object value) { runs += value == null ? 1 : -1; }')
     # InvocationHandler.invoke can propagate Throwable through its interface.
     throws = 'Throwable' if prefix.startswith('Java') else 'Exception'
-    source = '\n'.join(imports + [f'public class {cls} implements {", ".join(names)} {{',
+    if subclass and len(batch) != 1:
+        raise ValueError('A Java receiver must have exactly one superclass')
+    bases = 'implements ' + ', '.join(names)
+    if subclass:
+        bases = 'extends ' + names[0] + (' implements ' + ', '.join(names[1:]) if helpers else '')
+    source = '\n'.join(imports + [f'public class {cls} {bases} {{',
                         'int hit;', *members, f'public static void main(String[] args) throws {throws} {{',
                         f'{cls} instance = new {cls}();', *calls, '}', '}', ''])
     return dict(name=cls, ids=ids, source=source)

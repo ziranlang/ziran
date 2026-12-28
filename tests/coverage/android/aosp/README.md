@@ -35,6 +35,14 @@ The SDK jar supplies class literals and generic signatures. The check rejects
 references to Android members outside the compiled source classes and verifies
 their JVM origins. No camera, native tag lookup or device data is involved.
 
+`xml_dispatch.py` verifies 125 abstract methods on 15 Android XML classes.
+Each synthetic subclass invokes its overrides through the corresponding
+Android base type. The reference compiles the base classes from the pinned
+sources, checks the exact `invokevirtual` instructions in each caller and
+verifies JVM class origins and receiver state. The fixtures perform no XML
+parsing or network access. Only the abstract declarations receive dispatch
+checks. The reference run alone adds no timed coverage.
+
 ## Timed comparisons
 
 From the SDK checkout, run each command separately on a quiet host.

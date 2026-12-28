@@ -15,6 +15,7 @@ if (
     "libraries",
     "utilities",
     "streams",
+    "archives",
     "blocks",
     "exceptions",
     "collections",
@@ -24,7 +25,7 @@ if (
   !output
 ) {
   throw Error(
-    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities|streams|blocks|exceptions|collections|types|fields FILE"
+    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities|streams|archives|blocks|exceptions|collections|types|fields FILE"
   );
 }
 const profile = suite !== "framework" ? "android-37.0-source" : "android-37.0";
@@ -45,7 +46,7 @@ function run(command: string, args: string[], input?: string) {
 type Probe = { ids: string[]; output: string };
 try {
   const frozen = freeze("java", root, directory, run, {
-    androidSdk: suite === "streams" ? "archives" : true
+    androidSdk: suite === "streams" || suite === "archives" ? "archives" : true
   });
   sourceRoot = frozen.sourceRoot;
   const patched = suite !== "framework";

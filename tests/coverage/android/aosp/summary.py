@@ -24,7 +24,8 @@ def check(report, inventory, suite):
     profiles = {'framework': 'android-37.0', 'libcore': 'android-37.0-source',
                 'libraries': 'android-37.0-source', 'utilities': 'android-37.0-source',
                 'types': 'android-37.0-source', 'exceptions': 'android-37.0-source', 'collections': 'android-37.0-source',
-                'fields': 'android-37.0-source', 'streams': 'android-37.0-source', 'blocks': 'android-37.0-source'}
+                'archives': 'android-37.0-source', 'fields': 'android-37.0-source',
+                 'streams': 'android-37.0-source', 'blocks': 'android-37.0-source'}
     if (report['suite'] != suite or report['profile'] != profiles[suite] or
             report['source_sha256'] != reference.SHA256 or report['warmups'] != 1 or
             report['sdk_sha256'] != reference.sdk.load_pin()['sha256'] or
@@ -33,7 +34,7 @@ def check(report, inventory, suite):
         raise ValueError('Invalid SDK capture or reference pin')
     if suite == "libraries" and report.get("modules") != list(LIBRARIES):
         raise ValueError("Unexpected Android library modules")
-    if suite in ('utilities', 'streams', 'blocks', 'collections', 'types') and report.get('modules') != ['java.base']:
+    if suite in ('utilities', 'streams', 'archives', 'blocks', 'collections', 'types') and report.get('modules') != ['java.base']:
         raise ValueError('Unexpected Android base module')
     probes = report['probes']
     if not probes or set(probes) != set(report['samples_ns']) or set(probes) != set(report['median_ns']):
@@ -55,6 +56,10 @@ def check(report, inventory, suite):
             raise ValueError('Unexpected Android exception constructors')
         if 'patch/java.base/java/lang/Throwable.class' in artifacts:
             raise ValueError('Bootstrap Throwable replaced')
+    if suite == 'archives':
+        required.update('patch/' + owner + '.class' for owner in libcore.ARCHIVE_SUPPORT)
+        if {k.split('#')[0] for probe in probes.values() for k in probe['ids']} != set(libcore.ARCHIVE_OWNERS):
+            raise ValueError('Unexpected Android archive owners')
     if suite == 'streams':
         required.update('patch/' + owner + '.class' for owner in STREAM_SUPPORT + ['libcore/io/IoUtils'])
     if suite == 'utilities':

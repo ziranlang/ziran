@@ -128,3 +128,25 @@ class LibcoreTest(unittest.TestCase):
             self.assertEqual(len(probe['ids']), 2)
             self.assertFalse((root / 'patch/dalvik').exists())
             self.assertTrue((root / 'patch/java/util/Collections.class').is_file())
+
+
+class ArchivePatch(unittest.TestCase):
+    def test_zip_reader(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        self.assertTrue(set(libcore.ARCHIVE_OWNERS).isdisjoint(
+            libcore.OWNERS + libcore.UTILITY_OWNERS + libcore.STREAM_OWNERS))
+        case = dict(batch=True, api='java.util.zip.ZipInputStream.getNextEntry()',
+                    setup='String name;try{var out=new java.io.ByteArrayOutputStream();'
+                          'var w=new java.util.zip.ZipOutputStream(out);'
+                          'w.putNextEntry(new java.util.zip.ZipEntry("sample"));w.close();'
+                          'var r=new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(out.toByteArray()));'
+                          'name=r.getNextEntry().getName();r.close();}catch(java.io.IOException e){throw new AssertionError(e);}',
+                    expression='name')
+        with TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            report = libcore.build(root, [case], 'archives')
+            self.assertEqual(report['probes']['Libcore0']['output'], 'sample\n')
+            for owner in libcore.ARCHIVE_SUPPORT + libcore.ARCHIVE_OWNERS:
+                self.assertTrue((root / 'patch' / (owner + '.class')).is_file(), owner)

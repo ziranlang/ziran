@@ -59,6 +59,11 @@ COLLECTION_OWNERS = ['java/util/Collections'] + ['java/time/chrono/' + name for 
 UTILITY_SUPPORT = ['jdk/internal/invoke/MhUtil', 'libcore/net/http/HttpDate',
                    'android/compat/annotation/UnsupportedAppUsage']
 ANNOTATIONS = ['dalvik/annotation/codegen/CovariantReturnType', 'android/annotation/SystemApi']
+ARCHIVE_OWNERS = (
+    'java/io/SequenceInputStream java/time/format/DecimalStyle java/util/jar/JarOutputStream '
+    'java/util/zip/InflaterInputStream java/util/zip/ZipInputStream java/util/zip/GZIPInputStream '
+    'java/util/zip/GZIPOutputStream').split()
+ARCHIVE_SUPPORT = ['dalvik/system/ZipPathValidator', 'libcore/util/NonNull', 'libcore/api/IntraCoreApi']
 STREAM_OWNERS = (
     'java/io/DataInputStream java/io/LineNumberReader java/io/LineNumberInputStream '
     'java/io/PipedInputStream java/io/PipedOutputStream java/io/PipedReader java/io/PipedWriter '
@@ -233,7 +238,7 @@ def build(directory, cases, suite='libcore'):
         arrays = build_patch(directory, cases, 'arrays')
         result['probes'].update(arrays['probes'])
         return result
-    if suite not in ('libcore', 'libraries', 'streams', 'exceptions', 'collections'):
+    if suite not in ('libcore', 'libraries', 'streams', 'archives', 'exceptions', 'collections'):
         raise ValueError(f'Unknown library suite {suite}')
     return build_patch(directory, cases, suite)
 
@@ -278,6 +283,9 @@ def build_patch(directory, cases, suite):
                 # Collections.sort reads the app's target SDK. Compile the actual
                 # declarations, but keep VMRuntime out of the host patch.
                 compile_only_vm(archive, root, [(60, 60), (221, 221), (225, 225), (251, 253), (477, 479)])
+            if suite == 'archives':
+                owners = ARCHIVE_OWNERS
+                sources = owners + ARCHIVE_SUPPORT
             if suite == 'streams':
                 owners = STREAM_OWNERS
                 sources = owners + STREAM_SUPPORT

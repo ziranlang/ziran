@@ -27,6 +27,7 @@ node tests/coverage/android/aosp/measure.ts framework tests/benchmarks/coverage/
 node tests/coverage/android/aosp/measure.ts libcore tests/benchmarks/coverage/android-aosp-libcore.json
 node tests/coverage/android/aosp/measure.ts libraries tests/benchmarks/coverage/android-aosp-libraries.json
 node tests/coverage/android/aosp/measure.ts utilities tests/benchmarks/coverage/android-aosp-utilities.json
+node tests/coverage/android/aosp/measure.ts archives tests/benchmarks/coverage/android-aosp-archives.json
 node tests/coverage/android/aosp/measure.ts streams tests/benchmarks/coverage/android-aosp-streams.json
 node tests/coverage/android/aosp/measure.ts fields tests/benchmarks/coverage/android-aosp-fields.json
 node tests/coverage/android/aosp/measure.ts types tests/benchmarks/coverage/android-aosp-types.json
@@ -54,6 +55,11 @@ the corresponding output line, and the JVM must load each measured owner
 from the patch. The rest of the JVM and unpatched dependencies are OpenJDK 21.
 No credit goes to these dependencies. The tests exclude generated enum
 `values()` and `valueOf(String)` methods already in the SDK suite.
+
+The `archives` suite exercises in-memory ZIP, GZIP, JAR and sequence streams
+along with `DecimalStyle`. Android’s `InflaterInputStream` and `ZipInputStream`
+load together because the host ZIP reader expects a different inflater field.
+The patch includes Android’s `ZipPathValidator`. No archive is unpacked to disk.
 
 The `streams` suite covers synthetic in-memory pipes, data and line readers,
 character conversion, ZIP and JAR data, stream factories and atomic operations.

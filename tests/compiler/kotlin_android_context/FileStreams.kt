@@ -28,6 +28,11 @@ fun main() {
         check(range.read() == 255 && range.read() == 0 && range.read() == -1)
         java.io.RandomAccessFile(file, "rw").use { it.setLength(0L) }
         check(file.readBytes().size == 0)
+        check(file.readLines().isEmpty())
+        file.writeText("a\r\n\rb\nc\n")
+        check(file.readLines() == listOf("a", "", "b", "c"))
+        file.appendText("last")
+        check(file.readLines().last() == "last")
     } finally {
         check(dir.deleteRecursively())
     }

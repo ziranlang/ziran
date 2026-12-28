@@ -380,7 +380,7 @@ int zx_windows_remove_handle(HANDLE file) {
                                     sizeof disposition) != 0;
 }
 
-int zx_windows_rename_handle(HANDLE file, HANDLE directory, const char *name) {
+static int rename_child(HANDLE file, HANDLE directory, const char *name, BOOL replace) {
   typedef NTSTATUS(NTAPI * SetInfoFn)(HANDLE, PIO_STATUS_BLOCK, PVOID, ULONG,
                                       FILE_INFORMATION_CLASS);
   HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
@@ -398,7 +398,7 @@ int zx_windows_rename_handle(HANDLE file, HANDLE directory, const char *name) {
   FILE_RENAME_INFO *rename = calloc(1, size);
   int ok = 0;
   if (rename) {
-    rename->ReplaceIfExists = TRUE;
+    rename->ReplaceIfExists = replace;
     rename->RootDirectory = directory;
     rename->FileNameLength = (DWORD)length;
     memcpy(rename->FileName, wide, length);
@@ -408,6 +408,14 @@ int zx_windows_rename_handle(HANDLE file, HANDLE directory, const char *name) {
   free(rename);
   free(wide);
   return ok;
+}
+
+int zx_windows_rename_handle(HANDLE file, HANDLE directory, const char *name) {
+  return rename_child(file, directory, name, TRUE);
+}
+
+int zx_windows_publish_handle(HANDLE file, HANDLE directory, const char *name) {
+  return rename_child(file, directory, name, FALSE);
 }
 
 int zx_windows_file_directory(FILE *file) {

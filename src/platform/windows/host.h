@@ -18,6 +18,8 @@ HANDLE zx_windows_open_child(HANDLE directory, const char *name, int subfolder,
                              DWORD access, DWORD creation);
 int zx_windows_remove_handle(HANDLE file);
 int zx_windows_rename_handle(HANDLE file, HANDLE directory, const char *name);
+/* Move an open file only if the destination component is still absent. */
+int zx_windows_publish_handle(HANDLE file, HANDLE directory, const char *name);
 int zx_windows_executable(char *path, size_t size);
 void zx_windows_error_log(void);
 const void *zx_windows_map_file(const char *path, size_t *size);

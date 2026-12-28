@@ -8,6 +8,7 @@ import android.os.Parcel;
 import android.util.Base64;
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Iterator;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -70,6 +71,35 @@ public final class BroadcastMessage {
             .put("value", encoded)
             .put("className",
                 value == null ? JSONObject.NULL : value.getClass().getName());
+    }
+
+    /**
+     * An intent with the serializable extras of a delivered one, for system decoders.
+     */
+    public static Intent serialized(JSONObject extras) throws JSONException {
+        Intent intent = new Intent();
+        for (Iterator<String> keys = extras.keys(); keys.hasNext();) {
+            String key = keys.next();
+            JSONObject extra = extras.getJSONObject(key);
+            String type = extra.getString("type");
+            if (type.equals("intList")) {
+                putInts(intent, key, extra.getJSONArray("value"), true);
+            } else if (type.equals("parcel") && !extra.isNull("value")) {
+                byte[] bytes = Base64.decode(extra.getString("value"), Base64.NO_WRAP);
+                Parcel parcel = Parcel.obtain();
+                try {
+                    parcel.unmarshall(bytes, 0, bytes.length);
+                    parcel.setDataPosition(0);
+                    Object value =
+                        parcel.readValue(BroadcastMessage.class.getClassLoader());
+                    if (value instanceof Serializable)
+                        intent.putExtra(key, (Serializable) value);
+                } finally {
+                    parcel.recycle();
+                }
+            }
+        }
+        return intent;
     }
 
     private static boolean integers(ArrayList<?> list) {

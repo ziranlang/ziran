@@ -1,10 +1,12 @@
-"""Reject invalid or incompatible evidence before pairing static NDK measurements."""
+"""Reject invalid or incompatible evidence before pairing NDK measurements."""
 
+from hashlib import sha256
 import json
 from pathlib import Path
 import unittest
 
 import android_ndk_pair as pairing
+import android_system
 
 
 class PairingTest(unittest.TestCase):
@@ -53,6 +55,30 @@ class PairingTest(unittest.TestCase):
 
 
 class MotoReceiptsTest(unittest.TestCase):
+    def system_identity(self, ref, evidence):
+        arm = pairing.targets.ARM
+        inputs, artifacts = evidence['inputs'], evidence['artifacts']
+        files = {'android_system.py', 'native.py', 'android-ndk.json', 'ndk_behavior.py',
+                 'ndk_targets.py', Path(ref.__file__).name}
+        files.update(path.name for path in pairing.behavior.probe_inputs(ref.probe))
+        files.update(Path(module.__file__).name for module in getattr(ref, 'INPUTS', ()))
+        source = ref.probe.__name__.removeprefix('ndk_') + '.c'
+        self.assertEqual(inputs[arm], ref.REFERENCE_INPUTS)
+        self.assertEqual(artifacts[source], sha256(ref.device_program().encode()).hexdigest())
+        return dict(pin=evidence['sha256'], source=artifacts[source], binary=artifacts[arm],
+                    reference=inputs[arm], files={key: inputs[key] for key in files})
+
+    def test_system_receipt_requires_the_physical_source_and_observer(self):
+        ref = android_system.REFERENCES['mediaformat']
+        evidence = json.loads(pairing.site_ndk.CAPTURES['mediaformat'][0].read_text())
+        identity = self.system_identity(ref, evidence)
+        self.assertNotEqual(identity['source'], evidence['artifacts']['calls.c'])
+        self.assertEqual(set(identity['files']), {key for key in evidence['inputs']
+                         if key.endswith(('.py', '.json'))} - {'ndk_process.py', 'ndk_conversions.py', 'ndk_stdio.py'})
+        del evidence['inputs']['ndk_mediaformat_reference.py']
+        with self.assertRaises(KeyError):
+            self.system_identity(ref, evidence)
+
     def test_physical_outputs_and_samples_match_the_published_rows(self):
         root = Path(__file__).resolve().parent
         arm = pairing.targets.ARM
@@ -76,7 +102,11 @@ class MotoReceiptsTest(unittest.TestCase):
                 inputs, artifacts = evidence['inputs'], evidence['artifacts']
                 self.assertEqual(pairing.behavior.digest(receipt), artifacts['moto_capture'])
                 probe_files = {p.name: inputs[p.name] for p in pairing.behavior.probe_inputs(probe)}
-                if pairing.site_ndk.PAIRED_DRIVERS.get(name, '').startswith('android_lp32.py '):
+                if name in android_system.REFERENCES:
+                    ref = android_system.REFERENCES[name]
+                    self.assertIs(ref.probe, probe)
+                    identity = self.system_identity(ref, evidence)
+                elif pairing.site_ndk.PAIRED_DRIVERS.get(name, '').startswith('android_lp32.py '):
                     files = {key: inputs[key] for key in ('android_lp32.py', 'android-ndk.json',
                                                          'ndk_behavior.py', 'ndk_targets.py', 'native.py')}
                     files.update(probe_files)

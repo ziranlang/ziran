@@ -113,21 +113,21 @@
           </p>
           <nav class="jump-nav" aria-label="On this page">
             <a href="#example">Examples (6)</a><a href="#api">API reference</a
-            ><a href="#headers">C99 headers (2)</a><a href="#consumers">Used by (0)</a>
+            ><a href="#headers">C99 headers (4)</a><a href="#consumers">Used by (0)</a>
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 1ea91a6eb</p>
+          <p class="eyebrow">C99 module · 86fcd1072</p>
           <a
-            href="https://git.waozi.xyz/ziran/qr/src/commit/1ea91a6eb671d3adb0389afddb370fc02927ea76/encode.c"
+            href="https://git.waozi.xyz/ziran/qr/src/commit/86fcd10728bbb78095278931ac68ce3868ded06a/encode.c"
             >encode.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/qr/src/commit/1ea91a6eb671d3adb0389afddb370fc02927ea76/zx-package.json"
+            href="https://git.waozi.xyz/ziran/qr/src/commit/86fcd10728bbb78095278931ac68ce3868ded06a/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/qr/commit/1ea91a6eb671d3adb0389afddb370fc02927ea76"
+            href="https://git.waozi.xyz/ziran/qr/commit/86fcd10728bbb78095278931ac68ce3868ded06a"
             >Pinned commit ↗</a
           >
         </div>
@@ -431,7 +431,7 @@ export type Failure = { ok: false; error: string };</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/qr/src/commit/1ea91a6eb671d3adb0389afddb370fc02927ea76/encode.ts"
+                href="https://git.waozi.xyz/ziran/qr/src/commit/86fcd10728bbb78095278931ac68ce3868ded06a/encode.ts"
                 >Source · encode.ts ↗</a
               >
               <div class="tags">
@@ -503,7 +503,7 @@ request: (message: string) =&gt; string | undefined</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/qr/src/commit/1ea91a6eb671d3adb0389afddb370fc02927ea76/qr.ts"
+                href="https://git.waozi.xyz/ziran/qr/src/commit/86fcd10728bbb78095278931ac68ce3868ded06a/qr.ts"
                 >Source · qr.ts ↗</a
               >
               <div class="tags">
@@ -571,7 +571,7 @@ request: (message: string) =&gt; string | undefined</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/qr/src/commit/1ea91a6eb671d3adb0389afddb370fc02927ea76/frame.ts"
+                href="https://git.waozi.xyz/ziran/qr/src/commit/86fcd10728bbb78095278931ac68ce3868ded06a/frame.ts"
                 >Source · frame.ts ↗</a
               >
               <div class="tags">
@@ -611,7 +611,7 @@ request: (message: string) =&gt; string | undefined</code></pre>
             <p class="eyebrow">Native C99 interface</p>
             <h2>C99 headers</h2>
           </div>
-          <span class="muted">2 public headers</span>
+          <span class="muted">4 public headers</span>
         </div>
         <details class="entry header-entry" id="header-image-host-h">
           <summary>
@@ -628,8 +628,69 @@ ZxValue zx_qr_host_image_with_decoder(ZxRuntime *r, ZxValue handle, ZxQrImageDec
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/qr/src/commit/1ea91a6eb671d3adb0389afddb370fc02927ea76/image-host.h"
+                href="https://git.waozi.xyz/ziran/qr/src/commit/86fcd10728bbb78095278931ac68ce3868ded06a/image-host.h"
                 >Header · image-host.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-wire-h">
+          <summary>
+            <div class="entry-title">
+              <code>wire.h</code><span class="entry-count">4 fns</span>
+            </div>
+            <span class="entry-symbols">#include &quot;wire.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C functions</h4>
+            <pre><code class="language-c">static ZxValue field(ZxRuntime *runtime, ZxValue object, const char *key);
+static int equals(ZxValue text, const char *word);
+static ZxValue qr_wire(ZxRuntime *r, ZxValue data);
+static ZxValue response(ZxRuntime *r, const char *state, const char *key, ZxValue value);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/qr/src/commit/86fcd10728bbb78095278931ac68ce3868ded06a/wire.h"
+                >Header · wire.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-windows-io-h">
+          <summary>
+            <div class="entry-title">
+              <code>windows_io.h</code><span class="entry-count">7 fns · 2 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;windows_io.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  const char *error;
+  unsigned char *bytes;
+  size_t length;
+  UINT width, height;
+} Output;
+typedef struct {
+  HANDLE thread;
+  PVOID volatile dialog;
+  volatile LONG cancelled;
+  unsigned next, id;
+  Output output;
+} Picker;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static void clear_output(Output *out);
+static const GUID *image_type(const unsigned char *bytes, size_t n);
+static void decode_pixels(Output *out, const unsigned char *bytes, size_t n, const GUID *format);
+static void read_file(Output *out, const WCHAR *path, DWORD limit);
+static UINT_PTR CALLBACK dialog_hook(HWND child, UINT message, WPARAM w, LPARAM l);
+static DWORD WINAPI choose_file(void *data);
+static void cancel_picker(Picker *p);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/qr/src/commit/86fcd10728bbb78095278931ac68ce3868ded06a/windows_io.h"
+                >Header · windows_io.h ↗</a
               >
             </div>
           </div>
@@ -649,7 +710,7 @@ ZxValue zx_qr_host_image_with_decoder(ZxRuntime *r, ZxValue handle, ZxQrImageDec
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/qr/src/commit/1ea91a6eb671d3adb0389afddb370fc02927ea76/scan.h"
+                href="https://git.waozi.xyz/ziran/qr/src/commit/86fcd10728bbb78095278931ac68ce3868ded06a/scan.h"
                 >Header · scan.h ↗</a
               >
             </div>

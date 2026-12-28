@@ -321,6 +321,7 @@ int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
         continue;
       }
     }
+    double dispatch = zx_ui.frame_timing ? zx_frame_clock() : 0;
     int mode = ZX_FRAME_REBUILD;
     if (result.type == ZX_OBJECT && events.heap == zx_ui.events.heap) {
       int index = (int)callbacks[i + 1].number;
@@ -361,6 +362,13 @@ int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
                                                : image_frame(b, index, result);
       }
       r->roots = roots.parent;
+    }
+    if (zx_ui.frame_timing && mode >= ZX_FRAME_LAYOUT) {
+      char phase[48];
+      snprintf(phase, sizeof phase, "%s-%d",
+               mode == ZX_FRAME_LAYOUT ? "request-layout" : "request-tree",
+               (int)callbacks[i + 1].number);
+      zx_ui_frame_span(phase, dispatch);
     }
     changed = more_changed(changed, mode);
   }

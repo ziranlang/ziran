@@ -73,8 +73,12 @@ public final class Probe extends Instrumentation {
                 TextureView v = texture(activity.getWindow().getDecorView());
                 if (v == null || !v.isAvailable() || !v.isShown())
                     return;
-                size[0] = v.getWidth();
-                size[1] = v.getHeight();
+                // CameraX keeps its texture at the stream size and scales it.
+                View frame = (View) v.getParent();
+                boolean scaled = frame.getClass().getName().endsWith(".PreviewView");
+                View shown = scaled ? frame : v;
+                size[0] = shown.getWidth();
+                size[1] = shown.getHeight();
                 long stamp = v.getSurfaceTexture().getTimestamp();
                 if (times[0] == 0)
                     times[0] = stamp;

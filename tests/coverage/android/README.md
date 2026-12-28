@@ -128,7 +128,7 @@ integrity without exercising APIs or adding passing credit.
   using the Android SDK profile. The isolated loader resolves the SDK definitions
   even when the host JDK provides the same interface. Combine with `--callbacks`
   to include both sets. The full run selects both automatically.
-- `--java-callbacks` calls 446 abstract methods on 148 `java.*` interfaces.
+- `--java-callbacks` calls 482 abstract methods on 156 `java.*` interfaces.
   The JVM loader verifies each imported interface against its patched SDK
   class bytes. The probes use app receivers and exclude the lambda group.
 - `--functions` invokes all 41 abstract methods declared by `java.util.function`

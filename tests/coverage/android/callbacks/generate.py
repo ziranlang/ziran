@@ -94,7 +94,10 @@ def interface_sets(types):
             if any(t[1:-1] not in types or types[t[1:-1]][0] & 0x4000 or
                    (t.startswith('Ljava/util/function/') and t not in FUNCTIONS) for t in refs):
                 continue
-            if any(FUNCTIONS.keys() & set(args) and ret != 'V' for _, _, args, ret in methods):
+            # A live action must be checked together with its return value.
+            # Array results need separate storage for the two invocations.
+            if any(FUNCTIONS.keys() & set(args) and ret.startswith('[')
+                   for _, _, args, ret in methods):
                 continue
             selected.append((owner, methods))
         result.append(selected)
@@ -126,7 +129,7 @@ def java_dependencies(interfaces, types):
     return patch
 
 
-def inherited_methods(bases, declared, parents, *, bridges=None):
+def inherited_methods(bases, declared, parents, *, bridges):
     # Require an exact descriptor match for overrides. An unresolved base,
     # covariant return or overloaded method cannot silently drop obligations.
     known = {(name, desc) for _, name, desc in declared}
@@ -143,7 +146,7 @@ def inherited_methods(bases, declared, parents, *, bridges=None):
         _, ancestors, members = parents[parent]
         pending.extend(ancestors)
         for access, name, desc in members:
-            if bridges is not None and access & run.ACC_BRIDGE:
+            if access & run.ACC_BRIDGE:
                 bridges.add((name, desc))
             if access & 0x400 and not access & run.ACC_BRIDGE and (name, desc) not in known:
                 inherited.append((access, name, desc))
@@ -162,7 +165,7 @@ def signatures_for(classes, shared, *, parents, expanded=False):
                 .replace('Ljava/lang/CharSequence;', 'Q'))
 
     # Abstract public methods, with varargs represented by their array type.
-    allowed = {0x401, 0x481} if expanded else {0x401}
+    allowed = {0x401, 0x481}
     candidates = {}
     for owner, (flags, bases, methods) in classes.items():
         bridges = {(name, desc) for access, name, desc in methods if access & run.ACC_BRIDGE}
@@ -173,13 +176,12 @@ def signatures_for(classes, shared, *, parents, expanded=False):
         # LayoutParams shadows the ViewGroup parameter in ViewManager.
         if not expanded and owner in ('android/content/EntityIterator', 'android/view/WindowManager'):
             continue
-        inherited = inherited_methods(bases, methods, parents, bridges=bridges if expanded else None)
+        inherited = inherited_methods(bases, methods, parents, bridges=bridges)
         if inherited is None:
             continue
-        if expanded:
-            # A javac bridge supplies the original descriptor when a derived
-            # interface narrows a return type. It is not a second app method.
-            inherited = [m for m in inherited if m[1:] not in bridges]
+        # A javac bridge already supplies the original descriptor when a
+        # derived interface narrows a return type. Only emit the override.
+        inherited = [m for m in inherited if m[1:] not in bridges]
         methods = inherited + methods
         signatures = []
         for access, name, raw in methods:

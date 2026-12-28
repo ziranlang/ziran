@@ -23,13 +23,13 @@ class ContractsTest(unittest.TestCase):
         current = {owner for group in (self.interfaces, self.shared, self.java) for owner, _ in group}
         groups = list(dispatch_reference.contracts(self.types))
         self.assertEqual([(prefix, len(group)) for prefix, group in groups],
-                         [('Android', 16), ('Shared', 12), ('Java', 84), ('Iterable', 1)])
+                         [('Android', 16), ('Shared', 12), ('Java', 76), ('Iterable', 1)])
         ids = []
         for prefix, group in groups:
             self.assertTrue(current.isdisjoint(dict(group)))
             probes = generate.batches(group, prefix + 'Dispatch', types=self.types, qualified=True)
             ids.extend(key for probe in probes for key in probe['ids'])
-        self.assertEqual(len(ids), 1680)
+        self.assertEqual(len(ids), 1644)
         self.assertEqual(len(set(ids)), len(ids))
         self.assertIn('java/sql/ResultSet#getString(I)Ljava/lang/String;', ids)
         self.assertIn('java/sql/ResultSet#getString(Ljava/lang/String;)Ljava/lang/String;', ids)
@@ -159,7 +159,7 @@ class ContractsTest(unittest.TestCase):
     def test_java_dispatch_counts_only_declared_methods(self):
         batches = generate.batches(self.java, 'Java', types=self.types)
         keys = [key for batch in batches for key in batch['ids']]
-        self.assertEqual((len(self.java), len(keys), len(set(keys))), (148, 446, 446))
+        self.assertEqual((len(self.java), len(keys), len(set(keys))), (156, 482, 482))
         self.assertIn('java/io/Closeable#close()V', keys)
         self.assertIn('java/sql/ResultSetMetaData#getColumnCount()I', keys)
         self.assertNotIn('java/sql/ResultSetMetaData#isWrapperFor(Ljava/lang/Class;)Z', keys)
@@ -174,6 +174,26 @@ class ContractsTest(unittest.TestCase):
         self.assertFalse(any(key.startswith('java/util/function/') for key in keys))
         for batch in batches:
             self.assertEqual(batch['source'].count('System.out.println('), len(batch['ids']))
+
+    def test_java_bridges_arrays_and_returning_actions(self):
+        java = dict(self.java)
+        for view in ('Dos', 'Posix'):
+            owner = f'java/nio/file/attribute/{view}FileAttributeView'
+            readers = [descriptor for name, descriptor, _, _ in java[owner] if name == 'readAttributes']
+            self.assertEqual(readers, [f'()Ljava/nio/file/attribute/{view}FileAttributes;'])
+            self.assertTrue(any(name == 'setTimes' and descriptor is None
+                                for name, descriptor, _, _ in java[owner]))
+        owner = 'java/nio/file/Watchable'
+        probe = generate.probe([(owner, java[owner])], 0, 'Java')
+        self.assertEqual(len(probe['ids']), 2)
+        self.assertIn('new Kind[]{null, null}', probe['source'])
+        self.assertIn('new Modifier[]{null, null}', probe['source'])
+        owner = 'java/util/concurrent/ThreadFactory'
+        probe = generate.probe([(owner, java[owner])], 0, 'Java')
+        self.assertEqual(probe['ids'], [owner + '#newThread(Ljava/lang/Runnable;)Ljava/lang/Thread;'])
+        self.assertIn('.newThread(null) == null', probe['source'])
+        self.assertIn('.newThread(instance) == null', probe['source'])
+        self.assertIn('instance.runs == 1', probe['source'])
 
     def test_live_arguments_share_the_declared_callback_id(self):
         owner = 'android/view/ScrollCaptureCallback'

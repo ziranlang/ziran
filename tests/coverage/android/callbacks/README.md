@@ -3,8 +3,8 @@
 The Java frontend supports explicit imports of 528 public Android interfaces
 with 1,129 abstract methods. Selecting `ZIRAN_JAVA_ENUM_SDK=android-37.0` enables
 86 more interfaces with 666 abstract methods in `javax.*` and `org.*`, including
-DOM, transform, SAX and row set contracts. The same profile enables 148
-`java.*` interfaces with 446 abstract methods. Java callback probes compile
+DOM, transform, SAX and row set contracts. The same profile enables 156
+`java.*` interfaces with 482 abstract methods. Java callback probes compile
 against the pinned SDK and patch its classes into their JVM modules. The
 loader verifies each interface against the jar before dispatch. Before saving
 results, both callback runners disassemble the compiled `main` methods and
@@ -14,7 +14,10 @@ abstract methods in the pinned SDK. A derived listener must implement all
 inherited abstract methods. Each probe calls those methods and checks their
 results as part of the derived contract. Only methods declared by the listener
 receive IDs. Overloaded methods with distinct fixed argument counts use separate dispatch
-slots. A listener with same-arity overloads, an annotation or unsupported
+slots. Variable-argument methods receive explicit arrays. For covariant
+returns, the receiver implements the narrower method and the bridge emitted by
+`javac` supplies the inherited descriptor. Bridge methods receive no IDs.
+A listener with same-arity overloads, an annotation or unsupported
 signatures is excluded. The Android profile resolves explicit imports of
 `java.*`, `javax.*` and `org.*` parameter and return types used by these
 contracts. A listener can be a parameter or result of another listener. The probes never
@@ -22,7 +25,8 @@ invoke or credit default or static methods.
 
 The probes call listeners that take `Runnable` or raw `Consumer` twice, first
 with null and then with an app implementation. The receiver invokes each live
-action once. The probe checks the effect on the app counter and reports one
+action once. For `ThreadFactory.newThread` and `BaseStream.onClose`, the caller
+checks the return value and receiver state on both calls. The probe checks the effect on the app counter and reports one
 result for the declared listener method. This adds no IDs for helper methods.
 Other Java library references use typed nulls. These checks cover dispatch and
 type identity, without claiming behavior of the referenced library classes.
@@ -68,8 +72,8 @@ artifact provenance.
 ## Additional JVM reference checks
 
 Run `python3 -B tests/coverage/android/callbacks/dispatch_reference.py` from the
-SDK root with JDK 21. It exercises 1,680 additional abstract methods across
-113 interfaces. The generated callers use qualified types and typed arguments
+SDK root with JDK 21. It exercises 1,644 additional abstract methods across
+105 interfaces. The generated callers use qualified types and typed arguments
 for overloads with the same argument count. `javap` verifies the sequence of
 `invokeinterface` owners, names and descriptors in each caller. The JVM checks
 argument values, receiver state, return values and live action calls. An

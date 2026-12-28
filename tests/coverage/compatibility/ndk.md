@@ -941,6 +941,18 @@ matched all 12 on Linux. A separate Node portable run matched 11 and returned
 failure for signal termination. ARMv7 was linked only. No timing or published
 coverage is included for this program yet.
 
+## Command stream references
+
+`python3 -B tests/coverage/compatibility/ndk_command_streams.py` checks 15
+outcomes for `popen` and `pclose` with fixed shell builtins. Cases include
+binary output, line input, bidirectional streams, descriptor exhaustion,
+close-on-exec, buffered writes, wait statuses and two concurrent streams.
+When the caller reaps the child first, both pinned x86 implementations
+close the stream and return zero with `errno` set to `ECHILD`. These results
+describe the static Bionic archives with the host shell. ARMv7 was linked
+only. ZX lacks `sys/wait.h` and command streams, so these reference checks
+remain outside timed coverage.
+
 ## Private memory mappings
 
 `--mappings` runs 56 checks on `mmap`, `mmap64`, `munmap`, `mremap`,

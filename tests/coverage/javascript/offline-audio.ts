@@ -89,7 +89,7 @@ function contexts(browser: Browser) {
   run(
     "OfflineAudioContext.startRendering",
     context +
-      `const promise=c.startRendering();print(promise instanceof Promise);const b=await promise;print(b instanceof AudioBuffer,b.length,b.numberOfChannels,b.sampleRate,b.getChannelData(0).every(v=>v===0));b.copyToChannel(new Float32Array([1,2]),0,255);print(b.getChannelData(0)[255]);${reject("await c.startRendering()")}`,
+      `const promise=c.startRendering();print(promise instanceof Promise,Object.getPrototypeOf(promise)===Promise.prototype,promise.constructor===Promise,Promise.resolve(promise)===promise);const b=await promise;print(b instanceof AudioBuffer,b.length,b.numberOfChannels,b.sampleRate,b.getChannelData(0).every(v=>v===0));b.copyToChannel(new Float32Array([1,2]),0,255);print(b.getChannelData(0)[255]);${reject("await c.startRendering()")}`,
     true
   );
   const paused = `const pause=c.suspend(1/8192);const frames=c.startRendering();await pause;print(c.currentTime,c.state);await c.resume();const b=await frames;print(b.length,c.currentTime,c.state);`;

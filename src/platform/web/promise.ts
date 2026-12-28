@@ -522,10 +522,40 @@ export function eventPromise(value: unknown) {
   return eventPromises.get(value as object) ?? value;
 }
 
-// Browser APIs such as fetch() and Response.text() produce native promises.
-export function fromHost(value: unknown, ZxPromise: PromiseClass) {
-  if (!(value instanceof Promise)) {
-    return value;
-  }
-  return new ZxPromise((resolve, reject) => value.then(resolve, reject));
+// A page can return the same promise more than once, as when two callers
+// wait for one custom element definition. Keep one awaitable in this realm.
+export function hostPromises(ZxPromise: PromiseClass) {
+  const known = new WeakMap<object, ZxPromise>();
+  return (value: unknown) => {
+    if (!(value instanceof Promise)) {
+      return value;
+    }
+    const prior = known.get(value);
+    if (prior) {
+      return prior;
+    }
+    const guest = new ZxPromise();
+    const state = promiseState(guest);
+    try {
+      // Use the intrinsic brand check and forward the already settled value.
+      // Reading `then` here would observe an override or assimilate a thenable twice.
+      Promise.prototype.then.call(
+        value,
+        (item: unknown) => {
+          state.settleExactly({ ok: true, value: item });
+        },
+        (error: unknown) => {
+          state.settleExactly({ ok: false, value: error });
+        }
+      );
+    } catch (error) {
+      // Object.create(Promise.prototype) has no internal promise record.
+      if (error instanceof TypeError) {
+        return value;
+      }
+      throw error;
+    }
+    known.set(value, guest);
+    return guest;
+  };
 }

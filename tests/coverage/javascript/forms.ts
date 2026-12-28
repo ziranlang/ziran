@@ -10,7 +10,7 @@ export function forms(p: Probes) {
       run(`${name}.${key}`, setup + body);
     }
   }
-  // Detached forms avoid submission, navigation and the host's validation UI.
+  // Keep forms detached except when testing focus after validation.
   const form = 'const f=document.createElement("form");';
   const controls = {
     Input: "input",
@@ -104,8 +104,11 @@ export function forms(p: Probes) {
     reset: 'e.defaultValue="initial";e.value="updated";f.reset();print(e.value);',
     checkValidity:
       'e.required=true;print(f.checkValidity());e.value="yes";print(f.checkValidity());',
-    reportValidity:
-      'e.required=true;e.addEventListener("invalid",ev=>ev.preventDefault());print(f.reportValidity());e.value="yes";print(f.reportValidity());',
+    reportValidity: `document.body.appendChild(f);const second=document.createElement('input');f.appendChild(second);
+      e.required=second.required=true;let n=0;e.addEventListener('invalid',ev=>{n++;ev.preventDefault();});
+      print(f.checkValidity(),document.activeElement===second,n);
+      print(f.reportValidity(),document.activeElement===second,n);
+      e.value=second.value='yes';print(f.reportValidity(),n);`,
     relList:
       'f.rel="external next";f.relList.add("prev");print(f.rel,f.relList.length);'
   });
@@ -190,7 +193,7 @@ export function forms(p: Probes) {
       "e.required=true;print(e.validity instanceof ValidityState,e.validity.valid);"
   );
   group("ValidityState", input, {
-    prototype: "print(Object.getPrototypeOf(e.validity)===ValidityState.prototype);",
+    prototype: `const v=e.validity;print(Object.getPrototypeOf(v)===ValidityState.prototype);const get=Object.getOwnPropertyDescriptor(ValidityState.prototype,'valid')!.get!;print(get.call(v));try{get.call({});}catch(err){print((err as Error).name);}`,
     valueMissing:
       'e.required=true;print(e.validity.valueMissing);e.value="x";print(e.validity.valueMissing);',
     customError:

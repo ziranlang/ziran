@@ -488,11 +488,34 @@ static void custom_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
 
 static ZxValue state_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             size_t count) {
-  ZxValue states = fn.heap->items[0];
+  ZxValue *data = fn.heap->items[0].heap->items;
+  ZxValue states = data[0], order = data[1];
   char op[64];
   member_name(fn.heap->items[1], op);
   if (!strcmp(op, "clear")) {
-    states.heap->length = 0;
+    states.heap->length = order.heap->length = 0;
+    return zx_void();
+  }
+  if (!strcmp(op, "forEach")) {
+    if (!count || args[0].type != ZX_FUNCTION) {
+      dom_exception(r, "TypeError", "forEach needs a function");
+    }
+    /* Deletion compacts both lists. Insertion numbers let each nested walk
+     * resume after its last visit, even across clear and re-insertion. */
+    ZxValue kept[] = {fn, args[0], count > 1 ? args[1] : zx_void()};
+    ZxRoots roots = {r->roots, kept, 3};
+    r->roots = &roots;
+    size_t i = 0;
+    while (i < states.heap->length) {
+      double id = order.heap->items[i].number;
+      ZxValue value = states.heap->items[i++];
+      ZxValue given[] = {value, value, fn.heap->items[2]};
+      zx_call_this(r, kept[1], kept[2], given, 3);
+      while (i && (i > order.heap->length || order.heap->items[i - 1].number > id)) {
+        i--;
+      }
+    }
+    r->roots = roots.parent;
     return zx_void();
   }
   if (!count) {
@@ -507,12 +530,14 @@ static ZxValue state_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   int found = index < states.heap->length;
   if (!strcmp(op, "add")) {
     if (!found) {
+      push(r, order, zx_number(++data[2].number));
       push(r, states, key);
     }
     return zx_void();
   }
   if (!strcmp(op, "delete")) {
     remove_index(states, index);
+    remove_index(order, index);
   }
   return zx_boolean(found);
 }
@@ -525,11 +550,52 @@ static ZxValue state_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (count == 2 && !strcmp(key, "size")) {
     return zx_number((double)states.heap->length);
   }
-  if (count != 2 || !token_in("add delete has clear", key)) {
+  if (count != 2 || !token_in("add delete has clear forEach", key)) {
     zx_error("unsupported custom state operation");
   }
-  ZxValue captures[] = {states, args[1]};
-  return zx_native_closure(r, state_method, captures, 2);
+  ZxValue captures[] = {fn, args[1], args[0]};
+  return zx_native_closure(r, state_method, captures, 3);
+}
+
+static const char *const validity_names[] = {
+    "valueMissing",   "typeMismatch",  "patternMismatch", "tooLong",  "tooShort",
+    "rangeUnderflow", "rangeOverflow", "stepMismatch",    "badInput", "customError",
+    "valid"};
+
+static ZxValue live_validity(ZxRuntime *r, Node *node) {
+  if (node->validity_state.type == ZX_VOID) {
+    ZxValue proto = class_prototype(r, class_fields(r), "ValidityState");
+    ZxValue slots[] = {zx_void(), host_state(r).heap->items[HOST_VALIDITY_KEY],
+                       zx_utf8(r, "ValidityState"), node->self, proto};
+    node->validity_state = zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_SET), slots, 5);
+  }
+  return node->validity_state;
+}
+
+static ZxValue validity_getter(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue slots[] = {args[1].heap->items[0],
+                     host_state(r).heap->items[HOST_VALIDITY_KEY]};
+  ZxValue owner = zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), slots, 2);
+  if (owner.type != ZX_USERDATA) {
+    dom_exception(r, "TypeError", "Illegal invocation");
+  }
+  return validity_flag(r, unwrap(owner), validity_names[(int)args[0].number]);
+}
+
+static void init_validity(ZxRuntime *r, ZxValue fields) {
+  ZxValue proto = class_prototype(r, fields, "ValidityState");
+  for (size_t i = 0; i < sizeof validity_names / sizeof *validity_names; i++) {
+    char title[48];
+    snprintf(title, sizeof title, "get %s", validity_names[i]);
+    ZxValue desc = zx_object(r, NULL, NULL, 0);
+    put(r, desc, "get", receiver_function(r, validity_getter, zx_number(i), title, 0));
+    put(r, desc, "enumerable", zx_boolean(1));
+    put(r, desc, "configurable", zx_boolean(1));
+    define_with(r, proto, zx_utf8(r, validity_names[i]), desc);
+  }
 }
 
 static ZxValue internals_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -554,15 +620,12 @@ static ZxValue internals_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (count && args[0].type != ZX_OBJECT) {
     dom_exception(r, "TypeError", "invalid validity flags");
   }
-  const char *flags[] = {
-      "valueMissing",   "typeMismatch",  "patternMismatch", "tooLong",  "tooShort",
-      "rangeUnderflow", "rangeOverflow", "stepMismatch",    "badInput", "customError"};
   int valid = 1;
   ZxValue validity_state = zx_object(r, NULL, NULL, 0);
-  for (size_t i = 0; i < sizeof flags / sizeof *flags; i++) {
-    int flag = count && zx_truth(field(r, args[0], flags[i]));
+  for (size_t i = 0; i + 1 < sizeof validity_names / sizeof *validity_names; i++) {
+    int flag = count && zx_truth(field(r, args[0], validity_names[i]));
     valid &= !flag;
-    put(r, validity_state, flags[i], zx_boolean(flag));
+    put(r, validity_state, validity_names[i], zx_boolean(flag));
   }
   put(r, validity_state, "valid", zx_boolean(valid));
   ZxValue message = valid || count < 2 ? zx_utf8(r, "") : zx_text(r, args[1]);
@@ -689,11 +752,16 @@ static ZxValue custom_method(ZxRuntime *r, Node *node, const char *method,
   static const ZxClass states_class = {"CustomStateSet", NULL, NULL};
   node->states = zx_array(r, NULL, 0);
   ZxValue fields = zx_object(r, NULL, NULL, 0);
+  ZxValue state_data[] = {node->states, zx_array(r, NULL, 0), zx_number(0)};
   put(r, fields, "states",
       zx_userdata(r, &states_class, NULL,
-                  zx_native_closure(r, state_access, &node->states, 1)));
+                  zx_native_closure(r, state_access, state_data, 3)));
   ZxValue data[] = {node->self, fields};
   node->internals = zx_userdata(r, &internals_class, NULL,
                                 zx_native_closure(r, internals_access, data, 2));
+  ZxValue classes = class_fields(r);
+  link_parent(r, field(r, fields, "states"),
+              class_prototype(r, classes, "CustomStateSet"));
+  link_parent(r, node->internals, class_prototype(r, classes, "ElementInternals"));
   return node->internals;
 }

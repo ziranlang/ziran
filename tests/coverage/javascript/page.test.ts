@@ -57,3 +57,55 @@ test("large page images report the count from a delayed Test262 completion", () 
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("browser promises use guest identity and leave arbitrary return values untouched", () => {
+  const root = path.resolve(import.meta.dirname, "../../..");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "host-promise-"));
+  const env = { ...process.env, ZIRAN_ROOT: root };
+  try {
+    const worker = path.join(dir, "worker.mjs"),
+      file = path.join(dir, "identity.js"),
+      image = path.join(dir, "identity.zx");
+    freezeWorker(root, path.join(root, "tests/coverage/portable.ts"), worker, true);
+    fs.writeFileSync(
+      file,
+      `import { print } from 'ziran';
+export async function main(){
+  const blob=new Blob(['sample']);
+  const p=blob.text();
+  print(p!==blob.text(),Object.getPrototypeOf(p)===Promise.prototype,Promise.resolve(p)===p,await p.then(s=>s+'!'));
+  const failed=new OfflineAudioContext(1,128,8192).resume();
+  print(failed instanceof Promise,await failed.then(()=>false,error=>error.name));
+  let hits=0;
+  const trap=new Proxy({},{getPrototypeOf(){ hits++;return null; }});
+  const thenable={get then(){ hits++;return undefined; }};
+  const fake=Object.create(Promise.prototype);
+  function identity(value){return value;}
+  print(identity(trap)===trap,identity(thenable)===thenable,identity(fake)===fake,hits);
+}`
+    );
+    execFileSync(
+      path.join(root, "build/ziran-compile"),
+      ["source", file, "-o", image],
+      { cwd: root, env }
+    );
+    const expected =
+      "true true true sample!\ntrue InvalidStateError\ntrue true true 0\n";
+    for (const [program, args] of [
+      [path.join(root, "build/ziran-run"), [image]],
+      [process.execPath, [worker, image]]
+    ] as const) {
+      assert.equal(
+        execFileSync(program, args, {
+          cwd: root,
+          env,
+          encoding: "utf8",
+          timeout: 30000
+        }),
+        expected
+      );
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

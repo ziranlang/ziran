@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8360);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8441);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -230,6 +230,53 @@ test("document writing, reflected colors and form submission select Chromium", (
     "DocumentOrShadowRoot.styleSheets",
     "ParentNode.moveBefore",
     "HTMLFormElement.requestSubmit"
+  ]);
+});
+
+test("window scheduling, message delivery and worker options select Chromium", () => {
+  checkBrowserSelection([
+    "atob",
+    "structuredClone",
+    "queueMicrotask",
+    "requestAnimationFrame",
+    "cancelIdleCallback",
+    "reportError",
+    "originAgentCluster",
+    "Window.requestIdleCallback",
+    "Window.postMessage",
+    "IdleDeadline.timeRemaining",
+    "WindowPostMessageOptions.targetOrigin",
+    "WorkerOptions.credentials"
+  ]);
+});
+
+test("custom elements, live validity and custom state callbacks select Chromium", () => {
+  checkBrowserSelection([
+    "CustomElementRegistry.define",
+    "CustomElementRegistry.whenDefined",
+    "CustomElementRegistry.initialize",
+    "ShadowRootInit.customElementRegistry",
+    "ElementDefinitionOptions.extends",
+    "HTMLElement.attachInternals",
+    "CustomStateSet.forEach",
+    "ElementInternals.setFormValue",
+    "ElementInternals.reportValidity",
+    "ValidityState.tooLong",
+    "ValidityStateFlags.valueMissing"
+  ]);
+});
+
+test("static query results and live document and form collections select Chromium", () => {
+  checkBrowserSelection([
+    "NodeListOf.forEach",
+    "NodeListOf.[Symbol.iterator]",
+    "RadioNodeList.value",
+    "Document.all",
+    "HTMLAllCollection.namedItem",
+    "HTMLAllCollection.[Symbol.iterator]",
+    "RadioNodeList.prototype",
+    "HTMLAllCollection.prototype",
+    "DOMStringList.prototype"
   ]);
 });
 

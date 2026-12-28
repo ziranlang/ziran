@@ -4,6 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { builtins } from "./builtins.ts";
+import { customElementsProbes } from "./custom-elements.ts";
+import { domLists } from "./dom-lists.ts";
+import { windowTasks } from "./window-tasks.ts";
 import { documentStreams } from "./document-streams.ts";
 import { documents } from "./document.ts";
 import { attributes } from "./attributes.ts";
@@ -78,6 +81,9 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   offlineAudio(probes);
   messaging(probes);
   documentStreams(probes);
+  windowTasks(probes);
+  customElementsProbes(probes);
+  domLists(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

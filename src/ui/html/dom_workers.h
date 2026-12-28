@@ -347,6 +347,16 @@ static ZxValue worker_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue registry = fn.heap->items[0], url = zx_text(r, args[0]);
   int shared = registry.type == ZX_ARRAY;
   ZxValue options = count > 1 ? args[1] : zx_void();
+  /* Convert the dictionary in Web IDL order. Local script URLs require no
+   * credentials, but the request mode must still be read and validated. */
+  if (!shared || options.type != ZX_STRING) {
+    ZxValue mode = init_field(r, options, "credentials", zx_utf8(r, "same-origin"));
+    if (!zx_same_value(mode, zx_utf8(r, "omit")) &&
+        !zx_same_value(mode, zx_utf8(r, "same-origin")) &&
+        !zx_same_value(mode, zx_utf8(r, "include"))) {
+      dom_exception(r, "TypeError", "invalid worker credentials");
+    }
+  }
   ZxValue name = shared && options.type == ZX_STRING
                      ? options
                      : init_field(r, options, "name", zx_utf8(r, ""));

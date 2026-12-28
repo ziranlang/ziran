@@ -47,7 +47,7 @@ struct Node {
   ZxValue address, inherited_base, history, navigation, entries;
   ZxValue media, image_url;
   ZxValue registry, definition, internals, states, form_value, node_classes;
-  ZxValue shadow, shadow_host, associated_form, custom_validity;
+  ZxValue shadow, shadow_host, associated_form, custom_validity, validity_state;
   int shadow_closed, form_associated, custom_connected, custom_disabled, initializing;
   double image_density;
   int image_pending;
@@ -120,6 +120,7 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->shadow_host);
   mark(node->associated_form);
   mark(node->custom_validity);
+  mark(node->validity_state);
   mark(node->image_url);
   mark(node->frame);
   mark(node->style);
@@ -1675,6 +1676,7 @@ void html_dom_install(ZxRuntime *r) {
                        zx_boolean(0),
                        [HOST_RECT_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_QUERY_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_VALIDITY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_AUDIO_BUFFER_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_AUDIO_CONTEXT_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_VIEWPORTS] = zx_void(),

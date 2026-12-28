@@ -101,7 +101,7 @@ export function messaging(p: Probes) {
     make(code, "{name:'counter'}") + post + `URL.revokeObjectURL(url);`,
     true
   );
-  const moduleUrl = `data:text/javascript,${encodeURIComponent("self.onmessage=e=>postMessage([import.meta.url===self.location.href,e.data.x]);")}`;
+  const moduleUrl = `data:text/javascript,${encodeURIComponent("export {};self.onmessage=e=>postMessage([import.meta.url===self.location.href,typeof this,e.data.x]);")}`;
   run(
     "WorkerOptions.type",
     `const url=${JSON.stringify(moduleUrl)};try{Reflect.construct(Worker,[url,{type:'invalid'}]);}catch(e){print((e as Error).name);}const w=new Worker(url,{type:'module'});` +

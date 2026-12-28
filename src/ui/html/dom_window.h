@@ -193,6 +193,10 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
       zx_native_closure(r, illegal_constructor, NULL, 0));
   put(r, fields, "DataTransferItemList",
       zx_native_closure(r, illegal_constructor, NULL, 0));
+  put(r, fields, "ValidityState", zx_native_closure(r, illegal_constructor, NULL, 0));
+  put(r, fields, "CustomStateSet", zx_native_closure(r, illegal_constructor, NULL, 0));
+  put(r, fields, "ElementInternals",
+      zx_native_closure(r, illegal_constructor, NULL, 0));
   put(r, fields, "FileList", zx_native_closure(r, illegal_constructor, NULL, 0));
   put(r, fields, "navigator", navigator_object(r));
   custom_globals(r, doc, fields);
@@ -243,6 +247,8 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, fields, "Function", document_function(r, doc));
   init_host_constructors(r, fields, doc->window);
   init_classes(r, fields);
+  init_validity(r, fields);
+  link_parent(r, doc->registry, class_prototype(r, fields, "CustomElementRegistry"));
   init_node_classes(r, doc);
   init_storage(r, doc, fields, "localStorage");
   init_storage(r, doc, fields, "sessionStorage");

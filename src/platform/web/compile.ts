@@ -582,7 +582,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
         expression = `own(direct${b}_${instruction.length - 3}(${instruction.slice(3).map(reg)}))`;
         break;
       case OP.GUARDED:
-        expression = `vm.normalizeArray(vm.guarded(${b},${reg(c)},[${instruction.slice(4).map(reg)}]))`;
+        expression = `vm.normalizeResult(vm.guarded(${b},${reg(c)},[${instruction.slice(4).map(reg)}]))`;
         break;
       case OP.CALL: {
         const args = instruction.slice(3).map(reg);
@@ -604,7 +604,7 @@ function emit(program: ZxProgram, fn: ZxFunction, id: number, services: boolean)
           expression = `Math.imul(${args})`;
           kind = "number";
         } else if (kinds.get(b) === "apply" && args.length === 3) {
-          expression = `vm.normalizeArray(${reg(b)}(${args}))`;
+          expression = `vm.normalizeResult(${reg(b)}(${args}))`;
         } else {
           calls.add(args.length);
           expression = `invoke${args.length}(${[id, reg(b), ...args]})`;
@@ -915,12 +915,12 @@ export function compileBundle(program: ZxProgram) {
     `function badArgument(){throw Error("function argument type mismatch");}`,
     `function badCapture(){throw Error("bad capture");}`,
     `function array(items){return Object.setPrototypeOf(items,vm.arrayPrototype);}`,
-    `function callMethod(obj,key,args){return vm.normalizeArray(method(obj,strings[key],args));}`,
+    `function callMethod(obj,key,args){return vm.normalizeResult(method(obj,strings[key],args));}`,
     `function inBounds(obj,key){return Array.isArray(obj) && (key>>>0)===key && key<obj.length;}`,
     `function getIndex(obj,key){return inBounds(obj,key)?obj[key]:get(obj,key);}`,
     `function setIndex(obj,key,value){if(inBounds(obj,key))obj[key]=value;else set(obj,key,value);}`,
     // Only an object can be an array from the host.
-    `function own(value){return typeof value==="object"&&value!==null?vm.normalizeArray(value):value;}`,
+    `function own(value){return typeof value==="object"&&value!==null?vm.normalizeResult(value):value;}`,
     `function range(){throw Error("out of range integer conversion");}`,
     `function signedWord(x){x=Math.trunc(x);return x>=-0x80000000&&x<=0x7fffffff?x>>>0:range();}`,
     `function word(x){x=Math.trunc(x);return x>=0&&x<=0xffffffff?x>>>0:range();}`,
@@ -947,7 +947,7 @@ export function compileBundle(program: ZxProgram) {
         `if(typeof callee!=="function")throw new TypeError("value is not callable");`,
         `const result=callee(${args});`,
         `if(vm.onSignal && callee.builtin===1)vm.onSignal(vm.program.functions[id],result);`,
-        `return vm.normalizeArray(result);}`
+        `return vm.normalizeResult(result);}`
       ].join("\n");
     }),
     ...sources,

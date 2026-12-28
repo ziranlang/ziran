@@ -1092,6 +1092,20 @@ to compare the same 16 cases with static i686 and x86-64 Bionic. ZX and native
 matched both references in all nine timed rounds. The two measured exports
 receive credit. The ARM targets and allocator statistics remain unverified.
 
+## LP32 page-aligned allocations
+
+Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite pagealloc`
+to check `valloc` and `pvalloc`. Both symbols are exported by the LP32
+Bionic archives and absent from the r28c public header. The reference
+program declares their signatures and requires direct calls in the object
+and definitions in the linked static executable.
+
+All 20 checks matched i686 on ZX, native and portable. They verify page
+alignment, writable endpoints, exact lengths across page boundaries,
+preservation during growth and `ENOMEM` on overflow. `valloc(0)` has zero
+usable bytes. `pvalloc(0)` has one page. ARMv7 linked only. Timed coverage
+requires a matching physical ARMv7 receipt.
+
 ## Page protection and locking
 
 `--pages` runs 34 checks for `mincore`, `mprotect`, `mlock`, `mlock2`,

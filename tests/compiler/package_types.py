@@ -107,6 +107,17 @@ def bounded_text(work):
     if not all(text in written for text in ('"a😀": number', '"a→b": number', '"Ωμ": number', ' b: number')):
         raise SystemExit(f'a member is not quoted in\n{written}')
 
+    shapes = work / 'shapes.ts'
+    shapes.write_text('export interface Point { across: number; copy(): Point }\n'
+                      'export interface Box { low: Point; high: Point }\n'
+                      'export function middle(box: Box): Point { return box.low; }\n'
+                      'export function corner(box: Box): Point { return box.high; }\n')
+    run(COMPILE, 'build', shapes, '-o', work / 'shapes.zx')
+    for suffix in ('h', 'lua'):
+        written = (work / f'shapes.zx.{suffix}').read_text()
+        if written.count('across: number') != 1 or 'Box) => Point' not in written:
+            raise SystemExit(f'a named type is not written out exactly once in\n{written}')
+
     client = work / 'client.ts'
     client.write_text('import { m } from "./type.zx";\nexport const n = m;\n')
     # Many named types, each as large as one may be.

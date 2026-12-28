@@ -1,10 +1,13 @@
 """System V semaphore control postconditions for isolated sets."""
 
+import ndk_mapped_ipc
+
 
 def declarations():
     yield '#include <sys/sem.h>'
     yield '#include <unistd.h>'
     yield '#include <sched.h>'
+    yield ndk_mapped_ipc.MAP_IDS
     yield '''
 static int set_value(int id, int index, int n) {
     union semun arg = {0}; arg.val = n;
@@ -13,6 +16,25 @@ static int set_value(int id, int index, int n) {
 static int transfer(int id, int cmd, unsigned short *values) {
     union semun arg = {0}; arg.array = values;
     return semctl(id, 0, cmd, arg);
+}
+static int set_mode(int id, int mode) {
+    struct semid_ds info = {0};
+    union semun arg = {0}; arg.buf = &info;
+    info.sem_perm.uid = geteuid();
+    info.sem_perm.gid = getegid();
+    info.sem_perm.mode = mode;
+    info.sem_nsems = 17;
+    info.sem_otime = 9;
+    return semctl(id, 0, IPC_SET, arg);
+}
+static int fill_undo(int id) {
+    struct sembuf ops[] = {{0, SEMVMX, SEM_UNDO}, {0, -SEMVMX, IPC_NOWAIT},
+                           {1, SEMVMX, SEM_UNDO}, {1, -SEMVMX, IPC_NOWAIT}};
+    return semop(id, ops, 4);
+}
+static int extend_undo(int id, int index) {
+    struct sembuf op = {index, 2, SEM_UNDO | IPC_NOWAIT};
+    return semop(id, &op, 1);
 }
 static int inspect(int id, struct semid_ds *info) {
     union semun arg = {0}; arg.buf = info;
@@ -75,3 +97,48 @@ def checks():
         ok = semctl(-1, 0, GETVAL, arg) == -1 && errno == EINVAL;'''
     yield 'semctl', 'unknown command', START + '''
         ok = semctl(id, 0, 9999, arg) == -1 && errno == EINVAL;'''
+    yield 'semctl', 'IPC_SET changes mode but not size, values or operation time', START + '''
+        struct semid_ds info;
+        ok = !set_value(id, 1, 7) && !set_mode(id, 0640) && !inspect(id, &info) &&
+             info.sem_perm.mode == 0640 && info.sem_perm.uid == geteuid() &&
+             info.sem_perm.gid == getegid() && info.sem_perm.cuid == geteuid() &&
+             info.sem_perm.cgid == getegid() && info.sem_nsems == 3 && !info.sem_otime &&
+             semctl(id, 1, GETVAL, arg) == 7 && errno == 71;'''
+    yield 'semctl', 'read-only denies scalar, vector and semop writes', START + '''
+        unsigned short values[] = {7, 8, 9};
+        struct sembuf change = {1, 1, IPC_NOWAIT};
+        ok = !set_value(id, 1, 13) && !set_mode(id, 0400) &&
+             set_value(id, 1, 12) == -1 && errno == EACCES &&
+             transfer(id, SETALL, values) == -1 && errno == EACCES &&
+             semop(id, &change, 1) == -1 && errno == EACCES &&
+             semctl(id, 1, GETVAL, arg) == 13;'''
+    yield 'semctl', 'alter-only denies reads and permits writes until owner restores mode', START + '''
+        unsigned short values[] = {7, 8, 9};
+        struct semid_ds info;
+        ok = !set_mode(id, 0200) && !set_value(id, 2, 9) &&
+             inspect(id, &info) == -1 && errno == EACCES &&
+             semctl(id, 2, GETVAL, arg) == -1 && errno == EACCES &&
+             transfer(id, GETALL, values) == -1 && errno == EACCES && values[0] == 7 &&
+             !set_mode(id, 0600) && semctl(id, 2, GETVAL, arg) == 9;'''
+    yield 'semctl', 'SETVAL clears undo only at the selected index', START + '''
+        ok = !fill_undo(id) && !set_value(id, 0, 0) && !extend_undo(id, 0) &&
+             extend_undo(id, 1) == -1 && errno == ERANGE &&
+             semctl(id, 0, GETVAL, arg) == 2 && !semctl(id, 1, GETVAL, arg);'''
+    yield 'semctl', 'SETALL clears undo on every index', START + '''
+        unsigned short values[] = {1, 2, 3};
+        ok = !fill_undo(id) && !transfer(id, SETALL, values) &&
+             !extend_undo(id, 0) && !extend_undo(id, 1) &&
+             semctl(id, 0, GETVAL, arg) == 3 && semctl(id, 1, GETVAL, arg) == 4;'''
+    yield 'semctl', 'rejected SETALL preserves prior undo adjustments', START + '''
+        unsigned short values[] = {1, 2, 32768};
+        ok = !fill_undo(id) && transfer(id, SETALL, values) == -1 && errno == ERANGE &&
+             extend_undo(id, 0) == -1 && errno == ERANGE &&
+             extend_undo(id, 1) == -1 && errno == ERANGE &&
+             !semctl(id, 0, GETVAL, arg) && !semctl(id, 1, GETVAL, arg);'''
+    yield 'semctl', 'failed semop leaves prior PID and operation time unset', START + '''
+        struct semid_ds info;
+        struct sembuf ops[] = {{1, 1, 0}, {2, -1, IPC_NOWAIT}};
+        ok = semop(id, ops, 2) == -1 && errno == EAGAIN &&
+             !semctl(id, 1, GETPID, arg) && !inspect(id, &info) && !info.sem_otime &&
+             !semop(id, ops, 1) && semctl(id, 1, GETPID, arg) == getpid() &&
+             !semctl(id, 2, GETPID, arg) && !inspect(id, &info) && info.sem_otime > 0;'''

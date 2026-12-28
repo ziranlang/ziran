@@ -9,12 +9,12 @@ from native import inventory
 import ndk_behavior as behavior
 import ndk_children
 import ndk_io
-import ndk_private_ipc
+import ndk_mapped_ipc
 import ndk_semctl_cases
 import ndk_targets as targets
 
 SUITES = (ndk_semctl_cases,)
-INPUTS = (*SUITES, ndk_io, ndk_private_ipc)
+INPUTS = (*SUITES, ndk_io, ndk_mapped_ipc)
 LIBRARIES = {}
 
 
@@ -23,7 +23,7 @@ def groups():
 
 
 def program():
-    return ndk_private_ipc.program(SUITES)
+    return ndk_mapped_ipc.program(SUITES, drop_privileges=True)
 
 
 def parse(text):

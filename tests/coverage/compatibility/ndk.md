@@ -884,6 +884,15 @@ for timing. Coordinate Moto use before adding `--moto`.
 
 ## Diagnostic output and termination
 
+`python3 -B tests/coverage/compatibility/ndk_syslog.py` checks `openlog`,
+`closelog`, `syslog` and `vsyslog` in 46 cases on i686 and x86-64. It
+captures descriptor 2 in a private unlinked file and checks exact bytes,
+including the second copy from `LOG_PERROR`, final newlines, the 1,023-byte
+message limit, tag lifetime, all eight priority masks and `errno`. These
+expectations apply to static Bionic on Linux without Android logd. ARMv7
+is linked only. Device log delivery, guest behavior and timing remain
+unverified. This program is separate from the measured `setlogmask` cases.
+
 `python3 tests/coverage/compatibility/ndk_diagnostics_reference.py` checks
 16 exports in five programs on both pinned x86 Bionic targets and verifies
 the ARMv7 links. These reference checks award no coverage credit.

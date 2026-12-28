@@ -689,9 +689,14 @@ six exported `_tr_*` routines on the two pinned x86 archives and verifies the
 ARMv7 link. The 102 checks use raw streams allocated by `deflateInit2` and
 observe state through `deflatePending` and `deflate`. They cover partial
 bytes, empty blocks, resets, independent stream copies, symbol buffer limits,
-literal and
-match codes, and stored, fixed and dynamic blocks. Decoding checks the full
-payload and the byte after the output. Reference checks alone earn no credit.
+literal and match codes, and stored, fixed and dynamic blocks. Decoding checks
+the full payload and the byte after the output. Reference checks alone earn
+no credit.
+
+Use `npm run coverage:android-ndk -- --trees` to compare ZX and native output
+with the pinned archives. For timings, run
+`python3 tests/benchmarks/coverage/android_ndk.py --trees --report site/assets/android-ndk-trees.json`.
+Coordinate Moto access before adding `--moto`.
 
 ## Callback decompression
 

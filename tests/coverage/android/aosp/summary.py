@@ -8,6 +8,7 @@ from statistics import median
 import sys
 
 import blocks
+import boot_types
 import libcore
 import reference
 from libcore import LIBRARIES, LIBRARY_MODULE, STREAM_OWNERS, STREAM_SUPPORT, UTILITY_OWNERS
@@ -21,7 +22,7 @@ from coverage_shards import encode
 def check(report, inventory, suite):
     profiles = {'framework': 'android-37.0', 'libcore': 'android-37.0-source',
                 'libraries': 'android-37.0-source', 'utilities': 'android-37.0-source',
-                'exceptions': 'android-37.0-source', 'collections': 'android-37.0-source',
+                'types': 'android-37.0-source', 'exceptions': 'android-37.0-source', 'collections': 'android-37.0-source',
                 'streams': 'android-37.0-source', 'blocks': 'android-37.0-source'}
     if (report['suite'] != suite or report['profile'] != profiles[suite] or
             report['source_sha256'] != reference.SHA256 or report['warmups'] != 1 or
@@ -31,7 +32,7 @@ def check(report, inventory, suite):
         raise ValueError('Invalid SDK capture or reference pin')
     if suite == "libraries" and report.get("modules") != list(LIBRARIES):
         raise ValueError("Unexpected Android library modules")
-    if suite in ('utilities', 'streams', 'blocks', 'collections') and report.get('modules') != ['java.base']:
+    if suite in ('utilities', 'streams', 'blocks', 'collections', 'types') and report.get('modules') != ['java.base']:
         raise ValueError('Unexpected Android base module')
     probes = report['probes']
     if not probes or set(probes) != set(report['samples_ns']) or set(probes) != set(report['median_ns']):
@@ -66,6 +67,12 @@ def check(report, inventory, suite):
             raise ValueError('Bootstrap Character replaced')
         if [key for probe in probes.values() for key in probe['ids']] != list(map(blocks.field_id, blocks.names())):
             raise ValueError('Unexpected Unicode block fields')
+    elif suite == 'types':
+        required.update(('aosp/boot_types.py', 'java-types/java_types.py', 'java-types/bootstrap.py'))
+        required.update('patch/' + name + '.class' for name in boot_types.SUPPORT)
+        expected = ''.join(f'{i}:true\n' for i in range(len(boot_types.OWNERS)))
+        if probes != {boot_types.NAME: dict(ids=boot_types.OWNERS, output=expected)}:
+            raise ValueError('Unexpected Android type identities')
     elif suite != 'framework':
         required.update(('aosp/libcore.py', 'aosp/orders.py'))
     for name, probe in probes.items():

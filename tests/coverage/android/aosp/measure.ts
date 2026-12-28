@@ -17,12 +17,13 @@ if (
     "streams",
     "blocks",
     "exceptions",
-    "collections"
+    "collections",
+    "types"
   ].includes(suite) ||
   !output
 ) {
   throw Error(
-    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities|streams|blocks|exceptions|collections FILE"
+    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities|streams|blocks|exceptions|collections|types FILE"
   );
 }
 const profile = suite !== "framework" ? "android-37.0-source" : "android-37.0";
@@ -47,12 +48,15 @@ try {
   });
   sourceRoot = frozen.sourceRoot;
   const patched = suite !== "framework";
-  const libcore = patched && suite !== "blocks";
-  const builder = libcore
-    ? "libcore.py"
-    : suite === "blocks"
-      ? "blocks.py"
-      : "reference.py";
+  const libcore = patched && suite !== "blocks" && suite !== "types";
+  const builder =
+    suite === "types"
+      ? "boot_types.py"
+      : suite === "blocks"
+        ? "blocks.py"
+        : libcore
+          ? "libcore.py"
+          : "reference.py";
   const inputs = [
     "aosp/measure.ts",
     "aosp/reference.py",
@@ -61,9 +65,11 @@ try {
     "sleep-host/linkage.py",
     ...(libcore
       ? ["aosp/libcore.py", "aosp/orders.py"]
-      : patched
-        ? ["aosp/blocks.py"]
-        : ["PackedColor.java", "ViewSizing.java", "BleConfiguration.java"])
+      : suite === "types"
+        ? ["aosp/boot_types.py", "java-types/java_types.py", "java-types/bootstrap.py"]
+        : patched
+          ? ["aosp/blocks.py"]
+          : ["PackedColor.java", "ViewSizing.java", "BleConfiguration.java"])
   ];
   frozen.addArtifacts(
     Object.fromEntries(inputs.map((file) => [file, path.join(android, file)]))

@@ -230,6 +230,13 @@ void scene3d_dispose(Scene3dNode *node) {
 /* Descendant updates invalidate picking without storing node pointers. */
 static uint64_t descriptor_revision = 1;
 
+/* The setters own their copies. A fresh revision distinguishes replacements
+ * even when the allocator reuses an address or children change order. */
+static void numeric_buffers_changed(Scene3dNode *node) {
+  static uint64_t revision;
+  node->numeric_revision = ++revision;
+}
+
 uint64_t scene3d_revision(void) {
   return descriptor_revision;
 }
@@ -291,6 +298,8 @@ void scene3d_update(Scene3dNode *current, Scene3dNode *next) {
   current->frame_revision = old.frame_revision;
   current->rendered_hash = old.rendered_hash;
   if (keep_geometry) {
+    /* equal_geometry_inputs already compared all numeric buffers bytewise. */
+    current->numeric_revision = old.numeric_revision;
     next->geometry = current->geometry;
     current->geometry = old.geometry;
     current->geometry_ready = old.geometry_ready;
@@ -625,6 +634,7 @@ void scene3d_numbers(Scene3dNode *node, const char *name, const double *values,
     node->array = scene3d_allocate(count, sizeof *node->array);
     memcpy(node->array, values, count * sizeof *values);
     node->array_count = count;
+    numeric_buffers_changed(node);
     return;
   }
   if (node->kind == Scene3dSprite && !strcmp(name, "center")) {
@@ -721,6 +731,9 @@ static Scene3dArgument *argument(Scene3dNode *node, size_t index) {
     scene3d_fail("%s does not take constructor args", scene3d_tag_name(node->kind));
   }
   Scene3dArgument *slot = &node->args[index];
+  if (slot->numbers) {
+    numeric_buffers_changed(node);
+  }
   clear_argument(slot);
   slot->set = 1;
   return slot;
@@ -750,6 +763,7 @@ void scene3d_argument_numbers(Scene3dNode *node, size_t index, const double *val
   slot->numbers = scene3d_allocate(count, sizeof *values);
   memcpy(slot->numbers, values, count * sizeof *values);
   slot->count = count;
+  numeric_buffers_changed(node);
 }
 
 static Scene3dUniform *uniform(Scene3dNode *node, const char *name, int type) {

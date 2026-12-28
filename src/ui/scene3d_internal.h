@@ -138,6 +138,7 @@ struct Scene3dNode {
   /* bufferAttribute data. */
   double *array;
   size_t array_count;
+  uint64_t numeric_revision; /* Owned array and numeric constructor buffers. */
   int item_size;
 
   /* Layout results. */

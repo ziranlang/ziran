@@ -318,10 +318,9 @@ static void input_node(GeometryInputs *inputs, const Scene3dNode *node) {
     INPUT(a->number);
     length = a->text ? strlen(a->text) + 1 : 0;
     input_array(inputs, a->text, length, 1);
-    input_array(inputs, a->numbers, a->count, sizeof *a->numbers);
   }
   INPUT(node->item_size);
-  input_array(inputs, node->array, node->array_count, sizeof *node->array);
+  INPUT(node->numeric_revision);
 }
 
 static void prepare_geometry(Bundle *b, int index, int primitive) {
@@ -349,15 +348,14 @@ static void prepare_geometry(Bundle *b, int index, int primitive) {
     }
     input_node(inputs, attribute);
   }
-  if (s->geometry_inputs && (s->geometry_inputs_size != value.size ||
-                             memcmp(s->geometry_inputs, value.data, value.size))) {
-    scene3d_geometry_clear(&s->geometry);
-    s->geometry_ready = 0;
-  }
   if (s->geometry_inputs && s->geometry_inputs_size == value.size &&
       !memcmp(s->geometry_inputs, value.data, value.size)) {
     free(value.data);
   } else {
+    if (s->geometry_inputs) {
+      scene3d_geometry_clear(&s->geometry);
+      s->geometry_ready = 0;
+    }
     free(s->geometry_inputs);
     s->geometry_inputs = value.data;
     s->geometry_inputs_size = value.size;

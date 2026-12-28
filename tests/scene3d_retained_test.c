@@ -123,6 +123,18 @@ int main(void) {
   scene3d_update(at(pos), next);
   scene3d_refresh(bundle, root);
   assert(at(geo)->geometry.positions[0] == -1);
+  /* Direct setters also invalidate retained geometry, even with the same
+   * source pointer, length and unchanged first coordinates. */
+  triangle[8] = 4;
+  scene3d_argument_numbers(at(pos), 0, triangle, 9);
+  assert(scene3d_refresh(bundle, root));
+  assert(at(geo)->geometry.positions[8] == 4);
+  attribute(pos, "attributes-position", triangle, 9, 3);
+  scene3d_refresh(bundle, root);
+  triangle[8] = 0;
+  scene3d_numbers(at(pos), "array", triangle, 9);
+  assert(scene3d_refresh(bundle, root));
+  assert(at(geo)->geometry.positions[8] == 0);
 
   next = scene3d_create("instancedMesh");
   double matrices[32];

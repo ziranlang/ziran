@@ -43,7 +43,7 @@
 - CSS grids, flex layouts, overflow, sticky positioning and text wrapping match browsers more closely.
 - Dialogs focus the first field where appropriate. Enter in a single-line field activates the dialog’s explicit submit button. Controls keep focus and edits through layout changes.
 - React DOM and React Native improve accessibility, animations, gestures and timers.
-- `onFrame` can request a repaint without rebuilding the layout. Static 3D content redraws less often. Progress bars keep updating locally after leaving a cached list.
+- `onFrame` can request a repaint without rebuilding the layout. Native 3D frames reuse unchanged attributes and scalar leaves. Set `sceneImmutable={true}` on a retained static subtree and replace the element to change it. Progress bars keep updating locally after leaving a cached list.
 - Native pages support more DOM events, workers, stylesheets and media queries. JavaScript adds variable-length regex lookbehind, typed array spreads and more standard error cases.
 - TypeScript checks writes through Object.freeze results, missing returns and incompatible inferred Map and Set entries. Classes can define static `[Symbol.hasInstance]` methods. TypeScript narrows overloads more accurately and handles assignments through callbacks, loops, computed descriptors and Proxy traps. TypeScript programs with top-level `await` can import C modules that use JSON.
 - Native string, array, dictionary, repeated function and indirect C calls run faster.

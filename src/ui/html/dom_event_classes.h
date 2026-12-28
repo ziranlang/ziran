@@ -4,9 +4,8 @@
  * Each part is an attribute, with the value that it has at first after "=". That value
  * also says what the attribute takes: a whole number (0), any number (0.0), a truth
  * value, a text (nothing, or a text after a quote), an object of a class (its name,
- * with
- * "!" if it has to be given) or anything (null, undefined). A part without one is
- * worked out from the others. */
+ * with "!" if required) or anything (null, undefined). A part without a value is
+ * computed. A type ending in [] stores a private sequence for a getter method. */
 static const struct {
   const char *name, *parent, *parts, *methods;
 } event_classes[] = {
@@ -26,7 +25,8 @@ static const struct {
     {"PointerEvent", "MouseEvent",
      "pointerId=0 width=1.0 height=1.0 pressure=0.0 tiltX=0 tiltY=0 azimuthAngle=0.0 "
      "altitudeAngle=1.5707963267948966 tangentialPressure=0.0 twist=0 pointerType= "
-     "isPrimary=false persistentDeviceId=0",
+     "isPrimary=false persistentDeviceId=0 coalescedEvents=PointerEvent[] "
+     "predictedEvents=PointerEvent[]",
      "getCoalescedEvents getPredictedEvents"},
     {"DragEvent", "MouseEvent", "dataTransfer=null", ""},
     {"WheelEvent", "MouseEvent",
@@ -38,7 +38,9 @@ static const struct {
      "repeat=false isComposing=false charCode=0 keyCode=0",
      "getModifierState initKeyboardEvent"},
     {"InputEvent", "UIEvent",
-     "data=null isComposing=false inputType= dataTransfer=null", "getTargetRanges"},
+     "data=null isComposing=false inputType= dataTransfer=null "
+     "targetRanges=StaticRange[]",
+     "getTargetRanges"},
     {"FocusEvent", "UIEvent", "relatedTarget=EventTarget", ""},
     {"CompositionEvent", "UIEvent", "data=", "initCompositionEvent"},
     {"TextEvent", "UIEvent", "data=", "initTextEvent"},
@@ -133,7 +135,8 @@ typedef enum {
   PART_WHOLE,
   PART_NUMBER,
   PART_TEXT,
-  PART_OBJECT
+  PART_OBJECT,
+  PART_SEQUENCE
 } PartKind;
 
 typedef struct {
@@ -154,7 +157,12 @@ static int next_part(const char **at, EventPart *part) {
     snprintf(part->initial, sizeof part->initial, "%.*s", (int)(length - name - 1),
              *at + name + 1);
     char first = part->initial[0];
-    part->kind = !first || first == '\''        ? PART_TEXT
+    char *sequence = strstr(part->initial, "[]");
+    if (sequence) {
+      *sequence = 0;
+    }
+    part->kind = sequence                       ? PART_SEQUENCE
+                 : !first || first == '\''      ? PART_TEXT
                  : first >= 'A' && first <= 'Z' ? PART_OBJECT
                  : first >= '0' && first <= '9'
                      ? (strchr(part->initial, '.') ? PART_NUMBER : PART_WHOLE)
@@ -370,6 +378,14 @@ static double event_number(ZxRuntime *r, ZxValue value, int whole) {
 
 /* Whether VALUE is an object of the class NAME, as far as the page can tell. */
 static int is_event_part(ZxRuntime *r, ZxValue value, const char *name) {
+  if (!strcmp(name, "StaticRange")) {
+    return list_class(value) == STATIC_RANGE;
+  }
+  if (!strcmp(name, "PointerEvent")) {
+    ZxValue state = event_state(r, value);
+    return state.type == ZX_ARRAY &&
+           event_class_is((int)state.heap->items[EVENT_CLASS].number, name);
+  }
   if (value.type != ZX_USERDATA && value.type != ZX_OBJECT) {
     return 0;
   }
@@ -386,6 +402,9 @@ static int is_event_part(ZxRuntime *r, ZxValue value, const char *name) {
   }
   return !token_in("Window HTMLElement MessagePort", name);
 }
+
+static ZxValue input_range(ZxRuntime *, ZxValue);
+static ZxValue static_range(ZxRuntime *, ZxValue *);
 
 /* The list of VALUE, whose items have the class NAME. */
 static ZxValue part_list(ZxRuntime *r, ZxValue value, int class, int owner,
@@ -408,6 +427,17 @@ static ZxValue part_list(ZxRuntime *r, ZxValue value, int class, int owner,
     }
   }
   value = zx_array(r, value.heap->items, value.heap->length);
+  if (part->kind == PART_SEQUENCE) {
+    if (!strcmp(part->initial, "StaticRange")) {
+      ZxRoots roots = {r->roots, &value, 1};
+      r->roots = &roots;
+      for (size_t i = 0; i < value.heap->length; i++) {
+        value.heap->items[i] = input_range(r, value.heap->items[i]);
+      }
+      r->roots = roots.parent;
+    }
+    return value;
+  }
   return !strcmp(part->initial, "Touch") ? touch_list(r, value) : frozen_list(r, value);
 }
 
@@ -421,6 +451,8 @@ static ZxValue part_value(ZxRuntime *r, ZxValue value, int class, int owner,
     return zx_number(event_number(r, value, part->kind == PART_WHOLE));
   case PART_TRUTH:
     return zx_boolean(zx_truth(value));
+  case PART_SEQUENCE:
+    return part_list(r, value, class, owner, part);
   case PART_OBJECT: {
     if (token_in("Touch MessagePort", part->initial)) {
       return part_list(r, value, class, owner, part);
@@ -855,7 +887,28 @@ static ZxValue event_method(ZxRuntime *r, ZxValue state, const char *name,
     free(key);
     return zx_boolean(down);
   } else if (token_in("getCoalescedEvents getPredictedEvents getTargetRanges", name)) {
-    return zx_array(r, NULL, 0);
+    int ranges = !strcmp(name, "getTargetRanges");
+    const char *key = ranges                                ? "targetRanges"
+                      : !strcmp(name, "getPredictedEvents") ? "predictedEvents"
+                                                            : "coalescedEvents";
+    if (!event_class_is((int)values[EVENT_CLASS].number,
+                        ranges ? "InputEvent" : "PointerEvent")) {
+      dom_exception(r, "TypeError", "Illegal invocation");
+    }
+    ZxValue items = known_part(state, key);
+    if (items.type != ZX_ARRAY) {
+      return zx_array(r, NULL, 0);
+    }
+    ZxValue result = zx_array(r, items.heap->items, items.heap->length);
+    if (ranges) {
+      ZxRoots roots = {r->roots, &result, 1};
+      r->roots = &roots;
+      for (size_t i = 0; i < result.heap->length; i++) {
+        result.heap->items[i] = static_range(r, list_state(items.heap->items[i]));
+      }
+      r->roots = roots.parent;
+    }
+    return result;
   } else if (!strcmp(name, "item")) {
     ZxValue list = values[1];
     double at = count ? event_number(r, args[0], 1) : 0;
@@ -926,6 +979,9 @@ static void make_event_class(ZxRuntime *r, int class, ZxValue *kept) {
   }
   EventPart part, own;
   for (const char *at = event_classes[class].parts; next_part(&at, &part);) {
+    if (part.kind == PART_SEQUENCE) {
+      continue;
+    }
     int owner, slot = event_slot(class, part.name, &own, &owner);
     ZxValue desc = zx_object(r, NULL, NULL, 0),
             context = slot ? zx_number(slot) : zx_utf8(r, part.name);

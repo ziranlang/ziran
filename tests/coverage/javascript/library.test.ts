@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8000);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8004);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -96,7 +96,11 @@ test("input event members and initializer snapshots run in Chromium", () => {
     "UIEvent.which",
     "WheelEvent.DOM_DELTA_PAGE",
     "BeforeUnloadEvent.returnValue",
-    "PointerEventInit.azimuthAngle"
+    "PointerEventInit.azimuthAngle",
+    "PointerEvent.getPredictedEvents",
+    "PointerEventInit.predictedEvents",
+    "InputEvent.getTargetRanges",
+    "InputEventInit.targetRanges"
   ];
   const ids = cases.map(
     (name) => "api/run-" + name.replace("[Symbol.iterator]", "Symbol.iterator")

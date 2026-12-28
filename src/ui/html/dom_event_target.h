@@ -568,6 +568,10 @@ static int dispatch_event(ZxRuntime *r, ZxValue target, ZxValue event) {
   values[EVENT_CURRENT] = zx_null();
   values[EVENT_PHASE] = zx_number(0);
   values[EVENT_PATH] = zx_void();
+  int class = (int)values[EVENT_CLASS].number;
+  if (event_class_is(class, "InputEvent")) {
+    values[event_slot(class, "targetRanges", &part, &owner)] = zx_null();
+  }
   values[EVENT_STOPPED] = values[EVENT_HALTED] = values[EVENT_RUNNING] = zx_boolean(0);
   r->roots = roots.parent;
   if (live[5].type != ZX_VOID) {

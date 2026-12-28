@@ -138,4 +138,40 @@ export function inputEvents(p: Probes) {
       init.${key}=1;print(e.${key},new window.PointerEvent("pointermove",init).${key});`
     );
   }
+
+  const pointers = `const a=new window.PointerEvent("pointermove",{pointerId:12,clientX:3});
+    const b=new window.PointerEvent("pointermove",{pointerId:12,clientX:7});`;
+  run(
+    "PointerEvent.getPredictedEvents",
+    pointers +
+      `const e=new window.PointerEvent("pointermove",{predictedEvents:[a,b]});
+    const samples=e.getPredictedEvents();print(samples.length,samples[0]===a,samples[1]===b);
+    samples.pop();print(e.getPredictedEvents().length,a.getPredictedEvents().length);`
+  );
+  run(
+    "PointerEventInit.predictedEvents",
+    pointers +
+      `const points=[b,a];const init:PointerEventInit={predictedEvents:points};
+    const e=new window.PointerEvent("pointermove",init);points.shift();
+    print(e.getPredictedEvents().length,e.getPredictedEvents()[0]===b,new window.PointerEvent("pointermove",init).getPredictedEvents().length);`
+  );
+  const range = `const text=document.createTextNode("abcd");
+    const span=new window.StaticRange({startContainer:text,startOffset:1,endContainer:text,endOffset:3});`;
+  run(
+    "InputEvent.getTargetRanges",
+    range +
+      `const e=new window.InputEvent("beforeinput",{targetRanges:[span]});
+    const ranges=e.getTargetRanges();print(ranges.length,ranges[0]===span,ranges[0].startContainer===text,ranges[0].startOffset,ranges[0].endOffset);
+    const before=ranges.pop()!;text.insertData(0,"xyz");
+    const after=e.getTargetRanges()[0];print(before===after,before.startOffset,after.startOffset,after.endOffset);
+    text.addEventListener("beforeinput",()=>print(e.getTargetRanges().length));
+    text.dispatchEvent(e);print(e.getTargetRanges().length);`
+  );
+  run(
+    "InputEventInit.targetRanges",
+    range +
+      `const spans=[span];const init:InputEventInit={targetRanges:spans};
+    const e=new window.InputEvent("beforeinput",init);spans.pop();
+    print(e.getTargetRanges().length,new window.InputEvent("beforeinput",init).getTargetRanges().length);`
+  );
 }

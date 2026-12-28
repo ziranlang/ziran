@@ -18,6 +18,7 @@ from native import inventory
 import ndk_behavior as behavior
 import ndk_targets as targets
 import ndk_aeabi
+import ndk_armatomics
 import ndk_time64
 import ndk_pathparts
 import ndk_pagealloc
@@ -44,12 +45,13 @@ PROBES = {'time64': ndk_time64, 'pathparts': ndk_pathparts,
           'rawconnect': ndk_rawconnect, 'rawcreate': ndk_rawcreate,
           'rawaffinity': ndk_rawaffinity, 'rawtimers': ndk_rawtimers, 'rawcpu': ndk_rawcpu,
           'lp32locks': ndk_lp32locks, 'rawadvice': ndk_rawadvice,
-          'rawwaits': ndk_rawwaits, 'rawfds': ndk_rawfds, 'aeabi': ndk_aeabi}
+          'rawwaits': ndk_rawwaits, 'rawfds': ndk_rawfds, 'aeabi': ndk_aeabi,
+          'armatomics': ndk_armatomics}
 HEADERS = {ndk_time64: 'time64.h', ndk_pathparts: 'libgen.h'}
 
 
 def reference_abis(probe):
-    if probe is ndk_aeabi:
+    if probe in (ndk_aeabi, ndk_armatomics):
         return [targets.ARM]
     if probe is ndk_rawadvice:
         return [targets.X86]

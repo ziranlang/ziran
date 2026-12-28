@@ -240,17 +240,31 @@ class NativeReports(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'exclusively on i686'):
             probe.check_inventory(dict(symbols=[report['results'][0]['id'], targets.ARM + '/libc.so:__fadvise64@@LIBC']))
 
-    def test_arm_memory_helpers_require_physical_arm_evidence_only(self):
+    def test_arm_helpers_require_physical_arm_evidence_only(self):
         base = json.loads(site_ndk.REPORT.read_text())
-        probe, targets = site_ndk.ndk_aeabi, site_ndk.targets
+        for probe, version in [(site_ndk.ndk_aeabi, 'LIBC_N'), (site_ndk.ndk_armatomics, 'LIBC')]:
+            with self.subTest(probe=probe.__name__):
+                self.check_arm_helpers(base, probe, version)
+
+    def check_arm_helpers(self, base, probe, version):
+        targets = site_ndk.targets
         names = set(probe.groups())
         entries = {row['id'] for row in base['results'] if row['id'].split(':')[1].split('@')[0] in names}
-        self.assertEqual(entries, {f'{targets.ARM}/libc.so:{name}@@LIBC_N' for name in names})
+        self.assertEqual(entries, {f'{targets.ARM}/libc.so:{name}@@{version}' for name in names})
         for abis in (list(targets.HOST), [*targets.HOST, targets.ARM], [targets.X86, targets.ARM]):
             with self.subTest(abis=abis), self.assertRaisesRegex(ValueError, 'only the ARMv7'):
                 site_ndk.validate(dict(base, abis=abis), probe=probe)
-        with self.assertRaisesRegex(ValueError, 'physical ARM memory reference'):
+        with self.assertRaisesRegex(ValueError, 'physical ARM helper reference'):
             site_ndk.validate(dict(base, abis=[targets.ARM]), probe=probe)
+
+    def test_arm_atomic_checks_cover_all_four_legacy_operations(self):
+        probe = site_ndk.ndk_armatomics
+        self.assertEqual({name: len(group) for name, group in probe.groups().items()},
+                         {'__atomic_inc': 6, '__atomic_dec': 6, '__atomic_swap': 6, '__atomic_cmpxchg': 12})
+        self.assertIn('armatomics', site_ndk.REQUIRED_RECEIPTS)
+        self.assertEqual(site_ndk.PAIRED_DRIVERS['armatomics'], 'android_lp32.py --suite armatomics')
+        with self.assertRaises(ValueError):
+            probe.parse('__atomic_inc 1 1 1 1 1 1')
 
     def test_ndk_timing_metadata_preserves_integer_counts(self):
         evidence = json.loads(site_ndk.REPORT.read_text())

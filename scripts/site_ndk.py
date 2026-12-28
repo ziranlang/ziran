@@ -38,6 +38,7 @@ try:
     import ndk_splices
     import ndk_timers
     import ndk_finalizers
+    import ndk_environ
     import ndk_environment
     import ndk_memfd
     import ndk_sockets
@@ -239,7 +240,7 @@ def validate(report, *, probe=None):
         if probe in (
             ndk_special, ndk_traps, ndk_objects, ndk_signals, ndk_console, ndk_quick,
             *STORAGE_PROBES, *READINESS_PROBES, ndk_sync, ndk_memstreams, *PIPES_PROBES, ndk_timers,
-            ndk_finalizers, ndk_environment, ndk_memfd, *SOCKETS_PROBES, ndk_accounts, ndk_numeric,
+            ndk_finalizers, ndk_environment, ndk_environ, ndk_memfd, *SOCKETS_PROBES, ndk_accounts, ndk_numeric,
             ndk_services, ndk_diagnostics, ndk_err, ndk_errx, ndk_verr, ndk_verrx, ndk_zones,
             ndk_calendar, ndk_time64, ndk_pathparts, ndk_aeabi, ndk_back, ndk_filenames, ndk_priorities, ndk_randomdraws,
             ndk_randomflags, ndk_questions, ndk_loc, ndk_pathlimits, ndk_hostnames, ndk_deflate,
@@ -405,7 +406,9 @@ def validate(report, *, probe=None):
                              '__socket_names.h', 'poll.h', 'sys/epoll.h', 'signal.h'))
         if probe is ndk_finalizers:
             expected.update(('compiled_main.c', 'unistd.h', '__descriptors.h', '__fd_io.h', 'stdlib.h'))
-        if probe is ndk_environment:
+        if probe is ndk_environ:
+            expected.update(('__environ.h', 'ziran_value.h', 'string.h', *probe.MODULE_INPUTS))
+        if probe in (ndk_environment, ndk_environ):
             expected.update(('compiled_main.c', '__environment.h', 'stdlib.h', 'unistd.h', 'errno.h'))
         if probe in PIPES_PROBES:
             expected.update(('compiled_main.c', 'sys/file.h', 'sys/uio.h', 'signal.h', '__fd_channels.h',
@@ -593,6 +596,7 @@ CAPTURES = {
     'socketops': (REPORT.with_name('android-ndk-socketops.json'), ndk_socketops, 'local sockets and message queues'),
     'listeners': (REPORT.with_name('android-ndk-listeners.json'), ndk_listeners, 'socket listen states'),
     'finalizers': (REPORT.with_name('android-ndk-finalizers.json'), ndk_finalizers, 'scoped finalization and immediate exit'),
+    'environ': (REPORT.with_name('android-ndk-environ.json'), ndk_environ, 'live environment vector'),
     'environment': (REPORT.with_name('android-ndk-environment.json'), ndk_environment, 'process names and environment mutation'),
     'filelocks': (REPORT.with_name('android-ndk-filelocks.json'), ndk_filelocks, 'advisory file locks'),
     'splices': (REPORT.with_name('android-ndk-splices.json'), ndk_splices, 'pipe transfers'),
@@ -906,7 +910,9 @@ def content(report, scorecard):
             f'<p>Finalizer checks on {measured["finalizers"]} compare callback order, reentrant registration, '
             'per-library selection and immediate exit. '
             f'Environment checks on {measured["environment"]} cover program names, copied and borrowed '
-            'assignments, replacement and removal within one process.</p>'
+            'assignments, replacement and removal within one process. '
+            f'The environ checks on {measured["environ"]} compare inherited pointers, ordering, '
+            'duplicate removal, vector growth and caller-owned replacement arrays.</p>'
             '<p>The Moto disagreed on invalid flags for splice, tee and vmsplice, datagram listen, '
             'watch registration with IN_MASK_CREATE, kill and anonymous file seals and execution. '
             'These seven exports remain unverified on ARMv7.</p>'

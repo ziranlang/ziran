@@ -1,0 +1,146 @@
+{
+  "supplement": {
+    "baseline_sha256": "89cc5a98bb134130098c9d1fcaf2d31215a9d1a13a7073366e76960c9e04320b",
+    "prior_supplements_sha256": [
+      "2e3b76919e26cb42ef9a24776b2f9efd9e5172619473ab03cc9fd4be9bfce378",
+      "94ff2a9bda7fa090a377e624eac0686361d0731ee8ff590a0683809cbf858e55",
+      "1e7d6190fe6fc223b3ce3ecc7764af1e52dcd079e86dd6cbe4c73791d9b30f77",
+      "6c1e865a15c8f8a8908c1737b63d2460a23bf45ac74f64582e04a1803df21847",
+      "a9f00f3d07453481974429bd6dfe566da8b24e6146e561dc5c64b24ad3534e75",
+      "0848e87aa77d756d60e22b3e03463bee489ee2dbb09d2cbfe477dace20655a86",
+      "f7ad86bd2998df62645db00dda49cbb4e7d6f083775df3fd13a4398bfe6901a1",
+      "ad84f8f035b0dc37ac0eadad3f165e36fd6900e496abe68a0126d09781a42d66",
+      "74f81a9c7df9be4d9136478daf8a6516991d311f0d4e0ca99d7be6f8a5819d95",
+      "faf7102b99bcde053bb501a0e9e7621d64e94bebea448c01f95e08709e83036a",
+      "d7814127071dc4c01fb8c8f948b1ae0fe49a672eb25f8939a479c8896a7104b5",
+      "ac85340a872952a264d547b07532a8f34d3d5b082a29d7736a22a30194a0e3dd",
+      "a0056e93801ad1233cfc08df934179c05a9207fbe87fadac79db12ea0506d892",
+      "939008d14968190a5d84316b9ce496f85ea1466b2b0db7d76d440ab6dddca42b",
+      "26ceac1c45534585709d4395a884e405fdcad6a915dd96be11f1505a3fd7a1c9",
+      "da8abdb7bee2339b3f86033d5873abd6114036ae42f673e01d986df4a3ab9074",
+      "3bc3a5a713c7344bc6679adcfca3dd61c326571459316a8fa8d8187f9d2b46a5",
+      "995ae7a3da5da07869e6ea1684eed79d88157e2a0991e2ce585b7d6b7f375126",
+      "b2d9a3d01f5a6bf79142a1fe837480f2d40e1803b637af298cb5a5b54b54c876",
+      "f8be47c83856664207e6ba6a55c626c1800329e6c791a2ba66d6ef06e9dc276d",
+      "40392602d964375370da7003bed0f576042334b0c1b68e431d25df5912320a70",
+      "26ae9126ad45307ae9bfc0351171058ddf4046c31595e4deddbd5e3e97725826",
+      "7639cd6e65c6494bbb22df9dd9fa51237e72eeb685401bb884da5f3fbcb10d20",
+      "497daf8327fb1706cfd817074b76a5ed269b3932175a636b1d96851242dc7b9c",
+      "2b272825e5c9d90173443eca2568bf0c952605f9724d8ea30ed247ce0559e6e3",
+      "2783d2c402d71fe0f7380083d3564da411c27ece21ed13458cf690000ec781f0",
+      "6e29ac3b9f7b20c6396d655522fab4c81a0cb4719b7f916035834e0e98eec1f4",
+      "3c53afd240fd5856578f4b19a3bb2c6b32253adcab4a9bf7f2de2765c470be6b",
+      "e35404a4d8f5cdcf208ac56f2cd9a96d18473ea74d44918ff4ba19b66e203536"
+    ],
+    "baseline_programs": 1052,
+    "total_programs": 1055
+  },
+  "measured": "2026-12-28T16:26:53.948Z",
+  "commit": "89d9798aab33fee61cc62f48c439326ce9eb17b1",
+  "fingerprint": {
+    "tools": {
+      "build/ziran-compile": "ec5a3660d316db780c5135d47e9ab7a8420ee11ab9c62cbe61483070b6e461b5",
+      "build/ziran-run": "e80063a25d86b83fd0187ddc6944743ab3c9ee5ae0625b65b42a03d68bc2025a",
+      "build/zx-html.so": "c3ced51f339a79b0da53901e6dcb102cabfd1c8047de01382b1dce1f3346cd92",
+      "build/zx-http.so": "0c28ffae134a49477c8411ff0a857e48561a8b7f115a303bdd877fb825057c7e",
+      "build/zx-modules.so": "cf830f86e0c4ed22f8b98e69148e477420169eb8be18aaa0f359ce160a344c3c",
+      "build/zx-process.so": "5bda65b0f9815149442dac8972827838b16524066848a7646da2139aa131b70f",
+      "tools/private-display": "408f50123d23807f0d7fcfa7a7940a2e7e89fcf4ad9c1c78fdb41b8e25ea95c7",
+      "tests/benchmarks/coverage/python-programs.ts": "77c6e5ea68677bde14d6aa7b94226686132fc7ad8541a8f5ac3e2a780510f978",
+      "tests/coverage/freeze.ts": "6cd5c07a5f43d3fda47cc64503918a7724f6f8d477724233a41b710680876511"
+    },
+    "cpython": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+    "node": "72e21d4997cdf1d1b4046a02d2d8556a5efae6d1d734d077674bc6b1e83a117e",
+    "inventory": "3fcab537fd3448d962e5c5f94da24c4818376a0f881b913c569f962019432387",
+    "inputs": "a5d951cfc50cd6876c0c095bc3ccf30e483acea72af567e9c94eb2e05527a506",
+    "files": 3370,
+    "frozen_imports_sha256": "72c99267c2404eae38601bc27b02dd3e172e1b3b0444124a0bb91e7d1540f706"
+  },
+  "reference": "cpython 3.13.5",
+  "node": "v22.24.0",
+  "platform": "linux",
+  "arch": "x64",
+  "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+  "programs": 3,
+  "runs": 4,
+  "cases": [
+    {
+      "name": "xml_sax.py",
+      "gui": false,
+      "source_sha256": "786e4985c2696f8293f793f6a052df650703dbde0143c68198db9b2814de69ac",
+      "image_sha256": "e8763ef9762ec3a79ac6885bd9019bf3ecfe6f20f09ba1f49f93662f3a099971",
+      "stdout_sha256": "a65acca6a955e1827b27ad5b8a52252b5a987ea0f63b61baacce74ada85f740d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          83.004567,
+          27.624782,
+          27.533446,
+          27.492614
+        ],
+        "zx": [
+          40.614518,
+          40.101934,
+          40.78828,
+          40.617289
+        ]
+      },
+      "median_ms": {
+        "cpython": 27.579114,
+        "zx": 40.6159035
+      }
+    },
+    {
+      "name": "xml_sax_handlers.py",
+      "gui": false,
+      "source_sha256": "a3b797cf81491c440e85da1213930ef093c51167f8abab437cb85805517d4482",
+      "image_sha256": "0ba9981af48c4b137b4295a243c7a1bfc3f8d03ce26735e698d3ef60d87aab42",
+      "stdout_sha256": "c0dd621715e4262ef4e094e915dfd815b02c7fd1e079b81c8ecf59ed132b6dbe",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          32.345765,
+          30.949692,
+          29.713338,
+          29.344272
+        ],
+        "zx": [
+          43.969591,
+          42.61179,
+          44.292954,
+          43.084081
+        ]
+      },
+      "median_ms": {
+        "cpython": 30.331515,
+        "zx": 43.526836
+      }
+    },
+    {
+      "name": "xml_sax_stream.py",
+      "gui": false,
+      "source_sha256": "7afe479eb34bd517f3cf5c72ed387b7b41b738bd3db629873919bf4257ef8fe0",
+      "image_sha256": "91a964d655d27d0bbc693199b7f017dad69c93184aa84ac67d72d93c15ee10a0",
+      "stdout_sha256": "237ec530f8b70268783dded93b7296c7149c2c18e59df0526aa873ab6e69e330",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          29.741422,
+          28.156185,
+          29.208246,
+          31.508672
+        ],
+        "zx": [
+          55.376457,
+          58.23501,
+          62.196838,
+          61.159218
+        ]
+      },
+      "median_ms": {
+        "cpython": 29.474834,
+        "zx": 59.697114
+      }
+    }
+  ]
+}

@@ -1295,7 +1295,63 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-audit-hooks.json
 ```
 
-For subsequent programs, include all twenty-nine previous supplements in order.
+## Streaming XML with SAX
+
+[This supplement](python-sax.json) adds three programs at SDK `89d9798aab33`.
+The three programs compare element, namespace and lexical callbacks,
+locator positions, UTF-8 byte boundaries, malformed input, stream closure and
+XML generation.
+
+All 24 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `xml_sax.py` | 27.579 | 40.616 |
+| `xml_sax_handlers.py` | 30.332 | 43.527 |
+| `xml_sax_stream.py` | 29.475 | 59.697 |
+
+The median of the paired ZX to CPython ratios was 1.473.
+The thirty-one reports cover 1,055 distinct programs in 8,440 timed launches
+across multiple builds. The SHA-256 of `python-sax.json` is
+`43ca47acf9d87ffedabf3d4438df8ae6b4b6f2e327e0a8d98b94833c007ecc0c`.
+
+Reproduce this supplement with the 1,055 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-sax.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json \
+  tests/benchmarks/coverage/python-decimal.json \
+  tests/benchmarks/coverage/python-protocols.json \
+  tests/benchmarks/coverage/python-multicall.json \
+  tests/benchmarks/coverage/python-lookaround.json \
+  tests/benchmarks/coverage/python-transport.json \
+  tests/benchmarks/coverage/python-tarfile.json \
+  tests/benchmarks/coverage/python-shutil.json \
+  tests/benchmarks/coverage/python-extraction.json \
+  tests/benchmarks/coverage/python-listeners.json \
+  tests/benchmarks/coverage/python-volume.json \
+  tests/benchmarks/coverage/python-digits.json \
+  tests/benchmarks/coverage/python-terminal-size.json \
+  tests/benchmarks/coverage/python-code-objects.json \
+  tests/benchmarks/coverage/python-generator-state.json \
+  tests/benchmarks/coverage/python-coroutine-origin.json \
+  tests/benchmarks/coverage/python-closure-cells.json \
+  tests/benchmarks/coverage/python-recursion-limit.json \
+  tests/benchmarks/coverage/python-coroutine-functions.json \
+  tests/benchmarks/coverage/python-site.json \
+  tests/benchmarks/coverage/python-audit-hooks.json \
+  tests/benchmarks/coverage/python-startup.json
+```
+
+For subsequent programs, include all thirty previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -1327,5 +1383,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-coroutine-functions.json \
   tests/benchmarks/coverage/python-site.json \
   tests/benchmarks/coverage/python-audit-hooks.json \
-  tests/benchmarks/coverage/python-startup.json
+  tests/benchmarks/coverage/python-startup.json \
+  tests/benchmarks/coverage/python-sax.json
 ```

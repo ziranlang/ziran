@@ -391,7 +391,8 @@ export class LinearMemory {
       this.top = end;
     }
     this.view.setUint32(address - 8, c, true);
-    this.view.setUint32(address - 4, 0, true);
+    // The live byte length becomes the next free address on release.
+    this.view.setUint32(address - 4, bytes, true);
     return address;
   }
 
@@ -418,6 +419,7 @@ export class LinearMemory {
     }
     const capacity = this.capacity(address);
     if (bytes <= capacity) {
+      this.view.setUint32(address - 4, bytes, true);
       return address;
     }
     const next = this.alloc(bytes);

@@ -5,6 +5,7 @@ import ndk_usable_cases
 
 SUITES = (ndk_usable_cases,)
 INPUTS = (*SUITES, ndk_io)
+MODULE_INPUTS = ('zx-runtime/src/zx/memory.h', 'src/compiler/frontends/c99/lower.c')
 LIBRARIES = {}
 
 

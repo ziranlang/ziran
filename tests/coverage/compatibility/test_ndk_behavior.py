@@ -427,6 +427,12 @@ int main(void) {
                           for label in checks.keys() - measured[name].keys()},
                          {('nice', 'increment worker only'), ('setpriority', 'lower priority by worker TID')})
 
+    def test_usable_requires_every_live_allocation_size_check(self):
+        import ndk_heap
+        self.check_complete_probe('usable', 1, 16)
+        self.assertEqual(behavior.extra_program(usable=True).groups()['malloc_usable_size'],
+                         ndk_heap.groups()['malloc_usable_size'])
+
     def test_environ_requires_all_process_state_vector_checks(self):
         import ndk_process_state
         self.check_complete_probe('environ', 1, 10)

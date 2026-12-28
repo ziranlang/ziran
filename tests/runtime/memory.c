@@ -30,6 +30,25 @@ static void collisions(void) {
   zx_memory_dispose(&m);
 }
 
+static void allocation_sizes(void) {
+  ZxMemory m = {0};
+  uint32_t empty = zx_memory_alloc(&m, 0);
+  assert(empty && zx_memory_word(&m, empty - 4) == 0);
+  uint32_t a = zx_memory_zeroed(&m, 7, 11);
+  uint32_t b = zx_memory_alloc(&m, 82);
+  assert(a && b && zx_memory_word(&m, a - 4) == 77);
+  assert(zx_memory_resize(&m, a, 100) == a);
+  assert(zx_memory_word(&m, a - 4) == 100);
+  assert(zx_memory_resize(&m, a, 9) == a);
+  assert(!zx_memory_resize(&m, a, UINT32_MAX));
+  assert(zx_memory_word(&m, a - 4) == 9);
+  uint32_t moved = zx_memory_resize(&m, a, 129);
+  assert(moved && moved != a && zx_memory_word(&m, moved - 4) == 129);
+  assert(zx_memory_alloc(&m, 95) == a);
+  assert(zx_memory_word(&m, a - 4) == 95 && zx_memory_word(&m, b - 4) == 82);
+  zx_memory_dispose(&m);
+}
+
 static void reuse(void) {
   ZxMemory m = {0};
   uint32_t keep = zx_memory_alloc(&m, 65536);
@@ -120,6 +139,7 @@ int main(void) {
   collisions();
   limits();
   boundary();
+  allocation_sizes();
   reuse();
   return 0;
 }

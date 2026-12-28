@@ -333,6 +333,7 @@ PROBES = {
     'extensions': 'Compare the Bionic extension probe',
     'posix': 'Check POSIX attributes, checked calls and resolver data',
     'finalizers': 'Check scoped and reentrant finalization and immediate exit',
+    'usable': 'Check the exact size of live allocations after alignment, reuse and resize',
     'environ': 'Check inherited assignments, borrowed pointers and live environment vector order',
     'environment': 'Check process names, borrowed assignments and environment mutation',
     'quick': 'Check quick exit ordering, status and pending output',

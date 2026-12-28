@@ -52,6 +52,12 @@ jobs:
         with:
           version: "6.0.6"
       - run: npm ci
+      # The gallery examples are formatted with the version pinned for the sources.
+      - name: Install the pinned C formatter
+        run: |
+          python3 -m venv "$RUNNER_TEMP/format-tools"
+          "$RUNNER_TEMP/format-tools/bin/pip" install -r tools/format-requirements.txt
+          echo "CLANG_FORMAT=$RUNNER_TEMP/format-tools/bin/clang-format" >> "$GITHUB_ENV"
       - name: Render the core pages
         run: npm run site:core
       - name: Render the coverage pages

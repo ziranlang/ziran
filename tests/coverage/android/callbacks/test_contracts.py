@@ -1,13 +1,18 @@
 """Regression checks for Android listener signatures and batch selection."""
+from hashlib import sha256
 import os
 import re
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
 import generate
 import dispatch_reference
+
+sys.path.insert(0, str(generate.HERE.parents[3] / 'scripts'))
+import site_android
 
 
 class ContractsTest(unittest.TestCase):
@@ -174,6 +179,17 @@ class ContractsTest(unittest.TestCase):
         self.assertFalse(any(key.startswith('java/util/function/') for key in keys))
         for batch in batches:
             self.assertEqual(batch['source'].count('System.out.println('), len(batch['ids']))
+
+    def test_report_accepts_only_the_generated_dispatch_order(self):
+        probes = []
+        for group, prefix in [(self.interfaces, ''), (self.shared, 'Shared'), (self.java, 'Java')]:
+            batch = [dict(id=p['name'], callbacks=p['ids'], sha256=sha256(p['source'].encode()).hexdigest())
+                     for p in generate.batches(group, prefix, types=self.types)]
+            site_android.check_dispatch(batch)
+            probes.extend(batch)
+        site_android.check_dispatch(probes)
+        with self.assertRaisesRegex(ValueError, 'callback contracts'):
+            site_android.check_dispatch(probes[::-1])
 
     def test_java_bridges_arrays_and_returning_actions(self):
         java = dict(self.java)

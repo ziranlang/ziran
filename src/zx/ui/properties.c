@@ -14,11 +14,12 @@
 
 static ZxValue *evaluations;
 static size_t evaluation_count, evaluation_capacity, evaluation_base;
+static size_t *evaluation_slots, slot_capacity, indexed_until;
 static ZxRoots evaluation_roots;
 static int evaluating;
 
 void zx_ui_evaluations_open(void) {
-  evaluation_count = evaluation_base = 0;
+  evaluation_count = evaluation_base = indexed_until = 0;
   evaluation_roots = (ZxRoots){zx_ui.runtime->roots, evaluations, 0};
   zx_ui.runtime->roots = &evaluation_roots;
   evaluating = 1;
@@ -33,6 +34,7 @@ void zx_ui_evaluations_close(void) {
 size_t zx_ui_evaluations_enter(void) {
   size_t previous = evaluation_base;
   evaluation_base = evaluation_count;
+  indexed_until = 0;
   return previous;
 }
 
@@ -40,6 +42,7 @@ void zx_ui_evaluations_leave(size_t previous) {
   evaluation_count = evaluation_base;
   evaluation_roots.count = evaluation_count;
   evaluation_base = previous;
+  indexed_until = 0;
 }
 
 static void remember(ZxValue function, ZxValue result) {
@@ -101,6 +104,52 @@ ZxValue zx_ui_get(ZxValue value, const char *key) {
   return zx_get(zx_ui.runtime, value, zx_utf8(zx_ui.runtime, key));
 }
 
+/* The root array holds function/result pairs. Index their odd result offsets
+ * so zero is empty, and a growing root array never invalidates the slots. */
+static size_t *evaluation_slot(ZxHeap *function) {
+  uintptr_t key = (uintptr_t)function >> 3;
+  size_t mask = slot_capacity - 1;
+  size_t slot = (key ^ (key >> 9)) & mask;
+  while (evaluation_slots[slot] &&
+         evaluations[evaluation_slots[slot] - 1].heap != function) {
+    slot = (slot + 1) & mask;
+  }
+  return &evaluation_slots[slot];
+}
+
+static size_t evaluation_lookup(ZxHeap *function) {
+  /* Most layout scopes have only a few bindings. A retained scene can have
+   * hundreds in the same scope. Keep the table at most half full. */
+  if (evaluation_count - evaluation_base < 32) {
+    for (size_t i = evaluation_base; i < evaluation_count; i += 2) {
+      if (evaluations[i].heap == function) {
+        return i + 1;
+      }
+    }
+    return 0;
+  }
+  if (slot_capacity < evaluation_count - evaluation_base) {
+    size_t *slots = realloc(evaluation_slots, evaluation_capacity * sizeof *slots);
+    if (!slots) {
+      zx_error("out of memory");
+    }
+    slot_capacity = evaluation_capacity;
+    evaluation_slots = slots;
+    indexed_until = 0;
+  }
+  if (!indexed_until) {
+    memset(evaluation_slots, 0, slot_capacity * sizeof *evaluation_slots);
+    indexed_until = evaluation_base;
+  }
+  for (; indexed_until < evaluation_count; indexed_until += 2) {
+    size_t *slot = evaluation_slot(evaluations[indexed_until].heap);
+    if (!*slot) {
+      *slot = indexed_until + 1;
+    }
+  }
+  return *evaluation_slot(function);
+}
+
 unsigned long zx_ui_reads;
 
 ZxValue zx_ui_evaluate(ZxValue value) {
@@ -111,10 +160,9 @@ ZxValue zx_ui_evaluate(ZxValue value) {
   if (!evaluating) {
     return zx_call(zx_ui.runtime, value, NULL, 0);
   }
-  for (size_t i = evaluation_base; i < evaluation_count; i += 2) {
-    if (evaluations[i].heap == value.heap) {
-      return evaluations[i + 1];
-    }
+  size_t found = evaluation_lookup(value.heap);
+  if (found) {
+    return evaluations[found];
   }
   ZxValue result = zx_call(zx_ui.runtime, value, NULL, 0);
   remember(value, result);

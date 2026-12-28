@@ -157,13 +157,12 @@ static ZxValue fullscreen_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
              !policy_enabled(r, doc, "fullscreen", NULL)) {
     reason = "element cannot enter fullscreen";
   } else {
-    ZxValue activation = field(r, field(r, doc->window, "navigator"), "userActivation");
-    if (!zx_truth(field(r, activation, "isActive"))) {
+    if (!doc->transient_activation) {
       reason = "fullscreen requires transient user activation";
     } else if (!fullscreen_enabled(r, doc)) {
       reason = "no presentation viewport";
     } else {
-      put(r, activation, "isActive", zx_boolean(0));
+      doc->transient_activation = 0;
       ZxRoots roots = {r->roots, &promise, 1};
       r->roots = &roots;
       dismiss_popovers(r, doc, node, NULL, 1);

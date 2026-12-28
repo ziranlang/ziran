@@ -201,7 +201,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, fields, "ElementInternals",
       zx_native_closure(r, illegal_constructor, NULL, 0));
   put(r, fields, "FileList", zx_native_closure(r, illegal_constructor, NULL, 0));
-  put(r, fields, "navigator", navigator_object(r));
+  put(r, fields, "navigator", navigator_object(r, fields, doc));
   custom_globals(r, doc, fields);
   put(r, fields, "find", zx_native_closure(r, find_in_page, &doc->self, 1));
   put(r, fields, "MessageChannel", zx_native_closure(r, message_channel, NULL, 0));

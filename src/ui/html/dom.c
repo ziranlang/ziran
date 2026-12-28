@@ -33,6 +33,7 @@ struct Node {
   ZxValue mutations, selection;
   double xpath_version;
   int printing, print_pending, mutation_pending, scroll_pending, selection_pending;
+  unsigned char transient_activation, sticky_activation;
   ZxValue cookies;
   double scroll_x, scroll_y;
   size_t style_slot, box_slot; /* in the open page */
@@ -1762,6 +1763,10 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_TIMING_LIST_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_READER_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_XHR_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_NAVIGATOR_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_ACTIVATION_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_PLUGINS_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_MIME_TYPES_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_WASM_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_VALIDITY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_AUDIO_BUFFER_KEY] = zx_object(r, NULL, NULL, 0),

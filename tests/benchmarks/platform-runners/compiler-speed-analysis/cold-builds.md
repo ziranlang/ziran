@@ -30,3 +30,27 @@ flock -s build/.compiler-write.lock python3 -B "$bench/cold-current.py" --output
 `--check` reads the active app sources, lockfiles, local links, reference includes and compiler identity. The capture alternates which app goes first for eight rounds. Each build uses a fresh process, a private cache and a new output. Dependency installation and image inspection are outside the timer. The receipt records elapsed time, CPU and peak RSS. A ninth build per app samples the compiler process's `/proc` memory counters at 20 ms intervals. Each counter has its own sampled maximum. Those two builds do not contribute to the timing summary.
 
 The runner retains partial results with `valid` set to `false` on failure. It rejects changes in inputs, packages, image bytes or diagnostics. Use a paired experiment with identical sources to attribute a change to a compiler optimization. This single-compiler run measures current absolute times only.
+
+## Single-function edits and unchanged builds
+
+From the SDK root with a freshly built `build/ziran-compile`, run
+
+```sh
+d=tests/benchmarks/platform-runners/compiler-speed-analysis
+python3 -B "$d/measure-edits.py" "$d/local-edits.json" --runs 7
+```
+
+Use a new output name for each capture. Each case starts with one warm-up,
+changes a single function six times and restores the original on edit seven.
+The small C case rewrites a temporary source. React edits the `Cup` color
+through the compiler's source overlay so the checkout stays untouched.
+For each version the harness measures an isolated cache, a persistent cache
+and output path, and an immediate unchanged repeat on that path. It checks
+each image with `inspect`, compares both rebuilds against the isolated image,
+and verifies that each edit changes the image and the revert restores it.
+
+Times include CLI process launch through exit and image publication. Source
+preparation, inspection and hashing are outside the timer. Each invocation
+starts a process. The OS page cache stays warm. `edit-baseline.json` records
+one local run on a shared machine. Differences between columns alone do not
+establish incremental compilation or a speedup.

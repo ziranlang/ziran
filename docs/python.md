@@ -286,6 +286,13 @@ accepts text and UTF-8 bytes. It does not resolve external resources.
 DTD subsets, full XPath, canonicalization and other XML encodings remain
 unsupported. `bytes.join()` accepts bytes, byte arrays and memory views.
 
+`xml.sax` reads text and UTF-8 byte streams with the built-in Expat driver.
+Use `parseString()` for a document in memory or `make_parser()` and `feed()`
+for chunks. Handlers receive element, namespace, character and lexical events.
+Locators report the current line and column. `SAXParseException` retains the
+error location after the input closes. `xml.sax.saxutils.XMLGenerator` writes
+to text and byte streams. Third-party SAX drivers are unsupported.
+
 `wsgiref.util` builds request URIs from WSGI environment dictionaries,
 shifts path segments into `SCRIPT_NAME` and wraps file streams for iteration.
 `wsgiref.headers.Headers` keeps duplicate response headers in order and

@@ -3,10 +3,13 @@ package xyz.waozi.sleep
 
 import java.time.*
 
+private val epoch = LocalDate.of(1970, 1, 1).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
+
 fun clock(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalTime()
 data class Nap(val id: Int, val minute: Int, val label: String)
 
 fun main() {
+    println(epoch)
     println(LocalTime.MIDNIGHT == LocalTime.of(0, 0))
     println(LocalTime.MIN == clock(0L))
     println(LocalTime.NOON == LocalTime.ofSecondOfDay(43200L))

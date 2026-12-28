@@ -854,7 +854,54 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-digits.json
 ```
 
-For subsequent programs, include all twenty previous supplements in order.
+## Python code objects
+
+[This supplement](python-code-objects.json) adds three programs at SDK `da62db4d2160`.
+Three programs compare nested code constants, argument counts, closure names,
+byte strings, exception and line tables, source positions and the identity of
+code objects attached to methods, generators and frames.
+
+All 24 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `code_fields.py` | 8.058 | 20.702 |
+| `code_generator.py` | 6.805 | 7.317 |
+| `code_positions.py` | 7.043 | 12.227 |
+
+The median of the paired ZX to CPython ratios was 1.736.
+The twenty-two reports cover 1,039 distinct programs in 8,312 timed launches
+across multiple builds. The SHA-256 of `python-code-objects.json` is
+`40392602d964375370da7003bed0f576042334b0c1b68e431d25df5912320a70`.
+
+Reproduce this supplement with the 1,039 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-code-objects.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json \
+  tests/benchmarks/coverage/python-decimal.json \
+  tests/benchmarks/coverage/python-protocols.json \
+  tests/benchmarks/coverage/python-multicall.json \
+  tests/benchmarks/coverage/python-lookaround.json \
+  tests/benchmarks/coverage/python-transport.json \
+  tests/benchmarks/coverage/python-tarfile.json \
+  tests/benchmarks/coverage/python-shutil.json \
+  tests/benchmarks/coverage/python-extraction.json \
+  tests/benchmarks/coverage/python-listeners.json \
+  tests/benchmarks/coverage/python-volume.json \
+  tests/benchmarks/coverage/python-digits.json \
+  tests/benchmarks/coverage/python-terminal-size.json
+```
+
+For subsequent programs, include all twenty-one previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -877,5 +924,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-listeners.json \
   tests/benchmarks/coverage/python-volume.json \
   tests/benchmarks/coverage/python-digits.json \
-  tests/benchmarks/coverage/python-terminal-size.json
+  tests/benchmarks/coverage/python-terminal-size.json \
+  tests/benchmarks/coverage/python-code-objects.json
 ```

@@ -3,6 +3,11 @@ import type { Probes } from "../typescript/probes.ts";
 
 export function requests(p: Probes) {
   const { run } = browserProbes(p);
+  run(
+    "fetch",
+    `const answer=await fetch('data:text/plain,one%00two');print(answer.status,answer.ok,Array.from(new Uint8Array(await answer.arrayBuffer())).join(','));const controller=new AbortController();controller.abort('stop');try{await fetch('data:text/plain,unused',{signal:controller.signal});}catch(e){print(e==='stop');}`,
+    true
+  );
   const url = `const url='https://ZIRAN-LANG.org:443/old/../docs?a=1#section';`;
   const base = url + `const req=new Request(url);`;
   run(

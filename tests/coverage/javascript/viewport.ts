@@ -5,6 +5,10 @@ import type { Probes } from "../typescript/probes.ts";
 // reference output. Geometry observations use a fixed CSS box in the document.
 export function viewport(p: Probes) {
   const { run, group } = browserProbes(p);
+  run(
+    "Navigator.maxTouchPoints",
+    `const frame=document.createElement('iframe');document.body.appendChild(frame);const n=navigator.maxTouchPoints;print(Number.isInteger(n),n>=0,n===frame.contentWindow!.navigator.maxTouchPoints);`
+  );
   const box = `const e=document.createElement('div');
     e.style.cssText='position:relative;width:80px;height:32px;padding:2px;border:3px solid;overflow:hidden';
     const child=document.createElement('div');child.style.cssText='height:64px;width:140px';

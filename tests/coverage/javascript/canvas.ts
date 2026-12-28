@@ -318,6 +318,24 @@ function bitmapOptions(p: Probes) {
       const sample=(y:number)=>view.getImageData(0,y,1,1).data.join(',');
       print(b.width,b.height,sample(0),sample(b.height-1));b.close();
     }`;
+  for (const [key, choices] of [
+    ["colorSpaceConversion", ["default", "none"]],
+    ["premultiplyAlpha", ["default", "none", "premultiply"]]
+  ] as const) {
+    run(
+      "ImageBitmapOptions." + key,
+      src +
+        `
+      paint.clearRect(0,0,1,1);
+      for(const mode of ${JSON.stringify(choices)} as const){
+        const bitmap=await createImageBitmap(src,{${key}:mode});print(mode);pixels(bitmap);
+      }
+      let returned=false;
+      try{const invalid=Reflect.apply(createImageBitmap,window,[src,{${key}:"invalid"}]);returned=true;await invalid;print("accepted");}
+      catch(e){print((e as Error).name,returned);}`,
+      true
+    );
+  }
   const conversion = `const seen:string[]=[];
     const options={
       get resizeWidth(){seen.push('width');return 4;},

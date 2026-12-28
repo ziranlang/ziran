@@ -4,6 +4,7 @@ import type { Probes } from "../typescript/probes.ts";
 // A finite, local stream keeps message parsing and delivery independent of a server.
 export function messaging(p: Probes) {
   socketStatics(p);
+  socketFailure(p);
   const { run, group } = browserProbes(p);
   const url = `data:text/event-stream,${encodeURIComponent(": skip\r\nid: 17\r\ndata: red\r\ndata: blue\r\n\r\ndata: second\n\n")}`;
   const source = `const url=${JSON.stringify(url)},s=new EventSource(url);`;
@@ -177,5 +178,26 @@ function socketStatics(p: Probes) {
       print(d.value,d.writable,d.configurable,d.enumerable,Reflect.set(target,'${key}',77));
     }`
     );
+  }
+}
+
+// Loopback port zero cannot host a listener. Check the real failure path
+// without depending on DNS, a server process or a particular free port.
+function socketFailure(p: Probes) {
+  const { run } = browserProbes(p);
+  const socket = `const s=new WebSocket('ws://127.0.0.1:0/not-open?test=1');`;
+  const closed = `const e=await new Promise<CloseEvent>(resolve=>s.addEventListener('close',resolve,{once:true}));`;
+  for (const [name, probe] of Object.entries({
+    url: `const first=s.url;${closed}print(first,s.url===first);`,
+    readyState: `print(s.readyState===WebSocket.CONNECTING);${closed}print(s.readyState===WebSocket.CLOSED,e.wasClean);`,
+    protocol: `print(s.protocol==='');${closed}print(s.protocol==='');`,
+    extensions: `print(s.extensions==='');${closed}print(s.extensions==='');`,
+    send: `try{s.send('early');print('sent');}catch(e){print((e as Error).name,e instanceof DOMException);} ${closed}print(e.code);`,
+    onerror: `const events:string[]=[];s.onerror=e=>events.push(e.type,String(e.target===s));${closed}print(events.join(','),e.code);`,
+    onclose: `const e=await new Promise<CloseEvent>(resolve=>s.onclose=resolve);print(e.target===s,e.code,e.wasClean,e.reason==='');`,
+    addEventListener: `const events:string[]=[];for(const name of ['error','close'])s.addEventListener(name,e=>events.push(e.type));${closed}print(events.join(','),e.code);`,
+    removeEventListener: `let count=0;const removed=()=>{count+=10;};s.addEventListener('error',removed);s.addEventListener('error',()=>count++);s.removeEventListener('error',removed);${closed}print(count,e.type);`
+  })) {
+    run("WebSocket." + name, socket + probe, true);
   }
 }

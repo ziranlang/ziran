@@ -702,6 +702,43 @@ test("frame state and listener lifetimes select independent page programs", () =
   assert.match(programs[9].source, /removeEventListener/);
 });
 
+test("WebSocket failures compare event delivery and connection states with Chromium", () => {
+  const probes = checkBrowserSelection(
+    [
+      "url",
+      "readyState",
+      "protocol",
+      "extensions",
+      "send",
+      "onerror",
+      "onclose",
+      "addEventListener",
+      "removeEventListener"
+    ].map((name) => "WebSocket." + name)
+  );
+  for (const probe of probes) {
+    assert.match(probe.source, /127\.0\.0\.1:0\//);
+    assert.match(probe.source, /await new Promise/);
+  }
+  assert.match(probes[4].source, /s.send/);
+  assert.match(probes[8].source, /removeEventListener/);
+});
+
+test("bitmap option conversion, touch capacity and global fetch select Chromium", () => {
+  const programs = checkBrowserSelection([
+    "Navigator.maxTouchPoints",
+    "ImageBitmapOptions.colorSpaceConversion",
+    "ImageBitmapOptions.premultiplyAlpha",
+    "fetch"
+  ]);
+  assert.match(programs[0].source, /contentWindow/);
+  for (const program of programs.slice(1, 3)) {
+    assert.match(program.source, /getImageData/);
+    assert.match(program.source, /invalid/);
+  }
+  assert.match(programs[3].source, /controller.abort/);
+});
+
 test("request copies, settings and body transfers select Chromium", () => {
   const programs = checkBrowserSelection([
     "Request",

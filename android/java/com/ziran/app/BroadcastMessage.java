@@ -2,8 +2,12 @@ package com.ziran.app;
 
 import android.content.ComponentName;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Parcel;
+import android.util.Base64;
 import java.io.Serializable;
+import java.util.ArrayList;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -48,6 +52,97 @@ public final class BroadcastMessage {
         return object(intent).toString();
     }
 
+    // Nobody may ever read this extra, so it must not stop the delivery. A host
+    // service can still decode the original value.
+    private static JSONObject parcel(Object value) throws JSONException {
+        Object encoded = JSONObject.NULL;
+        Parcel parcel = Parcel.obtain();
+        try {
+            parcel.writeValue(value);
+            encoded = Base64.encodeToString(parcel.marshall(), Base64.NO_WRAP);
+        } catch (RuntimeException live) {
+            // Binders and file descriptors cannot be marshalled.
+        } finally {
+            parcel.recycle();
+        }
+        return new JSONObject()
+            .put("type", "parcel")
+            .put("value", encoded)
+            .put("className",
+                value == null ? JSONObject.NULL : value.getClass().getName());
+    }
+
+    private static boolean integers(ArrayList<?> list) {
+        for (Object item : list) {
+            if (!(item instanceof Integer))
+                return false;
+        }
+        return true;
+    }
+
+    /** The typed form of one Android extra. */
+    public static JSONObject extra(Object value) throws JSONException {
+        String type;
+        if (value instanceof DataExtra) {
+            type = "data";
+            value = new JSONObject(((DataExtra) value).payload);
+        } else if (value instanceof Long) {
+            type = "long";
+            value = value.toString();
+        } else if (value instanceof Integer) {
+            type = "int";
+            value = value.toString();
+        } else if (value instanceof Boolean) {
+            type = "boolean";
+        } else if (value instanceof String) {
+            type = "string";
+        } else if (value instanceof Uri) {
+            type = "uri";
+            value = value.toString();
+        } else if (value instanceof int[]) {
+            type = "intArray";
+            JSONArray items = new JSONArray();
+            for (int item : (int[]) value)
+                items.put(item);
+            value = items;
+        } else if (value instanceof ArrayList && integers((ArrayList<?>) value)) {
+            type = "intList";
+            value = new JSONArray((ArrayList<?>) value);
+        } else {
+            return parcel(value);
+        }
+        return new JSONObject().put("type", type).put("value", value);
+    }
+
+    @SuppressWarnings("deprecation")
+    public static JSONObject extras(Intent intent) throws JSONException {
+        JSONObject extras = new JSONObject();
+        Bundle bundle = intent.getExtras();
+        if (bundle != null) {
+            for (String key : bundle.keySet())
+                extras.put(key, extra(bundle.get(key)));
+        }
+        return extras;
+    }
+
+    public static void putInts(Intent intent, String key, JSONArray items, boolean list)
+        throws JSONException {
+        ArrayList<Integer> values = new ArrayList<>();
+        for (int i = 0; i < items.length(); i++) {
+            if (!(items.get(i) instanceof Integer))
+                throw new IllegalArgumentException("Expected integers");
+            values.add((Integer) items.get(i));
+        }
+        if (list) {
+            intent.putIntegerArrayListExtra(key, values);
+            return;
+        }
+        int[] array = new int[values.size()];
+        for (int i = 0; i < array.length; i++)
+            array[i] = values.get(i);
+        intent.putExtra(key, array);
+    }
+
     static JSONObject object(Intent intent) throws JSONException {
         JSONObject message = new JSONObject();
         ComponentName component = intent.getComponent();
@@ -61,32 +156,6 @@ public final class BroadcastMessage {
         message.put("packageName", intent.getPackage());
         message.put("data", intent.getDataString());
         message.put("flags", intent.getFlags());
-        JSONObject extras = new JSONObject();
-        Bundle bundle = intent.getExtras();
-        if (bundle != null) {
-            for (String key : bundle.keySet()) {
-                Object value = bundle.get(key);
-                String type;
-                if (value instanceof DataExtra) {
-                    type = "data";
-                    value = new JSONObject(((DataExtra) value).payload);
-                } else if (value instanceof Long) {
-                    type = "long";
-                    value = value.toString();
-                } else if (value instanceof Integer) {
-                    type = "int";
-                    value = value.toString();
-                } else if (value instanceof Boolean) {
-                    type = "boolean";
-                } else if (value instanceof String) {
-                    type = "string";
-                } else {
-                    throw new IllegalArgumentException(
-                        "Unsupported Android broadcast extra");
-                }
-                extras.put(key, new JSONObject().put("type", type).put("value", value));
-            }
-        }
-        return message.put("extras", extras);
+        return message.put("extras", extras(intent));
     }
 }

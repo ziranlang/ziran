@@ -14,9 +14,9 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 94 programs cover 27,624 cases and verify 5,132 entries. The
-i686 reference accounts for 1,662 entries, x86-64 for 1,651 and ARMv7 for
-1,819. The other 13,321 entries remain unverified. The benchmark stores nine measured samples
+The published 96 programs cover 27,697 cases and verify 5,139 entries. The
+i686 reference accounts for 1,665 entries, x86-64 for 1,655 and ARMv7 for
+1,819. The other 13,314 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
@@ -1249,23 +1249,29 @@ on every round. Any change to the known i686 failure pattern stops the run
 unless all checks pass. Failed references receive no timing or coverage credit.
 The same ZX and native results must match every valid reference.
 
-## System V shared memory references
+## System V shared memory
 
-Run `python3 -B tests/coverage/compatibility/ndk_shm.py` for 35 checks of
-`shmget`, `shmat`, `shmdt` and `shmctl` per x86 ABI. Each process creates a
-private IPC namespace and maps its own user and group IDs before allocating
-segments. The tests check size limits when reusing keys, exclusive creation,
-zero fill, persistence across detach, simultaneous writable and read-only
-views, invalid detach addresses, permissions, attachment counts and key
-reuse while a removed segment is still attached.
+Run `python3 -B tests/benchmarks/coverage/android_ndk.py --segments` for the
+31 creation, attachment and detach checks per x86 ABI. Use `--shmctl` for
+11 controls. Both programs measure ZX and native execution against pinned
+Bionic. The Bionic timings include private namespace creation, mapping the
+caller's user and group IDs and dropping namespace privileges. To inspect
+all 42 reference checks without timing, run
+`python3 -B tests/coverage/compatibility/ndk_shm.py`.
 
-Both static Bionic targets passed the 24 creation, mapping and detach checks.
-The x86-64 reference passed all 11 controls. The i686 reference passed only
-the invalid-command check. On this host `IPC_64 | IPC_STAT` and
-`IPC_64 | IPC_RMID` return `EINVAL` through the pinned i686 wrapper. The
-runner prints each mismatch. ARMv7 is linked only. These untimed reference
-checks give no coverage credit and make no claim about Android OS access
-to System V IPC.
+Both x86 targets passed the checks for `shmget`, `shmat` and `shmdt`.
+They cover size and permission checks, zero fill, detach and reattachment,
+simultaneous writable and read-only views, record assignments, strings and
+cross-page memory operations. The x86-64 reference passed all 11 `shmctl`
+checks, including key reuse before the final detach. Only the invalid-command
+check passed on i686. On this host the pinned i686 wrapper returns `EINVAL`
+for `IPC_64 | IPC_STAT` and `IPC_64 | IPC_RMID`. The report retains the full
+i686 diagnostic and leaves that control unverified. ARMv7 was linked only.
+
+A ZX C image owns its IPC namespace. Distinct attachment addresses resolve
+to one segment at each memory access. The tests cover sharing within that
+image. They do not establish sharing between processes, fixed-address
+mappings, executable or huge pages, or Android OS access to System V IPC.
 
 ## Signal senders
 

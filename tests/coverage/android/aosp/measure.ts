@@ -8,9 +8,9 @@ const here = import.meta.dirname;
 const android = path.dirname(here);
 const root = path.resolve(android, "../../..");
 const [suite, output] = process.argv.slice(2);
-if (!["framework", "libcore", "libraries"].includes(suite) || !output) {
+if (!["framework", "libcore", "libraries", "utilities"].includes(suite) || !output) {
   throw Error(
-    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries FILE"
+    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities FILE"
   );
 }
 const profile = suite !== "framework" ? "android-37.0-source" : "android-37.0";
@@ -59,7 +59,7 @@ try {
         "-B",
         path.join(here, libcore ? "libcore.py" : "reference.py"),
         directory,
-        ...(libraries ? [suite] : [])
+        ...(libcore ? [suite] : [])
       ],
       libcore
         ? JSON.stringify(

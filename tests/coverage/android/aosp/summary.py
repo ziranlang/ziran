@@ -8,7 +8,7 @@ from statistics import median
 import sys
 
 import reference
-from libcore import LIBRARIES, LIBRARY_MODULE
+from libcore import LIBRARIES, LIBRARY_MODULE, UTILITY_OWNERS
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -18,7 +18,7 @@ from coverage_shards import encode
 
 def check(report, inventory, suite):
     profiles = {'framework': 'android-37.0', 'libcore': 'android-37.0-source',
-                'libraries': 'android-37.0-source'}
+                'libraries': 'android-37.0-source', 'utilities': 'android-37.0-source'}
     if (report['suite'] != suite or report['profile'] != profiles[suite] or
             report['source_sha256'] != reference.SHA256 or report['warmups'] != 1 or
             report['sdk_sha256'] != reference.sdk.load_pin()['sha256'] or
@@ -27,6 +27,8 @@ def check(report, inventory, suite):
         raise ValueError('Invalid SDK capture or reference pin')
     if suite == "libraries" and report.get("modules") != list(LIBRARIES):
         raise ValueError("Unexpected Android library modules")
+    if suite == 'utilities' and report.get('modules') != ['java.base']:
+        raise ValueError('Unexpected Android utility module')
     probes = report['probes']
     if not probes or set(probes) != set(report['samples_ns']) or set(probes) != set(report['median_ns']):
         raise ValueError('Incomplete batch evidence')
@@ -47,6 +49,8 @@ def check(report, inventory, suite):
             owner = key.split('#')[0]
             if key not in inventory or key in ids or owner.startswith('android/') != (suite == 'framework'):
                 raise ValueError(f'Unexpected or duplicate SDK ID {key}')
+            if suite == 'utilities' and owner not in UTILITY_OWNERS:
+                raise ValueError(f'Unexpected Android utility owner {owner}')
             ids.add(key)
             prefix = 'classes/' if suite == 'framework' else 'patch/'
             if suite == 'libraries':
@@ -83,8 +87,10 @@ def summary(paths):
         captures[suite] = dict(count=len(ids), additional=len(ids - passed),
                                kinds=Counter(inventory[key] for key in ids), sha256=report['capture_sha256'])
         passed.update(ids)
+    pending = Counter(kind for key, kind in inventory.items() if key not in passed)
     goal = (len(inventory) + 1) // 2
     return dict(captures=captures, distinct=len(passed), total=len(inventory),
+                remaining=len(inventory) - len(passed), remaining_by_kind=pending,
                 percent=round(100 * len(passed) / len(inventory), 3), remaining_to_half=max(0, goal - len(passed)))
 
 

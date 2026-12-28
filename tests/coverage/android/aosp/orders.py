@@ -19,6 +19,13 @@ def check(archive):
     # Android sources independently establish the very same sequence.
     header = Path(__file__).resolve().parents[4] / 'src/compiler/frontends/java/jdk_enums.h'
     table = re.sub(r'"\s*"', '', header.read_text())
+    rule = 'java.time.zone.ZoneOffsetTransitionRule'
+    nested = rule + '.TimeDefinition'
+    source = archive.read('src/' + rule.replace('.', '/') + '.java').decode()
+    body = source.split('enum TimeDefinition {', 1)[1].split(';', 1)[0]
+    names = re.findall(r'^        ([A-Z_]+),?$', body, re.MULTILINE)
+    if not names or f'"{nested}\\000{",".join(names)}"' not in table:
+        raise ValueError(f'Android source order differs from shared enum table for {nested}')
     for owner in ENUMS:
         source = archive.read('src/' + owner.replace('.', '/') + '.java').decode()
         names = re.findall(r'^    ([A-Z_]+)\s*[(,;]', source, re.MULTILINE)

@@ -40,6 +40,19 @@ PACKAGES = {
     'java/time/chrono': 'MinguoDate ThaiBuddhistDate MinguoChronology ThaiBuddhistChronology IsoChronology',
 }
 OWNERS += [package + '/' + name for package, names in PACKAGES.items() for name in names.split()]
+UTILITIES = {
+    'java/util/concurrent': 'PriorityBlockingQueue Phaser',
+    'java/util/concurrent/atomic': 'AtomicBoolean AtomicReference',
+    'java/util/jar': 'Attributes',
+    'java/io': 'PrintWriter',
+    'java/net': 'HttpCookie',
+    'java/time': 'Clock',
+    'java/time/chrono': 'HijrahDate HijrahChronology',
+    'java/time/zone': 'ZoneRules ZoneOffsetTransition ZoneOffsetTransitionRule',
+}
+UTILITY_OWNERS = [package + '/' + name for package, names in UTILITIES.items() for name in names.split()]
+UTILITY_SUPPORT = ['jdk/internal/invoke/MhUtil', 'libcore/net/http/HttpDate',
+                   'android/compat/annotation/UnsupportedAppUsage']
 ANNOTATIONS = ['dalvik/annotation/codegen/CovariantReturnType', 'android/annotation/SystemApi']
 PRIMITIVES = dict(zip('ZBCSIJFD', 'boolean byte char short int long float double'.split()))
 
@@ -128,7 +141,10 @@ def verify_calls(bytecode, ids):
             raise ValueError(f'Missing direct invocation on line {line}: {key}')
 
 
-def build(directory, cases, libraries=False):
+def build(directory, cases, suite='libcore'):
+    if suite not in ('libcore', 'libraries', 'utilities'):
+        raise ValueError(f'Unknown library suite {suite}')
+    libraries = suite == 'libraries'
     pin = sdk.load_pin()
     jar = sdk.resolve_jar(pin)
     if sdk.sha256_of(reference.ARCHIVE) != reference.SHA256 or sdk.sha256_of(jar) != pin['sha256']:
@@ -147,6 +163,9 @@ def build(directory, cases, libraries=False):
             dest = patch / target if libraries else patch
             owners = [k for k, v in LIBRARY_MODULE.items() if v == target] if libraries else OWNERS
             sources = owners if libraries else owners + ANNOTATIONS
+            if suite == 'utilities':
+                owners = UTILITY_OWNERS
+                sources = owners + UTILITY_SUPPORT
             if target == 'java.xml':
                 sources = owners + ['android/compat/annotation/UnsupportedAppUsage', 'libcore/util/EmptyArray',
                                     'javax/xml/transform/stream/FilePathToURI', 'android/annotation/SystemApi',
@@ -203,4 +222,4 @@ def build(directory, cases, libraries=False):
 
 
 if __name__ == '__main__':
-    print(json.dumps(build(Path(sys.argv[1]).resolve(), json.load(sys.stdin), sys.argv[2:] == ['libraries'])))
+    print(json.dumps(build(Path(sys.argv[1]).resolve(), json.load(sys.stdin), *sys.argv[2:])))

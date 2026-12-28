@@ -25,3 +25,11 @@ class LibcoreTest(unittest.TestCase):
             libcore.verify_calls(code, ids[::-1])
         with self.assertRaisesRegex(ValueError, 'line 3'):
             libcore.verify_calls(code.replace('get:(I)Z', 'get:(II)Ljava/util/BitSet;'), ids)
+
+    def test_separate_utility_owners(self):
+        owners = set(libcore.UTILITY_OWNERS)
+        self.assertEqual(len(owners), len(libcore.UTILITY_OWNERS))
+        self.assertTrue(owners.isdisjoint(libcore.OWNERS))
+        self.assertTrue(owners.isdisjoint(libcore.LIBRARY_MODULE))
+        self.assertTrue(owners.isdisjoint(libcore.UTILITY_SUPPORT))
+        self.assertIn('java/time/zone/ZoneOffsetTransitionRule', owners)

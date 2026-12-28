@@ -26,6 +26,7 @@ From the SDK checkout, run each command separately on a quiet host.
 node tests/coverage/android/aosp/measure.ts framework tests/benchmarks/coverage/android-aosp-framework.json
 node tests/coverage/android/aosp/measure.ts libcore tests/benchmarks/coverage/android-aosp-libcore.json
 node tests/coverage/android/aosp/measure.ts libraries tests/benchmarks/coverage/android-aosp-libraries.json
+node tests/coverage/android/aosp/measure.ts utilities tests/benchmarks/coverage/android-aosp-utilities.json
 ```
 
 Each batch uses one warmup and nine rotating launch-to-exit rounds, including
@@ -38,7 +39,9 @@ not change the site's single-run SDK score.
 `libcore.py` compiles complete selected Android Java library classes from the
 same archive into a `java.base` patch for `libcore`. The `libraries` suite
 uses separate `java.sql`, `java.desktop` and `java.xml` patches for SQL value
-objects and exceptions, JavaBeans events and XML fixtures. It matches individual synthetic Java
+objects and exceptions, JavaBeans events and XML fixtures. The `utilities`
+run patches `java.base` separately for concurrency, JAR attributes, print
+writers, HTTP cookies, clocks, Hijrah dates and zone transitions. It matches individual synthetic Java
 fixtures to public descriptors present in both the platform jar and compiled
 Android classes. The disassembly must contain the requested invocation on
 the corresponding output line, and the JVM must load each measured owner
@@ -49,7 +52,7 @@ No credit goes to these dependencies. The tests exclude generated enum
 `python3 tests/coverage/android/aosp/summary.py tests/benchmarks/coverage/android-aosp-*.json`
 checks each supplied file, validates the existing full SDK benchmark against
 its report, and counts distinct passing IDs across captures. It prints each
-capture hash and the remaining distance to 50%. It writes no site files.
+capture hash, the unverified count by kind and the remaining distance to 50%. It writes no site files.
 
 `python3 tests/coverage/android/aosp/profiles.py` checks ordinary JDK 21 and
 Android source behavior with the current `build/ziran-compile` and

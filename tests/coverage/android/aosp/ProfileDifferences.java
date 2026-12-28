@@ -30,5 +30,7 @@ public class ProfileDifferences {
         System.out.println(java.time.Month.JANUARY.ordinal());
         System.out.println(java.time.DayOfWeek.MONDAY.ordinal());
         System.out.println(java.time.temporal.ChronoField.NANO_OF_SECOND.ordinal());
+        System.out.println(
+            java.time.zone.ZoneOffsetTransitionRule.TimeDefinition.UTC.ordinal());
     }
 }

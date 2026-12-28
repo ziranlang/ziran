@@ -18,7 +18,7 @@ def run(directory):
     with ZipFile(reference.ARCHIVE) as archive:
         files = [archive.extract('src/java/' + name + '.java', directory) for name in
                  ('time/Duration', 'time/Instant', 'time/Month', 'time/DayOfWeek',
-                  'util/SimpleTimeZone', 'net/DatagramPacket')]
+                  'util/SimpleTimeZone', 'net/DatagramPacket', 'time/zone/ZoneOffsetTransitionRule')]
         xml_files = [archive.extract('src/' + name + '.java', directory / 'xml') for name in
                      ('org/xml/sax/SAXException', 'org/xml/sax/SAXParseException',
                       'android/compat/annotation/UnsupportedAppUsage')]
@@ -50,14 +50,15 @@ def run(directory):
     order = []
     with ZipFile(jar) as platform:
         for name, member in [('Month', b'JANUARY'), ('DayOfWeek', b'MONDAY'),
-                             ('temporal/ChronoField', b'NANO_OF_SECOND')]:
+                             ('temporal/ChronoField', b'NANO_OF_SECOND'),
+                             ('zone/ZoneOffsetTransitionRule$TimeDefinition', b'UTC')]:
             entry = 'java/time/' + name + '.class'
             fields = sdk.parse_class(platform.read(entry), entry)[2]
             names = [key for flags, key, _ in fields if flags & 0x4000]
             order.append(str(names.index(member)).encode())
     subprocess.run([ROOT / 'build/ziran-compile', 'source', SOURCE, '-o', image], check=True,
                    env=dict(os.environ, ZIRAN_JAVA_ENUM_SDK='android-37.0', ZIRAN_ROOT=str(ROOT)))
-    if subprocess.check_output([ROOT / 'build/ziran-run', image]).splitlines()[-3:] != order:
+    if subprocess.check_output([ROOT / 'build/ziran-run', image]).splitlines()[-len(order):] != order:
         raise ValueError('SDK jar enum ordering changed')
     print('android-37.0 enum ordinals matched')
     if len(set(expected.values())) != 2:

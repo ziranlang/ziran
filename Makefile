@@ -190,8 +190,8 @@ ziran-compiler-mode:
 # Package images use this compiler. Report its preprocessing inputs with the
 # same sources and flags so the publisher can check untracked dependencies.
 .PHONY: ziran-compiler-inputs
-ziran-compiler-inputs:
-	@printf 'ziran-compile: %s\n' $(filter-out $(FRONTEND_DEPENDENCY_FILES),$(MAKEFILE_LIST)) tools/compiler-cache.py
+ziran-compiler-inputs: # This computer's own settings are no source.
+	@printf 'ziran-compile: %s\n' $(filter-out $(HOME)/.config/ziran/build.mk $(FRONTEND_DEPENDENCY_FILES),$(MAKEFILE_LIST)) tools/compiler-cache.py
 	@$(CC) $(COMPILER_FLAGS) -MM -MT ziran-compile $(COMPILER_SRCS) $(ZX_CORE)
 
 ZX_LAUNCH := $(ZX_DRIVER) src/zx/launch.c src/zx/execute.c $(ZX_CORE) $(ZX_JSON_HOST)

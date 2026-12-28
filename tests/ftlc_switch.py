@@ -98,6 +98,10 @@ class FtlcSwitch(unittest.TestCase):
         self.assert_cc(self.dry_run("CC=gcc"), "gcc")
         self.assert_cc(self.dry_run("FTLC=0"))
         self.assert_cc(self.dry_run(ZIRAN_FTLC="0"))
+        # The settings are no source of the compiler, or no package could be published.
+        inputs = self.make("-s", "CC=cc", "ziran-compiler-inputs")
+        self.assertEqual(inputs.returncode, 0, inputs.stderr)
+        self.assertNotIn("build.mk", inputs.stdout)
 
     def test_production_uses_clang_only(self):
         self.host("Linux", "x86_64", "fpu sse4_2 avx avx2 bmi1 bmi2")

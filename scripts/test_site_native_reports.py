@@ -191,7 +191,8 @@ class NativeReports(unittest.TestCase):
     def test_ndk_device_captures_require_receipts_and_program_inputs(self):
         prior = json.loads(site_ndk.REPORT.read_text())['results']
         for key, header in [('qualifiers', 'android/configuration.h'), ('mediaformat', 'media/NdkMediaFormat.h'),
-                            ('engine', '__android_engine.h'), ('pathparts', 'libgen.h'), ('time64', 'time64.h')]:
+                            ('engine', '__android_engine.h'), ('pathparts', 'libgen.h'), ('time64', 'time64.h'),
+                            ('aeabi', '__aeabi.h')]:
             asset, probe, _ = site_ndk.CAPTURES[key]
             report = json.loads(asset.read_text())
             with self.subTest(name=key, field='receipt'), self.assertRaises(ValueError):
@@ -281,7 +282,7 @@ class NativeReports(unittest.TestCase):
             'finalizers', 'environment', 'memfd', 'socketops', 'listeners', 'accounts', 'numeric', 'services',
             'diagnostics', 'err', 'errx', 'verr', 'verrx', 'zones', 'calendar', 'back',
             'filenames', 'priorities', 'randomdraws', 'randomflags', 'questions', 'loc',
-            'pathlimits', 'hostnames', 'deflate', 'inflate', 'codetables', 'trees', 'time64', 'pathparts', 'cxxabi', 'volumes', 'nodes', 'metadata', 'watchqueues', 'watchadd',
+            'pathlimits', 'hostnames', 'deflate', 'inflate', 'codetables', 'trees', 'time64', 'pathparts', 'aeabi', 'cxxabi', 'volumes', 'nodes', 'metadata', 'watchqueues', 'watchadd',
             'sigdelivery', 'processkill', 'messages', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
             'logins', 'intervals', 'mappings', 'semops', 'interfaces', 'ttypairs', 'ttycontrols',
             'alignment', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
@@ -322,6 +323,8 @@ class NativeReports(unittest.TestCase):
                                 '__format.h', '__filesystem.h', '__descriptors.h', '__fd_io.h'])
             if key == 'diagnostics':
                 headers.extend(['error.h', 'signal.h', 'netdb.h'])
+            if key == 'aeabi':
+                headers.extend(['android_lp32.py', 'compiled_main.c', '__aeabi.h', 'stddef.h', 'string.h'])
             if key in ('time64', 'pathparts'):
                 headers.extend(['android_lp32.py', 'compiled_main.c', 'time64.h' if key == 'time64' else 'libgen.h'])
             if key in ('zones', 'calendar', 'time64'):

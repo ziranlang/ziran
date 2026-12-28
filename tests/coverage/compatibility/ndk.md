@@ -14,16 +14,19 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 88 programs cover 26,775 cases and verify 5,048 entries. The
+The published 89 programs cover 27,446 cases and verify 5,112 entries. The
 i686 reference accounts for 1,653 entries, x86-64 for 1,640 and ARMv7 for
-1,755. The other 13,405 entries remain unverified. The benchmark stores nine measured samples
+1,819. The other 13,341 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
 programs. It disagreed on invalid flags for `splice`, `tee` and `vmsplice`,
 `listen` on a datagram socket, and four `memfd_create` checks covering future
 writes and executable modes. The affected exports remain unverified on ARMv7.
-The report counts each passing program only on ABIs with recorded timings.
+The separate socket, file lock, watch queue and signal delivery programs
+passed on ARMv7. The timed runs also cover terminal requests, interface list
+release, log masks, assertion failures, the system C++ ABI and the ARM EABI
+memory helpers. The report counts each program only on measured ABIs.
 
 The static references use r28c Clang targeting API 35 with builtins disabled.
 Resource configuration, media format and engine discovery use the Moto's
@@ -489,7 +492,8 @@ same spellings from compiler-rt. The probe links the pinned `libc.a` first
 and checks every object reference and its public `@@LIBC_N` definition in
 `__aeabi.o`. The 336 cases check alignment, short tails, overlap, fill-byte
 conversion and both buffer guards against the original byte patterns.
-Link verification alone leaves all 12 entries untested.
+The physical ARMv7 reference passed all 336 cases. ZX, native and portable
+matched the reference. The table times the Moto, ZX and native executions.
 
 Use `python3 -B tests/benchmarks/coverage/android_lp32.py --suite aeabi`
 with `--record-moto "$TMPDIR/aeabi-arm.json"` for the physical reference.

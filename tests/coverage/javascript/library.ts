@@ -21,6 +21,7 @@ import { xml, xpath } from "./xml.ts";
 import { listeners } from "./listeners.ts";
 import { events } from "./events.ts";
 import { inputEvents } from "./input-events.ts";
+import { pageEvents } from "./page-events.ts";
 import { cssom } from "./cssom.ts";
 import { media } from "./media.ts";
 import { viewport } from "./viewport.ts";
@@ -58,6 +59,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   svgFilters(probes);
   typedStyle(probes);
   inputEvents(probes);
+  pageEvents(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

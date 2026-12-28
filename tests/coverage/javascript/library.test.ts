@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8004);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8044);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -84,7 +84,7 @@ test("exact selection separates library, console and Test262 cases", () => {
   assert.deepEqual(libraryProbes(1, new Set(["test/fixture.js"])).programs, []);
 });
 
-test("input event members and initializer snapshots run in Chromium", () => {
+test("event members, initializer snapshots and listener maps run in Chromium", () => {
   const cases = [
     "Touch.target",
     "TouchInit.force",
@@ -100,7 +100,17 @@ test("input event members and initializer snapshots run in Chromium", () => {
     "PointerEvent.getPredictedEvents",
     "PointerEventInit.predictedEvents",
     "InputEvent.getTargetRanges",
-    "InputEventInit.targetRanges"
+    "InputEventInit.targetRanges",
+    "CommandEvent.source",
+    "ContentVisibilityAutoStateChangeEventInit.skipped",
+    "PromiseRejectionEvent.promise",
+    "TrackEventInit.track",
+    "PageRevealEventInit.viewTransition",
+    "PageSwapEvent.activation",
+    "TextTrackEventMap.cuechange",
+    "TextTrackCue.onexit",
+    "ElementEventMap.fullscreenerror",
+    "HTMLMediaElement.onwaitingforkey"
   ];
   const ids = cases.map(
     (name) => "api/run-" + name.replace("[Symbol.iterator]", "Symbol.iterator")

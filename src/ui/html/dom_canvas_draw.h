@@ -81,6 +81,66 @@ static void canvas_append(cairo_t *cr, cairo_t *from) {
   raster.path_destroy(path);
 }
 
+/* DOMMatrix2DInit reads short names before the long aliases. Read and convert
+ * every member once, then validate the pairs before touching either path. */
+static int canvas_matrix_2d(ZxRuntime *r, ZxValue init, double out[6]) {
+  static const char *const names[] = {"a",   "b",   "c",   "d",   "e",   "f",
+                                      "m11", "m12", "m21", "m22", "m41", "m42"};
+  if (!webidl_object(init)) {
+    dom_exception(r, "TypeError", "Expected a two-dimensional transform dictionary");
+  }
+  double value[12] = {0};
+  int given[12];
+  for (int i = 0; i < 12; i++) {
+    ZxValue member = field(r, init, names[i]);
+    given[i] = member.type != ZX_VOID;
+    if (given[i]) {
+      value[i] = webidl_number(r, member).number;
+    }
+  }
+  int finite = 1;
+  for (int i = 0; i < 6; i++) {
+    double x = value[i], y = value[i + 6];
+    if (given[i] && given[i + 6] && x != y && !(isnan(x) && isnan(y))) {
+      dom_exception(r, "TypeError", "Conflicting two-dimensional transform members");
+    }
+    out[i] = given[i] ? x : given[i + 6] ? y : (i == 0 || i == 3);
+    if (!isfinite(out[i])) {
+      finite = 0;
+    }
+  }
+  return finite;
+}
+
+static void canvas_add_path(ZxRuntime *r, cairo_t *cr, const ZxValue *args,
+                            size_t count) {
+  Canvas *other = count ? zx_userdata_data(args[0], &canvas_class) : NULL;
+  if (!other || other->kind != CANVAS_PATH) {
+    dom_exception(r, "TypeError", "Expected a Path2D");
+  }
+  if (count < 2 || args[1].type == ZX_VOID || args[1].type == ZX_NULL) {
+    canvas_append(cr, other->cr);
+    return;
+  }
+  double m[6];
+  if (!canvas_matrix_2d(r, args[1], m)) {
+    return;
+  }
+  /* A singular transform is valid. Transform a snapshot of the path instead
+   * of installing a non-invertible matrix on the destination context. */
+  cairo_path_t *path = raster.copy_path(other->cr);
+  for (int i = 0; i < path->num_data; i += path->data[i].header.length) {
+    cairo_path_data_t *segment = &path->data[i];
+    for (int j = 1; j < segment->header.length; j++) {
+      double x = segment[j].point.x, y = segment[j].point.y;
+      segment[j].point.x = m[0] * x + m[2] * y + m[4];
+      segment[j].point.y = m[1] * x + m[3] * y + m[5];
+    }
+  }
+  raster.append_path(cr, path);
+  raster.path_destroy(path);
+}
+
 static void canvas_restore_path(cairo_t *cr, cairo_path_t *path) {
   if (path) {
     raster.new_path(cr);

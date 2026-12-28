@@ -149,7 +149,8 @@ export function pageListeners(p: Probes) {
       'document.createElement("video")',
       "enterpictureinpicture leavepictureinpicture"
     ],
-    ["Performance", "window.performance", "resourcetimingbufferfull"]
+    ["Performance", "window.performance", "resourcetimingbufferfull"],
+    ["OffscreenCanvas", "new OffscreenCanvas(3,2)", "contextlost contextrestored"]
   ]) {
     const setup = `const target:${owner}=${target};let hits=0;
       const listener=(e:Event)=>{hits++;print(e.type,e.target===target,e.currentTarget===target);};`;
@@ -165,7 +166,11 @@ export function pageListeners(p: Probes) {
         setup + `target.addEventListener('${type}',listener,{once:true});` + emit + emit
       );
     }
-    if (owner === "Navigation" || owner === "Performance") {
+    if (
+      owner === "Navigation" ||
+      owner === "Performance" ||
+      owner === "OffscreenCanvas"
+    ) {
       const event = names[0];
       const add = `target.addEventListener('${event}',listener);`;
       const fire = `target.dispatchEvent(new Event('${event}'));print(hits);`;

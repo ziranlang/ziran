@@ -169,6 +169,14 @@ export function frameState(p: Probes) {
     );
   }
   run(
+    "StorageEventInit.storageArea",
+    `const e=new StorageEvent('storage',{storageArea:null});print(e.storageArea);
+    for(const storageArea of [{},42,'localStorage',Object.create(null)]){
+      try{Reflect.construct(StorageEvent,['storage',{storageArea}]);print('accepted');}catch(error){print((error as Error).name);}
+    }
+    try{Reflect.apply(e.initStorageEvent,e,['changed',false,false,null,null,null,'',{}]);}catch(error){print((error as Error).name,e.type,e.storageArea);}`
+  );
+  run(
     "StorageEvent.storageArea",
     `const e=new StorageEvent('storage');print(e.storageArea);`
   );

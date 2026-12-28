@@ -17,6 +17,10 @@ static ZxValue canvas_image_data(ZxRuntime *r, int w, int h, ZxValue bytes) {
     dom_exception(r, "IndexSizeError", "ImageData buffer size mismatch");
   }
   ZxValue image = zx_object(r, NULL, NULL, 0);
+  ZxValue fields = class_fields(r);
+  if (fields.type == ZX_OBJECT) {
+    link_parent(r, image, class_prototype(r, fields, "ImageData"));
+  }
   put(r, image, "width", zx_number(w));
   put(r, image, "height", zx_number(h));
   put(r, image, "colorSpace", zx_utf8(r, "srgb"));

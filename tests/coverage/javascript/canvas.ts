@@ -163,7 +163,16 @@ export function canvasTransfers(p: Probes) {
   const painted = ctx + `c.fillStyle='#336699';c.fillRect(0,0,3,2);`;
   const bitmap = painted + `const image=canvas.transferToImageBitmap();`;
   const render = `const dst=document.createElement('canvas');dst.width=5;dst.height=3;const view=dst.getContext('bitmaprenderer')!;`;
+  run(
+    "OffscreenCanvas",
+    off +
+      `print(canvas.width,canvas.height,canvas instanceof OffscreenCanvas,canvas instanceof EventTarget);
+    print(new FocusEvent('focus',{relatedTarget:canvas}).relatedTarget===canvas);
+    try{Reflect.construct(FocusEvent,['focus',{relatedTarget:new Path2D()}]);print('accepted');}catch(error){print((error as Error).name);}
+    const order:string[]=[];canvas.addEventListener('contextlost',()=>order.push('first'));canvas.oncontextlost=()=>order.push('handler');canvas.addEventListener('contextlost',()=>order.push('last'));canvas.width=9;canvas.dispatchEvent(new Event('contextlost'));print(order.join());`
+  );
   group("OffscreenCanvas", off, {
+    prototype: `print(Object.getPrototypeOf(canvas)===OffscreenCanvas.prototype,Object.getPrototypeOf(OffscreenCanvas.prototype)===EventTarget.prototype);`,
     getContext: `const c=canvas.getContext('2d');print(!!c,c===canvas.getContext('2d'),canvas.getContext('bitmaprenderer')===null);`,
     transferToImageBitmap: `try{canvas.transferToImageBitmap();}catch(e){print((e as Error).name);} const c=canvas.getContext('2d')!;c.fillRect(0,0,2,1);print(c.getImageData(0,0,1,1).data[3]);const b=canvas.transferToImageBitmap();print(b.width,b.height,c.getImageData(0,0,1,1).data[3]);b.close();`
   });
@@ -205,7 +214,9 @@ export function canvasTransfers(p: Probes) {
   );
   run(
     "ImageData.prototype",
-    `const image=new ImageData(2,1);print(Object.getPrototypeOf(image)===ImageData.prototype,image instanceof ImageData);`
+    `const image=new ImageData(2,1),ctx=document.createElement('canvas').getContext('2d')!;
+      print(Object.getPrototypeOf(image)===ImageData.prototype,image instanceof ImageData,
+        ctx.createImageData(1,2) instanceof ImageData,ctx.getImageData(0,0,1,1) instanceof ImageData);`
   );
   const paths = `const c=document.createElement('canvas').getContext('2d')!;const shape=new Path2D();shape.rect(1,1,5,5);`;
   run(
@@ -217,6 +228,18 @@ export function canvasTransfers(p: Probes) {
     "Path2D.prototype",
     paths +
       `print(Object.getPrototypeOf(shape)===Path2D.prototype,shape instanceof Path2D);`
+  );
+  run(
+    "Path2D.addPath",
+    paths +
+      `const copy=new Path2D();
+    copy.addPath(shape,{a:2,d:3,m41:10,m42:1});
+    print(c.isPointInPath(copy,19,13),c.isPointInPath(copy,3,3),c.isPointInPath(shape,3,3));
+    copy.addPath(copy,{e:30});print(c.isPointInPath(copy,49,13));
+    copy.addPath(shape,{a:0,d:0});copy.addPath(shape,{a:Infinity});
+    copy.rect(70,0,5,5);print(c.isPointInPath(copy,3,3),c.isPointInPath(copy,72,2));
+    try{copy.addPath(shape,{a:1,m11:2})}catch(e){print((e as Error).name)}
+    try{Reflect.apply(copy.addPath,copy,[{}])}catch(e){print((e as Error).name)}`
   );
   for (const method of ["fillText", "strokeText"]) {
     run(

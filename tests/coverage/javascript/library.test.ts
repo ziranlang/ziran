@@ -693,6 +693,7 @@ test("canvas transfers and detached bitmap dimensions select Chromium", () => {
     "ImageData.prototype",
     "Path2D",
     "Path2D.prototype",
+    "Path2D.addPath",
     "CanvasText.fillText",
     "CanvasText.strokeText"
   ]);
@@ -718,5 +719,19 @@ test("canvas focus and text bounds run in Chromium", () => {
     "CanvasUserInterface.drawFocusIfNeeded",
     "TextMetrics.actualBoundingBoxAscent",
     "TextMetrics.actualBoundingBoxDescent"
+  ]);
+});
+
+test("offscreen canvas handlers, inherited events and storage checks use Chromium", () => {
+  checkBrowserSelection([
+    "StorageEventInit.storageArea",
+    "OffscreenCanvas.oncontextlost",
+    "OffscreenCanvasEventMap.contextlost",
+    "OffscreenCanvas.oncontextrestored",
+    "OffscreenCanvasEventMap.contextrestored",
+    "OffscreenCanvas.addEventListener",
+    "OffscreenCanvas.removeEventListener",
+    "OffscreenCanvas",
+    "OffscreenCanvas.prototype"
   ]);
 });

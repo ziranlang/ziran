@@ -26,12 +26,19 @@ static EventSite event_site(ZxRuntime *r, ZxValue target) {
     return (EventSite){node, 1, 1, node->listeners, node->handlers};
   }
   if (target.type == ZX_USERDATA) {
-    ZxValue *kept = target.heap->items[0].heap->items;
+    if (!is_event_part(r, target, "EventTarget")) {
+      dom_exception(r, "TypeError", "Illegal invocation");
+    }
+    ZxValue access = target.heap->items[0];
+    if (access.type != ZX_FUNCTION || access.heap->length < 2) {
+      dom_exception(r, "TypeError", "Illegal invocation");
+    }
+    ZxValue *kept = access.heap->items;
     if (!strcmp(target.heap->userdata_class->name, "Window")) {
       node = unwrap(kept[0]);
       return (EventSite){node, 1, 1, node->window_listeners, kept[1]};
     }
-    target = kept[1]; /* A port has an object for its listeners. */
+    target = kept[1]; /* Ports and offscreen canvases keep their listener store here. */
   }
   ZxValue registry = hidden_state(r, target), name;
   if (registry.type != ZX_OBJECT) {
@@ -42,6 +49,7 @@ static EventSite event_site(ZxRuntime *r, ZxValue target) {
   return (EventSite){NULL, 0,
                      !zx_same_value(name, zx_utf8(r, "EventTarget")) &&
                          !zx_same_value(name, zx_utf8(r, "FileReader")) &&
+                         !zx_same_value(name, zx_utf8(r, "OffscreenCanvas")) &&
                          !zx_same_value(name, zx_utf8(r, "MediaQueryList")),
                      registry, target};
 }

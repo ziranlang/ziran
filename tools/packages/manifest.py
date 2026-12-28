@@ -417,7 +417,7 @@ def service_referenced_files(root, service_path, link_service, module_name):
     return files
 
 
-WEB_FEATURES = ("webgl2", "host-suspension")
+WEB_FEATURES = ("webgl2", "host-suspension", "zoneinfo")
 
 
 def compiler_package_sources(compiler, descriptor):

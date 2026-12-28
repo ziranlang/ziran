@@ -561,6 +561,15 @@ permission to duplicate the child’s test pipe. An unavailable operation
 fails the probe. This reference check runs on i686 and x86-64 and checks
 the ARMv7 link. It does not publish a measurement.
 
+## Unix descriptor passing
+
+Run `python3 -B tests/coverage/compatibility/ndk_rights.py` to check `sendmsg`
+and `recvmsg` with `SCM_RIGHTS` on streams, datagrams and sequenced packets.
+The 27 cases exercise descriptor reuse, shared offsets, close-on-exec flags,
+peeking, truncation, invalid descriptors and release of queued pipe writers.
+The reference runs on i686 and x86-64 and checks the ARMv7 link. Both exports
+already have socket measurements. These cases add no inventory credit.
+
 ## Worker thread reference checks
 
 Run `python3 -B tests/coverage/compatibility/ndk_thread_lifecycle.py` to

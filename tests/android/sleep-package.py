@@ -2,6 +2,7 @@
 
 python3 -B tests/android/sleep-package.py ../../kryon/sleep IMAGE APK
 This reads the final archive without installing it or running any component.
+Set ZIRAN_ANDROID_PACKAGE as in the build to audit another application ID.
 """
 import argparse
 from collections import Counter
@@ -18,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ANDROID = '{http://schemas.android.com/apk/res/android}'
 NAME = ANDROID + 'name'
 NAMESPACE = 'xyz.waozi.sleep'
-PACKAGE = NAMESPACE + '.ziran'
+PACKAGE = os.environ.get('ZIRAN_ANDROID_PACKAGE', NAMESPACE + '.ziran')
 COMPONENTS = {'activity', 'activity-alias', 'service', 'receiver', 'provider'}
 
 

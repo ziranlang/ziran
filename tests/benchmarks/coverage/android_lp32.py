@@ -20,16 +20,18 @@ import ndk_targets as targets
 import ndk_aeabi
 import ndk_time64
 import ndk_pathparts
+import ndk_pagealloc
 
 SAMPLES = 9
-PROBES = {'time64': ndk_time64, 'pathparts': ndk_pathparts, 'aeabi': ndk_aeabi}
+PROBES = {'time64': ndk_time64, 'pathparts': ndk_pathparts,
+          'pagealloc': ndk_pagealloc, 'aeabi': ndk_aeabi}
 HEADERS = {ndk_time64: 'time64.h', ndk_pathparts: 'libgen.h'}
 
 
 def reference_abis(probe):
     if probe is ndk_aeabi:
         return [targets.ARM]
-    if probe in HEADERS:
+    if probe in HEADERS or probe is ndk_pagealloc:
         return [targets.X86, targets.ARM]
     raise ValueError('Unknown LP32 probe')
 
@@ -118,9 +120,15 @@ def compare(probe, path, pin, tools, source, arm, samples):
     outputs.pop('portable', None)
     measured = abis if path else [abi for abi in abis if abi in targets.HOST]
     rows = behavior.compare_checks(pin, outputs, measured, checks, probe.LIBRARIES) if measured else []
-    if ((before, inputs, receipt) != fingerprint() or
-            any(behavior.digest(source.parent / name) != value for name, value in artifacts.items())):
-        raise ValueError('LP32 inputs or artifacts changed during comparison')
+    after, current, current_receipt = fingerprint()
+    changed = {key for key in inputs.keys() | current.keys() if inputs.get(key) != current.get(key)}
+    changed.update(name for name, value in artifacts.items() if behavior.digest(source.parent / name) != value)
+    if before != after:
+        changed.add('ARM reference identity')
+    if receipt != current_receipt:
+        changed.add('Moto receipt')
+    if changed:
+        raise ValueError('LP32 inputs or artifacts changed during comparison: ' + ', '.join(sorted(changed)))
     rows = [row for row in rows if row['status'] != 'untested']
     if not path:
         if hosts:

@@ -14,9 +14,9 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 91 programs cover 27,520 cases and verify 5,116 entries. The
-i686 reference accounts for 1,655 entries, x86-64 for 1,642 and ARMv7 for
-1,819. The other 13,337 entries remain unverified. The benchmark stores nine measured samples
+The published 92 programs cover 27,564 cases and verify 5,130 entries. The
+i686 reference accounts for 1,662 entries, x86-64 for 1,649 and ARMv7 for
+1,819. The other 13,323 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
@@ -532,9 +532,9 @@ for the timed thread name comparison. ZX and native matched all nine checks
 on each x86 reference. This measures only `PR_GET_NAME` and `PR_SET_NAME`.
 Both ARM entries, `getauxval` and `environ` remain untested.
 
-## Scheduling reference checks
+## Scheduling changes
 
-Run `python3 -B tests/coverage/compatibility/ndk_scheduling.py` with an
+Run `python3 -B tests/coverage/compatibility/ndk_scheduling.py` with
 at least two permitted CPUs and an initial nice value of 16 or lower.
 The 24 checks for seven exports compare the
 kernel and pthread views after normal policy changes and rejected priority
@@ -543,8 +543,11 @@ the original mask. Two short-lived workers lower their own priority by one
 step and check the creator's priority before exiting. Both x86 Bionic
 targets run locally. ARMv7 is link-only. The reference run earns no credit.
 
-`--schedset` selects 22 checks in fresh processes, including independent
-readback after `nice` and `setpriority` lower the calling thread's priority.
+Run `python3 -B tests/benchmarks/coverage/android_ndk.py --schedset --report site/assets/android-ndk-schedset.json`
+with at least two permitted CPUs and an initial nice value of 17 or lower.
+ZX and native matched all 22 checks on each x86 target in fresh processes,
+including independent readback after `nice` and `setpriority` lower the
+calling thread's priority. The 44 cases verify seven exports per target.
 The other two checks require worker creation and remain reference-only.
 
 ## Memory, descriptor and cookie streams

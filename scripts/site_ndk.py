@@ -82,6 +82,7 @@ try:
     import ndk_alignment
     import ndk_machine
     import ndk_prctl
+    import ndk_schedset
     import ndk_printq
     import ndk_rrtext
     import ndk_regex
@@ -226,7 +227,7 @@ def validate(report, *, probe=None):
             ndk_libstate, ndk_resstate, ndk_properties, ndk_limits, ndk_namedsem, ndk_hostfile, ndk_logins,
             ndk_intervals, ndk_mappings, ndk_semops, ndk_system, ndk_interfaces, ndk_ttypairs, ndk_ttycontrols,
             ndk_volumes, ndk_codetables, ndk_trees, ndk_assertions, ndk_ioctl, ndk_ifrelease, ndk_logmask,
-            ndk_alignment, ndk_machine, ndk_prctl, ndk_printq, ndk_rrtext, ndk_regex, *FILE_PROBES, ndk_zlib, ndk_gzip,
+            ndk_alignment, ndk_machine, ndk_prctl, ndk_schedset, ndk_printq, ndk_rrtext, ndk_regex, *FILE_PROBES, ndk_zlib, ndk_gzip,
         ):
             expected.update(('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'))
         if probe is ndk_objects:
@@ -337,6 +338,10 @@ def validate(report, *, probe=None):
                              'unistd.h', 'fcntl.h', 'stdlib.h', 'errno.h', *probe.MODULE_INPUTS))
         if probe is ndk_alignment:
             expected.update(('compiled_main.c', '__aligned.h', 'malloc.h', 'stdint.h', 'errno.h'))
+        if probe is ndk_schedset:
+            expected.update(('compiled_main.c', '__host_info.h', 'sched.h', 'pthread.h', '__pthread_local.h',
+                             '__identity.h', '__resources.h', 'sys/resource.h', 'unistd.h', 'errno.h',
+                             'string.h', 'ziran_value.h', *probe.MODULE_INPUTS))
         if probe is ndk_prctl:
             expected.update(('compiled_main.c', '__host_info.h', 'sys/prctl.h', 'stdarg.h', 'errno.h',
                              'pthread.h', '__pthread_local.h', '__identity.h', *probe.MODULE_INPUTS))
@@ -541,6 +546,7 @@ CAPTURES = {
     'ttypairs': (REPORT.with_name('android-ndk-ttypairs.json'), ndk_ttypairs, 'private terminal pairs'),
     'ttycontrols': (REPORT.with_name('android-ndk-ttycontrols.json'), ndk_ttycontrols, 'terminal controls'),
     'alignment': (REPORT.with_name('android-ndk-alignment.json'), ndk_alignment, 'aligned allocation'),
+    'schedset': (REPORT.with_name('android-ndk-schedset.json'), ndk_schedset, 'scheduling policy, priority and CPU affinity'),
     'prctl': (REPORT.with_name('android-ndk-prctl.json'), ndk_prctl, 'prctl thread names'),
     'machine': (REPORT.with_name('android-ndk-machine.json'), ndk_machine, 'system, resource and thread queries'),
     'printq': (REPORT.with_name('android-ndk-printq.json'), ndk_printq, 'DNS message diagnostics'),
@@ -822,6 +828,9 @@ def content(report, scorecard):
             'The Moto denied several slave-side operations. All seven affected exports remain unverified on ARMv7.</p>'
             f'<p>Aligned allocations on {measured["alignment"]} check pointer alignment, invalid inputs, '
             'data preservation during resizing and release with ordinary heap allocations.</p>'
+            f'<p>Scheduling checks on {measured["schedset"]} change and restore the calling thread’s policy '
+            'and CPU affinity, check rejected requests and read back priority changes in fresh processes. '
+            'The two worker thread checks run only on the reference library and earn no coverage credit.</p>'
             f'<p>Thread name checks on {measured["prctl"]} compare PR_SET_NAME and PR_GET_NAME with '
             'pthreads, including byte truncation, padding and errors. Other prctl operations are outside this probe.</p>'
             f'<p>System and thread calls on {measured["machine"]} check live CPU, memory and process data, '

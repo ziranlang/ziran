@@ -1,4 +1,4 @@
-"""Compare Bionic time64 on i686 and physical ARMv7, its two exporting ABIs."""
+"""Compare LP32 Bionic exports on i686 and physical ARMv7, its two exporting ABIs."""
 
 import argparse
 import json
@@ -17,32 +17,35 @@ sys.path.insert(0, str(HERE))
 from native import inventory
 import ndk_behavior as behavior
 import ndk_targets as targets
-import ndk_time64 as probe
+import ndk_time64
+import ndk_pathparts
 
 SAMPLES = 9
 ABIS = [targets.X86, targets.ARM]
+PROBES = {'time64': ndk_time64, 'pathparts': ndk_pathparts}
+HEADERS = {ndk_time64: 'time64.h', ndk_pathparts: 'libgen.h'}
 
 
-def reference(tools, abi):
-    if behavior.digest(tools / 'sysroot/usr/include/time64.h') != probe.HEADER:
-        raise ValueError('Different Bionic time64 declarations')
+def reference(probe, tools, abi):
+    if behavior.digest(tools / 'sysroot/usr/include' / HEADERS[probe]) != probe.HEADER:
+        raise ValueError(f'Different Bionic {HEADERS[probe]} declarations')
     return behavior.reference_inputs(tools, probe, abi)
 
 
-def identity(pin, tools, source, arm):
+def identity(probe, pin, tools, source, arm):
     files = [source, arm, DRIVER, HERE / 'android-ndk.json', HERE / 'ndk_behavior.py',
              HERE / 'ndk_targets.py', HERE / 'native.py',
              *(Path(m.__file__) for m in (probe, *probe.INPUTS))]
-    return dict(pin=pin['sha256'], header=probe.HEADER, archives=reference(tools, targets.ARM),
+    return dict(pin=pin['sha256'], header=probe.HEADER, archives=reference(probe, tools, targets.ARM),
                 files={f.name: behavior.digest(f) for f in files})
 
 
-def record(path, pin, tools, source, arm):
+def record(probe, path, pin, tools, source, arm):
     if path.exists():
         raise FileExistsError(path)
-    before = identity(pin, tools, source, arm)
+    before = identity(probe, pin, tools, source, arm)
     raw, times, device = targets.moto_runs(arm, SAMPLES)
-    if before != identity(pin, tools, source, arm) or device['api'] != 28:
+    if before != identity(probe, pin, tools, source, arm) or device['api'] != 28:
         raise ValueError('ARMv7 inputs or device version changed')
     output = raw[targets.ARM]
     behavior.check_moto_results(probe, set(probe.groups()), probe.parse(output))
@@ -61,21 +64,21 @@ def host_runs(x86, image, native, samples):
                                               env=dict(os.environ, TZ='UTC0'), timeout=180))
 
 
-def compare(path, pin, tools, source, arm, samples):
+def compare(probe, path, pin, tools, source, arm, samples):
     image, binary = source.with_suffix('.zx'), source.with_suffix('')
     headers = ROOT / 'src/compiler/frontends/c99/include'
     files = (behavior.COMPILER, behavior.RUNNER, ROOT / 'src/zx/compiled_main.c',
              HERE / 'ndk_conversions.py', HERE / 'ndk_stdio.py', HERE / 'ndk_process.py')
 
     def fingerprint():
-        captured = identity(pin, tools, source, arm)
+        captured = identity(probe, pin, tools, source, arm)
         hashes = dict(captured['files'])
         hashes.update({p.name: behavior.digest(p) for p in files})
         hashes.update({str(p.relative_to(headers)): behavior.digest(p) for p in headers.rglob('*.h')})
         hashes.update({name: behavior.digest(ROOT / name) for name in (
             'modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h', *probe.MODULE_INPUTS)})
-        hashes.update({abi: reference(tools, abi) for abi in ABIS})
-        hashes['ndk/time64.h'] = probe.HEADER
+        hashes.update({abi: reference(probe, tools, abi) for abi in ABIS})
+        hashes['ndk/' + HEADERS[probe]] = probe.HEADER
         return captured, hashes, behavior.digest(path) if path else None
 
     before, inputs, receipt = fingerprint()
@@ -98,7 +101,7 @@ def compare(path, pin, tools, source, arm, samples):
     outputs = {k: probe.parse(v) for k, v in raw.items()}
     for key, output in outputs.items():
         if any(values != [1] * len(checks[name]) for name, values in output.items()):
-            raise ValueError(f'Failed time64 checks on {key}')
+            raise ValueError(f'Failed LP32 checks on {key}')
     # Portable is an additional untimed gate, outside the two benchmark executors.
     outputs.pop('portable', None)
     rows = behavior.compare_checks(pin, outputs, ABIS if path else [targets.X86], checks, probe.LIBRARIES)
@@ -114,12 +117,13 @@ def compare(path, pin, tools, source, arm, samples):
     remaining = pin['total'] - len(rows)
     report.update(verified=len(rows), failed=0, untested=remaining, missing=remaining, abis=ABIS,
                   inputs=inputs, artifacts=artifacts, device=device,
-                  scope='Static API 35 Bionic time64 on i686 and physical ARMv7 compared with ZX and native on Linux x86-64.')
+                  scope='Static API 35 LP32 Bionic exports on i686 and physical ARMv7 compared with ZX and native on Linux x86-64.')
     return report, rows, times
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--suite', choices=PROBES, default='time64')
     arm = parser.add_mutually_exclusive_group()
     arm.add_argument('--record-moto', type=Path)
     arm.add_argument('--use-moto', type=Path)
@@ -129,22 +133,23 @@ def main():
         parser.error('--report needs matching physical measurements via --use-moto')
     if platform.system() != 'Linux' or platform.machine() != 'x86_64':
         parser.error('Expected Linux x86-64 with IA32 execution')
-    output = DRIVER.with_name('android-ndk-time64.json')
+    probe = PROBES[args.suite]
+    output = DRIVER.with_name(f'android-ndk-{args.suite}.json')
     if args.report:
         if args.report.exists() or output.exists() or args.report.resolve() == output:
-            raise FileExistsError('Existing or overlapping time64 results')
+            raise FileExistsError('Existing or overlapping LP32 results')
         behavior.command('make', '-s', '-j1', 'build/ziran-compile', 'build/ziran-run', 'build/zx-modules.so')
     pin = inventory('android-ndk', symbols=True)
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
     tools = sdk / 'ndk' / pin['version'].split()[0] / 'toolchains/llvm/prebuilt/linux-x86_64'
-    with tempfile.TemporaryDirectory(prefix='ndk-time64-') as directory:
+    with tempfile.TemporaryDirectory(prefix='ndk-lp32-') as directory:
         source = Path(directory) / 'calls.c'
         source.write_text(probe.program())
-        reference(tools, targets.ARM)
+        reference(probe, tools, targets.ARM)
         arm = targets.build(tools, targets.ARM, source, set(probe.groups()))
         if args.record_moto:
-            return record(args.record_moto, pin, tools, source, arm)
-        result = compare(args.use_moto, pin, tools, source, arm, SAMPLES if args.report else 0)
+            return record(probe, args.record_moto, pin, tools, source, arm)
+        result = compare(probe, args.use_moto, pin, tools, source, arm, SAMPLES if args.report else 0)
         if not result:
             return
         report, rows, times = result

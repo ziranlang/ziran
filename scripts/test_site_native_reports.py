@@ -195,7 +195,8 @@ class NativeReports(unittest.TestCase):
         prior = json.loads(site_ndk.REPORT.read_text())['results']
         for key, header in [('qualifiers', 'android/configuration.h'), ('mediaformat', 'media/NdkMediaFormat.h'),
                             ('engine', '__android_engine.h'), ('pathparts', 'libgen.h'), ('time64', 'time64.h'),
-                            ('rawcalls', 'sys/vfs.h'), ('pagealloc', '__aligned.h'), ('aeabi', '__aeabi.h')]:
+                            ('rawsignals', '__signal_mask.h'), ('rawcalls', 'sys/vfs.h'),
+                            ('pagealloc', '__aligned.h'), ('aeabi', '__aeabi.h')]:
             asset, probe, _ = site_ndk.CAPTURES[key]
             report = json.loads(asset.read_text())
             with self.subTest(name=key, field='receipt'), self.assertRaises(ValueError):
@@ -317,7 +318,7 @@ class NativeReports(unittest.TestCase):
             'pathlimits', 'hostnames', 'deflate', 'inflate', 'codetables', 'trees', 'time64', 'pathparts', 'aeabi', 'cxxabi', 'volumes', 'nodes', 'metadata', 'watchqueues', 'watchadd',
             'sigdelivery', 'processkill', 'messages', 'msgctl', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
             'logins', 'signal_stack', 'intervals', 'mappings', 'pages', 'semops', 'semctl', 'segments', 'shmctl', 'system', 'interfaces', 'ttypairs', 'ttycontrols',
-            'alignment', 'usable', 'pagealloc', 'rawcalls', 'prctl', 'schedset', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
+            'alignment', 'usable', 'pagealloc', 'rawcalls', 'rawsignals', 'prctl', 'schedset', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
             'rrtext', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
         ):
             path, probe, _ = site_ndk.CAPTURES[key]
@@ -444,6 +445,10 @@ class NativeReports(unittest.TestCase):
                                 'unistd.h', 'fcntl.h', 'stdlib.h', 'errno.h', *probe.MODULE_INPUTS])
             if key == 'usable':
                 headers.extend(['stdlib.h', 'string.h', '__string_ext.h', *probe.MODULE_INPUTS])
+            if key == 'rawsignals':
+                headers.extend(['android_lp32.py', 'compiled_main.c', 'unistd.h', '__identity.h', 'errno.h', 'signal.h',
+                                '__signal_mask.h', '__signal_wait.h', '__signal_calls.h', '__signal_queue.h', '__sigset.h',
+                                '__signal_core.h', 'time.h', '__clock_wait.h', '__timespec.h', *probe.MODULE_INPUTS])
             if key == 'rawcalls':
                 headers.extend(['android_lp32.py', 'compiled_main.c', 'unistd.h', '__identity.h', 'errno.h',
                                 'sys/resource.h', '__resources.h', '__host_info.h', '__filesystem.h', '__paths.h',

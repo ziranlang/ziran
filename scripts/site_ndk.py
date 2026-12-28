@@ -75,6 +75,7 @@ try:
     import ndk_intervals
     import ndk_mappings
     import ndk_semops
+    import ndk_system
     import ndk_interfaces
     import ndk_ttypairs
     import ndk_ttycontrols
@@ -222,7 +223,7 @@ def validate(report, *, probe=None):
             ndk_randomflags, ndk_questions, ndk_loc, ndk_pathlimits, ndk_hostnames, ndk_deflate,
             ndk_inflate, ndk_cxxabi, ndk_nodes, ndk_metadata, *NOTIFY_PROBES, *SENDERS_PROBES, ndk_messages,
             ndk_libstate, ndk_resstate, ndk_properties, ndk_limits, ndk_namedsem, ndk_hostfile, ndk_logins,
-            ndk_intervals, ndk_mappings, ndk_semops, ndk_interfaces, ndk_ttypairs, ndk_ttycontrols,
+            ndk_intervals, ndk_mappings, ndk_semops, ndk_system, ndk_interfaces, ndk_ttypairs, ndk_ttycontrols,
             ndk_volumes, ndk_codetables, ndk_trees, ndk_assertions, ndk_ioctl, ndk_ifrelease, ndk_logmask,
             ndk_alignment, ndk_machine, ndk_printq, ndk_rrtext, ndk_regex, *FILE_PROBES, ndk_zlib, ndk_gzip,
         ):
@@ -266,6 +267,8 @@ def validate(report, *, probe=None):
             expected.update(('__strptime.h', 'strings.h', 'ctype.h', 'locale.h', '__locale.h'))
         if probe is ndk_cxxabi:
             expected.update(('compiled_main.c', 'cxxabi.h', 'stdio.h', '__aligned.h', 'stdlib.h', 'stdint.h', 'errno.h'))
+        if probe is ndk_system:
+            expected.update(('compiled_main.c', 'stdlib.h', 'signal.h', '__signal_core.h', 'stdio.h', 'errno.h'))
         if probe is ndk_semops:
             expected.update(('compiled_main.c', 'sys/ipc.h', 'sys/sem.h', '__identity.h', '__filesystem.h',
                              'sched.h', 'time.h', '__clock_wait.h', 'errno.h', *probe.MODULE_INPUTS))
@@ -513,6 +516,7 @@ CAPTURES = {
     'cxxabi': (REPORT.with_name('android-ndk-cxxabi.json'), ndk_cxxabi, 'system C++ ABI'),
     'volumes': (REPORT.with_name('android-ndk-volumes.json'), ndk_volumes, 'filesystem statistics'),
     'nodes': (REPORT.with_name('android-ndk-nodes.json'), ndk_nodes, 'named pipes and file nodes'),
+    'system': (REPORT.with_name('android-ndk-system.json'), ndk_system, 'shell commands and wait statuses'),
     'semops': (REPORT.with_name('android-ndk-semops.json'), ndk_semops, 'System V semaphore operations'),
     'mappings': (REPORT.with_name('android-ndk-mappings.json'), ndk_mappings, 'private memory mappings'),
     'intervals': (REPORT.with_name('android-ndk-intervals.json'), ndk_intervals, 'process interval timers'),
@@ -761,6 +765,8 @@ def content(report, scorecard):
             'summer conversion for an explicit US daylight rule. That separate comparison earns '
             f'no credit. Calendar parsing on {measured["calendar"]} checks both exported entry points, '
             'including the first unmatched byte and field changes on failure.</p>'
+            f'<p>Shell commands on {measured["system"]} use the host shell. The checks distinguish '
+            'normal exit codes from termination by SIGHUP, SIGKILL and SIGTERM.</p>'
             f'<p>System V semaphores on {measured["semops"]} check atomic transactions, '
             'undo limits and timeout expiry. Bionic timings include namespace isolation.</p>'
             f'<p>Private memory mappings on {measured["mappings"]} check zeroed pages, '

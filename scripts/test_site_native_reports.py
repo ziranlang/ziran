@@ -284,7 +284,7 @@ class NativeReports(unittest.TestCase):
             'filenames', 'priorities', 'randomdraws', 'randomflags', 'questions', 'loc',
             'pathlimits', 'hostnames', 'deflate', 'inflate', 'codetables', 'trees', 'time64', 'pathparts', 'aeabi', 'cxxabi', 'volumes', 'nodes', 'metadata', 'watchqueues', 'watchadd',
             'sigdelivery', 'processkill', 'messages', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
-            'logins', 'intervals', 'mappings', 'semops', 'interfaces', 'ttypairs', 'ttycontrols',
+            'logins', 'intervals', 'mappings', 'semops', 'system', 'interfaces', 'ttypairs', 'ttycontrols',
             'alignment', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
             'rrtext', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
         ):
@@ -332,6 +332,8 @@ class NativeReports(unittest.TestCase):
                                 '__timespec.h', 'errno.h', *probe.MODULE_INPUTS])
             if key == 'calendar':
                 headers.extend(['__strptime.h', 'strings.h', 'ctype.h', 'locale.h', '__locale.h'])
+            if key == 'system':
+                headers.extend(('compiled_main.c', 'stdlib.h', 'signal.h', '__signal_core.h', 'stdio.h', 'errno.h'))
             if key == 'semops':
                 headers.extend(('compiled_main.c', 'sys/ipc.h', 'sys/sem.h', '__identity.h', '__filesystem.h',
                                 'sched.h', 'time.h', '__clock_wait.h', 'errno.h', *probe.MODULE_INPUTS))

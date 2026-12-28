@@ -14,9 +14,9 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 89 programs cover 27,446 cases and verify 5,112 entries. The
-i686 reference accounts for 1,653 entries, x86-64 for 1,640 and ARMv7 for
-1,819. The other 13,341 entries remain unverified. The benchmark stores nine measured samples
+The published 90 programs cover 27,502 cases and verify 5,114 entries. The
+i686 reference accounts for 1,654 entries, x86-64 for 1,641 and ARMv7 for
+1,819. The other 13,339 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
@@ -989,7 +989,9 @@ Three shells signal themselves to distinguish `SIGHUP`, `SIGKILL` and
 `ZIRAN_ROOT=$PWD python3 -B tests/coverage/compatibility/ndk_system.py`
 to compare the static i686 and x86-64 references using the host shell
 with ZX, native and Node portable on Linux. All five passed 16 checks.
-ARMv7 was linked only. This check does not record timings or coverage.
+The separate timed run covers both x86 ABIs, ZX and native. Reproduce it with
+`python3 -B tests/benchmarks/coverage/android_ndk.py --system --report site/assets/android-ndk-system.json`.
+The portable check is untimed and ARMv7 was linked only.
 
 ## Command stream references
 

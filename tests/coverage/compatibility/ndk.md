@@ -158,7 +158,11 @@ second bound on `__stpncpy_chk2` changes the return convention compared with
 
 Run `python3 -B tests/coverage/compatibility/ndk_assertions.py` to compare
 `__assert` and `__assert2` on the two x86 Bionic references, ZX and native.
-The ARMv7 executable is linked only. Each of eight calls must emit the exact
+The default run checks the ARMv7 link. With the shared Moto available, use
+`python3 -B tests/coverage/compatibility/ndk_assertions.py --moto` to run only
+the physical reference. A parent on the device reads the exact diagnostic and
+uses `waitpid` to distinguish a signal from a shell exit code. Each of the
+eight calls must emit the exact
 application diagnostic and die by `SIGABRT` without running normal cleanup.
 An ordinary exit with code 134 and a direct `abort()` distinguish those
 paths. The checks also exercise disabled macro evaluation under `NDEBUG`.

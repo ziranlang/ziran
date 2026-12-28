@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import signal
 import subprocess
+import sys
 import tempfile
 
 from native import inventory
@@ -49,6 +50,73 @@ int main(void) {
     return '\n'.join([*lines, '    }', '    return 92;', '}', ''])
 
 
+def diagnostics():
+    for file, line, function, message in CASES:
+        context = '' if function is None else f'{function}: '
+        yield f'{file}:{line}: {context}assertion "{message}" failed\n'
+
+
+def device_program():
+    # Observe the actual wait status before ADB reduces it to a shell code.
+    source = '#define main probe_main\n' + program() + '\n#undef main\n'
+    source += r"""
+#include <errno.h>
+#include <signal.h>
+#include <string.h>
+#include <sys/resource.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+static int observe_case(const char *mode, const char *expected) {
+    int channel[2];
+    if (pipe(channel)) return 1;
+    pid_t child = fork();
+    if (child < 0) return 2;
+    if (!child) {
+        struct rlimit limit = {0, 0};
+        close(channel[0]);
+        if (setrlimit(RLIMIT_CORE, &limit) || setenv("NDK_ASSERTION", mode, 1) ||
+            dup2(channel[1], STDERR_FILENO) < 0) _exit(93);
+        close(channel[1]);
+        exit(probe_main());
+    }
+    close(channel[1]);
+    char text[1024];
+    size_t used = 0;
+    int valid = 1;
+    while (used < sizeof text) {
+        ssize_t n = read(channel[0], text + used, sizeof text - used);
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0) valid = 0;
+        if (n <= 0) break;
+        used += (size_t)n;
+    }
+    close(channel[0]);
+    int status;
+    pid_t reaped;
+    do {
+        reaped = waitpid(child, &status, 0);
+    } while (reaped < 0 && errno == EINTR);
+    if (reaped != child || !valid || used == sizeof text) return 3;
+    if (mode[0] == 'N') {
+        if (!WIFEXITED(status) || WEXITSTATUS(status) != 134) return 4;
+    } else if (!WIFSIGNALED(status) || WTERMSIG(status) != SIGABRT) {
+        return 5;
+    }
+    if (used != strlen(expected) || memcmp(text, expected, used)) return 6;
+    return 0;
+}
+
+int main(void) {
+"""
+    for mode, text in [('N', 'normal exit'), ('A', ''), *enumerate(diagnostics())]:
+        literal = json.dumps(text, ensure_ascii=False)
+        source += f'    printf("{mode} %d\\n", observe_case("{mode}", {literal}));\n'
+        # A child that exits normally must not flush a preceding result again.
+        source += '    if (fflush(stdout)) return 94;\n'
+    return source + '    return 0;\n}\n'
+
+
 def check(label, command, root):
     def run(mode, status, diagnostic):
         result = subprocess.run(command, cwd=root, capture_output=True, timeout=10,
@@ -59,9 +127,8 @@ def check(label, command, root):
 
     run('N', 134, b'normal exit')
     run('A', -signal.SIGABRT, b'')
-    for index, (file, line, function, message) in enumerate(CASES):
-        context = '' if function is None else f'{function}: '
-        text = f'{file}:{line}: {context}assertion "{message}" failed\n'.encode()
+    for index, diagnostic in enumerate(diagnostics()):
+        text = diagnostic.encode()
         # Static Bionic on Linux also sends a tagged copy to stderr in the
         # absence of logd. The image writes the application diagnostic only.
         expected = text + b'libc: ' + text if label in targets.HOST else text
@@ -69,7 +136,7 @@ def check(label, command, root):
     print(label, len(CASES), 'assertions and two termination controls passed', flush=True)
 
 
-def main():
+def main(moto=False):
     pin = inventory('android-ndk', symbols=True)
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
     tools = sdk / 'ndk' / pin['version'].split()[0] / 'toolchains/llvm/prebuilt/linux-x86_64'
@@ -78,12 +145,19 @@ def main():
     with tempfile.TemporaryDirectory(prefix='ndk-assertions-') as directory:
         root = Path(directory)
         source = root / 'calls.c'
-        source.write_text(program())
-        for abi in (*targets.HOST, targets.ARM):
+        source.write_text(device_program() if moto else program())
+        for abi in ((targets.ARM,) if moto else (*targets.HOST, targets.ARM)):
             behavior.reference_inputs(tools, None, abi)
             if not {f'{abi}/libc.so:{name}' for name in names} <= entries:
                 raise ValueError(f'{abi} missing assertion exports')
             exe = targets.build(tools, abi, source, names)
+            if moto:
+                raw, _, device = targets.moto_runs(exe, 0)
+                expected = ['N 0', 'A 0', *(f'{index} 0' for index in range(len(CASES)))]
+                if raw[abi].splitlines() != expected:
+                    raise ValueError(f'Unexpected device assertion results: {raw[abi]!r}')
+                print(device['model'], len(CASES), 'assertions and two termination controls passed')
+                return
             if abi in targets.HOST:
                 check(abi, [exe], root)
             else:
@@ -96,4 +170,7 @@ def main():
 
 
 if __name__ == '__main__':
-    observe(main)
+    if sys.argv[1:] == ['--moto']:
+        main(moto=True)
+    else:
+        observe(main)

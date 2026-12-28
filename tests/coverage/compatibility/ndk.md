@@ -1115,3 +1115,25 @@ reference output against untimed ZX and native runs. Add
 `--report site/assets/android-ndk-qualifiers.json` during a quiet host window
 to time both executors and write the paired benchmark. The 43 entries belong
 to ARMv7 only. The denominator remains all four ABI inventories.
+
+## Media format metadata
+
+`python3 -B tests/coverage/compatibility/ndk_mediaformat_reference.py` links the
+API 28 ARMv7 reference and runs 111 checks on ZX, portable and native. Add
+`--moto` when the physical Moto is free to run just the Android reference.
+The checks cover 18 functions and 66 key data exports. Each key has an exact
+literal comparison and a two-way lookup using a separately spelled name.
+`AMEDIAFORMAT_KEY_TITLE` is absent on the phone. Deletion is cleanup only.
+Neither receives credit. No codec, extractor or device support is inferred.
+
+The existing audio stream backend consumes Android media formats but provides
+no portable implementation. Android's [media format implementation](https://android.googlesource.com/platform/frameworks/av/+/refs/heads/main/media/ndk/NdkMediaFormat.cpp)
+uses C++ framework objects. The C99 frontend instead stores typed values,
+owned buffers and returned string snapshots within the image. Checks cover
+replacement order, exact types, unchanged outputs after failed reads, copied
+keys, aliased buffer inputs and the API 28 description syntax.
+
+The reference checks the NDK header and link stub hashes, direct ARM calls,
+key slot relocations and dynamic imports. On every launch it checks the
+resolved addresses of both functions and key slots against the physical
+`/system/lib/libmediandk.so` before using them. Linking alone earns no credit.

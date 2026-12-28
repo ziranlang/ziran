@@ -85,6 +85,10 @@ function page() {
       out.error = error();
       return out;
     }
+    out.coverage = [0, 1, 2, 3].map((cutout) => {
+      const pixel = module._test_coverage(cutout) >>> 0;
+      return [pixel >>> 24, (pixel >>> 16) & 255, (pixel >>> 8) & 255, pixel & 255];
+    });
     out.first = module._test_present(128, 128, 1, 0, 1);
     out.error = error();
     out.pixels = {
@@ -306,6 +310,10 @@ try {
         actual.every((value, index) => Math.abs(value - expected[index]) <= 3),
         `${label}: ${actual} expected ${expected}`
       );
+    near(result.coverage[0].slice(0, 3), [255, 0, 0], "multisampled opaque plane");
+    near(result.coverage[1], [128, 0, 128, 255], "half of the samples covered");
+    near(result.coverage[2], [255, 0, 0, 255], "cutout above the alpha test");
+    near(result.coverage[3], [0, 0, 255, 255], "cutout below the alpha test");
     near(result.pixels.red, [255, 0, 0], "rounded rect");
     near(result.pixels.corner, [0, 0, 0], "rounded corner");
     near(result.pixels.glyph, [255, 255, 255], "glyph atlas");

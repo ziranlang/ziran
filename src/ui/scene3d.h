@@ -98,6 +98,8 @@ typedef struct {
   float emissive[3];
   float opacity;
   float alpha_test;
+  /* Antialias cutouts and shader alpha on a multisampled canvas. */
+  int alpha_to_coverage;
   int has_fragment_bounds;
   float fragment_bounds[4]; /* Normalized left, bottom, right, top. */
   float roughness;
@@ -156,6 +158,7 @@ typedef struct Scene3d {
   int width;
   int height;
   int single_sample; /* Skip the default 2x2 grid when antialiasing is off. */
+  int multisample;   /* Four coverage samples with one shader run per pixel. */
   float dpr;         /* Zero uses the viewport scale. Dimensions stay logical. */
   float view[16];
   float projection[16];

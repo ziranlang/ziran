@@ -617,8 +617,8 @@ static GpuImage *page_find(const PlacementKey *list, size_t count, int height,
 /* Under the lock. Moves the last entry into slot I. */
 static void page_drop(size_t i) {
   GlyphPage *old = &glyph_pages.entries[i];
-  glyph_pages.bytes -=
-      (size_t)old->image->width * old->image->height * gpu_pixel_bytes(old->image->mask);
+  glyph_pages.bytes -= (size_t)old->image->width * old->image->height *
+                       gpu_pixel_bytes(old->image->mask);
   gpu_image_release(old->image);
   free(old->list);
   *old = glyph_pages.entries[--glyph_pages.count];
@@ -2057,6 +2057,7 @@ static int three(GpuBuilder *b, const AppImage *im) {
   g->height = im->h;
   g->three_dpr = im->scene_dpr;
   g->three_single_sample = im->scene_single_sample;
+  g->three_multisample = im->scene_multisample;
   g->three = s->capture.retain_three(s->capture.user, im);
   if (!g->three) {
     return fail(b, "Three scene capture failed");

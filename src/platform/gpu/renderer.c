@@ -2073,8 +2073,8 @@ static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, i
       }
       int tw = (int)width, th = (int)height;
       uint64_t serial = r->host.three_serial ? r->host.three_serial(b->three) : 0;
-      if (r->host.three_samples && !b->three_single_sample && !serial &&
-          tw <= r->limit / 2 && th <= r->limit / 2) {
+      if (r->host.three_samples && !b->three_single_sample && !b->three_multisample &&
+          !serial && tw <= r->limit / 2 && th <= r->limit / 2) {
         samples = aligned_three(s, b, sx, sy, tw, th);
       }
       if (samples) {
@@ -2088,7 +2088,8 @@ static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, i
       if (!serial || slot->serial != serial || color->w != tw || color->h != th) {
         slot->serial = 0;
         /* A single-sample canvas draws directly into the cached texture. */
-        int need_depth = samples || b->three_single_sample || !r->host.three_serial;
+        int need_depth = samples || b->three_single_sample ||
+                         (!r->host.three_serial && !b->three_multisample);
         if (target(r, color, tw, th, need_depth) < 0) {
           return -1;
         }

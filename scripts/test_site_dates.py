@@ -41,7 +41,7 @@ class DateCoverageTest(unittest.TestCase):
     def test_type_and_execution_evidence(self):
         rows = dates.load("typescript-results.json")
         self.assertEqual(411, len(rows))
-        self.assertEqual(428, sum(len(v["runtime"]) for v in rows.values()))
+        self.assertEqual(525, sum(len(v["runtime"]) for v in rows.values()))
         self.assertEqual(340, sum(len(v["cases"]) - len(v["runtime"]) for v in rows.values()))
         self.assertEqual(13, sum(not v["runtime"] for v in rows.values()))
         rows["library/Date"]["runtime"].append("unrecorded")

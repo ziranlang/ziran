@@ -99,9 +99,14 @@ P = asserted behavior passed; C = limited checks only; F = failed.
 | `os` | [python/os.c](../../modules/python/os.c) | P | P | P | P | P | P |
 | `_zoneinfo` | [python-datetime/zoneinfo.c](../../modules/python-datetime/zoneinfo.c) | P | P | P | P | P | P |
 | `math` | [python/special_math.c](../../modules/python/special_math.c) | P | P | P | P | P | P |
+| `_archive_fs` | [python/builtin_io.c](../../modules/python/builtin_io.c) | P | P | P | P | P | P |
+| `_bz_core` | [python-compression/bzip.c](../../modules/python-compression/bzip.c) | P | P | P | P | P | P |
+| `_lz_core` | [python-compression/lzma.c](../../modules/python-compression/lzma.c) | P | P | P | P | P | P |
 
 The six complete entry points: python passed (93 entries), ts passed (93 entries), js passed (93 entries), lua passed (93 entries), c99 passed (93 entries), java passed (93 entries).
 
 The Tk examples verify No and Cancel responses from real dialogs on a private display.
 
 The descriptor row comes from a separate focused six-frontend run. Earlier individual rows retain their original hashes and run scope.
+
+The complete entry-point results above retain their earlier input hashes. The current inventory contains 96 entries. This focused update did not rerun the aggregate programs.

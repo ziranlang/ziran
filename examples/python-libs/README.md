@@ -1,8 +1,8 @@
 # Python-compatible SDK libraries in six languages
 
-These runnable examples exercise **84 Python library imports**, including
+These runnable examples exercise **87 Python library imports**, including
 aliases and submodules, plus the nine builtin support entries. Together they
-reach **68 library entries in 28 SDK packages**. The inventory combines separately resolved aliases and builtins with imports from
+reach **70 library entries in 28 SDK packages**. The inventory combines separately resolved aliases and builtins with imports from
 `stdlib_module` in `src/compiler/frontends/python/parser.c` and checked against actual
 `zx-package.json` library entries. Compiler intrinsic modules without SDK library
 entries are outside this inventory.
@@ -62,7 +62,11 @@ source files changed after verification. Edit observable operations in `cases.py
 and rendering in `generate.py` / `aggregate.py`; new import-table or package
 entries require explicit examples rather than silently disappearing.
 
-The complete programs exercise all 93 entries. The dateutil and Pendulum
+The six aggregate programs cover 93 entries. The independent examples also
+exercise `_archive_fs`, `_bz_core` and `_lz_core` in each language. They check
+file reads and writes, bzip2 and XZ headers, and the bytes recovered after
+compression and decompression.
+The dateutil and Pendulum
 examples check ISO parsing, month-end clamping, Easter dates, offsets,
 recurrences, time zone lookup, date utilities and formatting. Python imports each library directly. Other frontends access the
 same namespaces through the datetime SDK entry. For a filtered regeneration,

@@ -252,6 +252,27 @@
     "limit": null
   },
   {
+    "module": "_archive_fs",
+    "source": "python/builtin_io.c",
+    "package": "ziran/python",
+    "entry": "builtin_io",
+    "limit": null
+  },
+  {
+    "module": "_bz_core",
+    "source": "python-compression/bzip.c",
+    "package": "ziran/python-compression",
+    "entry": "bzip",
+    "limit": null
+  },
+  {
+    "module": "_lz_core",
+    "source": "python-compression/lzma.c",
+    "package": "ziran/python-compression",
+    "entry": "lzma",
+    "limit": null
+  },
+  {
     "module": "binascii",
     "source": "python-binascii/binascii.c",
     "package": "ziran/python-binascii",

@@ -20,6 +20,10 @@ A compiler crash, timeout, unexpected acceptance or different first error fails
 the file. A broken reference project or inventory mismatch stops measurement.
 The suite records the expected and observed outcomes for each checked file.
 
+The TypeScript suite runs the emitted ESNext modules in the pinned Node with
+`--js-decorators` so V8 parses class auto-accessors. The JavaScript library
+and date comparisons keep their default Node options.
+
 Document examples run the JavaScript emitted by the pinned checker in a fresh
 Chromium iframe for each case. The only injected module supplies `print`, using
 the same string conversion and line collection as the Node reference. The ZX

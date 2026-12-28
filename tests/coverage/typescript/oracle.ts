@@ -191,10 +191,11 @@ export function oracle(
   directory: string,
   probes: Probes,
   command: Command,
-  referenceNode: string
+  referenceNode: string,
+  nodeOptions: string[] = []
 ) {
   prepareOracle(directory, probes, command);
-  const run = command(referenceNode, ["oracle-run.js"], directory);
+  const run = command(referenceNode, [...nodeOptions, "oracle-run.js"], directory);
   if (!run.ok) {
     throw Error(`Reference runtime failed: ${run.stderr}`);
   }

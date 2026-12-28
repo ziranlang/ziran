@@ -798,7 +798,9 @@ async function typescript(reference: Inventory): Promise<Result[]> {
     directory,
     probes,
     command,
-    referenceEngine("node", requireCommand)
+    referenceEngine("node", requireCommand),
+    // ESNext preserves auto-accessors, which Node 26 gates with decorators.
+    ["--js-decorators"]
   );
   const { compiler, runner, worker, addArtifacts, finish } = freeze(
     "typescript",

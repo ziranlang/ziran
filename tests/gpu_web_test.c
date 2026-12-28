@@ -114,9 +114,11 @@ static int editor(void *u, GpuBuilder *b, const AppEditor *e) {
   return web_gpu_capture_editor(&editing, b, e);
 }
 
-static void changed(void *u) {
+static void changed(void *u, int measured) {
   (void)u;
-  ready++;
+  if (!measured) {
+    ready++;
+  }
 }
 
 static WebGpuCapture images = {.changed = changed};

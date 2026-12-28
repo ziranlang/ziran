@@ -130,15 +130,27 @@ function page() {
     // Compare the glyph coverage with Canvas2D before texture filtering.
     module._test_present(160, 160, 1, 0, 1.25);
     out.iconEdge = [read(142, 57, 160)[1], read(143, 57, 160)[1]];
-    const ref = new OffscreenCanvas(48, 32).getContext("2d");
+    const ref = new OffscreenCanvas(48, 32).getContext("2d", {
+      willReadFrequently: true
+    });
+    ref.letterSpacing = "0px";
+    ref.fillStyle = "#fff";
     ref.font = "700 20px sans-serif";
     const baseline = Math.round(ref.measureText("Ziran").fontBoundingBoxAscent * 1.25);
     ref.setTransform(1.25, 0, 0, 1.25, 0, baseline);
     ref.fillText("Ziran", 0, 0);
     const alpha = ref.getImageData(0, 0, 48, baseline).data;
     const rendered = new Uint8Array(alpha.length);
-    raw.readPixels.call(gl, 8, 160 - 125 - baseline, 48, baseline, gl.RGBA,
-      gl.UNSIGNED_BYTE, rendered);
+    raw.readPixels.call(
+      gl,
+      8,
+      160 - 125 - baseline,
+      48,
+      baseline,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      rendered
+    );
     out.coverageError = 0;
     for (let y = 0; y < baseline; y++) {
       for (let x = 0; x < 48; x++) {
@@ -156,6 +168,7 @@ function page() {
     module._test_width(1);
     await until(() => module._test_width(0) >= 0 && module._test_width(1) >= 0);
     out.widths = [module._test_width(0), module._test_width(1)];
+    out.afterSizes = module._test_ready();
     // The browser takes the graphics context away and gives a new one.
     const context = gl.getExtension("WEBGL_lose_context");
     context.loseContext();
@@ -330,9 +343,17 @@ try {
     near(result.denseHalf, [128, 0, 0], "device density opacity");
     assert.equal(result.denseRasters, 8);
     assert.ok(result.denseText.white > 4 * result.text.white * 0.6, "dense text ink");
-    assert.ok(result.coverageError <= 3, `glyph coverage error ${result.coverageError}, SVG ${result.iconEdge}`);
+    assert.ok(
+      result.coverageError <= 3,
+      `glyph coverage error ${result.coverageError}, SVG ${result.iconEdge}`
+    );
     near(result.iconEdge, [0, 255], "fractional-density SVG edge");
     assert.deepEqual(result.widths, [2, 0], "natural size, and none of damaged data");
+    assert.equal(
+      result.afterSizes,
+      result.ready,
+      "size callbacks are separate from pixel uploads"
+    );
     assert.equal(result.whileLost, 0, "a lost context is no error");
     assert.equal(result.stillLost, 0);
     assert.equal(result.lostError, "");

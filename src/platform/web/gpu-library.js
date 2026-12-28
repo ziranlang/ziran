@@ -143,7 +143,9 @@ addToLibrary({
     // Only host-registered resources can initiate a fetch. Ordinary resource
     // bytes must be copied now, before the calling frame releases them.
     const load = Module["zxImageSource"]?.(bytes);
-    if (load) return load;
+    if (load) {
+      return load;
+    }
     const blob = new Blob([HEAPU8.slice(bytes, bytes + length)], {
       type: mime ? UTF8ToString(mime) : ""
     });
@@ -322,7 +324,7 @@ addToLibrary({
     return path === undefined ? 0 : stringToNewUTF8(path);
   },
   web_wake: () => {
-    Module.zxUiWake?.();
+    Module.zxUiImageWake?.();
   },
   web_frame_end: () => {
     Module.zxUiFrameEnd?.();

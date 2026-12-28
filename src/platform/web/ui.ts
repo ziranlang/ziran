@@ -61,6 +61,7 @@ export interface SceneModule extends SemanticsModule {
   zxUiPaste?: (text: string) => void;
   zxUiFailure?: (error: unknown) => void;
   zxUiWake?: () => void;
+  zxUiImageWake?: () => void;
   zxUiDropped?: () => string | undefined;
   zxUiFrameEnd?: () => void;
 }
@@ -355,6 +356,7 @@ export function mountScene(
       }
     });
   };
+  wasm.zxUiImageWake = wake;
   wasm.zxUiWake = () => input(() => check(wasm._zx_web_ui_update()));
   wasm.zxUiDropped = () => drops.poll(1)[0];
   const media = (name: string, value: string) =>
@@ -823,6 +825,7 @@ export function mountScene(
     }
     delete wasm.zxUiPaste;
     delete wasm.zxUiFailure;
+    delete wasm.zxUiImageWake;
     delete wasm.zxUiWake;
     delete wasm.zxUiDropped;
     delete wasm.zxUiFrameEnd;

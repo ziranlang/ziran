@@ -250,6 +250,35 @@ export function main() {
   r.collapse(false);
   const cursor = r.getBoundingClientRect();
   const hit = document.caretPositionFromPoint(cursor.left, cursor.top + 5);
+  for (const value of [NaN, Infinity, -Infinity, 1e40]) {
+    for (const method of [
+      "caretPositionFromPoint",
+      "elementFromPoint",
+      "elementsFromPoint"
+    ]) {
+      try {
+        const point = document[method](cursor.left, value);
+        print(point === null ? "outside" : Array.isArray(point) ? point.length : "hit");
+      } catch (error) {
+        print(error.name);
+      }
+    }
+  }
+  const legacy = document.caretRangeFromPoint(cursor.left, cursor.top + 5);
+  print(
+    [
+      legacy instanceof window.Range,
+      legacy.collapsed,
+      legacy.startContainer === hit.offsetNode,
+      legacy.startOffset,
+      document.caretRangeFromPoint(-1, 0) === null,
+      document.caretRangeFromPoint(4294967295, 0) === null,
+      document.caretRangeFromPoint() instanceof window.Range
+    ].join("|")
+  );
+  runText.insertData(0, "X");
+  print([legacy.startOffset, legacy.endOffset, hit.offset].join("|"));
+  runText.deleteData(0, 1);
   print(
     [
       r.getClientRects().length,

@@ -961,8 +961,9 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     if (!strcmp(name, "cookie")) {
       return document_cookies(r, node, NULL);
     }
-    if (!strcmp(name, "caretPositionFromPoint")) {
-      return zx_native_closure(r, caret_from_point, &node->self, 1);
+    if (token_in("caretPositionFromPoint caretRangeFromPoint", name)) {
+      ZxValue pair[] = {node->self, zx_boolean(!strcmp(name, "caretRangeFromPoint"))};
+      return zx_native_closure(r, caret_from_point, pair, 2);
     }
     if (token_in("elementFromPoint elementsFromPoint", name)) {
       ZxValue pair[] = {node->self, zx_boolean(!strcmp(name, "elementsFromPoint"))};

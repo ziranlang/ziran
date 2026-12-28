@@ -949,6 +949,18 @@ read-write anonymous and file mappings, including retained inodes,
 page rounding, holes, growth, relocation, discard and error reporting.
 They do not test shared mappings or access to unmapped or protected bytes.
 
+## Heap accounting references
+
+`python3 -B tests/coverage/compatibility/ndk_heap.py` runs 16 checks for
+`malloc_usable_size`, `mallinfo`, `malloc_info` and `mallopt` in the pinned
+static Bionic allocator. The checks compare exact requested sizes, live
+and mapped byte changes and Scudo XML counts through resize and release.
+After disabling automatic decay, the probe frees 120 of 128 blocks, forces
+a purge and queries page residency with `mincore`. At least one released
+page must leave memory and all eight retained blocks must stay intact.
+Both x86 references passed. ARMv7 was linked only. ZX compilation stops
+at `malloc_info`. No timings or coverage credit are recorded.
+
 ## Page protection and locking references
 
 `python3 -B tests/coverage/compatibility/ndk_pages.py` runs 23 checks for

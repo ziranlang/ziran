@@ -51,7 +51,9 @@ UTILITIES = {
     'java/time/chrono': 'HijrahDate HijrahChronology',
     'java/time/zone': 'ZoneRules ZoneOffsetTransition ZoneOffsetTransitionRule',
 }
-UTILITY_OWNERS = [package + '/' + name for package, names in UTILITIES.items() for name in names.split()]
+FACTORIES = ['java/util/' + name for name in ('List', 'Set', 'Map', 'Comparator',
+                                              'stream/IntStream', 'stream/DoubleStream', 'stream/LongStream')]
+UTILITY_OWNERS = FACTORIES + [package + '/' + name for package, names in UTILITIES.items() for name in names.split()]
 UTILITY_SUPPORT = ['jdk/internal/invoke/MhUtil', 'libcore/net/http/HttpDate',
                    'android/compat/annotation/UnsupportedAppUsage']
 ANNOTATIONS = ['dalvik/annotation/codegen/CovariantReturnType', 'android/annotation/SystemApi']
@@ -68,10 +70,12 @@ def signature(owner, name, desc):
     return owner.replace('/', '.') + '.' + name + '(' + ','.join(args) + ')'
 
 
-def declarations(data, entry):
+def declarations(data, entry, static_only=False):
+    # An invokeinterface instruction may dispatch to a host implementation.
+    # Only invokestatic selects the patched factory body unconditionally.
     methods = sdk.parse_class(data, entry)[3]
     return {(name.decode(), desc.decode()) for flags, name, desc in methods
-            if flags & sdk.ACC_PUBLIC and sdk.visible(flags)
+            if flags & sdk.ACC_PUBLIC and sdk.visible(flags) and (not static_only or flags & 0x0008)
             and not flags & (sdk.ACC_BRIDGE | 0x0400 | 0x0100)}
 
 
@@ -110,8 +114,8 @@ def inventory(jar, patch, owners):
     ids = {}
     for owner in owners:
         entry = owner + '.class'
-        platform = declarations(jar.read(entry), entry)
-        implementation = declarations((patch / entry).read_bytes(), entry)
+        platform = declarations(jar.read(entry), entry, owner in FACTORIES)
+        implementation = declarations((patch / entry).read_bytes(), entry, owner in FACTORIES)
         for name, desc in platform & implementation:
             # The existing SDK enum suite owns these generated methods.
             if name in ('values', 'valueOf') and owner in ('java/time/Month', 'java/time/DayOfWeek',

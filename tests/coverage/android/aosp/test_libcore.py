@@ -48,3 +48,15 @@ class LibcoreTest(unittest.TestCase):
             self.assertFalse((patch / 'dalvik').exists())
             self.assertFalse((patch / 'android').exists())
             self.assertTrue((patch / 'jdk/internal/util/AndroidArraysSupport.class').is_file())
+
+    def test_interface_factories_exclude_virtual_dispatch(self):
+        from zipfile import ZipFile
+
+        entry = 'java/util/List.class'
+        sdk = libcore.sdk
+        with ZipFile(sdk.resolve_jar(sdk.load_pin())) as jar:
+            data = jar.read(entry)
+        methods = libcore.declarations(data, entry, static_only=True)
+        self.assertIn(('of', '()Ljava/util/List;'), methods)
+        self.assertIn(('sort', '(Ljava/util/Comparator;)V'), libcore.declarations(data, entry))
+        self.assertNotIn(('sort', '(Ljava/util/Comparator;)V'), methods)

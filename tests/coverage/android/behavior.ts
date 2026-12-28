@@ -544,6 +544,18 @@ try {
           : moduleIds.length
             ? typeModules
             : modules;
+    if (isolated) {
+      // The loader checks the jar digest for each class. Also bind the exact
+      // patch bytes to both the report and the timing capture through finish().
+      frozen.addArtifacts(
+        Object.fromEntries(
+          moduleIds.map((name) => [
+            `isolated/${name}.class`,
+            path.join(patchRoot, `${name}.class`)
+          ])
+        )
+      );
+    }
     const patches =
       patched.length || moduleIds.length
         ? fs

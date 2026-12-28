@@ -1,0 +1,199 @@
+{
+  "supplement": {
+    "baseline_sha256": "89cc5a98bb134130098c9d1fcaf2d31215a9d1a13a7073366e76960c9e04320b",
+    "prior_supplements_sha256": [
+      "2e3b76919e26cb42ef9a24776b2f9efd9e5172619473ab03cc9fd4be9bfce378",
+      "94ff2a9bda7fa090a377e624eac0686361d0731ee8ff590a0683809cbf858e55",
+      "1e7d6190fe6fc223b3ce3ecc7764af1e52dcd079e86dd6cbe4c73791d9b30f77",
+      "6c1e865a15c8f8a8908c1737b63d2460a23bf45ac74f64582e04a1803df21847",
+      "a9f00f3d07453481974429bd6dfe566da8b24e6146e561dc5c64b24ad3534e75",
+      "0848e87aa77d756d60e22b3e03463bee489ee2dbb09d2cbfe477dace20655a86",
+      "f7ad86bd2998df62645db00dda49cbb4e7d6f083775df3fd13a4398bfe6901a1",
+      "ad84f8f035b0dc37ac0eadad3f165e36fd6900e496abe68a0126d09781a42d66",
+      "74f81a9c7df9be4d9136478daf8a6516991d311f0d4e0ca99d7be6f8a5819d95",
+      "faf7102b99bcde053bb501a0e9e7621d64e94bebea448c01f95e08709e83036a",
+      "d7814127071dc4c01fb8c8f948b1ae0fe49a672eb25f8939a479c8896a7104b5",
+      "ac85340a872952a264d547b07532a8f34d3d5b082a29d7736a22a30194a0e3dd",
+      "a0056e93801ad1233cfc08df934179c05a9207fbe87fadac79db12ea0506d892",
+      "939008d14968190a5d84316b9ce496f85ea1466b2b0db7d76d440ab6dddca42b",
+      "26ceac1c45534585709d4395a884e405fdcad6a915dd96be11f1505a3fd7a1c9",
+      "da8abdb7bee2339b3f86033d5873abd6114036ae42f673e01d986df4a3ab9074",
+      "3bc3a5a713c7344bc6679adcfca3dd61c326571459316a8fa8d8187f9d2b46a5",
+      "995ae7a3da5da07869e6ea1684eed79d88157e2a0991e2ce585b7d6b7f375126",
+      "b2d9a3d01f5a6bf79142a1fe837480f2d40e1803b637af298cb5a5b54b54c876",
+      "f8be47c83856664207e6ba6a55c626c1800329e6c791a2ba66d6ef06e9dc276d",
+      "40392602d964375370da7003bed0f576042334b0c1b68e431d25df5912320a70",
+      "26ae9126ad45307ae9bfc0351171058ddf4046c31595e4deddbd5e3e97725826",
+      "7639cd6e65c6494bbb22df9dd9fa51237e72eeb685401bb884da5f3fbcb10d20",
+      "497daf8327fb1706cfd817074b76a5ed269b3932175a636b1d96851242dc7b9c",
+      "2b272825e5c9d90173443eca2568bf0c952605f9724d8ea30ed247ce0559e6e3",
+      "2783d2c402d71fe0f7380083d3564da411c27ece21ed13458cf690000ec781f0",
+      "6e29ac3b9f7b20c6396d655522fab4c81a0cb4719b7f916035834e0e98eec1f4",
+      "3c53afd240fd5856578f4b19a3bb2c6b32253adcab4a9bf7f2de2765c470be6b",
+      "e35404a4d8f5cdcf208ac56f2cd9a96d18473ea74d44918ff4ba19b66e203536",
+      "43ca47acf9d87ffedabf3d4438df8ae6b4b6f2e327e0a8d98b94833c007ecc0c"
+    ],
+    "baseline_programs": 1055,
+    "total_programs": 1060
+  },
+  "measured": "2026-12-28T16:49:56.286Z",
+  "commit": "093b5bb52af261cd087cb82a964fdb518f0bf3a0",
+  "fingerprint": {
+    "tools": {
+      "build/ziran-compile": "e68fa79151bf63eaba11357e823457743d038c68de06a09f47380e9215159eaa",
+      "build/ziran-run": "7d1fda72293959d17c3ab34c4cdfe54431e4c1c844811578b2656473bec465c7",
+      "build/zx-html.so": "e8ad76ed4913d336fc03500f82b2961410302f5b95979f8bb0e6e23e296f0829",
+      "build/zx-http.so": "0c28ffae134a49477c8411ff0a857e48561a8b7f115a303bdd877fb825057c7e",
+      "build/zx-modules.so": "cf830f86e0c4ed22f8b98e69148e477420169eb8be18aaa0f359ce160a344c3c",
+      "build/zx-process.so": "5bda65b0f9815149442dac8972827838b16524066848a7646da2139aa131b70f",
+      "tools/private-display": "408f50123d23807f0d7fcfa7a7940a2e7e89fcf4ad9c1c78fdb41b8e25ea95c7",
+      "tests/benchmarks/coverage/python-programs.ts": "77c6e5ea68677bde14d6aa7b94226686132fc7ad8541a8f5ac3e2a780510f978",
+      "tests/coverage/freeze.ts": "6cd5c07a5f43d3fda47cc64503918a7724f6f8d477724233a41b710680876511"
+    },
+    "cpython": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+    "node": "72e21d4997cdf1d1b4046a02d2d8556a5efae6d1d734d077674bc6b1e83a117e",
+    "inventory": "3fcab537fd3448d962e5c5f94da24c4818376a0f881b913c569f962019432387",
+    "inputs": "9b5a52cf197e40d2e2e0b0a8b71d732179b7a6419761b71d642046dff0d1545b",
+    "files": 3378,
+    "frozen_imports_sha256": "9bee1cfc56c393f9ef6b9bc6a82a3d26b2ffdb612b16f075ca640c221e668a0c"
+  },
+  "reference": "cpython 3.13.5",
+  "node": "v22.24.0",
+  "platform": "linux",
+  "arch": "x64",
+  "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+  "programs": 5,
+  "runs": 4,
+  "cases": [
+    {
+      "name": "file_iteration.py",
+      "gui": false,
+      "source_sha256": "decdee4bb23a0f35e944d798a8c0cdbbffc9ac6f3cbb0a1b4d20f88eaa337571",
+      "image_sha256": "fc6684d374adab65c8de8e2d97a203c9cac265cac140eb1aaff973f04b6f98e3",
+      "stdout_sha256": "b4949399ac59adfac78efa3bd56873d85c94d30eb0a9a9de5b535d1ee89cc1df",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          11.308194,
+          11.705388,
+          10.294717,
+          10.224402
+        ],
+        "zx": [
+          17.898972,
+          14.607807,
+          16.528218,
+          15.257427
+        ]
+      },
+      "median_ms": {
+        "cpython": 10.8014555,
+        "zx": 15.8928225
+      }
+    },
+    {
+      "name": "pkgutil_names.py",
+      "gui": false,
+      "source_sha256": "7477c5bf8ddd4d1ed22ef747e892457a6cd61a5a7005f9b8fccc6fd2aee02977",
+      "image_sha256": "99396dd35cbdbd428498ed0c2ec9714a71816c2b79d035fa97e66d4f39342e3d",
+      "stdout_sha256": "d66e4d54d6a40e75ba5bbfcfbac421689378a80a15a725ad78d8e689d583bdb9",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          16.866084,
+          17.368582,
+          16.797948,
+          18.028111
+        ],
+        "zx": [
+          49.944669,
+          52.783663,
+          51.07092,
+          50.859502
+        ]
+      },
+      "median_ms": {
+        "cpython": 17.117333000000002,
+        "zx": 50.965211
+      }
+    },
+    {
+      "name": "pkgutil_paths.py",
+      "gui": false,
+      "source_sha256": "0336a5673ddd2e87d8a52b92f86597a7076367523d945a860882958a6e54386b",
+      "image_sha256": "3449de847e33ecd23406fc4bac564b4f40118f33b41e1c1ce8f38666750bc16a",
+      "stdout_sha256": "5ff50a52dcab5c94f03692209c139ecb48a4ae6899a50302d62fcf8b3739b409",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          42.084623,
+          27.494564,
+          26.205213,
+          33.298446
+        ],
+        "zx": [
+          82.786461,
+          56.537481,
+          58.507248,
+          58.733928
+        ]
+      },
+      "median_ms": {
+        "cpython": 30.396504999999998,
+        "zx": 58.620588
+      }
+    },
+    {
+      "name": "pkgutil_walk.py",
+      "gui": false,
+      "source_sha256": "7ad2423d16e015e2b6f017ec097237e9d2dec52cd02b630ab29bcec33704fe52",
+      "image_sha256": "070360a3156fc5bf678c62898784a6ed7f93f6779da8faf326a77c23886b8cb4",
+      "stdout_sha256": "5ab212bb6b715e4e59b2098e447dc253712328f89cb74e315b185a03e2d60206",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          38.36361,
+          33.240533,
+          28.85739,
+          47.238409
+        ],
+        "zx": [
+          67.506714,
+          52.724413,
+          53.43851,
+          71.659629
+        ]
+      },
+      "median_ms": {
+        "cpython": 35.8020715,
+        "zx": 60.472612
+      }
+    },
+    {
+      "name": "zipimport_sources.py",
+      "gui": false,
+      "source_sha256": "2493bc47a9a700aa788bdbbf158cee5b1c3e7ac7ed4fc94dbfda0403640e3d01",
+      "image_sha256": "4007959029ffbb80509c1f1dc25a259b43b49b5406f1e0b428dcf3d78e196dc4",
+      "stdout_sha256": "7a7b57d9f81af0cd38dbe6a21c6b4af64b136ff3ec538d490f2fc4e9fd87fa15",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          40.228471,
+          61.650022,
+          49.727064,
+          70.851399
+        ],
+        "zx": [
+          68.370394,
+          75.217358,
+          91.68198,
+          139.572227
+        ]
+      },
+      "median_ms": {
+        "cpython": 55.688542999999996,
+        "zx": 83.449669
+      }
+    }
+  ]
+}

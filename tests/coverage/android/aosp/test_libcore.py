@@ -60,3 +60,25 @@ class LibcoreTest(unittest.TestCase):
         self.assertIn(('of', '()Ljava/util/List;'), methods)
         self.assertIn(('sort', '(Ljava/util/Comparator;)V'), libcore.declarations(data, entry))
         self.assertNotIn(('sort', '(Ljava/util/Comparator;)V'), methods)
+
+    def test_stream_patch(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        owners = set(libcore.STREAM_OWNERS)
+        self.assertTrue(owners.isdisjoint(libcore.OWNERS + libcore.UTILITY_OWNERS + libcore.STREAM_SUPPORT))
+        def probe(api, statement):
+            return dict(batch=True, api=api, expression='value',
+                        setup='int value;try{' + statement + '}catch(java.io.IOException e){throw new AssertionError(e);}')
+
+        cases = [probe('java.io.DataInputStream.readInt()',
+                       'value=new java.io.DataInputStream(new java.io.ByteArrayInputStream('
+                       'new byte[]{1,2,3,4})).readInt();'),
+                 probe('java.io.PipedReader.read()',
+                       'var w=new java.io.PipedWriter();var r=new java.io.PipedReader(w);w.write(90);value=r.read();')]
+        with TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            report = libcore.build(root, cases, 'streams')
+            self.assertEqual(report['probes']['Libcore0']['output'], '16909060\n90\n')
+            for owner in libcore.STREAM_SUPPORT + ['libcore/io/IoUtils']:
+                self.assertTrue((root / 'patch' / (owner + '.class')).is_file(), owner)

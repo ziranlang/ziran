@@ -8,9 +8,12 @@ const here = import.meta.dirname;
 const android = path.dirname(here);
 const root = path.resolve(android, "../../..");
 const [suite, output] = process.argv.slice(2);
-if (!["framework", "libcore", "libraries", "utilities"].includes(suite) || !output) {
+if (
+  !["framework", "libcore", "libraries", "utilities", "streams"].includes(suite) ||
+  !output
+) {
   throw Error(
-    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities FILE"
+    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities|streams FILE"
   );
 }
 const profile = suite !== "framework" ? "android-37.0-source" : "android-37.0";
@@ -51,7 +54,9 @@ try {
   const libraries = suite === "libraries";
   const pattern = libraries
     ? /^(java\.(sql|beans)|javax\.xml|org\.xml)\./
-    : /^java\.(time|util|io|math|net|text)\./;
+    : suite === "streams"
+      ? /^java\.(io|util|nio)\./
+      : /^java\.(time|util|io|math|net|text)\./;
   const result = JSON.parse(
     run(
       "python3",

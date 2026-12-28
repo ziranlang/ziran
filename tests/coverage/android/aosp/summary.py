@@ -8,7 +8,7 @@ from statistics import median
 import sys
 
 import reference
-from libcore import LIBRARIES, LIBRARY_MODULE, UTILITY_OWNERS
+from libcore import LIBRARIES, LIBRARY_MODULE, STREAM_OWNERS, STREAM_SUPPORT, UTILITY_OWNERS
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -18,7 +18,8 @@ from coverage_shards import encode
 
 def check(report, inventory, suite):
     profiles = {'framework': 'android-37.0', 'libcore': 'android-37.0-source',
-                'libraries': 'android-37.0-source', 'utilities': 'android-37.0-source'}
+                'libraries': 'android-37.0-source', 'utilities': 'android-37.0-source',
+                'streams': 'android-37.0-source'}
     if (report['suite'] != suite or report['profile'] != profiles[suite] or
             report['source_sha256'] != reference.SHA256 or report['warmups'] != 1 or
             report['sdk_sha256'] != reference.sdk.load_pin()['sha256'] or
@@ -27,8 +28,8 @@ def check(report, inventory, suite):
         raise ValueError('Invalid SDK capture or reference pin')
     if suite == "libraries" and report.get("modules") != list(LIBRARIES):
         raise ValueError("Unexpected Android library modules")
-    if suite == 'utilities' and report.get('modules') != ['java.base']:
-        raise ValueError('Unexpected Android utility module')
+    if suite in ('utilities', 'streams') and report.get('modules') != ['java.base']:
+        raise ValueError('Unexpected Android base module')
     probes = report['probes']
     if not probes or set(probes) != set(report['samples_ns']) or set(probes) != set(report['median_ns']):
         raise ValueError('Incomplete batch evidence')
@@ -37,6 +38,8 @@ def check(report, inventory, suite):
     ids = set()
     artifacts = report['artifacts']
     required = {'compiler', 'runner', 'worker', 'native_runtime', 'aosp/measure.ts', 'aosp/reference.py'}
+    if suite == 'streams':
+        required.update('patch/' + owner + '.class' for owner in STREAM_SUPPORT + ['libcore/io/IoUtils'])
     if suite == 'utilities':
         required.update(('patch/arrays/jdk/internal/util/AndroidArraysSupport.class',
                          'patch/arrays/java/lang/AndroidStringUTF16.class'))
@@ -54,6 +57,8 @@ def check(report, inventory, suite):
             owner = key.split('#')[0]
             if key not in inventory or key in ids or owner.startswith('android/') != (suite == 'framework'):
                 raise ValueError(f'Unexpected or duplicate SDK ID {key}')
+            if suite == 'streams' and owner not in STREAM_OWNERS:
+                raise ValueError(f'Unexpected Android stream owner {owner}')
             if suite == 'utilities' and owner not in UTILITY_OWNERS:
                 raise ValueError(f'Unexpected Android utility owner {owner}')
             ids.add(key)

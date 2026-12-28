@@ -57,6 +57,17 @@ UTILITY_OWNERS = FACTORIES + [package + '/' + name for package, names in UTILITI
 UTILITY_SUPPORT = ['jdk/internal/invoke/MhUtil', 'libcore/net/http/HttpDate',
                    'android/compat/annotation/UnsupportedAppUsage']
 ANNOTATIONS = ['dalvik/annotation/codegen/CovariantReturnType', 'android/annotation/SystemApi']
+STREAM_OWNERS = (
+    'java/io/DataInputStream java/io/LineNumberReader java/io/LineNumberInputStream '
+    'java/io/PipedInputStream java/io/PipedOutputStream java/io/PipedReader java/io/PipedWriter '
+    'java/util/concurrent/atomic/DoubleAccumulator java/util/concurrent/atomic/LongAccumulator '
+    'java/util/concurrent/atomic/AtomicStampedReference java/util/concurrent/atomic/AtomicMarkableReference '
+    'java/util/zip/ZipOutputStream java/util/zip/DeflaterInputStream java/util/zip/DeflaterOutputStream '
+    'java/util/jar/JarEntry java/util/jar/Manifest java/util/stream/StreamSupport '
+    'java/nio/charset/CoderResult java/nio/charset/CharsetEncoder java/nio/charset/CharsetDecoder').split()
+STREAM_SUPPORT = ANNOTATIONS + ['libcore/api/IntraCoreApi', 'java/io/BufferedReader', 'libcore/io/Memory',
+                                'dalvik/annotation/optimization/FastNative', 'libcore/util/NonNull',
+                                'jdk/internal/invoke/MhUtil', 'android/compat/annotation/UnsupportedAppUsage']
 PRIMITIVES = dict(zip('ZBCSIJFD', 'boolean byte char short int long float double'.split()))
 
 
@@ -186,7 +197,7 @@ def build(directory, cases, suite='libcore'):
         arrays = build_patch(directory, cases, 'arrays')
         result['probes'].update(arrays['probes'])
         return result
-    if suite not in ('libcore', 'libraries'):
+    if suite not in ('libcore', 'libraries', 'streams'):
         raise ValueError(f'Unknown library suite {suite}')
     return build_patch(directory, cases, suite)
 
@@ -213,6 +224,9 @@ def build_patch(directory, cases, suite):
             dest = patch / target if libraries else patch
             owners = [k for k, v in LIBRARY_MODULE.items() if v == target] if libraries else OWNERS
             sources = owners if libraries else owners + ANNOTATIONS
+            if suite == 'streams':
+                owners = STREAM_OWNERS
+                sources = owners + STREAM_SUPPORT
             if suite == 'utilities':
                 owners = [owner for owner in UTILITY_OWNERS if owner != 'java/util/Arrays']
                 sources = owners + UTILITY_SUPPORT
@@ -225,6 +239,14 @@ def build_patch(directory, cases, suite):
                                     'dalvik/annotation/compat/VersionCodes', 'libcore/api/IntraCoreApi',
                                     'libcore/util/NonNull']
             files = [archive.extract('src/' + owner + '.java', root) for owner in sources]
+            if suite == 'streams':
+                # Pipes only need the interrupt helper. The rest of IoUtils uses Android OS services.
+                entry = 'src/libcore/io/IoUtils.java'
+                body = '\n'.join(archive.read(entry).decode().splitlines()[341:349])
+                helper = root / entry
+                helper.write_text('package libcore.io; import java.io.InterruptedIOException; '
+                                  'public final class IoUtils {\n' + body + '\n}\n')
+                files.append(helper)
             if suite == 'arrays':
                 files.extend(array_dependencies(archive, root))
             options = ['-implicit:none'] if suite == 'arrays' else []

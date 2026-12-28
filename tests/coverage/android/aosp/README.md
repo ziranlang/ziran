@@ -27,6 +27,7 @@ node tests/coverage/android/aosp/measure.ts framework tests/benchmarks/coverage/
 node tests/coverage/android/aosp/measure.ts libcore tests/benchmarks/coverage/android-aosp-libcore.json
 node tests/coverage/android/aosp/measure.ts libraries tests/benchmarks/coverage/android-aosp-libraries.json
 node tests/coverage/android/aosp/measure.ts utilities tests/benchmarks/coverage/android-aosp-utilities.json
+node tests/coverage/android/aosp/measure.ts streams tests/benchmarks/coverage/android-aosp-streams.json
 ```
 
 Each batch uses one warmup and nine rotating launch-to-exit rounds, including
@@ -48,6 +49,12 @@ the corresponding output line, and the JVM must load each measured owner
 from the patch. The rest of the JVM and unpatched dependencies are OpenJDK 21.
 No credit goes to these dependencies. The tests exclude generated enum
 `values()` and `valueOf(String)` methods already in the SDK suite.
+
+The `streams` suite covers synthetic in-memory pipes, data and line readers,
+character conversion, ZIP and JAR data, stream factories and atomic operations.
+It compiles Android’s `BufferedReader` and `Memory` dependencies and extracts
+only `throwInterruptedIoException` from `IoUtils` for the pipe classes. These
+helpers receive no additional coverage credit.
 
 For interfaces, only static factory methods earn source credit. A virtual call
 can dispatch to a different implementation even if the interface was patched.

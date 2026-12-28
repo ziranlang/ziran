@@ -43,3 +43,23 @@ def program(suites, *, drop_privileges=False):
     if (!map_id("/proc/self/uid_map", uid) || !write_map("/proc/self/setgroups", "deny") ||
         !map_id("/proc/self/gid_map", gid) || getuid() != uid || getgid() != gid) return 84;''' + drop + '''
 #endif''')
+
+
+# This is the observed IPC_64 incompatibility on the IA32 Linux host. Only
+# these exact postconditions succeed. A different failure requires investigation.
+IA32_SUCCESSES = {
+    'msgctl': {'empty queue metadata and owner', 'IPC_SET rejects null metadata without losing data',
+               'IPC_STAT rejects null metadata without losing data', 'invalid control preserves pending payload'},
+    'semctl': {'invalid index -1', 'invalid index 3', 'negative set identifier', 'unknown command',
+               'IPC_STAT rejects null data', 'IPC_SET rejects null data'},
+}
+
+
+def check_ia32_diagnostic(probe, text):
+    if not isinstance(text, str):
+        raise ValueError('Missing i686 IPC control diagnostic')
+    values = probe.parse(text)
+    for name, cases in probe.groups().items():
+        passed = {label for label, ok in zip(cases, values[name], strict=True) if ok}
+        if passed != IA32_SUCCESSES[name] or len(passed) == len(cases):
+            raise ValueError(f'Unexpected i686 IPC control diagnostic for {name}')

@@ -308,6 +308,32 @@ int main(void) {
     def test_notification_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('notify', 4, 45)
 
+    def test_ipc_controls_require_complete_vectors_and_isolated_execution(self):
+        for key, count in [('semctl', 36), ('msgctl', 24)]:
+            self.check_complete_probe(key, 1, count)
+            options = {key: True}
+            probe = behavior.extra_program(**options)
+            self.assertIn('unshare(CLONE_NEWUSER | CLONE_NEWIPC)', probe.program())
+            self.assertIn('build/zx-modules.so', probe.MODULE_INPUTS)
+            with self.assertRaisesRegex(ValueError, 'private Linux namespaces'):
+                behavior.record_moto({}, None, 0, **options)
+            with self.assertRaisesRegex(ValueError, 'private Linux namespaces'):
+                behavior.measure({'version': 'test'}, moto=True, **options)
+
+    def test_ipc_control_diagnostics_reject_unexpected_reference_failures(self):
+        for key in ('semctl', 'msgctl'):
+            probe = behavior.extra_program(**{key: True})
+            ipc = behavior.ndk_mapped_ipc
+            bits = [int(label in ipc.IA32_SUCCESSES[key]) for label in probe.groups()[key]]
+            def line(values):
+                return key + ' ' + ' '.join(map(str, values))
+            ipc.check_ia32_diagnostic(probe, line(bits))
+            for i in range(len(bits)):
+                changed = bits.copy()
+                changed[i] ^= 1
+                with self.assertRaisesRegex(ValueError, 'Unexpected i686'):
+                    ipc.check_ia32_diagnostic(probe, line(changed))
+
     def test_semaphore_transaction_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('semops', 3, 39)
 

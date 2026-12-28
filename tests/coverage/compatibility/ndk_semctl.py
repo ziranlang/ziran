@@ -17,7 +17,8 @@ import ndk_semops
 import ndk_targets as targets
 
 SUITES = (ndk_semctl_cases,)
-INPUTS = (*SUITES, ndk_io, ndk_mapped_ipc)
+INPUTS = (*SUITES, ndk_io, ndk_mapped_ipc, ndk_semops)
+MODULE_INPUTS = ndk_semops.MODULE_INPUTS
 LIBRARIES = {}
 
 

@@ -10,9 +10,11 @@ import platform
 from statistics import median
 import struct
 import subprocess
+import sys
 import tempfile
 
 import ndk_conversions as conversions
+import ndk_mapped_ipc
 import ndk_stdio as stdio
 import ndk_process as process
 import ndk_targets as targets
@@ -376,6 +378,7 @@ PROBES = {
     'cxxabi': 'Check Android system C++ allocation, deallocation and initialization guards',
     'nodes': 'Check node creation, named pipe I/O, descriptor aliases, readiness and hangups',
     'notify': 'Check inotify event masks, queues, watch identities, move cookies and descriptor lifetimes',
+    'semctl': 'Check semaphore controls on x86-64 and record the i686 IPC_64 diagnostic',
     'semops': 'Check private System V semaphore sets, atomic operations, undo limits and timeout expiry',
     'system': 'Check Bionic shell command evaluation and raw wait statuses',
     'mappings': 'Check private anonymous and file mappings, remapping, page removal, sync and advice',
@@ -388,6 +391,7 @@ PROBES = {
     'resstate': 'Check offline Bionic resolver initialization, query flags, server matching and host aliases',
     'volumes': 'Check filesystem statistics by path and descriptor, including symlinks and unlinked files',
     'libstate': 'Check Bionic character flags, stream objects and thread state across yields',
+    'msgctl': 'Check queue controls on x86-64 and record the i686 IPC_64 diagnostic',
     'messages': 'Check private System V message queues, type selection, nonblocking capacity and copying',
     'senders': 'Check process and thread signals, queued payloads and pending masks in the caller',
     'metadata': 'Check file ownership, extended timestamps, mode changes and descriptor-relative metadata',
@@ -477,9 +481,15 @@ def check_moto_results(probe, names, measured):
         raise ValueError(f'Failed ARM reference checks: {failures}')
 
 
+def ipc_control(options):
+    return options.get('semctl') or options.get('msgctl')
+
+
 def record_moto(inventory, destination, samples, **options):
     """Collect the physical reference when device and host timing slots differ."""
     probe = extra_program(**options)
+    if ipc_control(options):
+        raise ValueError('IPC control probes require private Linux namespaces')
     if options.get('traps'):
         raise ValueError('Floating-point trap delivery requires an x86 reference')
     if destination.exists():
@@ -539,6 +549,8 @@ def measure(inventory, samples=0, moto=False, *, moto_capture=None, **options):
     release = inventory['version'].split()[0]
     tools = sdk / 'ndk' / release / 'toolchains/llvm/prebuilt/linux-x86_64'
     abis = [*targets.HOST]
+    if ipc_control(options) and (moto or moto_capture):
+        raise ValueError('IPC control probes require private Linux namespaces')
     if options.get('traps') and (moto or moto_capture):
         raise ValueError('Floating-point trap delivery requires an x86 reference')
     if moto and moto_capture:
@@ -587,9 +599,21 @@ def measure(inventory, samples=0, moto=False, *, moto_capture=None, **options):
                 phone, elapsed, device = targets.moto_runs(arm, samples)
             raw.update(phone)
             timings.update(elapsed)
+        # Both controls use IPC_64 on IA32. Keep the full, repeatable Bionic
+        # diagnostic separately when this kernel rejects that interface. Never
+        # use a failed reference as an oracle or filter ZX/native outcomes.
+        compared = abis
+        diagnostic = None
+        if ipc_control(options):
+            values = probe.parse(raw[targets.X86])
+            if not all(all(row) for row in values.values()):
+                diagnostic = raw[targets.X86]
+                ndk_mapped_ipc.check_ia32_diagnostic(probe, diagnostic)
+                compared = [targets.X64]
+                del timings[targets.X86]
         if probe:
             outputs = {key: probe.parse(text) for key, text in raw.items()}
-            rows = compare_checks(inventory, outputs, abis, checks, probe.LIBRARIES)
+            rows = compare_checks(inventory, outputs, compared, checks, probe.LIBRARIES)
         else:
             outputs = {key: parse(text) for key, text in raw.items()}
             rows = compare_targets(inventory, outputs, abis)
@@ -603,9 +627,12 @@ def measure(inventory, samples=0, moto=False, *, moto_capture=None, **options):
     report = {key: value for key, value in inventory.items() if key != 'symbols'}
     report.update(verified=passed, failed=failed, untested=len(rows) - passed - failed,
                   missing=len(rows) - passed, results=rows, inputs=before, artifacts=artifacts,
-                  abis=abis, device=device,
+                  abis=compared, device=device,
                   scope='Static API 35 NDK references on matching physical CPUs compared with ZX and '
                         'native execution on Linux x86-64. No dynamic linking or OS API compatibility claim.')
+    if diagnostic is not None:
+        report['i686_ipc_diagnostic'] = diagnostic
+        print('Unverified i686 IPC control reference:', diagnostic.strip(), file=sys.stderr)
     if samples and not failed:
         report['benchmark'] = dict(samples_ns=timings, median_ns={k: median(v) for k, v in timings.items()})
     return report

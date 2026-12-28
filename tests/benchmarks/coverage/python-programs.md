@@ -810,7 +810,51 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-volume.json
 ```
 
-For subsequent programs, include all nineteen previous supplements in order.
+## Terminal dimensions
+
+[This supplement](python-terminal-size.json) adds one program at SDK `c3fd8d478b36`.
+This program compares the terminal size from environment variables and the
+original standard output stream. It checks partial dimensions, Unicode digits,
+non-terminal output and argument errors.
+
+All 8 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `shutil_terminal.py` | 12.109 | 24.083 |
+
+The ZX to CPython ratio was 1.989.
+The twenty-one reports cover 1,036 distinct programs in 8,288 timed launches
+across multiple builds. The SHA-256 of `python-terminal-size.json` is
+`f8be47c83856664207e6ba6a55c626c1800329e6c791a2ba66d6ef06e9dc276d`.
+
+Reproduce this supplement with the 1,036 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-terminal-size.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json \
+  tests/benchmarks/coverage/python-decimal.json \
+  tests/benchmarks/coverage/python-protocols.json \
+  tests/benchmarks/coverage/python-multicall.json \
+  tests/benchmarks/coverage/python-lookaround.json \
+  tests/benchmarks/coverage/python-transport.json \
+  tests/benchmarks/coverage/python-tarfile.json \
+  tests/benchmarks/coverage/python-shutil.json \
+  tests/benchmarks/coverage/python-extraction.json \
+  tests/benchmarks/coverage/python-listeners.json \
+  tests/benchmarks/coverage/python-volume.json \
+  tests/benchmarks/coverage/python-digits.json
+```
+
+For subsequent programs, include all twenty previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -832,5 +876,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-extraction.json \
   tests/benchmarks/coverage/python-listeners.json \
   tests/benchmarks/coverage/python-volume.json \
-  tests/benchmarks/coverage/python-digits.json
+  tests/benchmarks/coverage/python-digits.json \
+  tests/benchmarks/coverage/python-terminal-size.json
 ```

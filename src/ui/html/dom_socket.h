@@ -207,9 +207,10 @@ static ZxValue websocket_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *ar
   Node *doc = unwrap(fn.heap->items[0]);
   ZxValue address = resolve_url(r, args[0], document_base(r, doc));
   char *url = zx_to_utf8(r, address);
-  if (strncasecmp(url, "ws://", 5) && strncasecmp(url, "wss://", 6)) {
+  if (strchr(url, '#') ||
+      (strncasecmp(url, "ws://", 5) && strncasecmp(url, "wss://", 6))) {
     free(url);
-    dom_exception(r, "SyntaxError", "invalid WebSocket URL");
+    throw_dom_exception(r, "SyntaxError", "invalid WebSocket URL");
   }
   ZxValue socket = target_object(r, "WebSocket");
   put(r, socket, "url", address);
@@ -255,4 +256,19 @@ static ZxValue websocket_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *ar
   document_task(r, fn.heap->items[0], zx_native_closure(r, socket_drain_task, drain, 2),
                 zx_array(r, NULL, 0), 0, 0, 0);
   return socket;
+}
+
+static void websocket_globals(ZxRuntime *r, ZxValue fields, Node *doc) {
+  static const char *const names[] = {"CONNECTING", "OPEN", "CLOSING", "CLOSED"};
+  ZxValue ctor = zx_native_closure(r, websocket_constructor, &doc->self, 1);
+  put(r, fields, "WebSocket", ctor);
+  give_prototype(r, ctor, zx_utf8(r, "WebSocket"));
+  define_with(r, ctor, zx_utf8(r, "length"), property_of(r, zx_number(1), 0, 0));
+  ZxValue proto = field(r, ctor, "prototype");
+  for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+    ZxValue desc = property_of(r, zx_number(i), 0, 1);
+    put(r, desc, "configurable", zx_boolean(0));
+    define_with(r, ctor, zx_utf8(r, names[i]), desc);
+    define_with(r, proto, zx_utf8(r, names[i]), desc);
+  }
 }

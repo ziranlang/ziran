@@ -762,3 +762,14 @@ test("bitmap resize and orientation cases compare pixels and promise failures", 
   assert.match(cases[2].source, /flipY/);
   assert.match(cases[3].source, /getImageData/);
 });
+
+test("WebSocket construction errors and state constants use browser observations", () => {
+  checkBrowserSelection([
+    "WebSocket",
+    "WebSocket.prototype",
+    "WebSocket.CONNECTING",
+    "WebSocket.OPEN",
+    "WebSocket.CLOSING",
+    "WebSocket.CLOSED"
+  ]);
+});

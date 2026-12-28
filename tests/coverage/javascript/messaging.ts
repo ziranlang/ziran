@@ -3,6 +3,7 @@ import type { Probes } from "../typescript/probes.ts";
 
 // A finite, local stream keeps message parsing and delivery independent of a server.
 export function messaging(p: Probes) {
+  socketStatics(p);
   const { run, group } = browserProbes(p);
   const url = `data:text/event-stream,${encodeURIComponent(": skip\r\nid: 17\r\ndata: red\r\ndata: blue\r\n\r\ndata: second\n\n")}`;
   const source = `const url=${JSON.stringify(url)},s=new EventSource(url);`;
@@ -144,6 +145,37 @@ export function messaging(p: Probes) {
     run(
       name + "Iterator.[Symbol.iterator]",
       `const data=new ${name}();data.append('x','1');data.append('x','2');const iter=data.entries();const same=iter[Symbol.iterator]();print(iter===same,iter.next().value!.join(),same.next().value!.join(),iter.next().done);`
+    );
+  }
+}
+
+// Both invalid URLs must be rejected before a connection is opened.
+function socketStatics(p: Probes) {
+  const { run } = browserProbes(p);
+  const start = `const S=window.WebSocket;`;
+  run(
+    "WebSocket",
+    start +
+      `print(S.name,S.length,Object.getPrototypeOf(S)===EventTarget);
+    try{Reflect.construct(S,[])}catch(e){print((e as Error).name)}
+    for(const url of ['data:text/plain,invalid','ws://127.0.0.1/#fragment']){
+      try{new S(url);print('accepted')}catch(e){print((e as Error).name,e instanceof DOMException)}
+    }`
+  );
+  run(
+    "WebSocket.prototype",
+    start +
+      `const p=S.prototype;
+    print(p.constructor===S,Object.getPrototypeOf(p)===EventTarget.prototype,Object.prototype.toString.call(p));`
+  );
+  for (const key of ["CONNECTING", "OPEN", "CLOSING", "CLOSED"]) {
+    run(
+      "WebSocket." + key,
+      start +
+        `for(const target of [S,S.prototype]){
+      const d=Object.getOwnPropertyDescriptor(target,'${key}')!;
+      print(d.value,d.writable,d.configurable,d.enumerable,Reflect.set(target,'${key}',77));
+    }`
     );
   }
 }

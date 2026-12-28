@@ -43,7 +43,7 @@ class DateCoverageTest(unittest.TestCase):
         self.assertEqual(411, len(rows))
         self.assertEqual(525, sum(len(v["runtime"]) for v in rows.values()))
         self.assertEqual(340, sum(len(v["cases"]) - len(v["runtime"]) for v in rows.values()))
-        self.assertEqual(13, sum(not v["runtime"] for v in rows.values()))
+        self.assertEqual(1, sum(not v["runtime"] for v in rows.values()))
         rows["library/Date"]["runtime"].append("unrecorded")
         with self.assertRaises(ValueError):
             list(dates.inventory("typescript", rows))

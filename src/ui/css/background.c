@@ -435,35 +435,49 @@ void css_background_prepare(const Style *s, int w, int h, const float border[4],
   }
 }
 
+/* Where the pixel AT lands in the image along axis A, or -1 where none is painted. */
+static double image_point(const CssBackgroundPaint *b, int a, double at) {
+  double v = b->size[a];
+  if (!(v > 0)) {
+    return -1;
+  }
+  double q = at - b->origin[a] - b->offset[a];
+  if (b->repeat[a] == 1 || (b->repeat[a] == 3 && floor(b->area[a] / v) < 2)) {
+    return q >= 0 && q < v ? q : -1;
+  }
+  double period = v;
+  if (b->repeat[a] == 3) {
+    double n = floor(b->area[a] / v);
+    period = v + (b->area[a] - n * v) / (n - 1);
+    q = at - b->origin[a];
+  }
+  q = fmod(q, period);
+  if (q < 0) {
+    q += period;
+  }
+  return q < v ? q : -1;
+}
+
 uint32_t css_background_sample(const CssBackgroundPaint *b, const CssGradientPaint *g,
                                double x, double y) {
-  double point[2] = {x, y};
-  for (int a = 0; a < 2; a++) {
-    double v = b->size[a];
-    if (!(v > 0)) {
-      return 0;
-    }
-    double q = point[a] - b->origin[a] - b->offset[a];
-    if (b->repeat[a] == 1 || (b->repeat[a] == 3 && floor(b->area[a] / v) < 2)) {
-      if (q < 0 || q >= v) {
-        return 0;
-      }
-    } else {
-      double period = v;
-      if (b->repeat[a] == 3) {
-        double n = floor(b->area[a] / v);
-        period = v + (b->area[a] - n * v) / (n - 1);
-        q = point[a] - b->origin[a];
-      }
-      q = fmod(q, period);
-      if (q < 0) {
-        q += period;
-      }
-      if (q >= v) {
-        return 0;
-      }
-    }
-    point[a] = q;
+  x = image_point(b, 0, x);
+  y = image_point(b, 1, y);
+  return x < 0 || y < 0 ? 0 : css_gradient_sample(g, x, y);
+}
+
+void css_background_row(const CssBackgroundPaint *b, const CssGradientPaint *g,
+                        double x, double y, unsigned count, uint32_t *pixels) {
+  if (!count) {
+    return;
   }
-  return css_gradient_sample(g, point[0], point[1]);
+  double left = image_point(b, 0, x), right = image_point(b, 0, x + count - 1);
+  double at = image_point(b, 1, y);
+  /* No copy of the image ends in this row, so its colors follow one another. */
+  if (at >= 0 && left >= 0 && fabs(right - left - (count - 1)) < 1e-3) {
+    css_gradient_row(g, left, at, count, pixels);
+    return;
+  }
+  for (unsigned i = 0; i < count; i++) {
+    pixels[i] = css_background_sample(b, g, x + i, y);
+  }
 }

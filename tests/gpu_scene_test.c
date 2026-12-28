@@ -3,6 +3,7 @@
 #include "platform/gpu/three_snapshot.h"
 #include "platform/gpu/internal.h"
 #include "platform/gpu/pace.h"
+#include "ui/css/background.h"
 #include "ui/css/border.h"
 #include "ui/css/border_types.h"
 #include "ui/css/gradient.h"
@@ -3793,7 +3794,45 @@ static void border_tile_test(void) {
   }
 }
 
+/* A row of a gradient has the colors of its pixels sampled one by one. */
+static void test_gradient_rows(void) {
+  uint32_t row[700];
+  srand(7);
+  for (int round = 0; round < 3000; round++) {
+    CssGradient g = {.angle = rand() % 720, .count = 2 + rand() % 4};
+    g.kind = round % 8 == 7;
+    g.repeating = round % 9 == 8;
+    g.linear_light = round % 5 == 4;
+    for (unsigned i = 0; i < g.count; i++) {
+      g.stops[i].color = (uint32_t)rand() << 1 ^ (uint32_t)rand();
+      if (round % 3 && i) {
+        g.stops[i].color = g.stops[0].color ^ (0x00070503u * i);
+      }
+      if (round % 4 == 3) {
+        g.stops[i].positioned = 1;
+        g.stops[i].position = (CssNumeric){.value = rand() % 300, .unit = CSS_NUM_PX};
+      }
+    }
+    CssBackgroundPaint b = {.repeat = {rand() % 4, rand() % 4}};
+    for (int i = 0; i < 2; i++) {
+      b.area[i] = 50 + rand() % 900;
+      b.size[i] = round % 2 ? b.area[i] : 20 + rand() % 400;
+      b.offset[i] = round % 2 ? 0 : rand() % 50 - 25;
+      b.origin[i] = rand() % 3;
+    }
+    CssGradientPaint paint;
+    assert(css_gradient_prepare(&g, b.size[0], b.size[1], &paint));
+    double x = rand() % 40 + .5, y = rand() % 200 + .5;
+    unsigned count = 1 + rand() % 700;
+    css_background_row(&b, &paint, x, y, count, row);
+    for (unsigned i = 0; i < count; i++) {
+      assert(row[i] == css_background_sample(&b, &paint, x + i, y));
+    }
+  }
+}
+
 int main(void) {
+  test_gradient_rows();
   snapshot_test();
   failure_test();
   EGLDisplay display = eglGetDisplay(EGL_DEFAULT_DISPLAY);

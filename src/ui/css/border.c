@@ -872,18 +872,25 @@ int css_border_raster(const AppRect *r, int x, int y, unsigned w, unsigned h,
     }
     if ((has_gradient && !vertical) || shadows.count) {
       inset_row(&shadows, y + row + .5f);
+      uint32_t *line = pixels + row * stride;
+      if (has_gradient) {
+        css_background_row(bgpaint, &gradient, x + .5, y + row + .5, w, line);
+      }
+      uint32_t image = 0, blended = background;
       for (unsigned col = 0; col < w; col++) {
-        uint32_t bg = has_gradient ? gradient_pixel(bgpaint, &gradient, background,
-                                                    x + col + .5, y + row + .5)
-                                   : background;
+        if (has_gradient && (!col || line[col] != image)) {
+          image = line[col];
+          blended = over(image, background);
+        }
+        uint32_t bg = blended;
         int interior = col >= begin && col < end;
         edge.inset = inset_color(&shadows, (int)col);
         if (interior && edge.inset >> 24) {
           bg = over(edge.inset, bg);
         }
-        pixels[row * stride + col] =
-            interior ? covered_pixel(bg, premultiplied)
-                     : edge_pixel(&edge, x + (int)col, y + (int)row, bg, &interior);
+        line[col] = interior
+                        ? covered_pixel(bg, premultiplied)
+                        : edge_pixel(&edge, x + (int)col, y + (int)row, bg, &interior);
       }
       continue;
     }

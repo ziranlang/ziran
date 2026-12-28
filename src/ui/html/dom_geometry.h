@@ -181,6 +181,22 @@ static double finite_number(ZxRuntime *r, ZxValue value) {
   return isfinite(number) ? number : 0;
 }
 
+/* Hit testing requires finite WebIDL coordinates. Scrolling has separate
+ * normalization rules for non-finite values. */
+static double hit_coordinate(ZxRuntime *r, ZxValue value, const char *method,
+                             int single) {
+  double n = zx_call(r, zx_builtin(r, ZX_BUILTIN_NUMBER), &value, 1).number;
+  if (single) {
+    n = (float)n;
+  }
+  if (!isfinite(n)) {
+    failed(r, "TypeError", "Document", method,
+           single ? "The provided float value is non-finite."
+                  : "The provided double value is non-finite.");
+  }
+  return n;
+}
+
 #include "dom_rect.h"
 
 static ZxValue client_rect(ZxRuntime *r, ClientBox box) {
@@ -291,9 +307,10 @@ static ZxValue geometry_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   Node *node = unwrap(fn.heap->items[0]), *doc = tree_root(node);
   if (node->html.type == HTML_DOCUMENT) {
     int all = zx_truth(fn.heap->items[1]);
-    need_arguments(r, "Document", all ? "elementsFromPoint" : "elementFromPoint", count,
-                   2);
-    double x = finite_number(r, args[0]), y = finite_number(r, args[1]);
+    const char *name = all ? "elementsFromPoint" : "elementFromPoint";
+    need_arguments(r, "Document", name, count, 2);
+    double x = hit_coordinate(r, args[0], name, 0);
+    double y = hit_coordinate(r, args[1], name, 0);
     page_open();
     ZxValue found =
         x < 0 || y < 0 || x >= viewport_size(r, doc, 1) || y >= viewport_size(r, doc, 0)

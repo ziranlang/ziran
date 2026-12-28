@@ -185,7 +185,7 @@ static const struct {
      "createAttributeNS createCDATASection createComment "
      "createDocumentFragment createElement createElementNS createEvent "
      "createNodeIterator createProcessingInstruction createRange getSelection "
-     "caretPositionFromPoint "
+     "caretPositionFromPoint caretRangeFromPoint "
      "createTextNode createTreeWalker elementFromPoint elementsFromPoint "
      "evaluate execCommand "
      "exitFullscreen getElementById getElementsByClassName getElementsByName "

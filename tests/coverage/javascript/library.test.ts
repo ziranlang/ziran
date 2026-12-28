@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 6916);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 7086);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -44,6 +44,11 @@ test("exact selection separates library, console and Test262 cases", () => {
     "api/run-WebGLRenderingContextBase.TRIANGLES",
     "api/run-WebGL2RenderingContext.TRIANGLES",
     "api/run-WebGL2RenderingContextBase.TIMEOUT_IGNORED",
+    "api/run-CSSPositionTryDescriptors.inset-block-start",
+    "api/run-CSSPositionTryDescriptors.insetBlockStart",
+    "api/run-CSSPageDescriptors.size",
+    "api/run-CSSKeyframesRule.findRule",
+    "api/run-CSSImportRule.styleSheet",
     "console/log",
     "api/type-Array.map"
   ]);
@@ -60,7 +65,12 @@ test("exact selection separates library, console and Test262 cases", () => {
       ["run-WebGLRenderingContext", true],
       ["run-WebGLRenderingContextBase.TRIANGLES", true],
       ["run-WebGL2RenderingContext.TRIANGLES", true],
-      ["run-WebGL2RenderingContextBase.TIMEOUT_IGNORED", true]
+      ["run-WebGL2RenderingContextBase.TIMEOUT_IGNORED", true],
+      ["run-CSSPositionTryDescriptors.inset-block-start", true],
+      ["run-CSSPositionTryDescriptors.insetBlockStart", true],
+      ["run-CSSPageDescriptors.size", true],
+      ["run-CSSKeyframesRule.findRule", true],
+      ["run-CSSImportRule.styleSheet", true]
     ]
   );
   assert.deepEqual(libraryProbes(1, new Set(["test/fixture.js"])).programs, []);

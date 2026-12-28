@@ -1,0 +1,157 @@
+"""Check SDK signatures against complete Android libcore classes loaded in java.base."""
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+from zipfile import ZipFile
+
+import reference
+import orders
+from reference import sdk
+
+TIME = ('DayOfWeek Duration Instant LocalDate LocalDateTime LocalTime Month MonthDay '
+        'OffsetDateTime OffsetTime Period Year YearMonth ZonedDateTime').split()
+UTIL = ('ArrayDeque ArrayList LinkedList Vector HashMap HashSet LinkedHashMap LinkedHashSet '
+        'TreeMap TreeSet BitSet StringJoiner Optional OptionalLong OptionalInt OptionalDouble '
+        'Objects Stack AbstractList AbstractCollection AbstractSet AbstractMap Spliterators '
+        'IntSummaryStatistics DoubleSummaryStatistics LongSummaryStatistics').split()
+OWNERS = ['java/time/' + name for name in TIME] + ['java/util/' + name for name in UTIL]
+PACKAGES = {
+    'java/util/concurrent': ('LinkedBlockingDeque ConcurrentLinkedDeque ConcurrentSkipListMap '
+                             'ConcurrentHashMap LinkedTransferQueue ArrayBlockingQueue '
+                             'LinkedBlockingQueue ConcurrentLinkedQueue ConcurrentSkipListSet '
+                             'CopyOnWriteArraySet Semaphore CopyOnWriteArrayList CompletableFuture '
+                             'CountDownLatch TimeUnit CyclicBarrier'),
+    'java/util/concurrent/atomic': ('AtomicInteger AtomicLong AtomicIntegerArray '
+                                    'AtomicLongArray AtomicReferenceArray LongAdder DoubleAdder'),
+    'java/io': ('ByteArrayInputStream ByteArrayOutputStream CharArrayWriter CharArrayReader PushbackInputStream '
+                'PushbackReader StringWriter StringReader DataOutputStream StreamTokenizer '
+                'BufferedInputStream BufferedOutputStream BufferedReader BufferedWriter StringBufferInputStream'),
+    'java/math': 'BigDecimal MathContext RoundingMode',
+    'java/util': ('Hashtable Scanner StringTokenizer '
+                  'SimpleTimeZone IdentityHashMap '
+                  'Base64'),
+    'java/util/zip': 'ZipEntry CheckedInputStream CheckedOutputStream',
+    'java/util/concurrent/locks': 'ReentrantLock ReentrantReadWriteLock StampedLock LockSupport',
+    'java/net': 'DatagramPacket Proxy URLEncoder URLDecoder',
+    'java/text': 'ChoiceFormat StringCharacterIterator FieldPosition ParsePosition AttributedString',
+    'java/time/temporal': 'ValueRange TemporalAdjusters TemporalQueries ChronoUnit',
+    'java/time/chrono': 'MinguoDate ThaiBuddhistDate MinguoChronology ThaiBuddhistChronology IsoChronology',
+}
+OWNERS += [package + '/' + name for package, names in PACKAGES.items() for name in names.split()]
+ANNOTATIONS = ['dalvik/annotation/codegen/CovariantReturnType', 'android/annotation/SystemApi']
+PRIMITIVES = dict(zip('ZBCSIJFD', 'boolean byte char short int long float double'.split()))
+
+
+def signature(owner, name, desc):
+    if name == '<init>':
+        name = owner.rsplit('/', 1)[1]
+    args = []
+    for rank, code in re.findall(r'(\[*)(L[^;]+;|[ZBCSIJFD])', desc[1:desc.index(')')]):
+        kind = PRIMITIVES[code] if len(code) == 1 else code[1:-1].replace('/', '.').replace('$', '.')
+        args.append(kind + '[]' * len(rank))
+    return owner.replace('/', '.') + '.' + name + '(' + ','.join(args) + ')'
+
+
+def declarations(data, entry):
+    methods = sdk.parse_class(data, entry)[3]
+    return {(name.decode(), desc.decode()) for flags, name, desc in methods
+            if flags & sdk.ACC_PUBLIC and sdk.visible(flags)
+            and not flags & (sdk.ACC_BRIDGE | 0x0400 | 0x0100)}
+
+
+def inventory(jar, patch):
+    ids = {}
+    for owner in OWNERS:
+        entry = owner + '.class'
+        platform = declarations(jar.read(entry), entry)
+        implementation = declarations((patch / entry).read_bytes(), entry)
+        for name, desc in platform & implementation:
+            # The existing SDK enum suite owns these generated methods.
+            if name in ('values', 'valueOf') and owner in ('java/time/Month', 'java/time/DayOfWeek',
+                                                          'java/time/temporal/ChronoUnit',
+                                                          'java/util/concurrent/TimeUnit', 'java/math/RoundingMode'):
+                continue
+            api = signature(owner, name, desc)
+            if api in ids:
+                raise ValueError(f'Ambiguous descriptor for {api}')
+            ids[api] = owner + '#' + name + desc
+    return ids
+
+
+def verify_calls(bytecode, ids):
+    # Exactly one source line per observation. Require the specific invocation
+    # in its own block, even if a neighbouring case also uses that overload.
+    main = bytecode.split('public static void main(')[1].split('\n  public ')[0]
+    starts = [(int(offset), int(line)) for line, offset in
+              re.findall(r'line (\d+): (\d+)', main)]
+    calls = set()
+    for offset, owner, name, desc in re.findall(
+            r'(\d+):\s+invoke(?:virtual|static|interface|special)\s+.*?// (?:Interface)?Method ([\w/$]+)\."?(\w+|<init>)"?:(\S+)',
+            main):
+        line = max(pair for pair in starts if pair[0] <= int(offset))[1]
+        calls.add((line, owner + '#' + name + desc))
+    for line, key in enumerate(ids, 2):
+        if (line, key) not in calls:
+            raise ValueError(f'Missing direct invocation on line {line}: {key}')
+
+
+def build(directory, cases):
+    pin = sdk.load_pin()
+    jar = sdk.resolve_jar(pin)
+    if sdk.sha256_of(reference.ARCHIVE) != reference.SHA256 or sdk.sha256_of(jar) != pin['sha256']:
+        raise ValueError('Android sources or platform jar differ from pin')
+    patch = directory / 'patch'
+    classes = directory / 'classes'
+    classes.mkdir()
+    with ZipFile(reference.ARCHIVE) as archive:
+        orders.check(archive)
+        files = [archive.extract('src/' + owner + '.java', directory) for owner in OWNERS + ANNOTATIONS]
+    subprocess.run(['javac', '--patch-module', 'java.base=' + str(directory / 'src'), '-d', patch,
+                    *files], check=True)
+    with ZipFile(jar) as platform:
+        ids = inventory(platform, patch)
+    selected = [(ids[t['api']], t) for t in cases if t.get('batch') and t.get('api') in ids]
+    if not selected or len(set(key for key, _ in selected)) != len(selected):
+        raise ValueError('Empty or duplicated Android libcore fixtures')
+    # Make the exact overload observable and use the declared Android return type.
+    for key, test in selected:
+        if key == "java/util/LongSummaryStatistics#accept(J)V":
+            test["setup"] = "var a=new java.util.LongSummaryStatistics();a.accept(9L);a.accept(-4L);a.accept(6L);"
+        if key == "java/time/LocalDate#getEra()Ljava/time/chrono/Era;":
+            test["expression"] = "java.time.LocalDate.of(0,12,31).getEra().toString()"
+    batches = {}
+    for start in range(0, len(selected), 96):
+        name = f'Libcore{start}'
+        group = selected[start:start + 96]
+        statements = ['{ ' + t.get('setup', '') + ' System.out.println(' + t['expression'] + '); }'
+                      for _, t in group]
+        if any('\n' in s or '\r' in s for s in statements):
+            raise ValueError('A case must occupy a single line')
+        source = f'public class {name} {{ public static void main(String[] args) {{\n'
+        (directory / (name + '.java')).write_text(source + '\n'.join(statements) + '\n}}\n')
+        batches[name] = dict(ids=[key for key, _ in group])
+    module = ['--patch-module', 'java.base=' + str(patch)]
+    subprocess.run(['javac', '-g:lines', *module, '-d', classes,
+                    *(directory / (name + '.java') for name in batches)], check=True)
+    disassembly = subprocess.check_output(['javap', '-c', '-l', '-classpath', classes, *batches]).decode()
+    for name, batch in batches.items():
+        verify_calls(disassembly.split('public class ' + name + ' {')[1].split('public class ')[0],
+                     batch['ids'])
+        log = directory / (name + '.log')
+        output = subprocess.check_output(['java', *module, f'-Xlog:class+load=info:file={log}',
+                                          '-cp', classes, name], timeout=30).decode()
+        loaded = log.read_text().splitlines()
+        for owner in {key.split('#')[0] for key in batch['ids']}:
+            suffix = ' ' + owner.replace('/', '.') + ' source: ' + str(patch)
+            if not any(line.endswith(suffix) for line in loaded):
+                raise ValueError(f'Missing Android class origin for {owner}')
+        if len(output.splitlines()) != len(batch['ids']):
+            raise ValueError(f'Wrong number of results from {name}')
+        batch['output'] = output
+    return dict(source_sha256=reference.SHA256, sdk_sha256=pin["sha256"], probes=batches)
+
+
+if __name__ == '__main__':
+    print(json.dumps(build(Path(sys.argv[1]).resolve(), json.load(sys.stdin))))

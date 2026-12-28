@@ -1,0 +1,33 @@
+"""Read the declaration order of Android libcore enums used by the Java frontend."""
+from pathlib import Path
+import re
+from zipfile import ZipFile
+
+import reference
+
+# android.jar sorts the fields of these enums. Android's sources preserve the
+# declaration order used by ordinal(), arithmetic and temporal range tables.
+ENUMS = ('java.math.RoundingMode java.time.DayOfWeek java.time.Month java.time.chrono.HijrahEra '
+         'java.time.chrono.IsoEra java.time.chrono.MinguoEra java.time.chrono.ThaiBuddhistEra '
+         'java.time.format.FormatStyle java.time.format.ResolverStyle java.time.format.SignStyle '
+         'java.time.format.TextStyle java.time.temporal.ChronoField java.time.temporal.ChronoUnit '
+         'java.util.concurrent.TimeUnit').split()
+
+
+def check(archive):
+    # Share the compiler's existing ordered table only where the pinned
+    # Android sources independently establish the very same sequence.
+    header = Path(__file__).resolve().parents[4] / 'src/compiler/frontends/java/jdk_enums.h'
+    table = re.sub(r'"\s*"', '', header.read_text())
+    for owner in ENUMS:
+        source = archive.read('src/' + owner.replace('.', '/') + '.java').decode()
+        names = re.findall(r'^    ([A-Z_]+)\s*[(,;]', source, re.MULTILINE)
+        if not names or f'"{owner}\\000{",".join(names)}"' not in table:
+            raise ValueError(f'Android source order differs from shared enum table for {owner}')
+
+
+if __name__ == '__main__':
+    if reference.sdk.sha256_of(reference.ARCHIVE) != reference.SHA256:
+        raise ValueError('Android source pin mismatch')
+    with ZipFile(reference.ARCHIVE) as sources:
+        check(sources)

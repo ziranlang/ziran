@@ -151,12 +151,10 @@ static xmlDoc *read_xml_bytes(const char *bytes, size_t length, const char *mime
   return source;
 }
 
-static Node *parse_xml_document(ZxRuntime *r, const char *bytes, size_t length,
-                                const char *mime) {
+static Node *xml_document_from_source(ZxRuntime *r, xmlDoc *source, const char *mime) {
   Node *doc = allocate_node(r, HTML_DOCUMENT);
   doc->xml = 1;
   doc->mime = strdup(mime);
-  xmlDoc *source = read_xml_bytes(bytes, length, mime);
   if (!source) {
     Node *error = allocate_node(r, HTML_ELEMENT);
     error->xml = 1;
@@ -169,6 +167,11 @@ static Node *parse_xml_document(ZxRuntime *r, const char *bytes, size_t length,
   xml_import_children(r, doc, source->children);
   xmlFreeDoc(source);
   return doc;
+}
+
+static Node *parse_xml_document(ZxRuntime *r, const char *bytes, size_t length,
+                                const char *mime) {
+  return xml_document_from_source(r, read_xml_bytes(bytes, length, mime), mime);
 }
 
 typedef struct {

@@ -53,6 +53,9 @@ static const char *class_parent(const char *name) {
   if (token_in("AudioDestinationNode AudioWorkletNode", name)) {
     return "AudioNode";
   }
+  if (token_in("XMLHttpRequest XMLHttpRequestUpload", name)) {
+    return "XMLHttpRequestEventTarget";
+  }
   if (!strcmp(name, "File")) {
     return "Blob";
   }
@@ -63,7 +66,7 @@ static const char *class_parent(const char *name) {
              "AbortSignal AudioNode BaseAudioContext BroadcastChannel CloseWatcher "
              "EventSource FileReader MessagePort OffscreenCanvas Performance "
              "SharedWorker VTTCue "
-             "WebSocket Worker",
+             "WebSocket Worker XMLHttpRequestEventTarget",
              name)
              ? "EventTarget"
              : NULL;

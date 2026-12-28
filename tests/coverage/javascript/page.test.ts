@@ -176,3 +176,63 @@ test("frame timers keep the Wasm engine and receive a browser clock", (t) => {
     );
   }
 });
+
+test("XMLHttpRequest acquires blobs at send time and cancels obsolete transfers", (t) => {
+  const root = path.resolve(import.meta.dirname, "../../..");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "xhr-transfer-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const env = { ...process.env, ZIRAN_ROOT: root };
+  const worker = path.join(dir, "worker.mjs"),
+    file = path.join(dir, "case.js"),
+    image = path.join(dir, "case.zx");
+  freezeWorker(root, path.join(root, "tests/coverage/portable.ts"), worker, true);
+  fs.writeFileSync(
+    file,
+    `import {print} from 'ziran';export async function main(){
+    const x = new window.XMLHttpRequest();
+    const url = URL.createObjectURL(new Blob(['binary'], {type:'text/plain'}));
+    const loaded = new Promise(resolve => x.onloadend = () => resolve());
+    x.open('GET', url);
+    x.responseType = 'blob';
+    x.overrideMimeType('text/html');
+    x.send();
+    URL.revokeObjectURL(url);
+    await loaded;
+    print(x.status, x.response.type, x.getResponseHeader('content-type'), await x.response.text());
+    const y = new window.XMLHttpRequest();
+    const done = new Promise(resolve => y.onloadend = () => resolve());
+    y.onprogress = e => print(e.lengthComputable, e.loaded, e.total);
+    y.open('GET', 'data:,obsolete');
+    y.send();
+    y.open('GET', 'data:text/plain;base64,SGVsbG8=#discard');
+    try { y.setRequestHeader('λ', 'test'); } catch (e) { print(e.name); }
+    y.send();
+    await done;
+    print(y.responseText, y.responseURL, y.getResponseHeader('content-length'));
+    const z = new window.XMLHttpRequest();
+    const aborted = new Promise(resolve => z.onloadend = () => resolve());
+    z.onreadystatechange = () => { if (z.readyState === 2) z.abort(); };
+    z.onabort = () => print('abort', z.readyState);
+    z.onload = () => print('unexpected load');
+    z.open('GET', 'data:,canceled');
+    z.send();
+    await aborted;
+    print(z.status, z.readyState);
+  }`
+  );
+  execFileSync(path.join(root, "build/ziran-compile"), ["source", file, "-o", image], {
+    cwd: root,
+    env
+  });
+  const expected =
+    "200 text/html text/plain binary\nTypeError\ntrue 5 5\nHello data:text/plain;base64,SGVsbG8= null\nabort 4\n0 0\n";
+  for (const [program, args] of [
+    [path.join(root, "build/ziran-run"), [image]],
+    [process.execPath, [worker, image]]
+  ] as const) {
+    assert.equal(
+      execFileSync(program, args, { cwd: root, env, encoding: "utf8", timeout: 30000 }),
+      expected
+    );
+  }
+});

@@ -674,6 +674,7 @@ static ZxValue custom_method(ZxRuntime *r, Node *node, const char *method,
       dom_exception(r, "TypeError", "missing local name");
     }
     Node *child = create_element(r, args[0]);
+    canvas_origin(child, node);
     child->registry = node->registry;
     if (count > 1 && args[1].type == ZX_OBJECT) {
       ZxValue is = field(r, args[1], "is");

@@ -129,6 +129,26 @@ static int is_offscreen_canvas(ZxValue target) {
   return canvas && canvas->kind == CANVAS_OFFSCREEN;
 }
 
+/* Keep the creating document until lazy allocation replaces it with the
+ * surface. A detached canvas made by an iframe need not enter its DOM. */
+static void canvas_origin(Node *node, Node *doc) {
+  if (element_in(node, "canvas")) {
+    node->canvas = doc->self;
+  }
+}
+
+static ZxValue canvas_document(ZxRuntime *r, Node *node) {
+  Canvas *c = zx_userdata_data(node->canvas, &canvas_class);
+  if (c) {
+    return c->document;
+  }
+  if (zx_userdata_data(node->canvas, &node_class)) {
+    return node->canvas;
+  }
+  Node *root = tree_root(node);
+  return root->html.type == HTML_DOCUMENT ? root->self : host_state(r).heap->items[0];
+}
+
 static ZxValue canvas_new(ZxRuntime *r, int kind, Node *owner, int w, int h) {
   canvas_dimensions(r, w, h);
   dom_raster_backend();
@@ -150,7 +170,7 @@ static ZxValue canvas_new(ZxRuntime *r, int kind, Node *owner, int w, int h) {
     canvas_prototype(r, result, "ImageBitmap");
   }
   c->owner = owner ? owner->self : result;
-  c->document = host_state(r).heap->items[0];
+  c->document = owner ? canvas_document(r, owner) : host_state(r).heap->items[0];
   canvas_resize(r, c, w, h);
   return result;
 }
@@ -161,7 +181,7 @@ static int canvas_attribute(Node *node, const char *name, int initial) {
 }
 
 static ZxValue canvas_element(ZxRuntime *r, Node *node) {
-  if (node->canvas.type == ZX_VOID) {
+  if (!zx_userdata_data(node->canvas, &canvas_class)) {
     node->canvas =
         canvas_new(r, CANVAS_ELEMENT, node, canvas_attribute(node, "width", 300),
                    canvas_attribute(node, "height", 150));

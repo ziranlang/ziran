@@ -3,6 +3,7 @@
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 #include <GLES2/gl2.h>
+#include <GLES2/gl2ext.h>
 
 // clang-format off
 #define DOM_EGL(X) \
@@ -16,7 +17,9 @@
   X(ColorMask) X(DepthMask) X(StencilMaskSeparate) X(Scissor) X(Viewport) \
   X(ReadPixels) X(Flush) X(Finish) X(DepthFunc) X(DepthRangef) X(FrontFace) \
   X(CullFace) X(LineWidth) X(PolygonOffset) X(SampleCoverage) X(BlendColor) \
-  X(BlendEquation) X(BlendEquationSeparate) X(BlendFunc) X(BlendFuncSeparate)
+  X(BlendEquation) X(BlendEquationSeparate) X(BlendFunc) X(BlendFuncSeparate) \
+  X(GetShaderPrecisionFormat) X(ActiveTexture) X(Hint) \
+  X(StencilFuncSeparate) X(StencilOpSeparate)
 // clang-format on
 
 static struct {
@@ -80,6 +83,9 @@ typedef struct {
   EGLSurface surface;
   WebGLOptions options;
   int width, height, lost, dirty, p3;
+  /* GLES integer queries can clamp unsigned masks at INT_MAX. Keep the
+   * original bits for WebGL queries and for restoring state after resize. */
+  GLuint stencil_value[2], stencil_write[2];
   GLenum error;
 } WebGLDevice;
 
@@ -151,12 +157,10 @@ static int webgl_resize(WebGLDevice *d, int width, int height) {
     return 0;
   }
   GLboolean color[4], depth, scissor = dom_gl.IsEnabled(GL_SCISSOR_TEST);
-  GLint front, back, stencil;
+  GLint stencil;
   GLfloat rgba[4], z;
   dom_gl.GetBooleanv(GL_COLOR_WRITEMASK, color);
   dom_gl.GetBooleanv(GL_DEPTH_WRITEMASK, &depth);
-  dom_gl.GetIntegerv(GL_STENCIL_WRITEMASK, &front);
-  dom_gl.GetIntegerv(GL_STENCIL_BACK_WRITEMASK, &back);
   dom_gl.GetIntegerv(GL_STENCIL_CLEAR_VALUE, &stencil);
   dom_gl.GetFloatv(GL_COLOR_CLEAR_VALUE, rgba);
   dom_gl.GetFloatv(GL_DEPTH_CLEAR_VALUE, &z);
@@ -176,8 +180,8 @@ static int webgl_resize(WebGLDevice *d, int width, int height) {
   dom_gl.ClearStencil(stencil);
   dom_gl.ColorMask(color[0], color[1], color[2], color[3]);
   dom_gl.DepthMask(depth);
-  dom_gl.StencilMaskSeparate(GL_FRONT, front);
-  dom_gl.StencilMaskSeparate(GL_BACK, back);
+  dom_gl.StencilMaskSeparate(GL_FRONT, d->stencil_write[0]);
+  dom_gl.StencilMaskSeparate(GL_BACK, d->stencil_write[1]);
   if (scissor) {
     dom_gl.Enable(GL_SCISSOR_TEST);
   }
@@ -237,6 +241,8 @@ static WebGLDevice *webgl_create(int version, WebGLOptions options, int width,
   if (!d) {
     return NULL;
   }
+  d->stencil_value[0] = d->stencil_value[1] = ~0u;
+  d->stencil_write[0] = d->stencil_write[1] = ~0u;
   d->options = options;
   d->config = match;
   EGLint attrs[] = {EGL_CONTEXT_CLIENT_VERSION, version, EGL_NONE};

@@ -702,6 +702,37 @@ test("frame state and listener lifetimes select independent page programs", () =
   assert.match(programs[9].source, /removeEventListener/);
 });
 
+test("request copies, settings and body transfers select Chromium", () => {
+  const programs = checkBrowserSelection([
+    "Request",
+    "Request.prototype",
+    "Request.url",
+    "Request.destination",
+    ...[
+      "cache",
+      "credentials",
+      "integrity",
+      "keepalive",
+      "method",
+      "mode",
+      "redirect",
+      "referrer",
+      "referrerPolicy"
+    ].flatMap((key) => ["Request." + key, "RequestInit." + key]),
+    "Request.headers",
+    "RequestInit.headers",
+    "Request.signal",
+    "RequestInit.signal",
+    "Request.clone",
+    "RequestInit.body",
+    "RequestInit.priority"
+  ]);
+  assert.match(programs[0].source, /await fetch/);
+  assert.match(programs[26].source, /bodyUsed/);
+  assert.match(programs[27].source, /arrayBuffer/);
+  assert.match(programs[25].source, /abort\('done'\)/);
+});
+
 test("canvas corners compare path geometry and errors with Chromium", () => {
   const [arc, rect] = checkBrowserSelection([
     "CanvasPath.arcTo",

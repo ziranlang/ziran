@@ -20,7 +20,7 @@
   "reference": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
   "metric": "Sum of launch-to-exit times including stdout over all selected batches, one warmup and nine rotating rounds per batch",
   "total": 99518,
-  "verified": 36817,
+  "verified": 37036,
   "batches": [
     {
       "id": "AndroidBatch0",
@@ -441,18 +441,18 @@
     },
     {
       "id": "Callbacks1",
-      "sha256": "4762d1861c2e08e31827321be411305e268f94d35add7d42c2e82128ff9aef43",
-      "count": 33
+      "sha256": "67efc42ca996ea5a518b3a2d6f08bf3c602f048dfb7d486bb6e50fba9fefa7e9",
+      "count": 37
     },
     {
       "id": "Callbacks2",
-      "sha256": "80b0406d46182350c51d0dae1ada79dbc1b1f82728fc37374323b91ccf5df2b3",
+      "sha256": "320b54b21603b24e8dc8dd6a476d971a7287abe02cd11d52948abbd9169ece41",
       "count": 38
     },
     {
       "id": "Callbacks3",
-      "sha256": "2629ea6c3c538b1290a6ae371def9722c9d7083a1f074e501a7e73dbf31a42d2",
-      "count": 66
+      "sha256": "1840e22977fd0f75c1f2cc44528604176c42c4bbec82c603e286a7158eecb950",
+      "count": 64
     },
     {
       "id": "Callbacks4",
@@ -461,93 +461,93 @@
     },
     {
       "id": "Callbacks5",
-      "sha256": "b7dc712ad9b6c3e2d5eb1f6c8ea0f9177d77fa621c9ae247c9bfa0b57eafcf03",
+      "sha256": "cfd42ff4fc54761bc24814485d1bcbeee997b3d2b02f1677e9b78c84d0815448",
       "count": 50
     },
     {
       "id": "Callbacks6",
-      "sha256": "d64efbadc21c7296e651388a767d12687115f31adf930ffea66d2e41ccfebb61",
-      "count": 54
+      "sha256": "3f191097dbda8387d5283c30b7e5235788c8eb76cfdb23d5ac9e4a25776f5156",
+      "count": 56
     },
     {
       "id": "Callbacks7",
-      "sha256": "bab56a892cb84aec2992f65c90692caf1bbe0495c78d8de8a86a5c645e1ea058",
+      "sha256": "3df4b180bed9144adfab5ed0948584faf4c8870b42e5fbacaf02f0775422c2b0",
       "count": 76
     },
     {
       "id": "Callbacks8",
-      "sha256": "d52a39fab2e853e36535ad9628018e875db172f0011414ae5d881e3aa4e3016e",
+      "sha256": "2631540c38201fca0dc9c0ea09b7b80929b51e10c355e900b1ddde9fdf988c11",
       "count": 37
     },
     {
       "id": "Callbacks9",
-      "sha256": "71aa792c2fa49d1f42a1a3b1796b1777fdc8344f3e3fdfd8bdcb668da117e143",
+      "sha256": "025a3cc09d0ac3038692f8261840f777f341125c8aa3d860afa20f9ff3f2f8fc",
       "count": 45
     },
     {
       "id": "Callbacks10",
-      "sha256": "165b072ad20ee3a17ab8f35acdd73efe5618eb480cc7bcc3aa471f60a85c84a5",
+      "sha256": "43757f9b35dd2e2b9314250222c602a1af07a07877eed307fbe937d3659cb693",
       "count": 35
     },
     {
       "id": "Callbacks11",
-      "sha256": "b3b57e9c2381b5d5ca55820972182932895dcf9671a031246f5acddf6e367fcb",
+      "sha256": "00e2ef4881462888b9c1e2856833d6b4635d61843edd9fe71b5ca63582cc1ae6",
       "count": 46
     },
     {
       "id": "Callbacks12",
-      "sha256": "f58765d73ce8e6c2e57e46f8b5c3e37d9554492a873a9f4921bebc0c45dcd056",
+      "sha256": "bc1c94dec2aa6005c95220f83e92b7f3d912efbc5b4c6fd077e13db27dbdf7c7",
       "count": 25
     },
     {
       "id": "Callbacks13",
-      "sha256": "4b2ad628fbdedb219c837ed3bbcb750e456fedfd929305efddd0586653e139a9",
+      "sha256": "61f813dfa0cf8fdcd4ee05a862a3cdd1e56220626a04489def18eed872c6011d",
       "count": 51
     },
     {
       "id": "Callbacks14",
-      "sha256": "7cf60f436666c1fb8087483639916edc320352f015eef3eaae682fe58b8781db",
+      "sha256": "b637d4ee8f2a72429f10f38045be03c51bcc580e8ae5c5cc32731bcea06611b1",
       "count": 40
     },
     {
       "id": "Callbacks15",
-      "sha256": "0e2b43234fa285fc01e3180e289d24eb89a887099edef0cc9b17d267f9dacd89",
-      "count": 76
+      "sha256": "fa37689000feeb4d1145b968086d0a856b4d8922738f0776ee165bbeb4f366c5",
+      "count": 70
     },
     {
       "id": "Callbacks16",
-      "sha256": "355b8b02b9ea12301551e4348b6f55fb61cfd07ac3d14839f3b7ab1cc7cbb0a8",
-      "count": 42
-    },
-    {
-      "id": "Callbacks17",
-      "sha256": "759ee3d8097ca5271ec2d1615d095ff173c0d7dc75ca99f6914488775637dac4",
+      "sha256": "c6edf126fd72b5bd31275e4962f0aab0143660569c155d41b3476a301fc1438c",
       "count": 47
     },
     {
+      "id": "Callbacks17",
+      "sha256": "acc08e2f901b124e1888f59f9c9c4e0cb5df876e3b6d23599b4f2be106696693",
+      "count": 48
+    },
+    {
       "id": "Callbacks18",
-      "sha256": "b755370b4a43479ea68410e42d825058c7bc87be089ccb6be520b7389e9df905",
+      "sha256": "6831b92ee55f33b99de518a520d7dd5d1c8f8ce7f1aa53ea0693b8e5e50e2c21",
       "count": 60
     },
     {
       "id": "Callbacks19",
-      "sha256": "d9d7d819123f3e16c1136ef051ed43744c87772064a3944fa74a5d8a0af075e0",
+      "sha256": "d1ed655ebd0b25ccd2a9d5e8489e3640a46a3b92b30ca8ad19811af57f076bd7",
       "count": 66
     },
     {
       "id": "Callbacks20",
-      "sha256": "b7aa267db8e9a501eca3c3c9df4fab6c59719083fc430100b296384c523fa58e",
-      "count": 92
+      "sha256": "199e9014bf9a34cc1f24aa5e9d8c690cadfd1ecc457fdf31ef8bd4e1b89b4de5",
+      "count": 81
     },
     {
       "id": "Callbacks21",
-      "sha256": "7ce5a4711f8d536d532e6465cbac2b1c23d5a292a3014bd084a5d0fd49df68d8",
-      "count": 63
+      "sha256": "1465c550a5ff0f3c50c0a24b3e8bdb47963ccfc4f8ab8f6eb78ddd60e150fc0f",
+      "count": 73
     },
     {
       "id": "Callbacks22",
-      "sha256": "05b5dd7f71336d7781aa46479259501d9ec7d1c14efff8251e7b951406d5a188",
-      "count": 23
+      "sha256": "e3c5f6ed93f804021f7a9d7f9a7845c12a87fe5f18b9fd38e1d381314667c256",
+      "count": 26
     },
     {
       "id": "Callbacks23",
@@ -651,43 +651,43 @@
     },
     {
       "id": "JavaCallbacks1",
-      "sha256": "1eba086c045119a69ff52dd364503a7b731dd18d5ee005ae5abbe8c9500f688c",
-      "count": 70
+      "sha256": "34cb3a895913e97b2d82ec486fedefb32dcddcbee09a5e2de2bf3f05869709de",
+      "count": 68
     },
     {
       "id": "JavaCallbacks2",
-      "sha256": "535968f7a3091f048361d1a17f15dcee69e85818a877f5cc03fca7b3ac108255",
-      "count": 86
+      "sha256": "d1b090d1869b2b4d9b62c5bd2559b57410394f567162249a25a3c3af2213fb10",
+      "count": 246
     },
     {
       "id": "JavaCallbacks3",
-      "sha256": "7eacb57c1ee74470dce2c370bded508c357f8493cd3c242e38148d33b18641d7",
-      "count": 72
+      "sha256": "54b34d5d199b746002f2ee688c44fac2cfa595124b2149e2d4b2e7e280b6f9d5",
+      "count": 74
     },
     {
       "id": "JavaCallbacks4",
-      "sha256": "efce456048348f1cd370f6905bc68417470c89f68356488010d6ccf85f6ef6e0",
-      "count": 88
+      "sha256": "679fd091e8bfd327e3480d54793972c848771183ef7b2b71723039aa177e942b",
+      "count": 121
     },
     {
       "id": "JavaCallbacks5",
-      "sha256": "9ef8b41b5323d2454d37e030c01e6b2ca3268c4a15318890897987473d845388",
-      "count": 16
+      "sha256": "35b51bf93a67fa2aaef27b351b1922dbebb798dadc1cfdff6b39aec50e23e54e",
+      "count": 18
     },
     {
       "id": "JavaCallbacks6",
-      "sha256": "1d3502a9c0dd19da36a4825eef89fcaf1ce466fb34483e2e86681a691cb7115f",
-      "count": 12
+      "sha256": "55a1660097b05c82c6e9c2b97afe3b504cab9a0bb57c2cf01ccfb6a59f57cc82",
+      "count": 17
     },
     {
       "id": "JavaCallbacks7",
-      "sha256": "e80939494aabc7c95589136add7a4b48ab5df56bf16fa9c6ffbece9c9b4dbb54",
-      "count": 25
+      "sha256": "053b917abe696fca20684f9c402c7c590fa45d02d37d3d0f8b35174fcef453c1",
+      "count": 26
     },
     {
       "id": "JavaCallbacks8",
-      "sha256": "36663e92d0be0767565f8f2e134d0f637896b3f1b3d6d86c16d23fcdc179d060",
-      "count": 11
+      "sha256": "efd7c5bb2fb1a3a97e9f76e02b6413af39654fb6a7306e5faede52c0c0a98796",
+      "count": 12
     },
     {
       "id": "JavaCallbacks9",
@@ -711,18 +711,18 @@
     },
     {
       "id": "JavaCallbacks13",
-      "sha256": "5e00531048b93c43a52e7bbdc0ffe05744a7bf7b77fa0b2c8e00cd363656961f",
-      "count": 9
+      "sha256": "b340e6beea4cd364b4b88eb53c44ba79b99070f80b543ee48df20c65796c6c09",
+      "count": 8
     },
     {
       "id": "JavaCallbacks14",
-      "sha256": "288dba4d433160f0ec7bcfcac5236e655a4144842111af89b15385d734f5c104",
-      "count": 1
+      "sha256": "bd926f18a213323ae69ae480861046cd38caaa126746f0f2462eecbdc4e0805b",
+      "count": 5
     },
     {
       "id": "JavaCallbacks15",
-      "sha256": "3a1eec2f272eb0e7acb2261ba084f7832cc7acfaaa9e30b5fe4848a7cb735b93",
-      "count": 1
+      "sha256": "cda706657d79cd6e6e8b940c516f12f8792bd1dfa6d9a900893f3c4671f9bfe6",
+      "count": 9
     },
     {
       "id": "JavaCallbacks16",
@@ -740,8 +740,8 @@
       "count": 47
     }
   ],
-  "capture_sha256": "1dbdc3ae40bbcd98d57d2fb074a1c671d558704bcff8a4d46e41496e5bb5da65",
-  "frozen_imports_sha256": "756767bd86ce454b2cbe02b5bbe978b0292fa15b473dd7f61e11102a609fc280",
+  "capture_sha256": "da3c626a1db0a0ea2a5435d9ff6a04b033e7403392cf9bbd6b7350d6ab06764c",
+  "frozen_imports_sha256": "8b2ff4143a21429d1b1f0d1e246098b94c07c37ba3381f3a94e3d5a625c52487",
   "android_inputs": {
     "behavior.ts": "fe47e6acb6b451bf65d22660e8d0e5411414b48359d2de898040f545f55dd064",
     "constants.py": "51ca11214450c21110389ecb9499f72eeca33f0667e3440390565b508ab8940b",
@@ -752,18 +752,18 @@
     "java-types/functions.py": "e8af18903afce151da39a028cb7a39faade82473df0035fb4f399e632378fe70",
     "java-types/bootstrap.py": "24ba1b95cdb325e8c0208f8e283c6dc5f1452278dc408797255ee650ca9f980d",
     "java-types/JavaTypeLoader.java": "51814e451ac21b31b19c79ad3cb6d0d9b59f9c2a62cf3a95aafcb4f4dcb125a4",
-    "callbacks/generate.py": "179dbf0d14e43d17d76feb47ce1d4ee6fd90357da2846afb49d66207971d99fe",
+    "callbacks/generate.py": "774111c710ee9fdae8b81ba29f0db0b836df867583f6ef8f4935ebc42568974d",
     "callbacks/verify.ts": "e9e3d658e50662f5acf5700f96ae29957121f2dc173d89a69053ccf98b4ba9b0",
-    "callbacks/dispatch_reference.py": "d0ec61eca3f2e6338432a408b09941b85392ce738bfb9049323b47dd6de42ba1",
+    "callbacks/dispatch_reference.py": "6a6281399d08ffd7fa34068905ed5cd3106ecad255521975983d543119e7dc9c",
     "BleHeartRate.java": "403f17515fc76f1ff8eece728b9fef791bcfacf89de03b15ca4294aa8c7e6217"
   },
   "enum_sdk": "android-37.0",
   "artifacts": {
-    "compiler": "45df289a49d0875c491a562926dc39d7693204d041dd028afeb8c9a52d7188e2",
-    "runner": "303dc4dbbfcf85331d33b36e6f8729656bb26e0333cccc6e339913ca7a9e3d4a",
-    "worker": "bb52eb6e7a5520f856509e4e28ba432cf2ae5d669d8fd9015a56e20e6e1b8696",
+    "compiler": "e25e0bf93050813a6279b34923941b55769f4ede9c16f174a39be88bc11cd922",
+    "runner": "32596eb6236d03388a5db8a6f2b5632ccf28d77297036734a7ea33dad093c95e",
+    "worker": "8c077be84a48be9a8677f5fe1600389233ba6f9f24241810e2b09ea66fd79b91",
     "native_runtime": "35ba6c0c79ccd4c4a91e0805bc039fecc278713a901587646ab3bb11b60b686b",
-    "native_headers": "33b52abe4736e88d8f15a55f94579d2ab97264d42e9718477c2fc53308ac8ab3",
+    "native_headers": "c8c198605de7f3e31b1c7329baadcf311feeaab6e1eb9897540ee175334e05e0",
     "isolated/java.base/java/io/ByteArrayInputStream.class": "296be5926135aec3d622bc975645f7e8c5e9ce93e1e5e7608a5288b2fd882b6e",
     "isolated/java.base/java/io/RandomAccessFile.class": "a9ee16aa4041218cc293aef8a97c96cd94823e02af9e5e0e669eb8be6d2c6ca8",
     "isolated/java.base/java/lang/Iterable.class": "ad5059d53f967e757bfdc8b09f1cfffd8e096ce455b733a21a2f0540a523149d",
@@ -788,58 +788,58 @@
     "isolated/java.base/java/util/zip/ZipEntry.class": "a677aad201f49cb7fbce99a0518c90697a520c44a7a46148e5ed4002a76aee94",
     "isolated/java.base/java/util/zip/ZipFile.class": "58d00653ffd089e5e21caa1c1316fda81716e2bd74ac1c78f6ebb0b2cf447521",
     "enum/java.base/java/util/concurrent/TimeUnit.class": "742ee0bb94bd2737cd198f4f016df0f77542a75952a519ce6818a7aa79deb00d",
-    "reference": "4f3a397ca4fa01f485856f0ff13d01789b217cfbbdce7fdcfe1c38dc449a42aa"
+    "reference": "f0bb0bd1bc02924b23feede0030eb7b804c7ae837496fb6b47c5e9117a0bbc9b"
   },
   "samples_ns": {
     "reference": [
-      54766767772,
-      54585763510,
-      54736598373,
-      54454963888,
-      54800670176,
-      54715291104,
-      54523492168,
-      54559650820,
-      54472245964
+      55657856693,
+      55411089753,
+      55125384183,
+      55320682742,
+      55164627537,
+      55186582491,
+      55474394239,
+      55131107235,
+      56721735320
     ],
     "zx": [
-      562080790,
-      485517298,
-      549982641,
-      560367895,
-      569753306,
-      486732826,
-      542399867,
-      544440792,
-      555219395
+      654409749,
+      542433387,
+      620680547,
+      610702197,
+      620676649,
+      537787705,
+      610545039,
+      617344247,
+      640467612
     ],
     "portable": [
-      18380796182,
-      17730173784,
-      18025030485,
-      18040408092,
-      17966049837,
-      17732580494,
-      17959610127,
-      17848321424,
-      17906762108
+      18452073512,
+      18457194599,
+      18558268170,
+      18546668527,
+      18471426171,
+      18378695103,
+      18608211441,
+      18718945725,
+      18701703446
     ],
     "native": [
-      691961136,
-      675817697,
-      681202950,
-      611601770,
-      679589768,
-      674575435,
-      676001592,
-      604600130,
-      676736351
+      747593581,
+      744782718,
+      743213939,
+      641909734,
+      785919750,
+      745799747,
+      751069676,
+      654613798,
+      786239332
     ]
   },
   "median_ns": {
-    "reference": 54585763510,
-    "zx": 549982641,
-    "portable": 17959610127,
-    "native": 676001592
+    "reference": 55320682742,
+    "zx": 617344247,
+    "portable": 18546668527,
+    "native": 745799747
   }
 }

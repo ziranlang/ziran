@@ -1,5 +1,5 @@
 import { closeSync, openSync, readdirSync, readFileSync, readSync } from "node:fs";
-import { constants, getPriority } from "node:os";
+import { constants, endianness, getPriority, machine as kernelMachine } from "node:os";
 import { CompatibilityModuleUnavailable } from "../web/execution.ts";
 
 const { EINVAL, EIO, ENOENT, ENOSYS, ESRCH } = constants.errno;
@@ -49,6 +49,63 @@ function identity(kind: unknown, pid: unknown) {
   } catch (error) {
     const code = Math.abs((error as NodeJS.ErrnoException).errno ?? EIO);
     return [code === ENOENT && (kind === 3 || kind === 4) ? ESRCH : code];
+  }
+}
+
+// Linux exposes the full CPU bitmap in high-to-low 32-bit groups, even
+// for threads restricted to a single CPU. The syscall copies whole kernel
+// words and leaves all bytes beyond that prefix alone.
+function scheduler(kind: unknown, pid: unknown, size: unknown) {
+  if (
+    typeof pid !== "number" ||
+    !Number.isInteger(pid) ||
+    pid < -2147483648 ||
+    pid > 2147483647
+  ) {
+    return [EINVAL];
+  }
+  try {
+    if (kind === 3) {
+      const stat = readFileSync("/proc/thread-self/stat", "utf8");
+      const cpu = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[36]);
+      return Number.isInteger(cpu) && cpu >= 0 ? [0, cpu] : [EIO];
+    }
+    if (kind !== 4) {
+      return [ENOSYS];
+    }
+    const word = /64|s390x/.test(kernelMachine()) ? 8 : 4;
+    if (
+      typeof size !== "number" ||
+      size <= 0 ||
+      size > 2147483647 ||
+      size % word !== 0
+    ) {
+      return [EINVAL];
+    }
+    if (pid < 0) {
+      return [ESRCH];
+    }
+    const status = readFileSync(`/proc/${pid || "thread-self"}/status`, "utf8");
+    const text = /^Cpus_allowed:\s+([\da-f,]+)$/m.exec(status)?.[1].replaceAll(",", "");
+    if (!text) {
+      return [EIO];
+    }
+    const length = Math.ceil(text.length / (word * 2)) * word;
+    if (size < length) {
+      return [EINVAL];
+    }
+    const bytes = Buffer.from(text.padStart(length * 2, "0"), "hex").reverse();
+    if (endianness() === "BE") {
+      if (word === 8) {
+        bytes.swap64();
+      } else {
+        bytes.swap32();
+      }
+    }
+    return [0, bytes.toString("latin1")];
+  } catch (error) {
+    const code = Math.abs((error as NodeJS.ErrnoException).errno ?? EIO);
+    return [code === ENOENT ? ESRCH : code];
   }
 }
 
@@ -253,6 +310,9 @@ export function nodeNative(name: string) {
   if (process.platform === "linux") {
     if (name === "host.machine") {
       return machine;
+    }
+    if (name === "host.scheduler") {
+      return scheduler;
     }
     if (name === "host.resources") {
       return resources;

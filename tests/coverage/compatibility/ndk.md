@@ -14,9 +14,9 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 102 programs cover 27,955 cases and verify 5,179 entries. The
-i686 reference accounts for 1,685 entries, x86-64 for 1,666 and ARMv7 for
-1,828. The other 13,274 entries remain unverified. The benchmark stores nine measured samples
+The published 106 programs cover 28,257 cases and verify 5,200 entries. The
+i686 reference accounts for 1,695 entries, x86-64 for 1,666 and ARMv7 for
+1,839. The other 13,253 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
@@ -1113,6 +1113,15 @@ one-shot events and error handling. The direct poll and select calls write
 back remaining time. A monotonic clock verifies that expired waits lasted
 at least as long as requested. The paired run matched all 39 checks on
 both i686 and physical ARMv7 across nine measured rounds.
+
+## LP32 CPU affinity
+
+Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawaffinity`
+to compare `__sched_getaffinity` with the public wrapper. The 14 checks read
+the current thread and process masks, test the exact kernel length and short
+buffers, and verify errors and guard bytes. The raw call returns the length
+and preserves the unused tail. The public API returns zero and clears it.
+Only a paired i686 and physical ARMv7 measurement qualifies for coverage.
 
 ## LP32 local sockets
 

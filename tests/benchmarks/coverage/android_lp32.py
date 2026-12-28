@@ -26,6 +26,7 @@ import ndk_rawsignals
 import ndk_rawsockets
 import ndk_rawconnect
 import ndk_rawcreate
+import ndk_rawaffinity
 import ndk_rawfds
 import ndk_rawwaits
 
@@ -34,6 +35,7 @@ PROBES = {'time64': ndk_time64, 'pathparts': ndk_pathparts,
           'pagealloc': ndk_pagealloc, 'rawcalls': ndk_rawcalls,
           'rawsignals': ndk_rawsignals, 'rawsockets': ndk_rawsockets,
           'rawconnect': ndk_rawconnect, 'rawcreate': ndk_rawcreate,
+          'rawaffinity': ndk_rawaffinity,
           'rawwaits': ndk_rawwaits, 'rawfds': ndk_rawfds, 'aeabi': ndk_aeabi}
 HEADERS = {ndk_time64: 'time64.h', ndk_pathparts: 'libgen.h'}
 

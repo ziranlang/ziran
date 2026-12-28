@@ -168,6 +168,24 @@ class NativeReports(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Invalid LP32'):
                 site_ndk.validate(dict(base, abis=[targets.X86, targets.ARM]), probe=probe)
 
+    def test_raw_file_advice_requires_i686_alone(self):
+        prior = json.loads(site_ndk.REPORT.read_text())['results']
+        asset, probe, _ = site_ndk.CAPTURES['rawadvice']
+        report = json.loads(asset.read_text())
+        targets = site_ndk.targets
+        self.assertEqual(len(probe.groups()['__fadvise64']), 20)
+        self.assertEqual([row['id'] for row in report['results']], ['i686-linux-android/libc.so:__fadvise64@@LIBC'])
+        for abis in ([], [targets.X64], [targets.ARM], list(targets.HOST), [targets.X86, targets.ARM]):
+            with self.subTest(abis=abis), self.assertRaisesRegex(ValueError, 'only the i686'):
+                site_ndk.merge_capture(prior, dict(report, abis=abis), probe)
+        for key in ('moto_capture', targets.ARM, targets.X64, 'aarch64-linux-android'):
+            for section in ('artifacts', 'inputs'):
+                changed = dict(report[section], **{key: '0' * 64})
+                with self.subTest(key=key, section=section), self.assertRaisesRegex(ValueError, 'only the i686'):
+                    site_ndk.merge_capture(prior, dict(report, **{section: changed}), probe)
+        with self.assertRaisesRegex(ValueError, 'exclusively on i686'):
+            probe.check_inventory(dict(symbols=[report['results'][0]['id'], targets.ARM + '/libc.so:__fadvise64@@LIBC']))
+
     def test_arm_memory_helpers_require_physical_arm_evidence_only(self):
         base = json.loads(site_ndk.REPORT.read_text())
         probe, targets = site_ndk.ndk_aeabi, site_ndk.targets
@@ -324,7 +342,7 @@ class NativeReports(unittest.TestCase):
             'sigdelivery', 'processkill', 'messages', 'msgctl', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
             'logins', 'signal_stack', 'intervals', 'mappings', 'pages', 'semops', 'semctl', 'segments', 'shmctl', 'system', 'interfaces', 'ttypairs', 'ttycontrols',
             'alignment', 'usable', 'pagealloc', 'rawcalls', 'rawsignals', 'rawwaits', 'rawfds', 'rawconnect',
-            'rawaffinity', 'rawcpu', 'rawtimers', 'prctl', 'schedset', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
+            'rawaffinity', 'rawcpu', 'rawadvice', 'rawtimers', 'prctl', 'schedset', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
             'rrtext', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
         ):
             path, probe, _ = site_ndk.CAPTURES[key]
@@ -451,6 +469,9 @@ class NativeReports(unittest.TestCase):
                                 'unistd.h', 'fcntl.h', 'stdlib.h', 'errno.h', *probe.MODULE_INPUTS])
             if key == 'usable':
                 headers.extend(['stdlib.h', 'string.h', '__string_ext.h', *probe.MODULE_INPUTS])
+            if key == 'rawadvice':
+                headers.extend(['android_lp32.py', 'compiled_main.c', '__fd_space.h', '__descriptors.h',
+                                '__fd_io.h', '__filesystem.h', '__paths.h', 'fcntl.h', 'sys/stat.h', 'unistd.h', 'errno.h'])
             if key in ('rawaffinity', 'rawcpu'):
                 headers.extend(['android_lp32.py', 'compiled_main.c', 'sched.h', 'unistd.h', '__identity.h',
                                 'errno.h', '__host_info.h', 'string.h', *probe.MODULE_INPUTS])

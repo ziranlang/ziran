@@ -115,6 +115,7 @@ try:
     import ndk_rawtimers
     import ndk_rawaffinity
     import ndk_rawcpu
+    import ndk_rawadvice
     import ndk_rawfds
     import ndk_rawwaits
     import ndk_back
@@ -189,6 +190,11 @@ def validate(report, *, probe=None):
     elif probe is ndk_segments:
         if abis != list(targets.HOST):
             raise ValueError('Shared memory requires both private x86 namespace references')
+    elif probe is ndk_rawadvice:
+        probe.check_inventory(dict(symbols=entries))
+        if (abis != [targets.X86] or any(key in report[section] for section in ('inputs', 'artifacts')
+                for key in (targets.X64, targets.ARM, 'aarch64-linux-android', 'moto_capture'))):
+            raise ValueError('Raw file advice requires only the i686 reference')
     elif probe is ndk_aeabi:
         if abis != [targets.ARM]:
             raise ValueError('ARM memory helpers require only the ARMv7 reference')
@@ -247,6 +253,9 @@ def validate(report, *, probe=None):
                 expected.update(('android_system.py', 'media/NdkMediaFormat.h', 'media/NdkMediaError.h', 'stdbool.h'))
         elif probe is ndk_aeabi:
             expected.update(('android_lp32.py', '__aeabi.h', 'compiled_main.c', 'stddef.h', 'string.h'))
+        elif probe is ndk_rawadvice:
+            expected.update(('android_lp32.py', 'compiled_main.c', '__fd_space.h', '__descriptors.h',
+                             '__fd_io.h', '__filesystem.h', '__paths.h', 'fcntl.h', 'sys/stat.h', 'unistd.h', 'errno.h'))
         elif probe is ndk_rawtimers:
             expected.update(('android_lp32.py', 'compiled_main.c', 'time.h', 'signal.h', 'errno.h', '__sigval.h',
                              '__clockid.h', '__clock_timer.h', '__timespec.h', '__host_info.h', *probe.MODULE_INPUTS))
@@ -288,7 +297,7 @@ def validate(report, *, probe=None):
             ndk_finalizers, ndk_environment, ndk_environ, ndk_memfd, *SOCKETS_PROBES, ndk_accounts, ndk_numeric,
             ndk_services, ndk_diagnostics, ndk_err, ndk_errx, ndk_verr, ndk_verrx, ndk_zones,
             ndk_calendar, ndk_time64, ndk_pathparts, ndk_pagealloc, ndk_rawcalls, ndk_rawsignals,
-            ndk_rawsockets, ndk_rawconnect, ndk_rawcreate, ndk_rawwaits, ndk_rawtimers, ndk_rawaffinity, ndk_rawcpu, ndk_rawfds, ndk_aeabi,
+            ndk_rawsockets, ndk_rawconnect, ndk_rawcreate, ndk_rawwaits, ndk_rawtimers, ndk_rawaffinity, ndk_rawcpu, ndk_rawadvice, ndk_rawfds, ndk_aeabi,
             ndk_back, ndk_filenames, ndk_priorities, ndk_randomdraws,
             ndk_randomflags, ndk_questions, ndk_loc, ndk_pathlimits, ndk_hostnames, ndk_deflate,
             ndk_inflate, ndk_cxxabi, ndk_nodes, ndk_metadata, *NOTIFY_PROBES, *SENDERS_PROBES, ndk_messages, ndk_msgctl,
@@ -594,6 +603,7 @@ CAPTURES = {
     'mediaformat': (REPORT.with_name('android-ndk-mediaformat.json'), ndk_mediaformat, 'media format keys and values'),
     'engine': (REPORT.with_name('android-ndk-engine.json'), ndk_engine, 'OpenSL ES and OpenMAX AL discovery'),
     'time64': (REPORT.with_name('android-ndk-time64.json'), ndk_time64, '32-bit calendar conversions'),
+    'rawadvice': (REPORT.with_name('android-ndk-rawadvice.json'), ndk_rawadvice, 'i686 file advice'),
     'rawcpu': (REPORT.with_name('android-ndk-rawcpu.json'), ndk_rawcpu, '32-bit CPU and NUMA node'),
     'rawaffinity': (REPORT.with_name('android-ndk-rawaffinity.json'), ndk_rawaffinity, '32-bit processor affinity'),
     'rawtimers': (REPORT.with_name('android-ndk-rawtimers.json'), ndk_rawtimers, '32-bit clock timer IDs'),
@@ -811,6 +821,9 @@ def content(report, scorecard):
         if name:
             path, _, title = CAPTURES[name]
             downloads.append(f'<a href="/assets/{path.name}" download>Download {title} measurements</a>')
+        if name == 'rawadvice':
+            commands.append('python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawadvice')
+            continue
         if name in PAIRED_DRIVERS:
             commands.extend(paired_commands(name))
             continue
@@ -954,6 +967,8 @@ def content(report, scorecard):
             'alignment, reuse, resizing and failed reallocarray requests. '
             f'On {measured["pagealloc"]}, valloc and pvalloc checks cover page boundaries, '
             'zero sizes, growth and overflow.</p>'
+            f'<p>On {measured["rawadvice"]}, <code>__fadvise64</code> checks 64-bit ranges, all six advice '
+            'values, error reporting and preservation of file contents and offsets. Only i686 exports this entry.</p>'
             f'<p>On {measured["rawcpu"]}, processor and NUMA node queries check affinity membership, '
             'independent output pointers, guard words and untouched legacy cache storage.</p>'
             f'<p>On {measured["rawaffinity"]}, direct affinity queries check the kernel mask length, '

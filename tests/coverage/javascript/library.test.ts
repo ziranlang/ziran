@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8598);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8614);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -518,5 +518,26 @@ test("specialized event constructors, prototypes and initializer fields select p
     "TaskPriorityChangeEvent.prototype",
     "TaskPriorityChangeEvent.previousPriority",
     "TaskPriorityChangeEventInit.previousPriority"
+  ]);
+});
+
+test("WebAssembly errors, exception tags and payloads select page cases", () => {
+  checkBrowserSelection([
+    "WebAssembly.CompileError",
+    "WebAssembly.CompileError.prototype",
+    "WebAssembly.LinkError",
+    "WebAssembly.LinkError.prototype",
+    "WebAssembly.RuntimeError",
+    "WebAssembly.RuntimeError.prototype",
+    "WebAssembly.Tag",
+    "WebAssembly.Tag.prototype",
+    "WebAssembly.TagType.parameters",
+    "WebAssembly.JSTag",
+    "WebAssembly.Exception",
+    "WebAssembly.Exception.prototype",
+    "WebAssembly.Exception.is",
+    "WebAssembly.Exception.getArg",
+    "WebAssembly.Exception.stack",
+    "WebAssembly.ExceptionOptions.traceStack"
   ]);
 });

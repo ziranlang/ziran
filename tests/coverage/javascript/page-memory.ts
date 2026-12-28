@@ -237,3 +237,92 @@ export function wasmValues(p: Probes) {
         print(typeof m.grow(1n),m.buffer.byteLength);`
   );
 }
+
+export function wasmExceptions(p: Probes) {
+  const { run, group } = browserProbes(p);
+  const setup = `const wasm=window.WebAssembly;
+ const attempt=(fn:()=>unknown)=>{try{print(fn());}catch(e){print((e as Error).name);}};`;
+  for (const name of ["CompileError", "LinkError", "RuntimeError"]) {
+    const error = setup + `const C=wasm.${name};const e=new C('bad input');`;
+    run(
+      "WebAssembly." + name,
+      error +
+        `
+   print(e.name,e.message,String(e),e instanceof C,e instanceof Error);
+   const other=C('second');print(other!==e,other.name,other.message,other instanceof C);
+   const cause={reason:42};const extended=new (C as any)('failed',{cause});
+   print(extended.cause===cause,Object.hasOwn(new C(),'message'),Object.keys(e).length);`
+    );
+    run(
+      "WebAssembly." + name + ".prototype",
+      error +
+        `
+   print(Object.getPrototypeOf(e)===C.prototype,C.prototype.constructor===C,
+     Object.getPrototypeOf(C.prototype)===Error.prototype,C.prototype.name,C.prototype.message==='');
+   print(Object.hasOwn(e,'name'),Object.hasOwn(e,'message'),Object.prototype.toString.call(e));`
+    );
+  }
+  const tag =
+    setup +
+    `const tag=new wasm.Tag({parameters:['i32','i64','f32','f64','externref']});`;
+  const payload =
+    tag +
+    `const obj={v:1};const args=[4294967297,18446744073709551615n,16777217,-0,obj];
+ const ex=new wasm.Exception(tag,args);`;
+  run(
+    "WebAssembly.Tag",
+    tag +
+      `
+ print(tag instanceof wasm.Tag,tag!==new wasm.Tag({parameters:[]}));
+ attempt(()=>Reflect.apply(wasm.Tag,null,[{parameters:[]}]));
+ attempt(()=>new wasm.Tag({parameters:['bad' as never]}));
+ attempt(()=>new wasm.Tag({} as never));`
+  );
+  run(
+    "WebAssembly.Tag.prototype",
+    tag +
+      `print(Object.getPrototypeOf(tag)===wasm.Tag.prototype,
+ wasm.Tag.prototype.constructor===wasm.Tag,Object.prototype.toString.call(tag));`
+  );
+  run(
+    "WebAssembly.TagType.parameters",
+    setup +
+      `
+ const desc:WebAssembly.TagType={parameters:['i32']};const a=new wasm.Tag(desc);
+ desc.parameters[0]='externref';const b=new wasm.Tag(desc);
+ print(new wasm.Exception(a,[4.5]).getArg(a,0),new wasm.Exception(b,[4.5]).getArg(b,0));
+ attempt(()=>new wasm.Tag({parameters:undefined} as never));`
+  );
+  run(
+    "WebAssembly.JSTag",
+    setup +
+      `const tag=wasm.JSTag;print(tag instanceof wasm.Tag,tag===wasm.JSTag);
+ const a=new wasm.Tag({parameters:['externref']});print(new wasm.Exception(a,[null]).is(tag));
+ attempt(()=>new wasm.Exception(tag,[42]));`
+  );
+  run(
+    "WebAssembly.Exception",
+    payload +
+      `
+ try{throw ex;}catch(e){print(e===ex,e instanceof wasm.Exception,e instanceof Error);}
+ attempt(()=>new wasm.Exception(tag,[]));attempt(()=>new wasm.Exception(tag,[1,2,3,4,5]));
+ attempt(()=>new wasm.Exception({} as never,[]));attempt(()=>new wasm.Exception(new wasm.Tag({parameters:[]}),[1]));`
+  );
+  group("WebAssembly.Exception", payload, {
+    prototype: `print(Object.getPrototypeOf(ex)===wasm.Exception.prototype,wasm.Exception.prototype.constructor===wasm.Exception,
+ Object.prototype.toString.call(ex));attempt(()=>wasm.Exception.prototype.is.call({},tag));`,
+    is: `const other=new wasm.Tag({parameters:['i32','i64','f32','f64','externref']});
+ print(ex.is(tag),ex.is(other),ex.is(wasm.JSTag));attempt(()=>ex.is({} as never));`,
+    getArg: `args[0]=2;args[4]={v:2};print(ex.getArg(tag,0),String(ex.getArg(tag,1)),ex.getArg(tag,2),Object.is(ex.getArg(tag,3),-0),ex.getArg(tag,4)===obj);
+ attempt(()=>ex.getArg(tag,5));attempt(()=>ex.getArg(tag,-1));attempt(()=>ex.getArg(new wasm.Tag({parameters:[]}),0));
+ attempt(()=>ex.getArg(tag,1.5));attempt(()=>ex.getArg(tag,NaN));`,
+    stack: `print(typeof ex.stack);const traced=new wasm.Exception(tag,args,{traceStack:true});print(typeof traced.stack,Boolean(traced.stack),traced.stack===traced.stack);`
+  });
+  run(
+    "WebAssembly.ExceptionOptions.traceStack",
+    tag +
+      `const args=[1,2n,3,4,null];
+ const options:WebAssembly.ExceptionOptions={traceStack:false};const first=new wasm.Exception(tag,args,options);
+ options.traceStack=true;const next=new wasm.Exception(tag,args,options);print(typeof first.stack,typeof next.stack,Boolean(next.stack));`
+  );
+}

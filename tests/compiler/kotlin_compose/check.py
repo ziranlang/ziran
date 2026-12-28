@@ -87,6 +87,7 @@ with tempfile.TemporaryDirectory() as directory:
     host = runpy.run_path(str(HERE.parent / 'kotlin_android_context/check.py'))['host']
     context_host = host(Path(directory))
     for source, expected in [('host-context.ts', 'Host context passed'),
+                             ('pickers.ts', 'Android pickers passed'),
                              ('activity.ts', 'Activity lifecycle passed')]:
         run(COMPILER, 'source', HERE / source, '-o', image)
         run(ROOT / 'spec/zx-spec/build/zx01-check', image)

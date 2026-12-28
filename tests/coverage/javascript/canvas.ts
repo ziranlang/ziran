@@ -157,6 +157,7 @@ export function canvas(p: Probes) {
 // Check observable pixels and ownership before and after transferring a bitmap.
 // Text probes check for ink within the drawing area without depending on a font's exact shape.
 export function canvasTransfers(p: Probes) {
+  bitmapOptions(p);
   const { run, group } = browserProbes(p);
   const offscreen = `const el=new OffscreenCanvas(4,3);`;
   const element = `const el=document.createElement('canvas');`;
@@ -278,4 +279,68 @@ export function canvasTransfers(p: Probes) {
       `const c=document.createElement('canvas').getContext('2d')!;c.font='24px sans-serif';c.${method}('ZX',8,28);const bytes=c.getImageData(0,0,60,36).data;print(bytes.some((x,i)=>i%4===3&&x>0),c.getImageData(80,0,1,1).data[3]);`
     );
   }
+}
+
+// Two solid rows distinguish flips and interpolation without depending on fonts.
+function bitmapOptions(p: Probes) {
+  const { run } = browserProbes(p);
+  const src = `const src=new OffscreenCanvas(3,2), paint=src.getContext('2d')!;
+    paint.fillStyle='#ff0000';paint.fillRect(0,0,3,1);
+    paint.fillStyle='#0000ff';paint.fillRect(0,1,3,1);
+    function pixels(b:ImageBitmap){
+      const view=new OffscreenCanvas(b.width,b.height).getContext('2d')!;
+      view.drawImage(b,0,0);
+      const sample=(y:number)=>view.getImageData(0,y,1,1).data.join(',');
+      print(b.width,b.height,sample(0),sample(b.height-1));b.close();
+    }`;
+  const conversion = `const seen:string[]=[];
+    const options={
+      get resizeWidth(){seen.push('width');return 4;},
+      get resizeHeight(){seen.push('height');return 6;},
+      get resizeQuality(){seen.push('quality');return 'pixelated' as const;},
+      get imageOrientation(){seen.push('flip');return 'flipY' as const;}
+    };
+    const b=await createImageBitmap(src,2,2,-2,-2,options);
+    print(seen.join());pixels(b);
+    for(const args of [[src,0,0,0,2],[src,0,0,2,0],[src,{resizeWidth:-1}],
+      [src,{resizeHeight:4294967296}],[b],[src,{get resizeWidth(){throw new SyntaxError('getter')}}]]){
+      let returned=false;
+      try{const q=Reflect.apply(createImageBitmap,window,args);returned=true;await q;print('accepted');}
+      catch(e){print((e as Error).name,returned);}
+    }`;
+  for (const dim of ["resizeWidth", "resizeHeight"]) {
+    run(
+      "ImageBitmapOptions." + dim,
+      src +
+        (dim === "resizeWidth" ? conversion : "") +
+        `
+      pixels(await createImageBitmap(src,{${dim}:5}));
+      pixels(await createImageBitmap(src,0,0,2,2,{${dim}:3}));
+      try{await createImageBitmap(src,{${dim}:0});print('accepted');}catch(e){print((e as Error).name);}`,
+      true
+    );
+  }
+  run(
+    "ImageBitmapOptions.imageOrientation",
+    src +
+      `
+    pixels(await createImageBitmap(src,{imageOrientation:'flipY'}));
+    pixels(await createImageBitmap(paint.getImageData(0,0,3,2),{imageOrientation:'flipY'}));
+    pixels(await createImageBitmap(src,{imageOrientation:'from-image'}));`,
+    true
+  );
+  run(
+    "ImageBitmapOptions.resizeQuality",
+    src +
+      `
+    for(const quality of ['pixelated','low','medium','high'] as const){
+      const b=await createImageBitmap(src,{resizeHeight:6,resizeQuality:quality});
+      const view=new OffscreenCanvas(b.width,b.height).getContext('2d')!;
+      view.drawImage(b,0,0);const rgba=view.getImageData(3,2,1,1).data;
+      print(rgba[0]===255,rgba[2]>0,rgba[3]);b.close();
+    }
+    try{await createImageBitmap(src,{resizeQuality:'coarse' as ResizeQuality});print('accepted')}
+    catch(e){print((e as Error).name)}`,
+    true
+  );
 }

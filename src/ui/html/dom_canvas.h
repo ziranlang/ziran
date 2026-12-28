@@ -744,38 +744,14 @@ static ZxValue canvas_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return path;
   }
   if (!strcmp(name, "createImageBitmap")) {
-    if (!count) {
-      dom_exception(r, "TypeError", "missing image source");
-    }
-    Canvas *source = canvas_source(r, args[0]);
-    int width =
-        source ? source->width : canvas_integer(field(r, args[0], "width").number);
-    int height =
-        source ? source->height : canvas_integer(field(r, args[0], "height").number);
-    int x = 0, y = 0, w = width, h = height;
-    if (count >= 5) {
-      x = canvas_integer(args[1].number);
-      y = canvas_integer(args[2].number);
-      w = canvas_integer(args[3].number);
-      h = canvas_integer(args[4].number);
-      if (w < 0) {
-        x = canvas_integer((double)x + w);
-        w = -w;
-      }
-      if (h < 0) {
-        y = canvas_integer((double)y + h);
-        h = -h;
-      }
-    }
-    ZxValue image = canvas_new(r, CANVAS_BITMAP, NULL, w, h);
-    Canvas *bitmap = zx_userdata_data(image, &canvas_class);
-    if (source) {
-      canvas_draw_image(bitmap, source, x, y, w, h, 0, 0, w, h);
-    } else {
-      canvas_write_pixels(r, bitmap, args[0], -x, -y, NULL);
+    /* A promise-returning operation rejects even when option conversion throws. */
+    ZxValue result;
+    if (!zx_protected_call(r, zx_native_closure(r, canvas_make_bitmap, NULL, 0), args,
+                           count, &result)) {
+      return zx_promise_reject(r, zx_promise_new(r), result);
     }
     ZxValue promise = zx_promise_new(r);
-    zx_promise_resolve(r, promise, image);
+    zx_promise_resolve(r, promise, result);
     return promise;
   }
   if (count < 2) {

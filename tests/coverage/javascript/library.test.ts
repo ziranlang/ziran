@@ -750,3 +750,15 @@ test("canvas objects expose their own interfaces and reject direct construction"
     "TextMetrics.prototype"
   ]);
 });
+
+test("bitmap resize and orientation cases compare pixels and promise failures", () => {
+  const cases = checkBrowserSelection([
+    "ImageBitmapOptions.resizeWidth",
+    "ImageBitmapOptions.resizeHeight",
+    "ImageBitmapOptions.imageOrientation",
+    "ImageBitmapOptions.resizeQuality"
+  ]);
+  assert.match(cases[0].source, /Reflect.apply/);
+  assert.match(cases[2].source, /flipY/);
+  assert.match(cases[3].source, /getImageData/);
+});

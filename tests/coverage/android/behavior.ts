@@ -436,12 +436,13 @@ try {
     const checkEnum = selected[0].enum_index !== undefined || !!selected[0].enum_names;
     const usesJar = checkType || checkEnum || !!callback;
     const isFunction = !!callback && callback === functionProbe;
-    const moduleIds =
-      callback && selected[0].module
-        ? [...new Set(selected.map((row) => `${row.module}/${row.id.split("#")[0]}`))]
-        : selected[0].module
-          ? selected.map((row) => `${row.module}/${row.id}`)
-          : [];
+    const moduleClasses = new Map<string, string | undefined>();
+    for (const row of selected) {
+      if (row.module) {
+        moduleClasses.set(`${row.module}/${row.id.split("#")[0]}`, row.sdk_sha256);
+      }
+    }
+    const moduleIds = [...moduleClasses.keys()];
     const packageAccess = !!selected[0].access_package;
     const imported = !usesJar && !packageAccess && batch % 2 === 0;
     const owners = usesJar
@@ -535,22 +536,24 @@ try {
         ? [...new Set(selected.map((row) => row.id.split("#")[0]))]
         : [];
     const isolated = !!selected[0].sdk_sha256;
-    const patchRoot = isolated
-      ? path.join(directory, "isolated-modules")
-      : isFunction
-        ? path.join(functionRoot, "modules")
-        : callback && moduleIds.length
-          ? path.join(callbackRoot, "modules")
-          : moduleIds.length
-            ? typeModules
-            : modules;
+    const patchRoot = checkEnum
+      ? path.join(modules, isolated ? "isolated" : "regular")
+      : isolated
+        ? path.join(directory, "isolated-modules")
+        : isFunction
+          ? path.join(functionRoot, "modules")
+          : callback && moduleIds.length
+            ? path.join(callbackRoot, "modules")
+            : moduleIds.length
+              ? typeModules
+              : modules;
     if (isolated) {
       // The loader checks the jar digest for each class. Also bind the exact
       // patch bytes to both the report and the timing capture through finish().
       frozen.addArtifacts(
         Object.fromEntries(
           moduleIds.map((name) => [
-            `isolated/${name}.class`,
+            `${checkEnum ? "enum" : "isolated"}/${name}.class`,
             path.join(patchRoot, `${name}.class`)
           ])
         )
@@ -579,7 +582,7 @@ try {
           "JavaTypeLoader",
           "--sha256",
           id,
-          ...moduleIds.flatMap((name, index) => [name, selected[index].sdk_sha256!])
+          ...moduleIds.flatMap((name) => [name, moduleClasses.get(name)!])
         ]
       : moduleIds.length
         ? [...patches, "-cp", classes, "JavaTypeLoader", jar, id, ...moduleIds]
@@ -624,7 +627,7 @@ try {
       ...(patched.length ? { module_enums: patched } : {}),
       ...(isFunction
         ? { module_functions: moduleIds }
-        : moduleIds.length
+        : moduleIds.length && !checkEnum
           ? callback
             ? { module_callbacks: moduleIds }
             : { module_types: moduleIds }
@@ -728,7 +731,8 @@ try {
     [moduleTypes.filter((row) => !row.sdk_sha256), 320],
     [moduleTypes.filter((row) => row.sdk_sha256), 320],
     [enumsToTest.filter((row) => !row.id.startsWith("java/")), 144],
-    [enumsToTest.filter((row) => row.id.startsWith("java/")), 144]
+    [enumsToTest.filter((row) => row.id.startsWith("java/") && !row.sdk_sha256), 144],
+    [enumsToTest.filter((row) => row.sdk_sha256), 144]
   ] as const) {
     for (let start = 0; start < group.length; start += size) {
       measure(group.slice(start, start + size));

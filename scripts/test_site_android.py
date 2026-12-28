@@ -68,6 +68,20 @@ class AndroidShards(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'callback contracts'):
             site_android.check_dispatch([dict(id='Callbacks0', callbacks=['android/example#foo()V'], sha256='a' * 64)])
 
+    def test_time_unit_needs_its_own_enum_patch(self):
+        owner = 'java/util/concurrent/TimeUnit'
+        other = 'java/util/concurrent/Future$State'
+        key = f'enum/java.base/{owner}.class'
+        digest = site_android.TIME_UNIT_SHA256
+        measurement = {'artifacts': {key: digest}}
+        self.assertTrue(site_android.check_enum_patch([owner], measurement))
+        self.assertFalse(site_android.check_enum_patch([other], measurement))
+        for patches in ({}, {key: 'a' * 64}, {key.replace('enum/', 'isolated/'): digest}):
+            with self.assertRaisesRegex(ValueError, 'TimeUnit enum patch'):
+                site_android.check_enum_patch([owner], {'artifacts': patches})
+        with self.assertRaisesRegex(ValueError, 'TimeUnit enum patch'):
+            site_android.check_enum_patch([owner, other], measurement)
+
     def test_isolated_classes_must_match_the_pinned_jar_and_batch(self):
         names = ['java/util/zip/ZipEntry', 'java/util/zip/ZipFile']
         probe = dict(types=names)

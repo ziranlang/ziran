@@ -95,23 +95,23 @@ integrity without exercising APIs or adding passing credit.
   flag on `java.awt.font.NumericShaper.Range`.
   These probes never invoke Android stub methods. They do not measure an
   Android device's framework class loader, constructors or method behavior.
-- `--enums` selects 1,165 fields and 326 generated methods across 163 enums.
+- `--enums` selects 1,172 fields and 328 generated methods across 164 enums.
   The first 13 non-module entries exercise both nested `javax.net.ssl.SSLEngineResult`
   enums. Their field order and membership differ from JDK 21. The runner sets
   `ZIRAN_JAVA_ENUM_SDK=android-37.0` for these shared names and records the
   profile in reports and benchmarks. With the setting unset or set to `jdk-21`,
   the compiler uses JDK ordering for shared names. `android.*` enums always
-  use the Android table. `--java-enums` isolates 475 fields and 100 methods
-  in 50 `java.*` enums. Each JVM starts with those unmodified class files from
+  use the Android table. `--java-enums` isolates 482 fields and 102 methods
+  in 51 `java.*` enums. Each JVM starts with those unmodified class files from
   the pinned jar in temporary `java.base`, `java.desktop` and `java.sql` module
   patches. The loader checks each selected class resource against the pinned
-  bytes and rejects unpatched host classes. The regular enum patch requires
-  `VarHandle.AccessMode.COUNT` and calls a `TimeUnit` stub. The separate
-  `java-types/TimeUnitProbe.java` reference test checks all seven SDK fields,
-  `values()` and `valueOf()` in isolation. The SDK orders the constants
-  alphabetically, while the JDK orders them by duration. The Android compiler
-  profile still lacks that enum table entry. Neither enum contributes field or
-  method credit to the report. Enum checks add no type credit.
+  bytes and rejects unpatched host classes. The regular loader calls a
+  `TimeUnit` stub, so a separate JVM verifies the pinned `TimeUnit.class`
+  digest before testing all seven fields, `values()` and `valueOf()`. The SDK
+  orders the constants alphabetically, while the JDK orders them by duration.
+  `java-types/TimeUnitProbe.java` checks both profiles. HotSpot needs a private
+  `VarHandle.AccessMode.COUNT` field at startup, so that enum remains untested.
+  Enum checks add no type credit.
   An isolated JVM loads the pinned jar and executes the
   same assertions as ZX. Fields must return the expected name and ordinal.
   `values()` must return distinct arrays with every member in order, and
@@ -247,7 +247,9 @@ for the 33 binary-name lookups recorded in `android-protected.json` and
 `--inherited` for the provider columns in `android-inherited.json`.
 Use `--package-fields` to reproduce `android-package-fields.json` for the
 34 protected fields in five packages. Use `--java-enums` to reproduce the
-module checks in `android-java-enums.json`.
+module checks in `android-java-enums.json`. This five-batch measurement
+verified 584 entries across all four executors. Its seven `TimeUnit` fields
+and two generated methods are separate from the 141-batch full report above.
 The focused report retains all 99,518 entries and leaves every other row
 untested. It cannot replace a full measurement. Omit `--additional` to time
 all supported fields and classes. Full runs use batches of up to 640 fields

@@ -30,7 +30,7 @@ class LoaderTest(unittest.TestCase):
             rejected = subprocess.run(['java', *args], capture_output=True, text=True)
             self.assertNotEqual(rejected.returncode, 0)
             self.assertIn('Unpatched SDK enum', rejected.stderr)
-            patch = modules / 'java.base'
+            patch = modules / 'regular' / 'java.base'
             cmd = ['java', '--patch-module', f'java.base={patch}', *args]
             self.assertEqual(subprocess.check_output(cmd), b'12\n')
             # Change source-file metadata without invalidating JVM bytecode.

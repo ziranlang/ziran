@@ -8,6 +8,7 @@ Enum probes execute compiler-generated methods in the pinned jar.
 import argparse
 from collections import defaultdict
 from functools import cache
+from hashlib import sha256
 import json
 import math
 import os
@@ -65,9 +66,10 @@ def inherited_constants(rows, bases, declared, hidden):
                 del row[key]
 
 
-# The regular enum loader needs AccessMode.COUNT and calls a TimeUnit stub.
-# The isolated TimeUnit reference is tested separately in java-types/.
-BOOT_DEPENDENCIES = {'java/lang/invoke/VarHandle$AccessMode', 'java/util/concurrent/TimeUnit'}
+# HotSpot requires a private AccessMode.COUNT during startup. The archive
+# loader also calls a TimeUnit stub, so verify its patch from a class digest.
+BOOT_DEPENDENCIES = {'java/lang/invoke/VarHandle$AccessMode'}
+ISOLATED_ENUMS = {'java/util/concurrent/TimeUnit'}
 
 
 def enum_module(owner):
@@ -85,7 +87,8 @@ def write_modules(jar, rows, directory):
             if row.get('member') == 'values' and row['id'].startswith('java/'):
                 owner = row['id'].partition('#')[0]
                 entry = owner + '.class'
-                target = directory / enum_module(owner) / entry
+                group = 'isolated' if owner in ISOLATED_ENUMS else 'regular'
+                target = directory / group / enum_module(owner) / entry
                 target.parent.mkdir(exist_ok=True, parents=True)
                 target.write_bytes(archive.read(entry))
 
@@ -103,7 +106,8 @@ def inventory(jar):
             # SdkProbeLoader loads platform classes directly from the pinned jar.
             # The JVM forbids defining classes in java.* from this loader.
             info = {}
-            access, owner, fields, methods = run.parse_class(archive.read(entry), entry, True, info)
+            data = archive.read(entry)
+            access, owner, fields, methods = run.parse_class(data, entry, True, info)
             if not owner.startswith('java/'):
                 bases[owner] = info.pop('bases')
                 declared[owner] = [name.decode('ascii') for _, name, _, _ in fields]
@@ -118,6 +122,8 @@ def inventory(jar):
                 # enum modifiers belong to the alternate enum profile here.
                 info = {'enum_modifiers': info['modifiers']} if enum else {}
             rows.append(dict(id=owner, name=source_owner, kind='type', **info))
+            patch = (dict(module=enum_module(owner), sdk_sha256=sha256(data).hexdigest())
+                     if owner in ISOLATED_ENUMS else {})
             enum_type = f'L{owner};'.encode('ascii')
             enum_names = []
             for flags, name, descriptor, value in fields:
@@ -127,7 +133,7 @@ def inventory(jar):
                 row = dict(id=f'{owner}#{field}:{descriptor.decode("ascii")}',
                            name=f'{source_owner}.{field}', kind='field')
                 if enum and flags & 0x4019 == 0x4019 and descriptor == enum_type:
-                    row.update(owner=source_owner, field=field, enum_index=len(enum_names))
+                    row.update(owner=source_owner, field=field, enum_index=len(enum_names), **patch)
                     enum_names.append(field)
                 if descriptor in TYPES and flags & 0x18 == 0x18 and value is not None:
                     # visible() already excludes private and package-private members.
@@ -156,7 +162,7 @@ def inventory(jar):
                 if (enum and flags & 9 == 9 and (name, descriptor) in (
                         (b'values', b'()[' + enum_type),
                         (b'valueOf', b'(Ljava/lang/String;)' + enum_type))):
-                    row.update(owner=source_owner, member=member, enum_names=enum_names)
+                    row.update(owner=source_owner, member=member, enum_names=enum_names, **patch)
                 rows.append(row)
     inherited_constants(rows, bases, declared, hidden)
     return rows

@@ -63,6 +63,7 @@ class JavaTypesTest(unittest.TestCase):
         self.assertEqual(subprocess.check_output(cmd, text=True), expected)
         host = subprocess.check_output(['java', '-cp', self.root, 'TimeUnitProbe'], text=True)
         self.assertNotEqual(host, expected)
+        self.check_profiles(source, host.encode(), expected.encode())
 
     def assert_rejected(self, command, error):
         result = subprocess.run(command, capture_output=True, text=True)
@@ -77,9 +78,12 @@ class JavaTypesTest(unittest.TestCase):
         subprocess.run(['javac', '-d', self.root, source], check=True)
         jdk = subprocess.check_output(['java', '-cp', self.root, 'EnumFlags'])
         self.assertEqual(jdk, b'16393\n')
+        self.check_profiles(source, jdk, b'16409\n')
+
+    def check_profiles(self, source, jdk, android):
         repo = types.HERE.parents[3]
-        image = self.root / 'flags.zx'
-        for sdk, expected in [(None, jdk), ('jdk-21', jdk), ('android-37.0', b'16409\n')]:
+        image = self.root / 'profile.zx'
+        for sdk, expected in [(None, jdk), ('jdk-21', jdk), ('android-37.0', android)]:
             with self.subTest(sdk=sdk):
                 env = os.environ.copy()
                 env.pop('ZIRAN_JAVA_ENUM_SDK', None)

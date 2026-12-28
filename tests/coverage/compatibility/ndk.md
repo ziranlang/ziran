@@ -510,6 +510,22 @@ Replace a combined report only after both partitions preserve every measured
 ABI, export and check. A saved `--record-moto` result must match the program,
 observer, dependencies and reference binary when consumed by `--use-moto`.
 
+When both x86 timings are already saved, pair a later physical run without
+repeating the host benchmark. Use the host report and timing file from the
+same run. For example, with the three `ioctl` inputs stored in `$TMPDIR`, run
+
+```sh
+python3 -B tests/benchmarks/coverage/android_ndk_pair.py ioctl \
+  --host-report "$TMPDIR/ioctl-host.json" \
+  --host-benchmark "$TMPDIR/ioctl-timings.json" \
+  --use-moto "$TMPDIR/ioctl-arm.json" --output "$TMPDIR/ioctl-paired"
+```
+
+The output directory must be new. The driver rebuilds only the ARM reference
+and verifies its identity against the receipt. It checks every original host
+row and sample series before writing `report.json` and `benchmark.json`.
+The LP32 and system library suites use their own drivers.
+
 ## Socket and pipe reference groups
 
 `python3 -B tests/coverage/compatibility/ndk_transport_reference.py` checks

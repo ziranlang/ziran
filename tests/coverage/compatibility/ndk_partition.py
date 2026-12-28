@@ -18,6 +18,11 @@ READINESS = frozenset({'epoll_pwait2', 'epoll_pwait2_64'})
 SOCKET_LISTEN = frozenset({'listen'})
 PIPE_TRANSFERS = frozenset({'splice', 'tee', 'vmsplice'})
 
+# Android 9 differs on delivery of real-time signals via kill and on
+# IN_MASK_CREATE when a watch already exists. Keep each full export intact.
+PROCESS_SIGNAL = frozenset({'kill'})
+WATCH_CREATION = frozenset({'inotify_add_watch'})
+
 
 class Partition:
     def __init__(self, probe, names, *, include):

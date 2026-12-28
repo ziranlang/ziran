@@ -76,7 +76,13 @@ class NdkProbes(unittest.TestCase):
                     self.assertEqual(getattr(original, 'MODULE_INPUTS', ()), getattr(probe, 'MODULE_INPUTS', ()))
                     self.assertTrue(set(original.INPUTS).issubset(probe.INPUTS))
 
-    def test_socket_and_pipe_partitions_keep_whole_exports_and_exact_checks(self):
+    def test_kernel_differences_keep_whole_exports_and_exact_checks(self):
+        import ndk_notify
+        import ndk_processkill
+        import ndk_senders
+        import ndk_sigdelivery
+        import ndk_watchadd
+        import ndk_watchqueues
         import ndk_filelocks
         import ndk_listeners
         import ndk_pipes
@@ -85,6 +91,8 @@ class NdkProbes(unittest.TestCase):
         import ndk_splices
 
         for complete, common, specific, names, counts in [
+            (ndk_notify, ndk_watchqueues, ndk_watchadd, {'inotify_add_watch'}, (17, 28)),
+            (ndk_senders, ndk_sigdelivery, ndk_processkill, {'kill'}, (30, 7)),
             (ndk_sockets, ndk_socketops, ndk_listeners, {'listen'}, (128, 3)),
             (ndk_pipes, ndk_filelocks, ndk_splices, {'splice', 'tee', 'vmsplice'}, (27, 54)),
         ]:
@@ -99,6 +107,7 @@ class NdkProbes(unittest.TestCase):
                     self.assertEqual(sum(map(len, part.groups().values())), count)
                     self.assertTrue(set(complete.INPUTS).issubset(part.INPUTS))
                     self.assertIn(complete, part.INPUTS)
+                    self.assertEqual(getattr(part, 'MODULE_INPUTS', ()), getattr(complete, 'MODULE_INPUTS', ()))
                     self.assertEqual(part.LIBRARIES, complete.LIBRARIES)
                     with self.assertRaises(ValueError):
                         part.parse('')

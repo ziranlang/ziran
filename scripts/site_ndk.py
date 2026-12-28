@@ -34,18 +34,30 @@ try:
     import ndk_sync
     import ndk_memstreams
     import ndk_pipes
+    import ndk_filelocks
+    import ndk_splices
     import ndk_timers
     import ndk_finalizers
     import ndk_environment
     import ndk_memfd
     import ndk_sockets
+    import ndk_socketops
+    import ndk_listeners
     import ndk_accounts
     import ndk_cxxabi
+    import ndk_assertions
+    import ndk_ioctl
+    import ndk_ifrelease
+    import ndk_logmask
     import ndk_nodes
     import ndk_volumes
     import ndk_metadata
     import ndk_notify
+    import ndk_watchqueues
+    import ndk_watchadd
     import ndk_senders
+    import ndk_sigdelivery
+    import ndk_processkill
     import ndk_messages
     import ndk_libstate
     import ndk_resstate
@@ -114,6 +126,10 @@ SYSTEM_REFERENCES = {
     ndk_mediaformat: media_reference,
     ndk_engine: engine_reference,
 }
+SOCKETS_PROBES = (ndk_sockets, ndk_socketops, ndk_listeners)
+PIPES_PROBES = (ndk_pipes, ndk_filelocks, ndk_splices)
+NOTIFY_PROBES = (ndk_notify, ndk_watchqueues, ndk_watchadd)
+SENDERS_PROBES = (ndk_senders, ndk_sigdelivery, ndk_processkill)
 FILE_PROBES = (ndk_files, ndk_fileops, ndk_linkmeta)
 STORAGE_PROBES = (ndk_storage, ndk_storeops, ndk_storekernel)
 READINESS_PROBES = (ndk_readiness, ndk_waitops, ndk_pwait2)
@@ -189,15 +205,15 @@ def validate(report, *, probe=None):
         expected.update(Path(module.__file__).name for module in modules)
         if probe in (
             ndk_special, ndk_traps, ndk_objects, ndk_signals, ndk_console, ndk_quick,
-            *STORAGE_PROBES, *READINESS_PROBES, ndk_sync, ndk_memstreams, ndk_pipes, ndk_timers,
-            ndk_finalizers, ndk_environment, ndk_memfd, ndk_sockets, ndk_accounts, ndk_numeric,
+            *STORAGE_PROBES, *READINESS_PROBES, ndk_sync, ndk_memstreams, *PIPES_PROBES, ndk_timers,
+            ndk_finalizers, ndk_environment, ndk_memfd, *SOCKETS_PROBES, ndk_accounts, ndk_numeric,
             ndk_services, ndk_diagnostics, ndk_err, ndk_errx, ndk_verr, ndk_verrx, ndk_zones,
             ndk_calendar, ndk_time64, ndk_pathparts, ndk_back, ndk_filenames, ndk_priorities, ndk_randomdraws,
             ndk_randomflags, ndk_questions, ndk_loc, ndk_pathlimits, ndk_hostnames, ndk_deflate,
-            ndk_inflate, ndk_cxxabi, ndk_nodes, ndk_metadata, ndk_notify, ndk_senders, ndk_messages,
+            ndk_inflate, ndk_cxxabi, ndk_nodes, ndk_metadata, *NOTIFY_PROBES, *SENDERS_PROBES, ndk_messages,
             ndk_libstate, ndk_resstate, ndk_properties, ndk_limits, ndk_namedsem, ndk_hostfile, ndk_logins,
             ndk_intervals, ndk_mappings, ndk_semops, ndk_interfaces, ndk_ttypairs, ndk_ttycontrols,
-            ndk_volumes, ndk_codetables, ndk_trees,
+            ndk_volumes, ndk_codetables, ndk_trees, ndk_assertions, ndk_ioctl, ndk_ifrelease, ndk_logmask,
             ndk_alignment, ndk_machine, ndk_printq, ndk_rrtext, ndk_regex, *FILE_PROBES, ndk_zlib, ndk_gzip,
         ):
             expected.update(('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'))
@@ -276,14 +292,14 @@ def validate(report, *, probe=None):
         if probe is ndk_messages:
             expected.update(('compiled_main.c', 'sys/ipc.h', 'sys/msg.h', '__identity.h', '__filesystem.h',
                              'sched.h', 'limits.h', 'unistd.h', 'errno.h', *probe.MODULE_INPUTS))
-        if probe is ndk_senders:
+        if probe in SENDERS_PROBES:
             expected.update(('compiled_main.c', 'signal.h', '__signal_core.h', '__signal_mask.h', '__signal_wait.h',
                              '__sigval.h', '__signal_queue.h', '__signal_calls.h', '__fd_channels.h',
                              '__descriptors.h', '__identity.h', 'sys/signalfd.h', 'pthread.h', 'errno.h',
                              'unistd.h', *probe.MODULE_INPUTS))
-        if probe is ndk_notify:
+        if probe in NOTIFY_PROBES:
             expected.update(('sys/inotify.h', '__notify_events.h', '__notify_queue.h', '__fd_io.h', 'stdio.h', 'poll.h'))
-        if probe in (ndk_nodes, ndk_metadata, ndk_notify):
+        if probe in (ndk_nodes, ndk_metadata, *NOTIFY_PROBES):
             expected.update(('compiled_main.c', '__descriptors.h', '__fd_channels.h', '__filesystem.h',
                              '__paths.h', '__file_types.h', 'sys/stat.h', 'fcntl.h', 'unistd.h', 'errno.h'))
         if probe is ndk_volumes:
@@ -294,10 +310,14 @@ def validate(report, *, probe=None):
             expected.update(('__fifo.h', '__pipe_spans.h', '__fd_io.h', 'dirent.h', 'poll.h', 'stdio.h'))
         if probe is ndk_metadata:
             expected.update(('__file_owner.h', '__identity.h', '__statx.h', '__utimens.h', *probe.MODULE_INPUTS))
-        if probe is ndk_interfaces:
+        if probe is ndk_assertions:
+            expected.update(('compiled_main.c', 'assert.h', '__environment.h', 'stdlib.h', 'stdio.h'))
+        if probe is ndk_logmask:
+            expected.update(('compiled_main.c', 'syslog.h', 'errno.h'))
+        if probe in (ndk_interfaces, ndk_ifrelease):
             expected.update(('compiled_main.c', '__host_info.h', 'net/if.h', 'ifaddrs.h', 'netdb.h',
                              'arpa/inet.h', 'netinet/in.h', 'sys/socket.h', 'errno.h', *probe.MODULE_INPUTS))
-        if probe in (ndk_ttypairs, ndk_ttycontrols):
+        if probe in (ndk_ttypairs, ndk_ttycontrols, ndk_ioctl):
             expected.update(('compiled_main.c', '__host_info.h', 'pty.h', 'sys/ioctl.h', 'termios.h',
                              '__terminal.h', '__descriptors.h', '__pathconf.h', '__fd_io.h', '__fd_space.h',
                              'unistd.h', 'fcntl.h', 'stdlib.h', 'errno.h', *probe.MODULE_INPUTS))
@@ -328,7 +348,7 @@ def validate(report, *, probe=None):
         if probe is ndk_memfd:
             expected.update(('compiled_main.c', 'linux/memfd.h', 'sys/mman.h', 'sys/stat.h',
                              '__fd_space.h', '__fd_channels.h', '__splice.h', '__pipe_spans.h'))
-        if probe is ndk_sockets:
+        if probe in SOCKETS_PROBES:
             expected.update(('compiled_main.c', 'sys/socket.h', 'sys/un.h', 'sys/uio.h', 'netinet/in.h',
                              '__iovec.h', '__fd_channels.h', '__fd_socket.h', '__socket_messages.h',
                              '__socket_names.h', 'poll.h', 'sys/epoll.h', 'signal.h'))
@@ -336,7 +356,7 @@ def validate(report, *, probe=None):
             expected.update(('compiled_main.c', 'unistd.h', '__descriptors.h', '__fd_io.h', 'stdlib.h'))
         if probe is ndk_environment:
             expected.update(('compiled_main.c', '__environment.h', 'stdlib.h', 'unistd.h', 'errno.h'))
-        if probe is ndk_pipes:
+        if probe in PIPES_PROBES:
             expected.update(('compiled_main.c', 'sys/file.h', 'sys/uio.h', 'signal.h', '__fd_channels.h',
                              '__iovec.h', '__pipe_spans.h', '__splice.h', '__file_locks.h', '__fd_transfer.h'))
         if probe is ndk_timers:
@@ -361,7 +381,8 @@ def validate(report, *, probe=None):
                              'sys/sendfile.h', 'sys/uio.h', 'linux/close_range.h', 'linux/fs.h', 'android/fdsan.h', 'linux/xattr.h', 'sys/xattr.h'))
         if probe is ndk_signals:
             expected.update(('signal.h', '__sigset.h', '__signal_mask.h', 'setjmp.h', 'stdlib.h', 'errno.h'))
-        if probe in (*FILE_PROBES, *STORAGE_PROBES, *READINESS_PROBES, ndk_memstreams, ndk_pipes, ndk_timers, ndk_memfd, ndk_sockets, ndk_gzip):
+        if probe in (*FILE_PROBES, *STORAGE_PROBES, *READINESS_PROBES, ndk_memstreams,
+                     *PIPES_PROBES, ndk_timers, ndk_memfd, *SOCKETS_PROBES, ndk_gzip):
             expected.update(('fcntl.h', 'unistd.h', 'stdio.h', '__filesystem.h', '__paths.h', '__file_types.h',
                              '__descriptors.h', '__fd_io.h', '__at_ops.h', 'errno.h'))
         if probe in FILE_PROBES:
@@ -547,6 +568,8 @@ def check_benchmark(evidence, recorded):
     """Bind launch timings to the exact programs and checks used for coverage."""
     cases = sum(len(row.get('arguments', ())) for row in evidence['results'])
     metric = 'Launch to exit including stdout, one warmup then nine rotating rounds'
+    if 'ndk_assertions.py' in evidence['inputs']:
+        metric += '. Each round observes nine signal exits and one ordinary exit control'
     if targets.ARM in evidence['abis']:
         metric += '. ARMv7 measured separately including USB ADB transport'
     if (recorded.get('metric') != metric or not isinstance(recorded.get('host'), str)

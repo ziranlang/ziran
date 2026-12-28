@@ -101,6 +101,8 @@ function page() {
       cube: read(72, 42, 128)
     };
     out.realDraws = module._test_real_draws();
+    out.sampled = read(105, 4, 128);
+    out.alignedWidth = module._test_three_width();
     out.text = ink(4, 100, 44, 28, 128);
     out.editor = ink(38, 62, 48, 18, 128);
     out.emoji = ink(86, 104, 22, 22, 128);
@@ -133,6 +135,8 @@ function page() {
     // At 125% the glyph origin and the SVG's inset edge land on half pixels.
     // Compare the glyph coverage with Canvas2D before texture filtering.
     module._test_present(160, 160, 1, 0, 1.25);
+    out.rounded = read(130, 5, 160);
+    out.fractionalWidth = module._test_three_width();
     out.iconEdge = [read(142, 57, 160)[1], read(143, 57, 160)[1]];
     const ref = new OffscreenCanvas(48, 32).getContext("2d", {
       willReadFrequently: true
@@ -304,6 +308,18 @@ try {
     near(result.pixels.corner, [0, 0, 0], "rounded corner");
     near(result.pixels.glyph, [255, 255, 255], "glyph atlas");
     near(result.pixels.image, [0, 0, 255], "shared image");
+    assert.equal(
+      result.alignedWidth,
+      24,
+      "resolve all four samples during composition"
+    );
+    assert.equal(
+      result.fractionalWidth,
+      30,
+      "resolve two rows for a fractional height"
+    );
+    near(result.sampled, [128, 128, 0], "average four samples");
+    near(result.rounded, [126, 129, 0], "interpolate resolved rows");
     near(result.pixels.three, [0, 255, 0], "Three framebuffer");
     assert.equal(result.viewportQueries, 0, "Three already knows its viewport");
     near(result.pixels.half, [128, 0, 0], "opacity group");

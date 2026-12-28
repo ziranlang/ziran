@@ -20,6 +20,9 @@ typedef struct {
    * completed color target until trim. Pending draws must not return
    * GPU_THREE_COMPLETE. This provider resolves its own depth offscreen. */
   uint64_t (*three_serial)(void *frame);
+  /* Draw the original sample grid into a depth-backed texture. The compositor
+   * resolves it with one linear lookup per aligned output pixel. */
+  int (*three_samples)(void *, void *, unsigned framebuffer, int width, int height);
 } GpuRenderHost;
 
 GpuRenderer *gpu_renderer_create(const GpuRenderHost *, char *, size_t);

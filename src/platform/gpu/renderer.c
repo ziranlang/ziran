@@ -118,7 +118,7 @@ struct GpuRenderer {
 #endif
   unsigned last_target;
   int output_w, output_h, limit, texture_limit, three_limit;
-  Program general, simple, fill, effect;
+  Program general, simple, fill, effect, rows;
   char *effect_source;
   GLint effect_params;
   GLint fill_pixel;
@@ -967,6 +967,7 @@ void gpu_renderer_destroy(GpuRenderer *r) {
   glDeleteBuffers(VERTEX_BUFFERS, r->buffer);
   glDeleteVertexArrays(VERTEX_BUFFERS, r->vao);
   glDeleteProgram(r->general.program);
+  glDeleteProgram(r->rows.program);
   glDeleteProgram(r->simple.program);
   glDeleteProgram(r->fill.program);
   glDeleteProgram(r->effect.program);
@@ -1447,16 +1448,10 @@ static int upload(GpuRenderer *r, const GpuScene *s, int w, int h, int defer) {
 }
 
 /* Animation replaces lookup data and uniforms, never the linked program. */
-static int effect_program(GpuRenderer *r, const char *source) {
-  if (r->effect_source && !strcmp(source, r->effect_source)) {
-    return 1;
-  }
+static int build_effect(GpuRenderer *r, Program *out, const char *source) {
   size_t n = strlen(fragment_source) + strlen(source) + 32;
   char *body = malloc(n);
-  char *key = strdup(source);
-  if (!body || !key) {
-    free(body);
-    free(key);
+  if (!body) {
     return fail(r, "GPU effect allocation failed");
   }
   snprintf(body, n, "#define PROCEDURAL\n%s\n%s", fragment_source, source);
@@ -1466,8 +1461,25 @@ static int effect_program(GpuRenderer *r, const char *source) {
   glDeleteShader(vs);
   free(body);
   if (!ok) {
-    free(key);
     glDeleteProgram(next.program);
+    return -1;
+  }
+  *out = next;
+  r->current = NULL;
+  return 1;
+}
+
+static int effect_program(GpuRenderer *r, const char *source) {
+  if (r->effect_source && !strcmp(source, r->effect_source)) {
+    return 1;
+  }
+  char *key = strdup(source);
+  if (!key) {
+    return fail(r, "GPU effect allocation failed");
+  }
+  Program next;
+  if (build_effect(r, &next, source) < 0) {
+    free(key);
     return -1;
   }
   free(r->effect_source);
@@ -1960,6 +1972,36 @@ static ThreeTarget *three_target(GpuRenderer *r, uint64_t serial, size_t batch, 
   return same ? same : oldest;
 }
 
+/* Linear sampling halfway between the four original samples is the same
+ * resolve as the 2:1 linear blit. For a rounded viewport height, interpolate
+ * between two resolved rows using exactly the original texture coordinates. */
+static int aligned_three(const GpuScene *s, const GpuBatch *b, float sx, float sy,
+                         int w, int h) {
+  const GpuVertex *v = s->vertices + b->first;
+  float x = v->position[0] * sx, y = v->position[1] * sy;
+  if (b->count != 6 || x != floorf(x) || y != floorf(y)) {
+    return 0;
+  }
+  float extent = (v[5].position[1] - v[0].position[1]) * sy;
+  if (ceilf(extent) != h) {
+    return 0;
+  }
+  for (int i = 0; i < 6; i++) {
+    if (v[i].position[0] * sx != x + v[i].uv[0] * w ||
+        v[i].position[1] * sy != y + (1 - v[i].uv[1]) * extent) {
+      return 0;
+    }
+  }
+  return extent == h ? 1 : 2;
+}
+
+static const char *resolve_rows =
+    "vec4 shade(vec2 uv,vec2 extent){float h=float(textureSize(image,0).y/2);"
+    "float y=clamp(uv.y*h-.5,0.,h-1.);float row=floor(y);"
+    "vec4 a=texture(image,vec2(uv.x,(row+.5)/h));"
+    "vec4 b=texture(image,vec2(uv.x,(min(row+1.,h-1.)+.5)/h));"
+    "return mix(a,b,y-row);}";
+
 static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h,
                        const float *span, float sx, float sy, int partial) {
   /* Include pixels added by outward rounding and the antialias margin. */
@@ -1977,6 +2019,7 @@ static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, i
   for (size_t i = 0; i < s->batch_count; i++) {
     const GpuBatch *b = &s->batches[i];
     GLuint tex = 0;
+    int samples = 0;
     if (b->kind == GPU_GROUP_BEGIN) {
       if (partial && !touches(b->bounds, repair)) {
         i = (size_t)b->end;
@@ -2030,6 +2073,14 @@ static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, i
       }
       int tw = (int)width, th = (int)height;
       uint64_t serial = r->host.three_serial ? r->host.three_serial(b->three) : 0;
+      if (r->host.three_samples && !b->three_single_sample && !serial &&
+          tw <= r->limit / 2 && th <= r->limit / 2) {
+        samples = aligned_three(s, b, sx, sy, tw, th);
+      }
+      if (samples) {
+        tw *= 2;
+        th *= 2;
+      }
       ThreeTarget *slot = three_target(r, serial, i, tw, th);
       Target *color = &slot->color;
       slot->used = ++r->three_draws;
@@ -2037,7 +2088,7 @@ static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, i
       if (!serial || slot->serial != serial || color->w != tw || color->h != th) {
         slot->serial = 0;
         /* A single-sample canvas draws directly into the cached texture. */
-        int need_depth = b->three_single_sample || !r->host.three_serial;
+        int need_depth = samples || b->three_single_sample || !r->host.three_serial;
         if (target(r, color, tw, th, need_depth) < 0) {
           return -1;
         }
@@ -2051,7 +2102,8 @@ static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, i
         glStencilMask(~0u);
         glClearColor(0, 0, 0, 0);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-        int result = r->host.three(r->host.user, b->three, color->framebuffer, tw, th);
+        int result = (samples ? r->host.three_samples : r->host.three)(
+            r->host.user, b->three, color->framebuffer, tw, th);
         if (!result) {
           return fail(r, "Three GPU callback failed");
         }
@@ -2080,7 +2132,14 @@ static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, i
       continue;
     }
     const GpuImage *image = texture ? s->textures[b->texture].image : NULL;
-    if (image && image->fragment) {
+    if (samples == 2) {
+      if (!r->rows.program && build_effect(r, &r->rows, resolve_rows) < 0) {
+        return -1;
+      }
+      set_clips(r, b, &settled, &r->rows);
+      glUniform2f(r->rows.size, span[0], span[1]);
+      draw_tile(r, tex, NULL, range.first, range.count);
+    } else if (image && image->fragment) {
       if (texture->tile_count) {
         return fail(r, "fragment lookup exceeds GPU texture limit");
       }

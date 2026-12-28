@@ -6,6 +6,8 @@ def appId = providers.gradleProperty('appId').get()
 // Exact Maven libraries that the image's host services name.
 def mavenList = file('../services.maven')
 def libraries = mavenList.exists() ? mavenList.readLines().findAll().unique() : []
+// Resource numbers compiled into a Kotlin image.
+def resourceIds = file('resources.ids')
 def appTarget = providers.gradleProperty('targetSdkVersion').get().toInteger()
 
 android {
@@ -26,6 +28,9 @@ android {
         jniLibs.srcDirs = ['../apk/lib']
     }
 
+    if (resourceIds.exists()) {
+        androidResources.additionalParameters '--stable-ids', resourceIds.absolutePath
+    }
     packaging.jniLibs.useLegacyPackaging = true
     if (libraries) {
         compileOptions {

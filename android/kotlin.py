@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+import android_resources
 import room_schema
 
 
@@ -41,6 +42,16 @@ def main():
             metadata = Path(temp) / 'RoomSchema.kt'
             metadata.write_text(room_schema.generate(Path(schemas)), encoding='utf-8')
             sources.append(metadata)
+        resources = os.getenv('ZIRAN_ANDROID_RES')
+        namespace = os.getenv('ZIRAN_ANDROID_NAMESPACE')
+        if resources and namespace:
+            # The image holds resource numbers. Packaging keeps them with this list.
+            api = os.getenv('ZIRAN_ANDROID_TARGET_SDK') or '35'
+            bindings, _ = android_resources.link(Path(resources), namespace, api, Path(temp))
+            sources.append(bindings)
+            rows = [row.split() for row in bindings.with_suffix('.txt').read_text().splitlines()]
+            (args.o.parent / 'resources.ids').write_text(''.join(
+                f'{namespace}:{kind}/{name} = {number}\n' for _, kind, name, number in rows))
         image = Path(temp) / 'app.zx'
         result = subprocess.run([compiler, 'source', *sources, '-o', image])
         if result.returncode:

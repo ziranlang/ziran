@@ -99,7 +99,7 @@ prepare_build_directory() {
     for directory in assets libs symbols apk classes dex launcher-res manifest-tree gplay/src; do
         rm -rf "$BUILD/$directory"
     done
-    rm -f "$BUILD/app.ll" "$BUILD/units.list" "$BUILD"/module-*.ll "$BUILD"/bindings-*.ll
+    rm -f "$BUILD/app.ll" "$BUILD/units.list" "$BUILD/resources.ids" "$BUILD"/module-*.ll "$BUILD"/bindings-*.ll
 }
 prepare_build_directory
 ENTRY=$(basename "$APP")
@@ -909,6 +909,9 @@ done
 if [ "$EDITION" = gplay ] || [ "$USES_MAVEN" = 1 ]; then
     package=$(sh android/gplay.sh "$BUILD" "$SDK" "$MANIFEST" "$RES" \
         "$TARGET_SDK" "$VERSION_CODE" "$VERSION_NAME" "$SIGNING" "$OUTPUT" "${ZIRAN_ANDROID_PACKAGE:-}" "$BUNDLE" "$MIN_SDK")
+    if [ -f "$BUILD/resources.ids" ] && [ -z "$BUNDLE" ]; then
+        python3 android/resource_ids.py "$BT/aapt2" "$OUTPUT" "$BUILD/resources.ids"
+    fi
     echo "built $OUTPUT"
     install_apk "$package"
     exit 0
@@ -925,6 +928,7 @@ if [ -n "$RES" ]; then
     set -- "$@" "$BUILD/resources.zip"
 fi
 
+if [ -f "$BUILD/resources.ids" ]; then set -- "$@" --stable-ids "$BUILD/resources.ids"; fi
 # The runtime reads the image in place. Compressed, it would have to unpack it first.
 "$BT/aapt2" link -o $BUILD/ziran-unsigned.apk -0 .zx \
     -I "$JAR" \
@@ -934,6 +938,10 @@ fi
     --min-sdk-version "$MIN_SDK" --target-sdk-version "$TARGET_SDK" \
     --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
     ${ZIRAN_ANDROID_PACKAGE:+--rename-manifest-package "$ZIRAN_ANDROID_PACKAGE"}
+
+if [ -f "$BUILD/resources.ids" ]; then
+    python3 android/resource_ids.py "$BT/aapt2" "$BUILD/ziran-unsigned.apk" "$BUILD/resources.ids"
+fi
 
 rm -rf "$BUILD/classes" "$BUILD/dex"
 mkdir -p "$BUILD/classes" "$BUILD/dex"

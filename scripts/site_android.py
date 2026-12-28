@@ -50,6 +50,19 @@ def module_enums(probe):
     return owners
 
 
+TIME_UNIT = 'java/util/concurrent/TimeUnit'
+TIME_UNIT_SHA256 = '742ee0bb94bd2737cd198f4f016df0f77542a75952a519ce6818a7aa79deb00d'
+
+
+def check_enum_patch(owners, measurement):
+    if TIME_UNIT not in owners:
+        return False
+    key = f'enum/java.base/{TIME_UNIT}.class'
+    if owners != [TIME_UNIT] or measurement['artifacts'].get(key) != TIME_UNIT_SHA256:
+        raise ValueError('Invalid isolated Android TimeUnit enum patch')
+    return True
+
+
 def check_readers(probe, packages, jar_digest):
     readers = probe.get('package_sources', {})
     required = {packages[key] for key in probe['fields'] if key in packages}
@@ -263,10 +276,12 @@ def read_report():
     packages = {r['id']: r['access_package'] for r in rows if r.get('access_package')}
     for probe in report['probes']:
         check_readers(probe, packages, pin['sha256'])
-        patched.update(module_enums(probe))
+        owners = module_enums(probe)
+        patched.update(owners)
+        isolated_enum = check_enum_patch(owners, measurement)
         function = check_functions(probe, measurement)
         java_callback = check_java_callbacks(probe, measurement)
-        module = check_modules(probe, measurement) or function or java_callback
+        module = check_modules(probe, measurement) or function or java_callback or isolated_enum
         kinds = [key for key in ('types', 'enums', 'callbacks') if key in probe]
         if kinds:
             key = kinds[0]

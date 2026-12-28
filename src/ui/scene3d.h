@@ -160,6 +160,10 @@ typedef struct Scene3d {
   int single_sample; /* Skip the default 2x2 grid when antialiasing is off. */
   int multisample;   /* Four coverage samples with one shader run per pixel. */
   float dpr;         /* Zero uses the viewport scale. Dimensions stay logical. */
+  /* The hash that layout computed. It holds only while hashed points at this
+   * scene, since a copy can be edited. */
+  uint64_t frame_hash;
+  const struct Scene3d *hashed;
   float view[16];
   float projection[16];
   float camera_world[16];

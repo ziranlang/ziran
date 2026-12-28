@@ -274,9 +274,26 @@ static void register_target(Layout *layout, int index) {
 /* Keep exact input bytes, rather than a hash: a collision must never retain
  * an old pose or attribute buffer. No dependency stores a borrowed pointer. */
 typedef struct {
-  unsigned char *data;
-  size_t size;
+  const unsigned char *retained; /* The last inputs while they still match. */
+  size_t retained_size;
+  unsigned char *data; /* Written from the first difference on. */
+  size_t size, capacity;
 } GeometryInputs;
+
+/* The retained bytes end or differ here. Copy the ones that matched. */
+static void input_differs(GeometryInputs *inputs) {
+  inputs->capacity = inputs->retained_size > 512 ? inputs->retained_size : 512;
+  if (inputs->capacity < inputs->size) {
+    inputs->capacity = inputs->size;
+  }
+  inputs->data = malloc(inputs->capacity);
+  if (!inputs->data) {
+    scene3d_fail("cannot allocate 3D geometry inputs");
+  }
+  if (inputs->size) {
+    memcpy(inputs->data, inputs->retained, inputs->size);
+  }
+}
 
 static void input_bytes(GeometryInputs *inputs, const void *data, size_t size) {
   if (!size) {
@@ -285,13 +302,26 @@ static void input_bytes(GeometryInputs *inputs, const void *data, size_t size) {
   if (size > SIZE_MAX - inputs->size) {
     scene3d_fail("3D geometry inputs are too large");
   }
-  unsigned char *next = realloc(inputs->data, inputs->size + size);
-  if (!next) {
-    scene3d_fail("cannot allocate 3D geometry inputs");
+  if (!inputs->data) {
+    if (size <= inputs->retained_size - inputs->size &&
+        !memcmp(inputs->retained + inputs->size, data, size)) {
+      inputs->size += size;
+      return;
+    }
+    input_differs(inputs);
   }
-  inputs->data = next;
-  memcpy(next + inputs->size, data, size);
-  inputs->size += size;
+  size_t needed = inputs->size + size;
+  if (needed > inputs->capacity) {
+    size_t capacity = needed > SIZE_MAX / 2 ? needed : needed * 2;
+    unsigned char *next = realloc(inputs->data, capacity);
+    if (!next) {
+      scene3d_fail("cannot allocate 3D geometry inputs");
+    }
+    inputs->data = next;
+    inputs->capacity = capacity;
+  }
+  memcpy(inputs->data + inputs->size, data, size);
+  inputs->size = needed;
 }
 
 #define INPUT(value) input_bytes(inputs, &(value), sizeof(value))
@@ -335,7 +365,10 @@ static void prepare_geometry(Bundle *b, int index, int primitive) {
     s->primitive = primitive;
     return;
   }
-  GeometryInputs value = {0}, *inputs = &value;
+  GeometryInputs value = {.retained = s->geometry_inputs,
+                          .retained_size =
+                              s->geometry_inputs ? s->geometry_inputs_size : 0},
+                 *inputs = &value;
   INPUT(primitive);
   INPUT(mesh->kind);
   input_array(inputs, mesh->bone_matrices, mesh->bone_count * 16,
@@ -350,10 +383,11 @@ static void prepare_geometry(Bundle *b, int index, int primitive) {
     }
     input_node(inputs, attribute);
   }
-  if (s->geometry_inputs && s->geometry_inputs_size == value.size &&
-      !memcmp(s->geometry_inputs, value.data, value.size)) {
-    free(value.data);
-  } else {
+  /* A shorter description can match the start of the retained one. */
+  if (!value.data && value.size != value.retained_size) {
+    input_differs(inputs);
+  }
+  if (value.data) {
     if (s->geometry_inputs) {
       scene3d_geometry_clear(&s->geometry);
       s->geometry_ready = 0;
@@ -626,6 +660,7 @@ static void compute_scene(Bundle *b, int index, int x, int y, int width, int hei
   }
 
   Scene3d *scene = &root->scene;
+  scene->hashed = NULL;
   scene->draw_count = 0;
   scene->light_count = 0;
   scene->has_background = 0;
@@ -726,10 +761,15 @@ static void compute_scene(Bundle *b, int index, int x, int y, int width, int hei
   }
 }
 
+/* The damage check and the GPU snapshot of this frame ask for it again. */
+static void retain_hash(Scene3dNode *root) {
+  root->rendered_hash = root->scene.frame_hash = scene3d_frame_hash(&root->scene);
+  root->scene.hashed = &root->scene;
+}
+
 void scene3d_layout(Bundle *b, int index, int x, int y, int width, int height) {
   compute_scene(b, index, x, y, width, height);
-  b->node[index].scene3d->rendered_hash =
-      scene3d_frame_hash(&b->node[index].scene3d->scene);
+  retain_hash(b->node[index].scene3d);
   if (width <= 0 || height <= 0) {
     return;
   }
@@ -782,7 +822,7 @@ int scene3d_refresh(Bundle *b, int index) {
   }
   uint64_t previous = root->rendered_hash;
   compute_scene(b, index, image->x, image->y, image->w, image->h);
-  root->rendered_hash = scene3d_frame_hash(&root->scene);
+  retain_hash(root);
   image->scene3d = &root->scene;
   image->scene_dpr = root->scene.dpr;
   image->scene_single_sample = root->scene.single_sample;
@@ -1130,6 +1170,9 @@ static uint64_t hash_material(uint64_t hash, const Scene3dMaterial *m) {
 }
 
 uint64_t scene3d_frame_hash(const Scene3d *scene) {
+  if (scene->hashed == scene) {
+    return scene->frame_hash;
+  }
   uint64_t hash = 14695981039346656037ull;
   int flags[] = {scene->width,          scene->height,        scene->orthographic,
                  scene->has_background, scene->has_fog,       scene->tone_mapping,

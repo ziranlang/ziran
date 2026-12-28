@@ -344,6 +344,13 @@ static ZxValue decode_image(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 static ZxValue read_image(ZxRuntime *r, Node *node, const char *name) {
+  if (!strcmp(name, "x") || !strcmp(name, "y")) {
+    page_open();
+    const LayoutBox *box = layout(r, node);
+    double at = box ? (*name == 'x' ? box->x : box->y) : 0;
+    page_close();
+    return zx_number(round(at));
+  }
   if (!strcmp(name, "decode")) {
     return zx_native_closure(r, decode_image, &node->self, 1);
   }

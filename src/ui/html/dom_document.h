@@ -222,10 +222,17 @@ static int call_document(ZxRuntime *r, Node *node, const char *name,
   } else if (!strcmp(name, "hasFocus")) {
     *result = zx_boolean(node->self.heap == host_state(r).heap->items[0].heap);
   } else if (token_in("queryCommandSupported queryCommandEnabled queryCommandState "
-                      "queryCommandIndeterm execCommand",
+                      "queryCommandIndeterm queryCommandValue execCommand",
                       name)) {
     need_arguments(r, "Document", name, count, 1);
-    *result = zx_boolean(0); /* This host edits no text by command. */
+    zx_text(r, args[0]);
+    if (node->xml) {
+      failed(r, "InvalidStateError", "Document", name,
+             "This operation is only supported on HTML documents.");
+    }
+    /* This host edits no text by command. Unsupported commands have an
+     * empty string value and no enabled, active or indeterminate state. */
+    *result = !strcmp(name, "queryCommandValue") ? zx_utf8(r, "") : zx_boolean(0);
   } else if (!token_in("clear captureEvents releaseEvents", name)) {
     return 0;
   }

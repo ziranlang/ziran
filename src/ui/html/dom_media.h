@@ -174,8 +174,12 @@ static ZxValue media_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (!strcmp(name, "load")) {
     ZxValue gen = zx_number(field(r, node->media, "loadId").number + 1);
     put(r, node->media, "loadId", gen);
-    node->media_time = 0;
-    put(r, node->media, "networkState", zx_number(2));
+    /* Resource selection starts at NETWORK_NO_SOURCE. With no metadata,
+     * currentTime still holds the requested default playback position. */
+    if (field(r, node->media, "readyState").number != 0) {
+      node->media_time = 0;
+    }
+    put(r, node->media, "networkState", zx_number(3));
     put(r, node->media, "error", zx_null());
     ZxValue pair[] = {node->self, gen};
     queue_task(r, zx_native_closure(r, media_load, pair, 2), zx_array(r, NULL, 0), 0, 0,

@@ -10,26 +10,70 @@ from reference import sdk, linkage
 
 BLOCK = 'java/lang/Character$UnicodeBlock'
 SUBSET = 'java/lang/Character$Subset'
-PREFIX = 'java.lang.Character.UnicodeBlock.'
-DESCRIPTORS = reference.ANDROID.parent / 'java/descriptors.tsv'
+ICU = 'android/icu/lang/UCharacter$UnicodeBlock'
+METHODS = [SUBSET + '#toString()Ljava/lang/String;', SUBSET + '#equals(Ljava/lang/Object;)Z', ICU + '#getID()I']
 
 
-def fields(data):
-    _, owner, table, _ = sdk.parse_class(data, BLOCK + '.class')
-    if owner != BLOCK:
+def fields(data, target):
+    _, owner, table, _ = sdk.parse_class(data, target + '.class')
+    if owner != target:
         raise ValueError('Unexpected block class')
     return {name.decode() for access, name, desc in table
-            if access & 0x19 == 0x19 and desc == b'Ljava/lang/Character$UnicodeBlock;'}
+            if access & 0x19 == 0x19 and desc == ('L' + target + ';').encode()}
 
 
-def names():
-    # The Java fixtures supply field names only. Values come from Android initializers.
-    return [key[len(PREFIX):] for row in DESCRIPTORS.read_text().splitlines()
-            for kind, key in [row.split('\t')] if kind == 'Block' and key.startswith(PREFIX)]
+def field_id(owner, name):
+    return linkage.symbol(owner, name, 'L' + owner + ';', True)
 
 
-def field_id(name):
-    return linkage.symbol(BLOCK, name, 'L' + BLOCK + ';', True)
+def icu_source(archive, directory):
+    lines = archive.read('src/android/icu/lang/UCharacter.java').decode().splitlines(keepends=True)
+    # Keep the block declarations, static initialization, ID accessor and constructor.
+    # Lookup by code point and name requires native ICU property data.
+    body = ''.join(line for line in lines[186:2563] + lines[2630:2659]
+                   if not line.strip().startswith('@android.annotation.FlaggedApi('))
+    source = directory / 'UCharacter.java'
+    source.write_text('package android.icu.lang; public final class UCharacter {\n' + body + '}\n')
+    return source
+
+
+def fixtures(directory, classes, patch, platform):
+    probes = {}
+    java = 'java.lang.Character.UnicodeBlock.'
+    icu = 'android.icu.lang.UCharacter.UnicodeBlock.'
+    for owner, prefix, label, origin in [(BLOCK, java, 'Blocks', patch), (ICU, icu, 'IcuBlocks', classes)]:
+        entry = owner + '.class'
+        public = fields(platform.read(entry), owner)
+        if not public or not public <= fields((origin / entry).read_bytes(), owner):
+            raise ValueError('Missing Android block declarations')
+        selected = sorted(public)
+        for start in range(0, len(selected), 96):
+            name = f'{label}{start}'
+            group = selected[start:start + 96]
+            body = []
+            for field in group:
+                value = prefix + field
+                expression = value + '.toString()'
+                if owner == ICU:
+                    expression += ' + "/" + ' + value + '.getID()'
+                body.append(f'System.out.println({expression});')
+            probes[name] = ([field_id(owner, field) for field in group], body)
+    for owner, origin in [(SUBSET, patch), (ICU, classes)]:
+        entry = owner + '.class'
+        for data in (platform.read(entry), (origin / entry).read_bytes()):
+            methods = {linkage.symbol(owner, name.decode(), desc.decode(), False)
+                       for flags, name, desc in sdk.parse_class(data, entry)[3] if flags & sdk.ACC_PUBLIC}
+            if any(key not in methods for key in METHODS if key.startswith(owner + '#')):
+                raise ValueError('Missing Android block method')
+    probes['BlockMethods'] = (METHODS, [
+        f'java.lang.Character.Subset a={java}TODHRI;System.out.println(a.toString());',
+        f'java.lang.Character.Subset b={icu}PRIVATE_USE;System.out.println(b.equals({icu}PRIVATE_USE_AREA)'
+        f' + "/" + {icu}CYRILLIC_SUPPLEMENT.equals({icu}CYRILLIC_SUPPLEMENTARY));',
+        f'System.out.println({icu}INVALID_CODE.getID());'])
+    for name, (_, body) in probes.items():
+        (directory / (name + '.java')).write_text(
+            f'public class {name} {{ public static void main(String[] args) {{\n' + '\n'.join(body) + '\n}}\n')
+    return {name: dict(ids=ids) for name, (ids, _) in probes.items()}
 
 
 def build(directory):
@@ -44,6 +88,7 @@ def build(directory):
     classes.mkdir()
     with ZipFile(reference.ARCHIVE) as archive:
         lines = archive.read('src/java/lang/Character.java').decode().splitlines(keepends=True)
+        subprocess.run(['javac', '-d', classes, icu_source(archive, directory)], check=True)
     # Compile both complete nested classes. The shell supplies the outer declarations
     # needed by javac. The VM must retain its own bootstrap Character class.
     source.write_text('package java.lang; import java.util.*; public final class Character {\n' +
@@ -55,33 +100,28 @@ def build(directory):
             BLOCK + '.class', SUBSET + '.class'}:
         raise ValueError('Unexpected bootstrap patch')
     with ZipFile(jar) as platform:
-        public = fields(platform.read(BLOCK + '.class'))
-    implemented = fields((patch / (BLOCK + '.class')).read_bytes())
-    selected = names()
-    if not selected or len(set(selected)) != len(selected) or not set(selected) <= public & implemented:
-        raise ValueError('Invalid Android Unicode block selection')
-    probes = {}
-    for start in range(0, len(selected), 96):
-        name = f'Blocks{start}'
-        group = selected[start:start + 96]
-        body = ''.join(f'System.out.println({PREFIX}{field}.toString());\n' for field in group)
-        (directory / (name + '.java')).write_text(
-            f'public class {name} {{ public static void main(String[] args) {{\n' + body + '}}\n')
-        probes[name] = dict(ids=[field_id(field) for field in group])
+        probes = fixtures(directory, classes, patch, platform)
     subprocess.run(['javac', '-source', '8', '-target', '8', '-Xlint:none', '-bootclasspath', jar,
                     '-classpath', jar, '-d', classes, *(directory / (n + '.java') for n in probes)], check=True)
     for name, probe in probes.items():
-        refs = {linkage.symbol(*ref) for ref in linkage.references((classes / (name + '.class')).read_bytes())
-                if ref[0] == BLOCK and ref[3]}
-        if refs != set(probe['ids']):
+        refs = list(linkage.references((classes / (name + '.class')).read_bytes()))
+        if name == 'BlockMethods':
+            if not set(METHODS) <= {linkage.symbol(*ref) for ref in refs}:
+                raise ValueError('Missing direct block method reference')
+        elif {linkage.symbol(*ref) for ref in refs if ref[0] in (BLOCK, ICU) and ref[3]} != set(probe['ids']):
             raise ValueError('Block field references differ from SDK probe')
         log = directory / (name + '.log')
         output = subprocess.check_output(['java', '--patch-module', 'java.base=' + str(patch),
                                           f'-Xlog:class+load=info:file={log}', '-cp', classes, name],
                                          timeout=30).decode()
         loaded = log.read_text().splitlines()
-        for owner in (BLOCK, SUBSET):
-            origin = ' ' + owner.replace('/', '.') + ' source: ' + str(patch)
+        owners = {SUBSET: str(patch)}
+        if not name.startswith('IcuBlocks'):
+            owners[BLOCK] = str(patch)
+        if not name.startswith('Blocks'):
+            owners[ICU] = 'file:' + str(classes) + '/'
+        for owner, location in owners.items():
+            origin = ' ' + owner.replace('/', '.') + ' source: ' + location
             if not any(line.endswith(origin) for line in loaded):
                 raise ValueError(f'Missing Android class origin for {owner}')
         if len(output.splitlines()) != len(probe['ids']):

@@ -1,7 +1,6 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from zipfile import ZipFile
 
 import blocks
 
@@ -12,13 +11,14 @@ class UnicodeBlocks(unittest.TestCase):
             root = Path(tmp)
             probes = blocks.build(root)['probes']
             keys = [key for probe in probes.values() for key in probe['ids']]
-            lines = [line for probe in probes.values() for line in probe['output'].splitlines()]
             self.assertEqual(len(keys), len(set(keys)))
-            self.assertEqual(len(keys), 328)
-            self.assertEqual(lines, blocks.names())
-            self.assertEqual(keys, list(map(blocks.field_id, lines)))
+            self.assertEqual(len(keys), 692)
             self.assertFalse((root / 'patch/java/lang/Character.class').exists())
-            with ZipFile(blocks.sdk.resolve_jar(blocks.sdk.load_pin())) as jar:
-                public = blocks.fields(jar.read(blocks.BLOCK + '.class'))
-            self.assertEqual(len(public - set(lines)), 11)
-            self.assertIn('TODHRI', public - set(lines))
+            observed = {key: value for probe in probes.values()
+                        for key, value in zip(probe['ids'], probe['output'].splitlines(), strict=True)}
+            self.assertEqual(observed[blocks.field_id(blocks.BLOCK, 'TODHRI')], 'TODHRI')
+            self.assertEqual(observed[blocks.field_id(blocks.ICU, 'PRIVATE_USE')], 'PRIVATE_USE_AREA/78')
+            self.assertEqual(observed[blocks.field_id(blocks.ICU, 'CYRILLIC_SUPPLEMENTARY')],
+                             'CYRILLIC_SUPPLEMENTARY/97')
+            self.assertEqual(observed[blocks.field_id(blocks.ICU, 'CYRILLIC_SUPPLEMENT')], 'CYRILLIC_SUPPLEMENT/97')
+            self.assertEqual(probes['BlockMethods']['output'], 'TODHRI\ntrue/false\n-1\n')

@@ -63,11 +63,21 @@ def check(report, inventory, suite):
         if any(key.startswith(('patch/arrays/dalvik/', 'patch/arrays/android/')) for key in artifacts):
             raise ValueError('Compile-only Android dependencies in runtime')
     if suite == 'blocks':
-        required.update(('aosp/blocks.py', 'java/descriptors.tsv', 'patch/' + blocks.SUBSET + '.class'))
+        required.update(('aosp/blocks.py', 'patch/' + blocks.SUBSET + '.class',
+                         'classes/android/icu/lang/UCharacter.class'))
         if 'patch/java/lang/Character.class' in artifacts:
             raise ValueError('Bootstrap Character replaced')
-        if [key for probe in probes.values() for key in probe['ids']] != list(map(blocks.field_id, blocks.names())):
-            raise ValueError('Unexpected Unicode block fields')
+        expected = {}
+        for owner, label, size in [(blocks.BLOCK, 'Blocks', 339), (blocks.ICU, 'IcuBlocks', 350)]:
+            keys = sorted((key for key in inventory if key.startswith(owner + '#') and key.endswith(':L' + owner + ';')),
+                          key=lambda key: key.split(':')[0])
+            if len(keys) != size:
+                raise ValueError('Incomplete Unicode block inventory')
+            for start in range(0, size, 96):
+                expected[label + str(start)] = keys[start:start + 96]
+        expected['BlockMethods'] = blocks.METHODS
+        if {name: probe['ids'] for name, probe in probes.items()} != expected:
+            raise ValueError('Unexpected Unicode block fields or methods')
     elif suite == 'types':
         required.update(('aosp/boot_types.py', 'java-types/java_types.py', 'java-types/bootstrap.py'))
         required.update('patch/' + name + '.class' for name in boot_types.SUPPORT)
@@ -93,7 +103,8 @@ def check(report, inventory, suite):
         required.update((name + '.java', name + '.zx', name + '.native', 'classes/' + name + '.class'))
         for key in keys:
             owner = key.split('#')[0]
-            if key not in inventory or key in ids or owner.startswith('android/') != (suite == 'framework'):
+            if key not in inventory or key in ids or (suite != 'blocks' and
+                    owner.startswith('android/') != (suite == 'framework')):
                 raise ValueError(f'Unexpected or duplicate SDK ID {key}')
             if suite == 'collections' and (owner not in libcore.COLLECTION_OWNERS or '#sort(' in key):
                 raise ValueError(f'Unexpected collection method {key}')
@@ -102,7 +113,7 @@ def check(report, inventory, suite):
             if suite == 'utilities' and owner not in UTILITY_OWNERS:
                 raise ValueError(f'Unexpected Android utility owner {owner}')
             ids.add(key)
-            prefix = 'classes/' if suite == 'framework' else 'patch/'
+            prefix = 'classes/' if suite == 'framework' or owner == blocks.ICU else 'patch/'
             if suite == 'utilities':
                 arrays = owner == 'java/util/Arrays'
                 if arrays != name.startswith('ArrayProbe'):

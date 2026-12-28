@@ -89,10 +89,14 @@ retains its own `Throwable` and receives no coverage credit for it.
 
 The `blocks` suite compiles Android’s complete `Character.UnicodeBlock` and
 `Character.Subset` nested classes. The temporary enclosing class is removed
-before launch so the host keeps its bootstrap `Character`. Each probe reads
-public static fields compiled against `android.jar` and prints the Android
-object’s name. The Java descriptor list supplies only field selection. The
-builder checks field descriptors, compiled references and both class origins.
+before launch so the host keeps its bootstrap `Character`. The suite also
+extracts Android ICU’s `UCharacter.UnicodeBlock` declarations, initialization,
+constructor and ID accessor. The probes compile against `android.jar`, read
+all 339 Java and 350 ICU objects, and compare names and ICU IDs. They check
+that `PRIVATE_USE` aliases `PRIVATE_USE_AREA` and that the two Cyrillic
+supplement names refer to distinct objects despite sharing an ID. The builder
+checks public descriptors, compiled references and class origins. It does
+not exercise native ICU lookup by name or code point.
 
 For interfaces, only static factory methods earn source credit. A virtual call
 can dispatch to a different implementation even if the interface was patched.

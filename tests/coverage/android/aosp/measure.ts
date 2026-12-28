@@ -85,11 +85,6 @@ try {
       "java/descriptors.ts": path.join(android, "../java/descriptors.ts")
     });
   }
-  if (suite === "blocks") {
-    frozen.addArtifacts({
-      "java/descriptors.tsv": path.join(android, "../java/descriptors.tsv")
-    });
-  }
   if (suite === "exceptions") {
     frozen.addArtifacts({
       "java/throwables.tsv": path.join(android, "../java/throwables.tsv")

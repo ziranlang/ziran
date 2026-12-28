@@ -229,6 +229,10 @@ def validate_ts_conformance(row):
         raise ValueError(f"Inconsistent TypeScript conformance result for {row['id']}")
 
 
+def score_inventory(name):
+    return json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
+
+
 def validate_scores(suite):
     name = suite['name']
     results, features, summary = suite['results'], suite['features'], suite['summary']
@@ -250,7 +254,7 @@ def validate_scores(suite):
         optional = {'Java on portable', 'TypeScript on portable'}
         required_gdx |= optional.intersection(results[0]['backends'])
     else:
-        inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
+        inventory = score_inventory(name)
         definitions = [{k: v for k, v in f.items() if k not in ('status', 'cases')} for f in features]
         if (definitions != inventory['features'] or suite['sources'] != inventory['sources']
                 or suite['excluded'] != inventory['excluded'] or not features or not results):

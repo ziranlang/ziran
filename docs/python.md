@@ -68,6 +68,17 @@ contents empties the cell. Reading an empty cell raises `ValueError`.
 `types.CellType()` creates a separate empty cell and `types.CellType(value)`
 creates one with a value.
 
+`sys.addaudithook(hook)` registers callbacks in order. `sys.audit(event, *args)`
+passes the event name and a shared argument tuple to each hook. A raised
+exception stops delivery. Registration itself emits `sys.addaudithook`.
+An existing hook can reject registration by raising an `Exception`, which
+registration suppresses. Other `BaseException` subclasses propagate.
+
+Linked programs also emit `sys._getframe` on successful frame lookup and
+`builtins.input` before reading a line. The frontend implements only these
+automatic events and registration. File access, imports and other operations
+do not emit the full CPython event set. Hooks provide no security boundary.
+
 `sys.setrecursionlimit()` sets the limit for synchronous calls in linked
 Python functions, methods, lambdas, class bodies and generator resumes.
 Suspended generators do not count against the limit. Setting a limit at or

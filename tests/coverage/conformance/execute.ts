@@ -93,8 +93,17 @@ if (process.argv[2] === "resolve") {
     process.on("unhandledRejection", () => {});
   }
 } else {
-  const { source, harness, helpers, async, id, module, dependencies, timerAgent } =
-    JSON.parse(fs.readFileSync(0, "utf8"));
+  const {
+    source,
+    harness,
+    helpers,
+    async,
+    id,
+    module,
+    dependencies,
+    timerAgent,
+    evaluationError
+  } = JSON.parse(fs.readFileSync(0, "utf8"));
   const builtins =
     (harness || helpers) && process.argv[3]
       ? new vm.Script(fs.readFileSync(process.argv[3], "utf8"))
@@ -158,7 +167,7 @@ if (process.argv[2] === "resolve") {
     run(helpers);
     if (dependencies) {
       try {
-        await runGraph(realm, id, source, module, dependencies);
+        await runGraph(realm, id, source, module, dependencies, evaluationError);
       } catch (error) {
         console.error(String(error));
         process.exit(1);

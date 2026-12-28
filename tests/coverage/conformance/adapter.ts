@@ -9,6 +9,7 @@ import { decode } from "../../../src/zx/format.ts";
 import { usesPage, webBindings } from "../../../src/platform/web/execution.ts";
 
 import {
+  countedAssertions,
   rawCompletion,
   test262Count,
   scriptHarness,
@@ -151,7 +152,23 @@ export function runtimeAdapter({
   detail
 }: Adapter) {
   const image = path.join(scratch, "case.zx");
+  const errorImport = `import {Test262Error} from "./test262-sta.js";\n`;
   function compare(item: Fixture, upstream = false): Result {
+    if (
+      item.module &&
+      item.throws &&
+      (!upstream ||
+        !item.dependencies ||
+        item.async ||
+        item.includes?.length !== 0 ||
+        item.resource ||
+        item.raw ||
+        !["TypeError", "RangeError", "ReferenceError", "Test262Error"].includes(
+          item.throws
+        ))
+    ) {
+      throw Error("Unsupported Test262 module evaluation case");
+    }
     if (!item.dependencies) {
       return runCase(item, upstream);
     }
@@ -159,6 +176,22 @@ export function runtimeAdapter({
     // over for the next case that intentionally imports a missing module.
     const folder = fs.mkdtempSync(path.join(scratch, "graph-"));
     try {
+      if (item.module && item.throws) {
+        // Import the same Test262Error in the entry and the observing module.
+        // Leave dependency sources untouched, including top-level await.
+        const file = prepareGraph(
+          folder,
+          item.id,
+          item.dependencies,
+          errorImport + item.source
+        );
+        fs.writeFileSync(
+          path.join(path.dirname(file), "test262-sta.js"),
+          corpus.harness["harness/sta.js"] + "\nexport {Test262Error};\n",
+          { flag: "wx" }
+        );
+        return runCase(item, upstream, file);
+      }
       const file = prepareGraph(
         folder,
         item.id,
@@ -172,6 +205,7 @@ export function runtimeAdapter({
   }
   function runCase(item: Fixture, upstream: boolean, entry?: string): Result {
     const { id, source, includes } = item;
+    const evaluationError = item.module ? item.throws : undefined;
     if (item.raw && (!upstream || includes || entry || item.async || item.throws)) {
       throw Error("Raw Test262 inputs require a standalone synchronous program");
     }
@@ -246,6 +280,7 @@ export function runtimeAdapter({
                 helpers,
                 async: item.async,
                 timerAgent: item.timerAgent,
+                evaluationError,
                 id,
                 module: item.module,
                 dependencies: item.dependencies
@@ -295,12 +330,24 @@ export function runtimeAdapter({
       source.includes("$262") || source.includes("\\u")
         ? "const $262 = {evalScript: eval, createRealm() {return {global: createRealm()};}};"
         : "";
-    const body = item.raw
-      ? source
-      : includes
-        ? scriptProgram(item, scriptHarness(corpus.harness, includes, "ziran"))
-        : upstream
-          ? `"use strict";
+    const body = evaluationError
+      ? `${errorImport}${countedAssertions(corpus.harness["harness/assert.js"])}
+      export async function main() {
+        try {
+          await import(${JSON.stringify("./" + path.basename(id))});
+        } catch (error) {
+          assert.throws(${evaluationError}, () => { throw error; });
+          print(__checks);
+          return;
+        }
+        throw new Test262Error("Module evaluation completed without an exception");
+      }`
+      : item.raw
+        ? source
+        : includes
+          ? scriptProgram(item, scriptHarness(corpus.harness, includes, "ziran"))
+          : upstream
+            ? `"use strict";
       ${host}
       let __checks = 0;
       const assert = {sameValue(a, b, message) {
@@ -308,7 +355,7 @@ export function runtimeAdapter({
         __checks++;
       }};
       ${source}\nprint(__checks);`
-          : source;
+            : source;
     fs.writeFileSync(
       file,
       item.raw
@@ -371,6 +418,7 @@ export function runtimeAdapter({
         result.status === 0 ||
         (upstream &&
           !item.raw &&
+          !evaluationError &&
           !item.async &&
           result.status === 1 &&
           /^\d+\n$/.test(output))
@@ -390,7 +438,9 @@ export function runtimeAdapter({
             documentHost ? [documentHost.worker] : [worker, "portable"],
             engine
           ),
-          ...(upstream && !item.raw && !item.async ? ["--test262-sync"] : []),
+          ...(upstream && !item.raw && !evaluationError && !item.async
+            ? ["--test262-sync"]
+            : []),
           ...(upstream && item.async && documentHost ? ["--test262-async"] : [])
         ],
         undefined,

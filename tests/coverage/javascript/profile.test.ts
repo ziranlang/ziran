@@ -210,7 +210,7 @@ test("pinned helpers count successful checks and require async completion", () =
       readFileSync(sample, "utf8")
     );
     assert.equal(cases.length, 1);
-    assert.equal(eligible, 53807);
+    assert.equal(eligible, 53815);
     assert.equal(
       eligible + (Object.values(excluded) as number[]).reduce((a, b) => a + b, 0),
       54293
@@ -318,7 +318,7 @@ test("pinned helpers count successful checks and require async completion", () =
     for (const invalid of ["", "$DONE(new Error());", "$DONE();$DONE();"]) {
       assert.notEqual(run(invalid, true).status, 0);
     }
-    const graph = (source: string, module: boolean) =>
+    const graph = (source: string, module: boolean, evaluationError?: string) =>
       spawnSync(process.execPath, ["--experimental-vm-modules", worker, "reference"], {
         input: JSON.stringify({
           id: "test/unit/main.js",
@@ -326,6 +326,7 @@ test("pinned helpers count successful checks and require async completion", () =
           module,
           source,
           async: !module,
+          evaluationError,
           dependencies: { "test/lib.js": "export const value = {};" }
         }),
         encoding: "utf8",
@@ -349,6 +350,29 @@ test("pinned helpers count successful checks and require async completion", () =
     );
     assert.notEqual(graph(`import "./missing.js";`, true).status, 0);
     assert.notEqual(graph(`import "node:fs";`, true).status, 0);
+    for (const [body, type] of [
+      ["throw new Test262Error();", "Test262Error"],
+      ["export default unknownIdentifier;", "ReferenceError"],
+      ["await Promise.reject(new TypeError());", "TypeError"],
+      ["await Promise.resolve(); throw new RangeError();", "RangeError"]
+    ]) {
+      const rejection = graph(body, true, type);
+      assert.equal(rejection.status, 0, rejection.stderr);
+      assert.equal(rejection.stdout, "1\n");
+    }
+    for (const body of [
+      "throw new RangeError();",
+      "throw {name: 'TypeError'};",
+      "export const ok = true;",
+      "import './missing.js';",
+      "await import('./missing.js');",
+      "import {absent} from '../lib.js';",
+      "export const = ;"
+    ]) {
+      const invalid = graph(body, true, "TypeError");
+      assert.notEqual(invalid.status, 0, body);
+      assert.equal(invalid.stdout, "", body);
+    }
     const negative = scriptBody({
       source: "throw new RangeError();",
       throws: "RangeError"

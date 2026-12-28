@@ -47,7 +47,13 @@ def classify(name, source):
             return {'raw': 'module' if module else 'script'}
         return 'Raw Script goal'
     negative = data['negative']
-    if negative and (module or negative['phase'] != 'runtime' or 'async' in flags):
+    # Evaluation negatives run with the pinned sta.js and assert.js. The
+    # graph must link and reject with the specified constructor at runtime.
+    evaluation = (module and negative and negative['phase'] == 'runtime'
+                  and negative['type'] in {'Test262Error', 'TypeError', 'RangeError', 'ReferenceError'}
+                  and flags == {'module'} and not data['includes']
+                  and not data['features'] - {'dynamic-import', 'top-level-await'})
+    if negative and ((module and not evaluation) or negative['phase'] != 'runtime' or 'async' in flags):
         return 'Module resolution or evaluation errors'
     # The pinned Atomics helper installs setTimeout from the host. Admit
     # only direct clock and timer calls, never worker or reporting operations.

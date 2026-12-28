@@ -17,3 +17,11 @@ with tempfile.TemporaryDirectory() as temporary:
                                 stdout=subprocess.PIPE, check=True, text=True, timeout=60)
         assert output.stdout.splitlines() == [package, 'probe.db', str(count), 'saved'], output.stdout
     print('PASS Linux Kotlin package name, database path, typed preferences and cross-process persistence')
+
+    image = directory / 'file-streams.zx'
+    run('build/ziran-compile', 'source', HERE / 'FileStreams.kt', '-o', image)
+    env = dict(ENV, ZIRAN_ANDROID_PACKAGE='org.ziranlang.streams', XDG_DATA_HOME=str(directory))
+    output = subprocess.run(['build/ziran-compile', 'run', image], cwd=ROOT, env=env,
+                            stdout=subprocess.PIPE, check=True, text=True, timeout=60)
+    assert output.stdout.splitlines() == ['File streams passed'], output.stdout
+    print('PASS Linux Kotlin private files and byte array streams')

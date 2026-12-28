@@ -1114,6 +1114,17 @@ back remaining time. A monotonic clock verifies that expired waits lasted
 at least as long as requested. The paired run matched all 39 checks on
 both i686 and physical ARMv7 across nine measured rounds.
 
+## LP32 kernel timer references
+
+Run `python3 -B tests/coverage/compatibility/ndk_rawtimers_reference.py` to
+execute 49 checks against the pinned i686 archive and verify the ARMv7 link.
+The five `__timer_*` exports take integer kernel IDs. The cases cover the
+same five clocks and 38 scenarios as the public timer suite, plus negative
+and deleted IDs, output guard words and null time arguments. On i686 a null
+input to `__timer_settime` returns `EINVAL`, while a null output from
+`__timer_gettime` returns `EFAULT`. In each case the timer remains usable.
+Reference execution and link verification alone earn no coverage credit.
+
 ## LP32 CPU affinity
 
 Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawaffinity`

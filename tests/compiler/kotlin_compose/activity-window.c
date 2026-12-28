@@ -10,6 +10,7 @@ void zx_native_bind(ZxRuntime *);
 void zx_private_storage_prepare(ZxRuntime *, void *);
 
 static const char *arrival;
+static unsigned flags;
 
 static ZxValue intent(ZxRuntime *r, void *data, ZxValue request) {
   unsigned *starts = data;
@@ -19,6 +20,15 @@ static ZxValue intent(ZxRuntime *r, void *data, ZxValue request) {
     const char *reply = arrival ? arrival : "{\"ok\":true,\"intents\":[]}";
     arrival = NULL;
     return zx_utf8(r, reply);
+  }
+  if (strstr(body, "windowFlags")) {
+    flags = flags * 2 +
+            (strcmp(body, flags ? "{\"op\":\"windowFlags\",\"add\":0,\"clear\":1}"
+                                : "{\"op\":\"windowFlags\",\"add\":128,\"clear\":0}")
+                 ? 100
+                 : 1);
+    free(body);
+    return zx_utf8(r, "{\"ok\":true}");
   }
   assert(!strcmp(body, "{\"op\":\"currentIntent\"}"));
   free(body);
@@ -93,6 +103,19 @@ int main(int argc, char **argv) {
     render(r, view, "search:last");
     assert(!arrival);
     assert(starts == i);
+    /* A change made by an effect asks for a frame after the one it ran in. */
+    arrival = "{\"ok\":true,\"intents\":[{\"action\":\"awake\"}]}";
+    flags = 0;
+    r->window_state(r, "background");
+    r->window_state(r, "active");
+    assert(flags == 3);
+    while (zx_async_ready(r)) {
+      zx_async_step(r, 100);
+    }
+    render(r, view, "search:awake");
+    assert(zx_async_ready(r));
+    zx_async_step(r, 100);
+    render(r, view, "search:shown");
     r->window_state(r, "destroyed");
     assert(!zx_truth(zx_call(r, handler, &back, 1)));
     render(r, view, NULL);

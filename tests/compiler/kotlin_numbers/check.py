@@ -8,9 +8,10 @@ sys.path.insert(0, str(HERE.parent))
 from kotlin_package import check
 from kotlin_sleep import run_jvm
 
-source = HERE / 'NumberTypes.kt'
-with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryFile() as output:
-    run_jvm(source, Path(tmp), output)
-    output.seek(0)
-    check([source], expected=output.read().decode())
+for name in ('NumberTypes.kt', 'DateParts.kt'):
+    source = HERE / name
+    with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryFile() as output:
+        run_jvm(source, Path(tmp), output)
+        output.seek(0)
+        check([source], expected=output.read().decode())
 check([HERE / 'IntentExtras.kt'], expected='9000000000000\n9000000000000\n0\n')

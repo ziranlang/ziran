@@ -17,3 +17,39 @@ It never acquires a Bluetooth adapter or creates a UI.
 For a standalone reference check run `python3 -m unittest discover -s tests/coverage/android/aosp`.
 These host checks cover selected framework logic. They do not exercise device
 services, ART, class initialization of the complete framework, or a Moto build.
+
+## Timed comparisons
+
+From the SDK checkout, run each command separately on a quiet host.
+
+```sh
+node tests/coverage/android/aosp/measure.ts framework tests/benchmarks/coverage/android-aosp-framework.json
+node tests/coverage/android/aosp/measure.ts libcore tests/benchmarks/coverage/android-aosp-libcore.json
+```
+
+Each batch uses one warmup and nine rotating launch-to-exit rounds, including
+stdout and excluding compilation. Every launch must reproduce the reference
+bytes. The capture records the SDK and archive hashes, compiled class hashes,
+ZX images, native executables, frozen compiler and runtime hashes, raw samples
+and per-batch medians. The two captures have independent provenance and do
+not change the site's single-run SDK score.
+
+`libcore.py` compiles complete selected Android Java library classes from the
+same archive into a `java.base` patch. It matches individual synthetic Java
+fixtures to public descriptors present in both the platform jar and compiled
+Android classes. The disassembly must contain the requested invocation on
+the corresponding output line, and the JVM must load each measured owner
+from the patch. The rest of the JVM and unpatched dependencies are OpenJDK 21.
+No credit goes to these dependencies. The tests exclude generated enum
+`values()` and `valueOf(String)` methods already in the SDK suite.
+
+`python3 tests/coverage/android/aosp/summary.py tests/benchmarks/coverage/android-aosp-*.json`
+checks each supplied file, validates the existing full SDK benchmark against
+its report, and counts distinct passing IDs across captures. It prints each
+capture hash and the remaining distance to 50%. It writes no site files.
+
+`python3 tests/coverage/android/aosp/profiles.py` checks ordinary JDK 21 and
+Android source behavior with the current `build/ziran-compile` and
+`build/ziran-run`. The `android-37.0-source` profile uses Android declaration
+order for the libcore enums checked in `orders.py`. The separate
+`android-37.0` profile continues to model the SDK jar's field order.

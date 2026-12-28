@@ -623,7 +623,57 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-tarfile.json
 ```
 
-For subsequent programs, include all fifteen previous supplements in order.
+## Tar extraction, ownership and Linux process controls
+
+[This supplement](python-extraction.json) adds ten programs at SDK `5c305da99115`.
+Five tar programs check directory metadata, link resolution, extraction filters,
+FIFO creation, device path errors and bounded reads from sparse files. The other
+five compare ownership changes, terminal sizes and Linux scheduling operations.
+The scheduler tests reapply the current process settings.
+
+All 80 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `os_affinity_update.py` | 6.939 | 12.872 |
+| `os_file_owners.py` | 13.313 | 25.722 |
+| `os_scheduler_params.py` | 6.888 | 12.323 |
+| `os_terminal_dimensions.py` | 7.331 | 16.572 |
+| `shutil_owners.py` | 13.618 | 24.087 |
+| `tar_extract_links.py` | 15.727 | 39.106 |
+| `tar_extract_nodes.py` | 15.048 | 29.537 |
+| `tar_extract_policy.py` | 15.651 | 41.431 |
+| `tar_extract_tree.py` | 15.624 | 43.498 |
+| `tar_member_reader.py` | 13.191 | 32.272 |
+
+The median of the paired ZX to CPython ratios was 2.112.
+The seventeen reports cover 1,024 distinct programs in 8,192 timed launches
+across multiple builds. The SHA-256 of `python-extraction.json` is
+`da8abdb7bee2339b3f86033d5873abd6114036ae42f673e01d986df4a3ab9074`.
+
+Reproduce this supplement with the 1,024 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-extraction.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json \
+  tests/benchmarks/coverage/python-decimal.json \
+  tests/benchmarks/coverage/python-protocols.json \
+  tests/benchmarks/coverage/python-multicall.json \
+  tests/benchmarks/coverage/python-lookaround.json \
+  tests/benchmarks/coverage/python-transport.json \
+  tests/benchmarks/coverage/python-tarfile.json \
+  tests/benchmarks/coverage/python-shutil.json
+```
+
+For subsequent programs, include all sixteen previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -641,5 +691,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-lookaround.json \
   tests/benchmarks/coverage/python-transport.json \
   tests/benchmarks/coverage/python-tarfile.json \
-  tests/benchmarks/coverage/python-shutil.json
+  tests/benchmarks/coverage/python-shutil.json \
+  tests/benchmarks/coverage/python-extraction.json
 ```

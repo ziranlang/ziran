@@ -117,6 +117,9 @@ def bounded_text(work):
         written = (work / f'shapes.zx.{suffix}').read_text()
         if written.count('across: number') != 1 or 'Box) => Point' not in written:
             raise SystemExit(f'a named type is not written out exactly once in\n{written}')
+    inspected = run(COMPILE, 'inspect', work / 'shapes.zx')
+    if inspected.stdout.count('across: number') != 1:
+        raise SystemExit('the inspector does not write a named type out exactly once')
 
     client = work / 'client.ts'
     client.write_text('import { m } from "./type.zx";\nexport const n = m;\n')

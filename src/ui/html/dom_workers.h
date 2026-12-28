@@ -8,7 +8,7 @@ typedef struct {
   ZxRuntime *owner;
   ZxValue handle, url, name, source, clients, endpoints;
   ZxValue scope, ports;
-  int module, shared, started, closed, terminated;
+  int module, shared, started, entered, closed, terminated;
   double timer;
 } WorkerRealm;
 
@@ -235,6 +235,9 @@ static int load_worker(WorkerRealm *w, int worklet) {
   put(r, env, "defaultView", scope);
   w->scope = scope;
   w->ports = r->retained = zx_array(r, NULL, 0);
+  /* The globals below have parents, which the modules of the image make. The script
+   * itself is the entry and runs later. */
+  zx_initialize(r);
   ZxValue url = worker_copy(r, w->url);
   put(r, scope, "self", scope);
   put(r, scope, "globalThis", scope);
@@ -272,7 +275,8 @@ static ZxValue run_worker(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   (void)args;
   (void)count;
   WorkerRealm *w = r->host;
-  if (!r->initialized) {
+  if (!w->entered) {
+    w->entered = 1;
     zx_start(r);
     if (!w->shared) {
       ZxValue pending = w->endpoints;

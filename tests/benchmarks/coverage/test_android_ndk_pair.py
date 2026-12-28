@@ -1,6 +1,7 @@
 """Reject invalid or incompatible evidence before pairing static NDK measurements."""
 
 import json
+from pathlib import Path
 import unittest
 
 import android_ndk_pair as pairing
@@ -49,6 +50,42 @@ class PairingTest(unittest.TestCase):
         self.report['results'][0]['executors']['zx']['values'][0] = 0
         with self.assertRaisesRegex(ValueError, 'Inconsistent zx output'):
             self.read()
+
+
+class MotoReceiptsTest(unittest.TestCase):
+    def test_physical_outputs_and_samples_match_the_published_rows(self):
+        root = Path(__file__).resolve().parent
+        arm = pairing.targets.ARM
+        for name in ('aeabi', 'ioctl', 'ifrelease', 'logmask', 'assertions', 'cxxabi',
+                     'socketops', 'filelocks', 'watchqueues', 'sigdelivery'):
+            with self.subTest(probe=name):
+                asset, probe, _ = pairing.site_ndk.CAPTURES[name]
+                evidence = json.loads(asset.read_text())
+                benchmark = json.loads((root / asset.name).read_text())
+                pairing.site_ndk.check_benchmark(evidence, benchmark)
+                inputs, artifacts = evidence['inputs'], evidence['artifacts']
+                receipt = root / 'android-ndk-moto' / (name + '.json')
+                self.assertEqual(pairing.behavior.digest(receipt), artifacts['moto_capture'])
+                probe_files = {p.name: inputs[p.name] for p in pairing.behavior.probe_inputs(probe)}
+                if name == 'aeabi':
+                    files = {key: inputs[key] for key in ('android_lp32.py', 'android-ndk.json',
+                                                         'ndk_behavior.py', 'ndk_targets.py', 'native.py')}
+                    files.update(probe_files)
+                    files.update({k: artifacts[k] for k in ('calls.c', arm)})
+                    identity = dict(pin=evidence['sha256'], header=None, archives=inputs[arm], files=files)
+                else:
+                    identity = dict(pin=evidence['sha256'], source=artifacts['calls.c'], binary=artifacts[arm],
+                                    probe=probe_files, inventory=inputs['native.py'], runner=inputs['ndk_targets.py'],
+                                    harness=inputs['ndk_behavior.py'], benchmark=inputs['android_ndk.py'])
+                raw, times, device = pairing.behavior.read_moto(receipt, identity, 9)
+                self.assertEqual(device, evidence['device'])
+                self.assertEqual(times[arm], benchmark['benchmark']['samples_ns'][arm])
+                output = probe.parse(raw[arm])
+                pairing.behavior.check_moto_results(probe, set(probe.groups()), output)
+                expected = {pairing.targets.exported_name(arm, key): values for key, values in output.items()}
+                reported = {r['id'].split(':')[1].split('@@')[0]: r['reference'] for r in evidence['results']
+                            if r['id'].startswith(arm + '/')}
+                self.assertEqual(reported, expected)
 
 
 if __name__ == '__main__':

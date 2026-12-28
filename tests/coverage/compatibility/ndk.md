@@ -530,6 +530,12 @@ and verifies its identity against the receipt. It checks every original host
 row and sample series before writing `report.json` and `benchmark.json`.
 The LP32 and system library suites use their own drivers.
 
+`tests/benchmarks/coverage/android-ndk-moto/` stores the ten physical captures
+for the ARM memory helpers and nine paired static programs. Run
+`python3 -B tests/benchmarks/coverage/test_android_ndk_pair.py` to check the
+raw output, input and binary hashes, device details and all nine samples per
+program against the recorded rows without connecting a phone.
+
 ## Socket and pipe reference groups
 
 `python3 -B tests/coverage/compatibility/ndk_transport_reference.py` checks

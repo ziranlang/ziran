@@ -1134,6 +1134,14 @@ buffers, and verify errors and guard bytes. The raw call returns the length
 and preserves the unused tail. The public API returns zero and clears it.
 Only a paired i686 and physical ARMv7 measurement qualifies for coverage.
 
+## LP32 processor and NUMA node
+
+Run `python3 -B tests/coverage/compatibility/ndk_rawcpu_reference.py` to
+check the eight combinations of CPU, NUMA node and legacy cache pointers
+for `__getcpu`. The current CPU must belong to the thread’s affinity mask.
+The checks also verify output guard words, errno and the untouched cache.
+The i686 run and ARMv7 link alone earn no coverage credit.
+
 ## LP32 local sockets
 
 Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawsockets`

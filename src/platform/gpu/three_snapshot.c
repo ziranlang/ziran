@@ -521,6 +521,12 @@ GpuThreeFrame *gpu_three_frame(GpuThreeCache *cache, const Scene3d *src) {
     }
   }
   if (frame) {
+    /* A stationary canvas can hit for many snapshots of an animated sibling.
+     * Its assets are still in use when this canvas starts moving again. */
+    const Snapshot *s = (const Snapshot *)frame->scene;
+    for (size_t i = 0; i < s->shared_count; i++) {
+      s->shared[i]->age = cache->serial;
+    }
     memmove(cache->recent + 1, cache->recent, (at - 1) * sizeof *cache->recent);
   } else {
     frame = malloc(sizeof *frame);

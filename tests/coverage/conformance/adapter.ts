@@ -310,6 +310,7 @@ export function runtimeAdapter({
                 source: item.resource ? source : scriptBody(item),
                 resource: item.resource,
                 specGraph: item.specGraph,
+                moduleSourceIntrinsic: item.moduleSourceIntrinsic,
                 immutable: item.immutable,
                 strict: item.strict,
                 helpers,

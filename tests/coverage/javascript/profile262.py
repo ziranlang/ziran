@@ -85,6 +85,14 @@ def classify(name, source):
                    and '$262.agent.' in source
                    and '$262' not in re.sub(
                        r'\$262\.agent\.(?:monotonicNow|setTimeout)\s*\(', '', source))
+    # WebAssembly.Module exposes this realm's intrinsic through its parent.
+    # Importing a module source requires a distinct loader and module format.
+    if (data['features'] == {'source-phase-imports'} and flags == {'module'}
+            and not negative and '$262.AbstractModuleSource' in source
+            and '$262' not in source.replace('$262.AbstractModuleSource', '')
+            and not re.search(r'\b(?:import|export)\b', source.split('---*/', 1)[1])):
+        return {'module': True, 'strict': True, 'async': False,
+                'includes': data['includes'], 'moduleSourceIntrinsic': True}
     if (not timer_agent and (re.search(r'\$262\.(?:agent|AbstractModuleSource)\b', source)
                             or 'atomicsHelper.js' in data['includes'])):
         return 'Requires a specialized host'

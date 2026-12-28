@@ -12,6 +12,7 @@ export type ScriptCase = {
   timerAgent?: boolean;
   collector?: boolean;
   htmlDDA?: boolean;
+  moduleSourceIntrinsic?: boolean;
   module?: boolean;
   dependencies?: Dependencies;
   resource?: boolean;
@@ -183,9 +184,12 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
         __collected = true;
       },`
     : "";
+  const moduleSource = item.moduleSourceIntrinsic
+    ? "AbstractModuleSource: Object.getPrototypeOf(WebAssembly.Module),"
+    : "";
   const host = /\$262|\\u/.test(text)
     ? `const $262 = {
-    ${agent}${collector}${item.htmlDDA ? "IsHTMLDDA: document.all," : ""}
+    ${agent}${collector}${moduleSource}${item.htmlDDA ? "IsHTMLDDA: document.all," : ""}
     evalScript: eval,
     ${text.includes("$262.global") ? "global: globalThis," : ""}
     createRealm() {return {global: createRealm()};},

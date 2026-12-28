@@ -6545,49 +6545,49 @@
     },
     {
       "id": "test/built-ins/AbstractModuleSource/length.js",
-      "category": "Outside adapter",
+      "category": "built-ins/AbstractModuleSource",
       "name": "built-ins/AbstractModuleSource/length.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/AbstractModuleSource/length.js"
     },
     {
       "id": "test/built-ins/AbstractModuleSource/name.js",
-      "category": "Outside adapter",
+      "category": "built-ins/AbstractModuleSource",
       "name": "built-ins/AbstractModuleSource/name.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/AbstractModuleSource/name.js"
     },
     {
       "id": "test/built-ins/AbstractModuleSource/proto.js",
-      "category": "Outside adapter",
+      "category": "built-ins/AbstractModuleSource",
       "name": "built-ins/AbstractModuleSource/proto.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/AbstractModuleSource/proto.js"
     },
     {
       "id": "test/built-ins/AbstractModuleSource/prototype.js",
-      "category": "Outside adapter",
+      "category": "built-ins/AbstractModuleSource",
       "name": "built-ins/AbstractModuleSource/prototype.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/AbstractModuleSource/prototype.js"
     },
     {
       "id": "test/built-ins/AbstractModuleSource/prototype/Symbol.toStringTag.js",
-      "category": "Outside adapter",
+      "category": "built-ins/AbstractModuleSource",
       "name": "built-ins/AbstractModuleSource/prototype/Symbol.toStringTag.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/AbstractModuleSource/prototype/Symbol.toStringTag.js"
     },
     {
       "id": "test/built-ins/AbstractModuleSource/prototype/constructor.js",
-      "category": "Outside adapter",
+      "category": "built-ins/AbstractModuleSource",
       "name": "built-ins/AbstractModuleSource/prototype/constructor.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/AbstractModuleSource/prototype/constructor.js"
     },
     {
       "id": "test/built-ins/AbstractModuleSource/prototype/proto.js",
-      "category": "Outside adapter",
+      "category": "built-ins/AbstractModuleSource",
       "name": "built-ins/AbstractModuleSource/prototype/proto.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/AbstractModuleSource/prototype/proto.js"
     },
     {
       "id": "test/built-ins/AbstractModuleSource/throw-from-constructor.js",
-      "category": "Outside adapter",
+      "category": "built-ins/AbstractModuleSource",
       "name": "built-ins/AbstractModuleSource/throw-from-constructor.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/AbstractModuleSource/throw-from-constructor.js"
     },
@@ -405676,10 +405676,10 @@
     {
       "id": "excluded-1",
       "category": "Adapter exclusions",
-      "name": "123 Test262 files",
+      "name": "115 Test262 files",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/",
       "reason": "Requires a specialized host",
-      "count": 123
+      "count": 115
     }
   ]
 }

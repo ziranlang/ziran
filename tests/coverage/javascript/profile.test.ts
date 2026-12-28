@@ -212,7 +212,7 @@ test("pinned helpers count successful checks and require async completion", () =
       readFileSync(sample, "utf8")
     );
     assert.equal(cases.length, 1);
-    assert.equal(eligible, 53876);
+    assert.equal(eligible, 53884);
     assert.equal(
       eligible + (Object.values(excluded) as number[]).reduce((a, b) => a + b, 0),
       54293
@@ -678,4 +678,48 @@ print(json.dumps([graph('import-defer'),graph('import-defer','async'),
     { ...moduleCase, resource: true, immutable: false },
     moduleCase
   ]);
+});
+
+test("module source intrinsic checks keep source imports and other host calls separate", () => {
+  const output = execFileSync(
+    "python3",
+    [
+      "-B",
+      "-c",
+      String.raw`
+import json
+from profile262 import classify
+
+def case(prefix):
+    source = '/*---\nflags: [module]\nfeatures: [source-phase-imports]\n---*/\n'
+    return classify('test/built-ins/AbstractModuleSource/example.js',source+prefix+'$262.AbstractModuleSource;')
+print(json.dumps([case(''),case('import source x from "<module source>";'),
+                  case('export const x = 1;'),case('$262.agent.start("");')]))
+`
+    ],
+    { cwd: import.meta.dirname, encoding: "utf8" }
+  );
+  const item = {
+    module: true,
+    strict: true,
+    async: false,
+    includes: [],
+    moduleSourceIntrinsic: true
+  };
+  assert.deepEqual(JSON.parse(output), [
+    item,
+    ...Array(3).fill("Requires a specialized host")
+  ]);
+  const body = scriptProgram(
+    { ...item, source: "$262.AbstractModuleSource;" },
+    "let __checks=0;"
+  );
+  assert.match(
+    body,
+    /AbstractModuleSource: Object.getPrototypeOf\(WebAssembly.Module\)/
+  );
+  assert.throws(
+    () => vm.runInNewContext(body, { WebAssembly: {}, createRealm() {} }),
+    /TypeError/
+  );
 });

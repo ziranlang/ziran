@@ -121,6 +121,7 @@ if (process.argv[2] === "resolve") {
     module,
     dependencies,
     timerAgent,
+    moduleSourceIntrinsic,
     collector,
     evaluationError
   } = JSON.parse(fs.readFileSync(0, "utf8"));
@@ -147,6 +148,12 @@ if (process.argv[2] === "resolve") {
     }
   }
   if (helpers) {
+    if (moduleSourceIntrinsic) {
+      run(`$262.AbstractModuleSource = Object.getPrototypeOf(WebAssembly.Module);
+        if (typeof $262.AbstractModuleSource !== "function" || $262.AbstractModuleSource === Function.prototype) {
+          throw Error("Missing AbstractModuleSource intrinsic");
+        }`);
+    }
     if (collector) {
       // --expose-gc installs V8's collector in this disposable realm.
       run(`const __collectHeap = gc;

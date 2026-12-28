@@ -36,10 +36,17 @@ exec 9>"$HOME/.cache/harmony/moto.lock"
 flock -w 600 9
 [[ $("${moto[@]}" get-serialno) == ZE2223BQZT ]]
 [[ -z $("${moto[@]}" shell pm list packages org.ziranlang.camerazx) ]]
+# A dark or locked screen never shows a camera view.
+"${moto[@]}" shell dumpsys power | grep -m1 mWakefulness=
+awake=$("${moto[@]}" shell settings get global stay_on_while_plugged_in | tr -d '\r')
+trap 'rm -rf "$out"; "${moto[@]}" shell settings put global stay_on_while_plugged_in "$awake"' EXIT
+"${moto[@]}" shell svc power stayon true
+"${moto[@]}" shell input keyevent WAKEUP
+"${moto[@]}" shell wm dismiss-keyguard
 "${moto[@]}" install -t build/camera-fixture.apk
-trap 'rm -rf "$out"; "${moto[@]}" uninstall "$app"' EXIT
+trap 'rm -rf "$out"; "${moto[@]}" shell settings put global stay_on_while_plugged_in "$awake"; "${moto[@]}" uninstall "$app"' EXIT
 "${moto[@]}" install -t "$out/probe.apk"
-trap 'rm -rf "$out"; "${moto[@]}" uninstall "$probe"; "${moto[@]}" uninstall "$app"' EXIT
+trap 'rm -rf "$out"; "${moto[@]}" shell settings put global stay_on_while_plugged_in "$awake"; "${moto[@]}" uninstall "$probe"; "${moto[@]}" uninstall "$app"' EXIT
 for mode in Denied NFC QR Barcode Smile; do
     if [[ $mode == QR ]]; then "${moto[@]}" shell pm grant "$app" android.permission.CAMERA; fi
     timeout 60 "${moto[@]}" shell am instrument -w -r -e mode "$mode" "$probe/.Probe" | tee "$out/result"

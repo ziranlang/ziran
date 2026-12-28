@@ -421,6 +421,63 @@ static int scene_events(Node *node, int index, ZxValue props) {
   return 1;
 }
 
+enum { SCENE_GENERIC = 1, SCENE_EVENTS = 2 };
+
+/* What a pass over the property names finds: values kept in the generic
+ * snapshot, or handlers. Most scene elements have neither. */
+static int scene_property_kinds(ZxValue props) {
+  int kinds = 0;
+  for (size_t i = 0; i < props.heap->length; i++) {
+    ZxValue key = props.heap->keys[i];
+    char name[24];
+    if (key.type != ZX_STRING) {
+      return SCENE_GENERIC | SCENE_EVENTS;
+    }
+    /* No generic name reaches the end of the buffer. The open-ended ones are
+     * known by their first characters. */
+    size_t length =
+        key.heap->length < sizeof name - 1 ? key.heap->length : sizeof name - 1;
+    for (size_t j = 0; j < length; j++) {
+      uint16_t unit = key.heap->text[j];
+      name[j] = unit < 128 ? (char)unit : '?';
+    }
+    name[length] = 0;
+    if (!strncmp(name, "on", 2) || !strcmp(name, "accessibilityActions")) {
+      kinds |= SCENE_EVENTS;
+    } else if (strcmp(name, "children") && zx_scene3d_generic_property(name)) {
+      kinds |= SCENE_GENERIC;
+    }
+  }
+  return kinds;
+}
+
+static int scene_listens(const Node *node, int index) {
+  for (size_t i = 0; i < sizeof binding_events / sizeof *binding_events; i++) {
+    if (*(const int *)((const char *)node + binding_events[i].key) != EVENT_ENTRY) {
+      return 1;
+    }
+  }
+  for (size_t i = 0; i < zx_ui.frames.count; i++) {
+    if (zx_ui.frames.items[i].node == index) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+/* Whether the generic values and the set of handlers are still the same. */
+static int scene_generic_unchanged(Node *node, int index, ZxValue record,
+                                   ZxValue props) {
+  int kinds = scene_property_kinds(props);
+  ZxValue retained = record.heap->items[1];
+  if (!(kinds & SCENE_GENERIC) ? retained.heap->length != 0
+                               : !scene_same(retained, scene_generic_snapshot(props))) {
+    return 0;
+  }
+  return kinds & SCENE_EVENTS ? scene_events(node, index, props)
+                              : !scene_listens(node, index);
+}
+
 static int scene_refresh_node(int index, ZxValue value, int depth);
 
 static int scene_refresh_children(Node *parent, int *child, ZxValue value, int depth) {
@@ -474,12 +531,8 @@ static int scene_refresh_node(int index, ZxValue value, int depth) {
   }
   int simple = transform_only(name, props);
   int reuse = bindings[index].transform_only && simple;
-  if (!reuse) {
-    ZxValue snapshot = scene_generic_snapshot(props);
-    if (!scene_same(record.heap->items[1], snapshot) ||
-        !scene_events(node, index, props)) {
-      return 0;
-    }
+  if (!reuse && !scene_generic_unchanged(node, index, record, props)) {
+    return 0;
   }
   /* Opted-in groups have pure descendant bindings. The frame evaluation
    * cache shares this visibility sample with the transform pass below.

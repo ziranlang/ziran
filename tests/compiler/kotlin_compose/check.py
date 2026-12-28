@@ -52,6 +52,7 @@ with tempfile.TemporaryDirectory() as directory:
         ('flag.ts', 'Shared modifiers passed'),
         ('images.ts', 'Bundled images passed'),
         ('toggle.ts', 'Toggle rows passed'),
+        ('snackbars.ts', 'Snackbars passed'),
         ('progress.ts', 'Progress passed'),
         ('steps.ts', 'Kotlin progress passed'),
         ('derived.ts', 'Derived state passed'),
@@ -158,6 +159,10 @@ with tempfile.TemporaryDirectory() as directory:
         ('@Composable fun missing() = Text(color = 1)', 'Text requires text'),
         ('@Composable fun duplicate() = Text("x", text = "y")', 'unexpected or duplicate composition argument'),
         ('@Composable fun missing() = Spacer()', 'layout requires modifier'),
+        ('@Composable fun gate(on: Boolean = true, body: @Composable () -> Unit) = body()\n@Composable fun bad() = gate(off = true) {}', 'unknown composable argument off'),
+        ('@Composable fun gate(on: Boolean = true, body: @Composable () -> Unit) = body()\n@Composable fun bad() = gate(false, on = true) {}', 'duplicate composable argument'),
+        ('fun outside() = SnackbarHost(SnackbarHostState())', 'composable call outside composition: SnackbarHost'),
+        ('@Composable fun missing() = SnackbarHost()', 'SnackbarHost requires hostState'),
         ('@Composable fun bad() = LifecycleResumeEffect(1) { 42 }', 'TS2345'),
         ('@Composable fun bad() = DisposableEffect(1) { 42 }', 'TS2345'),
         ('fun outside() = LifecycleResumeEffect(1) { onPauseOrDispose {} }', 'effect outside composition: LifecycleResumeEffect'),
@@ -233,4 +238,4 @@ with tempfile.TemporaryDirectory() as directory:
     invalid.write_text('import androidx.activity.compose.LocalActivity\n'
                        'fun outside() = LocalActivity.current\n')
     run(COMPILER, 'check', invalid, diagnostic='LocalActivity.current outside composition')
-    print('Kotlin composition passed on ZX and rejected eighty-six invalid inputs')
+    print('Kotlin composition passed on ZX and rejected ninety invalid inputs')

@@ -374,6 +374,14 @@ also check which nonlocal jumps restore a saved mask, including a jump from a
 handler. Delivery is synchronous within one image. These checks do not cover
 external signals, host threads or default process termination.
 
+`python3 -B tests/coverage/compatibility/ndk_signal_stack.py` separately
+checks `sigaltstack` and `pause` on both x86 Bionic targets and links
+ARMv7. The handler compares a local address with the configured range and
+checks protection against disabling an active stack. A periodic timer
+interrupts `pause` with and without `SA_RESTART`. The probe cancels the
+timer and restores the stack, dispositions and masks before exit. These
+seven checks add no timings or published coverage.
+
 Run `python3 tests/coverage/compatibility/ndk_jump_invalid.py` separately to
 check normal returns and rejection of invalid `sigsetjmp` flags at the save
 site on both x86 references, ZX and native. This adds no timing samples or

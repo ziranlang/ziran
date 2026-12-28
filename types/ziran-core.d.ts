@@ -238,6 +238,10 @@ declare namespace JSX {
   interface Element {
     readonly __ziranElement: unique symbol;
   }
+  /** The UI tree flattens lists and skips absent component results. */
+  type ElementType =
+    | keyof IntrinsicElements
+    | ((props: any) => Element | readonly Element[] | null | undefined);
   interface ElementChildrenAttribute {
     children: {};
   }
@@ -270,7 +274,7 @@ declare namespace JSX {
   interface RuntimeAttributes {
     children?: unknown;
     id?: string;
-    className?: string;
+    className?: string | (() => string);
     /** CSS text or a style object. */
     style?: string | StyleObject;
     /** Return true to consume the click and prevent its default action. */

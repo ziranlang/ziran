@@ -55,7 +55,7 @@ def main():
             ["node", "--experimental-transform-types", Path(__file__).with_name("web_engine.mjs"),
              *(work / image for image in images)], env=ENV, capture_output=True, text=True)
         if engine.returncode:
-            failures.append(engine.stderr.strip()[-400:])
+            failures.append(engine.stderr.strip()[:1500])  # The reason comes before the stack.
         elif json.loads(engine.stdout) != WASM_ONLY:
             failures.append("packages that need the Wasm C executor on the web: " + engine.stdout)
         orders = {"forwards": images, "backwards": images[::-1],

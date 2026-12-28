@@ -194,14 +194,14 @@ that fails decode validation.
 ## Full SDK measurement and benchmarks
 
 Run `node tests/coverage/android/behavior.ts --report "$TMPDIR/android-full.json" --benchmark tests/benchmarks/coverage/android-full.json`.
-The recorded 140-batch run verified 36,748 of 99,518 entries with no failures.
-It covered 26,694 constant fields, 1,165 enum fields, 6,275 class identities,
+The recorded 141-batch run verified 36,772 of 99,518 entries with no failures.
+It covered 26,694 constant fields, 1,165 enum fields, 6,299 class identities,
 326 generated enum methods, 2,241 callback methods and 47 function methods.
 The benchmark records the probe source digests, execution artifacts and nine
 samples from the same run as the recorded results. Check them with
 `python3 scripts/test_site_android.py`.
 
-The remaining 62,770 entries include 160 types, 4,938 fields, 5,645 constructors
+The remaining 62,746 entries include 136 types, 4,938 fields, 5,645 constructors
 and 52,027 methods. In the pinned jar, all of those constructors and 46,799 of
 those methods end in a `RuntimeException("Stub!")` throw. Of the other methods,
 4,001 are abstract, 1,223 are native and four are the generated enum methods
@@ -222,11 +222,16 @@ results. These checks run outside the timed executor loops.
 
 The frozen snapshot includes Java's `calendar.c` and `numeric.c` guest
 sources, `modules/time/gregorian.h`, Java bindings and the operator and
-regular expression dependencies used by larger constant batches. The full
+regular expression dependencies used by larger constant batches. The preceding
 run verified 421 additional methods across `android.*` (105), `javax.*`
-(182), `org.*` (65) and `java.*` (69). All previously passing IDs remained
-covered. The benchmark and report must both match the digest recomputed
-from the captured imports.
+(182), `org.*` (65) and `java.*` (69). The current capture retained all
+36,748 passing IDs and added `java.security.AllPermission` and the 23
+isolated Java types. The report
+and timing file both record the hashes of those 23 class files. The report
+validator compares the batch with the pinned jar's ordered name and digest
+pairs. The callback verifier inspects the compiled invocation descriptors
+before the runner writes results. The benchmark and report must both match
+the digest recomputed from the captured imports.
 
 ## Focused SDK measurement and benchmarks
 

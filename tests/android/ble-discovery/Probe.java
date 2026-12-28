@@ -4,8 +4,10 @@ import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.res.AssetManager;
+import android.location.LocationManager;
 import android.os.Bundle;
 import com.ziran.modules.BleDiscovery;
+import com.ziran.modules.LocationSettings;
 
 public final class Probe extends Instrumentation {
     private static native int settings(Context app, AssetManager assets);
@@ -22,8 +24,16 @@ public final class Probe extends Instrumentation {
     public void onStart() {
         System.loadLibrary("probe");
         Context app = getTargetContext();
-        if (settings(app, app.getAssets()) != 2)
-            throw new AssertionError("Kotlin scan settings");
+        LocationManager manager = app.getSystemService(LocationManager.class);
+        LocationSettings location = new LocationSettings(app);
+        check(location.call("available"), "true");
+        boolean enabled = manager.isLocationEnabled();
+        check(location.call("enabled"), Boolean.toString(enabled));
+        if (location.call("unknown") != null)
+            throw new AssertionError("unknown location request");
+        location.close();
+        if (settings(app, app.getAssets()) != (enabled ? 3 : 2))
+            throw new AssertionError("Kotlin scan and location settings");
         BleDiscovery provider = new BleDiscovery(getTargetContext());
         Bundle out = new Bundle();
         String request = "start:0000180d-0000-1000-8000-00805f9b34fb";

@@ -15,7 +15,8 @@ make -s -j1 -f "$here/Makefile" CC="$ndk/armv7a-linux-androideabi26-clang" \
     DISCOVERY=modules/host/ble-discovery/native.c OUT="$out/lib/armeabi-v7a/libprobe.so"
 javac --release 11 -cp "$api" -d "$out" android/java/com/ziran/app/{ZxBleScan,MainThread,ZxRuntimeThread}.java \
     modules/private-storage/java/{PredecessorPreferences,PrivatePreferences,RecordingFiles}.java \
-    modules/host/gatt/java/Gatt.java modules/host/ble-discovery/java/BleDiscovery.java "$here/Probe.java"
+    modules/host/gatt/java/Gatt.java modules/host/ble-discovery/java/BleDiscovery.java \
+    modules/host/location-settings/java/LocationSettings.java "$here/Probe.java"
 "$tools/d8" --thread-count 1 --min-api 26 --lib "$api" --output "$out" \
     "$out"/com/ziran/app/*.class "$out"/com/ziran/modules/*.class "$out"/org/ziranlang/discovery/test/*.class
 "$tools/aapt2" link -I "$api" --manifest "$here/AndroidManifest.xml" -o "$out/test.apk"

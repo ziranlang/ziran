@@ -5,4 +5,5 @@ fun main() {
     println(item.value)
     println(doubleValue(item))
     println(total(item))
+    println(item.combine(3))
 }

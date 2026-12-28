@@ -1,4 +1,6 @@
 package xyz.waozi.sleep
+import android.app.Application
+import android.content.Context
 import android.bluetooth.*
 import android.bluetooth.le.*
 import android.os.ParcelUuid
@@ -17,10 +19,16 @@ fun search(adapter: BluetoothAdapter) {
     scanner.startScan(listOf(filter), ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), callback)
     scanner.stopScan(callback)
 }
+class ProbeApp : Application()
+
 fun main(): Int {
     val uuid = UUID.fromString("0000180d-0000-1000-8000-00805f9b34fb")
     val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(uuid)).build()
     check(filter.serviceUuid?.uuid == uuid)
     val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
-    return settings.scanMode
+    val context: Context = ProbeApp()
+    val disabled = androidx.core.location.LocationManagerCompat.isLocationEnabled(
+        context.getSystemService(android.location.LocationManager::class.java)!!
+    ).not()
+    return settings.scanMode + if (disabled) 0 else 1
 }

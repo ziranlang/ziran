@@ -173,6 +173,13 @@ Include every affected control. A missing target, a changed element structure
 or an additional hover callback requests normal reconciliation. Leave the
 result unspecified when navigation, a dialog or another screen can change.
 
+On a retained Three frame (`{scene: true}`), a `<group suspendWhenHidden>`
+with `visible` set to boolean `false` skips refreshing its descendants. The
+first visible frame evaluates their current bindings before drawing or picking.
+Use this only for pure bindings that can resume at any timestamp. Keep clocks,
+audio and other work that must run while hidden outside the group. The group
+itself still refreshes, and initial builds still mount its children.
+
 A callback may return `{nextFrame: time + delay}` when it promises that no work
 is needed before that absolute monotonic timestamp. Combine `nextFrame` with
 `bindings`, `textRow` or another retained update when publishing work too.

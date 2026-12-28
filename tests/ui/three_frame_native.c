@@ -208,7 +208,15 @@ int main(int argc, char **argv) {
   int cube = index_of("cube");
   Node *canvas = &bundle->node[index_of("scene")];
   assert(scene3d_hit(bundle, cube, canvas->x + 100, canvas->y + 100));
+  /* While hidden only the camera getter collects. The child material and
+   * transform must resume together at the new time without a rebuild. */
+  before_gc = collections;
+  assert(zx_ui_frame(300) == ZX_UI_PIXELS);
+  assert(!scene3d_hit(bundle, cube, canvas->x + 100, canvas->y + 100));
+  assert(zx_ui_frame(400) == ZX_UI_UNCHANGED);
+  assert(collections == before_gc + 2);
   assert(zx_ui_frame(500) == ZX_UI_PIXELS);
+  assert(collections == before_gc + 4);
   assert(!scene3d_hit(bundle, cube, canvas->x + 100, canvas->y + 100));
   assert(scene3d_hit(bundle, cube, canvas->x + 175, canvas->y + 100));
   assert(zx_ui_frame(600) == ZX_UI_PIXELS);

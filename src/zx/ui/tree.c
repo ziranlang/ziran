@@ -331,7 +331,7 @@ static int transform_only(const char *name, ZxValue props) {
     ZxValue key = props.heap->keys[i];
     if (!zx_ui_key_is(key, "position") && !zx_ui_key_is(key, "rotation") &&
         !zx_ui_key_is(key, "scale") && !zx_ui_key_is(key, "visible") &&
-        !zx_ui_key_is(key, "children")) {
+        !zx_ui_key_is(key, "children") && !zx_ui_key_is(key, "suspendWhenHidden")) {
       return 0;
     }
   }
@@ -481,10 +481,23 @@ static int scene_refresh_node(int index, ZxValue value, int depth) {
       return 0;
     }
   }
-  int child = 0;
-  if (!scene_refresh_children(node, &child, zx_ui_get(value, "children"), depth) ||
-      child != node->nkids) {
-    return 0;
+  /* Opted-in groups have pure descendant bindings. The frame evaluation
+   * cache shares this visibility sample with the transform pass below.
+   * Refresh the whole subtree on the first visible frame, even after seeks. */
+  int suspended = 0;
+  if (!strcmp(name, "group")) {
+    ZxValue flag = zx_ui_get(props, "suspendWhenHidden");
+    if (flag.type == ZX_BOOLEAN && flag.number) {
+      ZxValue visible = zx_ui_evaluate(zx_ui_get(props, "visible"));
+      suspended = visible.type == ZX_BOOLEAN && !visible.number;
+    }
+  }
+  if (!suspended) {
+    int child = 0;
+    if (!scene_refresh_children(node, &child, zx_ui_get(value, "children"), depth) ||
+        child != node->nkids) {
+      return 0;
+    }
   }
   Scene3dNode *previous = node->scene3d;
   simple = simple && transform_only(name, props);

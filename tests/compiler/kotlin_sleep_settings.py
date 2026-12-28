@@ -22,6 +22,7 @@ BACKUPS
 Health & tracking
 HEALTH
 AUTO
+LUCID
 Connected devices
 HEART
 HUE

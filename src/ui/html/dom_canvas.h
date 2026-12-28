@@ -1,4 +1,5 @@
 #include "zx/numeric_views.h"
+#include "dom_webgl_device.h"
 
 typedef struct {
   unsigned rgb, alpha;
@@ -16,7 +17,7 @@ typedef struct CanvasState {
 
 enum { CANVAS_ELEMENT, CANVAS_OFFSCREEN, CANVAS_BITMAP, CANVAS_PATH };
 
-enum { CANVAS_UNBOUND, CANVAS_2D, CANVAS_RENDERER };
+enum { CANVAS_UNBOUND, CANVAS_2D, CANVAS_RENDERER, CANVAS_WEBGL, CANVAS_WEBGL2 };
 
 typedef struct {
   ZxValue owner, context, document;
@@ -27,6 +28,7 @@ typedef struct {
   cairo_surface_t *surface;
   cairo_t *cr;
   CanvasState *state;
+  WebGLDevice *gl;
 } Canvas;
 
 static void canvas_trace(void *data, void (*mark)(ZxValue)) {
@@ -58,6 +60,7 @@ static void canvas_dispose(Canvas *c) {
 }
 
 static void canvas_free(void *data) {
+  webgl_destroy(((Canvas *)data)->gl);
   canvas_dispose(data);
   free(data);
 }
@@ -82,6 +85,9 @@ static void canvas_resize(ZxRuntime *r, Canvas *c, int w, int h) {
   canvas_dimensions(r, w, h);
   if (w != c->width || h != c->height) {
     c->pending_opaque = c->opaque && c->kind == CANVAS_ELEMENT && c->mode == CANVAS_2D;
+  }
+  if (c->gl) {
+    webgl_resize(c->gl, w, h);
   }
   canvas_dispose(c);
   c->width = w;
@@ -173,6 +179,8 @@ static void canvas_attribute_changed(ZxRuntime *r, Node *node) {
 
 static ZxValue image_bitmap(ZxRuntime *, Node *);
 
+#include "dom_webgl_context.h"
+
 static Canvas *canvas_source(ZxRuntime *r, ZxValue value) {
   Node *node = zx_userdata_data(value, &node_class);
   if (element_in(node, "canvas")) {
@@ -181,6 +189,9 @@ static Canvas *canvas_source(ZxRuntime *r, ZxValue value) {
     value = image_bitmap(r, node);
   }
   Canvas *c = zx_userdata_data(value, &canvas_class);
+  if (c && !c->closed) {
+    webgl_snapshot(r, c);
+  }
   return c && c->kind != CANVAS_PATH && !c->closed ? c : NULL;
 }
 
@@ -388,12 +399,17 @@ static ZxValue canvas_get_context(ZxRuntime *r, Canvas *c, ZxValue surface,
     return zx_null();
   }
   char *id = zx_to_utf8(r, args[0]);
-  int mode = !strcmp(id, "2d")               ? CANVAS_2D
+  int mode = !strcmp(id, "2d")                                           ? CANVAS_2D
+             : !strcmp(id, "webgl") || !strcmp(id, "experimental-webgl") ? CANVAS_WEBGL
+             : !strcmp(id, "webgl2")                                     ? CANVAS_WEBGL2
              : !strcmp(id, "bitmaprenderer") ? CANVAS_RENDERER
                                              : CANVAS_UNBOUND;
   free(id);
   if (!mode || (c->mode && mode != c->mode)) {
     return zx_null();
+  }
+  if (mode == CANVAS_WEBGL || mode == CANVAS_WEBGL2) {
+    return webgl_context(r, c, surface, mode, count > 1 ? args[1] : zx_void());
   }
   if (!c->mode) {
     c->mode = mode;
@@ -492,7 +508,11 @@ static ZxValue canvas_transfer(ZxRuntime *r, Canvas *c, const ZxValue *args, siz
   }
   ZxValue result = canvas_new(r, CANVAS_BITMAP, NULL, c->width, c->height);
   Canvas *image = zx_userdata_data(result, &canvas_class);
+  webgl_snapshot(r, c);
   canvas_draw_image(image, c, 0, 0, c->width, c->height, 0, 0, c->width, c->height);
+  if (c->gl) {
+    webgl_resize(c->gl, c->width, c->height);
+  }
   raster.surface_flush(c->surface);
   if (c->width && c->height) {
     memset(raster.image_surface_get_data(c->surface), 0,
@@ -513,6 +533,7 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return canvas_get_context(r, c, surface, args, count);
   }
   if (!strcmp(name, "toDataURL")) {
+    webgl_snapshot(r, c);
     return canvas_png_url(r, c);
   }
   if (!strcmp(name, "close")) {

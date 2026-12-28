@@ -88,3 +88,12 @@ static ZxValue webidl_number(ZxRuntime *r, ZxValue value) {
   }
   return zx_call(r, zx_builtin(r, ZX_BUILTIN_NUMBER), &value, 1);
 }
+
+static uint32_t webidl_uint32(ZxRuntime *r, ZxValue value) {
+  double n = webidl_number(r, value).number;
+  if (!isfinite(n)) {
+    return 0;
+  }
+  n = fmod(trunc(n), 4294967296.0);
+  return (uint32_t)(n < 0 ? n + 4294967296.0 : n);
+}

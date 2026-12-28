@@ -448,6 +448,10 @@ static int predefined(const char *name, double v[3]) {
   return 1;
 }
 
+void css_display_p3_to_srgb(double rgb[3]) {
+  predefined("display-p3", rgb);
+}
+
 static double lab_inverse(double v) {
   double cube = v * v * v;
   return cube > 216.0 / 24389 ? cube : (116 * v - 16) / (24389.0 / 27);

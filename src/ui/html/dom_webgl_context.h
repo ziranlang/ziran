@@ -1,0 +1,598 @@
+/* DOM lifetime, Web IDL argument conversion and the WebGL restrictions on
+ * GLES. Only validated enums and bounded destinations reach the driver. */
+static void webgl_error(WebGLDevice *d, GLenum error) {
+  if (!d->error) {
+    d->error = error;
+  }
+}
+
+static int webgl_flag(ZxRuntime *r, ZxValue dict, const char *key, int initial) {
+  ZxValue value = webidl_object(dict) ? field(r, dict, key) : zx_void();
+  return value.type == ZX_VOID ? initial : !!zx_truth(value);
+}
+
+static ZxValue webgl_interface(ZxRuntime *, ZxValue, int);
+
+/* The realm's intrinsic prototype survives a script overwriting or deleting
+ * the public constructor. Window proxies acquire a fresh cache on navigation. */
+static ZxValue webgl_intrinsic(ZxRuntime *r, ZxValue accessor, int second) {
+  ZxValue *slot = accessor.heap->items + 5 + second;
+  if (slot->type == ZX_VOID) {
+    *slot = webgl_interface(
+        r, zx_utf8(r, second ? "WebGL2RenderingContext" : "WebGLRenderingContext"),
+        second);
+  }
+  return *slot;
+}
+
+static ZxValue webgl_context(ZxRuntime *r, Canvas *c, ZxValue surface, int mode,
+                             ZxValue dict) {
+  if (c->mode) {
+    return c->mode == mode ? c->context : zx_null();
+  }
+  if (dict.type != ZX_VOID && dict.type != ZX_NULL && !webidl_object(dict)) {
+    dom_exception(r, "TypeError", "Expected WebGL context options");
+  }
+  WebGLOptions o;
+  o.alpha = webgl_flag(r, dict, "alpha", 1);
+  o.antialias = webgl_flag(r, dict, "antialias", 1);
+  o.depth = webgl_flag(r, dict, "depth", 1);
+  o.premultiplied = webgl_flag(r, dict, "premultipliedAlpha", 1);
+  o.preserve = webgl_flag(r, dict, "preserveDrawingBuffer", 0);
+  o.stencil = webgl_flag(r, dict, "stencil", 0);
+  int second = mode == CANVAS_WEBGL2;
+  const char *name = second ? "WebGL2RenderingContext" : "WebGLRenderingContext";
+  Node *doc = zx_userdata_data(c->document, &node_class);
+  ZxValue type;
+  if (doc && doc->window.type == ZX_USERDATA) {
+    type = webgl_intrinsic(r, doc->window.heap->items[0], second);
+  } else {
+    ZxValue *slot =
+        host_state(r).heap->items + (second ? HOST_WORKER_GL2 : HOST_WORKER_GL);
+    if (slot->type == ZX_VOID) {
+      *slot = webgl_interface(r, zx_utf8(r, name), second);
+    }
+    type = *slot;
+  }
+  ZxValue proto = field(r, type, "prototype");
+  /* Options accessors can recursively initialize this canvas. */
+  if (c->mode) {
+    return c->mode == mode ? c->context : zx_null();
+  }
+  ZxValue value = webidl_instance(r, second ? HOST_WEBGL2_KEY : HOST_WEBGL_KEY, name,
+                                  surface, proto);
+  WebGLDevice *d = webgl_create(second ? 3 : 2, o, c->width, c->height);
+  if (!d) {
+    return zx_null();
+  }
+  c->gl = d;
+  c->mode = mode;
+  c->context = value;
+  return value;
+}
+
+static ZxValue webgl_attributes(ZxRuntime *r, WebGLOptions o) {
+  ZxValue a = zx_object(r, NULL, NULL, 0);
+  ZxRoots roots = {r->roots, &a, 1};
+  r->roots = &roots;
+  put(r, a, "alpha", zx_boolean(o.alpha));
+  put(r, a, "antialias", zx_boolean(o.antialias));
+  put(r, a, "depth", zx_boolean(o.depth));
+  put(r, a, "desynchronized", zx_boolean(0));
+  put(r, a, "failIfMajorPerformanceCaveat", zx_boolean(0));
+  put(r, a, "powerPreference", zx_utf8(r, "default"));
+  put(r, a, "premultipliedAlpha", zx_boolean(o.premultiplied));
+  put(r, a, "preserveDrawingBuffer", zx_boolean(o.preserve));
+  put(r, a, "stencil", zx_boolean(o.stencil));
+  put(r, a, "xrCompatible", zx_boolean(0));
+  r->roots = roots.parent;
+  return a;
+}
+
+/* GL has its origin at bottom left. Read only the intersection, leaving
+ * skipped destination bytes intact. The packing alignment is four bytes. */
+static void webgl_pixels(WebGLDevice *d, const GLint *a, unsigned char *out,
+                         size_t size) {
+  int64_t x = a[0], y = a[1], w = a[2], h = a[3];
+  if (w < 0 || h < 0) {
+    webgl_error(d, GL_INVALID_VALUE);
+    return;
+  }
+  if (a[4] != GL_RGBA || a[5] != GL_UNSIGNED_BYTE) {
+    webgl_error(d, GL_INVALID_ENUM);
+    return;
+  }
+  if ((uint64_t)w * h > size / 4) {
+    webgl_error(d, GL_INVALID_OPERATION);
+    return;
+  }
+  int64_t left = x < 0 ? 0 : x, bottom = y < 0 ? 0 : y, right = x + w, top = y + h;
+  if (right > d->width) {
+    right = d->width;
+  }
+  if (top > d->height) {
+    top = d->height;
+  }
+  if (left >= right || bottom >= top) {
+    return;
+  }
+  if (left == x && right == x + w) {
+    dom_gl.ReadPixels(left, bottom, w, top - bottom, GL_RGBA, GL_UNSIGNED_BYTE,
+                      out + 4 * w * (bottom - y));
+  } else {
+    for (int64_t i = bottom; i < top; i++) {
+      dom_gl.ReadPixels(left, i, right - left, 1, GL_RGBA, GL_UNSIGNED_BYTE,
+                        out + 4 * ((i - y) * w + left - x));
+    }
+  }
+}
+
+static int webgl_capability(GLenum key) {
+  switch (key) {
+  case GL_BLEND:
+  case GL_CULL_FACE:
+  case GL_DEPTH_TEST:
+  case GL_DITHER:
+  case GL_POLYGON_OFFSET_FILL:
+  case GL_SAMPLE_ALPHA_TO_COVERAGE:
+  case GL_SAMPLE_COVERAGE:
+  case GL_SCISSOR_TEST:
+  case GL_STENCIL_TEST:
+    return 1;
+  default:
+    return 0;
+  }
+}
+
+/* Query only fixed-size, explicitly typed properties. Variable length lists
+ * require their own size query and cannot use these local arrays. */
+static ZxValue webgl_parameter(ZxRuntime *r, WebGLDevice *d, GLenum key) {
+  WebGLBinding old;
+  if (!webgl_bind(d, &old)) {
+    return zx_null();
+  }
+  GLint integers[4] = {0};
+  GLfloat floats[4] = {0};
+  GLboolean flags[4] = {0};
+  int n = 1, kind = 0;
+  if (webgl_capability(key)) {
+    flags[0] = dom_gl.IsEnabled(key);
+  } else {
+    switch (key) {
+    case GL_COLOR_WRITEMASK:
+      n = 4;
+      break;
+    case GL_DEPTH_WRITEMASK:
+    case GL_SAMPLE_COVERAGE_INVERT:
+      break;
+    case GL_VIEWPORT:
+    case GL_SCISSOR_BOX:
+      kind = ZX_TA_I32;
+      n = 4;
+      break;
+    case GL_MAX_VIEWPORT_DIMS:
+      kind = ZX_TA_I32;
+      n = 2;
+      break;
+    case GL_COLOR_CLEAR_VALUE:
+    case GL_BLEND_COLOR:
+      kind = ZX_TA_F32;
+      n = 4;
+      break;
+    case GL_DEPTH_RANGE:
+    case GL_ALIASED_POINT_SIZE_RANGE:
+    case GL_ALIASED_LINE_WIDTH_RANGE:
+      kind = ZX_TA_F32;
+      n = 2;
+      break;
+    case GL_DEPTH_CLEAR_VALUE:
+    case GL_LINE_WIDTH:
+    case GL_POLYGON_OFFSET_FACTOR:
+    case GL_POLYGON_OFFSET_UNITS:
+    case GL_SAMPLE_COVERAGE_VALUE:
+      kind = ZX_TA_F32;
+      break;
+    case GL_STENCIL_CLEAR_VALUE:
+    case GL_DEPTH_FUNC:
+    case GL_CULL_FACE_MODE:
+    case GL_FRONT_FACE:
+    case GL_BLEND_EQUATION_RGB:
+    case GL_BLEND_EQUATION_ALPHA:
+    case GL_BLEND_DST_RGB:
+    case GL_BLEND_SRC_RGB:
+    case GL_BLEND_DST_ALPHA:
+    case GL_BLEND_SRC_ALPHA:
+    case GL_DEPTH_BITS:
+    case GL_RED_BITS:
+    case GL_GREEN_BITS:
+    case GL_BLUE_BITS:
+    case GL_ALPHA_BITS:
+    case GL_STENCIL_BITS:
+    case GL_SAMPLES:
+    case GL_SAMPLE_BUFFERS:
+    case GL_MAX_RENDERBUFFER_SIZE:
+    case GL_MAX_TEXTURE_SIZE:
+    case GL_MAX_TEXTURE_IMAGE_UNITS:
+    case GL_MAX_VERTEX_ATTRIBS:
+    case GL_MAX_CUBE_MAP_TEXTURE_SIZE:
+    case GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS:
+    case GL_MAX_VERTEX_TEXTURE_IMAGE_UNITS:
+    case GL_MAX_VERTEX_UNIFORM_VECTORS:
+    case GL_MAX_FRAGMENT_UNIFORM_VECTORS:
+    case GL_MAX_VARYING_VECTORS:
+    case GL_PACK_ALIGNMENT:
+    case GL_UNPACK_ALIGNMENT:
+      kind = ZX_TA_I32;
+      break;
+    default:
+      webgl_error(d, GL_INVALID_ENUM);
+      webgl_unbind(d, old);
+      return zx_null();
+    }
+    if (kind == ZX_TA_I32) {
+      dom_gl.GetIntegerv(key, integers);
+    } else if (kind == ZX_TA_F32) {
+      dom_gl.GetFloatv(key, floats);
+    } else {
+      dom_gl.GetBooleanv(key, flags);
+    }
+  }
+  webgl_unbind(d, old);
+  if (key == GL_DEPTH_BITS && !d->options.depth) {
+    return zx_number(0);
+  }
+  if (kind == ZX_TA_I32) {
+    return n > 1 ? zx_numeric_array(r, kind, integers, n) : zx_number(integers[0]);
+  }
+  if (kind == ZX_TA_F32) {
+    return n > 1 ? zx_numeric_array(r, kind, floats, n) : zx_number(floats[0]);
+  }
+  if (n == 1) {
+    return zx_boolean(flags[0]);
+  }
+  ZxValue result[4];
+  for (int i = 0; i < n; i++) {
+    result[i] = zx_boolean(flags[i]);
+  }
+  return zx_array(r, result, n);
+}
+
+enum {
+  W_CANVAS,
+  W_WIDTH,
+  W_HEIGHT,
+  W_COLOR_SPACE,
+  W_ATTRIBUTES,
+  W_LOST,
+  W_ERROR,
+  W_PARAMETER,
+  W_CLEAR_COLOR,
+  W_CLEAR_DEPTH,
+  W_CLEAR_STENCIL,
+  W_CLEAR,
+  W_SCISSOR,
+  W_COLOR_MASK,
+  W_VIEWPORT,
+  W_ENABLE,
+  W_DISABLE,
+  W_ENABLED,
+  W_READ,
+  W_FLUSH,
+  W_FINISH,
+  W_DEPTH_MASK,
+  W_DEPTH_FUNC,
+  W_DEPTH_RANGE,
+  W_FRONT_FACE,
+  W_CULL_FACE,
+  W_LINE_WIDTH,
+  W_POLYGON_OFFSET,
+  W_SAMPLE_COVERAGE,
+  W_BLEND_COLOR,
+  W_BLEND_EQUATION,
+  W_BLEND_EQUATION_SEPARATE,
+  W_BLEND_FUNC,
+  W_BLEND_FUNC_SEPARATE,
+  W_SET_COLOR_SPACE
+};
+
+/* i is an IDL integer, f a float, b a boolean, v an ArrayBufferView. */
+static const struct {
+  const char *name, *signature;
+} webgl_members[] = {[W_CANVAS] = {"canvas", NULL},
+                     [W_WIDTH] = {"drawingBufferWidth", NULL},
+                     [W_HEIGHT] = {"drawingBufferHeight", NULL},
+                     [W_COLOR_SPACE] = {"drawingBufferColorSpace", NULL},
+                     [W_ATTRIBUTES] = {"getContextAttributes", ""},
+                     [W_LOST] = {"isContextLost", ""},
+                     [W_ERROR] = {"getError", ""},
+                     [W_PARAMETER] = {"getParameter", "i"},
+                     [W_CLEAR_COLOR] = {"clearColor", "ffff"},
+                     [W_CLEAR_DEPTH] = {"clearDepth", "f"},
+                     [W_CLEAR_STENCIL] = {"clearStencil", "i"},
+                     [W_CLEAR] = {"clear", "i"},
+                     [W_SCISSOR] = {"scissor", "iiii"},
+                     [W_COLOR_MASK] = {"colorMask", "bbbb"},
+                     [W_VIEWPORT] = {"viewport", "iiii"},
+                     [W_ENABLE] = {"enable", "i"},
+                     [W_DISABLE] = {"disable", "i"},
+                     [W_ENABLED] = {"isEnabled", "i"},
+                     [W_READ] = {"readPixels", "iiiiiiv"},
+                     [W_FLUSH] = {"flush", ""},
+                     [W_FINISH] = {"finish", ""},
+                     [W_DEPTH_MASK] = {"depthMask", "b"},
+                     [W_DEPTH_FUNC] = {"depthFunc", "i"},
+                     [W_DEPTH_RANGE] = {"depthRange", "ff"},
+                     [W_FRONT_FACE] = {"frontFace", "i"},
+                     [W_CULL_FACE] = {"cullFace", "i"},
+                     [W_LINE_WIDTH] = {"lineWidth", "f"},
+                     [W_POLYGON_OFFSET] = {"polygonOffset", "ff"},
+                     [W_SAMPLE_COVERAGE] = {"sampleCoverage", "fb"},
+                     [W_BLEND_COLOR] = {"blendColor", "ffff"},
+                     [W_BLEND_EQUATION] = {"blendEquation", "i"},
+                     [W_BLEND_EQUATION_SEPARATE] = {"blendEquationSeparate", "ii"},
+                     [W_BLEND_FUNC] = {"blendFunc", "ii"},
+                     [W_BLEND_FUNC_SEPARATE] = {"blendFuncSeparate", "iiii"}};
+
+static ZxValue webgl_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)fn;
+  (void)count;
+  int slot = (int)args[0].number, second = slot < 0, op = second ? -1 - slot : slot;
+  ZxValue *call = args[1].heap->items;
+  ZxValue surface = webidl_state(r, call[0], second ? HOST_WEBGL2_KEY : HOST_WEBGL_KEY);
+  Canvas *c = zx_userdata_data(surface, &canvas_class);
+  WebGLDevice *d = c->gl;
+  size_t n = args[1].heap->length - 1;
+  switch (op) {
+  case W_CANVAS:
+    return c->owner;
+  case W_WIDTH:
+    return zx_number(d->lost ? 0 : d->width);
+  case W_HEIGHT:
+    return zx_number(d->lost ? 0 : d->height);
+  case W_COLOR_SPACE:
+    return zx_utf8(r, d->p3 ? "display-p3" : "srgb");
+  case W_SET_COLOR_SPACE: {
+    ZxValue value = zx_text(r, n ? call[1] : zx_void());
+    if (zx_same_value(value, zx_utf8(r, "srgb")) ||
+        zx_same_value(value, zx_utf8(r, "display-p3"))) {
+      d->p3 = zx_same_value(value, zx_utf8(r, "display-p3"));
+      d->dirty = 1;
+    }
+    return zx_void();
+  }
+  case W_ATTRIBUTES:
+    return d->lost ? zx_null() : webgl_attributes(r, d->options);
+  case W_LOST:
+    return zx_boolean(d->lost);
+  case W_ERROR: {
+    GLenum e = d->error;
+    d->error = GL_NO_ERROR;
+    return zx_number(e);
+  }
+  }
+  const char *sig = webgl_members[op].signature;
+  need_arguments(r, second ? "WebGL2RenderingContext" : "WebGLRenderingContext",
+                 webgl_members[op].name, n, strlen(sig));
+  GLint a[6] = {0};
+  GLfloat f[4] = {0};
+  for (size_t i = 0; sig[i]; i++) {
+    ZxValue v = call[i + 1];
+    if (sig[i] == 'f') {
+      f[i] = (float)webidl_number(r, v).number;
+    }
+    if (sig[i] == 'b') {
+      a[i] = !!zx_truth(v);
+    }
+    if (sig[i] == 'i') {
+      a[i] = (GLint)webidl_uint32(r, v);
+    }
+  }
+  if (op == W_PARAMETER) {
+    return webgl_parameter(r, d, a[0]);
+  }
+  unsigned char *out = NULL;
+  size_t length = 0;
+  if (op == W_READ) {
+    size_t offset = second && n >= 8 ? webidl_uint32(r, call[8]) : 0;
+    int kind = 0;
+    out = (unsigned char *)zx_numeric_elements(call[7], &kind, &length);
+    if (call[7].type == ZX_NULL) {
+      webgl_error(d, GL_INVALID_VALUE);
+      return zx_void();
+    }
+    if (!kind || !zx_buffer_fixed_private(zx_view_storage(call[7]))) {
+      dom_exception(r, "TypeError", "Expected a fixed, unshared array view");
+    }
+    if (kind != ZX_TA_U8 || offset > length || (!out && length)) {
+      webgl_error(d, GL_INVALID_OPERATION);
+      return zx_void();
+    }
+    if (offset) {
+      out += offset;
+      length -= offset;
+    }
+  }
+  WebGLBinding old;
+  if (!webgl_bind(d, &old)) {
+    return op == W_ENABLED ? zx_boolean(0) : zx_void();
+  }
+  int enabled = 0;
+  switch (op) {
+  case W_CLEAR_COLOR:
+    dom_gl.ClearColor(f[0], f[1], f[2], f[3]);
+    break;
+  case W_CLEAR_DEPTH:
+    dom_gl.ClearDepthf(f[0]);
+    break;
+  case W_CLEAR_STENCIL:
+    dom_gl.ClearStencil(a[0]);
+    break;
+  case W_CLEAR:
+    if (a[0] & ~(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT)) {
+      webgl_error(d, GL_INVALID_VALUE);
+    } else {
+      dom_gl.Clear(a[0]);
+      if (a[0] & GL_COLOR_BUFFER_BIT) {
+        d->dirty = 1;
+      }
+    }
+    break;
+  case W_SCISSOR:
+    dom_gl.Scissor(a[0], a[1], a[2], a[3]);
+    break;
+  case W_VIEWPORT:
+    dom_gl.Viewport(a[0], a[1], a[2], a[3]);
+    break;
+  case W_COLOR_MASK:
+    dom_gl.ColorMask(a[0], a[1], a[2], a[3]);
+    break;
+  case W_ENABLE:
+  case W_DISABLE:
+  case W_ENABLED:
+    if (!webgl_capability(a[0])) {
+      webgl_error(d, GL_INVALID_ENUM);
+    } else if (op == W_ENABLED) {
+      enabled = dom_gl.IsEnabled(a[0]);
+    } else if (op == W_ENABLE) {
+      dom_gl.Enable(a[0]);
+    } else {
+      dom_gl.Disable(a[0]);
+    }
+    break;
+  case W_READ:
+    webgl_pixels(d, a, out, length);
+    break;
+  case W_FLUSH:
+    dom_gl.Flush();
+    break;
+  case W_FINISH:
+    dom_gl.Finish();
+    break;
+  case W_DEPTH_MASK:
+    dom_gl.DepthMask(a[0]);
+    break;
+  case W_DEPTH_FUNC:
+    dom_gl.DepthFunc(a[0]);
+    break;
+  case W_DEPTH_RANGE:
+    if (f[0] > f[1]) {
+      webgl_error(d, GL_INVALID_OPERATION);
+    } else {
+      dom_gl.DepthRangef(f[0], f[1]);
+    }
+    break;
+  case W_FRONT_FACE:
+    dom_gl.FrontFace(a[0]);
+    break;
+  case W_CULL_FACE:
+    dom_gl.CullFace(a[0]);
+    break;
+  case W_LINE_WIDTH:
+    dom_gl.LineWidth(f[0]);
+    break;
+  case W_POLYGON_OFFSET:
+    dom_gl.PolygonOffset(f[0], f[1]);
+    break;
+  case W_SAMPLE_COVERAGE:
+    dom_gl.SampleCoverage(f[0], a[1]);
+    break;
+  case W_BLEND_COLOR:
+    dom_gl.BlendColor(f[0], f[1], f[2], f[3]);
+    break;
+  case W_BLEND_EQUATION:
+    dom_gl.BlendEquation(a[0]);
+    break;
+  case W_BLEND_EQUATION_SEPARATE:
+    dom_gl.BlendEquationSeparate(a[0], a[1]);
+    break;
+  case W_BLEND_FUNC:
+    dom_gl.BlendFunc(a[0], a[1]);
+    break;
+  case W_BLEND_FUNC_SEPARATE:
+    dom_gl.BlendFuncSeparate(a[0], a[1], a[2], a[3]);
+    break;
+  }
+  webgl_unbind(d, old);
+  return op == W_ENABLED ? zx_boolean(enabled) : zx_void();
+}
+
+static void webgl_prototype(ZxRuntime *r, ZxValue proto, int second) {
+  for (int i = 0; i < W_SET_COLOR_SPACE; i++) {
+    int slot = second ? -1 - i : i;
+    const char *name = webgl_members[i].name, *sig = webgl_members[i].signature;
+    if (sig) {
+      put(r, proto, name,
+          receiver_function(r, webgl_call, zx_number(slot), name, strlen(sig)));
+    } else if (i == W_COLOR_SPACE) {
+      ZxValue desc = zx_object(r, NULL, NULL, 0);
+      ZxRoots roots = {r->roots, &desc, 1};
+      r->roots = &roots;
+      put(r, desc, "get",
+          receiver_function(r, webgl_call, zx_number(slot),
+                            "get drawingBufferColorSpace", 0));
+      put(r, desc, "set",
+          receiver_function(
+              r, webgl_call,
+              zx_number(second ? -1 - W_SET_COLOR_SPACE : W_SET_COLOR_SPACE),
+              "set drawingBufferColorSpace", 1));
+      put(r, desc, "enumerable", zx_boolean(1));
+      put(r, desc, "configurable", zx_boolean(1));
+      define_with(r, proto, zx_utf8(r, name), desc);
+      r->roots = roots.parent;
+    } else {
+      webidl_getter(r, proto, name, webgl_call, slot);
+    }
+  }
+}
+
+/* Read back only when a CPU canvas consumer asks for pixels. Cairo's origin
+ * is top-left, with premultiplied native-endian ARGB in the sRGB gamut. */
+static void webgl_snapshot(ZxRuntime *r, Canvas *c) {
+  WebGLDevice *d = c->gl;
+  if (!d || !d->dirty || !c->width || !c->height) {
+    return;
+  }
+  WebGLBinding old;
+  if (!webgl_bind(d, &old)) {
+    dom_exception(r, "InvalidStateError", "Lost WebGL context");
+  }
+  raster.surface_flush(c->surface);
+  unsigned char *data = raster.image_surface_get_data(c->surface);
+  int stride = raster.image_surface_get_stride(c->surface);
+  for (int y = 0; y < c->height; y++) {
+    unsigned char *row = data + (size_t)y * stride;
+    dom_gl.ReadPixels(0, c->height - y - 1, c->width, 1, GL_RGBA, GL_UNSIGNED_BYTE,
+                      row);
+  }
+  GLenum error = dom_gl.GetError();
+  webgl_unbind(d, old);
+  if (error) {
+    dom_exception(r, "InvalidStateError", "Could not read WebGL pixels");
+  }
+  for (int y = 0; y < c->height; y++) {
+    unsigned char *row = data + (size_t)y * stride;
+    for (int x = 0; x < c->width; x++) {
+      unsigned char *p = row + 4 * x;
+      unsigned a = p[3], rgb[3] = {p[0], p[1], p[2]};
+      if (d->p3 && a) {
+        double scale = d->options.premultiplied ? a : 255;
+        double v[3] = {p[0] / scale, p[1] / scale, p[2] / scale};
+        css_display_p3_to_srgb(v);
+        for (int i = 0; i < 3; i++) {
+          rgb[i] = (unsigned)round(fmin(1, fmax(0, v[i])) * a);
+        }
+      } else if (!d->options.premultiplied) {
+        for (int i = 0; i < 3; i++) {
+          rgb[i] = (rgb[i] * a + 127) / 255;
+        }
+      }
+      uint32_t pixel = a << 24;
+      for (int i = 0; i < 3; i++) {
+        pixel |= (rgb[i] > a ? a : rgb[i]) << (16 - i * 8);
+      }
+      memcpy(p, &pixel, sizeof pixel);
+    }
+  }
+  raster.surface_mark_dirty(c->surface);
+  d->dirty = 0;
+}

@@ -5,7 +5,8 @@
  * also says what the attribute takes: a whole number (0), any number (0.0), a truth
  * value, a text (nothing, or a text after a quote), an object of a class (its name,
  * with "!" if required) or anything (null, undefined). A part without a value is
- * computed. A type ending in [] stores a private sequence for a getter method. */
+ * computed. A type ending in [] stores a private sequence for a getter method.
+ * For typed scalar fields, ? means nullable and ! means required. */
 static const struct {
   const char *name, *parent, *parts, *methods;
 } event_classes[] = {
@@ -65,6 +66,18 @@ static const struct {
     {"PageSwapEvent", "Event", "activation=null viewTransition=null", ""},
     {"SubmitEvent", "Event", "submitter=HTMLElement", ""},
     {"FormDataEvent", "Event", "formData=FormData!", ""},
+    {"WebGLContextEvent", "Event", "statusMessage=", ""},
+    {"AnimationPlaybackEvent", "Event", "currentTime=double? timelineTime=double?", ""},
+    {"IDBVersionChangeEvent", "Event", "newVersion=u64? oldVersion=u64", ""},
+    {"BlobEvent", "Event", "data=Blob! timecode=double", ""},
+    {"AudioProcessingEvent", "Event",
+     "inputBuffer=AudioBuffer! outputBuffer=AudioBuffer! playbackTime=double!", ""},
+    {"MediaEncryptedEvent", "Event", "initData=ArrayBuffer initDataType=", ""},
+    {"RTCDTMFToneChangeEvent", "Event", "tone=", ""},
+    {"RTCPeerConnectionIceErrorEvent", "Event",
+     "address=text? errorCode=u16! errorText= port=u16? url=", ""},
+    {"SpeechRecognitionErrorEvent", "Event", "error= message=", ""},
+    {"TaskPriorityChangeEvent", "Event", "previousPriority=priority!", ""},
     {"OfflineAudioCompletionEvent", "Event", "renderedBuffer=AudioBuffer!", ""},
     {"ToggleEvent", "Event", "oldState= newState= source=null", ""},
     {"CommandEvent", "Event", "source=null command=", ""},
@@ -137,6 +150,7 @@ typedef enum {
   PART_NUMBER,
   PART_TEXT,
   PART_OBJECT,
+  PART_SCALAR,
   PART_SEQUENCE
 } PartKind;
 
@@ -168,7 +182,10 @@ static int next_part(const char **at, EventPart *part) {
                  : first >= '0' && first <= '9'
                      ? (strchr(part->initial, '.') ? PART_NUMBER : PART_WHOLE)
                  : !strcmp(part->initial, "false") ? PART_TRUTH
-                                                   : PART_ANY;
+                 : token_in("double double! double? u64 u64? u16! u16? text? priority!",
+                            part->initial)
+                     ? PART_SCALAR
+                     : PART_ANY;
   }
   *at += length + ((*at)[length] == ' ');
   return 1;
@@ -327,6 +344,14 @@ static ZxValue first_value(ZxRuntime *r, const EventPart *part) {
     return zx_boolean(0);
   case PART_ANY:
     return !strcmp(part->initial, "null") ? zx_null() : zx_void();
+  case PART_SCALAR:
+    if (!strcmp(part->initial, "u64")) {
+      return zx_number(0);
+    }
+    if (!strcmp(part->initial, "double")) {
+      return zx_number(NAN);
+    }
+    return zx_null();
   default:
     return zx_null();
   }
@@ -384,6 +409,13 @@ static ZxValue audio_buffer_data(ZxRuntime *r, ZxValue value) {
 
 /* Whether VALUE is an object of the class NAME, as far as the page can tell. */
 static int is_event_part(ZxRuntime *r, ZxValue value, const char *name) {
+  if (!strcmp(name, "ArrayBuffer")) {
+    return zx_buffer_fixed_private(value);
+  }
+  if (!strcmp(name, "Blob")) {
+    return value.type == ZX_USERDATA &&
+           !strcmp(value.heap->userdata_class->name, "Blob");
+  }
   if (!strcmp(name, "AudioBuffer")) {
     return audio_buffer_data(r, value).type == ZX_ARRAY;
   }
@@ -450,6 +482,36 @@ static ZxValue part_list(ZxRuntime *r, ZxValue value, int class, int owner,
   return !strcmp(part->initial, "Touch") ? touch_list(r, value) : frozen_list(r, value);
 }
 
+static ZxValue webidl_number(ZxRuntime *, ZxValue);
+
+static ZxValue event_scalar(ZxRuntime *r, ZxValue value, const char *type) {
+  if (value.type == ZX_NULL && strchr(type, '?')) {
+    return zx_null();
+  }
+  if (!strcmp(type, "text?")) {
+    return zx_text(r, value);
+  }
+  if (!strcmp(type, "priority!")) {
+    ZxValue text = zx_text(r, value);
+    if (!zx_same_value(text, zx_utf8(r, "user-blocking")) &&
+        !zx_same_value(text, zx_utf8(r, "user-visible")) &&
+        !zx_same_value(text, zx_utf8(r, "background"))) {
+      dom_exception(r, "TypeError", "Invalid task priority");
+    }
+    return text;
+  }
+  double n = webidl_number(r, value).number;
+  if (type[0] == 'u') {
+    double modulus = !strncmp(type, "u16", 3) ? 0x1p16 : 0x1p64;
+    n = isfinite(n) ? fmod(trunc(n), modulus) : 0;
+    return zx_number(n < 0 ? n + modulus : n + 0.0);
+  }
+  if (!isfinite(n)) {
+    dom_exception(r, "TypeError", "Expected a finite event time");
+  }
+  return zx_number(n);
+}
+
 static ZxValue part_value(ZxRuntime *r, ZxValue value, int class, int owner,
                           const EventPart *part) {
   switch (part->kind) {
@@ -460,6 +522,8 @@ static ZxValue part_value(ZxRuntime *r, ZxValue value, int class, int owner,
     return zx_number(event_number(r, value, part->kind == PART_WHOLE));
   case PART_TRUTH:
     return zx_boolean(zx_truth(value));
+  case PART_SCALAR:
+    return event_scalar(r, value, part->initial);
   case PART_SEQUENCE:
     return part_list(r, value, class, owner, part);
   case PART_OBJECT: {
@@ -620,7 +684,13 @@ static ZxValue event_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (init.type == ZX_VOID && strchr(event_classes[class].parts, '!')) {
     init = zx_object(r, NULL, NULL, 0);
   }
-  return make_event(r, class, touch ? zx_utf8(r, "") : args[0], init, 0);
+  ZxValue type = touch ? zx_utf8(r, "") : args[0];
+  if (!strcmp(name, "RTCDTMFToneChangeEvent")) {
+    /* The constructor uses tonechange even for a custom type string. */
+    (void)zx_text(r, type);
+    type = zx_utf8(r, "tonechange");
+  }
+  return make_event(r, class, type, init, 0);
 }
 
 /* document.createEvent(name) */

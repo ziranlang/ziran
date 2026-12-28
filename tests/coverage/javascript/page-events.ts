@@ -127,3 +127,139 @@ export function pageEvents(p: Probes) {
     }
   }
 }
+
+export function eventConstructors(p: Probes) {
+  const { run } = browserProbes(p);
+  const audio = `const a=new window.AudioBuffer({length:4,sampleRate:8000}),b=new window.AudioBuffer({length:6,sampleRate:16000});`;
+  const blob = `const a=new window.Blob(['abc']),b=new window.Blob(['12345']);`;
+  const bytes = `const a=new ArrayBuffer(4),b=new ArrayBuffer(8);`;
+  // Each pair supplies independent values for the property and its init dictionary.
+  const entries: [string, string, string, Record<string, [string, string]>][] = [
+    ["WebGLContextEvent", "", "{}", { statusMessage: [`'lost'`, `'restored'`] }],
+    [
+      "AnimationPlaybackEvent",
+      "",
+      "{}",
+      { currentTime: ["12.5", "-4.5"], timelineTime: ["null", "-3.25"] }
+    ],
+    [
+      "IDBVersionChangeEvent",
+      "",
+      "{}",
+      { oldVersion: ["4", "21"], newVersion: ["null", "42"] }
+    ],
+    [
+      "BlobEvent",
+      blob,
+      "{data:a,timecode:2}",
+      { data: ["a", "b"], timecode: ["0.125", "1.5"] }
+    ],
+    [
+      "AudioProcessingEvent",
+      audio,
+      "{inputBuffer:a,outputBuffer:b,playbackTime:1}",
+      {
+        inputBuffer: ["a", "b"],
+        outputBuffer: ["b", "a"],
+        playbackTime: ["0.25", "2.5"]
+      }
+    ],
+    [
+      "MediaEncryptedEvent",
+      bytes,
+      "{}",
+      { initDataType: [`'webm'`, `'keyids'`], initData: ["a", "b"] }
+    ],
+    ["RTCDTMFToneChangeEvent", "", "{}", { tone: [`'9'`, `'#'`] }],
+    [
+      "RTCPeerConnectionIceErrorEvent",
+      "",
+      `{errorCode:701}`,
+      {
+        address: [`'192.0.2.1'`, `'192.0.2.5'`],
+        port: ["3478", "5349"],
+        url: [`'stun:example.org'`, `'stun:example.com'`],
+        errorCode: ["701", "403"],
+        errorText: [`'reason'`, `'message'`]
+      }
+    ],
+    [
+      "SpeechRecognitionErrorEvent",
+      "",
+      `{error:'network'}`,
+      { error: [`'network'`, `'no-speech'`], message: [`'first'`, `'next'`] }
+    ],
+    [
+      "TaskPriorityChangeEvent",
+      "",
+      `{previousPriority:'background'}`,
+      { previousPriority: [`'background'`, `'user-visible'`] }
+    ]
+  ];
+  const invalid = `const attempt=(fn:()=>unknown)=>{
+   try{print(fn());}catch(e){print((e as Error).name);}
+ };`;
+  const edges: Record<string, string> = {
+    WebGLContextEvent: `print(new C('x',{statusMessage:42}).statusMessage==='42');`,
+    AnimationPlaybackEvent: `attempt(()=>new C('x',{currentTime:Infinity}).currentTime);
+    attempt(()=>new C('x',{timelineTime:42n}).timelineTime);`,
+    IDBVersionChangeEvent: `print(new C('x',{oldVersion:3.75,newVersion:NaN}).oldVersion,new C('x',{newVersion:NaN}).newVersion);
+    attempt(()=>new C('x',{newVersion:1n}).newVersion);`,
+    BlobEvent: `attempt(()=>new C('x',{}));
+    attempt(()=>new C('x',{data:{}}));
+    attempt(()=>new C('x',{data:a,timecode:Infinity}).timecode);
+    print(Number.isNaN(new C('x',{data:a}).timecode));`,
+    AudioProcessingEvent: `attempt(()=>new C('x',{inputBuffer:a,outputBuffer:b}));
+    attempt(()=>new C('x',{inputBuffer:a,outputBuffer:{},playbackTime:1}));
+    attempt(()=>new C('x',{inputBuffer:a,outputBuffer:b,playbackTime:NaN}));`,
+    MediaEncryptedEvent: `print(new C('x').initData);
+    attempt(()=>new C('x',{initData:new Uint8Array(4)}));`,
+    RTCDTMFToneChangeEvent: `const tone=new C('custom',{bubbles:true,cancelable:true,composed:true,tone:7});
+    print(tone.type,tone.tone==='7',tone.bubbles,tone.cancelable,tone.composed);`,
+    RTCPeerConnectionIceErrorEvent: `attempt(()=>new C('x',{}));
+    const code=new C('x',{errorCode:65537,port:-1});
+    print(code.errorCode,code.port);`,
+    SpeechRecognitionErrorEvent: `print(new C('x',{}).error==='',new C('x',{error:'other'}).error);`,
+    TaskPriorityChangeEvent: `attempt(()=>new C('x',{}));
+    attempt(()=>new C('x',{previousPriority:'invalid'}));`
+  };
+  for (const [name, setup, base, fields] of entries) {
+    const create = `new window.${name}('sample',init)`;
+    const initial = setup + `const init:${name}Init=${base};`;
+    const made = initial + `const e=${create};`;
+    run(
+      name,
+      made +
+        `print(e.type,e instanceof window.${name},e instanceof window.Event,e.isTrusted);` +
+        invalid +
+        `const C=window.${name} as any;` +
+        edges[name]
+    );
+    run(
+      name + ".prototype",
+      made +
+        `print(Object.getPrototypeOf(e)===window.${name}.prototype,Object.getPrototypeOf(window.${name}.prototype)===window.Event.prototype);`
+    );
+    for (const [key, [first, second]] of Object.entries(fields)) {
+      const ref = first === "a" || first === "b";
+      const observe = (which: string, v: string) =>
+        ref ? `${which}.${key}===${v}` : `${which}.${key}`;
+      run(
+        name + "." + key,
+        made +
+          `init.${key}=${second};
+      const other=${create};
+      print(${observe("e", first)},${observe("other", second)},Object.hasOwn(e,'${key}'));`
+      );
+      run(
+        name + "Init." + key,
+        initial +
+          `init.${key}=${first};
+      const e=${create};
+      init.${key}=${second};
+      const other=${create};
+      print(${observe("e", first)},${observe("other", second)},e.${key}===other.${key});`
+      );
+    }
+  }
+}

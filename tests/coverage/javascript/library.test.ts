@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8536);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8598);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -451,5 +451,72 @@ test("WebAssembly globals, tables and BigInt indices select page cases", () => {
     "WebAssembly.Memory.prototype",
     "WebAssembly.TableDescriptor.address",
     "WebAssembly.MemoryDescriptor.address"
+  ]);
+});
+
+test("specialized event constructors, prototypes and initializer fields select page cases", () => {
+  checkBrowserSelection([
+    "WebGLContextEvent",
+    "WebGLContextEvent.prototype",
+    "WebGLContextEvent.statusMessage",
+    "WebGLContextEventInit.statusMessage",
+    "AnimationPlaybackEvent",
+    "AnimationPlaybackEvent.prototype",
+    "AnimationPlaybackEvent.currentTime",
+    "AnimationPlaybackEventInit.currentTime",
+    "AnimationPlaybackEvent.timelineTime",
+    "AnimationPlaybackEventInit.timelineTime",
+    "IDBVersionChangeEvent",
+    "IDBVersionChangeEvent.prototype",
+    "IDBVersionChangeEvent.oldVersion",
+    "IDBVersionChangeEventInit.oldVersion",
+    "IDBVersionChangeEvent.newVersion",
+    "IDBVersionChangeEventInit.newVersion",
+    "BlobEvent",
+    "BlobEvent.prototype",
+    "BlobEvent.data",
+    "BlobEventInit.data",
+    "BlobEvent.timecode",
+    "BlobEventInit.timecode",
+    "AudioProcessingEvent",
+    "AudioProcessingEvent.prototype",
+    "AudioProcessingEvent.inputBuffer",
+    "AudioProcessingEventInit.inputBuffer",
+    "AudioProcessingEvent.outputBuffer",
+    "AudioProcessingEventInit.outputBuffer",
+    "AudioProcessingEvent.playbackTime",
+    "AudioProcessingEventInit.playbackTime",
+    "MediaEncryptedEvent",
+    "MediaEncryptedEvent.prototype",
+    "MediaEncryptedEvent.initDataType",
+    "MediaEncryptedEventInit.initDataType",
+    "MediaEncryptedEvent.initData",
+    "MediaEncryptedEventInit.initData",
+    "RTCDTMFToneChangeEvent",
+    "RTCDTMFToneChangeEvent.prototype",
+    "RTCDTMFToneChangeEvent.tone",
+    "RTCDTMFToneChangeEventInit.tone",
+    "RTCPeerConnectionIceErrorEvent",
+    "RTCPeerConnectionIceErrorEvent.prototype",
+    "RTCPeerConnectionIceErrorEvent.address",
+    "RTCPeerConnectionIceErrorEventInit.address",
+    "RTCPeerConnectionIceErrorEvent.port",
+    "RTCPeerConnectionIceErrorEventInit.port",
+    "RTCPeerConnectionIceErrorEvent.url",
+    "RTCPeerConnectionIceErrorEventInit.url",
+    "RTCPeerConnectionIceErrorEvent.errorCode",
+    "RTCPeerConnectionIceErrorEventInit.errorCode",
+    "RTCPeerConnectionIceErrorEvent.errorText",
+    "RTCPeerConnectionIceErrorEventInit.errorText",
+    "SpeechRecognitionErrorEvent",
+    "SpeechRecognitionErrorEvent.prototype",
+    "SpeechRecognitionErrorEvent.error",
+    "SpeechRecognitionErrorEventInit.error",
+    "SpeechRecognitionErrorEvent.message",
+    "SpeechRecognitionErrorEventInit.message",
+    "TaskPriorityChangeEvent",
+    "TaskPriorityChangeEvent.prototype",
+    "TaskPriorityChangeEvent.previousPriority",
+    "TaskPriorityChangeEventInit.previousPriority"
   ]);
 });

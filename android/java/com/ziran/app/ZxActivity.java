@@ -759,6 +759,10 @@ public class ZxActivity extends ResultActivity {
         if (intent.hasExtra("com.ziran.modules.OPEN")) {
             setIntent(intent);
         }
+        // Only a program with declared activities reads new intents.
+        if (getClass() != ZxActivity.class) {
+            keepNewIntent(intent);
+        }
     }
 
     @Override

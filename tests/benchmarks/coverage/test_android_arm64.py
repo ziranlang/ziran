@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 import android_arm64 as driver
+import android_arm64_pair as pairing
 
 
 class Arm64Receipts(unittest.TestCase):
@@ -55,6 +56,41 @@ class Arm64Receipts(unittest.TestCase):
         self.assertTrue(set(driver.PROGRAMS).isdisjoint({'traps', 'segments', 'assertions', 'cxxabi',
                                                          'msgctl', 'semctl', 'shmctl', *driver.reference.EXTRA}))
         self.assertIn('base', driver.PROGRAMS)
+
+
+class Arm64Pairing(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.base = json.loads(pairing.site_ndk.REPORT.read_text())
+        cls.pin = dict(symbols=[r['id'] for r in cls.base['results']], total=cls.base['total'])
+
+    def setUp(self):
+        path, self.probe, _ = pairing.site_ndk.CAPTURES['pages']
+        self.host = json.loads(path.read_text())
+        rows = {r['id']: r for r in self.host['results']}
+        self.host['results'] = [rows.get(key, dict(id=key, status='untested')) for key in self.pin['symbols']]
+
+    def test_recover_both_observed_guest_outputs_for_each_call(self):
+        outputs = pairing.guest_outputs(self.host, self.probe)
+        for key in ('zx', 'native'):
+            self.assertEqual(set(outputs[key]), set(self.probe.groups()))
+            for row in self.host['results']:
+                if row['status'] == 'pass':
+                    name = row['id'].split(':')[1].split('@@')[0]
+                    self.assertEqual(outputs[key][name], row['executors'][key]['values'])
+
+    def test_reject_missing_physical_calls_and_tampered_guest_results(self):
+        with self.assertRaisesRegex(ValueError, 'Incomplete NDK extension'):
+            pairing.compare(self.pin, self.probe, self.host, {})
+        first = next(r for r in self.host['results'] if r['status'] == 'pass')
+        first['executors']['native']['values'][0] = 0
+        with self.assertRaisesRegex(ValueError, 'Inconsistent native'):
+            pairing.guest_outputs(self.host, self.probe)
+
+    def test_require_two_host_controls_without_another_device(self):
+        for abis in ([driver.targets.X64], [*driver.targets.HOST, driver.targets.ARM]):
+            with self.subTest(abis=abis), self.assertRaisesRegex(ValueError, 'both x86'):
+                pairing.guest_outputs(dict(self.host, abis=abis), self.probe)
 
 
 if __name__ == '__main__':

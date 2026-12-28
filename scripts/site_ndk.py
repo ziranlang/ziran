@@ -119,6 +119,7 @@ try:
     import ndk_zones
     import ndk_calendar
     import ndk_aeabi
+    import ndk_armatomics
     import ndk_time64
     import ndk_pathparts
     import ndk_pagealloc
@@ -244,9 +245,9 @@ def validate(report, *, probe=None):
         if (abis != [targets.X86] or any(key in report[section] for section in ('inputs', 'artifacts')
                 for key in (targets.X64, targets.ARM, 'aarch64-linux-android', 'moto_capture'))):
             raise ValueError('Raw file advice requires only the i686 reference')
-    elif probe is ndk_aeabi:
+    elif probe in (ndk_aeabi, ndk_armatomics):
         if abis != [targets.ARM]:
-            raise ValueError('ARM memory helpers require only the ARMv7 reference')
+            raise ValueError('ARM-specific helpers require only the ARMv7 reference')
     elif system_reference:
         if abis != [targets.ARM]:
             raise ValueError('System libraries require the physical ARMv7 reference alone')
@@ -264,10 +265,10 @@ def validate(report, *, probe=None):
             raise ValueError('Missing or inconsistent physical ARM reference')
     elif device is not None:
         raise ValueError('Missing or inconsistent physical ARM reference')
-    if probe is ndk_aeabi:
+    if probe in (ndk_aeabi, ndk_armatomics):
         if (device['api'] != 28 or not re.fullmatch('[0-9a-f]{64}', report['artifacts'].get('moto_capture', ''))
                 or any(abi in report[section] for abi in targets.HOST for section in ('inputs', 'artifacts'))):
-            raise ValueError('Invalid physical ARM memory reference')
+            raise ValueError('Invalid physical ARM helper reference')
     if lp32:
         if (device['api'] != 28
                 or (lp32_header and report['inputs'].get('ndk/' + lp32_header) != probe.HEADER)
@@ -294,6 +295,8 @@ def validate(report, *, probe=None):
             expected.update((Path(system_reference.__file__).name, 'compiled_main.c', 'stdint.h'))
             expected.update(Path(module.__file__).name for module in getattr(system_reference, 'INPUTS', ()))
             expected.update(SYSTEM_INPUTS[probe])
+        elif probe is ndk_armatomics:
+            expected.update(('android_lp32.py', 'sys/atomics.h', 'compiled_main.c', 'errno.h'))
         elif probe is ndk_aeabi:
             expected.update(('android_lp32.py', '__aeabi.h', 'compiled_main.c', 'stddef.h', 'string.h'))
         elif probe is ndk_rawadvice:
@@ -347,7 +350,7 @@ def validate(report, *, probe=None):
             ndk_services, ndk_diagnostics, ndk_err, ndk_errx, ndk_verr, ndk_verrx, ndk_zones,
             ndk_calendar, ndk_time64, ndk_pathparts, ndk_pagealloc, ndk_rawcalls, ndk_rawsignals,
             ndk_rawactions, ndk_rawmapping, ndk_lp32locks,
-            ndk_rawsockets, ndk_rawconnect, ndk_rawcreate, ndk_rawwaits, ndk_rawtimers, ndk_rawaffinity, ndk_rawcpu, ndk_rawadvice, ndk_rawfds, ndk_aeabi,
+            ndk_rawsockets, ndk_rawconnect, ndk_rawcreate, ndk_rawwaits, ndk_rawtimers, ndk_rawaffinity, ndk_rawcpu, ndk_rawadvice, ndk_rawfds, ndk_aeabi, ndk_armatomics,
             ndk_back, ndk_filenames, ndk_priorities, ndk_randomdraws,
             ndk_randomflags, ndk_questions, ndk_loc, ndk_pathlimits, ndk_hostnames, ndk_deflate,
             ndk_inflate, ndk_cxxabi, ndk_nodes, ndk_metadata, *NOTIFY_PROBES, *SENDERS_PROBES, ndk_messages, ndk_msgctl,
@@ -799,7 +802,7 @@ HISTORICAL_RECEIPTS = {
 # A report must not lose its physical provenance if both the file and the
 # corresponding artifact key are accidentally dropped during regeneration.
 REQUIRED_RECEIPTS = frozenset({
-    'aeabi', 'pagealloc', 'rawcalls', 'rawsignals', 'rawwaits', 'rawfds', 'rawconnect',
+    'aeabi', 'armatomics', 'pagealloc', 'rawcalls', 'rawsignals', 'rawwaits', 'rawfds', 'rawconnect',
     'rawaffinity', 'rawcpu', 'rawtimers', 'usable', 'ioctl', 'ifrelease', 'logmask',
     'assertions', 'cxxabi', 'socketops', 'filelocks', 'watchqueues', 'sigdelivery', 'threadexit',
     'lp32locks', 'rawactions', 'rawmapping', 'looper', 'obb', 'sharedmem', 'configmatch', 'extractor', 'datasource', 'g711',
@@ -904,6 +907,7 @@ PAIRED_DRIVERS = {
     'rawsignals': 'android_lp32.py --suite rawsignals',
     'rawcalls': 'android_lp32.py --suite rawcalls',
     'pagealloc': 'android_lp32.py --suite pagealloc',
+    'armatomics': 'android_lp32.py --suite armatomics',
     'pathparts': 'android_lp32.py --suite pathparts', 'aeabi': 'android_lp32.py --suite aeabi',
 }
 

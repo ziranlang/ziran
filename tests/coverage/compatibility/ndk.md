@@ -639,6 +639,18 @@ Use `npm run coverage:android-ndk -- --pipes` for ZX and native. Record
 errors, descriptor sharing and release on close. It exercises locks within
 one process. It does not measure page pinning or interprocess contention.
 
+## ARM atomic operations
+
+The `armatomics` suite in `tests/benchmarks/coverage/android_lp32.py` calls
+`__atomic_inc`, `__atomic_dec`, `__atomic_swap` and `__atomic_cmpxchg` in
+ARMv7 Bionic. The static NDK archive still exports the four symbols after
+removal of the C declarations. The guest uses `sys/atomics.h` and the C99
+frontend's atomic builtins. Thirty checks exercise signed boundary values,
+return conventions, comparison success and failure, adjacent words and
+`errno` preservation. The program runs on one thread. It does not establish
+inter-thread ordering. Use `--suite armatomics` with the physical capture
+and comparison commands below, using a separate receipt for each suite.
+
 ## ARM memory helper reference
 
 `python3 -B tests/coverage/compatibility/ndk_aeabi.py` verifies the link for

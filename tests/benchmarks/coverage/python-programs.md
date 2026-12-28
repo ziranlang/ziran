@@ -196,3 +196,27 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-typing-io.json \
   tests/benchmarks/coverage/python-library.json
 ```
+
+## System limits and file transfers
+
+The [three additional programs](python-limits-sendfile.json) ran on logical CPU 31 at
+2026-12-28T04:36:03.963Z using [the captured SDK](https://git.waozi.xyz/ziran/ziran/commit/3862f9a0d42fe9a8a50077630f938ec7c120a40a).
+The command above includes the three earlier supplements. Both output
+streams matched CPython in all 24 timed launches. Each cell gives the
+median of four launches including startup.
+
+| Program | CPython ms | ZX ms |
+|---|---:|---:|
+| `loop_sendfile.py` | 32.858 | 177.638 |
+| `os_path_limits.py` | 12.768 | 30.523 |
+| `os_system_limits.py` | 7.696 | 29.031 |
+
+The median of the three paired ZX to CPython ratios was 3.772.
+The five captures cover 959 distinct programs and 7,672 timed launches.
+Each report retains the tool and input hashes for its build.
+
+`python-limits-sendfile.json` has SHA-256
+`6c1e865a15c8f8a8908c1737b63d2460a23bf45ac74f64582e04a1803df21847`.
+
+For later additions, append `tests/benchmarks/coverage/python-limits-sendfile.json`
+to the command above after `python-library.json`.

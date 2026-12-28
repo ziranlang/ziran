@@ -1100,7 +1100,8 @@ to compare 45 checks on i686 with ZX, native and portable. The `__fcntl64`
 cases cover integer arguments, duplication, per-descriptor flags and shared
 file status flags. Record locking is outside this suite. The `__ioctl` cases
 check queued bytes on pipes and sockets, nonblocking mode, close-on-exec
-and error handling. Paired coverage also requires physical ARMv7.
+and error handling. Both i686 and physical ARMv7 matched all 45 checks in
+nine measured rounds after the warmup.
 
 ## LP32 readiness calls
 

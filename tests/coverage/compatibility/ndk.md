@@ -1092,6 +1092,16 @@ to compare the same 16 cases with static i686 and x86-64 Bionic. ZX and native
 matched both references in all nine timed rounds. The two measured exports
 receive credit. The ARM targets and allocator statistics remain unverified.
 
+## LP32 readiness calls
+
+Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawwaits`
+to compare `__ppoll`, `__pselect6` and `__epoll_pwait` on i686 with ZX,
+native and portable. The 39 checks cover eight-byte signal masks, rejected
+sizes, null masks, interruption and mask restoration, ready descriptors,
+one-shot events and error handling. The direct poll and select calls write
+back remaining time. A monotonic clock verifies that expired waits lasted
+at least as long as requested. Paired coverage also requires physical ARMv7.
+
 ## LP32 local sockets
 
 Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawsockets`

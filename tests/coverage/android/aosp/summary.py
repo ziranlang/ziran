@@ -10,6 +10,7 @@ import sys
 import arithmetic
 import blocks
 import boot_types
+import camera_keys
 import libcore
 import object_fields
 import reference
@@ -22,7 +23,7 @@ from coverage_shards import encode
 
 
 def check(report, inventory, suite):
-    profiles = {'framework': 'android-37.0', 'libcore': 'android-37.0-source',
+    profiles = {'framework': 'android-37.0', 'camera': 'android-37.0-source', 'libcore': 'android-37.0-source',
                 'libraries': 'android-37.0-source', 'utilities': 'android-37.0-source',
                 'types': 'android-37.0-source', 'exceptions': 'android-37.0-source', 'collections': 'android-37.0-source',
                 'data': 'android-37.0-source', 'archives': 'android-37.0-source', 'fields': 'android-37.0-source',
@@ -81,7 +82,20 @@ def check(report, inventory, suite):
                          'patch/arrays/java/lang/AndroidStringUTF16.class'))
         if any(key.startswith(('patch/arrays/dalvik/', 'patch/arrays/android/')) for key in artifacts):
             raise ValueError('Compile-only Android dependencies in runtime')
-    if suite == 'blocks':
+    if suite == 'camera':
+        required.add('aosp/camera_keys.py')
+        required.update('classes/' + owner + '.class' for owner in
+                        (camera_keys.NATIVE + '$Key', camera_keys.TYPES, camera_keys.NATIVE))
+        required.update('classes/' + camera_keys.PACKAGE + owner + '$Key.class' for owner in camera_keys.KEYS)
+        jar = reference.sdk.resolve_jar(reference.sdk.load_pin())
+        if (artifacts.get('android.jar') != report['sdk_sha256'] or
+                reference.sdk.sha256_of(jar) != report['sdk_sha256'] or
+                reference.sdk.sha256_of(reference.ARCHIVE) != report['source_sha256']):
+            raise ValueError('Camera SDK pin mismatch')
+        with camera_keys.ZipFile(reference.ARCHIVE) as archive, camera_keys.ZipFile(jar) as platform:
+            _, values = camera_keys.extract(archive, platform)
+        camera_keys.check_batches(probes, artifacts, values)
+    elif suite == 'blocks':
         required.update(('aosp/blocks.py', 'patch/' + blocks.SUBSET + '.class',
                          'classes/android/icu/lang/UCharacter.class'))
         if 'patch/java/lang/Character.class' in artifacts:
@@ -125,7 +139,7 @@ def check(report, inventory, suite):
         for key in keys:
             owner = key.split('#')[0]
             if key not in inventory or key in ids or (suite != 'blocks' and
-                    owner.startswith('android/') != (suite == 'framework')):
+                    owner.startswith('android/') != (suite in ('framework', 'camera'))):
                 raise ValueError(f'Unexpected or duplicate SDK ID {key}')
             if suite == 'collections' and (owner not in libcore.COLLECTION_OWNERS or '#sort(' in key):
                 raise ValueError(f'Unexpected collection method {key}')
@@ -134,7 +148,7 @@ def check(report, inventory, suite):
             if suite == 'utilities' and owner not in UTILITY_OWNERS:
                 raise ValueError(f'Unexpected Android utility owner {owner}')
             ids.add(key)
-            prefix = 'classes/' if suite == 'framework' or owner == blocks.ICU else 'patch/'
+            prefix = 'classes/' if suite in ('framework', 'camera') or owner == blocks.ICU else 'patch/'
             if suite == 'utilities':
                 arrays = owner == 'java/util/Arrays'
                 if arrays != name.startswith('ArrayProbe'):

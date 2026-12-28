@@ -71,11 +71,17 @@ NIO service registration. The character string check uses a heap character
 array because byte-backed string conversion requires ART native code.
 These host reference checks alone add no timed coverage.
 
+Regenerate the compiler’s camera key table from the pinned sources with
+`python3 -B tests/coverage/android/aosp/camera_keys.py --write-header`.
+The `camera` suite verifies the table order, generated caller hashes, key
+names, string representations and class origins.
+
 ## Timed comparisons
 
 From the SDK checkout, run each command separately on a quiet host.
 
 ```sh
+node tests/coverage/android/aosp/measure.ts camera tests/benchmarks/coverage/android-aosp-camera.json
 node tests/coverage/android/aosp/measure.ts framework tests/benchmarks/coverage/android-aosp-framework.json
 node tests/coverage/android/aosp/measure.ts libcore tests/benchmarks/coverage/android-aosp-libcore.json
 node tests/coverage/android/aosp/measure.ts libraries tests/benchmarks/coverage/android-aosp-libraries.json

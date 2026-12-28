@@ -11,6 +11,7 @@ const [suite, output] = process.argv.slice(2);
 if (
   ![
     "framework",
+    "camera",
     "libcore",
     "libraries",
     "utilities",
@@ -27,7 +28,7 @@ if (
   !output
 ) {
   throw Error(
-    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities|streams|archives|data|arithmetic|blocks|exceptions|collections|types|fields FILE"
+    "Usage: node tests/coverage/android/aosp/measure.ts framework|camera|libcore|libraries|utilities|streams|archives|data|arithmetic|blocks|exceptions|collections|types|fields FILE"
   );
 }
 const profile = suite !== "framework" ? "android-37.0-source" : "android-37.0";
@@ -57,6 +58,7 @@ try {
     types: "boot_types.py",
     fields: "object_fields.py",
     blocks: "blocks.py",
+    camera: "camera_keys.py",
     framework: "reference.py"
   };
   const libcore = !Object.hasOwn(builders, suite);
@@ -141,7 +143,7 @@ try {
     )
   );
   function referenceArgs(name: string): string[] {
-    if (!patched) {
+    if (!patched || suite === "camera") {
       return [];
     }
     const modules = result.modules.flatMap((target: string) => {
@@ -162,7 +164,13 @@ try {
       : modules;
   }
   const probes: Record<string, Probe> = result.probes;
-  const folders = patched ? [classes, patch] : [classes];
+  const folders = patched && suite !== "camera" ? [classes, patch] : [classes];
+  const classpath =
+    suite === "camera" ? [classes, result.jar].join(path.delimiter) : classes;
+  if (suite === "camera") {
+    frozen.addArtifacts({ "android.jar": result.jar });
+    delete result.jar;
+  }
   if (suite === "arithmetic") {
     folders.push(path.join(directory, "sdk"));
   }
@@ -209,7 +217,7 @@ try {
           }
         : {})
     });
-    const javaArgs = [...referenceArgs(name), "-cp", classes, name];
+    const javaArgs = [...referenceArgs(name), "-cp", classpath, name];
     const targets = Object.entries({
       reference: () => run("java", javaArgs),
       zx: () => run(frozen.runner, [image]),

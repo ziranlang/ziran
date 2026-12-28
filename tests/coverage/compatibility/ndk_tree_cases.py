@@ -78,6 +78,30 @@ def declarations():
         }
         return pending(s,0,0);
     }
+    static int copy_tree(z_stream *s,unsigned memory) {
+        z_stream other={0};
+        unsigned n=(1u<<(memory+6))-2;
+        for(unsigned i=0;i<n;i++) {
+            source[i]=65+i%3;
+            if(_tr_tally(s->state,0,source[i])) return 0;
+        }
+        if(deflateCopy(&other,s)!=Z_OK) return 0;
+        int ok=_tr_tally(s->state,0,1) && _tr_tally(other.state,0,2);
+        source[n]=1;
+        _tr_flush_block(s->state,NULL,n+1,1);
+        ok=ok && round_trip(s,n+1);
+        source[n]=2;
+        _tr_flush_block(other.state,NULL,n+1,1);
+        ok=ok && round_trip(&other,n+1);
+        return deflateReset(&other)==Z_OK && deflateEnd(&other)==Z_OK && ok;
+    }
+    static int reset_symbols(z_stream *s,int keep) {
+        if(_tr_tally(s->state,0,8)) return 0;
+        int rc=keep ? deflateResetKeep(s) : deflateReset(s);
+        if(rc!=Z_OK) return 0;
+        _tr_flush_block(s->state,NULL,0,1);
+        return round_trip(s,0);
+    }
     static int match_run(z_stream *s,unsigned distance,unsigned length) {
         for(unsigned i=0;i<distance;i++) {
             source[i]=(i*31+7)&255;
@@ -141,6 +165,12 @@ def checks():
     for memory in (1, 2, 4, 8, 9):
         yield '_tr_tally', f'full symbol buffer at memory level {memory}', stream(
             f'tally_limit(&s,{memory})', memory)
+    for memory in range(1, 10):
+        yield '_tr_tally', f'independent last symbol in copied stream, memory {memory}', stream(
+            f'copy_tree(&s,{memory})', memory, strategy='Z_DEFAULT_STRATEGY')
+    for keep in (0, 1):
+        yield '_tr_flush_block', f'discard symbols after reset, keep={keep}', stream(
+            f'reset_symbols(&s,{keep})')
     for distance in (1, 3, 5, 17, 257):
         for length in (3, 11, 130, 258):
             yield '_tr_tally', f'distance {distance}, length {length}', stream(

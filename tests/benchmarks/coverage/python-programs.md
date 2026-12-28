@@ -1139,7 +1139,59 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-recursion-limit.json
 ```
 
-For subsequent programs, include all twenty-six previous supplements in order.
+## Interactive helpers and search paths
+
+[This supplement](python-site.json) adds three programs at SDK `236850bfe68b`.
+The programs compare exit handling, notices and license pagination,
+path normalization and replacement of the interactive helpers.
+
+All 24 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `interactive_exit.py` | 6.753 | 15.304 |
+| `site_notices.py` | 6.862 | 17.537 |
+| `site_paths.py` | 7.696 | 28.877 |
+
+The median of the paired ZX to CPython ratios was 2.556.
+The twenty-eight reports cover 1,049 distinct programs in 8,392 timed launches
+across multiple builds. The SHA-256 of `python-site.json` is
+`6e29ac3b9f7b20c6396d655522fab4c81a0cb4719b7f916035834e0e98eec1f4`.
+
+Reproduce this supplement with the 1,049 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-site.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json \
+  tests/benchmarks/coverage/python-decimal.json \
+  tests/benchmarks/coverage/python-protocols.json \
+  tests/benchmarks/coverage/python-multicall.json \
+  tests/benchmarks/coverage/python-lookaround.json \
+  tests/benchmarks/coverage/python-transport.json \
+  tests/benchmarks/coverage/python-tarfile.json \
+  tests/benchmarks/coverage/python-shutil.json \
+  tests/benchmarks/coverage/python-extraction.json \
+  tests/benchmarks/coverage/python-listeners.json \
+  tests/benchmarks/coverage/python-volume.json \
+  tests/benchmarks/coverage/python-digits.json \
+  tests/benchmarks/coverage/python-terminal-size.json \
+  tests/benchmarks/coverage/python-code-objects.json \
+  tests/benchmarks/coverage/python-generator-state.json \
+  tests/benchmarks/coverage/python-coroutine-origin.json \
+  tests/benchmarks/coverage/python-closure-cells.json \
+  tests/benchmarks/coverage/python-recursion-limit.json \
+  tests/benchmarks/coverage/python-coroutine-functions.json
+```
+
+For subsequent programs, include all twenty-seven previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -1168,5 +1220,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-coroutine-origin.json \
   tests/benchmarks/coverage/python-closure-cells.json \
   tests/benchmarks/coverage/python-recursion-limit.json \
-  tests/benchmarks/coverage/python-coroutine-functions.json
+  tests/benchmarks/coverage/python-coroutine-functions.json \
+  tests/benchmarks/coverage/python-site.json
 ```

@@ -32,6 +32,13 @@ int main(int argc, char **argv) {
   zx_react_prepare(&r, NULL);
   zx_start(&r);
   zx_ui_open(&r);
+  const A11yNode *ordinary = find_view("ordinary");
+  assert(!(ordinary->flags & A11Y_PASSWORD));
+  assert(ordinary->value && !strcmp(ordinary->value, "Visible"));
+  const A11yNode *secret = find_view("secret");
+  assert(secret->flags & A11Y_PASSWORD);
+  assert(secret->name && !strcmp(secret->name, "Hidden password"));
+  assert(!secret->value);
   assert(find_view("actions")->flags & A11Y_FOCUSABLE);
   assert(perform_access_action(find_view("silent"), 16));
   ZxValue items = access_items(access_record(find_view("actions")));

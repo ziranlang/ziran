@@ -1,5 +1,10 @@
 import { useState } from "../../modules/react/index.c";
-import { AppRegistry, renderApplication, View } from "../../modules/react/native.c";
+import {
+  AppRegistry,
+  renderApplication,
+  TextInput,
+  View
+} from "../../modules/react/native.c";
 
 function App() {
   const [shared, setShared] = useState(false);
@@ -57,6 +62,13 @@ function App() {
         style={{ height: 40 }}
         accessibilityActions={[{ name: "increment" }]}
         onAccessibilityAction={(event) => console.log(event.nativeEvent.actionName)}
+      />
+      <TextInput testID="ordinary" value="Visible" />
+      <TextInput
+        testID="secret"
+        accessibilityLabel="Hidden password"
+        secureTextEntry
+        value="Private"
       />
     </View>
   );

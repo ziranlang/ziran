@@ -389,6 +389,7 @@ public class ZxActivity extends ResultActivity {
     }
     private native String[] runtimeInput();
     private native String[] runtimeAutofill();
+    private native String[] runtimeNativeViews();
     private native boolean runtimeAutofillValue(String id, String value);
     private native String[] runtimeNode(int id);
     private String[] nativeNode(int id) {
@@ -428,6 +429,7 @@ public class ZxActivity extends ResultActivity {
     private final AtomicBoolean picturesPending = new AtomicBoolean();
     private FrameLayout root;
     private SceneView view;
+    private NativeViews nativeViews;
     private EditText editor;
     private EditorLayer editorLayer;
     private String[] editorLayout;
@@ -600,6 +602,8 @@ public class ZxActivity extends ResultActivity {
             root.setWillNotDraw(false);
         view = new SceneView();
         root.addView(view, new FrameLayout.LayoutParams(-1, -1));
+        nativeViews = new NativeViews(this);
+        root.addView(nativeViews, new FrameLayout.LayoutParams(-1, -1));
         if (layout != 0) {
             view.frames.launchPending = true;
             launchLayout = getLayoutInflater().inflate(layout, root, false);
@@ -1156,6 +1160,9 @@ public class ZxActivity extends ResultActivity {
             });
         }
         CheckedRuntime.detach(this);
+        // The runtime no longer places these.
+        if (nativeViews != null)
+            nativeViews.show(null);
     }
 
     @Override
@@ -2531,6 +2538,8 @@ public class ZxActivity extends ResultActivity {
                 int delay = playbackEnabled || pictureVisible
                     ? runtimeFrameDeadline()
                     : runtimeFrameDelay(unchanged);
+                if (background != -1 || layout)
+                    placeNativeViews();
                 if (background != -1 || layout) {
                     int capturedBackground = background;
                     String[] input = layout ? runtimeInput() : null;
@@ -2556,6 +2565,19 @@ public class ZxActivity extends ResultActivity {
                 overran = System.nanoTime() - frameTimeNanos > interval;
                 schedule(delay);
             }
+        }
+
+        private String[] shownViews;
+        // Views of the system follow the scene that was just submitted.
+        private void placeNativeViews() {
+            String[] views = runtimeNativeViews();
+            if (java.util.Arrays.equals(views, shownViews))
+                return;
+            shownViews = views;
+            runOnUiThread(() -> {
+                if (started || starting)
+                    nativeViews.show(views);
+            });
         }
 
         private int[] shownEnds;

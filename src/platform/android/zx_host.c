@@ -24,6 +24,7 @@
 #include "../../zx/picture_file.h"
 #include "../../accessibility.h"
 #include "../../zx/ui/access_actions.h"
+#include "../../zx/ui/native_views.h"
 #include "../../platform.h"
 #include "../../ui/text_input.h"
 #include "../../ui/tree.h"
@@ -1479,20 +1480,42 @@ static jstring editor_overlay(const Bundle *b, int index) {
   if (!b || index < 0 || index >= b->nnode) {
     return java_text("");
   }
-  const Node *node = &b->node[index];
-  const Style *style = &b->style[node->style_id];
-  CssBorderPaint border;
-  css_border_prepare(style, node->w, node->h, style->color, &border);
-  float m[6];
-  ui_node_window_transform(b, index, m);
-  const float *r = border.radius;
   char geometry[320];
-  snprintf(geometry, sizeof geometry,
-           "%d,%d,%d,%d,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,"
-           "%.9g,%.9g,%.9g,%.9g,%.9g,%.9g",
-           node->x, node->y, node->w, node->h, r[0], r[1], r[2], r[3], r[4], r[5], r[6],
-           r[7], m[0], m[2], m[4], m[1], m[3], m[5]);
+  native_view_shape(b, index, geometry, sizeof geometry);
   return java_text(geometry);
+}
+
+/* Three strings per element with a native view, in scene order: what it shows, its
+ * place and what covers it. NULL without any. See native_views.h. */
+JNIEXPORT jobjectArray JNICALL
+Java_com_ziran_app_ZxActivity_runtimeNativeViews(JNIEnv *env, jobject self) {
+  assert_runtime_owner();
+  (void)self;
+  jni = env;
+  const Bundle *b = bundle_active();
+  int count = 0;
+  for (int at = -1; b && (at = native_view_next(b, at)) >= 0;) {
+    count++;
+  }
+  if (!count) {
+    return NULL;
+  }
+  jobjectArray result = (*env)->NewObjectArray(
+      env, count * 3, (*env)->FindClass(env, "java/lang/String"), NULL);
+  int out = 0;
+  for (int at = -1; (at = native_view_next(b, at)) >= 0;) {
+    char place[400];
+    native_view_place(b, at, place, sizeof place);
+    char *cover = native_view_cover(b, at);
+    const char *strings[] = {native_view_name(b, at), place, cover};
+    for (int i = 0; i < 3; i++) {
+      jstring text = java_text(strings[i]);
+      (*env)->SetObjectArrayElement(env, result, out++, text);
+      (*env)->DeleteLocalRef(env, text);
+    }
+    free(cover);
+  }
+  return result;
 }
 
 /* Flat snapshot: submission serial, focused semantic ID, then nine strings per
@@ -3074,6 +3097,12 @@ JNIEXPORT jint JNICALL Java_com_ziran_app_ZxActivity_nativeGpuCapture(JNIEnv *en
   assert_runtime_owner();
   (void)self;
   jni = env;
+  /* The GPU thread moves contents on between frames. A view of the system can't
+   * follow that, so both take the places of this frame. */
+  Bundle *b = bundle_active();
+  if (b && &b->scene == scene && native_view_next(b, -1) >= 0) {
+    b->scene.ahead = NULL;
+  }
   if (!scene || width <= 0 || height <= 0 || !index_paints()) {
     return -1;
   }

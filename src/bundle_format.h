@@ -136,6 +136,7 @@ enum {
   SEM_ACCESSIBLE,     /* One element to a screen reader, named by its contents. */
   SEM_CLOSEDBY,
   SEM_INITIAL_FOCUS, /* See focus_first(). */
+  SEM_NATIVE_VIEW,   /* See native_views.h. */
   SEM_KEY_COUNT
 };
 

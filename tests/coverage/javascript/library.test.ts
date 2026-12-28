@@ -1088,3 +1088,41 @@ test("WebGL rendering checks exercise the drawing buffer on a real page", () => 
   assert.match(source("WebGL2RenderingContextOverloads.readPixels"), /buf,3\)/);
   assert.match(source("WebGLContextAttributes.premultipliedAlpha"), /ctx\.drawImage/);
 });
+
+test("WebGL keeps independent front and back stencil state", () => {
+  const members = ["stencilFuncSeparate", "stencilOpSeparate", "stencilMaskSeparate"];
+  const { programs } = libraryProbes(
+    1,
+    new Set(members.map((k) => `api/run-WebGLRenderingContextBase.${k}`))
+  );
+  assert.equal(programs.length, 3);
+  for (const program of programs) {
+    assert.ok(program.browser);
+    assert.match(program.source, /gl\.STENCIL_BACK_/);
+    assert.match(program.source, /gl\.FRONT/);
+    assert.match(program.source, /gl\.BACK/);
+  }
+});
+
+test("WebGL shader precision checks use values returned by the driver", () => {
+  const names = [
+    "WebGLRenderingContextBase.getShaderPrecisionFormat",
+    "WebGLShaderPrecisionFormat",
+    ...["prototype", "rangeMin", "rangeMax", "precision"].map(
+      (name) => "WebGLShaderPrecisionFormat." + name
+    )
+  ];
+  const { programs } = libraryProbes(
+    1,
+    new Set(names.map((name) => `api/run-${name}`))
+  );
+  assert.deepEqual(
+    programs.map((p) => p.feature).sort(),
+    names.map((name) => `library/${name}`).sort()
+  );
+  for (const p of programs) {
+    assert.ok(p.browser);
+    assert.equal(p.expected, undefined);
+    assert.match(p.source, /gl\.getShaderPrecisionFormat\(/);
+  }
+});

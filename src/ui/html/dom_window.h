@@ -90,7 +90,9 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (result.type == ZX_VOID) {
     int flags = property_flags(r, fn.heap->items[2], args[1]);
     if (flags & PROPERTY_LAZY) {
-      result = webgl_intrinsic(r, fn, !strcmp(name, "WebGL2RenderingContext"));
+      result = !strcmp(name, "WebGLShaderPrecisionFormat")
+                   ? webgl_precision_type(r, fn.heap->items + WINDOW_GL_PRECISION)
+                   : webgl_intrinsic(r, fn, !strcmp(name, "WebGL2RenderingContext"));
       zx_set(r, fields, args[1], result);
       zx_set(r, fn.heap->items[2], args[1], zx_number(flags & ~PROPERTY_LAZY));
     } else if (!(flags & PROPERTY_GONE) && !zx_has(r, fields, args[1])) {
@@ -176,14 +178,16 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *
   r->nonblocking_agent = 1;
   static const ZxClass cls = {"Window", NULL, NULL};
   ZxValue fields = zx_object(r, NULL, NULL, 0);
-  ZxValue captures[] = {doc->self,
-                        fields,
-                        zx_object(r, NULL, NULL, 0),
-                        zx_object(r, NULL, NULL, 0),
-                        zx_object(r, NULL, NULL, 0),
-                        zx_void(),
-                        zx_void()};
-  ZxValue accessor = zx_native_closure(r, window_access, captures, 7);
+  ZxValue captures[WINDOW_CAPTURE_COUNT] = {doc->self,
+                                            fields,
+                                            zx_object(r, NULL, NULL, 0),
+                                            zx_object(r, NULL, NULL, 0),
+                                            zx_object(r, NULL, NULL, 0),
+                                            [WINDOW_WEBGL] = zx_void(),
+                                            [WINDOW_WEBGL2] = zx_void(),
+                                            [WINDOW_GL_PRECISION] = zx_void()};
+  ZxValue accessor =
+      zx_native_closure(r, window_access, captures, WINDOW_CAPTURE_COUNT);
   if (proxy.type == ZX_USERDATA) {
     doc->window = proxy;
     proxy.heap->items[0] = accessor;
@@ -280,8 +284,9 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *
       zx_set(r, captures[2], key, zx_number(PROPERTY_WRITE | PROPERTY_CONFIG));
     }
   }
-  /* Expose both names to ownKeys without allocating their constants for every page. */
-  const char *interfaces[] = {"WebGLRenderingContext", "WebGL2RenderingContext"};
+  /* Expose the names to ownKeys without allocating their constants for every page. */
+  const char *interfaces[] = {"WebGLRenderingContext", "WebGL2RenderingContext",
+                              "WebGLShaderPrecisionFormat"};
   for (size_t i = 0; i < sizeof interfaces / sizeof *interfaces; i++) {
     put(r, fields, interfaces[i], zx_void());
     put(r, captures[2], interfaces[i],

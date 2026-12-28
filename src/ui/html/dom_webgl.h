@@ -618,3 +618,29 @@ static ZxValue webgl_interface(ZxRuntime *r, ZxValue name, int version2) {
   r->roots = roots.parent;
   return type;
 }
+
+static ZxValue webgl_precision_value(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                     size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue data = webidl_state(r, args[1].heap->items[0], HOST_WEBGL_PRECISION_KEY);
+  return data.heap->items[(int)args[0].number];
+}
+
+static ZxValue webgl_precision_type(ZxRuntime *r, ZxValue *slot) {
+  if (slot->type == ZX_VOID) {
+    const char *names[] = {"rangeMin", "rangeMax", "precision"};
+    *slot = zx_native_closure(r, illegal_constructor, NULL, 0);
+    give_prototype(r, *slot, zx_utf8(r, "WebGLShaderPrecisionFormat"));
+    ZxValue desc = property_of(r, zx_number(0), 0, 0);
+    ZxRoots roots = {r->roots, &desc, 1};
+    r->roots = &roots;
+    define_with(r, *slot, zx_utf8(r, "length"), desc);
+    ZxValue proto = field(r, *slot, "prototype");
+    for (int i = 0; i < 3; i++) {
+      webidl_getter(r, proto, names[i], webgl_precision_value, i);
+    }
+    r->roots = roots.parent;
+  }
+  return *slot;
+}

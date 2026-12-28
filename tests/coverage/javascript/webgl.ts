@@ -318,4 +318,99 @@ export function webglDrawing(p: Probes) {
       `const canvas=document.createElement('canvas');canvas.width=2;canvas.height=2;const gl=canvas.getContext('webgl2',{antialias:false})!;gl.clearColor(0,0,1,1);gl.clear(gl.COLOR_BUFFER_BIT);const buf=new Uint8Array(10);buf.fill(7);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,buf,3);print(buf.join(),gl.getError(),gl instanceof window.WebGL2RenderingContext);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,buf,9);print(gl.getError()===gl.INVALID_OPERATION,buf.join());`
     );
   }
+  {
+    const setup = `const canvas=document.createElement('canvas'); const gl=canvas.getContext('webgl',{stencil:true,antialias:false})!;`;
+    const cases = {
+      activeTexture: `print(gl.getParameter(gl.ACTIVE_TEXTURE)===gl.TEXTURE0); gl.activeTexture(gl.TEXTURE3); print(gl.getParameter(gl.ACTIVE_TEXTURE)===gl.TEXTURE3);gl.activeTexture(gl.TEXTURE0+gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS)); print(gl.getError()===gl.INVALID_ENUM,gl.getParameter(gl.ACTIVE_TEXTURE)===gl.TEXTURE3);`,
+      hint: `gl.hint(gl.GENERATE_MIPMAP_HINT,gl.NICEST);
+        print(gl.getParameter(gl.GENERATE_MIPMAP_HINT)===gl.NICEST);
+        gl.hint(gl.GENERATE_MIPMAP_HINT,gl.NEVER);
+        print(gl.getError()===gl.INVALID_ENUM,gl.getParameter(gl.GENERATE_MIPMAP_HINT)===gl.NICEST);
+        const gl2=document.createElement('canvas').getContext('webgl2',{antialias:false})!;
+        gl.hint(gl2.FRAGMENT_SHADER_DERIVATIVE_HINT,gl.FASTEST);
+        print(gl.getError()===gl.INVALID_ENUM);
+        gl2.hint(gl2.FRAGMENT_SHADER_DERIVATIVE_HINT,gl2.FASTEST);
+        print(gl2.getError()===gl2.NO_ERROR,gl2.getParameter(gl2.FRAGMENT_SHADER_DERIVATIVE_HINT)===gl2.FASTEST);`,
+      stencilFunc: `gl.stencilFunc(gl.LEQUAL,3,0xff000055);print(gl.getParameter(gl.STENCIL_FUNC)===gl.LEQUAL,gl.getParameter(gl.STENCIL_BACK_FUNC)===gl.LEQUAL,gl.getParameter(gl.STENCIL_REF),gl.getParameter(gl.STENCIL_BACK_REF),gl.getParameter(gl.STENCIL_VALUE_MASK),gl.getParameter(gl.STENCIL_BACK_VALUE_MASK));gl.stencilFunc(0,5,1);print(gl.getError()===gl.INVALID_ENUM,gl.getParameter(gl.STENCIL_REF),gl.getParameter(gl.STENCIL_VALUE_MASK));`,
+      stencilFuncSeparate: `gl.stencilFuncSeparate(gl.FRONT,gl.LESS,4,7);gl.stencilFuncSeparate(gl.BACK,gl.GEQUAL,9,31);print(gl.getParameter(gl.STENCIL_FUNC)===gl.LESS,gl.getParameter(gl.STENCIL_BACK_FUNC)===gl.GEQUAL,gl.getParameter(gl.STENCIL_REF),gl.getParameter(gl.STENCIL_BACK_REF),gl.getParameter(gl.STENCIL_VALUE_MASK),gl.getParameter(gl.STENCIL_BACK_VALUE_MASK));`,
+      stencilMask: `print(gl.getParameter(gl.STENCIL_WRITEMASK),gl.getParameter(gl.STENCIL_VALUE_MASK));
+       for(const mask of [0x35,0,0x80000000,0xffffffff]){
+        gl.stencilMask(mask);
+        print(gl.getParameter(gl.STENCIL_WRITEMASK),gl.getParameter(gl.STENCIL_BACK_WRITEMASK));
+       }`,
+      stencilMaskSeparate: `gl.stencilMaskSeparate(gl.BACK,0x80000001);gl.stencilMaskSeparate(gl.FRONT,93);
+       gl.stencilMaskSeparate(gl.TRIANGLES,42);print(gl.getError()===gl.INVALID_ENUM);
+       print(gl.getParameter(gl.STENCIL_WRITEMASK),gl.getParameter(gl.STENCIL_BACK_WRITEMASK));canvas.width=8;print(gl.getParameter(gl.STENCIL_WRITEMASK),gl.getParameter(gl.STENCIL_BACK_WRITEMASK));`,
+      stencilOp: `gl.stencilOp(gl.REPLACE,gl.INCR,gl.DECR);print(gl.getParameter(gl.STENCIL_FAIL)===gl.REPLACE,gl.getParameter(gl.STENCIL_BACK_FAIL)===gl.REPLACE,gl.getParameter(gl.STENCIL_PASS_DEPTH_FAIL)===gl.INCR,gl.getParameter(gl.STENCIL_BACK_PASS_DEPTH_PASS)===gl.DECR);`,
+      stencilOpSeparate: `gl.stencilOpSeparate(gl.FRONT,gl.ZERO,gl.INCR_WRAP,gl.DECR_WRAP);gl.stencilOpSeparate(gl.BACK,gl.KEEP,gl.REPLACE,gl.INVERT);print(gl.getParameter(gl.STENCIL_FAIL),gl.getParameter(gl.STENCIL_PASS_DEPTH_FAIL),gl.getParameter(gl.STENCIL_PASS_DEPTH_PASS),gl.getParameter(gl.STENCIL_BACK_FAIL),gl.getParameter(gl.STENCIL_BACK_PASS_DEPTH_FAIL),gl.getParameter(gl.STENCIL_BACK_PASS_DEPTH_PASS));`
+    };
+    for (const [key, source] of Object.entries(cases)) {
+      run("WebGLRenderingContextBase." + key, setup + source);
+    }
+  }
+  {
+    const setup = `const canvas=document.createElement('canvas');const gl=canvas.getContext('webgl',{antialias:false})!;`;
+    const sample = `const p=gl.getShaderPrecisionFormat(gl.VERTEX_SHADER,gl.HIGH_FLOAT)!;`;
+    run(
+      "WebGLRenderingContextBase.getShaderPrecisionFormat",
+      setup +
+        sample +
+        `
+ print(p instanceof WebGLShaderPrecisionFormat,p!==gl.getShaderPrecisionFormat(gl.VERTEX_SHADER,gl.HIGH_FLOAT));
+ const two=document.createElement('canvas').getContext('webgl2',{antialias:false})!;
+ for(const ctx of [gl,two]){
+  for(const stage of [gl.VERTEX_SHADER,gl.FRAGMENT_SHADER]){
+   for(const level of [gl.LOW_FLOAT,gl.MEDIUM_FLOAT,gl.HIGH_FLOAT,gl.LOW_INT,gl.MEDIUM_INT,gl.HIGH_INT]){
+    const fmt=ctx.getShaderPrecisionFormat(stage,level)!;
+    print(fmt instanceof WebGLShaderPrecisionFormat,fmt.rangeMin>0,fmt.rangeMax>0,fmt.precision>0);
+   }
+  }
+  print(ctx.getError()===gl.NO_ERROR);
+  print(ctx.getShaderPrecisionFormat(gl.TRIANGLES,gl.HIGH_FLOAT)===null,ctx.getError()===gl.INVALID_ENUM);
+  print(ctx.getShaderPrecisionFormat(gl.VERTEX_SHADER,gl.FLOAT)===null,ctx.getError()===gl.INVALID_ENUM);
+ }`
+    );
+    run(
+      "WebGLShaderPrecisionFormat",
+      setup +
+        sample +
+        `
+ const ctor=window.WebGLShaderPrecisionFormat;
+ print(ctor.name,ctor.length,p instanceof ctor,Object.prototype.toString.call(p));
+ try{new WebGLShaderPrecisionFormat();print('constructed');}catch(e){print(e instanceof TypeError);}
+ Reflect.set(window,'WebGLShaderPrecisionFormat',undefined);
+ print(gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.LOW_FLOAT) instanceof ctor);`
+    );
+    run(
+      "WebGLShaderPrecisionFormat.prototype",
+      setup +
+        sample +
+        `
+ const proto=WebGLShaderPrecisionFormat.prototype;
+ print(Object.getPrototypeOf(p)===proto,proto.constructor===WebGLShaderPrecisionFormat,Object.prototype.toString.call(proto));
+ const frame=document.createElement('iframe');document.body.appendChild(frame);
+ const child=frame.contentWindow as Window & typeof globalThis;
+ const surface=child.document.createElement('canvas');
+ const namespaced=child.document.createElementNS('http://www.w3.org/1999/xhtml','canvas') as HTMLCanvasElement;
+ for(const target of [surface,surface.cloneNode() as HTMLCanvasElement,namespaced]){
+  const context=target.getContext('webgl',{antialias:false})!;
+  const other=context.getShaderPrecisionFormat(gl.VERTEX_SHADER,gl.HIGH_FLOAT)!;
+  print(context instanceof child.WebGLRenderingContext,context instanceof WebGLRenderingContext);
+  print(child.WebGLShaderPrecisionFormat!==WebGLShaderPrecisionFormat,other instanceof child.WebGLShaderPrecisionFormat,other instanceof WebGLShaderPrecisionFormat);
+ }`
+    );
+    for (const name of ["rangeMin", "rangeMax", "precision"]) {
+      run(
+        "WebGLShaderPrecisionFormat." + name,
+        setup +
+          sample +
+          `
+   const desc=Object.getOwnPropertyDescriptor(WebGLShaderPrecisionFormat.prototype,'${name}')!;
+   print(p.${name},desc.get!.call(p),desc.enumerable,desc.configurable,typeof desc.set,Reflect.set(p,'${name}',-1),p.${name});
+   try{desc.get!.call({});print('unbranded');}catch(e){print(e instanceof TypeError);}
+   const q=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_INT)!;
+   print(q.${name},p.${name});`
+      );
+    }
+  }
 }

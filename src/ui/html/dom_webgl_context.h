@@ -11,12 +11,14 @@ static int webgl_flag(ZxRuntime *r, ZxValue dict, const char *key, int initial) 
   return value.type == ZX_VOID ? initial : !!zx_truth(value);
 }
 
+enum { WINDOW_WEBGL = 5, WINDOW_WEBGL2, WINDOW_GL_PRECISION, WINDOW_CAPTURE_COUNT };
+
 static ZxValue webgl_interface(ZxRuntime *, ZxValue, int);
 
 /* The realm's intrinsic prototype survives a script overwriting or deleting
  * the public constructor. Window proxies acquire a fresh cache on navigation. */
 static ZxValue webgl_intrinsic(ZxRuntime *r, ZxValue accessor, int second) {
-  ZxValue *slot = accessor.heap->items + 5 + second;
+  ZxValue *slot = accessor.heap->items + WINDOW_WEBGL + second;
   if (slot->type == ZX_VOID) {
     *slot = webgl_interface(
         r, zx_utf8(r, second ? "WebGL2RenderingContext" : "WebGLRenderingContext"),
@@ -146,10 +148,18 @@ static int webgl_capability(GLenum key) {
 
 /* Query only fixed-size, explicitly typed properties. Variable length lists
  * require their own size query and cannot use these local arrays. */
-static ZxValue webgl_parameter(ZxRuntime *r, WebGLDevice *d, GLenum key) {
+static ZxValue webgl_parameter(ZxRuntime *r, WebGLDevice *d, GLenum key, int second) {
   WebGLBinding old;
   if (!webgl_bind(d, &old)) {
     return zx_null();
+  }
+  if (key == GL_STENCIL_VALUE_MASK || key == GL_STENCIL_BACK_VALUE_MASK ||
+      key == GL_STENCIL_WRITEMASK || key == GL_STENCIL_BACK_WRITEMASK) {
+    webgl_unbind(d, old);
+    int back = key == GL_STENCIL_BACK_VALUE_MASK || key == GL_STENCIL_BACK_WRITEMASK;
+    return zx_number(key == GL_STENCIL_VALUE_MASK || key == GL_STENCIL_BACK_VALUE_MASK
+                         ? d->stencil_value[back]
+                         : d->stencil_write[back]);
   }
   GLint integers[4] = {0};
   GLfloat floats[4] = {0};
@@ -192,6 +202,26 @@ static ZxValue webgl_parameter(ZxRuntime *r, WebGLDevice *d, GLenum key) {
     case GL_SAMPLE_COVERAGE_VALUE:
       kind = ZX_TA_F32;
       break;
+    case GL_FRAGMENT_SHADER_DERIVATIVE_HINT_OES:
+      if (!second) {
+        webgl_error(d, GL_INVALID_ENUM);
+        webgl_unbind(d, old);
+        return zx_null();
+      }
+      kind = ZX_TA_I32;
+      break;
+    case GL_ACTIVE_TEXTURE:
+    case GL_GENERATE_MIPMAP_HINT:
+    case GL_STENCIL_FUNC:
+    case GL_STENCIL_REF:
+    case GL_STENCIL_BACK_FUNC:
+    case GL_STENCIL_BACK_REF:
+    case GL_STENCIL_FAIL:
+    case GL_STENCIL_PASS_DEPTH_FAIL:
+    case GL_STENCIL_PASS_DEPTH_PASS:
+    case GL_STENCIL_BACK_FAIL:
+    case GL_STENCIL_BACK_PASS_DEPTH_FAIL:
+    case GL_STENCIL_BACK_PASS_DEPTH_PASS:
     case GL_STENCIL_CLEAR_VALUE:
     case GL_DEPTH_FUNC:
     case GL_CULL_FACE_MODE:
@@ -257,6 +287,45 @@ static ZxValue webgl_parameter(ZxRuntime *r, WebGLDevice *d, GLenum key) {
   return zx_array(r, result, n);
 }
 
+static ZxValue webgl_precision_type(ZxRuntime *, ZxValue *);
+
+/* Precision is a property of the GLES implementation. Snapshot each query
+ * before leaving the context and creating its immutable Web IDL object. */
+static ZxValue webgl_precision(ZxRuntime *r, Canvas *c, GLenum shader, GLenum kind) {
+  WebGLDevice *d = c->gl;
+  if (d->lost) {
+    return zx_null();
+  }
+  if ((shader != GL_VERTEX_SHADER && shader != GL_FRAGMENT_SHADER) ||
+      kind < GL_LOW_FLOAT || kind > GL_HIGH_INT) {
+    webgl_error(d, GL_INVALID_ENUM);
+    return zx_null();
+  }
+  WebGLBinding old;
+  if (!webgl_bind(d, &old)) {
+    return zx_null();
+  }
+  GLint range[2] = {0}, precision = 0;
+  dom_gl.GetShaderPrecisionFormat(shader, kind, range, &precision);
+  webgl_unbind(d, old);
+  if (d->lost) {
+    return zx_null();
+  }
+  Node *doc = zx_userdata_data(c->document, &node_class);
+  ZxValue *slot = doc && doc->window.type == ZX_USERDATA
+                      ? doc->window.heap->items[0].heap->items + WINDOW_GL_PRECISION
+                      : host_state(r).heap->items + HOST_WORKER_GL_PRECISION;
+  ZxValue proto = field(r, webgl_precision_type(r, slot), "prototype");
+  ZxValue values[] = {zx_number(range[0]), zx_number(range[1]), zx_number(precision)};
+  ZxValue data = zx_array(r, values, 3);
+  ZxRoots roots = {r->roots, &data, 1};
+  r->roots = &roots;
+  ZxValue result = webidl_instance(r, HOST_WEBGL_PRECISION_KEY,
+                                   "WebGLShaderPrecisionFormat", data, proto);
+  r->roots = roots.parent;
+  return result;
+}
+
 enum {
   W_CANVAS,
   W_WIDTH,
@@ -292,6 +361,15 @@ enum {
   W_BLEND_EQUATION_SEPARATE,
   W_BLEND_FUNC,
   W_BLEND_FUNC_SEPARATE,
+  W_ACTIVE_TEXTURE,
+  W_HINT,
+  W_STENCIL_FUNC,
+  W_STENCIL_FUNC_SEPARATE,
+  W_STENCIL_MASK,
+  W_STENCIL_MASK_SEPARATE,
+  W_STENCIL_OP,
+  W_STENCIL_OP_SEPARATE,
+  W_PRECISION,
   W_SET_COLOR_SPACE
 };
 
@@ -331,7 +409,32 @@ static const struct {
                      [W_BLEND_EQUATION] = {"blendEquation", "i"},
                      [W_BLEND_EQUATION_SEPARATE] = {"blendEquationSeparate", "ii"},
                      [W_BLEND_FUNC] = {"blendFunc", "ii"},
-                     [W_BLEND_FUNC_SEPARATE] = {"blendFuncSeparate", "iiii"}};
+                     [W_BLEND_FUNC_SEPARATE] = {"blendFuncSeparate", "iiii"},
+                     [W_PRECISION] = {"getShaderPrecisionFormat", "ii"},
+                     [W_ACTIVE_TEXTURE] = {"activeTexture", "i"},
+                     [W_HINT] = {"hint", "ii"},
+                     [W_STENCIL_FUNC] = {"stencilFunc", "iii"},
+                     [W_STENCIL_FUNC_SEPARATE] = {"stencilFuncSeparate", "iiii"},
+                     [W_STENCIL_MASK] = {"stencilMask", "i"},
+                     [W_STENCIL_MASK_SEPARATE] = {"stencilMaskSeparate", "ii"},
+                     [W_STENCIL_OP] = {"stencilOp", "iii"},
+                     [W_STENCIL_OP_SEPARATE] = {"stencilOpSeparate", "iiii"}};
+
+/* Only a successful GLES operation changes the corresponding WebGL state. */
+static void webgl_stencil_mask(WebGLDevice *d, GLenum face, GLuint masks[2],
+                               GLuint mask) {
+  GLenum error = dom_gl.GetError();
+  if (error) {
+    webgl_error(d, error);
+    return;
+  }
+  if (face != GL_BACK) {
+    masks[0] = mask;
+  }
+  if (face != GL_FRONT) {
+    masks[1] = mask;
+  }
+}
 
 static ZxValue webgl_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   (void)fn;
@@ -387,8 +490,11 @@ static ZxValue webgl_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
       a[i] = (GLint)webidl_uint32(r, v);
     }
   }
+  if (op == W_PRECISION) {
+    return webgl_precision(r, c, a[0], a[1]);
+  }
   if (op == W_PARAMETER) {
-    return webgl_parameter(r, d, a[0]);
+    return webgl_parameter(r, d, a[0], second);
   }
   unsigned char *out = NULL;
   size_t length = 0;
@@ -508,6 +614,42 @@ static ZxValue webgl_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   case W_BLEND_FUNC:
     dom_gl.BlendFunc(a[0], a[1]);
     break;
+  case W_ACTIVE_TEXTURE:
+    dom_gl.ActiveTexture(a[0]);
+    break;
+  case W_HINT:
+    if (a[0] != GL_GENERATE_MIPMAP_HINT &&
+        !(second && a[0] == GL_FRAGMENT_SHADER_DERIVATIVE_HINT_OES)) {
+      webgl_error(d, GL_INVALID_ENUM);
+    } else {
+      dom_gl.Hint(a[0], a[1]);
+    }
+    break;
+  case W_STENCIL_FUNC:
+  case W_STENCIL_FUNC_SEPARATE: {
+    int separate = op == W_STENCIL_FUNC_SEPARATE;
+    GLenum face = separate ? a[0] : GL_FRONT_AND_BACK;
+    GLuint mask = a[separate + 2];
+    dom_gl.StencilFuncSeparate(face, a[separate], a[separate + 1], mask);
+    webgl_stencil_mask(d, face, d->stencil_value, mask);
+    break;
+  }
+  case W_STENCIL_MASK:
+  case W_STENCIL_MASK_SEPARATE: {
+    int separate = op == W_STENCIL_MASK_SEPARATE;
+    GLenum face = separate ? a[0] : GL_FRONT_AND_BACK;
+    GLuint mask = a[separate];
+    dom_gl.StencilMaskSeparate(face, mask);
+    webgl_stencil_mask(d, face, d->stencil_write, mask);
+    break;
+  }
+  case W_STENCIL_OP:
+  case W_STENCIL_OP_SEPARATE: {
+    int separate = op == W_STENCIL_OP_SEPARATE;
+    GLenum face = separate ? a[0] : GL_FRONT_AND_BACK;
+    dom_gl.StencilOpSeparate(face, a[separate], a[separate + 1], a[separate + 2]);
+    break;
+  }
   case W_BLEND_FUNC_SEPARATE:
     dom_gl.BlendFuncSeparate(a[0], a[1], a[2], a[3]);
     break;

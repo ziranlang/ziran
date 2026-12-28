@@ -37,7 +37,7 @@ struct Node {
   ZxValue cookies;
   double scroll_x, scroll_y;
   size_t style_slot, box_slot; /* in the open page */
-  ZxValue canvas;
+  ZxValue canvas; /* Creating document before lazy canvas surface allocation. */
   ZxValue top_layer, previous_focus, return_value, toggle_event;
   int modal, popover_open, closing, opening;
   int selection_cleared, option_dirty;
@@ -739,6 +739,9 @@ static Node *clone_tree(ZxRuntime *r, Node *source, int deep) {
   /* The texts of a parsed node belong to its storage, which the copy keeps too. */
   copy->html.name = source->html.name;
   copy->html.ns = source->html.ns;
+  if (element_in(source, "canvas")) {
+    copy->canvas = canvas_document(r, source);
+  }
   copy->force_async = !copy->xml && element_in(copy, "script");
   copy->html.public_id = source->html.public_id;
   copy->html.system_id = source->html.system_id;
@@ -800,7 +803,9 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (count < 2) {
       dom_exception(r, "TypeError", "createElementNS needs a namespace and name");
     }
-    return element_in_space(r, args[0], args[1])->self;
+    Node *child = element_in_space(r, args[0], args[1]);
+    canvas_origin(child, node);
+    return child->self;
   }
   if (token_in("attachInternals attachShadow moveBefore createElement", method)) {
     return custom_method(r, node, method, args, count);
@@ -1765,6 +1770,7 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_ICE_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_SDP_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_TIMING_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_WEBGL_PRECISION_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_WEBGL_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_WEBGL2_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_PERFORMANCE_KEY] = zx_object(r, NULL, NULL, 0),

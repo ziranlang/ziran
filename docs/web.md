@@ -41,6 +41,21 @@ program stopped: an error that nothing catches, or after `os.exit(3)`, `sys.exit
 `process.exit(3)` or C's `exit(3)` what it wrote to its error output. A program that ends
 itself runs no more timers, and with status 0 its page stays as it is.
 
+## Compile a fixed application ahead of time
+
+    ZIRAN_WEB_AOT=1 ./ziran build examples/counter/main.tsx --target web -o build/counter
+
+This option requires Emscripten. The build emits LLVM for every function in the
+linked ZX image, including module initializers. It links those functions and the
+C engine into one size-optimized WebAssembly module and omits the
+live translator. Keep the generated JavaScript, Wasm and ZX files together.
+The browser checks the image against the hash embedded in its loader.
+
+Use this for a fixed C engine build. Dynamic runners, editor previews, resumable
+calls without host suspension and selective native profiles are incompatible.
+The complete module can increase download size and compilation time. Compare
+startup and steady frame times on the target device before enabling it for an app.
+
 ## Round-trip a website through ZX
 
     ./ziran build public/index.html -o build/site.zx

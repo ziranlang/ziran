@@ -214,7 +214,8 @@ export function buildNatives(
   output: string,
   natives: NativeBuild,
   inputs?: PreviewInputs,
-  compiled: string[] = []
+  compiled: string[] = [],
+  ahead = false
 ) {
   // Re-resolve providers before reusing the native part of a preview. A
   // service manifest can change the link even when the app is unchanged.
@@ -230,7 +231,9 @@ export function buildNatives(
     }
     return;
   }
-  const reason = finishedEngine(root, output, natives, inputs);
+  const reason = ahead
+    ? "ZIRAN_WEB_AOT links the program into its own engine"
+    : finishedEngine(root, output, natives, inputs);
   if (!reason) {
     return;
   }
@@ -347,7 +350,7 @@ export function buildNatives(
     const compiledObject = path.join(scratch, "compiled.o");
     const inputLibrary = path.join(root, "src/platform/web/input-library.js");
     // An engine that runs the program translates its busy functions to Wasm.
-    const live = natives.features?.includes("c-executor");
+    const live = !ahead && natives.features?.includes("c-executor");
     const register = path.join(scratch, "register.c");
     const declare = natives.initializers.map((name) => {
       if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
@@ -423,10 +426,11 @@ export function buildNatives(
       ...(cairo ? ["-isystem", path.join(cairo, "include", "cairo")] : []),
       ...(openssl ? ["-isystem", path.join(openssl, "include")] : [])
     ];
+    const optimization = ahead ? "-Oz" : "-O2";
     const compiling = [
       "-std=gnu11",
       // Asyncify can expand unoptimized functions past WebKit’s 50,000-local limit.
-      mode === "1" ? (asyncify ? "-O1" : "-O0") : "-O2",
+      mode === "1" ? (asyncify ? "-O1" : "-O0") : optimization,
       ...(preview ? ["-DZIRAN_WEB_PREVIEW"] : []),
       "-Wall",
       "-Wextra",
@@ -576,7 +580,7 @@ export function buildNatives(
     if (compiled.length) {
       execFileSync(
         compiler,
-        ["-r", "-O2", "-Wno-override-module", ...compiled, "-o", compiledObject],
+        ["-r", optimization, "-Wno-override-module", ...compiled, "-o", compiledObject],
         { stdio: "inherit" }
       );
     }

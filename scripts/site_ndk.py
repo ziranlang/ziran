@@ -50,6 +50,8 @@ try:
     import ndk_libstate
     import ndk_resstate
     import ndk_properties
+    import ndk_engine
+    import ndk_engine_reference as engine_reference
     import ndk_mediaformat
     import ndk_mediaformat_reference as media_reference
     import ndk_qualifiers
@@ -104,7 +106,11 @@ finally:
     sys.path.pop(0)
 
 
-SYSTEM_REFERENCES = {ndk_qualifiers: qualifier_reference, ndk_mediaformat: media_reference}
+SYSTEM_REFERENCES = {
+    ndk_qualifiers: qualifier_reference,
+    ndk_mediaformat: media_reference,
+    ndk_engine: engine_reference,
+}
 FILE_PROBES = (ndk_files, ndk_fileops, ndk_linkmeta)
 STORAGE_PROBES = (ndk_storage, ndk_storeops, ndk_storekernel)
 READINESS_PROBES = (ndk_readiness, ndk_waitops, ndk_pwait2)
@@ -158,6 +164,10 @@ def validate(report, *, probe=None):
             expected.update((Path(system_reference.__file__).name, 'compiled_main.c', 'stdint.h'))
             if probe is ndk_qualifiers:
                 expected.update(('android_qualifiers.py', 'android/configuration.h'))
+            if probe is ndk_engine:
+                expected.update(('android_system.py', 'android_engine.py', '__android_engine.h', 'stddef.h',
+                                 'SLES/OpenSLES.h', 'SLES/OpenSLES_Android.h', 'OMXAL/OpenMAXAL.h',
+                                 'OMXAL/OpenMAXAL_Android.h'))
             if probe is ndk_mediaformat:
                 expected.update(('android_system.py', 'media/NdkMediaFormat.h', 'media/NdkMediaError.h', 'stdbool.h'))
         else:

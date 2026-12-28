@@ -189,7 +189,8 @@ for (const job of workerData.jobs as (Program | Batch)[]) {
     "launch" in job
       ? job.launch
       : ["--add-modules", "ALL-SYSTEM", "-cp", classes, `${job.pkg}.Main`];
-  const expected = run("java", launch);
+  // A shared hsperfdata lock warning can contaminate the oracle’s stdout.
+  const expected = run("java", ["-XX:-UsePerfData", ...launch]);
   const rows = "test" in job ? [standalone(job, expected)] : batch(job, expected);
   parentPort!.postMessage({ pkg: job.pkg, expected, rows });
 }

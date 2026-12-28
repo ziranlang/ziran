@@ -429,7 +429,7 @@ int main(void) {
 
     def test_environ_requires_all_process_state_vector_checks(self):
         import ndk_process_state
-        self.check_complete_probe('environ', 1, 9)
+        self.check_complete_probe('environ', 1, 10)
         self.assertEqual(behavior.extra_program(environ=True).groups()['environ'],
                          ndk_process_state.groups()['environ'])
 

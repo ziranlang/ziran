@@ -25,6 +25,7 @@ socklen_t address_bytes;
 FILE *shared_stream, *memory_stream;
 int stream_id;
 char *growing;
+char ***shared_environment;
 size_t length;
 '''
 FIRST = '''
@@ -57,6 +58,7 @@ FIRST = '''
     stream_id=fileno(shared_stream);
     if (stream_id<3 || fputs("bytes",memory_stream)<0 || dprintf(stream_id,"abc")!=3) return zxv_number(-32);
     if (setenv("ZX_SHARED","shared",1)) return zxv_number(-36);
+    shared_environment = &environ;
     setprogname("dir/app");
     opterr=0;
     if (mkdir("base",0700) || chdir("base")) return zxv_number(-2);
@@ -116,9 +118,13 @@ SECOND = '''
         return zxv_number(-33);
     }
     free(growing);
+    if (shared_environment != &environ || *shared_environment != environ) return zxv_number(-52);
     if (!getprogname() || strcmp(getprogname(),"app") || !getenv("ZX_SHARED") ||
         strcmp(getenv("ZX_SHARED"),"shared") || unsetenv("ZX_SHARED") || getenv("ZX_SHARED")) {
         return zxv_number(-37);
+    }
+    for (char **p = *shared_environment; p && *p; ++p) {
+        if (!strncmp(*p,"ZX_SHARED=",10)) return zxv_number(-53);
     }
     struct stat s;
     char buf[64];

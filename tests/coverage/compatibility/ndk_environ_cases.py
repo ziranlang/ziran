@@ -3,6 +3,7 @@
 
 def declarations():
     yield '#include <unistd.h>'
+    yield 'extern char **environ;'
     yield '''
     static int single_entry(const char *assignment) {
         return environ && environ[0] && !environ[1] && !strcmp(environ[0], assignment);
@@ -59,6 +60,7 @@ def checks():
     yield 'environ', 'grow the vector and keep borrowed assignments live', '''
         static char first[] = "ZXA=one";
         char name[32];
+        char ***vector = &environ;
         if (clearenv() || putenv(first)) abort();
         for (int i = 0; i < 80; ++i) {
             snprintf(name, sizeof name, "ZX_%d", i);
@@ -67,6 +69,14 @@ def checks():
         first[4] = 'O';
         int count = 0;
         while (environ && count < 82 && environ[count]) ++count;
-        ok = count == 81 && environ[0] == first && getenv("ZXA") == first + 4 &&
+        ok = vector == &environ && *vector == environ && count == 81 && environ[0] == first && getenv("ZXA") == first + 4 &&
              !strcmp(getenv("ZXA"), "One") && !strcmp(environ[80], "ZX_79=ZX_79") &&
              !clearenv() && (!environ || !environ[0]) && !getenv("ZX_79");'''
+    yield 'environ', 'caller replaces the environment vector', """
+        static char item[] = "ZXA=one";
+        static char *replacement[] = {item, NULL};
+        if (clearenv() || setenv("OLD", "old", 1)) abort();
+        environ = replacement;
+        ok = !getenv("OLD") && getenv("ZXA") == item + 4 && !setenv("ZXB", "two", 1) &&
+             environ[0] == item && !strcmp(environ[1], "ZXB=two") && !environ[2] &&
+             !unsetenv("ZXA") && single_entry("ZXB=two") && !clearenv();"""

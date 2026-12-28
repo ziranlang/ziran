@@ -518,7 +518,7 @@ and awards no coverage. ZX still lacks the worker and wait operations.
 
 ## Process state reference checks
 
-`python3 -B tests/coverage/compatibility/ndk_process_state.py` runs 26 checks
+`python3 -B tests/coverage/compatibility/ndk_process_state.py` runs 27 checks
 for `getauxval`, `prctl` and `environ` on the two x86 Bionic targets and
 links ARMv7. It compares the executable path with the device and inode of
 `/proc/self/exe`, distinguishes a zero entry from a missing entry and

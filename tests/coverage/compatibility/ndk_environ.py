@@ -5,7 +5,7 @@ import ndk_io
 
 SUITES = (ndk_environ_cases,)
 INPUTS = (*SUITES, ndk_io)
-MODULE_INPUTS = ('modules/process/command-host.c',)
+MODULE_INPUTS = ('modules/process/command-host.c', 'modules/process/service.json')
 LIBRARIES = {}
 
 

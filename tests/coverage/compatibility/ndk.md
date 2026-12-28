@@ -1130,7 +1130,9 @@ Use `--suite rawcreate` for the complete creation group, including type zero.
 
 Use `--suite rawconnect` to run all 15 `__connect` checks independently.
 The driver preserves every original argument, assertion and call in order.
-It requires matching results on i686 and physical ARMv7 for paired coverage.
+All 15 passed on i686 and the physical ARMv7 Moto, matching ZX and native.
+The paired report records 30 checks across the two exports. The portable
+executor also passed the separate untimed comparison.
 
 ## LP32 raw signal calls
 

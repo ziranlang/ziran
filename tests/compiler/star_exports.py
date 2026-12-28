@@ -215,6 +215,18 @@ for (const request of [first, other]) {
   try { await request; } catch (error) { console.log(error === entered); }
 }
 try { await import('./reject-b.js'); } catch (error) { console.log(error === entered); }""",
+        'broken-leaf.js': "import './absent.js'; console.log('leaf');",
+        'broken-parent.js': """import './first.js';
+import defer * as ns from './broken-leaf.js';
+console.log('parent');""",
+        'missing-indirect.js': """let pending;
+try { pending = import('./broken-parent.js'); } catch { console.log('synchronous'); }
+console.log('requested');
+try { await pending; } catch (e) { console.log(e instanceof TypeError); }
+try { await import.defer('./broken-parent.js'); } catch (e) { console.log(e instanceof TypeError); }
+console.log('finished');""",
+        'missing-static.js': """import('./broken-parent.js');
+import defer * as unused from './broken-parent.js';""",
         'invalid-dep.js': 'export const value = ;',
         'invalid-entry.js': 'import defer * as unused from "./invalid-dep.js";',
     }
@@ -241,6 +253,9 @@ try { await import('./reject-b.js'); } catch (error) { console.log(error === ent
     expect(folder, 'field-repeat.js', 'true\ntrue\ntrue false\n')
     expect(folder, 'cycle-entry.js', 'back\nsuspend\nrelease\nresume\nlazy\n7\nfinished\n')
     expect(folder, 'cycle-reject.js', 'true\ntrue\ntrue\n')
+    expect(folder, 'missing-indirect.js', 'requested\ntrue\ntrue\nfinished\n')
+    _, built = compile_file(folder / 'missing-static.js')
+    assert built.returncode == 1 and 'broken-leaf.js' in built.stderr and './absent.js' in built.stderr, built.stderr
     _, built = compile_file(folder / 'invalid-entry.js')
     assert built.returncode == 1 and 'invalid-dep.js' in built.stderr, built.stderr
 

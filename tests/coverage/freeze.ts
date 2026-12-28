@@ -63,14 +63,16 @@ export function freezeSdkImports(
   root: string,
   directory: string,
   inputs: { path: string; sha256: string }[],
-  profile: "Android" | "Python"
+  profile: "Android" | "Python",
+  archives = false
 ) {
   const sdk = path.join(directory, `${profile.toLowerCase()}-sdk`);
   const isImport = (name: string) =>
     name.startsWith("modules/") ||
     name.startsWith("src/compiler/frontends/c99/include/") ||
     (profile === "Android" &&
-      (name === "src/compiler/frontends/java/calendar.c" ||
+      ((archives && name === "src/compiler/frontends/java/archives.c") ||
+        name === "src/compiler/frontends/java/calendar.c" ||
         name === "src/compiler/frontends/java/numeric.c")) ||
     (profile === "Python" && name === "tests/coverage/pylibs/java_values.c");
   const imported = inputs.filter((item) => isImport(item.path));
@@ -401,7 +403,11 @@ export function freeze(
   root: string,
   dir: string,
   run: Run,
-  options: { audio?: boolean; pythonLibrary?: boolean; androidSdk?: boolean } = {}
+  options: {
+    audio?: boolean;
+    pythonLibrary?: boolean;
+    androidSdk?: boolean | "archives";
+  } = {}
 ) {
   function capture() {
     const file = path.join(dir, "inputs.json");
@@ -412,7 +418,13 @@ export function freeze(
   }
   const before = capture();
   const frozenImports = options.androidSdk
-    ? freezeSdkImports(root, dir, before.inputs, "Android")
+    ? freezeSdkImports(
+        root,
+        dir,
+        before.inputs,
+        "Android",
+        options.androidSdk === "archives"
+      )
     : suite === "python" || options.pythonLibrary
       ? freezePythonImports(root, dir, before.inputs)
       : undefined;

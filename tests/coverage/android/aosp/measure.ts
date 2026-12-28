@@ -33,7 +33,9 @@ function run(command: string, args: string[], input?: string) {
 
 type Probe = { ids: string[]; output: string };
 try {
-  const frozen = freeze("java", root, directory, run, { androidSdk: true });
+  const frozen = freeze("java", root, directory, run, {
+    androidSdk: suite === "streams" ? "archives" : true
+  });
   sourceRoot = frozen.sourceRoot;
   const libcore = suite !== "framework";
   const inputs = [

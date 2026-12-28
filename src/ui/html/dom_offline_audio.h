@@ -239,7 +239,7 @@ static ZxValue audio_destination_width(ZxRuntime *r, ZxValue fn, const ZxValue *
   }
   if (zx_truth(args[0])) {
     uint32_t width =
-        audio_index(r, args[1].heap->length > 1 ? args[1].heap->items[1] : zx_void());
+        webidl_uint32(r, args[1].heap->length > 1 ? args[1].heap->items[1] : zx_void());
     if (!width || width > 32) {
       dom_exception(r, "NotSupportedError", "Invalid destination channel count.");
     }

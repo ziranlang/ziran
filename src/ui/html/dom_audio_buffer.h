@@ -21,15 +21,6 @@ static const char *const buffer_names[] = {
     "sampleRate",     "length",          "duration",     "numberOfChannels",
     "getChannelData", "copyFromChannel", "copyToChannel"};
 
-static uint32_t audio_index(ZxRuntime *r, ZxValue value) {
-  double n = webidl_number(r, value).number;
-  if (!isfinite(n)) {
-    return 0;
-  }
-  n = fmod(trunc(n), 4294967296.0);
-  return (uint32_t)(n < 0 ? n + 4294967296.0 : n);
-}
-
 static AudioFormat audio_format(ZxRuntime *r, const ZxValue *args, size_t count,
                                 int dictionary) {
   AudioFormat spec;
@@ -43,16 +34,16 @@ static AudioFormat audio_format(ZxRuntime *r, const ZxValue *args, size_t count,
     if (length.type == ZX_VOID) {
       dom_exception(r, "TypeError", "Missing length.");
     }
-    spec.frames = audio_index(r, length);
+    spec.frames = webidl_uint32(r, length);
     ZxValue channels = field(r, args[0], "numberOfChannels");
-    spec.channels = channels.type == ZX_VOID ? 1 : audio_index(r, channels);
+    spec.channels = channels.type == ZX_VOID ? 1 : webidl_uint32(r, channels);
     rate = field(r, args[0], "sampleRate");
   } else {
     if (count < 3) {
       dom_exception(r, "TypeError", "Expected channels, length and sample rate.");
     }
-    spec.channels = audio_index(r, args[0]);
-    spec.frames = audio_index(r, args[1]);
+    spec.channels = webidl_uint32(r, args[0]);
+    spec.frames = webidl_uint32(r, args[1]);
     rate = args[2];
   }
   double value = webidl_number(r, rate).number;
@@ -117,8 +108,8 @@ static ZxValue audio_buffer_member(ZxRuntime *r, ZxValue fn, const ZxValue *args
                     "Expected a Float32Array with a fixed, unshared buffer.");
     }
   }
-  uint32_t index = audio_index(r, call[copy ? 2 : 1]);
-  uint32_t start = copy && n >= 3 ? audio_index(r, call[3]) : 0;
+  uint32_t index = webidl_uint32(r, call[copy ? 2 : 1]);
+  uint32_t start = copy && n >= 3 ? webidl_uint32(r, call[3]) : 0;
   /* Argument conversion may detach either view. Acquire both spans after it. */
   void *other = copy ? (void *)zx_numeric_elements(call[1], &kind, &length) : NULL;
   if (copy && !length) {

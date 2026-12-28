@@ -22,7 +22,7 @@ import { displayGlobals } from "./display-globals.ts";
 import { pageMemory, wasmExceptions, wasmValues } from "./page-memory.ts";
 import { pageGlobals } from "./page-globals.ts";
 import { globalHandlers } from "./global-handlers.ts";
-import { webgl } from "./webgl.ts";
+import { webgl, webglDrawing } from "./webgl.ts";
 import { typedStyle } from "./typed-style.ts";
 import { browserValues } from "./browser-values.ts";
 import { geometry } from "./geometry.ts";
@@ -110,6 +110,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   xmlHttpRequests(probes);
   navigatorProbes(probes);
   navigationTimingProbes(probes);
+  webglDrawing(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

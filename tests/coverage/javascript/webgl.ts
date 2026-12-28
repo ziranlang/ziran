@@ -218,3 +218,104 @@ export function webgl(p: Probes) {
     }
   }
 }
+
+// Keep the active rendering probes separate from the interface constants. Each
+// program needs its own drawing buffer, with the expected bytes supplied by Chromium.
+export function webglDrawing(p: Probes) {
+  const { run } = browserProbes(p);
+  {
+    const setup = `const canvas=document.createElement('canvas');canvas.width=4;canvas.height=3;const gl=canvas.getContext('webgl',{antialias:false,preserveDrawingBuffer:true})!;`;
+    const pixel = `const read=(x:number,y:number)=>{const out=new Uint8Array(4);gl.readPixels(x,y,1,1,gl.RGBA,gl.UNSIGNED_BYTE,out);return out.join(',');};`;
+    const clear = `gl.clearColor(1,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);`;
+    const cases = {
+      canvas: `print(gl.canvas===canvas,gl===canvas.getContext('webgl'),gl===canvas.getContext('experimental-webgl'),canvas.getContext('2d')===null,canvas.getContext('webgl2')===null,gl instanceof window.WebGLRenderingContext);const saved=window.WebGLRenderingContext;Reflect.set(window,'WebGLRenderingContext',undefined);const other=document.createElement('canvas').getContext('webgl',{antialias:false})!;print(other instanceof saved,other!==gl,other.canvas!==canvas);`,
+      drawingBufferWidth: `print(gl.drawingBufferWidth);canvas.width=9;print(gl.drawingBufferWidth,gl.canvas===canvas);`,
+      drawingBufferHeight: `print(gl.drawingBufferHeight);canvas.height=6;print(gl.drawingBufferHeight,gl.canvas===canvas);`,
+      drawingBufferColorSpace: `print(gl.drawingBufferColorSpace);gl.drawingBufferColorSpace='display-p3';print(gl.drawingBufferColorSpace);gl.drawingBufferColorSpace='srgb';print(gl.drawingBufferColorSpace);`,
+      getContextAttributes: `const a=gl.getContextAttributes()!;print(a.alpha,a.antialias,a.depth,a.stencil,a.preserveDrawingBuffer);a.alpha=false;print(a!==gl.getContextAttributes(),gl.getContextAttributes()!.alpha);`,
+      isContextLost: `print(gl.isContextLost());canvas.width=2;print(gl.isContextLost());try{gl.isContextLost.call({});}catch(e){print((e as Error).name);}`,
+      getParameter: `const initial=gl.getParameter(gl.VIEWPORT);initial[0]=9;print(initial instanceof Int32Array,gl.getParameter(gl.VIEWPORT).join(),gl.getParameter(gl.COLOR_CLEAR_VALUE).join(),gl.getParameter(gl.DEPTH_CLEAR_VALUE),gl.getParameter(gl.STENCIL_CLEAR_VALUE));`,
+      clearColor: `gl.clearColor(-1,0.5,3,1);const v=gl.getParameter(gl.COLOR_CLEAR_VALUE);print(v instanceof Float32Array,v.join(),gl.getError());`,
+      clearDepth: `gl.clearDepth(0.25);print(gl.getParameter(gl.DEPTH_CLEAR_VALUE));gl.clearDepth(2);print(gl.getParameter(gl.DEPTH_CLEAR_VALUE));`,
+      clearStencil: `gl.clearStencil(13);print(gl.getParameter(gl.STENCIL_CLEAR_VALUE));gl.clearStencil(-4);print(gl.getParameter(gl.STENCIL_CLEAR_VALUE));`,
+      clear:
+        pixel +
+        `print(read(0,0));` +
+        clear +
+        `print(read(0,0),read(3,2));gl.clear(gl.DEPTH_BUFFER_BIT);print(read(0,0));`,
+      scissor:
+        pixel +
+        clear +
+        `gl.enable(gl.SCISSOR_TEST);gl.scissor(1,1,2,1);gl.clearColor(0,1,0,1);gl.clear(gl.COLOR_BUFFER_BIT);print(read(0,0),read(1,1),read(2,1),read(3,1),gl.getParameter(gl.SCISSOR_BOX).join());`,
+      colorMask:
+        pixel +
+        clear +
+        `gl.colorMask(false,true,false,true);gl.clearColor(0,1,1,0);gl.clear(gl.COLOR_BUFFER_BIT);print(read(2,2),gl.getParameter(gl.COLOR_WRITEMASK).join());`,
+      viewport: `gl.viewport(1,2,3,4);print(gl.getParameter(gl.VIEWPORT).join());gl.viewport(0,0,-1,1);print(gl.getError()===gl.INVALID_VALUE,gl.getParameter(gl.VIEWPORT).join());`,
+      getError: `print(gl.getError()===gl.NO_ERROR);gl.enable(0);print(gl.getError()===gl.INVALID_ENUM,gl.getError()===gl.NO_ERROR);gl.clear(1);print(gl.getError()===gl.INVALID_VALUE,gl.getError());`,
+      enable: `gl.enable(gl.DEPTH_TEST);print(gl.getParameter(gl.DEPTH_TEST),gl.isEnabled(gl.DEPTH_TEST),gl.getError());`,
+      disable: `gl.enable(gl.BLEND);gl.disable(gl.BLEND);gl.disable(gl.DITHER);print(gl.isEnabled(gl.BLEND),gl.isEnabled(gl.DITHER),gl.getError());`,
+      isEnabled: `print(gl.isEnabled(gl.DITHER),gl.isEnabled(gl.BLEND),gl.isEnabled(gl.SCISSOR_TEST));print(gl.isEnabled(0),gl.getError()===gl.INVALID_ENUM);`
+    };
+    for (const [k, body] of Object.entries(cases)) {
+      run("WebGLRenderingContextBase." + k, setup + body);
+    }
+    run(
+      "WebGLRenderingContextOverloads.readPixels",
+      setup +
+        clear +
+        `const data=new Uint8Array(12);data.fill(8);gl.readPixels(-1,0,3,1,gl.RGBA,gl.UNSIGNED_BYTE,data);print(data.join(),gl.getError());const tiny=new Uint8Array(3);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,tiny);print(gl.getError()===gl.INVALID_OPERATION,tiny.join());`
+    );
+  }
+  {
+    const setup = `const canvas=document.createElement('canvas');canvas.width=4;canvas.height=3;const gl=canvas.getContext('webgl',{antialias:false,preserveDrawingBuffer:true})!;`;
+    const verify = `const out=new Uint8Array(4);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,out);print(out.join(),gl.getError());`;
+    const cases = {
+      flush:
+        `gl.clearColor(0,0,1,1);gl.clear(gl.COLOR_BUFFER_BIT);print(gl.flush());` +
+        verify,
+      finish:
+        `gl.clearColor(1,0,1,1);gl.clear(gl.COLOR_BUFFER_BIT);print(gl.finish());` +
+        verify,
+      depthMask: `gl.depthMask(false);print(gl.getParameter(gl.DEPTH_WRITEMASK));gl.depthMask(true);print(gl.getParameter(gl.DEPTH_WRITEMASK));`,
+      depthFunc: `gl.depthFunc(gl.GEQUAL);print(gl.getParameter(gl.DEPTH_FUNC)===gl.GEQUAL);gl.depthFunc(0);print(gl.getError()===gl.INVALID_ENUM,gl.getParameter(gl.DEPTH_FUNC)===gl.GEQUAL);`,
+      depthRange: `gl.depthRange(0.25,0.75);print(gl.getParameter(gl.DEPTH_RANGE).join());gl.depthRange(1,0);print(gl.getError()===gl.INVALID_OPERATION,gl.getParameter(gl.DEPTH_RANGE).join());`,
+      frontFace: `print(gl.getParameter(gl.FRONT_FACE)===gl.CCW);gl.frontFace(gl.CW);print(gl.getParameter(gl.FRONT_FACE)===gl.CW);`,
+      cullFace: `gl.cullFace(gl.FRONT_AND_BACK);print(gl.getParameter(gl.CULL_FACE_MODE)===gl.FRONT_AND_BACK,gl.isEnabled(gl.CULL_FACE));`,
+      lineWidth: `gl.lineWidth(1);print(gl.getParameter(gl.LINE_WIDTH));gl.lineWidth(0);print(gl.getError()===gl.INVALID_VALUE,gl.getParameter(gl.LINE_WIDTH));`,
+      polygonOffset: `gl.polygonOffset(-1.5,3);print(gl.getParameter(gl.POLYGON_OFFSET_FACTOR),gl.getParameter(gl.POLYGON_OFFSET_UNITS));`,
+      sampleCoverage: `gl.sampleCoverage(0.25,true);print(gl.getParameter(gl.SAMPLE_COVERAGE_VALUE),gl.getParameter(gl.SAMPLE_COVERAGE_INVERT));gl.sampleCoverage(-1,false);print(gl.getParameter(gl.SAMPLE_COVERAGE_VALUE),gl.getParameter(gl.SAMPLE_COVERAGE_INVERT));`,
+      blendColor: `gl.blendColor(1,0.5,0.25,0);const v=gl.getParameter(gl.BLEND_COLOR);print(v instanceof Float32Array,v.join());`,
+      blendEquation: `gl.blendEquation(gl.FUNC_SUBTRACT);print(gl.getParameter(gl.BLEND_EQUATION_RGB)===gl.FUNC_SUBTRACT,gl.getParameter(gl.BLEND_EQUATION_ALPHA)===gl.FUNC_SUBTRACT);`,
+      blendEquationSeparate: `gl.blendEquationSeparate(gl.FUNC_SUBTRACT,gl.FUNC_REVERSE_SUBTRACT);print(gl.getParameter(gl.BLEND_EQUATION_RGB)===gl.FUNC_SUBTRACT,gl.getParameter(gl.BLEND_EQUATION_ALPHA)===gl.FUNC_REVERSE_SUBTRACT);`,
+      blendFunc: `gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);print(gl.getParameter(gl.BLEND_SRC_RGB),gl.getParameter(gl.BLEND_DST_RGB),gl.getParameter(gl.BLEND_SRC_ALPHA),gl.getParameter(gl.BLEND_DST_ALPHA));`,
+      blendFuncSeparate: `gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);print(gl.getParameter(gl.BLEND_SRC_RGB),gl.getParameter(gl.BLEND_DST_RGB),gl.getParameter(gl.BLEND_SRC_ALPHA),gl.getParameter(gl.BLEND_DST_ALPHA));`
+    };
+    for (const [name, body] of Object.entries(cases)) {
+      run("WebGLRenderingContextBase." + name, setup + body);
+    }
+    const attr = {
+      alpha: `print(gl.getParameter(gl.ALPHA_BITS));` + verify,
+      depth: `print(gl.getParameter(gl.DEPTH_BITS));`,
+      stencil: `print(gl.getParameter(gl.STENCIL_BITS)>0);`,
+      antialias: `print(gl.getParameter(gl.SAMPLES)>0);`,
+      premultipliedAlpha: `gl.clearColor(1,0,0,0.5);gl.clear(gl.COLOR_BUFFER_BIT);const ctx=document.createElement('canvas').getContext('2d')!;ctx.drawImage(canvas,0,0);print(ctx.getImageData(0,0,1,1).data.join());`,
+      preserveDrawingBuffer:
+        `gl.clearColor(1,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);const ctx=document.createElement('canvas').getContext('2d')!;ctx.drawImage(canvas,0,0);print(ctx.getImageData(0,0,1,1).data.join());` +
+        verify
+    };
+    for (const [name, body] of Object.entries(attr)) {
+      const val = ["stencil", "antialias", "preserveDrawingBuffer"].includes(name);
+      const options = name === "antialias" ? "" : `antialias:false,`;
+      run(
+        "WebGLContextAttributes." + name,
+        `const canvas=document.createElement('canvas');canvas.width=2;canvas.height=2;const gl=canvas.getContext('webgl',{${options}${name}:${val}})!;print(gl.getContextAttributes()!.${name});` +
+          body
+      );
+    }
+    run(
+      "WebGL2RenderingContextOverloads.readPixels",
+      `const canvas=document.createElement('canvas');canvas.width=2;canvas.height=2;const gl=canvas.getContext('webgl2',{antialias:false})!;gl.clearColor(0,0,1,1);gl.clear(gl.COLOR_BUFFER_BIT);const buf=new Uint8Array(10);buf.fill(7);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,buf,3);print(buf.join(),gl.getError(),gl instanceof window.WebGL2RenderingContext);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,buf,9);print(gl.getError()===gl.INVALID_OPERATION,buf.join());`
+    );
+  }
+}

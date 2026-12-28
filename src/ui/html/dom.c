@@ -1765,6 +1765,8 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_ICE_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_SDP_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_TIMING_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_WEBGL_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_WEBGL2_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_PERFORMANCE_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_LEGACY_TIMING_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_LEGACY_NAVIGATION_KEY] = zx_object(r, NULL, NULL, 0),

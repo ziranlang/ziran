@@ -614,6 +614,7 @@ static ZxValue webgl_interface(ZxRuntime *r, ZxValue name, int version2) {
       define_with(r, proto, key, desc);
     }
   }
+  webgl_prototype(r, proto, version2);
   r->roots = roots.parent;
   return type;
 }

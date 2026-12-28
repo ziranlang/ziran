@@ -1055,3 +1055,36 @@ test("navigation timing covers both clocks, loaded frames and the resource proto
   assert.match(source("ResourceTiming.toJSON"), /serialize.call/);
   assert.match(source("Navigation.TYPE_RESERVED"), /Reflect.set/);
 });
+
+test("WebGL rendering checks exercise the drawing buffer on a real page", () => {
+  const names = [
+    "WebGLRenderingContextBase.canvas",
+    "WebGLRenderingContextBase.scissor",
+    "WebGLRenderingContextBase.drawingBufferWidth",
+    "WebGLRenderingContextOverloads.readPixels",
+    "WebGL2RenderingContextOverloads.readPixels",
+    "WebGLContextAttributes.premultipliedAlpha"
+  ];
+  const { programs } = libraryProbes(
+    1,
+    new Set(names.map((name) => `api/run-${name}`))
+  );
+  assert.deepEqual(
+    programs.map((p) => p.feature).sort(),
+    names.map((n) => `library/${n}`).sort()
+  );
+  for (const program of programs) {
+    assert.ok(program.browser);
+    assert.match(program.source, /\.getContext\('webgl2?'/);
+    assert.equal(program.expected, undefined);
+  }
+  const source = (name: string) =>
+    programs.find((p) => p.feature === `library/${name}`)!.source;
+  assert.match(source("WebGLRenderingContextBase.scissor"), /gl\.readPixels/);
+  assert.match(
+    source("WebGLRenderingContextOverloads.readPixels"),
+    /INVALID_OPERATION/
+  );
+  assert.match(source("WebGL2RenderingContextOverloads.readPixels"), /buf,3\)/);
+  assert.match(source("WebGLContextAttributes.premultipliedAlpha"), /ctx\.drawImage/);
+});

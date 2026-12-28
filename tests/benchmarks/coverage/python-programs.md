@@ -293,7 +293,38 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-env-unix.json
 ```
 
-For subsequent programs, include all six previous supplements in order.
+## Filesystem encoding errors
+
+[This supplement](python-filename.json) adds one program at SDK `e7c37d636eb5`.
+The program round-trips valid UTF-8 and invalid byte sequences through the
+filesystem codec. It also checks argument errors from
+`sys.getfilesystemencodeerrors()`.
+
+All 8 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `sys_filename_codec.py` | 8.455 | 12.849 |
+
+The ZX to CPython ratio was 1.520.
+The eight reports cover 988 distinct programs in 7,904 timed launches
+across multiple builds. The SHA-256 of `python-filename.json` is
+`f7ad86bd2998df62645db00dda49cbb4e7d6f083775df3fd13a4398bfe6901a1`.
+
+Reproduce this supplement with the 988 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-filename.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json
+```
+
+For subsequent programs, include all seven previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -302,5 +333,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-library.json \
   tests/benchmarks/coverage/python-limits-sendfile.json \
   tests/benchmarks/coverage/python-env-unix.json \
-  tests/benchmarks/coverage/python-url.json
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json
 ```

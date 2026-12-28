@@ -13,9 +13,16 @@ class Selector(val limit: Int) {
 }
 fun main() {
     val selector = Selector(3)
+    val cursor = listOf(1, 2).iterator()
+    while (cursor.hasNext()) println(cursor.next())
+    try { cursor.next() } catch (e: NoSuchElementException) { println("end") }
     println(listOf(1, 2, 3).filter(selector::accepts).joinToString())
     println(listOf(1, 2, 1).groupingBy { it }.eachCount().values.joinToString())
     println(listOf(listOf(1), emptyList(), listOf(3, 4)).flatten().joinToString())
+    println(listOf(2, 1).sorted() == listOf(1, 2))
+    println(listOf(2, 1).sortedBy { it } == listOf(1, 2))
+    println(listOf(2, 1).mapIndexed { i, n -> i + n } == listOf(2, 2))
+    println(listOf(2, 1).map { it + 1 } + listOf(4) == listOf(3, 2, 4))
     println("a🌙b".reversed().dropLast(1))
     println("abc".dropLast(7).length)
     println(listOf(1, 2).dropLast(0) == listOf(1, 2))

@@ -64,6 +64,8 @@ def build(folder):
     entries = ['zx_sqlite_register', 'zx_crypto_register', 'zx_files_register',
                'zx_activity_lifecycle_prepare', 'zx_private_storage_prepare']
     sources = [ROOT / 'modules' / file for entry in entries for file in PROVIDERS[entry].split()]
+    entries.append("zx_process_register")
+    sources.extend(ROOT / "modules/process" / file for file in ("process.c", "files-host.c", "capture-host.c"))
     unavailable = folder / 'headless.c'
     services = ['scroll', 'react', 'http', 'websocket'] + [
         path.parent.name for path in sorted((ROOT / 'modules/host').glob('*/service.json')) if path.parent.name != 'activity-lifecycle']
@@ -154,7 +156,12 @@ def run(root, path, folder, extra):
     result = subprocess.run([ROOT / 'build/ziran-run', '--config', folder / 'launch.json', image], cwd=ROOT, env=env,
                             capture_output=True, text=True, timeout=300)
     lines = result.stdout.splitlines()
-    return methods, [line[5:] for line in lines if line.startswith('PASS ')], '\n'.join(
+    passed = [line[5:] for line in lines if line.startswith('PASS ')]
+    if result.returncode:
+        return methods, [], f'runner exited {result.returncode}\n{result.stderr}'
+    if len(set(passed)) != len(passed) or not set(passed).issubset(methods):
+        raise ValueError(f'{path.name}: invalid results {passed}')
+    return methods, passed, '\n'.join(
         [line for line in lines if not line.startswith('PASS ')] + result.stderr.splitlines()[:8])
 
 
@@ -164,6 +171,10 @@ if __name__ == '__main__':
     parser.add_argument('classes', nargs='*')
     args = parser.parse_args()
     root = args.checkout.resolve()
+    paths = sorted((root / 'src/test').rglob('*Test.kt'))
+    unknown = set(args.classes) - {path.stem for path in paths}
+    if unknown or not paths:
+        parser.error(f'No matching tests for {sorted(unknown) or root}')
     total = passed = 0
     with tempfile.TemporaryDirectory(prefix='sleep-units-') as directory:
         folder = Path(directory)
@@ -172,7 +183,7 @@ if __name__ == '__main__':
         shim.write_text(ASSERTIONS)
         metadata.write_text(room_schema.generate(root / 'schemas/xyz.waozi.sleep.SleepDb'))
         bindings, _ = android_resources.link(root / 'src/main/res', 'xyz.waozi.sleep', 36, folder)
-        for path in sorted((root / 'src/test').rglob('*Test.kt')):
+        for path in paths:
             if args.classes and path.stem not in args.classes:
                 continue
             methods, good, rest = run(root, path, folder, [shim, metadata, bindings])
@@ -180,6 +191,6 @@ if __name__ == '__main__':
             passed += len(good)
             print(f'{path.stem}: {len(good)} of {len(methods)}', flush=True)
             if rest:
-                print('  ' + rest[:1500].replace('\n', '\n  '), flush=True)
+                print('  ' + '\n  '.join(line[:400] for line in rest.splitlines()[:20]), flush=True)
     print(f'{passed} of {total} Sleep unit tests passed on ZX')
     raise SystemExit(passed != total)

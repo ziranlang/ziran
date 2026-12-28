@@ -441,6 +441,16 @@ terminations for undersized poll arrays. Run `python3 tests/coverage/compatibili
 for the corresponding ZX and native rejections. These separate process checks
 and link-only results add no coverage credit.
 
+## Namespace reference checks
+
+`python3 -B tests/coverage/compatibility/ndk_namespaces.py` runs 18 checks
+for `unshare`, `setns`, `sethostname` and `setdomainname` on the two x86
+Bionic targets. Worker threads separate descriptor tables and creation
+masks. The probe checks the UTS namespace inode changes before any name
+write. Only its own private namespaces are opened for reentry. Host and
+domain name tests compare the two getters with `uname` up to and beyond
+the 64-byte boundary. ARMv7 is link-only. No timed report is produced.
+
 ## Credential reference checks
 
 `python3 -B tests/coverage/compatibility/ndk_credentials.py` checks 13 Bionic

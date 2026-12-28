@@ -17,6 +17,26 @@ const equal = (actual: unknown, expected: unknown, what: string) => {
     throw Error(`${what}: ${actual}, not ${expected}`);
   }
 };
+// Live allocations record the requested byte length, even within a size class.
+{
+  const heap = new LinearMemory(memory.trap);
+  const size = (address: number) => heap.view.getUint32(address - 4, true);
+  equal(size(heap.alloc(0)), 0, "empty allocation");
+  const a = heap.zeroed(7, 11);
+  const b = heap.alloc(82);
+  equal(size(a), 77, "zeroed length");
+  equal(heap.resize(a, 100), a, "grow in place");
+  equal(size(a), 100, "grown length");
+  equal(heap.resize(a, 9), a, "shrink in place");
+  equal(heap.resize(a, 0xffffffff), 0, "impossible growth");
+  equal(size(a), 9, "length after failed growth");
+  const moved = heap.resize(a, 129);
+  equal(size(moved), 129, "moved length");
+  equal(heap.alloc(95), a, "reuse freed slot");
+  equal(size(a), 95, "reused length");
+  equal(size(b), 82, "independent allocation");
+}
+
 // Older browsers lack the accessor entirely. Import a fresh module under
 // those conditions so a startup error cannot hide behind the module cache.
 const descriptor = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "resizable");

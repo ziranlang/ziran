@@ -68,6 +68,14 @@ contents empties the cell. Reading an empty cell raises `ValueError`.
 `types.CellType()` creates a separate empty cell and `types.CellType(value)`
 creates one with a value.
 
+`sys.setrecursionlimit()` sets the limit for synchronous calls in linked
+Python functions, methods, lambdas, class bodies and generator resumes.
+Suspended generators do not count against the limit. Setting a limit at or
+below the current depth raises `RecursionError` and preserves the old limit.
+`sys.getrecursionlimit()` returns the current setting, initially 1,000.
+Native stack limits still apply. This depth excludes event loop internals
+and suspended coroutine frames.
+
 Synchronous generators expose `gi_running`, `gi_suspended`, `gi_yieldfrom`
 and `gi_frame`. The frame keeps its identity across yields and reports the
 line of suspension. Its `f_back` points to the caller during execution and

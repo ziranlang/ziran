@@ -486,6 +486,16 @@ for detached workers. Joins check the returned address or signed integer.
 The ARMv7 binary is linked only. This command writes no benchmark report
 and awards no coverage. ZX still lacks the worker and wait operations.
 
+## Scheduling reference checks
+
+Run `python3 -B tests/coverage/compatibility/ndk_scheduling.py` with an
+initial nice value below 19. The 18 checks for seven exports compare the
+kernel and pthread views after normal policy changes and rejected priority
+writes. The affinity test selects a CPU in the current mask and restores
+the original mask. Two short-lived workers lower their own priority by one
+step and check the creator's priority before exiting. Both x86 Bionic
+targets run locally. ARMv7 is link-only. No timings or coverage are recorded.
+
 ## Memory, descriptor and cookie streams
 
 Run `python3 tests/coverage/compatibility/ndk_memstreams_reference.py` to

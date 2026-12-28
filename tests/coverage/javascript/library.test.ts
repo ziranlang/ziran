@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 7188);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 7804);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -82,6 +82,32 @@ test("exact selection separates library, console and Test262 cases", () => {
     ]
   );
   assert.deepEqual(libraryProbes(1, new Set(["test/fixture.js"])).programs, []);
+});
+
+test("geometry and SVG cases preserve feature IDs and emitted file names", () => {
+  const names = [
+    "DOMMatrix.d",
+    "DOMMatrixReadOnly.d",
+    "DOMMatrix2DInit.d",
+    "DOMPointReadOnly.matrixTransform",
+    "SVGLength.convertToSpecifiedUnits",
+    "SVGTransformList.consolidate",
+    "SVGFEBlendElement.SVG_FEBLEND_MODE_COLOR",
+    "SVGFEGaussianBlurElement.setStdDeviation",
+    "SVGGeometryElement.removeEventListener"
+  ];
+  const ids = names.map(
+    (name) => "api/run-" + name + (name.endsWith(".d") ? "-value" : "")
+  );
+  const { programs } = libraryProbes(1, new Set(ids));
+  assert.deepEqual(
+    new Set(programs.map((p) => p.feature)),
+    new Set(names.map((name) => "library/" + name))
+  );
+  for (const program of programs) {
+    assert.ok(program.browser);
+    assert.ok(!program.id.endsWith(".d"));
+  }
 });
 
 test("document operations select the browser even without an html.document import", () => {

@@ -9,6 +9,9 @@ import { attributes } from "./attributes.ts";
 import { canvas } from "./canvas.ts";
 import { webgl } from "./webgl.ts";
 import { browserValues } from "./browser-values.ts";
+import { geometry } from "./geometry.ts";
+import { svg } from "./svg-values.ts";
+import { svgFilters } from "./svg-filters.ts";
 import { stylesheet } from "./stylesheet.ts";
 import { selections } from "./selection.ts";
 import { forms } from "./forms.ts";
@@ -48,6 +51,9 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   webgl(probes);
   stylesheet(probes);
   browserValues(probes);
+  geometry(probes);
+  svg(probes);
+  svgFilters(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

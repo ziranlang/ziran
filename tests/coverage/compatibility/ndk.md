@@ -655,6 +655,26 @@ Use `npm run coverage:android-ndk -- --zones` for the shared checks and
 `python3 tests/benchmarks/coverage/android_ndk.py --zones --report site/assets/android-ndk-zones.json`
 for timing. Coordinate Moto use before adding `--moto`.
 
+## LP32 time64
+
+`python3 -B tests/benchmarks/coverage/android_lp32.py` checks the static i686
+reference against ZX, native and portable output and verifies the ARMv7 link.
+The 225 checks exercise all 11 `time64.h` exports, including calendar fields,
+const inputs, shared and caller-owned buffers, negative seconds, the 2038
+boundary, century leap rules and the LP32 seasonal transitions. The guest
+adapter reuses the Gregorian and timezone routines in `time.h` and
+`modules/time/tzif.h`. Its year mapping follows Android's
+[time64 implementation](https://android.googlesource.com/platform/bionic/+/master/libc/bionic/time64.c).
+The explicit transition tests use the pinned 32-bit Bionic archives. Neither
+64-bit ABI exports this header's functions.
+
+With the Moto free, add `--record-moto "$TMPDIR/time64-arm.json"` to collect
+nine physical samples after warmup. Use `--use-moto "$TMPDIR/time64-arm.json"`
+to compare both references without host timing. In a quiet host window add
+`--report site/assets/android-ndk-time64.json` to measure i686, ZX and native
+and save both reports. The driver verifies the header, archives, source,
+executable, device and runner before accepting a separately recorded sample.
+
 ## Calendar parsing
 
 `python3 tests/coverage/compatibility/ndk_calendar_reference.py` runs 61

@@ -593,6 +593,8 @@ CAPTURES = {
     'mediaformat': (REPORT.with_name('android-ndk-mediaformat.json'), ndk_mediaformat, 'media format keys and values'),
     'engine': (REPORT.with_name('android-ndk-engine.json'), ndk_engine, 'OpenSL ES and OpenMAX AL discovery'),
     'time64': (REPORT.with_name('android-ndk-time64.json'), ndk_time64, '32-bit calendar conversions'),
+    'rawaffinity': (REPORT.with_name('android-ndk-rawaffinity.json'), ndk_rawaffinity, '32-bit processor affinity'),
+    'rawtimers': (REPORT.with_name('android-ndk-rawtimers.json'), ndk_rawtimers, '32-bit clock timer IDs'),
     'rawconnect': (REPORT.with_name('android-ndk-rawconnect.json'), ndk_rawconnect, '32-bit local socket connections'),
     'rawfds': (REPORT.with_name('android-ndk-rawfds.json'), ndk_rawfds, '32-bit descriptor controls'),
     'rawwaits': (REPORT.with_name('android-ndk-rawwaits.json'), ndk_rawwaits, '32-bit descriptor waits'),
@@ -757,6 +759,8 @@ def benchmark_table(timings):
 PAIRED_DRIVERS = {
     'qualifiers': 'android_qualifiers.py', 'mediaformat': 'android_system.py mediaformat',
     'engine': 'android_engine.py', 'time64': 'android_lp32.py --suite time64',
+    'rawaffinity': 'android_lp32.py --suite rawaffinity',
+    'rawtimers': 'android_lp32.py --suite rawtimers',
     'rawconnect': 'android_lp32.py --suite rawconnect',
     'rawfds': 'android_lp32.py --suite rawfds',
     'rawwaits': 'android_lp32.py --suite rawwaits',
@@ -947,6 +951,10 @@ def content(report, scorecard):
             'alignment, reuse, resizing and failed reallocarray requests. '
             f'On {measured["pagealloc"]}, valloc and pvalloc checks cover page boundaries, '
             'zero sizes, growth and overflow.</p>'
+            f'<p>On {measured["rawaffinity"]}, direct affinity queries check the kernel mask length, '
+            'CPU membership, short buffers and untouched bytes after the mask.</p>'
+            f'<p>On {measured["rawtimers"]}, integer timer IDs exercise five clock domains, replacement '
+            'deadlines, independent timers, expired deadlines and rejected IDs without sending signals.</p>'
             f'<p>On {measured["rawconnect"]}, local socket checks cover connection errors, two-way stream and '
             'sequenced-packet traffic, and datagram connection and disconnection.</p>'
             f'<p>On {measured["rawfds"]}, direct descriptor controls check duplication, shared file flags, '

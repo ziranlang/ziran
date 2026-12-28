@@ -393,7 +393,43 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-imports.json
 ```
 
-For subsequent programs, include all nine previous supplements in order.
+## Binary regular expressions and protocol replies
+
+[This supplement](python-protocols.json) adds four programs at SDK `6e5b2eeac316`.
+The programs check FTP and IMAP reply parsing without a network connection,
+binary regular expressions and signs at the limits of `datetime.timedelta`.
+
+All 32 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `delta_signs.py` | 6.759 | 16.422 |
+| `ftp_replies.py` | 14.579 | 20.975 |
+| `imap_responses.py` | 17.483 | 32.420 |
+| `regex_bytes.py` | 10.147 | 18.830 |
+
+The median of the paired ZX to CPython ratios was 1.855.
+The eleven reports cover 998 distinct programs in 7,984 timed launches
+across multiple builds. The SHA-256 of `python-protocols.json` is
+`faf7102b99bcde053bb501a0e9e7621d64e94bebea448c01f95e08709e83036a`.
+
+Reproduce this supplement with the 998 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-protocols.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json \
+  tests/benchmarks/coverage/python-decimal.json
+```
+
+For subsequent programs, include all ten previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -405,5 +441,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-url.json \
   tests/benchmarks/coverage/python-filename.json \
   tests/benchmarks/coverage/python-imports.json \
-  tests/benchmarks/coverage/python-decimal.json
+  tests/benchmarks/coverage/python-decimal.json \
+  tests/benchmarks/coverage/python-protocols.json
 ```

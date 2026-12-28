@@ -10,7 +10,12 @@ The command-line tools need a C11 compiler, GNU Make 4.2+, Python 3 and `ar`.
 `CC` builds the compiler. On x86-64 Linux with AVX2 and BMI2, `make FTLC=1` builds it
 with [FTLC](https://rysana.com/ftlc) instead, several times faster. Without FTLC 0.4.28
 or later on `PATH`, that first build downloads and verifies it with `curl`. To always
-use it on your computer, put `ZIRAN_FTLC ?= 1` in `~/.config/ziran/build.mk`. For
+use it on your computer, put `ZIRAN_FTLC ?= 1` in `~/.config/ziran/build.mk`.
+FTLC cannot link system libraries, which `ziran-run` needs. `make FTLC=1 TCC=1` builds
+the rest with [TCC](https://repo.or.cz/tinycc.git), so you need neither GCC nor Clang.
+TCC does not optimize: `ziran-run` interprets about three times slower. Without a recent
+`tcc` on `PATH`, that first build fetches it with `git`. `ZIRAN_TCC ?= 1` is its setting.
+Native applications (`--target native`), Android and `--aot` still need Clang. For
 tools that you give to others, `make production` rebuilds all of them with Clang.
 Initialize the pinned dependencies from the repository root. Use a checkout
 with symbolic links enabled. These three repositories define the toolchain.

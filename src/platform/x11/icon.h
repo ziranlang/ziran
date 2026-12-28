@@ -6,12 +6,20 @@
 
 #ifdef ZIRAN_MASCOT
 /* The standalone runner also works on machines with no Ziran installation. */
+#ifdef ZIRAN_MASCOT_BYTES
+/* For a compiler without .incbin: the numbers of the same file. */
+static const unsigned char ziran_mascot[] = {
+#include ZIRAN_MASCOT_BYTES
+};
+#define ziran_mascot_end (ziran_mascot + sizeof ziran_mascot)
+#else
 __asm__(".pushsection .rodata\n"
         "ziran_mascot:\n"
         ".incbin \"" ZIRAN_MASCOT "\"\n"
         "ziran_mascot_end:\n"
         ".popsection\n");
 extern const unsigned char ziran_mascot[], ziran_mascot_end[];
+#endif
 
 static cairo_status_t read_mascot(void *context, unsigned char *data,
                                   unsigned int length) {

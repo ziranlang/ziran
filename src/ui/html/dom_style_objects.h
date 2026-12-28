@@ -618,8 +618,11 @@ static int by_name(const void *a, const void *b) {
 static ZxValue style_keys(ZxRuntime *r, ZxValue style) {
   enum { SHORTHANDS = sizeof shorthands / sizeof *shorthands };
 
-  static _Thread_local char names[1024][64];
+  static _Thread_local char(*names)[64];
   static _Thread_local size_t known;
+  if (!names && !(names = calloc(1024, sizeof *names))) {
+    zx_error("out of memory");
+  }
   ZxValue keys = zx_array(r, NULL, 0);
   size_t count = style_names(r, style, SIZE_MAX, names[known]);
   for (size_t i = 0; i < count; i++) {

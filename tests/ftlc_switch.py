@@ -25,7 +25,7 @@ class FtlcSwitch(unittest.TestCase):
         for name in ("ftlc", "curl"):
             self.tool(name, f'echo {name} >> "{self.calls}"\nexit 1\n')
         self.env = {key: value for key, value in os.environ.items()
-                    if key not in ("CC", "FTLC", "ZIRAN_FTLC", "ZIRAN_CLANG", "PRODUCTION_CC",
+                    if key not in ("CC", "FTLC", "ZIRAN_FTLC", "TCC", "ZIRAN_TCC", "ZIRAN_CLANG", "PRODUCTION_CC",
                                    "MAKEFLAGS", "MFLAGS", "MAKELEVEL")}
         self.env.update(HOME=str(self.tmp), PATH=f"{self.bin}{os.pathsep}{os.environ['PATH']}",
                         XDG_CACHE_HOME=str(self.cache))

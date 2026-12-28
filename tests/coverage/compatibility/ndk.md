@@ -14,9 +14,9 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 100 programs cover 27,835 cases and verify 5,161 entries. The
-i686 reference accounts for 1,676 entries, x86-64 for 1,666 and ARMv7 for
-1,819. The other 13,292 entries remain unverified. The benchmark stores nine measured samples
+The published 101 programs cover 27,875 cases and verify 5,165 entries. The
+i686 reference accounts for 1,678 entries, x86-64 for 1,666 and ARMv7 for
+1,821. The other 13,288 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
@@ -1100,11 +1100,12 @@ Bionic archives and absent from the r28c public header. The reference
 program declares their signatures and requires direct calls in the object
 and definitions in the linked static executable.
 
-All 20 checks matched i686 on ZX, native and portable. They verify page
+All 20 checks passed on i686 and the physical Moto ARMv7. ZX, native
+and portable agreed with both references. These checks verify page
 alignment, writable endpoints, exact lengths across page boundaries,
 preservation during growth and `ENOMEM` on overflow. `valloc(0)` has zero
-usable bytes. `pvalloc(0)` has one page. ARMv7 linked only. Timed coverage
-requires a matching physical ARMv7 receipt.
+usable bytes. `pvalloc(0)` has one page. The paired benchmark counts 40 cases
+and four versioned entries. It uses static API 35 code on the API 28 Moto.
 
 ## Page protection and locking
 

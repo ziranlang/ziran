@@ -995,7 +995,54 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-generator-state.json
 ```
 
-For subsequent programs, include all twenty-three previous supplements in order.
+## Closure cells
+
+[This supplement](python-closure-cells.json) adds one program at SDK `af95158a7263`.
+The program checks shared closure cells, changes through nonlocal bindings,
+empty cells, class and comprehension scopes, and descriptor errors.
+
+All 8 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `closure_cells.py` | 7.416 | 16.294 |
+
+The ZX to CPython ratio was 2.197.
+The twenty-five reports cover 1,044 distinct programs in 8,352 timed launches
+across multiple builds. The SHA-256 of `python-closure-cells.json` is
+`497daf8327fb1706cfd817074b76a5ed269b3932175a636b1d96851242dc7b9c`.
+
+Reproduce this supplement with the 1,044 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-closure-cells.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json \
+  tests/benchmarks/coverage/python-decimal.json \
+  tests/benchmarks/coverage/python-protocols.json \
+  tests/benchmarks/coverage/python-multicall.json \
+  tests/benchmarks/coverage/python-lookaround.json \
+  tests/benchmarks/coverage/python-transport.json \
+  tests/benchmarks/coverage/python-tarfile.json \
+  tests/benchmarks/coverage/python-shutil.json \
+  tests/benchmarks/coverage/python-extraction.json \
+  tests/benchmarks/coverage/python-listeners.json \
+  tests/benchmarks/coverage/python-volume.json \
+  tests/benchmarks/coverage/python-digits.json \
+  tests/benchmarks/coverage/python-terminal-size.json \
+  tests/benchmarks/coverage/python-code-objects.json \
+  tests/benchmarks/coverage/python-generator-state.json \
+  tests/benchmarks/coverage/python-coroutine-origin.json
+```
+
+For subsequent programs, include all twenty-four previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -1021,5 +1068,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-terminal-size.json \
   tests/benchmarks/coverage/python-code-objects.json \
   tests/benchmarks/coverage/python-generator-state.json \
-  tests/benchmarks/coverage/python-coroutine-origin.json
+  tests/benchmarks/coverage/python-coroutine-origin.json \
+  tests/benchmarks/coverage/python-closure-cells.json
 ```

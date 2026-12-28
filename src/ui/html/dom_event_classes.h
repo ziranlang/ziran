@@ -58,7 +58,8 @@ static const struct {
     {"ProgressEvent", "Event", "lengthComputable=false loaded=0.0 total=0.0", ""},
     {"PromiseRejectionEvent", "Event", "promise=Promise! reason=undefined", ""},
     {"StorageEvent", "Event",
-     "key=null oldValue=null newValue=null url= storageArea=null", "initStorageEvent"},
+     "key=null oldValue=null newValue=null url= storageArea=Storage",
+     "initStorageEvent"},
     {"HashChangeEvent", "Event", "oldURL= newURL=", ""},
     {"PopStateEvent", "Event", "state=null hasUAVisualTransition=false", ""},
     {"PageTransitionEvent", "Event", "persisted=false", ""},
@@ -409,6 +410,8 @@ static ZxValue audio_buffer_data(ZxRuntime *r, ZxValue value) {
   return zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), args, 2);
 }
 
+static int is_offscreen_canvas(ZxValue);
+
 /* Whether VALUE is an object of the class NAME, as far as the page can tell. */
 static int is_event_part(ZxRuntime *r, ZxValue value, const char *name) {
   if (!strcmp(name, "ArrayBuffer")) {
@@ -447,12 +450,13 @@ static int is_event_part(ZxRuntime *r, ZxValue value, const char *name) {
     return node ? !strcmp(name, "EventTarget") ||
                       (!strcmp(name, "HTMLElement") && node->html.type == HTML_ELEMENT)
                 : !strcmp(is, name) || (!strcmp(name, "EventTarget") &&
-                                        token_in("Window MessagePort", is));
+                                        (token_in("Window MessagePort", is) ||
+                                         is_offscreen_canvas(value)));
   }
   if (!strcmp(name, "EventTarget")) {
     return hidden_state(r, value).type == ZX_OBJECT;
   }
-  return !token_in("Window HTMLElement MessagePort", name);
+  return !token_in("Window HTMLElement MessagePort Storage", name);
 }
 
 static ZxValue input_range(ZxRuntime *, ZxValue);
@@ -929,6 +933,11 @@ static int init_method(ZxRuntime *r, ZxValue state, const char *name,
   ZxValue *values = state.heap->items;
   int class = (int)values[EVENT_CLASS].number;
   need_arguments(r, event_classes[class].name, name, count, 1);
+  /* Reject a bad final argument before mutating an existing event. */
+  if (!strcmp(name, "initStorageEvent") && count > 7 && args[7].type != ZX_NULL &&
+      args[7].type != ZX_VOID && !is_event_part(r, args[7], "Storage")) {
+    dom_exception(r, "TypeError", "Expected a Storage object");
+  }
   if (zx_truth(values[EVENT_RUNNING])) {
     return 1;
   }

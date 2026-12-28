@@ -109,6 +109,11 @@ static void canvas_resize(ZxRuntime *r, Canvas *c, int w, int h) {
   strcpy(s->join, "miter");
 }
 
+static int is_offscreen_canvas(ZxValue target) {
+  Canvas *canvas = zx_userdata_data(target, &canvas_class);
+  return canvas && canvas->kind == CANVAS_OFFSCREEN;
+}
+
 static ZxValue canvas_new(ZxRuntime *r, int kind, Node *owner, int w, int h) {
   canvas_dimensions(r, w, h);
   dom_raster_backend();
@@ -117,8 +122,15 @@ static ZxValue canvas_new(ZxRuntime *r, int kind, Node *owner, int w, int h) {
     zx_error("cannot allocate canvas");
   }
   c->kind = kind;
-  ZxValue result =
-      zx_userdata(r, &canvas_class, c, zx_native_closure(r, canvas_access, NULL, 0));
+  /* Like MessagePort, an offscreen canvas keeps its listener store in the
+   * second capture. A resize must not replace it with the drawing state. */
+  ZxValue kept[] = {zx_void(), zx_void()};
+  if (kind == CANVAS_OFFSCREEN) {
+    kept[1] = target_object(r, "OffscreenCanvas");
+  }
+  ZxValue access =
+      zx_native_closure(r, canvas_access, kept, kind == CANVAS_OFFSCREEN ? 2 : 0);
+  ZxValue result = zx_userdata(r, &canvas_class, c, access);
   c->owner = owner ? owner->self : result;
   c->document = host_state(r).heap->items[0];
   canvas_resize(r, c, w, h);
@@ -167,10 +179,25 @@ static ZxValue canvas_bound(ZxRuntime *r, ZxValue surface, ZxValue key) {
 
 static ZxValue canvas_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                              size_t count) {
-  (void)fn;
   Canvas *c = zx_userdata_data(args[0], &canvas_class);
   char name[64];
   member_name(args[1], name);
+  if (c->kind == CANVAS_OFFSCREEN) {
+    if (token_in("oncontextlost oncontextrestored", name)) {
+      ZxValue store = fn.heap->items[1];
+      if (count == 3) {
+        ZxValue value = handler_value(args[2]);
+        zx_set(r, store, args[1], value);
+        place_handler(r, hidden_state(r, store), zx_utf8(r, name + 2),
+                      value.type != ZX_NULL, 0);
+      }
+      return handler_value(zx_get(r, store, args[1]));
+    }
+    if (count == 2 &&
+        token_in("addEventListener removeEventListener dispatchEvent", name)) {
+      return listener_method(r, args[0], name);
+    }
+  }
   if (c->kind != CANVAS_PATH && token_in("width height", name)) {
     int width = !strcmp(name, "width");
     if (count == 3 && c->kind != CANVAS_BITMAP) {
@@ -476,6 +503,10 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (token_in("transferToImageBitmap transferFromImageBitmap", name)) {
     return canvas_transfer(r, c, args, count);
   }
+  if (!strcmp(name, "addPath")) {
+    canvas_add_path(r, cr, args, count);
+    return zx_void();
+  }
   if (!strcmp(name, "getContextAttributes")) {
     ZxValue object = zx_object(r, NULL, NULL, 0);
     put(r, object, "colorSpace", zx_utf8(r, "srgb"));
@@ -575,11 +606,6 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       int reverse = count > (size_t)index + 2 && zx_truth(args[index + 2]);
       (reverse ? raster.arc_negative : raster.arc)(cr, 0, 0, 1, v[index], v[index + 1]);
       raster.restore(cr);
-    }
-  } else if (!strcmp(name, "addPath") && count) {
-    Canvas *other = zx_userdata_data(args[0], &canvas_class);
-    if (other && other->kind == CANVAS_PATH) {
-      canvas_append(cr, other->cr);
     }
   } else if (!strcmp(name, "rect")) {
     raster.rectangle(cr, v[0], v[1], v[2], v[3]);

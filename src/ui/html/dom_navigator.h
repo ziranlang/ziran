@@ -1,36 +1,11 @@
 #include <unistd.h>
 #include "platform/posix/network.h"
 
-/* One prototype per realm. Private keys distinguish the interfaces, even when
- * an accessor is called across frames or installed on a different object. */
-static ZxValue navigator_interface(ZxRuntime *r, ZxValue scope, const char *name) {
-  ZxValue type = zx_native_closure(r, illegal_constructor, NULL, 0);
-  put(r, scope, name, type);
-  give_prototype(r, type, zx_utf8(r, name));
-  return field(r, type, "prototype");
-}
-
-static ZxValue navigator_instance(ZxRuntime *r, int key, const char *name,
-                                  ZxValue state, ZxValue proto) {
-  ZxValue args[] = {zx_void(), host_state(r).heap->items[key], zx_utf8(r, name), state,
-                    proto};
-  return zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_SET), args, 5);
-}
-
-static ZxValue navigator_state(ZxRuntime *r, ZxValue object, int key) {
-  ZxValue args[] = {object, host_state(r).heap->items[key]};
-  ZxValue state = zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), args, 2);
-  if (state.type == ZX_VOID) {
-    dom_exception(r, "TypeError", "Illegal invocation");
-  }
-  return state;
-}
-
 static ZxValue activation_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                  size_t count) {
   (void)fn;
   (void)count;
-  Node *doc = unwrap(navigator_state(r, args[1].heap->items[0], HOST_ACTIVATION_KEY));
+  Node *doc = unwrap(webidl_state(r, args[1].heap->items[0], HOST_ACTIVATION_KEY));
   return zx_boolean(args[0].number ? doc->sticky_activation
                                    : doc->transient_activation);
 }
@@ -41,7 +16,7 @@ static ZxValue viewer_length(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                              size_t count) {
   (void)fn;
   (void)count;
-  ZxValue list = navigator_state(r, args[1].heap->items[0], (int)args[0].number);
+  ZxValue list = webidl_state(r, args[1].heap->items[0], (int)args[0].number);
   return zx_number(list.heap->length);
 }
 
@@ -52,7 +27,7 @@ static ZxValue viewer_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue *call = args[1].heap->items;
   int key = (int)args[0].heap->items[0].number;
   int op = (int)args[0].heap->items[1].number;
-  navigator_state(r, call[0], key);
+  webidl_state(r, call[0], key);
   if (op == 2) {
     return zx_void();
   }
@@ -69,7 +44,7 @@ static ZxValue viewer_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static ZxValue viewer_list(ZxRuntime *r, ZxValue scope, int key) {
   const char *name = key == HOST_PLUGINS_KEY ? "PluginArray" : "MimeTypeArray";
-  ZxValue proto = navigator_interface(r, scope, name);
+  ZxValue proto = webidl_interface(r, scope, name);
   webidl_getter(r, proto, "length", viewer_length, key);
   const char *methods[] = {"item", "namedItem", "refresh"};
   for (int i = 0; i < (key == HOST_PLUGINS_KEY ? 3 : 2); i++) {
@@ -80,7 +55,7 @@ static ZxValue viewer_list(ZxRuntime *r, ZxValue scope, int key) {
   }
   ZxValue items = zx_array(r, NULL, 0), iterator = well_known(r, "iterator");
   define_with(r, proto, iterator, property_of(r, zx_get(r, items, iterator), 1, 0));
-  return navigator_instance(r, key, name, items, proto);
+  return webidl_instance(r, key, name, items, proto);
 }
 
 static const struct {
@@ -100,7 +75,7 @@ static ZxValue navigator_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                 size_t count) {
   (void)fn;
   (void)count;
-  ZxValue state = navigator_state(r, args[1].heap->items[0], HOST_NAVIGATOR_KEY);
+  ZxValue state = webidl_state(r, args[1].heap->items[0], HOST_NAVIGATOR_KEY);
   int slot = (int)args[0].number;
   if (slot < 0) {
     return zx_boolean(0); /* javaEnabled() */
@@ -122,7 +97,7 @@ static ZxValue navigator_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 static ZxValue protocol_handler(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                 size_t count) {
   (void)fn;
-  navigator_state(r, args[1].heap->items[0], HOST_NAVIGATOR_KEY);
+  webidl_state(r, args[1].heap->items[0], HOST_NAVIGATOR_KEY);
   count = args[1].heap->length - 1;
   args = args[1].heap->items + 1;
   if (count < 2) {
@@ -154,7 +129,7 @@ static ZxValue protocol_handler(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static ZxValue navigator_object(ZxRuntime *r, ZxValue scope, Node *doc) {
   const char *name = doc ? "Navigator" : "WorkerNavigator";
-  ZxValue proto = navigator_interface(r, scope, name), fields = own_fields(r);
+  ZxValue proto = webidl_interface(r, scope, name), fields = own_fields(r);
   ZxRoots roots = {r->roots, &fields, 1};
   r->roots = &roots;
   for (int i = 0; navigator_properties[i].name; ++i) {
@@ -213,14 +188,13 @@ static ZxValue navigator_object(ZxRuntime *r, ZxValue scope, Node *doc) {
     }
     /* Synthetic clicks never grant activation. Read the same document state that
      * fullscreen consumes. */
-    ZxValue active = navigator_interface(r, scope, "UserActivation");
+    ZxValue active = webidl_interface(r, scope, "UserActivation");
     webidl_getter(r, active, "isActive", activation_member, 0);
     webidl_getter(r, active, "hasBeenActive", activation_member, 1);
     put(r, fields, "userActivation",
-        navigator_instance(r, HOST_ACTIVATION_KEY, "UserActivation", doc->self,
-                           active));
+        webidl_instance(r, HOST_ACTIVATION_KEY, "UserActivation", doc->self, active));
   }
-  ZxValue result = navigator_instance(r, HOST_NAVIGATOR_KEY, name, fields, proto);
+  ZxValue result = webidl_instance(r, HOST_NAVIGATOR_KEY, name, fields, proto);
   r->roots = roots.parent;
   return result;
 }

@@ -43,7 +43,11 @@ import { navigatorProbes, viewport } from "./viewport.ts";
 import { transfer } from "./transfer.ts";
 import { frameState, realms } from "./realms.ts";
 import { rtcErrors, rtcValues } from "./rtc.ts";
-import { performanceObservers, performanceProbes } from "./performance.ts";
+import {
+  navigationTimingProbes,
+  performanceObservers,
+  performanceProbes
+} from "./performance.ts";
 import { oracle } from "../typescript/oracle.ts";
 import { suite } from "../typescript/suite.ts";
 import { runPrograms } from "../typescript/programs.ts";
@@ -105,6 +109,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   requests(probes);
   xmlHttpRequests(probes);
   navigatorProbes(probes);
+  navigationTimingProbes(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

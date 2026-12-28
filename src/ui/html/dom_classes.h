@@ -44,7 +44,10 @@ static void define_hidden(ZxRuntime *r, ZxValue object, const char *name, ZxValu
 }
 
 static const char *class_parent(const char *name) {
-  if (token_in("PerformanceMark PerformanceMeasure", name)) {
+  if (!strcmp(name, "PerformanceNavigationTiming")) {
+    return "PerformanceResourceTiming";
+  }
+  if (token_in("PerformanceMark PerformanceMeasure PerformanceResourceTiming", name)) {
     return "PerformanceEntry";
   }
   if (!strcmp(name, "OfflineAudioContext")) {

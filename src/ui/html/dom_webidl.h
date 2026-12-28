@@ -1,12 +1,42 @@
-static void webidl_getter(ZxRuntime *r, ZxValue proto, const char *name, ZxNative entry,
-                          int slot) {
+/* One prototype per realm. Private keys distinguish the interfaces, even when
+ * an accessor is called across frames or installed on a different object. */
+static ZxValue webidl_interface(ZxRuntime *r, ZxValue scope, const char *name) {
+  ZxValue type = zx_native_closure(r, illegal_constructor, NULL, 0);
+  put(r, scope, name, type);
+  give_prototype(r, type, zx_utf8(r, name));
+  return field(r, type, "prototype");
+}
+
+static ZxValue webidl_instance(ZxRuntime *r, int key, const char *name, ZxValue state,
+                               ZxValue proto) {
+  ZxValue args[] = {zx_void(), host_state(r).heap->items[key], zx_utf8(r, name), state,
+                    proto};
+  return zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_SET), args, 5);
+}
+
+static ZxValue webidl_state(ZxRuntime *r, ZxValue object, int key) {
+  ZxValue args[] = {object, host_state(r).heap->items[key]};
+  ZxValue state = zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), args, 2);
+  if (state.type == ZX_VOID) {
+    dom_exception(r, "TypeError", "Illegal invocation");
+  }
+  return state;
+}
+
+static void webidl_accessor(ZxRuntime *r, ZxValue proto, const char *name,
+                            ZxNative entry, ZxValue slot) {
   char title[48];
   snprintf(title, sizeof title, "get %s", name);
   ZxValue desc = zx_object(r, NULL, NULL, 0);
-  put(r, desc, "get", receiver_function(r, entry, zx_number(slot), title, 0));
+  put(r, desc, "get", receiver_function(r, entry, slot, title, 0));
   put(r, desc, "enumerable", zx_boolean(1));
   put(r, desc, "configurable", zx_boolean(1));
   define_with(r, proto, zx_utf8(r, name), desc);
+}
+
+static void webidl_getter(ZxRuntime *r, ZxValue proto, const char *name, ZxNative entry,
+                          int slot) {
+  webidl_accessor(r, proto, name, entry, zx_number(slot));
 }
 
 static int webidl_symbol_or_bigint(ZxValue value) {

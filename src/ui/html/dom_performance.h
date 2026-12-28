@@ -41,11 +41,21 @@ static double timing_number(ZxRuntime *r, ZxValue value) {
   return time;
 }
 
-static double timing_endpoint(ZxRuntime *r, ZxValue timeline, ZxValue value) {
+static double timing_endpoint(ZxRuntime *r, ZxValue timeline, ZxValue legacy,
+                              ZxValue value) {
   if (value.type == ZX_NUMBER) {
     return timing_number(r, value);
   }
   ZxValue name = zx_text(r, value), mark = zx_utf8(r, "mark");
+  /* Legacy timing names resolve on this Window's clock, even when a script
+   * shadows the public getter. A missing event has no usable endpoint. */
+  ZxValue phase = zx_get(r, legacy, name);
+  if (phase.type == ZX_NUMBER) {
+    if (!phase.number) {
+      dom_exception(r, "InvalidAccessError", "navigation event has no timestamp");
+    }
+    return phase.number - field(r, legacy, "navigationStart").number;
+  }
   for (size_t i = timeline.heap->length; i; i--) {
     ZxValue entry = timeline.heap->items[i - 1];
     if (zx_same_value(field(r, entry, "entryType"), mark) &&
@@ -58,7 +68,7 @@ static double timing_endpoint(ZxRuntime *r, ZxValue timeline, ZxValue value) {
 
 static ZxValue timing_measure(ZxRuntime *r, ZxValue timeline, ZxValue prototype,
                               double now, ZxValue name, ZxValue options,
-                              ZxValue end_mark) {
+                              ZxValue end_mark, ZxValue legacy) {
   ZxValue detail = init_field(r, options, "detail", zx_void());
   ZxValue from = init_field(r, options, "start", zx_void());
   ZxValue to = init_field(r, options, "end", zx_void());
@@ -77,8 +87,8 @@ static ZxValue timing_measure(ZxRuntime *r, ZxValue timeline, ZxValue prototype,
       to = zx_text(r, end_mark);
     }
   }
-  double end = to.type == ZX_VOID ? now : timing_endpoint(r, timeline, to);
-  double start = from.type == ZX_VOID ? 0 : timing_endpoint(r, timeline, from);
+  double end = to.type == ZX_VOID ? now : timing_endpoint(r, timeline, legacy, to);
+  double start = from.type == ZX_VOID ? 0 : timing_endpoint(r, timeline, legacy, from);
   if (length.type != ZX_VOID) {
     double duration = timing_number(r, length);
     if (from.type == ZX_VOID) {
@@ -159,12 +169,15 @@ static ZxValue timing_record(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue entry;
   if (zx_truth(state[3])) {
     entry = timing_measure(r, timeline, state[2], now, name, options,
-                           count > 2 ? args[2] : zx_void());
+                           count > 2 ? args[2] : zx_void(), state[5]);
   } else {
     if (options.type != ZX_VOID && options.type != ZX_NULL &&
         options.type != ZX_OBJECT && options.type != ZX_ARRAY &&
         options.type != ZX_FUNCTION && options.type != ZX_USERDATA) {
       dom_exception(r, "TypeError", "expected performance mark options");
+    }
+    if (zx_get(r, state[5], name).type == ZX_NUMBER) {
+      dom_exception(r, "SyntaxError", "reserved performance mark name");
     }
     ZxValue time = init_field(r, options, "startTime", zx_number(now));
     entry = timing_entry(r, state[2], "mark", name, timing_number(r, time), 0,
@@ -197,18 +210,20 @@ static ZxValue performance_now(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_number(monotonic_ms() - fn.heap->items[0].number);
 }
 
-static void performance_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
-  ZxValue start = zx_number(monotonic_ms());
+static void performance_globals(ZxRuntime *r, Node *doc, ZxValue fields,
+                                DocumentLoad *load) {
+  ZxValue start = zx_number(load->start);
   if (doc->self.heap == host_state(r).heap->items[0].heap) {
     host_state(r).heap->items[3] = start; /* Events and frames count from there too. */
   }
   ZxValue timeline = zx_array(r, NULL, 0);
   const char *names[] = {"Performance", "PerformanceEntry", "PerformanceMark",
                          "PerformanceMeasure"};
+  ZxValue legacy = load->readings[0] = own_fields(r);
   ZxValue prototypes[4];
   for (int i = 0; i < 4; i++) {
-    ZxValue state[] = {zx_void(), start, zx_void(), zx_boolean(0)};
-    ZxValue ctor = i == 2 ? zx_native_closure(r, mark_constructor, state, 4)
+    ZxValue state[] = {zx_void(), start, zx_void(), zx_boolean(0), zx_void(), legacy};
+    ZxValue ctor = i == 2 ? zx_native_closure(r, mark_constructor, state, 6)
                           : zx_native_closure(r, illegal_constructor, NULL, 0);
     put(r, fields, names[i], ctor);
     give_prototype(r, ctor, zx_utf8(r, names[i]));
@@ -222,22 +237,15 @@ static void performance_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
   put(r, fields, "performance", performance);
   ZxValue observers = timing_observers(r, doc, fields, timeline);
   for (int i = 0; i < 2; i++) {
-    ZxValue state[] = {timeline, start, prototypes[2 + i], zx_boolean(i), observers};
+    ZxValue state[] = {timeline,      start,     prototypes[2 + i],
+                       zx_boolean(i), observers, legacy};
     put(r, performance, i ? "measure" : "mark",
-        zx_native_closure(r, timing_record, state, 5));
+        zx_native_closure(r, timing_record, state, 6));
   }
-  /* Headless documents start with one navigation and one visibility entry. */
-  for (int i = 0; i < 2; i++) {
-    ZxValue entry = timing_entry(
-        r, prototypes[1], i ? "visibility-state" : "navigation",
-        field(r, doc->self, i ? "visibilityState" : "URL"), 0, 0, zx_void());
-    if (!i) {
-      put(r, entry, "type", zx_utf8(r, "navigate"));
-      put(r, entry, "redirectCount", zx_number(0));
-      put(r, entry, "notRestoredReasons", zx_null());
-    }
-    push(r, timeline, entry);
-  }
+  push(r, timeline, document_timing(r, doc, fields, performance, load));
+  push(r, timeline,
+       timing_entry(r, prototypes[1], "visibility-state",
+                    field(r, doc->self, "visibilityState"), 0, 0, zx_void()));
   const char *queries[] = {"getEntries", "getEntriesByType", "getEntriesByName",
                            "clearMarks", "clearMeasures"};
   for (size_t i = 0; i < sizeof queries / sizeof *queries; i++) {
@@ -246,9 +254,5 @@ static void performance_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
   }
   put(r, performance, "toJSON", zx_native_closure(r, timing_json, &performance, 1));
   put(r, performance, "now", zx_native_closure(r, performance_now, &start, 1));
-  struct timespec origin;
-  clock_gettime(CLOCK_REALTIME, &origin);
-  define_hidden(r, performance, "timeOrigin",
-                zx_number((double)origin.tv_sec * 1000 + origin.tv_nsec / 1000000.0),
-                0);
+  define_hidden(r, performance, "timeOrigin", zx_number(load->origin), 0);
 }

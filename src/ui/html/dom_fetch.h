@@ -14,6 +14,7 @@ static struct {
   void *(*init)(void);
   void (*cleanup)(void *);
   int (*perform)(void *);
+  int (*info)(void *, int, ...);
   int (*set)(void *, int, ...);
   const HttpOption *(*option)(const char *);
   void *(*append)(void *, const char *);
@@ -36,6 +37,7 @@ static void http_backend(void) {
   HTTP_LOAD(init, easy_init)
   HTTP_LOAD(cleanup, easy_cleanup)
   HTTP_LOAD(perform, easy_perform)
+  HTTP_LOAD(info, easy_getinfo)
   HTTP_LOAD(set, easy_setopt)
   HTTP_LOAD(option, easy_option_by_name)
   HTTP_LOAD(append, slist_append)
@@ -53,6 +55,7 @@ typedef struct {
   HttpBytes body, headers;
   int status, timed_out, base64;
   long timeout_ms;
+  DocumentLoad *navigation;
 } HttpResponse;
 
 static size_t http_write(char *part, size_t size, size_t count, void *out) {
@@ -79,6 +82,43 @@ static size_t http_write(char *part, size_t size, size_t count, void *out) {
 static void http_dispose(HttpResponse *response) {
   free(response->body.data);
   free(response->headers.data);
+}
+
+/* Numeric CURLINFO values from curl/curl.h. The document host resolves the
+ * libcurl ABI dynamically without a link-time dependency on the SDK. */
+static void navigation_transfer(DocumentLoad *load, void *handle, double start) {
+  enum {
+    INFO_DOUBLE = 0x300000,
+    INFO_LONG = 0x200000,
+    NAMELOOKUP_TIME = INFO_DOUBLE + 4,
+    CONNECT_TIME = INFO_DOUBLE + 5,
+    PRETRANSFER_TIME = INFO_DOUBLE + 6,
+    STARTTRANSFER_TIME = INFO_DOUBLE + 17,
+    APPCONNECT_TIME = INFO_DOUBLE + 33,
+    HTTP_VERSION = INFO_LONG + 46
+  };
+
+  double dns, connect, tls, request, first;
+  long version;
+  if (http_client.info(handle, NAMELOOKUP_TIME, &dns) ||
+      http_client.info(handle, CONNECT_TIME, &connect) ||
+      http_client.info(handle, APPCONNECT_TIME, &tls) ||
+      http_client.info(handle, PRETRANSFER_TIME, &request) ||
+      http_client.info(handle, STARTTRANSFER_TIME, &first) ||
+      http_client.info(handle, HTTP_VERSION, &version)) {
+    zx_error("cannot read navigation transfer timings");
+  }
+  load->fetch = start;
+  load->lookup = start + dns * 1000;
+  load->connect = start + connect * 1000;
+  load->tls = tls ? start + tls * 1000 : 0;
+  load->request = start + request * 1000;
+  load->response = start + first * 1000;
+  load->protocol = version == 1    ? "http/1.0"
+                   : version == 2  ? "http/1.1"
+                   : version == 3  ? "h2"
+                   : version == 30 ? "h3"
+                                   : "";
 }
 
 static int http_send(HttpResponse *response, const char *url,
@@ -148,7 +188,12 @@ static int http_send(HttpResponse *response, const char *url,
   HTTP_SET(HEADERFUNCTION, http_write);
   HTTP_SET(HEADERDATA, &response->headers);
 #undef HTTP_SET
+  double start = response->navigation ? monotonic_ms() : 0;
   int rc = http_client.perform(handle);
+  if (!rc && response->navigation) {
+    response->navigation->received = monotonic_ms();
+    navigation_transfer(response->navigation, handle, start);
+  }
   response->timed_out = rc == 28; /* CURLE_OPERATION_TIMEDOUT */
   if (!rc && response->headers.data) {
     for (char *line = response->headers.data; line && *line;) {
@@ -752,10 +797,11 @@ static void resource_headers(ZxRuntime *r, HttpResponse *response, ZxValue url) 
   }
 }
 
-static Node *network_document(ZxRuntime *r, Node *owner, const char *src, int popup) {
+static Node *network_document(ZxRuntime *r, Node *owner, const char *src, int popup,
+                              DocumentLoad *load) {
   ZxValue url = resolve_url(r, zx_utf8(r, src), document_base(r, owner));
   char *address = zx_to_utf8(r, url);
-  HttpResponse reply = {0};
+  HttpResponse reply = {.navigation = load};
   int ok = http_request(&reply, address, NULL);
   free(address);
   for (int redirects = 0; ok && redirects < 8; redirects++) {
@@ -767,10 +813,17 @@ static Node *network_document(ZxRuntime *r, Node *owner, const char *src, int po
     url = resolve_url(r, zx_utf8(r, refresh + 7), url);
     free(refresh);
     http_dispose(&reply);
-    reply = (HttpResponse){0};
+    reply = (HttpResponse){.navigation = load};
     address = zx_to_utf8(r, url);
     ok = http_request(&reply, address, NULL);
     free(address);
+  }
+  if (ok) {
+    load->status = reply.status;
+    load->body_size = reply.body.size;
+    ZxValue headers = received_headers(r, &reply);
+    load->server_timing =
+        header_lookup(r, header_list(headers), zx_utf8(r, "server-timing"));
   }
   char *options = popup ? NULL : http_header(&reply, "X-Frame-Options");
   int cross = !zx_same_value(url_part(r, document_url(r, owner), "origin"),

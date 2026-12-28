@@ -1026,3 +1026,32 @@ test("Navigator realms, activation and viewer lists use separate browser program
   assert.match(source("PluginArray.namedItem"), /toString/);
   assert.match(source("MimeTypeArray.[Symbol.iterator]"), /next\(\).done/);
 });
+
+test("navigation timing covers both clocks, loaded frames and the resource prototype", () => {
+  const inventory = JSON.parse(
+    fs.readFileSync(new URL("inventory.json", import.meta.url), "utf8")
+  );
+  const names: string[] = inventory.features
+    .map(({ id }: { id: string }) => id)
+    .filter((id: string) =>
+      /^library\/Performance(?:(?:Timing|Navigation|ResourceTiming|ServerTiming|NavigationTiming)(?:\.|$)|\.(?:timing|navigation)$)/.test(
+        id
+      )
+    );
+  const selected = new Set(names.map((id) => `api/run-${id.slice(8)}`));
+  const { programs } = libraryProbes(1, selected);
+  assert.equal(programs.length, 76);
+  assert.deepEqual(programs.map((p) => p.feature).sort(), names.sort());
+  for (const program of programs) {
+    assert.ok(program.browser);
+  }
+  const source = (key: string) =>
+    programs.find((p) => p.feature === `library/Performance${key}`)!.source;
+  assert.match(source("Timing.navigationStart"), /new window.PerformanceMark/);
+  assert.match(source("Timing.redirectStart"), /p.measure/);
+  assert.match(source("Timing.loadEventEnd"), /DOMContentLoaded/);
+  assert.match(source("NavigationTiming.domInteractive"), /await ready/);
+  assert.match(source("ServerTiming.duration"), /read.call/);
+  assert.match(source("ResourceTiming.toJSON"), /serialize.call/);
+  assert.match(source("Navigation.TYPE_RESERVED"), /Reflect.set/);
+});

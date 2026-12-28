@@ -171,3 +171,235 @@ export function performanceObservers(p: Probes) {
       `print(names(o.takeRecords()));o.disconnect();`
   );
 }
+
+export function navigationTimingProbes(p: Probes) {
+  const { run } = browserProbes(p);
+  const base = `const p=window.performance;const n=p.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;const t=p.timing;const h=p.navigation;`;
+  const realm = `const frame=document.createElement('iframe');document.body.appendChild(frame);const child=frame.contentWindow!.performance;`;
+  for (const [type, target, member] of [
+    ["PerformanceTiming", "t", "navigationStart"],
+    ["PerformanceNavigation", "h", "type"],
+    ["PerformanceResourceTiming", "n", "initiatorType"],
+    ["PerformanceNavigationTiming", "n", "domComplete"]
+  ]) {
+    const setup = base + `const C=window.${type};const value=${target};`;
+    run(
+      type,
+      setup +
+        realm +
+        `print(value instanceof C,child.${target === "n" ? `getEntriesByType('navigation')[0]` : target === "t" ? "timing" : "navigation"} instanceof C);try{Reflect.construct(C,[]);}catch(e){print((e as Error).name);}`
+    );
+    run(
+      type + ".prototype",
+      setup +
+        `const proto=C.prototype;print(proto.isPrototypeOf(value),proto.constructor===C);const read=Object.getOwnPropertyDescriptor(proto,'${member}')!.get!;print(read.call(value)===value.${member});try{read.call({});}catch(e){print((e as Error).name);}`
+    );
+  }
+  for (const key of ["timing", "navigation"]) {
+    run(
+      "Performance." + key,
+      base +
+        realm +
+        `const first=p.${key};print(first===p.${key},first!==child.${key},Reflect.set(p,'${key}',null),p.${key}===first);`
+    );
+  }
+  for (const key of [
+    "TYPE_NAVIGATE",
+    "TYPE_RELOAD",
+    "TYPE_BACK_FORWARD",
+    "TYPE_RESERVED"
+  ]) {
+    run(
+      "PerformanceNavigation." + key,
+      base +
+        `const C=window.PerformanceNavigation;print(C.${key},h.${key},C.prototype.${key},Reflect.set(h,'${key}',999),h.${key});`
+    );
+  }
+  for (const key of ["type", "redirectCount"]) {
+    run(
+      "PerformanceNavigation." + key,
+      base +
+        `print(h.${key},h.toJSON().${key}===h.${key},Reflect.set(h,'${key}',-1),h.${key});`
+    );
+  }
+  run(
+    "PerformanceNavigation.toJSON",
+    base +
+      `const one=h.toJSON();print(one!==h.toJSON(),Object.keys(one).sort().join(),one.type,one.redirectCount);try{h.toJSON.call({});}catch(e){print((e as Error).name);}`
+  );
+  run(
+    "PerformanceTiming.toJSON",
+    base +
+      `const one=t.toJSON();print(one!==t.toJSON(),Object.keys(one).sort().join());one.navigationStart=-1;print(t.navigationStart>0);try{t.toJSON.call({});}catch(e){print((e as Error).name);}`
+  );
+  run(
+    "PerformanceNavigationTiming.toJSON",
+    base +
+      `const one=n.toJSON();print(one!==n.toJSON(),one.type,one.redirectCount,one.entryType,one.domInteractive===n.domInteractive,one.duration===n.loadEventEnd,one.responseEnd===n.responseEnd);print(one.serverTiming===n.serverTiming,Object.isFrozen(one.serverTiming),n instanceof window.PerformanceEntry,n instanceof window.PerformanceResourceTiming);try{n.toJSON.call({});}catch(e){print((e as Error).name);}`
+  );
+  run(
+    "PerformanceResourceTiming.toJSON",
+    base +
+      `const serialize=window.PerformanceResourceTiming.prototype.toJSON;const one=serialize.call(n);print(one!==n.toJSON(),one.entryType,one.initiatorType,one.startTime,one.transferSize,one.responseEnd===n.responseEnd);print('type' in one,'domComplete' in one,one.serverTiming===n.serverTiming);try{serialize.call({});}catch(e){print((e as Error).name);}`
+  );
+  const phases = [
+    "unloadEventStart",
+    "unloadEventEnd",
+    "domInteractive",
+    "domContentLoadedEventStart",
+    "domContentLoadedEventEnd",
+    "domComplete",
+    "loadEventStart",
+    "loadEventEnd"
+  ];
+  const milestones = [
+    "navigationStart",
+    "domLoading",
+    "responseEnd",
+    ...phases.slice(2)
+  ];
+  const resource = [
+    "redirectStart",
+    "redirectEnd",
+    "fetchStart",
+    "domainLookupStart",
+    "domainLookupEnd",
+    "connectStart",
+    "secureConnectionStart",
+    "connectEnd",
+    "requestStart",
+    "responseStart",
+    "responseEnd"
+  ];
+  // Initial about:blank has no network, redirects or previous document. Compare
+  // live phase ordering and serialization instead of absolute browser timings.
+  for (const key of [...resource, ...phases, "navigationStart", "domLoading"]) {
+    const i = milestones.indexOf(key);
+    const check =
+      i < 0
+        ? "print(v);"
+        : i === 0
+          ? `print(v>0,v<=Date.now());`
+          : `print(v>=t.${milestones[i - 1]},v<=t.loadEventEnd);`;
+    if (
+      ![
+        "navigationStart",
+        "domComplete",
+        "redirectStart",
+        "domLoading",
+        "loadEventEnd"
+      ].includes(key)
+    ) {
+      run(
+        "PerformanceTiming." + key,
+        base +
+          `const v=t.${key};print(Number.isSafeInteger(v),v===t.toJSON().${key},Reflect.set(t,'${key}',-1),t.${key}===v);` +
+          check
+      );
+    }
+  }
+  for (const key of [
+    ...resource,
+    ...phases,
+    "workerStart",
+    "transferSize",
+    "encodedBodySize",
+    "decodedBodySize",
+    "responseStatus"
+  ]) {
+    const type = phases.includes(key)
+      ? "PerformanceNavigationTiming"
+      : "PerformanceResourceTiming";
+    const i = milestones.indexOf(key);
+    const check =
+      i < 0
+        ? "print(v);"
+        : `print(v>=${key === "responseEnd" ? "n.startTime" : `n.${milestones[i - 1]}`},v<=n.duration,n.duration===n.loadEventEnd);`;
+    if (key !== "domInteractive") {
+      run(
+        type + "." + key,
+        base +
+          `const v=n.${key};print(Number.isFinite(v),v===n.toJSON().${key},Reflect.set(n,'${key}',-1),n.${key}===v);` +
+          check
+      );
+    }
+  }
+  for (const key of ["initiatorType", "nextHopProtocol"]) {
+    run(
+      "PerformanceResourceTiming." + key,
+      base +
+        `const v=n.${key};print(typeof v,v,v===n.toJSON().${key},Reflect.set(n,'${key}','changed'),v===n.${key});`
+    );
+  }
+  run(
+    "PerformanceResourceTiming.serverTiming",
+    base +
+      `const list=n.serverTiming;print(Array.isArray(list),Object.isFrozen(list),list===n.serverTiming,list.length,n.toJSON().serverTiming.length);`
+  );
+  run(
+    "PerformanceTiming.domLoading",
+    base +
+      `const v=t.domLoading;print(Number.isSafeInteger(v),v===t.toJSON().domLoading,Reflect.set(t,'domLoading',-1),t.domLoading===v);print(v>=t.navigationStart,v<=t.loadEventEnd);print(p.measure('loading','domLoading','domLoading').duration);`
+  );
+  const load = `const frame=document.createElement('iframe');const ready=new Promise<void>(resolve=>{frame.onload=()=>resolve();});
+ frame.srcdoc=\`<!doctype html><body><script>
+ const t=window.performance.timing;
+ document.body.id=document.readyState+':'+(t.domInteractive===0)+':'+(t.loadEventEnd===0);
+ document.addEventListener('readystatechange',e=>{document.body.id+=':state-'+document.readyState+':'+(e.target===document&&e.isTrusted);});
+ document.addEventListener('DOMContentLoaded',e=>{document.body.id+=':'+ (e.target===document&&e.isTrusted&&e.bubbles);document.body.id+=':'+document.readyState+':'+(t.domContentLoadedEventStart>0)+':'+(t.domContentLoadedEventEnd===0);});
+ window.addEventListener('load',e=>{document.body.id+=':'+(e.target===document&&e.currentTarget===window&&e.isTrusted&&!e.bubbles);document.body.id+=':'+document.readyState+':'+(t.loadEventStart>0)+':'+(t.loadEventEnd===0);});
+ </script>\`;
+ document.body.appendChild(frame);await ready;
+ const child=frame.contentWindow!;const p=child.performance;const t=p.timing;const n=p.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;`;
+  run(
+    "PerformanceTiming.loadEventEnd",
+    load +
+      `print(child.document.body.id);print(t.loadEventEnd>0,t.loadEventEnd>=t.loadEventStart,n.duration===n.loadEventEnd,n.loadEventEnd>=n.loadEventStart,child.document.readyState);`,
+    true
+  );
+  run(
+    "PerformanceNavigationTiming.domInteractive",
+    load +
+      `const read=Object.getOwnPropertyDescriptor(window.PerformanceNavigationTiming.prototype,'domInteractive')!.get!;print(read.call(n)===n.domInteractive,n.domInteractive>=n.responseEnd,n.domContentLoadedEventStart>=n.domInteractive,n.domContentLoadedEventEnd<=n.domComplete);`,
+    true
+  );
+  const setup = `const p=window.performance;const t=p.timing;`;
+  run(
+    "PerformanceTiming.navigationStart",
+    setup +
+      `const start=t.navigationStart;print(Number.isSafeInteger(start),start>0,start<=Date.now(),Reflect.set(t,'navigationStart',-1),t.navigationStart===start);for(const make of [()=>p.mark('navigationStart'),()=>new window.PerformanceMark('navigationStart')]){try{make();}catch(e){print((e as Error).name);}}print(p.measure('start','navigationStart','navigationStart').duration);`
+  );
+  run(
+    "PerformanceTiming.domComplete",
+    base +
+      `const end=t.domComplete;print(end>=t.domContentLoadedEventEnd,end<=t.loadEventStart,t.toJSON().domComplete===end);const m=p.measure('ready',{start:'navigationStart',end:'domComplete'});print(m.startTime,m.duration>=0,m.duration<=p.now());`
+  );
+  run(
+    "PerformanceTiming.redirectStart",
+    setup +
+      `print(t.redirectStart,t.toJSON().redirectStart,Reflect.set(t,'redirectStart',1));try{p.measure('redirect','redirectStart');}catch(e){print((e as Error).name);}print(p.getEntriesByName('redirect').length);`
+  );
+  const server = `const C=window.PerformanceServerTiming;const proto=C.prototype;`;
+  run(
+    "PerformanceServerTiming",
+    server +
+      `print(typeof C,C.name,C.length);try{Reflect.construct(C,[]);}catch(e){print((e as Error).name);}`
+  );
+  run(
+    "PerformanceServerTiming.prototype",
+    server +
+      `const f=document.createElement('iframe');document.body.appendChild(f);const other=(f.contentWindow! as Window & typeof globalThis).PerformanceServerTiming;print(proto.constructor===C,proto!==other.prototype,Object.prototype.toString.call(proto),Object.keys(proto).sort().join());`
+  );
+  for (const key of ["name", "description", "duration"]) {
+    run(
+      "PerformanceServerTiming." + key,
+      server +
+        `const descriptor=Object.getOwnPropertyDescriptor(proto,'${key}')!;const read=descriptor.get!;print(descriptor.enumerable,descriptor.configurable,descriptor.set===undefined,read.name,read.length);for(const object of [Object.create(proto),window.performance.getEntriesByType('navigation')[0]]){try{read.call(object);}catch(e){print((e as Error).name);}}`
+    );
+  }
+  run(
+    "PerformanceServerTiming.toJSON",
+    server +
+      `const method=proto.toJSON;print(method.name,method.length);try{method.call(Object.create(proto));}catch(e){print((e as Error).name);}`
+  );
+}

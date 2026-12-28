@@ -14,6 +14,7 @@ BASE = '09ebbe9a75a19d18b8a6eb901bd889a11ab7d06d'
 ASSET = 'site/assets/cleverwasm-benchmarks-linux.json'
 ROOT = Path(__file__).resolve().parents[3]
 ZX01 = ROOT / 'tests/benchmarks/suites/cleverwasm.json'
+ARCHIVE = ZX01.with_name('cleverwasm-full162-20261217.json')
 # Only this exact historical capture is accepted as ZX04. The fixed 65 report
 # changed its format label in 60fa1ac7e, leaving the inputs and timings intact.
 PAGE_SHA256 = 'b70c448830c04cf0a94beddbc8f16a60f09ea382899e56696cbe42dd3c130cf5'
@@ -257,7 +258,7 @@ if __name__ == '__main__':
         if args.zx01 or args.baseline:
             parser.error('--page uses the fixed archive and checkout baseline')
         report = json.loads(args.report.read_bytes()) if args.report else None
-        print(json.dumps(compare_page((ROOT / ASSET).read_bytes(), report), indent=2))
+        print(json.dumps(compare_page(ARCHIVE.read_bytes(), report), indent=2))
         raise SystemExit(0)
     if not args.report:
         parser.error('A current report is required')

@@ -12,7 +12,7 @@ import struct
 import unittest
 
 from build import check_image, runner_recipe
-from compare import ASSET, PAGE_SHA256, ZX01, compare, compare_page, scope_check, summarize
+from compare import ARCHIVE, ASSET, PAGE_SHA256, ZX01, compare, compare_page, scope_check, summarize
 from refresh import (HARNESS, ROOT, TRANSITION, adapter_transition, record_source,
                      assemble, copy_captured_folder, digest, main, manifest,
                      proven_inlined, read, remeasure_targets, save, selection,
@@ -23,7 +23,7 @@ ERRORED = [10, 11, 32, 60, 64, 65]
 
 class PageTest(unittest.TestCase):
     def test_archived_pairs_and_raw_identity(self):
-        raw = (ROOT / ASSET).read_bytes()
+        raw = ARCHIVE.read_bytes()
         page = compare_page(raw)
         self.assertEqual(page['format'], 'ZX04')
         self.assertEqual(page['baseline'], PAGE_SHA256)
@@ -33,9 +33,15 @@ class PageTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'pinned'):
             compare_page(raw + b' ')
         with self.assertRaisesRegex(ValueError, 'verified ZX01'):
-            compare_page(raw, read(ROOT / ASSET))
+            compare_page(raw, read(ARCHIVE))
         with self.assertRaisesRegex(ValueError, 'verified ZX01'):
-            compare(read(ZX01), read(ROOT / ASSET), baseline=digest(ZX01))
+            compare(read(ZX01), read(ARCHIVE), baseline=digest(ZX01))
+
+    def test_current_page(self):
+        current = read(ROOT / ASSET)
+        result = compare_page(ARCHIVE.read_bytes(), current)
+        self.assertEqual(result['total']['matched'], current['matched'])
+        self.assertEqual(current['attempted'], 162)
 
     def test_only_common_pairs_contribute(self):
         before = dict(common=dict(zx=2, clever=3), lost=dict(zx=3, clever=1), gained=None)
@@ -52,7 +58,7 @@ class AdapterTransitionTest(unittest.TestCase):
     def test_only_reviewed_inputs(self):
         with TemporaryDirectory() as folder:
             work = Path(folder)
-            (work / 'previous-fixed.json').symlink_to(ROOT / 'site/assets/cleverwasm-benchmarks-linux.json')
+            (work / 'previous-fixed.json').symlink_to(ARCHIVE)
             (work / 'previous-expanded.json').symlink_to(HARNESS.parent / 'suites/cleverwasm-expanded.json')
             harness = {name: digest(HARNESS / name) for name in TRANSITION if name.endswith(('.py', '.h'))}
             revision = dict(harness=harness, wasm2c=TRANSITION['wasm2c'])

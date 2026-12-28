@@ -19,6 +19,14 @@ The [locked Shovey comparison](suites/omega-locked-20261227/README.md) uses the
 app’s installed packages. See the [physics and lookup diagnostics](suites/omega-refresh-20261227/diagnostics.md)
 for the costs measured inside the simulation and Lua table operations.
 
+The page uses the 26 December sweep for ZX01, GUI, CUI, Material UI, React
+Native, cleverWASM and WASM-4. The LÖVE downloads use the last complete
+four-pair capture for each target in round nine (Linux 9c, web 9b, Wine 9
+and Android 9). The [round summary](suites/omega-20261227/round-nine.md)
+pools all three Linux captures. The rendered Shovey report uses locked
+packages. [Report hashes](suites/run-status.json) identify each selection.
+These are shared-host measurements with different SDK snapshots.
+
 ## Measurements
 
 Use the canonical SDK checkout, a fresh absolute output directory `$out` and
@@ -41,7 +49,7 @@ through `tools/private-display`.
 | [React Native](react-native/README.md) | `python3 -B "$b/react-native/run.py" --output "$out/react-native.json"` | 8 selection patterns on Android |
 | LÖVE Android | `tests/benchmarks/love/run --platform android --serial "$ANDROID_SERIAL" --output "$out/love-android.json"` | 24 on Android |
 | [cleverWASM](cleverwasm/README.md) | Use the full 162-input procedure below | Linux x86-64, 65 original ZX01 pairs and 11 additional fixed cases are separate subsets |
-| [Linux / Web](gui/README.md) | `python3 -B "$b/page_inputs.py" gui --output "$out/gui-before.json"` then `make -j1 build/ziran-ui` then `python3 -B "$b/gui/run.py" --inputs "$out/gui-before.json" --work "$out/gui-artifacts" --sessions 8 --variants current,web --output "$out/gui.json"` | 6 apps in the runner. Counter and Account forms have earlier complete pairs |
+| [Linux / Web](gui/README.md) | `python3 -B "$b/page_inputs.py" gui --output "$out/gui-before.json"` then `make -j1 build/ziran-ui` then `python3 -B "$b/gui/run.py" --inputs "$out/gui-before.json" --work "$out/gui-artifacts" --sessions 8 --variants current,web --output "$out/gui.json"` | 6 apps with complete Linux and web pairs |
 | [Shovey](applications/shovey/README.md) | `python3 -B "$b/applications/shovey/capture.py" "$out/shovey" --lock "$lock" --memory-mib 8192 --headroom-mib 2048 --scratch-mib 4096` | 7 alternating rendered pairs, campaign, separate phases |
 
 For both Android runs, export `ANDROID_SERIAL` from the verified physical

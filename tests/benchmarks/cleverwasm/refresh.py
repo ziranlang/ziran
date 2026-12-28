@@ -190,7 +190,8 @@ def refresh(options, budget):
          'capture_scope': 'full162' if options.all else 'expanded76'})
     baseline_path = ROOT / 'tests/benchmarks/suites/cleverwasm.json'
     baseline = read(baseline_path)
-    copy_file(ROOT / 'site/assets/cleverwasm-benchmarks-linux.json', work / 'previous-fixed.json')
+    from compare import ARCHIVE
+    copy_file(ARCHIVE, work / 'previous-fixed.json')
     copy_file(ROOT / 'tests/benchmarks/suites/cleverwasm-expanded.json', work / 'previous-expanded.json')
     previous = read(work / 'previous-fixed.json')
     previous_expanded = read(work / 'previous-expanded.json')

@@ -112,6 +112,19 @@ class NdkProbes(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         part.parse('')
 
+    def test_descriptor_interface_and_log_probes_require_every_result(self):
+        for name, exports, checks in [('ioctl', 1, 31), ('ifrelease', 2, 16), ('logmask', 1, 16)]:
+            with self.subTest(probe=name):
+                self.check_complete_probe(name, exports, checks)
+
+    def test_supervised_captures_bind_the_observer_and_all_dependencies(self):
+        for name in ('cxxabi', 'assertions'):
+            probe = behavior.extra_program(**{name: True})
+            source = Path(probe.__file__)
+            identity = behavior.moto_identity({'sha256': 'pin'}, source, source, probe)
+            self.assertEqual(set(identity['probe']), {Path(m.__file__).name for m in (probe, *probe.INPUTS)})
+            self.assertEqual(identity['probe'][source.name], behavior.digest(source))
+
     def test_pipe_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('pipes', 6, 81)
 
@@ -387,6 +400,10 @@ int main(void) {
         self.assertEqual((len(groups), sum(map(len, groups.values()))), (symbols, assertions))
         self.assertTrue(groups.keys().isdisjoint(name for name, _, _ in behavior.cases()))
         children = {'readiness': {'waitops', 'pwait2'},
+                    'sockets': {'socketops', 'listeners'},
+                    'pipes': {'filelocks', 'splices'},
+                    'notify': {'watchqueues', 'watchadd'},
+                    'senders': {'sigdelivery', 'processkill'},
                     'entropy': {'randomdraws', 'randomflags'}}.get(key, set())
         for name in behavior.PROBES.keys() - {key} - children:
             self.assertTrue(groups.keys().isdisjoint(behavior.extra_program(**{name: True}).groups()), name)

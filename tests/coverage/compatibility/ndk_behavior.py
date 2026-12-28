@@ -340,6 +340,18 @@ PROBES = {
     'traps': 'Check explicit floating-point exceptions on x86 only',
     'objects': 'Check spawn file actions, catalogs, iconv and saved random state',
     'files': 'Check file, directory and timestamp operations',
+    'ioctl': 'Check descriptor control requests and failure paths',
+    'ifrelease': 'Check interface list ownership and release',
+    'logmask': 'Check syslog mask changes and queries',
+    'assertions': 'Check abort and assertion diagnostics with direct child signal observation',
+    'socketops': 'Check local socket operations independently of listen',
+    'listeners': 'Check listening queues and datagram rejection',
+    'filelocks': 'Check open description locks and byte ranges',
+    'splices': 'Check splice, tee and vmsplice transfers and flag rejection',
+    'watchqueues': 'Check inotify queues and watch removal',
+    'watchadd': 'Check inotify watch creation and updates',
+    'sigdelivery': 'Check thread signals and queued delivery',
+    'processkill': 'Check kill delivery and errors',
     'pipes': 'Check pipe transfers, open description locks and byte ranges',
     'timers': 'Check one-shot and periodic timer descriptors and readiness',
     'accounts': 'Check Android built-in user and application group lookups',
@@ -465,8 +477,6 @@ def check_moto_results(probe, names, measured):
 def record_moto(inventory, destination, samples, **options):
     """Collect the physical reference when device and host timing slots differ."""
     probe = extra_program(**options)
-    if options.get('cxxabi'):
-        raise ValueError('Pure virtual termination requires direct child signal observation')
     if options.get('traps'):
         raise ValueError('Floating-point trap delivery requires an x86 reference')
     if destination.exists():
@@ -480,9 +490,9 @@ def record_moto(inventory, destination, samples, **options):
         names = set(probe.groups()) if probe else {name for name, _, _ in cases()}
         reference_inputs(tools, probe, abi)
         binary = getattr(probe, 'build', targets.build)(tools, abi, src, names)
-        identity = moto_identity(inventory, src, binary)
+        identity = moto_identity(inventory, src, binary, probe)
         outputs, times, device = targets.moto_runs(binary, samples)
-        if identity != moto_identity(inventory, src, binary):
+        if identity != moto_identity(inventory, src, binary, probe):
             raise ValueError('ARM reference changed during device run')
         measured = (probe.parse if probe else parse)(outputs[abi])
         check_moto_results(probe, names, measured)
@@ -492,8 +502,16 @@ def record_moto(inventory, destination, samples, **options):
         print(f'{len(names)} symbols on {device["model"]}, {samples} samples, median {median(times[abi])} ns')
 
 
-def moto_identity(inventory, source, binary):
+def probe_inputs(probe):
+    if not probe:
+        return []
+    dependencies = getattr(probe, 'INPUTS', probe.SUITES)
+    return [Path(module.__file__) for module in (probe, *dependencies)]
+
+
+def moto_identity(inventory, source, binary, probe):
     return dict(pin=inventory['sha256'], source=digest(source), binary=digest(binary),
+                probe={p.name: digest(p) for p in probe_inputs(probe)},
                 inventory=digest(HERE / 'native.py'),
                 runner=digest(HERE / 'ndk_targets.py'), harness=digest(Path(__file__)),
                 benchmark=digest(ROOT / 'tests/benchmarks/coverage/android_ndk.py'))
@@ -518,8 +536,6 @@ def measure(inventory, samples=0, moto=False, *, moto_capture=None, **options):
     release = inventory['version'].split()[0]
     tools = sdk / 'ndk' / release / 'toolchains/llvm/prebuilt/linux-x86_64'
     abis = [*targets.HOST]
-    if options.get('cxxabi') and (moto or moto_capture):
-        raise ValueError('Pure virtual termination requires direct child signal observation')
     if options.get('traps') and (moto or moto_capture):
         raise ValueError('Floating-point trap delivery requires an x86 reference')
     if moto and moto_capture:
@@ -534,8 +550,7 @@ def measure(inventory, samples=0, moto=False, *, moto_capture=None, **options):
               ROOT / 'tests/benchmarks/coverage/android_ndk.py', HERE / 'android-ndk.json']
 
     if probe:
-        dependencies = getattr(probe, 'INPUTS', probe.SUITES)
-        inputs.extend(Path(module.__file__) for module in (probe, *dependencies))
+        inputs.extend(probe_inputs(probe))
         checks = probe.groups()
 
     def fingerprint():
@@ -558,13 +573,13 @@ def measure(inventory, samples=0, moto=False, *, moto_capture=None, **options):
         references = {abi: build(tools, abi, source, names) for abi in abis}
         command(COMPILER, 'source', source, '-o', image)
         command(COMPILER, 'build', image, '--target', 'native', '-o', binary)
-        raw, timings = targets.host_runs(references, RUNNER, image, binary, samples,
-                                         observe_abort=options.get('cxxabi', False))
+        observer = next((name for name in ('cxxabi', 'assertions') if options.get(name)), None)
+        raw, timings = targets.host_runs(references, RUNNER, image, binary, samples, observer=observer)
         device = None
         if moto or moto_capture:
             arm = references[targets.ARM]
             if moto_capture:
-                phone, elapsed, device = read_moto(moto_capture, moto_identity(inventory, source, arm), samples)
+                phone, elapsed, device = read_moto(moto_capture, moto_identity(inventory, source, arm, probe), samples)
             else:
                 phone, elapsed, device = targets.moto_runs(arm, samples)
             raw.update(phone)

@@ -104,13 +104,15 @@ def launches(commands, samples, observe=None):
     return outputs, timings
 
 
-def host_runs(binaries, runner, image, native, samples, *, observe_abort=False):
+def host_runs(binaries, runner, image, native, samples, *, observer=None):
     # 32-bit Bionic pthread_mutex_t requires PIDs below 65536. Enter one
     # private PID namespace before timing, without changing the host PID limit.
     command = ['unshare', '--user', '--map-current-user', '--pid', '--fork',
-               sys.executable, __file__, str(samples), *[binaries[abi] for abi in HOST], runner, image, native]
-    if observe_abort:
-        command.append('--observe-cxx-abort')
+               sys.executable, '-B', __file__, str(samples), *[binaries[abi] for abi in HOST], runner, image, native]
+    if observer is not None:
+        if observer not in ('cxxabi', 'assertions'):
+            raise ValueError(f'Unknown NDK child observer: {observer}')
+        command.append('--observe-' + observer)
     # The reference opens relative filenames. Isolate them from the checkout
     # and use the same fixed POSIX timezone and environment probe on every CPU.
     env = dict(os.environ, TZ='UTC0', ZIRAN_NDK_TEST='api35')
@@ -168,10 +170,13 @@ def moto_runs(binary, samples):
 
 if __name__ == '__main__':
     observe = None
-    if sys.argv[-1] == '--observe-cxx-abort':
+    if sys.argv[-1] in ('--observe-cxxabi', '--observe-assertions'):
         import resource
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from ndk_cxxabi import observe_exit
+        if sys.argv[-1] == '--observe-assertions':
+            from ndk_assertions import observe_exit
+        else:
+            from ndk_cxxabi import observe_exit
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
         observe = observe_exit
         sys.argv.pop()

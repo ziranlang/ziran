@@ -169,8 +169,9 @@ application diagnostic and die by `SIGABRT` without running normal cleanup.
 An ordinary exit with code 134 and a direct `abort()` distinguish those
 paths. The checks also exercise disabled macro evaluation under `NDEBUG`.
 Linux Bionic emits a second tagged line on stderr. The image emits the
-application line only. The checks give no coverage credit and do not
-verify Android logcat.
+application line only. The timed `--assertions` program measures all ten
+children in each round. The ordinary exit control must pass and earns no
+API credit. These checks do not verify Android logcat.
 
 Run `python3 tests/coverage/compatibility/ndk_checked_failures.py` after building
 the compiler and runner. Each intentionally short bound runs in a separate
@@ -480,6 +481,17 @@ Use `npm run coverage:android-ndk -- --pipes` for ZX and native, then
 for timing. The program compares bytes, offsets, short reads, nonblocking
 errors, descriptor sharing and release on close. It exercises locks within
 one process. It does not measure page pinning or interprocess contention.
+
+## Timing separate reference groups
+
+`tests/benchmarks/coverage/android_ndk.py` accepts `--ioctl`, `--ifrelease`,
+`--logmask`, `--assertions` and `--cxxabi` as independent programs. Use one
+flag per run. The socket, pipe, watch and signal partitions use `--socketops`
+with `--listeners`, `--filelocks` with `--splices`, `--watchqueues` with
+`--watchadd`, and `--sigdelivery` with `--processkill` in separate runs.
+Replace a combined report only after both partitions preserve every measured
+ABI, export and check. A saved `--record-moto` result must match the program,
+observer, dependencies and reference binary when consumed by `--use-moto`.
 
 ## Socket and pipe reference groups
 
@@ -834,8 +846,9 @@ The probe checks storage on first use and `errno` on reuse. It intercepts
 `free` and forwards it to the allocator to verify the exact pointer and
 call count. A pure virtual call must print its diagnostic and terminate with
 `SIGABRT` without running the normal exit handler. A separate process
-observes the signal. No exception handling, concurrent initialization
-or ARM execution is claimed.
+observes the signal. On ARMv7 the parent runs on the device so that ADB
+cannot conflate normal exit 134 with `SIGABRT`. The checks do not cover
+exception handling or concurrent initialization.
 
 ## Private memory mappings
 

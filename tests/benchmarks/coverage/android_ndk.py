@@ -44,6 +44,8 @@ def main():
     report['cases'] = sum(len(row.get('arguments', [])) for row in rows)
     report['host'] = platform.platform()
     report['metric'] = 'Launch to exit including stdout, one warmup then nine rotating rounds'
+    if args.assertions:
+        report['metric'] += '. Each round observes nine signal exits and one ordinary exit control'
     if args.moto or args.use_moto:
         report['metric'] += '. ARMv7 measured separately including USB ADB transport'
     suffix = next(('-' + key for key, selected in options.items() if selected), '')

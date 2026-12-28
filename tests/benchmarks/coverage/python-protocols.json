@@ -1,0 +1,151 @@
+{
+  "supplement": {
+    "baseline_sha256": "89cc5a98bb134130098c9d1fcaf2d31215a9d1a13a7073366e76960c9e04320b",
+    "prior_supplements_sha256": [
+      "2e3b76919e26cb42ef9a24776b2f9efd9e5172619473ab03cc9fd4be9bfce378",
+      "94ff2a9bda7fa090a377e624eac0686361d0731ee8ff590a0683809cbf858e55",
+      "1e7d6190fe6fc223b3ce3ecc7764af1e52dcd079e86dd6cbe4c73791d9b30f77",
+      "6c1e865a15c8f8a8908c1737b63d2460a23bf45ac74f64582e04a1803df21847",
+      "a9f00f3d07453481974429bd6dfe566da8b24e6146e561dc5c64b24ad3534e75",
+      "0848e87aa77d756d60e22b3e03463bee489ee2dbb09d2cbfe477dace20655a86",
+      "f7ad86bd2998df62645db00dda49cbb4e7d6f083775df3fd13a4398bfe6901a1",
+      "ad84f8f035b0dc37ac0eadad3f165e36fd6900e496abe68a0126d09781a42d66",
+      "74f81a9c7df9be4d9136478daf8a6516991d311f0d4e0ca99d7be6f8a5819d95"
+    ],
+    "baseline_programs": 994,
+    "total_programs": 998
+  },
+  "measured": "2026-12-28T08:30:29.102Z",
+  "commit": "6e5b2eeac316859675ac35522c974b2f5aae3b4b",
+  "fingerprint": {
+    "tools": {
+      "build/ziran-compile": "f335732d9baec9bd07875c4f617c3d06dbf7fe4b511b3930a6bec047715607cf",
+      "build/ziran-run": "303dc4dbbfcf85331d33b36e6f8729656bb26e0333cccc6e339913ca7a9e3d4a",
+      "build/zx-html.so": "64521ac1343a68af3bd2198842106f04480aaa015f1c3c68706e8f1a3d439feb",
+      "build/zx-http.so": "0c28ffae134a49477c8411ff0a857e48561a8b7f115a303bdd877fb825057c7e",
+      "build/zx-modules.so": "db3b1e769bb5de8192295216dd9f031309504e061ec77ec608ec6151b30e1ade",
+      "tools/private-display": "408f50123d23807f0d7fcfa7a7940a2e7e89fcf4ad9c1c78fdb41b8e25ea95c7",
+      "tests/benchmarks/coverage/python-programs.ts": "aecfd1b020c76ee662c4f82e1ef3df813bace8488b8043555a71ab2fcfd1f6aa",
+      "tests/coverage/freeze.ts": "9e2c8643db9d064c9129835905b6a58e7f1b33c4fa34c813380d2c806b2c2122"
+    },
+    "cpython": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+    "node": "72e21d4997cdf1d1b4046a02d2d8556a5efae6d1d734d077674bc6b1e83a117e",
+    "inventory": "3fcab537fd3448d962e5c5f94da24c4818376a0f881b913c569f962019432387",
+    "inputs": "daf769c35de2d1e394385c8b789ba2e2c91e9e066b3c0b48ab243e64c149e9f6",
+    "files": 3279,
+    "frozen_imports_sha256": "901ee935f3837147b9c1902d509c52eef4b132e24f4d34b48c32e321f581a193"
+  },
+  "reference": "cpython 3.13.5",
+  "node": "v22.24.0",
+  "platform": "linux",
+  "arch": "x64",
+  "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+  "programs": 4,
+  "runs": 4,
+  "cases": [
+    {
+      "name": "delta_signs.py",
+      "gui": false,
+      "source_sha256": "1a0d4e8318908b629d1fb6b8e5c09a82d0352572e3fd603a82532bc62224a7e9",
+      "image_sha256": "08352fb85997736135c5fe9e5fdfd6aa290b70beb3f7acf5680e1148779b8d8e",
+      "stdout_sha256": "937321435a2f310eb8ca35dfa7b4008b12f4064b2df6f1a313b4f8ff7786bbaa",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          7.248647,
+          6.705136,
+          6.569675,
+          6.812355
+        ],
+        "zx": [
+          16.442467,
+          16.296597,
+          16.817568,
+          16.402517
+        ]
+      },
+      "median_ms": {
+        "cpython": 6.7587455,
+        "zx": 16.422492
+      }
+    },
+    {
+      "name": "ftp_replies.py",
+      "gui": false,
+      "source_sha256": "71d371476f971854ca7c93b94a16c41c5260093b66554ba3058a8412e310ad2a",
+      "image_sha256": "19f033b8bbe30937642d687d84aed09c4c33044eff46e8c2900cf0fc76565271",
+      "stdout_sha256": "a8c5436a2cb5bbffbb7bb0795c4ff68705e73a1cd926cfc3a2d64a8beed2c4a4",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          14.689124,
+          14.591553,
+          13.911261,
+          14.566213
+        ],
+        "zx": [
+          20.552227,
+          20.544347,
+          21.65222,
+          21.39687
+        ]
+      },
+      "median_ms": {
+        "cpython": 14.578883,
+        "zx": 20.974548499999997
+      }
+    },
+    {
+      "name": "imap_responses.py",
+      "gui": false,
+      "source_sha256": "ecfd9bca63b18adbdadb113d769ded591f20d8a97e5f14a3ec24f4189dce7b28",
+      "image_sha256": "462959bf77d702d5dd4dc2e75256ce5af8bf1a1611d1fd326daeee86cc86696d",
+      "stdout_sha256": "b5f27e94f4458ac200685116113ce99d4ad46431a45d68621c2ce065af8bbd0d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          17.938681,
+          17.59611,
+          16.953609,
+          17.370169
+        ],
+        "zx": [
+          32.540425,
+          32.334604,
+          32.424835,
+          32.414413
+        ]
+      },
+      "median_ms": {
+        "cpython": 17.4831395,
+        "zx": 32.419624
+      }
+    },
+    {
+      "name": "regex_bytes.py",
+      "gui": false,
+      "source_sha256": "de40496550bf1934cf33751d4b3fe8ac9f90ed85d244b780e0dcb4f14c94310b",
+      "image_sha256": "85aedb927ca2e5e77894a21fa83f04a8a6fb21b2d81b4267c1da17003e7a8b2f",
+      "stdout_sha256": "091a0aba26af93c66fedc5a5be570d5ef56f01bfe3478e7c2411e894b4aa3145",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          10.617934,
+          10.099143,
+          9.905022,
+          10.195024
+        ],
+        "zx": [
+          18.836442,
+          18.822782,
+          18.759033,
+          18.855023
+        ]
+      },
+      "median_ms": {
+        "cpython": 10.1470835,
+        "zx": 18.829612
+      }
+    }
+  ]
+}

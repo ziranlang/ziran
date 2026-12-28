@@ -550,6 +550,7 @@ void zx_ui_pan_reset(void) {
 }
 
 void zx_ui_pan_dispose(void) {
+  zx_ui.press_finger = (AppFollow){0};
   zx_ui_pan_reset();
   while (moves) {
     Move *move = moves;
@@ -595,11 +596,18 @@ static void hold(int axis, ScrollBox *box, int x, int y) {
 }
 
 int zx_ui_pan_touch(int x, int y) {
+  zx_ui.press_finger = (AppFollow){0};
   int stretching = !pan.gliding && zx_ui.bundle && stretched(edge.box, edge.down);
   ScrollBox *box = stretching ? edge.box : pan.box;
   if ((!pan.gliding && !stretching) || !lives(box) ||
       (box && !ui_node_contains(zx_ui.bundle, box->index,
                                 ui_pointer_hit(zx_ui.bundle, x, y)))) {
+    /* The host clears the pan finger before dispatching this same press
+     * to a control. Keep its display coordinates for a captured pager. */
+    zx_ui.press_finger = (AppFollow){.gesture = pan.gesture,
+                                     .finger = pan.finger_x,
+                                     .density = display_density,
+                                     .way = 1};
     return 0;
   }
   if (stretching) {
@@ -1139,6 +1147,50 @@ static int slide_held(AppSlide *slide, AppPose *pose) {
   return 1;
 }
 
+/* A pager has one mounted neighbour on each side. While held the host
+ * already has the latest finger, including moves still queued for the UI.
+ * On release publish the whole cubic snap with the same fixed viewport. */
+static int page_slide(AppSlide *slide, AppPose *pose) {
+  const PageGesture *page = &zx_ui.page;
+  if (!page->active || !page->tracking) {
+    return 0;
+  }
+  int index = ui_capture_find(zx_ui.bundle, zx_ui.pointer.capture);
+  if (index < 0) {
+    return 0;
+  }
+  const Node *node = &zx_ui.bundle->node[index];
+  const ScrollBox *box = node->scroll;
+  if (!box || !box->slides || !node->swipe_threshold) {
+    return 0;
+  }
+  pose[0] = (AppPose){
+      .time = zx_ui.scene_time, .transform = {1, 0, 0, 1, 0, 0}, .opacity = 1};
+  int frames = 0;
+  if (page->snapping) {
+    pose[0].time = page->started;
+    /* Linear interpolation of the cubic has error at most 6*distance /
+     * (8*frames^2). Keep it within half a layout pixel on phone widths. */
+    double distance = fabs((double)page->from - page->to);
+    frames = (int)fmin(MAX_SLIDE_FRAMES, ceil(sqrt(1.5 * distance)));
+    for (int i = 1; i <= frames; i++) {
+      double t = (double)i / frames, k = 1 - t;
+      pose[i] = pose[0];
+      pose[i].time += t * page->duration;
+      pose[i].transform[4] = (float)((page->from - page->to) * (1 - k * k * k));
+    }
+  }
+  *slide = slide_of(box, pose, frames + 1);
+  slide->follow = page->follow;
+  slide->follow.least = -node->w;
+  slide->follow.most = node->w;
+  slide->follow.offset = box->layout_x;
+  if (page->snapping) {
+    slide->follow.gesture = 0;
+  }
+  return 1;
+}
+
 int zx_ui_pan_ahead(const AppSlide **slides) {
   static AppSlide slide[AHEAD_SLIDES];
   static AppPose pose[AHEAD_SLIDES][MAX_SLIDE_FRAMES + 1];
@@ -1157,6 +1209,7 @@ int zx_ui_pan_ahead(const AppSlide **slides) {
       count++;
     }
   }
+  count += page_slide(&slide[count], pose[count]);
   for (const Move *move = moves; move && count < AHEAD_SLIDES; move = move->next) {
     if (move->started && lives(move->box) && !(pan.gliding && move->box == pan.box)) {
       AppGlide glide = {move->curve, move->density,

@@ -26,7 +26,7 @@
 - Android apps can keep a custom launch layout visible until the first updated screen is ready.
 - Vertical fades use a single texture column where possible, reducing first-swipe stalls on Android.
 - Controls re-enable correctly when a reactive disabled setting changes to false.
-- Carousel swipes skip unrelated focus styling and duplicate frames and reuse animated image groups, fixed controls, property text and styles across large themes. Background page preparation yields to touch and animation.
+- Touch carousels follow the finger and settle without resubmitting each frame. Carousel swipes skip unrelated focus styling and duplicate frames and reuse animated image groups, fixed controls, property text and styles across large themes. Background page preparation yields to touch and animation.
 - Android decodes neighboring carousel layers off the UI thread and prioritizes them over speculative icons.
 - Word text preserves special hyphens and positional tabs and omits hidden runs. PowerPoint text includes explicit character bullets. Both readers expose formatting and chart properties and can check XML placement and typed fragments.
 - Large documents use less memory when opened and saved on Android and Linux.

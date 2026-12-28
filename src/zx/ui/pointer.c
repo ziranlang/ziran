@@ -544,6 +544,13 @@ int zx_ui_page_frame(double time) {
     return time - page->started < 180 ? 0 : -1;
   }
   double t = (time - page->started) / page->duration;
+  if (page->tracking) {
+    if (t < 1) {
+      return ZX_UI_UNCHANGED;
+    }
+    finish_page();
+    return ZX_UI_CHANGED;
+  }
   if (node->scroll->layout_x == page->to || t >= 1.25) {
     finish_page();
     return ZX_UI_CHANGED;
@@ -570,7 +577,22 @@ static const char *contact_type(const char *type) {
                                   : "";
 }
 
+/* Native views require a fresh placement from the host on every frame. */
+static int page_can_follow(const ScrollBox *box) {
+  if (!box->slides || box->layout_x || zx_ui_panning()) {
+    return 0;
+  }
+  for (int i = 0; i < zx_ui.bundle->nnode; i++) {
+    if (ui_node_attribute(&zx_ui.bundle->node[i], SEM_NATIVE_VIEW)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 static int pointer_press(int x, int y, const char *type, int refresh, int defer_style) {
+  AppFollow finger = zx_ui.press_finger;
+  zx_ui.press_finger = (AppFollow){0};
   zx_ui.press_style_pending = 0;
   zx_ui.pointer_at = zx_frame_clock();
   pinch = (UiPinch){0};
@@ -691,11 +713,16 @@ static int pointer_press(int x, int y, const char *type, int refresh, int defer_
           node->scroll->retained == SCROLL_PAN && node->w > 0) {
         zx_ui.page =
             (PageGesture){.active = 1, .x = x, .y = y, .started = zx_frame_clock()};
+        if (finger.gesture && !strcmp(type, "touch") && page_can_follow(node->scroll)) {
+          zx_ui.page.follow = finger;
+        }
       }
       if (pointer_call(node, 0, x, y) || invoked || blurred) {
         zx_ui_update();
       } else if (zx_ui.page.active) {
-        zx_ui_present_page(node);
+        if (!zx_ui.page.follow.gesture) {
+          zx_ui_present_page(node);
+        }
       } else if (defer_style) {
         /* Give a scroll gesture time to claim the finger before building a
          * pressed scene which would immediately be thrown away on cancel. */
@@ -882,6 +909,34 @@ void zx_ui_pointer_contacts(const float *points, int count, int changed, int pha
   contacts.count = 0;
 }
 
+static int page_offset(int dx, int width) {
+  return dx < -width ? -width : dx > width ? width : dx;
+}
+
+static void drag_page(Node *node, int x, int y) {
+  PageGesture *page = &zx_ui.page;
+  int dx = page->x - x, dy = page->y - y;
+  int moved = page->tracking || node->scroll->x;
+  if (!moved && abs(dy) > 12 && abs(dy) >= abs(dx)) {
+    page->vertical = 1;
+  }
+  if (page->vertical || (!moved && abs(dx) <= 3)) {
+    return;
+  }
+  page->started = zx_frame_clock();
+  if (page->follow.gesture && !contacts.count && node->scroll->slides &&
+      node->scroll->retained == SCROLL_PAN) {
+    if (!page->tracking) {
+      page->tracking = 1;
+      zx_ui_present_page(node);
+    }
+    return;
+  }
+  page->tracking = 0;
+  page->follow.gesture = 0;
+  move_page(node, page_offset(dx, node->w));
+}
+
 static void move_pointer(int x, int y) {
   if (zx_ui.backdrop != BACKDROP_IDLE) {
     return;
@@ -910,14 +965,7 @@ static void move_pointer(int x, int y) {
   PageGesture *page = &zx_ui.page;
   if (page->active && captured && captured->swipe_threshold && captured->scroll) {
     if (!page->snapping) {
-      int dx = page->x - x, dy = page->y - y, width = captured->w;
-      if (!captured->scroll->x && abs(dy) > 12 && abs(dy) >= abs(dx)) {
-        page->vertical = 1;
-      }
-      if (!page->vertical && (captured->scroll->x || abs(dx) > 3)) {
-        page->started = zx_frame_clock();
-        move_page(captured, dx < -width ? -width : dx > width ? width : dx);
-      }
+      drag_page(captured, x, y);
     }
     return;
   }
@@ -1001,6 +1049,33 @@ void zx_ui_pointer_move(int x, int y) {
   }
 }
 
+static int settle_page(Node *captured, int x, int y, int *cancelled) {
+  PageGesture *page = &zx_ui.page;
+  int dx = page->x - x, dy = page->y - y;
+  int commit = !*cancelled && !page->vertical && abs(dx) >= captured->swipe_threshold &&
+               abs(dx) > 1.3 * abs(dy);
+  /* The lift may be the last move. A followed strip stays at its layout
+   * origin until now, so anchor the snap at the actual release position. */
+  page->from =
+      page->tracking ? page_offset(dx, captured->w) : captured->scroll->layout_x;
+  page->to = commit ? (dx > 0 ? captured->w : -captured->w) : 0;
+  if (!*cancelled && !page->snapping && page->from != page->to && captured->w > 0) {
+    page->end_x = x;
+    page->end_y = y;
+    page->started = zx_frame_clock();
+    page->duration = 75 + 130.0 * abs(page->from - page->to) / captured->w;
+    page->snapping = 1;
+    if (page->tracking) {
+      captured->scroll->x = page->from;
+    }
+    zx_ui.pointer.down = 0;
+    zx_ui_present_page(captured);
+    return 1;
+  }
+  *cancelled = !commit;
+  return 0;
+}
+
 static void release_pointer(int x, int y, int cancelled, int published) {
   int unseen = cancelled && zx_ui.press_style_pending &&
                zx_ui.press_style_revision == zx_ui_update_count();
@@ -1010,22 +1085,9 @@ static void release_pointer(int x, int y, int cancelled, int published) {
   Node *captured = pointer_capture();
   PageGesture *page = &zx_ui.page;
   if (page->active && captured && captured->swipe_threshold && captured->scroll) {
-    int dx = page->x - x, dy = page->y - y;
-    int commit = !cancelled && !page->vertical &&
-                 abs(dx) >= captured->swipe_threshold && abs(dx) > 1.3 * abs(dy);
-    page->from = captured->scroll->layout_x;
-    page->to = commit ? (dx > 0 ? captured->w : -captured->w) : 0;
-    if (!cancelled && !page->snapping && page->from != page->to && captured->w > 0) {
-      page->end_x = x;
-      page->end_y = y;
-      page->started = zx_frame_clock();
-      page->duration = 75 + 130.0 * abs(page->from - page->to) / captured->w;
-      page->snapping = 1;
-      zx_ui.pointer.down = 0;
-      zx_ui_present_page(captured);
+    if (settle_page(captured, x, y, &cancelled)) {
       return;
     }
-    cancelled = !commit;
   }
   *page = (PageGesture){0};
   zx_ui.pointer.x = x;

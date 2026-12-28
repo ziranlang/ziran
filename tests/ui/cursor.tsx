@@ -4,6 +4,15 @@ const clicked = signal(false);
 const row = "display:block;width:200px;height:50px";
 export default () => (
   <window title={clicked.value ? "Cursor clicked" : "Cursor ready"} w={400} h={360}>
+    <div style="position:absolute;top:60px;left:220px;width:150px;height:48px;z-index:2">
+      <button style="width:70px;height:48px" onClick={() => (clicked.value = true)}>
+        Tab
+      </button>
+    </div>
+    <div
+      style="position:absolute;top:60px;left:220px;width:150px;height:48px;z-index:1"
+      onPointerDown={() => false}
+    />
     <div
       id={clicked.value ? "after" : "before"}
       style={row}

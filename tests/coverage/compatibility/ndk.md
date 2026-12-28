@@ -1018,6 +1018,19 @@ read-write anonymous and file mappings, including retained inodes,
 page rounding, holes, growth, relocation, discard and error reporting.
 They do not test shared mappings or access to unmapped or protected bytes.
 
+## Stack trace references
+
+`python3 -B tests/coverage/compatibility/ndk_execinfo.py` checks `backtrace`,
+`backtrace_symbols` and `backtrace_symbols_fd` against the static API 35
+Bionic archives. It verifies truncation with guard slots, counts extra live
+recursive frames and checks address order and duplicates against the actual
+captured pointers. The descriptor must receive one line per address and
+remain open. The linker must resolve the three calls from libc, `dladdr`
+from libdl and `_Unwind_Backtrace` from the pinned unwinder. The static
+address format does not establish dynamic symbol or source line resolution.
+Both x86 references passed all 13 checks. ARMv7 linked only. The ZX compiler
+lacks `execinfo.h`, so these checks contribute no timings or coverage.
+
 ## Heap accounting references
 
 `python3 -B tests/coverage/compatibility/ndk_heap.py` runs 16 checks for

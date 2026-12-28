@@ -110,6 +110,19 @@ import defer * as other from './indirect.js';
 try { self.any; } catch (e) { console.log(e instanceof TypeError); }
 try { other.any; } catch (e) { console.log(e instanceof TypeError); }""",
         'indirect.js': 'import "./first.js"; import "./busy.js";',
+        'dynamic.js': """import defer * as ns from './live.js';
+const other = await import.defer('./live.js');
+console.log(ns === other, other.then);
+console.log(other.x);
+ns.inc();
+console.log(other.x);""",
+        'dynamic-wait.js': """console.log('start');
+const ns = await import.defer('./after.js');
+console.log('resolved');
+console.log(ns.x);""",
+        'dynamic-missing.js': """let request;
+try { request = import.defer('./absent.js'); } catch { console.log('sync'); }
+try { await request; } catch (error) { console.log(error instanceof TypeError); }""",
         'invalid-dep.js': 'export const value = ;',
         'invalid-entry.js': 'import defer * as unused from "./invalid-dep.js";',
     }
@@ -123,6 +136,9 @@ try { other.any; } catch (e) { console.log(e instanceof TypeError); }""",
     expect(folder, 'mixed.js', 'first\nsecond\nfalse undefined\n')
     expect(folder, 'transitive.js', 'ready\nentry\nafter\n9\n')
     expect(folder, 'busy.js', 'true\ntrue\n')
+    expect(folder, 'dynamic.js', 'true undefined\nloaded\n1\n2\n')
+    expect(folder, 'dynamic-wait.js', 'start\nready\nresolved\nafter\n9\n')
+    expect(folder, 'dynamic-missing.js', 'true\n')
     _, built = compile_file(folder / 'invalid-entry.js')
     assert built.returncode == 1 and 'invalid-dep.js' in built.stderr, built.stderr
 

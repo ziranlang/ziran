@@ -86,6 +86,9 @@ class NdkProbes(unittest.TestCase):
         import ndk_filelocks
         import ndk_listeners
         import ndk_pipes
+        import ndk_rawconnect
+        import ndk_rawcreate
+        import ndk_rawsockets
         import ndk_socketops
         import ndk_sockets
         import ndk_splices
@@ -93,6 +96,7 @@ class NdkProbes(unittest.TestCase):
         for complete, common, specific, names, counts in [
             (ndk_notify, ndk_watchqueues, ndk_watchadd, {'inotify_add_watch'}, (17, 28)),
             (ndk_senders, ndk_sigdelivery, ndk_processkill, {'kill'}, (30, 7)),
+            (ndk_rawsockets, ndk_rawconnect, ndk_rawcreate, {'__socket'}, (15, 19)),
             (ndk_sockets, ndk_socketops, ndk_listeners, {'listen'}, (128, 3)),
             (ndk_pipes, ndk_filelocks, ndk_splices, {'splice', 'tee', 'vmsplice'}, (27, 54)),
         ]:

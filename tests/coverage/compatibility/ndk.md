@@ -1125,7 +1125,12 @@ AF_UNIX addresses within one process. It makes no Internet connections.
 Types 11 and 15 fail with `EINVAL` on both reference kernels. For type zero,
 both `socket` and `__socket` returned `EACCES` on the Android 9 Moto (4.9.117+)
 and `ESOCKTNOSUPPORT` on the i686 Linux reference. The two references disagree,
-so the paired report excludes this suite. The type-zero check remains in place.
+so all 19 `__socket` checks stay outside the paired report.
+Use `--suite rawcreate` for the complete creation group, including type zero.
+
+Use `--suite rawconnect` to run all 15 `__connect` checks independently.
+The driver preserves every original argument, assertion and call in order.
+It requires matching results on i686 and physical ARMv7 for paired coverage.
 
 ## LP32 raw signal calls
 

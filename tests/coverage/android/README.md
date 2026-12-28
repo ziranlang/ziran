@@ -139,6 +139,13 @@ integrity without exercising APIs or adding passing credit.
   against the pinned jar before dispatch. Probes exercise ordered arguments,
   consumer mutations, predicate outcomes and typed results. Default methods
   and inherited declarations receive no credit from these calls.
+- `python3 -B tests/coverage/android/annotations/view_debug.py` checks all 16
+  elements of four `ViewDebug` runtime annotations on a field and a method.
+  It compares 40 interface calls in the compiled probe with the pinned SDK
+  descriptors, then runs the probe with `SdkProbeLoader`. The checks cover
+  defaults, explicit values, nested mappings and defensive array copies.
+  These reference checks remain outside measured coverage while ZX lacks
+  the field and method reflection needed to read the annotations.
 - Reference access failures stay untested. Ziran compilation or execution
   failures fail the affected entries. All other APIs remain untested.
 - The compiler and runtimes use a fixed set of headers and SDK imports for the

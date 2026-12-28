@@ -11,7 +11,7 @@
   X(surface_write_to_png_stream) X(create) X(destroy) X(status) X(save) \
   X(restore) X(get_scaled_font) X(get_matrix) X(set_matrix) X(transform) X(translate) X(scale) \
   X(rotate) X(identity_matrix) X(set_operator) X(set_source_rgba) \
-  X(set_source_surface) X(get_source) X(pattern_set_filter) X(paint) \
+  X(set_source_surface) X(get_source) X(pattern_set_filter) X(pattern_set_extend) X(paint) \
   X(paint_with_alpha) X(new_path) X(append_path) X(copy_path) X(path_destroy) \
   X(move_to) X(line_to) X(curve_to) X(get_current_point) X(close_path) \
   X(rectangle) X(arc) X(arc_negative) X(in_fill) X(in_stroke) X(device_to_user) \

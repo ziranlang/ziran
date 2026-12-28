@@ -324,7 +324,43 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-url.json
 ```
 
-For subsequent programs, include all seven previous supplements in order.
+## Shared Python module imports
+
+[This supplement](python-imports.json) adds five programs at SDK `cf2db9e88fed`.
+The programs exercise module attributes through `encodings`, `ipaddress`,
+`uuid`, `xml.parsers.expat` and `xmlrpc.client`. They compare direct imports
+with references reached through another module.
+
+All 40 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `encoding_modules.py` | 8.788 | 12.761 |
+| `expat_system.py` | 7.902 | 12.201 |
+| `ipaddress_functions.py` | 9.508 | 9.898 |
+| `rpc_modules.py` | 22.876 | 31.676 |
+| `uuid_modules.py` | 11.392 | 19.214 |
+
+The median of the paired ZX to CPython ratios was 1.452.
+The nine reports cover 993 distinct programs in 7,944 timed launches
+across multiple builds. The SHA-256 of `python-imports.json` is
+`ad84f8f035b0dc37ac0eadad3f165e36fd6900e496abe68a0126d09781a42d66`.
+
+Reproduce this supplement with the 993 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-imports.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json
+```
+
+For subsequent programs, include all eight previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -334,5 +370,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-limits-sendfile.json \
   tests/benchmarks/coverage/python-env-unix.json \
   tests/benchmarks/coverage/python-url.json \
-  tests/benchmarks/coverage/python-filename.json
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json
 ```

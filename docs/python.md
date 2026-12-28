@@ -68,6 +68,18 @@ contents empties the cell. Reading an empty cell raises `ValueError`.
 `types.CellType()` creates a separate empty cell and `types.CellType(value)`
 creates one with a value.
 
+`sys.flags` records the isolated Python startup settings as a read-only tuple.
+The compiler reads these fields from its CPython parser. The parser disables
+site initialization for itself. The linked application supplies the site
+builtins, so its `no_site` field is zero. `gil` is available by name on
+Python 3.13 and does not occupy a tuple slot.
+
+`sys.abiflags`, `sys.api_version` and `sys.platlibdir` describe the Python
+installation used for compilation. They do not imply support for loading
+CPython binary extensions. `sys.dont_write_bytecode` and `sys.pycache_prefix`
+can be reassigned without changing the startup tuple. ZX images do not write
+Python bytecode caches.
+
 `sys.addaudithook(hook)` registers callbacks in order. `sys.audit(event, *args)`
 passes the event name and a shared argument tuple to each hook. A raised
 exception stops delivery. Registration itself emits `sys.addaudithook`.

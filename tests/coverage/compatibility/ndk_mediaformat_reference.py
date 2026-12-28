@@ -24,7 +24,14 @@ SYSTEM_API_28 = 'cab34ff6bf65ee4abf84c6a2287999a581752129c87ebf2511d55d7b59498b0
 REFERENCE_INPUTS = {**NDK_FILES, LIBRARY: SYSTEM_API_28}
 
 
+HELPERS = {'AMediaFormat_delete'}
+
+
 def device_program():
+    return checked_program(probe, HELPERS)
+
+
+def checked_program(probe, helpers):
     # Data exports are slots in libmediandk. Their string literals may live
     # elsewhere, so check the address of each slot before dereferencing it.
     preflight = ['#include <dlfcn.h>', '''static int from_system(const void *address) {
@@ -32,7 +39,7 @@ def device_program():
         return dladdr(address, &info) && info.dli_fname &&
                !strcmp(info.dli_fname, "/system/lib/libmediandk.so");
     }''', 'int main(void) {']
-    for name in sorted(set(probe.groups()) | {'AMediaFormat_delete'}):
+    for name in sorted(set(probe.groups()) | helpers):
         preflight.append(f'    if (!from_system((const void *)&{name})) return 81;')
     body = probe.program()
     if body.count('int main(void) {') != 1:
@@ -40,23 +47,27 @@ def device_program():
     return body.replace('int main(void) {', '\n'.join(preflight))
 
 
-def check_symbols(relocations, imports):
+def check_symbols(relocations, imports, probe=probe, helpers=HELPERS, slots=KEYS.keys()):
     # Address checks also cause relocations. Only count real calls as functions.
     branches = {'R_ARM_CALL', 'R_ARM_JUMP24', 'R_ARM_THM_CALL', 'R_ARM_THM_JUMP24'}
-    prefix = ('AMediaFormat_', 'AMEDIAFORMAT_KEY_')
+    prefix = ('AMediaFormat_', 'AMEDIAFORMAT_KEY_', 'AMediaExtractor_')
     refs = [(fields[2], fields[4]) for fields in map(str.split, relocations.splitlines())
             if len(fields) >= 5 and fields[4].startswith(prefix)]
     calls = {name for kind, name in refs if kind in branches}
     keys = {name for kind, name in refs if kind == 'R_ARM_GOT_PREL' and name.startswith(prefix[1])}
     linked = {s.split('@')[0] for s in imports.splitlines() if s.startswith(prefix)}
-    expected = set(probe.groups()) | {'AMediaFormat_delete'}
-    if calls != expected - KEYS.keys() or keys != KEYS.keys() or linked != expected:
-        raise ValueError(f'Media imports or relocations differ: calls {sorted(calls ^ (expected - KEYS.keys()))}, '
-                         f'keys {sorted(keys ^ KEYS.keys())}, imports {sorted(linked ^ expected)}')
+    expected = set(probe.groups()) | helpers
+    if calls != expected - slots or keys != slots or linked != expected:
+        raise ValueError(f'Media imports or relocations differ: calls {sorted(calls ^ (expected - slots))}, '
+                         f'keys {sorted(keys ^ slots)}, imports {sorted(linked ^ expected)}')
 
 
 def build(tools, root, pin):
-    for path, digest in NDK_FILES.items():
+    return build_media(tools, root, pin, probe, NDK_FILES, HELPERS, KEYS.keys())
+
+
+def build_media(tools, root, pin, probe, files, helpers, slots):
+    for path, digest in files.items():
         if sha256((tools / 'sysroot/usr' / path).read_bytes()).hexdigest() != digest:
             raise ValueError(f'Changed NDK input: {path}')
     inventory_names = {entry.split('@@')[0] for entry in pin['symbols']}
@@ -64,14 +75,15 @@ def build(tools, root, pin):
     if missing:
         raise ValueError(f'Absent from pinned inventory: {sorted(missing)}')
     clang = [tools / 'bin/clang', '--target=armv7a-linux-androideabi28']
-    source, obj, exe = (root / f'mediaformat{ext}' for ext in ('.c', '.o', ''))
-    source.write_text(device_program())
+    stem = probe.__name__.removeprefix('ndk_')
+    source, obj, exe = (root / f'{stem}{ext}' for ext in ('.c', '.o', ''))
+    source.write_text(checked_program(probe, helpers))
     subprocess.run([*clang, '-O2', '-std=c99', '-fPIC', '-fno-builtin', '-c', source, '-o', obj], check=True)
     subprocess.run([*clang, '-pie', obj, '-lmediandk', '-ldl', '-o', exe], check=True)
     readelf = tools / 'bin/llvm-readelf'
     check_symbols(subprocess.check_output([readelf, '-rW', obj], text=True),
                   subprocess.check_output([tools / 'bin/llvm-nm', '-D', '--undefined-only',
-                                           '--format=just-symbols', exe], text=True))
+                                           '--format=just-symbols', exe], text=True), probe, helpers, slots)
     elf = subprocess.check_output([readelf, '-l', '-d', exe], text=True)
     if '/system/bin/linker]' not in elf or 'Shared library: [libmediandk.so]' not in elf:
         raise ValueError('Expected an ARMv7 Android media NDK reference')

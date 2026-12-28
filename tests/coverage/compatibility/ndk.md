@@ -1722,6 +1722,23 @@ Add `--report site/assets/android-ndk-mediaformat.json` in a quiet host
 window to measure nine host rounds and write both files. Only the ARMv7
 entries can be measured by this program.
 
+## Android WAV extraction
+
+`python3 -B tests/coverage/compatibility/ndk_extractor_reference.py` checks
+calls and imports for 14 ARMv7 `libmediandk.so` exports. The 32 checks use a
+file slice containing integer PCM. They check descriptor lifetime, container
+and track metadata, selection, packet boundaries, guarded reads, timestamps,
+seeking and end of stream. Stereo cases cover 8, 16, 24 and 32-bit input.
+The extractor preserves source frame positions using positioned reads and
+returns signed 16-bit samples in Android 9 packets of up to 32 KiB. The
+playback decoder in `modules/audio/decode.c` resamples to 48 kHz stereo,
+which would change the packet boundaries and source timestamps.
+
+Use `extractor` with the system library driver above. The reference pins
+both the API 28 library and the NDK headers. Linking alone, cleanup calls
+and format accessors earn no coverage here. This probe covers local PCM
+WAV files only. It does not exercise compressed audio, video or network I/O.
+
 ## Android Looper
 
 `python3 -B tests/coverage/compatibility/ndk_looper_reference.py` verifies the

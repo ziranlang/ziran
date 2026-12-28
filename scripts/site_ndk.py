@@ -67,6 +67,8 @@ try:
     import ndk_properties
     import ndk_engine
     import ndk_engine_reference as engine_reference
+    import ndk_extractor
+    import ndk_extractor_reference as extractor_reference
     import ndk_mediaformat
     import ndk_mediaformat_reference as media_reference
     import ndk_configmatch
@@ -163,6 +165,7 @@ SYSTEM_REFERENCES = {
     ndk_obb: obb_reference,
     ndk_sharedmem: sharedmem_reference,
     ndk_qualifiers: qualifier_reference,
+    ndk_extractor: extractor_reference,
     ndk_mediaformat: media_reference,
     ndk_engine: engine_reference,
 }
@@ -180,6 +183,9 @@ SYSTEM_INPUTS = {
     ndk_engine: ('android_system.py', 'android_engine.py', '__android_engine.h', 'stddef.h',
                  'SLES/OpenSLES.h', 'SLES/OpenSLES_Android.h', 'OMXAL/OpenMAXAL.h',
                  'OMXAL/OpenMAXAL_Android.h'),
+    ndk_extractor: ('android_system.py', 'media/NdkMediaExtractor.h', 'media/NdkMediaFormat.h',
+                    'media/NdkMediaError.h', 'stdbool.h', 'fcntl.h', 'unistd.h', '__fd_io.h',
+                    '__descriptors.h', '__filesystem.h', '__paths.h', '__file_types.h'),
     ndk_mediaformat: ('android_system.py', 'media/NdkMediaFormat.h', 'media/NdkMediaError.h', 'stdbool.h'),
 }
 SOCKETS_PROBES = (ndk_sockets, ndk_socketops, ndk_listeners)
@@ -786,7 +792,7 @@ REQUIRED_RECEIPTS = frozenset({
     'aeabi', 'pagealloc', 'rawcalls', 'rawsignals', 'rawwaits', 'rawfds', 'rawconnect',
     'rawaffinity', 'rawcpu', 'rawtimers', 'usable', 'ioctl', 'ifrelease', 'logmask',
     'assertions', 'cxxabi', 'socketops', 'filelocks', 'watchqueues', 'sigdelivery', 'threadexit',
-    'lp32locks', 'rawactions', 'rawmapping', 'looper', 'obb', 'sharedmem', 'configmatch',
+    'lp32locks', 'rawactions', 'rawmapping', 'looper', 'obb', 'sharedmem', 'configmatch', 'extractor',
 })
 
 
@@ -874,6 +880,7 @@ PAIRED_DRIVERS = {
     'qualifiers': 'android_qualifiers.py', 'mediaformat': 'android_system.py mediaformat',
     'engine': 'android_engine.py', 'time64': 'android_lp32.py --suite time64',
     'looper': 'android_system.py looper', 'obb': 'android_system.py obb',
+    'extractor': 'android_system.py extractor',
     'sharedmem': 'android_system.py sharedmem', 'configmatch': 'android_system.py configmatch',
     'lp32locks': 'android_lp32.py --suite lp32locks',
     'rawactions': 'android_lp32.py --suite rawactions', 'rawmapping': 'android_lp32.py --suite rawmapping',

@@ -2,6 +2,8 @@
 
 import unittest
 
+import ndk_extractor as extractor
+import ndk_extractor_reference as wave
 import ndk_mediaformat as probe
 import ndk_mediaformat_reference as reference
 from ndk_mediaformat_cases import KEYS
@@ -40,6 +42,38 @@ class MediaFormat(unittest.TestCase):
                     [*rows[:-1], rows[-1][:-2]], [*rows[:-1], rows[-1][:-1] + '0']):
             with self.assertRaises(ValueError):
                 reference.validate('\n'.join(bad))
+
+
+class MediaExtractor(unittest.TestCase):
+    def test_only_observed_calls_count(self):
+        methods = {'new', 'setDataSourceFd', 'getTrackCount', 'getFileFormat', 'getTrackFormat',
+                   'selectTrack', 'unselectTrack', 'readSampleData', 'getSampleTime', 'getSampleSize',
+                   'getSampleTrackIndex', 'getSampleFlags', 'advance', 'seekTo'}
+        names = {'AMediaExtractor_' + method for method in methods}
+        self.assertEqual(set(extractor.groups()), names)
+        self.assertTrue(wave.HELPERS.isdisjoint(names))
+        self.assertEqual(extractor.LIBRARIES, dict.fromkeys(names, 'libmediandk.so'))
+
+    def test_require_calls_and_imports(self):
+        names = sorted(set(extractor.groups()) | wave.HELPERS)
+        imports = '\n'.join(names)
+        relocs = '\n'.join('0 0 R_ARM_CALL 0 ' + name for name in names)
+        args = extractor, wave.HELPERS, set()
+        reference.check_symbols(relocs, imports, *args)
+        for name in ('AMediaExtractor_seekTo', 'AMediaFormat_getInt64', 'AMediaExtractor_delete'):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, name):
+                reference.check_symbols(relocs, imports.replace(name, ''), *args)
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, name):
+                address = relocs.replace('R_ARM_CALL 0 ' + name, 'R_ARM_GOT_PREL 0 ' + name)
+                reference.check_symbols(address, imports, *args)
+
+    def test_complete_and_passing_output_required(self):
+        rows = [name + ' 1' * len(cases) for name, cases in extractor.groups().items()]
+        self.assertEqual(wave.validate('\n'.join(rows)), 32)
+        for bad in (rows[1:], rows + rows[-1:], [rows[0][:-1] + '0', *rows[1:]],
+                    [*rows[:-1], rows[-1][:-2]], [*rows[:-1], rows[-1][:-1] + '2']):
+            with self.assertRaises(ValueError):
+                wave.validate('\n'.join(bad))
 
 
 if __name__ == '__main__':

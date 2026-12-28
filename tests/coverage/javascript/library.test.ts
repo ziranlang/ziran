@@ -702,6 +702,17 @@ test("frame state and listener lifetimes select independent page programs", () =
   assert.match(programs[9].source, /removeEventListener/);
 });
 
+test("canvas corners compare path geometry and errors with Chromium", () => {
+  const [arc, rect] = checkBrowserSelection([
+    "CanvasPath.arcTo",
+    "CanvasPath.roundRect"
+  ]);
+  assert.match(arc.source, /path.arcTo/);
+  assert.match(arc.source, /isPointInStroke/);
+  assert.match(rect.source, /path.roundRect/);
+  assert.match(rect.source, /isPointInPath/);
+});
+
 test("canvas transfers and detached bitmap dimensions select Chromium", () => {
   const programs = checkBrowserSelection([
     "OffscreenCanvas.getContext",

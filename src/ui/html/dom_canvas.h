@@ -220,7 +220,7 @@ static ZxValue canvas_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (count == 2 && ((c->kind == CANVAS_PATH &&
                       token_in("moveTo lineTo rect closePath quadraticCurveTo "
-                               "bezierCurveTo arc ellipse addPath",
+                               "bezierCurveTo arc arcTo ellipse roundRect addPath",
                                name)) ||
                      (c->kind == CANVAS_BITMAP && !strcmp(name, "close")) ||
                      (c->kind == CANVAS_OFFSCREEN &&
@@ -243,6 +243,7 @@ static ZxValue canvas_node_read(ZxRuntime *r, Node *node, const char *name,
 
 #include "dom_canvas_pixels.h"
 #include "dom_canvas_draw.h"
+#include "dom_canvas_corners.h"
 
 static ZxValue context_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                               size_t count) {
@@ -371,7 +372,8 @@ static ZxValue context_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
           "getContextAttributes reset save restore getTransform setTransform transform "
           "resetTransform translate rotate scale getLineDash setLineDash "
           "createImageData getImageData putImageData drawImage fillRect strokeRect "
-          "clearRect beginPath closePath rect moveTo lineTo arc ellipse "
+          "clearRect beginPath closePath rect roundRect moveTo lineTo arc arcTo "
+          "ellipse "
           "quadraticCurveTo bezierCurveTo fill stroke clip isPointInPath "
           "isPointInStroke drawFocusIfNeeded fillText strokeText measureText",
           name)) {
@@ -519,6 +521,10 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (token_in("transferToImageBitmap transferFromImageBitmap", name)) {
     return canvas_transfer(r, c, args, count);
+  }
+  if (token_in("arcTo roundRect", name)) {
+    canvas_path_corner(r, c, !strcmp(name, "arcTo"), args, count);
+    return zx_void();
   }
   if (!strcmp(name, "addPath")) {
     canvas_add_path(r, cr, args, count);

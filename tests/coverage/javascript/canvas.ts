@@ -96,6 +96,30 @@ export function canvas(p: Probes) {
     quadraticCurveTo: `c.moveTo(0,0);c.quadraticCurveTo(8,16,16,0);print(c.isPointInPath(8,4),c.isPointInPath(8,12));`,
     bezierCurveTo: `c.moveTo(0,0);c.bezierCurveTo(0,12,16,12,16,0);print(c.isPointInPath(8,5),c.isPointInPath(8,12));`
   });
+  run(
+    "CanvasPath.arcTo",
+    setup +
+      `
+ c.moveTo(0,0);c.arcTo(20,0,20,20,10);
+ print(c.isPointInStroke(6,0),c.isPointInStroke(17,3),c.isPointInStroke(20,0),c.isPointInStroke(20,15));
+ const path=new Path2D();path.arcTo(0,20,30,20,6);path.arcTo(20,20,20,0,10);
+ print(c.isPointInStroke(path,17,17),c.isPointInStroke(path,20,20));
+ c.beginPath();c.moveTo(0,0);c.arcTo(10,0,20,0,4);c.arcTo(10,10,20,10,0);
+ print(c.isPointInStroke(5,0),c.isPointInStroke(10,8),c.isPointInStroke(15,10));
+ try{c.arcTo(0,0,1,1,-1);}catch(e){print((e as Error).name);}`
+  );
+  run(
+    "CanvasPath.roundRect",
+    setup +
+      `
+ c.roundRect(0,0,40,20,[10,0,5]);
+ print(c.isPointInPath(1,1),c.isPointInPath(39,1),c.isPointInPath(39.5,19.5),c.isPointInPath(1,19));
+ const path=new Path2D();path.roundRect(40,0,-40,20,[{x:20,y:8},0]);
+ print(c.isPointInPath(path,1,1),c.isPointInPath(path,38,2),c.isPointInPath(path,2,18),c.isPointInPath(path,35,5));
+ c.beginPath();c.roundRect(0,0,40,20,100);print(c.isPointInPath(2,2),c.isPointInPath(10,1));
+ c.roundRect(0,20,40,-20,100);print(c.isPointInPath(20,10));
+ for(const radii of [[],[1,2,3,4,5],[-1],[{x:1,y:-1}]]){try{c.roundRect(0,0,4,4,radii);}catch(e){print((e as Error).name);}}`
+  );
   group("CanvasPathDrawingStyles", setup, {
     getLineDash: `c.setLineDash([2,4]);const d=c.getLineDash();d[0]=7;print(c.getLineDash().join(","));`,
     setLineDash: `c.setLineDash([1,2,3]);print(c.getLineDash().join(","));c.setLineDash([]);print(c.getLineDash().length);`

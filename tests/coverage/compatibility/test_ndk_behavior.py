@@ -352,6 +352,12 @@ int main(void) {
     def test_mappings_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('mappings', 7, 56)
 
+    def test_signal_stack_checks_include_nested_delivery_and_alarm_interruption(self):
+        self.check_complete_probe('signal_stack', 2, 9)
+        probe = behavior.extra_program(signal_stack=True)
+        self.assertEqual({key: len(rows) for key, rows in probe.groups().items()}, {'sigaltstack': 7, 'pause': 2})
+        self.assertIn('build/zx-modules.so', probe.MODULE_INPUTS)
+
     def test_intervals_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('intervals', 3, 47)
 

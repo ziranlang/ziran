@@ -1,10 +1,12 @@
 """Check live Bionic signal stack selection and interruptible waits."""
 
+import ndk_intervals
 import ndk_io
 import ndk_signal_stack_cases
 
 SUITES = (ndk_signal_stack_cases,)
-INPUTS = (*SUITES, ndk_io)
+INPUTS = (*SUITES, ndk_io, ndk_intervals)
+MODULE_INPUTS = ndk_intervals.MODULE_INPUTS
 LIBRARIES = {}
 
 

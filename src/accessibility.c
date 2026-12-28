@@ -210,6 +210,11 @@ static unsigned scroll_flags(Bundle *b, int index) {
          (down ? A11Y_SCROLL_DOWN : 0);
 }
 
+static int password_field(const Node *src) {
+  const char *type = sem_str(src, SEM_TYPE);
+  return type && !strcasecmp(type, "password");
+}
+
 static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
   const char *name;
 
@@ -247,7 +252,7 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
   if (!name) {
     name = sem_str(src, SEM_TITLE);
   }
-  if (!name && (intrinsic_text_node(src) || !src->nkids)) {
+  if (!name && !password_field(src) && (intrinsic_text_node(src) || !src->nkids)) {
     name = src->text;
   }
   if (src->select_prepared) {
@@ -310,6 +315,11 @@ static void fill_node(Bundle *b, A11yNode *out, const Node *src) {
     }
   }
 
+  /* No platform bridge should receive the contents of a secure input. */
+  if (password_field(src)) {
+    out->flags |= A11Y_PASSWORD;
+    out->value = NULL;
+  }
   if (src->select_disabled || sem_bool(src, SEM_ARIA_DISABLED, 0) ||
       sem_bool(src, SEM_DISABLED, 0)) {
     out->flags |= A11Y_DISABLED;
@@ -528,7 +538,7 @@ static void collect_contents(Bundle *b, const Node *src, char *out, size_t *used
     if (!name) {
       name = sem_str(kid, SEM_ALT);
     }
-    if (!name && !kid->nkids) {
+    if (!name && !kid->nkids && !password_field(kid)) {
       name = kid->text;
     }
     if (has_name(name)) {

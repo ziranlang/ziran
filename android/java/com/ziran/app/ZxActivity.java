@@ -2911,6 +2911,7 @@ public class ZxActivity extends ResultActivity {
                     info.setSelected((flags & 8) != 0);
                     info.setClickable((flags & 256) != 0 || role.equals("textbox"));
                     info.setFocusable((flags & 128) != 0);
+                    info.setPassword((flags & 262144) != 0);
                     info.setEditable(role.equals("textbox") && (flags & 32) == 0);
                     info.setAccessibilityFocused(!host && (flags & 64) != 0);
                     if (info.isClickable())

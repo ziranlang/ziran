@@ -628,6 +628,49 @@ uint32_t css_gradient_sample(const CssGradientPaint *p, double x, double y) {
   return result;
 }
 
+/* The pair of stops around the pixel X,Y of a linear gradient. */
+static unsigned linear_stop(const CssGradientPaint *p, double x, double y) {
+  long double position = ((long double)x - p->center_x) * p->axis_x +
+                         ((long double)y - p->center_y) * p->axis_y + p->length / 2;
+  unsigned stop = 0;
+  while (stop < p->gradient->count && position >= p->positions[stop]) {
+    stop++;
+  }
+  return stop;
+}
+
+/* Between two stops each channel only rises or only falls. Pixels between two of one
+ * color have that color too. */
+static void linear_run(const CssGradientPaint *p, double x, double y, unsigned from,
+                       unsigned to, uint32_t *pixels) {
+  while (to - from > 1) {
+    if (pixels[from] == pixels[to] &&
+        linear_stop(p, x + from, y) == linear_stop(p, x + to, y)) {
+      for (unsigned i = from + 1; i < to; i++) {
+        pixels[i] = pixels[from];
+      }
+      return;
+    }
+    unsigned middle = from + (to - from) / 2;
+    pixels[middle] = css_gradient_sample(p, x + middle, y);
+    linear_run(p, x, y, from, middle, pixels);
+    from = middle;
+  }
+}
+
+void css_gradient_row(const CssGradientPaint *p, double x, double y, unsigned count,
+                      uint32_t *pixels) {
+  if (count && !p->gradient->kind && !p->gradient->repeating) {
+    pixels[0] = css_gradient_sample(p, x, y);
+    pixels[count - 1] = css_gradient_sample(p, x + count - 1, y);
+    linear_run(p, x, y, 0, count - 1, pixels);
+    return;
+  }
+  for (unsigned i = 0; i < count; i++) {
+    pixels[i] = css_gradient_sample(p, x + i, y);
+  }
+}
+
 void css_gradient_raster(const CssGradientPaint *p, int x, int y, unsigned width,
                          unsigned height, uint32_t *pixels, unsigned stride,
                          int premultiply) {

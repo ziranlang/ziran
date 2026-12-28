@@ -39,6 +39,9 @@ int css_gradient_declaration(const char *, const char *, Style *, const Style *,
 void css_gradient_reset(void);
 int css_gradient_prepare(const CssGradient *, double, double, CssGradientPaint *);
 uint32_t css_gradient_sample(const CssGradientPaint *, double, double);
+/* The colors of COUNT pixels from X,Y on. */
+void css_gradient_row(const CssGradientPaint *, double x, double y, unsigned count,
+                      uint32_t *);
 void css_gradient_raster(const CssGradientPaint *, int, int, unsigned, unsigned,
                          uint32_t *, unsigned, int);
 

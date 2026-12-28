@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -147,11 +148,40 @@ export async function buildWeb(
   const waits =
     natives.features?.includes("async") &&
     !natives.features.includes("host-suspension");
-  const units = cExecutor && !runner && !preview && !waits ? compiledUnits(listed) : [];
+  const ahead = process.env.ZIRAN_WEB_AOT === "1";
+  let units: string[] = [];
+  if (ahead) {
+    if (
+      !fixedEngine ||
+      opens ||
+      waits ||
+      process.env.ZIRAN_NATIVE_PROFILE !== undefined
+    ) {
+      throw Error(
+        "ZIRAN_WEB_AOT needs a fixed C engine without resumable calls or a native profile"
+      );
+    }
+    // Emit one module from the exact linked image. Unlike selective units this
+    // includes initializers, and allows LLVM to optimize across package boundaries.
+    const compiler = path.resolve(
+      root,
+      process.env.BUILD_DIR || "build",
+      "ziran-compile"
+    );
+    fs.mkdirSync(listed, { recursive: true });
+    const file = path.join(listed, "program.ll");
+    execFileSync(compiler, ["emit-native", "-", "--functions-only", "-o", file], {
+      input: image,
+      stdio: ["pipe", "inherit", "inherit"]
+    });
+    units = [file];
+  } else if (cExecutor && !runner && !preview && !waits) {
+    units = compiledUnits(listed);
+  }
   if (hasNatives) {
     // The engine that an earlier preview prepared is fitted already.
     const fitted = inputs?.prepared?.identity === JSON.stringify(natives);
-    buildNatives(root, output, natives, inputs, units);
+    buildNatives(root, output, natives, inputs, units, ahead);
     if (cExecutor && !fitted) {
       // A preview runs every version of its program.
       const fixed = !runner && !opens && !preview;

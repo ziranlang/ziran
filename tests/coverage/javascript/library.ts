@@ -16,7 +16,7 @@ import { offlineAudio } from "./offline-audio.ts";
 import { tables } from "./tables.ts";
 import { images } from "./images.ts";
 import { displayGlobals } from "./display-globals.ts";
-import { pageMemory } from "./page-memory.ts";
+import { pageMemory, wasmValues } from "./page-memory.ts";
 import { pageGlobals } from "./page-globals.ts";
 import { globalHandlers } from "./global-handlers.ts";
 import { webgl } from "./webgl.ts";
@@ -88,6 +88,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   xpathEvaluators(probes);
   formRanges(probes);
   extraReflection(probes);
+  wasmValues(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

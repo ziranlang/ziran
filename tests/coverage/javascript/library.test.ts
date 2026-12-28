@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8512);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8536);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -422,5 +422,34 @@ test("editing, element text and script attributes select browser checks", () => 
     "HTMLImageElement.lowsrc",
     "HTMLScriptElement.async",
     "HTMLScriptElement.supports"
+  ]);
+});
+
+test("WebAssembly globals, tables and BigInt indices select page cases", () => {
+  checkBrowserSelection([
+    "WebAssembly.Global",
+    "WebAssembly.Global.prototype",
+    "WebAssembly.Global.value",
+    "WebAssembly.Global.valueOf",
+    "WebAssembly.GlobalDescriptor.mutable",
+    "WebAssembly.GlobalDescriptor.value",
+    "WebAssembly.ValueTypeMap.i32",
+    "WebAssembly.ValueTypeMap.f32",
+    "WebAssembly.ValueTypeMap.f64",
+    "WebAssembly.ValueTypeMap.i64",
+    "WebAssembly.ValueTypeMap.externref",
+    "WebAssembly.ValueTypeMap.anyfunc",
+    "WebAssembly.Table",
+    "WebAssembly.Table.prototype",
+    "WebAssembly.Table.length",
+    "WebAssembly.Table.get",
+    "WebAssembly.Table.set",
+    "WebAssembly.Table.grow",
+    "WebAssembly.TableDescriptor.element",
+    "WebAssembly.TableDescriptor.initial",
+    "WebAssembly.TableDescriptor.maximum",
+    "WebAssembly.Memory.prototype",
+    "WebAssembly.TableDescriptor.address",
+    "WebAssembly.MemoryDescriptor.address"
   ]);
 });

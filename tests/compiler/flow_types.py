@@ -86,7 +86,11 @@ async (a: Promise<number>[]) { let last = null; for (const p of a) { const x = a
 (n: number) { let v; v = 1; for (; n > 0; v = "x") { v * 2; n--; continue; } }'''
 
 # Switches, and tests of an assignment.
-BRANCHES = r'''() { const o = Object.freeze({x: 1}); o.x = 2; }
+# tsc accepts var redeclarations in destructured catches even though the emitted
+# JavaScript has an early syntax error. Compare these only at check time.
+BRANCHES = r'''() { var x = 1; try { throw { x: 2 }; } catch ({ x }: any) { var x = 3; return x; } return x; }
+() { try { throw [4]; } catch ([x]: any) { var x; return x; } }
+() { const o = Object.freeze({x: 1}); o.x = 2; }
 (o: {x: number}) { const view = Object.freeze(o); view.x = 2; }
 (a: number[]) { const view = Object.freeze(a); view[0] = 1; }
 (o: {x: number}) { const view = Object.freeze(o); o.x = 2; return view.x; }

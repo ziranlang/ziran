@@ -956,17 +956,19 @@ export function main() {}`
     "TS2322",
     "IndexSignature"
   );
+  // A destructured catch binding shadows outer variables. Redeclaring it
+  // with var inside the catch is an early JS error (see flow_types.py).
   run(
     "catch-object-shadow",
-    "var x = 1; try { throw { x: 2 }; } catch ({ x }: any) { var x = 3; print(x); } print(x);",
+    "var x = 1; try { throw { x: 2 }; } catch ({ x }: any) { x = 3; print(x); } print(x);",
     "3\n1",
     "",
     "CatchClause"
   );
   run(
     "catch-array-shadow",
-    "try { throw [4]; } catch ([x]: any) { var x; print(x); }",
-    "4",
+    "var x = 1; try { throw [4]; } catch ([x]: any) { print(x); } print(x);",
+    "4\n1",
     "",
     "CatchClause"
   );

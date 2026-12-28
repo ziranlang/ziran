@@ -2186,6 +2186,30 @@ def section(name, suite, measured):
     </section>'''
 
 
+def python_uses_input_engine(results, inputs):
+    """Match the selected programs' Stdin headers in tests/coverage/python/verify.ts."""
+    # Historical input reports also require the full engine evidence.
+    if any(row["feature"] == "builtin.input" for row in results):
+        return True
+    programs = {row["id"].removesuffix("-" + row["feature"]) for row in results if "id" in row}
+    hashes = {item["path"]: item["sha256"] for item in inputs}
+    for name in sorted(programs):
+        path = "tests/coverage/python/programs/" + name
+        if not re.fullmatch(r"[\w.-]+\.py", name) or path not in hashes:
+            raise ValueError("Missing captured Python program")
+        source = (ROOT / path).read_bytes()
+        if hashlib.sha256(source).hexdigest() != hashes[path]:
+            raise ValueError(f"Python program differs from frozen input: {name}")
+        lines = source.decode("utf8").splitlines()
+        if len(lines) > 1 and lines[1].startswith("# Stdin: "):
+            stdin = json.loads(lines[1].removeprefix("# Stdin: "))
+            if not isinstance(stdin, str):
+                raise ValueError("Stdin must be a JSON string")
+            if stdin:
+                return True
+    return False
+
+
 def validated_capture(suite):
     measurement = suite.get("measurement")
     if measurement is None:
@@ -2233,8 +2257,8 @@ def validated_capture(suite):
             expected_artifacts.add("zx-process.so")
         if "tools/runner/register.c" in inputs:
             expected_artifacts.update({"zx-modules.so", "zx-html.so"})
-        if "tests/coverage/web-engine.ts" in inputs and any(
-                row["feature"] == "builtin.input" for row in suite["results"]):
+        if "tests/coverage/web-engine.ts" in inputs and python_uses_input_engine(
+                suite["results"], measurement["capture"]["inputs"]):
             expected_artifacts.update({"web_worker", "web_module", "web_wasm"})
     if suite["name"] == "typescript":
         # Use the frozen build inputs to identify older runs. A missing artifact

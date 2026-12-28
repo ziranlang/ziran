@@ -52,6 +52,7 @@ class NativeReports(unittest.TestCase):
                                (site_ndk.ndk_looper, 'libandroid'),
                                (site_ndk.ndk_sharedmem, 'libandroid'),
                                (site_ndk.ndk_engine, 'libOpenSLES'),
+                               (site_ndk.ndk_extractor, 'libmediandk'),
                                (site_ndk.ndk_mediaformat, 'libmediandk')]:
             for abis in ([], [site_ndk.targets.X86], list(site_ndk.targets.HOST),
                          [*site_ndk.targets.HOST, arm], [arm, arm], ['aarch64-linux-android']):
@@ -64,6 +65,7 @@ class NativeReports(unittest.TestCase):
         self.assertEqual(site_ndk.SYSTEM_INPUTS.keys(), site_ndk.SYSTEM_REFERENCES.keys())
         for probe, required in [
                 (site_ndk.ndk_configmatch, {'android/configuration.h', 'android/__configuration_match.h'}),
+                (site_ndk.ndk_extractor, {'media/NdkMediaExtractor.h', 'media/NdkMediaFormat.h', '__fd_io.h'}),
                 (site_ndk.ndk_obb, {'android/obb.h', '__fd_io.h', '__file_types.h'}),
                 (site_ndk.ndk_sharedmem, {'android/sharedmem.h', '__page_control.h', '__page_state.h'}),
                 (site_ndk.ndk_looper, {'android/looper.h', 'sys/epoll.h', 'sys/eventfd.h'})]:

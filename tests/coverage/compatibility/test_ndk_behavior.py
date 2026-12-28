@@ -21,7 +21,7 @@ class NdkProbes(unittest.TestCase):
         import ndk_qualifiers
         groups = ref.probe.groups()
         self.assertEqual({key: len(cases) for key, cases in groups.items()}, {
-            'AConfiguration_match': 60, 'AConfiguration_isBetterThan': 55})
+            'AConfiguration_match': 64, 'AConfiguration_isBetterThan': 68})
         self.assertFalse(set(groups) & set(ndk_qualifiers.groups()))
         self.assertEqual(ref.probe.LIBRARIES, dict.fromkeys(groups, 'libandroid.so'))
         for body in groups['AConfiguration_isBetterThan'].values():
@@ -29,7 +29,7 @@ class NdkProbes(unittest.TestCase):
             self.assertIn('AConfiguration_isBetterThan(b, a,', body)
         rows = [name + ' 1' * len(cases) for name, cases in groups.items()]
         text = '\n'.join(rows)
-        self.assertEqual(ref.validate(text), 115)
+        self.assertEqual(ref.validate(text), 132)
         with self.assertRaisesRegex(ValueError, 'country conflict'):
             ref.validate(text.replace(' 1\n', ' 0\n'))
         with self.assertRaisesRegex(ValueError, 'density 65534'):

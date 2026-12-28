@@ -1740,10 +1740,12 @@ Only matching device and guest runs with complete timings qualify for the report
 ## Android resource selection
 
 `python3 -B tests/coverage/compatibility/ndk_configmatch_reference.py` links
-`AConfiguration_match` and `AConfiguration_isBetterThan` on ARMv7. The 60
+`AConfiguration_match` and `AConfiguration_isBetterThan` on ARMv7. The 64
 filter checks cover exact qualifiers, dimension and SDK thresholds, locale,
-keyboard compatibility and density. The 55 ranking checks compare both
-argument orders, including ties and requests with no configuration. The
+keyboard compatibility and density. The 68 ranking checks compare both
+argument orders, including ties, packed Filipino and Tagalog codes, implicit
+normal screen size and requests with no configuration. Density comparisons
+exercise both sides of the [API 28 scaling threshold](https://android.googlesource.com/platform/frameworks/base/+/android-9.0.0_r1/libs/androidfw/ResourceTypes.cpp). The
 [Android adapter](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/native/android/configuration.cpp)
 calls the first argument's comparison method. The physical run tests that
 ordering and [resource selection](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/libs/androidfw/ResourceTypes.cpp).

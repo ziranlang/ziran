@@ -188,7 +188,7 @@ class NativeReports(unittest.TestCase):
             'finalizers', 'environment', 'memfd', 'sockets', 'accounts', 'numeric', 'services',
             'diagnostics', 'err', 'errx', 'verr', 'verrx', 'zones', 'calendar', 'back',
             'filenames', 'priorities', 'randomdraws', 'randomflags', 'questions', 'loc',
-            'pathlimits', 'hostnames', 'deflate', 'inflate', 'cxxabi', 'nodes', 'metadata', 'notify',
+            'pathlimits', 'hostnames', 'deflate', 'inflate', 'codetables', 'cxxabi', 'volumes', 'nodes', 'metadata', 'notify',
             'senders', 'messages', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
             'logins', 'intervals', 'mappings', 'semops', 'interfaces', 'ttypairs', 'ttycontrols',
             'alignment', 'machine', 'printq',
@@ -282,6 +282,10 @@ class NativeReports(unittest.TestCase):
                                 '__paths.h', '__file_types.h', 'sys/stat.h', 'fcntl.h', 'unistd.h', 'errno.h'])
             if key == 'cxxabi':
                 headers.extend(['compiled_main.c', 'cxxabi.h', 'stdio.h', '__aligned.h', 'stdlib.h', 'stdint.h', 'errno.h'])
+            if key == 'volumes':
+                headers.extend(['compiled_main.c', 'sys/statfs.h', 'sys/statvfs.h', 'sys/vfs.h', 'sys/stat.h',
+                                '__sysconf.h', 'sys/sysinfo.h', '__descriptors.h', '__filesystem.h', '__paths.h',
+                                'fcntl.h', 'unistd.h', 'errno.h', *probe.MODULE_INPUTS])
             if key == 'nodes':
                 headers.extend(['__fifo.h', '__pipe_spans.h', '__fd_io.h', 'dirent.h', 'poll.h', 'stdio.h'])
             if key == 'metadata':
@@ -357,7 +361,9 @@ class NativeReports(unittest.TestCase):
                 headers.extend(['__filesystem.h', '__descriptors.h', '__fd_io.h'])
             if key in ('back', 'deflate', 'inflate'):
                 headers.extend(['__zstream.h', '__inflate_back.h', '__zdeflate.h', '__zinflate.h'])
-            if key in ('zlib', 'gzip', 'back', 'deflate', 'inflate'):
+            if key == 'codetables':
+                headers.extend(['__zlib_codes.h', 'compiled_main.c'])
+            if key in ('zlib', 'gzip', 'back', 'deflate', 'inflate', 'codetables'):
                 headers.extend(['zlib.h', '__gzfile.h', *probe.MODULE_INPUTS])
                 for abi in report['abis']:
                     inputs = report['inputs'].copy()

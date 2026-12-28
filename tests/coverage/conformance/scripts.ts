@@ -4,6 +4,7 @@ import type { Dependencies } from "./resource-files.ts";
 
 export type ScriptCase = {
   source: string;
+  raw?: "script" | "module";
   includes?: string[];
   strict?: boolean;
   async?: boolean;
@@ -100,6 +101,15 @@ export function scriptBody({ source, strict, module, throws }: ScriptCase) {
 
 // A number printed by the test itself is not an asynchronous completion.
 const completion = "Test262:AsyncTestComplete:";
+
+// Raw programs install no assertions. Only a successful process with no
+// output has this completion, even if a failing program prints a count.
+export function rawCompletion(output: string) {
+  if (output !== "") {
+    throw Error("Unexpected output from raw Test262 program");
+  }
+  return "0";
+}
 
 export function test262Count(output: string, async: boolean) {
   const value =

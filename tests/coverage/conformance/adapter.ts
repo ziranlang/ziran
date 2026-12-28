@@ -9,6 +9,7 @@ import { decode } from "../../../src/zx/format.ts";
 import { usesPage, webBindings } from "../../../src/platform/web/execution.ts";
 
 import {
+  rawCompletion,
   test262Count,
   scriptHarness,
   scriptBody,
@@ -171,10 +172,15 @@ export function runtimeAdapter({
   }
   function runCase(item: Fixture, upstream: boolean, entry?: string): Result {
     const { id, source, includes } = item;
+    if (item.raw && (!upstream || includes || entry || item.async || item.throws)) {
+      throw Error("Raw Test262 inputs require a standalone synchronous program");
+    }
     const helpers = includes && scriptHarness(corpus.harness, includes);
     // Use the Script grammar for Test262 function bodies so ordinary
     // functions can still use await as an identifier.
-    const file = entry ?? path.join(scratch, upstream ? "case.js" : "case.mjs");
+    const file =
+      entry ??
+      path.join(scratch, upstream && item.raw !== "module" ? "case.js" : "case.mjs");
     let expected: string | undefined;
     let reference: string | undefined;
     const referenceErrors: string[] = [];
@@ -204,6 +210,19 @@ export function runtimeAdapter({
     const engines: Engine[] = [];
     if (!upstream) {
       engines.push([undefined, process.execPath, node, 5000]);
+    } else if (item.raw) {
+      engines.push([
+        undefined,
+        references.node,
+        [
+          "--max-old-space-size=192",
+          "--experimental-vm-modules",
+          worker,
+          "raw",
+          item.raw
+        ],
+        5000
+      ]);
     } else if (item.resource) {
       engines.push(spec);
     } else {
@@ -215,32 +234,35 @@ export function runtimeAdapter({
         }
       }
     }
-    const input = JSON.stringify(
-      helpers
-        ? {
-            source: item.resource ? source : scriptBody(item),
-            resource: item.resource,
-            immutable: item.immutable,
-            strict: item.strict,
-            helpers,
-            async: item.async,
-            id,
-            module: item.module,
-            dependencies: item.dependencies
-          }
-        : {
-            source,
-            harness: upstream
-              ? {
-                  "harness/sta.js": corpus.harness["harness/sta.js"],
-                  "harness/assert.js": corpus.harness["harness/assert.js"]
-                }
-              : undefined
-          }
-    );
+    const input = item.raw
+      ? source
+      : JSON.stringify(
+          helpers
+            ? {
+                source: item.resource ? source : scriptBody(item),
+                resource: item.resource,
+                immutable: item.immutable,
+                strict: item.strict,
+                helpers,
+                async: item.async,
+                id,
+                module: item.module,
+                dependencies: item.dependencies
+              }
+            : {
+                source,
+                harness: upstream
+                  ? {
+                      "harness/sta.js": corpus.harness["harness/sta.js"],
+                      "harness/assert.js": corpus.harness["harness/assert.js"]
+                    }
+                  : undefined
+              }
+        );
     for (const [name, executable, args, timeout] of engines) {
       try {
-        expected = requireCommand(executable, args, input, timeout).replace(/\n$/, "");
+        const output = requireCommand(executable, args, input, timeout);
+        expected = item.raw ? rawCompletion(output) : output.replace(/\n$/, "");
         if (
           upstream &&
           (!/^(?:0|[1-9]\d*)$/.test(expected) || !Number.isSafeInteger(+expected))
@@ -272,10 +294,12 @@ export function runtimeAdapter({
       source.includes("$262") || source.includes("\\u")
         ? "const $262 = {evalScript: eval, createRealm() {return {global: createRealm()};}};"
         : "";
-    const body = includes
-      ? scriptProgram(item, scriptHarness(corpus.harness, includes, "ziran"))
-      : upstream
-        ? `"use strict";
+    const body = item.raw
+      ? source
+      : includes
+        ? scriptProgram(item, scriptHarness(corpus.harness, includes, "ziran"))
+        : upstream
+          ? `"use strict";
       ${host}
       let __checks = 0;
       const assert = {sameValue(a, b, message) {
@@ -283,11 +307,13 @@ export function runtimeAdapter({
         __checks++;
       }};
       ${source}\nprint(__checks);`
-        : source;
+          : source;
     fs.writeFileSync(
       file,
-      `import { print, createRealm } from "ziran";\n` +
-        (item.module ? body : `export function main() {\n${body}\n}\n`)
+      item.raw
+        ? body
+        : `import { print, createRealm } from "ziran";\n` +
+            (item.module ? body : `export function main() {\n${body}\n}\n`)
     );
     // Test262 workers compile and execute concurrently. Count queueing and
     // disk stalls in a bounded wall-clock budget, with no retries or lost errors.
@@ -320,7 +346,8 @@ export function runtimeAdapter({
     const errors: string[] = [];
     function check(name: string, run: () => string) {
       try {
-        let observed = run().replace(/\n$/, "");
+        const output = run();
+        let observed = item.raw ? rawCompletion(output) : output.replace(/\n$/, "");
         if (upstream) {
           observed = test262Count(observed, !!item.async);
           assertions[name] = +observed;
@@ -341,7 +368,11 @@ export function runtimeAdapter({
       const output = result.stdout.toString();
       if (
         result.status === 0 ||
-        (upstream && !item.async && result.status === 1 && /^\d+\n$/.test(output))
+        (upstream &&
+          !item.raw &&
+          !item.async &&
+          result.status === 1 &&
+          /^\d+\n$/.test(output))
       ) {
         return output;
       }
@@ -358,7 +389,7 @@ export function runtimeAdapter({
             documentHost ? [documentHost.worker] : [worker, "portable"],
             engine
           ),
-          ...(upstream && !item.async ? ["--test262-sync"] : []),
+          ...(upstream && !item.raw && !item.async ? ["--test262-sync"] : []),
           ...(upstream && item.async && documentHost ? ["--test262-async"] : [])
         ],
         undefined,

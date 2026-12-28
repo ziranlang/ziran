@@ -44,7 +44,21 @@ function createRealm(builtins: vm.Script | undefined, reference = false) {
   return { context, host };
 }
 
-if (process.argv[2] === "parse") {
+if (process.argv[2] === "raw") {
+  const source = fs.readFileSync(0, "utf8");
+  const context = vm.createContext({});
+  if (process.argv[3] === "module") {
+    const unit = new vm.SourceTextModule(source, { context });
+    await unit.link(() => {
+      throw Error("Unexpected dependency in a raw Test262 module");
+    });
+    await unit.evaluate({ timeout: 1500 });
+  } else if (process.argv[3] === "script") {
+    new vm.Script(source).runInContext(context, { timeout: 1500 });
+  } else {
+    throw Error("Unknown raw Test262 goal");
+  }
+} else if (process.argv[2] === "parse") {
   const source = fs.readFileSync(0, "utf8");
   try {
     if (process.argv[3] === "module") {

@@ -503,8 +503,10 @@ build instead, with only the parts that it needs. That takes a little longer and
 parts that a build leaves out by mistake.
 
 The denominator includes **all 54,293 pinned Test262 files** and **13,313
-ECMAScript and DOM entries**. The adapter selects from 53,758 files. The other 535
-include helper modules, specialized hosts, raw scripts and negative module cases.
+ECMAScript and DOM entries**. The adapter selects from 53,764 files. Six synchronous raw files run as written,
+without a prelude or wrapper. They must exit successfully without output and count
+zero assertions. The other 529 include helper modules, specialized hosts, raw
+negative tests and negative module cases.
 For JSON, text and byte imports the adapter selects engine262 from the declared
 features before execution. It keeps resource bytes separate from executable
 source and checks module identity by resolved path and import attributes. Every excluded file stays searchable and untested.

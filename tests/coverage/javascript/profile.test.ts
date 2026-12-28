@@ -6,6 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import vm from "node:vm";
 import {
+  rawCompletion,
   test262Count,
   countedAssertions,
   scriptBody,
@@ -209,7 +210,7 @@ test("pinned helpers count successful checks and require async completion", () =
       readFileSync(sample, "utf8")
     );
     assert.equal(cases.length, 1);
-    assert.equal(eligible, 53758);
+    assert.equal(eligible, 53764);
     assert.equal(
       eligible + (Object.values(excluded) as number[]).reduce((a, b) => a + b, 0),
       54293
@@ -356,4 +357,59 @@ test("async counts require exactly one successful $DONE", async () => {
   for (const line of ["", "01", "1\n2", "9007199254740992"]) {
     assert.throws(() => test262Count(line, false), /Invalid assertion count/);
   }
+});
+
+test("raw Test262 programs keep their first line, goal and runtime errors", () => {
+  for (const [goal, source, ok] of [
+    ["script", "#! first line\u2028if (typeof assert !== 'undefined') throw 1;", true],
+    ["module", "#! first line\nexport {};", true],
+    ["script", "--> a comment\n", true],
+    ["module", "--> invalid comment\n", false],
+    ["script", "#! ignored\rthrow new EvalError('ran');", false],
+    ["script", " #! misplaced", false]
+  ] as const) {
+    const result = spawnSync(
+      process.execPath,
+      ["--experimental-vm-modules", worker, "raw", goal],
+      { input: source, encoding: "utf8", timeout: 5000 }
+    );
+    assert.equal(result.status, ok ? 0 : 1, source);
+    if (ok) {
+      assert.equal(rawCompletion(result.stdout), "0");
+    } else {
+      assert.match(result.stderr, /SyntaxError|EvalError/);
+    }
+  }
+  for (const output of ["0", "\n", "1\n"]) {
+    assert.throws(() => rawCompletion(output), /Unexpected output/);
+  }
+});
+
+test("only standalone positive synchronous raw programs use the completion check", () => {
+  const output = execFileSync(
+    "python3",
+    [
+      "-B",
+      "-c",
+      String.raw`
+import json
+from profile262 import classify
+
+def raw(flags, extra=''):
+    return classify('test/language/comments/file.js',
+                    '#! entry\n/*---\nflags: [' + flags + ']\n' + extra + '\n---*/')
+
+print(json.dumps([raw('raw'), raw('module, raw'), raw('raw, async'),
+                  raw('raw', 'includes: [compareArray.js]'),
+                  raw('raw', 'negative:\n  phase: runtime\n  type: EvalError'),
+                  raw('noStrict')]))
+`
+    ],
+    { cwd: import.meta.dirname, encoding: "utf8" }
+  );
+  assert.deepEqual(JSON.parse(output), [
+    { raw: "script" },
+    { raw: "module" },
+    ...Array(4).fill("Raw Script goal")
+  ]);
 });

@@ -174467,25 +174467,25 @@
     },
     {
       "id": "test/language/comments/hashbang/line-terminator-carriage-return.js",
-      "category": "Outside adapter",
+      "category": "language/comments",
       "name": "language/comments/hashbang/line-terminator-carriage-return.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/comments/hashbang/line-terminator-carriage-return.js"
     },
     {
       "id": "test/language/comments/hashbang/line-terminator-line-separator.js",
-      "category": "Outside adapter",
+      "category": "language/comments",
       "name": "language/comments/hashbang/line-terminator-line-separator.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/comments/hashbang/line-terminator-line-separator.js"
     },
     {
       "id": "test/language/comments/hashbang/line-terminator-paragraph-separator.js",
-      "category": "Outside adapter",
+      "category": "language/comments",
       "name": "language/comments/hashbang/line-terminator-paragraph-separator.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/comments/hashbang/line-terminator-paragraph-separator.js"
     },
     {
       "id": "test/language/comments/hashbang/module.js",
-      "category": "Outside adapter",
+      "category": "language/comments",
       "name": "language/comments/hashbang/module.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/comments/hashbang/module.js"
     },
@@ -174503,7 +174503,7 @@
     },
     {
       "id": "test/language/comments/hashbang/not-empty.js",
-      "category": "Outside adapter",
+      "category": "language/comments",
       "name": "language/comments/hashbang/not-empty.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/comments/hashbang/not-empty.js"
     },
@@ -174557,7 +174557,7 @@
     },
     {
       "id": "test/language/comments/hashbang/use-strict.js",
-      "category": "Outside adapter",
+      "category": "language/comments",
       "name": "language/comments/hashbang/use-strict.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/comments/hashbang/use-strict.js"
     },
@@ -405684,10 +405684,10 @@
     {
       "id": "excluded-2",
       "category": "Adapter exclusions",
-      "name": "10 Test262 files",
+      "name": "4 Test262 files",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/",
       "reason": "Raw Script goal",
-      "count": 10
+      "count": 4
     },
     {
       "id": "excluded-3",

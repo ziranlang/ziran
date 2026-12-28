@@ -33,6 +33,11 @@ def classify(name, source):
             mode['decorators'] = 'decorators' in data['features']
         return mode
     if 'raw' in flags or source.startswith('#!'):
+        # No prelude, function wrapper or directive may precede a hashbang.
+        # The raw runner checks synchronous completion without a test harness.
+        if ('raw' in flags and not data['negative'] and not data['includes']
+                and 'async' not in flags):
+            return {'raw': 'module' if module else 'script'}
         return 'Raw Script goal'
     negative = data['negative']
     if negative and (module or negative['phase'] != 'runtime' or 'async' in flags):

@@ -735,3 +735,18 @@ test("offscreen canvas handlers, inherited events and storage checks use Chromiu
     "OffscreenCanvas.prototype"
   ]);
 });
+
+test("canvas objects expose their own interfaces and reject direct construction", () => {
+  checkBrowserSelection([
+    "CanvasRenderingContext2D",
+    "CanvasRenderingContext2D.prototype",
+    "OffscreenCanvasRenderingContext2D",
+    "OffscreenCanvasRenderingContext2D.prototype",
+    "ImageBitmapRenderingContext",
+    "ImageBitmapRenderingContext.prototype",
+    "ImageBitmap",
+    "ImageBitmap.prototype",
+    "TextMetrics",
+    "TextMetrics.prototype"
+  ]);
+});

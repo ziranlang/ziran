@@ -109,6 +109,15 @@ static void canvas_resize(ZxRuntime *r, Canvas *c, int w, int h) {
   strcpy(s->join, "miter");
 }
 
+/* Contexts, bitmaps and measurements come from host methods, without
+ * going through the constructor call that normally installs a prototype. */
+static void canvas_prototype(ZxRuntime *r, ZxValue object, const char *name) {
+  ZxValue fields = class_fields(r);
+  if (fields.type == ZX_OBJECT) {
+    link_parent(r, object, class_prototype(r, fields, name));
+  }
+}
+
 static int is_offscreen_canvas(ZxValue target) {
   Canvas *canvas = zx_userdata_data(target, &canvas_class);
   return canvas && canvas->kind == CANVAS_OFFSCREEN;
@@ -131,6 +140,9 @@ static ZxValue canvas_new(ZxRuntime *r, int kind, Node *owner, int w, int h) {
   ZxValue access =
       zx_native_closure(r, canvas_access, kept, kind == CANVAS_OFFSCREEN ? 2 : 0);
   ZxValue result = zx_userdata(r, &canvas_class, c, access);
+  if (kind == CANVAS_BITMAP) {
+    canvas_prototype(r, result, "ImageBitmap");
+  }
   c->owner = owner ? owner->self : result;
   c->document = host_state(r).heap->items[0];
   canvas_resize(r, c, w, h);
@@ -393,6 +405,11 @@ static ZxValue canvas_get_context(ZxRuntime *r, Canvas *c, ZxValue surface,
     }
     c->context = zx_userdata(r, &context_class, NULL,
                              zx_native_closure(r, context_access, &surface, 1));
+    const char *name = mode == CANVAS_RENDERER ? "ImageBitmapRenderingContext"
+                       : c->kind == CANVAS_OFFSCREEN
+                           ? "OffscreenCanvasRenderingContext2D"
+                           : "CanvasRenderingContext2D";
+    canvas_prototype(r, c->context, name);
   }
   return c->context;
 }
@@ -780,6 +797,14 @@ static ZxValue canvas_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 static void canvas_globals(ZxRuntime *r, ZxValue fields) {
+  static const char *const interfaces[] = {
+      "CanvasRenderingContext2D", "OffscreenCanvasRenderingContext2D",
+      "ImageBitmapRenderingContext", "ImageBitmap", "TextMetrics"};
+  for (size_t i = 0; i < sizeof interfaces / sizeof *interfaces; i++) {
+    ZxValue type = zx_native_closure(r, illegal_constructor, NULL, 0);
+    put(r, fields, interfaces[i], type);
+    give_prototype(r, type, zx_utf8(r, interfaces[i]));
+  }
   static const char *const names[] = {"Path2D", "ImageData", "OffscreenCanvas",
                                       "createImageBitmap"};
   for (size_t i = 0; i < sizeof names / sizeof *names; i++) {

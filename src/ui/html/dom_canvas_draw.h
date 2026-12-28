@@ -351,6 +351,7 @@ static ZxValue canvas_text(ZxRuntime *r, Canvas *c, const char *method,
   if (measure) {
     free(text);
     ZxValue object = zx_object(r, NULL, NULL, 0);
+    canvas_prototype(r, object, "TextMetrics");
     put(r, object, "width", zx_number(ext.x_advance));
     put(r, object, "actualBoundingBoxAscent", zx_number(-ext.y_bearing));
     put(r, object, "actualBoundingBoxDescent", zx_number(ext.height + ext.y_bearing));

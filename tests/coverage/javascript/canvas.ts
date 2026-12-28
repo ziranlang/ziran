@@ -158,6 +158,37 @@ export function canvas(p: Probes) {
 // Text probes check for ink within the drawing area without depending on a font's exact shape.
 export function canvasTransfers(p: Probes) {
   const { run, group } = browserProbes(p);
+  const offscreen = `const el=new OffscreenCanvas(4,3);`;
+  const element = `const el=document.createElement('canvas');`;
+  for (const [name, make] of [
+    ["CanvasRenderingContext2D", element + `const value=el.getContext('2d')!;`],
+    [
+      "OffscreenCanvasRenderingContext2D",
+      offscreen + `const value=el.getContext('2d')!;`
+    ],
+    [
+      "ImageBitmapRenderingContext",
+      element + `const value=el.getContext('bitmaprenderer')!;`
+    ],
+    [
+      "ImageBitmap",
+      offscreen + `el.getContext('2d');const value=el.transferToImageBitmap();`
+    ],
+    ["TextMetrics", element + `const value=el.getContext('2d')!.measureText('MM');`]
+  ]) {
+    run(
+      name,
+      make +
+        `print(value instanceof ${name},value.constructor===${name});
+      try{Reflect.construct(${name},[]);print('accepted');}catch(e){print((e as Error).name);}`
+    );
+    run(
+      name + ".prototype",
+      make +
+        `const proto=${name}.prototype;
+      print(Object.getPrototypeOf(value)===proto,proto.constructor===${name},Object.prototype.toString.call(value));`
+    );
+  }
   const off = `const canvas=new OffscreenCanvas(5,3);`;
   const ctx = off + `const c=canvas.getContext('2d')!;`;
   const painted = ctx + `c.fillStyle='#336699';c.fillRect(0,0,3,2);`;

@@ -146,6 +146,13 @@ integrity without exercising APIs or adding passing credit.
   defaults, explicit values, nested mappings and defensive array copies.
   These reference checks remain outside measured coverage while ZX lacks
   the field and method reflection needed to read the annotations.
+- `python3 -B tests/coverage/android/annotations/metadata.py` checks nine
+  Java and Dalvik annotation elements in 16 calls. `JavaTypeLoader` checks
+  the SDK bytes for four annotations and both supporting enums. The JVM
+  class-loading log must identify the pinned jar for both Dalvik annotations.
+  The probe checks deprecation defaults, retention, target order, repeatable
+  containers and parameter types. ZX rejects the nested annotation declaration,
+  so these results are reference-only.
 - Reference access failures stay untested. Ziran compilation or execution
   failures fail the affected entries. All other APIs remain untested.
 - The compiler and runtimes use a fixed set of headers and SDK imports for the

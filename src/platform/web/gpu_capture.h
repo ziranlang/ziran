@@ -4,7 +4,7 @@
 
 typedef struct {
   const char *(*family)(void *, int);
-  void (*changed)(void *);
+  void (*changed)(void *, int measured);
   void *user;
   float scale;
 } WebGpuCapture;

@@ -67,7 +67,7 @@ static struct {
   UiDamage damage;
   char *selector;
   double density;
-  int exposed, cursor;
+  int exposed, cursor, images_pending, measure_pending;
   unsigned modifiers;
   char *typed, *clipboard, *title;
   int nfontstacks;
@@ -272,11 +272,13 @@ static void release_three(void *user, void *frame) {
 /* A picture the browser has decoded can be drawn now. */
 void web_images_changed(void) {
   web.damage.valid = 0;
+  web.images_pending = 1;
   web_wake();
 }
 
-static void images_changed(void *user) {
+static void images_changed(void *user, int measured) {
   (void)user;
+  web.measure_pending |= measured;
   web_images_changed();
 }
 
@@ -331,6 +333,7 @@ void platform_redraw(const App *a) {
   if (!web.gpu || zx_ui.hidden) {
     return;
   }
+  web.images_pending = 0;
   AppClip damage;
   int changed = ui_damage_update(&web.damage, a, &damage);
   if (!changed && !web.exposed) {
@@ -491,6 +494,20 @@ static ZxValue frame(ZxRuntime *r, ZxValue self, const ZxValue *args, size_t cou
   zx_ui.refresh_pending |= zx_ui.hidden && !args[2].number;
   zx_ui.hidden = args[2].number != 0;
   frame_changed = zx_ui_frame(args[0].number);
+  /* One frame can receive a whole shelf of sizes and pixels. Intrinsic sizes
+   * affect layout, while decoded pixels only need the recorded scene again. */
+  if (zx_ui.bundle && !zx_ui.hidden) {
+    if (web.measure_pending) {
+      web.measure_pending = 0;
+      zx_ui_update_frame(args[0].number, 0);
+      frame_changed = ZX_UI_CHANGED;
+    } else if (web.images_pending) {
+      zx_ui_redraw();
+      if (!frame_changed) {
+        frame_changed = ZX_UI_PIXELS;
+      }
+    }
+  }
   return zx_number(zx_ui_frame_delay(frame_changed ? 0 : (int)args[1].number));
 }
 

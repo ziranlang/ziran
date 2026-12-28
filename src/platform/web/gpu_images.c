@@ -42,9 +42,9 @@ static struct {
 
 static WebGpuCapture *notify;
 
-static void changed(void) {
+static void changed(int measured) {
   if (notify && notify->changed) {
-    notify->changed(notify->user);
+    notify->changed(notify->user, measured);
   }
 }
 
@@ -64,7 +64,7 @@ EMSCRIPTEN_KEEPALIVE void zx_web_gpu_image_ready(int job, unsigned char *rgba,
                                                  int width, int height) {
   gpu_picture_take(job, rgba, width, height);
   if (gpu_pictures_collect()) {
-    changed();
+    changed(0);
   }
 }
 
@@ -92,7 +92,7 @@ EMSCRIPTEN_KEEPALIVE void zx_web_gpu_image_size(const unsigned char *bytes,
   if (size) {
     size->width = width;
     size->height = height;
-    changed();
+    changed(1);
   }
 }
 
@@ -182,8 +182,8 @@ static GpuImage *svg_image(const SvgImage *svg, int width, int height, int pw, i
                             ? malloc((size_t)pw * ph * 4)
                             : NULL;
   GpuImage *image = NULL;
-  if (rgba && web_svg_draw(data, count, pw, ph, (double)pw / width,
-                           (double)ph / height, rgba)) {
+  if (rgba && web_svg_draw(data, count, pw, ph, (double)pw / width, (double)ph / height,
+                           rgba)) {
     image = gpu_image_take(rgba, pw, ph, 0);
   } else {
     free(rgba);
@@ -220,7 +220,8 @@ static GpuImage *svg_image(const SvgImage *svg, int width, int height, int pw, i
     svgs.capacity = capacity;
   }
   gpu_image_retain(image);
-  svgs.entries[svgs.count++] = (SvgRaster){h, ++svgs.clock, pw, ph, width, height, image};
+  svgs.entries[svgs.count++] =
+      (SvgRaster){h, ++svgs.clock, pw, ph, width, height, image};
   return image;
 }
 
@@ -237,8 +238,8 @@ int web_gpu_capture_image(void *user, GpuBuilder *b, const AppImage *image) {
     if (!svg) {
       return 0;
     }
-    int ok = gpu_builder_image(b, svg, box[0], box[1], box[2], box[3],
-                               image->radius, 0xffffffff, 0, 0, 1, 1);
+    int ok = gpu_builder_image(b, svg, box[0], box[1], box[2], box[3], image->radius,
+                               0xffffffff, 0, 0, 1, 1);
     gpu_image_release(svg);
     return ok;
   }

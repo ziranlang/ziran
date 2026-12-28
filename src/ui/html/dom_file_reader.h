@@ -206,7 +206,7 @@ static ZxValue reader_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   int encoding =
       op == READ_TEXT && argc > 1 ? reader_encoding(r, call[2]) : READER_UTF8;
   if (slots[READER_STATE].number == 1) {
-    dom_exception_code(r, "InvalidStateError", 11, "A read is already in progress.");
+    throw_dom_exception(r, "InvalidStateError", "A read is already in progress.");
   }
   ZxValue captures[] = {reader, call[1], zx_number(op), zx_number(encoding)};
   slots[READER_STATE] = zx_number(1);

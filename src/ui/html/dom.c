@@ -486,6 +486,7 @@ static void push(ZxRuntime *r, ZxValue array, ZxValue value) {
 }
 
 static _Noreturn void dom_exception(ZxRuntime *, const char *, const char *);
+static _Noreturn void throw_dom_exception(ZxRuntime *, const char *, const char *);
 #include "dom_query.h"
 
 static Node *element_named(ZxRuntime *r, ZxValue value, int html) {
@@ -623,22 +624,14 @@ static void handler_attribute(ZxRuntime *, Node *, const char *);
 #include "dom_markup.h"
 #include "dom_controls.h"
 
-static ZxValue dom_named_error(ZxRuntime *r, const char *name, ZxValue text) {
-  ZxValue error = zx_call(r, zx_builtin(r, ZX_BUILTIN_ERROR), &text, 1);
-  put(r, error, "name", zx_utf8(r, name));
-  return error;
+static ZxValue make_exception(ZxRuntime *, ZxValue, ZxValue);
+
+/* A DOM syntax exception differs from an ECMAScript SyntaxError. */
+static _Noreturn void throw_dom_exception(ZxRuntime *r, const char *name,
+                                          const char *message) {
+  zx_throw(r, make_exception(r, zx_utf8(r, message), zx_utf8(r, name)));
 }
 
-/* DOM syntax errors have a legacy code and a different prototype from the
- * language's SyntaxError. */
-static _Noreturn void dom_exception_code(ZxRuntime *r, const char *name, int code,
-                                         const char *message) {
-  ZxValue error = dom_named_error(r, name, zx_utf8(r, message));
-  put(r, error, "code", zx_number(code));
-  zx_throw(r, error);
-}
-
-/* An error of the language, or with another name one like a DOMException. */
 static ZxValue dom_error(ZxRuntime *r, const char *name, const char *message) {
   static const struct {
     const char *name;
@@ -653,7 +646,7 @@ static ZxValue dom_error(ZxRuntime *r, const char *name, const char *message) {
       return zx_call(r, zx_builtin(r, known[i].constructor), &text, 1);
     }
   }
-  return dom_named_error(r, name, text);
+  return make_exception(r, text, zx_utf8(r, name));
 }
 
 static _Noreturn void dom_exception(ZxRuntime *r, const char *name,
@@ -694,6 +687,7 @@ static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_layout.h"
 #include "dom_style_objects.h"
 #include "dom_webidl.h"
+#include "dom_exception.h"
 #include "dom_geometry.h"
 #include "dom_inner_text.h"
 #include "dom_css_text.h"
@@ -1372,7 +1366,7 @@ static int reflect_value(ZxRuntime *r, Node *node, const char *name, ZxValue val
     if (!none && !zx_same_value(value, zx_utf8(r, "true")) &&
         !zx_same_value(value, zx_utf8(r, "false")) &&
         !zx_same_value(value, zx_utf8(r, "plaintext-only"))) {
-      dom_exception_code(r, "SyntaxError", 12, "Invalid contentEditable value");
+      throw_dom_exception(r, "SyntaxError", "Invalid contentEditable value");
     }
   } else if (token_in("draggable spellcheck", name)) {
     value = zx_utf8(r, on ? "true" : "false");
@@ -1659,6 +1653,7 @@ static int html_constructor(ZxNative entry) {
                                           blob_constructor,
                                           file_constructor,
                                           mark_constructor,
+                                          exception_constructor,
                                           rtc_value_ctor,
                                           timing_observer_ctor,
                                           event_source,
@@ -1743,6 +1738,8 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_RECT_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_QUERY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_XPATH_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_EXCEPTION_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_EXCEPTION_CTOR] = zx_void(),
                        [HOST_ICE_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_SDP_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_TIMING_KEY] = zx_object(r, NULL, NULL, 0),

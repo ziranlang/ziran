@@ -60,6 +60,7 @@ static ZxValue worker_copy(ZxRuntime *to, ZxValue value) {
 
 /* The classes of errors in the order of their builtins. */
 static void error_globals(ZxRuntime *r, ZxValue scope) {
+  put(r, scope, "DOMException", exception_class(r));
   static const char *const names[] = {
       "Error",     "EvalError", "RangeError",     "ReferenceError", "SyntaxError",
       "TypeError", "URIError",  "AggregateError", "SuppressedError"};

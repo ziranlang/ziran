@@ -10,7 +10,7 @@ const slides = ["alpha", "bravo", "charlie", "delta", "echo"];
 
 let builds = 0;
 const fixed: any = (
-  <div id="tools">
+  <section id="tools">
     <img
       id="art"
       alt=""
@@ -20,7 +20,7 @@ const fixed: any = (
       }}
     />
     <span id="label">{() => String(++builds)}</span>
-  </div>
+  </section>
 );
 fixed.nativeMemo = [];
 const row: any = (

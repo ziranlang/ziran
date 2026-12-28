@@ -1413,7 +1413,8 @@ static void build_children(ZxValue element, Node *parent, int depth,
       }
     }
   }
-  if (building_bindings || token.type != ZX_ARRAY || strcmp(css->tag, "div")) {
+  if (building_bindings || token.type != ZX_ARRAY ||
+      (strcmp(css->tag, "div") && (drawn || strcmp(css->tag, "section")))) {
     build(children, parent, depth + 1, css);
     return;
   }

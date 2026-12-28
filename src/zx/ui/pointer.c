@@ -520,12 +520,14 @@ static int modal_outside(int x, int y) {
   return 1;
 }
 
+static void pointer_up(int x, int y, int cancelled, int recenter);
+
 // A paged stage has a centre slide and a neighbour on either side. Keep
 // pointer capture through settling so that a single release updates the model.
 static void finish_page(void) {
   PageGesture page = zx_ui.page;
   zx_ui.page = (PageGesture){0};
-  zx_ui_pointer_up(page.end_x, page.end_y, !page.to);
+  pointer_up(page.end_x, page.end_y, !page.to, !page.to && page.tracking);
 }
 
 static void move_page(Node *node, int offset) {
@@ -1087,7 +1089,7 @@ static int settle_page(Node *captured, int x, int y, int *cancelled) {
   return 0;
 }
 
-static void release_pointer(int x, int y, int cancelled, int published) {
+static void release_pointer(int x, int y, int cancelled, int published, int recenter) {
   int unseen = cancelled && zx_ui.press_style_pending &&
                zx_ui.press_style_revision == zx_ui_update_count();
   zx_ui.press_style_pending = 0;
@@ -1142,6 +1144,7 @@ static void release_pointer(int x, int y, int cancelled, int published) {
     if (pointer_event_result(captured, cancelled ? 3 : 2, x, y,
                              cancelled ? NULL : &targets)) {
       unseen = 0;
+      recenter = 0;
     }
     if (start) {
       zx_ui_frame_span("release", start);
@@ -1164,6 +1167,21 @@ static void release_pointer(int x, int y, int cancelled, int published) {
     zx_ui_update_targets();
     return;
   }
+  if (recenter && !invoked && captured && captured->swipe_threshold &&
+      captured->scroll && captured->scroll->retained == SCROLL_PAN) {
+    /* No selection changed. Undo the release offset in both the hit tree
+     * and the published scene, then reconcile any changed focus selectors. */
+    captured->scroll->x = 0;
+    zx_ui_present_page(captured);
+    if (!captured->scroll->layout_x) {
+      if (ui_pointer_sync(&zx_ui.pointer, zx_ui.bundle,
+                          ui_dialog_focused(&zx_ui.dialogs, zx_ui.bundle),
+                          zx_ui.dialogs.keyboard)) {
+        zx_ui_update_pointer();
+      }
+      return;
+    }
+  }
   if (unseen && captured && !invoked) {
     return;
   }
@@ -1174,7 +1192,7 @@ static void release_pointer(int x, int y, int cancelled, int published) {
   }
 }
 
-void zx_ui_pointer_up(int x, int y, int cancelled) {
+static void pointer_up(int x, int y, int cancelled, int recenter) {
   zx_ui.pointer_at = zx_frame_clock();
   if (cancelled) {
     tap_dismisses = 0;
@@ -1187,8 +1205,12 @@ void zx_ui_pointer_up(int x, int y, int cancelled) {
   }
   free(from);
   free(to);
-  release_pointer(x, y, cancelled, 0);
+  release_pointer(x, y, cancelled, 0, recenter);
   zx_ui_touch(cancelled ? TOUCH_CANCEL : TOUCH_END, x, y);
+}
+
+void zx_ui_pointer_up(int x, int y, int cancelled) {
+  pointer_up(x, y, cancelled, 0);
 }
 
 /* Android delivers the click and release together. Build the destination
@@ -1200,7 +1222,7 @@ void zx_ui_pointer_tap(int x, int y) {
   zx_ui_respond(TOUCH_END, x, y);
   if (tap_dismisses) {
     zx_ui_click(x, y);
-    release_pointer(x, y, 0, 0);
+    release_pointer(x, y, 0, 0, 0);
     zx_ui_touch(TOUCH_END, x, y);
     return;
   }
@@ -1224,7 +1246,7 @@ void zx_ui_pointer_tap(int x, int y) {
   zx_ui_click(x, y);
   /* An uncaptured tap already published the released pointer state. Keep
    * release bookkeeping and handlers, but avoid laying out that frame twice. */
-  release_pointer(x, y, 0, lifted && before != zx_ui_update_count());
+  release_pointer(x, y, 0, lifted && before != zx_ui_update_count(), 0);
   zx_ui_touch(TOUCH_END, x, y);
 }
 

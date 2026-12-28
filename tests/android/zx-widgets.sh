@@ -9,23 +9,30 @@ cat > "$ZIRAN_ANDROID_MANIFEST" <<XML
     <application android:debuggable="true" android:allowBackup="false">
         <receiver android:name=".Widget" android:exported="false">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/probe_widget" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/sleep_widget" />
         </receiver>
     </application>
 </manifest>
 XML
 export ZIRAN_ANDROID_RES=$work/res ZIRAN_ANDROID_ZX_RECEIVERS=$app.Widget
+# Pass the Sleep checkout after --device to bind its real layout and drawables.
+if [[ -n ${2:-} ]]; then
+    ZIRAN_ANDROID_RES=$(realpath "$2/src/main/res")
+    test -f "$ZIRAN_ANDROID_RES/layout/sleep_widget.xml"
+else
 mkdir -p "$work/res/xml" "$work/res/layout"
-cat > "$work/res/xml/probe_widget.xml" <<'XML'
+cat > "$work/res/xml/sleep_widget.xml" <<'XML'
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" android:minWidth="180dp"
-    android:minHeight="72dp" android:initialLayout="@layout/probe_widget" android:updatePeriodMillis="0" />
+    android:minHeight="72dp" android:initialLayout="@layout/sleep_widget" android:updatePeriodMillis="0" />
 XML
-cat > "$work/res/layout/probe_widget.xml" <<'XML'
+cat > "$work/res/layout/sleep_widget.xml" <<'XML'
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent">
     <TextView android:id="@+id/widget_alarm" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    <TextView android:id="@+id/widget_night" android:layout_width="wrap_content" android:layout_height="wrap_content" />
 </LinearLayout>
 XML
+fi
 cat > "$work/handler.ts" <<'TS'
 import { service } from "ziran";
 const widgets = service("app-widgets");
@@ -34,6 +41,7 @@ const self = { packageName: "org.ziranlang.widgets.test", className: "org.ziranl
 const update = "android.appwidget.action.APPWIDGET_UPDATE";
 let layout = 0;
 let text = 0;
+let night = 0;
 let delivery = 0;
 let waiting = "";
 let frames = 0;
@@ -43,6 +51,7 @@ function call(request: any): any { return JSON.parse(String(widgets(JSON.stringi
 function views(owner: string, intent: string): any {
     return { packageName: owner, layout: layout, actions: [
         { op: "setTextViewText", id: text, text: "Sat · 7:30 ☾" },
+        { op: "setTextViewText", id: night, text: "Last sleep · 7h 20m" },
         { op: "setOnClickPendingIntent", id: text, intent: intent },
     ] };
 }
@@ -62,6 +71,7 @@ export function AndroidBroadcastService(request: string): string {
     if (event.action === "SETUP") {
         layout = Number(extras.layout.value);
         text = Number(extras.text.value);
+        night = Number(extras.night.value);
         log("extras " + JSON.stringify([extras.days, extras.codes, extras.tone, extras.live.type, extras.live.value,
             extras.live.className, extras.bytes.type, extras.bytes.value.length > 0, extras.none.type]));
         return "done";
@@ -142,10 +152,11 @@ public final class Probe extends Instrumentation {
 
     private void verify(Context app, int text, int layout) throws Exception {
         ComponentName provider = new ComponentName(app, app.getPackageName() + ".Widget");
+        int night = app.getResources().getIdentifier("widget_night", "id", app.getPackageName());
         Bundle live = new Bundle();
         live.putBinder("binder", new Binder());
         app.sendBroadcast(new Intent("SETUP").setComponent(provider)
-            .putExtra("layout", layout).putExtra("text", text)
+            .putExtra("layout", layout).putExtra("text", text).putExtra("night", night)
             .putIntegerArrayListExtra("days", new ArrayList<>(Arrays.asList(2, 7)))
             .putExtra("codes", new int[]{Integer.MIN_VALUE, 0}).putExtra("tone", Uri.parse("content://probe/tone"))
             .putExtra("live", live).putExtra("bytes", new ArrayList<>(Arrays.asList(new byte[]{1, 2})))
@@ -161,15 +172,18 @@ public final class Probe extends Instrumentation {
                 view = host.createView(app, id, manager.getAppWidgetInfo(id));
             });
             await("updated 1 true");
-            String[] shown = {""};
+            String[] shown = {"", ""};
             for (int i = 0; i < 100 && shown[0].isEmpty(); i++) {
                 runOnMainSync(() -> {
                     TextView label = view.findViewById(text);
+                    TextView status = view.findViewById(night);
+                    if (status != null) shown[1] = status.getText().toString();
                     if (label != null) shown[0] = label.getText().toString();
                 });
                 SystemClock.sleep(50);
             }
             if (!shown[0].equals("Sat · 7:30 ☾")) throw new AssertionError("shown " + shown[0]);
+            if (!shown[1].equals("Last sleep · 7h 20m")) throw new AssertionError("shown " + shown[1]);
             runOnMainSync(() -> view.findViewById(text).performClick());
             await("CLICK ");
             Bundle options = new Bundle();
@@ -189,7 +203,7 @@ public final class Probe extends Instrumentation {
         try {
             shell("appwidget grantbind --package " + name + " --user 0");
             verify(app, app.getResources().getIdentifier("widget_alarm", "id", name),
-                app.getResources().getIdentifier("probe_widget", "layout", name));
+                app.getResources().getIdentifier("sleep_widget", "layout", name));
         } catch (Exception error) {
             throw new AssertionError(error);
         }

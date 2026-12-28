@@ -68,11 +68,49 @@ def expect(folder, name, output):
     assert ran.stdout == output, (name, ran.stdout, ran.stderr)
 
 
+def check_resolution(folder):
+    sources = {
+        'record.json': '{"count": 42}',
+        'record.ts': 'import {count} from "./record.json"; console.log(count);',
+        'record.js': 'import data from "./record.json" with {"type":"json",}; console.log(data.count);',
+        'empty.js': 'import "./c.js" with {}; export * from "./d.js" with {};',
+        'attrs.js': 'import * as ns from "./empty.js"\nwith\n{}; console.log(ns.same);',
+        'loop.js': 'export {b as a} from "./other.js";',
+        'other.js': 'export {a as b} from "./loop.js";',
+        'origin.js': 'export const real=3; export {value} from "./via.js";',
+        'via.js': 'export {real as value} from "./origin.js";',
+        'fault.js': 'import {missing} from "./c.js";',
+    }
+    for name, text in sources.items():
+        (folder / name).write_text(text + '\n')
+    for name, output in [('record.js', '42\n'), ('record.ts', '42\n'), ('attrs.js', '2\n')]:
+        expect(folder, name, output)
+    # A repeated module is allowed when the requested name reaches a declaration.
+    _, built = compile_file(folder / 'origin.js')
+    assert built.returncode == 0, built.stderr
+    for text, diagnostic in [
+            ('export {a} from "./loop.js";', 'module does not export'),
+            ('import {count} from "./record.json" with {type:"json"};', 'module does not export count'),
+            ('export {count as n} from "./record.json" with {type:"json"};', 'module does not export count'),
+            ('import "./fault.js"; import "./c.js" with {if:"", "other":"x",};', 'module does not export missing'),
+            ('import "./c.js" with {if:""};', 'unsupported import attribute'),
+            ('import "./c.js" with {type:"nope"};', 'unsupported import type'),
+            ('import "./c.js" with {foo:"", "foo":""};', 'TS1117'),
+            ('export * from "./c.js" with {foo:"", f\\u006fo:""};', 'TS1117'),
+            ('import x from "./c.js" with {type:1};', 'TS1003'),
+            ('import "./c.js" with {1:"x"};', 'TS1003')]:
+        source = folder / 'bad.js'
+        source.write_text(text + '\n')
+        _, built = compile_file(source)
+        assert built.returncode == 1 and diagnostic in built.stderr, (text, built.stderr)
+
+
 def main():
     with tempfile.TemporaryDirectory() as name:
         folder = Path(name).resolve()
         for file, text in {**TYPED, **PLAIN}.items():
             (folder / file).write_text(text)
+        check_resolution(folder)
         expect(folder, 'main.ts', 'a 3 4 6 5 q 1 2 false false\n')
         expect(folder, 'main.js', 'a 6 7 Box,f,own\n')
         for file, missing in ('conflict.ts', 'same'), ('default.ts', 'default'):

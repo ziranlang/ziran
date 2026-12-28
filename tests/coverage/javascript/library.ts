@@ -39,7 +39,7 @@ import { inputEvents } from "./input-events.ts";
 import { eventConstructors, pageEvents } from "./page-events.ts";
 import { cssom } from "./cssom.ts";
 import { media } from "./media.ts";
-import { viewport } from "./viewport.ts";
+import { navigatorProbes, viewport } from "./viewport.ts";
 import { transfer } from "./transfer.ts";
 import { frameState, realms } from "./realms.ts";
 import { rtcErrors, rtcValues } from "./rtc.ts";
@@ -104,6 +104,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   canvasTransfers(probes);
   requests(probes);
   xmlHttpRequests(probes);
+  navigatorProbes(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

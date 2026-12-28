@@ -994,3 +994,35 @@ test("XMLHttpRequest checks cover each inventory member in a fresh browser progr
   assert.match(source("EventTargetEventMap.timeout"), /once:true/);
   assert.match(source("Upload.removeEventListener"), /removeEventListener/);
 });
+
+test("Navigator realms, activation and viewer lists use separate browser programs", () => {
+  const inventory = JSON.parse(
+    fs.readFileSync(new URL("inventory.json", import.meta.url), "utf8")
+  );
+  const names: string[] = inventory.features
+    .map(({ id }: { id: string }) => id.slice(8))
+    .filter((name: string) =>
+      /^(Navigator(?:\.prototype|\.userActivation|\.doNotTrack)?$|Navigator(ID|Language|AutomationInformation|Cookies|OnLine|ConcurrentHardware|Plugins)\.|(UserActivation|PluginArray|MimeTypeArray)(\.|$))/.test(
+        name
+      )
+    );
+  const selected = new Set(
+    names.map((key) => `api/run-${key.replace("[Symbol.iterator]", "Symbol.iterator")}`)
+  );
+  const { programs } = libraryProbes(1, selected);
+  assert.equal(programs.length, 40);
+  assert.deepEqual(
+    programs.map((p) => p.feature).sort(),
+    names.map((n) => `library/${n}`).sort()
+  );
+  for (const program of programs) {
+    assert.ok(program.browser);
+    assert.match(program.source, /contentWindow/);
+  }
+  const source = (key: string) =>
+    programs.find((p) => p.feature === `library/${key}`)!.source;
+  assert.match(source("NavigatorLanguage.languages"), /Object.isFrozen/);
+  assert.match(source("UserActivation.isActive"), /button.click/);
+  assert.match(source("PluginArray.namedItem"), /toString/);
+  assert.match(source("MimeTypeArray.[Symbol.iterator]"), /next\(\).done/);
+});

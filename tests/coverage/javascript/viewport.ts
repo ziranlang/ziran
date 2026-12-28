@@ -219,3 +219,158 @@ export function viewport(p: Probes) {
     }
   }
 }
+
+export function navigatorProbes(p: Probes) {
+  const { run } = browserProbes(p);
+  const setup = `const n=window.navigator;const frame=document.createElement('iframe');document.body.appendChild(frame);const other=frame.contentWindow!.navigator;`;
+  run(
+    "Navigator",
+    setup +
+      `print(n===window.navigator,n!==other,n instanceof window.Navigator,other instanceof window.Navigator);try{Reflect.construct(window.Navigator,[]);}catch(e){print((e as Error).name);}`
+  );
+  run(
+    "Navigator.prototype",
+    setup +
+      `const proto=window.Navigator.prototype;print(Object.getPrototypeOf(n)===proto,Object.getPrototypeOf(other)!==proto,proto.constructor===window.Navigator);const getter=Object.getOwnPropertyDescriptor(proto,'language')!.get!;print(getter.call(n)===n.language);try{getter.call({});}catch(e){print((e as Error).name);}`
+  );
+  run(
+    "NavigatorLanguage.language",
+    setup +
+      `print(typeof n.language,n.language.length>0,n.language===n.languages[0],n.language===other.language);`
+  );
+  run(
+    "NavigatorLanguage.languages",
+    setup +
+      `const langs=n.languages;print(langs===n.languages,langs!==other.languages,Array.isArray(langs),langs.length>0,Object.isFrozen(langs));try{(langs as string[]).push('xx');}catch(e){print((e as Error).name);}print(langs[0]===n.language);`
+  );
+  run(
+    "NavigatorConcurrentHardware.hardwareConcurrency",
+    setup +
+      `const cpus=n.hardwareConcurrency;print(Number.isSafeInteger(cpus),cpus>0,cpus===other.hardwareConcurrency);`
+  );
+  run(
+    "NavigatorOnLine.onLine",
+    setup +
+      `const status=n.onLine;print(typeof status,status===other.onLine,status===n.onLine);`
+  );
+  run(
+    "NavigatorAutomationInformation.webdriver",
+    setup +
+      `const automated=n.webdriver;print(typeof automated,automated===other.webdriver,Reflect.set(n,'webdriver',!automated),n.webdriver===automated);`
+  );
+  run(
+    "NavigatorCookies.cookieEnabled",
+    setup +
+      `const enabled=n.cookieEnabled;print(typeof enabled,enabled===other.cookieEnabled,Reflect.set(n,'cookieEnabled',!enabled),n.cookieEnabled===enabled);`
+  );
+  run(
+    "NavigatorPlugins.javaEnabled",
+    setup +
+      `print(n.javaEnabled(),other.javaEnabled());try{n.javaEnabled.call({});}catch(e){print((e as Error).name);}`
+  );
+  run(
+    "NavigatorPlugins.pdfViewerEnabled",
+    setup +
+      `const enabled=n.pdfViewerEnabled;print(typeof enabled,enabled===other.pdfViewerEnabled,enabled===Boolean(n.mimeTypes.namedItem('application/pdf')));`
+  );
+  run(
+    "NavigatorPlugins.mimeTypes",
+    setup +
+      `const types=n.mimeTypes;print(types===n.mimeTypes,types!==other.mimeTypes,types.item(types.length),types.namedItem('application/x-missing'));`
+  );
+  run(
+    "NavigatorPlugins.plugins",
+    setup +
+      `const list=n.plugins;print(list===n.plugins,list!==other.plugins,list.item(list.length),list.namedItem('missing plug-in'));`
+  );
+  run(
+    "Navigator.userActivation",
+    setup +
+      `const a=n.userActivation;print(a===n.userActivation,a!==other.userActivation,typeof a.isActive,typeof a.hasBeenActive);`
+  );
+  run(
+    "UserActivation",
+    setup +
+      `const a=n.userActivation;print(a instanceof window.UserActivation,other.userActivation instanceof window.UserActivation);try{Reflect.construct(window.UserActivation,[]);}catch(e){print((e as Error).name);}`
+  );
+  run(
+    "UserActivation.prototype",
+    setup +
+      `const proto=window.UserActivation.prototype;print(Object.getPrototypeOf(n.userActivation)===proto,proto.constructor===window.UserActivation);const read=Object.getOwnPropertyDescriptor(proto,'isActive')!.get!;print(read.call(n.userActivation)===n.userActivation.isActive);try{read.call({});}catch(e){print((e as Error).name);}`
+  );
+  for (const key of ["isActive", "hasBeenActive"]) {
+    run(
+      "UserActivation." + key,
+      setup +
+        `const a=n.userActivation;const before=a.${key};const button=document.createElement('button');document.body.appendChild(button);button.click();print(typeof before,a.${key}===before,Reflect.set(a,'${key}',!before),a.${key}===before);`
+    );
+  }
+  // The host identifies itself. Do not require the browser's platform or vendor.
+  for (const [key, observation] of [
+    ["appCodeName", "print(v);"],
+    ["appName", "print(v);"],
+    ["product", "print(v);"],
+    ["vendorSub", "print(v);"],
+    ["platform", "print(v.length>0);"],
+    ["userAgent", "print(v.length>0);"],
+    ["vendor", `print(['','Google Inc.','Apple Computer, Inc.'].includes(v));`],
+    ["productSub", `print(v==='20030107'||v==='20100101');`],
+    [
+      "appVersion",
+      `print(n.userAgent.startsWith('Mozilla/5.0 (')?v.startsWith('5.0 ('):v==='');`
+    ]
+  ]) {
+    run(
+      "NavigatorID." + key,
+      setup +
+        `const v=n.${key};print(typeof v,v===other.${key},Reflect.set(n,'${key}','changed'),v===n.${key});` +
+        observation
+    );
+  }
+  for (const [name, prop] of [
+    ["MimeTypeArray", "mimeTypes"],
+    ["PluginArray", "plugins"]
+  ]) {
+    const base = setup + `const list=n.${prop};const C=window.${name};`;
+    run(
+      name,
+      base +
+        `print(list instanceof C,other.${prop} instanceof C);try{Reflect.construct(C,[]);}catch(e){print((e as Error).name);}`
+    );
+    run(
+      name + ".prototype",
+      base +
+        `print(Object.getPrototypeOf(list)===C.prototype,C.prototype.constructor===C);try{C.prototype.item.call({},0);}catch(e){print((e as Error).name);}`
+    );
+    run(
+      name + ".length",
+      base +
+        `const count=list.length;print(Number.isInteger(count),count>=0,count===other.${prop}.length,Reflect.set(list,'length',count+1),list.length===count);`
+    );
+    run(
+      name + ".item",
+      base +
+        `print(list.item(list.length),list.item(-1),list.item(0)===(list[0]??null));try{Reflect.apply(list.item,list,[]);}catch(e){print((e as Error).name);}`
+    );
+    run(
+      name + ".namedItem",
+      base +
+        `const missing={toString(){print('converted');return 'missing-entry';}};print(Reflect.apply(list.namedItem,list,[missing]));try{Reflect.apply(list.namedItem,list,[]);}catch(e){print((e as Error).name);}`
+    );
+    run(
+      name + ".[Symbol.iterator]",
+      base +
+        `const it=list[Symbol.iterator]();let same=true;for(let i=0;i<list.length;i++)same=same&&it.next().value===list.item(i);print(same,it.next().done,it.next().done);`
+    );
+  }
+  run(
+    "PluginArray.refresh",
+    setup +
+      `const list=n.plugins;const before=list.length;print(list.refresh(),n.plugins===list,list.length===before);try{list.refresh.call({});}catch(e){print((e as Error).name);}`
+  );
+  run(
+    "Navigator.doNotTrack",
+    setup +
+      `const dnt=n.doNotTrack;print(dnt===null||dnt==='1'||dnt==='0',dnt===other.doNotTrack,Reflect.set(n,'doNotTrack','override'),n.doNotTrack===dnt);const read=Object.getOwnPropertyDescriptor(window.Navigator.prototype,'doNotTrack')!.get!;print(read.call(other)===dnt);try{read.call({});}catch(e){print((e as Error).name);}`
+  );
+}

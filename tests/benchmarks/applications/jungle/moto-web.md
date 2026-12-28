@@ -100,3 +100,28 @@ zero blits per frame. Both complete runs reached the end of the audio clock.
 The 58 fps goal requires 17.24 ms per frame. The median WASM call alone was
 45.4 ms across the film. Visible water is still the slowest sequence. These
 measurements leave both execution time and GPU work above the target budget.
+
+## Suspending hidden character bindings
+
+Jungle `945a21bb` pins SDK `22d616f70`. The farm animals, butterfly, ducks,
+feet and splash use `suspendWhenHidden` on groups with pure child bindings.
+The native test hides a cube for two updates, counts getter calls through
+forced collections, then checks picking at its new position when it returns.
+The four runtime files in `package_mama` matched the measured web build byte
+for byte. WASM grew from 2,853,009 to 2,853,400 bytes and ZX from 10,839,296
+to 10,839,396 bytes. Both builds used a 1,442 × 2,654 sample grid.
+
+Each row compares one run per version on the same phone. The first pair ran
+until about 29.5 seconds after navigation. The second pair sought to 89 seconds
+after the disc animation and measured from 16 seconds after navigation through
+about 31 seconds. The phone’s clock rates were uncontrolled.
+
+| Window | Median WASM call before → after (ms) | Scene submissions/s before → after |
+| --- | ---: | ---: |
+| First draw through roughly 20 s of playback | 38.5 → 35.8 | 12.68 → 12.74 |
+| Opening window at 13–21 s after navigation | 36.8 → 35.1 | 14.24 → 14.20 |
+| Pond after seek | 50.9 → 32.45 | 5.645 → 5.653 |
+
+In the first pair program load took 927.1 → 925.3 ms, UI open took
+253.7 → 246.1 ms and first submission started at 9.597 → 9.528 s. The
+callback savings did not produce a meaningful change in frame throughput.

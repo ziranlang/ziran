@@ -75,6 +75,8 @@ try:
     import ndk_logins
     import ndk_intervals
     import ndk_mappings
+    import ndk_segments
+    import ndk_shmctl
     import ndk_semctl
     import ndk_semops
     import ndk_system
@@ -155,7 +157,7 @@ def validate(report, *, probe=None):
     abis = report['abis']
     system_reference = SYSTEM_REFERENCES.get(probe)
     lp32_header = {ndk_time64: 'time64.h', ndk_pathparts: 'libgen.h'}.get(probe)
-    controls = probe in (ndk_msgctl, ndk_semctl)
+    controls = probe in (ndk_msgctl, ndk_semctl, ndk_shmctl)
     if 'i686_ipc_diagnostic' in report and (not controls or abis != [targets.X64]):
         raise ValueError('Unexpected i686 IPC diagnostic')
     if controls:
@@ -166,6 +168,9 @@ def validate(report, *, probe=None):
                 raise ValueError('Missing i686 IPC reference evidence')
         elif abis != list(targets.HOST):
             raise ValueError('Invalid IPC control reference targets')
+    elif probe is ndk_segments:
+        if abis != list(targets.HOST):
+            raise ValueError('Shared memory requires both private x86 namespace references')
     elif probe is ndk_aeabi:
         if abis != [targets.ARM]:
             raise ValueError('ARM memory helpers require only the ARMv7 reference')
@@ -238,7 +243,7 @@ def validate(report, *, probe=None):
             ndk_randomflags, ndk_questions, ndk_loc, ndk_pathlimits, ndk_hostnames, ndk_deflate,
             ndk_inflate, ndk_cxxabi, ndk_nodes, ndk_metadata, *NOTIFY_PROBES, *SENDERS_PROBES, ndk_messages, ndk_msgctl,
             ndk_libstate, ndk_resstate, ndk_properties, ndk_limits, ndk_namedsem, ndk_hostfile, ndk_logins,
-            ndk_intervals, ndk_mappings, ndk_semops, ndk_semctl, ndk_system, ndk_interfaces, ndk_ttypairs, ndk_ttycontrols,
+            ndk_intervals, ndk_mappings, ndk_semops, ndk_semctl, ndk_segments, ndk_shmctl, ndk_system, ndk_interfaces, ndk_ttypairs, ndk_ttycontrols,
             ndk_volumes, ndk_codetables, ndk_trees, ndk_assertions, ndk_ioctl, ndk_ifrelease, ndk_logmask,
             ndk_alignment, ndk_machine, ndk_prctl, ndk_schedset, ndk_printq, ndk_rrtext, ndk_regex, *FILE_PROBES, ndk_zlib, ndk_gzip,
         ):
@@ -284,6 +289,10 @@ def validate(report, *, probe=None):
             expected.update(('compiled_main.c', 'cxxabi.h', 'stdio.h', '__aligned.h', 'stdlib.h', 'stdint.h', 'errno.h'))
         if probe is ndk_system:
             expected.update(('compiled_main.c', 'stdlib.h', 'signal.h', '__signal_core.h', 'stdio.h', 'errno.h'))
+        if probe in (ndk_segments, ndk_shmctl):
+            expected.update(('compiled_main.c', 'sys/ipc.h', 'sys/shm.h', '__identity.h', '__filesystem.h',
+                             '__sysconf.h', '__aligned.h', '__signal_core.h', '__signal_mask.h', '__signal_queue.h',
+                             'sched.h', 'unistd.h', 'errno.h', *probe.MODULE_INPUTS))
         if probe in (ndk_semops, ndk_semctl):
             expected.update(('compiled_main.c', 'sys/ipc.h', 'sys/sem.h', '__identity.h', '__filesystem.h',
                              'sched.h', 'time.h', '__clock_wait.h', 'errno.h', *probe.MODULE_INPUTS))
@@ -539,6 +548,8 @@ CAPTURES = {
     'volumes': (REPORT.with_name('android-ndk-volumes.json'), ndk_volumes, 'filesystem statistics'),
     'nodes': (REPORT.with_name('android-ndk-nodes.json'), ndk_nodes, 'named pipes and file nodes'),
     'system': (REPORT.with_name('android-ndk-system.json'), ndk_system, 'shell commands and wait statuses'),
+    'segments': (REPORT.with_name('android-ndk-segments.json'), ndk_segments, 'System V shared memory attachments'),
+    'shmctl': (REPORT.with_name('android-ndk-shmctl.json'), ndk_shmctl, 'System V shared memory controls'),
     'semctl': (REPORT.with_name('android-ndk-semctl.json'), ndk_semctl, 'System V semaphore controls'),
     'semops': (REPORT.with_name('android-ndk-semops.json'), ndk_semops, 'System V semaphore operations'),
     'mappings': (REPORT.with_name('android-ndk-mappings.json'), ndk_mappings, 'private memory mappings'),
@@ -793,6 +804,11 @@ def content(report, scorecard):
             'including the first unmatched byte and field changes on failure.</p>'
             f'<p>Shell commands on {measured["system"]} use the host shell. The checks distinguish '
             'normal exit codes from termination by SIGHUP, SIGKILL and SIGTERM.</p>'
+            f'<p>Shared memory on {measured["segments"]} checks 31 cases per target, including immediate '
+            'visibility through distinct pointers, permissions and detach. Bionic timings include private namespace setup. '
+            f'On {measured["shmctl"]}, 11 controls check metadata, removal and key reuse. '
+            'The i686 control passed only 1 of 11 cases and remains unverified. '
+            'ZX attachments share data within one C image.</p>'
             f'<p>Semaphore controls on {measured["semctl"]} check all 36 changes and error cases. '
             f'Queue controls on {measured["msgctl"]} check 24 metadata, capacity and removal cases. '
             'The i686 reference passed only 6 of 36 and 4 of 24 respectively on this kernel. '

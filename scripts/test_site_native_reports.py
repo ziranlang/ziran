@@ -274,10 +274,20 @@ class NativeReports(unittest.TestCase):
                      if row != old and row['id'].split('/')[0] in site_ndk.targets.HOST]
         self.assertEqual(additions, original['results'])
 
+    def test_ndk_segments_require_both_host_targets(self):
+        prior = json.loads(site_ndk.REPORT.read_text())['results']
+        path, probe, _ = site_ndk.CAPTURES['segments']
+        report = json.loads(path.read_text())
+        self.assertEqual(report['abis'], list(site_ndk.targets.HOST))
+        self.assertEqual(len(report['results']), 6)
+        for abis in ([site_ndk.targets.X64], [*site_ndk.targets.HOST, site_ndk.targets.ARM]):
+            with self.assertRaisesRegex(ValueError, 'private x86'):
+                site_ndk.merge_capture(prior, dict(report, abis=abis), probe)
+
     def test_ndk_ipc_controls_require_both_references_and_credit_only_valid_results(self):
         prior = json.loads(site_ndk.REPORT.read_text())['results']
         x86, x64 = site_ndk.targets.HOST
-        for key, passed, total in [('semctl', 6, 36), ('msgctl', 4, 24)]:
+        for key, passed, total in [('semctl', 6, 36), ('msgctl', 4, 24), ('shmctl', 1, 11)]:
             path, probe, _ = site_ndk.CAPTURES[key]
             report = json.loads(path.read_text())
             self.assertEqual(report['abis'], [x64])
@@ -303,7 +313,7 @@ class NativeReports(unittest.TestCase):
             'filenames', 'priorities', 'randomdraws', 'randomflags', 'questions', 'loc',
             'pathlimits', 'hostnames', 'deflate', 'inflate', 'codetables', 'trees', 'time64', 'pathparts', 'aeabi', 'cxxabi', 'volumes', 'nodes', 'metadata', 'watchqueues', 'watchadd',
             'sigdelivery', 'processkill', 'messages', 'msgctl', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
-            'logins', 'intervals', 'mappings', 'semops', 'semctl', 'system', 'interfaces', 'ttypairs', 'ttycontrols',
+            'logins', 'intervals', 'mappings', 'semops', 'semctl', 'segments', 'shmctl', 'system', 'interfaces', 'ttypairs', 'ttycontrols',
             'alignment', 'prctl', 'schedset', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
             'rrtext', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
         ):
@@ -353,6 +363,10 @@ class NativeReports(unittest.TestCase):
                 headers.extend(['__strptime.h', 'strings.h', 'ctype.h', 'locale.h', '__locale.h'])
             if key == 'system':
                 headers.extend(('compiled_main.c', 'stdlib.h', 'signal.h', '__signal_core.h', 'stdio.h', 'errno.h'))
+            if key in ('segments', 'shmctl'):
+                headers.extend(('compiled_main.c', 'sys/ipc.h', 'sys/shm.h', '__identity.h', '__filesystem.h',
+                                '__sysconf.h', '__aligned.h', '__signal_core.h', '__signal_mask.h', '__signal_queue.h',
+                                'sched.h', 'unistd.h', 'errno.h', *probe.MODULE_INPUTS))
             if key in ('semops', 'semctl'):
                 headers.extend(('compiled_main.c', 'sys/ipc.h', 'sys/sem.h', '__identity.h', '__filesystem.h',
                                 'sched.h', 'time.h', '__clock_wait.h', 'errno.h', *probe.MODULE_INPUTS))

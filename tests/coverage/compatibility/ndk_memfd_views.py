@@ -80,6 +80,34 @@ def checks():
         p[page * 4 - 1] = 91;
         ok = p[0] == 7 && !p[page] && pread(fd, &byte, 1, page * 4 - 1) == 1 && byte == 91;
         if (munmap(p, 4 * page)) return 56;''' + end
+    # The mapped bytes after EOF are outside pread until a later extension.
+    # Shrinking or truncating to the same size discards the unused suffix.
+    for name, label, operation, expected in (
+            ('ftruncate', 'extend directly', 'ftruncate(other, page * 2)', (21, 77, 51, 90)),
+            ('ftruncate', 'shrink inside page then extend', 'ftruncate(other, 5) || ftruncate(other, page)',
+             (21, 0, 0, 0)),
+            ('ftruncate', 'shrink to zero then extend', 'ftruncate(other, 0) || ftruncate(other, page)',
+             (0, 0, 0, 0)),
+            ('ftruncate', 'repeat length then extend', 'ftruncate(other, 11) || ftruncate(other, page)',
+             (21, 77, 0, 0)),
+            ('pwrite', 'grow through positioned write', 'pwrite(other, "x", 1, page + 1) != 1',
+             (21, 77, 51, 90)),
+            ('madvise', 'drop view then extend', 'madvise(a, page, MADV_DONTNEED) || ftruncate(other, page)',
+             (21, 77, 51, 90))):
+        x, y, z, last = expected
+        yield name, 'dirty partial page, ' + label, start + f'''
+            int other = dup(fd);
+            if (other < 0 || ftruncate(fd, 11)) return 64;
+            unsigned char *a = mmap(NULL, 2 * page, RW, MAP_SHARED, fd, 0);
+            unsigned char *b = mmap(NULL, page, PROT_READ, MAP_SHARED, other, 0);
+            if (a == MAP_FAILED || b == MAP_FAILED) return 65;
+            a[1] = 21; a[9] = 77; a[14] = 51; a[page - 1] = 90;
+            unsigned char bytes[16] = {{0}};
+            ok = b[14] == 51 && b[page - 1] == 90 && pread(fd, bytes, sizeof bytes, 0) == 11 && !bytes[14];
+            if ({operation}) return 66;
+            ok = ok && pread(fd, bytes, sizeof bytes, 0) == 16 && bytes[1] == {x} && bytes[9] == {y} &&
+                 bytes[14] == {z} && !memcmp(bytes, a, 16) && !memcmp(a, b, page) && a[page - 1] == {last};
+            if (close(other) || munmap(a, 2 * page) || munmap(b, page)) return 67;''' + end
     for prot in ('PROT_READ', 'RW'):
         yield 'fcntl', 'write seal waits for last shared page ' + prot, start + f'''
             char *p = mmap(NULL, page * 2, {prot}, MAP_SHARED, fd, 0);

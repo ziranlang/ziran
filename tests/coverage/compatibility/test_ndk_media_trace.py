@@ -39,7 +39,7 @@ class MediaTrace(unittest.TestCase):
                 trace.trace_pcm(changed)
 
     def test_all_cases_in_original_order_without_changing_probe(self):
-        for ref, count in ((trace.extractor, 32), (trace.datasource, 17), (trace.g711, 44)):
+        for ref, count in ((trace.extractor, 32), (trace.datasource, 24), (trace.g711, 44)):
             original = ref.device_program()
             with self.subTest(probe=ref.__name__):
                 guest = trace.program(ref)
@@ -72,6 +72,6 @@ class MediaTrace(unittest.TestCase):
         for text in ('', 'begin 0\nend 1 1', 'begin 0\nbegin 0', 'end 0 1', 'begin 0\nend 0 2'):
             with self.subTest(text=text), redirect_stdout(io.StringIO()), self.assertRaises(ValueError):
                 trace.describe(trace.datasource, text)
-        lines = ''.join(f'begin {i}\nend {i} {int(i != 7)}\n' for i in range(17))
+        lines = ''.join(f'begin {i}\nend {i} {int(i != 7)}\n' for i, _ in enumerate(trace.cases(trace.datasource)))
         with redirect_stdout(io.StringIO()), self.assertRaisesRegex(ValueError, r'Failed trace cases: \[7\]'):
             trace.describe(trace.datasource, lines)

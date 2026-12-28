@@ -2,15 +2,18 @@
 
 import sys
 import ndk_io
+import ndk_mappings
 
 SUITES = (sys.modules[__name__],)
-INPUTS = (ndk_io,)
+INPUTS = (ndk_io, ndk_mappings)
+MODULE_INPUTS = ndk_mappings.MODULE_INPUTS
 LIBRARIES = {}
 
 
 def declarations():
     yield '''#include <fcntl.h>
 #include <sys/socket.h>
+#include <sys/mman.h>
 #include <unistd.h>
 
 /* Three slots leave room to test partial delivery, including on LP64 where
@@ -85,6 +88,23 @@ def checks():
                  read_byte(got[0], 'a') && read_byte(file, 'b') && read_byte(got[2], 'c') && read_byte(got[1], 'd') &&
                  !close(got[0]) && !close(got[1]) && !close(got[2]);
             if (close(file)) return 35;'''),
+        ('recvmsg', 'passed memfd retains mappings and write seals', '''
+            size_t page = getpagesize();
+            int file = memfd_create("passed", MFD_CLOEXEC | MFD_ALLOW_SEALING);
+            if (file < 0 || ftruncate(file, page)) return 38;
+            char *a = mmap(NULL, page, PROT_READ | PROT_WRITE, MAP_SHARED, file, 0);
+            if (a == MAP_FAILED || give(s[0], "map", &file, 1) != 3 || close(file)) return 39;
+            a[7] = 'q';
+            if (!take(s[1], "map", MSG_CMSG_CLOEXEC, 1, 1, 0, got)) return 40;
+            int fd = got[0];
+            char *b = mmap(NULL, page, PROT_READ, MAP_SHARED, fd, 0);
+            if (b == MAP_FAILED) return 41;
+            ok = b[7] == 'q' && pwrite(fd, "ab", 2, 6) == 2 && a[6] == 'a' && a[7] == 'b' &&
+                 !fcntl(fd, F_ADD_SEALS, F_SEAL_FUTURE_WRITE) && pwrite(fd, "c", 1, 6) == -1 && errno == EPERM;
+            a[6] = 'z';
+            if (close(fd) || munmap(a, page)) return 42;
+            ok = ok && b[6] == 'z' && b[7] == 'b';
+            if (munmap(b, page)) return 43;'''),
         ('sendmsg', 'bad second descriptor queues nothing', '''
             int files[] = {p[1], -1};
             char data = 0;

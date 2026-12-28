@@ -97,7 +97,7 @@ class MediaConsumers(unittest.TestCase):
                 reference.check_symbols(address, imports, *args)
 
     def test_complete_and_passing_output_required(self):
-        for suite, count in ((wave, 32), (callbacks, 17), (g711, 44)):
+        for suite, count in ((wave, 32), (callbacks, 24), (g711, 44)):
             with self.subTest(suite=suite.__name__):
                 self.check_output(suite, count)
 

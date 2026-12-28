@@ -3,6 +3,8 @@
 from struct import pack
 
 
+# TRAILING bytes outside the RIFF extent permit one full 2 KiB cache fill
+# at the last packet boundary. They must never appear in the packet.
 # More than one WAV packet. Each stream has different bytes at every position.
 FRAMES = 16384 + 71
 RATE = 8000
@@ -15,12 +17,14 @@ def declarations():
     header = pack('<4sI4s4sIHHIIHH4sI', b'RIFF', 36 + 2 * FRAMES, b'WAVE', b'fmt ', 16,
                   1, 1, RATE, 2 * RATE, 2, 16, b'data', 2 * FRAMES)
     yield 'static const uint8_t header[] = {' + ','.join(map(str, header)) + '};'
-    yield f'enum {{ BYTES = {2 * FRAMES}, FIRST = 32768 }};'
+    yield f'enum {{ BYTES = {2 * FRAMES}, FIRST = 32768, TRAILING = 2048 - (BYTES - FIRST) }};'
     yield '''
 /* Android may dispatch callbacks from another thread. Synchronize the
  * observations without making any assumption about the number of reads. */
 typedef struct {
     unsigned seed;
+    size_t trailing, limit;
+    int reached_end;
     int reads, sizes, unknown_sizes, closes, wrong;
 } Stream;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
@@ -39,8 +43,13 @@ static ssize_t supply(void *opaque, off64_t offset, void *buffer, size_t n) {
     uint8_t *out = buffer;
     observe(&s->reads, 1);
     if (!n) return 0;
-    if (offset < 0 || offset >= (off64_t)(sizeof header + BYTES)) return -1;
-    size_t pos = (size_t)offset, left = sizeof header + BYTES - pos;
+    size_t extent = sizeof header + BYTES + s->trailing;
+    if (offset < 0 || offset >= (off64_t)extent) {
+        observe(&s->reached_end, 1);
+        return -1;
+    }
+    size_t pos = (size_t)offset, left = extent - pos;
+    if (s->limit && n > s->limit) n = s->limit;
     if (n > left) n = left;
     for (size_t i = 0; i < n; ++i, ++pos)
         out[i] = pos < sizeof header ? header[pos] : value(s->seed, pos - sizeof header);
@@ -54,7 +63,7 @@ static ssize_t unavailable(void *opaque, off64_t offset, void *buffer, size_t n)
 static ssize_t length(void *opaque) {
     Stream *s = opaque;
     observe(&s->sizes, 1);
-    return sizeof header + BYTES;
+    return sizeof header + BYTES + s->trailing;
 }
 static ssize_t unknown(void *opaque) {
     Stream *s = opaque;
@@ -91,6 +100,10 @@ static int packet(AMediaExtractor *e, unsigned seed, size_t start, size_t n) {
         out[0] != 191 || out[n + 1] != 93) return 0;
     for (size_t i = 0; i < n; ++i) if (out[i + 1] != value(seed, start + i)) return 0;
     return 1;
+}
+static int missing_tail(AMediaExtractor *e, Stream *s) {
+    uint8_t tail[BYTES - FIRST];
+    return AMediaExtractor_readSampleData(e, tail, sizeof tail) == -1 && observe(&s->reached_end, 0);
 }
 static int first(AMediaExtractor *e, Stream *s) {
     return AMediaExtractor_selectTrack(e, 0) == AMEDIA_OK && packet(e, s->seed, 0, FIRST);
@@ -135,6 +148,7 @@ def checks():
         e = bind_stream(src);
         ok = first(e, &a) && !observe(&a.wrong, 0) && observe(&a.reads, 0) > 0;''')
     yield check('AMediaDataSource_setReadAt', 'snapshot survives changes and handle deletion', '''
+        a.trailing = TRAILING;
         e = bind_stream(src);
         AMediaDataSource_setReadAt(src, unavailable);
         AMediaDataSource_delete(src);
@@ -153,6 +167,7 @@ def checks():
              !observe(&a.reads, 0) && !AMediaExtractor_getTrackCount(e);''')
     for callback, count, unused in (('length', 'sizes', 'unknown_sizes'), ('unknown', 'unknown_sizes', 'sizes')):
         yield check('AMediaDataSource_setGetSize', callback + ' reported by selected callback', f'''
+            a.trailing = TRAILING;
             AMediaDataSource_setGetSize(src, {callback});
             e = bind_stream(src);
             ok = first(e, &a) && observe(&a.{count}, 0) > 0 && !observe(&a.{unused}, 0) &&
@@ -182,6 +197,7 @@ def checks():
         ok = ok && AMediaExtractor_setDataSourceCustom(e, src) == AMEDIA_OK &&
              first(e, &b) && !observe(&a.closes, 0);''')
     yield check('AMediaExtractor_setDataSourceCustom', 'two packets and end of stream', '''
+        a.trailing = TRAILING;
         e = bind_stream(src);
         ok = AMediaExtractor_getTrackCount(e) == 1 && first(e, &a) &&
              AMediaExtractor_advance(e) && AMediaExtractor_getSampleTime(e) == 2048000 &&
@@ -190,6 +206,7 @@ def checks():
              AMediaExtractor_seekTo(e, 0, AMEDIAEXTRACTOR_SEEK_NEXT_SYNC) == AMEDIA_OK &&
              packet(e, a.seed, 0, FIRST);''')
     yield check('AMediaExtractor_setDataSourceCustom', 'seek and replay cached packet', '''
+        a.trailing = TRAILING;
         e = bind_stream(src);
         ok = first(e, &a) && AMediaExtractor_seekTo(e, 2000000, AMEDIAEXTRACTOR_SEEK_CLOSEST_SYNC) == AMEDIA_OK &&
              packet(e, a.seed, 32000, BYTES-32000);
@@ -216,3 +233,40 @@ def checks():
         if (AMediaExtractor_delete(other) || AMediaExtractor_delete(e)) return 88;
         e = NULL;
         ok = ok && observe(&a.closes, 0) == 2;''')
+
+    # Android 9 reads ahead on a small miss. Reaching callback EOF (-1)
+    # before that fill completes discards the partial transfer. Keep both
+    # the exact unpadded sources and successful packet and replay checks.
+    yield check('AMediaDataSource_setReadAt', 'unpadded snapshot reaches callback EOF after deletion', '''
+        e = bind_stream(src);
+        AMediaDataSource_setReadAt(src, unavailable);
+        AMediaDataSource_delete(src);
+        src = NULL;
+        ok = first(e, &a) && AMediaExtractor_advance(e) &&
+             missing_tail(e, &a) && !observe(&a.wrong, 0) && !observe(&a.closes, 0);''')
+    for callback, count in (('length', 'sizes'), ('unknown', 'unknown_sizes')):
+        yield check('AMediaDataSource_setGetSize', callback + ' with unpadded final packet', f'''
+            AMediaDataSource_setGetSize(src, {callback});
+            e = bind_stream(src);
+            ok = first(e, &a) && observe(&a.{count}, 0) && AMediaExtractor_advance(e) &&
+                 missing_tail(e, &a);''')
+    yield check('AMediaExtractor_setDataSourceCustom', 'unpadded tail has no second timestamp', '''
+        e = bind_stream(src);
+        ok = first(e, &a) && AMediaExtractor_advance(e) && AMediaExtractor_getSampleTime(e) == -1 &&
+             observe(&a.reached_end, 0);''')
+    yield check('AMediaExtractor_setDataSourceCustom', 'seek into unpadded tail reaches end of stream', '''
+        e = bind_stream(src);
+        ok = first(e, &a) &&
+             AMediaExtractor_seekTo(e, 2000000, AMEDIAEXTRACTOR_SEEK_CLOSEST_SYNC) == AMEDIA_ERROR_END_OF_STREAM &&
+             observe(&a.reached_end, 0);''')
+    yield check('AMediaDataSource_setReadAt', 'one byte short of a full cache fill', '''
+        a.trailing = TRAILING - 1;
+        e = bind_stream(src);
+        ok = first(e, &a) && AMediaExtractor_advance(e) &&
+             missing_tail(e, &a);''')
+    yield check('AMediaDataSource_setReadAt', 'short transfers fill the cache and preserve packet limits', '''
+        a.trailing = TRAILING;
+        a.limit = 503;
+        e = bind_stream(src);
+        ok = first(e, &a) && AMediaExtractor_advance(e) && packet(e, a.seed, FIRST, BYTES-FIRST) &&
+             AMediaExtractor_advance(e) && !AMediaExtractor_advance(e);''')

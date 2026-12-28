@@ -575,8 +575,10 @@ the ARMv7 link. It does not publish a measurement.
 
 Run `python3 -B tests/coverage/compatibility/ndk_rights.py` to check `sendmsg`
 and `recvmsg` with `SCM_RIGHTS` on streams, datagrams and sequenced packets.
-The 27 cases exercise descriptor reuse, shared offsets, close-on-exec flags,
+The 30 cases exercise descriptor reuse, shared offsets, close-on-exec flags,
 peeking, truncation, invalid descriptors and release of queued pipe writers.
+Each socket type also passes a mapped memfd. The receiver can seal future
+writes while the sender’s existing writable view remains usable.
 The reference runs on i686 and x86-64 and checks the ARMv7 link. Both exports
 already have socket measurements. These cases add no inventory credit.
 
@@ -1156,9 +1158,11 @@ They do not test shared mappings or access to unmapped or protected bytes.
 
 ## Shared file mappings and vector transfers
 
-Run `python3 -B tests/coverage/compatibility/ndk_memfd_views.py` to check ten
+Run `python3 -B tests/coverage/compatibility/ndk_memfd_views.py` to check 16
 shared mapping cases. They compare writes through two views and a descriptor,
 partial pages, shrink and regrowth, write seals and permission changes.
+Writes beyond EOF in a mapped partial page become readable when the file
+grows. Truncation to the current size or a smaller size clears the suffix.
 
 Run `python3 -B tests/coverage/compatibility/ndk_self_vectors.py` to check
 `process_vm_readv` and `process_vm_writev` within the calling process. Each
@@ -1816,10 +1820,10 @@ Traces include extra output, are untimed and cannot serve as coverage receipts.
 
 The API 28 Moto passed the first 17 descriptor checks, failed the 24-bit
 stereo check before the packet read and timed out during the 32-bit check.
-Five of 17 callback checks failed. The first packet matched, but three reads
-of the last 142 bytes returned −1, the second timestamp was missing and a
-seek to the last 910 bytes returned `AMEDIA_ERROR_END_OF_STREAM`. Neither
-probe contributes coverage.
+Five of the original 17 callback checks failed. The first packet matched.
+Three reads of the last 142 bytes returned −1, the second timestamp was
+missing and a seek to the last 910 bytes returned `AMEDIA_ERROR_END_OF_STREAM`.
+Neither probe contributes coverage.
 
 `python3 -B tests/coverage/compatibility/ndk_extractor_reference.py` checks
 calls and imports for 14 ARMv7 `libmediandk.so` exports. The 32 checks use a
@@ -1837,12 +1841,15 @@ and format accessors earn no coverage here. This probe covers local PCM
 WAV files only. It does not exercise compressed audio, video or network I/O.
 
 `python3 -B tests/coverage/compatibility/ndk_datasource_reference.py` checks
-ARMv7 linkage for the `datasource` program in the same driver. Its 17 checks
+ARMv7 linkage for the `datasource` program in the same driver. Its 24 checks
 exercise seven API 28 exports with in-memory PCM WAV streams. Each extractor
 retains its own callbacks and user data pointer. The caller keeps the data
 alive until the extractor closes the stream. The checks observe callback
 replacement, unknown lengths, failed reads, seeking and replay across packet
-boundaries. They observe extractor deletion through the close callback.
+boundaries. The checks distinguish a complete 2 KiB read-ahead from EOF
+after a short fill, including a fill one byte short. Extra bytes outside the
+RIFF extent support the full fill and must stay outside the final packet.
+The checks observe extractor deletion through the close callback.
 Deleting the settings handle is cleanup and earns no coverage. Both input
 paths use the same WAV parser and retain one packet until advance or seek.
 

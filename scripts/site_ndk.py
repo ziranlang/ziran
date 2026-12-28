@@ -110,6 +110,7 @@ try:
     import ndk_rawcalls
     import ndk_rawsignals
     import ndk_rawsockets
+    import ndk_rawfds
     import ndk_rawwaits
     import ndk_back
     import ndk_filenames
@@ -167,7 +168,7 @@ def validate(report, *, probe=None):
     system_reference = SYSTEM_REFERENCES.get(probe)
     lp32_header = {ndk_time64: 'time64.h', ndk_pathparts: 'libgen.h'}.get(probe)
     lp32 = lp32_header is not None or probe in (ndk_pagealloc, ndk_rawcalls, ndk_rawsignals,
-                                               ndk_rawsockets, ndk_rawwaits)
+                                               ndk_rawsockets, ndk_rawwaits, ndk_rawfds)
     controls = probe in (ndk_msgctl, ndk_semctl, ndk_shmctl)
     if 'i686_ipc_diagnostic' in report and (not controls or abis != [targets.X64]):
         raise ValueError('Unexpected i686 IPC diagnostic')
@@ -240,6 +241,10 @@ def validate(report, *, probe=None):
                 expected.update(('android_system.py', 'media/NdkMediaFormat.h', 'media/NdkMediaError.h', 'stdbool.h'))
         elif probe is ndk_aeabi:
             expected.update(('android_lp32.py', '__aeabi.h', 'compiled_main.c', 'stddef.h', 'string.h'))
+        elif probe is ndk_rawfds:
+            expected.update(('android_lp32.py', 'compiled_main.c', 'unistd.h', 'errno.h', 'sys/socket.h', 'sys/ioctl.h',
+                             'fcntl.h', '__descriptors.h', '__fd_channels.h', '__fd_io.h', '__fd_socket.h',
+                             '__terminal.h', '__socket_messages.h'))
         elif probe is ndk_rawsockets:
             expected.update(('android_lp32.py', 'compiled_main.c', 'unistd.h', 'errno.h', 'sys/socket.h', 'sys/un.h',
                              'fcntl.h', '__descriptors.h', '__fd_channels.h', '__fd_io.h', '__fd_socket.h',
@@ -271,7 +276,7 @@ def validate(report, *, probe=None):
             ndk_finalizers, ndk_environment, ndk_environ, ndk_memfd, *SOCKETS_PROBES, ndk_accounts, ndk_numeric,
             ndk_services, ndk_diagnostics, ndk_err, ndk_errx, ndk_verr, ndk_verrx, ndk_zones,
             ndk_calendar, ndk_time64, ndk_pathparts, ndk_pagealloc, ndk_rawcalls, ndk_rawsignals,
-            ndk_rawsockets, ndk_rawwaits, ndk_aeabi,
+            ndk_rawsockets, ndk_rawwaits, ndk_rawfds, ndk_aeabi,
             ndk_back, ndk_filenames, ndk_priorities, ndk_randomdraws,
             ndk_randomflags, ndk_questions, ndk_loc, ndk_pathlimits, ndk_hostnames, ndk_deflate,
             ndk_inflate, ndk_cxxabi, ndk_nodes, ndk_metadata, *NOTIFY_PROBES, *SENDERS_PROBES, ndk_messages, ndk_msgctl,

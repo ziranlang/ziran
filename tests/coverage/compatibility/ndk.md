@@ -1137,6 +1137,22 @@ read-write anonymous and file mappings, including retained inodes,
 page rounding, holes, growth, relocation, discard and error reporting.
 They do not test shared mappings or access to unmapped or protected bytes.
 
+## Shared file mappings and vector transfers
+
+Run `python3 -B tests/coverage/compatibility/ndk_memfd_views.py` to check ten
+shared mapping cases. They compare writes through two views and a descriptor,
+partial pages, shrink and regrowth, write seals and permission changes.
+
+Run `python3 -B tests/coverage/compatibility/ndk_self_vectors.py` to check
+`process_vm_readv` and `process_vm_writev` within the calling process. Each
+function has 31 cases covering uneven vector lengths, overlapping tables,
+the vector count limit, missing buffers, page protection, shared aliases and
+file truncation. Each short transfer must preserve all untouched bytes.
+
+Both commands use the static i686 and x86-64 Bionic references and check the
+ARMv7 link. They run without the phone and publish no measurements. Neither
+program transfers data to or from a different process.
+
 ## Stack trace references
 
 `python3 -B tests/coverage/compatibility/ndk_execinfo.py` checks `backtrace`,

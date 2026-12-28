@@ -18,6 +18,15 @@ For a standalone reference check run `python3 -m unittest discover -s tests/cove
 These host checks cover selected framework logic. They do not exercise device
 services, ART, class initialization of the complete framework, or a Moto build.
 
+`boot_dispatch.py` checks 107 public interface methods across eight types
+needed during JVM startup. Android's complete source interfaces replace the
+host definitions in `java.base`. Each synthetic receiver compiles against
+`android.jar`. The check verifies loaded class origins, `invokeinterface`
+descriptors and order, argument values, receiver state and results. Some
+methods declared abstract by the SDK jar have default implementations in
+Android's sources. The probes exercise the application overrides only.
+These reference checks add no timed coverage on their own.
+
 ## Timed comparisons
 
 From the SDK checkout, run each command separately on a quiet host.

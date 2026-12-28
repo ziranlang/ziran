@@ -129,6 +129,19 @@ function clock(op: unknown, id: unknown, seconds: unknown, nanos: unknown) {
   }
 }
 
+// Match the process service snapshot used by native command-line images.
+export function nodeValueService(name: string, request: unknown) {
+  if (
+    name === "process" &&
+    request !== null &&
+    typeof request === "object" &&
+    "fact" in request &&
+    request.fact === "environment"
+  ) {
+    return { ...process.env };
+  }
+}
+
 export function nodeNative(name: string) {
   if (process.platform === "linux") {
     if (name === "host.machine") {

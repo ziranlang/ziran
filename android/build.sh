@@ -919,6 +919,18 @@ fi
 if [ "$COMPRESSION" = maximum ] && [ "$RUNNER" != 1 ]; then
     mkdir -p "$BUILD/apk/assets"
     mv "$BUILD/assets/app.zx" "$BUILD/apk/assets/app.zx"
+    # Keep embedded model meshes in the same maximum Deflate pass as the image.
+    python3 - "$BUILD" <<'PYMODELS'
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+for model in (root / 'assets').rglob('*.vrm'):
+    if model.is_file():
+        target = root / 'apk' / model.relative_to(root)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        model.rename(target)
+PYMODELS
 fi
 
 "$BT/aapt2" compile --dir android/res -o "$BUILD/zx-resources.zip"
@@ -1010,7 +1022,7 @@ if [ "$COMPRESSION" = maximum ]; then
         done
     done
     if [ "$RUNNER" != 1 ]; then
-        set -- assets/app.zx "$@"
+        set -- assets/app.zx '-ir!*.vrm' "$@"
     fi
     (cd "$BUILD/apk" && "$ZIP_MAX" a -tzip -mm=Deflate -mx=9 -mmt=1 -bso0 \
         ../ziran-unsigned.apk "$@")

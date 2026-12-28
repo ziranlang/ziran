@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import vm from "node:vm";
+import { scriptProgram } from "../conformance/scripts.ts";
 import { commands } from "./commands.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
@@ -53,4 +54,25 @@ test("literal JavaScript parses strict directives within their own function", ()
     print: (line: string) => lines.push(line)
   });
   assert.equal(run(body), lines.join("\n") + "\n");
+});
+
+test("noStrict Test262 scripts retain bindings, directives and completion checks", () => {
+  const helpers = "let __checks = 0;";
+  const source = `function eval() { return 7; }
+    if (eval() !== 7) throw Error("wrong binding");
+    __checks++;`;
+  const script = (body: string) =>
+    scriptProgram({ source: body, strict: false }, helpers);
+  assert.equal(run(script(source)), "1\n");
+  assert.throws(() => run(script(`"use strict";\n${source}`)), /SyntaxError/);
+  assert.throws(() => run(scriptProgram({ source, strict: true }, helpers)), /TS1100/);
+  assert.throws(
+    () => run(script(`${source} throw Error("after the check");`)),
+    /after the check/
+  );
+  const asyncProgram = scriptProgram(
+    { source: `${source} $DONE();`, strict: false, async: true },
+    helpers
+  );
+  assert.equal(run(asyncProgram), "Test262:AsyncTestComplete:1\n");
 });

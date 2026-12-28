@@ -169,5 +169,17 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
   const after = item.collector
     ? 'if (!__collected) throw Error("Missing Test262 collection");\n'
     : "";
-  return `${before}${host}\n${done}\n${helpers}\n${scriptBody(item)}\n${after}${item.async ? "" : "print(__checks);"}`;
+  const program = `${before}${host}\n${done}\n${helpers}\n${scriptBody(item)}\n${after}${item.async ? "" : "print(__checks);"}`;
+  // A module entry would impose strict grammar on every nested function.
+  // Compile the complete noStrict program as a literal Function with its own
+  // directive prologue. Graph entries need the module loader's import context.
+  if (item.strict !== false || item.module || item.dependencies) {
+    return program;
+  }
+  const bindings = ["print", "createRealm"];
+  if (item.collector) {
+    bindings.push("__collectHeap");
+  }
+  const parameters = bindings.map((name) => JSON.stringify(name));
+  return `Function(${parameters.join(", ")}, ${JSON.stringify(program)})(${bindings.join(", ")});`;
 }

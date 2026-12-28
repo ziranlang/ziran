@@ -7,6 +7,8 @@ import android.os.Build;
 import android.view.View;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import java.util.ArrayList;
+import java.util.List;
 
 /** One-shot platform results shared by optional Java service providers. */
 public abstract class ResultActivity extends Activity implements ResultHost {
@@ -65,6 +67,20 @@ public abstract class ResultActivity extends Activity implements ResultHost {
     }
 
     private final Results results = new Results();
+    private List<Intent> newIntents = new ArrayList<>();
+
+    /** Keeps an intent that reached this open activity until its program reads it. */
+    protected final void keepNewIntent(Intent intent) {
+        newIntents.add(intent);
+    }
+
+    /** Hands over the kept intents in delivery order. Call on the UI thread. */
+    public final List<Intent> takeNewIntents() {
+        List<Intent> taken = newIntents;
+        newIntents = new ArrayList<>();
+        return taken;
+    }
+
     public int registerResult(Result result) {
         return results.register(result);
     }

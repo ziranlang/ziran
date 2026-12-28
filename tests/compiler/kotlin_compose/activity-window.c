@@ -9,9 +9,17 @@
 void zx_native_bind(ZxRuntime *);
 void zx_private_storage_prepare(ZxRuntime *, void *);
 
+static const char *arrival;
+
 static ZxValue intent(ZxRuntime *r, void *data, ZxValue request) {
   unsigned *starts = data;
   char *body = zx_to_utf8(r, request);
+  if (!strcmp(body, "{\"op\":\"newIntents\"}")) {
+    free(body);
+    const char *reply = arrival ? arrival : "{\"ok\":true,\"intents\":[]}";
+    arrival = NULL;
+    return zx_utf8(r, reply);
+  }
   assert(!strcmp(body, "{\"op\":\"currentIntent\"}"));
   free(body);
   ++*starts;
@@ -76,6 +84,14 @@ int main(int argc, char **argv) {
     render(r, view, "search:search");
     assert(zx_truth(zx_call(r, handler, &back, 1)));
     render(r, view, "search:show");
+    /* An open window reads the intents that arrived before it resumed. */
+    arrival =
+        "{\"ok\":true,\"intents\":[{\"action\":\"first\"},{\"action\":\"last\"}]}";
+    r->window_state(r, "background");
+    render(r, view, "search:show");
+    r->window_state(r, "active");
+    render(r, view, "search:last");
+    assert(!arrival);
     assert(starts == i);
     r->window_state(r, "destroyed");
     assert(!zx_truth(zx_call(r, handler, &back, 1)));

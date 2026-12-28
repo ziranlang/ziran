@@ -212,3 +212,172 @@ function reflectedAttributes(p: Probes) {
     );
   }
 }
+
+export function extraReflection(p: Probes) {
+  const { run, group } = browserProbes(p);
+  const el = `const e=document.createElement('div');`;
+  group("ElementContentEditable", el, {
+    contentEditable: `
+      print(e.contentEditable);
+      e.contentEditable='TrUe';
+      print(e.contentEditable,e.getAttribute('contenteditable'));
+      e.contentEditable='INHERIT';
+      print(e.contentEditable,e.hasAttribute('contenteditable'));
+      e.setAttribute('contenteditable','plaintext-only');
+      print(e.contentEditable);
+      try { e.contentEditable='bad'; } catch(err) {
+        const problem=err as DOMException;
+        print(problem.name,problem.code,err instanceof SyntaxError,e.contentEditable);
+      }`,
+    isContentEditable: `
+      const a=document.createElement('span');
+      e.append(a);
+      document.body.append(e);
+      print(a.isContentEditable);
+      e.setAttribute('contenteditable','');
+      print(a.isContentEditable);
+      a.setAttribute('contenteditable','false');
+      print(a.isContentEditable);
+      a.removeAttribute('contenteditable');
+      print(a.isContentEditable);`,
+    enterKeyHint: `
+      print(e.enterKeyHint==='');
+      e.enterKeyHint='Go';
+      print(e.getAttribute('enterkeyhint'),e.enterKeyHint);
+      e.setAttribute('enterkeyhint','invalid');
+      print(e.enterKeyHint==='');`,
+    inputMode: `
+      print(e.inputMode==='');
+      e.inputMode='TeL';
+      print(e.getAttribute('inputmode'),e.inputMode);
+      e.setAttribute('inputmode','email');
+      print(e.inputMode);
+      e.inputMode='bad';
+      print(e.inputMode==='');`
+  });
+  for (const [kind, tag] of [
+    ["Anchor", "a"],
+    ["Script", "script"],
+    ["Title", "title"]
+  ]) {
+    run(
+      "HTML" + kind + "Element.text",
+      `
+        const e=document.createElement('${tag}');
+        e.append('one');
+        const span=document.createElement('span');
+        span.textContent='two';
+        e.append(span);
+        e.append('three');
+        print(e.text);
+        e.text='new';
+        print(e.textContent,e.childNodes.length,e.hasAttribute('text'));
+        e.text=null as unknown as string;
+        print(JSON.stringify(e.text));`
+    );
+  }
+  group("PopoverTargetAttributes", `const b=document.createElement('button');`, {
+    popoverTargetAction: `
+      print(b.popoverTargetAction);
+      b.popoverTargetAction='hide';
+      print(b.getAttribute('popovertargetaction'));
+      b.setAttribute('popovertargetaction','SHOW');
+      print(b.popoverTargetAction);
+      b.setAttribute('popovertargetaction','unknown');
+      print(b.popoverTargetAction);`,
+    popoverTargetElement: `
+      const target=document.createElement('div');
+      target.id='p';
+      target.popover='auto';
+      document.body.append(b,target);
+      b.setAttribute('popovertarget','p');
+      print(b.popoverTargetElement===target);
+      target.remove();
+      print(b.popoverTargetElement);
+      document.body.append(target);
+      print(b.popoverTargetElement===target);`
+  });
+  run(
+    "HTMLLinkElement.disabled",
+    `
+      const e=document.createElement('link');
+      print(e.disabled);
+      e.disabled=true;
+      print(e.hasAttribute('disabled'),e.disabled);
+      e.removeAttribute('disabled');
+      print(e.disabled);`
+  );
+  run(
+    "HTMLStyleElement.disabled",
+    `
+      const e=document.createElement('style');
+      e.textContent='p{color:red}';
+      document.head.append(e);
+      print(e.disabled);
+      e.disabled=true;
+      print(e.sheet!.disabled,e.hasAttribute('disabled'));
+      e.sheet!.disabled=false;
+      print(e.disabled);`
+  );
+  for (const name of ["width", "height"]) {
+    run(
+      "HTMLInputElement." + name,
+      `
+        const e=document.createElement('input');
+        e.type='image';
+        e.${name}=123;
+        print(e.${name},e.getAttribute('${name}'));
+        e.setAttribute('${name}','42');
+        print(e.${name});
+        e.removeAttribute('${name}');
+        print(e.${name});`
+    );
+  }
+  for (const [kind, tag, key, attr] of [
+    ["Body", "body", "background", "background"],
+    ["Object", "object", "codeBase", "codebase"],
+    ["Image", "img", "lowsrc", "lowsrc"]
+  ]) {
+    run(
+      "HTML" + kind + "Element." + key,
+      `
+        const e=document.createElement('${tag}');
+        print(e.${key}==='');
+        e.${key}='https://example.org/f';
+        print(e.getAttribute('${attr}'),e.${key});
+        e.setAttribute('${attr}','https://example.org/f/../g');
+        print(e.${key});
+        e.removeAttribute('${attr}');
+        print(e.${key}==='');`
+    );
+  }
+  run(
+    "HTMLScriptElement.async",
+    `
+      const e=document.createElement('script');
+      print(e.async,e.hasAttribute('async'));
+      e.async=false;
+      print(e.async,e.hasAttribute('async'));
+      e.setAttribute('async','false');
+      print(e.async);
+      e.removeAttribute('async');
+      print(e.async);
+      const d=document.createElement('div');
+      d.innerHTML='<script></script>';
+      print((d.firstChild as HTMLScriptElement).async);
+      const f=document.createElement('script');
+      f.setAttribute('async','');
+      f.removeAttribute('async');
+      print(f.async);
+      print((e.cloneNode() as HTMLScriptElement).async,
+          (document.createElement('script').cloneNode() as HTMLScriptElement).async,
+          (d.firstChild!.cloneNode() as HTMLScriptElement).async);
+      const n=document.createElementNS('http://www.w3.org/1999/xhtml','script');
+      print((n as HTMLScriptElement).async);`
+  );
+  run(
+    "HTMLScriptElement.supports",
+    `
+      for(const type of ['classic','module','importmap','speculationrules','CLASSIC','unknown'])print(type,HTMLScriptElement.supports(type));`
+  );
+}

@@ -104,15 +104,6 @@ static ZxValue xpath_node(ZxRuntime *r, xmlNode *node) {
   return node->_private ? handle(node->_private) : zx_void();
 }
 
-/* XPath syntax failures are DOM exceptions (legacy code 12). A language
- * SyntaxError has a different prototype and no DOM code. */
-static _Noreturn void xpath_error(ZxRuntime *r, const char *name, int code,
-                                  const char *message) {
-  ZxValue error = dom_named_error(r, name, zx_utf8(r, message));
-  put(r, error, "code", zx_number(code));
-  zx_throw(r, error);
-}
-
 /* Resolve namespace prefixes at createExpression time. Only QName tokens have a
  * single colon. Skip literals and axis separators, leaving validation to libxml. */
 static ZxValue xpath_bindings(ZxRuntime *r, ZxValue source, ZxValue resolver) {
@@ -156,11 +147,11 @@ static ZxValue xpath_bindings(ZxRuntime *r, ZxValue source, ZxValue resolver) {
       }
     }
     if (uri.type == ZX_VOID || uri.type == ZX_NULL) {
-      xpath_error(r, "NamespaceError", 14, "Unresolved XPath namespace prefix");
+      dom_exception_code(r, "NamespaceError", 14, "Unresolved XPath namespace prefix");
     }
     uri = zx_text(r, uri);
     if (!uri.heap->length) {
-      xpath_error(r, "NamespaceError", 14, "Empty XPath namespace URI");
+      dom_exception_code(r, "NamespaceError", 14, "Empty XPath namespace URI");
     }
     push(r, bindings, prefix);
     push(r, bindings, uri);
@@ -182,7 +173,7 @@ static ZxValue xpath_compile(ZxRuntime *r, ZxValue source, ZxValue resolver) {
   xmlXPathCompExpr *code = xmlXPathCompile(BAD_CAST expression);
   free(expression);
   if (!code) {
-    xpath_error(r, "SyntaxError", 12, "Invalid XPath");
+    dom_exception_code(r, "SyntaxError", 12, "Invalid XPath");
   }
   return zx_userdata(r, &xpath_code_class, code, bindings);
 }
@@ -240,7 +231,7 @@ static ZxValue xpath_run(ZxRuntime *r, ZxValue program, Node *context, unsigned 
     if (failed) {
       xmlXPathFreeContext(scope);
       xmlFreeDoc(doc);
-      xpath_error(r, "NamespaceError", 14, "Invalid XPath namespace");
+      dom_exception_code(r, "NamespaceError", 14, "Invalid XPath namespace");
     }
   }
   xmlXPathObject *value =
@@ -248,7 +239,7 @@ static ZxValue xpath_run(ZxRuntime *r, ZxValue program, Node *context, unsigned 
   xmlXPathFreeContext(scope);
   if (!value) {
     xmlFreeDoc(doc);
-    xpath_error(r, "SyntaxError", 12, "Invalid XPath");
+    dom_exception_code(r, "SyntaxError", 12, "Invalid XPath");
   }
   if (type == XP_ANY) {
     type = value->type == XPATH_NUMBER    ? XP_NUMERIC

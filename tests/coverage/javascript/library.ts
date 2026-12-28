@@ -9,7 +9,7 @@ import { domLists } from "./dom-lists.ts";
 import { windowTasks } from "./window-tasks.ts";
 import { documentStreams } from "./document-streams.ts";
 import { documents } from "./document.ts";
-import { attributes } from "./attributes.ts";
+import { attributes, extraReflection } from "./attributes.ts";
 import { canvas } from "./canvas.ts";
 import { messaging } from "./messaging.ts";
 import { offlineAudio } from "./offline-audio.ts";
@@ -87,6 +87,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   xpathNodes(probes);
   xpathEvaluators(probes);
   formRanges(probes);
+  extraReflection(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

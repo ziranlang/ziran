@@ -113,6 +113,9 @@ static void write_attribute(ZxRuntime *r, Node *node, const char *key, ZxValue i
   char *text = remove ? NULL : zx_to_utf8(r, input);
   int ok = update_attribute(node, key, text, folds_names(node));
   free(text);
+  if (ok && !remove && !strcasecmp(key, "async") && element_in(node, "script")) {
+    node->force_async = 0;
+  }
   if (ok && ((remove && !strcasecmp(key, "open") && node->modal) ||
              (!strcasecmp(key, "popover") && node->popover_open))) {
     remove_overlay(tree_root(node), node);

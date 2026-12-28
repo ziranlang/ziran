@@ -158,11 +158,17 @@ static ZxValue document_base(ZxRuntime *r, Node *doc) {
   return base;
 }
 
-static ZxValue link_part(ZxRuntime *r, Node *node, const char *name) {
-  const char *href = attribute(node, "href");
-  if (!href) {
-    return zx_utf8(r, "");
+static const char *legacy_resource_attribute(Node *node, const char *name) {
+  if (!strcmp(name, "background") && element_in(node, "body")) {
+    return "background";
   }
+  if (!strcmp(name, "lowsrc") && element_in(node, "img")) {
+    return "lowsrc";
+  }
+  return !strcmp(name, "codeBase") && element_in(node, "object") ? "codebase" : NULL;
+}
+
+static ZxValue element_url(ZxRuntime *r, Node *node, const char *href) {
   ZxValue base = element_in(node, "base") ? document_url(r, tree_root(node))
                                           : document_base(r, tree_root(node));
   char *text = zx_to_utf8(r, base);
@@ -172,7 +178,12 @@ static ZxValue link_part(ZxRuntime *r, Node *node, const char *name) {
   if (network || *href == '#' || strchr(href, ':')) {
     url = resolve_url(r, url, base);
   }
-  return url_part(r, url, name);
+  return url;
+}
+
+static ZxValue link_part(ZxRuntime *r, Node *node, const char *name) {
+  const char *href = attribute(node, "href");
+  return href ? url_part(r, element_url(r, node, href), name) : zx_utf8(r, "");
 }
 
 static ZxValue url_to_string(ZxRuntime *r, ZxValue fn, const ZxValue *args,

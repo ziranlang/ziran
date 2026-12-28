@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8494);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8512);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -399,5 +399,28 @@ test("meter, progress, output and area collections select live DOM checks", () =
     "HTMLOutputElement.defaultValue",
     "HTMLOutputElement.htmlFor",
     "HTMLMapElement.areas"
+  ]);
+});
+
+test("editing, element text and script attributes select browser checks", () => {
+  checkBrowserSelection([
+    "ElementContentEditable.contentEditable",
+    "ElementContentEditable.isContentEditable",
+    "ElementContentEditable.enterKeyHint",
+    "ElementContentEditable.inputMode",
+    "HTMLAnchorElement.text",
+    "HTMLScriptElement.text",
+    "HTMLTitleElement.text",
+    "PopoverTargetAttributes.popoverTargetAction",
+    "PopoverTargetAttributes.popoverTargetElement",
+    "HTMLLinkElement.disabled",
+    "HTMLStyleElement.disabled",
+    "HTMLInputElement.width",
+    "HTMLInputElement.height",
+    "HTMLBodyElement.background",
+    "HTMLObjectElement.codeBase",
+    "HTMLImageElement.lowsrc",
+    "HTMLScriptElement.async",
+    "HTMLScriptElement.supports"
   ]);
 });

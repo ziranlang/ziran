@@ -14,6 +14,7 @@ INPUTS = (*SUITES, ndk_io)
 ARCHIVES = {
     targets.X86: {'libstdc++.a': 'fa78b1b25c75101e852c8c73653d5fbd7a9b6d569194a97704dd6fab2551a887'},
     targets.X64: {'libstdc++.a': '078cc411c4cf4a52ee4c5d3ba9b474c5f0eb057a1f208e7b7113f4997fdf442c'},
+    targets.ARM64: {'libstdc++.a': '8bbe83eaffb3cc89be0b6e01fe148c255aa5a0accd02b76372f0aee7f1654c8d'},
     targets.ARM: {'libstdc++.a': 'ba06ce6fe8f534345dbce1b4afbb40d23b867bd267cc6c83a188bf64b0da2d01'},
 }
 

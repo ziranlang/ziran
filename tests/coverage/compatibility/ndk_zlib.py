@@ -11,6 +11,7 @@ MODULE_INPUTS = ('modules/zip/codecs.c', 'modules/zip/codecs.h', 'modules/zip/de
 ARCHIVES = {
     targets.X86: {'libz.a': '07570e89074c23ce19dacf657cec272021e8bad9790a33b1f01cb92bdbcc176c'},
     targets.X64: {'libz.a': '4d875d20e9865aa07cc99af8f9d3672a2c214579aa4fa329fc7fd8ea6dad1419'},
+    targets.ARM64: {'libz.a': '7fd7a5e2d575f93d1121fb2862bdc6930dec11b4e460b35f9dd7fd5d14a21898'},
     targets.ARM: {'libz.a': '88b640b47feac0319571f411160ef0976142d87a056f6b668cb524b9de8e241c'},
 }
 

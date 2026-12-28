@@ -14,6 +14,14 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
+Run `python3 -B tests/coverage/compatibility/ndk_arm64_reference.py` to
+cross-link the static reference programs for AArch64. Pass program names
+such as `base zlib cxxabi threadexit` to select a subset. This checks each
+export against its library in the pinned inventory, verifies the NDK archive
+hashes and checks the resulting ELF architecture. The 105 programs linked
+1,679 distinct exports. No ARM64 program was executed. This check writes
+no benchmark or coverage report.
+
 The published 111 programs cover 28,431 cases and verify 5,218 entries. The
 i686 reference accounts for 1,704 entries, x86-64 for 1,667 and ARMv7 for
 1,847. The other 13,235 entries remain unverified. The benchmark stores nine measured samples

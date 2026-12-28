@@ -13,6 +13,7 @@ from uuid import uuid4
 X86 = 'i686-linux-android'
 X64 = 'x86_64-linux-android'
 ARM = 'arm-linux-androideabi'
+ARM64 = 'aarch64-linux-android'
 HOST = (X86, X64)
 ARCHIVES = {
     X86: {
@@ -24,6 +25,11 @@ ARCHIVES = {
         'libm.a': '738000a19883f89e0e6767090625532e89d876487414eeb77f7d454d1dbe5d65',
         'libc.a': 'be982fead4075f4bfc5c545696e551d8c19a838a6ed5697f350169362be302aa',
         'libclang_rt.builtins-x86_64-android.a': '82419d3e4735288342b2042c7418c3f49e352a721f43ce3966918a835580326a',
+    },
+    ARM64: {
+        'libm.a': 'dd99450402f54803dd03cef5f4c5243d07154e392c1991c95377f50681ee36cd',
+        'libc.a': 'de7c0e37b3b16392937ca3bec76a7f4acbe3df65585b0bdbce4d1616b6d085e8',
+        'libclang_rt.builtins-aarch64-android.a': '9c94855d5c2e6db3797dc4b45fc4122927bd508944ac8ca4f4519c68a58f2ab1',
     },
     ARM: {
         'libm.a': '5a6c8f66cb70a7ee4a1fbe881a7a7a2b728cd3c9cce3918e4914588d17945c15',

@@ -8,11 +8,13 @@ import ndk_targets as targets
 ARCHIVES = {
     targets.X86: {'libdl.a': '894bd9045a2f720216da4d32f01572c7cc19bc8606767123a7c487dfee52b7ad'},
     targets.X64: {'libdl.a': 'd91f1a873cb80c55f1cc328dfd4488848fe0dfeb210c3b1385e3c2e9c7f0eae4'},
+    targets.ARM64: {'libdl.a': '767160513d20f1a88e77b798c6f7437ec46d834815a62b09c51240a8ade4d28d'},
     targets.ARM: {'libdl.a': 'f73302e061d779550052948530f4288f1152ea8068474ae00baa87d3edd22864'},
 }
 UNWIND = {
     targets.X86: ('i386', '257c98a5f45f9ddde20c18218fb39f296f0c8154415ab682e232dbe8015cb804'),
     targets.X64: ('x86_64', 'a1d9a8a7242c22c32c1ce57108f2c4f6687f4af5c0526b207e394f2099e8482a'),
+    targets.ARM64: ('aarch64', 'cee1176cb585dbd90891470f8c40ae913922515edb225698d819290fc0132787'),
     targets.ARM: ('arm', '988a54bec182e82e27083da3f4d16773c5cf4f393c9be560d9fad1665259a0b4'),
 }
 

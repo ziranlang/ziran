@@ -91,7 +91,6 @@ static ZxValue audio_add_module(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     ctx->realm = w->handle;
     ZxRuntime *child = &w->runtime;
-    zx_initialize(child);
     ZxValue tables[] = {zx_object(child, NULL, NULL, 0), zx_array(child, NULL, 0)};
     child->root = zx_array(child, tables, 2);
     ZxValue base = zx_object(child, NULL, NULL, 0);

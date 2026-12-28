@@ -22,10 +22,12 @@ const limit = args.includes("--limit")
   ? Number(args[args.indexOf("--limit") + 1])
   : Infinity;
 
+let sourceRoot = root;
+
 function run(command: string, args: string[], timeout = 120000) {
   const result = spawnSync(command, args, {
     cwd: root,
-    env: { ...process.env, ZIRAN_ROOT: root, ZIRAN_JAVA_ENUM_SDK: enumSdk },
+    env: { ...process.env, ZIRAN_ROOT: sourceRoot, ZIRAN_JAVA_ENUM_SDK: enumSdk },
     encoding: "utf8",
     timeout,
     maxBuffer: 16 * 1024 * 1024
@@ -366,12 +368,9 @@ try {
   if (!candidates.length) {
     throw Error("No Android probes selected");
   }
-  const { compiler, runner, worker, native, finish } = freeze(
-    "java",
-    root,
-    directory,
-    run
-  );
+  const frozen = freeze("java", root, directory, run, { androidSdk: true });
+  sourceRoot = frozen.sourceRoot;
+  const { compiler, runner, worker, native, finish } = frozen;
   const references: string[] = [];
   const probes: {
     id: string;
@@ -884,6 +883,7 @@ try {
         })
       ),
       capture_sha256: measurement.capture_sha256,
+      frozen_imports_sha256: measurement.frozen_imports_sha256,
       android_inputs: inputs,
       enum_sdk: measurement.enum_sdk,
       artifacts: measurement.artifacts,

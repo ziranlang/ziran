@@ -130,8 +130,13 @@ integrity without exercising APIs or adding passing credit.
   and inherited declarations receive no credit from these calls.
 - Reference access failures stay untested. Ziran compilation or execution
   failures fail the affected entries. All other APIs remain untested.
-- Compiler, runtime and header inputs are frozen for the measurement, with
-  source and artifact hashes recorded in the report. Sources are regenerated
+- The compiler and runtimes use a fixed set of headers and SDK imports for the
+  measurement. `ZIRAN_ROOT` points at the captured modules and C99 headers.
+  The runner verifies their paths and bytes before and after execution and
+  records their digest in both the report and benchmark. The Java driver and
+  Android probe sources must stay unchanged throughout the run. Check import
+  isolation with `node tests/coverage/android/imports.test.ts`.
+  Sources are regenerated
   deterministically. The report records each executed probe's hash and API
   IDs. The website uses the same report for the ring and searchable inventory.
 

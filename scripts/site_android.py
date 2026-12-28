@@ -203,6 +203,13 @@ def check_evidence(report):
         raise ValueError('Android reference output differs from the measured batches')
 
 
+def check_imports(measurement):
+    imports = [item for item in measurement['capture']['inputs']
+               if item['path'].startswith(('modules/', 'src/compiler/frontends/c99/include/'))]
+    if not imports or sha256(coverage_shards.encode(imports)).hexdigest() != measurement.get('frozen_imports_sha256'):
+        raise ValueError('Android SDK import digest mismatch')
+
+
 def read_report():
     report = coverage_shards.restore(json.loads(REPORT.read_text()))
     pin = json.loads((ROOT / 'tests/coverage/android/pin.json').read_text())
@@ -215,6 +222,8 @@ def read_report():
             or not measurement['validated_before_and_after_freeze']
             or not measurement['artifacts_stable']):
         raise ValueError('Android execution inputs were not frozen consistently')
+    if 'frozen_imports_sha256' in measurement:
+        check_imports(measurement)
     inventory = {row['id'] for row in rows}
     if len(rows) != report['total'] or len(inventory) != len(rows):
         raise ValueError('Incomplete Android inventory')
@@ -309,6 +318,7 @@ def benchmark_table(report, benchmark):
     metric = ('Sum of launch-to-exit times including stdout over all selected batches, '
               'one warmup and nine rotating rounds per batch')
     if (report['failed'] or not measurement.get('imports_stable') or benchmark.get('metric') != metric or
+            benchmark.get('frozen_imports_sha256') != measurement.get('frozen_imports_sha256') or
             any(benchmark.get(key) != report[key] for key in ('pin', 'reference', 'total', 'verified')) or
             any(benchmark.get(key) != measurement[key]
                 for key in ('android_inputs', 'enum_sdk', 'capture_sha256', 'artifacts'))):

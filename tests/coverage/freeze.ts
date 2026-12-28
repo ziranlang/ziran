@@ -49,19 +49,27 @@ const liveInputs = (
     )
     .map((item) => [item.path, item.sha256]);
 
-// Python resolves imports through ZIRAN_ROOT. The library drivers also import
-// modules by path and compile a Java bridge. Snapshot these inputs together
-// and reject additions, deletions or changed bytes in the copy at finish.
 export function freezePythonImports(
   root: string,
   directory: string,
   inputs: { path: string; sha256: string }[]
 ) {
-  const sdk = path.join(directory, "python-sdk");
+  return freezeSdkImports(root, directory, inputs, "Python");
+}
+
+// Drivers resolve imports through ZIRAN_ROOT. Check the complete set of
+// captured paths and bytes again when the last executor finishes.
+export function freezeSdkImports(
+  root: string,
+  directory: string,
+  inputs: { path: string; sha256: string }[],
+  profile: "Android" | "Python"
+) {
+  const sdk = path.join(directory, `${profile.toLowerCase()}-sdk`);
   const isImport = (name: string) =>
     name.startsWith("modules/") ||
     name.startsWith("src/compiler/frontends/c99/include/") ||
-    name === "tests/coverage/pylibs/java_values.c";
+    (profile === "Python" && name === "tests/coverage/pylibs/java_values.c");
   const imported = inputs.filter((item) => isImport(item.path));
   for (const item of imported) {
     const target = path.join(sdk, item.path);
@@ -76,12 +84,12 @@ export function freezePythonImports(
       .map((file) => file.split(path.sep).join("/"))
       .sort();
     if (!isDeepStrictEqual(names, actual)) {
-      throw Error("Python SDK import inventory changed during measurement");
+      throw Error(`${profile} SDK import inventory changed during measurement`);
     }
     for (const item of imported) {
       const file = path.join(sdk, item.path);
       if (!fs.lstatSync(file).isFile() || digest(file) !== item.sha256) {
-        throw Error(`Python SDK import changed: ${item.path}`);
+        throw Error(`${profile} SDK import changed: ${item.path}`);
       }
     }
   }
@@ -308,7 +316,7 @@ export function freeze(
   root: string,
   dir: string,
   run: Run,
-  options: { audio?: boolean; pythonLibrary?: boolean } = {}
+  options: { audio?: boolean; pythonLibrary?: boolean; androidSdk?: boolean } = {}
 ) {
   function capture() {
     const file = path.join(dir, "inputs.json");
@@ -318,8 +326,9 @@ export function freeze(
     };
   }
   const before = capture();
-  const pythonImports =
-    suite === "python" || options.pythonLibrary
+  const frozenImports = options.androidSdk
+    ? freezeSdkImports(root, dir, before.inputs, "Android")
+    : suite === "python" || options.pythonLibrary
       ? freezePythonImports(root, dir, before.inputs)
       : undefined;
   // The runner loads service providers relative to its own executable. Keep
@@ -585,7 +594,7 @@ export function freeze(
   });
   const artifacts = fingerprint();
   return {
-    sourceRoot: pythonImports?.sdk ?? root,
+    sourceRoot: frozenImports?.sdk ?? root,
     capture: before,
     compiler,
     runner,
@@ -610,16 +619,16 @@ export function freeze(
       if (!isDeepStrictEqual(artifacts, fingerprint())) {
         throw Error(`${suite} execution artifacts changed during measurement`);
       }
-      pythonImports?.verify();
+      frozenImports?.verify();
       const remaining = (snapshot: typeof before) =>
-        liveInputs(suite, snapshot).filter(([file]) => !pythonImports?.isImport(file));
+        liveInputs(suite, snapshot).filter(([file]) => !frozenImports?.isImport(file));
       verifyHashes(
         remaining(before),
         remaining(capture()),
         `${suite} imported sources changed during measurement`
       );
       return {
-        ...(pythonImports ? { frozen_imports_sha256: pythonImports.sha256 } : {}),
+        ...(frozenImports ? { frozen_imports_sha256: frozenImports.sha256 } : {}),
         capture: before,
         capture_sha256: hash(JSON.stringify(before)),
         artifacts: { ...artifacts, reference: hash(JSON.stringify(reference)) },

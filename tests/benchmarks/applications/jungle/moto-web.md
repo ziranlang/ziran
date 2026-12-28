@@ -148,3 +148,20 @@ In the same 89-second seek test, the initial experimental scissor reached
 from 32.45 to 51.8 ms. Program load took 899.8 ms and UI open took 232.1 ms.
 The packaged output matched all four measured runtime files, including
 2,854,033 bytes of WASM and 10,840,560 bytes of ZX. These are single runs.
+
+## Full run from the portrait cabinet
+
+On the Moto e6 play running Android 9 and Chrome 101, Jungle `d06312d5` placed
+the 340 × 197.5 CSS pixel screen above a 412 × 343 rack. The idle cabinet
+submitted zero GL draws. Tap the center of the case at (206, 553) for this
+layout. Dragging it onto the glass also started the film. A separate run
+paused at 5.381 s with 3,917 draws, sought to 94 s with 4,033 draws, stayed
+there while paused, then resumed to 95.897 s with 5,633 draws.
+
+The uninterrupted run reached 1:50 and stopped drawing. Load took 916.6 ms,
+UI open 258.8 ms and first scene submission began at 9.871 s after navigation.
+Compared with the full `55f5ad2b` run above, the opening measured 14.21/s
+versus 14.45/s. Across the film 1,210 submissions over 110.742 s measured
+10.92/s versus 10.54/s, median call 41.8 versus 45.4 ms, and 95th percentile
+interval 152.5 versus 184 ms. The 90–100 s pond interval improved from 5.45
+to 7.96/s. The phone remains below the 58 fps target.

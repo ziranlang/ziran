@@ -19,6 +19,10 @@ class Launch : Screen() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.action == "awake") {
+            window.addFlags(128)
+            window.clearFlags(1)
+        }
         if (intent.action == "close") finish() else incoming = intent
     }
 
@@ -33,6 +37,10 @@ class Launch : Screen() {
             if (LocalContext.current != this) error("context")
             if (LocalActivity.current != this) error("activity")
             if (requireNotNull(androidx.activity.compose.LocalActivity.current) != this) error("qualified")
+            // The effect changes state while its own frame is still being built.
+            LaunchedEffect(incoming) {
+                if (incoming?.action == "awake") incoming = Intent("shown")
+            }
             BackHandler(enabled = incoming?.action == "show") { incoming = intent }
             if (incoming?.action == "search") {
                 BackHandler { incoming = Intent("show") }

@@ -118,6 +118,9 @@ with tempfile.TemporaryDirectory() as directory:
                        '@Composable fun bad(content: @Composable () -> Int) {\n'
                        '  val event = { content() }\n}\n')
     run(COMPILER, 'check', invalid, diagnostic='composable call outside composition: content')
+    for name in ['window', 'document', 'navigator']:
+        invalid.write_text(f'fun main() {{ println({name}) }}\n')
+        run(COMPILER, 'check', invalid, diagnostic=name)
     selectors = (HERE / 'InvalidRows.kt').read_text()
     for replace, valid in [('remember { it }', 'it'), ('remember { "alarm" }', '"alarm"')]:
         invalid.write_text(selectors.replace(replace, valid))

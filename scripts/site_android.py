@@ -205,7 +205,8 @@ def check_evidence(report):
 
 def check_imports(measurement):
     imports = [item for item in measurement['capture']['inputs']
-               if item['path'].startswith(('modules/', 'src/compiler/frontends/c99/include/'))]
+               if item['path'].startswith(('modules/', 'src/compiler/frontends/c99/include/'))
+               or item['path'] in ('src/compiler/frontends/java/calendar.c', 'src/compiler/frontends/java/numeric.c')]
     if not imports or sha256(coverage_shards.encode(imports)).hexdigest() != measurement.get('frozen_imports_sha256'):
         raise ValueError('Android SDK import digest mismatch')
 
@@ -315,6 +316,8 @@ EXECUTORS = {'reference': 'Reference JVM', 'zx': 'ZX', 'portable': 'Portable', '
 def benchmark_table(report, benchmark):
     """Show only the timing capture for these exact batches and frozen inputs."""
     measurement = report['measurement']
+    if 'frozen_imports_sha256' in measurement:
+        check_imports(measurement)
     metric = ('Sum of launch-to-exit times including stdout over all selected batches, '
               'one warmup and nine rotating rounds per batch')
     if (report['failed'] or not measurement.get('imports_stable') or benchmark.get('metric') != metric or

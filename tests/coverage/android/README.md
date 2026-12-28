@@ -177,6 +177,21 @@ those methods end in a `RuntimeException("Stub!")` throw. Of the other methods,
 on `TimeUnit` and `VarHandle.AccessMode` described above. Inspecting bytecode
 or observing a stub throw earns no coverage credit.
 
+### Frozen import checks
+
+The expanded run reached 35,127 passes and 1,621 failures. Its incomplete
+SDK snapshot omitted Java's `calendar.c` and `numeric.c` guest sources.
+The affected batches were `AndroidBatch77–78` (287 enum entries),
+`Callbacks0–1,3,5–8,11,14–15,19–21`, `SharedCallbacks0–1` and
+`JavaCallbacks0–1,4` (1,287 callback methods), and `AndroidFunctions`
+(47 methods). The corrected snapshot includes both guest sources and
+`modules/time/gregorian.h`. It also captures Java bindings and the operator
+and regular expression dependencies used by larger constant batches.
+
+Focused ZX checks passed both enum batches, all 2,241 callback methods and
+all 47 function methods. The 421 newly selected callback methods still need
+a complete timed run on all four executors before the report can count them.
+
 ## Focused SDK measurement and benchmarks
 
 Run `node tests/coverage/android/behavior.ts --additional --report "$TMPDIR/android-additional.json" --benchmark tests/benchmarks/coverage/android-sdk.json`

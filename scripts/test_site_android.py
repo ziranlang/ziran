@@ -192,7 +192,8 @@ class AndroidShards(unittest.TestCase):
     def test_import_digest_binds_the_measured_modules_and_headers(self):
         measurement = site_android.read_report()['measurement']
         imports = [item for item in measurement['capture']['inputs']
-                   if item['path'].startswith(('modules/', 'src/compiler/frontends/c99/include/'))]
+                   if item['path'].startswith(('modules/', 'src/compiler/frontends/c99/include/'))
+                   or item['path'] in ('src/compiler/frontends/java/calendar.c', 'src/compiler/frontends/java/numeric.c')]
         self.assertTrue(any(item['path'].startswith('modules/host/') for item in imports))
         self.assertTrue(any(item['path'].endswith('/include/stdlib.h') for item in imports))
         digest = sha256(coverage_shards.encode(imports)).hexdigest()
@@ -200,6 +201,17 @@ class AndroidShards(unittest.TestCase):
         for changed in (imports[:-1], imports[::-1], [dict(imports[0], sha256='0' * 64), *imports[1:]]):
             with self.assertRaisesRegex(ValueError, 'import digest'):
                 site_android.check_imports(dict(measurement, capture=dict(inputs=changed), frozen_imports_sha256=digest))
+
+    def test_timings_require_independent_import_verification(self):
+        report = site_android.read_report()
+        benchmark = json.loads(site_android.BENCHMARK.read_text())
+        report['measurement'].pop('frozen_imports_sha256', None)
+        with self.assertRaisesRegex(ValueError, 'import digest'):
+            site_android.check_imports(report['measurement'])
+        for record in (report['measurement'], benchmark):
+            record['frozen_imports_sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'import digest'):
+            site_android.benchmark_table(report, benchmark)
 
     def test_reject_stale_or_incomplete_android_timings(self):
         report = site_android.read_report()

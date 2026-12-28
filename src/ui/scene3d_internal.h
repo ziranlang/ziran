@@ -161,6 +161,7 @@ struct Scene3dNode {
 };
 
 uint64_t scene3d_revision(void);
+void scene3d_uniform_refresh(Scene3dUniform *);
 
 _Noreturn void scene3d_fail(const char *format, ...);
 void *scene3d_allocate(size_t count, size_t size);

@@ -73,6 +73,14 @@ typedef struct {
   size_t *references;
 } Scene3dGeometry;
 
+/* Native animation producers publish numeric uniforms before scene layout.
+ * Each retained material holds its own reference to the published values. */
+typedef struct {
+  size_t references;
+  int count;
+  float values[16];
+} Scene3dUniformSource;
+
 typedef struct {
   char *name;
   int type;
@@ -81,6 +89,7 @@ typedef struct {
   int color;
   float raw[3];
   AppImage image;
+  Scene3dUniformSource *source;
 } Scene3dUniform;
 
 typedef struct {
@@ -185,6 +194,8 @@ void scene3d_argument_text(Scene3dNode *, size_t index, const char *value);
 void scene3d_argument_number(Scene3dNode *, size_t index, double value);
 void scene3d_argument_numbers(Scene3dNode *, size_t index, const double *values,
                               size_t count);
+void scene3d_uniform_release(Scene3dUniformSource *);
+void scene3d_uniform_bind(Scene3dNode *, const char *name, Scene3dUniformSource *);
 void scene3d_uniform_number(Scene3dNode *, const char *name, double value);
 void scene3d_uniform_vector(Scene3dNode *, const char *name, const double *values,
                             size_t count);

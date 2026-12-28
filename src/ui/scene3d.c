@@ -227,6 +227,7 @@ void scene3d_dispose(Scene3dNode *node) {
   free(node->vertex_shader);
   free(node->fragment_shader);
   for (size_t i = 0; i < node->material.uniform_count; i++) {
+    scene3d_uniform_release(node->material.uniforms[i].source);
     free(node->material.uniforms[i].name);
   }
   free(node->material.uniforms);
@@ -833,6 +834,37 @@ void scene3d_uniform_vector(Scene3dNode *node, const char *name, const double *v
     slot->values[i] = (float)values[i];
   }
   slot->count = (int)count;
+}
+
+void scene3d_uniform_release(Scene3dUniformSource *source) {
+  if (source && !--source->references) {
+    free(source);
+  }
+}
+
+void scene3d_uniform_refresh(Scene3dUniform *slot) {
+  for (int i = 0; i < slot->count; i++) {
+    float value = slot->source->values[i];
+    if (!finite_number(value)) {
+      scene3d_fail("uniform %s must contain finite numbers", slot->name);
+    }
+    slot->values[i] = value;
+  }
+}
+
+void scene3d_uniform_bind(Scene3dNode *node, const char *name,
+                          Scene3dUniformSource *source) {
+  int count = source->count;
+  if (count != 1 && count != 2 && count != 3 && count != 4 && count != 9 &&
+      count != 16) {
+    scene3d_fail("invalid uniform size for %s", name);
+  }
+  Scene3dUniform *slot =
+      uniform(node, name, count == 1 ? Scene3dUniformNumber : Scene3dUniformVector);
+  slot->count = count;
+  slot->source = source;
+  source->references++;
+  scene3d_uniform_refresh(slot);
 }
 
 void scene3d_uniform_color(Scene3dNode *node, const char *name, const char *color) {

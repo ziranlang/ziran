@@ -447,6 +447,21 @@ The measurements do not exercise another thread, wakeups from a producer,
 process-shared objects or destructors on thread exit. Deleting a local key
 must not call its destructor.
 
+## Child process reference checks
+
+Run `python3 -B tests/coverage/compatibility/ndk_child_processes.py` to run
+34 checks of 18 Bionic exports in a private PID namespace. Each successful
+exec or spawn starts the probe itself in its temporary directory. It checks
+argument order, an empty argument, environment inheritance and replacement,
+PATH lookup, and descriptor redirection. Missing executables exercise both
+`exec` errors and Bionic's child exit status 127 after a successful spawn.
+
+The wait cases use pipes to hold children until the parent is ready. They
+check exit status, resource accounting, selection by PID, nonblocking waits,
+observation without reaping and repeated waits. The final cases distinguish
+`fork` handler order from `_Fork` and `vfork` behavior. Only the two x86
+references execute. The ARMv7 link contributes no coverage or timing.
+
 ## Worker thread reference checks
 
 Run `python3 -B tests/coverage/compatibility/ndk_thread_lifecycle.py` to

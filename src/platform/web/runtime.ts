@@ -29,6 +29,8 @@ import {
   promiseIntrinsics,
   registerPromiseRealm,
   promiseState,
+  eventArguments,
+  eventPromise,
   fromHost,
   type Listener,
   type Settlement
@@ -1006,8 +1008,9 @@ export class Runtime extends PageHost<ZxProgram> {
           if (args.length !== 3 || !Array.isArray(args[1])) {
             throw Error("construction requires a dense argument array");
           }
-          const [target, items] = args;
+          const [target, argumentsList] = args;
           const newTarget = args.length > 2 ? args[2] : target;
+          const items = eventArguments(target, argumentsList, settle);
           return Reflect.construct(bufferConstructor(target), items, newTarget);
         }
         case VALUE_BUILTIN.IS_CONSTRUCTOR:
@@ -2168,7 +2171,8 @@ export class Runtime extends PageHost<ZxProgram> {
     if (typeof obj === "number" && !Object.hasOwn(Number.prototype, key)) {
       return Reflect.get(this.objectPrototype, key, obj);
     }
-    const member = getProperty(obj, key);
+    const value = getProperty(obj, key);
+    const member = key === "promise" ? eventPromise(value) : value;
     // The page exposes host constructors through document.defaultView. Resolve
     // the actual value so aliases work and guest replacements stay observable.
     if (typeof member === "function" && obj === globalThis) {

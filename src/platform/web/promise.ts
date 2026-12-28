@@ -479,6 +479,49 @@ export function promiseIntrinsics(
   return { ZxPromise, promiseConstructor };
 }
 
+// Web IDL converts a non-native promise to a different object by reading
+// `then`. Supply a host promise backed by the guest's internal settlement
+// record and recover the guest object when the event is read back.
+const rejectionEvent = globalThis.PromiseRejectionEvent;
+const eventPromises = new WeakMap<object, ZxPromise>();
+
+export function eventArguments(
+  target: Function,
+  items: unknown[],
+  settle: (value: unknown) => Promise<unknown>
+) {
+  if (!rejectionEvent || target !== rejectionEvent) {
+    return items;
+  }
+  const init = items[1];
+  if (init === null || (typeof init !== "object" && typeof init !== "function")) {
+    return items;
+  }
+  // Let Web IDL request fields in its normal order. A separate proxy target
+  // also works for frozen dictionaries and preserves the getter receiver.
+  const dictionary = new Proxy(
+    {},
+    {
+      get(_, key) {
+        const value = (init as Record<PropertyKey, unknown>)[key];
+        if (key !== "promise" || !isZxPromise(value)) {
+          return value;
+        }
+        const host = settle(value);
+        // Only the guest owns rejection reporting. The bridge is internal.
+        void host.catch(() => {});
+        eventPromises.set(host, value);
+        return host;
+      }
+    }
+  );
+  return [items[0], dictionary];
+}
+
+export function eventPromise(value: unknown) {
+  return eventPromises.get(value as object) ?? value;
+}
+
 // Browser APIs such as fetch() and Response.text() produce native promises.
 export function fromHost(value: unknown, ZxPromise: PromiseClass) {
   if (!(value instanceof Promise)) {

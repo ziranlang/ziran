@@ -55,11 +55,17 @@ export function pageEvents(p: Probes) {
     const e=${visibility("init")};init.skipped=false;print(e.skipped,${visibility("init")}.skipped);`
   );
   group("PromiseRejectionEvent", promise, {
-    promise: `const e=new window.PromiseRejectionEvent("rejectionhandled",{promise});print(e.promise===promise,e.promise===Promise.resolve(7));`,
+    promise: `const init=Object.freeze({promise});const e=new window.PromiseRejectionEvent("rejectionhandled",init);
+      print(e.promise===promise,e.promise===Promise.resolve(7),e.promise===e.promise,Object.hasOwn(e,"promise"));
+      const other=new window.PromiseRejectionEvent("rejectionhandled",init);print(e.promise===other.promise);`,
     reason: `const reason={code:4};const e=new window.PromiseRejectionEvent("unhandledrejection",{promise,reason});print(e.reason===reason,new window.PromiseRejectionEvent("rejectionhandled",{promise}).reason);`
   });
   group("PromiseRejectionEventInit", promise, {
-    promise: `const init:PromiseRejectionEventInit={promise};const e=new window.PromiseRejectionEvent("rejectionhandled",init);init.promise=Promise.resolve(9);print(e.promise===promise,e.promise===init.promise);`,
+    promise: `let current=promise,reads=0,thenReads=0;
+      const then=promise.then;Object.defineProperty(promise,"then",{get(){thenReads++;return then;}});
+      const init:PromiseRejectionEventInit={get promise(){reads++;return current;}};
+      const e=new window.PromiseRejectionEvent("rejectionhandled",init);current=Promise.resolve(9);
+      print(e.promise===promise,e.promise===current,reads,thenReads);`,
     reason: `const init:PromiseRejectionEventInit={promise,reason:"timeout"};const e=new window.PromiseRejectionEvent("unhandledrejection",init);init.reason=42;print(e.reason,new window.PromiseRejectionEvent("unhandledrejection",init).reason);`
   });
   run(

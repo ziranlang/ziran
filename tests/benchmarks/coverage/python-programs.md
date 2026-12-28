@@ -501,7 +501,48 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-multicall.json
 ```
 
-For subsequent programs, include all twelve previous supplements in order.
+## XML-RPC proxies and transport operations
+
+[This supplement](python-transport.json) adds five programs at SDK `e7fafe03aff6`.
+The five programs exercise connection reuse, request headers, local dispatch,
+compression and streamed XML-RPC replies. The separate loopback HTTP test
+in `tests/compiler/python_xmlrpc.py` is outside these timings.
+
+All 40 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `rpc_connection.py` | 42.030 | 55.809 |
+| `rpc_exchange.py` | 22.641 | 69.943 |
+| `rpc_proxy.py` | 22.950 | 72.921 |
+| `rpc_response.py` | 22.598 | 80.234 |
+| `rpc_transport.py` | 22.460 | 67.542 |
+
+The median of the paired ZX to CPython ratios was 3.089.
+The fourteen reports cover 1,007 distinct programs in 8,056 timed launches
+across multiple builds. The SHA-256 of `python-transport.json` is
+`a0056e93801ad1233cfc08df934179c05a9207fbe87fadac79db12ea0506d892`.
+
+Reproduce this supplement with the 1,007 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-transport.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json \
+  tests/benchmarks/coverage/python-decimal.json \
+  tests/benchmarks/coverage/python-protocols.json \
+  tests/benchmarks/coverage/python-multicall.json \
+  tests/benchmarks/coverage/python-lookaround.json
+```
+
+For subsequent programs, include all thirteen previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -516,5 +557,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-decimal.json \
   tests/benchmarks/coverage/python-protocols.json \
   tests/benchmarks/coverage/python-multicall.json \
-  tests/benchmarks/coverage/python-lookaround.json
+  tests/benchmarks/coverage/python-lookaround.json \
+  tests/benchmarks/coverage/python-transport.json
 ```

@@ -538,6 +538,18 @@ and simple queues, including nonblocking operations, task accounting and shutdow
 `_queue` provides `SimpleQueue` and `Empty`. Operations that would have to wait for
 another task raise `NotImplementedError`.
 
+`site.makepath()` returns an absolute path and its normalized key. On POSIX,
+`os.path.normcase()` preserves text and byte paths. `site.removeduppaths()`
+updates `sys.path` in place and keeps the first occurrence of each path.
+Linked applications do not run user startup scripts or process `.pth` files.
+
+`quit()` and `exit()` close `sys.stdin` and raise `SystemExit` with the
+supplied code. `copyright()` prints `sys.copyright`, `credits()` prints the
+acknowledgments and `license()` pages through the bundled CPython license.
+Press Return for another page or enter `q` to stop. `site.setquit()` and
+`site.setcopyright()` restore these helpers after changes to `builtins`.
+Interactive `help()` is unsupported.
+
 ## Names and identity
 
 `import builtins` and `from builtins import name` expose the implemented constructors, functions and exception classes even if a local name shadows one of them. Scope-dependent calls such as `locals()` currently require a direct call by name.

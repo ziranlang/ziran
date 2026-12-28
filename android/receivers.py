@@ -10,6 +10,7 @@ compiler, image, manifest, build, selected = sys.argv[1:6]
 application = sys.argv[6] if len(sys.argv) > 6 else ''
 services = sys.argv[7].split(',') if len(sys.argv) > 7 and sys.argv[7] else []
 activities = sys.argv[8].split(',') if len(sys.argv) > 8 and sys.argv[8] else []
+jobs = sys.argv[9].split(',') if len(sys.argv) > 9 and sys.argv[9] else []
 android = '{http://schemas.android.com/apk/res/android}'
 root = ET.parse(manifest).getroot()
 namespace = root.get('package', '')
@@ -42,7 +43,7 @@ components = {name: 'ZxBroadcastReceiver' for name in names}
 if application:
     components[application] = 'ZxApplication'
 declared = {}
-if services:
+if services or jobs:
     for service in root.findall('application/service'):
         name = qualified(service)
         if name in declared:
@@ -52,6 +53,10 @@ if services:
         if name in components or name in receivers or (node is not None and name == qualified(node)):
             raise SystemExit(f'Duplicate ZX component {name}')
         components[name] = 'ZxService'
+    for name in jobs:
+        if name in components or name in receivers or (node is not None and name == qualified(node)):
+            raise SystemExit(f'Duplicate ZX component {name}')
+        components[name] = 'ZxJobService'
 if activities:
     manifest_activities = {}
     occupied = {qualified(item) for item in root.findall('application/*')
@@ -83,6 +88,14 @@ for name, base in components.items():
         if name not in declared or declared[name].get(android + 'exported') != 'false':
             raise SystemExit(f'Expected a private manifest service for {name}')
         continue
+    if base == 'ZxJobService':
+        # Only Android's job scheduler can bind a service with this permission.
+        job = declared.get(name)
+        if (job is None or job.get(android + 'exported') not in ('true', 'false')
+                or job.get(android + 'permission') != 'android.permission.BIND_JOB_SERVICE'):
+            raise SystemExit('Expected a manifest service with explicit android:exported and '
+                             f'android.permission.BIND_JOB_SERVICE for {name}')
+        continue
     if name not in receivers or receivers[name].get(android + 'exported') != 'false':
         raise SystemExit(f'Expected a private manifest receiver for {name}')
 
@@ -92,7 +105,7 @@ signatures = {'AndroidBroadcastService': '(string) => string',
               'AndroidBroadcastServiceFrame': '() => boolean'} if names else {}
 if application:
     signatures['AndroidApplicationService'] = '(string) => string'
-if services:
+if services or jobs:
     signatures['AndroidStartedService'] = '(string) => string'
     if 'AndroidStartedServiceFrame' in exports:
         signatures['AndroidStartedServiceFrame'] = '() => boolean'

@@ -68,7 +68,7 @@ import {
 } from "./resources.ts";
 import { shadowRealmIntrinsic } from "./shadow-realm.ts";
 import { tableChanges, textHash } from "./tables.ts";
-import { PageHost, type PageOptions } from "./page-host.ts";
+import { PageHost, pageServices, type PageOptions } from "./page-host.ts";
 import { factsOf, keepFacts } from "./function-facts.ts";
 
 // Guest code can replace WeakMap.prototype methods. Keep the runner's own tables
@@ -188,61 +188,16 @@ function randomUnit() {
   return (words[1] * 2 ** 21 + (words[0] >>> 11)) * 2 ** -53;
 }
 
-// Both the packaged web app and the document runner resolve portable callbacks
-// in the owning VM, after provider preparation and only on the first call.
 export function serviceHost(
   program: ZxProgram,
   runtime: () => Runtime,
   lookup: (module: number, index: number) => unknown
 ) {
-  const resolved = new Map<string, Function>();
-  return {
-    mountFile(file: File): string {
-      return runtime().drops.mount(file);
-    },
-    takeDroppedFile(path: string): File | undefined {
-      return runtime().drops.take(path);
-    },
-    native(name: string) {
-      const vm = runtime();
-      if (!vm.native) {
-        throw Error("native module runtime is unavailable");
-      }
-      return vm.native(name);
-    },
-    portable(name: string) {
-      if (typeof name !== "string" || !name) {
-        throw Error("portable export requires a name");
-      }
-      let callable: Function;
-      return (...args: unknown[]) => {
-        callable ??= resolved.get(name);
-        if (!callable) {
-          let match: [number, number];
-          program.modules.forEach((m, module) =>
-            m.exports.forEach((e, index) => {
-              if (program.strings[e.name] === name) {
-                if (match) {
-                  throw Error(`ambiguous portable export ${name}`);
-                }
-                match = [module, index];
-              }
-            })
-          );
-          if (!match) {
-            throw Error(`unknown portable export ${name}`);
-          }
-          const value = lookup(...match);
-          if (typeof value !== "function") {
-            throw Error(`portable export is not callable: ${name}`);
-          }
-          callable = value;
-          resolved.set(name, value);
-        }
-        return callable(...args);
-      };
-    }
-  };
+  return pageServices(
+    () => program.modules.map((m) => m.exports.map((e) => program.strings[e.name])),
+    runtime,
+    lookup
+  );
 }
 
 export function settle(value: unknown): Promise<unknown> {

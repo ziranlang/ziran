@@ -111,10 +111,17 @@ export async function buildWeb(
   const nativeAudio =
     !cExecutor && hasNatives && hosted.some((s) => s.name === "audio");
   const hasLiveProvider = hasMountedService(program);
-  // The engine reads and runs the image itself, so its page needs neither the image
-  // reader nor the TypeScript runner. Services written in TypeScript still do.
-  const engineOnly =
-    cExecutor && !runner && !preview && !hosted.length && !hasLiveProvider;
+  // Fixed views can resolve portable service callbacks by their module and export
+  // indexes. The C executor verifies the image and owns its resources. Dynamic
+  // images and providers that suspend through Runtime still need the full host.
+  const fixedEngine = cExecutor && !runner && !preview && !hasLiveProvider;
+  const hostedView =
+    fixedEngine &&
+    view &&
+    !opens &&
+    hosted.length > 0 &&
+    !hosted.some((s) => s.name === "host" && s.file);
+  const engineOnly = fixedEngine && (!hosted.length || hostedView);
   const command = hosted.some((service) => service.name === "process");
   if (command && hasNatives) {
     natives.features = [...(natives.features ?? []), "command-files"];
@@ -148,7 +155,7 @@ export async function buildWeb(
     if (cExecutor && !fitted) {
       // A preview runs every version of its program.
       const fixed = !runner && !opens && !preview;
-      const how = { hosted: !engineOnly, live: !units.length };
+      const how = { hosted: !engineOnly || hostedView, live: !units.length };
       fitEngine(output, fixed ? engineUses(program, bindings, how) : undefined);
     }
   }
@@ -170,14 +177,25 @@ export async function buildWeb(
   const factory = compiled?.source;
   // Keep code and data together if a browser or CDN caches just one file.
   const integrity =
-    factory || units.length
+    factory || units.length || hostedView
       ? "sha256-" + createHash("sha256").update(image).digest("base64")
       : "";
   const request = integrity ? `,{integrity:${JSON.stringify(integrity)}}` : "";
   const documents = program.view < 0 && !engineOnly;
+  const exportNames = hostedView
+    ? program.modules.map((m) => m.exports.map((e) => program.strings[e.name]))
+    : [];
+  const prepareServices = `await Promise.all([${hosted
+    .map((s, i) => {
+      const prepare = s.c
+        ? `prepareCService(new URL('./${s.artifact}',import.meta.url))`
+        : `prepare${i}(serviceHost,${nativeAudio && s.name === "audio" ? "audioResources" : "serviceResources"})`;
+      return `Promise.resolve(${prepare}).then(service=>[${JSON.stringify(s.name)},service])`;
+    })
+    .join(",")}])`;
   const applicationEntry =
     (engineOnly
-      ? `import {PageHost} from './src/platform/web/page-host.ts';\n`
+      ? `import {PageHost,pageServices} from './src/platform/web/page-host.ts';\n`
       : `import {decodeWeb} from './src/zx/format.ts';\nimport {Runtime,serviceHost as createServiceHost} from './src/platform/web/runtime.ts';\n`) +
     `import {pageErrors,pageInput} from './src/platform/web/input.ts';\n` +
     (preview ? `import {launchPreview} from './src/platform/web/preview.ts';\n` : "") +
@@ -194,21 +212,18 @@ export async function buildWeb(
       )
       .join("") +
     `const response=await fetch(new URL('./app.zx',import.meta.url)${request});\nif(!response.ok)throw Error('Cannot load ZX image: '+response.status);\nlet bytes=new Uint8Array(await response.arrayBuffer());\nasync function prepare(bytes,program){\n` +
-    (engineOnly
-      ? ""
-      : `const serviceHost=createServiceHost(program,()=>runtime,(module,index)=>${cExecutor ? "natives.export(module,index)" : "runtime.exportAt(module,index)"});\n`) +
+    (hostedView
+      ? `const serviceHost=pageServices(()=>${JSON.stringify(exportNames)},()=>runtime,(module,index)=>natives.export(module,index));\n`
+      : engineOnly
+        ? ""
+        : `const serviceHost=createServiceHost(program,()=>runtime,(module,index)=>${cExecutor ? "natives.export(module,index)" : "runtime.exportAt(module,index)"});\n`) +
     `const serviceResources=${cExecutor ? "[...(program.resources ?? [])]" : "program.resources ?? []"};\n` +
     (nativeAudio ? `const audioResources=[];\n` : "") +
     (cExecutor || nativeAudio ? `let syncServiceResources;\n` : "") +
     (cExecutor ? `let publishServiceResources;\n` : "") +
-    `const services=new Map(await Promise.all([${hosted
-      .map((s, i) => {
-        const prepare = s.c
-          ? `prepareCService(new URL('./${s.artifact}',import.meta.url))`
-          : `prepare${i}(serviceHost,${nativeAudio && s.name === "audio" ? "audioResources" : "serviceResources"})`;
-        return `Promise.resolve(${prepare}).then(service=>[${JSON.stringify(s.name)},service])`;
-      })
-      .join(",")}]));\n` +
+    (hostedView
+      ? "const services=new Map();\n"
+      : `const services=new Map(${prepareServices});\n`) +
     // Line-buffer stdout exactly like native stdio: "line" writes already end a
     // line, stream bytes carry their own newlines, and a partial trailing line
     // flushes when the program finishes.
@@ -226,6 +241,9 @@ export async function buildWeb(
     (factory ? `runtime.installCompiled(${factory});\n` : "") +
     (hasNatives
       ? `const natives=await prepareNatives(createNativeModule,()=>runtime${cExecutor ? ",bytes" : ""});\nruntime.native=natives.native;\nruntime.nativeResource=natives.resource;\nruntime.rgbaImage=natives.rgbaImage;\nruntime.guestNative=natives.guestNative;\n` +
+        (hostedView
+          ? `natives.syncResources(program.resources);natives.syncResources(serviceResources);\nfor(const [name,service] of ${prepareServices})services.set(name,service);\n`
+          : "") +
         (!cExecutor
           ? `natives.importResources("application/vnd.ziran.distribution+json");\n`
           : "") +
@@ -258,7 +276,7 @@ export async function buildWeb(
     `}};}\n` +
     (preview
       ? `await launchPreview(bytes,prepare${view ? ",(app,failure)=>app.ui(document.body,failure)" : ""}${hasLiveProvider ? ",attachMountedApp" : ""});\n`
-      : `const app=await prepare(bytes,${engineOnly ? `{view:${program.view}}` : "await decodeWeb(bytes)"});\n` +
+      : `const app=await prepare(bytes,${engineOnly ? `{view:${program.view}${hostedView ? ",resources:[]" : ""}}` : "await decodeWeb(bytes)"});\n` +
         (hasLiveProvider ? "" : "bytes=undefined;\n") +
         `addEventListener('pagehide',(e)=>{if(!e.persisted)app.dispose();});\n` +
         `try{await app.start();}catch(error){app.dispose();${program.view < 0 ? "app.errors.show(error);" : ""}throw error;}\n` +

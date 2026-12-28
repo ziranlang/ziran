@@ -20,6 +20,18 @@ try {
     deviceScaleFactor: 2
   });
   const page = await context.newPage();
+  // The dropped-file provider needs the host API, not a second verified graph.
+  await page.addInitScript(() => {
+    const instantiate = WebAssembly.instantiate;
+    window.graphReaders = 0;
+    WebAssembly.instantiate = async (...args) => {
+      const result = await instantiate(...args);
+      if ((result.instance ?? result).exports.read_graph) {
+        window.graphReaders++;
+      }
+      return result;
+    };
+  });
   const lines = [];
   const failures = [];
   page.on("console", (message) =>
@@ -47,6 +59,11 @@ try {
   };
   await page.goto("http://127.0.0.1/index.html");
   await expectReport(["dark", "still", "mouse", "sharp"], []);
+  assert.equal(await page.evaluate(() => window.graphReaders), 0);
+  assert.match(
+    await page.locator('link[href$=".zx"]').getAttribute("integrity"),
+    /^sha256-/
+  );
   await page.emulateMedia({ colorScheme: "light" });
   await expectReport(["still", "mouse", "sharp"], []);
   await page.setViewportSize({ width: 390, height: 800 });

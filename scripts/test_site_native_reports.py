@@ -153,7 +153,7 @@ class NativeReports(unittest.TestCase):
         for probe, count, cases in ((site_ndk.ndk_time64, 11, 225), (site_ndk.ndk_pathparts, 2, 151),
                                     (site_ndk.ndk_pagealloc, 2, 20), (site_ndk.ndk_rawcalls, 7, 40),
                                     (site_ndk.ndk_rawsignals, 4, 44), (site_ndk.ndk_rawsockets, 2, 31),
-                                    (site_ndk.ndk_rawwaits, 3, 39)):
+                                    (site_ndk.ndk_rawwaits, 3, 39), (site_ndk.ndk_rawfds, 2, 45)):
             for abis in (list(targets.HOST), [*targets.HOST, targets.ARM], [targets.X86], [targets.ARM]):
                 with self.subTest(probe=probe, abis=abis), self.assertRaisesRegex(ValueError, 'two LP32'):
                     site_ndk.validate(dict(base, abis=abis), probe=probe)

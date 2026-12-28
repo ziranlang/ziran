@@ -2,7 +2,7 @@
 // time, stored data, dropped files and resources. A page of the WebAssembly engine
 // loads only this. The TypeScript runner builds on it.
 import type { ZxProgram } from "../../zx/format.ts";
-import type { HostPause } from "./runtime.ts";
+import type { HostPause, Runtime } from "./runtime.ts";
 
 const dropLimit = 32;
 
@@ -154,4 +154,61 @@ export class PageHost<Image extends Program = Program> {
       { get: () => this.resourceURL(index) }
     ));
   }
+}
+
+// Both the packaged web app and the document runner resolve portable callbacks
+// in the owning VM, after provider preparation and only on the first call.
+export function pageServices(
+  names: () => string[][],
+  runtime: () => Pick<Runtime, "drops" | "native">,
+  lookup: (module: number, index: number) => unknown
+) {
+  const resolved = new Map<string, Function>();
+  return {
+    mountFile(file: File): string {
+      return runtime().drops.mount(file);
+    },
+    takeDroppedFile(path: string): File | undefined {
+      return runtime().drops.take(path);
+    },
+    native(name: string) {
+      const vm = runtime();
+      if (!vm.native) {
+        throw Error("native module runtime is unavailable");
+      }
+      return vm.native(name);
+    },
+    portable(name: string) {
+      if (typeof name !== "string" || !name) {
+        throw Error("portable export requires a name");
+      }
+      let callable: Function;
+      return (...args: unknown[]) => {
+        callable ??= resolved.get(name);
+        if (!callable) {
+          let match: [number, number];
+          names().forEach((exports, module) =>
+            exports.forEach((exported, index) => {
+              if (exported === name) {
+                if (match) {
+                  throw Error(`ambiguous portable export ${name}`);
+                }
+                match = [module, index];
+              }
+            })
+          );
+          if (!match) {
+            throw Error(`unknown portable export ${name}`);
+          }
+          const value = lookup(...match);
+          if (typeof value !== "function") {
+            throw Error(`portable export is not callable: ${name}`);
+          }
+          callable = value;
+          resolved.set(name, value);
+        }
+        return callable(...args);
+      };
+    }
+  };
 }

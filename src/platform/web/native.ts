@@ -1569,8 +1569,13 @@ export async function prepareNatives(
       const count = wasm._zx_web_resource_count();
       if (resources.length < count) {
         scope((current) => {
+          const program = host().program;
+          const indexes =
+            resources === program.resources ? programResources.get(program) : undefined;
           while (resources.length < count) {
-            resources.push(resourceAt(resources.length, current));
+            const index = resources.length;
+            resources.push(resourceAt(index, current));
+            indexes?.set(index, index);
           }
         });
       }

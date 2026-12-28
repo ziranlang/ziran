@@ -25,6 +25,16 @@ ifneq ($(FTLC_MISSING),)
 $(error $(FTLC_MISSING). Build with FTLC=0 to use $(CC))
 endif
 endif
+# TCC=1 builds with TCC whatever FTLC does not, so FTLC=1 TCC=1 needs neither GCC nor
+# Clang. ziran-run then builds at once and interprets about three times slower.
+# tools/tcc.sh finds a TCC or builds one. ZIRAN_TCC=1 is the setting for a computer.
+TCC ?= $(if $(filter default file,$(origin CC)),$(ZIRAN_TCC))
+ifneq ($(filter-out 0 no off false,$(TCC)),)
+override CC := $(CURDIR)/tools/tcc.sh
+# TCC cannot include a binary file.
+MASCOT_BYTES := $(abspath $(BUILD_DIR))/capybara.inc
+TCC_INPUTS := tools/tcc.sh src/platform/posix/tcc.h
+endif
 # The compiler of finished tools for other people, where their own speed counts most.
 PRODUCTION_CC ?= $(or $(ZIRAN_CLANG),clang)
 FTLC_FLAGS := -j 4 -march=x86-64 -w -include src/platform/posix/ftlc.h
@@ -55,7 +65,7 @@ all: $(BUILD_DIR)/ziran-compile $(BUILD_DIR)/ziran-run $(BUILD_DIR)/zx_embed.a $
 # Every tool again, from the start, so that nothing of a development build stays.
 .PHONY: production
 production:
-	$(MAKE) -B FTLC=0 CC="$(PRODUCTION_CC)" all
+	$(MAKE) -B FTLC=0 TCC=0 CC="$(PRODUCTION_CC)" all
 
 check:
 	npm run check
@@ -147,7 +157,7 @@ $(BUILD_DIR)/ziran-android-crypto: src/compiler/tools/android_crypto/main.c src/
 	@mkdir -p $(BUILD_DIR)
 	$(ANDROID_PROFILE_CC) -std=c99 -O2 -Wall -Wextra -o $@ src/compiler/tools/android_crypto/main.c src/compiler/tools/android_crypto/profile.c
 
-CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py tools/ftlc.sh src/platform/posix/ftlc.h $(FRONTEND_MAKEFILES)
+CLI_COMPILER_INPUTS := $(COMPILER_SRCS) $(COMPILER_FIXED_HEADERS) $(HOST_HEADERS) $(ZX_CORE) $(ZX_HEADERS) Makefile tools/compiler-cache.py tools/ftlc.sh src/platform/posix/ftlc.h $(TCC_INPUTS) $(FRONTEND_MAKEFILES)
 # FTLC compiles every source at once, faster than the archives and the cache can help.
 CLI_ARCHIVES := $(if $(HOST_FTLC),,$(FRONTEND_ARCHIVES))
 define BUILD_CLI
@@ -155,7 +165,8 @@ $(if $(HOST_FTLC),sh tools/build-steady.sh $(1) $(filter-out ziran-compiler-mode
 endef
 # Keep patterns in the compiler so a new header is visible before the next build.
 # Expand the runner list at recipe time, after both targets have been declared.
-CLI_CHECK_FLAGS = '-DZIRAN_COMPILER_INPUTS="$(sort $(CLI_COMPILER_INPUTS) $(COMPILER_GLOBS))"' '-DZIRAN_RUNNER_INPUTS="$(sort $(CLI_RUNNER_INPUTS) $(RUNNER_GLOBS))"'
+# A compiler built with TCC=1 also builds the libraries of a program with TCC.
+CLI_CHECK_FLAGS = $(if $(TCC_INPUTS),-DZIRAN_HOST_TCC) '-DZIRAN_COMPILER_INPUTS="$(sort $(CLI_COMPILER_INPUTS) $(COMPILER_GLOBS))"' '-DZIRAN_RUNNER_INPUTS="$(sort $(CLI_RUNNER_INPUTS) $(RUNNER_GLOBS))"'
 $(BUILD_DIR)/ziran-compile: $(CLI_COMPILER_INPUTS) $(wildcard $(COMPILER_GLOBS)) $(CLI_ARCHIVES) | ziran-compiler-mode
 	@mkdir -p $(BUILD_DIR)
 	# Concurrent inspect-html calls must never see a half-linked compiler.
@@ -194,7 +205,7 @@ ZX_RUN_FLAGS := -DZIRAN_POSIX_RUNNER -Imodules/host
 
 # The DOM host shares these display-independent parsers with the UI runner.
 ZX_DOM_CSS := src/ui/css/stylesheet.c src/ui/css/computed.c src/ui/css/selectors.c src/ui/css/values.c src/ui/css/declarations.c src/ui/css/typography.c src/ui/css/shadows.c src/ui/css/media.c $(CSS_MOTION_SRCS) $(CSS_NUMERIC_SRCS)
-CLI_RUNNER_INPUTS := modules/host/clib.c $(ZX_RUN_SRCS) $(RUNNER_FIXED_HEADERS) $(HTML_DOCUMENT_DEPS) $(ZX_HEADERS) $(ZX_POSIX_HOST) Makefile tools/compiler-cache.py
+CLI_RUNNER_INPUTS := modules/host/clib.c $(ZX_RUN_SRCS) $(RUNNER_FIXED_HEADERS) $(HTML_DOCUMENT_DEPS) $(ZX_HEADERS) $(ZX_POSIX_HOST) Makefile tools/compiler-cache.py $(TCC_INPUTS)
 # Explicit native-loop mode reuses the optional guest compiler. Portable hosts
 # do not build, link or load LLVM. llvm-config is needed only for this target.
 LLVM_CONFIG ?= llvm-config-19
@@ -277,6 +288,14 @@ ZX_VIEW_PACKAGES := freetype2 libxml-2.0 libpng libwebp libavif xft pangocairo x
 ZX_VIEW_FLAGS = $(CPPFLAGS) $(shell pkg-config --cflags $(ZX_VIEW_PACKAGES)) -std=gnu11 -O2 -Wall -Wextra $(LDFLAGS) -DZIRAN_UI
 ZX_VIEW_LIBS = -lm -ldl -lpthread $(LDLIBS) $(shell pkg-config --libs $(ZX_VIEW_PACKAGES))
 ZX_VIEW_HEADERS := src/platform/x11/capybara.png src/ui/graphical.mk src/zx/ui.h $(ZX_HEADERS) Makefile $(HDRS) src/data.h src/ui/css/css.h src/platform/x11/access.h
+
+ifneq ($(MASCOT_BYTES),)
+ZX_VIEW_FLAGS += -DZIRAN_MASCOT_BYTES='"$(MASCOT_BYTES)"'
+$(BUILD_DIR)/ziran-ui $(BUILD_DIR)/zx-view.so: | $(MASCOT_BYTES)
+$(MASCOT_BYTES): src/platform/x11/capybara.png
+	@mkdir -p $(@D)
+	od -An -v -tu1 $< | sed 's/[0-9][0-9]*/&,/g' >"$(PARTIAL)" && $(PUBLISH)
+endif
 
 # A runner with windows. Both lists have the timers.
 ZX_WINDOW_SRCS := $(filter-out src/zx/ui/timers.c,$(ZX_RUN_SRCS)) $(ZX_UI_HOST)

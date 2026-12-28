@@ -107,11 +107,10 @@ static void zx_module_init(void) { zxv_print(zxv_string("initialized")); }
                     if (zxv_equal(zxv_get(captured, zxv_number(0)), zxv_string("lib"))) {
                       return zxv_invoke(zxv_get(value, zxv_string("unused")), zxv_number(0));
                     }
-                    /* A C bind helper holds its target in capture 0 and
-                     * its bound context (the Lua closure) in capture 1. */
+                    /* A C callback of the Lua closure holds it in capture 0,
+                     * and a bound one in the context in capture 1. */
                     captured = zxv_capture(x, 1);
-                    if (!zxv_is_array(captured)) { break; }
-                    x = zxv_get(captured, zxv_number(1));
+                    x = zxv_is_array(captured) ? zxv_get(captured, zxv_number(1)) : value;
                   }
                   return zxv_number(-1);
                 ''')

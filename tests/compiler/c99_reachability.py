@@ -253,12 +253,14 @@ def main():
             assert handlers == (name == 'handler'), (name, symbols)
             if name == 'pointers':
                 names = [f['name'] for f in graph['functions']]
-                assert names.count('direct') == 1 and names.count('address') == 2, names
+                # Every call of direct is inlined. The pointer needs a callable address.
+                assert names.count('direct') == 0 and names.count('address') == 2, names
             print(f'PASS {name}: {image.stat().st_size} bytes, {len(symbols)} symbols, output {actual!r}')
 
-        for kind, construct, body in [('zxv_bind', '__c_value_bind', '__c_value_callback'),
-                                      ('zxv_bind_method', '__c_bind_method', '<lambda>'),
-                                      ('zx_bind', '__c_value_partial', '__c_value_forward')]:
+        # The compiler makes the callback of zxv_bind in place when it knows the function.
+        for kind, needed in [('zxv_bind', {'__c_value_callback'}),
+                             ('zxv_bind_method', {'__c_bind_method', '<lambda>'}),
+                             ('zx_bind', {'__c_value_partial', '__c_value_forward'})]:
             src.write_text('''
 #include <zx.h>
 static Value first(Value context, Value args) { return context; }
@@ -274,8 +276,8 @@ int main(void) {
             names = {f['name'] for f in graph['functions']}
             callbacks = {s for s in names if s.startswith('__c_value_') or
                          s in ('__c_bind_method', '<lambda>')}
-            assert callbacks == {construct, body}, (kind, callbacks)
-            print(f'PASS {kind}: only {construct} and {body}')
+            assert callbacks == needed, (kind, callbacks)
+            print(f'PASS {kind}: only {" and ".join(sorted(needed))}')
 
         # A re-export reads another module's slot without running code, so
         # only the member a program reads is linked.

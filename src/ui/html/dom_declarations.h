@@ -55,15 +55,18 @@ typedef struct {
 static int style_inherits(const char *);
 
 static const Property *property_facts(const char *name) {
-  static _Thread_local Property properties[512], other;
+  static _Thread_local Property *properties; /* 512 by hash, then one for the rest */
+  if (!properties && !(properties = calloc(513, sizeof *properties))) {
+    zx_error("out of memory");
+  }
   unsigned hash = 0;
   size_t length = strlen(name);
   for (size_t i = 0; i < length; i++) {
     hash = hash * 31 + (unsigned char)name[i];
   }
-  Property *p =
-      length < sizeof p->name ? &properties[(hash ^ hash >> 9) % 512] : &other;
-  if (p == &other || strcmp(p->name, name) || !*p->name) {
+  Property *p = length < sizeof p->name ? &properties[(hash ^ hash >> 9) % 512]
+                                        : &properties[512];
+  if (p == &properties[512] || strcmp(p->name, name) || !*p->name) {
     snprintf(p->name, sizeof p->name, "%s", name);
     p->known = find_initial(name, p->initial) != NULL;
     p->inherits = style_inherits(name);

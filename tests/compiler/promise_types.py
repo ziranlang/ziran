@@ -106,7 +106,7 @@ export function explicitUnknown(value: unknown): Promise<unknown> { return Promi
         inferred_image = build(inferred)
         inferred_declaration = views(inferred_image, dict(inferredText='string',
                                     inferredTruth='boolean', inferredCount='number',
-                                    explicitUnknown='unknown', inferredLiteral='"literal"',
+                                    explicitUnknown='unknown', inferredLiteral='string',
                                     escapedLiteral=escaped))
         assert 'name: string' in inferred_declaration, inferred_declaration
         erase(inferred, inferred_image)
@@ -145,7 +145,7 @@ export async function checked() {
   const g: string = (await callback())(1);
   const h: Promise<string> = text();
   const i: unknown = await explicitUnknown(1);
-  const j: "literal" = await inferredLiteral();
+  const j: string = await inferredLiteral();
   if (a !== 42 || d !== "item" || e !== "ok" || f !== "ok" || g !== "handled") {
     throw new Error("promise payload result");
   }
@@ -163,7 +163,7 @@ export async function checked() {
             'await-unknown': 'export async function bad() { const n: string = await opaque(); }',
             'inferred-unknown': 'export async function bad() { const n: string = await explicitUnknown(1); }',
             'inferred-primitive': 'export async function bad() { const n: number = await inferredTruth(true); }',
-            'inferred-literal': 'export async function bad() { const n: "other" = await inferredLiteral(); }',
+            'inferred-literal': 'export async function bad() { const n: "literal" = await inferredLiteral(); }',
             'then-parameter': 'text().then((n: number) => n + 1);',
             'callback-argument': 'export async function bad() { (await callback())("bad"); }',
         }

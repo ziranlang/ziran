@@ -22,7 +22,9 @@ enum {
   A11Y_SCROLL_BACK = 1 << 15, /* Its contents can still move to the start, */
   A11Y_SCROLL_ON = 1 << 16,   /* or to the end, */
   A11Y_SCROLL_DOWN = 1 << 17, /* along the vertical axis. */
-  A11Y_PASSWORD = 1 << 18
+  A11Y_PASSWORD = 1 << 18,
+  A11Y_TOGGLE = 1 << 19, /* A button that stays pressed, */
+  A11Y_PRESSED = 1 << 20 /* and is. */
 };
 
 typedef struct {

@@ -2924,7 +2924,7 @@ public class ZxActivity extends ResultActivity {
                         info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
                     info.setCheckable(role.equals("checkbox") || role.equals("radio")
                         || role.equals("switch") || role.equals("menuitemcheckbox")
-                        || role.equals("menuitemradio"));
+                        || role.equals("menuitemradio") || (flags & 524288) != 0);
                     info.setCanOpenPopup(
                         !data[12].isEmpty() && !data[12].equals("false"));
                     CheckedState.apply(info, flags);

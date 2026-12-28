@@ -1,27 +1,14 @@
 """Exercise queue metadata and changes, including byte and message limits."""
 
+import ndk_mapped_ipc
+
 
 def declarations():
     yield '#include <sys/msg.h>'
     yield '#include <unistd.h>'
     yield '#include <sched.h>'
-    yield '''
-#ifdef __BIONIC__
-#include <fcntl.h>
-static int write_map(const char *path, const char *text) {
-    int fd = open(path, O_WRONLY);
-    if (fd < 0) return 0;
-    size_t size = strlen(text);
-    ssize_t written = write(fd, text, size);
-    return !close(fd) && written == (ssize_t)size;
-}
-static int map_id(const char *path, unsigned id) {
-    char line[64];
-    snprintf(line, sizeof line, "%u %u 1", id, id);
-    return write_map(path, line);
-}
-#endif
-struct ctl_packet { long type; unsigned char data[16]; };
+    yield ndk_mapped_ipc.MAP_IDS
+    yield '''struct ctl_packet { long type; unsigned char data[16]; };
 static int enqueue(int id, int size) {
     struct ctl_packet packet = {7, {21, 0, 31, 9}};
     return msgsnd(id, &packet, size, IPC_NOWAIT);

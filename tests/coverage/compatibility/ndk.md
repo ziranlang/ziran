@@ -1050,6 +1050,24 @@ capacity limits, removal, stale handles and key reuse. The x86-64 reference,
 ZX and native passed 24 of 24. The i686 reference passed 4 of 24. This
 untimed comparison prints the differing cases and awards no inventory credit.
 
+## System V shared memory references
+
+Run `python3 -B tests/coverage/compatibility/ndk_shm.py` for 35 checks of
+`shmget`, `shmat`, `shmdt` and `shmctl` per x86 ABI. Each process creates a
+private IPC namespace and maps its own user and group IDs before allocating
+segments. The tests check size limits when reusing keys, exclusive creation,
+zero fill, persistence across detach, simultaneous writable and read-only
+views, invalid detach addresses, permissions, attachment counts and key
+reuse while a removed segment is still attached.
+
+Both static Bionic targets passed the 24 creation, mapping and detach checks.
+The x86-64 reference passed all 11 controls. The i686 reference passed only
+the invalid-command check. On this host `IPC_64 | IPC_STAT` and
+`IPC_64 | IPC_RMID` return `EINVAL` through the pinned i686 wrapper. The
+runner prints each mismatch. ARMv7 is linked only. These untimed reference
+checks give no coverage credit and make no claim about Android OS access
+to System V IPC.
+
 ## Signal senders
 
 `--senders` checks 37 results for `kill`, `tgkill`, `pthread_kill`, `sigqueue`

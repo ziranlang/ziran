@@ -1,11 +1,12 @@
 """Compare queue control with Bionic in a private IPC namespace with mapped IDs."""
 
 import ndk_io
+import ndk_mapped_ipc
 import ndk_messages
 import ndk_msgctl_cases
 
 SUITES = (ndk_msgctl_cases,)
-INPUTS = (*SUITES, ndk_io, ndk_messages)
+INPUTS = (*SUITES, ndk_io, ndk_mapped_ipc, ndk_messages)
 LIBRARIES = {}
 MODULE_INPUTS = ndk_messages.MODULE_INPUTS
 
@@ -15,19 +16,7 @@ def groups():
 
 
 def program():
-    # Each reference enters its own user and IPC namespaces before touching
-    # any queues. IPC_SET requires the caller's UID and GID to be mapped.
-    source = ndk_io.program(SUITES)
-    start = 'int main(void) {'
-    if source.count(start) != 1:
-        raise ValueError('Missing queue probe entry point')
-    return source.replace(start, start + '''
-#ifdef __BIONIC__
-    unsigned uid = getuid(), gid = getgid();
-    if (unshare(CLONE_NEWUSER | CLONE_NEWIPC)) return 80;
-    if (!map_id("/proc/self/uid_map", uid) || !write_map("/proc/self/setgroups", "deny") ||
-        !map_id("/proc/self/gid_map", gid) || getuid() != uid || getgid() != gid) return 84;
-#endif''')
+    return ndk_mapped_ipc.program(SUITES)
 
 
 def parse(text):

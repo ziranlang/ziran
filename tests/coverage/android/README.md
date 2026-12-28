@@ -67,18 +67,20 @@ integrity without exercising APIs or adding passing credit.
   `SdkProbeLoader.java` loads each generated probe and resolves SDK types
   directly from the pinned jar. It checks the code source and bypasses host
   delegation for `javax.*` and XML packages. The JVM reserves `java.*`.
-  For 1,082 of those 1,220 classes, `--java-types` uses temporary module patches
+  For 1,084 of those 1,220 classes, `--java-types` uses temporary module patches
   from the pinned SDK. `JavaTypeLoader` checks the module name and bytes of
   each class before invoking the probe. It reads resolved `file:` resources
   directly so it can also check the Android definitions of `URLConnection`
   and `JarFile` without invoking their stubs. The probe resolves the class through
   its own loader because the target may have a null bootstrap loader.
-  The ordinary patch covers 1,060 types. A separate `java.base` patch covers
-  22 more, including `ZipFile` and its dependencies. For these classes the
+  The ordinary patch covers 1,061 types, including `AllPermission`, which
+  the JVM needs to initialize its digest provider in the separate patch.
+  That `java.base` patch covers 23 more types, including `Iterable`,
+  `ZipFile` and its dependencies. For these classes the
   generator hashes each original entry in the pinned jar before launching the
   JVM. The loader compares the resolved class bytes to those SHA-256 digests
   without calling the Android ZIP stubs. These checks cover type identity only.
-  The 138 remaining types are excluded from these batches, including classes
+  The 136 remaining types are excluded from these batches, including classes
   needed for JVM startup, patch loading and verification. `java-types/bootstrap.py`
   records the exclusions for the additional java.base packages. `java.security.acl`
   is exported only for the reference probe because JDK 21 no longer supplies it.

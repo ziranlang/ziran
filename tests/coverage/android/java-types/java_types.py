@@ -39,7 +39,7 @@ def module_for(owner):
 # the expected hashes from the pinned archive before starting that JVM.
 ISOLATED_TYPES = frozenset({
     'java/io/ByteArrayInputStream', 'java/io/RandomAccessFile',
-    'java/lang/StringBuffer', 'java/lang/VirtualMachineError',
+    'java/lang/Iterable', 'java/lang/StringBuffer', 'java/lang/VirtualMachineError',
     'java/lang/invoke/MutableCallSite', 'java/lang/invoke/VolatileCallSite',
     'java/nio/LongBuffer', 'java/nio/MappedByteBuffer',
     'java/nio/channels/Channels', 'java/nio/channels/FileChannel',

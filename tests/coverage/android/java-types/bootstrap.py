@@ -37,7 +37,7 @@ BOOT_CLASSES = {
     'java/nio/file/attribute': 'FileTime'.split(),
     'java/nio/file/spi': 'FileSystemProvider'.split(),
     'java/security': (
-        'AccessControlContext AccessController AllPermission BasicPermission CodeSource '
+        'AccessControlContext AccessController BasicPermission CodeSource '
         'Permission PermissionCollection Permissions ProtectionDomain SecureClassLoader'
     ).split(),
     'java/security/acl': [],

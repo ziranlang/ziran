@@ -4,7 +4,6 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
-from zipfile import ZipFile
 
 import generate as g
 
@@ -104,10 +103,9 @@ def verify(root):
     ids = [key for probe in probes for key in probe['ids']]
     if len(set(ids)) != len(ids):
         raise ValueError('Duplicate SDK dispatch method')
-    # The shared Java patch excludes JVM bootstrap dependencies. Iterable
-    # alone can be loaded and byte-verified before running its own probe.
-    with ZipFile(jar) as sdk:
-        sdk.extract(ITERABLE + '.class', root / 'iterable')
+    sdk, iterable = g.java_types.prepare(root, [ITERABLE], isolated=True)
+    if sdk != jar:
+        raise ValueError('Different Iterable reference')
     paths = []
     for probe in probes:
         file = root / (probe['name'] + '.java')
@@ -125,8 +123,7 @@ def verify(root):
             owners = dict.fromkeys(key.partition('#')[0] for key in probe['ids'])
             cmd = g.java_types.reference(root, jar, [by_id[k] for k in owners], name)
         elif name.startswith('Iterable'):
-            cmd = ['java', '--patch-module', f'java.base={root / "iterable"}', '-cp', root,
-                   'JavaTypeLoader', jar, name, 'java.base/' + ITERABLE]
+            cmd = g.java_types.reference(root, jar, iterable, name)
         else:
             cmd = ['java', '-cp', root, 'SdkProbeLoader', jar, root, name]
         cmd[1:1] = ['-XX:ActiveProcessorCount=1', '-Xmx96m', '-XX:-CreateCoredumpOnCrash']

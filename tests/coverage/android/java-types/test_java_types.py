@@ -34,7 +34,8 @@ class JavaTypesTest(unittest.TestCase):
 
     def test_isolated_types(self):
         rows, cmd = self.compile_probe(isolated=True)
-        self.assertEqual(len(rows), 22)
+        self.assertEqual(len(rows), 23)
+        self.assertIn('java/lang/Iterable', {row['id'] for row in rows})
         self.assertTrue(all(types.module_for(row['id']) is None for row in rows))
         expected = ''.join(f'{i}:true\n' for i in range(len(rows)))
         result = subprocess.run(cmd, capture_output=True, text=True)
@@ -101,7 +102,8 @@ class JavaTypesTest(unittest.TestCase):
                        env=dict(os.environ, ZIRAN_JAVA_ENUM_SDK='android-37.0'))
         output = subprocess.check_output([repo / 'build/ziran-run', image], cwd=repo, text=True)
         lines = output.splitlines()
-        self.assertEqual(len(rows), 1060)
+        self.assertEqual(len(rows), 1061)
+        self.assertIn('java/security/AllPermission', {row['id'] for row in rows})
         self.assertEqual({r['id'] for r in rows if r.get('binary_only')}, {
             'java/security/cert/CertPath$CertPathRep', 'java/security/cert/Certificate$CertificateRep'})
         self.assertEqual(len({r['id'] for r in rows}), len(rows))

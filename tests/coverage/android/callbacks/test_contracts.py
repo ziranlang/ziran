@@ -41,6 +41,24 @@ class ContractsTest(unittest.TestCase):
         self.assertIn('android/content/EntityIterator#reset()V', ids)
         self.assertFalse(any(key.startswith('android/content/EntityIterator#next(') for key in ids))
 
+    def test_enum_arguments_and_results_use_sdk_singletons(self):
+        groups = [self.interfaces, self.shared, self.java]
+        groups.extend(group for _, group in dispatch_reference.contracts(self.types))
+        contracts = {name: methods for group in groups for name, methods in group}
+        for owner, member in [('android/text/style/AlignmentSpan', 'Alignment.ALIGN_CENTER'),
+                              ('java/sql/DatabaseMetaData', 'RowIdLifetime.ROWID_VALID_TRANSACTION'),
+                              ('java/nio/file/FileVisitor', 'FileVisitResult.SKIP_SUBTREE'),
+                              ('java/util/concurrent/locks/Lock', 'TimeUnit.MICROSECONDS'),
+                              ('java/nio/file/SecureDirectoryStream', 'LinkOption.NOFOLLOW_LINKS')]:
+            with self.subTest(owner=owner):
+                for qualified in (False, True):
+                    probe = generate.probe([(owner, contracts[owner])], 0, 'Enums', qualified=qualified)
+                    # Each value must appear on both sides of the interface call.
+                    receiver, main = probe['source'].split('public static void main')
+                    self.assertIn(member, receiver)
+                    self.assertIn(member, main)
+                    self.assertTrue(all(key.startswith(owner + '#') for key in probe['ids']))
+
     def test_disassembly_ignores_uninvoked_helper_methods(self):
         with tempfile.TemporaryDirectory(prefix='sdk-check-main-') as scratch:
             root = Path(scratch)

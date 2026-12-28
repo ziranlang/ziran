@@ -21,6 +21,15 @@ FUNCTIONS = {
     'Ljava/lang/Runnable;': 'run():void;',
     'Ljava/util/function/Consumer;': 'accept(value:unknown):void;',
 }
+# Exercise singleton identity at the callback boundary. Dispatch receives
+# credit only for the declared method, never for the enum or its fields.
+ENUM_VALUES = {
+    'Landroid/text/Layout$Alignment;': 'ALIGN_CENTER',
+    'Ljava/nio/file/FileVisitResult;': 'SKIP_SUBTREE',
+    'Ljava/nio/file/LinkOption;': 'NOFOLLOW_LINKS',
+    'Ljava/sql/RowIdLifetime;': 'ROWID_VALID_TRANSACTION',
+    'Ljava/util/concurrent/TimeUnit;': 'MICROSECONDS',
+}
 JAVA = dict(J='long', C='char', Z='boolean', I='int', B='byte', S='short', F='float', D='double',
             V='void', L='String', A='Object', Q='CharSequence')
 TS = dict.fromkeys(JAVA, 'number') | dict(Z='boolean', V='void', L='string', A='unknown', Q='$JavaCharSequence')
@@ -257,10 +266,13 @@ def header(interfaces, digest):
 
 
 def literal(t, i, *, qualified=False):
+    if t in ENUM_VALUES:
+        return java_type(t, qualified=qualified) + '.' + ENUM_VALUES[t]
     if reference(t):
         return 'null'
     if t.startswith('['):
-        return 'new ' + java_type(t, qualified=qualified) + '{' + literal(t[1:], i) + ', ' + literal(t[1:], i+1) + '}'
+        elements = [literal(t[1:], n, qualified=qualified) for n in (i, i+1)]
+        return 'new ' + java_type(t, qualified=qualified) + '{' + ', '.join(elements) + '}'
     if t in ('A', 'Q'):
         return f'"text{i}"'
     if t == 'J':
@@ -308,8 +320,8 @@ def probe(batch, index, prefix, *, qualified=False):
                     checks.extend([f'a{i}.length == 2', f'{literal(t[1:], i+1)}.equals(a{i}[0])',
                                    f'{literal(t[1:], i+2)}.equals(a{i}[1])'])
                 elif t.startswith('['):
-                    checks.extend([f'a{i}.length == 2', f'a{i}[0] == {literal(t[1:], i+1)}',
-                                   f'a{i}[1] == {literal(t[1:], i+2)}'])
+                    checks.extend([f'a{i}.length == 2', f'a{i}[0] == {literal(t[1:], i+1, qualified=qualified)}',
+                                   f'a{i}[1] == {literal(t[1:], i+2, qualified=qualified)}'])
                 elif t in ('L', 'A', 'Q'):
                     checks.append(f'{values[i]}.equals(a{i})')
                 else:
@@ -336,7 +348,7 @@ def probe(batch, index, prefix, *, qualified=False):
                     calls.append(f'{spelling(result)} returned{n} = {invoke};')
                     verify = f'returned{n}.length == 2'
                     for j in (0, 1):
-                        element = literal(result[1:], 7+j)
+                        element = literal(result[1:], 7+j, qualified=qualified)
                         item = f'returned{n}[{j}]'
                         verify += ' && ' + (f'{element}.equals({item})' if result in ('[L', '[A', '[Q') else f'{item} == {element}')
                 verify = f'{verify} && instance.hit == {n}'

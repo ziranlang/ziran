@@ -31,6 +31,12 @@ result for the declared listener method. This adds no IDs for helper methods.
 Other Java library references use typed nulls. These checks cover dispatch and
 type identity, without claiming behavior of the referenced library classes.
 
+The additional dispatch probes pass `TimeUnit.MICROSECONDS` and arrays of
+`LinkOption.NOFOLLOW_LINKS`. Receivers return named `Alignment`,
+`FileVisitResult` and `RowIdLifetime` members. Both sides check enum identity.
+The pinned JVM verifies the invocation descriptors in `main`. Reference-only
+results from `dispatch_reference.py` earn no coverage credit.
+
 `Object` and `CharSequence` arguments and results use nonempty strings.
 Referenced listener types retain their methods even when two interfaces refer
 to each other, as `Node` and `Document` do. Other framework references are

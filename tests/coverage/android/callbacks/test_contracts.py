@@ -28,13 +28,13 @@ class ContractsTest(unittest.TestCase):
         current = {owner for group in (self.interfaces, self.shared, self.java) for owner, _ in group}
         groups = list(dispatch_reference.contracts(self.types))
         self.assertEqual([(prefix, len(group)) for prefix, group in groups],
-                         [('Android', 16), ('Shared', 12), ('Java', 76), ('Iterable', 1)])
+                         [('Android', 14), ('Shared', 12), ('Java', 65), ('Iterable', 1)])
         ids = []
         for prefix, group in groups:
             self.assertTrue(current.isdisjoint(dict(group)))
             probes = generate.batches(group, prefix + 'Dispatch', types=self.types, qualified=True)
             ids.extend(key for probe in probes for key in probe['ids'])
-        self.assertEqual(len(ids), 1644)
+        self.assertEqual(len(ids), 1425)
         self.assertEqual(len(set(ids)), len(ids))
         self.assertIn('java/sql/ResultSet#getString(I)Ljava/lang/String;', ids)
         self.assertIn('java/sql/ResultSet#getString(Ljava/lang/String;)Ljava/lang/String;', ids)
@@ -96,7 +96,7 @@ class ContractsTest(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(ids), sum(desc is not None for _, methods in self.interfaces
                                        for _, desc, _, _ in methods))
-        self.assertEqual((len(self.interfaces), len(ids)), (528, 1129))
+        self.assertEqual((len(self.interfaces), len(ids)), (530, 1135))
         self.assertIn('android/sax/StartElementListener#start(Lorg/xml/sax/Attributes;)V', ids)
         self.assertIn('android/opengl/GLSurfaceView$Renderer#onDrawFrame(Ljavax/microedition/khronos/opengles/GL10;)V', ids)
         self.assertIn('android/text/TextWatcher#beforeTextChanged(Ljava/lang/CharSequence;III)V', ids)
@@ -175,6 +175,9 @@ class ContractsTest(unittest.TestCase):
         owners = {'L' + owner + ';' for owner, _ in contracts}
         refs = {t for _, methods in contracts for t in generate.references(methods)}
         expected = refs - owners - generate.FUNCTIONS.keys()
+        opaque, enums = opaque.split('android_callback_enums[]')
+        for t in generate.ENUM_VALUES:
+            self.assertIn(generate.enum_marker(t), enums)
         names = re.findall(r'\{\s*"([\w.]+)"\s*,', opaque)
         self.assertCountEqual(names, [generate.reference_name(t) for t in expected])
         self.assertIn('javax/microedition/khronos/egl/EGL10', dict(shared))
@@ -182,7 +185,7 @@ class ContractsTest(unittest.TestCase):
     def test_java_dispatch_counts_only_declared_methods(self):
         batches = generate.batches(self.java, 'Java', types=self.types)
         keys = [key for batch in batches for key in batch['ids']]
-        self.assertEqual((len(self.java), len(keys), len(set(keys))), (156, 482, 482))
+        self.assertEqual((len(self.java), len(keys), len(set(keys))), (167, 695, 695))
         self.assertIn('java/io/Closeable#close()V', keys)
         self.assertIn('java/sql/ResultSetMetaData#getColumnCount()I', keys)
         self.assertNotIn('java/sql/ResultSetMetaData#isWrapperFor(Ljava/lang/Class;)Z', keys)
@@ -242,6 +245,20 @@ class ContractsTest(unittest.TestCase):
         self.assertEqual(source.count('instance.runs == 0'), 4)
         self.assertEqual(source.count('instance.runs == 1'), 4)
         self.assertEqual(source.count('System.out.println('), 4)
+
+    def test_enum_callback_parameter_identity(self):
+        self.check_identity('getDelay', """import java.util.concurrent.Delayed;
+import java.util.concurrent.TimeUnit;
+import java.sql.RowIdLifetime;
+public class Click implements Delayed {
+    public int compareTo(Delayed other) { return 0; }
+    public long getDelay(TimeUnit unit) { return unit == TimeUnit.MICROSECONDS ? 5 : 0; }
+    public static void main(String[] args) {
+        Delayed timer = new Click();
+        System.out.println(timer.getDelay(%s) == 5);
+    }
+}
+""", 'TimeUnit.MICROSECONDS', 'RowIdLifetime.ROWID_VALID_TRANSACTION', zx_error='TS2345')
 
     def test_java_library_onChecksumsReady(self):
         self.check_identity("onChecksumsReady", """import java.util.List;
@@ -415,7 +432,7 @@ public class Click implements OnClickListener {
 }
 ''')
 
-    def check_identity(self, method, template, correct='View', wrong='MotionEvent'):
+    def check_identity(self, method, template, correct='View', wrong='MotionEvent', *, zx_error=None):
         root = generate.HEADER.parents[4]
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / 'Click.java'
@@ -437,7 +454,7 @@ public class Click implements OnClickListener {
                                 self.assertEqual(actual, 'true\n')
                         else:
                             self.assertNotEqual(result.returncode, 0)
-                            self.assertIn(method, result.stderr)
+                            self.assertIn(method if command[0] == 'javac' else zx_error or method, result.stderr)
 
 
 if __name__ == '__main__':

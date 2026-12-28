@@ -1,10 +1,10 @@
 # Android interface dispatch
 
-The Java frontend supports explicit imports of 528 public Android interfaces
-with 1,129 abstract methods. Selecting `ZIRAN_JAVA_ENUM_SDK=android-37.0` enables
+The Java frontend supports explicit imports of 530 public Android interfaces
+with 1,135 abstract methods. Selecting `ZIRAN_JAVA_ENUM_SDK=android-37.0` enables
 86 more interfaces with 666 abstract methods in `javax.*` and `org.*`, including
-DOM, transform, SAX and row set contracts. The same profile enables 156
-`java.*` interfaces with 482 abstract methods. Java callback probes compile
+DOM, transform, SAX and row set contracts. The same profile enables 167
+`java.*` interfaces with 695 abstract methods. Java callback probes compile
 against the pinned SDK and patch its classes into their JVM modules. The
 loader verifies each interface against the jar before dispatch. Before saving
 results, both callback runners disassemble the compiled `main` methods and
@@ -23,15 +23,15 @@ signatures is excluded. The Android profile resolves explicit imports of
 contracts. A listener can be a parameter or result of another listener. The probes never
 invoke or credit default or static methods.
 
-The probes call listeners that take `Runnable` or raw `Consumer` twice, first
+The probes call listeners that take `Runnable`, `Callable` or `Consumer` twice, first
 with null and then with an app implementation. The receiver invokes each live
-action once. For `ThreadFactory.newThread` and `BaseStream.onClose`, the caller
+action once and checks the value returned by `Callable.call`. For `ThreadFactory.newThread` and `BaseStream.onClose`, the caller
 checks the return value and receiver state on both calls. The probe checks the effect on the app counter and reports one
 result for the declared listener method. This adds no IDs for helper methods.
 Other Java library references use typed nulls. These checks cover dispatch and
 type identity, without claiming behavior of the referenced library classes.
 
-The additional dispatch probes pass `TimeUnit.MICROSECONDS` and arrays of
+The enum probes pass `TimeUnit.MICROSECONDS` and arrays of
 `LinkOption.NOFOLLOW_LINKS`. Receivers return named `Alignment`,
 `FileVisitResult` and `RowIdLifetime` members. Both sides check enum identity.
 The pinned JVM verifies the invocation descriptors in `main`. Reference-only

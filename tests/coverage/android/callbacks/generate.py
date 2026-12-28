@@ -19,6 +19,7 @@ from functions import EXTRA
 HEADER = HERE.parents[3] / 'src/compiler/frontends/java/android_callbacks.h'
 FUNCTIONS = {
     'Ljava/lang/Runnable;': 'run():void;',
+    'Ljava/util/concurrent/Callable;': 'call():unknown;',
     'Ljava/util/function/Consumer;': 'accept(value:unknown):void;',
 }
 # Exercise singleton identity at the callback boundary. Dispatch receives
@@ -51,10 +52,16 @@ def java_type(t, *, qualified=False):
     return JAVA[t]
 
 
+def enum_marker(t):
+    return '$' + reference_name(t).replace('.', '_')
+
+
 def storage(t):
     # App implementations of these interfaces can be called by the receiver.
     if t in FUNCTIONS:
         return '{' + FUNCTIONS[t] + '}|null'
+    if t in ENUM_VALUES:
+        return '{' + enum_marker(t) + '():void;name():string;ordinal():number;}|null'
     if reference(t):
         return '{$' + reference_name(t).replace('.', '_') + ':never}|null'
     if t.startswith('['):
@@ -99,8 +106,13 @@ def interface_sets(types):
             # introduce the same simple name through a single-type import.
             if owner == 'android/view/Window$Callback':
                 continue
+            if owner == 'java/util/concurrent/Delayed':
+                # Comparable<Delayed> narrows the inherited Object argument.
+                methods = [(name, desc, ['Ljava/util/concurrent/Delayed;']
+                            if name == 'compareTo' and desc is None else args, result)
+                           for name, desc, args, result in methods]
             refs = references(methods)
-            if any(t[1:-1] not in types or types[t[1:-1]][0] & 0x4000 or
+            if any(t[1:-1] not in types or (types[t[1:-1]][0] & 0x4000 and t not in ENUM_VALUES) or
                    (t.startswith('Ljava/util/function/') and t not in FUNCTIONS) for t in refs):
                 continue
             # A live action must be checked together with its return value.
@@ -261,6 +273,10 @@ def header(interfaces, digest):
     for t in sorted(refs - symbols.keys() - FUNCTIONS.keys()):
         lines.append('{' + json.dumps(reference_name(t)) + ',' + json.dumps(storage(t)) + '},')
     lines.append('};')
+    lines.append('static const struct { const char *owner, *marker; } android_callback_enums[] = {')
+    for t in sorted(ENUM_VALUES):
+        lines.append('{' + json.dumps(reference_name(t)) + ',' + json.dumps(enum_marker(t)) + '},')
+    lines.append('};')
     return subprocess.check_output(['clang-format', '--assume-filename=' + str(HEADER)],
                                    input='\n'.join(lines) + '\n', text=True)
 
@@ -363,8 +379,13 @@ def probe(batch, index, prefix, *, qualified=False):
                 for i in actions:
                     helpers.add(args[i])
                     values[i] = 'instance'
-                    op = 'run()' if args[i] == 'Ljava/lang/Runnable;' else 'accept(null)'
-                    body += f' if (a{i} != null) {{ a{i}.{op}; }}'
+                    if args[i] == 'Ljava/util/concurrent/Callable;':
+                        # Callable.call declares a checked exception, but submit does not.
+                        body += (f' if (a{i} != null) {{ try {{ if (!"task".equals(a{i}.call())) hit = -1; }}'
+                                 ' catch (Exception e) { hit = -1; } }')
+                    else:
+                        op = 'run()' if args[i] == 'Ljava/lang/Runnable;' else 'accept(null)'
+                        body += f' if (a{i} != null) {{ a{i}.{op}; }}'
                 live = f'{target}.{name}({", ".join(values)})'
                 if result == 'V':
                     calls.append(f'{live};')
@@ -387,6 +408,8 @@ def probe(batch, index, prefix, *, qualified=False):
         members.append('int runs;')
         if 'Ljava/lang/Runnable;' in helpers:
             members.append('public void run() { runs += 1; }')
+        if 'Ljava/util/concurrent/Callable;' in helpers:
+            members.append('public Object call() { runs += 1; return "task"; }')
         if 'Ljava/util/function/Consumer;' in helpers:
             members.append('public void accept(Object value) { runs += value == null ? 1 : -1; }')
     # InvocationHandler.invoke can propagate Throwable through its interface.

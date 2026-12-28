@@ -118,7 +118,7 @@ integrity without exercising APIs or adding passing credit.
   `valueOf(String)` must return the matching singleton for every declared name.
   Ordering is specific to this SDK jar. Device ordering and invalid lookups
   are outside the scope of these measurements.
-- `--callbacks` executes 1,129 abstract methods through 528 public Android
+- `--callbacks` executes 1,135 abstract methods through 530 public Android
   interfaces with app-defined receivers. Each call must select the correct
   implementation, deliver its arguments and return the expected result.
   See [callback contracts](callbacks/README.md) for scope and limitations.
@@ -128,13 +128,12 @@ integrity without exercising APIs or adding passing credit.
   using the Android SDK profile. The isolated loader resolves the SDK definitions
   even when the host JDK provides the same interface. Combine with `--callbacks`
   to include both sets. The full run selects both automatically.
-- `--java-callbacks` calls 482 abstract methods on 156 `java.*` interfaces.
+- `--java-callbacks` calls 695 abstract methods on 167 `java.*` interfaces.
   The JVM loader verifies each imported interface against its patched SDK
   class bytes. The probes use app receivers and exclude the lambda group.
-  `tests/benchmarks/coverage/android-java-callbacks.json` records 18 batches,
-  including 36 methods across eight more interfaces. The full report includes
-  all 482 methods, covering variable arguments passed as arrays and methods
-  with covariant return types.
+  The probes exercise enum arguments and results, variable arguments passed
+  as arrays, covariant returns and live `Callable` objects. Only declared
+  interface calls receive credit. See the recorded run below for measured totals.
 - `--functions` invokes all 41 abstract methods declared by `java.util.function`
   interfaces and six methods declared by `Comparator`, `Runnable`, `Callable`,
   `Filter` and `PropertyChangeListener`. The JVM supplies lambda linkage.

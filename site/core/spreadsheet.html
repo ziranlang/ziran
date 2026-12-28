@@ -116,17 +116,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 1146d8efa</p>
+          <p class="eyebrow">C99 module · 952d49756</p>
           <a
-            href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/1146d8efab7ce66aaf2f959b7d280027c7ca976c/workbook.c"
+            href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/952d4975618ad7ed98090ef9d07a83459eab20bd/workbook.c"
             >workbook.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/1146d8efab7ce66aaf2f959b7d280027c7ca976c/zx-package.json"
+            href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/952d4975618ad7ed98090ef9d07a83459eab20bd/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/spreadsheet/commit/1146d8efab7ce66aaf2f959b7d280027c7ca976c"
+            href="https://git.waozi.xyz/ziran/spreadsheet/commit/952d4975618ad7ed98090ef9d07a83459eab20bd"
             >Pinned commit ↗</a
           >
         </div>
@@ -637,6 +637,14 @@ export interface ChartAxis {
   format: string;
 }
 export interface ChartPlot {
+  geography?: string;
+  underflow?: number;
+  overflow?: number;
+  aggregate?: boolean;
+  binWidth?: number;
+  binCount?: number;
+  leftClosed?: boolean;
+  inclusiveQuartiles?: boolean;
   kind: string;
   grouping: string;
   second: boolean;
@@ -677,7 +685,7 @@ export interface ChartPoint {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/1146d8efab7ce66aaf2f959b7d280027c7ca976c/workbook.c"
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/952d4975618ad7ed98090ef9d07a83459eab20bd/workbook.c"
                 >Source · workbook.c ↗</a
               >
               <div class="tags">
@@ -824,6 +832,14 @@ typedef enum {
   CHART_STOCK,
   CHART_SURFACE,
   CHART_SURFACE_3D,
+  CHART_WATERFALL,
+  CHART_FUNNEL,
+  CHART_HISTOGRAM,
+  CHART_PARETO,
+  CHART_BOX,
+  CHART_TREEMAP,
+  CHART_SUNBURST,
+  CHART_REGION_MAP,
   CHART_KINDS
 } WorkbookChartKind;
 enum { CHART_PLAIN, CHART_STACKED, CHART_PERCENT };
@@ -840,6 +856,7 @@ typedef struct {
 
   bool line, markers, smooth, show_values, trend;
   double width;
+
   WorkbookPoint *points;
   int32_t point_count, point_room;
 } WorkbookSeries;
@@ -855,6 +872,12 @@ typedef struct {
   double gap, overlap;
 
   double hole, angle;
+
+  double bin_width, underflow, overflow;
+  bool has_underflow, has_overflow, aggregate;
+  const char *geography;
+  int32_t bin_count;
+  bool left_closed, inclusive_quartiles;
   WorkbookSeries *series;
   int32_t count, room;
 } WorkbookPlot;
@@ -945,7 +968,7 @@ void workbook_step_free(Workbook *book, WorkbookStep *step);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/1146d8efab7ce66aaf2f959b7d280027c7ca976c/workbook.h"
+                href="https://git.waozi.xyz/ziran/spreadsheet/src/commit/952d4975618ad7ed98090ef9d07a83459eab20bd/workbook.h"
                 >Header · workbook.h ↗</a
               >
             </div>

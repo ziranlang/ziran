@@ -50,6 +50,8 @@ try:
     import ndk_libstate
     import ndk_resstate
     import ndk_properties
+    import ndk_qualifiers
+    import ndk_qualifiers_reference as qualifier_reference
     import ndk_limits
     import ndk_namedsem
     import ndk_hostfile
@@ -117,7 +119,11 @@ def validate(report, *, probe=None):
     # Recompute statuses from each executor's measured values and the original
     # argument vectors. Importing the comparison code never builds or runs a probe.
     abis = report['abis']
-    if abis not in (list(targets.HOST), [*targets.HOST, targets.ARM]):
+    system_library = probe is ndk_qualifiers
+    if system_library:
+        if abis != [targets.ARM]:
+            raise ValueError('Resource configuration requires the physical ARMv7 reference alone')
+    elif abis not in (list(targets.HOST), [*targets.HOST, targets.ARM]):
         raise ValueError('Invalid set of measured NDK targets')
     if probe is ndk_traps and abis != list(targets.HOST):
         raise ValueError('Explicit traps require x86 references')
@@ -129,15 +135,27 @@ def validate(report, *, probe=None):
     elif device is not None:
         raise ValueError('Missing or inconsistent physical ARM reference')
     program = probe.program() if probe else behavior.program()
-    if (any(report['inputs'][abi] != behavior.archive_pins(probe, abi) for abi in abis)
-            or report['artifacts']['calls.c'] != sha256(program.encode()).hexdigest()
+    if system_library:
+        physical_source = qualifier_reference.device_program().encode()
+        if (device['api'] != 28 or report['inputs'].get(targets.ARM) != qualifier_reference.REFERENCE_INPUTS
+                or report['artifacts'].get('qualifiers.c') != sha256(physical_source).hexdigest()
+                or not re.fullmatch('[0-9a-f]{64}', report['artifacts'].get('moto_capture', ''))):
+            raise ValueError('Invalid system libandroid reference')
+    elif any(report['inputs'][abi] != behavior.archive_pins(probe, abi) for abi in abis):
+        raise ValueError('NDK reference archives or probes changed')
+    if (report['artifacts']['calls.c'] != sha256(program.encode()).hexdigest()
             or any(not re.fullmatch('[0-9a-f]{64}', report['artifacts'][key]) for key in [*abis, 'calls.zx', 'calls'])):
         raise ValueError('NDK reference archives or probes changed')
     expected = {'ziran-compile', 'ziran-run', 'native.py', 'ndk_behavior.py', 'ndk_targets.py',
                 'ndk_conversions.py', 'ndk_process.py', 'ndk_stdio.py', 'stdio.h', 'stdlib.h', 'string.h', 'math.h'}
     if probe:
         modules = getattr(probe, 'INPUTS', probe.SUITES)
-        expected.update(('android_ndk.py', 'android-ndk.json', Path(probe.__file__).name))
+        if system_library:
+            expected.update(('android_qualifiers.py', 'ndk_qualifiers_reference.py',
+                             'android/configuration.h', 'compiled_main.c', 'stdint.h'))
+        else:
+            expected.add('android_ndk.py')
+        expected.update(('android-ndk.json', Path(probe.__file__).name))
         expected.update(Path(module.__file__).name for module in modules)
         if probe in (
             ndk_special, ndk_traps, ndk_objects, ndk_signals, ndk_console, ndk_quick,

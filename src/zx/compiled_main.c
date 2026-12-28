@@ -136,6 +136,13 @@ int main(void) {
 #if !defined(ZIRAN_APP_UI) && !defined(ZIRAN_HTML_PROVIDER)
   globals_install(&r);
 #endif
+#if defined(_WIN32) && defined(ZIRAN_APP_UI)
+  /* Compiled windows link the image host directly, without the ZX runner. */
+  int windows_images_prepare(void);
+  if (!windows_images_prepare()) {
+    zx_error("cannot initialize Windows image providers");
+  }
+#endif
 #ifdef ZIRAN_APP_IMAGES
   void x11_images_prepare(void);
   x11_images_prepare();

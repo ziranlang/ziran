@@ -67,6 +67,16 @@ versioned `libnativewindow.so` calls. The same names in `libandroid.so`
 receive no credit. Release is a cleanup call. Physical execution and timing
 remain pending.
 
+Run `python3 tests/coverage/compatibility/ndk_imagereader_reference.py` with
+`PYTHONPATH=tests/coverage:tests/coverage/compatibility` to cross-link the API
+28 image queue checks for all four ABIs. The program posts RGBA8888 frames
+through the reader's window and checks queue order, the two image limit, slot
+reuse, latest frame selection, plane layout, the hardware buffer shape and
+image invalidation when the reader closes. It requires calls and imports for
+26 exports from `libmediandk.so` and `libnativewindow.so`. It awards no
+coverage. The guest headers do not implement the image queue yet, and physical
+execution and timing remain pending.
+
 Both commands check the default exports in each API 28 link stub and the
 versioned imports in the executable. With the physical Moto reserved for
 these checks, add `--moto` to either command to run its ARMv7 program once.

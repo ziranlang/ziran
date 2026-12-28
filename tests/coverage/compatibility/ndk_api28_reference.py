@@ -21,7 +21,7 @@ BRANCHES = {
 # libandroid also exports unversioned aliases of the native window calls.
 # Require the exact selected library's default export and versioned import.
 VERSIONS = {'libnativewindow.so': 'LIBNATIVEWINDOW', 'libneuralnetworks.so': 'LIBNEURALNETWORKS',
-            'libandroid.so': ''}
+            'libandroid.so': '', 'libmediandk.so': ''}
 
 
 def symbol(name, library, separator):

@@ -112,3 +112,23 @@ used different compiler binaries, so the 918-program statistics stay separate.
 
 `python-additional.json` has SHA-256
 `2e3b76919e26cb42ef9a24776b2f9efd9e5172619473ab03cc9fd4be9bfce378`.
+
+## Typing streams
+
+The [typing stream timings](python-typing-io.json) used the previous command
+on logical CPU 31 at 2026-12-28T01:13:11.915Z with
+[the typing stream compiler update](https://git.waozi.xyz/ziran/ziran/commit/ece6201097093db71e915f53fc7393004531598a).
+Both programs matched CPython on both output streams in all 16 timed launches.
+Each value is the median of four launches in milliseconds.
+
+| Program | CPython ms | ZX ms |
+|---|---:|---:|
+| `typing_io_methods.py` | 10.836 | 19.431 |
+| `typing_io_properties.py` | 9.835 | 16.622 |
+
+All three captures together cover 922 unique programs and 7,376 timed launches.
+The third capture used a different compiler and HTML provider. Its report
+records the hashes of both earlier reports and all new measurements.
+
+`python-typing-io.json` has SHA-256
+`94ff2a9bda7fa090a377e624eac0686361d0731ee8ff590a0683809cbf858e55`.

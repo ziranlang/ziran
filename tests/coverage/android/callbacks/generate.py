@@ -1,5 +1,6 @@
 """Derive complete Android callback contracts and dispatch probes from the pin."""
 import argparse
+from collections import Counter
 import json
 from pathlib import Path
 import re
@@ -33,11 +34,11 @@ def reference_name(t):
     return t[1:-1].replace('/', '.').replace('$', '.')
 
 
-def java_type(t):
+def java_type(t, *, qualified=False):
     if reference(t):
-        return reference_name(t).split('.')[-1]
+        return reference_name(t) if qualified else reference_name(t).split('.')[-1]
     if t.startswith('['):
-        return java_type(t[1:]) + '[]'
+        return java_type(t[1:], qualified=qualified) + '[]'
     return JAVA[t]
 
 
@@ -125,7 +126,7 @@ def java_dependencies(interfaces, types):
     return patch
 
 
-def inherited_methods(bases, declared, parents):
+def inherited_methods(bases, declared, parents, *, bridges=None):
     # Require an exact descriptor match for overrides. An unresolved base,
     # covariant return or overloaded method cannot silently drop obligations.
     known = {(name, desc) for _, name, desc in declared}
@@ -142,13 +143,15 @@ def inherited_methods(bases, declared, parents):
         _, ancestors, members = parents[parent]
         pending.extend(ancestors)
         for access, name, desc in members:
+            if bridges is not None and access & run.ACC_BRIDGE:
+                bridges.add((name, desc))
             if access & 0x400 and not access & run.ACC_BRIDGE and (name, desc) not in known:
                 inherited.append((access, name, desc))
                 known.add((name, desc))
     return inherited
 
 
-def signatures_for(classes, shared, *, parents):
+def signatures_for(classes, shared, *, parents, expanded=False):
     packages = 'javax|org|java' if shared else 'android|javax|org|java'
     objects = r'L(?:' + packages + r')/[^;]+;|'
     atom = '(?:' + objects + r'[CZIJBSDF])'
@@ -158,24 +161,31 @@ def signatures_for(classes, shared, *, parents):
         return (t.replace('Ljava/lang/String;', 'L').replace('Ljava/lang/Object;', 'A')
                 .replace('Ljava/lang/CharSequence;', 'Q'))
 
+    # Abstract public methods, with varargs represented by their array type.
+    allowed = {0x401, 0x481} if expanded else {0x401}
     candidates = {}
     for owner, (flags, bases, methods) in classes.items():
+        bridges = {(name, desc) for access, name, desc in methods if access & run.ACC_BRIDGE}
         methods = [m for m in methods if m[0] & 0x0400 and not m[0] & run.ACC_BRIDGE]
         if not flags & 0x200 or flags & 0x2000 or not methods:
             continue
         # Iterator<Entity> requires generic substitution. WindowManager's own
         # LayoutParams shadows the ViewGroup parameter in ViewManager.
-        if owner in ('android/content/EntityIterator', 'android/view/WindowManager'):
+        if not expanded and owner in ('android/content/EntityIterator', 'android/view/WindowManager'):
             continue
-        inherited = inherited_methods(bases, methods, parents)
+        inherited = inherited_methods(bases, methods, parents, bridges=bridges if expanded else None)
         if inherited is None:
             continue
+        if expanded:
+            # A javac bridge supplies the original descriptor when a derived
+            # interface narrows a return type. It is not a second app method.
+            inherited = [m for m in inherited if m[1:] not in bridges]
         methods = inherited + methods
         signatures = []
         for access, name, raw in methods:
             descriptor = raw.decode('ascii')
             args, result = descriptor[1:].split(')')
-            if (access != 0x401 or not re.fullmatch('(?:' + token + ')*', args) or
+            if (access not in allowed or not re.fullmatch('(?:' + token + ')*', args) or
                     not re.fullmatch(token + '|V', result)):
                 break
             params = [compact(t) for t in re.findall(token, args)]
@@ -185,9 +195,10 @@ def signatures_for(classes, shared, *, parents):
             signatures.append((name.decode('ascii'), descriptor, params,
                                compact(result)))
         else:
-            # Only distinct fixed arities can be selected without resolving
-            # overloads by Java conversions. Keep the entire contract together.
-            if len({(name, len(args)) for name, _, args, _ in signatures}) == len(signatures):
+            # Keep every method in a contract together. The same-arity group
+            # needs type-based dispatch and is measured separately.
+            shapes = {(name, len(args)) for name, _, args, _ in signatures}
+            if expanded or len(shapes) == len(signatures):
                 candidates[owner] = signatures
     return candidates
 
@@ -243,11 +254,11 @@ def header(interfaces, digest):
                                    input='\n'.join(lines) + '\n', text=True)
 
 
-def literal(t, i):
+def literal(t, i, *, qualified=False):
     if reference(t):
         return 'null'
     if t.startswith('['):
-        return 'new ' + java_type(t) + '{' + literal(t[1:], i) + ', ' + literal(t[1:], i+1) + '}'
+        return 'new ' + java_type(t, qualified=qualified) + '{' + literal(t[1:], i) + ', ' + literal(t[1:], i+1) + '}'
     if t in ('A', 'Q'):
         return f'"text{i}"'
     if t == 'J':
@@ -256,20 +267,23 @@ def literal(t, i):
             'D': f'{i}.25', 'Z': 'true' if i % 2 else 'false', 'L': f'"arg{i}"'}[t]
 
 
-def probe(batch, index, prefix):
+def probe(batch, index, prefix, *, qualified=False):
+    def spelling(t):
+        return java_type(t, qualified=qualified)
+
     imports, names, members, calls, ids = [], [], [], [], []
     helpers = set()
     cls = f'{prefix}Callbacks{index}'
     for owner, methods in batch:
         canonical = owner.replace('/', '.').replace('$', '.')
-        simple = canonical.split('.')[-1]
-        for t in references(methods):
-            line = f'import {reference_name(t)};'
-            if line not in imports:
-                imports.append(line)
+        simple = canonical if qualified else canonical.split('.')[-1]
+        if not qualified:
+            for dependency in [*(reference_name(t) for t in references(methods)), canonical]:
+                line = f'import {dependency};'
+                if line not in imports:
+                    imports.append(line)
         names.append(simple)
-        if f'import {canonical};' not in imports:
-            imports.append(f'import {canonical};')
+        shapes = Counter((name, len(args)) for name, _, args, _ in methods)
         target = f'listener{len(names)}'
         calls.append(f'{simple} {target} = instance;')
         inherited = any(descriptor is None for _, descriptor, _, _ in methods)
@@ -280,10 +294,12 @@ def probe(batch, index, prefix):
             if descriptor is not None:
                 ids.append(f'{owner}#{name}{descriptor}')
             n = len(members) + 1
-            values = [literal(t, i+1) for i, t in enumerate(args)]
-            params = ', '.join(f'{java_type(t)} a{i}' for i, t in enumerate(args))
+            values = [literal(t, i+1, qualified=qualified) for i, t in enumerate(args)]
+            params = ', '.join(f'{spelling(t)} a{i}' for i, t in enumerate(args))
             checks, actions = [], []
             for i, t in enumerate(args):
+                if t in FUNCTIONS and result.startswith('['):
+                    raise ValueError('Untested action return shape in ' + owner)
                 if t in FUNCTIONS:
                     actions.append(i)
                 elif t in ('[L', '[A', '[Q'):
@@ -297,6 +313,13 @@ def probe(batch, index, prefix):
                 else:
                     checks.append(f'a{i} == {values[i]}')
             check = ' && '.join(checks) or 'true'
+            # Explicit static types disambiguate nulls and distinguish a
+            # String passed as Object from the String overload itself.
+            if shapes[name, len(args)] > 1:
+                for i, t in enumerate(args):
+                    local = f'argument{n}_{i}'
+                    calls.append(f'{spelling(t)} {local} = {values[i]};')
+                    values[i] = local
             # LocationListener also has a default List<Location> overload.
             # A typed argument makes javac choose the single-location contract.
             if owner == 'android/location/LocationListener' and name == 'onLocationChanged':
@@ -304,14 +327,11 @@ def probe(batch, index, prefix):
                 values[0] = f'location{n}'
             invoke = f'{target}.{name}({", ".join(values)})'
             body = f'hit = ({check}) ? {n} : -1;'
-            if actions and result != 'V':
-                raise ValueError('Untested action return shape in ' + owner)
             if result != 'V':
-                value = literal(result, 7)
-                body += f' return {value};'
+                value = literal(result, 7, qualified=qualified)
                 verify = f'{value}.equals({invoke})' if result in ('L', 'A', 'Q') else f'{invoke} == {value}'
                 if result.startswith('['):
-                    calls.append(f'{java_type(result)} returned{n} = {invoke};')
+                    calls.append(f'{spelling(result)} returned{n} = {invoke};')
                     verify = f'returned{n}.length == 2'
                     for j in (0, 1):
                         element = literal(result[1:], 7+j)
@@ -321,18 +341,24 @@ def probe(batch, index, prefix):
             else:
                 calls.append(f'{invoke};')
                 verify = f'instance.hit == {n}'
-                if actions:
-                    # The null dispatch must leave the counter untouched. Then
-                    # pass the implementing class and check each invocation.
-                    calls.extend([f'boolean empty{n} = {verify} && instance.runs == 0;',
-                                  'instance.hit = 0;'])
-                    for i in actions:
-                        helpers.add(java_type(args[i]))
-                        values[i] = 'instance'
-                        op = 'run()' if args[i] == 'Ljava/lang/Runnable;' else 'accept(null)'
-                        body += f' if (a{i} != null) {{ a{i}.{op}; }}'
-                    calls.append(f'{target}.{name}({", ".join(values)});')
-                    verify += f' && empty{n} && instance.runs == {len(actions)}'
+            if actions:
+                # Verify both a null argument and a live action, including
+                # the method's result and the receiver's side effects.
+                calls.extend([f'boolean empty{n} = {verify} && instance.runs == 0;',
+                              'instance.hit = 0;'])
+                for i in actions:
+                    helpers.add(args[i])
+                    values[i] = 'instance'
+                    op = 'run()' if args[i] == 'Ljava/lang/Runnable;' else 'accept(null)'
+                    body += f' if (a{i} != null) {{ a{i}.{op}; }}'
+                live = f'{target}.{name}({", ".join(values)})'
+                if result == 'V':
+                    calls.append(f'{live};')
+                else:
+                    verify = verify.replace(invoke, live)
+                verify += f' && empty{n} && instance.runs == {len(actions)}'
+            if result != 'V':
+                body += f' return {value};'
             if descriptor is None:
                 calls.append(f'{guard} = {verify} && {guard};')
             else:
@@ -341,16 +367,16 @@ def probe(batch, index, prefix):
                 calls.append(f'System.out.println({verify});')
             if actions:
                 calls.append('instance.runs = 0;')
-            members.append(f'public {java_type(result)} {name}({params}) {{ {body} }}')
+            members.append(f'public {spelling(result)} {name}({params}) {{ {body} }}')
     if helpers:
-        names.extend(sorted(helpers))
+        names.extend(sorted(spelling(t) for t in helpers))
         members.append('int runs;')
-        if 'Runnable' in helpers:
+        if 'Ljava/lang/Runnable;' in helpers:
             members.append('public void run() { runs += 1; }')
-        if 'Consumer' in helpers:
+        if 'Ljava/util/function/Consumer;' in helpers:
             members.append('public void accept(Object value) { runs += value == null ? 1 : -1; }')
     # InvocationHandler.invoke can propagate Throwable through its interface.
-    throws = 'Throwable' if prefix == 'Java' else 'Exception'
+    throws = 'Throwable' if prefix.startswith('Java') else 'Exception'
     source = '\n'.join(imports + [f'public class {cls} implements {", ".join(names)} {{',
                         'int hit;', *members, f'public static void main(String[] args) throws {throws} {{',
                         f'{cls} instance = new {cls}();', *calls, '}', '}', ''])
@@ -380,7 +406,7 @@ def member_names(owner, types, nested):
                 yield name.decode('ascii')
 
 
-def batches(interfaces, prefix='', *, types=None):
+def batches(interfaces, prefix='', *, types=None, qualified=False):
     # Java inherits member types too. A nested Factory, for example,
     # can hide LayoutInflater.Factory in the generated receiver.
     nested = {}
@@ -394,7 +420,7 @@ def batches(interfaces, prefix='', *, types=None):
         # A self reference uses the import of the interface itself.
         dependencies = [t for t in references(methods) if t != 'L' + owner + ';']
         refs = {java_type(t): t for t in dependencies}
-        if len(refs) != len(dependencies) or keys.intersection(refs.keys() | action_names(refs)):
+        if not qualified and (len(refs) != len(dependencies) or keys.intersection(refs.keys() | action_names(refs))):
             raise ValueError('Ambiguous imports in ' + owner)
         if types is not None:
             keys.update(member_names(owner, types, nested))
@@ -413,7 +439,7 @@ def batches(interfaces, prefix='', *, types=None):
         imported.update(refs)
         seen.update(keys)
         batch.append((owner, methods))
-    return [probe(batch, i, prefix) for i, (_, _, batch) in enumerate(groups)]
+    return [probe(batch, i, prefix, qualified=qualified) for i, (_, _, batch) in enumerate(groups)]
 
 
 if __name__ == '__main__':

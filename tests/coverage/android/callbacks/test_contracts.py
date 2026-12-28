@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 import generate
+import dispatch_reference
 
 
 class ContractsTest(unittest.TestCase):
@@ -17,6 +18,37 @@ class ContractsTest(unittest.TestCase):
         generate.run.verify(cls.jar, pin)
         cls.types = generate.read_types(cls.jar)
         cls.interfaces, cls.shared, cls.java = generate.interface_sets(cls.types)
+
+    def test_reference_dispatch_covers_distinct_additional_methods(self):
+        current = {owner for group in (self.interfaces, self.shared, self.java) for owner, _ in group}
+        groups = list(dispatch_reference.contracts(self.types))
+        self.assertEqual([(prefix, len(group)) for prefix, group in groups],
+                         [('Android', 16), ('Shared', 12), ('Java', 84), ('Iterable', 1)])
+        ids = []
+        for prefix, group in groups:
+            self.assertTrue(current.isdisjoint(dict(group)))
+            probes = generate.batches(group, prefix + 'Dispatch', types=self.types, qualified=True)
+            ids.extend(key for probe in probes for key in probe['ids'])
+        self.assertEqual(len(ids), 1680)
+        self.assertEqual(len(set(ids)), len(ids))
+        self.assertIn('java/sql/ResultSet#getString(I)Ljava/lang/String;', ids)
+        self.assertIn('java/sql/ResultSet#getString(Ljava/lang/String;)Ljava/lang/String;', ids)
+        self.assertIn('android/content/EntityIterator#reset()V', ids)
+        self.assertFalse(any(key.startswith('android/content/EntityIterator#next(') for key in ids))
+
+    def test_reference_dispatch_requires_exact_bytecode_calls(self):
+        first = 'java/sql/ResultSet#getString(I)Ljava/lang/String;'
+        second = 'java/sql/ResultSet#getString(Ljava/lang/String;)Ljava/lang/String;'
+        action = 'java/util/concurrent/ThreadFactory#newThread(Ljava/lang/Runnable;)Ljava/lang/Thread;'
+        ids = [first, second, action]
+        calls = [first, second, action, action]
+        dispatch_reference.check_order(ids, calls)
+        for wrong in ([second, first, action, action], [second, second, action, action],
+                      [first, first, second, action, action], calls[:-1]):
+            with self.assertRaises(ValueError):
+                dispatch_reference.check_order(ids, wrong)
+        with self.assertRaises(ValueError):
+            dispatch_reference.check_order([first, first], [first, first])
 
     def test_complete_distinct_methods(self):
         batches = generate.batches(self.interfaces, types=self.types)

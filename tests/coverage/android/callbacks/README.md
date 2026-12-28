@@ -61,3 +61,19 @@ implementations of callback contracts. It does not test OS event delivery,
 alarm scheduling, or hardware. This focused report is separate from the SDK
 aggregate. Never add it to another run without checking individual API IDs and
 artifact provenance.
+
+## Additional JVM reference checks
+
+Run `python3 -B tests/coverage/android/callbacks/dispatch_reference.py` from the
+SDK root with JDK 21. It exercises 1,680 additional abstract methods across
+113 interfaces. The generated callers use qualified types and typed arguments
+for overloads with the same argument count. `javap` verifies the sequence of
+`invokeinterface` owners, names and descriptors in each caller. The JVM checks
+argument values, receiver state, return values and live action calls. An
+isolated `java.base` patch loads `Iterable` from the pinned jar.
+
+The SDK definitions of `AnnotatedElement`, `Collection`, `Iterator`, `List`,
+`Map`, `Path`, `Set` and `Spliterator` prevent the reference JVM from starting
+when patched individually. Their 107 abstract methods remain untested. The
+additional reference checks write no coverage report. Counting a method also
+requires verified ZX, portable and native execution and a timed measurement.

@@ -93,6 +93,7 @@ try:
     import ndk_hostnames
     import ndk_deflate
     import ndk_codetables
+    import ndk_trees
     import ndk_inflate
     import ndk_objects
     import ndk_records
@@ -196,7 +197,7 @@ def validate(report, *, probe=None):
             ndk_inflate, ndk_cxxabi, ndk_nodes, ndk_metadata, ndk_notify, ndk_senders, ndk_messages,
             ndk_libstate, ndk_resstate, ndk_properties, ndk_limits, ndk_namedsem, ndk_hostfile, ndk_logins,
             ndk_intervals, ndk_mappings, ndk_semops, ndk_interfaces, ndk_ttypairs, ndk_ttycontrols,
-            ndk_volumes, ndk_codetables,
+            ndk_volumes, ndk_codetables, ndk_trees,
             ndk_alignment, ndk_machine, ndk_printq, ndk_rrtext, ndk_regex, *FILE_PROBES, ndk_zlib, ndk_gzip,
         ):
             expected.update(('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'))
@@ -365,11 +366,13 @@ def validate(report, *, probe=None):
                              '__descriptors.h', '__fd_io.h', '__at_ops.h', 'errno.h'))
         if probe in FILE_PROBES:
             expected.update(('sys/uio.h', 'sys/stat.h', 'dirent.h', '__dir_scan.h', 'glob.h', 'fnmatch.h', 'ftw.h', 'fts.h'))
-        if probe in (ndk_back, ndk_deflate, ndk_inflate):
+        if probe in (ndk_back, ndk_deflate, ndk_inflate, ndk_trees):
             expected.update(('__zstream.h', '__inflate_back.h', '__zdeflate.h', '__zinflate.h'))
-        if probe is ndk_codetables:
+        if probe is ndk_trees:
+            expected.add('__ztrees.h')
+        if probe in (ndk_codetables, ndk_trees):
             expected.update(('__zlib_codes.h', 'compiled_main.c'))
-        if probe in (ndk_zlib, ndk_gzip, ndk_back, ndk_deflate, ndk_inflate, ndk_codetables):
+        if probe in (ndk_zlib, ndk_gzip, ndk_back, ndk_deflate, ndk_inflate, ndk_codetables, ndk_trees):
             expected.update(('zlib.h', '__gzfile.h', *probe.MODULE_INPUTS))
     if any(not isinstance(report['inputs'].get(key), str) or
            not re.fullmatch('[0-9a-f]{64}', report['inputs'][key]) for key in expected):
@@ -594,6 +597,20 @@ def benchmark_table(timings):
             f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div>')
 
 
+PAIRED_DRIVERS = {
+    'qualifiers': 'android_qualifiers.py', 'mediaformat': 'android_system.py mediaformat',
+    'engine': 'android_engine.py', 'time64': 'android_lp32.py --suite time64',
+    'pathparts': 'android_lp32.py --suite pathparts',
+}
+
+
+def paired_commands(name):
+    # Recheck behavior without overwriting an existing published benchmark.
+    receipt = f'"$TMPDIR/ndk-{name}-arm.json"'
+    prefix = 'python3 -B tests/benchmarks/coverage/' + PAIRED_DRIVERS[name]
+    return [f'{prefix} --record-moto {receipt}', f'{prefix} --use-moto {receipt}']
+
+
 def content(report, scorecard):
     counts = report['verified'], report['failed'], report['untested']
     card = scorecard('android-ndk', 'Android NDK', counts, scope='Native C APIs')
@@ -624,9 +641,12 @@ def content(report, scorecard):
         if name:
             path, _, title = CAPTURES[name]
             downloads.append(f'<a href="/assets/{path.name}" download>Download {title} measurements</a>')
+        if name in PAIRED_DRIVERS:
+            commands.extend(paired_commands(name))
+            continue
         commands.append(f'npm run coverage:android-ndk --{options}')
         commands.append(f'python3 tests/benchmarks/coverage/android_ndk.py{options}')
-    instructions = '\n'.join(commands)
+    instructions = escape('\n'.join(commands))
     return (f'<section id="android-ndk"><h1>Android NDK</h1><div class="standards-grid">{card}</div>'
             '<p>The inventory counts each symbol per library and ABI at API 35. '
             'On Linux x86-64, the ZX interpreter and native compiler each run the same C99 program '

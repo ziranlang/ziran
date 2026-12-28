@@ -180,13 +180,23 @@ class NativeReports(unittest.TestCase):
         report = site_ndk.read_report()
         table = site_ndk.benchmark_table(report['timings'])
         self.assertEqual(table.count('<th scope="row">'), 1 + len(site_ndk.CAPTURES))
-        self.assertEqual(table.count('Untested'), sum(site_ndk.targets.ARM not in medians
+        references = {*site_ndk.targets.HOST, site_ndk.targets.ARM}
+        self.assertEqual(table.count('Untested'), sum(len(references - medians.keys())
                                                       for _, medians in report['timings'].values()))
         for cases, medians in report['timings'].values():
             self.assertIn(f'<td>{cases:,}</td>', table)
             for ns in medians.values():
                 self.assertIn(f'<td>{ns / 1_000_000:.3f}</td>', table)
         self.assertEqual(site_ndk.benchmark_table({}), '')
+
+    def test_ndk_paired_commands_preserve_published_measurements(self):
+        for name, driver in site_ndk.PAIRED_DRIVERS.items():
+            capture, compare = site_ndk.paired_commands(name)
+            self.assertIn(driver + ' --record-moto', capture)
+            self.assertIn(driver + ' --use-moto', compare)
+            self.assertEqual(capture.split()[-1], compare.split()[-1])
+            self.assertNotIn('--report', compare)
+            self.assertTrue((site_ndk.ROOT / 'tests/benchmarks/coverage' / driver.split()[0]).is_file())
 
     def test_ndk_partitions_preserve_every_host_measurement(self):
         for key, probe, parts in [('files', site_ndk.ndk_files, ('fileops', 'linkmeta')),
@@ -390,11 +400,13 @@ class NativeReports(unittest.TestCase):
                 headers.extend(['signal.h', '__sigset.h', '__signal_mask.h', 'setjmp.h', 'stdlib.h', 'errno.h'])
             if key in ('fileops', 'linkmeta', 'storeops', 'storekernel', 'waitops', 'pwait2', 'memstreams', 'pipes', 'timers', 'memfd', 'sockets', 'gzip'):
                 headers.extend(['__filesystem.h', '__descriptors.h', '__fd_io.h'])
-            if key in ('back', 'deflate', 'inflate'):
+            if key in ('back', 'deflate', 'inflate', 'trees'):
                 headers.extend(['__zstream.h', '__inflate_back.h', '__zdeflate.h', '__zinflate.h'])
-            if key == 'codetables':
+            if key == 'trees':
+                headers.append('__ztrees.h')
+            if key in ('codetables', 'trees'):
                 headers.extend(['__zlib_codes.h', 'compiled_main.c'])
-            if key in ('zlib', 'gzip', 'back', 'deflate', 'inflate', 'codetables'):
+            if key in ('zlib', 'gzip', 'back', 'deflate', 'inflate', 'codetables', 'trees'):
                 headers.extend(['zlib.h', '__gzfile.h', *probe.MODULE_INPUTS])
                 for abi in report['abis']:
                     inputs = report['inputs'].copy()

@@ -217,6 +217,19 @@ class PolicyGateTests(unittest.TestCase):
         self.assertEqual({key[1] for key in hits}, {"modules/audio/client.c", "modules/audio/android.c"})
         self.assertFalse(POLICY.result(hits, hits, False)[0])
 
+    def test_web_zoneinfo_provider_is_scanned(self):
+        self.source("modules/time/zx-package.json",
+                    '{"format":1,"name":"ziran/time","hosts":{"native":"native.json"}}')
+        web = {"sources": ["clock-host.c"], "features": ["zoneinfo"], "engine": ["time.zoneFile"]}
+        provider = {"register": "zx_time_register", "web": web}
+        descriptor = self.source("modules/time/native.json", json.dumps(provider))
+        self.source("modules/time/clock-host.c", "return ZX_BUILTIN_TABLE_GET;\n")
+        self.assertEqual({key[1] for key in self.scan()}, {"modules/time/clock-host.c"})
+        web["features"] = ["unknown-feature"]
+        descriptor.write_text(json.dumps(provider))
+        with self.assertRaisesRegex(POLICY.manifest.PackageError, r"web\.features"):
+            self.scan()
+
     def test_compiler_provider_contract_and_abi(self):
         self.source("modules/lua/zx-package.json",
                     '{"format":1,"name":"ziran/lua","hosts":{"native":"native.json"}}')

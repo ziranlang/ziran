@@ -38,3 +38,16 @@ class TimingEvidence(unittest.TestCase):
         del self.report['artifacts']['classes/android/view/View$MeasureSpec.class']
         with self.assertRaisesRegex(ValueError, 'hashes'):
             self.check_report()
+
+    def test_library_module_origin(self):
+        file = summary.site_android.BENCHMARK.with_name('android-aosp-libraries.json')
+        report = json.loads(file.read_text())
+        keys = {key for probe in report['probes'].values() for key in probe['ids']}
+        self.assertEqual(summary.check(report, keys, 'libraries'), keys)
+        with self.assertRaisesRegex(ValueError, "modules"):
+            summary.check(dict(report, modules=["java.base"]), keys, "libraries")
+        artifacts = report['artifacts']
+        owner = 'org/xml/sax/SAXException.class'
+        artifacts['patch/java.sql/' + owner] = artifacts.pop('patch/java.xml/' + owner)
+        with self.assertRaisesRegex(ValueError, 'hashes'):
+            summary.check(report, keys, 'libraries')

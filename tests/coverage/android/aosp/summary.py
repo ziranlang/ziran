@@ -8,7 +8,7 @@ from statistics import median
 import sys
 
 import reference
-from libcore import LIBRARY_MODULE
+from libcore import LIBRARIES, LIBRARY_MODULE
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -25,6 +25,8 @@ def check(report, inventory, suite):
             not all(report[key] is True for key in ('artifacts_stable', 'imports_stable',
                                                    'validated_before_and_after_freeze'))):
         raise ValueError('Invalid SDK capture or reference pin')
+    if suite == "libraries" and report.get("modules") != list(LIBRARIES):
+        raise ValueError("Unexpected Android library modules")
     probes = report['probes']
     if not probes or set(probes) != set(report['samples_ns']) or set(probes) != set(report['median_ns']):
         raise ValueError('Incomplete batch evidence')

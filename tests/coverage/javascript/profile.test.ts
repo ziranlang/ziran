@@ -210,7 +210,7 @@ test("pinned helpers count successful checks and require async completion", () =
       readFileSync(sample, "utf8")
     );
     assert.equal(cases.length, 1);
-    assert.equal(eligible, 53815);
+    assert.equal(eligible, 53830);
     assert.equal(
       eligible + (Object.values(excluded) as number[]).reduce((a, b) => a + b, 0),
       54293
@@ -537,4 +537,55 @@ print(json.dumps([classify_timer(body) for body in [
     { includes: ["atomicsHelper.js"], strict: true, async: true, timerAgent: true },
     ...Array(6).fill("Requires a specialized host")
   ]);
+});
+
+test("collector cases require a synchronous script with direct host calls", () => {
+  const output = execFileSync(
+    "python3",
+    [
+      "-B",
+      "-c",
+      String.raw`
+import json
+from profile262 import classify
+
+def case(body, flags=''):
+    source = '/*---\nflags: ['+flags+']\nfeatures: [host-gc-required]\n---*/\n' + body
+    return classify('test/staging/sm/gc.js', source)
+
+print(json.dumps([case('$262.gc()'), case('$262.createRealm();$262.gc()', 'noStrict'),
+                  case('const collect = $262.gc; collect()'), case('$262.gc();$262.agent.start("")'),
+                  case('$262.gc()', 'module'), case('$262.gc()', 'raw'), case('$262.gc()', 'async')]))
+`
+    ],
+    { cwd: import.meta.dirname, encoding: "utf8" }
+  );
+  assert.deepEqual(JSON.parse(output), [
+    { includes: [], strict: true, async: false, collector: true },
+    { includes: [], strict: false, async: false, collector: true },
+    ...Array(5).fill("Requires a specialized host")
+  ]);
+});
+
+test("collector cases require real V8 collection even with zero assertions", () => {
+  const run = (source: string, expose = true) =>
+    spawnSync(
+      process.execPath,
+      [...(expose ? ["--expose-gc"] : []), worker, "reference"],
+      {
+        input: JSON.stringify({ helpers: "let __checks=0;", collector: true, source }),
+        encoding: "utf8"
+      }
+    );
+  const ok = run(`if ($262.gc() !== undefined) throw Error('unexpected result');`);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(ok.stdout, "0\n");
+  for (const failed of [
+    run("if(false) $262.gc();"),
+    run("$262.gc();", false),
+    run("$262.gc();throw new Error('after collection');")
+  ]) {
+    assert.notEqual(failed.status, 0);
+    assert.equal(failed.stdout, "");
+  }
 });

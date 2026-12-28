@@ -323189,19 +323189,19 @@
     },
     {
       "id": "test/staging/sm/extensions/ArrayBuffer-slice-arguments-detaching.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/extensions/ArrayBuffer-slice-arguments-detaching.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/extensions/ArrayBuffer-slice-arguments-detaching.js"
     },
     {
       "id": "test/staging/sm/extensions/DataView-construct-arguments-detaching.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/extensions/DataView-construct-arguments-detaching.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/extensions/DataView-construct-arguments-detaching.js"
     },
     {
       "id": "test/staging/sm/extensions/DataView-set-arguments-detaching.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/extensions/DataView-set-arguments-detaching.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/extensions/DataView-set-arguments-detaching.js"
     },
@@ -323291,7 +323291,7 @@
     },
     {
       "id": "test/staging/sm/extensions/dataview.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/extensions/dataview.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/extensions/dataview.js"
     },
@@ -323453,7 +323453,7 @@
     },
     {
       "id": "test/staging/sm/extensions/recursion.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/extensions/recursion.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/extensions/recursion.js"
     },
@@ -323489,7 +323489,7 @@
     },
     {
       "id": "test/staging/sm/extensions/regress-650753.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/extensions/regress-650753.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/extensions/regress-650753.js"
     },
@@ -323549,7 +323549,7 @@
     },
     {
       "id": "test/staging/sm/extensions/typedarray-set-detach.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/extensions/typedarray-set-detach.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/extensions/typedarray-set-detach.js"
     },
@@ -323561,7 +323561,7 @@
     },
     {
       "id": "test/staging/sm/extensions/weakmap.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/extensions/weakmap.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/extensions/weakmap.js"
     },
@@ -323693,13 +323693,13 @@
     },
     {
       "id": "test/staging/sm/generators/gen-with-call-obj.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/generators/gen-with-call-obj.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/generators/gen-with-call-obj.js"
     },
     {
       "id": "test/staging/sm/generators/iteration.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/generators/iteration.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/generators/iteration.js"
     },
@@ -324329,7 +324329,7 @@
     },
     {
       "id": "test/staging/sm/object/clear-dictionary-accessor-getset.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/object/clear-dictionary-accessor-getset.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/object/clear-dictionary-accessor-getset.js"
     },
@@ -324635,7 +324635,7 @@
     },
     {
       "id": "test/staging/sm/regress/regress-1507322-deep-weakmap.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/regress/regress-1507322-deep-weakmap.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/regress/regress-1507322-deep-weakmap.js"
     },
@@ -325019,7 +325019,7 @@
     },
     {
       "id": "test/staging/sm/regress/regress-592556-c35.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/regress/regress-592556-c35.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/regress/regress-592556-c35.js"
     },
@@ -325037,7 +325037,7 @@
     },
     {
       "id": "test/staging/sm/regress/regress-596103.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/regress/regress-596103.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/regress/regress-596103.js"
     },
@@ -325277,7 +325277,7 @@
     },
     {
       "id": "test/staging/sm/statements/for-in-with-gc-and-unvisited-deletion.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/statements/for-in-with-gc-and-unvisited-deletion.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/statements/for-in-with-gc-and-unvisited-deletion.js"
     },
@@ -405692,10 +405692,10 @@
     {
       "id": "excluded-3",
       "category": "Adapter exclusions",
-      "name": "180 Test262 files",
+      "name": "165 Test262 files",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/",
       "reason": "Requires a specialized host",
-      "count": 180
+      "count": 165
     }
   ]
 }

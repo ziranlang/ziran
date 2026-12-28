@@ -205,6 +205,18 @@ export function runtimeAdapter({
   }
   function runCase(item: Fixture, upstream: boolean, entry?: string): Result {
     const { id, source, includes } = item;
+    if (
+      item.collector &&
+      (!upstream ||
+        !includes ||
+        entry ||
+        item.async ||
+        item.raw ||
+        item.module ||
+        item.throws)
+    ) {
+      throw Error("Test262 collection requires a synchronous Script");
+    }
     const evaluationError = item.module ? item.throws : undefined;
     if (item.raw && (!upstream || includes || entry || item.async || item.throws)) {
       throw Error("Raw Test262 inputs require a standalone synchronous program");
@@ -228,6 +240,7 @@ export function runtimeAdapter({
     const node = [
       "--max-old-space-size=192",
       ...(entry ? ["--experimental-vm-modules"] : []),
+      ...(item.collector ? ["--expose-gc"] : []),
       worker,
       "reference",
       ...(useCoreJs ? [references.builtins] : [])
@@ -261,7 +274,7 @@ export function runtimeAdapter({
       engines.push(spec);
     } else {
       engines.push([useCoreJs ? "core-js" : undefined, references.node, node, 5000]);
-      if (!entry && !item.canBlock && !item.timerAgent) {
+      if (!entry && !item.canBlock && !item.timerAgent && !item.collector) {
         engines.push(["jsc", references.jsc, [worker, "reference"], 5000]);
         if (!item.async) {
           engines.push(spec);
@@ -280,6 +293,7 @@ export function runtimeAdapter({
                 helpers,
                 async: item.async,
                 timerAgent: item.timerAgent,
+                collector: item.collector,
                 evaluationError,
                 id,
                 module: item.module,
@@ -356,11 +370,15 @@ export function runtimeAdapter({
       }};
       ${source}\nprint(__checks);`
             : source;
+    const collectorImport = item.collector
+      ? `import { __collectHeap } from ${JSON.stringify("./" + path.relative(path.dirname(file), path.join(import.meta.dirname, "collector.c")))};\n`
+      : "";
     fs.writeFileSync(
       file,
       item.raw
         ? body
         : `import { print, createRealm } from "ziran";\n` +
+            collectorImport +
             (item.module ? body : `export function main() {\n${body}\n}\n`)
     );
     // Test262 workers compile and execute concurrently. Count queueing and
@@ -419,6 +437,7 @@ export function runtimeAdapter({
         (upstream &&
           !item.raw &&
           !evaluationError &&
+          !item.collector &&
           !item.async &&
           result.status === 1 &&
           /^\d+\n$/.test(output))
@@ -438,7 +457,11 @@ export function runtimeAdapter({
             documentHost ? [documentHost.worker] : [worker, "portable"],
             engine
           ),
-          ...(upstream && !item.raw && !evaluationError && !item.async
+          ...(upstream &&
+          !item.raw &&
+          !evaluationError &&
+          !item.collector &&
+          !item.async
             ? ["--test262-sync"]
             : []),
           ...(upstream && item.async && documentHost ? ["--test262-async"] : [])

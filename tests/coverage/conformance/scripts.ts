@@ -10,6 +10,7 @@ export type ScriptCase = {
   async?: boolean;
   canBlock?: boolean;
   timerAgent?: boolean;
+  collector?: boolean;
   module?: boolean;
   dependencies?: Dependencies;
   resource?: boolean;
@@ -141,9 +142,16 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
         getReport() { throw new Error("Worker reports require multiple agents"); }
       },`
     : "";
+  const collector = item.collector
+    ? `gc() {
+        const used = __collectHeap();
+        if (!Number.isFinite(used)) throw new Error("Invalid heap size after collection");
+        __collected = true;
+      },`
+    : "";
   const host = /\$262|\\u/.test(text)
     ? `const $262 = {
-    ${agent}
+    ${agent}${collector}
     evalScript: eval,
     ${text.includes("$262.global") ? "global: globalThis," : ""}
     createRealm() {return {global: createRealm()};},
@@ -157,5 +165,9 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
   }
   ${item.includes?.includes("asyncHelpers.js") ? "globalThis.$DONE = $DONE;" : ""}`
     : "";
-  return `${host}\n${done}\n${helpers}\n${scriptBody(item)}\n${item.async ? "" : "print(__checks);"}`;
+  const before = item.collector ? "let __collected = false;\n" : "";
+  const after = item.collector
+    ? 'if (!__collected) throw Error("Missing Test262 collection");\n'
+    : "";
+  return `${before}${host}\n${done}\n${helpers}\n${scriptBody(item)}\n${after}${item.async ? "" : "print(__checks);"}`;
 }

@@ -102,6 +102,7 @@ if (process.argv[2] === "resolve") {
     module,
     dependencies,
     timerAgent,
+    collector,
     evaluationError
   } = JSON.parse(fs.readFileSync(0, "utf8"));
   const builtins =
@@ -127,6 +128,12 @@ if (process.argv[2] === "resolve") {
     }
   }
   if (helpers) {
+    if (collector) {
+      // --expose-gc installs V8's collector in this disposable realm.
+      run(`const __collectHeap = gc;
+        let __collected = false;
+        $262.gc = function() { __collectHeap(); __collected = true; };`);
+    }
     if (timerAgent) {
       // Keep the timer handle and clock in the host. Only the callback and
       // scalar milliseconds cross the realm boundary.
@@ -174,6 +181,9 @@ if (process.argv[2] === "resolve") {
       }
     } else {
       run(source);
+    }
+    if (collector && !run("__collected")) {
+      throw Error("Missing Test262 collection");
     }
     if (!async) {
       console.log(run("__checks"));

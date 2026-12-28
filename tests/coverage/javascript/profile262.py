@@ -19,6 +19,16 @@ def classify(name, source):
         return 'Missing metadata or non-UTF-8 source'
     data = metadata(source)
     flags = data['flags']
+    # Require a direct collector request in an ordinary synchronous Script.
+    # Keep multi-agent cases and aliases outside this host.
+    if data['features'] == {'host-gc-required'}:
+        if (flags <= {'noStrict', 'onlyStrict'} and not data['negative']
+                and re.search(r'\$262\.gc\s*\(', source)
+                and '$262' not in re.sub(r'\$262\.(?:gc|createRealm)\s*\(', '', source)
+                and 'atomicsHelper.js' not in data['includes']):
+            return {'includes': data['includes'], 'strict': 'noStrict' not in flags,
+                    'async': False, 'collector': True}
+        return 'Requires a specialized host'
     # The isolated Node and Linux processes permit blocking Atomics.wait.
     # A non-blocking agent and a multi-agent host are distinct requirements.
     if flags & (SKIPPED - {'CanBlockIsTrue'}) or data['features'] & SKIPPED:

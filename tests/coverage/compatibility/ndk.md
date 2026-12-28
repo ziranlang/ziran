@@ -14,9 +14,9 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 106 programs cover 28,257 cases and verify 5,200 entries. The
-i686 reference accounts for 1,695 entries, x86-64 for 1,666 and ARMv7 for
-1,839. The other 13,253 entries remain unverified. The benchmark stores nine measured samples
+The published 108 programs cover 28,383 cases and verify 5,212 entries. The
+i686 reference accounts for 1,701 entries, x86-64 for 1,666 and ARMv7 for
+1,845. The other 13,241 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
@@ -1123,7 +1123,11 @@ same five clocks and 38 scenarios as the public timer suite, plus negative
 and deleted IDs, output guard words and null time arguments. On i686 a null
 input to `__timer_settime` returns `EINVAL`, while a null output from
 `__timer_gettime` returns `EFAULT`. In each case the timer remains usable.
-Reference execution and link verification alone earn no coverage credit.
+The paired `android_lp32.py --suite rawtimers` run passed all 49 cases on
+both i686 and the physical ARMv7 Moto. The portable Linux host reads live
+clocks for `SIGEV_NONE` and computes remaining time when queried. The C99
+frontend keeps integer IDs separate from the public timer pointers.
+Signal delivery and thread notifications remain outside this measurement.
 
 ## LP32 CPU affinity
 
@@ -1132,7 +1136,7 @@ to compare `__sched_getaffinity` with the public wrapper. The 14 checks read
 the current thread and process masks, test the exact kernel length and short
 buffers, and verify errors and guard bytes. The raw call returns the length
 and preserves the unused tail. The public API returns zero and clears it.
-Only a paired i686 and physical ARMv7 measurement qualifies for coverage.
+The paired i686 and physical ARMv7 run passed all 28 checks.
 
 ## LP32 processor and NUMA node
 

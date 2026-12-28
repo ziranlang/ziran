@@ -205,6 +205,9 @@ static void scene3d_property(ZxScene3dValues *values, Scene3dNode *scene,
   if (value.type == ZX_VOID || value.type == ZX_NULL) {
     return;
   }
+  if (!strcmp(key, "dpr") && value.type != ZX_NUMBER) {
+    zx_error("threeCanvas.dpr must be a number");
+  }
   if (value.type == ZX_NUMBER || value.type == ZX_BOOLEAN) {
     scene3d_number(scene, key, value.number);
   } else if (value.type == ZX_STRING) {

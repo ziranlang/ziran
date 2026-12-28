@@ -114,6 +114,7 @@ struct Scene3dNode {
   /* threeCanvas settings. */
   Scene3dCameraSettings camera;
   int orthographic;
+  float dpr;
   int flat;
   int linear;
 

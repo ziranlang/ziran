@@ -107,7 +107,7 @@ struct GpuRenderer {
   uint64_t upload_times[GPU_UPLOAD_MARKS];
 #endif
   unsigned last_target;
-  int output_w, output_h, limit, texture_limit;
+  int output_w, output_h, limit, texture_limit, three_limit;
   Program general, simple, fill, effect;
   char *effect_source;
   GLint effect_params;
@@ -626,6 +626,8 @@ GpuRenderer *gpu_renderer_create(const GpuRenderHost *host, char *error, size_t 
   glGetIntegerv(GL_MAX_TEXTURE_SIZE, &texture_limit);
   glGetIntegerv(GL_MAX_RENDERBUFFER_SIZE, &renderbuffer_limit);
   r->texture_limit = texture_limit;
+  /* Three resolves a 2x sampling surface into the requested texture. */
+  r->three_limit = renderbuffer_limit / 2;
   r->limit = texture_limit < renderbuffer_limit ? texture_limit : renderbuffer_limit;
   glGenVertexArrays(VERTEX_BUFFERS, r->vao);
   glGenBuffers(VERTEX_BUFFERS, r->buffer);
@@ -1947,7 +1949,12 @@ static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, i
       if (!r->host.three) {
         return fail(r, "Three GPU callback unavailable");
       }
-      int tw = (int)ceilf(b->width * sx), th = (int)ceilf(b->height * sy);
+      float width = ceilf(b->width * (b->three_dpr ? b->three_dpr : sx));
+      float height = ceilf(b->height * (b->three_dpr ? b->three_dpr : sy));
+      if (width > r->three_limit || height > r->three_limit) {
+        return fail(r, "Three sampling surface exceeds GPU limit");
+      }
+      int tw = (int)width, th = (int)height;
       if (target(r, &r->three, tw, th, 1) < 0) {
         return -1;
       }

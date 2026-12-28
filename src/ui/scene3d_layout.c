@@ -630,6 +630,7 @@ static void compute_scene(Bundle *b, int index, int x, int y, int width, int hei
   scene->has_fog = 0;
   scene->width = width;
   scene->height = height;
+  scene->dpr = root->dpr;
   scene->tone_mapping = !root->flat;
   scene->output_srgb = !root->linear;
   root->frame_revision = scene3d_revision();
@@ -736,7 +737,8 @@ void scene3d_layout(Bundle *b, int index, int x, int y, int width, int height) {
   app_room(&b->scene, APP_ROOM_PAINT, b->scene.npaint + 1);
   int at = b->scene.nimage++;
   b->scene.image[at] =
-      (AppImage){.scene3d = scene, .x = x, .y = y, .w = width, .h = height};
+      (AppImage){.scene3d = scene, .scene_dpr = scene->dpr,
+                 .x = x, .y = y, .w = width, .h = height};
   b->scene.paint[b->scene.npaint++] = (AppPaint){.kind = PaintImage, .index = at};
 }
 
@@ -773,6 +775,7 @@ int scene3d_refresh(Bundle *b, int index) {
   compute_scene(b, index, image->x, image->y, image->w, image->h);
   root->rendered_hash = scene3d_frame_hash(&root->scene);
   image->scene3d = &root->scene;
+  image->scene_dpr = root->scene.dpr;
   /* PaintImage already references this image slot, retaining paint order. */
   return previous != root->rendered_hash;
 }
@@ -1117,6 +1120,7 @@ uint64_t scene3d_frame_hash(const Scene3d *scene) {
                  scene->has_background, scene->has_fog, scene->tone_mapping,
                  scene->output_srgb};
   hash = mix(hash, flags, sizeof flags);
+  hash = mix(hash, &scene->dpr, sizeof scene->dpr);
   hash = mix(hash, scene->view, sizeof scene->view);
   hash = mix(hash, scene->projection, sizeof scene->projection);
   hash = mix(hash, scene->background, sizeof scene->background);

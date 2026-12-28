@@ -144,6 +144,7 @@ typedef struct {
 typedef struct Scene3d {
   int width;
   int height;
+  float dpr; /* Zero uses the viewport scale. Dimensions stay logical. */
   float view[16];
   float projection[16];
   float camera_world[16];

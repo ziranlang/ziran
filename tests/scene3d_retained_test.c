@@ -75,6 +75,18 @@ int main(void) {
     assert(bundle->scene.nbutton == 1);
     assert(bundle->scene.image[0].x == 13 && bundle->scene.image[0].y == 21);
   }
+  Scene3dNode *scaled = scene3d_create("threeCanvas");
+  scene3d_number(scaled, "dpr", .625);
+  scene3d_update(at(root), scaled);
+  assert(scene3d_refresh(bundle, root));
+  assert(!scene3d_refresh(bundle, root));
+  AppImage *image = &bundle->scene.image[0];
+  assert(image->scene_dpr == .625f && image->scene3d->dpr == .625f);
+  assert(image->w == 200 && image->h == 160 && image->x == 13 && image->y == 21);
+  assert(image->scene3d->width == 200 && image->scene3d->height == 160);
+  assert(scene3d_hit(bundle, mesh, 113, 101));
+  scene3d_update(at(root), scene3d_create("threeCanvas"));
+  assert(scene3d_refresh(bundle, root) && image->scene_dpr == 0);
   Scene3dNode *next = scene3d_create("boxGeometry");
   scene3d_argument_number(next, 0, 2);
   scene3d_update(at(geo), next);

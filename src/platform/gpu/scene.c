@@ -2044,17 +2044,24 @@ static int three(GpuBuilder *b, const AppImage *im) {
   if (im->w <= 0 || im->h <= 0) {
     return 1;
   }
+  if (!isfinite(im->scene_dpr) || im->scene_dpr < 0) {
+    return fail(b, "invalid Three pixel ratio");
+  }
   GpuBatch *g = batch(b, GPU_THREE, -1);
   if (!g) {
     return 0;
   }
   g->width = im->w;
   g->height = im->h;
+  g->three_dpr = im->scene_dpr;
   g->three = s->capture.retain_three(s->capture.user, im);
   if (!g->three) {
     return fail(b, "Three scene capture failed");
   }
   b->source = (uint64_t)(uintptr_t)g->three;
+  if (g->three_dpr) {
+    b->source ^= hash((const unsigned char *)&g->three_dpr, sizeof g->three_dpr);
+  }
   if (!emit(b, b->state.matrix, im->x, im->y, im->w, im->h, im->radius, 0, 1, white,
             uv)) {
     return 0;

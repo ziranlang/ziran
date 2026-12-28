@@ -27,6 +27,7 @@ typedef struct {
   float bounds[4], extent[4];
   int stretched; /* a group's end that shows it in strips at fixed places */
   void *three;
+  float three_dpr;
   int width, height;
 } GpuBatch;
 

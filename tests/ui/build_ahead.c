@@ -187,6 +187,36 @@ int main(int argc, char **argv) {
   assert(zx_ui_frame(216) == ZX_UI_CHANGED && !zx_ui.page.active);
   assert(!zx_ui.pointer.capture && applied == prior + 3);
 
+  /* With display finger coordinates, publish one held slide and one snap.
+   * The lift can be farther along than the last delivered move. */
+  list = find("list");
+  stage = &zx_ui.bundle->node[list];
+  stage->swipe_threshold = 40;
+  assert(stage->scroll->slides && stage->w > 100);
+  zx_ui.pointer.capture = ui_capture_name(zx_ui.bundle, list);
+  zx_ui.pointer.down = 1;
+  zx_ui.page =
+      (PageGesture){.active = 1,
+                    .x = 150,
+                    .y = 30,
+                    .follow = {.gesture = 42, .finger = 300, .density = 2, .way = 1}};
+  prior = applied;
+  for (int x = 149; x >= 80; x--) {
+    zx_ui_pointer_move(x, 30);
+  }
+  const AppAhead *ahead = zx_ui.bundle->scene.ahead;
+  assert(applied == prior + 1 && ahead && ahead->slides == 1);
+  assert(ahead->slide->follow.gesture == 42 && ahead->slide->follow.least == -stage->w);
+  zx_ui_pointer_up(50, 30, 0);
+  assert(applied == prior + 2 && zx_ui.page.from == 100 && zx_ui.page.to == stage->w);
+  double end = zx_ui.page.started + zx_ui.page.duration;
+  const AppSlide *snap = zx_ui.bundle->scene.ahead->slide;
+  assert(!snap->follow.gesture && snap->count > 1);
+  assert(snap->pose[snap->count - 1].transform[4] == 100 - stage->w);
+  assert(zx_ui_frame(end - 1) == ZX_UI_UNCHANGED && applied == prior + 2);
+  assert(zx_ui_frame(end + 1) == ZX_UI_CHANGED && applied == prior + 3);
+  assert(!zx_ui.pointer.capture && !zx_ui.page.active);
+
   /* Not within a second of a touch, nor under a dialog. */
   click("motion-button");
   assert(!frame(0) && !frame(500));

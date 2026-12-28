@@ -23,6 +23,8 @@
 typedef struct {
   int active, snapping, vertical, x, y, end_x, end_y, from, to;
   double started, duration;
+  AppFollow follow;
+  int tracking;
 } PageGesture;
 
 /* A frame callback can move an element without styling it again. Its values stay
@@ -85,6 +87,7 @@ typedef struct {
   enum { BACKDROP_IDLE, BACKDROP_HELD, BACKDROP_CANCELLED } backdrop;
 
   PageGesture page;
+  AppFollow press_finger;
   ZxPagePreloads *page_preloads;
 
   int scroll_y, scroll_max, viewport_w, viewport_h, reveal_focus;

@@ -21,6 +21,38 @@ def run(*args):
     return result.returncode, result.stdout, last
 
 
+def check_code_metadata(folder):
+    # Only the importing module explicitly requests function metadata. Both
+    # functions start on the same line and must keep separate code objects.
+    helper = folder / 'code_helper.py'
+    program = folder / 'inspect_code.py'
+    helper.write_text('import sys\n'
+                      'def keep(fn): return fn\n'
+                      '@keep\n'
+                      'def probe(arg):\n'
+                      '    return sys._getframe().f_code, arg + 3\n')
+    program.write_text('import sys, code_helper\n'
+                       'def keep(fn): return fn\n'
+                       '@keep\n'
+                       'def probe(arg):\n'
+                       '    return sys._getframe().f_code, arg + 7\n'
+                       'for fn in (code_helper.probe, probe):\n'
+                       '    code, result = fn(5)\n'
+                       '    print(result, code is fn.__code__, code.co_consts, code.co_varnames)\n'
+                       '    print(code.co_filename.endswith("code_helper.py"), code.co_firstlineno)\n')
+    expected = subprocess.check_output([sys.executable, '-E', '-s', '-B', program],
+                                       cwd=folder, timeout=30)
+    env = dict(os.environ, ZIRAN_ROOT=str(ROOT), XDG_CACHE_HOME=str(folder / 'metadata-cache'))
+    image = folder / 'inspect.zx'
+    # The second compile can read both syntax trees from the project cache.
+    for _ in range(2):
+        subprocess.run([ROOT / 'build/ziran-compile', 'source', program, '-o', image],
+                       cwd=folder, env=env, timeout=60, check=True)
+        result = subprocess.run([ROOT / 'build/ziran-run', image], cwd=folder,
+                                env=dict(env, PATH=''), capture_output=True, timeout=30, check=True)
+        assert result.stdout == expected and not result.stderr, (expected, result)
+
+
 def check_script_cache(folder):
     # Python range and remainder expressions can link implicit SDK libraries.
     # Their fixed paths allow reuse, but a changed sibling must still relink.
@@ -45,6 +77,7 @@ def check_script_cache(folder):
 with tempfile.TemporaryDirectory(prefix='python-linking-') as temp:
     if sys.platform == 'linux':
         check_script_cache(Path(temp))
+        check_code_metadata(Path(temp))
     image = Path(temp) / 'program.zx'
     for source in sorted((ROOT / 'tests/compiler/python_linking').glob('*.py')):
         assert run('build/ziran-compile', 'build', source, '-o', image)[0] == 0, source

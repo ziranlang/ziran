@@ -53,6 +53,14 @@ Use `import helper` or `from helper import scale` for a sibling `helper.py` or a
 
 CPython supplies the abstract syntax tree and validates the source without running the program. The [C parser](https://git.waozi.xyz/ziran/ziran-compiler/src/branch/master/frontends/python/parser.c) translates Python operations, functions and control flow into the shared dynamic syntax tree. The linker includes the required operations in the image. There is no runtime source evaluation.
 
+When a program inspects `__code__`, `gi_code` or code fields, the compiler
+asks CPython for code metadata for the linked Python sources. Saved images
+carry the argument and closure names, constants, byte strings, exception
+tables and source positions as data. `co_lines()` and `co_positions()` return
+independent iterators. Linked functions execute ZX instructions. The image
+uses source paths relative to the entry directory. Executing CPython bytecode,
+replacing function bodies and constructing arbitrary code objects are unsupported.
+
 Repeated builds can reuse CPython’s syntax tree for each unchanged file in the project cache. The key covers the source bytes, grammar driver and installed Python executable’s path, size, change time and file identity on POSIX. Source with parser warnings or errors and unsaved edits stay out of the cache. Compilation still requires `python3` on `PATH`.
 
 On Linux, `./ziran run file.py` can also reuse a verified image for an unchanged standalone script. This includes direct imports of sibling Python files and standard library modules linked from fixed C99 paths in the SDK. Ziran checks the compiler, Python interpreter and SDK location, then compares the contents of the script, imported files and included headers. The launch records the image's digest on the first checked run and later launches of the same image skip the checks. Imports that require a package search, native providers, separate UI hosts and embedded resources require a fresh link.

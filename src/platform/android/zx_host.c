@@ -317,23 +317,24 @@ void platform_use_fonts(const App *scene) {
 int platform_text_width(int font, float size, int weight, int italic, float spacing,
                         const char *s) {
   (void)font;
+  /* Bit 1 asks for the fractional advances that spaced text is drawn with. */
+  int slant = (italic != 0) | (spacing != 0 ? 2 : 0);
   Label *entry = short_label(s);
   if (entry) {
     // A destination name often appears both in the tab bar and in the page.
     int extra = (int)lroundf(entry->points * spacing);
     for (int i = 0; i < entry->measured; i++) {
       const LabelWidth *cached = &entry->widths[i];
-      if (cached->size == size && cached->weight == weight &&
-          cached->italic == italic) {
+      if (cached->size == size && cached->weight == weight && cached->italic == slant) {
         return cached->width + extra;
       }
     }
     int width = (*jni)->CallIntMethod(jni, activity, measure, entry->string, size,
-                                      weight, italic);
+                                      weight, slant);
     if (entry->measured) {
       entry->widths[1] = entry->widths[0];
     }
-    entry->widths[0] = (LabelWidth){size, weight, italic, width};
+    entry->widths[0] = (LabelWidth){size, weight, slant, width};
     entry->measured = entry->measured ? 2 : 1;
     return width + extra;
   }
@@ -342,7 +343,7 @@ int platform_text_width(int font, float size, int weight, int italic, float spac
     points += (*point & 0xc0) != 0x80;
   }
   jstring text = java_text(s);
-  int width = (*jni)->CallIntMethod(jni, activity, measure, text, size, weight, italic);
+  int width = (*jni)->CallIntMethod(jni, activity, measure, text, size, weight, slant);
   (*jni)->DeleteLocalRef(jni, text);
   return width + (int)lroundf(points * spacing);
 }

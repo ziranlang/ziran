@@ -28,8 +28,6 @@ public final class InsetsProbe {
             && root.getPaddingLeft() == insets.getSystemWindowInsetLeft()
             && root.getPaddingTop() == insets.getSystemWindowInsetTop()
             && root.getPaddingRight() == insets.getSystemWindowInsetRight()
-            && root.getPaddingBottom()
-            == Math.min(
-                insets.getSystemWindowInsetBottom(), insets.getStableInsetBottom());
+            && root.getPaddingBottom() == insets.getSystemWindowInsetBottom();
     }
 }

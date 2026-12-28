@@ -554,10 +554,11 @@ public class ZxActivity extends ResultActivity {
                     | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
             content.setPadding(bars.left, bars.top, bars.right, bars.bottom);
         } else {
+            // The decor has already removed what it handles itself. The rest, with
+            // the keyboard when the window draws behind the bars, is left to us.
             content.setPadding(insets.getSystemWindowInsetLeft(),
                 insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetRight(),
-                Math.min(insets.getSystemWindowInsetBottom(),
-                    insets.getStableInsetBottom()));
+                insets.getSystemWindowInsetBottom());
         }
     }
 
@@ -1351,9 +1352,18 @@ public class ZxActivity extends ResultActivity {
             configureSystemBars();
     }
 
-    public int measure(String text, float size, int weight, int italic) {
-        font(size, weight, italic);
-        return (int) Math.ceil(paint.measureText(text));
+    /** Text layout rounds letter spacing to whole pixels without linear metrics. */
+    private static void linear(Paint paint, boolean on) {
+        paint.setLinearText(on);
+        paint.setSubpixelText(on);
+    }
+    /** Bit 1 of slant measures the fractional advances of letter-spaced text. */
+    public int measure(String text, float size, int weight, int slant) {
+        font(size, weight, slant & 1);
+        linear(paint, (slant & 2) != 0);
+        int width = (int) Math.ceil(paint.measureText(text));
+        linear(paint, false);
+        return width;
     }
     /* The height of a drawn text, then the font's ascent, descent and line gap. */
     public int[] fontMetrics(float size, int weight, int italic) {
@@ -1396,6 +1406,7 @@ public class ZxActivity extends ResultActivity {
             label.paint.setTextSize(size);
             label.paint.setTypeface(typeface(weight, italic));
             label.paint.setLetterSpacing(size > 0 ? spacing / size : 0);
+            linear(label.paint, spacing != 0);
             label.paint.getFontMetrics(label.metrics);
             label.size = size;
             label.weight = weight;

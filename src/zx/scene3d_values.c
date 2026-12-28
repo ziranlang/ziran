@@ -7,6 +7,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+static void dispose_uniform(void *data) {
+  scene3d_uniform_release(data);
+}
+
+const ZxClass zx_scene3d_uniform_class = {"three.UniformSource", dispose_uniform, NULL};
+
 static void dispose_buffer(void *data) {
   scene3d_geometry_clear(data);
   free(data);
@@ -176,7 +182,10 @@ static void scene3d_uniforms(ZxScene3dValues *values, Scene3dNode *scene,
                         ? evaluate(values, get(values, entry, "value"))
                         : zx_void();
     AppImage image;
-    if (value.type == ZX_NUMBER || value.type == ZX_BOOLEAN) {
+    Scene3dUniformSource *source = zx_userdata_data(value, &zx_scene3d_uniform_class);
+    if (source) {
+      scene3d_uniform_bind(scene, name, source);
+    } else if (value.type == ZX_NUMBER || value.type == ZX_BOOLEAN) {
       scene3d_uniform_number(scene, name, value.number);
     } else if (value.type == ZX_STRING) {
       char *color = text_value(values, value);

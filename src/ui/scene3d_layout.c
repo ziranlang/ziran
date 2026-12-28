@@ -174,7 +174,9 @@ static void resolve_material(Layout *layout, Scene3dNode *node) {
   }
   for (size_t i = 0; i < material->uniform_count; i++) {
     Scene3dUniform *uniform = &material->uniforms[i];
-    if (uniform->color) {
+    if (uniform->source) {
+      scene3d_uniform_refresh(uniform);
+    } else if (uniform->color) {
       Scene3dColorInput raw = {.linear = 0};
       memcpy(raw.rgb, uniform->raw, sizeof raw.rgb);
       resolve_color(layout, &raw, uniform->values);
@@ -736,9 +738,12 @@ void scene3d_layout(Bundle *b, int index, int x, int y, int width, int height) {
   app_room(&b->scene, APP_ROOM_IMAGE, b->scene.nimage + 1);
   app_room(&b->scene, APP_ROOM_PAINT, b->scene.npaint + 1);
   int at = b->scene.nimage++;
-  b->scene.image[at] =
-      (AppImage){.scene3d = scene, .scene_dpr = scene->dpr,
-                 .x = x, .y = y, .w = width, .h = height};
+  b->scene.image[at] = (AppImage){.scene3d = scene,
+                                  .scene_dpr = scene->dpr,
+                                  .x = x,
+                                  .y = y,
+                                  .w = width,
+                                  .h = height};
   b->scene.paint[b->scene.npaint++] = (AppPaint){.kind = PaintImage, .index = at};
 }
 

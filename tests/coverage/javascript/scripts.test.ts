@@ -152,3 +152,40 @@ test("raw Script exceptions require the actual EvalError and its reference messa
     assert.throws(() => rawEvalErrorMessage(output));
   }
 });
+
+test("literal direct eval checks the caller's lexical declarations before executing", () => {
+  const programs = [
+    `let x;eval('var x;')`,
+    `const x=1;eval('var x=2;')`,
+    `let x;eval('if(false){var x;}')`,
+    `let x;eval('function x(){}')`,
+    `let x;eval('var {p:x}={p:1};')`,
+    `let x;eval('var [x]=[1];')`,
+    `let x;eval('for(var x=0;x<0;x++){}')`,
+    `{let x;eval('var x;')}`,
+    `eval('var x;');let x;`,
+    `let x;eval('let x;')`,
+    `var x;eval('var x;')`,
+    `let x;(function(){eval('var x;')})()`,
+    `let x;eval('function inner(){var x;}')`,
+    `let x;eval('"use strict"; var x;')`,
+    `"use strict";let x;eval('var x;')`,
+    `"use strict";eval('var arguments;')`,
+    `"use strict";(function(){eval('var eval;')})()`,
+    `let x;try{throw 0}catch(x){eval('var x;')}`,
+    `try{throw 0}catch(x){eval('var x;')}`,
+    `try{throw {x:0}}catch({x}){eval('var x;')}`
+  ];
+  const body =
+    programs
+      .map(
+        (script) =>
+          `try{Function(${JSON.stringify(script)})();print('ok')}catch(e){print(e.name)}`
+      )
+      .join("\n") +
+    `
+    print(Function("let x,called=false;try{eval('called=true;var x;')}catch(e){return e.name+':'+called}return 'ran'")());`;
+  const lines: string[] = [];
+  vm.runInNewContext(body, { print: (result: string) => lines.push(result) });
+  assert.equal(run(body), lines.join("\n") + "\n");
+});

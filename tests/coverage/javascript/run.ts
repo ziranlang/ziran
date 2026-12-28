@@ -6,7 +6,7 @@ import { Worker } from "node:worker_threads";
 import { availableParallelism } from "node:os";
 import { consoleCases } from "../console.ts";
 import { libraryProbes, prepareLibrary, runLibrary } from "./library.ts";
-import { test262Log } from "./progress.ts";
+import { checkTest262Inputs, liveInput, test262Log } from "./progress.ts";
 import { commands } from "./commands.ts";
 import { freezeWebEngine, freezeWorker } from "../freeze.ts";
 import { freezeNativeRuntime } from "../native.ts";
@@ -199,13 +199,7 @@ export async function javascript(
     ]);
   const baseline = hashes(captured);
   function verifyInputs(name: string, phase: string, afterExecution = false) {
-    // Compiler implementation files are read only while building the frozen
-    // executable. Keep checking the C99 include tree, SDK and every driver.
-    // A changed toolchain still requires explicit archive validation on import.
-    const live = ([file]: string[]) =>
-      !afterExecution ||
-      !file.startsWith("src/compiler/") ||
-      file.startsWith("src/compiler/frontends/c99/include/");
+    const live = ([file]: string[]) => !afterExecution || liveInput(file);
     const before = baseline.filter(live);
     const current = hashes(capture(name)).filter(live);
     if (isDeepStrictEqual(before, current)) {
@@ -305,8 +299,12 @@ export async function javascript(
             reject(Error(`Unexpected JavaScript result: ${result.id}`));
             return;
           }
+          const checkpoint = ++completed % 250 === 0 || completed === results.length;
           try {
             log?.record(next, result);
+            if (checkpoint) {
+              checkTest262Inputs(root, captured.inputs);
+            }
           } catch (error) {
             reject(error);
             return;
@@ -315,7 +313,7 @@ export async function javascript(
           next += count;
           failed += Number(result.status === "fail");
           unresolved += Number(result.status === "unresolved");
-          if (++completed % 250 === 0 || completed === results.length) {
+          if (checkpoint) {
             process.stderr.write(
               `Test262 ${completed}/${results.length} (${failed} failed, ${unresolved} unresolved)\n`
             );

@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { test262Log } from "./progress.ts";
+import { checkTest262Inputs, test262Log } from "./progress.ts";
 
 test("interrupted Test262 diagnostics retain case identity and frozen inputs", () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "test262-log-"));
@@ -50,5 +51,28 @@ test("interrupted Test262 diagnostics retain case identity and frozen inputs", (
     }
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("Test262 stops on changed live inputs before running the API suite", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "test262-inputs-"));
+  try {
+    const inputs = [
+      "src/app.h",
+      "src/compiler/frontends/c99/include/test.h",
+      "src/compiler/driver.c"
+    ].map((name) => {
+      const file = path.join(root, name);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, "old");
+      return { path: name, sha256: createHash("sha256").update("old").digest("hex") };
+    });
+    fs.unlinkSync(path.join(root, inputs[2].path));
+    checkTest262Inputs(root, inputs);
+    fs.writeFileSync(path.join(root, inputs[0].path), "new");
+    fs.unlinkSync(path.join(root, inputs[1].path));
+    assert.throws(() => checkTest262Inputs(root, inputs), /app\.h, src.*test\.h\)/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
   }
 });

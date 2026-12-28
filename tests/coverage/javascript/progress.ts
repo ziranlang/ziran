@@ -1,6 +1,38 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { Result } from "../conformance/adapter.ts";
+
+// The compiler executable is already frozen. Guest includes remain live.
+export function liveInput(file: string) {
+  return (
+    !file.startsWith("src/compiler/") ||
+    file.startsWith("src/compiler/frontends/c99/include/")
+  );
+}
+
+// Check known paths at progress boundaries without running the preprocessor
+// alongside timed cases. The final capture also detects newly added inputs.
+export function checkTest262Inputs(
+  root: string,
+  inputs: { path: string; sha256: string }[]
+) {
+  const changed = inputs.filter(({ path: name, sha256 }) => {
+    if (!liveInput(name)) {
+      return false;
+    }
+    const file = path.join(root, name);
+    return (
+      !fs.existsSync(file) ||
+      createHash("sha256").update(fs.readFileSync(file)).digest("hex") !== sha256
+    );
+  });
+  if (changed.length) {
+    throw Error(
+      `JavaScript inputs changed during Test262 (${changed.map((item) => item.path).join(", ")}). Rerun measurement.`
+    );
+  }
+}
 
 // For diagnosis after an interruption only. The report still requires every
 // worker to finish and the final artifact and input checks to pass.

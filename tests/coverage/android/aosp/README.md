@@ -51,6 +51,16 @@ compiled source class and verifies that the SDK caller links every member.
 The checks include alias identity, high unsigned major versions and all
 five factory overloads. This reference check alone adds no timed coverage.
 
+`framework_dispatch.py` checks 418 abstract methods across 22 framework
+classes. The reference compiles the public abstract declarations from the
+pinned Android sources with their implicit or empty constructors. It omits
+annotations, checked exception lists, concrete methods and unrelated state.
+Synthetic callers compile separately against the SDK jar. The JVM loads the
+compiled declarations ahead of the jar, which supplies signature types.
+The check rejects calls to Android stub implementations and verifies each
+receiver’s class origin, invocation descriptors, order and results. It never
+starts a service or reads device data. Only application dispatch is tested.
+
 ## Timed comparisons
 
 From the SDK checkout, run each command separately on a quiet host.

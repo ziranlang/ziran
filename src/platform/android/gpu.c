@@ -76,6 +76,7 @@ static void picture_drop(void *picture) {
 
 void (*android_gpu_ask)(void);
 int android_scene3d_gpu(void *, void *, unsigned, int, int) __attribute__((weak));
+uint64_t android_scene3d_gpu_serial(void *) __attribute__((weak));
 int android_scene3d_gpu_step(void) __attribute__((weak));
 void android_scene3d_gpu_close(void) __attribute__((weak));
 void android_scene3d_gpu_trim(void) __attribute__((weak));
@@ -261,6 +262,7 @@ static void create_context(void) {
   gpu.width = gpu.height = 0;
   char error[256];
   GpuRenderHost host = {.three = android_scene3d_gpu,
+                        .three_serial = android_scene3d_gpu_serial,
                         .buffer_age = buffer_age,
                         .damage_region = damage_region};
   gpu.renderer = gpu_renderer_create(&host, error, sizeof error);

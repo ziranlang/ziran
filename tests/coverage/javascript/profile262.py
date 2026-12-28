@@ -99,6 +99,14 @@ def classify(name, source):
                    and '$262.agent.' in source
                    and '$262' not in re.sub(
                        r'\$262\.agent\.(?:monotonicNow|setTimeout)\s*\(', '', source))
+    if (data['features'] == {'source-phase-imports', 'source-phase-imports-module-source'}
+            and not negative and '$262.AbstractModuleSource' in source
+            and '$262' not in source.replace('$262.AbstractModuleSource', '')
+            and ((flags == {'module'} and not data['includes'])
+                 or (flags == {'async'} and data['includes'] == ['asyncHelpers.js']))):
+        return {'module': module, 'strict': True, 'async': 'async' in flags,
+                'includes': data['includes'], 'moduleSourceIntrinsic': True,
+                'moduleSourceGraph': True}
     # WebAssembly.Module exposes this realm's intrinsic through its parent.
     # Importing a module source requires a distinct loader and module format.
     if (data['features'] == {'source-phase-imports'} and flags == {'module'}

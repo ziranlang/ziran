@@ -1,6 +1,6 @@
 // Shared function-body Test262 adapter. Upstream sources stay in the cache.
 import fs from "node:fs";
-import { prepareGraph } from "./resource-files.ts";
+import { bindModuleSource, prepareGraph } from "./resource-files.ts";
 import path from "node:path";
 import { buildSync } from "esbuild";
 import type { SpawnSyncReturns } from "node:child_process";
@@ -195,18 +195,26 @@ export function runtimeAdapter({
         );
         return runCase(item, upstream, file);
       }
+      const graph = item.moduleSourceGraph
+        ? bindModuleSource(item.id, item.source, item.dependencies)
+        : { source: item.source, dependencies: item.dependencies };
       const file = prepareGraph(
         folder,
         item.id,
-        item.dependencies,
+        graph.dependencies,
         item.resource ? item.source : undefined
       );
-      return runCase(item, upstream, file);
+      return runCase(item, upstream, file, graph.source);
     } finally {
       fs.rmSync(folder, { recursive: true, force: true });
     }
   }
-  function runCase(item: Fixture, upstream: boolean, entry?: string): Result {
+  function runCase(
+    item: Fixture,
+    upstream: boolean,
+    entry?: string,
+    targetSource = item.source
+  ): Result {
     const { id, source, includes } = item;
     if (
       item.collector &&
@@ -263,6 +271,13 @@ export function runtimeAdapter({
     const engines: Engine[] = [];
     if (!upstream) {
       engines.push([undefined, process.execPath, node, 5000]);
+    } else if (item.moduleSourceGraph) {
+      engines.push([
+        undefined,
+        references.node,
+        ["--permission", `--allow-fs-read=${worker}`, worker, "module-source"],
+        5000
+      ]);
     } else if (item.workerAgent) {
       engines.push([undefined, references.node, node, 15000]);
     } else if (item.htmlDDA || item.canBlock === false) {
@@ -392,7 +407,10 @@ export function runtimeAdapter({
         : item.raw
           ? source
           : includes
-            ? scriptProgram(item, scriptHarness(corpus.harness, includes, "ziran"))
+            ? scriptProgram(
+                { ...item, source: targetSource },
+                scriptHarness(corpus.harness, includes, "ziran")
+              )
             : upstream
               ? `"use strict";
       ${host}

@@ -18,6 +18,46 @@ export function resourceBytes(data: string | number[]) {
   return Buffer.from(data);
 }
 
+// The Test262 host supplies one ModuleSource for the reserved specifier.
+// A valid empty WebAssembly module consists of the magic and version fields.
+export const wasmSource = [0, 97, 115, 109, 1, 0, 0, 0];
+
+// Resolve only the reserved source import in the pinned Test262 graphs.
+// Keep all star exports and named bindings for the compiler to link.
+export function bindModuleSource(
+  entry: string,
+  source: string,
+  dependencies: Dependencies
+) {
+  const directory = path.posix.dirname(entry);
+  const asset = directory + "/module-source_FIXTURE.wasm";
+  if (Object.hasOwn(dependencies, asset)) {
+    throw Error("Duplicate module source");
+  }
+  let mapped = false;
+  function bind(text: string) {
+    return text.replace(
+      /(\bimport\s*(?:\.\s*source\s*\(\s*|source\s+[$\w]+\s+from\s*))(["'])<module source>\2/g,
+      (_, prefix, quote) => {
+        mapped = true;
+        return prefix + quote + "./module-source_FIXTURE.wasm" + quote;
+      }
+    );
+  }
+  const files: Dependencies = { [asset]: wasmSource };
+  for (const [id, text] of Object.entries(dependencies)) {
+    if (typeof text !== "string" || path.posix.dirname(id) !== directory) {
+      throw Error("Unexpected module source dependency");
+    }
+    files[id] = bind(text);
+  }
+  const body = bind(source);
+  if (!mapped) {
+    throw Error("Missing module source request");
+  }
+  return { source: body, dependencies: files };
+}
+
 export function prepareGraph(
   folder: string,
   entry: string,
@@ -32,7 +72,7 @@ export function prepareGraph(
       path.posix.normalize(name) !== name ||
       !(script
         ? name.endsWith(".js")
-        : /_FIXTURE(?:\.(?:json|txt|bin|png))?$/.test(name))
+        : /_FIXTURE(?:\.(?:json|txt|bin|png|wasm))?$/.test(name))
     ) {
       throw Error(`Invalid Test262 module path ${name}`);
     }

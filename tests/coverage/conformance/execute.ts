@@ -5,6 +5,7 @@ import { Worker } from "node:worker_threads";
 import { nodeAgentWorker, nodeAgentHost } from "./agents.ts";
 import { types } from "node:util";
 import { resolveModule } from "./resolve-module.ts";
+import { runModuleSource } from "./module-source.ts";
 import { runGraph } from "./modules.ts";
 import { counted, counter } from "./assertions.ts";
 
@@ -48,7 +49,9 @@ function createRealm(builtins: vm.Script | undefined, reference = false) {
   return { context, host };
 }
 
-if (process.argv[2] === "resolve") {
+if (process.argv[2] === "module-source") {
+  console.log(await runModuleSource(JSON.parse(fs.readFileSync(0, "utf8"))));
+} else if (process.argv[2] === "resolve") {
   console.log(
     JSON.stringify(await resolveModule(JSON.parse(fs.readFileSync(0, "utf8"))))
   );

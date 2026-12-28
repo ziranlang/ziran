@@ -15,6 +15,7 @@ export type ScriptCase = {
   collector?: boolean;
   htmlDDA?: boolean;
   moduleSourceIntrinsic?: boolean;
+  moduleSourceGraph?: boolean;
   module?: boolean;
   dependencies?: Dependencies;
   resource?: boolean;

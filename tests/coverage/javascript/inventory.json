@@ -253781,7 +253781,7 @@
     },
     {
       "id": "test/language/module-code/ambiguous-export-bindings/namespace-unambiguous-if-import-source-and-export.js",
-      "category": "Outside adapter",
+      "category": "language/module-code",
       "name": "language/module-code/ambiguous-export-bindings/namespace-unambiguous-if-import-source-and-export.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/ambiguous-export-bindings/namespace-unambiguous-if-import-source-and-export.js"
     },
@@ -256409,13 +256409,13 @@
     },
     {
       "id": "test/language/module-code/source-phase-import/reexport-source-binding-named-import.js",
-      "category": "Outside adapter",
+      "category": "language/module-code",
       "name": "language/module-code/source-phase-import/reexport-source-binding-named-import.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/source-phase-import/reexport-source-binding-named-import.js"
     },
     {
       "id": "test/language/module-code/source-phase-import/reexport-source-binding-namespace-get.js",
-      "category": "Outside adapter",
+      "category": "language/module-code",
       "name": "language/module-code/source-phase-import/reexport-source-binding-namespace-get.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/source-phase-import/reexport-source-binding-namespace-get.js"
     },
@@ -325745,7 +325745,7 @@
     },
     {
       "id": "test/staging/source-phase-imports/module-source-prototype-chain.js",
-      "category": "Outside adapter",
+      "category": "staging/source-phase-imports",
       "name": "staging/source-phase-imports/module-source-prototype-chain.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/source-phase-imports/module-source-prototype-chain.js"
     },
@@ -405672,14 +405672,6 @@
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/",
       "reason": "Helper modules",
       "count": 294
-    },
-    {
-      "id": "excluded-1",
-      "category": "Adapter exclusions",
-      "name": "4 Test262 files",
-      "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/",
-      "reason": "Requires a specialized host",
-      "count": 4
     }
   ]
 }

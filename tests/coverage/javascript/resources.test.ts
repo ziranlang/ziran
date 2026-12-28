@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { prepareGraph } from "../conformance/resource-files.ts";
+import { bindModuleSource, prepareGraph } from "../conformance/resource-files.ts";
 import { resourceAssertions } from "../conformance/resource-engine.ts";
 
 test("typed Test262 graphs preserve source and resource bytes beside the harness", () => {
@@ -143,4 +143,41 @@ test("deferred module references preserve evaluation order, identity and loading
     }),
     1
   );
+});
+
+test("source-phase requests share one real Wasm file without rewriting exports", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "test262-wasm-"));
+  try {
+    const id = "test/example/main.js";
+    const helper = "test/example/dep_FIXTURE.js";
+    const source = `import { value } from './dep_FIXTURE.js';
+      const text = '<module source>';
+      const module = await import.source('<module source>');`;
+    const files = {
+      [helper]: `import source value from "<module source>"; export { value };`
+    };
+    const graph = bindModuleSource(id, source, files);
+    assert.match(graph.source, /const text = '<module source>'/);
+    assert.match(graph.source, /import\.source\('\.\/module-source_FIXTURE\.wasm'\)/);
+    assert.equal(
+      graph.dependencies[helper],
+      `import source value from "./module-source_FIXTURE.wasm"; export { value };`
+    );
+    assert.ok(files[helper].includes("<module source>"));
+    const entry = prepareGraph(dir, id, graph.dependencies);
+    const data = fs.readFileSync(
+      path.join(path.dirname(entry), "module-source_FIXTURE.wasm")
+    );
+    assert.ok(WebAssembly.validate(data));
+    assert.throws(
+      () => bindModuleSource(id, `const x = '<module source>';`, {}),
+      /Missing module source/
+    );
+    assert.throws(
+      () => bindModuleSource(id, source, graph.dependencies),
+      /Duplicate module source/
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

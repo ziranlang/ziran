@@ -415,6 +415,33 @@ if False:
         self.assertEqual(observe(source, 'aliases.py', '@reads'), [
             'stdlib.types.CodeType.co_name', 'stdlib.types.FrameType.f_code'])
 
+    def test_cell_reads_require_the_original_type_and_a_value(self):
+        source = """
+import types
+
+class cell:
+    __module__ = 'builtins'
+    cell_contents = 3
+
+fake = cell()
+a = fake.cell_contents
+real = types.CellType()
+try:
+    b = real.cell_contents
+except ValueError:
+    pass
+real.cell_contents = 4
+original = types.CellType
+try:
+    types.CellType = cell
+    c = real.cell_contents
+finally:
+    types.CellType = original
+"""
+        self.assertEqual(observe(source, 'cells.py', '@reads'), [])
+        self.assertEqual(observe(source + 'd = real.cell_contents\n', 'cells.py', '@reads'),
+                         ['stdlib.types.CellType.cell_contents'])
+
     def test_coroutine_and_async_generator_aliases_require_real_instances(self):
         source = """
 import types

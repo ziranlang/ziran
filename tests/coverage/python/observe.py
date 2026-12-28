@@ -18,7 +18,7 @@ from types import (BuiltinMethodType, CodeType, FunctionType, GetSetDescriptorTy
 
 TYPE_ALIASES = tuple((vars(types)[name], name) for name in
                      ('MappingProxyType', 'FrameType', 'CodeType', 'TracebackType', 'GeneratorType',
-                      'CoroutineType', 'AsyncGeneratorType'))
+                      'CoroutineType', 'AsyncGeneratorType', 'CellType'))
 
 
 def direct_calls(tree):

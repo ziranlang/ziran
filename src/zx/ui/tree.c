@@ -88,6 +88,7 @@ typedef struct {
   size_t scene_slot; /* One-based index into the same rooted event range. */
   BuildPlace place;
   int end_node;
+  int transform_only;
 } UiBinding;
 
 static UiBinding *bindings;
@@ -320,6 +321,23 @@ static int scene_leaf(ZxValue value) {
          (children.type == ZX_ARRAY && !children.heap->length);
 }
 
+/* Recheck keys on every pass. Props can be mutated in place, including
+ * removal of a transform or the addition of an event or layout binding. */
+static int transform_only(const char *name, ZxValue props) {
+  if (props.type != ZX_OBJECT || (strcmp(name, "group") && strcmp(name, "mesh"))) {
+    return 0;
+  }
+  for (size_t i = 0; i < props.heap->length; i++) {
+    ZxValue key = props.heap->keys[i];
+    if (!zx_ui_key_is(key, "position") && !zx_ui_key_is(key, "rotation") &&
+        !zx_ui_key_is(key, "scale") && !zx_ui_key_is(key, "visible") &&
+        !zx_ui_key_is(key, "children")) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 static void scene_retain(int index, ZxValue value, ZxValue props) {
   ZxValue entries[] = {value, zx_void(), scene_immutable_props(props), zx_void(),
                        zx_void()};
@@ -454,10 +472,14 @@ static int scene_refresh_node(int index, ZxValue value, int depth) {
     }
     return 1;
   }
-  ZxValue snapshot = scene_generic_snapshot(props);
-  if (!scene_same(record.heap->items[1], snapshot) ||
-      !scene_events(node, index, props)) {
-    return 0;
+  int simple = transform_only(name, props);
+  int reuse = bindings[index].transform_only && simple;
+  if (!reuse) {
+    ZxValue snapshot = scene_generic_snapshot(props);
+    if (!scene_same(record.heap->items[1], snapshot) ||
+        !scene_events(node, index, props)) {
+      return 0;
+    }
   }
   int child = 0;
   if (!scene_refresh_children(node, &child, zx_ui_get(value, "children"), depth) ||
@@ -465,10 +487,17 @@ static int scene_refresh_node(int index, ZxValue value, int depth) {
     return 0;
   }
   Scene3dNode *previous = node->scene3d;
-  zx_ui_scene3d_properties(node, name, props);
-  scene3d_update(previous, node->scene3d);
-  node->scene3d = previous;
-  zx_set(zx_ui.runtime, record, zx_number(0), value);
+  simple = simple && transform_only(name, props);
+  reuse = reuse && simple;
+  zx_ui_scene3d_properties(node, name, props, reuse);
+  if (!reuse) {
+    scene3d_update(previous, node->scene3d);
+    node->scene3d = previous;
+  }
+  bindings[index].transform_only = simple;
+  if (record.heap->items[0].heap != value.heap) {
+    zx_set(zx_ui.runtime, record, zx_number(0), value);
+  }
   if (immutable.type == ZX_OBJECT || record.heap->items[2].type == ZX_OBJECT) {
     zx_set(zx_ui.runtime, record, zx_number(2), immutable);
   }
@@ -1813,7 +1842,8 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
   if (element->kind == ELEM_SVG || element->kind == ELEM_SHAPE) {
     zx_ui_svg_properties(node, tag_name, props);
   } else if (element->kind == ELEM_SCENE3D || element->kind == ELEM_OBJECT3D) {
-    zx_ui_scene3d_properties(node, tag_name, props);
+    bindings[id].transform_only = transform_only(tag_name, props);
+    zx_ui_scene3d_properties(node, tag_name, props, 0);
     scene_retain(id, value, props);
   }
   node->style_id = zx_ui.bundle->nstyle++;

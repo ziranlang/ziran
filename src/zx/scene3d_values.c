@@ -226,6 +226,14 @@ static void scene3d_property(ZxScene3dValues *values, Scene3dNode *scene,
   } else if (value.type == ZX_ARRAY && !strcmp(key, "args")) {
     scene3d_arguments(values, scene, value);
   } else if (value.type == ZX_ARRAY) {
+    if (value.heap->length == 3 && value.heap->items[0].type == ZX_NUMBER &&
+        value.heap->items[1].type == ZX_NUMBER &&
+        value.heap->items[2].type == ZX_NUMBER) {
+      double xyz[] = {value.heap->items[0].number, value.heap->items[1].number,
+                      value.heap->items[2].number};
+      scene3d_numbers(scene, key, xyz, 3);
+      return;
+    }
     size_t count;
     double *numbers = scene3d_number_array(values, value, key, &count);
     if (!numbers) {
@@ -272,9 +280,13 @@ static void scene3d_property(ZxScene3dValues *values, Scene3dNode *scene,
 Scene3dNode *zx_scene3d_properties(ZxScene3dValues *values, const char *name,
                                    ZxValue props) {
   Scene3dNode *scene = scene3d_create(name);
-  if (!scene) {
-    return NULL;
+  if (scene) {
+    zx_scene3d_apply(values, scene, props);
   }
+  return scene;
+}
+
+void zx_scene3d_apply(ZxScene3dValues *values, Scene3dNode *scene, ZxValue props) {
   for (size_t i = 0; i < props.heap->length; i++) {
     char *key = text_value(values, props.heap->keys[i]);
     if (strcmp(key, "sceneImmutable") && !zx_scene3d_generic_property(key)) {
@@ -282,5 +294,4 @@ Scene3dNode *zx_scene3d_properties(ZxScene3dValues *values, const char *name,
     }
     free(key);
   }
-  return scene;
 }

@@ -286,6 +286,13 @@ static int equal_geometry_inputs(const Scene3dNode *a, const Scene3dNode *b) {
   return a->geometry.references == b->geometry.references;
 }
 
+void scene3d_reset_transform(Scene3dNode *node) {
+  node->transform = (Scene3dTransform){.scale = {1, 1, 1}};
+  node->visible = 1;
+  node->pick_valid = 0;
+  descriptor_revision++;
+}
+
 void scene3d_update(Scene3dNode *current, Scene3dNode *next) {
   if (!current || !next || current == next) {
     scene3d_fail("scene3d_update needs distinct current and next descriptors");

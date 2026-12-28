@@ -1106,3 +1106,12 @@ device's `/system/lib/libandroid.so`. The build checks direct ARM call
 relocations and dynamic imports. On the device `dladdr` must identify the
 system library for every tested function. The API 28 link stub supplies no
 results. Neither mode writes a coverage report or benchmark.
+
+The separate `tests/benchmarks/coverage/android_qualifiers.py` runner records
+one warmup and nine USB launches with `--record-moto PATH`. It checks the
+system library hash before and after timing. `--use-moto PATH` verifies the
+saved sample count, generated source, executable, pinned inputs and complete
+reference output against untimed ZX and native runs. Add
+`--report site/assets/android-ndk-qualifiers.json` during a quiet host window
+to time both executors and write the paired benchmark. The 43 entries belong
+to ARMv7 only. The denominator remains all four ABI inventories.

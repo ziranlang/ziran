@@ -19,6 +19,11 @@ HEADER = '875ffbed98e906a67d0f654bc7131611fa3281b196b55041196694a8be1fabee'
 LINK_API_28 = '7ac046a40e26abd4f0f6a51eb2b3c5521f2155ac4880c933c58f91044d2be481'
 
 
+LIBRARY = '/system/lib/libandroid.so'
+SYSTEM_API_28 = '167f9d982ae13d0027922c718d44ca7494c92dc1299a65991edbbf26903a7ad5'
+REFERENCE_INPUTS = {'configuration.h': HEADER, 'API 28 link stub': LINK_API_28, LIBRARY: SYSTEM_API_28}
+
+
 def device_program():
     # The sysroot library is only a link stub. Verify actual function addresses
     # in the running PIE before invoking the common, directly linked calls.

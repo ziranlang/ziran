@@ -81,6 +81,10 @@ try {
   if (!ids.length || new Set(ids).size !== ids.length) {
     throw Error("Empty or duplicate reference IDs");
   }
+  // As in behavior.ts, validate live build inputs before using only the frozen
+  // compiler and runtime. finish() rechecks imports and every linked artifact.
+  frozen.verifyInputs();
+  console.log("Build inputs verified. Linking frozen batches.");
   const batches = Object.entries(probes).map(([name, probe]) => {
     const source = path.join(libcore ? directory : android, `${name}.java`);
     const image = path.join(directory, `${name}.zx`);
@@ -101,7 +105,6 @@ try {
     });
     return { name, probe, targets };
   });
-  frozen.verifyInputs();
   const samples: Record<string, Record<string, number[]>> = {};
   for (const { name, probe, targets } of batches) {
     const timings: Record<string, number[]> = {};

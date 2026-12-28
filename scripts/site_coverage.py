@@ -26,6 +26,7 @@ import site_numerics
 import site_dates
 import site_linux
 import site_android
+import site_evidence
 import site_compatibility
 import site_formula
 import site_core_links
@@ -323,14 +324,19 @@ def write_suite(name, suite, measured):
                 'groups': evidence_ui.groups(name, suite, measured)})
 
 
-def saved_catalog():
-    """Keep unrelated cards intact when refreshing a language or calendar suite."""
+def saved_cards():
     text = (SITE / 'coverage.html').read_text()
     cards = re.findall(r'(<article\s+id="([\w-]+)-card"[^>]*class="standard-card catalog-card".*?</article>)',
                        text, re.S)
     catalog = {name: card for card, name in cards}
     if len(cards) != len(catalog):
         raise ValueError('Duplicate coverage card')
+    return catalog
+
+
+def saved_catalog():
+    """Keep unrelated cards intact when refreshing a language or calendar suite."""
+    catalog = saved_cards()
     for name in GROUPS['languages'][1]:
         snapshot = read_snapshot(name)
         catalog[name] = catalog_suite_card(name, snapshot[name], snapshot['measurements'][name])
@@ -356,6 +362,20 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         if assigned != reports.keys() or not mapping.keys() <= SUITES.keys() | {'sdk'}:
             raise ValueError(f'Check coverage card assignments for {assigned ^ reports.keys()}')
     catalog = {}
+    previous = saved_cards() if site_evidence.keep_stale else {}
+    kept = {}
+
+    def section(keys, build):
+        """Publish one report. The website build keeps its committed page if it is rejected."""
+        try:
+            build()
+        except ValueError as error:
+            if not site_evidence.keep_stale:
+                raise
+            for key in keys:
+                catalog[key] = previous[key]
+                kept[key] = str(error)
+
     for name in SUITES:
         if not (SITE / 'coverage' / f'{name}.html').is_file():
             continue
@@ -376,52 +396,66 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         platform_card = partial(scorecard, reference=card_reference(label, *reference))
         tag_anchor = reference_tag_anchor(key, reference[1], f'{label} {reference[0]}')
         blob = ' '.join((key, label, GROUPS['system'][0], REFERENCE_TAGS[key], scope))
-        if key == 'android':
-            report = site_android.read_report()
-            site_android.publish(report)
-            counts = (report['verified'], report['failed'], report['untested'])
-            catalog[key] = catalog_card(key, label, counts, tag_anchor=tag_anchor,
-                                        category=GROUPS['system'][0], scope=scope,
-                                        url='/coverage/android',
-                                        link=lambda state, text: f'<a href="/coverage/android?state={state}#android-features">{text}</a>',
-                                        blob=blob)
-            write_page(key, 'Android API coverage', 'Measured Android SDK constant access through Java and ZX.',
-                       site_android.content(report, platform_card, explorer),
-                       {'android_report': '/assets/android-coverage.json?v=' + hashlib.sha256(site_android.REPORT.read_bytes()).hexdigest()[:12]})
-        elif key == 'linux':
-            report = site_linux.read_report()
-            counts = (report['verified'], report['failed'], report['untested'])
-            catalog[key] = catalog_card(key, label, counts, tag_anchor=tag_anchor,
-                                        category=GROUPS['system'][0], scope=scope,
-                                        url='/coverage/linux',
-                                        link=lambda state, text: f'<a href="/coverage/linux?state={state}#linux-features">{text}</a>',
-                                        blob=blob)
-            suite = site_linux.suite(report)
-            write_page(key, 'Linux API coverage', 'Measured Linux syscall behavior through C99 and ZX.',
-                       site_linux.content(report, platform_card, explorer),
-                       {'linux': suite, 'measurements': {'linux': {}}, 'groups': evidence_ui.groups('linux', suite, {})})
-        else:
-            catalog[key] = site_compatibility.native_report(
-                key, label, total, scope, card=catalog_card, tag=tag_anchor,
-                scorecard=platform_card, page=write_page)
 
+        def build():
+            if key == 'android':
+                report = site_android.read_report()
+                site_android.publish(report)
+                counts = (report['verified'], report['failed'], report['untested'])
+                catalog[key] = catalog_card(key, label, counts, tag_anchor=tag_anchor,
+                                            category=GROUPS['system'][0], scope=scope,
+                                            url='/coverage/android',
+                                            link=lambda state, text: f'<a href="/coverage/android?state={state}#android-features">{text}</a>',
+                                            blob=blob)
+                write_page(key, 'Android API coverage', 'Measured Android SDK constant access through Java and ZX.',
+                           site_android.content(report, platform_card, explorer),
+                           {'android_report': '/assets/android-coverage.json?v=' + hashlib.sha256(site_android.REPORT.read_bytes()).hexdigest()[:12]})
+            elif key == 'linux':
+                report = site_linux.read_report()
+                counts = (report['verified'], report['failed'], report['untested'])
+                catalog[key] = catalog_card(key, label, counts, tag_anchor=tag_anchor,
+                                            category=GROUPS['system'][0], scope=scope,
+                                            url='/coverage/linux',
+                                            link=lambda state, text: f'<a href="/coverage/linux?state={state}#linux-features">{text}</a>',
+                                            blob=blob)
+                suite = site_linux.suite(report)
+                write_page(key, 'Linux API coverage', 'Measured Linux syscall behavior through C99 and ZX.',
+                           site_linux.content(report, platform_card, explorer),
+                           {'linux': suite, 'measurements': {'linux': {}}, 'groups': evidence_ui.groups('linux', suite, {})})
+            else:
+                catalog[key] = site_compatibility.native_report(
+                    key, label, total, scope, card=catalog_card, tag=tag_anchor,
+                    scorecard=platform_card, page=write_page)
+
+        section([key], build)
     if inventories_only:
         return
-    for key, label, report in site_compatibility.export_reports():
-        # The React suite compares React DOM's exports by the same names.
-        catalog[key] = catalog_export_card(key, label, report, read_snapshot('react')['react'])
-    site_network_text.publish(catalog, catalog_card, reference_tag_anchor, write_page, coverage_ring)
-    site_numerics.publish(catalog, catalog_card, reference_tag_anchor, write_page, coverage_ring)
-    site_dates.publish(catalog, catalog_card, reference_tag_anchor, write_page, coverage_ring)
+    def exports():
+        for key, label, report in site_compatibility.export_reports():
+            # The React suite compares React DOM's exports by the same names.
+            catalog[key] = catalog_export_card(key, label, report, read_snapshot('react')['react'])
+
+    section([], exports)
+    for module in (site_network_text, site_numerics, site_dates):
+        section(list(module.INFO), partial(module.publish, catalog, catalog_card, reference_tag_anchor,
+                                           write_page, coverage_ring))
+    if site_evidence.keep_stale:
+        for key in previous.keys() - catalog.keys():
+            catalog[key] = previous[key]
+            kept[key] = 'No new result for this report'
     write_catalog(catalog)
+    date_kept_pages(kept)
     if refresh_all:
-        site_behavior.render(profiles, write_page)
-        import site_conformance
-        saved = (SITE / 'assets/conformance.json').read_bytes()
-        report = json.loads(saved)
-        content = site_conformance.render(report, site_conformance.validate(report), hashlib.sha256(saved).hexdigest()[:12])
-        write_page('conformance', 'Independent conformance tests',
-                   'Explore Ziran results for upstream tests, randomized programs and feature interactions.', content)
+        section([], partial(site_behavior.render, profiles, write_page))
+        def conformance():
+            import site_conformance
+            saved = (SITE / 'assets/conformance.json').read_bytes()
+            report = json.loads(saved)
+            content = site_conformance.render(report, site_conformance.validate(report), hashlib.sha256(saved).hexdigest()[:12])
+            write_page('conformance', 'Independent conformance tests',
+                       'Explore Ziran results for upstream tests, randomized programs and feature interactions.', content)
+
+        section([], conformance)
         write_page('method', 'Measurement details',
                    'How to read and reproduce Ziran coverage measurements and verify source hashes.',
                    Path(__file__).with_name('coverage_method.html').read_text())
@@ -437,6 +471,25 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         marker = '  <url><loc>https://ziran-lang.org/examples</loc></url>\n'
         entries = ''.join(f'  <url><loc>https://ziran-lang.org/examples/{name}</loc></url>\n' for name in DEMOS)
         sitemap.write_text(text.replace(marker, marker + entries))
+
+
+def date_kept_pages(kept):
+    """Date every page whose numbers are older than the current sources."""
+    reports = {'site/assets/numerics.json': site_numerics.INFO,
+               'tests/coverage/dates/results.json': site_dates.TOTALS,
+               'tests/benchmarks/coverage/windows.json': ['windows']}
+    for report, message in site_evidence.stale.items():
+        print(f'Kept {report}: {message}')
+        day = site_evidence.verified_day(report)
+        for key in reports[report]:
+            site_evidence.note(SITE / 'coverage' / f'{key}.html', day)
+    for key, message in kept.items():
+        page = SITE / 'coverage' / f'{key}.html'
+        print(f'Kept the committed {key} card and page: {message}')
+        if not page.is_file():
+            continue
+        day = git('log', '-1', '--format=%cs', '--', str(page.relative_to(ROOT)))
+        site_evidence.note(page, day, 'A newer report could not be verified.')
 
 
 def git(*args):
@@ -2376,6 +2429,8 @@ def main():
     rebuild = commands.add_parser("render", help="Rebuild the index, suite pages and method from saved measurements")
     rebuild.add_argument("--inventories-only", action="store_true",
                          help="Reformat saved inventory pages and shards without remeasuring exports or changing the index")
+    rebuild.add_argument("--keep-stale", action="store_true",
+                         help="Website build: keep the last verified numbers of an outdated report, with their date")
     rebuild.add_argument("--seed-history", action="store_true", help="Compare each suite with its previous published run")
     before = commands.add_parser("capture", help="Capture inputs immediately before running a suite")
     before.add_argument("suite", choices=SUITES)
@@ -2398,6 +2453,7 @@ def main():
         update_documents(args.report)
         render()
     elif args.command == "render":
+        site_evidence.keep_stale = args.keep_stale
         render(seed_history=args.seed_history, inventories_only=args.inventories_only)
     else:
         name = update(args.report, args.inputs, archive=args.archive, runtime_revisions=dict(args.runtime_revision or []))

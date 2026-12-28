@@ -89,6 +89,16 @@ typedef struct {
 
 enum { HISTORY = 4, KEPT = 64 };
 
+/* Two extra color targets of at most one MiB each. The first also serves
+ * as the ordinary scratch target for large or non-cacheable scenes. */
+enum { THREE_TARGETS = 3, THREE_PIXELS = 256 * 1024 };
+
+typedef struct {
+  Target color;
+  uint64_t serial, used;
+  size_t batch;
+} ThreeTarget;
+
 /* At most one MiB of RGBA storage for pending uploads and scrolling. */
 enum { SPARES = 32, SPARE_PIXELS = 1024 * 1024 / 4 };
 
@@ -129,7 +139,9 @@ struct GpuRenderer {
   Spare spare[SPARES];
   size_t spare_count, spare_pixels, thumbnail_count, thumbnail_slot;
   int moving;
-  Target layers[GPU_MAX_GROUPS], three, warm;
+  Target layers[GPU_MAX_GROUPS], warm;
+  ThreeTarget three[THREE_TARGETS];
+  uint64_t three_draws;
   VisibleQuad *previous, *next;
   uint64_t previous_capture;
   size_t previous_count, previous_capacity, next_count, next_capacity;
@@ -685,6 +697,9 @@ void gpu_renderer_viewport(GpuRenderer *r, int w, int h) {
 void gpu_renderer_forget(GpuRenderer *r) {
   if (r) {
     r->uploaded_id = r->drawn_id = 0;
+    for (int i = 0; i < THREE_TARGETS; i++) {
+      r->three[i].serial = 0;
+    }
     r->previous_valid = r->history_count = 0;
   }
 }
@@ -926,6 +941,10 @@ void gpu_renderer_trim(GpuRenderer *r) {
   if (!r) {
     return;
   }
+  for (int i = 0; i < THREE_TARGETS; i++) {
+    target_free(&r->three[i].color);
+    r->three[i] = (ThreeTarget){0};
+  }
   textures_clear(r->kept, r->kept_count);
   r->kept_count = 0;
   sweep(r, 0);
@@ -943,7 +962,6 @@ void gpu_renderer_destroy(GpuRenderer *r) {
   for (int i = 0; i < GPU_MAX_GROUPS; i++) {
     target_free(&r->layers[i]);
   }
-  target_free(&r->three);
   target_free(&r->warm);
   glDeleteBuffers(VERTEX_BUFFERS, r->buffer);
   glDeleteVertexArrays(VERTEX_BUFFERS, r->vao);
@@ -1889,6 +1907,29 @@ static int repair_rects(const Damage *d, float sx, float sy, int w, int h,
   return total * 4 <= (double)whole[2] * whole[3] ? d->count : 1;
 }
 
+/* Keep an animating canvas writing to its own slot so it cannot evict
+ * the two stationary neighbors. Batch order is only a replacement hint. */
+static ThreeTarget *three_target(GpuRenderer *r, uint64_t serial, size_t batch, int w,
+                                 int h) {
+  ThreeTarget *oldest = r->three, *same = NULL;
+  if (!serial || (int64_t)w * h > THREE_PIXELS) {
+    return oldest;
+  }
+  for (int i = 0; i < THREE_TARGETS; i++) {
+    ThreeTarget *t = &r->three[i];
+    if (t->serial == serial && t->color.w == w && t->color.h == h) {
+      return t;
+    }
+    if (t->used && t->batch == batch) {
+      same = t;
+    }
+    if (t->used < oldest->used) {
+      oldest = t;
+    }
+  }
+  return same ? same : oldest;
+}
+
 static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, int h,
                        const float *span, float sx, float sy, int partial) {
   /* Include pixels added by outward rounding and the antialias margin. */
@@ -1955,24 +1996,36 @@ static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, i
         return fail(r, "Three sampling surface exceeds GPU limit");
       }
       int tw = (int)width, th = (int)height;
-      if (target(r, &r->three, tw, th, 1) < 0) {
-        return -1;
+      uint64_t serial = r->host.three_serial ? r->host.three_serial(b->three) : 0;
+      ThreeTarget *slot = three_target(r, serial, i, tw, th);
+      Target *color = &slot->color;
+      slot->used = ++r->three_draws;
+      slot->batch = i;
+      if (!serial || slot->serial != serial || color->w != tw || color->h != th) {
+        slot->serial = 0;
+        if (target(r, color, tw, th, !r->host.three_serial) < 0) {
+          return -1;
+        }
+        glBindVertexArray(0);
+        glUseProgram(0);
+        r->current = NULL;
+        glViewport(0, 0, tw, th);
+        glDisable(GL_SCISSOR_TEST);
+        glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+        glDepthMask(GL_TRUE);
+        glStencilMask(~0u);
+        glClearColor(0, 0, 0, 0);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+        int result = r->host.three(r->host.user, b->three, color->framebuffer, tw, th);
+        if (!result) {
+          return fail(r, "Three GPU callback failed");
+        }
+        if (result == GPU_THREE_COMPLETE) {
+          slot->serial = serial;
+        }
+        state(r, s, current, w, h);
       }
-      glBindVertexArray(0);
-      glUseProgram(0);
-      r->current = NULL;
-      glViewport(0, 0, tw, th);
-      glDisable(GL_SCISSOR_TEST);
-      glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-      glDepthMask(GL_TRUE);
-      glStencilMask(~0u);
-      glClearColor(0, 0, 0, 0);
-      glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
-      if (!r->host.three(r->host.user, b->three, r->three.framebuffer, tw, th)) {
-        return fail(r, "Three GPU callback failed");
-      }
-      state(r, s, current, w, h);
-      tex = r->three.texture;
+      tex = color->texture;
     }
     VertexRange range = vertex_range(r, b, &cursor);
     if (!range.count) {

@@ -5,6 +5,8 @@ typedef struct GpuRenderer GpuRenderer;
 
 enum { GPU_REPAIR_LIMIT = 3 };
 
+enum { GPU_THREE_COMPLETE = 2 };
+
 typedef struct {
   void *user;
   int (*three)(void *, void *, unsigned framebuffer, int width, int height);
@@ -14,6 +16,10 @@ typedef struct {
   /* Draw the text kinds, which blend red, green and blue separately. This needs
    * GL_EXT_blend_func_extended; without it the renderer is not created. */
   int text_kinds;
+  /* Optional immutable frame identity. A nonzero serial permits reusing a
+   * completed color target until trim. Pending draws must not return
+   * GPU_THREE_COMPLETE. This provider resolves its own depth offscreen. */
+  uint64_t (*three_serial)(void *frame);
 } GpuRenderHost;
 
 GpuRenderer *gpu_renderer_create(const GpuRenderHost *, char *, size_t);

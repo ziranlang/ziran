@@ -212,6 +212,28 @@ class NativeReports(unittest.TestCase):
             self.assertNotIn('--report', compare)
             self.assertTrue((site_ndk.ROOT / 'tests/benchmarks/coverage' / driver.split()[0]).is_file())
 
+    def test_ndk_kernel_partitions_keep_every_published_host_check(self):
+        for original, common, specific in (site_ndk.SOCKETS_PROBES, site_ndk.PIPES_PROBES,
+                                            site_ndk.NOTIFY_PROBES, site_ndk.SENDERS_PROBES):
+            key = original.__name__.removeprefix('ndk_')
+            with self.subTest(key=key):
+                path = site_ndk.REPORT.with_name(f'android-ndk-{key}.json')
+                original_rows = json.loads(path.read_text())['results']
+                expected = {row['id']: row['arguments'] for row in original_rows}
+                measured = {}
+                for part in (common, specific):
+                    groups = part.groups()
+                    for abi in site_ndk.targets.HOST:
+                        exports = site_ndk.targets.exported_names(abi, groups)
+                        for row in original_rows:
+                            entry = row['id']
+                            cpu, symbol = entry.split('/', 1)
+                            export = symbol.split(':', 1)[1].split('@@', 1)[0]
+                            if cpu == abi and export in exports:
+                                self.assertNotIn(entry, measured)
+                                measured[entry] = list(groups[exports[export]])
+                self.assertEqual(measured, expected)
+
     def test_ndk_partitions_preserve_every_host_measurement(self):
         for key, probe, parts in [('files', site_ndk.ndk_files, ('fileops', 'linkmeta')),
                                   ('storage', site_ndk.ndk_storage, ('storeops', 'storekernel')),

@@ -19,6 +19,11 @@ try {
     timeout: 600000
   });
   const error = new Promise((_, reject) => {
+    page.on("console", (message) => {
+      if (/^Error: /m.test(message.text())) {
+        reject(Error(message.text().slice(0, 1000)));
+      }
+    });
     page.on("pageerror", reject);
     page.on("crash", () => reject(Error("Benchmark page crashed")));
   });

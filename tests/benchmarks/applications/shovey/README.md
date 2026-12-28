@@ -247,3 +247,40 @@ excluding execution of finalizer callbacks. Timed samples clear the profile vari
 `performance` records both launch-to-exit medians in microseconds, their ratio
 and the 2× verdict. Only seven complete pairs qualify. Other counts produce a
 diagnostic result. Compare the integer medians before rounding for display.
+
+## Standalone campaign across LÖVE hosts
+
+`campaign_targets.py` measures the Classic replay independently of the full game.
+It assembles an ephemeral Lua entry from the current Shovey checkout. Both players
+get the same approved boards and the same five game chunks with their relative
+imports bound once. The runner uses the existing phase probes in `verifyCampaign`.
+It collects the complete output lines in memory and checks their digest after the
+replay. Nothing from the game is bundled in this repository.
+
+Use the [LÖVE workload prerequisites](../../love/README.md) and a new output path
+for each target. Run one at a time. Reserve the phone before using Android.
+
+```sh
+replay=tests/benchmarks/applications/shovey/campaign_targets.py
+unset DISPLAY WAYLAND_DISPLAY XAUTHORITY DBUS_SESSION_BUS_ADDRESS
+export HARMONY_DESKTOP_RECOVERY=0
+tools/private-display python3 -B "$replay" --platform linux --output "$out/replay-linux.json"
+tools/private-display python3 -B "$replay" --platform web --output "$out/replay-web.json"
+tools/private-display python3 -B "$replay" --platform wine --output "$out/replay-wine.json"
+python3 -B "$replay" --platform android --serial "$ANDROID_SERIAL" --output "$out/replay-android.json"
+```
+
+Each target requires seven alternating pairs of fresh launches. Every launch must
+win all 176 boards and reproduce the verified 25,792-action digest. Each phase
+is the sum of elapsed times across boards. The action timer excludes startup,
+parsing, setup, serialization, output and drawing. The collection phase measures
+formatting and retaining each result in memory. It cannot be compared with the
+full game's printing phase. The Linux comparison here uses `./ziran run` like
+the other LÖVE workloads. The full-game result above uses the packaged AOT player.
+
+LÖVE.js ships Lua 5.1 without `goto` or BitOp. For the web pair only, the
+packager expresses the five scoped loop continuations as single-iteration
+`repeat` blocks and uses the same Lua arithmetic for integer flags in both
+players. The report identifies this source variant. Keep comparisons within a
+target. Linux, Wine and Android retain the original jumps and BitOp calls.
+The same checkpoint digest applies to every target.

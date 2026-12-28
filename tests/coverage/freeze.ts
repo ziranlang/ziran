@@ -69,6 +69,9 @@ export function freezeSdkImports(
   const isImport = (name: string) =>
     name.startsWith("modules/") ||
     name.startsWith("src/compiler/frontends/c99/include/") ||
+    (profile === "Android" &&
+      (name === "src/compiler/frontends/java/calendar.c" ||
+        name === "src/compiler/frontends/java/numeric.c")) ||
     (profile === "Python" && name === "tests/coverage/pylibs/java_values.c");
   const imported = inputs.filter((item) => isImport(item.path));
   for (const item of imported) {

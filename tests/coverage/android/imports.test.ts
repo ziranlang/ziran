@@ -13,6 +13,10 @@ test("Android verifies the exact imports used after the checkout changes", (t) =
   const files = [
     "modules/host/native.json",
     "src/compiler/frontends/c99/include/stddef.h",
+    "src/compiler/frontends/java/calendar.c",
+    "src/compiler/frontends/java/numeric.c",
+    "modules/time/gregorian.h",
+    "modules/javascript/regexp.c",
     "tests/coverage/java/run.ts"
   ];
   const inputs = files.map((name) => {
@@ -23,11 +27,11 @@ test("Android verifies the exact imports used after the checkout changes", (t) =
     return { path: name, sha256: createHash("sha256").update(data).digest("hex") };
   });
   const frozen = freezeSdkImports(root, directory, inputs, "Android");
-  assert.equal(frozen.isImport(files[2]), false);
+  assert.equal(frozen.isImport(files.at(-1)!), false);
   assert.equal(
     frozen.sha256,
     createHash("sha256")
-      .update(JSON.stringify(inputs.slice(0, 2)))
+      .update(JSON.stringify(inputs.slice(0, -1)))
       .digest("hex")
   );
   fs.appendFileSync(path.join(root, files[0]), "\n");

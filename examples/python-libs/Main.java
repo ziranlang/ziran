@@ -91,6 +91,7 @@ import examples.Module89;
 import examples.Module9;
 import examples.Module90;
 import examples.Module91;
+import examples.Module92;
 import examples.Tk;
 import examples.Values;
 interface ExampleCallback1 {
@@ -1730,6 +1731,29 @@ public class Main {
             System.out.println(("PASS builtins.string_methods -"
                 + "> modules/python/string_method"
                 + "s.c"));
+        }
+
+        {
+            if (!(Values.equal(
+                    Module92.fma(134217729.0, 134217727.0, -1.8014398509481984e+16),
+                    -1.0))) {
+                throw new RuntimeException(("Module92.fma(134217729.0, 134217727.0"
+                    + ", -18014398509481984.0)"));
+            };
+            if (!(Values.equal(Module92.gamma(6.0), 120.0))) {
+                throw new RuntimeException("Module92.gamma(6.0)");
+            };
+            if (!(Values.equal(Module92.lgamma(1.0), 0.0))) {
+                throw new RuntimeException("Module92.lgamma(1.0)");
+            };
+            if (!(Values.equal(Module92.erf(0.0), 0.0))) {
+                throw new RuntimeException("Module92.erf(0.0)");
+            };
+            if (!(Values.equal(Module92.erfc(0.0), 1.0))) {
+                throw new RuntimeException("Module92.erfc(0.0)");
+            };
+            System.out.println(("PASS math -> modules/python/sp"
+                + "ecial_math.c"));
         }
     }
 }

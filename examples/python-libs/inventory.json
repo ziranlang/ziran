@@ -642,5 +642,12 @@
     "package": "ziran/python",
     "entry": "string_methods",
     "limit": null
+  },
+  {
+    "module": "math",
+    "source": "python/special_math.c",
+    "package": "ziran/python",
+    "entry": "special_math",
+    "limit": null
   }
 ]

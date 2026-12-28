@@ -821,3 +821,13 @@ assert(m91.method("😀abc", "startswith", table.array("a", 1)) == true, "m91.me
 assert(m91.method("😀abc", "endswith", table.array("bc")) == true, "m91.method(\"😀abc\", \"endswith\", [\"bc\"])")
 print("PASS builtins.string_methods -> modules/python/string_methods.c")
 end
+
+do
+local m92 = require("ziran/python/special_math")
+assert(m92.fma(134217729.0, 134217727.0, -1.8014398509481984e+16) == -1.0, "m92.fma(134217729.0, 134217727.0, -18014398509481984.0)")
+assert(m92.gamma(6.0) == 120.0, "m92.gamma(6.0)")
+assert(m92.lgamma(1.0) == 0.0, "m92.lgamma(1.0)")
+assert(m92.erf(0.0) == 0.0, "m92.erf(0.0)")
+assert(m92.erfc(0.0) == 1.0, "m92.erfc(0.0)")
+print("PASS math -> modules/python/special_math.c")
+end

@@ -23,6 +23,8 @@ import ndk_pathparts
 import ndk_pagealloc
 import ndk_rawcalls
 import ndk_rawsignals
+import ndk_rawactions
+import ndk_rawmapping
 import ndk_rawsockets
 import ndk_rawconnect
 import ndk_rawcreate
@@ -38,6 +40,7 @@ SAMPLES = 9
 PROBES = {'time64': ndk_time64, 'pathparts': ndk_pathparts,
           'pagealloc': ndk_pagealloc, 'rawcalls': ndk_rawcalls,
           'rawsignals': ndk_rawsignals, 'rawsockets': ndk_rawsockets,
+          'rawactions': ndk_rawactions, 'rawmapping': ndk_rawmapping,
           'rawconnect': ndk_rawconnect, 'rawcreate': ndk_rawcreate,
           'rawaffinity': ndk_rawaffinity, 'rawtimers': ndk_rawtimers, 'rawcpu': ndk_rawcpu,
           'lp32locks': ndk_lp32locks, 'rawadvice': ndk_rawadvice,

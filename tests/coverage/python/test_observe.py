@@ -415,6 +415,47 @@ if False:
         self.assertEqual(observe(source, 'aliases.py', '@reads'), [
             'stdlib.types.CodeType.co_name', 'stdlib.types.FrameType.f_code'])
 
+    def test_coroutine_and_async_generator_aliases_require_real_instances(self):
+        source = """
+import types
+
+async def run():
+    return 42
+async def values():
+    yield 3
+class coroutine:
+    __module__ = 'builtins'
+    cr_running = False
+class async_generator:
+    __module__ = 'builtins'
+    ag_running = False
+
+fake = coroutine()
+other = async_generator()
+a = fake.cr_running
+b = other.ag_running
+coro = run()
+stream = values()
+try:
+    origin = coro.cr_origin
+    code = coro.cr_code
+    gen_code = stream.ag_code
+    stream.ag_frame
+    if False:
+        frame = coro.cr_frame
+    original = types.CoroutineType
+    try:
+        types.CoroutineType = coroutine
+        running = coro.cr_running
+    finally:
+        types.CoroutineType = original
+finally:
+    coro.close()
+"""
+        self.assertEqual(observe(source, 'async_types.py', '@reads'), [
+            'stdlib.types.AsyncGeneratorType.ag_code', 'stdlib.types.CoroutineType.cr_code',
+            'stdlib.types.CoroutineType.cr_origin'])
+
     def test_struct_methods_require_the_exported_receiver(self):
         source = """
 import struct

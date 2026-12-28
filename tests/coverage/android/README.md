@@ -131,6 +131,10 @@ integrity without exercising APIs or adding passing credit.
 - `--java-callbacks` calls 482 abstract methods on 156 `java.*` interfaces.
   The JVM loader verifies each imported interface against its patched SDK
   class bytes. The probes use app receivers and exclude the lambda group.
+  `tests/benchmarks/coverage/android-java-callbacks.json` records 18 batches,
+  including 36 additional methods across eight interfaces beyond the 141-batch
+  full report. These include callbacks with variable arguments passed as arrays
+  and methods with covariant return types.
 - `--functions` invokes all 41 abstract methods declared by `java.util.function`
   interfaces and six methods declared by `Comparator`, `Runnable`, `Callable`,
   `Filter` and `PropertyChangeListener`. The JVM supplies lambda linkage.

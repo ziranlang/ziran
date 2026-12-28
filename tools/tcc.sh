@@ -54,6 +54,8 @@ if [ ! -x "$tool" ]; then
 fi
 # The options that a build gives GCC and Clang and that TCC does not know.
 header=1
+preprocess=
+rule=
 count=$#
 while [ "$count" -gt 0 ]; do
   option=$1
@@ -64,6 +66,8 @@ while [ "$count" -gt 0 ]; do
     -print-prog-name=*) echo "$tool"; exit ;;
     # These only make a file smaller, or keep comments for warnings.
     -Wl,--gc-sections | -CC) ;;
+    -E) preprocess=1; set -- "$@" -E ;;
+    -MF) rule=$1; set -- "$@" -MF ;;
     # The rule in a dependency file is named after the output.
     -MT) shift; count=$((count - 1)) ;;
     -iquote) set -- "$@" -I ;;
@@ -74,5 +78,21 @@ while [ "$count" -gt 0 ]; do
 done
 if [ -n "$header" ]; then
   set -- -include "$root/src/platform/posix/tcc.h" "$@"
+fi
+# With -E it writes no dependency file, so a second run does.
+if [ -n "$preprocess" ] && [ -n "$rule" ]; then
+  "$tool" -w "$@" || exit
+  count=$#
+  while [ "$count" -gt 0 ]; do
+    option=$1
+    shift
+    count=$((count - 1))
+    case "$option" in
+      -E | -MD) ;;
+      -MF | -o) shift; count=$((count - 1)) ;;
+      *) set -- "$@" "$option" ;;
+    esac
+  done
+  exec "$tool" -w -M "$@" >"$rule"
 fi
 exec "$tool" -w "$@"

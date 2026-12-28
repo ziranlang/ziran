@@ -349,6 +349,11 @@ bytecode compilation and compression methods beyond DEFLATE remain
 unsupported. Compare decoded contents and CRCs across compressors, since
 valid DEFLATE streams can encode the same bytes differently.
 
+`zipimport.zipimporter` accepts a ZIP file or a path inside it. Use
+`is_package()` to distinguish packages from modules, `get_source()` to read
+UTF-8 source and `get_data()` for raw member bytes. Call `invalidate_caches()`
+after replacing the archive. The reader does not execute archive members.
+
 `tarfile.open()` reads and writes USTAR, GNU and PAX archives, including
 long paths, UTF-8 metadata and gzip compression. Use `getmembers()` to
 inspect entries and `extractfile()` to read a member or resolve a link
@@ -520,6 +525,10 @@ exclusive creation and update modes. Binary reads return bytes. Text streams
 use UTF-8 and universal newline conversion, count characters for reads and
 writes, and use byte positions for seeking. Use `with` or `close()` to release
 a stream. Only the default buffering and newline policies are supported.
+
+Files returned by `open()` are their own iterators. Iterating reads lines
+from the current position, so `next(stream)`, `readline()` and `seek()`
+share a cursor for both binary and text files.
 
 `linecache` retrieves source lines from the portable filesystem or a module
 loader. `getlines()` retains the first read. Use `checkcache()` to discard

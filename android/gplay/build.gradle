@@ -3,6 +3,9 @@ plugins {
 }
 
 def appId = providers.gradleProperty('appId').get()
+// Exact Maven libraries that the image's host services name.
+def mavenList = file('../services.maven')
+def libraries = mavenList.exists() ? mavenList.readLines().findAll().unique() : []
 def appTarget = providers.gradleProperty('targetSdkVersion').get().toInteger()
 
 android {
@@ -24,11 +27,22 @@ android {
     }
 
     packaging.jniLibs.useLegacyPackaging = true
+    if (libraries) {
+        compileOptions {
+            sourceCompatibility JavaVersion.VERSION_17
+            targetCompatibility JavaVersion.VERSION_17
+        }
+        // The runtime reads the image in place.
+        androidResources.noCompress 'zx'
+    }
 }
 
 dependencies {
     def zxing = providers.environmentVariable('ZXING_JAR').orNull
     if (zxing) implementation files(zxing)
-    implementation 'com.android.billingclient:billing:9.1.0'
-    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+    if (providers.gradleProperty('edition').get() == 'gplay') {
+        implementation 'com.android.billingclient:billing:9.1.0'
+        implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+    }
+    libraries.each { implementation it }
 }

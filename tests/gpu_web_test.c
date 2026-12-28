@@ -62,6 +62,8 @@ static const Scene3d *box(void) {
     }
     int material = node("meshBasicMaterial", mesh);
     scene3d_text(bundle->node[material].scene3d, "color", "#ff0000");
+    scene3d_numbers(bundle->node[material].scene3d, "fragmentBounds",
+                    (double[]){.5, 0, 1.2, 1}, 4);
     scene3d_layout(bundle, root, 60, 30, 24, 24);
   }
   return &bundle->node[0].scene3d->scene;

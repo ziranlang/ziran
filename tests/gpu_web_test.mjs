@@ -98,6 +98,7 @@ function page() {
       outside: read(90, 60, 128),
       inside: read(100, 70, 128),
       shadow: read(72, 112, 128),
+      clippedCube: read(71, 42, 128),
       cube: read(72, 42, 128)
     };
     out.realDraws = module._test_real_draws();
@@ -197,6 +198,7 @@ function page() {
       glyph: read(53, 9, 128),
       image: read(72, 7, 128),
       three: read(105, 10, 128),
+      clippedCube: read(71, 42, 128),
       cube: read(72, 42, 128),
       png: read(118, 30, 128),
       svg: read(118, 46, 128),
@@ -331,6 +333,7 @@ try {
       red > 200 && green < 60 && blue < 60,
       `Three renderer in the presenter context: ${result.pixels.cube}`
     );
+    near(result.pixels.clippedCube, [0, 0, 0], "Three left half clipped");
     assert.equal(result.realDraws, 1);
     assert.ok(result.pixels.shadow[2] > 0, `box shadow: ${result.pixels.shadow}`);
     assert.ok(result.text.white > 20, `text ink: ${JSON.stringify(result.text)}`);
@@ -385,6 +388,7 @@ try {
     near(result.back.glyph, [255, 255, 255], "glyph after a lost context");
     near(result.back.image, [0, 0, 255], "kept image after a lost context");
     near(result.back.three, [0, 255, 0], "Three after a lost context");
+    near(result.back.clippedCube, [0, 0, 0], "Three clip after context restore");
     assert.ok(result.back.cube[0] > 200, `cube: ${result.back.cube}`);
     near(result.back.png, [255, 0, 0], "PNG after a lost context");
     near(result.back.svg, [0, 255, 0], "SVG after a lost context");

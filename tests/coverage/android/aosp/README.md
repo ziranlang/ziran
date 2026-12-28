@@ -76,6 +76,14 @@ Regenerate the compiler’s camera key table from the pinned sources with
 The `camera` suite verifies the table order, generated caller hashes, key
 names, string representations and class origins.
 
+`boxed.py` verifies 164 methods and constructors on Android’s `Integer`,
+`Long`, `Byte`, `Short` and `Boolean` classes. The reference uses renamed
+classes so the JVM can retain its bootstrap wrappers. It removes hidden
+constant descriptor APIs and makes implicit boxing and unboxing in `decode`
+explicit. The check verifies the original SDK and relocated bytecode calls,
+then checks the loaded class origins. It excludes system property readers.
+These host reference checks alone add no timed coverage.
+
 ## Timed comparisons
 
 From the SDK checkout, run each command separately on a quiet host.

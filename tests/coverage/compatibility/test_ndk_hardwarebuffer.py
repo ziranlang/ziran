@@ -10,7 +10,8 @@ import ndk_targets as targets
 
 class HardwareBuffer(unittest.TestCase):
     def test_cases_and_cleanup(self):
-        sizes = {'allocate': 5, 'describe': 3, 'acquire': 3, 'lock': 6, 'unlock': 3}
+        sizes = {'allocate': 5, 'describe': 3, 'acquire': 3, 'lock': 6, 'unlock': 3,
+                 'sendHandleToUnixSocket': 9, 'recvHandleFromUnixSocket': 9}
         self.assertEqual({k: len(v) for k, v in probe.groups().items()},
                          {'AHardwareBuffer_' + k: n for k, n in sizes.items()})
         self.assertEqual(probe.LIBRARIES, dict.fromkeys(probe.groups(), 'libnativewindow.so'))
@@ -20,7 +21,7 @@ class HardwareBuffer(unittest.TestCase):
         for abi in ref.STUBS:
             base = 'lib64' if abi in (targets.ARM64, targets.X64) else 'lib'
             text = api28.device_program(abi, probe.program(), ref.BINDINGS)
-            self.assertEqual(text.count(f'"/system/{base}/libnativewindow.so"'), 6)
+            self.assertEqual(text.count(f'"/system/{base}/libnativewindow.so"'), 8)
             self.assertNotIn('libandroid.so', text)
             for name in ref.BINDINGS:
                 self.assertEqual(text.count(f'dladdr((const void *)&{name}, &info)'), 1)
@@ -41,7 +42,7 @@ class HardwareBuffer(unittest.TestCase):
 
     def test_failed_or_incomplete_pixels(self):
         rows = [name + ' 1' * len(cases) for name, cases in probe.groups().items()]
-        self.assertEqual(ref.validate('\n'.join(rows)), 20)
+        self.assertEqual(ref.validate('\n'.join(rows)), 38)
         with self.assertRaises(ValueError):
             ref.validate('\n'.join(rows[:-1]))
         index = list(probe.groups()).index('AHardwareBuffer_lock')

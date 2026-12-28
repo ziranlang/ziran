@@ -57,10 +57,12 @@ imports for 19 targets, five cleanup functions and the shared memory helper.
 It awards no coverage. Physical Android comparison and timings remain pending.
 
 Run `python3 -B tests/coverage/compatibility/ndk_hardwarebuffer_reference.py`
-to cross-link 20 API 28 CPU buffer checks for all four ABIs. The program
+to cross-link 38 API 28 CPU buffer checks for all four ABIs. The program
 uses the reported row stride to check full and partial writes to RGBA8888,
 RGB565 and byte buffers. It checks the unlock fence, reference lifetime,
-invalid allocation requests and invalid lock flags. The reference requires
+invalid allocation requests and invalid lock flags. Unix stream, datagram and
+sequenced packet cases release the sender before receipt or read back a
+receiver's writes after releasing the received handle. The reference requires
 versioned `libnativewindow.so` calls. The same names in `libandroid.so`
 receive no credit. Release is a cleanup call. Physical execution and timing
 remain pending.

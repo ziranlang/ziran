@@ -10,6 +10,7 @@ FORMATS = (
 def declarations():
     yield '''#include <android/hardware_buffer.h>
 #include <poll.h>
+#include <sys/socket.h>
 #include <unistd.h>
 
 static const uint64_t reading = AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN;
@@ -87,6 +88,43 @@ static int roundtrip(uint32_t format, uint32_t width, uint32_t height, int bytes
     }
     AHardwareBuffer_release(b);
     return ok;
+}
+
+static int transfer(uint32_t format, uint32_t width, uint32_t height, int bytes,
+                    int type, int release_sender) {
+    int pair[2];
+    if (socketpair(AF_UNIX, type | SOCK_NONBLOCK, 0, pair)) return 0;
+    AHardwareBuffer_Desc req = {width, height, 1, format, reading | writing, 0, 0, 0};
+    AHardwareBuffer_Desc sent = {0}, received = {0};
+    AHardwareBuffer *a = NULL, *b = NULL;
+    int ok = !AHardwareBuffer_allocate(&req, &a) && a;
+    if (ok) {
+        AHardwareBuffer_describe(a, &sent);
+        ok = sent.width == width && sent.height == height && sent.format == format &&
+             sent.layers == 1 && sent.usage == req.usage &&
+             (format == AHARDWAREBUFFER_FORMAT_BLOB || sent.stride >= width) &&
+             pixels(a, &sent, bytes, NULL, 1, 0) && !AHardwareBuffer_sendHandleToUnixSocket(a, pair[0]);
+    }
+    if (a && release_sender) {
+        AHardwareBuffer_release(a);
+        a = NULL;
+    }
+    if (ok) ok = !AHardwareBuffer_recvHandleFromUnixSocket(pair[1], &b) && b;
+    int closed = !close(pair[0]);
+    if (close(pair[1]) || !closed) ok = 0;
+    if (ok) {
+        AHardwareBuffer_describe(b, &received);
+        ok = received.width == sent.width && received.height == sent.height &&
+             received.layers == sent.layers && received.format == sent.format &&
+             received.usage == sent.usage && received.stride == sent.stride &&
+             !received.rfu0 && !received.rfu1 && pixels(b, &received, bytes, NULL, 0, 0);
+    }
+    ARect r = {1, 0, (int32_t)width - 1, (int32_t)height};
+    if (ok && !release_sender) ok = pixels(b, &received, bytes, &r, 1, 0);
+    if (b) AHardwareBuffer_release(b);
+    if (ok && !release_sender) ok = pixels(a, &sent, bytes, &r, 0, 0);
+    if (a) AHardwareBuffer_release(a);
+    return ok;
 }'''
 
 
@@ -115,3 +153,11 @@ def checks():
             yield 'AHardwareBuffer_' + name, f'{format_name} {label}', (
                 f'ok = roundtrip(AHARDWAREBUFFER_FORMAT_{format_name}, {width}, {height}, '
                 f'{bytes_per_pixel}, {mode});')
+        for kind in ('SOCK_STREAM', 'SOCK_DGRAM', 'SOCK_SEQPACKET'):
+            for name, label, release in (
+                ('sendHandleToUnixSocket', 'sender released before receive', 1),
+                ('recvHandleFromUnixSocket', 'receiver writes visible after release', 0),
+            ):
+                yield 'AHardwareBuffer_' + name, f'{format_name} {kind} {label}', (
+                    f'ok = transfer(AHARDWAREBUFFER_FORMAT_{format_name}, {width}, {height}, '
+                    f'{bytes_per_pixel}, {kind}, {release});')

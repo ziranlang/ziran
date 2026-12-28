@@ -503,13 +503,22 @@ build instead, with only the parts that it needs. That takes a little longer and
 parts that a build leaves out by mistake.
 
 The denominator includes **all 54,293 pinned Test262 files** and **13,313
-ECMAScript and DOM entries**. The adapter selects from 53,764 files. Six synchronous raw files run as written,
-without a prelude or wrapper. They must exit successfully without output and count
-zero assertions. The other 529 include helper modules, specialized hosts, raw
-negative tests and negative module cases.
-For JSON, text and byte imports the adapter selects engine262 from the declared
-features before execution. It keeps resource bytes separate from executable
-source and checks module identity by resolved path and import attributes. Every excluded file stays searchable and untested.
+ECMAScript and DOM entries**. The adapter selects from 53,804 files. Six
+synchronous raw files run as written, without a prelude or wrapper. They must
+exit successfully without output and count zero assertions. Seven blocking
+`Atomics.wait` files use isolated processes and the pinned Node reference.
+
+For 33 negative module resolution tests, the reference parses the entry,
+loads its dependencies in source order and links without evaluating the graph.
+The compiler must reject the corresponding missing export, malformed dependency
+or invalid JSON. Neither these checks nor early syntax errors count as runtime
+assertions. The 489 exclusions include helper modules, specialized hosts, raw
+negative tests and other negative module cases. Each remains searchable and
+untested.
+
+For runtime JSON, text and byte imports the adapter selects engine262 from the
+source features before execution. It keeps resource bytes separate from executable
+source and checks module identity by resolved path and import attributes.
 ECMA-262 edition 16 supplies intrinsic globals and standard call spellings alongside the pinned ESNext and DOM declarations. File assertions never cover a global API implicitly. JavaScript and TypeScript
 share `library/` IDs, including `library/console` and its 20 declared methods.
 Each language requires its own runtime evidence for those IDs. A type-only

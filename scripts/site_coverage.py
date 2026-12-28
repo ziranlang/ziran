@@ -43,7 +43,7 @@ SUITES = {
     "json": ("JSON", "RFC 8259 grammar", "Every named RFC 8259 ABNF rule remains in the inventory. Cases compare accepted and rejected texts and generated values with Node JSON.parse and JSON.stringify. TypeScript, JavaScript, Lua, Python, Java and C call the same portable C99 parser API on the ZX interpreter, portable JavaScript runtime and compiled native runner. A program runs on the C/Wasm web runtime instead of the JavaScript one when a web build picks it, as for Lua and Python. These grammar cases do not establish every prose requirement or each language's standard-library JSON API."),
     "xml": ("XML", "XML 1.0 grammar", "The inventory covers all 85 XML 1.0 Fifth Edition grammar productions, including six historical character rules. TypeScript, JavaScript, Lua, Python, Java and C use the native DOM host. Document cases compare rejection, root name, namespace, text and selected attributes with Chromium DOMParser. Expat supplies the reference for DTD syntax and entity replacement. In-memory external subsets and parsed entities compare acceptance and rejection only. The suite does not load external URLs or measure DTD validity, schemas or other runtimes."),
     "c": ("C99", "C99 language","C99 TC3 section inventory: every leaf section of clauses 5 (environment), 6 (language) and 7 (library), plus Annex B functions, macros, types and constants. Programs run first with the system C99 compiler. Ziran then checks diagnostics or runs the same program on the ZX interpreter, native executable and portable JavaScript interpreter. Unsupported libraries remain in the inventory. Section coverage does not establish full C99 conformance."),
-    "javascript": ("JavaScript", "Test262 and global APIs", "Every pinned Test262 file counts. Executable cases compare the reference assertion count with ZX, native and portable web. Scripts use function bodies and modules retain their relative imports. Async cases must signal completion. Syntax tests require a SyntaxError in Node and an early error from the Ziran compiler. They earn no runtime credit. Files outside the adapter and unresolved comparisons remain untested. Separate JavaScript programs check ESNext and DOM behavior against Node or Chromium. Console cases compare ZX output streams with Node. This sample does not establish full ECMAScript conformance."),
+    "javascript": ("JavaScript", "Test262 and global APIs", "Every pinned Test262 file counts. Executable cases compare the reference assertion count with ZX, native and portable web. Scripts use function bodies and modules retain their relative imports. Async cases must signal completion. Syntax checks compare parser errors. Module resolution checks require a matching dependency or export error before evaluation. Neither counts as a runtime check. Files outside the adapter and unresolved comparisons remain untested. Separate JavaScript programs check ESNext and DOM behavior against Node or Chromium. Console cases compare ZX output streams with Node. This sample does not establish full ECMAScript conformance."),
     "typescript": ("TypeScript", "TypeScript language","The inventory counts syntax, ESNext and DOM declarations, and every pinned conformance file. Type-only successes leave runtime APIs untested. Diagnostic samples are separate. The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
     "python": ("Python", "Python 3.13 compatibility", "This inventory combines 92 abstract grammar alternatives, public builtins and their members, standard library modules and members, Tkinter and ttk exports, and four selected packages. Each entry has equal weight. An untested entry earns no passing credit. A passing row means its listed examples matched CPython output. It makes no claim about untested methods or inputs. Tk examples use a private Linux display and run on the ZX interpreter and native executable. Other examples also run on the engine a web build picks for them: the portable JavaScript interpreter, or the C/Wasm runtime on a page in headless Chromium. An example that reads standard input always uses the portable interpreter. The compiler uses CPython to parse the source. Saved images run independently."),
     "kotlin": ("Kotlin", "Kotlin grammar", "Each named parser rule counts once. A rule passes when its assigned programs match Kotlin/JVM 2.2.0 on the ZX interpreter, portable JavaScript interpreter and native executable. Multiple rules can share a program. This measures examples of syntax, not every alternative or standard library API."),
@@ -813,14 +813,17 @@ def javascript_assertions(suite):
             checks += count
             zero += count == 0
             unresolved += result["status"] == "unresolved"
-    syntax = {f['id'] for f in suite['features'] if f['category'] == 'Syntax errors'}
-    diagnostics = [r for r in suite['results'] if r['id'] in syntax]
-    total = suite['sampling']['selected'] - len(diagnostics)
+    kinds = {'Syntax errors': 'syntax', 'Module resolution errors': 'module resolution'}
+    diagnostics = {f['id']: kinds[f['category']] for f in suite['features'] if f['category'] in kinds}
+    selected = [r for r in suite['results'] if r['id'] in diagnostics]
+    total = suite['sampling']['selected'] - len(selected)
     text = f'{passed:,} / {total:,} selected runtime files completed on all three Ziran backends'
     notes = [f'ZX, native and portable web each completed {checks:,} assertions across {passed - zero:,} files.']
-    if diagnostics:
-        rejected = sum(r['status'] == 'pass' for r in diagnostics)
-        notes.append(f'The compiler and Node agreed on {rejected:,} of {len(diagnostics):,} separate syntax rejection checks.')
+    for kind in kinds.values():
+        rows = [r for r in selected if diagnostics[r['id']] == kind]
+        if rows:
+            rejected = sum(r['status'] == 'pass' for r in rows)
+            notes.append(f'The compiler and reference agreed on {rejected:,} of {len(rows):,} separate {kind} rejection checks.')
     if zero:
         notes.append(f'In {zero:,} additional {"file" if zero == 1 else "files"}, the reference and all three backends finished without reaching an assertion.')
     if unresolved:

@@ -7,6 +7,12 @@ fun clock(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalTim
 data class Nap(val id: Int, val minute: Int, val label: String)
 
 fun main() {
+    println(LocalTime.MIDNIGHT == LocalTime.of(0, 0))
+    println(LocalTime.MIN == clock(0L))
+    println(LocalTime.NOON == LocalTime.ofSecondOfDay(43200L))
+    println(parts(LocalTime.MAX))
+    println(LocalTime.MAX.nano)
+    println(LocalTime.MIDNIGHT.toSecondOfDay() - LocalTime.of(23, 47).toSecondOfDay())
     for (minutes in listOf(15, 90)) {
         val due = 1798436871303L + minutes * 60000L
         val time = clock(due)

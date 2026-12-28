@@ -51,3 +51,19 @@ class TimingEvidence(unittest.TestCase):
         artifacts['patch/java.sql/' + owner] = artifacts.pop('patch/java.xml/' + owner)
         with self.assertRaisesRegex(ValueError, 'hashes'):
             summary.check(report, keys, 'libraries')
+
+    def test_utility_patch_isolation(self):
+        file = summary.site_android.BENCHMARK.with_name('android-aosp-utilities.json')
+        report = json.loads(file.read_text())
+        keys = {key for probe in report['probes'].values() for key in probe['ids']}
+        self.assertEqual(summary.check(report, keys, 'utilities'), keys)
+        artifacts = report['artifacts']
+        arrays = 'patch/arrays/java/util/Arrays.class'
+        for dependency in ('android/compat/Compatibility', 'dalvik/system/VMRuntime'):
+            with self.subTest(dependency=dependency):
+                extra = {'patch/arrays/' + dependency + '.class': artifacts[arrays]}
+                with self.assertRaisesRegex(ValueError, 'Compile-only'):
+                    summary.check(dict(report, artifacts={**artifacts, **extra}), keys, 'utilities')
+        artifacts['patch/utilities/java/util/Arrays.class'] = artifacts.pop(arrays)
+        with self.assertRaisesRegex(ValueError, 'hashes'):
+            summary.check(report, keys, 'utilities')

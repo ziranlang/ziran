@@ -6,7 +6,10 @@ with 1,129 abstract methods. Selecting `ZIRAN_JAVA_ENUM_SDK=android-37.0` enable
 DOM, transform, SAX and row set contracts. The same profile enables 148
 `java.*` interfaces with 446 abstract methods. Java callback probes compile
 against the pinned SDK and patch its classes into their JVM modules. The
-loader verifies each interface against the jar before dispatch. The generator selects declared
+loader verifies each interface against the jar before dispatch. Before saving
+results, both callback runners disassemble the compiled `main` methods and
+check the owner, method name, descriptor and order of each credited call.
+Calls in unused helpers cannot satisfy this check. The generator selects declared
 abstract methods in the pinned SDK. A derived listener must implement all
 inherited abstract methods. Each probe calls those methods and checks their
 results as part of the derived contract. Only methods declared by the listener

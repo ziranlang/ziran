@@ -36,6 +36,23 @@ class ContractsTest(unittest.TestCase):
         self.assertIn('android/content/EntityIterator#reset()V', ids)
         self.assertFalse(any(key.startswith('android/content/EntityIterator#next(') for key in ids))
 
+    def test_disassembly_ignores_uninvoked_helper_methods(self):
+        with tempfile.TemporaryDirectory(prefix='sdk-check-main-') as scratch:
+            root = Path(scratch)
+            source = root / 'Probe.java'
+            source.write_text("""public class Probe {
+                public static void main(String[] args) { java.util.List<?> list = null; list.size(); }
+                public static void unused(java.util.List<?> list) { list.clear(); }
+            }""")
+            subprocess.run(['javac', '-d', root, source], check=True)
+            batch = {'name': 'Probe', 'ids': ['java/util/List#size()I']}
+            dispatch_reference.check_calls(root, [batch])
+            with self.assertRaisesRegex(ValueError, 'duplicate'):
+                dispatch_reference.check_calls(root, [batch, batch])
+            batch['ids'].append('java/util/List#clear()V')
+            with self.assertRaisesRegex(ValueError, 'descriptor mismatch'):
+                dispatch_reference.check_calls(root, [batch])
+
     def test_reference_dispatch_requires_exact_bytecode_calls(self):
         first = 'java/sql/ResultSet#getString(I)Ljava/lang/String;'
         second = 'java/sql/ResultSet#getString(Ljava/lang/String;)Ljava/lang/String;'

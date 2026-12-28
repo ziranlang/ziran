@@ -1,3 +1,4 @@
+import { verifyCalls } from "./verify.ts";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -100,6 +101,7 @@ try {
   if (!seen.size) {
     throw Error("No callback methods selected");
   }
+  verifyCalls(classes, probes);
   if (frozen) {
     fs.writeFileSync(
       process.argv[2],

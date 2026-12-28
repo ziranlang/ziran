@@ -1,8 +1,11 @@
 """Execute additional SDK interface contracts on the pinned reference JVM."""
 
+import argparse
+import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 
 import generate as g
@@ -45,8 +48,10 @@ def contracts(types):
 def check_calls(root, probes):
     # Inspect the actual invocation instructions. A source-level call can be
     # redirected to another overload, a bridge or java.lang.Object by javac.
-    cmd = ['javap', '-J-XX:ActiveProcessorCount=1', '-J-Xmx128m', '-c', '-classpath', root,
-           *(p['name'] for p in probes)]
+    names = [p['name'] for p in probes]
+    if not names or len(names) != len(set(names)) or any(not p['ids'] for p in probes):
+        raise ValueError('Empty or duplicate SDK callback batch')
+    cmd = ['javap', '-J-XX:ActiveProcessorCount=1', '-J-Xmx128m', '-c', '-classpath', root, *names]
     calls = {}
     main = False
     with subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, cwd=root) as proc:
@@ -55,8 +60,9 @@ def check_calls(root, probes):
                 name = line.split()[2]
                 calls[name] = []
                 main = False
-            elif line.startswith('  public static void main('):
-                main = True
+            elif re.match(r'^  \S', line):
+                # A later method can contain the right call but never execute.
+                main = line.startswith('  public static void main(java.lang.String[])')
             elif main and 'invokeinterface' in line:
                 match = re.search(r'// InterfaceMethod ([^ ]+)\.([^.:]+):([^ ]+)$', line.rstrip())
                 if not match:
@@ -135,5 +141,11 @@ def verify(root):
 
 
 if __name__ == '__main__':
-    with tempfile.TemporaryDirectory(prefix='sdk-dispatch-') as scratch:
-        verify(Path(scratch))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check-classes', type=Path, help='Verify compiled batches against a JSON list on stdin')
+    args = parser.parse_args()
+    if args.check_classes:
+        check_calls(args.check_classes.resolve(), json.load(sys.stdin))
+    else:
+        with tempfile.TemporaryDirectory(prefix='sdk-dispatch-') as scratch:
+            verify(Path(scratch))

@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { verifyCalls } from "./callbacks/verify.ts";
 import { freeze } from "../freeze.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -131,6 +132,8 @@ function androidInputs() {
       "java-types/bootstrap.py",
       "java-types/JavaTypeLoader.java",
       "callbacks/generate.py",
+      "callbacks/verify.ts",
+      "callbacks/dispatch_reference.py",
       "BleHeartRate.java",
       ...(args.includes("--moto") ? ["BleConfiguration.java", "ble-reference.sh"] : [])
     ].map((name) => [
@@ -722,6 +725,10 @@ try {
   for (const { probe, selected } of dispatch) {
     measure(selected, probe);
   }
+  verifyCalls(
+    classes,
+    dispatch.map(({ probe }) => probe).filter((probe) => probe !== functionProbe)
+  );
   function compareBluetooth(file: string, reference: string) {
     references.push(reference);
     run(compiler, ["source", file, "-o", image]);

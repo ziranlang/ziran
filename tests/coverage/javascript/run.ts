@@ -7,6 +7,7 @@ import { availableParallelism } from "node:os";
 import { consoleCases } from "../console.ts";
 import { libraryProbes, prepareLibrary, runLibrary } from "./library.ts";
 import { checkTest262Inputs, liveInput, test262Log } from "./progress.ts";
+import { timeProvider, zoneFingerprint } from "./time-provider.ts";
 import { commands } from "./commands.ts";
 import { freezeWebEngine, freezeWorker } from "../freeze.ts";
 import { freezeNativeRuntime } from "../native.ts";
@@ -182,15 +183,24 @@ export async function javascript(
     libraryWorker,
     true
   );
+  const time = timeProvider(root, requireCommand);
+  const zones = zoneFingerprint();
+  if (env.TZDIR && zoneFingerprint(env.TZDIR) !== zones) {
+    throw Error("Web and system time zone databases differ");
+  }
   const buildRuntime = freezeNativeRuntime(
     root,
     scratch,
     requireCommand,
     path.join(frozenRoot, "src"),
-    ["modules/host/services.c"]
+    ["modules/host/services.c", ...time.sources]
   );
-  const engine = freezeWebEngine(root, scratch, compiler, (name, args) =>
-    requireCommand(name, args, undefined, 600000)
+  const engine = freezeWebEngine(
+    root,
+    scratch,
+    compiler,
+    (name, args) => requireCommand(name, args, undefined, 600000),
+    time.web
   );
   const hashes = (value: typeof captured) =>
     value.inputs.map((item: { path: string; sha256: string }) => [
@@ -199,6 +209,9 @@ export async function javascript(
     ]);
   const baseline = hashes(captured);
   function verifyInputs(name: string, phase: string, afterExecution = false) {
+    if (zoneFingerprint() !== zones) {
+      throw Error(`JavaScript time zone data changed ${phase}. Rerun measurement.`);
+    }
     const live = ([file]: string[]) => !afterExecution || liveInput(file);
     const before = baseline.filter(live);
     const current = hashes(capture(name)).filter(live);
@@ -287,6 +300,7 @@ export async function javascript(
             libraryWorker,
             engine,
             references,
+            prepareServices: time.register,
             includeDirectory: path.join(frozenRoot, "src"),
             harness: corpus.harness,
             cases: corpus.cases.filter((_: unknown, i: number) => i % count === index)
@@ -341,7 +355,15 @@ export async function javascript(
   if (library) {
     results.push(
       ...(await runLibrary(
-        { root, directory: scratch, compiler, runner, worker: libraryWorker, engine },
+        {
+          root,
+          directory: scratch,
+          compiler,
+          runner,
+          worker: libraryWorker,
+          engine,
+          prepareServices: time.register
+        },
         env,
         probes,
         library,
@@ -363,6 +385,7 @@ export async function javascript(
   return Object.assign(results, {
     measurement: {
       capture: captured,
+      zoneinfo_sha256: zones,
       capture_sha256: captureHash,
       artifacts: frozen,
       validated_before_and_after_freeze: true,

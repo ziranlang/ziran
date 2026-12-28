@@ -10,6 +10,7 @@ import { nativeLinker } from "../native.ts";
 import type { Program } from "./probes.ts";
 
 type Artifacts = {
+  prepareServices?: string;
   javascript?: { sources: string; include: string; browser: boolean };
   root: string;
   directory: string;
@@ -110,6 +111,7 @@ if (!isMainThread) {
     root,
     directory,
     javascript,
+    prepareServices,
     compiler,
     runner,
     worker,
@@ -144,14 +146,21 @@ if (!isMainThread) {
   }
   const include = javascript ? javascript.include : path.join(directory, "include/src"),
     runtime = path.join(directory, "runtime.o");
-  const standalone = nativeLinker(output, requireCommand, compiler, include, runtime);
+  const standalone = nativeLinker(
+    output,
+    requireCommand,
+    compiler,
+    include,
+    runtime,
+    prepareServices
+  );
   const html = nativeLinker(
     output,
     requireCommand,
     compiler,
     include,
     runtime,
-    undefined,
+    prepareServices,
     [],
     true
   );

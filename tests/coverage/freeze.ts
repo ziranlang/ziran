@@ -195,7 +195,13 @@ export function freezeWebEngine(
   root: string,
   dir: string,
   compiler: string,
-  run: (command: string, args: string[]) => unknown
+  run: (command: string, args: string[]) => unknown,
+  provider?: {
+    seed: string;
+    initializers: string[];
+    sources: string[];
+    features: string[];
+  }
 ) {
   const output = path.join(dir, "web-engine");
   const image = output + ".zx";
@@ -203,6 +209,7 @@ export function freezeWebEngine(
   fs.writeFileSync(
     output + ".ts",
     'import { service } from "ziran";\nservice("apps");\n' +
+      (provider?.seed ?? "") +
       'async function ready() {\n  return /ready/.test(await "ready");\n}\nready();\n'
   );
   run(compiler, ["source", output + ".ts", "-o", image]);
@@ -214,12 +221,12 @@ export function freezeWebEngine(
       const folder = path.join(dir, `web-${features.at(-1)}`);
       fs.mkdirSync(folder);
       buildNatives(root, folder, {
-        initializers: [],
-        sources: [],
+        initializers: provider?.initializers ?? [],
+        sources: provider?.sources ?? [],
         includes: [],
         ports: [],
         libraries: [],
-        features
+        features: [...features, ...(provider?.features ?? [])]
       });
       whole.push(path.join(folder, "native-module"));
     }

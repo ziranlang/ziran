@@ -17,6 +17,7 @@ const {
   engine,
   references,
   includeDirectory,
+  prepareServices,
   harness,
   cases
 } = workerData;
@@ -26,7 +27,8 @@ const build = nativeLinker(
   requireCommand,
   compiler,
   includeDirectory,
-  path.join(scratch, "runtime.o")
+  path.join(scratch, "runtime.o"),
+  prepareServices
 );
 fs.symlinkSync(path.join(scratch, "zx-html.so"), path.join(directory, "zx-html.so"));
 const page = {
@@ -37,7 +39,7 @@ const page = {
     compiler,
     includeDirectory,
     path.join(scratch, "runtime.o"),
-    undefined,
+    prepareServices,
     [],
     true
   )

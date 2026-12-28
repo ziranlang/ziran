@@ -75,6 +75,9 @@ export async function buildWeb(
         ...(linked.features ?? []).filter(
           (feature) =>
             feature !== "opens-images" &&
+            (feature !== "zoneinfo" ||
+              opens ||
+              bindings.natives.has("time.zoneFile")) &&
             (feature !== "no-patterns" || (cExecutor && !runner && !preview))
         ),
         ...nativeServices.flatMap((s) => s.native!.features),

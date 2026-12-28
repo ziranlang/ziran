@@ -5,6 +5,7 @@ import os from "node:os";
 import { fileURLToPath } from "node:url";
 import { transformSync } from "esbuild";
 import { finishedEngine } from "./engines.ts";
+import { zoneFiles } from "./zoneinfo.ts";
 import { hostCache } from "./host-cache.ts";
 import { join, TABLE_BASES } from "./parts.ts";
 
@@ -326,7 +327,8 @@ export function buildNatives(
     }
     fs.rmSync(path.join(output, "native-module.data"), { force: true });
     const files = new Map<string, string>();
-    for (const file of natives.files ?? []) {
+    const zones = natives.features?.includes("zoneinfo") ? zoneFiles() : [];
+    for (const file of [...(natives.files ?? []), ...zones]) {
       if (
         !file.path.startsWith("/ziran/") ||
         file.path.includes("\\") ||
@@ -552,7 +554,7 @@ export function buildNatives(
         path.join(root, "src/platform/web/native.c"),
         ...(fileSystem ? [] : [inputLibrary]),
         fileURLToPath(import.meta.url),
-        ...["host-cache.ts", "parts.ts"].map((name) =>
+        ...["host-cache.ts", "parts.ts", "zoneinfo.ts"].map((name) =>
           fileURLToPath(new URL(`./${name}`, import.meta.url))
         ),
         ...natives.sources,

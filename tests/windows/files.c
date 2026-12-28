@@ -317,6 +317,30 @@ static void parent_main(void) {
         "missing stat");
 
 #ifdef _WIN32
+  {
+    snprintf(path, sizeof path, "%s/basic/deep", work);
+    HANDLE parent = zx_windows_open_directory(path);
+    HANDLE stage = zx_windows_open_child(
+        parent, "stage", 0, GENERIC_WRITE | FILE_READ_ATTRIBUTES | DELETE, CREATE_NEW);
+    DWORD written;
+    CHECK(stage != INVALID_HANDLE_VALUE && WriteFile(stage, "new", 3, &written, NULL) &&
+              written == 3,
+          "stage original");
+    CHECK(!zx_windows_publish_handle(stage, parent, "file.txt"),
+          "no replacement during publication");
+    CHECK(!zx_windows_publish_handle(stage, parent, "../escape"),
+          "publication requires direct child");
+    CHECK(zx_windows_publish_handle(stage, parent, "published"),
+          "publish verified file");
+    CloseHandle(stage);
+    CloseHandle(parent);
+    snprintf(path, sizeof path, "%s/basic/deep/file.txt", work);
+    CHECK(read_compare(path, (const unsigned char *)"text", 4), "keep earlier file");
+    snprintf(path, sizeof path, "%s/basic/deep/published", work);
+    CHECK(read_compare(path, (const unsigned char *)"new", 3) &&
+              !host_remove_tree(path),
+          "published bytes");
+  }
   if (getenv("ZIRAN_TEST_LINK_FIXTURE")) {
     HANDLE parent = zx_windows_open_directory(".");
     HANDLE folder =

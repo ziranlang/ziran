@@ -272,6 +272,7 @@ typedef struct AppImage {
   int x, y, w, h;
   int radius;
   unsigned char html, object_fit, object_x, object_y;
+  int scene_single_sample;
   float scene_dpr; /* Captured separately because scene3d is opaque to the compositor. */
 } AppImage;
 

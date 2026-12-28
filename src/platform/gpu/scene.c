@@ -2056,6 +2056,7 @@ static int three(GpuBuilder *b, const AppImage *im) {
   g->width = im->w;
   g->height = im->h;
   g->three_dpr = im->scene_dpr;
+  g->three_single_sample = im->scene_single_sample;
   g->three = s->capture.retain_three(s->capture.user, im);
   if (!g->three) {
     return fail(b, "Three scene capture failed");

@@ -544,7 +544,7 @@ static void target_free(Target *t) {
 }
 
 static int target(GpuRenderer *r, Target *t, int w, int h, int depth) {
-  if (t->w == w && t->h == h) {
+  if (t->w == w && t->h == h && !!t->depth == depth) {
     glBindFramebuffer(GL_FRAMEBUFFER, t->framebuffer);
     return 1;
   }
@@ -2036,7 +2036,9 @@ static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, i
       slot->batch = i;
       if (!serial || slot->serial != serial || color->w != tw || color->h != th) {
         slot->serial = 0;
-        if (target(r, color, tw, th, !r->host.three_serial) < 0) {
+        /* A single-sample canvas draws directly into the cached texture. */
+        int need_depth = b->three_single_sample || !r->host.three_serial;
+        if (target(r, color, tw, th, need_depth) < 0) {
           return -1;
         }
         glBindVertexArray(0);

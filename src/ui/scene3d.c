@@ -487,6 +487,8 @@ static void root_number(Scene3dNode *node, const char *name, double value) {
   Scene3dCameraSettings *camera = &node->camera;
   if (!strcmp(name, "orthographic")) {
     node->orthographic = value != 0;
+  } else if (!strcmp(name, "antialias")) {
+    node->single_sample = !value;
   } else if (!strcmp(name, "dpr")) {
     if ((float)value <= 0) {
       scene3d_fail("threeCanvas.dpr must be positive");

@@ -1,6 +1,7 @@
 """Offline regression checks using saved observations, never publishing them."""
 
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import hashlib
@@ -135,13 +136,40 @@ class CoverageEvidenceTest(unittest.TestCase):
             coverage_shards.restore(suite)
             self.assertEqual(len(suite['features']), suite['summary']['features'], page)
 
+    def archived_javascript(self):
+        # The saved run used an earlier Test262 eligibility list. Recover the
+        # exact reference from the report and check it against its input hash.
+        # Only the offline tests use it. A live run must use the current profile.
+        suite = site.read_snapshot('javascript')['javascript']
+        inputs = suite['measurement']['capture']['inputs']
+        path = 'tests/coverage/javascript/inventory.json'
+        digest, = [row['sha256'] for row in inputs if row['path'] == path]
+        inventory = evidence.score_inventory('javascript')
+        inventory.update(sources=suite['sources'], excluded=suite['excluded'], features=[
+            {k: v for k, v in f.items() if k not in ('status', 'cases')} for f in suite['features']])
+        encoded = (json.dumps(inventory, indent=2) + '\n').encode()
+        self.assertEqual(hashlib.sha256(encoded).hexdigest(), digest)
+        return suite, inventory
+
+    def test_live_scores_require_current_profile(self):
+        suite, inventory = self.archived_javascript()
+        if inventory != evidence.score_inventory('javascript'):
+            with self.assertRaisesRegex(ValueError, 'inventory mismatch'):
+                evidence.validate_scores(suite)
+        else:
+            evidence.validate_scores(suite)
+
     def test_full_inventory_rings(self):
         shared = None
         for name in ('javascript', 'typescript'):
-            snapshot = site.read_snapshot(name)
-            suite = snapshot[name]
-            evidence.expand_inventory(suite)
-            evidence.validate_scores(suite)
+            if name == 'javascript':
+                suite, inventory = self.archived_javascript()
+                with patch.object(evidence, 'score_inventory', return_value=inventory):
+                    evidence.validate_scores(suite)
+            else:
+                suite = site.read_snapshot(name)[name]
+                evidence.expand_inventory(suite)
+                evidence.validate_scores(suite)
             rows = suite['features']
             api = {f['id'] for f in rows if f['id'].startswith('library/')}
             if shared is not None:
@@ -397,7 +425,8 @@ class CoverageEvidenceTest(unittest.TestCase):
     def test_test262_timeout_evidence(self):
         # The compiler timeout produced no counts. The three ZX timeouts
         # retained native and portable counts but cannot establish a pass.
-        suite = site.read_snapshot('javascript')['javascript']
+        suite, inventory = self.archived_javascript()
+        self.enterContext(patch.object(evidence, 'score_inventory', return_value=inventory))
         rows = {row['id']: row for row in suite['results']}
         for name, count in [
                 ('language/statements/for-of/int32array-mutate.js', 5),
@@ -620,13 +649,20 @@ class CoverageEvidenceTest(unittest.TestCase):
 
     def test_matching_captures_require_stable_imports(self):
         for name in ('javascript', 'typescript'):
-            suite = site.read_snapshot(name)[name]
+            if name == 'javascript':
+                suite, inventory = self.archived_javascript()
+            else:
+                suite = site.read_snapshot(name)[name]
             measurement = suite['measurement']
             capture = measurement['capture']
             report = dict(format=1, commit=capture['commit'],
                           generated_at=datetime.now(timezone.utc).isoformat())
             measurement['imports_stable'] = True
-            evidence.validate(report, suite, capture, capture)
+            if name == 'javascript':
+                with patch.object(evidence, 'score_inventory', return_value=inventory):
+                    evidence.validate(report, suite, capture, capture)
+            else:
+                evidence.validate(report, suite, capture, capture)
             for flag in (False, None):
                 if flag is None:
                     del measurement['imports_stable']

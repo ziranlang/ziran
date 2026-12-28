@@ -123,6 +123,23 @@ console.log(ns.x);""",
         'dynamic-missing.js': """let request;
 try { request = import.defer('./absent.js'); } catch { console.log('sync'); }
 try { await request; } catch (error) { console.log(error instanceof TypeError); }""",
+        'computed.js': """import defer * as same from './live.js';
+const name = { [Symbol.toPrimitive](hint) { console.log(hint); return './sub/../live.js'; } };
+const ns = await import.defer(name, {with: {}});
+console.log(same === ns);
+console.log(ns.x);""",
+        'abrupt.js': """const reason = {};
+const name = {toString() { console.log('convert'); throw reason; }};
+function options() { console.log('options'); return {}; }
+const request = import.defer(name, options());
+try { await request; } catch (error) { console.log(error === reason); }""",
+        'computed-options.js': """const mod = await import.defer('./live.js', {with: {}});
+console.log('resolved', mod.default);
+const reason = {};
+try { await import.defer('./live.js', {get with() { throw reason; }}); }
+catch (e) { console.log(e === reason); }
+const path = './unlinked.js';
+try { await import.defer(path); } catch (e) { console.log(e instanceof TypeError); }""",
         'invalid-dep.js': 'export const value = ;',
         'invalid-entry.js': 'import defer * as unused from "./invalid-dep.js";',
     }
@@ -139,6 +156,9 @@ try { await request; } catch (error) { console.log(error instanceof TypeError); 
     expect(folder, 'dynamic.js', 'true undefined\nloaded\n1\n2\n')
     expect(folder, 'dynamic-wait.js', 'start\nready\nresolved\nafter\n9\n')
     expect(folder, 'dynamic-missing.js', 'true\n')
+    expect(folder, 'computed.js', 'string\ntrue\nloaded\n1\n')
+    expect(folder, 'abrupt.js', 'options\nconvert\ntrue\n')
+    expect(folder, 'computed-options.js', 'loaded\nresolved 7\ntrue\ntrue\n')
     _, built = compile_file(folder / 'invalid-entry.js')
     assert built.returncode == 1 and 'invalid-dep.js' in built.stderr, built.stderr
 

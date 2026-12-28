@@ -1,10 +1,10 @@
 # Android interface dispatch
 
-The Java frontend supports explicit imports of 532 public Android interfaces
-with 1,151 abstract methods. Selecting `ZIRAN_JAVA_ENUM_SDK=android-37.0` enables
-86 more interfaces with 666 abstract methods in `javax.*` and `org.*`, including
-DOM, transform, SAX and row set contracts. The same profile enables 167
-`java.*` interfaces with 695 abstract methods. Java callback probes compile
+The Java frontend supports explicit imports of 535 public Android interfaces
+with 1,194 abstract methods. Selecting `ZIRAN_JAVA_ENUM_SDK=android-37.0` enables
+90 more interfaces with 695 abstract methods in `javax.*` and `org.*`, including
+DOM, transform, SAX and row set contracts. The same profile enables 169
+`java.*` interfaces with 701 abstract methods. Java callback probes compile
 against the pinned SDK and patch its classes into their JVM modules. The
 loader verifies each interface against the jar before dispatch. Before saving
 results, both callback runners disassemble the compiled `main` methods and
@@ -18,8 +18,11 @@ receive IDs. For `EntityIterator`, the receiver implements `next()` with an
 slots. Variable-argument methods receive explicit arrays. For covariant
 returns, the receiver implements the narrower method and the bridge emitted by
 `javac` supplies the inherited descriptor. Bridge methods receive no IDs.
-A listener with same-arity overloads, an annotation or unsupported
-signatures is excluded. The Android profile resolves explicit imports of
+When overloads take one argument each, its static type selects the method.
+Typed nulls distinguish the two routing callbacks. `MenuItem` tests integer
+and object setters, and SAX readers test string and input source arguments.
+The generic spliterator probe passes both a null and a live `Consumer`.
+Annotations and contracts with unsupported signatures remain excluded. The Android profile resolves explicit imports of
 `java.*`, `javax.*` and `org.*` parameter and return types used by these
 contracts. A listener can be a parameter or result of another listener. The probes never
 invoke or credit default or static methods.
@@ -49,7 +52,7 @@ Long arguments and results use positive and negative values outside the 32-bit
 range. They remain within the exact integer range of the shared numeric type.
 The Bluetooth scope includes LE scan and profile service listener dispatch.
 The frontend maps numeric parameters to the shared numeric type. These tests
-cover overloads selected by argument count. Overloads selected by numeric
+cover dispatch by argument count and single-parameter type. Overloads selected by numeric
 conversion and exact numeric type rejection remain untested.
 
 From the SDK root, run `python3 tests/coverage/android/callbacks/generate.py`
@@ -81,8 +84,8 @@ artifact provenance.
 ## Additional JVM reference checks
 
 Run `python3 -B tests/coverage/android/callbacks/dispatch_reference.py` from the
-SDK root with JDK 21. It exercises 1,409 additional abstract methods across
-90 interfaces. The generated callers use qualified types and typed arguments
+SDK root with JDK 21. It exercises 1,331 additional abstract methods across
+81 interfaces. The generated callers use qualified types and typed arguments
 for overloads with the same argument count. `javap` verifies the sequence of
 `invokeinterface` owners, names and descriptors in each caller. The JVM checks
 argument values, receiver state, return values and live action calls. An

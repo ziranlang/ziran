@@ -171,6 +171,24 @@ def inherited_methods(bases, declared, parents, *, bridges):
     return inherited
 
 
+def typed_overloads(methods):
+    # Match the Java declaration pass. A name uses distinct fixed arities or
+    # one parameter whose static type selects the method.
+    shapes = Counter((name, len(args)) for name, _, args, _ in methods)
+    typed = {name for (name, _), count in shapes.items() if count > 1}
+    seen = set()
+    for name, _, args, _ in methods:
+        if name not in typed:
+            continue
+        if len(args) != 1 or args[0].startswith('['):
+            return None
+        key = name, java_type(args[0])
+        if key in seen:
+            return None
+        seen.add(key)
+    return typed
+
+
 def signatures_for(classes, shared, *, parents, expanded=False):
     packages = 'javax|org|java' if shared else 'android|javax|org|java'
     objects = r'L(?:' + packages + r')/[^;]+;|'
@@ -217,10 +235,8 @@ def signatures_for(classes, shared, *, parents, expanded=False):
             signatures.append((name.decode('ascii'), descriptor, params,
                                compact(result)))
         else:
-            # Keep every method in a contract together. The same-arity group
-            # needs type-based dispatch and is measured separately.
-            shapes = {(name, len(args)) for name, _, args, _ in signatures}
-            if expanded or len(shapes) == len(signatures):
+            # Keep unsupported contracts intact for JVM-only verification.
+            if expanded or typed_overloads(signatures) is not None:
                 candidates[owner] = signatures
     return candidates
 
@@ -248,12 +264,16 @@ def header(interfaces, digest):
     edges, overloads = [], []
     for owner, methods in interfaces:
         parts = []
+        typed = typed_overloads(methods)
+        if typed is None:
+            raise ValueError('Unsupported overload group in ' + owner)
         names = [name for name, _, _, _ in methods]
         for name, _, args, result in methods:
             params = ','.join(f'p{i}:{member_type(t)}' for i, t in enumerate(args))
             if names.count(name) > 1:
-                overloads.append([indices['L' + owner + ';'], name, java_type(result), len(args)])
-                name += f'$$arity{len(args)}'
+                parameter = java_type(args[0], qualified=args[0] in FUNCTIONS) if name in typed else ''
+                overloads.append([indices['L' + owner + ';'], name, java_type(result), len(args), parameter])
+                name += '$$' + (parameter.replace('.', '$') or f'arity{len(args)}')
             parts.append(f'{name}({params}):{member_type(result)};')
         canonical = owner.replace('/', '.').replace('$', '.')
         symbol = symbols.get('L' + owner + ';', '')
@@ -265,7 +285,7 @@ def header(interfaces, digest):
         lines.append('{' + json.dumps(reference_name(t)) + ',' + json.dumps(method) + ',"",0,0},')
     lines.extend(['};', 'static const unsigned android_callback_edges[] = {',
                   ','.join(map(str, edges)) or '0', '};',
-                  'static const struct { unsigned owner; const char *name, *result; int arity; } android_overloads[] = {'])
+                  'static const struct { unsigned owner; const char *name, *result; int arity; const char *parameter; } android_overloads[] = {'])
     for row in overloads:
         lines.append('{' + ','.join(map(json.dumps, row)) + '},')
     lines.extend(['};', 'static const struct { const char *name, *storage; } android_callback_refs[] = {'])

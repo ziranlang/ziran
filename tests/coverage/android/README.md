@@ -118,23 +118,23 @@ integrity without exercising APIs or adding passing credit.
   `valueOf(String)` must return the matching singleton for every declared name.
   Ordering is specific to this SDK jar. Device ordering and invalid lookups
   are outside the scope of these measurements.
-- `--callbacks` executes 1,151 abstract methods through 532 public Android
+- `--callbacks` executes 1,194 abstract methods through 535 public Android
   interfaces with app-defined receivers. Each call must select the correct
   implementation, deliver its arguments and return the expected result.
   See [callback contracts](callbacks/README.md) for scope and limitations.
   Combine `--java-types --callbacks` to run both groups. The original eight
   batches in `tests/benchmarks/coverage/android-dispatch.json` used 357 Java types.
-- `--shared-callbacks` executes 666 methods on 86 `javax.*` and `org.*` interfaces
+- `--shared-callbacks` executes 695 methods on 90 `javax.*` and `org.*` interfaces
   using the Android SDK profile. The isolated loader resolves the SDK definitions
   even when the host JDK provides the same interface. Combine with `--callbacks`
   to include both sets. The full run selects both automatically.
-- `--java-callbacks` calls 695 abstract methods on 167 `java.*` interfaces.
+- `--java-callbacks` calls 701 abstract methods on 169 `java.*` interfaces.
   The JVM loader verifies each imported interface against its patched SDK
   class bytes. The probes use app receivers and exclude the lambda group.
   The probes exercise enum arguments and results, variable arguments passed
   as arrays, covariant returns and live `Callable` objects. Only declared
   interface calls receive credit. `tests/benchmarks/coverage/android-java-callbacks.json`
-  records all 695 methods in 18 batches. This focused run retains all 99,518
+  records the earlier 695 methods in 18 batches. This focused run retains all 99,518
   inventory entries and leaves every other entry untested.
 - `--functions` invokes all 41 abstract methods declared by `java.util.function`
   interfaces and six methods declared by `Comparator`, `Runnable`, `Callable`,

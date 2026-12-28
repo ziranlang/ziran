@@ -28,17 +28,40 @@ class ContractsTest(unittest.TestCase):
         current = {owner for group in (self.interfaces, self.shared, self.java) for owner, _ in group}
         groups = list(dispatch_reference.contracts(self.types))
         self.assertEqual([(prefix, len(group)) for prefix, group in groups],
-                         [('Android', 12), ('Shared', 12), ('Java', 65), ('Iterable', 1)])
+                         [('Android', 9), ('Shared', 8), ('Java', 63), ('Iterable', 1)])
         ids = []
         for prefix, group in groups:
             self.assertTrue(current.isdisjoint(dict(group)))
             probes = generate.batches(group, prefix + 'Dispatch', types=self.types, qualified=True)
             ids.extend(key for probe in probes for key in probe['ids'])
-        self.assertEqual(len(ids), 1409)
+        self.assertEqual(len(ids), 1331)
         self.assertEqual(len(set(ids)), len(ids))
         self.assertIn('java/sql/ResultSet#getString(I)Ljava/lang/String;', ids)
         self.assertIn('java/sql/ResultSet#getString(Ljava/lang/String;)Ljava/lang/String;', ids)
         self.assertFalse(any(key.startswith('android/content/EntityIterator#') for key in ids))
+
+    def test_single_argument_overloads_preserve_types_and_inherited_obligations(self):
+        groups = self.interfaces + self.shared + self.java
+        typed = [(owner, methods) for owner, methods in groups if generate.typed_overloads(methods)]
+        self.assertEqual(len(typed), 9)
+        self.assertEqual(sum(desc is not None for _, ms in typed for _, desc, _, _ in ms), 78)
+        menu = dict(typed)['android/view/MenuItem']
+        self.assertEqual(generate.typed_overloads(menu), {'setTitle', 'setIcon', 'setActionView'})
+        owner = 'android/media/AudioTrack$OnRoutingChangedListener'
+        probe = generate.probe([(owner, dict(typed)[owner])], 0, '')
+        self.assertEqual(probe['ids'], [owner + '#onRoutingChanged(Landroid/media/AudioTrack;)V'])
+        self.assertIn('AudioRouting argument1_0 = null;', probe['source'])
+        self.assertIn('AudioTrack argument2_0 = null;', probe['source'])
+        owner = 'java/util/Spliterator$OfPrimitive'
+        probe = generate.probe([(owner, dict(typed)[owner])], 0, 'Java')
+        self.assertIn('instance.runs == 1', probe['source'])
+        self.assertIn('Object argument', probe['source'])
+        self.assertNotIn(owner + '#tryAdvance(Ljava/util/function/Consumer;)Z', probe['ids'])
+
+    def test_unsupported_overloads_keep_the_whole_contract_out(self):
+        for args in ((['I'], ['I']), (['I'], ['L'], []), (['I', 'L'], ['L', 'I']), (['[I'], ['[L'])):
+            methods = [('apply', None, a, 'V') for a in args]
+            self.assertIsNone(generate.typed_overloads(methods))
 
     def test_entity_iterator_specializes_the_inherited_return_type(self):
         owner = 'android/content/EntityIterator'
@@ -132,7 +155,7 @@ class ContractsTest(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(ids), sum(desc is not None for _, methods in self.interfaces
                                        for _, desc, _, _ in methods))
-        self.assertEqual((len(self.interfaces), len(ids)), (532, 1151))
+        self.assertEqual((len(self.interfaces), len(ids)), (535, 1194))
         self.assertIn('android/sax/StartElementListener#start(Lorg/xml/sax/Attributes;)V', ids)
         self.assertIn('android/opengl/GLSurfaceView$Renderer#onDrawFrame(Ljavax/microedition/khronos/opengles/GL10;)V', ids)
         self.assertIn('android/text/TextWatcher#beforeTextChanged(Ljava/lang/CharSequence;III)V', ids)
@@ -172,7 +195,7 @@ class ContractsTest(unittest.TestCase):
         self.assertEqual(len(ids), sum(desc is not None for _, methods in shared
                                        for _, desc, _, _ in methods))
         self.assertTrue(all(key.startswith(('javax/', 'org/')) for key in ids))
-        self.assertEqual((len(shared), len(ids)), (86, 666))
+        self.assertEqual((len(shared), len(ids)), (90, 695))
         self.assertIn('org/xml/sax/ext/Locator2#getEncoding()Ljava/lang/String;', ids)
         self.assertFalse(any(key.startswith('org/xml/sax/ext/Locator2#getLineNumber') for key in ids))
         self.assertIn('javax/xml/xpath/XPathVariableResolver#resolveVariable('
@@ -221,7 +244,7 @@ class ContractsTest(unittest.TestCase):
     def test_java_dispatch_counts_only_declared_methods(self):
         batches = generate.batches(self.java, 'Java', types=self.types)
         keys = [key for batch in batches for key in batch['ids']]
-        self.assertEqual((len(self.java), len(keys), len(set(keys))), (167, 695, 695))
+        self.assertEqual((len(self.java), len(keys), len(set(keys))), (169, 701, 701))
         self.assertIn('java/io/Closeable#close()V', keys)
         self.assertIn('java/sql/ResultSetMetaData#getColumnCount()I', keys)
         self.assertNotIn('java/sql/ResultSetMetaData#isWrapperFor(Ljava/lang/Class;)Z', keys)

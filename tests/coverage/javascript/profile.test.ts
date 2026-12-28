@@ -44,6 +44,43 @@ test("negative cases require a parser diagnostic for the exact input", () => {
   );
 });
 
+test("early errors distinguish private names from missing properties", () => {
+  for (const diagnostic of [
+    "TS1514: Invalid capturing group name.",
+    "TS1529: Unknown Unicode property name or value.",
+    "TS2339: undeclared private member #x",
+    "TS2339: undeclared private member #π2",
+    "TS2451: cannot redeclare block-scoped variable x",
+    "TS2462: A rest element must be last in a destructuring pattern.",
+    "TS2501: A rest element cannot contain a binding pattern.",
+    "TS2523: 'yield' expressions cannot be used in a parameter initializer.",
+    "TS2804: Duplicate identifier. Static and instance elements cannot share the same private name.",
+    "TS2815: 'arguments' cannot be referenced in property initializers or class static initialization blocks.",
+    "TS6188: Numeric separators are not allowed here.",
+    "TS6189: Multiple consecutive numeric separators are not permitted."
+  ]) {
+    const message = `${file}:2:8: ${diagnostic}\n`;
+    assert.equal(
+      syntaxDiagnostic(file, 1, message),
+      `${diagnostic.split(":")[0]} at 2:8`
+    );
+    assert.equal(syntaxDiagnostic(file, null, message), undefined);
+    assert.equal(syntaxDiagnostic(file, 1, message.replace(":2:", ":0:")), undefined);
+  }
+  for (const detail of [
+    "Property '#x' does not exist on type 'C'.",
+    "undeclared private member x",
+    "undeclared private member #",
+    "undeclared private member #1",
+    "undeclared private member #x on type 'C'"
+  ]) {
+    assert.equal(
+      syntaxDiagnostic(file, 1, `${file}:2:8: TS2339: ${detail}`),
+      undefined
+    );
+  }
+});
+
 test("parse references distinguish Script from Module and never execute", () => {
   for (const [goal, source, reject] of [
     ["script", "throw new SyntaxError()", false],

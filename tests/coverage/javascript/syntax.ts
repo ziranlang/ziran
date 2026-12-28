@@ -21,7 +21,17 @@ export function syntaxDiagnostic(
   const match = /^:([1-9]\d*):([1-9]\d*): TS(\d+): (.+)/.exec(
     stderr.slice(file.length)
   );
-  if (match && syntax.has(+match[3])) {
+  if (!match) {
+    return;
+  }
+  // An unbound private name is an early error. Ordinary missing properties
+  // use the same code and must never count as parser rejections.
+  const privateName =
+    match[3] === "2339" &&
+    /^undeclared private member #[$_\p{ID_Start}][$\u200c\u200d\p{ID_Continue}]*$/u.test(
+      match[4]
+    );
+  if (syntax.has(+match[3]) || privateName) {
     // Ziran currently enforces strict rules even on sloppy scripts. Rejecting
     // a valid `with` statement cannot prove an unrelated syntax error.
     if (!strict && /strict mode/i.test(match[4])) {

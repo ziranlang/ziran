@@ -1356,11 +1356,19 @@ public class ZxActivity extends ResultActivity {
             configureSystemBars();
     }
 
-    /** The advance with the letter spacing that drawing uses. Android rounds it. */
+    /* Android rounds advances and letter spacing to whole pixels of the size it is
+     * given. That is the size on the display, so text is as wide as in other apps. */
+    private float textScale;
+    private float textScale() {
+        if (textScale == 0)
+            textScale = getResources().getDisplayMetrics().density;
+        return textScale;
+    }
+    /** The advance as drawn, in units of the layout. */
     public int measure(String text, float size, int weight, int italic, float spacing) {
-        font(size, weight, italic);
+        font(size * textScale(), weight, italic);
         paint.setLetterSpacing(size > 0 ? spacing / size : 0);
-        int width = (int) Math.ceil(paint.measureText(text));
+        int width = (int) Math.ceil(paint.measureText(text) / textScale());
         paint.setLetterSpacing(0);
         return width;
     }
@@ -1406,13 +1414,19 @@ public class ZxActivity extends ResultActivity {
             label.paint.setTypeface(typeface(weight, italic));
             label.paint.setLetterSpacing(size > 0 ? spacing / size : 0);
             label.paint.getFontMetrics(label.metrics);
+            label.paint.setTextSize(size * textScale());
             label.size = size;
             label.weight = weight;
             label.italic = italic;
             label.spacing = spacing;
         }
         label.paint.setColor(argb(color));
-        canvas.drawText(text, x, y - label.metrics.ascent, label.paint);
+        float scale = textScale();
+        int saved = canvas.save();
+        canvas.scale(1 / scale, 1 / scale);
+        canvas.drawText(
+            text, x * scale, (y - label.metrics.ascent) * scale, label.paint);
+        canvas.restoreToCount(saved);
         return label;
     }
     public void drawLabel(Canvas canvas, String text, int x, int y, float size,
@@ -1433,7 +1447,7 @@ public class ZxActivity extends ResultActivity {
             Paint.FontMetrics metrics = label.metrics;
             Paint paint = label.paint;
             float baseline = y - metrics.ascent;
-            float width = paint.measureText(text);
+            float width = paint.measureText(text) / textScale();
             paint.setColor(argb(decorationColor));
             if ((decoration & 1) != 0) {
                 float top = baseline + metrics.descent / 2 + 1;

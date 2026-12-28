@@ -1068,14 +1068,14 @@ export function main() {
       () => {}
     );
     const renderForm = composeView(form);
-    const hidden = renderForm().children[1];
+    const hidden = renderForm().children[0];
     const input = hidden.children[0].children[0];
-    if (input.props.type !== "password" || hidden.children.length !== 2) {
+    if (input.props.type !== "password" || hidden.children.length !== 3) {
       throw new Error("Hidden destination");
     }
     input.props.onInput("entry");
     hidden.children[1].props.onClick();
-    const visible = renderForm().children[1].children[0].children[0];
+    const visible = renderForm().children[0].children[0].children[0];
     if (
       visible.props.type !== "text" ||
       visible.props.value !== "entry" ||
@@ -1084,7 +1084,7 @@ export function main() {
       throw new Error("Revealed destination lost edit or identity");
     }
     writeState(webhook, false);
-    if (renderForm().children[1].children.length !== 1) {
+    if (renderForm().children[0].children.length !== 2) {
       throw new Error("Unexpected trailing action");
     }
     disposeComposition(form);

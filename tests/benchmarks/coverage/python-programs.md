@@ -542,7 +542,46 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-lookaround.json
 ```
 
-For subsequent programs, include all thirteen previous supplements in order.
+## Tar archive headers and listings
+
+[This supplement](python-tarfile.json) adds three programs at SDK `d3e9f21baafd`.
+These programs check GNU and PAX extensions, offsets into member data,
+listing formats and warnings for the deprecated `TarInfo.tarfile` property.
+
+All 24 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `tar_listing.py` | 13.439 | 32.188 |
+| `tar_owner.py` | 14.277 | 32.347 |
+| `tar_stream_headers.py` | 13.342 | 48.749 |
+
+The median of the paired ZX to CPython ratios was 2.395.
+The fifteen reports cover 1,010 distinct programs in 8,080 timed launches
+across multiple builds. The SHA-256 of `python-tarfile.json` is
+`939008d14968190a5d84316b9ce496f85ea1466b2b0db7d76d440ab6dddca42b`.
+
+Reproduce this supplement with the 1,010 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-tarfile.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json \
+  tests/benchmarks/coverage/python-decimal.json \
+  tests/benchmarks/coverage/python-protocols.json \
+  tests/benchmarks/coverage/python-multicall.json \
+  tests/benchmarks/coverage/python-lookaround.json \
+  tests/benchmarks/coverage/python-transport.json
+```
+
+For subsequent programs, include all fourteen previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -558,5 +597,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-protocols.json \
   tests/benchmarks/coverage/python-multicall.json \
   tests/benchmarks/coverage/python-lookaround.json \
-  tests/benchmarks/coverage/python-transport.json
+  tests/benchmarks/coverage/python-transport.json \
+  tests/benchmarks/coverage/python-tarfile.json
 ```

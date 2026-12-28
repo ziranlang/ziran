@@ -124,14 +124,36 @@ static ZxValue window_crypto(ZxRuntime *r) {
   return made;
 }
 
-/* A value of window_values. The numbers can change, so nobody keeps them. */
+/* Each window keeps its display objects, even as its frame resizes or scrolls. */
+enum { DISPLAY_HEIGHT, DISPLAY_WIDTH, DISPLAY_PAGE_TOP };
+
+static ZxValue display_metric(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                              size_t count) {
+  (void)args;
+  (void)count;
+  Node *doc = unwrap(fn.heap->items[0]);
+  int metric = (int)fn.heap->items[1].number;
+  return zx_number(metric == DISPLAY_PAGE_TOP
+                       ? doc->scroll_y
+                       : viewport_size(r, doc, metric == DISPLAY_WIDTH));
+}
+
+static void display_property(ZxRuntime *r, Node *doc, ZxValue object, const char *name,
+                             int metric) {
+  ZxValue captures[] = {doc->self, zx_number(metric)};
+  ZxValue desc = zx_object(r, NULL, NULL, 0);
+  put(r, desc, "get", zx_native_closure(r, display_metric, captures, 2));
+  put(r, desc, "enumerable", zx_boolean(1));
+  put(r, desc, "configurable", zx_boolean(1));
+  define_with(r, object, zx_utf8(r, name), desc);
+}
+
 static ZxValue window_value(ZxRuntime *r, Node *doc, const char *name) {
-  double width = viewport_size(r, doc, 1), height = viewport_size(r, doc, 0);
   if (!strcmp(name, "devicePixelRatio")) {
     return zx_number(1);
   }
   if (token_in("outerWidth outerHeight", name)) {
-    return zx_number(!strcmp(name, "outerWidth") ? width : height);
+    return zx_number(viewport_size(r, doc, !strcmp(name, "outerWidth")));
   }
   if (!strcmp(name, "clientInformation")) {
     return field(r, doc->window, "navigator");
@@ -150,11 +172,11 @@ static ZxValue window_value(ZxRuntime *r, Node *doc, const char *name) {
     return !strcmp(name, "external") ? zx_object(r, NULL, NULL, 0) : zx_number(0);
   }
   ZxValue made = zx_object(r, NULL, NULL, 0);
-  put(r, made, "width", zx_number(width));
-  put(r, made, "height", zx_number(height));
+  display_property(r, doc, made, "width", DISPLAY_WIDTH);
+  display_property(r, doc, made, "height", DISPLAY_HEIGHT);
   if (screen) {
-    put(r, made, "availWidth", zx_number(width));
-    put(r, made, "availHeight", zx_number(height));
+    display_property(r, doc, made, "availWidth", DISPLAY_WIDTH);
+    display_property(r, doc, made, "availHeight", DISPLAY_HEIGHT);
     put(r, made, "availLeft", zx_number(0));
     put(r, made, "availTop", zx_number(0));
     put(r, made, "colorDepth", zx_number(24));
@@ -165,7 +187,7 @@ static ZxValue window_value(ZxRuntime *r, Node *doc, const char *name) {
     put(r, made, "offsetLeft", zx_number(0));
     put(r, made, "offsetTop", zx_number(0));
     put(r, made, "pageLeft", zx_number(0));
-    put(r, made, "pageTop", zx_number(doc->scroll_y));
+    display_property(r, doc, made, "pageTop", DISPLAY_PAGE_TOP);
   }
   return made;
 }
@@ -175,9 +197,11 @@ static ZxValue make_member(ZxRuntime *r, Node *doc, ZxValue accessor, ZxValue ke
                            const char *name) {
   ZxValue result;
   if (token_in(window_values, name)) {
-    return window_value(r, doc, name);
-  }
-  if (token_in(window_functions, name)) {
+    result = window_value(r, doc, name);
+    if (!token_in("screen visualViewport", name)) {
+      return result;
+    }
+  } else if (token_in(window_functions, name)) {
     ZxValue pair[] = {doc->self, key};
     result = zx_native_closure(
         r, token_in("alert prompt", name) ? window_action : window_function, pair, 2);

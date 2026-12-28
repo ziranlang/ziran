@@ -49,8 +49,9 @@ export function realms(p: Probes) {
     contentDocument: `print(doc===child.document,doc===document,doc.body.tagName);`,
     contentWindow: `print(frame.contentWindow===child,child.parent===window);`,
     getSVGDocument: `print(frame.getSVGDocument()===null);`,
-    // Keep the observed Chromium default visible alongside the HTML suite’s eager default.
-    loading: `print(frame.loading);frame.loading="lazy";print(frame.getAttribute("loading"),frame.loading);frame.setAttribute("loading","invalid");print(frame.loading);`,
+    loading: `print(frame.loading);frame.loading="lazy";print(frame.getAttribute("loading"),frame.loading);
+      frame.setAttribute("loading","invalid");print(frame.loading);frame.setAttribute("loading","EAGER");print(frame.loading);
+      frame.setAttribute("loading"," lazy");print(frame.loading);frame.removeAttribute("loading");print(frame.loading);`,
     longDesc: `frame.longDesc="about:blank#long";print(frame.longDesc,frame.getAttribute("longdesc"));`,
     referrerPolicy: `frame.referrerPolicy="no-referrer";print(frame.getAttribute("referrerpolicy"),frame.referrerPolicy);`,
     sandbox: `const tokens=frame.sandbox;tokens.add("allow-forms");print(tokens.contains("allow-forms"),frame.getAttribute("sandbox"));`,

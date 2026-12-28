@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8222);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8230);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -122,16 +122,21 @@ test("event members, initializer snapshots and listener maps run in Chromium", (
   );
 });
 
-test("global event handlers are checked independently of element handlers", () => {
-  const names = ["onclick", "onpageshow", "onwebkitanimationstart", "onwheel"];
+function checkBrowserSelection(names: string[]) {
   const selected = new Set(names.map((key) => `api/run-${key}`));
   const { programs } = libraryProbes(1, selected);
   assert.deepEqual(
     programs.map((p) => [p.feature, p.browser]),
     names.map((key) => [`library/${key}`, true])
   );
-  for (const p of programs) {
-    assert.ok(p.source.includes(`globalThis.${p.feature.slice(8)}=`));
+  return programs;
+}
+
+test("global event handlers are checked independently of element handlers", () => {
+  const names = ["onclick", "onpageshow", "onwebkitanimationstart", "onwheel"];
+  const programs = checkBrowserSelection(names);
+  for (const [index, p] of programs.entries()) {
+    assert.ok(p.source.includes(`globalThis.${names[index]}=`));
   }
 });
 
@@ -144,12 +149,7 @@ test("page globals, nested frames and caret positions select Chromium", () => {
     "CaretPosition.offset",
     "Document.caretRangeFromPoint"
   ];
-  const selected = new Set(names.map((key) => `api/run-${key}`));
-  const { programs } = libraryProbes(1, selected);
-  assert.deepEqual(
-    programs.map((p) => [p.feature, p.browser]),
-    names.map((key) => [`library/${key}`, true])
-  );
+  checkBrowserSelection(names);
 });
 
 test("page memory checks include limits and shared buffer growth", () => {
@@ -159,12 +159,20 @@ test("page memory checks include limits and shared buffer growth", () => {
     "WebAssembly.MemoryDescriptor.maximum",
     "WebAssembly.MemoryDescriptor.shared"
   ];
-  const selected = new Set(names.map((key) => `api/run-${key}`));
-  const { programs } = libraryProbes(1, selected);
-  assert.deepEqual(
-    programs.map((p) => [p.feature, p.browser]),
-    names.map((key) => [`library/${key}`, true])
-  );
+  checkBrowserSelection(names);
+});
+
+test("image decoding, loading and retained display objects use Chromium", () => {
+  const names = [
+    "complete",
+    "currentSrc",
+    "naturalWidth",
+    "naturalHeight",
+    "decode",
+    "loading"
+  ].map((key) => `HTMLImageElement.${key}`);
+  names.push("screen", "visualViewport");
+  checkBrowserSelection(names);
 });
 
 test("typed CSS arithmetic, iterable collections and property maps use Chromium", () => {

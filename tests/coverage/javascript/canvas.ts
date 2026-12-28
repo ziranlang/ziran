@@ -26,12 +26,16 @@ export function canvas(p: Probes) {
     setup + `const a=c.getContextAttributes();print(a.alpha,a.colorSpace);`
   );
   // Keep the first read separate. Chromium 156 returns transparent black until
-  // the first draw, even with alpha disabled. The native host starts opaque.
+  // the backing bitmap is initialized, even with alpha disabled.
   run(
     "CanvasRenderingContext2DSettings.alpha",
     `const el=document.createElement("canvas"),c=el.getContext("2d",{alpha:false})!;function read(){print(c.getImageData(0,0,1,1).data.join(","));}
-   print(c.getContextAttributes().alpha);read();c.fillRect(1,1,2,2);read();
-   c.fillStyle="#008800";c.fillRect(0,0,3,3);read();c.clearRect(0,0,2,2);read();`
+   print(c.getContextAttributes().alpha);read();c.fillRect(0,0,0,0);read();c.fillRect(1,1,2,2);read();
+   c.fillStyle="#008800";c.fillRect(0,0,3,3);read();c.clearRect(0,0,2,2);read();
+   c.reset();read();el.width=el.width;read();el.width=10;read();c.save();read();c.restore();
+   el.height=8;c.beginPath();c.fill();c.measureText("x");read();c.rect(1,1,2,2);read();c.fill();read();
+   el.width=12;c.translate(0,0);read();el.width=14;c.fillText("",0,0);read();
+   el.width=16;c.putImageData(c.createImageData(1,1),2,2);read();`
   );
   group("CanvasRect", pixels, {
     fillRect: `c.fillRect(2,2,6,6);print(alpha(3,3),alpha(9,9));`,

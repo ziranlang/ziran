@@ -7,6 +7,8 @@ import { builtins } from "./builtins.ts";
 import { documents } from "./document.ts";
 import { attributes } from "./attributes.ts";
 import { canvas } from "./canvas.ts";
+import { images } from "./images.ts";
+import { displayGlobals } from "./display-globals.ts";
 import { pageMemory } from "./page-memory.ts";
 import { pageGlobals } from "./page-globals.ts";
 import { globalHandlers } from "./global-handlers.ts";
@@ -66,6 +68,8 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   globalHandlers(probes);
   pageGlobals(probes);
   pageMemory(probes);
+  images(probes);
+  displayGlobals(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

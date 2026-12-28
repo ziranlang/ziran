@@ -107,7 +107,9 @@ static void place_handler(ZxRuntime *r, ZxValue registry, ZxValue type, int set,
 static int window_has_handler(const char *name) {
   static const HtmlNode body = {.type = HTML_ELEMENT, .name = "body"};
   HtmlAttribute attr = {.name = name};
-  return !strncmp(name, "on", 2) &&
+  /* Clipboard events bubble to window, but its oncopy/oncut/onpaste properties
+   * are ordinary expandos, not event handlers. */
+  return !strncmp(name, "on", 2) && !token_in("oncopy oncut onpaste", name) &&
          html_event_handler(&body, &attr).target != HTML_NO_HANDLER &&
          handler_exposed(name);
 }

@@ -34,8 +34,11 @@ static ZxValue canvas_read_pixels(ZxRuntime *r, Canvas *c, int x, int y, int w, 
     top += h;
     h = -h;
   }
-  ZxValue image = canvas_image_data(r, w, h, zx_void()),
-          bytes = field(r, image, "data");
+  ZxValue image = canvas_image_data(r, w, h, zx_void());
+  if (c->pending_opaque) {
+    return image;
+  }
+  ZxValue bytes = field(r, image, "data");
   ZxRoots roots = {r->roots, &image, 1};
   r->roots = &roots;
   raster.surface_flush(c->surface);
@@ -78,6 +81,7 @@ static void canvas_write_pixels(ZxRuntime *r, Canvas *c, ZxValue image, int x, i
   if (bytes.type != ZX_USERDATA || field(r, bytes, "length").number != 4.0 * w * h) {
     dom_exception(r, "TypeError", "invalid ImageData buffer");
   }
+  c->pending_opaque = 0;
   int left = 0, top = 0;
   if (dirty) {
     left = canvas_integer(fmax(0, fmin(dirty[0], dirty[0] + dirty[2])));
@@ -124,6 +128,7 @@ static void canvas_draw_image(Canvas *c, Canvas *source, double sx, double sy,
   if (!sw || !sh || !w || !h || !source->width || !source->height) {
     return;
   }
+  c->pending_opaque = 0;
   if (sw < 0) {
     sx += sw;
     sw = -sw;

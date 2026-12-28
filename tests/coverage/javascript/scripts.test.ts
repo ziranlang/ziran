@@ -89,3 +89,35 @@ test("noStrict programs link realm support only when the host is exposed", () =>
     assert.equal(run(body), "1\n");
   }
 });
+
+test("constructed functions bind non-strict receivers once before parameter defaults", () => {
+  const body = `
+    const normal = Function('return this;');
+    const strict = Function('"use strict"; return this;');
+    print(normal() === globalThis, normal.call(null) === globalThis,
+          strict() === undefined, strict.call(null) === null);
+    const receiver = {};
+    print(normal.call(receiver) === receiver, strict.call(receiver) === receiver);
+    for (const v of [0, '', false, 42n, Symbol('x')]) {
+      const r = normal.call(v);
+      print(typeof r, r.valueOf() === v, strict.call(v) === v);
+    }
+    const nested = Function('return function(){ return () => this; };')();
+    print(nested()() === globalThis, nested.call(receiver)() === receiver);
+    const inherited = Function('"use strict"; return function(){ return this; };')();
+    print(inherited() === undefined, inherited.call(false) === false);
+    const own = Function('return function(){ "use strict"; return this; };')();
+    print(own() === undefined, own.call(false) === false);
+    const defaults = Function('return function(x=this){ return x===this && typeof this==="object"; };')();
+    print(defaults(), defaults.call(3));
+    const target = Function('return function(){ return [new.target, this]; };')();
+    print(target()[1] === globalThis, new target()[0] === target);
+    const local = Function('const globalThis=0; const Object=0; return function(){ return this; };')();
+    print(local() === globalThis, typeof local.call(3));
+  `;
+  const lines: string[] = [];
+  vm.runInNewContext(`"use strict"; (function(){${body}})();`, {
+    print: (...values: unknown[]) => lines.push(values.join(" "))
+  });
+  assert.equal(run(body), lines.join("\n") + "\n");
+});

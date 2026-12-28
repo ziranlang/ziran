@@ -22,6 +22,9 @@ def inventory():
     parser = (ROOT / 'src/compiler/frontends/python/parser.c').read_text()
     table = parser.split('static const char *stdlib_module(const char *module) {', 1)[1].split('for (size_t i', 1)[0]
     entries = re.findall(r'\{"([^"\\]+)", "([^"\\]+)"\}', table)
+    # The public package re-exports the native parser through a private import.
+    entries = [('urllib.parse' if name == '_urllib_parse' else name, source)
+               for name, source in entries]
     # The re intrinsic uses python-re through the compiler's $stringRegex
     # dependency. Keep its original example position and six clients.
     if 're' not in dict(entries) and '{"$stringRegex", "python-re/re.c"}' in parser:

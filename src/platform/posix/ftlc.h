@@ -14,11 +14,64 @@
 #endif
 
 #include <dirent.h>
+#include <errno.h>
 #include <stdio.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/types.h>
 #include <unistd.h>
+
+/* FTLC 0.4.28 exposes only part of the Linux x86-64 errno ABI. The
+ * compiler needs the complete public names, including aliases, when
+ * constructing an image's errno table. Keep kernel numbering here. */
+#if defined(__linux__) && defined(__x86_64__)
+#define EDEADLOCK EDEADLK
+#define ECHRNG 44
+#define EL2NSYNC 45
+#define EL3HLT 46
+#define EL3RST 47
+#define ELNRNG 48
+#define EUNATCH 49
+#define ENOCSI 50
+#define EL2HLT 51
+#define EBADE 52
+#define EBADR 53
+#define EXFULL 54
+#define ENOANO 55
+#define EBADRQC 56
+#define EBADSLT 57
+#define EBFONT 59
+#define ENOPKG 65
+#define EREMOTE 66
+#define EADV 68
+#define ESRMNT 69
+#define ECOMM 70
+#define EDOTDOT 73
+#define ENOTUNIQ 76
+#define EBADFD 77
+#define EREMCHG 78
+#define ELIBACC 79
+#define ELIBBAD 80
+#define ELIBSCN 81
+#define ELIBMAX 82
+#define ELIBEXEC 83
+#define ERESTART 85
+#define ESTRPIPE 86
+#define EUSERS 87
+#define ETOOMANYREFS 109
+#define EUCLEAN 117
+#define ENOTNAM 118
+#define ENAVAIL 119
+#define EISNAM 120
+#define EREMOTEIO 121
+#define ENOMEDIUM 123
+#define EMEDIUMTYPE 124
+#define ENOKEY 126
+#define EKEYEXPIRED 127
+#define EKEYREVOKED 128
+#define EKEYREJECTED 129
+#define ERFKILL 132
+#endif
 
 #ifndef SYS_mkdirat
 #ifdef __x86_64__

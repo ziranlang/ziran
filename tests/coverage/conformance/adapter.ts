@@ -9,6 +9,7 @@ import { decode } from "../../../src/zx/format.ts";
 import { usesPage, webBindings } from "../../../src/platform/web/execution.ts";
 
 import {
+  test262Count,
   scriptHarness,
   scriptBody,
   scriptProgram,
@@ -319,11 +320,9 @@ export function runtimeAdapter({
     const errors: string[] = [];
     function check(name: string, run: () => string) {
       try {
-        const observed = run().replace(/\n$/, "");
+        let observed = run().replace(/\n$/, "");
         if (upstream) {
-          if (!/^(?:0|[1-9]\d*)$/.test(observed) || !Number.isSafeInteger(+observed)) {
-            throw Error(`Invalid assertion count ${JSON.stringify(observed)}`);
-          }
+          observed = test262Count(observed, !!item.async);
           assertions[name] = +observed;
         }
         if (expected !== undefined && observed !== expected) {
@@ -359,7 +358,8 @@ export function runtimeAdapter({
             documentHost ? [documentHost.worker] : [worker, "portable"],
             engine
           ),
-          ...(upstream && !item.async ? ["--test262-sync"] : [])
+          ...(upstream && !item.async ? ["--test262-sync"] : []),
+          ...(upstream && item.async && documentHost ? ["--test262-async"] : [])
         ],
         undefined,
         caseTimeout ?? 10000

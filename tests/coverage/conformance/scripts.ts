@@ -98,6 +98,22 @@ export function scriptBody({ source, strict, module, throws }: ScriptCase) {
   return `function __test262() {\n${strict ? '"use strict";' : ""}\n${source}\n}\n${check}`;
 }
 
+// A number printed by the test itself is not an asynchronous completion.
+const completion = "Test262:AsyncTestComplete:";
+
+export function test262Count(output: string, async: boolean) {
+  const value =
+    async && output.startsWith(completion) ? output.slice(completion.length) : output;
+  if (
+    (async && value === output) ||
+    !/^(?:0|[1-9]\d*)$/.test(value) ||
+    !Number.isSafeInteger(+value)
+  ) {
+    throw Error(`Invalid assertion count ${JSON.stringify(output)}`);
+  }
+  return value;
+}
+
 export function scriptProgram(item: ScriptCase, helpers: string) {
   const text = helpers + item.source;
   const host = /\$262|\\u/.test(text)
@@ -111,7 +127,7 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
   const done = item.async
     ? `function $DONE(error) {
     if (error) { print("Test262:AsyncTestFailure"); throw error; }
-    print(__checks);
+    print("${completion}" + __checks);
   }
   ${item.includes?.includes("asyncHelpers.js") ? "globalThis.$DONE = $DONE;" : ""}`
     : "";

@@ -6,6 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import vm from "node:vm";
 import {
+  test262Count,
   countedAssertions,
   scriptBody,
   scriptHarness,
@@ -284,5 +285,38 @@ test("pinned helpers count successful checks and require async completion", () =
     assert.ok(!body.endsWith("print(__checks);"));
   } finally {
     rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("async counts require exactly one successful $DONE", async () => {
+  async function output(source: string) {
+    const lines: string[] = [];
+    const body = scriptProgram(
+      { source, async: true, includes: [] },
+      "let __checks = 0;"
+    );
+    vm.runInNewContext(`(function() {${body}})()`, {
+      print: (text: string) => lines.push(String(text))
+    });
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    return test262Count(lines.join("\n"), true);
+  }
+  assert.equal(
+    await output("Promise.resolve().then(() => { __checks++; $DONE(); });"),
+    "1"
+  );
+  assert.equal(await output("$DONE();"), "0");
+  for (const source of [
+    "",
+    "print(1);",
+    "$DONE(); $DONE();",
+    "$DONE(); Promise.resolve().then(() => $DONE());",
+    "try { $DONE(new Error()); } catch {}"
+  ]) {
+    await assert.rejects(output(source), /Invalid assertion count/);
+  }
+  assert.equal(test262Count("0", false), "0");
+  for (const line of ["", "01", "1\n2", "9007199254740992"]) {
+    assert.throws(() => test262Count(line, false), /Invalid assertion count/);
   }
 });

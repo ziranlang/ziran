@@ -34,8 +34,14 @@ if (typeof __ZIRAN_PAGE_RUNTIME__ === "string" && usesPage(webBindings(image))) 
     );
     process.stdout.write(
       await page.evaluate(
-        (input: number[]) => (globalThis as any).runImage(input),
-        Array.from(bytes)
+        ({ input, asyncTest }: { input: Uint8Array; asyncTest: boolean }) =>
+          (globalThis as any).runImage(input, asyncTest),
+        {
+          // A typed array travels as one binary payload. Serializing an object
+          // per byte exhausts the worker heap on larger Test262 images.
+          input: new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+          asyncTest: process.argv[3] === "--test262-async"
+        }
       )
     );
   } finally {

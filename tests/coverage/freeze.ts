@@ -112,13 +112,47 @@ function pageRuntime(root: string) {
         `
       import { decode } from "./src/zx/format.ts";
       import { Runtime } from "./src/platform/web/runtime.ts";
-      globalThis.runImage = async bytes => {
-        let output = "";
-        const runtime = new Runtime(decode(new Uint8Array(bytes)), {
-          write: (text, kind) => { output += kind === "line" ? text + "\\n" : text; }
+      globalThis.runImage = async (bytes, asyncTest) => {
+        let output = "", complete;
+        const finished = asyncTest && new Promise(resolve => { complete = resolve; });
+        const runtime = new Runtime(decode(bytes), {
+          write(text, kind) {
+            output += kind === "line" ? text + "\\n" : text;
+            if (complete && kind === "line" && text.startsWith("Test262:AsyncTest")) {
+              complete();
+            }
+          }
         });
         const detach = runtime.attachDocument();
-        try { await runtime.start(); return output; } finally { detach(); }
+        let timer, failed;
+        try {
+          if (!asyncTest) {
+            await runtime.start();
+            return output;
+          }
+          // Entry can return before $DONE. Keep the document through the
+          // microtask checkpoint so extra output is seen by the validator.
+          const failure = new Promise((_, reject) => {
+            failed = event => reject(event.reason ?? event.error ?? Error(event.message));
+            addEventListener("error", failed);
+            addEventListener("unhandledrejection", failed);
+            timer = setTimeout(() => reject(Error("Missing Test262 $DONE")), 20000);
+          });
+          const run = async () => {
+            await runtime.start();
+            await finished;
+            await new Promise(resolve => setTimeout(resolve, 0));
+            return output;
+          };
+          return await Promise.race([failure, run()]);
+        } finally {
+          if (failed) {
+            clearTimeout(timer);
+            removeEventListener("error", failed);
+            removeEventListener("unhandledrejection", failed);
+          }
+          detach();
+        }
       };`
     },
     loader: { ".wasm": "binary" },

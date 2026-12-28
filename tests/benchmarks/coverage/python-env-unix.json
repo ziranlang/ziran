@@ -1,0 +1,692 @@
+{
+  "supplement": {
+    "baseline_sha256": "89cc5a98bb134130098c9d1fcaf2d31215a9d1a13a7073366e76960c9e04320b",
+    "prior_supplements_sha256": [
+      "2e3b76919e26cb42ef9a24776b2f9efd9e5172619473ab03cc9fd4be9bfce378",
+      "94ff2a9bda7fa090a377e624eac0686361d0731ee8ff590a0683809cbf858e55",
+      "1e7d6190fe6fc223b3ce3ecc7764af1e52dcd079e86dd6cbe4c73791d9b30f77",
+      "6c1e865a15c8f8a8908c1737b63d2460a23bf45ac74f64582e04a1803df21847"
+    ],
+    "baseline_programs": 959,
+    "total_programs": 984
+  },
+  "measured": "2026-12-28T06:40:44.552Z",
+  "commit": "2374af752a4589aa48a43993f31e75923af93b5d",
+  "fingerprint": {
+    "tools": {
+      "build/ziran-compile": "6bd8d2dac5f477fd73932d502bce073f1b8aed8e8ff1c572434392cccc7e56ea",
+      "build/ziran-run": "994ea8144552287439aae579de78a053da02ab43ceeccafac20a4e30514d8001",
+      "build/zx-html.so": "0d03855eab92614e241e5443c2615729ca185b63542116016db37bad0bd926eb",
+      "build/zx-http.so": "0c28ffae134a49477c8411ff0a857e48561a8b7f115a303bdd877fb825057c7e",
+      "build/zx-modules.so": "db3b1e769bb5de8192295216dd9f031309504e061ec77ec608ec6151b30e1ade",
+      "tools/private-display": "408f50123d23807f0d7fcfa7a7940a2e7e89fcf4ad9c1c78fdb41b8e25ea95c7",
+      "tests/benchmarks/coverage/python-programs.ts": "aecfd1b020c76ee662c4f82e1ef3df813bace8488b8043555a71ab2fcfd1f6aa",
+      "tests/coverage/freeze.ts": "048ab9c25d562585b3ee0190fa82b94bc704b49663411f47b5798dcd291406eb"
+    },
+    "cpython": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+    "node": "72e21d4997cdf1d1b4046a02d2d8556a5efae6d1d734d077674bc6b1e83a117e",
+    "inventory": "3fcab537fd3448d962e5c5f94da24c4818376a0f881b913c569f962019432387",
+    "inputs": "db342b073b773e0a62b89d86f82643f5fa0fc546fd6b81eb9e339c7f4ce98570",
+    "files": 3249,
+    "frozen_imports_sha256": "7d12aec815c54e3cb027c86e76d9eaa461a510e3ad008c6cdf7a6d4d67334ed7"
+  },
+  "reference": "cpython 3.13.5",
+  "node": "v22.24.0",
+  "platform": "linux",
+  "arch": "x64",
+  "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+  "programs": 25,
+  "runs": 4,
+  "cases": [
+    {
+      "name": "apple_log_streams.py",
+      "gui": false,
+      "source_sha256": "f84f6465c0e24378885772a593e4e924ffdfde94a65c08d1a54cc69ee8472efb",
+      "image_sha256": "62ada6124c9ee3e6cc7fc801f6bdd7df515ec0ccb8e9ed6ef05ce315bf50b7f4",
+      "stdout_sha256": "7329ec3cb8e38107e433e8ca3b5722781ea8db6861734990b0337f4dfcc63c5f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          7.548863,
+          6.990022,
+          6.844642,
+          7.109002
+        ],
+        "zx": [
+          15.971816,
+          15.812857,
+          16.353577,
+          15.824957
+        ]
+      },
+      "median_ms": {
+        "cpython": 7.049512,
+        "zx": 15.8983865
+      }
+    },
+    {
+      "name": "loop_listener_sockets.py",
+      "gui": false,
+      "source_sha256": "d3b20cd67dce6ee9afa02f87ff876b7d1fa7937e4b43d44ff44ca45613f112c5",
+      "image_sha256": "b68dd64ee9edbf212876663b83aeda530a61f1ffd07ac2044e80b4b4710377ef",
+      "stdout_sha256": "27ca3c59bccd66dcea13f975c72b27e6c87a0501663fc002f36ea422cc16e601",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          30.534501,
+          30.352201,
+          29.148608,
+          30.950962
+        ],
+        "zx": [
+          40.050657,
+          39.904346,
+          41.77969,
+          41.138929
+        ]
+      },
+      "median_ms": {
+        "cpython": 30.443351,
+        "zx": 40.594792999999996
+      }
+    },
+    {
+      "name": "loop_packet_endpoint.py",
+      "gui": false,
+      "source_sha256": "6259c65c8fe1568bf573076355e78835007aa782dec8728b474f44bc39e06bdc",
+      "image_sha256": "afc6800200ffda97ed02fc4984e66dba750634203d255922bd15d7219a068a7b",
+      "stdout_sha256": "58ad44e4c5f9492fb75092880a5626b04abce5cd425b3b435f604827ef61f369",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          32.979415,
+          32.498904,
+          31.283513,
+          32.721044
+        ],
+        "zx": [
+          134.296644,
+          131.3047,
+          131.087359,
+          139.252883
+        ]
+      },
+      "median_ms": {
+        "cpython": 32.609974,
+        "zx": 132.800672
+      }
+    },
+    {
+      "name": "loop_pipe_transports.py",
+      "gui": false,
+      "source_sha256": "0dbb81e8e4e8dd4ded6b5af810f14a95150782c733daff86fadb0485f666963b",
+      "image_sha256": "493de36d61c4cb86b360f0dfff65c5e29146a1508b6fa80721fa706cc467dc45",
+      "stdout_sha256": "77cbc2ed6d73db15647f15c29d3179c1ba05f20be1d42a4daf1fd4d5ae501deb",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          31.844303,
+          32.127395,
+          31.199662,
+          32.040654
+        ],
+        "zx": [
+          83.21296,
+          83.68519,
+          83.01158,
+          83.202969
+        ]
+      },
+      "median_ms": {
+        "cpython": 31.9424785,
+        "zx": 83.2079645
+      }
+    },
+    {
+      "name": "loop_sendfile_drain.py",
+      "gui": false,
+      "source_sha256": "619a984e187a02aadbbaf8a173c407da45873b92509c25fe8a04ebd3c36fb219",
+      "image_sha256": "2692124f08e3d99581ce58f8aa08709a8ced076034ee4e986642721ccd8b7404",
+      "stdout_sha256": "99af05e6818025ebee96b0de3e603d8da6bf1fb1eb23b08ef8266fd7945775a0",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          32.483914,
+          32.725456,
+          32.384994,
+          32.436885
+        ],
+        "zx": [
+          102.390701,
+          102.528042,
+          102.067341,
+          102.454031
+        ]
+      },
+      "median_ms": {
+        "cpython": 32.460399499999994,
+        "zx": 102.42236600000001
+      }
+    },
+    {
+      "name": "loop_stream_transports.py",
+      "gui": false,
+      "source_sha256": "966da5f8f101d822bb7980be7b22653adbce4885587151b93027ecf589de1f64",
+      "image_sha256": "94f55851d5a3f12c64b8cc74b3b2ac52126fb700374c1539a2ad3ebc37c21c95",
+      "stdout_sha256": "fff50a64312efc5e93bc1f9fe4c92d3c223e3f3c9a2ad94db656483e62c8a309",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          35.47936,
+          33.474575,
+          31.705623,
+          33.479897
+        ],
+        "zx": [
+          425.712977,
+          438.413917,
+          410.696091,
+          415.297139
+        ]
+      },
+      "median_ms": {
+        "cpython": 33.477236000000005,
+        "zx": 420.505058
+      }
+    },
+    {
+      "name": "loop_unix_connections.py",
+      "gui": false,
+      "source_sha256": "af618e7dc365b38eaa81a7678bca00fa2e035a74b509b90131a44f25eccef6b4",
+      "image_sha256": "26acdf304c65cbae83cd0895f3e43cbfe74f7a8493aad2a1f453b5846b519ad3",
+      "stdout_sha256": "134517d65f28b8dfd23ab88bf561dc997ac8dda43793cb2870e38ba1cf5bf3e0",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          31.599833,
+          31.601963,
+          30.254211,
+          31.283233
+        ],
+        "zx": [
+          46.157929,
+          45.718917,
+          46.369707,
+          46.243427
+        ]
+      },
+      "median_ms": {
+        "cpython": 31.441533,
+        "zx": 46.200677999999996
+      }
+    },
+    {
+      "name": "loop_unix_datagrams.py",
+      "gui": false,
+      "source_sha256": "68c5b5f347be80301486b5028160afbb437b6a738f330f0b510b93f4668a7723",
+      "image_sha256": "f509c1cd52d5e2233fc5baaa5b3b9460954e0e1e60fe8b807dc8049f3a2886d8",
+      "stdout_sha256": "8ec177b7087633ddfda2d1d61f6f9b696297abafc6b05eb7e988aca6ba3a336d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          31.750134,
+          32.300385,
+          31.269653,
+          31.504582
+        ],
+        "zx": [
+          48.610892,
+          50.606975,
+          49.661214,
+          51.616707
+        ]
+      },
+      "median_ms": {
+        "cpython": 31.627358,
+        "zx": 50.1340945
+      }
+    },
+    {
+      "name": "loop_unix_readiness.py",
+      "gui": false,
+      "source_sha256": "acaa898b85fbb79086d8ef32abee55055ab4be1221d413063a2916fe838e92e6",
+      "image_sha256": "17ea81dbe1ed3998f81c0569376852c98f8a9f37aca7882124c247e8e557636a",
+      "stdout_sha256": "9c90894f664d09f8e507c5f07f2cff1714690b83ed1c4dc589d63721f629a74f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          31.556344,
+          31.611274,
+          30.361871,
+          33.343146
+        ],
+        "zx": [
+          49.581503,
+          54.360652,
+          48.649423,
+          50.865825
+        ]
+      },
+      "median_ms": {
+        "cpython": 31.583809000000002,
+        "zx": 50.223664
+      }
+    },
+    {
+      "name": "loop_unix_servers.py",
+      "gui": false,
+      "source_sha256": "0d0424a02d866f9e0180fdf1f8572ad4fb3394e108ff8424a28f8de612ccc46a",
+      "image_sha256": "1bf1fbc0dde7d7d0cbab54a3c8764e75d6642a68243f3e5362944b20706b8b5c",
+      "stdout_sha256": "2c5ba458f11556d0ba37202189df22892909ec9e1c02b20c116b521733baa808",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          32.860706,
+          32.898145,
+          31.079913,
+          32.305005
+        ],
+        "zx": [
+          84.259962,
+          83.303601,
+          80.948227,
+          81.897908
+        ]
+      },
+      "median_ms": {
+        "cpython": 32.5828555,
+        "zx": 82.6007545
+      }
+    },
+    {
+      "name": "os_configuration_strings.py",
+      "gui": false,
+      "source_sha256": "e44397dbf7335026cd2a91e7dcf2d40cfa69b996bdbaee7cd335d1256ce5c7c2",
+      "image_sha256": "cade6ca3c6759dee4e7bbe89dd187db5e4a1cd1bf994c1936c6406d1bf2fbbd7",
+      "stdout_sha256": "d776eb8c809696f31b94e8dc636c586d25e02cf347b80d5c9c4b8af4f87a65e2",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          7.754713,
+          7.473494,
+          6.851251,
+          6.861732
+        ],
+        "zx": [
+          16.473588,
+          21.387616,
+          16.330798,
+          16.570688
+        ]
+      },
+      "median_ms": {
+        "cpython": 7.167612999999999,
+        "zx": 16.522137999999998
+      }
+    },
+    {
+      "name": "os_env_write.py",
+      "gui": false,
+      "source_sha256": "5bb7a5388858b63c3e6f66992a10e2eef28abdb15116a489ca6ee666b333fddc",
+      "image_sha256": "9117f4014f6a19b9c550755c3692a19606cdd82e0dbf5d387660c718727e4844",
+      "stdout_sha256": "75c396067b6eb31c953c72af93c424f7e8660e70538a04fe65f916aacca01094",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          7.480062,
+          7.174122,
+          6.974782,
+          7.014942
+        ],
+        "zx": [
+          13.815353,
+          13.875924,
+          13.841524,
+          13.750543
+        ]
+      },
+      "median_ms": {
+        "cpython": 7.094531999999999,
+        "zx": 13.8284385
+      }
+    },
+    {
+      "name": "os_fifo_nodes.py",
+      "gui": false,
+      "source_sha256": "12da9b99731614837efc92668f1e2511626a345ce4fa4e136240395902d9ba61",
+      "image_sha256": "0e3e1cf8ad508bd8295f4a3a33ab0c8558340d6c87512eb42205bbc0974687fb",
+      "stdout_sha256": "bc8066d4befd094803157d7cb918331bae0ca97a3cfcb6a50098a5ebaed5db81",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          7.253612,
+          6.722222,
+          6.733661,
+          6.692611
+        ],
+        "zx": [
+          12.723802,
+          12.698961,
+          12.732273,
+          12.722641
+        ]
+      },
+      "median_ms": {
+        "cpython": 6.7279415,
+        "zx": 12.7232215
+      }
+    },
+    {
+      "name": "os_load_average.py",
+      "gui": false,
+      "source_sha256": "355bfb87c51d3d8a05ece5201c5f382598ea15dd2e06387926b07d74e26905a2",
+      "image_sha256": "17bd2fc2679401fd42419140f606bb171e7ec2b2dac62244980a4725a141012e",
+      "stdout_sha256": "814e8e84afe87b39d91f255d870f5c0620dcc9d225114287e12a3e79ebd7c4e1",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          7.006313,
+          6.536131,
+          6.470181,
+          6.412841
+        ],
+        "zx": [
+          10.450127,
+          10.400428,
+          10.326088,
+          10.413977
+        ]
+      },
+      "median_ms": {
+        "cpython": 6.503156000000001,
+        "zx": 10.4072025
+      }
+    },
+    {
+      "name": "os_online_cpus.py",
+      "gui": false,
+      "source_sha256": "df566690076deda935f1f6e7ae73fc799a64b4ad6f927dc2721a8da97223f165",
+      "image_sha256": "aa4739860476ba50c0d11f3237008b9af4ec2a8903da490a3d959bc3439803fe",
+      "stdout_sha256": "d12ce7745a63bc5d972e1a294f63f6283240a400a41cf5f42b3c88e5c5b912f1",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          7.093402,
+          6.534841,
+          6.501921,
+          6.509881
+        ],
+        "zx": [
+          9.751407,
+          9.762327,
+          9.634846,
+          9.658377
+        ]
+      },
+      "median_ms": {
+        "cpython": 6.522361,
+        "zx": 9.704892000000001
+      }
+    },
+    {
+      "name": "os_process_credentials.py",
+      "gui": false,
+      "source_sha256": "0fa740692ce93bc48fb96d77a48d5f6d083cca26436d6ee8d352a69d16779178",
+      "image_sha256": "2f35223458b1537303f663b2653f918460682e092beb1e6368f3477646909400",
+      "stdout_sha256": "fbc61fd8640b95247c953c1509a7f9574030f934aa45bc7885b6786edb643ae3",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          7.269382,
+          6.701341,
+          6.495881,
+          6.533371
+        ],
+        "zx": [
+          12.728922,
+          12.594001,
+          12.596781,
+          12.547951
+        ]
+      },
+      "median_ms": {
+        "cpython": 6.617356,
+        "zx": 12.595391
+      }
+    },
+    {
+      "name": "os_process_ids.py",
+      "gui": false,
+      "source_sha256": "a11caa74b83df11264cae71bb3dcfc11edb2daa4b8326320e6345e5ee1f2dc22",
+      "image_sha256": "9a714c24b96c9068af1fbc3b8899ea723f7aa34e4e176401da24632733b90752",
+      "stdout_sha256": "094499e72c3fc201e4827da37dc45fb91f863ea60566ecb1d398cc55bcff7099",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          7.244162,
+          6.685001,
+          6.629621,
+          6.697401
+        ],
+        "zx": [
+          12.07228,
+          12.001821,
+          12.007971,
+          11.90687
+        ]
+      },
+      "median_ms": {
+        "cpython": 6.6912009999999995,
+        "zx": 12.004895999999999
+      }
+    },
+    {
+      "name": "os_process_scheduler.py",
+      "gui": false,
+      "source_sha256": "5a644a5ad09b3b8522578293c5ee7c65b4ebd5ef0ad1f84ad5937a5380ad7521",
+      "image_sha256": "d5c4929ce45868947f08d2593bd173a17c34ad603a83b694e0720d06e47cdf64",
+      "stdout_sha256": "a2a9d5f6f643e703c722f7fd82dff73dd29254bca6055f8958aeeb07eb17c219",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          7.318463,
+          6.740562,
+          6.60374,
+          6.67408
+        ],
+        "zx": [
+          13.156963,
+          13.080242,
+          13.074212,
+          12.959432
+        ]
+      },
+      "median_ms": {
+        "cpython": 6.707321,
+        "zx": 13.077227
+      }
+    },
+    {
+      "name": "pty_pairs.py",
+      "gui": false,
+      "source_sha256": "3f1fda8c056297da450442fc58811b1a411e6c7ceeccf623a3ee7f27c6d38954",
+      "image_sha256": "12ab3f7796ff2eb1eebb078d5d09c81c48908f59bb5659486a46a4c162e2da24",
+      "stdout_sha256": "cc195f0a5d9d9b189e4803bfc2708bc8c22440efc97bd6bb73e7aba1edc40153",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          7.852363,
+          7.316062,
+          7.112513,
+          7.341853
+        ],
+        "zx": [
+          21.601717,
+          21.168626,
+          21.763146,
+          21.354907
+        ]
+      },
+      "median_ms": {
+        "cpython": 7.3289575,
+        "zx": 21.478312000000003
+      }
+    },
+    {
+      "name": "resource_limits.py",
+      "gui": false,
+      "source_sha256": "050ec2b90278b453543280aefd5ced16d0804e75b580caa17b2cb9b737f1bff7",
+      "image_sha256": "b28f748ef4a0467906e70e35af506268e4f48e73c84117ebea1237bae989948d",
+      "stdout_sha256": "bf273c440a93513bd7c54de6a8307b3aa060615136961b6fba29e81dce31c3f3",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          7.333503,
+          6.891142,
+          6.644151,
+          6.689432
+        ],
+        "zx": [
+          15.309006,
+          15.256796,
+          15.268086,
+          15.226646
+        ]
+      },
+      "median_ms": {
+        "cpython": 6.790287,
+        "zx": 15.262440999999999
+      }
+    },
+    {
+      "name": "resource_usage.py",
+      "gui": false,
+      "source_sha256": "e7cca5369596e5bd6989101e56c369c9c995df3bd0be01274f482445bdbeafdc",
+      "image_sha256": "54e69356e48b3901cada84324586321723373dc8cfcdda29ed8d271f175baf90",
+      "stdout_sha256": "e084e4e1446b51eb03f7a8f93af579b2ac196c2dd9376c3ab2343f4c63f8ef60",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          7.392203,
+          6.840731,
+          6.744591,
+          6.739131
+        ],
+        "zx": [
+          17.259239,
+          17.180869,
+          17.244939,
+          17.276059
+        ]
+      },
+      "median_ms": {
+        "cpython": 6.792661,
+        "zx": 17.252088999999998
+      }
+    },
+    {
+      "name": "stream_subclass_hooks.py",
+      "gui": false,
+      "source_sha256": "c3e075506878065bd61268cbc4d49fe5c488ee5e9891e6fdeba4d457752456f9",
+      "image_sha256": "030e5f7e95bcfc5f8d8184013a9539ee85dcb56dff073bc35a9b04bfd6363de6",
+      "stdout_sha256": "48feb88d813600249842bcee7d8c8d41f57ce8fc8711a4c0248be158dd3a692e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          7.125442,
+          6.756321,
+          6.627562,
+          6.652542
+        ],
+        "zx": [
+          10.206047,
+          10.187748,
+          10.250587,
+          10.145937
+        ]
+      },
+      "median_ms": {
+        "cpython": 6.7044315,
+        "zx": 10.196897499999999
+      }
+    },
+    {
+      "name": "termios_errors.py",
+      "gui": false,
+      "source_sha256": "d1bd94492cf674092072196f9916d16de54b73b3beb5c191b51debd0d069035c",
+      "image_sha256": "dff61c771e3079a1a971def4568cea3b7285fcb1bae4381191a63443220515b0",
+      "stdout_sha256": "36603b1d8932718a767bfe29ddb290d01c46cb7c664358a6bc1daaaf9c07ec28",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          7.461163,
+          6.905661,
+          6.730542,
+          6.814561
+        ],
+        "zx": [
+          16.784068,
+          16.667619,
+          16.484868,
+          16.526688
+        ]
+      },
+      "median_ms": {
+        "cpython": 6.860111,
+        "zx": 16.597153499999997
+      }
+    },
+    {
+      "name": "termios_modes.py",
+      "gui": false,
+      "source_sha256": "3ee411f73fb7f0b879c6bd6b50d19c21ce69940ad0e86e161f6fbeff05241fb9",
+      "image_sha256": "93120aa014ab8cc5b887cf8a34094d759caa88b4364547f68a01fd8ac2287474",
+      "stdout_sha256": "2a3ad317db34b082e2f8b28714fcb9325aa952dcd526f0883905971503e6ca1c",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          8.256953,
+          7.703713,
+          6.892052,
+          7.050201
+        ],
+        "zx": [
+          17.60618,
+          21.993557,
+          17.801701,
+          17.47063
+        ]
+      },
+      "median_ms": {
+        "cpython": 7.376957,
+        "zx": 17.7039405
+      }
+    },
+    {
+      "name": "tty_flags.py",
+      "gui": false,
+      "source_sha256": "8b0cc838ed5d0d1cb695b7b810026325ddfdcf40007cb603034c7c80fde88787",
+      "image_sha256": "ff030e0522508f67f6ac813d6e2c306f9766b8be527d1980cd5b4ff889e0417a",
+      "stdout_sha256": "1b1fb70974bf4ac7e6a51420d7189e897c615d37b1b0dd49f384c8f49a7a5dac",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          7.258303,
+          6.739591,
+          6.634721,
+          6.663262
+        ],
+        "zx": [
+          12.418671,
+          12.319661,
+          12.182761,
+          12.22271
+        ]
+      },
+      "median_ms": {
+        "cpython": 6.7014265,
+        "zx": 12.2711855
+      }
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+# C99 compiler comparison
+
+Recorded 28 December 2026 on Omega, AMD Ryzen 9 9950X, Linux x86-64. GCC 14.2.0, Clang 19.1.7, TCC 0.9.27 and FTLC 0.5.0 came from PATH. The SDK checkout started at `95e0f2eb0`, compiler `8f4c86f` with local Java locale edits, specification `81c4284`. The existing host driver and runner are identified by digest. The checkout moved during the study. The runner SHA-256 before and after was `187543074ab5161b2be6f461e1b26f7f993daac2b09533740a53f5c5917906f0`.
+
+## Reproduce
+
+From the SDK root with the host, runner and independent ZX reader already built, use new output names. Set the logical CPU numbers to two available cores. The first invocation builds a portable compiler from the SDK input list. Keep the temporary directory for the memory and self-compilation measurements.
+
+```sh
+b=tests/benchmarks/platform-runners/compiler-comparison
+d=$(mktemp -d "$TMPDIR/compare-XXXXXX")
+taskset -c 20 python3 -B "$b/compare.py" "$d/omega.json" "$d"
+taskset -c 24 python3 -B "$b/native.py" "$d/native.json"
+taskset -c 24 python3 -B "$b/memory.py" "$d/compiler.zx" "$d/memory.json"
+ZIRAN_ROOT=$PWD ZIRAN_COMPILER_PROFILE=0 XDG_CACHE_HOME="$d" taskset -c 20 python3 -B -c 'import os, pathlib, runpy, sys; m=runpy.run_path(sys.argv[1]); m["bootstrap"](pathlib.Path(os.environ["XDG_CACHE_HOME"]), os.environ, True)' "$b/compare.py"
+```
+
+## Reading the samples
+
+- `omega.json` holds nine rotated rounds for each source. `Ziran` runs the checkout driver and `Ziran ZX` runs the same driver with `run compiler.zx --`. Each produces a portable image. Other compilers produce Linux programs. Unsuffixed GCC, Clang and FTLC use `-O0`. TCC uses its default. The suffix O2 indicates `-O2`. FTLC uses one job. All timed binaries start in new processes. Wall time is measured with a monotonic clock and CPU time includes user and system time from wait4. The headline aggregate is the geometric mean of the four per-input wall medians. No outliers were dropped.
+- `native.json` uses Ziran's native target and Clang. All cases share one initially empty SDK cache. The first sample for each source is shown separately. The next five use new output names with reuse allowed. Compare these figures separately from the main uncached series.
+- `memory.json` reports three Linux wait4 peak RSS observations per compiler and source from a standalone C launcher. Use these for memory comparisons. RSS fields in the Python timing logs can include the launcher's inherited resident memory floor. RSS is a process peak, not a concurrent process tree total.
+- `omega.json` includes the first portable compiler build under `bootstrap`. `rebuild.json` records the portable compiler building itself. Both use the SDK bootstrap source list. Timings exclude the independent reader and digest comparison.
+- The fixture, loop and call chain check stdout and successful exit on every timed run. All main ZX artifacts are checked with the standalone specification reader and matched by SHA-256 per workload. The unmodified ZX wire checker is build-only across all tools because the ZX command-line pilot returned usage instead of checking its input. Native artifact hashes need not be equal across different toolchains.
+- This shared-host observation includes CPU contention, warm filesystem caches and some overlap of the auxiliary probes with the main series. No incremental editing or sustained throughput claims follow from these short-lived commands.
+
+During the separate guest rebuild, the checkout host executable was replaced after launch. The check at 22:45:58 UTC still showed the original `1e53b1f7832f` hash. The post-run hash is labeled `host_at_end` in `rebuild.json`. The two compiler images were independently read and compared byte for byte. The auxiliary rebuild did not overlap the main timing matrix. The historical native compiler numbers on PDF page 5 are from the separate local 27 December report `ftlc-gcc-clang-benchmarks.pdf` and do not enter any aggregate.
+
+## Compiler follow-up
+
+`optimization.json` records the 28 December isolated comparison against compiler `8f4c86f` with the same local Java edits. The candidate became `31ce9c9`. Two Clang 19 `-O2` hosts shared a relocatable object built from unchanged translation units. On CPU 23, `paired` rotates the original (`base`), revised (`exact`) and FTLC tools for 30 builds per input. `tokens` is a separate exploratory measurement with additional lexer storage changes excluded from the commit. Time in milliseconds includes process startup. Each build removed the preceding output image. All Ziran images matched the original bytes. The concurrent 63-file compiler check used a separate CPU.
+
+`guest` rotates original and revised portable images on CPU 20 in four rounds using the revised host. The image versions were built before the separate `e0913c3` stdio change. The timed guest inputs include that header change. Each output was compared against fresh native reference bytes (`*-ref.zx`), checked with the independent reader and run when the case had expected output. `rebuild` compares native and an intermediate portable compiler building the same unmodified 63 source inputs. `digests` identifies the tested binaries and images. Timing differences between runs on a busy shared machine can exceed differences between compilers.
+
+`checkout.json` measures the actual FTLC-built checkout compiler against FTLC and the earlier Clang-built reference using the same current headers, on CPU 20 with 12 rounds. This also changes the host toolchain, so use `paired` to isolate the compiler change. To repeat with the current compiler and FTLC, run the following from the SDK root. Optionally pass `--reference` with a previously built compiler and `--guest` with a portable compiler image. Both the binary and the image must be compatible with this checkout. Keep the result outside existing sample files.
+
+```sh
+taskset -c 20 python3 -B tests/benchmarks/platform-runners/compiler-comparison/paired.py "$TMPDIR/new-paired.json" --rounds 12
+```
+
+`host-toolchains.json` compares two hosts with the same compiler change. Here `reference` is the Clang-built `exact` host and `Ziran` is the checkout's FTLC-built host. Both read the current SDK headers on CPU 20. Across 30 rotated rounds the geometric means were 9.43 ms and 10.96 ms respectively. FTLC compiled the same C inputs into native executables in 5.86 ms. This run reinforces that the earlier near-tie depends on host conditions.
+
+## Revised five-compiler comparison
+
+`revised.json` contains 30 rounds per input for all five native tools after the change. The checkout driver emits ZX. The other tools emit Linux executables. On CPU 20 the geometric means of the four build medians were TCC 2.08 ms, FTLC 3.36 ms, Ziran 7.41 ms, GCC 27.99 ms and Clang 38.57 ms. The revised driver took 2.20 times as long as FTLC under this load. Compare tools within a run. The older nine-round measurements used different headers and machine load.
+
+`startup.json` measures the current portable image on CPU 20 in nine rotations. The no-argument probe checks for the usage diagnostic and includes error reporting, so it only approximates launch overhead. The other probes build an empty main with and without `stdio.h`, independently check each image and run it outside the timed interval. Medians were 625 ms for usage, 687 ms for minimal C and 822 ms with the header. The full bootstrap ran on CPU 23 at the same time.
+
+```sh
+b=tests/benchmarks/platform-runners/compiler-comparison
+taskset -c 20 python3 -B "$b/paired.py" "$TMPDIR/new-revised.json" --all-hosts --rounds 30
+taskset -c 20 python3 -B "$b/startup.py" "$d/compiler.zx" "$TMPDIR/new-startup.json"
+```
+
+`loop-profile.json` reports work counts and exclusive times for one separate profiled loop build using `ZIRAN_COMPILER_PROFILE=1`. It excludes module paths. C preprocessing emitted 33,409 tokens, including the contents pulled in by `<stdio.h>`. The compiler already filters macro lookups by prefix. The change applies the same idea of deferring unnecessary work at module discovery, where unused declarations previously brought in prototype builders. See [FTLC preprocessing at 48c7655](https://github.com/rysana-os/ftlc/blob/48c7655ab593d9dcc4db158b709341d89e688f54/src/front/preprocess.cpp#L46-L131). The source review and the installed FTLC 0.5.0 benchmark are separate.

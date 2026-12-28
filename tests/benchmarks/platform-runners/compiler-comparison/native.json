@@ -1,0 +1,334 @@
+{
+  "host": "1e53b1f7832f044036878e7b2e85737f04f3f841599124c8c061060818acf93f",
+  "cpu": [
+    24
+  ],
+  "cases": {
+    "fixture": {
+      "sha256": "94b91b4db46bcbc76252f52b40002c24f52a7d6ee610d58e5cb0ef2b1b475a03",
+      "samples": [
+        {
+          "build": {
+            "ms": 13091.3646,
+            "cpu_ms": 12999.698,
+            "rss_kib": 331272
+          },
+          "bytes": 1164232,
+          "sha256": "5843caa1218ee7328639b782eb88508d6259f230239d9203043ad67785cfe425",
+          "run": {
+            "ms": 1.3354,
+            "cpu_ms": 1.143,
+            "rss_kib": 35824
+          }
+        },
+        {
+          "build": {
+            "ms": 620.2635,
+            "cpu_ms": 563.168,
+            "rss_kib": 98796
+          },
+          "bytes": 1164232,
+          "sha256": "5843caa1218ee7328639b782eb88508d6259f230239d9203043ad67785cfe425",
+          "run": {
+            "ms": 1.3359,
+            "cpu_ms": 1.169,
+            "rss_kib": 35824
+          }
+        },
+        {
+          "build": {
+            "ms": 646.9628,
+            "cpu_ms": 565.03,
+            "rss_kib": 98596
+          },
+          "bytes": 1164232,
+          "sha256": "5843caa1218ee7328639b782eb88508d6259f230239d9203043ad67785cfe425",
+          "run": {
+            "ms": 1.5174,
+            "cpu_ms": 1.318,
+            "rss_kib": 35824
+          }
+        },
+        {
+          "build": {
+            "ms": 626.371,
+            "cpu_ms": 592.974,
+            "rss_kib": 98624
+          },
+          "bytes": 1164232,
+          "sha256": "5843caa1218ee7328639b782eb88508d6259f230239d9203043ad67785cfe425",
+          "run": {
+            "ms": 1.3366,
+            "cpu_ms": 1.175,
+            "rss_kib": 35824
+          }
+        },
+        {
+          "build": {
+            "ms": 627.6485,
+            "cpu_ms": 622.204,
+            "rss_kib": 98752
+          },
+          "bytes": 1164232,
+          "sha256": "5843caa1218ee7328639b782eb88508d6259f230239d9203043ad67785cfe425",
+          "run": {
+            "ms": 1.3618,
+            "cpu_ms": 1.173,
+            "rss_kib": 35824
+          }
+        },
+        {
+          "build": {
+            "ms": 628.693,
+            "cpu_ms": 606.696,
+            "rss_kib": 98712
+          },
+          "bytes": 1164232,
+          "sha256": "5843caa1218ee7328639b782eb88508d6259f230239d9203043ad67785cfe425",
+          "run": {
+            "ms": 1.3212,
+            "cpu_ms": 1.151,
+            "rss_kib": 35824
+          }
+        }
+      ]
+    },
+    "loop": {
+      "sha256": "18d8647460ca5d5886f3433c62b32406bd230bbd4eb438c39206d2224e1231f5",
+      "samples": [
+        {
+          "build": {
+            "ms": 643.3312,
+            "cpu_ms": 630.194,
+            "rss_kib": 98356
+          },
+          "bytes": 967208,
+          "sha256": "1814efa26782a0727fbce03bd4e7b5a8730377b89d927a5e6e760b7301eeee3e",
+          "run": {
+            "ms": 1.7054,
+            "cpu_ms": 1.554,
+            "rss_kib": 35824
+          }
+        },
+        {
+          "build": {
+            "ms": 550.0521,
+            "cpu_ms": 533.313,
+            "rss_kib": 98376
+          },
+          "bytes": 967208,
+          "sha256": "1814efa26782a0727fbce03bd4e7b5a8730377b89d927a5e6e760b7301eeee3e",
+          "run": {
+            "ms": 1.7433,
+            "cpu_ms": 1.588,
+            "rss_kib": 35824
+          }
+        },
+        {
+          "build": {
+            "ms": 532.9748,
+            "cpu_ms": 530.161,
+            "rss_kib": 98400
+          },
+          "bytes": 967208,
+          "sha256": "1814efa26782a0727fbce03bd4e7b5a8730377b89d927a5e6e760b7301eeee3e",
+          "run": {
+            "ms": 1.7436,
+            "cpu_ms": 1.569,
+            "rss_kib": 35824
+          }
+        },
+        {
+          "build": {
+            "ms": 550.6961,
+            "cpu_ms": 535.793,
+            "rss_kib": 98452
+          },
+          "bytes": 967208,
+          "sha256": "1814efa26782a0727fbce03bd4e7b5a8730377b89d927a5e6e760b7301eeee3e",
+          "run": {
+            "ms": 1.7759,
+            "cpu_ms": 1.611,
+            "rss_kib": 35824
+          }
+        },
+        {
+          "build": {
+            "ms": 569.9085,
+            "cpu_ms": 542.24,
+            "rss_kib": 98388
+          },
+          "bytes": 967208,
+          "sha256": "1814efa26782a0727fbce03bd4e7b5a8730377b89d927a5e6e760b7301eeee3e",
+          "run": {
+            "ms": 1.97,
+            "cpu_ms": 1.777,
+            "rss_kib": 35824
+          }
+        },
+        {
+          "build": {
+            "ms": 534.9876,
+            "cpu_ms": 529.261,
+            "rss_kib": 98496
+          },
+          "bytes": 967208,
+          "sha256": "1814efa26782a0727fbce03bd4e7b5a8730377b89d927a5e6e760b7301eeee3e",
+          "run": {
+            "ms": 1.7626,
+            "cpu_ms": 1.608,
+            "rss_kib": 35824
+          }
+        }
+      ]
+    },
+    "chain": {
+      "sha256": "21832297c2741b5ab6b2d2a762a581021a4d564fc445860bae34660b111d4ba9",
+      "samples": [
+        {
+          "build": {
+            "ms": 1884.4485,
+            "cpu_ms": 1858.101,
+            "rss_kib": 120856
+          },
+          "bytes": 1302568,
+          "sha256": "9cc1e26048ba34f4c693975eea15eff02ef4e63911ad252677a71eb951f26d26",
+          "run": {
+            "ms": 0.8164,
+            "cpu_ms": 0.656,
+            "rss_kib": 35824
+          }
+        },
+        {
+          "build": {
+            "ms": 522.3157,
+            "cpu_ms": 521.908,
+            "rss_kib": 98748
+          },
+          "bytes": 1302568,
+          "sha256": "9cc1e26048ba34f4c693975eea15eff02ef4e63911ad252677a71eb951f26d26",
+          "run": {
+            "ms": 0.6903,
+            "cpu_ms": 0.537,
+            "rss_kib": 35824
+          }
+        },
+        {
+          "build": {
+            "ms": 542.7849,
+            "cpu_ms": 534.806,
+            "rss_kib": 98464
+          },
+          "bytes": 1302568,
+          "sha256": "9cc1e26048ba34f4c693975eea15eff02ef4e63911ad252677a71eb951f26d26",
+          "run": {
+            "ms": 0.6939,
+            "cpu_ms": 0.542,
+            "rss_kib": 35824
+          }
+        },
+        {
+          "build": {
+            "ms": 524.0409,
+            "cpu_ms": 523.295,
+            "rss_kib": 98648
+          },
+          "bytes": 1302568,
+          "sha256": "9cc1e26048ba34f4c693975eea15eff02ef4e63911ad252677a71eb951f26d26",
+          "run": {
+            "ms": 0.737,
+            "cpu_ms": 0.57,
+            "rss_kib": 35824
+          }
+        },
+        {
+          "build": {
+            "ms": 533.8038,
+            "cpu_ms": 530.988,
+            "rss_kib": 98696
+          },
+          "bytes": 1302568,
+          "sha256": "9cc1e26048ba34f4c693975eea15eff02ef4e63911ad252677a71eb951f26d26",
+          "run": {
+            "ms": 0.7231,
+            "cpu_ms": 0.56,
+            "rss_kib": 35824
+          }
+        },
+        {
+          "build": {
+            "ms": 556.6498,
+            "cpu_ms": 555.058,
+            "rss_kib": 98892
+          },
+          "bytes": 1302568,
+          "sha256": "9cc1e26048ba34f4c693975eea15eff02ef4e63911ad252677a71eb951f26d26",
+          "run": {
+            "ms": 0.7404,
+            "cpu_ms": 0.569,
+            "rss_kib": 35824
+          }
+        }
+      ]
+    },
+    "checker": {
+      "sha256": "4666dddbdf4cdd0d3faf1f84c9583dab40d05e7f0e80299dd6d02c67bd3cd80b",
+      "samples": [
+        {
+          "build": {
+            "ms": 2943.5501,
+            "cpu_ms": 2940.834,
+            "rss_kib": 129000
+          },
+          "bytes": 1537488,
+          "sha256": "dc6f9d07f46eb280724d1edf948dc38670d94e4289748bc2f1bdbcbd23edeea3"
+        },
+        {
+          "build": {
+            "ms": 608.6693,
+            "cpu_ms": 603.362,
+            "rss_kib": 98636
+          },
+          "bytes": 1537488,
+          "sha256": "dc6f9d07f46eb280724d1edf948dc38670d94e4289748bc2f1bdbcbd23edeea3"
+        },
+        {
+          "build": {
+            "ms": 642.2031,
+            "cpu_ms": 640.749,
+            "rss_kib": 98412
+          },
+          "bytes": 1537488,
+          "sha256": "dc6f9d07f46eb280724d1edf948dc38670d94e4289748bc2f1bdbcbd23edeea3"
+        },
+        {
+          "build": {
+            "ms": 715.3148,
+            "cpu_ms": 689.776,
+            "rss_kib": 98596
+          },
+          "bytes": 1537488,
+          "sha256": "dc6f9d07f46eb280724d1edf948dc38670d94e4289748bc2f1bdbcbd23edeea3"
+        },
+        {
+          "build": {
+            "ms": 904.8021,
+            "cpu_ms": 879.44,
+            "rss_kib": 98204
+          },
+          "bytes": 1537488,
+          "sha256": "dc6f9d07f46eb280724d1edf948dc38670d94e4289748bc2f1bdbcbd23edeea3"
+        },
+        {
+          "build": {
+            "ms": 962.1551,
+            "cpu_ms": 906.275,
+            "rss_kib": 98404
+          },
+          "bytes": 1537488,
+          "sha256": "dc6f9d07f46eb280724d1edf948dc38670d94e4289748bc2f1bdbcbd23edeea3"
+        }
+      ]
+    }
+  }
+}

@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8472);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8479);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -367,5 +367,17 @@ test("XPath node results use the browser reference for each access mode", () => 
     "XPathResult.snapshotItem",
     "XPathResult.snapshotLength",
     "XPathResult.singleNodeValue"
+  ]);
+});
+
+test("XPath evaluators compile and reuse expressions against the browser reference", () => {
+  checkBrowserSelection([
+    "XPathEvaluator",
+    "XPathEvaluator.prototype",
+    "XPathEvaluatorBase.createExpression",
+    "XPathEvaluatorBase.createNSResolver",
+    "XPathExpression",
+    "XPathExpression.prototype",
+    "XPathExpression.evaluate"
   ]);
 });

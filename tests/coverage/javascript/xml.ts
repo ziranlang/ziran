@@ -204,3 +204,43 @@ export function xpathNodes(p: Probes) {
     singleNodeValue: `print(query(9,'i[2]/text()').singleNodeValue===b.firstChild,query(9,'i/@id').singleNodeValue===a.getAttributeNode('id'),query(9,'/').singleNodeValue===d);try{print(query(7).singleNodeValue);}catch(e){print((e as Error).name);}`
   });
 }
+
+export function xpathEvaluators(p: Probes) {
+  const { run } = browserProbes(p);
+  const setup = `const d=new DOMParser().parseFromString('<items xmlns:t="urn:item"><t:i id="a">A</t:i><t:i id="b">B</t:i></items>','text/xml');const root=d.documentElement,a=root.firstElementChild!,b=root.lastElementChild!;`;
+  run(
+    "XPathEvaluator",
+    setup +
+      `const evaluator=new XPathEvaluator();print(evaluator instanceof XPathEvaluator,evaluator.evaluate('count(*)',root,null,1,null).numberValue);try{Reflect.apply(XPathEvaluator,null,[]);}catch(e){print((e as Error).name);}`
+  );
+  run(
+    "XPathEvaluator.prototype",
+    setup +
+      `const ev=new XPathEvaluator();print(Object.getPrototypeOf(ev)===XPathEvaluator.prototype,ev.evaluate===XPathEvaluator.prototype.evaluate);try{XPathEvaluator.prototype.evaluate.call({},'1',root);}catch(e){print((e as Error).name);}`
+  );
+  run(
+    "XPathEvaluatorBase.createExpression",
+    setup +
+      `let calls=0;const expr=d.createExpression('x:i',(prefix)=>{calls++;return prefix==='x'?'urn:item':null;});print(calls,expr.evaluate(root,7,null).snapshotLength);b.remove();print(calls,expr.evaluate(root,7,null).snapshotLength);try{d.createExpression('a[');}catch(e){print((e as Error).name,(e as DOMException).code,e instanceof SyntaxError);}`
+  );
+  run(
+    "XPathEvaluatorBase.createNSResolver",
+    setup +
+      `const ev=new XPathEvaluator();const resolver=ev.createNSResolver(root);const doc=new DOMParser().parseFromString('<r t:code="v" xmlns:t="urn:item"/>','text/xml');const attr=ev.evaluate('child::*/@t:code',doc,resolver,9,null).singleNodeValue;print(attr!==null,attr===doc.documentElement.getAttributeNode('t:code'));print(resolver===root,d.createNSResolver(a)===a,ev.evaluate('t:i[2]',root,resolver,9,null).singleNodeValue===b);try{ev.createExpression('missing:i',resolver);}catch(e){print((e as Error).name);}`
+  );
+  run(
+    "XPathExpression",
+    setup +
+      `print(d.createExpression('1') instanceof XPathExpression);try{Reflect.construct(XPathExpression,[]);}catch(e){print((e as Error).name);}`
+  );
+  run(
+    "XPathExpression.prototype",
+    setup +
+      `const expr=new XPathEvaluator().createExpression('count(*)');print(Object.getPrototypeOf(expr)===XPathExpression.prototype,expr.evaluate===XPathExpression.prototype.evaluate);try{expr.evaluate.call({},root);}catch(e){print((e as Error).name);}`
+  );
+  run(
+    "XPathExpression.evaluate",
+    setup +
+      `const expr=d.createExpression('count(*)');print(expr.evaluate(root).numberValue,expr.evaluate(a,2,null).stringValue);a.remove();print(expr.evaluate(root,1,null).numberValue);const nodes=d.createExpression('parent::*');print(nodes.evaluate(b,9,null).singleNodeValue===root);`
+  );
+}

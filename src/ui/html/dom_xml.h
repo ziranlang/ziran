@@ -217,9 +217,22 @@ static xmlNode *project_xml(Node *node, xmlDoc *doc, xmlNode *owner,
       if (!strcmp(attr->name, "xmlns") || !strncmp(attr->name, "xmlns:", 6)) {
         xmlNewNs(out, BAD_CAST attr->value,
                  attr->name[5] ? BAD_CAST(attr->name + 6) : NULL);
-      } else {
-        xmlNewProp(out, BAD_CAST attr->name, BAD_CAST attr->value);
       }
+    }
+    /* Declarations apply to every attribute, regardless of source order. */
+    for (const HtmlAttribute *attr = node->html.attributes; attr; attr = attr->next) {
+      if (!strcmp(attr->name, "xmlns") || !strncmp(attr->name, "xmlns:", 6)) {
+        continue;
+      }
+      const char *colon = xpath ? strchr(attr->name, ':') : NULL;
+      xmlNs *space = NULL;
+      if (colon) {
+        xmlChar *prefix = xmlStrndup(BAD_CAST attr->name, (int)(colon - attr->name));
+        space = xmlSearchNs(doc, out, prefix);
+        xmlFree(prefix);
+      }
+      xmlNewNsProp(out, space, BAD_CAST(space ? colon + 1 : attr->name),
+                   BAD_CAST attr->value);
     }
     const char *uri = xpath && !node->xml ? NULL : dom_namespace(node);
     if (uri && *uri) {

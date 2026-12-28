@@ -616,6 +616,12 @@ static void handler_attribute(ZxRuntime *, Node *, const char *);
 #include "dom_markup.h"
 #include "dom_controls.h"
 
+static ZxValue dom_named_error(ZxRuntime *r, const char *name, ZxValue text) {
+  ZxValue error = zx_call(r, zx_builtin(r, ZX_BUILTIN_ERROR), &text, 1);
+  put(r, error, "name", zx_utf8(r, name));
+  return error;
+}
+
 /* An error of the language, or with another name one like a DOMException. */
 static ZxValue dom_error(ZxRuntime *r, const char *name, const char *message) {
   static const struct {
@@ -631,9 +637,7 @@ static ZxValue dom_error(ZxRuntime *r, const char *name, const char *message) {
       return zx_call(r, zx_builtin(r, known[i].constructor), &text, 1);
     }
   }
-  ZxValue error = zx_call(r, zx_builtin(r, ZX_BUILTIN_ERROR), &text, 1);
-  put(r, error, "name", zx_utf8(r, name));
-  return error;
+  return dom_named_error(r, name, text);
 }
 
 static _Noreturn void dom_exception(ZxRuntime *r, const char *name,
@@ -777,8 +781,8 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                ? doc->self
                : zx_null();
   }
-  if (!strcmp(method, "evaluate")) {
-    return xpath_evaluate(r, args, count);
+  if (token_in("evaluate createExpression createNSResolver", method)) {
+    return xpath_method(r, method, args, count);
   }
   if (!strcmp(method, "createElementNS")) {
     if (count < 2) {
@@ -907,7 +911,7 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     return document_base(r, tree_root(node));
   }
   if (html->type == HTML_DOCUMENT) {
-    if (!strcmp(name, "evaluate")) {
+    if (token_in("evaluate createExpression createNSResolver", name)) {
       return method(r, node, key);
     }
     if (!strcmp(name, "documentElement")) {
@@ -1600,6 +1604,7 @@ static int html_constructor(ZxNative entry) {
                                           mark_constructor,
                                           event_source,
                                           xml_serializer,
+                                          xpath_evaluator,
                                           new_memory,
                                           broadcast_channel,
                                           new_audio_buffer,

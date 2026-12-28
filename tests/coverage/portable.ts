@@ -5,6 +5,7 @@ import os from "node:os";
 import { createRequire } from "node:module";
 import { usesPage, webBindings } from "../../src/platform/web/execution.ts";
 
+import { nodeNative } from "../../src/platform/posix/node-host.ts";
 import { decode } from "../../src/zx/format.ts";
 import { Runtime } from "../../src/platform/web/runtime.ts";
 
@@ -49,6 +50,7 @@ if (typeof __ZIRAN_PAGE_RUNTIME__ === "string" && usesPage(webBindings(image))) 
   }
 } else {
   await new Runtime(image, {
+    native: nodeNative,
     write: (text, kind) => process.stdout.write(kind === "line" ? text + "\n" : text)
   }).start();
 }

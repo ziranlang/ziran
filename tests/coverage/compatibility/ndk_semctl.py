@@ -1,16 +1,19 @@
-"""Inspect both pinned semaphore control implementations without awarding coverage."""
+"""Compare semaphore controls across Bionic and guest runtimes without awarding coverage."""
 
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 from native import inventory
 import ndk_behavior as behavior
 import ndk_children
+import ndk_guest_checks
 import ndk_io
 import ndk_mapped_ipc
 import ndk_semctl_cases
+import ndk_semops
 import ndk_targets as targets
 
 SUITES = (ndk_semctl_cases,)
@@ -55,3 +58,6 @@ def verify():
 
 if __name__ == '__main__':
     ndk_children.observe(verify)
+    if sys.argv[1:] != ['--observe']:
+        ndk_guest_checks.verify(sys.modules[__name__])
+        ndk_guest_checks.verify(ndk_semops)

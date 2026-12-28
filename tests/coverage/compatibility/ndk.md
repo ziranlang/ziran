@@ -1159,14 +1159,17 @@ values, repeated indices, batch atomicity, overflow, undo adjustments and
 elapsed time on expiry. The pinned IA32 reference returned `EINVAL` on
 `semctl` reads and removal. No `semctl` coverage is claimed.
 
-Run `python3 -B tests/coverage/compatibility/ndk_semctl.py` to inspect 29
-reference checks for `semctl` in private user, PID and IPC namespaces. The
-reference maps the caller's IDs and drops namespace capabilities so the
-kernel enforces read and alter permissions. The cases cover counts, setter
-limits, array bounds, rollback, undo adjustments, mode changes, timestamps,
-removal and key reuse. The pinned x86-64 reference passed all 29. On i686
-only the four invalid argument cases passed. The script lists the differences
-and verifies the ARMv7 link. It does not run the image or record timings.
+Run `ZIRAN_ROOT=$PWD python3 -B tests/coverage/compatibility/ndk_semctl.py`
+to compare 36 `semctl` checks. Bionic runs in private user, PID and IPC
+namespaces with mapped IDs and drops namespace capabilities to enforce
+permissions. The checks cover setter limits, array bounds, rollback,
+undo adjustments, permissions, null buffers, timestamps, process IDs,
+removal and key reuse. The pinned x86-64 reference passed all 36. On i686
+only six error cases passed. The script lists the differences and verifies
+the ARMv7 link. ZX, native and Node portable each passed all 36 controls
+and all 39 semaphore operation checks on Linux. The image owns one process
+and a private IPC namespace. These checks do not measure interprocess
+contention or record timings.
 
 ## Message queues
 

@@ -142,3 +142,19 @@ def checks():
              !semctl(id, 1, GETPID, arg) && !inspect(id, &info) && !info.sem_otime &&
              !semop(id, ops, 1) && semctl(id, 1, GETPID, arg) == getpid() &&
              !semctl(id, 2, GETPID, arg) && !inspect(id, &info) && info.sem_otime > 0;'''
+    for cmd in ('GETALL', 'SETALL', 'IPC_STAT', 'IPC_SET'):
+        yield 'semctl', f'{cmd} rejects null data', START + f'''
+            arg.array = NULL;
+            ok = semctl(id, 0, {cmd}, arg) == -1 && errno == EFAULT;'''
+    yield 'semctl', 'zero operation records the PID without changing the value', START + '''
+        struct sembuf op = {1, 0, IPC_NOWAIT};
+        ok = !semop(id, &op, 1) && semctl(id, 1, GETPID) == getpid() &&
+             !semctl(id, 1, GETVAL) && !semctl(id, 0, GETPID) && errno == 71;'''
+    yield 'semctl', 'removing the middle set preserves adjacent sets', START + '''
+        int b = semget(IPC_PRIVATE, 1, 0600), c = semget(IPC_PRIVATE, 1, 0600);
+        ok = b >= 0 && c >= 0 && !set_value(id, 0, 23) && !set_value(c, 0, 47) &&
+             !semctl(b, 0, IPC_RMID) && semctl(b, 0, GETVAL) == -1 && errno == EINVAL &&
+             semctl(id, 0, GETVAL) == 23 && semctl(c, 0, GETVAL) == 47;'''
+    yield 'semctl', 'owner may remove a set without read or write access', START + '''
+        ok = !set_mode(id, 0) && !semctl(id, 0, IPC_RMID) &&
+             semctl(id, 0, GETVAL) == -1 && errno == EINVAL;'''

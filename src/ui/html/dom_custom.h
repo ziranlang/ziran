@@ -588,13 +588,7 @@ static ZxValue validity_getter(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 static void init_validity(ZxRuntime *r, ZxValue fields) {
   ZxValue proto = class_prototype(r, fields, "ValidityState");
   for (size_t i = 0; i < sizeof validity_names / sizeof *validity_names; i++) {
-    char title[48];
-    snprintf(title, sizeof title, "get %s", validity_names[i]);
-    ZxValue desc = zx_object(r, NULL, NULL, 0);
-    put(r, desc, "get", receiver_function(r, validity_getter, zx_number(i), title, 0));
-    put(r, desc, "enumerable", zx_boolean(1));
-    put(r, desc, "configurable", zx_boolean(1));
-    define_with(r, proto, zx_utf8(r, validity_names[i]), desc);
+    webidl_getter(r, proto, validity_names[i], validity_getter, (int)i);
   }
 }
 

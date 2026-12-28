@@ -171,10 +171,15 @@ static Node *parse_xml_document(ZxRuntime *r, const char *bytes, size_t length,
   return doc;
 }
 
+typedef struct {
+  Node *context;
+  xmlNode *target;
+} XmlProjection;
+
 /* Build serialization and XPath input from current nodes, including edits
  * made since parsing. XPath on HTML omits implicit HTML namespace bindings. */
-static xmlNode *project_xml(Node *node, xmlDoc *doc, xmlNode *owner, int xpath,
-                            unsigned depth) {
+static xmlNode *project_xml(Node *node, xmlDoc *doc, xmlNode *owner,
+                            XmlProjection *xpath, unsigned depth) {
   if (depth > 1024) {
     zx_error("XML nesting limit exceeded");
   }
@@ -197,6 +202,15 @@ static xmlNode *project_xml(Node *node, xmlDoc *doc, xmlNode *owner, int xpath,
     out = xmlAddChild(owner, out);
   } else {
     xmlDocSetRootElement(doc, out);
+  }
+  /* Adjacent DOM text nodes may share one XPath text node. Keep the first. */
+  if (xpath) {
+    if (!out->_private) {
+      out->_private = node;
+    }
+    if (node == xpath->context) {
+      xpath->target = out;
+    }
   }
   if (node->html.type == HTML_ELEMENT) {
     for (const HtmlAttribute *attr = node->html.attributes; attr; attr = attr->next) {
@@ -236,13 +250,13 @@ static ZxValue serialize_xml(ZxRuntime *r, Node *node, int children) {
       xmlNewNs(root, BAD_CAST node->uri, BAD_CAST node->prefix);
     }
     for (Node *child = first(node); child; child = next(child)) {
-      project_xml(child, doc, root, 0, 0);
+      project_xml(child, doc, root, NULL, 0);
     }
     for (xmlNode *child = root->children; child; child = child->next) {
       xmlNodeDump(buffer, doc, child, 0, 0);
     }
   } else {
-    xmlNode *root = project_xml(node, doc, NULL, 0, 0);
+    xmlNode *root = project_xml(node, doc, NULL, NULL, 0);
     if (root) {
       xmlNodeDump(buffer, doc, root, 0, 0);
     }
@@ -308,68 +322,4 @@ static ZxValue xml_serializer(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   put(r, object, "serializeToString",
       zx_native_closure(r, xml_serialize_call, NULL, 0));
   return object;
-}
-
-static ZxValue xpath_evaluate(ZxRuntime *r, const ZxValue *args, size_t count) {
-  if (count < 2 || args[0].type != ZX_STRING ||
-      (count > 2 && args[2].type != ZX_NULL && args[2].type != ZX_VOID)) {
-    dom_exception(r, "TypeError",
-                  "expected XPath and context without a namespace resolver");
-  }
-  Node *context = unwrap(args[1]);
-  int document = context->html.type == HTML_DOCUMENT;
-  Node *root = context;
-  if (document) {
-    root = first(context);
-    while (root && root->html.type != HTML_ELEMENT) {
-      root = next(root);
-    }
-  }
-  if (!root || root->html.type != HTML_ELEMENT) {
-    dom_exception(r, "NotSupportedError", "XPath requires an element or document");
-  }
-  xmlDoc *doc = xmlNewDoc(BAD_CAST "1.0");
-  xmlNode *target = project_xml(root, doc, NULL, 1, 0);
-  xmlXPathContext *scope = xmlXPathNewContext(doc);
-  scope->node = document ? (xmlNode *)doc : target;
-  char *expression = zx_to_utf8(r, args[0]);
-  xmlXPathObject *value = xmlXPathEvalExpression(BAD_CAST expression, scope);
-  free(expression);
-  ZxValue result = zx_object(r, NULL, NULL, 0);
-  int type = count > 3 && args[3].type == ZX_NUMBER ? (int)args[3].number : 0;
-  if (value && !type) {
-    type = value->type == XPATH_NUMBER    ? 1
-           : value->type == XPATH_STRING  ? 2
-           : value->type == XPATH_BOOLEAN ? 3
-                                          : 0;
-  }
-  if (value && type == 1) {
-    put(r, result, "numberValue", zx_number(xmlXPathCastToNumber(value)));
-  } else if (value && type == 2) {
-    xmlChar *text = xmlXPathCastToString(value);
-    put(r, result, "stringValue", zx_utf8(r, (const char *)text));
-    xmlFree(text);
-  } else if (value && type == 3) {
-    put(r, result, "booleanValue", zx_boolean(xmlXPathCastToBoolean(value)));
-  }
-  int valid = value != NULL;
-  xmlXPathFreeObject(value);
-  xmlXPathFreeContext(scope);
-  xmlFreeDoc(doc);
-  if (!valid || type < 1 || type > 3) {
-    dom_exception(r, valid ? "NotSupportedError" : "SyntaxError",
-                  valid ? "expected a scalar XPath result" : "invalid XPath");
-  }
-  put(r, result, "resultType", zx_number(type));
-  return result;
-}
-
-static void xml_globals(ZxRuntime *r, ZxValue fields) {
-  put(r, fields, "XMLSerializer", zx_native_closure(r, xml_serializer, NULL, 0));
-  ZxValue types = zx_object(r, NULL, NULL, 0);
-  put(r, types, "ANY_TYPE", zx_number(0));
-  put(r, types, "NUMBER_TYPE", zx_number(1));
-  put(r, types, "STRING_TYPE", zx_number(2));
-  put(r, types, "BOOLEAN_TYPE", zx_number(3));
-  put(r, fields, "XPathResult", types);
 }

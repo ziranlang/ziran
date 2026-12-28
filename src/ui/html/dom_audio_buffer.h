@@ -145,17 +145,6 @@ static ZxValue audio_buffer_member(ZxRuntime *r, ZxValue fn, const ZxValue *args
   return zx_void();
 }
 
-static void audio_getter(ZxRuntime *r, ZxValue proto, const char *name, ZxNative entry,
-                         int slot) {
-  char title[48];
-  snprintf(title, sizeof title, "get %s", name);
-  ZxValue desc = zx_object(r, NULL, NULL, 0);
-  put(r, desc, "get", receiver_function(r, entry, zx_number(slot), title, 0));
-  put(r, desc, "enumerable", zx_boolean(1));
-  put(r, desc, "configurable", zx_boolean(1));
-  define_with(r, proto, zx_utf8(r, name), desc);
-}
-
 static ZxValue audio_buffer_interface(ZxRuntime *r, ZxValue fields) {
   ZxValue ctor = zx_native_closure(r, new_audio_buffer, NULL, 0);
   put(r, fields, "AudioBuffer", ctor);
@@ -163,7 +152,7 @@ static ZxValue audio_buffer_interface(ZxRuntime *r, ZxValue fields) {
   define_with(r, ctor, zx_utf8(r, "length"), property_of(r, zx_number(1), 0, 0));
   ZxValue proto = field(r, ctor, "prototype");
   for (int i = 0; i < BUFFER_PLANES; i++) {
-    audio_getter(r, proto, buffer_names[i], audio_buffer_member, i);
+    webidl_getter(r, proto, buffer_names[i], audio_buffer_member, i);
   }
   for (int i = BUFFER_PLANES; i <= BUFFER_TO; i++) {
     put(r, proto, buffer_names[i],

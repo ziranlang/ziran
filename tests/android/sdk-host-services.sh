@@ -15,14 +15,19 @@ const events = service('broadcasts');
 const started = service('started-services');
 const picker = service('activity-results');
 const content = service('content-access');
+const jobs = service('background-jobs');
+const widgets = service('app-widgets');
+const segments = service('sleep-segments');
 export function main() {
     console.log(prefs('{}'), radio('{}'), audio('{}'), events('{}'), started('{}'), picker('{}'), content('{}'));
+    console.log(jobs('{}'), widgets('{}'), segments('{}'));
 }
 TS
 "$compiler" source "$work/client.ts" -o "$work/client.zx"
 "$compiler" services "$work/client.zx" --sdk-from "$PWD" --target android -o "$work"
 for entry in gatt/Gatt pcm/Pcm broadcasts/Broadcasts started-services/StartedServices \
-    activity-results/ActivityResults content-access/ContentAccess; do
+    activity-results/ActivityResults content-access/ContentAccess background-jobs/BackgroundJobs \
+    app-widgets/AppWidgets sleep-segments/SleepSegments; do
     provider=$PWD/modules/host/${entry%/*}
     grep -Fxq "$provider/native.c" "$work/services.sources"
     grep -Fxq "$provider/java/${entry#*/}.java" "$work/services.java"
@@ -30,8 +35,10 @@ done
 grep -Fxq "$PWD/modules/private-storage/posix.c" "$work/services.sources"
 grep -Fxq android.permission.BLUETOOTH_CONNECT "$work/services.permissions"
 grep -Fxq android.permission.RECORD_AUDIO "$work/services.permissions"
+grep -Fxq com.google.android.gms.permission.ACTIVITY_RECOGNITION "$work/services.permissions"
+grep -Fxq com.google.android.gms:play-services-location:19.0.0 "$work/services.maven"
 if grep -q '/host/alarms/' "$work/services.sources"; then exit 1; fi
-echo 'PASS SDK private storage, GATT, PCM, broadcasts, started services, pickers and content access'
+echo 'PASS SDK private storage, GATT, PCM, broadcasts, started services, pickers, content access, jobs, widgets and sleep segments'
 
 # A service-only application must not export a nonexistent broadcast receiver.
 cat > "$work/Solo.kt" <<'KT'

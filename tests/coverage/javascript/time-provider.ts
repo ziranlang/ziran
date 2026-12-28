@@ -29,6 +29,8 @@ export function timeProvider(
   const sources = files("native");
   const webSources = files("web");
   if (
+    !Array.isArray(web.engine) ||
+    !web.engine.includes("time.zoneFile") ||
     typeof register !== "string" ||
     !/^[A-Za-z_]\w*$/.test(register) ||
     [...sources, ...webSources].some(
@@ -43,6 +45,7 @@ export function timeProvider(
     web: {
       seed: 'import { native } from "ziran";\nnative("time.zoneFile")("Etc/UTC");\n',
       sources: webSources.map((file) => path.join(root, file)),
+      engine: web.engine as string[],
       initializers: [register],
       features: (web.features ?? []) as string[]
     }

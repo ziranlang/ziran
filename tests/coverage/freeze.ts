@@ -198,6 +198,7 @@ export function freezeWebEngine(
   run: (command: string, args: string[]) => unknown,
   provider?: {
     seed: string;
+    engine: string[];
     initializers: string[];
     sources: string[];
     features: string[];
@@ -234,6 +235,7 @@ export function freezeWebEngine(
   return {
     worker,
     module: output + "-native-module.mjs",
+    nativeBindings: provider?.engine,
     wasm: output + ".wasm",
     whole
   };
@@ -267,11 +269,11 @@ const engines = new Map<string, Engine>();
 export function webArguments(
   image: string,
   worker: string[],
-  engine: { worker: string; module: string; whole: string[] }
+  engine: { worker: string; module: string; whole: string[]; nativeBindings?: string[] }
 ) {
   const program = decode(fs.readFileSync(image));
   const bindings = webBindings(program);
-  if (!useCExecutor(bindings)) {
+  if (!useCExecutor(bindings, false, engine.nativeBindings)) {
     return [...worker, image];
   }
   const { whole } = engine;

@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { zoneFiles } from "../../../tools/web/zoneinfo.ts";
+import { webArguments } from "../freeze.ts";
 import { commands } from "./commands.ts";
 import { timeProvider, zoneFingerprint } from "./time-provider.ts";
 
@@ -17,6 +18,7 @@ test("Temporal uses the time provider registered by the desktop runner", () => {
     provider.web.sources.includes(path.join(root, "modules/time/clock-host.c"))
   );
   assert.ok(provider.web.features.includes("zoneinfo"));
+  assert.ok(provider.web.engine.includes("time.zoneFile"));
   assert.match(provider.web.seed, /native\("time\.zoneFile"\)/);
 });
 
@@ -66,4 +68,22 @@ test("The zone fingerprint includes the mapping of names to transition data", (t
   const before = zoneFingerprint(root);
   fs.writeFileSync(index, "Z UTC\nZ New_York\nL New_York Alias\n");
   assert.notEqual(zoneFingerprint(root), before);
+});
+
+test("The Web engine honors time bindings even when the image refers to a page", (t) => {
+  const root = path.resolve(import.meta.dirname, "../../..");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zone-web-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "probe.ts"),
+    image = path.join(dir, "probe.zx");
+  const { requireCommand: run } = commands(root, process.env);
+  const { web } = timeProvider(root, run);
+  fs.writeFileSync(file, web.seed + 'native("html.document")();\n');
+  run(path.join(root, "build/ziran-compile"), ["source", file, "-o", image]);
+  const engine = { worker: "engine-worker", module: "native-module", whole: [] };
+  assert.deepEqual(webArguments(image, ["page"], engine), ["page", image]);
+  assert.deepEqual(
+    webArguments(image, ["page"], { ...engine, nativeBindings: web.engine }),
+    [engine.worker, image, engine.module]
+  );
 });

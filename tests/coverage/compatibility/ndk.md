@@ -1737,6 +1737,22 @@ The device program verifies each function address against the system library.
 Use `looper --use-moto PATH` with the same driver for an untimed comparison.
 Only matching device and guest runs with complete timings qualify for the report.
 
+## Android resource selection
+
+`python3 -B tests/coverage/compatibility/ndk_configmatch_reference.py` links
+`AConfiguration_match` and `AConfiguration_isBetterThan` on ARMv7. The 60
+filter checks cover exact qualifiers, dimension and SDK thresholds, locale,
+keyboard compatibility and density. The 55 ranking checks compare both
+argument orders, including ties and requests with no configuration. The
+[Android adapter](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/native/android/configuration.cpp)
+calls the first argument's comparison method. The physical run tests that
+ordering and [resource selection](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/libs/androidfw/ResourceTypes.cpp).
+
+Use `configmatch` with the system library driver described above. Allocation,
+field setup and cleanup receive no additional credit. The r28c header declares
+`AConfiguration_setScreenRound`, but the ARMv7 API 28 and 35 link stubs do
+not export it. The probe leaves the round-screen qualifier unset.
+
 ## Android expansion files
 
 `python3 -B tests/coverage/compatibility/ndk_obb_reference.py` checks ARMv7

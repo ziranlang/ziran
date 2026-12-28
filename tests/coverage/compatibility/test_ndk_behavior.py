@@ -16,6 +16,27 @@ class NdkProbes(unittest.TestCase):
         self.parser = argparse.ArgumentParser()
         behavior.add_probes(self.parser)
 
+    def test_configuration_selection_requires_matching_and_both_rank_directions(self):
+        import ndk_configmatch_reference as ref
+        import ndk_qualifiers
+        groups = ref.probe.groups()
+        self.assertEqual({key: len(cases) for key, cases in groups.items()}, {
+            'AConfiguration_match': 60, 'AConfiguration_isBetterThan': 55})
+        self.assertFalse(set(groups) & set(ndk_qualifiers.groups()))
+        self.assertEqual(ref.probe.LIBRARIES, dict.fromkeys(groups, 'libandroid.so'))
+        for body in groups['AConfiguration_isBetterThan'].values():
+            self.assertIn('AConfiguration_isBetterThan(a, b,', body)
+            self.assertIn('AConfiguration_isBetterThan(b, a,', body)
+        rows = [name + ' 1' * len(cases) for name, cases in groups.items()]
+        text = '\n'.join(rows)
+        self.assertEqual(ref.validate(text), 115)
+        with self.assertRaisesRegex(ValueError, 'country conflict'):
+            ref.validate(text.replace(' 1\n', ' 0\n'))
+        with self.assertRaisesRegex(ValueError, 'density 65534'):
+            ref.validate(text[:-1] + '0')
+        with self.assertRaises(ValueError):
+            ref.validate(rows[0])
+
     def test_obb_requires_complete_metadata_and_rejection_checks(self):
         import ndk_obb_reference as ref
         groups = ref.probe.groups()

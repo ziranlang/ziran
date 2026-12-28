@@ -14,13 +14,15 @@ COMPAT = HERE.parents[1] / 'coverage/compatibility'
 sys.path.insert(0, str(COMPAT))
 from native import inventory
 import ndk_behavior as behavior
+import ndk_configmatch_reference
 import ndk_looper_reference
 import ndk_mediaformat_reference
 import ndk_obb_reference
 import ndk_sharedmem_reference
 import ndk_targets as targets
 
-REFERENCES = {'mediaformat': ndk_mediaformat_reference, 'looper': ndk_looper_reference,
+REFERENCES = {'configmatch': ndk_configmatch_reference,
+              'mediaformat': ndk_mediaformat_reference, 'looper': ndk_looper_reference,
               'sharedmem': ndk_sharedmem_reference, 'obb': ndk_obb_reference}
 ARM = targets.ARM
 SAMPLES = 9

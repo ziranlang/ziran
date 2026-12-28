@@ -47,6 +47,7 @@ class NativeReports(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'set of measured NDK targets'):
             site_ndk.validate(dict(base, abis=[arm]))
         for probe, library in [(site_ndk.ndk_qualifiers, 'libandroid'),
+                               (site_ndk.ndk_configmatch, 'libandroid'),
                                (site_ndk.ndk_obb, 'libandroid'),
                                (site_ndk.ndk_looper, 'libandroid'),
                                (site_ndk.ndk_sharedmem, 'libandroid'),

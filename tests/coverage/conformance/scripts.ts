@@ -11,6 +11,7 @@ export type ScriptCase = {
   canBlock?: boolean;
   timerAgent?: boolean;
   collector?: boolean;
+  htmlDDA?: boolean;
   module?: boolean;
   dependencies?: Dependencies;
   resource?: boolean;
@@ -158,6 +159,12 @@ export function test262Count(output: string, async: boolean) {
   return value;
 }
 
+// A non-callable collection would let tests expecting TypeError pass for the
+// wrong reason. Test262 requires the zero-argument call to return null.
+export const checkDocumentAll = `if (!($262.IsHTMLDDA instanceof HTMLAllCollection) || $262.IsHTMLDDA() !== null) {
+  throw Error("Missing callable document.all");
+}\n`;
+
 export function scriptProgram(item: ScriptCase, helpers: string) {
   const text = helpers + item.source;
   // atomicsHelper binds getReport at setup. Fail closed if a test actually
@@ -177,7 +184,7 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
     : "";
   const host = /\$262|\\u/.test(text)
     ? `const $262 = {
-    ${agent}${collector}
+    ${agent}${collector}${item.htmlDDA ? "IsHTMLDDA: document.all," : ""}
     evalScript: eval,
     ${text.includes("$262.global") ? "global: globalThis," : ""}
     createRealm() {return {global: createRealm()};},
@@ -191,11 +198,12 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
   }
   ${item.includes?.includes("asyncHelpers.js") ? "globalThis.$DONE = $DONE;" : ""}`
     : "";
+  const documentCheck = item.htmlDDA ? checkDocumentAll : "";
   const before = item.collector ? "let __collected = false;\n" : "";
   const after = item.collector
     ? 'if (!__collected) throw Error("Missing Test262 collection");\n'
     : "";
-  const program = `${before}${host}\n${done}\n${helpers}\n${scriptBody(item)}\n${after}${item.async ? "" : "print(__checks);"}`;
+  const program = `${before}${host}\n${documentCheck}${done}\n${helpers}\n${scriptBody(item)}\n${after}${item.async ? "" : "print(__checks);"}`;
   // A module entry would impose strict grammar on every nested function.
   // Compile the complete noStrict program as a literal Function with its own
   // directive prologue. Graph entries need the module loader's import context.

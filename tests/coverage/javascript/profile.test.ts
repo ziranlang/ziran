@@ -210,13 +210,68 @@ test("pinned helpers count successful checks and require async completion", () =
       readFileSync(sample, "utf8")
     );
     assert.equal(cases.length, 1);
-    assert.equal(eligible, 53834);
+    assert.equal(eligible, 53876);
     assert.equal(
       eligible + (Object.values(excluded) as number[]).reduce((a, b) => a + b, 0),
       54293
     );
     assert.throws(() => scriptHarness(harness, ["absent.js"]), /Missing/);
     assert.throws(() => countedAssertions(""), /Unexpected/);
+    const documentCase = {
+      htmlDDA: true,
+      strict: true,
+      includes: [],
+      source: `assert.sameValue($262.IsHTMLDDA,document.all); assert.sameValue(typeof $262.IsHTMLDDA, "undefined"); assert.sameValue($262.IsHTMLDDA(),null);`
+    };
+    const documents = JSON.parse(
+      execFileSync(
+        process.execPath,
+        [path.join(import.meta.dirname, "document-all.ts")],
+        {
+          input: JSON.stringify({
+            harness,
+            cases: [
+              {
+                ...documentCase,
+                id: "object",
+                source: documentCase.source + " window.changed = true;"
+              },
+              {
+                ...documentCase,
+                id: "isolated",
+                async: true,
+                source: `assert.sameValue(window.changed,undefined); Promise.resolve().then(() => $DONE());`
+              },
+              { ...documentCase, id: "failed", source: "assert(false);" },
+              {
+                ...documentCase,
+                id: "duplicate",
+                async: true,
+                source: "$DONE(); Promise.resolve().then(() => $DONE());"
+              }
+            ]
+          }),
+          encoding: "utf8",
+          timeout: 30000
+        }
+      )
+    );
+    assert.deepEqual(documents.object, { count: 3 });
+    assert.deepEqual(documents.isolated, { count: 1 });
+    assert.match(documents.failed.error, /Test262Error/);
+    assert.match(documents.duplicate.error, /Repeated \$DONE/);
+    const target = scriptProgram(documentCase, scriptHarness(harness, [], "ziran"));
+    assert.match(target, /IsHTMLDDA: document\.all/);
+    assert.throws(() => vm.runInNewContext(target), /document is not defined/);
+    class HTMLAllCollection {}
+    assert.throws(
+      () =>
+        vm.runInNewContext(target, {
+          HTMLAllCollection,
+          document: { all: new HTMLAllCollection() }
+        }),
+      /is not a function/
+    );
     // Use a strict entry point with no receiver, just like a compiled module.
     // A helper must install its real exports and make them visible to tests.
     for (const [shell, binding] of Object.entries({

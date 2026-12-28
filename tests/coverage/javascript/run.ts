@@ -11,6 +11,7 @@ import { timeProvider, zoneFingerprint } from "./time-provider.ts";
 import { commands } from "./commands.ts";
 import { freezeWebEngine, freezeWorker } from "../freeze.ts";
 import { freezeNativeRuntime } from "../native.ts";
+import type { ScriptCase } from "../conformance/scripts.ts";
 import { prepareReference, type Result } from "../conformance/adapter.ts";
 
 type Inventory = {
@@ -153,6 +154,16 @@ export async function javascript(
     }
   }
   const references = prepareReference(root, { builtins, engine262 }, requireCommand);
+  const documents = corpus.cases.filter((item: ScriptCase) => item.htmlDDA);
+  if (documents.length) {
+    references.documentAll = JSON.parse(
+      requireCommand(
+        process.execPath,
+        [path.join(import.meta.dirname, "document-all.ts")],
+        JSON.stringify({ cases: documents, harness: corpus.harness })
+      )
+    );
+  }
   const library = probes.programs.length
     ? prepareLibrary(
         path.join(scratch, "javascript-api"),

@@ -29,7 +29,7 @@
   "features": [
     {
       "id": "test/annexB/built-ins/Array/from/iterator-method-emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/built-ins",
       "name": "annexB/built-ins/Array/from/iterator-method-emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/built-ins/Array/from/iterator-method-emulates-undefined.js"
     },
@@ -215,7 +215,7 @@
     },
     {
       "id": "test/annexB/built-ins/Object/is/emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/built-ins",
       "name": "annexB/built-ins/Object/is/emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/built-ins/Object/is/emulates-undefined.js"
     },
@@ -941,31 +941,31 @@
     },
     {
       "id": "test/annexB/built-ins/String/prototype/match/custom-matcher-emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/built-ins",
       "name": "annexB/built-ins/String/prototype/match/custom-matcher-emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/built-ins/String/prototype/match/custom-matcher-emulates-undefined.js"
     },
     {
       "id": "test/annexB/built-ins/String/prototype/matchAll/custom-matcher-emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/built-ins",
       "name": "annexB/built-ins/String/prototype/matchAll/custom-matcher-emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/built-ins/String/prototype/matchAll/custom-matcher-emulates-undefined.js"
     },
     {
       "id": "test/annexB/built-ins/String/prototype/replace/custom-replacer-emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/built-ins",
       "name": "annexB/built-ins/String/prototype/replace/custom-replacer-emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/built-ins/String/prototype/replace/custom-replacer-emulates-undefined.js"
     },
     {
       "id": "test/annexB/built-ins/String/prototype/replaceAll/custom-replacer-emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/built-ins",
       "name": "annexB/built-ins/String/prototype/replaceAll/custom-replacer-emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/built-ins/String/prototype/replaceAll/custom-replacer-emulates-undefined.js"
     },
     {
       "id": "test/annexB/built-ins/String/prototype/search/custom-searcher-emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/built-ins",
       "name": "annexB/built-ins/String/prototype/search/custom-searcher-emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/built-ins/String/prototype/search/custom-searcher-emulates-undefined.js"
     },
@@ -1007,7 +1007,7 @@
     },
     {
       "id": "test/annexB/built-ins/String/prototype/split/custom-splitter-emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/built-ins",
       "name": "annexB/built-ins/String/prototype/split/custom-splitter-emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/built-ins/String/prototype/split/custom-splitter-emulates-undefined.js"
     },
@@ -1259,7 +1259,7 @@
     },
     {
       "id": "test/annexB/built-ins/TypedArrayConstructors/from/iterator-method-emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/built-ins",
       "name": "annexB/built-ins/TypedArrayConstructors/from/iterator-method-emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/built-ins/TypedArrayConstructors/from/iterator-method-emulates-undefined.js"
     },
@@ -4337,13 +4337,13 @@
     },
     {
       "id": "test/annexB/language/expressions/assignment/dstr/array-pattern-emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/expressions/assignment/dstr/array-pattern-emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/expressions/assignment/dstr/array-pattern-emulates-undefined.js"
     },
     {
       "id": "test/annexB/language/expressions/assignment/dstr/object-pattern-emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/expressions/assignment/dstr/object-pattern-emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/expressions/assignment/dstr/object-pattern-emulates-undefined.js"
     },
@@ -4391,73 +4391,73 @@
     },
     {
       "id": "test/annexB/language/expressions/coalesce/emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/expressions/coalesce/emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/expressions/coalesce/emulates-undefined.js"
     },
     {
       "id": "test/annexB/language/expressions/conditional/emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/expressions/conditional/emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/expressions/conditional/emulates-undefined.js"
     },
     {
       "id": "test/annexB/language/expressions/does-not-equals/emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/expressions/does-not-equals/emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/expressions/does-not-equals/emulates-undefined.js"
     },
     {
       "id": "test/annexB/language/expressions/equals/emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/expressions/equals/emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/expressions/equals/emulates-undefined.js"
     },
     {
       "id": "test/annexB/language/expressions/logical-and/emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/expressions/logical-and/emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/expressions/logical-and/emulates-undefined.js"
     },
     {
       "id": "test/annexB/language/expressions/logical-assignment/emulates-undefined-and.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/expressions/logical-assignment/emulates-undefined-and.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/expressions/logical-assignment/emulates-undefined-and.js"
     },
     {
       "id": "test/annexB/language/expressions/logical-assignment/emulates-undefined-coalesce.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/expressions/logical-assignment/emulates-undefined-coalesce.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/expressions/logical-assignment/emulates-undefined-coalesce.js"
     },
     {
       "id": "test/annexB/language/expressions/logical-assignment/emulates-undefined-or.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/expressions/logical-assignment/emulates-undefined-or.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/expressions/logical-assignment/emulates-undefined-or.js"
     },
     {
       "id": "test/annexB/language/expressions/logical-not/emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/expressions/logical-not/emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/expressions/logical-not/emulates-undefined.js"
     },
     {
       "id": "test/annexB/language/expressions/logical-or/emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/expressions/logical-or/emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/expressions/logical-or/emulates-undefined.js"
     },
     {
       "id": "test/annexB/language/expressions/strict-does-not-equals/emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/expressions/strict-does-not-equals/emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/expressions/strict-does-not-equals/emulates-undefined.js"
     },
     {
       "id": "test/annexB/language/expressions/strict-equals/emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/expressions/strict-equals/emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/expressions/strict-equals/emulates-undefined.js"
     },
@@ -4475,19 +4475,19 @@
     },
     {
       "id": "test/annexB/language/expressions/typeof/emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/expressions/typeof/emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/expressions/typeof/emulates-undefined.js"
     },
     {
       "id": "test/annexB/language/expressions/yield/star-iterable-return-emulates-undefined-throws-when-called.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/expressions/yield/star-iterable-return-emulates-undefined-throws-when-called.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/expressions/yield/star-iterable-return-emulates-undefined-throws-when-called.js"
     },
     {
       "id": "test/annexB/language/expressions/yield/star-iterable-throw-emulates-undefined-throws-when-called.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/expressions/yield/star-iterable-throw-emulates-undefined-throws-when-called.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/expressions/yield/star-iterable-throw-emulates-undefined-throws-when-called.js"
     },
@@ -6413,31 +6413,31 @@
     },
     {
       "id": "test/annexB/language/statements/class/subclass/superclass-emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/statements/class/subclass/superclass-emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/statements/class/subclass/superclass-emulates-undefined.js"
     },
     {
       "id": "test/annexB/language/statements/class/subclass/superclass-prototype-emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/statements/class/subclass/superclass-prototype-emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/statements/class/subclass/superclass-prototype-emulates-undefined.js"
     },
     {
       "id": "test/annexB/language/statements/const/dstr/array-pattern-emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/statements/const/dstr/array-pattern-emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/statements/const/dstr/array-pattern-emulates-undefined.js"
     },
     {
       "id": "test/annexB/language/statements/const/dstr/object-pattern-emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/statements/const/dstr/object-pattern-emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/statements/const/dstr/object-pattern-emulates-undefined.js"
     },
     {
       "id": "test/annexB/language/statements/for-await-of/iterator-close-return-emulates-undefined-throws-when-called.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/statements/for-await-of/iterator-close-return-emulates-undefined-throws-when-called.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/statements/for-await-of/iterator-close-return-emulates-undefined-throws-when-called.js"
     },
@@ -6485,19 +6485,19 @@
     },
     {
       "id": "test/annexB/language/statements/for-of/iterator-close-return-emulates-undefined-throws-when-called.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/statements/for-of/iterator-close-return-emulates-undefined-throws-when-called.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/statements/for-of/iterator-close-return-emulates-undefined-throws-when-called.js"
     },
     {
       "id": "test/annexB/language/statements/function/default-parameters-emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/statements/function/default-parameters-emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/statements/function/default-parameters-emulates-undefined.js"
     },
     {
       "id": "test/annexB/language/statements/if/emulated-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/statements/if/emulated-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/statements/if/emulated-undefined.js"
     },
@@ -6509,7 +6509,7 @@
     },
     {
       "id": "test/annexB/language/statements/switch/emulates-undefined.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/statements/switch/emulates-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/statements/switch/emulates-undefined.js"
     },
@@ -318659,7 +318659,7 @@
     },
     {
       "id": "test/staging/sm/Iterator/prototype/every/coerce-result-to-boolean.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/Iterator/prototype/every/coerce-result-to-boolean.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/Iterator/prototype/every/coerce-result-to-boolean.js"
     },
@@ -318737,7 +318737,7 @@
     },
     {
       "id": "test/staging/sm/Iterator/prototype/filter/coerce-result-to-boolean.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/Iterator/prototype/filter/coerce-result-to-boolean.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/Iterator/prototype/filter/coerce-result-to-boolean.js"
     },
@@ -318761,7 +318761,7 @@
     },
     {
       "id": "test/staging/sm/Iterator/prototype/find/coerce-result-to-boolean.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/Iterator/prototype/find/coerce-result-to-boolean.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/Iterator/prototype/find/coerce-result-to-boolean.js"
     },
@@ -319337,7 +319337,7 @@
     },
     {
       "id": "test/staging/sm/Iterator/prototype/some/coerce-result-to-boolean.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/Iterator/prototype/some/coerce-result-to-boolean.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/Iterator/prototype/some/coerce-result-to-boolean.js"
     },
@@ -320393,7 +320393,7 @@
     },
     {
       "id": "test/staging/sm/Reflect/defineProperty.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/Reflect/defineProperty.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/Reflect/defineProperty.js"
     },
@@ -323057,7 +323057,7 @@
     },
     {
       "id": "test/staging/sm/expressions/nullish-coalescing.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/expressions/nullish-coalescing.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/expressions/nullish-coalescing.js"
     },
@@ -323771,7 +323771,7 @@
     },
     {
       "id": "test/staging/sm/generators/yield-star-throw-htmldda.js",
-      "category": "Outside adapter",
+      "category": "staging/sm",
       "name": "staging/sm/generators/yield-star-throw-htmldda.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/staging/sm/generators/yield-star-throw-htmldda.js"
     },
@@ -405676,10 +405676,10 @@
     {
       "id": "excluded-1",
       "category": "Adapter exclusions",
-      "name": "165 Test262 files",
+      "name": "123 Test262 files",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/",
       "reason": "Requires a specialized host",
-      "count": 165
+      "count": 123
     }
   ]
 }

@@ -29,6 +29,15 @@ def classify(name, source):
             return {'includes': data['includes'], 'strict': 'noStrict' not in flags,
                     'async': False, 'collector': True}
         return 'Requires a specialized host'
+    # Only HTML documents provide the exotic object required by Annex B.
+    if 'IsHTMLDDA' in data['features']:
+        if (flags <= {'async', 'onlyStrict'} and not data['negative']
+                and not (data['features'] - {'IsHTMLDDA'}) & SKIPPED
+                and '$262.IsHTMLDDA' in source and '$262' not in source.replace('$262.IsHTMLDDA', '')
+                and 'atomicsHelper.js' not in data['includes']):
+            return {'includes': data['includes'], 'strict': True, 'async': 'async' in flags,
+                    'htmlDDA': True}
+        return 'Requires a specialized host'
     # The isolated Node and Linux processes permit blocking Atomics.wait.
     # A non-blocking agent and a multi-agent host are distinct requirements.
     if flags & (SKIPPED - {'CanBlockIsTrue'}) or data['features'] & SKIPPED:

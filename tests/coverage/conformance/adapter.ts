@@ -44,6 +44,7 @@ export type References = {
   jsc: string;
   builtins: string;
   engine262: string;
+  documentAll?: Record<string, { count: number } | { error: string }>;
 };
 type Adapter = {
   scratch: string;
@@ -261,6 +262,21 @@ export function runtimeAdapter({
     const engines: Engine[] = [];
     if (!upstream) {
       engines.push([undefined, process.execPath, node, 5000]);
+    } else if (item.htmlDDA) {
+      const result = references.documentAll?.[id];
+      if (
+        result &&
+        "count" in result &&
+        Number.isSafeInteger(result.count) &&
+        result.count >= 0
+      ) {
+        expected = String(result.count);
+        reference = "chromium";
+      } else {
+        referenceErrors.push(
+          result && "error" in result ? result.error : "Missing document.all reference"
+        );
+      }
     } else if (item.raw) {
       engines.push([
         undefined,

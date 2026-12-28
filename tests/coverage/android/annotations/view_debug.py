@@ -3,7 +3,7 @@
 from pathlib import Path
 import tempfile
 
-from runtime_annotations import HERE, compile_probe, execute, expected_calls, run
+from annotation_checks import HERE, compile_probe, execute, expected_calls, run
 
 PROBE = 'ViewDebugProbe'
 PREFIX = 'android/view/ViewDebug$'

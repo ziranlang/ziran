@@ -153,6 +153,12 @@ integrity without exercising APIs or adding passing credit.
   The probe checks deprecation defaults, retention, target order, repeatable
   containers and parameter types. ZX rejects the nested annotation declaration,
   so these results are reference-only.
+- `python3 -B tests/coverage/android/annotations/source_annotations.py` reads
+  the remaining six annotation elements during `javac` processing. It checks
+  class and field values for `SuppressLint`, `TargetApi`, `SuppressWarnings`
+  and `Generated`. Only the first two should survive in the class file as
+  runtime-invisible annotations. These 12 calls test compiler behavior.
+  They earn no runtime coverage credit.
 - Reference access failures stay untested. Ziran compilation or execution
   failures fail the affected entries. All other APIs remain untested.
 - The compiler and runtimes use a fixed set of headers and SDK imports for the

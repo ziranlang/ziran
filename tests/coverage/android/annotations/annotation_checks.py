@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import zipfile
+from urllib.parse import unquote, urlsplit
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -35,10 +36,15 @@ def compile_probe(root, jar, loader, probe, expected):
     subprocess.run([*javac, '--release', '21', loader], check=True)
     subprocess.run([*javac, '-source', '8', '-target', '8', '-Xlint:-options', '-bootclasspath', jar,
                     HERE / (probe + '.java')], check=True)
+    check_calls(root, probe, 'main', expected)
+
+
+def check_calls(root, probe, method_name, expected):
     code = subprocess.check_output(['javap', '-J-XX:ActiveProcessorCount=1', '-J-Xmx96m',
                                     '-c', '-classpath', root, probe], text=True, cwd=root)
     calls = Counter()
-    for line in code.partition('public static void main(')[2].splitlines():
+    body = code.partition(f'public static void {method_name}(')[2].partition('\n\n')[0]
+    for line in body.splitlines():
         if 'invokeinterface' in line:
             m = re.search(r'// InterfaceMethod ([^ ]+)\.([^.:]+):([^ ]+)$', line)
             if not m:
@@ -53,3 +59,25 @@ def execute(root, command, probe, expected):
     result = subprocess.check_output(command, text=True, cwd=root, timeout=15)
     if result != 'true\n' * len(expected):
         raise ValueError(f'Unexpected {probe} annotation results: ' + result)
+
+
+def check_origins(stream, origins):
+    wanted = {key.replace('/', '.'): path.resolve() for key, path in origins.items()}
+    loaded = set()
+    for line in stream:
+        name, _, source = line.rstrip().partition(' source: ')
+        if name not in wanted:
+            continue
+        uri = urlsplit(source)
+        if uri.scheme == 'file' and not (uri.netloc or uri.query or uri.fragment):
+            path = Path(unquote(uri.path))
+        elif source.startswith('/') and wanted[name].is_dir():
+            # HotSpot reports boot module patches as plain directory paths.
+            path = Path(source)
+        else:
+            raise ValueError(f'Invalid SDK origin for {name}: {source}')
+        if not path.is_absolute() or path.resolve() != wanted[name]:
+            raise ValueError(f'Wrong SDK origin for {name}: {source}')
+        loaded.add(name)
+    if loaded != wanted.keys():
+        raise ValueError(f'Missing SDK origins: {wanted.keys() - loaded}')

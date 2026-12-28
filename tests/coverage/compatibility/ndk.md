@@ -949,6 +949,19 @@ read-write anonymous and file mappings, including retained inodes,
 page rounding, holes, growth, relocation, discard and error reporting.
 They do not test shared mappings or access to unmapped or protected bytes.
 
+## Page protection and locking references
+
+`python3 -B tests/coverage/compatibility/ndk_pages.py` runs 23 checks for
+`mincore`, `mprotect`, `mlock`, `mlock2`, `munlock`, `mlockall` and `munlockall`.
+It needs a kernel with on-fault locking and a lock allowance of at least
+three pages. The probe uses private anonymous mappings in its own process.
+Pipe transfers test both ends of a protected page. Residency vectors track
+individual pages, and discard attempts distinguish locked pages from pages
+that are merely resident. The probe also checks partial unlocks, holes and
+cancellation of future locks. Both x86 references passed. ARMv7 was linked
+only. ZX compilation stops at `mincore`, so these checks remain untimed
+and outside published coverage.
+
 ## Process interval timers
 
 `--intervals` runs 47 checks on `getitimer`, `setitimer` and `alarm`.

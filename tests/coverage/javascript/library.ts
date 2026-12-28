@@ -11,6 +11,7 @@ import { documentStreams } from "./document-streams.ts";
 import { documents } from "./document.ts";
 import { attributes, extraReflection } from "./attributes.ts";
 import { requests } from "./requests.ts";
+import { xmlHttpRequests } from "./xml-http-request.ts";
 import { canvas, canvasTransfers } from "./canvas.ts";
 import { fileReaders } from "./file-reader.ts";
 import { messaging } from "./messaging.ts";
@@ -102,6 +103,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   pageListeners(probes);
   canvasTransfers(probes);
   requests(probes);
+  xmlHttpRequests(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

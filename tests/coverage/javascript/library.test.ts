@@ -969,3 +969,28 @@ test("WebSocket construction errors and state constants use browser observations
     "WebSocket.CLOSED"
   ]);
 });
+
+test("XMLHttpRequest checks cover each inventory member in a fresh browser program", () => {
+  const inventory = JSON.parse(
+    fs.readFileSync(new URL("inventory.json", import.meta.url), "utf8")
+  );
+  const names = inventory.features
+    .map(({ id }: { id: string }) => id)
+    .filter((id: string) => id.startsWith("library/XMLHttpRequest"));
+  const selected = new Set<string>(names.map((id: string) => `api/run-${id.slice(8)}`));
+  const { programs } = libraryProbes(1, selected);
+  assert.equal(programs.length, 51);
+  assert.deepEqual(programs.map((p) => p.feature).sort(), names.sort());
+  for (const program of programs) {
+    assert.ok(program.browser);
+    assert.match(program.source, /new X\(\)/);
+    assert.doesNotMatch(program.source, /https?:\/\//);
+  }
+  const source = (key: string) =>
+    programs.find((p) => p.feature === `library/XMLHttpRequest${key}`)!.source;
+  assert.match(source(".responseXML"), /documentElement/);
+  assert.match(source(".readyState"), /await done/);
+  assert.match(source(".abort"), /x.send\(\);x.abort\(\)/);
+  assert.match(source("EventTargetEventMap.timeout"), /once:true/);
+  assert.match(source("Upload.removeEventListener"), /removeEventListener/);
+});

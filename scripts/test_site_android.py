@@ -142,6 +142,21 @@ class AndroidShards(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'function interface'):
                     site_android.check_functions(dict(probe, module_functions=wrong), measurement)
 
+    def test_recorded_callback_and_class_checks_require_their_inputs(self):
+        report = site_android.read_report()
+        inputs = report['measurement']['android_inputs']
+        for path in ('callbacks/generate.py', 'callbacks/verify.ts', 'callbacks/dispatch_reference.py'):
+            original = inputs.pop(path)
+            with self.assertRaisesRegex(ValueError, 'callback verifier input'):
+                site_android.check_evidence(report)
+            inputs[path] = original
+        artifacts = report['measurement']['artifacts']
+        patches = [key for key in artifacts if key.startswith('isolated/')]
+        self.assertEqual(len(patches), 23)
+        artifacts[patches[0]] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'isolated Android class'):
+            site_android.check_evidence(report)
+
     def test_evidence_preserves_inventory_and_batch_boundaries(self):
         report = site_android.read_report()
         row = next(item for item in report['results'] if item['status'] == 'untested')

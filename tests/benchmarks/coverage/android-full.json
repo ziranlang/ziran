@@ -20,7 +20,7 @@
   "reference": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
   "metric": "Sum of launch-to-exit times including stdout over all selected batches, one warmup and nine rotating rounds per batch",
   "total": 99518,
-  "verified": 36748,
+  "verified": 36772,
   "batches": [
     {
       "id": "AndroidBatch0",
@@ -356,72 +356,77 @@
     },
     {
       "id": "AndroidBatch65",
-      "sha256": "9cef73f80b22825ce4343cd45f290e304400cf6d5dcf96d88af947666a2caf7c",
+      "sha256": "6071ee30877cfb79b39eaf8fe46ff5049599dbdc33077595ba6b6364c6d17458",
       "count": 320
     },
     {
       "id": "AndroidBatch66",
-      "sha256": "384413535418b50aec42d174df631df4501f1546ebba3979108dcd386734380e",
+      "sha256": "d18dd9d96cc96ce13ef1e2afa0094716c0d747a05e78732df99ee77ce7828bc1",
       "count": 320
     },
     {
       "id": "AndroidBatch67",
-      "sha256": "f8392efb5673cdc6795316e44242cbcb423a2ce97afeb43e39bd83008bef70b3",
-      "count": 100
+      "sha256": "78105bdda07ee5379a7125aa88c58ee97f9a2305f7e3fb686b1ef85964016dd1",
+      "count": 101
     },
     {
       "id": "AndroidBatch68",
-      "sha256": "e5c29b481d1c40cb34ace1386a3b5f4e82efec2ec6a0e2632e7a8241a35a9ccf",
-      "count": 144
+      "sha256": "cf146d85946a6ba185dc77970072d914ac62325600c5f95dafa7159615d7be55",
+      "count": 23
     },
     {
       "id": "AndroidBatch69",
-      "sha256": "69e2b975c5390891902780ca6d2e294a31ea3b4dfe8718ff453616246e70742b",
+      "sha256": "d060ed3638185b183d390ab1048fb14a8f53dfd52f5a08a5c259a020fcc1cac6",
       "count": 144
     },
     {
       "id": "AndroidBatch70",
-      "sha256": "e3e34d8ce72a5c90f4c0012db295d7e0f0f1e0246c65246c86f651c6fe0a499e",
+      "sha256": "a645a28bdc53de93dc3650bd8ca83822168b164eabd4e70c8615d343f17acb43",
       "count": 144
     },
     {
       "id": "AndroidBatch71",
-      "sha256": "4a4348a7920155c9569f8228f72fda044bcab10c6dc2b794628afae4fd31b297",
+      "sha256": "73af604c65e139b1ed815e2b985f851258546662aeb13f285fe84a822a5040ec",
       "count": 144
     },
     {
       "id": "AndroidBatch72",
-      "sha256": "6aba00b7057941a6520f5b8f9731c77c843c4622ce83b87ea252020be17d0d0b",
+      "sha256": "28d864821afea9d313365dc2075563e2e1b65bb77a9744152c15bf20b8dc1c7a",
       "count": 144
     },
     {
       "id": "AndroidBatch73",
-      "sha256": "2c5beb1dcbc61e6055928bba3cda591cf4d993a513640dc2affbf2d676ee1c20",
+      "sha256": "094e2facc17b829958bdd86a394d9269b25b21da217cb8f22d5ff6fa2a3a433d",
       "count": 144
     },
     {
       "id": "AndroidBatch74",
-      "sha256": "32dabf5cbeb7200d866fab2f102a8d09a6b49a1d1cec612e1f97553568c18189",
-      "count": 52
-    },
-    {
-      "id": "AndroidBatch75",
-      "sha256": "fe7cd524545705e1ed32fa535b3b4b9534caadbd3bc8eb094c7438ed546293a8",
+      "sha256": "6e39d96aa355394c6922c1ec824b32aee54babc60c1cb54b7447e8da910b92b7",
       "count": 144
     },
     {
+      "id": "AndroidBatch75",
+      "sha256": "8baed6995414ee88cdea38983824f85b27100052aa8e0b06639bbeb9d08d912f",
+      "count": 52
+    },
+    {
       "id": "AndroidBatch76",
-      "sha256": "c8099f8f7acd60d6eb6a7d63893cfa48aafd1f029202ef7e8a51b7c25571136e",
+      "sha256": "0956c3447cb148f5c6149f50040ada08d9b7d62a3a6e9cd4aebc4ce58747f0dc",
       "count": 144
     },
     {
       "id": "AndroidBatch77",
-      "sha256": "c0cc012dd54c89666cb7b40748fc1e30ea895425e7831bba69065b2a25894f7a",
+      "sha256": "5565068c43478637fae2f68a08743283bd89fba4e7ca3afc8bd9a810968c8907",
       "count": 144
     },
     {
       "id": "AndroidBatch78",
-      "sha256": "0053c510fae21cc1269304ba8a42eed7b0ef3f92c792057fb75efe6edabc5a9b",
+      "sha256": "bae81d433ec49b9754464910dc5185b899f0cdca78aaa513dc5e4172e825cbe3",
+      "count": 144
+    },
+    {
+      "id": "AndroidBatch79",
+      "sha256": "fbd0245bcde9a954fba2e2c023f17f5323cca9e670cb0e059fdb7e5402e907ba",
       "count": 143
     },
     {
@@ -730,80 +735,105 @@
       "count": 47
     }
   ],
-  "capture_sha256": "a9ea47f7f8f25c6950b0d4e8c013f0c4e7180be4a418470600a5515636dfeec7",
-  "frozen_imports_sha256": "5622d3d401adfd48f024c07b003f67c85b023cf8c1414ed67321e6c23c398f18",
+  "capture_sha256": "38f5e077703419c976b98408c58f64e6bfec2aa3efd18487ea0c9b95186c5f33",
+  "frozen_imports_sha256": "ff29a51ec773c4b65f63fb2d22e03a83ce3e306d9d7154c5454ea89b4c22f2ed",
   "android_inputs": {
-    "behavior.ts": "ac21a12e5b7486d922a84ba803fb8968c2076e018bcdc1033d9b1eb6a46edddd",
-    "constants.py": "778fcb0cee4b097454740f343ffb3488a6ddede4af2b8193e93e3f27ce8aead1",
+    "behavior.ts": "fe5eaf904110dd8759e7e4b6f47552f0ddf5c05c55f92cfb18e8b5a9457aa464",
+    "constants.py": "b840f96fbf078b1086c27efd0537a959d742ef88357175317dd46197e674da61",
     "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
     "run.py": "d1c63e8c87e89ee44630c48d9b8ef23372607b6574c68e7d193ab89ed7c4ca8e",
     "SdkProbeLoader.java": "4dba454d95f625c1383dff29c9db36a3c8f72e5e7ed8ffe0ba97da374490d499",
-    "java-types/java_types.py": "53a142c66d061e5707d4fd000881d13e2b047365df9b6a2ce0613e892ec0d7c4",
+    "java-types/java_types.py": "4aab679f2e3d440e0f5a25533ddddfc91993f93fada058cc993b48048c006716",
     "java-types/functions.py": "e8af18903afce151da39a028cb7a39faade82473df0035fb4f399e632378fe70",
-    "java-types/bootstrap.py": "d0a2f7bee412d155890199f90ccc96284bf8d54d53f290359668ddf7aaf1a687",
-    "java-types/JavaTypeLoader.java": "51dd58f2f479cbe6be1dc87a82317f7e55d8ae6e3196a4f190329e916da14b32",
-    "callbacks/generate.py": "73b52271ee6c69e7ea02efc9df3d4756bd4acb35e4273c81bf4e60e9993c0854",
+    "java-types/bootstrap.py": "24ba1b95cdb325e8c0208f8e283c6dc5f1452278dc408797255ee650ca9f980d",
+    "java-types/JavaTypeLoader.java": "51814e451ac21b31b19c79ad3cb6d0d9b59f9c2a62cf3a95aafcb4f4dcb125a4",
+    "callbacks/generate.py": "bdb02d04649d8f90c1bc59eba8e5e24a2a8bf8893e56a14cbda89bea39fdaff7",
+    "callbacks/verify.ts": "e9e3d658e50662f5acf5700f96ae29957121f2dc173d89a69053ccf98b4ba9b0",
+    "callbacks/dispatch_reference.py": "d0ec61eca3f2e6338432a408b09941b85392ce738bfb9049323b47dd6de42ba1",
     "BleHeartRate.java": "403f17515fc76f1ff8eece728b9fef791bcfacf89de03b15ca4294aa8c7e6217"
   },
   "enum_sdk": "android-37.0",
   "artifacts": {
-    "compiler": "ce15579ad8077f0f46093922ba20638b9fdfa227a5bd7af0eb8c91cf3051d48b",
-    "runner": "32dc0105c864abe11879ab211f8bbb5023ae174acf58f4bccabd9d33a90a33aa",
-    "worker": "61ece4478969dba9da77871723a898b864aca568e27337b5d7ed0e0a86a81b84",
-    "native_runtime": "5ff317324aba98d44ab819761532e96af0a5c622d1e47d8ffffc43e95ff378c6",
-    "native_headers": "37f7123bb6f08f74b1e34e9e49577d5c6c335bd4a351f3cc024588fe3133bda6",
-    "reference": "c3770acd07f7d602e250c1726398a9b94b25543642cd02ef1ffeb9525d9d4527"
+    "compiler": "766086b9f36f3d3173ad622aa07870bd41059a2e3bc8b565160eb67bbd1b2be7",
+    "runner": "994ea8144552287439aae579de78a053da02ab43ceeccafac20a4e30514d8001",
+    "worker": "518ff756535053a8d2d3c39642e2f5fdf6c698a76abc21ac4c40df4f91e0210c",
+    "native_runtime": "4908a7f06c7868a2d1112596d42ece46dc4d4824031d5732350c69b5936d749e",
+    "native_headers": "c44195b5f68db35b705c1758cdb30fccfd23b93d5d06cbd87aa9d40663601df8",
+    "isolated/java.base/java/io/ByteArrayInputStream.class": "296be5926135aec3d622bc975645f7e8c5e9ce93e1e5e7608a5288b2fd882b6e",
+    "isolated/java.base/java/io/RandomAccessFile.class": "a9ee16aa4041218cc293aef8a97c96cd94823e02af9e5e0e669eb8be6d2c6ca8",
+    "isolated/java.base/java/lang/Iterable.class": "ad5059d53f967e757bfdc8b09f1cfffd8e096ce455b733a21a2f0540a523149d",
+    "isolated/java.base/java/lang/StringBuffer.class": "629b884f9736f048bc2a12517e37838374cf1c342cf82b964be8697f247d8333",
+    "isolated/java.base/java/lang/VirtualMachineError.class": "185770d5a2efad425b799b675c9b53fd70318714f5a2d3f204d5ba547af795ac",
+    "isolated/java.base/java/lang/invoke/MutableCallSite.class": "b980dc4a79d91f200e02e89bb19adbdb32a280b3a8284d61a39cf32bd84db1dd",
+    "isolated/java.base/java/lang/invoke/VolatileCallSite.class": "c1717e71639b6c8188ce5ae6d91d8eaa031e82164e0668277b2f061ddd23b0d6",
+    "isolated/java.base/java/nio/LongBuffer.class": "e2c2eb92f072d973e71fd9a05fbe2d0d3b144a2b95a9bf062ae4e115d78a1c42",
+    "isolated/java.base/java/nio/MappedByteBuffer.class": "63650766417a6a13dc13390a3fbab0921c7ba5210f8a774ee39431f2e257bdc4",
+    "isolated/java.base/java/nio/channels/Channels.class": "58cdb51755eb2ac46f42e86ca7519ba9dd719b131ed114b6d4c4b4c85533d7ad",
+    "isolated/java.base/java/nio/channels/FileChannel.class": "e0dbd5af85d9a7231d0d4cc21e0808ec36063cab84b13a645c0c1479f3b27c26",
+    "isolated/java.base/java/nio/channels/spi/AbstractInterruptibleChannel.class": "c4761b691d19b868b746fa602650c76b97bfe69356c7b4272a339c886342d8c7",
+    "isolated/java.base/java/nio/file/FileVisitOption.class": "7453b6982e829e43e510bf7e0a3f40084d9a9e04a71ffc766dfb216dcef89321",
+    "isolated/java.base/java/nio/file/LinkOption.class": "4a9cb6662eb94a2ba48fec3617db168d7ab83de89cccd3d9abf296bd97783633",
+    "isolated/java.base/java/nio/file/StandardOpenOption.class": "90fb84ea58fda97788a4ae3611b98bad59c9c124b0a698cdc1159b3ec4624117",
+    "isolated/java.base/java/nio/file/attribute/FileTime.class": "7f7b1d580e2eeb489bbe56fa04dac7d126aa276a104ae357baf893c2ad2e94a7",
+    "isolated/java.base/java/util/concurrent/TimeUnit.class": "742ee0bb94bd2737cd198f4f016df0f77542a75952a519ce6818a7aa79deb00d",
+    "isolated/java.base/java/util/concurrent/atomic/AtomicLong.class": "5542c4e64c1bffa03e4dc8aea09a75fe15d4b59906c4e15feee2153ac32b7b3b",
+    "isolated/java.base/java/util/concurrent/locks/LockSupport.class": "fb609ce236e7d42bb9a68abd2b6792e1a19840d8e5584404349b582f8dcc057e",
+    "isolated/java.base/java/util/zip/Inflater.class": "4e013ee09516d7f160e31e3bcd39bcfa543cb30334692177c06c98d452d5b025",
+    "isolated/java.base/java/util/zip/InflaterInputStream.class": "19f9ccbbcb8d9b8795481da582f53166c272c0914eb31e3d66bda69e5703dfea",
+    "isolated/java.base/java/util/zip/ZipEntry.class": "a677aad201f49cb7fbce99a0518c90697a520c44a7a46148e5ed4002a76aee94",
+    "isolated/java.base/java/util/zip/ZipFile.class": "58d00653ffd089e5e21caa1c1316fda81716e2bd74ac1c78f6ebb0b2cf447521",
+    "reference": "1442c85c6628a0d6d091d02ff2a1625ecc54094a59ff076db79339907af656ec"
   },
   "samples_ns": {
     "reference": [
-      49253581656,
-      51587348419,
-      51360882267,
-      51168277459,
-      47639526376,
-      53121121937,
-      47764254104,
-      49716965190,
-      53394044526
+      54639094451,
+      55630511046,
+      55607304656,
+      54671589209,
+      54671301442,
+      54913497272,
+      54734907079,
+      54794532486,
+      54664744822
     ],
     "zx": [
-      3151462625,
-      518358139,
-      577443518,
-      564076607,
-      575893967,
-      527069752,
-      572323894,
-      566137786,
-      577355797
+      573247809,
+      484832027,
+      562555049,
+      566955683,
+      576079740,
+      484404534,
+      567371197,
+      553466772,
+      562982648
     ],
     "portable": [
-      10710248703,
-      10473055242,
-      10436402304,
-      10410480048,
-      10459403461,
-      10459582049,
-      10491622949,
-      10343739949,
-      10476756183
+      18180731444,
+      18074967048,
+      18213181258,
+      18089074407,
+      18002044703,
+      18001986947,
+      18385826955,
+      18226774886,
+      18195902301
     ],
     "native": [
-      691128973,
-      700192036,
-      691630342,
-      654644972,
-      1017442457,
-      688321438,
-      694635112,
-      626070303,
-      1129296546
+      683327930,
+      698312149,
+      677936553,
+      603984579,
+      680881189,
+      680916764,
+      686412181,
+      616168288,
+      685508395
     ]
   },
   "median_ns": {
-    "reference": 51168277459,
-    "zx": 572323894,
-    "portable": 10459582049,
-    "native": 691630342
+    "reference": 54734907079,
+    "zx": 562982648,
+    "portable": 18180731444,
+    "native": 680916764
   }
 }

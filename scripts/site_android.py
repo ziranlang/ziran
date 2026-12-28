@@ -204,6 +204,11 @@ def check_evidence(report):
         raise ValueError('Android inventory differs from the pinned API entries')
 
     check_dispatch(report['probes'])
+    if any('callbacks' in p and 'module_functions' not in p for p in report['probes']):
+        inputs = report['measurement']['android_inputs']
+        for path in ('callbacks/generate.py', 'callbacks/verify.ts', 'callbacks/dispatch_reference.py'):
+            if not re.fullmatch(r'[0-9a-f]{64}', inputs.get(path, '')):
+                raise ValueError(f'Missing Android callback verifier input {path}')
     check_isolated(report['probes'], report['measurement']['artifacts'])
     # Callback classes emit one boolean per dispatch. Other programs index each line. The
     # recorded hash is over the ordered list of per-program stdout strings.

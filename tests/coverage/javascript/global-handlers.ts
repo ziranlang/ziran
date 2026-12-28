@@ -26,13 +26,20 @@ export function globalHandlers(p: Probes) {
   const { run } = browserProbes(p);
   for (const type of types) {
     const key = `on${type.toLowerCase()}`;
+    const binding = ["click", "pageshow", "webkitAnimationStart", "wheel"].includes(
+      type
+    )
+      ? `print(${key}===null);${key}=listener;window.dispatchEvent(ev);print(hits,window.${key}===listener);
+        {const ${key}="local";print(${key},window.${key}===listener);}
+        ${key}=null;print(window.${key}===null);`
+      : "";
     run(
       key,
       `let hits=0;const ev=new Event("${type}");
       const listener=(event:Event|string)=>{hits++;print(event===ev,ev.currentTarget===window);};
       globalThis.${key}=()=>{hits+=10;};globalThis.${key}=listener;
       print(window.${key}===listener);window.dispatchEvent(ev);print(hits);
-      globalThis.${key}=null;window.dispatchEvent(ev);print(hits,window.${key}===null);`
+      globalThis.${key}=null;window.dispatchEvent(ev);print(hits,window.${key}===null);${binding}`
     );
   }
 }

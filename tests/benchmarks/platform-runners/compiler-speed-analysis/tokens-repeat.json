@@ -1,0 +1,2744 @@
+{
+  "compiler_sha256": "dd2aa5b89a20e40e37185788fc05f9b369253d1d5672bc67c936e1d773082068",
+  "direct": true,
+  "inputs": {
+    "/mnt/storage/Projects/ziran/ziran/examples/react/main.tsx": "a3a4e8f7d179dec5bfd5d234cd03b7b37d8c2f4c4dfa051493cf84935317bce4",
+    "/mnt/storage/Projects/ziran/ziran/examples/material-gallery/main.tsx": "507627112af2c68182cde51435cd66ae493aa95b77a31376f570302542d43a0a"
+  },
+  "cases": {
+    "/mnt/storage/Projects/ziran/ziran/examples/react/main.tsx": [
+      {
+        "ms": 105.906225,
+        "cpu_ms": 102.284,
+        "sha256": "e69c92c2122a2c8738cdaa11f30467948b32ff163c5621ca1e627aefd1c79095",
+        "size": 162304
+      },
+      {
+        "ms": 237.070463,
+        "cpu_ms": 227.7969999999999,
+        "sha256": "e69c92c2122a2c8738cdaa11f30467948b32ff163c5621ca1e627aefd1c79095",
+        "size": 162304
+      },
+      {
+        "ms": 131.545528,
+        "cpu_ms": 122.37499999999996,
+        "sha256": "e69c92c2122a2c8738cdaa11f30467948b32ff163c5621ca1e627aefd1c79095",
+        "size": 162304
+      },
+      {
+        "ms": 149.733067,
+        "cpu_ms": 146.1,
+        "sha256": "e69c92c2122a2c8738cdaa11f30467948b32ff163c5621ca1e627aefd1c79095",
+        "size": 162304
+      },
+      {
+        "ms": 167.987777,
+        "cpu_ms": 163.3850000000001,
+        "sha256": "e69c92c2122a2c8738cdaa11f30467948b32ff163c5621ca1e627aefd1c79095",
+        "size": 162304
+      },
+      {
+        "ms": 148.362723,
+        "cpu_ms": 145.90100000000007,
+        "sha256": "e69c92c2122a2c8738cdaa11f30467948b32ff163c5621ca1e627aefd1c79095",
+        "size": 162304
+      },
+      {
+        "ms": 163.248401,
+        "cpu_ms": 159.35100000000003,
+        "sha256": "e69c92c2122a2c8738cdaa11f30467948b32ff163c5621ca1e627aefd1c79095",
+        "size": 162304
+      },
+      {
+        "ms": 162.179518,
+        "cpu_ms": 156.46200000000033,
+        "sha256": "e69c92c2122a2c8738cdaa11f30467948b32ff163c5621ca1e627aefd1c79095",
+        "size": 162304,
+        "profile": {
+          "compiler_profile": 1,
+          "elapsed_ns": 153819081,
+          "incomplete": false,
+          "abandoned_scopes": 0,
+          "unscoped_ns": 638332,
+          "records": [
+            {
+              "phase": "commands",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 1
+            },
+            {
+              "phase": "source",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/react/main.tsx",
+              "calls": 1,
+              "inclusive_ns": 147558900,
+              "self_ns": 4404754,
+              "count": 0
+            },
+            {
+              "phase": "source.attempts",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 1
+            },
+            {
+              "phase": "setup",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/react/main.tsx",
+              "calls": 1,
+              "inclusive_ns": 143050,
+              "self_ns": 143050,
+              "count": 0
+            },
+            {
+              "phase": "discovery",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/react/main.tsx",
+              "calls": 1,
+              "inclusive_ns": 74134541,
+              "self_ns": 2518567,
+              "count": 0
+            },
+            {
+              "phase": "modules.discovered",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 26
+            },
+            {
+              "phase": "frontend.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/react/main.tsx",
+              "calls": 1,
+              "inclusive_ns": 133411,
+              "self_ns": 133411,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/index.c",
+              "calls": 1,
+              "inclusive_ns": 97240,
+              "self_ns": 97240,
+              "count": 0
+            },
+            {
+              "phase": "c99.tokens.lexed",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 39884
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/index.c",
+              "calls": 1,
+              "inclusive_ns": 689733,
+              "self_ns": 689733,
+              "count": 0
+            },
+            {
+              "phase": "c99.header.lex.misses",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 59
+            },
+            {
+              "phase": "c99.header.lex.bytes_read",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 353517
+            },
+            {
+              "phase": "c99.macro.lookups",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 157809
+            },
+            {
+              "phase": "c99.macro.probes",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 43703
+            },
+            {
+              "phase": "c99.tokens.preprocessed",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 396350
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/index.c",
+              "calls": 1,
+              "inclusive_ns": 19119862,
+              "self_ns": 547872,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/react.c",
+              "calls": 1,
+              "inclusive_ns": 305041,
+              "self_ns": 305041,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/react.c",
+              "calls": 1,
+              "inclusive_ns": 11029397,
+              "self_ns": 11029397,
+              "count": 0
+            },
+            {
+              "phase": "c99.header.lex.hits",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 353
+            },
+            {
+              "phase": "c99.header.lex.bytes_reused",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 2761602
+            },
+            {
+              "phase": "c99.header.guard.hits",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 98
+            },
+            {
+              "phase": "c99.header.guard.tokens_skipped",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 153056
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/react.c",
+              "calls": 1,
+              "inclusive_ns": 5977789,
+              "self_ns": 5977789,
+              "count": 0
+            },
+            {
+              "phase": "c99.names.lookups",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 451110
+            },
+            {
+              "phase": "c99.names.probes",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 629561
+            },
+            {
+              "phase": "c99.modules.parsed",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 23
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/binds.c",
+              "calls": 1,
+              "inclusive_ns": 14330,
+              "self_ns": 14330,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/binds.c",
+              "calls": 1,
+              "inclusive_ns": 216711,
+              "self_ns": 216711,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/binds.c",
+              "calls": 1,
+              "inclusive_ns": 182220,
+              "self_ns": 182220,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/values.c",
+              "calls": 1,
+              "inclusive_ns": 7050,
+              "self_ns": 7050,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/values.c",
+              "calls": 1,
+              "inclusive_ns": 88061,
+              "self_ns": 88061,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/values.c",
+              "calls": 1,
+              "inclusive_ns": 142300,
+              "self_ns": 142300,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/internals.c",
+              "calls": 1,
+              "inclusive_ns": 15530,
+              "self_ns": 15530,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/internals.c",
+              "calls": 1,
+              "inclusive_ns": 66021,
+              "self_ns": 66021,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/internals.c",
+              "calls": 1,
+              "inclusive_ns": 152080,
+              "self_ns": 152080,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/namespace.c",
+              "calls": 1,
+              "inclusive_ns": 23490,
+              "self_ns": 23490,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/namespace.c",
+              "calls": 1,
+              "inclusive_ns": 80660,
+              "self_ns": 80660,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/namespace.c",
+              "calls": 1,
+              "inclusive_ns": 271310,
+              "self_ns": 271310,
+              "count": 0
+            },
+            {
+              "phase": "frontend.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/index.c#types",
+              "calls": 1,
+              "inclusive_ns": 118790,
+              "self_ns": 118790,
+              "count": 0
+            },
+            {
+              "phase": "frontend.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material.ts",
+              "calls": 1,
+              "inclusive_ns": 618192,
+              "self_ns": 618192,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material.c",
+              "calls": 1,
+              "inclusive_ns": 101871,
+              "self_ns": 101871,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material.c",
+              "calls": 1,
+              "inclusive_ns": 4678785,
+              "self_ns": 4678785,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material.c",
+              "calls": 1,
+              "inclusive_ns": 1733366,
+              "self_ns": 1733366,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/forms.c",
+              "calls": 1,
+              "inclusive_ns": 74260,
+              "self_ns": 74260,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/forms.c",
+              "calls": 1,
+              "inclusive_ns": 1220974,
+              "self_ns": 1220974,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/forms.c",
+              "calls": 1,
+              "inclusive_ns": 1927957,
+              "self_ns": 1927957,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-autocomplete.c",
+              "calls": 1,
+              "inclusive_ns": 94401,
+              "self_ns": 94401,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-autocomplete.c",
+              "calls": 1,
+              "inclusive_ns": 4210733,
+              "self_ns": 4210733,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-autocomplete.c",
+              "calls": 1,
+              "inclusive_ns": 1184754,
+              "self_ns": 1184754,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-controls.c",
+              "calls": 1,
+              "inclusive_ns": 142001,
+              "self_ns": 142001,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-controls.c",
+              "calls": 1,
+              "inclusive_ns": 1714256,
+              "self_ns": 1714256,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-controls.c",
+              "calls": 1,
+              "inclusive_ns": 1442694,
+              "self_ns": 1442694,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-dial.c",
+              "calls": 1,
+              "inclusive_ns": 32261,
+              "self_ns": 32261,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-dial.c",
+              "calls": 1,
+              "inclusive_ns": 615242,
+              "self_ns": 615242,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-dial.c",
+              "calls": 1,
+              "inclusive_ns": 611362,
+              "self_ns": 611362,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-feedback.c",
+              "calls": 1,
+              "inclusive_ns": 89230,
+              "self_ns": 89230,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-feedback.c",
+              "calls": 1,
+              "inclusive_ns": 3182260,
+              "self_ns": 3182260,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-feedback.c",
+              "calls": 1,
+              "inclusive_ns": 1490714,
+              "self_ns": 1490714,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-forms.c",
+              "calls": 1,
+              "inclusive_ns": 117280,
+              "self_ns": 117280,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-forms.c",
+              "calls": 1,
+              "inclusive_ns": 928293,
+              "self_ns": 928293,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-forms.c",
+              "calls": 1,
+              "inclusive_ns": 1551805,
+              "self_ns": 1551805,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-layout.c",
+              "calls": 1,
+              "inclusive_ns": 57930,
+              "self_ns": 57930,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-layout.c",
+              "calls": 1,
+              "inclusive_ns": 1605095,
+              "self_ns": 1605095,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-layout.c",
+              "calls": 1,
+              "inclusive_ns": 998853,
+              "self_ns": 998853,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-navigation.c",
+              "calls": 1,
+              "inclusive_ns": 97550,
+              "self_ns": 97550,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-navigation.c",
+              "calls": 1,
+              "inclusive_ns": 3609402,
+              "self_ns": 3609402,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-navigation.c",
+              "calls": 1,
+              "inclusive_ns": 1801906,
+              "self_ns": 1801906,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-overlays.c",
+              "calls": 1,
+              "inclusive_ns": 71990,
+              "self_ns": 71990,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-overlays.c",
+              "calls": 1,
+              "inclusive_ns": 945253,
+              "self_ns": 945253,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-overlays.c",
+              "calls": 1,
+              "inclusive_ns": 1950557,
+              "self_ns": 1950557,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-steps.c",
+              "calls": 1,
+              "inclusive_ns": 63130,
+              "self_ns": 63130,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-steps.c",
+              "calls": 1,
+              "inclusive_ns": 846973,
+              "self_ns": 846973,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-steps.c",
+              "calls": 1,
+              "inclusive_ns": 1263414,
+              "self_ns": 1263414,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-styles.c",
+              "calls": 1,
+              "inclusive_ns": 36141,
+              "self_ns": 36141,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-styles.c",
+              "calls": 1,
+              "inclusive_ns": 770132,
+              "self_ns": 770132,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-styles.c",
+              "calls": 1,
+              "inclusive_ns": 841083,
+              "self_ns": 841083,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-surfaces.c",
+              "calls": 1,
+              "inclusive_ns": 89850,
+              "self_ns": 89850,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-surfaces.c",
+              "calls": 1,
+              "inclusive_ns": 5237427,
+              "self_ns": 5237427,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-surfaces.c",
+              "calls": 1,
+              "inclusive_ns": 1601445,
+              "self_ns": 1601445,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-table.c",
+              "calls": 1,
+              "inclusive_ns": 70551,
+              "self_ns": 70551,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-table.c",
+              "calls": 1,
+              "inclusive_ns": 827652,
+              "self_ns": 827652,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-table.c",
+              "calls": 1,
+              "inclusive_ns": 907913,
+              "self_ns": 907913,
+              "count": 0
+            },
+            {
+              "phase": "types",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/react/main.tsx",
+              "calls": 1,
+              "inclusive_ns": 22518664,
+              "self_ns": 317571,
+              "count": 0
+            },
+            {
+              "phase": "frontend.check",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material.ts",
+              "calls": 1,
+              "inclusive_ns": 709883,
+              "self_ns": 709883,
+              "count": 0
+            },
+            {
+              "phase": "frontend.check",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/react/main.tsx",
+              "calls": 1,
+              "inclusive_ns": 377011,
+              "self_ns": 377011,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/operands.c",
+              "calls": 1,
+              "inclusive_ns": 49040,
+              "self_ns": 49040,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/operands.c",
+              "calls": 1,
+              "inclusive_ns": 529572,
+              "self_ns": 529572,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/operands.c",
+              "calls": 1,
+              "inclusive_ns": 1204864,
+              "self_ns": 1204864,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/parents.c",
+              "calls": 1,
+              "inclusive_ns": 230701,
+              "self_ns": 230701,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/parents.c",
+              "calls": 1,
+              "inclusive_ns": 13364864,
+              "self_ns": 13364864,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/parents.c",
+              "calls": 1,
+              "inclusive_ns": 5735158,
+              "self_ns": 2493968,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/string-number.c",
+              "calls": 1,
+              "inclusive_ns": 3120,
+              "self_ns": 3120,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/string-number.c",
+              "calls": 1,
+              "inclusive_ns": 1669345,
+              "self_ns": 1669345,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/string-number.c",
+              "calls": 1,
+              "inclusive_ns": 1568725,
+              "self_ns": 1568725,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/string-number.c",
+              "calls": 1,
+              "inclusive_ns": 239641,
+              "self_ns": 239641,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/parents.c",
+              "calls": 1,
+              "inclusive_ns": 284680,
+              "self_ns": 284680,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/operands.c",
+              "calls": 1,
+              "inclusive_ns": 158281,
+              "self_ns": 158281,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-table.c",
+              "calls": 1,
+              "inclusive_ns": 1313034,
+              "self_ns": 1313034,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-surfaces.c",
+              "calls": 1,
+              "inclusive_ns": 293281,
+              "self_ns": 293281,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-styles.c",
+              "calls": 1,
+              "inclusive_ns": 156951,
+              "self_ns": 156951,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-steps.c",
+              "calls": 1,
+              "inclusive_ns": 291501,
+              "self_ns": 291501,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-overlays.c",
+              "calls": 1,
+              "inclusive_ns": 256740,
+              "self_ns": 256740,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-navigation.c",
+              "calls": 1,
+              "inclusive_ns": 334512,
+              "self_ns": 334512,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-layout.c",
+              "calls": 1,
+              "inclusive_ns": 236450,
+              "self_ns": 236450,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-forms.c",
+              "calls": 1,
+              "inclusive_ns": 294251,
+              "self_ns": 294251,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-feedback.c",
+              "calls": 1,
+              "inclusive_ns": 286851,
+              "self_ns": 286851,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-dial.c",
+              "calls": 1,
+              "inclusive_ns": 173291,
+              "self_ns": 173291,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-controls.c",
+              "calls": 1,
+              "inclusive_ns": 239601,
+              "self_ns": 239601,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-autocomplete.c",
+              "calls": 1,
+              "inclusive_ns": 176540,
+              "self_ns": 176540,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/forms.c",
+              "calls": 1,
+              "inclusive_ns": 241851,
+              "self_ns": 241851,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material.c",
+              "calls": 1,
+              "inclusive_ns": 369631,
+              "self_ns": 369631,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/namespace.c",
+              "calls": 1,
+              "inclusive_ns": 115211,
+              "self_ns": 115211,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/internals.c",
+              "calls": 1,
+              "inclusive_ns": 70280,
+              "self_ns": 70280,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/values.c",
+              "calls": 1,
+              "inclusive_ns": 52500,
+              "self_ns": 52500,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/binds.c",
+              "calls": 1,
+              "inclusive_ns": 47150,
+              "self_ns": 47150,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/react.c",
+              "calls": 1,
+              "inclusive_ns": 2455038,
+              "self_ns": 2455038,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/index.c",
+              "calls": 1,
+              "inclusive_ns": 156491,
+              "self_ns": 156491,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/react.c",
+              "calls": 1,
+              "inclusive_ns": 7972606,
+              "self_ns": 7972606,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/binds.c",
+              "calls": 1,
+              "inclusive_ns": 119610,
+              "self_ns": 119610,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/values.c",
+              "calls": 1,
+              "inclusive_ns": 78011,
+              "self_ns": 78011,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/internals.c",
+              "calls": 1,
+              "inclusive_ns": 103470,
+              "self_ns": 103470,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/namespace.c",
+              "calls": 1,
+              "inclusive_ns": 133330,
+              "self_ns": 133330,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/index.c",
+              "calls": 1,
+              "inclusive_ns": 298680,
+              "self_ns": 298680,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material.c",
+              "calls": 1,
+              "inclusive_ns": 1029014,
+              "self_ns": 1029014,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/forms.c",
+              "calls": 1,
+              "inclusive_ns": 324801,
+              "self_ns": 324801,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-autocomplete.c",
+              "calls": 1,
+              "inclusive_ns": 383161,
+              "self_ns": 383161,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-controls.c",
+              "calls": 1,
+              "inclusive_ns": 746583,
+              "self_ns": 746583,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-dial.c",
+              "calls": 1,
+              "inclusive_ns": 408421,
+              "self_ns": 408421,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-feedback.c",
+              "calls": 1,
+              "inclusive_ns": 868873,
+              "self_ns": 868873,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-forms.c",
+              "calls": 1,
+              "inclusive_ns": 649102,
+              "self_ns": 649102,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-layout.c",
+              "calls": 1,
+              "inclusive_ns": 560102,
+              "self_ns": 560102,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-navigation.c",
+              "calls": 1,
+              "inclusive_ns": 716062,
+              "self_ns": 716062,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-overlays.c",
+              "calls": 1,
+              "inclusive_ns": 809932,
+              "self_ns": 809932,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-steps.c",
+              "calls": 1,
+              "inclusive_ns": 671172,
+              "self_ns": 671172,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-styles.c",
+              "calls": 1,
+              "inclusive_ns": 342961,
+              "self_ns": 342961,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-surfaces.c",
+              "calls": 1,
+              "inclusive_ns": 865283,
+              "self_ns": 865283,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-table.c",
+              "calls": 1,
+              "inclusive_ns": 417692,
+              "self_ns": 417692,
+              "count": 0
+            },
+            {
+              "phase": "frontend.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material.ts",
+              "calls": 1,
+              "inclusive_ns": 520621,
+              "self_ns": 520621,
+              "count": 0
+            },
+            {
+              "phase": "frontend.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/react/main.tsx",
+              "calls": 1,
+              "inclusive_ns": 106911,
+              "self_ns": 106911,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/operands.c",
+              "calls": 1,
+              "inclusive_ns": 270930,
+              "self_ns": 270930,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/string-number.c",
+              "calls": 1,
+              "inclusive_ns": 437522,
+              "self_ns": 437522,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/parents.c",
+              "calls": 1,
+              "inclusive_ns": 1506065,
+              "self_ns": 1506065,
+              "count": 0
+            },
+            {
+              "phase": "descriptors",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/react/main.tsx",
+              "calls": 1,
+              "inclusive_ns": 16504944,
+              "self_ns": 16504944,
+              "count": 0
+            },
+            {
+              "phase": "functions.before_link",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 1290
+            },
+            {
+              "phase": "modules.before_link",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 25
+            },
+            {
+              "phase": "link",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/react/main.tsx",
+              "calls": 1,
+              "inclusive_ns": 1268275,
+              "self_ns": 1268275,
+              "count": 0
+            },
+            {
+              "phase": "functions.after_link",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 159
+            },
+            {
+              "phase": "modules.after_link",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 6
+            },
+            {
+              "phase": "encode",
+              "module": "",
+              "calls": 1,
+              "inclusive_ns": 5495538,
+              "self_ns": 1711525,
+              "count": 0
+            },
+            {
+              "phase": "encode.prune",
+              "module": "",
+              "calls": 1,
+              "inclusive_ns": 95561,
+              "self_ns": 95561,
+              "count": 0
+            },
+            {
+              "phase": "encode.bind",
+              "module": "",
+              "calls": 1,
+              "inclusive_ns": 44240,
+              "self_ns": 44240,
+              "count": 0
+            },
+            {
+              "phase": "encode.lower",
+              "module": "",
+              "calls": 159,
+              "inclusive_ns": 2315707,
+              "self_ns": 1178175,
+              "count": 0
+            },
+            {
+              "phase": "encode.promote",
+              "module": "",
+              "calls": 159,
+              "inclusive_ns": 116480,
+              "self_ns": 116480,
+              "count": 0
+            },
+            {
+              "phase": "encode.analysis",
+              "module": "",
+              "calls": 159,
+              "inclusive_ns": 910412,
+              "self_ns": 381981,
+              "count": 0
+            },
+            {
+              "phase": "encode.counter",
+              "module": "",
+              "calls": 159,
+              "inclusive_ns": 94500,
+              "self_ns": 94500,
+              "count": 0
+            },
+            {
+              "phase": "encode.typed",
+              "module": "",
+              "calls": 159,
+              "inclusive_ns": 420371,
+              "self_ns": 420371,
+              "count": 0
+            },
+            {
+              "phase": "encode.words",
+              "module": "",
+              "calls": 159,
+              "inclusive_ns": 13560,
+              "self_ns": 13560,
+              "count": 0
+            },
+            {
+              "phase": "encode.constants",
+              "module": "",
+              "calls": 159,
+              "inclusive_ns": 110640,
+              "self_ns": 110640,
+              "count": 0
+            },
+            {
+              "phase": "encode.emit",
+              "module": "",
+              "calls": 159,
+              "inclusive_ns": 1328505,
+              "self_ns": 167591,
+              "count": 0
+            },
+            {
+              "phase": "encode.clean",
+              "module": "",
+              "calls": 159,
+              "inclusive_ns": 1160914,
+              "self_ns": 1160914,
+              "count": 0
+            },
+            {
+              "phase": "image.bytes",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 162304
+            },
+            {
+              "phase": "publish",
+              "module": "",
+              "calls": 1,
+              "inclusive_ns": 126311,
+              "self_ns": 126311,
+              "count": 0
+            }
+          ]
+        }
+      }
+    ],
+    "/mnt/storage/Projects/ziran/ziran/examples/material-gallery/main.tsx": [
+      {
+        "ms": 139.124823,
+        "cpu_ms": 134.238,
+        "sha256": "f73bb6e44e1e7b7974786df625e1dd0a3d04614d98d8fb2848df4efe6f7920e5",
+        "size": 237084
+      },
+      {
+        "ms": 286.165373,
+        "cpu_ms": 280.7149999999999,
+        "sha256": "f73bb6e44e1e7b7974786df625e1dd0a3d04614d98d8fb2848df4efe6f7920e5",
+        "size": 237084
+      },
+      {
+        "ms": 327.737908,
+        "cpu_ms": 324.61100000000005,
+        "sha256": "f73bb6e44e1e7b7974786df625e1dd0a3d04614d98d8fb2848df4efe6f7920e5",
+        "size": 237084
+      },
+      {
+        "ms": 227.879123,
+        "cpu_ms": 220.1059999999999,
+        "sha256": "f73bb6e44e1e7b7974786df625e1dd0a3d04614d98d8fb2848df4efe6f7920e5",
+        "size": 237084
+      },
+      {
+        "ms": 174.719298,
+        "cpu_ms": 172.82399999999998,
+        "sha256": "f73bb6e44e1e7b7974786df625e1dd0a3d04614d98d8fb2848df4efe6f7920e5",
+        "size": 237084
+      },
+      {
+        "ms": 178.952373,
+        "cpu_ms": 176.24400000000006,
+        "sha256": "f73bb6e44e1e7b7974786df625e1dd0a3d04614d98d8fb2848df4efe6f7920e5",
+        "size": 237084
+      },
+      {
+        "ms": 165.605489,
+        "cpu_ms": 163.3110000000002,
+        "sha256": "f73bb6e44e1e7b7974786df625e1dd0a3d04614d98d8fb2848df4efe6f7920e5",
+        "size": 237084
+      },
+      {
+        "ms": 159.791301,
+        "cpu_ms": 155.08799999999988,
+        "sha256": "f73bb6e44e1e7b7974786df625e1dd0a3d04614d98d8fb2848df4efe6f7920e5",
+        "size": 237084,
+        "profile": {
+          "compiler_profile": 1,
+          "elapsed_ns": 152180116,
+          "incomplete": false,
+          "abandoned_scopes": 0,
+          "unscoped_ns": 728204,
+          "records": [
+            {
+              "phase": "commands",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 1
+            },
+            {
+              "phase": "source",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/material-gallery/main.tsx",
+              "calls": 1,
+              "inclusive_ns": 139745645,
+              "self_ns": 3702892,
+              "count": 0
+            },
+            {
+              "phase": "source.attempts",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 1
+            },
+            {
+              "phase": "setup",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/material-gallery/main.tsx",
+              "calls": 1,
+              "inclusive_ns": 131420,
+              "self_ns": 131420,
+              "count": 0
+            },
+            {
+              "phase": "discovery",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/material-gallery/main.tsx",
+              "calls": 1,
+              "inclusive_ns": 80260302,
+              "self_ns": 3321460,
+              "count": 0
+            },
+            {
+              "phase": "modules.discovered",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 27
+            },
+            {
+              "phase": "frontend.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/material-gallery/main.tsx",
+              "calls": 1,
+              "inclusive_ns": 52261,
+              "self_ns": 52261,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/index.c",
+              "calls": 1,
+              "inclusive_ns": 89250,
+              "self_ns": 89250,
+              "count": 0
+            },
+            {
+              "phase": "c99.tokens.lexed",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 39884
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/index.c",
+              "calls": 1,
+              "inclusive_ns": 771433,
+              "self_ns": 771433,
+              "count": 0
+            },
+            {
+              "phase": "c99.header.lex.misses",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 59
+            },
+            {
+              "phase": "c99.header.lex.bytes_read",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 353517
+            },
+            {
+              "phase": "c99.macro.lookups",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 157809
+            },
+            {
+              "phase": "c99.macro.probes",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 43703
+            },
+            {
+              "phase": "c99.tokens.preprocessed",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 396350
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/index.c",
+              "calls": 1,
+              "inclusive_ns": 23726927,
+              "self_ns": 743291,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/react.c",
+              "calls": 1,
+              "inclusive_ns": 210261,
+              "self_ns": 210261,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/react.c",
+              "calls": 1,
+              "inclusive_ns": 14267716,
+              "self_ns": 14267716,
+              "count": 0
+            },
+            {
+              "phase": "c99.header.lex.hits",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 353
+            },
+            {
+              "phase": "c99.header.lex.bytes_reused",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 2761602
+            },
+            {
+              "phase": "c99.header.guard.hits",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 98
+            },
+            {
+              "phase": "c99.header.guard.tokens_skipped",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 153056
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/react.c",
+              "calls": 1,
+              "inclusive_ns": 6984733,
+              "self_ns": 6984733,
+              "count": 0
+            },
+            {
+              "phase": "c99.names.lookups",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 451110
+            },
+            {
+              "phase": "c99.names.probes",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 629561
+            },
+            {
+              "phase": "c99.modules.parsed",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 23
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/binds.c",
+              "calls": 1,
+              "inclusive_ns": 17100,
+              "self_ns": 17100,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/binds.c",
+              "calls": 1,
+              "inclusive_ns": 230531,
+              "self_ns": 230531,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/binds.c",
+              "calls": 1,
+              "inclusive_ns": 195221,
+              "self_ns": 195221,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/values.c",
+              "calls": 1,
+              "inclusive_ns": 22780,
+              "self_ns": 22780,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/values.c",
+              "calls": 1,
+              "inclusive_ns": 114020,
+              "self_ns": 114020,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/values.c",
+              "calls": 1,
+              "inclusive_ns": 161231,
+              "self_ns": 161231,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/internals.c",
+              "calls": 1,
+              "inclusive_ns": 17260,
+              "self_ns": 17260,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/internals.c",
+              "calls": 1,
+              "inclusive_ns": 98180,
+              "self_ns": 98180,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/internals.c",
+              "calls": 1,
+              "inclusive_ns": 187831,
+              "self_ns": 187831,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/namespace.c",
+              "calls": 1,
+              "inclusive_ns": 26030,
+              "self_ns": 26030,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/namespace.c",
+              "calls": 1,
+              "inclusive_ns": 108181,
+              "self_ns": 108181,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/namespace.c",
+              "calls": 1,
+              "inclusive_ns": 342561,
+              "self_ns": 342561,
+              "count": 0
+            },
+            {
+              "phase": "frontend.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/index.c#types",
+              "calls": 1,
+              "inclusive_ns": 287471,
+              "self_ns": 287471,
+              "count": 0
+            },
+            {
+              "phase": "frontend.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/material-gallery/showcase.tsx",
+              "calls": 1,
+              "inclusive_ns": 206791,
+              "self_ns": 206791,
+              "count": 0
+            },
+            {
+              "phase": "frontend.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material.ts",
+              "calls": 1,
+              "inclusive_ns": 730542,
+              "self_ns": 730542,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material.c",
+              "calls": 1,
+              "inclusive_ns": 128820,
+              "self_ns": 128820,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material.c",
+              "calls": 1,
+              "inclusive_ns": 5837539,
+              "self_ns": 5837539,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material.c",
+              "calls": 1,
+              "inclusive_ns": 2129457,
+              "self_ns": 2129457,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/forms.c",
+              "calls": 1,
+              "inclusive_ns": 108010,
+              "self_ns": 108010,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/forms.c",
+              "calls": 1,
+              "inclusive_ns": 1616825,
+              "self_ns": 1616825,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/forms.c",
+              "calls": 1,
+              "inclusive_ns": 1251574,
+              "self_ns": 1251574,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-autocomplete.c",
+              "calls": 1,
+              "inclusive_ns": 81431,
+              "self_ns": 81431,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-autocomplete.c",
+              "calls": 1,
+              "inclusive_ns": 4284743,
+              "self_ns": 4284743,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-autocomplete.c",
+              "calls": 1,
+              "inclusive_ns": 1064994,
+              "self_ns": 1064994,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-controls.c",
+              "calls": 1,
+              "inclusive_ns": 93900,
+              "self_ns": 93900,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-controls.c",
+              "calls": 1,
+              "inclusive_ns": 890443,
+              "self_ns": 890443,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-controls.c",
+              "calls": 1,
+              "inclusive_ns": 1340345,
+              "self_ns": 1340345,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-dial.c",
+              "calls": 1,
+              "inclusive_ns": 39110,
+              "self_ns": 39110,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-dial.c",
+              "calls": 1,
+              "inclusive_ns": 577192,
+              "self_ns": 577192,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-dial.c",
+              "calls": 1,
+              "inclusive_ns": 1017893,
+              "self_ns": 1017893,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-feedback.c",
+              "calls": 1,
+              "inclusive_ns": 108160,
+              "self_ns": 108160,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-feedback.c",
+              "calls": 1,
+              "inclusive_ns": 3260701,
+              "self_ns": 3260701,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-feedback.c",
+              "calls": 1,
+              "inclusive_ns": 1483825,
+              "self_ns": 1483825,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-forms.c",
+              "calls": 1,
+              "inclusive_ns": 99901,
+              "self_ns": 99901,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-forms.c",
+              "calls": 1,
+              "inclusive_ns": 1229324,
+              "self_ns": 1229324,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-forms.c",
+              "calls": 1,
+              "inclusive_ns": 2239997,
+              "self_ns": 2239997,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-layout.c",
+              "calls": 1,
+              "inclusive_ns": 72081,
+              "self_ns": 72081,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-layout.c",
+              "calls": 1,
+              "inclusive_ns": 836802,
+              "self_ns": 836802,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-layout.c",
+              "calls": 1,
+              "inclusive_ns": 1033514,
+              "self_ns": 1033514,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-navigation.c",
+              "calls": 1,
+              "inclusive_ns": 60830,
+              "self_ns": 60830,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-navigation.c",
+              "calls": 1,
+              "inclusive_ns": 4617745,
+              "self_ns": 4617745,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-navigation.c",
+              "calls": 1,
+              "inclusive_ns": 1651335,
+              "self_ns": 1651335,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-overlays.c",
+              "calls": 1,
+              "inclusive_ns": 71040,
+              "self_ns": 71040,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-overlays.c",
+              "calls": 1,
+              "inclusive_ns": 1161424,
+              "self_ns": 1161424,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-overlays.c",
+              "calls": 1,
+              "inclusive_ns": 1588455,
+              "self_ns": 1588455,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-steps.c",
+              "calls": 1,
+              "inclusive_ns": 128880,
+              "self_ns": 128880,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-steps.c",
+              "calls": 1,
+              "inclusive_ns": 832983,
+              "self_ns": 832983,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-steps.c",
+              "calls": 1,
+              "inclusive_ns": 1141774,
+              "self_ns": 1141774,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-styles.c",
+              "calls": 1,
+              "inclusive_ns": 33410,
+              "self_ns": 33410,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-styles.c",
+              "calls": 1,
+              "inclusive_ns": 659552,
+              "self_ns": 659552,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-styles.c",
+              "calls": 1,
+              "inclusive_ns": 575692,
+              "self_ns": 575692,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-surfaces.c",
+              "calls": 1,
+              "inclusive_ns": 70810,
+              "self_ns": 70810,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-surfaces.c",
+              "calls": 1,
+              "inclusive_ns": 4027264,
+              "self_ns": 4027264,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-surfaces.c",
+              "calls": 1,
+              "inclusive_ns": 1813696,
+              "self_ns": 1813696,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-table.c",
+              "calls": 1,
+              "inclusive_ns": 67690,
+              "self_ns": 67690,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-table.c",
+              "calls": 1,
+              "inclusive_ns": 858373,
+              "self_ns": 858373,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-table.c",
+              "calls": 1,
+              "inclusive_ns": 886633,
+              "self_ns": 886633,
+              "count": 0
+            },
+            {
+              "phase": "types",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/material-gallery/main.tsx",
+              "calls": 1,
+              "inclusive_ns": 20596727,
+              "self_ns": 622023,
+              "count": 0
+            },
+            {
+              "phase": "frontend.check",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material.ts",
+              "calls": 1,
+              "inclusive_ns": 1160424,
+              "self_ns": 1160424,
+              "count": 0
+            },
+            {
+              "phase": "frontend.check",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/material-gallery/showcase.tsx",
+              "calls": 1,
+              "inclusive_ns": 1011473,
+              "self_ns": 1011473,
+              "count": 0
+            },
+            {
+              "phase": "frontend.check",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/material-gallery/main.tsx",
+              "calls": 1,
+              "inclusive_ns": 27870,
+              "self_ns": 27870,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/operands.c",
+              "calls": 1,
+              "inclusive_ns": 107960,
+              "self_ns": 107960,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/operands.c",
+              "calls": 1,
+              "inclusive_ns": 957403,
+              "self_ns": 957403,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/operands.c",
+              "calls": 1,
+              "inclusive_ns": 967943,
+              "self_ns": 967943,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/parents.c",
+              "calls": 1,
+              "inclusive_ns": 226250,
+              "self_ns": 226250,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/parents.c",
+              "calls": 1,
+              "inclusive_ns": 7294564,
+              "self_ns": 7294564,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/parents.c",
+              "calls": 1,
+              "inclusive_ns": 8220817,
+              "self_ns": 3690302,
+              "count": 0
+            },
+            {
+              "phase": "c99.lex",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/string-number.c",
+              "calls": 1,
+              "inclusive_ns": 4530,
+              "self_ns": 4530,
+              "count": 0
+            },
+            {
+              "phase": "c99.preprocess",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/string-number.c",
+              "calls": 1,
+              "inclusive_ns": 2051377,
+              "self_ns": 2051377,
+              "count": 0
+            },
+            {
+              "phase": "c99.parse",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/string-number.c",
+              "calls": 1,
+              "inclusive_ns": 2474608,
+              "self_ns": 2474608,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/string-number.c",
+              "calls": 1,
+              "inclusive_ns": 371511,
+              "self_ns": 371511,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/parents.c",
+              "calls": 1,
+              "inclusive_ns": 534782,
+              "self_ns": 534782,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/operands.c",
+              "calls": 1,
+              "inclusive_ns": 349131,
+              "self_ns": 349131,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-table.c",
+              "calls": 1,
+              "inclusive_ns": 1197534,
+              "self_ns": 1197534,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-surfaces.c",
+              "calls": 1,
+              "inclusive_ns": 391211,
+              "self_ns": 391211,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-styles.c",
+              "calls": 1,
+              "inclusive_ns": 235551,
+              "self_ns": 235551,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-steps.c",
+              "calls": 1,
+              "inclusive_ns": 455311,
+              "self_ns": 455311,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-overlays.c",
+              "calls": 1,
+              "inclusive_ns": 402252,
+              "self_ns": 402252,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-navigation.c",
+              "calls": 1,
+              "inclusive_ns": 592522,
+              "self_ns": 592522,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-layout.c",
+              "calls": 1,
+              "inclusive_ns": 545671,
+              "self_ns": 545671,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-forms.c",
+              "calls": 1,
+              "inclusive_ns": 744783,
+              "self_ns": 744783,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-feedback.c",
+              "calls": 1,
+              "inclusive_ns": 605332,
+              "self_ns": 605332,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-dial.c",
+              "calls": 1,
+              "inclusive_ns": 307441,
+              "self_ns": 307441,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-controls.c",
+              "calls": 1,
+              "inclusive_ns": 396991,
+              "self_ns": 396991,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-autocomplete.c",
+              "calls": 1,
+              "inclusive_ns": 237181,
+              "self_ns": 237181,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/forms.c",
+              "calls": 1,
+              "inclusive_ns": 317411,
+              "self_ns": 317411,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material.c",
+              "calls": 1,
+              "inclusive_ns": 355751,
+              "self_ns": 355751,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/namespace.c",
+              "calls": 1,
+              "inclusive_ns": 103231,
+              "self_ns": 103231,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/internals.c",
+              "calls": 1,
+              "inclusive_ns": 52230,
+              "self_ns": 52230,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/values.c",
+              "calls": 1,
+              "inclusive_ns": 44790,
+              "self_ns": 44790,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/binds.c",
+              "calls": 1,
+              "inclusive_ns": 69340,
+              "self_ns": 69340,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/react.c",
+              "calls": 1,
+              "inclusive_ns": 2126297,
+              "self_ns": 2126297,
+              "count": 0
+            },
+            {
+              "phase": "c99.prepare",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/index.c",
+              "calls": 1,
+              "inclusive_ns": 184351,
+              "self_ns": 184351,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/react.c",
+              "calls": 1,
+              "inclusive_ns": 5792428,
+              "self_ns": 5792428,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/binds.c",
+              "calls": 1,
+              "inclusive_ns": 70980,
+              "self_ns": 70980,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/values.c",
+              "calls": 1,
+              "inclusive_ns": 45380,
+              "self_ns": 45380,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/internals.c",
+              "calls": 1,
+              "inclusive_ns": 55990,
+              "self_ns": 55990,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/namespace.c",
+              "calls": 1,
+              "inclusive_ns": 73601,
+              "self_ns": 73601,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/react/index.c",
+              "calls": 1,
+              "inclusive_ns": 91110,
+              "self_ns": 91110,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material.c",
+              "calls": 1,
+              "inclusive_ns": 696972,
+              "self_ns": 696972,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/forms.c",
+              "calls": 1,
+              "inclusive_ns": 325941,
+              "self_ns": 325941,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-autocomplete.c",
+              "calls": 1,
+              "inclusive_ns": 357072,
+              "self_ns": 357072,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-controls.c",
+              "calls": 1,
+              "inclusive_ns": 690852,
+              "self_ns": 690852,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-dial.c",
+              "calls": 1,
+              "inclusive_ns": 308291,
+              "self_ns": 308291,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-feedback.c",
+              "calls": 1,
+              "inclusive_ns": 739432,
+              "self_ns": 739432,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-forms.c",
+              "calls": 1,
+              "inclusive_ns": 710983,
+              "self_ns": 710983,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-layout.c",
+              "calls": 1,
+              "inclusive_ns": 456561,
+              "self_ns": 456561,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-navigation.c",
+              "calls": 1,
+              "inclusive_ns": 527372,
+              "self_ns": 527372,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-overlays.c",
+              "calls": 1,
+              "inclusive_ns": 451471,
+              "self_ns": 451471,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-steps.c",
+              "calls": 1,
+              "inclusive_ns": 402622,
+              "self_ns": 402622,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-styles.c",
+              "calls": 1,
+              "inclusive_ns": 236570,
+              "self_ns": 236570,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-surfaces.c",
+              "calls": 1,
+              "inclusive_ns": 553952,
+              "self_ns": 553952,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material-table.c",
+              "calls": 1,
+              "inclusive_ns": 400912,
+              "self_ns": 400912,
+              "count": 0
+            },
+            {
+              "phase": "frontend.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/mui/material.ts",
+              "calls": 1,
+              "inclusive_ns": 610362,
+              "self_ns": 610362,
+              "count": 0
+            },
+            {
+              "phase": "frontend.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/material-gallery/showcase.tsx",
+              "calls": 1,
+              "inclusive_ns": 210580,
+              "self_ns": 210580,
+              "count": 0
+            },
+            {
+              "phase": "frontend.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/material-gallery/main.tsx",
+              "calls": 1,
+              "inclusive_ns": 8440,
+              "self_ns": 8440,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/operands.c",
+              "calls": 1,
+              "inclusive_ns": 230251,
+              "self_ns": 230251,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/string-number.c",
+              "calls": 1,
+              "inclusive_ns": 610042,
+              "self_ns": 610042,
+              "count": 0
+            },
+            {
+              "phase": "c99.lower",
+              "module": "/mnt/storage/Projects/ziran/ziran/modules/javascript/parents.c",
+              "calls": 1,
+              "inclusive_ns": 5949670,
+              "self_ns": 5949670,
+              "count": 0
+            },
+            {
+              "phase": "descriptors",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/material-gallery/main.tsx",
+              "calls": 1,
+              "inclusive_ns": 2110357,
+              "self_ns": 2110357,
+              "count": 0
+            },
+            {
+              "phase": "functions.before_link",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 1289
+            },
+            {
+              "phase": "modules.before_link",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 26
+            },
+            {
+              "phase": "link",
+              "module": "/mnt/storage/Projects/ziran/ziran/examples/material-gallery/main.tsx",
+              "calls": 1,
+              "inclusive_ns": 1715505,
+              "self_ns": 1715505,
+              "count": 0
+            },
+            {
+              "phase": "functions.after_link",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 323
+            },
+            {
+              "phase": "modules.after_link",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 16
+            },
+            {
+              "phase": "encode",
+              "module": "",
+              "calls": 1,
+              "inclusive_ns": 11526637,
+              "self_ns": 3484431,
+              "count": 0
+            },
+            {
+              "phase": "encode.prune",
+              "module": "",
+              "calls": 1,
+              "inclusive_ns": 129571,
+              "self_ns": 129571,
+              "count": 0
+            },
+            {
+              "phase": "encode.bind",
+              "module": "",
+              "calls": 1,
+              "inclusive_ns": 88040,
+              "self_ns": 88040,
+              "count": 0
+            },
+            {
+              "phase": "encode.lower",
+              "module": "",
+              "calls": 323,
+              "inclusive_ns": 5036663,
+              "self_ns": 2615158,
+              "count": 0
+            },
+            {
+              "phase": "encode.promote",
+              "module": "",
+              "calls": 323,
+              "inclusive_ns": 247032,
+              "self_ns": 247032,
+              "count": 0
+            },
+            {
+              "phase": "encode.analysis",
+              "module": "",
+              "calls": 323,
+              "inclusive_ns": 1952693,
+              "self_ns": 820283,
+              "count": 0
+            },
+            {
+              "phase": "encode.counter",
+              "module": "",
+              "calls": 323,
+              "inclusive_ns": 191170,
+              "self_ns": 191170,
+              "count": 0
+            },
+            {
+              "phase": "encode.typed",
+              "module": "",
+              "calls": 323,
+              "inclusive_ns": 915750,
+              "self_ns": 915750,
+              "count": 0
+            },
+            {
+              "phase": "encode.words",
+              "module": "",
+              "calls": 323,
+              "inclusive_ns": 25490,
+              "self_ns": 25490,
+              "count": 0
+            },
+            {
+              "phase": "encode.constants",
+              "module": "",
+              "calls": 323,
+              "inclusive_ns": 221780,
+              "self_ns": 221780,
+              "count": 0
+            },
+            {
+              "phase": "encode.emit",
+              "module": "",
+              "calls": 323,
+              "inclusive_ns": 2787932,
+              "self_ns": 341310,
+              "count": 0
+            },
+            {
+              "phase": "encode.clean",
+              "module": "",
+              "calls": 323,
+              "inclusive_ns": 2446622,
+              "self_ns": 2446622,
+              "count": 0
+            },
+            {
+              "phase": "image.bytes",
+              "module": "",
+              "calls": 0,
+              "inclusive_ns": 0,
+              "self_ns": 0,
+              "count": 237084
+            },
+            {
+              "phase": "publish",
+              "module": "",
+              "calls": 1,
+              "inclusive_ns": 179630,
+              "self_ns": 179630,
+              "count": 0
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

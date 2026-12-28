@@ -44,10 +44,11 @@ on:
         options: [cohort, desktop, explorer, files, process, terminal]
         default: cohort
 
-# Keep scheduled SDK builds from superseding a requested partial publication.
+# A push replaces the run that waits for the push before it. A requested run has a group
+# of its own, so pushes never cancel it.
 # The registry validates and atomically advances the full snapshot on each write.
 concurrency:
-  group: ziran-sdk-${{ github.ref }}-${{ github.event.inputs.package_group || 'cohort' }}
+  group: ziran-sdk-${{ github.ref }}-${{ github.event_name }}-${{ github.event.inputs.package_group || 'cohort' }}
   cancel-in-progress: false
 
 jobs:

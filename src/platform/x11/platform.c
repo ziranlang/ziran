@@ -542,7 +542,7 @@ static void xdnd_parse_uris(const char *text) {
  * individual decoded paths when no file-transfer consumer subscribed. */
 typedef struct {
   char *uris;
-  int x, y, move;
+  int x, y, action;
 } FileDrop;
 
 static FileDrop batches[8];
@@ -553,7 +553,7 @@ static int drop_x, drop_y, accept_uris, drop_allowed;
 static struct {
   Window target;
   Time released;
-  int active, waiting, accepted, pending, move;
+  int active, waiting, accepted, pending, action;
   int x, y;
   Time time;
   long long deadline;
@@ -565,7 +565,7 @@ void platform_file_enable_drops(void) {
   pthread_mutex_unlock(&pump.lock);
 }
 
-char *platform_file_drop_action(int *x, int *y, int *move) {
+char *platform_file_drop_kind(int *x, int *y, int *action) {
   pthread_mutex_lock(&pump.lock);
   char *uris = NULL;
   if (batch_count) {
@@ -573,10 +573,17 @@ char *platform_file_drop_action(int *x, int *y, int *move) {
     memmove(batches, batches + 1, --batch_count * sizeof *batches);
     *x = batch.x;
     *y = batch.y;
-    *move = batch.move;
+    *action = batch.action;
     uris = batch.uris;
   }
   pthread_mutex_unlock(&pump.lock);
+  return uris;
+}
+
+char *platform_file_drop_action(int *x, int *y, int *move) {
+  int action = 0;
+  char *uris = platform_file_drop_kind(x, y, &action);
+  *move = action == 1;
   return uris;
 }
 
@@ -600,9 +607,9 @@ static int queue_drop(const char *uris) {
   }
   /* Only the window that initiated this drag can request a local move.
    * External Xdnd peers continue to negotiate copy, never source deletion. */
-  int move = xdnd_source == x11.win && drag.target == x11.win && drag.released &&
-             !drag.active && drag.move;
-  batches[batch_count++] = (FileDrop){copy, drop_x, drop_y, move};
+  int local = xdnd_source == x11.win && drag.target == x11.win && drag.released &&
+              !drag.active;
+  batches[batch_count++] = (FileDrop){copy, drop_x, drop_y, local ? drag.action : 0};
   return 1;
 }
 
@@ -1883,7 +1890,8 @@ static void read_event(XEvent *e) {
       if (drag.x != e->xbutton.x_root || drag.y != e->xbutton.y_root) {
         drag_position(e->xbutton.x_root, e->xbutton.y_root, e->xbutton.time);
       }
-      drag.move = (e->xbutton.state & (ShiftMask | ControlMask)) == ShiftMask;
+      unsigned state = e->xbutton.state;
+      drag.action = !(state & ShiftMask) ? 0 : (state & ControlMask) ? 2 : 1;
       drag.released = e->xbutton.time;
       drag.deadline = drag_clock() + 1000;
       if (!drag.waiting) {

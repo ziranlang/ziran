@@ -503,9 +503,16 @@ build instead, with only the parts that it needs. That takes a little longer and
 parts that a build leaves out by mistake.
 
 The denominator includes **all 54,293 pinned Test262 files** and **13,313
-ECMAScript and DOM entries**. The adapter selects from 53,830 files. Six
-synchronous raw files run as written, without a prelude or wrapper. They must
-exit successfully without output and count zero assertions. Seven blocking
+ECMAScript and DOM entries**. The adapter selects from 53,833 files. Six
+positive synchronous raw files run as written, without a prelude or wrapper. They must
+exit successfully without output and count zero assertions. Three runtime
+negatives run the exact first-line comment source as a separate script using
+`vm.Script` in V8 and indirect `eval` in Ziran. The observer verifies a genuine
+`EvalError` and compares its message. Each case counts one exception check.
+Standalone `noStrict` programs use a literal `Function` body. Programs with
+module dependencies keep their module context.
+
+Seven blocking
 `Atomics.wait` files use isolated processes and the pinned Node reference.
 Three asynchronous `Atomics.waitAsync` files use the upstream Atomics helper,
 real timers and a monotonic clock. The adapter selects only direct timer and
@@ -522,8 +529,8 @@ link error or a different exception fails the check.
 Fifteen synchronous scripts request garbage collection. The reference runs
 with V8's collector enabled. The same C99 binding invokes the ZX collector
 on ZX, WebAssembly and native targets. Each script must reach a collection,
-even when it contains no assertions. The 463 exclusions include helper
-modules, specialized hosts, raw negative tests and a deferred module import.
+even when it contains no assertions. The 460 exclusions include helper
+modules, specialized hosts and a deferred module import.
 Each remains searchable and untested.
 
 For runtime JSON, text and byte imports the adapter selects engine262 from the

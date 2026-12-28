@@ -1,4 +1,4 @@
-"""Compare whole-number results with Kotlin/JVM and check typed intent extras."""
+"""Compare whole-number and Char arithmetic with Kotlin/JVM and check typed intent extras."""
 from pathlib import Path
 import sys
 import tempfile
@@ -8,7 +8,7 @@ sys.path.insert(0, str(HERE.parent))
 from kotlin_package import check
 from kotlin_sleep import run_jvm
 
-for name in ('NumberTypes.kt', 'DateParts.kt'):
+for name in ('NumberTypes.kt', 'DateParts.kt', 'CharArithmetic.kt'):
     source = HERE / name
     with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryFile() as output:
         run_jvm(source, Path(tmp), output)

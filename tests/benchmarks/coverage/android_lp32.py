@@ -22,17 +22,19 @@ import ndk_time64
 import ndk_pathparts
 import ndk_pagealloc
 import ndk_rawcalls
+import ndk_rawsignals
 
 SAMPLES = 9
 PROBES = {'time64': ndk_time64, 'pathparts': ndk_pathparts,
-          'pagealloc': ndk_pagealloc, 'rawcalls': ndk_rawcalls, 'aeabi': ndk_aeabi}
+          'pagealloc': ndk_pagealloc, 'rawcalls': ndk_rawcalls,
+          'rawsignals': ndk_rawsignals, 'aeabi': ndk_aeabi}
 HEADERS = {ndk_time64: 'time64.h', ndk_pathparts: 'libgen.h'}
 
 
 def reference_abis(probe):
     if probe is ndk_aeabi:
         return [targets.ARM]
-    if probe in HEADERS or probe in (ndk_pagealloc, ndk_rawcalls):
+    if probe in PROBES.values():
         return [targets.X86, targets.ARM]
     raise ValueError('Unknown LP32 probe')
 

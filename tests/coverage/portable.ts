@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { createRequire } from "node:module";
-import { webBindings } from "../../src/platform/web/execution.ts";
+import { usesPage, webBindings } from "../../src/platform/web/execution.ts";
 
 import { decode } from "../../src/zx/format.ts";
 import { Runtime } from "../../src/platform/web/runtime.ts";
@@ -12,10 +12,7 @@ declare const __ZIRAN_PAGE_RUNTIME__: string | undefined;
 
 const bytes = fs.readFileSync(process.argv[2]);
 const image = decode(bytes);
-if (
-  typeof __ZIRAN_PAGE_RUNTIME__ === "string" &&
-  webBindings(image).natives.has("html.document")
-) {
+if (typeof __ZIRAN_PAGE_RUNTIME__ === "string" && usesPage(webBindings(image))) {
   const { chromium } = createRequire(path.resolve("package.json"))("playwright-core");
   // Keep the Linux singleton socket below the Unix path limit, even
   // when a managed test directory has a long absolute path.

@@ -76,6 +76,11 @@ export function xml(p: Probes) {
     target: 'i.data="next";print(i.target,i.data);',
     prototype: "print(Object.getPrototypeOf(i)===ProcessingInstruction.prototype);"
   });
+  // Neither parser needs a reference to the current page's document.
+  run(
+    "Document.parseHTMLUnsafe",
+    'const d=Document.parseHTMLUnsafe("<title>Tree</title><p>A&amp;B</p>");print(d.title,d.body.textContent);'
+  );
   const parse = "const parser=new DOMParser();";
   run(
     "DOMParser",

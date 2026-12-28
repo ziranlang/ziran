@@ -2,7 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { parentPort, workerData } from "node:worker_threads";
 import { decode } from "../../../src/zx/format.ts";
-import { useCExecutor, webBindings } from "../../../src/platform/web/execution.ts";
+import {
+  useCExecutor,
+  usesPage,
+  webBindings
+} from "../../../src/platform/web/execution.ts";
 import { webArguments } from "../freeze.ts";
 import { nativeLinker } from "../native.ts";
 import { commands, failureDetail } from "./commands.ts";
@@ -126,7 +130,7 @@ for (const {
           ];
     }
     const bindings = webBindings(decode(fs.readFileSync(image)));
-    const native = bindings.natives.has("html.document") ? withHtml : standalone;
+    const native = usesPage(bindings) ? withHtml : standalone;
     yield ["native", () => executeProgram(native(image), [])];
   };
   for (const [name, execute] of stages()) {

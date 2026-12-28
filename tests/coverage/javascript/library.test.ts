@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
+import {
+  useCExecutor,
+  usesPage,
+  webBindings,
+  requireDocument
+} from "../../../src/platform/web/execution.ts";
+import { Memory } from "../../../src/platform/web/typed.ts";
 import { libraryProbes } from "./library.ts";
 
 test("only runtime fixtures with a JavaScript inventory entry are selected", () => {
@@ -21,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 5496);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 5497);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -49,4 +56,28 @@ test("exact selection separates library, console and Test262 cases", () => {
     ]
   );
   assert.deepEqual(libraryProbes(1, new Set(["test/fixture.js"])).programs, []);
+});
+
+test("document operations select the browser even without an html.document import", () => {
+  for (const id of [54, 55, 87, 88]) {
+    const bindings = webBindings();
+    bindings.builtins.add(id);
+    assert.equal(usesPage(bindings), true);
+    assert.equal(useCExecutor(bindings), false);
+    if (id === 87 || id === 88) {
+      bindings.memory.add(Memory.Bytes);
+      assert.throws(
+        () =>
+          requireDocument(
+            { strings: [], modules: [], functions: [], root: 0, entry: 0, view: -1 },
+            bindings
+          ),
+        /parses a document, but BYTES/
+      );
+    }
+  }
+  const plain = webBindings();
+  plain.builtins.add(56);
+  assert.equal(usesPage(plain), false);
+  assert.equal(useCExecutor(plain), true);
 });

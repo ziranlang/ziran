@@ -4,7 +4,7 @@ import { availableParallelism } from "node:os";
 import { Worker, workerData, parentPort, isMainThread } from "node:worker_threads";
 import { spawnSync } from "node:child_process";
 import { decode } from "../../../src/zx/format.ts";
-import { webBindings } from "../../../src/platform/web/execution.ts";
+import { usesPage, webBindings } from "../../../src/platform/web/execution.ts";
 import { webArguments } from "../freeze.ts";
 import { nativeLinker } from "../native.ts";
 import type { Program } from "./probes.ts";
@@ -156,7 +156,7 @@ if (!isMainThread) {
     true
   );
   const native = (image: string) =>
-    webBindings(decode(fs.readFileSync(image))).natives.has("html.document")
+    usesPage(webBindings(decode(fs.readFileSync(image))))
       ? html(image)
       : standalone(image);
   const describe = (error: unknown) =>

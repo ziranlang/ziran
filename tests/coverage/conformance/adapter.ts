@@ -5,7 +5,7 @@ import { buildSync } from "esbuild";
 import type { SpawnSyncReturns } from "node:child_process";
 import { webArguments } from "../freeze.ts";
 import { decode } from "../../../src/zx/format.ts";
-import { webBindings } from "../../../src/platform/web/execution.ts";
+import { usesPage, webBindings } from "../../../src/platform/web/execution.ts";
 
 import {
   scriptHarness,
@@ -303,7 +303,7 @@ export function runtimeAdapter({
       }
       // Script-level `this` can require a Window without explicitly naming
       // document. Reject an invalid image as a compiler failure for this case.
-      if (page && webBindings(decode(result.stdout)).natives.has("html.document")) {
+      if (page && usesPage(webBindings(decode(result.stdout)))) {
         documentHost = page;
       }
       fs.writeFileSync(image, result.stdout);

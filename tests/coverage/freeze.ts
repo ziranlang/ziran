@@ -6,6 +6,7 @@ import { buildSync } from "esbuild";
 import {
   useCExecutor,
   usesAsync,
+  usesPage,
   webBindings
 } from "../../src/platform/web/execution.ts";
 import { decode, type ZxProgram } from "../../src/zx/format.ts";
@@ -88,7 +89,7 @@ function freezePythonImports(
   return { sdk, isImport, verify, sha256: hash(JSON.stringify(imported)) };
 }
 
-// Images importing html.document need a page. Bundle the same web Runtime
+// Images using the DOM need a page. Bundle the same web Runtime
 // and production reader inside the measured worker so it reads no SDK source
 // while executing a test in the browser.
 function pageRuntime(root: string) {
@@ -550,8 +551,7 @@ export function freeze(
       ? nativeLinker(dir, run, compiler, includes, runtime, undefined, [], true)
       : undefined;
   const native = (image: string) =>
-    htmlNative &&
-    webBindings(decode(fs.readFileSync(image))).natives.has("html.document")
+    htmlNative && usesPage(webBindings(decode(fs.readFileSync(image))))
       ? htmlNative(image)
       : standalone(image);
   const windowNative = windowService

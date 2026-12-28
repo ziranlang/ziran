@@ -19,8 +19,10 @@ const asyncBuiltins = new Set([
   58, 59, 60, 61, 62, 63, 98, 99, 100, 101, 102, 113, 192, 194, 195, 196
 ]);
 const documentBuiltin = 56;
-// document.querySelector and document.getElementById.
-const lookupBuiltins = [54, 55];
+// querySelector, getElementById, DOMParser and Document.parseHTMLUnsafe can
+// appear without an explicit html.document import.
+const parserBuiltins = [87, 88];
+const pageBuiltins = [54, 55, ...parserBuiltins];
 const timers = ["setTimeout", "setInterval", "requestAnimationFrame", "queueMicrotask"];
 
 interface WebBindings extends ZxBindings {
@@ -89,10 +91,10 @@ function usesAwaitables(bindings: WebBindings) {
 
 // Whether a program works with the elements of the page itself. Timers and the clock,
 // which come from document too, have an operation of their own.
-function usesPage(bindings: WebBindings) {
+export function usesPage(bindings: WebBindings) {
   return (
     bindings.natives.has("html.document") ||
-    lookupBuiltins.some((id) => bindings.builtins.has(id))
+    pageBuiltins.some((id) => bindings.builtins.has(id))
   );
 }
 
@@ -129,7 +131,8 @@ export function requireDocument(program: ZxProgram, bindings: WebBindings) {
         ([op, , id]) => op === OP.STRING && creators.includes(program.strings[id])
       )
     );
-  if (!creates) {
+  const parses = parserBuiltins.some((id) => bindings.builtins.has(id));
+  if (!creates && !parses) {
     return;
   }
   const missing = Object.entries(VALUE_BUILTIN)
@@ -139,8 +142,9 @@ export function requireDocument(program: ZxProgram, bindings: WebBindings) {
     missing.push("BYTES");
   }
   if (missing.length) {
+    const action = creates ? "creates elements with document" : "parses a document";
     throw new Error(
-      `this page creates elements with document, but ${missing.join(", ")} ` +
+      `this page ${action}, but ${missing.join(", ")} ` +
         "exist only in the WebAssembly engine, which has no DOM. Show the page in a " +
         "<window>, or leave out the module that uses them"
     );

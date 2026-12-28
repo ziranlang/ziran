@@ -14,9 +14,9 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 111 programs cover 28,427 cases and verify 5,217 entries. The
+The published 111 programs cover 28,431 cases and verify 5,218 entries. The
 i686 reference accounts for 1,704 entries, x86-64 for 1,667 and ARMv7 for
-1,846. The other 13,236 entries remain unverified. The benchmark stores nine measured samples
+1,847. The other 13,235 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
@@ -704,8 +704,8 @@ compares the exact output `(X)BCAP` from `__cxa_thread_atexit_impl` with ZX
 and native. Finalizing one library runs its process callback `X` while its
 thread destructor stays pending. On return from main, `B` registers `C`,
 then `C` runs before `A` sees its updated argument. Process callback `P` runs
-last. The two x86 references account for eight measured cases. Worker-thread
-termination and the separate libc thread-exit callback remain unverified.
+last. The two x86 references and the physical Moto ARMv7 each passed four cases.
+Worker-thread termination and the separate libc thread-exit callback remain unverified.
 
 ## Process names and environment changes
 

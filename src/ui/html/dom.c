@@ -31,6 +31,7 @@ struct Node {
   FormNames *past_names;
   ZxValue policy, fullscreen, window_listeners;
   ZxValue mutations, selection;
+  double xpath_version;
   int printing, print_pending, mutation_pending, scroll_pending, selection_pending;
   ZxValue cookies;
   double scroll_x, scroll_y;
@@ -700,6 +701,7 @@ static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_tree.h"
 #include "dom_text.h"
 #include "dom_attribute_nodes.h"
+#include "dom_xpath.h"
 #include "dom_walker.h"
 #include "dom_selection.h"
 #include "dom_document.h"
@@ -1676,6 +1678,7 @@ void html_dom_install(ZxRuntime *r) {
                        zx_boolean(0),
                        [HOST_RECT_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_QUERY_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_XPATH_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_VALIDITY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_AUDIO_BUFFER_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_AUDIO_CONTEXT_KEY] = zx_object(r, NULL, NULL, 0),

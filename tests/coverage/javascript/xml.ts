@@ -167,3 +167,40 @@ export function xpath(p: Probes) {
     resultType: `print(query("1",0).resultType,query("'x'",0).resultType,query("true()",0).resultType);`
   });
 }
+
+export function xpathNodes(p: Probes) {
+  const { run, group } = browserProbes(p);
+  const setup = `const d=new DOMParser().parseFromString('<items><i id="a">A</i><i id="b">B</i></items>','text/xml');const root=d.documentElement;const a=root.firstElementChild!,b=root.lastElementChild!;function query(type:number,path='i'){return d.evaluate(path,root,null,type,null);}`;
+  run(
+    "XPathResult",
+    setup +
+      `print(query(0) instanceof XPathResult,query(2) instanceof XPathResult);try{Reflect.construct(XPathResult,[]);}catch(e){print((e as Error).name);}`
+  );
+  run(
+    "XPathResult.prototype",
+    setup +
+      `const result=query(7);print(Object.getPrototypeOf(result)===XPathResult.prototype);const getter=Object.getOwnPropertyDescriptor(XPathResult.prototype,'snapshotLength')!.get!;print(getter.call(result));try{getter.call({});}catch(e){print((e as Error).name);}`
+  );
+  for (const [name, body] of Object.entries({
+    UNORDERED_NODE_ITERATOR_TYPE: `print(q.iterateNext()===a,q.iterateNext()===b,q.iterateNext());`,
+    ORDERED_NODE_ITERATOR_TYPE: `print(q.iterateNext()===a,q.iterateNext()===b,q.iterateNext());`,
+    UNORDERED_NODE_SNAPSHOT_TYPE: `print(q.snapshotLength,q.snapshotItem(0)===a,q.snapshotItem(1)===b);`,
+    ORDERED_NODE_SNAPSHOT_TYPE: `print(q.snapshotLength,q.snapshotItem(0)===a,q.snapshotItem(1)===b);`,
+    ANY_UNORDERED_NODE_TYPE: `print(q.singleNodeValue===a,query(type,'missing').singleNodeValue);`,
+    FIRST_ORDERED_NODE_TYPE: `print(q.singleNodeValue===a,query(type,'missing').singleNodeValue);`
+  })) {
+    run(
+      "XPathResult." + name,
+      setup +
+        `const type=XPathResult.${name};const q=query(type);print(type,q.resultType);` +
+        body
+    );
+  }
+  group("XPathResult", setup, {
+    iterateNext: `const q=query(0);print(q.resultType,q.iterateNext()===a);b.remove();try{q.iterateNext();}catch(e){print((e as Error).name);}try{query(7).iterateNext();}catch(e){print((e as Error).name);}`,
+    invalidIteratorState: `const q=query(5),s=query(7);print(q.invalidIteratorState);document.body.setAttribute('data-test','1');print(q.invalidIteratorState);a.setAttribute('changed','true');print(q.invalidIteratorState,s.invalidIteratorState);const t=query(4);a.firstChild!.nodeValue='updated';print(t.invalidIteratorState);`,
+    snapshotItem: `const q=query(7);a.remove();print(q.snapshotItem(0)===a,q.snapshotItem(1)===b,q.snapshotItem(2),q.snapshotItem(-1));try{query(4).snapshotItem(0);}catch(e){print((e as Error).name);}`,
+    snapshotLength: `const q=query(6);b.remove();print(q.snapshotLength,query(6).snapshotLength,query(6,'missing').snapshotLength);try{print(query(4).snapshotLength);}catch(e){print((e as Error).name);}`,
+    singleNodeValue: `print(query(9,'i[2]/text()').singleNodeValue===b.firstChild,query(9,'i/@id').singleNodeValue===a.getAttributeNode('id'),query(9,'/').singleNodeValue===d);try{print(query(7).singleNodeValue);}catch(e){print((e as Error).name);}`
+  });
+}

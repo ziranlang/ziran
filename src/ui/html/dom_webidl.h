@@ -1,3 +1,14 @@
+static void webidl_getter(ZxRuntime *r, ZxValue proto, const char *name, ZxNative entry,
+                          int slot) {
+  char title[48];
+  snprintf(title, sizeof title, "get %s", name);
+  ZxValue desc = zx_object(r, NULL, NULL, 0);
+  put(r, desc, "get", receiver_function(r, entry, zx_number(slot), title, 0));
+  put(r, desc, "enumerable", zx_boolean(1));
+  put(r, desc, "configurable", zx_boolean(1));
+  define_with(r, proto, zx_utf8(r, name), desc);
+}
+
 static int webidl_symbol_or_bigint(ZxValue value) {
   return zx_is_symbol(value) || (value.type == ZX_USERDATA &&
                                  !strcmp(value.heap->userdata_class->name, "BigInt"));

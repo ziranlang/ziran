@@ -29,7 +29,7 @@ import { stylesheet } from "./stylesheet.ts";
 import { selections } from "./selection.ts";
 import { forms } from "./forms.ts";
 import { trees } from "./trees.ts";
-import { xml, xpath } from "./xml.ts";
+import { xml, xpath, xpathNodes } from "./xml.ts";
 import { listeners } from "./listeners.ts";
 import { events } from "./events.ts";
 import { inputEvents } from "./input-events.ts";
@@ -84,6 +84,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   windowTasks(probes);
   customElementsProbes(probes);
   domLists(probes);
+  xpathNodes(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8441);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8472);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -350,4 +350,22 @@ test("document operations select the browser even without an html.document impor
   plain.builtins.add(56);
   assert.equal(usesPage(plain), false);
   assert.equal(useCExecutor(plain), true);
+});
+
+test("XPath node results use the browser reference for each access mode", () => {
+  checkBrowserSelection([
+    "XPathResult",
+    "XPathResult.prototype",
+    "XPathResult.UNORDERED_NODE_ITERATOR_TYPE",
+    "XPathResult.ORDERED_NODE_ITERATOR_TYPE",
+    "XPathResult.UNORDERED_NODE_SNAPSHOT_TYPE",
+    "XPathResult.ORDERED_NODE_SNAPSHOT_TYPE",
+    "XPathResult.ANY_UNORDERED_NODE_TYPE",
+    "XPathResult.FIRST_ORDERED_NODE_TYPE",
+    "XPathResult.iterateNext",
+    "XPathResult.invalidIteratorState",
+    "XPathResult.snapshotItem",
+    "XPathResult.snapshotLength",
+    "XPathResult.singleNodeValue"
+  ]);
 });

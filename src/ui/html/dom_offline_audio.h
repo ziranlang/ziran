@@ -261,7 +261,7 @@ static void audio_globals(ZxRuntime *r, ZxValue fields) {
   ZxValue base = audio_interface(r, fields, "BaseAudioContext");
   audio_interface(r, fields, "AudioNode");
   ZxValue output = audio_interface(r, fields, "AudioDestinationNode");
-  audio_getter(r, output, "maxChannelCount", audio_destination_width, 0);
+  webidl_getter(r, output, "maxChannelCount", audio_destination_width, 0);
   ZxValue desc = zx_object(r, NULL, NULL, 0);
   put(r, desc, "get",
       receiver_function(r, audio_destination_width, zx_boolean(0), "get channelCount",
@@ -279,8 +279,8 @@ static void audio_globals(ZxRuntime *r, ZxValue fields) {
   define_with(r, ctor, zx_utf8(r, "length"), property_of(r, zx_number(1), 0, 0));
   ZxValue offline = field(r, ctor, "prototype");
   for (int i = CTX_LENGTH; i < CTX_CREATE; i++) {
-    audio_getter(r, i == CTX_LENGTH ? offline : base, context_names[i], offline_member,
-                 i);
+    webidl_getter(r, i == CTX_LENGTH ? offline : base, context_names[i], offline_member,
+                  i);
   }
   for (int i = CTX_CREATE; i <= CTX_SUSPEND; i++) {
     put(r, i == CTX_CREATE ? base : offline, context_names[i],

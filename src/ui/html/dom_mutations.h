@@ -190,6 +190,7 @@ static void changes_end(ZxRuntime *r) {
 static void mutation_children(ZxRuntime *r, Node *parent, Node *child, int added,
                               Node *previous, Node *following) {
   tree_version++;
+  tree_root(parent)->xpath_version++;
   if (child->html.type == HTML_ELEMENT) {
     prune_form_names(parent, added ? NULL : child);
   }
@@ -219,6 +220,7 @@ static void mutation_children(ZxRuntime *r, Node *parent, Node *child, int added
 static void mutation_attribute(ZxRuntime *r, Node *node, const char *name,
                                ZxValue old) {
   tree_version++;
+  tree_root(node)->xpath_version++;
   if (!strcasecmp(name, "id") || !strcasecmp(name, "form")) {
     prune_form_names(node, NULL);
   }
@@ -232,6 +234,7 @@ static void mutation_attribute(ZxRuntime *r, Node *node, const char *name,
 static void set_data(ZxRuntime *r, Node *node, ZxValue text) {
   ZxValue old = text_content(r, node);
   replace_content(r, node, text, 0);
+  tree_root(node)->xpath_version++;
   mutation_report(
       r, &(Change){
              .type = "characterData", .target = node, .name = zx_null(), .old = old});

@@ -370,15 +370,21 @@ static GpuImage *svg_raster(const SvgImage *svg, int width, int height, float sc
               sink, (float)path->points[0].x, (float)path->points[0].y,
               (float)fabs(path->points[1].x), (float)fabs(path->points[1].y));
         } else if (path->count) {
-          ID2D1GeometrySink_BeginFigure(
-              sink, pt((float)path->points[0].x, (float)path->points[0].y),
-              D2D1_FIGURE_BEGIN_FILLED);
-          for (size_t j = 1; j < path->count; j++) {
-            ID2D1GeometrySink_AddLine(
-                sink, pt((float)path->points[j].x, (float)path->points[j].y));
+          D2D1_FIGURE_END end =
+              path->closed ? D2D1_FIGURE_END_CLOSED : D2D1_FIGURE_END_OPEN;
+          for (size_t j = 0; j < path->count; j++) {
+            const SvgPoint *point = &path->points[j];
+            if (j && point->move) {
+              ID2D1GeometrySink_EndFigure(sink, end);
+            }
+            if (!j || point->move) {
+              ID2D1GeometrySink_BeginFigure(sink, pt(point->x, point->y),
+                                            D2D1_FIGURE_BEGIN_FILLED);
+            } else {
+              ID2D1GeometrySink_AddLine(sink, pt(point->x, point->y));
+            }
           }
-          ID2D1GeometrySink_EndFigure(sink, path->closed ? D2D1_FIGURE_END_CLOSED
-                                                         : D2D1_FIGURE_END_OPEN);
+          ID2D1GeometrySink_EndFigure(sink, end);
           shaped = 1;
         }
         if (shaped && SUCCEEDED(ID2D1GeometrySink_Close(sink))) {

@@ -1,4 +1,4 @@
-"""Compare LP32 Bionic exports on i686 and physical ARMv7, its two exporting ABIs."""
+"""Compare LP32 Bionic exports on each ABI that provides them."""
 
 import argparse
 import json
@@ -17,17 +17,27 @@ sys.path.insert(0, str(HERE))
 from native import inventory
 import ndk_behavior as behavior
 import ndk_targets as targets
+import ndk_aeabi
 import ndk_time64
 import ndk_pathparts
 
 SAMPLES = 9
-ABIS = [targets.X86, targets.ARM]
-PROBES = {'time64': ndk_time64, 'pathparts': ndk_pathparts}
+PROBES = {'time64': ndk_time64, 'pathparts': ndk_pathparts, 'aeabi': ndk_aeabi}
 HEADERS = {ndk_time64: 'time64.h', ndk_pathparts: 'libgen.h'}
 
 
+def reference_abis(probe):
+    if probe is ndk_aeabi:
+        return [targets.ARM]
+    if probe in HEADERS:
+        return [targets.X86, targets.ARM]
+    raise ValueError('Unknown LP32 probe')
+
+
 def reference(probe, tools, abi):
-    if behavior.digest(tools / 'sysroot/usr/include' / HEADERS[probe]) != probe.HEADER:
+    if abi not in reference_abis(probe):
+        raise ValueError(f'No {probe.__name__} exports on {abi}')
+    if probe in HEADERS and behavior.digest(tools / 'sysroot/usr/include' / HEADERS[probe]) != probe.HEADER:
         raise ValueError(f'Different Bionic {HEADERS[probe]} declarations')
     return behavior.reference_inputs(tools, probe, abi)
 
@@ -36,7 +46,7 @@ def identity(probe, pin, tools, source, arm):
     files = [source, arm, DRIVER, HERE / 'android-ndk.json', HERE / 'ndk_behavior.py',
              HERE / 'ndk_targets.py', HERE / 'native.py',
              *(Path(m.__file__) for m in (probe, *probe.INPUTS))]
-    return dict(pin=pin['sha256'], header=probe.HEADER, archives=reference(probe, tools, targets.ARM),
+    return dict(pin=pin['sha256'], header=getattr(probe, 'HEADER', None), archives=reference(probe, tools, targets.ARM),
                 files={f.name: behavior.digest(f) for f in files})
 
 
@@ -55,16 +65,17 @@ def record(probe, path, pin, tools, source, arm):
           median(times[targets.ARM]), 'receipt', behavior.digest(path))
 
 
-def host_runs(x86, image, native, samples):
+def host_runs(references, image, native, samples):
     # Enter a private PID namespace before the warmup. Bionic LP32 mutexes
     # require small process IDs. Namespace setup is outside the measurements.
     command = ['unshare', '--user', '--map-current-user', '--pid', '--fork', sys.executable,
-               '-B', DRIVER, '--launch', str(samples), x86, image, native]
+               '-B', DRIVER, '--launch', str(samples), image, native, *references]
     return json.loads(subprocess.check_output(command, text=True, cwd=image.parent,
                                               env=dict(os.environ, TZ='UTC0'), timeout=180))
 
 
 def compare(probe, path, pin, tools, source, arm, samples):
+    abis = reference_abis(probe)
     image, binary = source.with_suffix('.zx'), source.with_suffix('')
     headers = ROOT / 'src/compiler/frontends/c99/include'
     files = (behavior.COMPILER, behavior.RUNNER, ROOT / 'src/zx/compiled_main.c',
@@ -77,16 +88,17 @@ def compare(probe, path, pin, tools, source, arm, samples):
         hashes.update({str(p.relative_to(headers)): behavior.digest(p) for p in headers.rglob('*.h')})
         hashes.update({name: behavior.digest(ROOT / name) for name in (
             'modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h', *probe.MODULE_INPUTS)})
-        hashes.update({abi: reference(probe, tools, abi) for abi in ABIS})
-        hashes['ndk/' + HEADERS[probe]] = probe.HEADER
+        hashes.update({abi: reference(probe, tools, abi) for abi in abis})
+        if probe in HEADERS:
+            hashes['ndk/' + HEADERS[probe]] = probe.HEADER
         return captured, hashes, behavior.digest(path) if path else None
 
     before, inputs, receipt = fingerprint()
-    x86 = targets.build(tools, targets.X86, source, set(probe.groups()))
+    hosts = [targets.build(tools, abi, source, set(probe.groups())) for abi in abis if abi in targets.HOST]
     behavior.command(behavior.COMPILER, 'source', source, '-o', image)
     behavior.command(behavior.COMPILER, 'build', image, '--target', 'native', '-o', binary)
-    artifacts = {p.name: behavior.digest(p) for p in (source, image, binary, x86, arm)}
-    raw, times = host_runs(x86, image, binary, samples)
+    artifacts = {p.name: behavior.digest(p) for p in (source, image, binary, *hosts, arm)}
+    raw, times = host_runs(hosts, image, binary, samples)
     device = None
     if path:
         phone, elapsed, device = behavior.read_moto(path, before, SAMPLES)
@@ -104,20 +116,25 @@ def compare(probe, path, pin, tools, source, arm, samples):
             raise ValueError(f'Failed LP32 checks on {key}')
     # Portable is an additional untimed gate, outside the two benchmark executors.
     outputs.pop('portable', None)
-    rows = behavior.compare_checks(pin, outputs, ABIS if path else [targets.X86], checks, probe.LIBRARIES)
+    measured = abis if path else [abi for abi in abis if abi in targets.HOST]
+    rows = behavior.compare_checks(pin, outputs, measured, checks, probe.LIBRARIES) if measured else []
     if ((before, inputs, receipt) != fingerprint() or
             any(behavior.digest(source.parent / name) != value for name, value in artifacts.items())):
         raise ValueError('LP32 inputs or artifacts changed during comparison')
     rows = [row for row in rows if row['status'] != 'untested']
     if not path:
-        print(len(rows), 'i686 entries matched ZX, native and portable. ARM link verified only.')
+        if hosts:
+            print(len(rows), 'i686 entries matched ZX, native and portable. ARM link verified only.')
+        else:
+            print('ZX, native and portable postconditions passed. No ARM execution or coverage recorded.')
         return
     artifacts['moto_capture'] = receipt
     report = {k: v for k, v in pin.items() if k != 'symbols'}
     remaining = pin['total'] - len(rows)
-    report.update(verified=len(rows), failed=0, untested=remaining, missing=remaining, abis=ABIS,
+    label = 'i686 and physical ARMv7' if hosts else 'physical ARMv7'
+    report.update(verified=len(rows), failed=0, untested=remaining, missing=remaining, abis=abis,
                   inputs=inputs, artifacts=artifacts, device=device,
-                  scope='Static API 35 LP32 Bionic exports on i686 and physical ARMv7 compared with ZX and native on Linux x86-64.')
+                  scope=f'Static API 35 LP32 Bionic exports on {label} compared with ZX and native on Linux x86-64.')
     return report, rows, times
 
 
@@ -146,7 +163,7 @@ def main():
         source = Path(directory) / 'calls.c'
         source.write_text(probe.program())
         reference(probe, tools, targets.ARM)
-        arm = targets.build(tools, targets.ARM, source, set(probe.groups()))
+        arm = getattr(probe, 'build', targets.build)(tools, targets.ARM, source, set(probe.groups()))
         if args.record_moto:
             return record(probe, args.record_moto, pin, tools, source, arm)
         result = compare(probe, args.use_moto, pin, tools, source, arm, SAMPLES if args.report else 0)
@@ -173,8 +190,12 @@ def main():
 
 if __name__ == '__main__':
     if sys.argv[1:2] == ['--launch']:
-        _, _, count, x86, image, native = sys.argv
-        print(json.dumps(targets.launches({targets.X86: [x86], 'zx': [behavior.RUNNER, image],
-                                           'native': [native]}, int(count))))
+        _, _, count, image, native, *references = sys.argv
+        commands = {}
+        if references:
+            x86, = references
+            commands[targets.X86] = [x86]
+        commands.update(zx=[behavior.RUNNER, image], native=[native])
+        print(json.dumps(targets.launches(commands, int(count))))
     else:
         main()

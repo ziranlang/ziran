@@ -92,6 +92,7 @@ try:
     import ndk_verrx
     import ndk_zones
     import ndk_calendar
+    import ndk_aeabi
     import ndk_time64
     import ndk_pathparts
     import ndk_back
@@ -149,7 +150,10 @@ def validate(report, *, probe=None):
     abis = report['abis']
     system_reference = SYSTEM_REFERENCES.get(probe)
     lp32_header = {ndk_time64: 'time64.h', ndk_pathparts: 'libgen.h'}.get(probe)
-    if system_reference:
+    if probe is ndk_aeabi:
+        if abis != [targets.ARM]:
+            raise ValueError('ARM memory helpers require only the ARMv7 reference')
+    elif system_reference:
         if abis != [targets.ARM]:
             raise ValueError('System libraries require the physical ARMv7 reference alone')
     elif lp32_header:
@@ -166,6 +170,10 @@ def validate(report, *, probe=None):
             raise ValueError('Missing or inconsistent physical ARM reference')
     elif device is not None:
         raise ValueError('Missing or inconsistent physical ARM reference')
+    if probe is ndk_aeabi:
+        if (device['api'] != 28 or not re.fullmatch('[0-9a-f]{64}', report['artifacts'].get('moto_capture', ''))
+                or any(abi in report[section] for abi in targets.HOST for section in ('inputs', 'artifacts'))):
+            raise ValueError('Invalid physical ARM memory reference')
     if lp32_header:
         if (device['api'] != 28 or report['inputs'].get('ndk/' + lp32_header) != probe.HEADER
                 or not re.fullmatch('[0-9a-f]{64}', report['artifacts'].get('moto_capture', ''))):
@@ -197,6 +205,8 @@ def validate(report, *, probe=None):
                                  'OMXAL/OpenMAXAL_Android.h'))
             if probe is ndk_mediaformat:
                 expected.update(('android_system.py', 'media/NdkMediaFormat.h', 'media/NdkMediaError.h', 'stdbool.h'))
+        elif probe is ndk_aeabi:
+            expected.update(('android_lp32.py', '__aeabi.h', 'compiled_main.c', 'stddef.h', 'string.h'))
         elif lp32_header:
             expected.update(('android_lp32.py', lp32_header, 'compiled_main.c', 'stdint.h', 'errno.h'))
         else:
@@ -208,7 +218,7 @@ def validate(report, *, probe=None):
             *STORAGE_PROBES, *READINESS_PROBES, ndk_sync, ndk_memstreams, *PIPES_PROBES, ndk_timers,
             ndk_finalizers, ndk_environment, ndk_memfd, *SOCKETS_PROBES, ndk_accounts, ndk_numeric,
             ndk_services, ndk_diagnostics, ndk_err, ndk_errx, ndk_verr, ndk_verrx, ndk_zones,
-            ndk_calendar, ndk_time64, ndk_pathparts, ndk_back, ndk_filenames, ndk_priorities, ndk_randomdraws,
+            ndk_calendar, ndk_time64, ndk_pathparts, ndk_aeabi, ndk_back, ndk_filenames, ndk_priorities, ndk_randomdraws,
             ndk_randomflags, ndk_questions, ndk_loc, ndk_pathlimits, ndk_hostnames, ndk_deflate,
             ndk_inflate, ndk_cxxabi, ndk_nodes, ndk_metadata, *NOTIFY_PROBES, *SENDERS_PROBES, ndk_messages,
             ndk_libstate, ndk_resstate, ndk_properties, ndk_limits, ndk_namedsem, ndk_hostfile, ndk_logins,

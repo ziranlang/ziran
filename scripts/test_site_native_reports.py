@@ -162,6 +162,18 @@ class NativeReports(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Invalid LP32'):
                 site_ndk.validate(dict(base, abis=[targets.X86, targets.ARM]), probe=probe)
 
+    def test_arm_memory_helpers_require_physical_arm_evidence_only(self):
+        base = json.loads(site_ndk.REPORT.read_text())
+        probe, targets = site_ndk.ndk_aeabi, site_ndk.targets
+        names = set(probe.groups())
+        entries = {row['id'] for row in base['results'] if row['id'].split(':')[1].split('@')[0] in names}
+        self.assertEqual(entries, {f'{targets.ARM}/libc.so:{name}@@LIBC_N' for name in names})
+        for abis in (list(targets.HOST), [*targets.HOST, targets.ARM], [targets.X86, targets.ARM]):
+            with self.subTest(abis=abis), self.assertRaisesRegex(ValueError, 'only the ARMv7'):
+                site_ndk.validate(dict(base, abis=abis), probe=probe)
+        with self.assertRaisesRegex(ValueError, 'physical ARM memory reference'):
+            site_ndk.validate(dict(base, abis=[targets.ARM]), probe=probe)
+
     def test_ndk_timing_metadata_preserves_integer_counts(self):
         evidence = json.loads(site_ndk.REPORT.read_text())
         path = site_ndk.ROOT / 'tests/benchmarks/coverage/android-ndk.json'

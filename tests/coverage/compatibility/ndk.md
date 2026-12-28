@@ -492,6 +492,14 @@ and checks every object reference and its public `@@LIBC_N` definition in
 conversion and both buffer guards against the original byte patterns.
 Link verification alone leaves all 12 entries untested.
 
+Use `python3 -B tests/benchmarks/coverage/android_lp32.py --suite aeabi`
+with `--record-moto "$TMPDIR/aeabi-arm.json"` for the physical reference.
+Use the same suite with `--use-moto "$TMPDIR/aeabi-arm.json"` to check
+ZX, native and portable against that capture. Add
+`--report site/assets/android-ndk-aeabi.json` for the timed host run only
+after those checks pass. The driver rejects an x86 reference for this suite.
+Only the ARMv7 inventory contains these versioned definitions.
+
 ## Timing separate reference groups
 
 `tests/benchmarks/coverage/android_ndk.py` accepts `--ioctl`, `--ifrelease`,

@@ -13,6 +13,7 @@ import ndk_targets as targets
 
 SUITES = (ndk_aeabi_cases,)
 INPUTS = (*SUITES, ndk_io)
+MODULE_INPUTS = ()
 LIBRARIES = {}
 
 

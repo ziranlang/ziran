@@ -92,13 +92,17 @@ def validate(text, suites):
     return sum(map(len, groups.values()))
 
 
+def toolchain(pin):
+    sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
+    return sdk / 'ndk' / pin['version'].split()[0] / 'toolchains/llvm/prebuilt/linux-x86_64'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--moto', action='store_true', help='run only the physical API 28 reference')
     args = parser.parse_args()
     pin = inventory('android-ndk', symbols=True)
-    sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
-    tools = sdk / 'ndk' / pin['version'].split()[0] / 'toolchains/llvm/prebuilt/linux-x86_64'
+    tools = toolchain(pin)
     with tempfile.TemporaryDirectory(prefix='ndk-qualifiers-') as directory:
         root = Path(directory)
         exe = build(tools, root, pin)

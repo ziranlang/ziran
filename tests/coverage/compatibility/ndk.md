@@ -1719,6 +1719,19 @@ The device program verifies each function address against the system library.
 Use `looper --use-moto PATH` with the same driver for an untimed comparison.
 Only matching device and guest runs with complete timings qualify for the report.
 
+## Android shared memory
+
+`python3 -B tests/coverage/compatibility/ndk_sharedmem_reference.py` checks
+ARMv7 linkage for three [shared memory functions](https://developer.android.com/ndk/reference/group/memory).
+The 17 checks cover zero fill, distinct simultaneous views of the same bytes,
+independence of equal names, exact lengths, duplicate descriptors and mapping
+lifetime. Removing write permission must block new writers through either
+descriptor while preserving an existing writable mapping. JNI transfer and
+cross-process sharing remain outside the probe.
+
+Use `sharedmem` with the same system library driver as `looper`. A successful
+link or an unpaired device run contributes no entries to the coverage totals.
+
 ## OpenSL ES and OpenMAX AL engine discovery
 
 `python3 -B tests/coverage/compatibility/ndk_engine_reference.py` builds the

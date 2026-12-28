@@ -16,9 +16,11 @@ from native import inventory
 import ndk_behavior as behavior
 import ndk_looper_reference
 import ndk_mediaformat_reference
+import ndk_sharedmem_reference
 import ndk_targets as targets
 
-REFERENCES = {'mediaformat': ndk_mediaformat_reference, 'looper': ndk_looper_reference}
+REFERENCES = {'mediaformat': ndk_mediaformat_reference, 'looper': ndk_looper_reference,
+              'sharedmem': ndk_sharedmem_reference}
 ARM = targets.ARM
 SAMPLES = 9
 

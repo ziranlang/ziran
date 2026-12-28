@@ -16,6 +16,22 @@ class NdkProbes(unittest.TestCase):
         self.parser = argparse.ArgumentParser()
         behavior.add_probes(self.parser)
 
+    def test_sharedmem_requires_alias_and_protection_checks(self):
+        import ndk_sharedmem_reference as ref
+        groups = ref.probe.groups()
+        self.assertEqual({key: len(cases) for key, cases in groups.items()}, {
+            'ASharedMemory_create': 6, 'ASharedMemory_getSize': 8, 'ASharedMemory_setProt': 3})
+        self.assertEqual(ref.probe.LIBRARIES, dict.fromkeys(groups, 'libandroid.so'))
+        rows = [name + ' 1' * len(cases) for name, cases in groups.items()]
+        text = '\n'.join(rows)
+        self.assertEqual(ref.validate(text), 17)
+        with self.assertRaisesRegex(ValueError, 'two simultaneous views'):
+            ref.validate(text.replace(' 1\n', ' 0\n', 1))
+        with self.assertRaisesRegex(ValueError, 'monotonic'):
+            ref.validate(text[:-1] + '0')
+        with self.assertRaises(ValueError):
+            ref.validate('\n'.join(rows[:-1]))
+
     def test_looper_requires_complete_successful_dispatch_evidence(self):
         import ndk_looper_reference as ref
         groups = ref.probe.groups()

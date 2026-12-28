@@ -1,6 +1,5 @@
 """Link the Android looper program and verify direct calls before device use."""
 
-import os
 from pathlib import Path
 import tempfile
 
@@ -14,6 +13,7 @@ LIBRARY = android.LIBRARY
 SYSTEM_API_28 = android.SYSTEM_API_28
 REFERENCE_INPUTS = {'looper.h': HEADER, 'API 28 link stub': android.LINK_API_28, LIBRARY: SYSTEM_API_28}
 INPUTS = (android,)
+toolchain = android.toolchain
 
 
 def device_program():
@@ -28,11 +28,6 @@ def validate(text):
     outputs = probe.parse(text)
     behavior.check_moto_results(probe, set(probe.groups()), outputs)
     return sum(map(len, outputs.values()))
-
-
-def toolchain(pin):
-    sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Android/Sdk'))
-    return sdk / 'ndk' / pin['version'].split()[0] / 'toolchains/llvm/prebuilt/linux-x86_64'
 
 
 if __name__ == '__main__':

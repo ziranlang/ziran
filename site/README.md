@@ -198,8 +198,9 @@ first paint. The site theme and exported Material UI theme are independent.
 - `benchmarks.html` opens with ZX01 and Uxn results for matched programs.
   The Runtimes menu shows only comparisons with verified outputs on both sides.
   `python3 scripts/site_benchmarks.py` rebuilds `assets/benchmark-pairs.json`
-  from the [runtime capture](../tests/benchmarks/suites/zx01-measured.json)
-  and the most recent successful Linux and web pair for each app. Use `--check`
+  from the [runtime capture](../tests/benchmarks/suites/omega-20261226/zx01.json)
+  and the most recent successful Linux and web pair for each app. Run
+  `python3 scripts/site_gui.py` first when changing the selected GUI capture. Use `--check`
   to verify pair counts, workloads, raw samples, medians, p95 and generated data.
   `node tests/benchmarks/test_comparisons.mjs` checks the rendered numbers,
   available controls, navigation and narrow layouts in an offline browser.

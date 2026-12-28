@@ -1,10 +1,10 @@
 {
  "schema": 1,
- "generated": "2026-12-18T12:12:27-0300",
+ "generated": "2026-12-26T22:38:22-0300",
  "apps": [
   {
    "id": "counter",
-   "title": "counter",
+   "title": "Counter",
    "description": "The examples/counter starter: one button and a label, the smallest UI program in the checkout.",
    "window": {
     "w": 220,
@@ -18,6 +18,15 @@
    "window": {
     "w": 1000,
     "h": 820
+   }
+  },
+  {
+   "id": "mui",
+   "title": "Material UI",
+   "description": "Material UI with buttons, form controls and a scrolling component gallery.",
+   "window": {
+    "w": 960,
+    "h": 800
    }
   },
   {
@@ -1166,6 +1175,500 @@
      "reason": "ziran: local package link waozi/grants -> /mnt/storage/Projects/waozi/grants\nziran: local package link waozi/habits -> /mnt/storage/Projects/waozi/habits\nziran: local package link waozi/diary -> /mnt/storage/Projects/waozi/diary\nziran: local package link waozi/practice -> /mnt/storage/Projects/waozi/practice\nziran: local package link waozi/entity -> /mnt/storage/Projects/waozi/entity\nziran: local package link waozi/lumi -> /mnt/storage/Projects/waozi/lumi\nziran: local package link ziran/app -> /mnt/storage/Projects/ziran/modules/app\nziran: local package link ziran/audio -> /mnt/storage/Projects/ziran/modules/audio\nziran: local package link ziran/files -> /mnt/storage/Projects/ziran/modules/files\nziran: local package link ziran/scroll -> /mnt/storage/Projects/ziran/modules/scroll\nziran: loc\n\u2026[2682 characters omitted]\u2026\nhics -> /mnt/storage/Projects/ziran/modules/graphics\nziran: local package link ziran/embedded-app -> /mnt/storage/Projects/ziran/modules/embedded-app\nziran: local package link ziran/process -> /mnt/storage/Projects/ziran/modules/process\nziran: local package link waozi/apps -> /mnt/storage/Projects/waozi/apps\nziran: local package link waozi/lists -> /mnt/storage/Projects/waozi/lists\nziran: local package link waozi/printing -> /mnt/storage/Projects/waozi/printing\nziran: local package link ziran/camera -> /mnt/storage/Projects/ziran/modules/camera\nziran: local package link ziran/ocr -> /mnt/storage/Projects/ziran/modules/ocr\nziran: local package link ziran/print -> /mnt/storage/Projects/ziran/modules/print\n/mnt/storage/Projects/waozi/habits/links/contracts.ts:4:3: unknown type export LinkView"
     }
    ]
+  },
+  {
+   "id": "omega-20261226",
+   "measured": "2026-12-26T22:38:22-0300",
+   "commit": "4a2f2579b31f1a59d2a77c17143b6c27b6a1c595",
+   "baseline_commit": null,
+   "measured_cpu": "31",
+   "machine": {
+    "model": ": AMD Ryzen 9 9950X 16-Core Processor",
+    "kernel": "7.2.12+deb13-amd64"
+   },
+   "hosts": {
+    "current": {
+     "sha256": "ec437ea9e03a8c5a4272de0ea8891ef0ec34ece1f3962c72ae3142f072d91339"
+    }
+   },
+   "summary": "all sessions and web visits passed",
+   "apps": {
+    "counter": {
+     "native": {
+      "current": {
+       "sessions": 8,
+       "cold_start_ms": {
+        "samples": [
+         23.778,
+         20.819,
+         19.856,
+         19.389,
+         20.984,
+         19.701,
+         22.304,
+         20.018
+        ],
+        "median": 20.419
+       },
+       "click_latency_ms": 3.348,
+       "typing_latency_ms": null,
+       "scroll_latency_ms": null,
+       "frames": {
+        "count": 56,
+        "p50_ms": 303.444,
+        "p90_ms": 304.6,
+        "p99_ms": 306.09
+       },
+       "cpu_ms_per_frame": 1.0714,
+       "peak_rss_kib": 145500.0,
+       "peak_rss_max_kib": 147496,
+       "image_bytes": 2528,
+       "image_sha256": "2de8b8843f776dc7801d34f84402b380ea69fe0688995c68a495ea5a7185db77"
+      },
+      "baseline": null
+     },
+     "web": {
+      "visits": 10,
+      "cold_start_fcp_ms": {
+       "samples": [
+        148,
+        108,
+        100,
+        176,
+        140,
+        312,
+        1084,
+        244,
+        184,
+        152
+       ],
+       "median": 164
+      },
+      "cold_start_first_frame_ms": {
+       "median": 59.400000005960464
+      },
+      "frames": {
+       "count": 1458,
+       "p50_ms": 16.69999998807907,
+       "p90_ms": 16.80000001192093,
+       "p99_ms": 17.19999998807907
+      },
+      "click_latency_ms": 7.350000023841858,
+      "typing_latency_ms": null,
+      "scroll_latency_ms": null,
+      "cpu_ms_per_frame": 1.6666666666666667,
+      "peak_rss_kib": 232612,
+      "image_bytes": 1500314,
+      "failed_visits": 0,
+      "errors": []
+     },
+     "failures": []
+    },
+    "account-forms": {
+     "native": {
+      "current": {
+       "sessions": 8,
+       "cold_start_ms": {
+        "samples": [
+         79.007,
+         69.002,
+         67.886,
+         72.395,
+         66.996,
+         85.395,
+         75.575,
+         67.686
+        ],
+        "median": 70.698
+       },
+       "click_latency_ms": 6.715,
+       "typing_latency_ms": 24.45,
+       "scroll_latency_ms": null,
+       "frames": {
+        "count": 96,
+        "p50_ms": 103.704,
+        "p90_ms": 309.785,
+        "p99_ms": 516.07
+       },
+       "cpu_ms_per_frame": 2.0192,
+       "peak_rss_kib": 179980.0,
+       "peak_rss_max_kib": 186280,
+       "image_bytes": 129892,
+       "image_sha256": "85425d4c6ab6d3287c43031a446ca515b19a60bc19d887cc8b9735f4ccb7d6af",
+       "typing_frames": {
+        "frames": 96,
+        "p50_ms": 103.704,
+        "p90_ms": 309.785,
+        "p99_ms": 516.07
+       }
+      },
+      "baseline": null
+     },
+     "web": {
+      "visits": 10,
+      "cold_start_fcp_ms": {
+       "samples": [
+        216,
+        232,
+        232,
+        272,
+        284,
+        256,
+        304,
+        1420,
+        460,
+        372
+       ],
+       "median": 278
+      },
+      "cold_start_first_frame_ms": {
+       "median": 22.750000029802322
+      },
+      "frames": {
+       "count": 1881,
+       "p50_ms": 16.69999998807907,
+       "p90_ms": 16.80000001192093,
+       "p99_ms": 18.099999964237213
+      },
+      "click_latency_ms": 15.650000005960464,
+      "typing_latency_ms": 8.000000029802322,
+      "scroll_latency_ms": null,
+      "cpu_ms_per_frame": 4.126984126984127,
+      "peak_rss_kib": 239468,
+      "image_bytes": 1905132,
+      "failed_visits": 0,
+      "errors": []
+     },
+     "failures": []
+    },
+    "mui": {
+     "native": {
+      "current": {
+       "sessions": 8,
+       "cold_start_ms": {
+        "samples": [
+         76.97,
+         69.351,
+         71.976,
+         77.924,
+         72.43,
+         48.716,
+         82.67,
+         220.672
+        ],
+        "median": 74.7
+       },
+       "click_latency_ms": 12.407,
+       "typing_latency_ms": null,
+       "scroll_latency_ms": 33.957,
+       "frames": {
+        "count": 278,
+        "p50_ms": 144.787,
+        "p90_ms": 289.699,
+        "p99_ms": 290.419
+       },
+       "cpu_ms_per_frame": 10.979,
+       "peak_rss_kib": 169900.0,
+       "peak_rss_max_kib": 173252,
+       "image_bytes": 140560,
+       "image_sha256": "1733fb5fd7203c2e16921b8ac2c5a77e52a17533dc59b59286424643c365c5a1",
+       "scroll_frames": {
+        "frames": 278,
+        "p50_ms": 144.787,
+        "p90_ms": 289.699,
+        "p99_ms": 290.419
+       }
+      },
+      "baseline": null
+     },
+     "web": {
+      "visits": 10,
+      "cold_start_fcp_ms": {
+       "samples": [
+        492,
+        564,
+        408,
+        440,
+        280,
+        312,
+        280,
+        280,
+        264,
+        248
+       ],
+       "median": 296
+      },
+      "cold_start_first_frame_ms": {
+       "median": 39.80000001192093
+      },
+      "frames": {
+       "count": 1710,
+       "p50_ms": 16.69999998807907,
+       "p90_ms": 16.899999976158142,
+       "p99_ms": 22.399999976158142
+      },
+      "click_latency_ms": 13.649999976158142,
+      "typing_latency_ms": 9.399999976158142,
+      "scroll_latency_ms": 2.8499999940395355,
+      "cpu_ms_per_frame": 9.30232558139535,
+      "peak_rss_kib": 236760,
+      "image_bytes": 1776160,
+      "failed_visits": 0,
+      "errors": []
+     },
+     "failures": []
+    },
+    "diary": {
+     "native": {
+      "current": {
+       "sessions": 8,
+       "cold_start_ms": {
+        "samples": [
+         284.496,
+         201.861,
+         240.257,
+         196.766,
+         220.76,
+         242.013,
+         274.937,
+         1068.567
+        ],
+        "median": 241.135
+       },
+       "click_latency_ms": null,
+       "typing_latency_ms": 20.62,
+       "scroll_latency_ms": 28.265,
+       "frames": {
+        "count": 144,
+        "p50_ms": 111.89,
+        "p90_ms": 112.554,
+        "p99_ms": 149.855
+       },
+       "cpu_ms_per_frame": 4.25,
+       "peak_rss_kib": 286412.0,
+       "peak_rss_max_kib": 292624,
+       "image_bytes": 5674376,
+       "image_sha256": "5cf637e401ab1431ddc7fbb153a1b5918f7e77b4952ea222f06be5e7b0dc1b77",
+       "scroll_frames": {
+        "frames": 40,
+        "p50_ms": 112.146,
+        "p90_ms": 149.29,
+        "p99_ms": 149.872
+       },
+       "typing_frames": {
+        "frames": 104,
+        "p50_ms": 111.674,
+        "p90_ms": 112.322,
+        "p99_ms": 112.663
+       }
+      },
+      "baseline": null
+     },
+     "web": {
+      "visits": 10,
+      "cold_start_fcp_ms": {
+       "samples": [
+        512,
+        852,
+        696,
+        636,
+        596,
+        620,
+        572,
+        13804,
+        1128,
+        1412
+       ],
+       "median": 666
+      },
+      "cold_start_first_frame_ms": {
+       "median": 34.650000005960464
+      },
+      "frames": {
+       "count": 2848,
+       "p50_ms": 16.69999998807907,
+       "p90_ms": 16.900000035762787,
+       "p99_ms": 19.100000023841858
+      },
+      "click_latency_ms": 12.400000005960464,
+      "typing_latency_ms": 8,
+      "scroll_latency_ms": 1.9500000178813934,
+      "cpu_ms_per_frame": 3.0998248686514884,
+      "peak_rss_kib": 350208,
+      "image_bytes": 13423812,
+      "failed_visits": 0,
+      "errors": []
+     },
+     "failures": []
+    },
+    "practice": {
+     "native": {
+      "current": {
+       "sessions": 8,
+       "cold_start_ms": {
+        "samples": [
+         5126.094,
+         218.176,
+         260.905,
+         226.941,
+         205.163,
+         218.424,
+         200.069,
+         209.446
+        ],
+        "median": 218.3
+       },
+       "click_latency_ms": null,
+       "typing_latency_ms": null,
+       "scroll_latency_ms": 17.76,
+       "frames": {
+        "count": 1224,
+        "p50_ms": 34.488,
+        "p90_ms": 34.715,
+        "p99_ms": 68.947
+       },
+       "cpu_ms_per_frame": 5.1129,
+       "peak_rss_kib": 254776.0,
+       "peak_rss_max_kib": 257312,
+       "image_bytes": 13544756,
+       "image_sha256": "1600ad25dce0f41a43ab7baa5fd125bcf6d88b9ddabd518efa1206cbe3585a9c",
+       "scroll_frames": {
+        "frames": 324,
+        "p50_ms": 34.466,
+        "p90_ms": 34.686,
+        "p99_ms": 68.688
+       },
+       "animation_frames": {
+        "frames": 900,
+        "p50_ms": 34.492,
+        "p90_ms": 34.721,
+        "p99_ms": 68.973
+       }
+      },
+      "baseline": null
+     },
+     "web": {
+      "visits": 10,
+      "cold_start_fcp_ms": {
+       "samples": [
+        960,
+        1120,
+        2444,
+        1044,
+        992,
+        1364,
+        1004,
+        852,
+        824,
+        900
+       ],
+       "median": 998
+      },
+      "cold_start_first_frame_ms": {
+       "median": 22.599999994039536
+      },
+      "frames": {
+       "count": 6287,
+       "p50_ms": 16.69999998807907,
+       "p90_ms": 16.899999976158142,
+       "p99_ms": 17.600000023841858
+      },
+      "click_latency_ms": 5.0999999940395355,
+      "typing_latency_ms": null,
+      "scroll_latency_ms": 0.699999988079071,
+      "cpu_ms_per_frame": 29.42063492063492,
+      "peak_rss_kib": 409268,
+      "image_bytes": 22032054,
+      "failed_visits": 0,
+      "errors": []
+     },
+     "failures": []
+    },
+    "breeze": {
+     "native": {
+      "current": {
+       "sessions": 8,
+       "cold_start_ms": {
+        "samples": [
+         378.089,
+         387.596,
+         472.998,
+         347.829,
+         257.978,
+         265.156,
+         272.959,
+         237.124
+        ],
+        "median": 310.394
+       },
+       "click_latency_ms": null,
+       "typing_latency_ms": null,
+       "scroll_latency_ms": 4.06,
+       "frames": {
+        "count": 320,
+        "p50_ms": 56.288,
+        "p90_ms": 56.498,
+        "p99_ms": 56.549
+       },
+       "cpu_ms_per_frame": 19.6429,
+       "peak_rss_kib": 300818.0,
+       "peak_rss_max_kib": 302184,
+       "image_bytes": 22355512,
+       "image_sha256": "50ea6da70af935f2c8ce047d46ea2125148ed19a65030c81decd6bce8f46e20e",
+       "scroll_frames": {
+        "frames": 48,
+        "p50_ms": 56.29,
+        "p90_ms": 56.482,
+        "p99_ms": 56.702
+       },
+       "start-idle_frames": {
+        "frames": 272,
+        "p50_ms": 56.288,
+        "p90_ms": 56.499,
+        "p99_ms": 56.542
+       }
+      },
+      "baseline": null
+     },
+     "web": {
+      "visits": 10,
+      "cold_start_fcp_ms": {
+       "samples": [
+        1572,
+        1284,
+        1260,
+        1240,
+        1236,
+        1408,
+        1208,
+        1448,
+        1116,
+        1144
+       ],
+       "median": 1250
+      },
+      "cold_start_first_frame_ms": {
+       "median": 18.400000005960464
+      },
+      "frames": {
+       "count": 1914,
+       "p50_ms": 16.69999998807907,
+       "p90_ms": 17.5,
+       "p99_ms": 22.399999976158142
+      },
+      "click_latency_ms": null,
+      "typing_latency_ms": null,
+      "scroll_latency_ms": 5.0999999940395355,
+      "cpu_ms_per_frame": 44.0625,
+      "peak_rss_kib": 427628,
+      "image_bytes": 33164489,
+      "failed_visits": 0,
+      "errors": []
+     },
+     "failures": []
+    }
+   },
+   "failures": []
   }
  ]
 }

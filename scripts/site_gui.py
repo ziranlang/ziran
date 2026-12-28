@@ -1,8 +1,8 @@
 """Generate the GUI benchmarks data for the benchmarks page.
 
 Reads every committed suite snapshot ``tests/benchmarks/suites/gui-*.json`` — one
-per measured run, produced by ``tests/benchmarks/gui/run.py`` — and distills
-them into ``site/assets/gui-benchmarks.json``: per-run numbers for the five
+per measured run, plus the selected full sweep below. The runner in
+``tests/benchmarks/gui/run.py`` provides measurements for the
 applications under the native current and baseline toolchains plus the web
 build, with every failed step and its reason kept verbatim.
 
@@ -22,7 +22,10 @@ SUITES = os.path.join(ROOT, "tests", "benchmarks", "suites")
 CATALOG = os.path.join(ROOT, "tests", "benchmarks", "gui", "apps.json")
 OUT = os.path.join(ROOT, "site", "assets", "gui-benchmarks.json")
 
+CURRENT = os.path.join(SUITES, "omega-20261226", "gui.json")
+
 DESCRIPTIONS = {
+    "mui": "Material UI with buttons, form controls and a scrolling component gallery.",
     "counter": (
         "The examples/counter starter: one button and a label, the smallest "
         "UI program in the checkout."
@@ -147,7 +150,7 @@ def main():
     metas = [
         {
             "id": app["id"],
-            "title": app["title"],
+            "title": "Counter" if app["id"] == "counter" else app["title"],
             "description": DESCRIPTIONS.get(app["id"], ""),
             "window": app.get("window"),
         }
@@ -164,10 +167,15 @@ def main():
             print(f"skip {path}: not a run.py report", file=sys.stderr)
             continue
         runs.append(run)
+    current = distill_run(CURRENT)
+    if not current or set(current["apps"]) != {meta["id"] for meta in metas}:
+        raise ValueError("Expected a complete GUI sweep for the current catalog")
+    current["id"] = os.path.basename(os.path.dirname(CURRENT))
+    runs.append(current)
     runs.sort(key=lambda run: (run["measured"] or "", run["id"]))
     out = {
         "schema": 1,
-        "generated": __import__("time").strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "generated": current["measured"],
         "apps": metas,
         "runs": runs,
     }

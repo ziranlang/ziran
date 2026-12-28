@@ -1,0 +1,88 @@
+{
+  "supplement": {
+    "baseline_sha256": "89cc5a98bb134130098c9d1fcaf2d31215a9d1a13a7073366e76960c9e04320b",
+    "baseline_programs": 918,
+    "total_programs": 920
+  },
+  "measured": "2026-12-28T01:04:01.920Z",
+  "commit": "c2c3d6dd144467dbea4d8700809cdfc463547589",
+  "fingerprint": {
+    "tools": {
+      "build/ziran-compile": "5adadd0d308c095189aa6fb4862098db8441a7aef59075b744e78713cbe6284e",
+      "build/ziran-run": "5764b17f40ce9f7afd9be40f656de44a8c97240ccacb05a81eff79138c05dfe5",
+      "build/zx-html.so": "948bc066e31a3e4be5f92ca4f2d91207b31169dcc0626551f0c36da11368db8f",
+      "build/zx-http.so": "0c28ffae134a49477c8411ff0a857e48561a8b7f115a303bdd877fb825057c7e",
+      "build/zx-modules.so": "db3b1e769bb5de8192295216dd9f031309504e061ec77ec608ec6151b30e1ade",
+      "tools/private-display": "408f50123d23807f0d7fcfa7a7940a2e7e89fcf4ad9c1c78fdb41b8e25ea95c7",
+      "tests/benchmarks/coverage/python-programs.ts": "2f3efd2ac17621f48fd4b569fa6d8dddb65e186b20e3f7c852e5f1d4d05872d1",
+      "tests/coverage/freeze.ts": "fa4a7e050c518055c3d74b2e84defbef8056f3253b56e66820a2dbe523904500"
+    },
+    "cpython": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+    "node": "72e21d4997cdf1d1b4046a02d2d8556a5efae6d1d734d077674bc6b1e83a117e",
+    "inventory": "3fcab537fd3448d962e5c5f94da24c4818376a0f881b913c569f962019432387",
+    "inputs": "d93260c179115cde8bafde5d4151eb38365b7da48981f86d7a59c73dd781a2e3",
+    "files": 3131,
+    "frozen_imports_sha256": "47a6f7ea3ba8f3f744eca46f6a90adb41563eea691081fdf5a09931d13a2f773"
+  },
+  "reference": "cpython 3.13.5",
+  "node": "v22.24.0",
+  "platform": "linux",
+  "arch": "x64",
+  "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+  "programs": 2,
+  "runs": 4,
+  "cases": [
+    {
+      "name": "context_classes.py",
+      "gui": false,
+      "source_sha256": "cb770e356f5ddb7b78b1e2c080937d04bdf7018307f9f5432239f1ea1b5c82cc",
+      "image_sha256": "dc0ffbae25ef1a368d6ef882a8b9f5a214ae145d71662f030cd6923bf6b91d6c",
+      "stdout_sha256": "e4ac1b560487fc447a978a570c95488adc9430b60235e3ba4e49301f3059fe2d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          56.492095,
+          52.850995,
+          52.194363,
+          50.265818
+        ],
+        "zx": [
+          18.72175,
+          20.660118,
+          19.840395,
+          15.835492
+        ]
+      },
+      "median_ms": {
+        "cpython": 52.522679,
+        "zx": 19.2810725
+      }
+    },
+    {
+      "name": "tar_materialize.py",
+      "gui": false,
+      "source_sha256": "3db8659ede0d69b5efaffd20d8c7dfd13ccf675918077fed065a1b50c737247f",
+      "image_sha256": "02e54ca3b2550a4dbb14ffd9bdc993ba3c09cefaf00678c63d56daac846a4025",
+      "stdout_sha256": "eb982efbdfec5b68bb7367bb0500f960aa638b9db256bf468cfdee758c49795a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          19.982954,
+          26.344991,
+          20.733598,
+          21.394558
+        ],
+        "zx": [
+          33.960944,
+          34.679944,
+          34.667164,
+          34.716566
+        ]
+      },
+      "median_ms": {
+        "cpython": 21.064078000000002,
+        "zx": 34.673553999999996
+      }
+    }
+  ]
+}

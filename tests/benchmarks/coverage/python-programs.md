@@ -11,8 +11,8 @@ The runner discovers every `.py` file in `tests/coverage/python/programs`.
 It uses the coverage suite's syntax verifier, stdin, CPython observer and
 private displays. Every launch has an empty working directory. GUI processes
 also get a private home directory. The script verifies the full Python
-input capture while freezing the compiler,
-runner, providers and import files. It verifies those frozen files, the live
+input capture while freezing the compiler, runner, providers and import files.
+It verifies those frozen files, the live
 Python fixtures, observer, inventory and benchmark tools again at the end.
 It writes a new report only after all programs pass. Choose a new output path
 for each run.
@@ -71,3 +71,34 @@ The JSON records source, image and output hashes for each program.
 | `zx-http.so` | `0c28ffae134a49477c8411ff0a857e48561a8b7f115a303bdd877fb825057c7e` |
 | `zx-modules.so` | `db3b1e769bb5de8192295216dd9f031309504e061ec77ec608ec6151b30e1ade` |
 | `python-programs.json` | `89cc5a98bb134130098c9d1fcaf2d31215a9d1a13a7073366e76960c9e04320b` |
+
+## Additional programs
+
+After building the current compiler and runner, use `--additional` to measure
+every program added since `python-programs.json`.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-additional.json" --additional
+```
+
+The harness checks the CPython version, sample count and inventory digest.
+It rejects duplicate baseline entries, missing or changed baseline sources and
+an empty set of additions. The separate report includes the baseline file's
+SHA-256 digest. The default command still measures the entire directory.
+
+The [additional timings](python-additional.json) were recorded on CPU 31 at
+2026-12-28T01:04:01.920Z with [this SDK checkout](https://git.waozi.xyz/ziran/ziran/commit/c2c3d6dd144467dbea4d8700809cdfc463547589).
+The report fingerprints the compiler and uncommitted harness changes used for
+this run. All 16 timed launches matched both reference streams. The table gives
+the median of four launches per engine in milliseconds.
+
+| Program | CPython ms | ZX ms |
+|---|---:|---:|
+| `context_classes.py` | 52.523 | 19.281 |
+| `tar_materialize.py` | 21.064 | 34.674 |
+
+The two captures cover 920 distinct programs and 7,360 timed launches. They
+used different compiler binaries, so the 918-program statistics stay separate.
+
+`python-additional.json` has SHA-256
+`2e3b76919e26cb42ef9a24776b2f9efd9e5172619473ab03cc9fd4be9bfce378`.

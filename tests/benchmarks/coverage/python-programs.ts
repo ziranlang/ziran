@@ -39,10 +39,15 @@ for (const key of [
   delete env[key];
 }
 const [destination, ...extra] = process.argv.slice(2);
-if (!destination || extra.length) {
-  throw Error("Supply a new output file or --check");
-}
 const check = destination === "--check";
+const additional = extra.length === 1 && extra[0] === "--additional";
+if (
+  !destination ||
+  (!check && destination.startsWith("--")) ||
+  (extra.length && (!additional || check))
+) {
+  throw Error("Supply a new output file [--additional] or --check");
+}
 const count = check ? 2 : 4;
 const hash = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");
 const digest = (file: string) => hash(fs.readFileSync(file));
@@ -112,11 +117,16 @@ function freezeInputs() {
   }
   assert.deepEqual(tools(scratch), original, "Python tools changed while freezing");
   assert.deepEqual(tools(build), original, "Python build changed while freezing");
-  assert.deepEqual(
-    hash(JSON.stringify(entries(captureInputs()))),
-    hash(JSON.stringify(hashes)),
-    "Python sources changed while freezing"
-  );
+  const after = entries(captureInputs());
+  if (JSON.stringify(hashes) !== JSON.stringify(after)) {
+    const previous = Object.fromEntries(hashes);
+    const current = Object.fromEntries(after);
+    const paths = new Set([...Object.keys(previous), ...Object.keys(current)]);
+    const changed = [...paths].filter((file) => previous[file] !== current[file]);
+    throw Error(
+      `Python sources changed while freezing: ${changed.slice(0, 10).join(", ") || "input order"}`
+    );
+  }
   env.ZIRAN_ROOT = imports.sdk;
   const identity = () => ({
     tools: tools(scratch),
@@ -149,6 +159,37 @@ function freezeInputs() {
         live(before),
         "Python benchmark inputs changed"
       );
+    }
+  };
+}
+
+// Supplemental measurements stay separate. A deleted or modified baseline
+// program requires a new full run, as does an inventory change.
+function additions(all: string[]) {
+  const file = path.join(import.meta.dirname, "python-programs.json");
+  const bytes = fs.readFileSync(file);
+  const baseline = JSON.parse(bytes.toString("utf8"));
+  assert(!baseline.supplement && baseline.programs > 0);
+  assert.equal(baseline.reference, version);
+  assert.equal(baseline.runs, count);
+  assert.equal(baseline.fingerprint.inventory, digest(inventory));
+  const prior = new Set<string>();
+  const current = new Set(all);
+  for (const row of baseline.cases) {
+    assert(current.has(row.name), `Missing baseline program ${row.name}`);
+    assert.equal(digest(path.join(programs, row.name)), row.source_sha256, row.name);
+    prior.add(row.name);
+  }
+  assert.equal(prior.size, baseline.programs);
+  assert.equal(prior.size, baseline.cases.length);
+  const selected = all.filter((name) => !prior.has(name));
+  assert(selected.length > 0, "No new programs to measure");
+  return {
+    selected,
+    supplement: {
+      baseline_sha256: hash(bytes),
+      baseline_programs: prior.size,
+      total_programs: all.length
     }
   };
 }
@@ -244,6 +285,7 @@ try {
   ).features;
   const ids = new Set(features.map((f) => f.id));
   assert.equal(ids.size, features.length);
+  const delta = additional ? additions(all) : undefined;
   const selected = check
     ? [
         "builtin_input.py",
@@ -252,7 +294,7 @@ try {
         "compression_fields.py",
         "tk_panes.py"
       ]
-    : all;
+    : (delta?.selected ?? all);
   assert(selected.length > 0);
   const cases = selected.map((name, index) => {
     process.stderr.write(`${index + 1}/${selected.length} ${name}\n`);
@@ -263,9 +305,13 @@ try {
   if (!check) {
     assert.deepEqual(
       cases.map((item) => item.name),
-      all
+      delta?.selected ?? all
     );
+    if (delta) {
+      assert.deepEqual(additions(all), delta);
+    }
     const report = {
+      ...(delta && { supplement: delta.supplement }),
       measured: new Date().toISOString(),
       commit,
       fingerprint,
@@ -282,8 +328,9 @@ try {
       flag: "wx"
     });
   }
+  const label = check ? "Smoke check" : delta ? "Supplement" : "Full run";
   console.log(
-    `${check ? "Smoke check" : "Full run"} passed for ${cases.length} programs, ${cases.length * count * 2} timed executions`
+    `${label} passed for ${cases.length} programs, ${cases.length * count * 2} timed executions`
   );
 } finally {
   fs.rmSync(scratch, { recursive: true, force: true });

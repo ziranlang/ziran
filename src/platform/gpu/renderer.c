@@ -141,7 +141,8 @@ struct GpuRenderer {
   int moving;
   Target layers[GPU_MAX_GROUPS], warm;
   ThreeTarget three[THREE_TARGETS];
-  uint64_t three_draws;
+  uint64_t three_draws, last_three[THREE_TARGETS];
+  size_t prepare_three;
   VisibleQuad *previous, *next;
   uint64_t previous_capture;
   size_t previous_count, previous_capacity, next_count, next_capacity;
@@ -1647,11 +1648,37 @@ static int visible_quads(GpuRenderer *r, const GpuScene *s, const float *span, f
     r->next_capacity = n;
   }
   r->next_count = 0;
+  r->prepare_three = 0;
+  size_t canvases = 0;
   size_t fade = 0;
   for (size_t i = 0; i < s->batch_count; i++) {
     const GpuBatch *b = &s->batches[i];
     float box[4] = {0, 0, span[0], span[1]};
-    if (!touches(b->extent, box)) {
+    int visible = touches(b->extent, box);
+    /* Populate at most one stationary neighbor before a swipe. A changing
+     * offscreen canvas must not compete with the visible animation. Only
+     * prepare sets that fit together in the existing color target cache. */
+    if (b->kind == GPU_THREE && r->host.three_serial && !s->motion_count &&
+        ++canvases <= THREE_TARGETS) {
+      uint64_t serial = r->host.three_serial(b->three);
+      uint64_t *last = &r->last_three[canvases - 1];
+      if (!visible && serial && serial == *last && !r->prepare_three) {
+        float tw = ceilf(b->width * (b->three_dpr ? b->three_dpr : sx));
+        float th = ceilf(b->height * (b->three_dpr ? b->three_dpr : sy));
+        if (tw <= r->three_limit && th <= r->three_limit && tw * th <= THREE_PIXELS) {
+          r->prepare_three = i + 1;
+          for (int k = 0; k < THREE_TARGETS; k++) {
+            if (r->three[k].serial == serial && r->three[k].color.w == tw &&
+                r->three[k].color.h == th) {
+              r->prepare_three = 0;
+              break;
+            }
+          }
+        }
+      }
+      *last = serial;
+    }
+    if (!visible) {
       continue;
     }
     clip_bounds(b->clips, b->clip_count, sx, sy, box);
@@ -1680,6 +1707,9 @@ static int visible_quads(GpuRenderer *r, const GpuScene *s, const float *span, f
             (VisibleQuad){q->key, {x, y, right, bottom}, v, texture};
       }
     }
+  }
+  if (canvases > THREE_TARGETS) {
+    r->prepare_three = 0;
   }
   return 1;
 }
@@ -1976,7 +2006,10 @@ static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, i
       clip_to_damage(r);
       continue;
     }
-    if (partial && b->kind != GPU_GROUP_END && !touches(b->extent, repair)) {
+    if (b->kind != GPU_GROUP_END && !touches(b->extent, repair) &&
+        (partial ||
+         (s->motion_count && b->kind == GPU_THREE && r->host.three_serial)) &&
+        r->prepare_three != i + 1) {
       continue;
     }
     if (b->kind == GPU_GROUP_END) {
@@ -2024,6 +2057,9 @@ static int draw_region(GpuRenderer *r, const GpuScene *s, unsigned fbo, int w, i
           slot->serial = serial;
         }
         state(r, s, current, w, h);
+      }
+      if (r->prepare_three == i + 1) {
+        continue;
       }
       tex = color->texture;
     }

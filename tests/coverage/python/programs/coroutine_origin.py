@@ -13,7 +13,9 @@ def create(value):
     return twice(value)
 
 
-def sample(depth):
+def sample(depth, extra=0):
+    if extra:
+        return sample(depth, extra - 1)
     sys.set_coroutine_origin_tracking_depth(depth)
     task = create(4)
     print(type(task) is types.CoroutineType, isinstance(task, types.CoroutineType))
@@ -38,8 +40,10 @@ async def recurse(count):
 
 initial = sys.get_coroutine_origin_tracking_depth()
 try:
-    for depth in (0, 1, 2, 8):
+    for depth in (0, 1, 2, 3):
         sample(depth)
+    # Keep all eight requested frames inside this program under instrumentation.
+    sample(8, 5)
     sys.set_coroutine_origin_tracking_depth(1)
     work = recurse(3)
     print(asyncio.run(work))

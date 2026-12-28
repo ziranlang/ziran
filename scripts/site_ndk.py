@@ -582,6 +582,7 @@ CAPTURES = {
     'mediaformat': (REPORT.with_name('android-ndk-mediaformat.json'), ndk_mediaformat, 'media format keys and values'),
     'engine': (REPORT.with_name('android-ndk-engine.json'), ndk_engine, 'OpenSL ES and OpenMAX AL discovery'),
     'time64': (REPORT.with_name('android-ndk-time64.json'), ndk_time64, '32-bit calendar conversions'),
+    'rawwaits': (REPORT.with_name('android-ndk-rawwaits.json'), ndk_rawwaits, '32-bit descriptor waits'),
     'rawsignals': (REPORT.with_name('android-ndk-rawsignals.json'), ndk_rawsignals, '32-bit signal masks and waits'),
     'rawcalls': (REPORT.with_name('android-ndk-rawcalls.json'), ndk_rawcalls, '32-bit process and file calls'),
     'pagealloc': (REPORT.with_name('android-ndk-pagealloc.json'), ndk_pagealloc, '32-bit page-aligned allocations'),
@@ -743,6 +744,7 @@ def benchmark_table(timings):
 PAIRED_DRIVERS = {
     'qualifiers': 'android_qualifiers.py', 'mediaformat': 'android_system.py mediaformat',
     'engine': 'android_engine.py', 'time64': 'android_lp32.py --suite time64',
+    'rawwaits': 'android_lp32.py --suite rawwaits',
     'rawsignals': 'android_lp32.py --suite rawsignals',
     'rawcalls': 'android_lp32.py --suite rawcalls',
     'pagealloc': 'android_lp32.py --suite pagealloc',
@@ -930,6 +932,8 @@ def content(report, scorecard):
             'alignment, reuse, resizing and failed reallocarray requests. '
             f'On {measured["pagealloc"]}, valloc and pvalloc checks cover page boundaries, '
             'zero sizes, growth and overflow.</p>'
+            f'<p>On {measured["rawwaits"]}, direct poll, select and epoll calls check descriptor readiness, '
+            'timeouts, interruption and restoration of the calling thread’s signal mask.</p>'
             f'<p>On {measured["rawsignals"]}, four direct signal calls check mask restoration, bounded reads '
             'of pending signals, delivery order and sender identity within one process.</p>'
             f'<p>On {measured["rawcalls"]}, seven low-level Bionic calls check the process ID, '

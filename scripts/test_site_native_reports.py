@@ -152,7 +152,7 @@ class NativeReports(unittest.TestCase):
         exports = {row['id'].split('@@')[0] for row in base['results']}
         for probe, count, cases in ((site_ndk.ndk_time64, 11, 225), (site_ndk.ndk_pathparts, 2, 151),
                                     (site_ndk.ndk_pagealloc, 2, 20), (site_ndk.ndk_rawcalls, 7, 40),
-                                    (site_ndk.ndk_rawsignals, 4, 44), (site_ndk.ndk_rawsockets, 2, 31),
+                                    (site_ndk.ndk_rawsignals, 4, 44), (site_ndk.ndk_rawsockets, 2, 34),
                                     (site_ndk.ndk_rawwaits, 3, 39), (site_ndk.ndk_rawfds, 2, 45)):
             for abis in (list(targets.HOST), [*targets.HOST, targets.ARM], [targets.X86], [targets.ARM]):
                 with self.subTest(probe=probe, abis=abis), self.assertRaisesRegex(ValueError, 'two LP32'):
@@ -195,6 +195,7 @@ class NativeReports(unittest.TestCase):
         prior = json.loads(site_ndk.REPORT.read_text())['results']
         for key, header in [('qualifiers', 'android/configuration.h'), ('mediaformat', 'media/NdkMediaFormat.h'),
                             ('engine', '__android_engine.h'), ('pathparts', 'libgen.h'), ('time64', 'time64.h'),
+                            ('rawwaits', 'sys/select.h'),
                             ('rawsignals', '__signal_mask.h'), ('rawcalls', 'sys/vfs.h'),
                             ('pagealloc', '__aligned.h'), ('aeabi', '__aeabi.h')]:
             asset, probe, _ = site_ndk.CAPTURES[key]
@@ -318,7 +319,7 @@ class NativeReports(unittest.TestCase):
             'pathlimits', 'hostnames', 'deflate', 'inflate', 'codetables', 'trees', 'time64', 'pathparts', 'aeabi', 'cxxabi', 'volumes', 'nodes', 'metadata', 'watchqueues', 'watchadd',
             'sigdelivery', 'processkill', 'messages', 'msgctl', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
             'logins', 'signal_stack', 'intervals', 'mappings', 'pages', 'semops', 'semctl', 'segments', 'shmctl', 'system', 'interfaces', 'ttypairs', 'ttycontrols',
-            'alignment', 'usable', 'pagealloc', 'rawcalls', 'rawsignals', 'prctl', 'schedset', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
+            'alignment', 'usable', 'pagealloc', 'rawcalls', 'rawsignals', 'rawwaits', 'prctl', 'schedset', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
             'rrtext', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
         ):
             path, probe, _ = site_ndk.CAPTURES[key]
@@ -445,6 +446,11 @@ class NativeReports(unittest.TestCase):
                                 'unistd.h', 'fcntl.h', 'stdlib.h', 'errno.h', *probe.MODULE_INPUTS])
             if key == 'usable':
                 headers.extend(['stdlib.h', 'string.h', '__string_ext.h', *probe.MODULE_INPUTS])
+            if key == 'rawwaits':
+                headers.extend(['android_lp32.py', 'compiled_main.c', 'unistd.h', 'errno.h', 'signal.h', '__signal_mask.h',
+                                '__signal_wait.h', '__sigset.h', 'poll.h', 'sys/epoll.h', 'sys/select.h', '__fd_timer.h',
+                                '__fd_channels.h', '__descriptors.h', 'time.h', '__clock_wait.h', '__clock_read.h',
+                                '__timespec.h', *probe.MODULE_INPUTS])
             if key == 'rawsignals':
                 headers.extend(['android_lp32.py', 'compiled_main.c', 'unistd.h', '__identity.h', 'errno.h', 'signal.h',
                                 '__signal_mask.h', '__signal_wait.h', '__signal_calls.h', '__signal_queue.h', '__sigset.h',

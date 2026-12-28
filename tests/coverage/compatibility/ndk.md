@@ -1110,17 +1110,21 @@ native and portable. The 39 checks cover eight-byte signal masks, rejected
 sizes, null masks, interruption and mask restoration, ready descriptors,
 one-shot events and error handling. The direct poll and select calls write
 back remaining time. A monotonic clock verifies that expired waits lasted
-at least as long as requested. Paired coverage also requires physical ARMv7.
+at least as long as requested. The paired run matched all 39 checks on
+both i686 and physical ARMv7 across nine measured rounds.
 
 ## LP32 local sockets
 
 Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawsockets`
 to compare `__socket` and `__connect` on i686 with ZX, native and portable.
-The 31 checks cover descriptor flags, socket type, rejected arguments,
+The 34 checks cover descriptor flags, socket type, rejected arguments,
 connection errors, two-way stream and sequenced-packet traffic, and datagram
 connection and disconnection. The program uses automatically bound abstract
 AF_UNIX addresses within one process. It makes no Internet connections.
-Paired coverage requires physical ARMv7 measurements as well.
+Types 11 and 15 fail with `EINVAL` on both reference kernels. For type zero,
+both `socket` and `__socket` returned `EACCES` on the Android 9 Moto (4.9.117+)
+and `ESOCKTNOSUPPORT` on the i686 Linux reference. The two references disagree,
+so the paired report excludes this suite. The type-zero check remains in place.
 
 ## LP32 raw signal calls
 

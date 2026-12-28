@@ -21,6 +21,8 @@ def checks():
                    fcntl(fd,F_GETFD)=={'FD_CLOEXEC' if 'CLOEXEC' in flags else '0'} &&
                    (status&O_NONBLOCK)=={'O_NONBLOCK' if 'NONBLOCK' in flags else '0'} && !close(fd);'''
     for args, error in [('AF_UNIX,SOCK_STREAM|0x10000000,0', 'EINVAL'), ('AF_UNIX,SOCK_STREAM,222', 'EPROTONOSUPPORT'),
+                        ('AF_UNIX,11,0', 'EINVAL'), ('AF_UNIX,15,0', 'EINVAL'),
+                        ('AF_UNIX,11|SOCK_NONBLOCK|SOCK_CLOEXEC,0', 'EINVAL'),
                         ('AF_UNIX,0,0', 'ESOCKTNOSUPPORT'), ('-1,SOCK_STREAM,0', 'EAFNOSUPPORT')]:
         yield '__socket', args, f'errno=0; ok=__socket({args})==-1 && errno=={error};'
     yield '__connect', 'bad descriptor', 'ok=__connect(-1,NULL,0)==-1 && errno==EBADF;'

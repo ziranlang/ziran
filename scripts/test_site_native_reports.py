@@ -313,7 +313,7 @@ class NativeReports(unittest.TestCase):
             'filenames', 'priorities', 'randomdraws', 'randomflags', 'questions', 'loc',
             'pathlimits', 'hostnames', 'deflate', 'inflate', 'codetables', 'trees', 'time64', 'pathparts', 'aeabi', 'cxxabi', 'volumes', 'nodes', 'metadata', 'watchqueues', 'watchadd',
             'sigdelivery', 'processkill', 'messages', 'msgctl', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
-            'logins', 'signal_stack', 'intervals', 'mappings', 'semops', 'semctl', 'segments', 'shmctl', 'system', 'interfaces', 'ttypairs', 'ttycontrols',
+            'logins', 'signal_stack', 'intervals', 'mappings', 'pages', 'semops', 'semctl', 'segments', 'shmctl', 'system', 'interfaces', 'ttypairs', 'ttycontrols',
             'alignment', 'prctl', 'schedset', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
             'rrtext', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
         ):
@@ -370,7 +370,10 @@ class NativeReports(unittest.TestCase):
             if key in ('semops', 'semctl'):
                 headers.extend(('compiled_main.c', 'sys/ipc.h', 'sys/sem.h', '__identity.h', '__filesystem.h',
                                 'sched.h', 'time.h', '__clock_wait.h', 'errno.h', *probe.MODULE_INPUTS))
-            if key == 'mappings':
+            if key == 'pages':
+                headers.extend(('__page_state.h', '__page_control.h', '__fd_io.h', '__signal_core.h',
+                                '__signal_mask.h', 'signal.h', 'setjmp.h', 'string.h'))
+            if key in ('mappings', 'pages'):
                 headers.extend(('compiled_main.c', 'sys/mman.h', '__mapping.h', '__map_advice.h', '__aligned.h',
                                 '__sysconf.h', '__filesystem.h', '__descriptors.h', 'fcntl.h', 'unistd.h',
                                 'errno.h', *probe.MODULE_INPUTS))

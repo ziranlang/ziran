@@ -281,6 +281,10 @@ static Node *active_document(ZxRuntime *);
 static int node_class_of(Node *);
 static const char *class_name_of(Node *);
 static ZxValue node_prototype(ZxRuntime *, Node *, int);
+static ZxValue new_audio_buffer(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue construct_audio_buffer(ZxRuntime *, ZxValue, ZxValue);
+static ZxValue offline_context(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue construct_offline_context(ZxRuntime *, ZxValue, ZxValue);
 static ZxValue new_rect(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue rect_init(ZxRuntime *, ZxValue, const ZxValue *, size_t, int);
 static ZxValue derived_object(ZxRuntime *, ZxValue, ZxValue, ZxValue);
@@ -301,6 +305,14 @@ static int host_object_method(ZxRuntime *r, int operation, const ZxValue *args,
   if (operation == ZX_OPERATION_CONSTRUCT && args[0].type == ZX_FUNCTION) {
     if (r->natives[args[0].heap->function].function == new_rect) {
       *result = rect_init(r, args[0], args[1].heap->items, args[1].heap->length, 0);
+      return 1;
+    }
+    if (r->natives[args[0].heap->function].function == offline_context) {
+      *result = construct_offline_context(r, args[0], args[1]);
+      return 1;
+    }
+    if (r->natives[args[0].heap->function].function == new_audio_buffer) {
+      *result = construct_audio_buffer(r, args[0], args[1]);
       return 1;
     }
     if (element_construct(r, args[0], args[2], result)) {

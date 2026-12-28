@@ -65,6 +65,7 @@ static const struct {
     {"PageSwapEvent", "Event", "activation=null viewTransition=null", ""},
     {"SubmitEvent", "Event", "submitter=HTMLElement", ""},
     {"FormDataEvent", "Event", "formData=FormData!", ""},
+    {"OfflineAudioCompletionEvent", "Event", "renderedBuffer=AudioBuffer!", ""},
     {"ToggleEvent", "Event", "oldState= newState= source=null", ""},
     {"CommandEvent", "Event", "source=null command=", ""},
     {"TransitionEvent", "Event",
@@ -376,8 +377,16 @@ static double event_number(ZxRuntime *r, ZxValue value, int whole) {
   return !whole ? number : isfinite(number) ? trunc(number) + 0. : 0;
 }
 
+static ZxValue audio_buffer_data(ZxRuntime *r, ZxValue value) {
+  ZxValue args[] = {value, host_state(r).heap->items[HOST_AUDIO_BUFFER_KEY]};
+  return zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), args, 2);
+}
+
 /* Whether VALUE is an object of the class NAME, as far as the page can tell. */
 static int is_event_part(ZxRuntime *r, ZxValue value, const char *name) {
+  if (!strcmp(name, "AudioBuffer")) {
+    return audio_buffer_data(r, value).type == ZX_ARRAY;
+  }
   if (!strcmp(name, "StaticRange")) {
     return list_class(value) == STATIC_RANGE;
   }

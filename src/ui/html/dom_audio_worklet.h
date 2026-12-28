@@ -5,7 +5,10 @@ typedef struct {
   size_t length;
   unsigned channels;
   double rate;
-  int started;
+  int state;
+  uint64_t frame;
+  unsigned output_width;
+  ZxValue planes, rendering, pauses, worklet, destination, buffer_proto;
 } OfflineContext;
 
 static void trace_audio_context(void *data, void (*mark)(ZxValue)) {
@@ -13,6 +16,12 @@ static void trace_audio_context(void *data, void (*mark)(ZxValue)) {
   mark(ctx->modules);
   mark(ctx->nodes);
   mark(ctx->realm);
+  mark(ctx->planes);
+  mark(ctx->rendering);
+  mark(ctx->pauses);
+  mark(ctx->worklet);
+  mark(ctx->destination);
+  mark(ctx->buffer_proto);
 }
 
 static const ZxClass audio_class = {"OfflineAudioContext", free, trace_audio_context};
@@ -22,6 +31,17 @@ enum { AUDIO_PROCESSORS, AUDIO_INSTANCES };
 enum { AUDIO_NODE, AUDIO_CONNECTED, AUDIO_ACTIVE, AUDIO_CHANNELS, AUDIO_INDEX };
 
 enum { RENDER_QUANTUM = 128 };
+
+enum { AUDIO_SUSPENDED, AUDIO_RUNNING, AUDIO_CLOSED };
+
+/* The public context is an EventTarget. Keep the native lifetime on its
+ * private registry so listener names cannot overwrite the renderer. */
+static OfflineContext *audio_context_data(ZxRuntime *r, ZxValue value) {
+  ZxValue args[] = {hidden_state(r, value),
+                    host_state(r).heap->items[HOST_AUDIO_CONTEXT_KEY]};
+  ZxValue handle = zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), args, 2);
+  return zx_userdata_data(handle, &audio_class);
+}
 
 static ZxValue processor_extend(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                 size_t count) {
@@ -130,7 +150,7 @@ static ZxValue audio_connect(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 static ZxValue audio_node(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   (void)fn;
-  OfflineContext *ctx = count ? zx_userdata_data(args[0], &audio_class) : NULL;
+  OfflineContext *ctx = count ? audio_context_data(r, args[0]) : NULL;
   if (!ctx || count < 2) {
     dom_exception(r, "TypeError", "expected context and processor name");
   }
@@ -195,23 +215,18 @@ static ZxValue audio_node(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
 
 static ZxValue audio_channels(ZxRuntime *r, unsigned count, size_t length) {
   ZxValue channels = zx_array(r, NULL, 0);
+  ZxRoots roots = {r->roots, &channels, 1};
+  r->roots = &roots;
   ZxValue params[] = {zx_number(ZX_TA_F32), zx_number(ZX_TA_NEW), zx_number(length)};
   ZxValue factory = zx_builtin(r, ZX_BUILTIN_NUMERIC_ARRAY);
   for (unsigned i = 0; i < count; i++) {
     push(r, channels, zx_call(r, factory, params, 3));
   }
+  r->roots = roots.parent;
   return channels;
 }
 
-static ZxValue get_channel_data(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                size_t count) {
-  ZxValue channels = fn.heap->items[0];
-  if (!count || args[0].type != ZX_NUMBER ||
-      !(args[0].number >= 0 && args[0].number < channels.heap->length)) {
-    dom_exception(r, "IndexSizeError", "channel out of bounds");
-  }
-  return channels.heap->items[(size_t)args[0].number];
-}
+#include "dom_audio_buffer.h"
 
 /* A disconnected input is an empty channel array. Each output plane is a
  * fresh Float32Array. Mix connected output zero into the offline destination,
@@ -274,92 +289,4 @@ static void render_processor(WorkerRealm *w, ZxValue record, ZxValue destination
   r->roots = roots.parent;
 }
 
-static ZxValue start_rendering(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                               size_t count) {
-  (void)fn;
-  (void)count;
-  OfflineContext *ctx = zx_userdata_data(args[0], &audio_class);
-  ZxValue promise = zx_promise_new(r);
-  if (ctx->started) {
-    return zx_promise_reject(r, promise, zx_utf8(r, "context already rendered"));
-  }
-  ctx->started = 1;
-  ZxValue fields = args[0].heap->items[0];
-  put(r, fields, "state", zx_utf8(r, "running"));
-  ZxValue planes = audio_channels(r, ctx->channels, ctx->length);
-  WorkerRealm *w = zx_userdata_data(ctx->realm, &worker_class);
-  if (w) {
-    for (size_t start = 0; start < ctx->length; start += RENDER_QUANTUM) {
-      size_t frames = ctx->length - start;
-      if (frames > RENDER_QUANTUM) {
-        frames = RENDER_QUANTUM;
-      }
-      put(&w->runtime, w->scope, "currentFrame", zx_number(start));
-      put(&w->runtime, w->scope, "currentTime", zx_number(start / ctx->rate));
-      for (size_t i = 0; i < ctx->nodes.heap->length; i++) {
-        render_processor(w, ctx->nodes.heap->items[i], planes, start, frames);
-      }
-    }
-    schedule_worker(w, 0);
-  }
-  ZxValue buffer = zx_object(r, NULL, NULL, 0);
-  put(r, buffer, "sampleRate", zx_number(ctx->rate));
-  put(r, buffer, "numberOfChannels", zx_number(ctx->channels));
-  put(r, buffer, "length", zx_number(ctx->length));
-  put(r, buffer, "duration", zx_number(ctx->length / ctx->rate));
-  put(r, buffer, "getChannelData", zx_native_closure(r, get_channel_data, &planes, 1));
-  put(r, fields, "state", zx_utf8(r, "closed"));
-  put(r, fields, "currentTime", zx_number(ctx->length / ctx->rate));
-  return zx_promise_resolve(r, promise, buffer);
-}
-
-static ZxValue offline_context(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                               size_t count) {
-  (void)fn;
-  ZxValue channels, length, rate;
-  if (count == 1 && args[0].type == ZX_OBJECT) {
-    channels = init_field(r, args[0], "numberOfChannels", zx_number(1));
-    length = field(r, args[0], "length");
-    rate = field(r, args[0], "sampleRate");
-  } else if (count >= 3) {
-    channels = args[0];
-    length = args[1];
-    rate = args[2];
-  } else {
-    dom_exception(r, "TypeError", "expected channels, length and sample rate");
-  }
-  unsigned width = audio_count(r, channels, 1, 32),
-           frames = audio_count(r, length, 1, UINT32_MAX);
-  if (rate.type != ZX_NUMBER || !(rate.number >= 8000 && rate.number <= 96000)) {
-    dom_exception(r, "NotSupportedError", "invalid sample rate");
-  }
-  OfflineContext *ctx = calloc(1, sizeof *ctx);
-  if (!ctx) {
-    zx_error("out of memory");
-  }
-  ctx->length = frames;
-  ctx->channels = width;
-  ctx->rate = rate.number;
-  ctx->modules = zx_object(r, NULL, NULL, 0);
-  ctx->nodes = zx_array(r, NULL, 0);
-  ZxValue fields = zx_object(r, NULL, NULL, 0),
-          context = zx_userdata(r, &audio_class, ctx, fields);
-  ZxValue worklet = zx_object(r, NULL, NULL, 0),
-          destination = zx_object(r, NULL, NULL, 0);
-  put(r, destination, "channelCount", channels);
-  put(r, destination, "context", context);
-  put(r, worklet, "addModule", zx_native_closure(r, audio_add_module, &context, 1));
-  put(r, fields, "audioWorklet", worklet);
-  put(r, fields, "destination", destination);
-  put(r, fields, "length", length);
-  put(r, fields, "sampleRate", rate);
-  put(r, fields, "currentTime", zx_number(0));
-  put(r, fields, "state", zx_utf8(r, "suspended"));
-  put(r, fields, "startRendering", zx_native_closure(r, start_rendering, NULL, 0));
-  return context;
-}
-
-static void audio_globals(ZxRuntime *r, ZxValue fields) {
-  put(r, fields, "OfflineAudioContext", zx_native_closure(r, offline_context, NULL, 0));
-  put(r, fields, "AudioWorkletNode", zx_native_closure(r, audio_node, NULL, 0));
-}
+#include "dom_offline_audio.h"

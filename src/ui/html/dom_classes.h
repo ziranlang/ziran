@@ -47,17 +47,24 @@ static const char *class_parent(const char *name) {
   if (token_in("PerformanceMark PerformanceMeasure", name)) {
     return "PerformanceEntry";
   }
+  if (!strcmp(name, "OfflineAudioContext")) {
+    return "BaseAudioContext";
+  }
+  if (token_in("AudioDestinationNode AudioWorkletNode", name)) {
+    return "AudioNode";
+  }
   if (!strcmp(name, "File")) {
     return "Blob";
   }
   if (!strcmp(name, "HTMLButtonElement")) {
     return "HTMLElement";
   }
-  return token_in("AbortSignal AudioWorkletNode BroadcastChannel CloseWatcher "
-                  "EventSource MessagePort Performance OfflineAudioContext "
-                  "SharedWorker VTTCue "
-                  "WebSocket Worker",
-                  name)
+  return token_in(
+             "AbortSignal AudioNode BaseAudioContext BroadcastChannel CloseWatcher "
+             "EventSource MessagePort Performance "
+             "SharedWorker VTTCue "
+             "WebSocket Worker",
+             name)
              ? "EventTarget"
              : NULL;
 }

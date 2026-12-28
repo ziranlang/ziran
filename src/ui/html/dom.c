@@ -4,6 +4,7 @@
 #include "../css/syntax.h"
 #include "../css/tree_selectors.h"
 #include <ctype.h>
+#include <float.h>
 #include <libxml/tree.h>
 #include <math.h>
 #include <stdlib.h>
@@ -670,6 +671,7 @@ static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_style.h"
 #include "dom_layout.h"
 #include "dom_style_objects.h"
+#include "dom_webidl.h"
 #include "dom_geometry.h"
 #include "dom_inner_text.h"
 #include "dom_css_text.h"
@@ -1597,6 +1599,7 @@ static int html_constructor(ZxNative entry) {
                                           xml_serializer,
                                           new_memory,
                                           broadcast_channel,
+                                          new_audio_buffer,
                                           offline_context,
                                           audio_node};
   for (size_t i = 0; i < sizeof constructors / sizeof *constructors; i++) {
@@ -1672,6 +1675,8 @@ void html_dom_install(ZxRuntime *r) {
                        zx_boolean(0),
                        [HOST_RECT_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_QUERY_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_AUDIO_BUFFER_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_AUDIO_CONTEXT_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_VIEWPORTS] = zx_void(),
                        [HOST_HIDDEN] = zx_boolean(0)};
   ZxValue captured[] = {zx_array(r, initial, sizeof initial / sizeof *initial),

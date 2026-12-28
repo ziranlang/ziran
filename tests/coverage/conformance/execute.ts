@@ -93,9 +93,8 @@ if (process.argv[2] === "resolve") {
     process.on("unhandledRejection", () => {});
   }
 } else {
-  const { source, harness, helpers, async, id, module, dependencies } = JSON.parse(
-    fs.readFileSync(0, "utf8")
-  );
+  const { source, harness, helpers, async, id, module, dependencies, timerAgent } =
+    JSON.parse(fs.readFileSync(0, "utf8"));
   const builtins =
     (harness || helpers) && process.argv[3]
       ? new vm.Script(fs.readFileSync(process.argv[3], "utf8"))
@@ -119,6 +118,27 @@ if (process.argv[2] === "resolve") {
     }
   }
   if (helpers) {
+    if (timerAgent) {
+      // Keep the timer handle and clock in the host. Only the callback and
+      // scalar milliseconds cross the realm boundary.
+      const install = vm.compileFunction(
+        `globalThis.setTimeout = function(callback, delay) {
+          schedule(() => callback(), Number(delay));
+        };
+        $262.agent = {
+          monotonicNow() { return now(); },
+          getReport() { throw new Error("Worker reports require multiple agents"); }
+        };`,
+        ["schedule", "now"],
+        { parsingContext: realm }
+      );
+      install(
+        (callback: () => void, delay: number) => {
+          setTimeout(callback, delay);
+        },
+        () => performance.now()
+      );
+    }
     if (async) {
       run(`let __result;
         function $DONE(error) {

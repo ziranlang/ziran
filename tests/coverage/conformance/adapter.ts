@@ -227,7 +227,7 @@ export function runtimeAdapter({
       engines.push(spec);
     } else {
       engines.push([useCoreJs ? "core-js" : undefined, references.node, node, 5000]);
-      if (!entry && !item.canBlock) {
+      if (!entry && !item.canBlock && !item.timerAgent) {
         engines.push(["jsc", references.jsc, [worker, "reference"], 5000]);
         if (!item.async) {
           engines.push(spec);
@@ -245,6 +245,7 @@ export function runtimeAdapter({
                 strict: item.strict,
                 helpers,
                 async: item.async,
+                timerAgent: item.timerAgent,
                 id,
                 module: item.module,
                 dependencies: item.dependencies

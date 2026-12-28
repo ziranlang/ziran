@@ -9,6 +9,7 @@ export type ScriptCase = {
   strict?: boolean;
   async?: boolean;
   canBlock?: boolean;
+  timerAgent?: boolean;
   module?: boolean;
   dependencies?: Dependencies;
   resource?: boolean;
@@ -66,6 +67,11 @@ export function scriptHarness(
       }
       if (name === "assert.js") {
         return countedAssertions(source);
+      }
+      // The upstream helper reads this.setTimeout at script scope. A
+      // compiled main has no receiver. Preserve the helper's global this.
+      if (target === "ziran" && name === "atomicsHelper.js") {
+        return `;(function() {\n${source}\n}).call(globalThis);`;
       }
       return target === "ziran" && name.startsWith("sm/")
         ? shellHelper(source)
@@ -127,8 +133,17 @@ export function test262Count(output: string, async: boolean) {
 
 export function scriptProgram(item: ScriptCase, helpers: string) {
   const text = helpers + item.source;
+  // atomicsHelper binds getReport at setup. Fail closed if a test actually
+  // attempts to consume a report from another agent.
+  const agent = item.timerAgent
+    ? `agent: {
+        monotonicNow() { return performance.now(); },
+        getReport() { throw new Error("Worker reports require multiple agents"); }
+      },`
+    : "";
   const host = /\$262|\\u/.test(text)
     ? `const $262 = {
+    ${agent}
     evalScript: eval,
     ${text.includes("$262.global") ? "global: globalThis," : ""}
     createRealm() {return {global: createRealm()};},

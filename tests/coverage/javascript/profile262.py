@@ -49,12 +49,22 @@ def classify(name, source):
     negative = data['negative']
     if negative and (module or negative['phase'] != 'runtime' or 'async' in flags):
         return 'Module resolution or evaluation errors'
-    if re.search(r'\$262\.(?:agent|AbstractModuleSource)\b', source):
+    # The pinned Atomics helper installs setTimeout from the host. Admit
+    # only direct clock and timer calls, never worker or reporting operations.
+    timer_agent = ('async' in flags and not module and not negative
+                   and data['includes'] == ['atomicsHelper.js']
+                   and '$262.agent.' in source
+                   and '$262' not in re.sub(
+                       r'\$262\.agent\.(?:monotonicNow|setTimeout)\s*\(', '', source))
+    if (not timer_agent and (re.search(r'\$262\.(?:agent|AbstractModuleSource)\b', source)
+                            or 'atomicsHelper.js' in data['includes'])):
         return 'Requires a specialized host'
     # Preserve the original, independently checked strict SameValue profile.
     if len(source.encode()) <= 16384 and javascript(name, source) is None:
         return {}
     mode = {'includes': data['includes'], 'strict': strict, 'async': 'async' in flags}
+    if timer_agent:
+        mode['timerAgent'] = True
     if 'CanBlockIsTrue' in flags:
         mode['canBlock'] = True
     if negative:

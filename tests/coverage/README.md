@@ -503,16 +503,19 @@ build instead, with only the parts that it needs. That takes a little longer and
 parts that a build leaves out by mistake.
 
 The denominator includes **all 54,293 pinned Test262 files** and **13,313
-ECMAScript and DOM entries**. The adapter selects from 53,804 files. Six
+ECMAScript and DOM entries**. The adapter selects from 53,807 files. Six
 synchronous raw files run as written, without a prelude or wrapper. They must
 exit successfully without output and count zero assertions. Seven blocking
 `Atomics.wait` files use isolated processes and the pinned Node reference.
+Three asynchronous `Atomics.waitAsync` files use the upstream Atomics helper,
+real timers and a monotonic clock. The adapter selects only direct timer and
+clock calls. Worker tests stay outside this single-agent host.
 
 For 33 negative module resolution tests, the reference parses the entry,
 loads its dependencies in source order and links without evaluating the graph.
 The compiler must reject the corresponding missing export, malformed dependency
 or invalid JSON. Neither these checks nor early syntax errors count as runtime
-assertions. The 489 exclusions include helper modules, specialized hosts, raw
+assertions. The 486 exclusions include helper modules, specialized hosts, raw
 negative tests and other negative module cases. Each remains searchable and
 untested.
 

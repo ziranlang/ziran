@@ -210,7 +210,7 @@ test("pinned helpers count successful checks and require async completion", () =
       readFileSync(sample, "utf8")
     );
     assert.equal(cases.length, 1);
-    assert.equal(eligible, 53804);
+    assert.equal(eligible, 53807);
     assert.equal(
       eligible + (Object.values(excluded) as number[]).reduce((a, b) => a + b, 0),
       54293
@@ -242,6 +242,50 @@ test("pinned helpers count successful checks and require async completion", () =
       });
       assert.deepEqual(counts, [2], shell);
     }
+    const timers = {
+      includes: ["atomicsHelper.js"],
+      strict: true,
+      async: true,
+      timerAgent: true,
+      source: `const start = $262.agent.monotonicNow();
+        const word = new Int32Array(new SharedArrayBuffer(4));
+        const result = Atomics.waitAsync(word, 0, 0, 1);
+        assert.sameValue(result.async, true);
+        let resolved = false;
+        result.value.then(value => {
+          assert.sameValue(value, "timed-out");
+          resolved = true;
+        }, $DONE);
+        $262.agent.setTimeout(function poll() {
+          if (!resolved) return $262.agent.setTimeout(poll, 1);
+          assert($262.agent.monotonicNow() >= start);
+          $DONE();
+        }, 1);`
+    };
+    const timed = spawnSync(process.execPath, [worker, "reference"], {
+      input: JSON.stringify({
+        ...timers,
+        source: scriptBody(timers),
+        helpers: scriptHarness(harness, timers.includes)
+      }),
+      encoding: "utf8",
+      timeout: 5000
+    });
+    assert.equal(timed.status, 0, timed.stderr);
+    assert.equal(timed.stdout, "3\n");
+    const installed = scriptProgram(
+      {
+        ...timers,
+        source: "assert.sameValue($262.agent.setTimeout, setTimeout); $DONE();"
+      },
+      scriptHarness(harness, timers.includes, "ziran")
+    );
+    const counts: string[] = [];
+    vm.runInNewContext(`"use strict"; (function(){\n${installed}\n})();`, {
+      setTimeout,
+      print: (value: string) => counts.push(value)
+    });
+    assert.deepEqual(counts, ["Test262:AsyncTestComplete:1"]);
     const helpers = scriptHarness(harness, ["propertyHelper.js"]);
     function run(source: string, async = false) {
       return spawnSync(process.execPath, [worker, "reference"], {
@@ -439,5 +483,34 @@ print(json.dumps([case('CanBlockIsTrue'), case('CanBlockIsFalse'),
   assert.deepEqual(JSON.parse(output), [
     { includes: [], strict: true, async: false, canBlock: true },
     ...Array(4).fill("Requires a specialized host")
+  ]);
+});
+
+test("timer-only Test262 hosts exclude worker operations and aliases", () => {
+  const output = execFileSync(
+    "python3",
+    [
+      "-B",
+      "-c",
+      String.raw`
+import json
+from profile262 import classify
+
+def classify_timer(body):
+    source = '/*---\nflags: [async]\nincludes: [atomicsHelper.js]\n---*/\n'
+    source += '$262.agent.monotonicNow(); $262.agent.setTimeout(f, 0);' + body
+    return classify('test/built-ins/Atomics/waitAsync/example.js', source)
+
+print(json.dumps([classify_timer(body) for body in [
+    '', '$262.agent.start("");', '$262.agent.getReport();',
+    'const alias = $262.agent;', '$262["agent"].start("");',
+    '$262.agent["broadcast"](sab);', '$262.agent.sleep(1);']]))
+`
+    ],
+    { cwd: import.meta.dirname, encoding: "utf8" }
+  );
+  assert.deepEqual(JSON.parse(output), [
+    { includes: ["atomicsHelper.js"], strict: true, async: true, timerAgent: true },
+    ...Array(6).fill("Requires a specialized host")
   ]);
 });

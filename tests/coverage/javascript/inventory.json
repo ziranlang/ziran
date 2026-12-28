@@ -30089,7 +30089,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/true-for-timeout.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/true-for-timeout.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/true-for-timeout.js"
     },
@@ -30347,7 +30347,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/returns-result-object-value-is-promise-resolves-to-timed-out.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/returns-result-object-value-is-promise-resolves-to-timed-out.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/returns-result-object-value-is-promise-resolves-to-timed-out.js"
     },
@@ -30407,7 +30407,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/true-for-timeout.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/true-for-timeout.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/true-for-timeout.js"
     },
@@ -405692,10 +405692,10 @@
     {
       "id": "excluded-3",
       "category": "Adapter exclusions",
-      "name": "183 Test262 files",
+      "name": "180 Test262 files",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/",
       "reason": "Requires a specialized host",
-      "count": 183
+      "count": 180
     }
   ]
 }

@@ -154,12 +154,14 @@ export async function javascript(
     }
   }
   const references = prepareReference(root, { builtins, engine262 }, requireCommand);
-  const documents = corpus.cases.filter((item: ScriptCase) => item.htmlDDA);
+  const documents = corpus.cases.filter(
+    (item: ScriptCase) => item.htmlDDA || item.canBlock === false
+  );
   if (documents.length) {
-    references.documentAll = JSON.parse(
+    references.documentHost = JSON.parse(
       requireCommand(
         process.execPath,
-        [path.join(import.meta.dirname, "document-all.ts")],
+        [path.join(import.meta.dirname, "document-host.ts")],
         JSON.stringify({ cases: documents, harness: corpus.harness })
       )
     );

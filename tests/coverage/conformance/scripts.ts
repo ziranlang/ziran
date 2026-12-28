@@ -169,6 +169,13 @@ export const checkDocumentAll = `if (!($262.IsHTMLDDA instanceof HTMLAllCollecti
   throw Error("Missing callable document.all");
 }\n`;
 
+// Reject an absent wait function before assert.throws can mistake it for
+// a correctly implemented non-blocking Window agent.
+export const checkWindowAgent = `if (document.defaultView !== window ||
+    typeof SharedArrayBuffer !== "function" || typeof Atomics.wait !== "function") {
+  throw Error("Missing Window Atomics host");
+}\n`;
+
 export function scriptProgram(item: ScriptCase, helpers: string) {
   const text = helpers + item.source;
   // atomicsHelper binds getReport at setup. Fail closed if a test actually
@@ -206,7 +213,11 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
   }
   ${item.includes?.includes("asyncHelpers.js") ? "globalThis.$DONE = $DONE;" : ""}`
     : "";
-  const documentCheck = item.htmlDDA ? checkDocumentAll : "";
+  const documentCheck = item.htmlDDA
+    ? checkDocumentAll
+    : item.canBlock === false
+      ? checkWindowAgent
+      : "";
   const before = item.collector ? "let __collected = false;\n" : "";
   const after = item.collector
     ? 'if (!__collected) throw Error("Missing Test262 collection");\n'

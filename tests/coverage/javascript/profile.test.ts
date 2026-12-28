@@ -212,7 +212,7 @@ test("pinned helpers count successful checks and require async completion", () =
       readFileSync(sample, "utf8")
     );
     assert.equal(cases.length, 1);
-    assert.equal(eligible, 53993);
+    assert.equal(eligible, 53995);
     assert.equal(
       eligible + (Object.values(excluded) as number[]).reduce((a, b) => a + b, 0),
       54293
@@ -228,7 +228,7 @@ test("pinned helpers count successful checks and require async completion", () =
     const documents = JSON.parse(
       execFileSync(
         process.execPath,
-        [path.join(import.meta.dirname, "document-all.ts")],
+        [path.join(import.meta.dirname, "document-host.ts")],
         {
           input: JSON.stringify({
             harness,
@@ -243,6 +243,15 @@ test("pinned helpers count successful checks and require async completion", () =
                 id: "isolated",
                 async: true,
                 source: `assert.sameValue(window.changed,undefined); Promise.resolve().then(() => $DONE());`
+              },
+              {
+                id: "nonblocking",
+                canBlock: false,
+                strict: true,
+                includes: [],
+                source: `assert.sameValue(crossOriginIsolated, true);
+                  const a = new Int32Array(new SharedArrayBuffer(4));
+                  assert.throws(TypeError, () => Atomics.wait(a, 0, 0, 0));`
               },
               { ...documentCase, id: "failed", source: "assert(false);" },
               {
@@ -259,6 +268,21 @@ test("pinned helpers count successful checks and require async completion", () =
       )
     );
     assert.deepEqual(documents.object, { count: 3 });
+    assert.deepEqual(documents.nonblocking, { count: 2 });
+    const nonblocking = scriptProgram(
+      { canBlock: false, source: "", includes: [] },
+      "let __checks = 0;"
+    );
+    const window = {};
+    assert.throws(
+      () =>
+        vm.runInNewContext(nonblocking, {
+          window,
+          document: { defaultView: window },
+          Atomics: {}
+        }),
+      /Missing Window Atomics host/
+    );
     assert.deepEqual(documents.isolated, { count: 1 });
     assert.match(documents.failed.error, /Test262Error/);
     assert.match(documents.duplicate.error, /Repeated \$DONE/);

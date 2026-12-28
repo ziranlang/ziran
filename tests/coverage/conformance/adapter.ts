@@ -44,7 +44,7 @@ export type References = {
   jsc: string;
   builtins: string;
   engine262: string;
-  documentAll?: Record<string, { count: number } | { error: string }>;
+  documentHost?: Record<string, { count: number } | { error: string }>;
 };
 type Adapter = {
   scratch: string;
@@ -265,8 +265,8 @@ export function runtimeAdapter({
       engines.push([undefined, process.execPath, node, 5000]);
     } else if (item.workerAgent) {
       engines.push([undefined, references.node, node, 15000]);
-    } else if (item.htmlDDA) {
-      const result = references.documentAll?.[id];
+    } else if (item.htmlDDA || item.canBlock === false) {
+      const result = references.documentHost?.[id];
       if (
         result &&
         "count" in result &&
@@ -277,7 +277,7 @@ export function runtimeAdapter({
         reference = "chromium";
       } else {
         referenceErrors.push(
-          result && "error" in result ? result.error : "Missing document.all reference"
+          result && "error" in result ? result.error : "Missing Window reference"
         );
       }
     } else if (item.raw) {

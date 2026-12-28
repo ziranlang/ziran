@@ -38,8 +38,13 @@ def classify(name, source):
             return {'includes': data['includes'], 'strict': True, 'async': 'async' in flags,
                     'htmlDDA': True}
         return 'Requires a specialized host'
-    # The isolated Node and Linux processes permit blocking Atomics.wait.
-    # A non-blocking agent and a multi-agent host are distinct requirements.
+    # A Window cannot suspend its main agent. Use the original wait call
+    # with a real shared buffer in a cross-origin isolated document.
+    if (flags == {'CanBlockIsFalse'} and not data['negative'] and not data['includes']
+            and {'Atomics', 'SharedArrayBuffer'} <= data['features']
+            and not data['features'] & SKIPPED and '$262' not in source
+            and re.search(r'\bAtomics\.wait\s*\(', source)):
+        return {'includes': [], 'strict': True, 'async': False, 'canBlock': False}
     if flags & (SKIPPED - {'CanBlockIsTrue'}) or data['features'] & SKIPPED:
         return 'Requires a specialized host'
     module = 'module' in flags

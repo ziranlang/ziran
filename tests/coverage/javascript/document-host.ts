@@ -1,9 +1,12 @@
-// Test262's IsHTMLDDA must be the actual exotic object of the test's realm.
+// Test262 requires a real Window for document.all and non-blocking agents.
+import { createServer } from "node:http";
+import { once } from "node:events";
 import fs from "node:fs";
 import os from "node:os";
 import { chromium } from "playwright-core";
 import {
   checkDocumentAll,
+  checkWindowAgent,
   scriptBody,
   scriptHarness,
   type ScriptCase
@@ -27,21 +30,43 @@ const browser = await chromium.launch({
   executablePath: env.CHROMIUM ?? "/usr/bin/chromium"
 });
 const results: Record<string, { count: number } | { error: string }> = {};
+const isolated = createServer((_request, response) => {
+  response.writeHead(200, {
+    "Content-Type": "text/html",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Embedder-Policy": "require-corp"
+  });
+  response.end("<!doctype html><title>Test262</title>");
+});
 try {
+  if (cases.some((item) => item.canBlock === false)) {
+    isolated.listen(0, "127.0.0.1");
+    await once(isolated, "listening");
+  }
   for (const item of cases) {
     if (
-      !item.htmlDDA ||
+      Boolean(item.htmlDDA) === (item.canBlock === false) ||
       !item.includes ||
       item.module ||
       item.dependencies ||
       item.throws ||
       item.raw
     ) {
-      throw Error(`Expected an IsHTMLDDA Script: ${item.id}`);
+      throw Error(`Expected a Window Script: ${item.id}`);
     }
     const helpers = scriptHarness(harness, item.includes);
     const page = await browser.newPage();
     try {
+      if (item.canBlock === false) {
+        const address = isolated.address();
+        if (!address || typeof address === "string") {
+          throw Error("Missing isolated origin");
+        }
+        await page.goto(`http://127.0.0.1:${address.port}/`);
+        if (!(await page.evaluate(() => crossOriginIsolated))) {
+          throw Error("Window is not isolated");
+        }
+      }
       const count = await page.evaluate(
         async ({ body, async }) => {
           const execute = new Function(
@@ -70,7 +95,7 @@ try {
           });
         },
         {
-          body: `${checkDocumentAll}${helpers}\n${scriptBody(item)}`,
+          body: `${item.htmlDDA ? checkDocumentAll : checkWindowAgent}${helpers}\n${scriptBody(item)}`,
           async: !!item.async
         }
       );
@@ -85,6 +110,9 @@ try {
     }
   }
 } finally {
+  if (isolated.listening) {
+    isolated.close();
+  }
   await browser.close();
 }
 console.log(JSON.stringify(results));

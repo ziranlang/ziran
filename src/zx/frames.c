@@ -367,6 +367,17 @@ int zx_frames_call_with_types(const ZxUiFrames *frames, Bundle *b, ZxRuntime *r,
   if (requests) {
     requests->types = callbacks[1];
   }
+  /* A rebuild can preempt a scene update after the callback has advanced
+   * its clock. Reconstruct that canvas even if its memo token is unchanged. */
+  if (changed == ZX_FRAME_REBUILD && events.heap == zx_ui.events.heap) {
+    for (size_t i = 2; i < count; i += 5) {
+      int index = (int)callbacks[i + 1].number;
+      ZxValue result = callbacks[i + 2];
+      if (b->node[index].scene3d && !(result.type == ZX_BOOLEAN && !result.number)) {
+        zx_ui_invalidate_regions(index);
+      }
+    }
+  }
   /* Retained bindings can replace a callback without replacing the events
    * array. A different callback has not made the old callback's promise. */
   if (events.heap == zx_ui.events.heap) {

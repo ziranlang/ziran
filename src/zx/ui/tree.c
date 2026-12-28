@@ -26,7 +26,7 @@ typedef struct {
   int next_child;
 } StyleInput;
 
-/* The tables of each element (retained, bindings, scene_bindings, regions) have
+/* The tables of each element (retained, bindings, regions) have
  * memory for their first tree_ready entries; zx_ui_tree_fit gives them more. */
 static StyleInput *retained;
 static int tree_ready;
@@ -85,6 +85,7 @@ static BuildPlace build_place;
 
 typedef struct {
   size_t first, end;
+  size_t scene_slot; /* One-based index into the same rooted event range. */
   BuildPlace place;
   int end_node;
 } UiBinding;
@@ -113,9 +114,6 @@ static BindingBackup *binding_backup;
 static size_t binding_capacity;
 static int binding_first, binding_limit, binding_style_limit, binding_invalid;
 
-/* Values live in the event root array, never in an untraced native pointer.
- * Scene nodes cannot be transferred by the memoized 2D region path. */
-static size_t *scene_bindings;
 /* Only published nodes share this sentinel. During construction NULL still
    means the next text child can transfer its allocation directly. */
 static char empty_text[] = "";
@@ -125,7 +123,7 @@ typedef struct {
   unsigned long revision;
   int end, style;
   size_t first_event, end_event, token_slot;
-  int provider_images;
+  int provider_images, scenes;
 } NativeRegion;
 
 /* The reference on a node before this build. */
@@ -334,7 +332,7 @@ static void scene_retain(int index, ZxValue value, ZxValue props) {
   entries[4] = zx_array(zx_ui.runtime, entries, 4);
   size_t slot = zx_ui.events.heap->length;
   zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)slot), entries[4]);
-  scene_bindings[index] = slot + 1;
+  bindings[index].scene_slot = slot + 1;
   zx_ui.runtime->roots = roots.parent;
 }
 
@@ -435,7 +433,7 @@ static int scene_refresh_children(Node *parent, int *child, ZxValue value, int d
 
 static int scene_refresh_node(int index, ZxValue value, int depth) {
   Node *node = &zx_ui.bundle->node[index];
-  if (!node->scene3d || !scene_bindings[index]) {
+  if (!node->scene3d || !bindings[index].scene_slot) {
     return 0;
   }
   ZxValue props = zx_ui_get(value, "props"), tag = zx_ui_get(value, "tag");
@@ -443,7 +441,7 @@ static int scene_refresh_node(int index, ZxValue value, int depth) {
   if (props.type != ZX_OBJECT || !zx_ui_key_is(tag, name)) {
     return 0;
   }
-  ZxValue record = zx_ui.events.heap->items[scene_bindings[index] - 1];
+  ZxValue record = zx_ui.events.heap->items[bindings[index].scene_slot - 1];
   ZxValue immutable = scene_immutable_props(props);
   if (immutable.type == ZX_OBJECT && record.heap->items[0].heap == value.heap &&
       record.heap->items[2].type == ZX_OBJECT &&
@@ -481,6 +479,17 @@ static int scene_refresh_node(int index, ZxValue value, int depth) {
   return 1;
 }
 
+void zx_ui_invalidate_regions(int index) {
+  Bundle *b = zx_ui.bundle;
+  for (int i = index; i >= 0; i = b->node[i].parent) {
+    if (regions[i].token.type == ZX_ARRAY) {
+      regions[i].revision = 0;
+      bundle_layout_cache_free(b->node[i].layout_cache);
+      b->node[i].layout_cache = NULL;
+    }
+  }
+}
+
 int zx_ui_scene3d_frame(int index, ZxValue result) {
   ZxValue scene = zx_ui_get(result, "scene");
   if (scene.type == ZX_VOID) {
@@ -488,10 +497,10 @@ int zx_ui_scene3d_frame(int index, ZxValue result) {
   }
   Node *node = &zx_ui.bundle->node[index];
   if (scene.type != ZX_BOOLEAN || !scene.number || !scene3d_is_root(node->scene3d) ||
-      !scene_bindings[index]) {
+      !bindings[index].scene_slot) {
     zx_error("frame scene requires true on a threeCanvas");
   }
-  ZxValue record = zx_ui.events.heap->items[scene_bindings[index] - 1];
+  ZxValue record = zx_ui.events.heap->items[bindings[index].scene_slot - 1];
   zx_ui_evaluations_open();
   int same = scene_refresh_node(index, record.heap->items[0], 0);
   zx_ui_evaluations_close();
@@ -1141,6 +1150,9 @@ static void restore_inner(int index, int previous, int styles, int offset,
   node->layout_cache = NULL;
   node->retained_end = 0;
   UiBinding binding = prior_bindings[previous];
+  if (binding.scene_slot) {
+    binding.scene_slot += event_offset;
+  }
   binding.first += event_offset;
   binding.end += event_offset;
   binding.end_node += offset;
@@ -1170,7 +1182,7 @@ static void node_room(Bundle *b, int count) {
   }
 }
 
-static int restore_region(ZxValue token, Node *parent) {
+static int restore_region(ZxValue token, Node *parent, int drawn) {
   const unsigned pointer =
       CSS_HOVER | CSS_ACTIVE | CSS_FOCUS | CSS_FOCUS_VISIBLE | CSS_FOCUS_WITHIN;
   Bundle *b = zx_ui.bundle;
@@ -1189,8 +1201,8 @@ static int restore_region(ZxValue token, Node *parent) {
   const size_t first_event = zx_ui.events.heap->length;
   const size_t events = region->end_event - region->first_event;
   const int event_offset = (int)first_event - (int)region->first_event;
-  if (region->revision != css_revision() || end > BUNDLE_MAX_NODE ||
-      first_style + end - id - 1 > BUNDLE_MAX_STYLE ||
+  if ((drawn && region->scenes) || region->revision != css_revision() ||
+      end > BUNDLE_MAX_NODE || first_style + end - id - 1 > BUNDLE_MAX_STYLE ||
       first_event + events > EVENT_ENTRY) {
     return 0;
   }
@@ -1212,6 +1224,12 @@ static int restore_region(ZxValue token, Node *parent) {
       !matched && (prior_age || css_tree_info_needed() || !same_ancestors(id, old_id));
   for (int i = id + 1; i < end; i++) {
     const Node *node = &prior_nodes[i - offset];
+    /* An inner region may already have moved independently. Never transfer
+     * its allocations twice. Dynamic textures can also change on a frame. */
+    if (transferred[i - offset] ||
+        (node->scene3d && scene3d_has_provider_image(node->scene3d))) {
+      return 0;
+    }
     if (node->image.load) {
       const ZxImageProvider *provider =
           zx_image_provider_for(zx_ui.runtime, -node->image.resource);
@@ -1237,9 +1255,9 @@ static int restore_region(ZxValue token, Node *parent) {
   parent->text = text;
   parent->text_length = old->text_length;
   parent->nkids = old->nkids;
-  /* A service may supply new dimensions or pixels for the same handle.
-   * Transfer the nodes, never the cached layout and paint list. */
-  parent->retained_end = region->provider_images ? 0 : end;
+  /* Rebuild canvas draw indices and hit targets, and remeasure live images.
+   * Only the nodes and their owned allocations move with these regions. */
+  parent->retained_end = region->provider_images || region->scenes ? 0 : end;
   parent->layout_cache = old->layout_cache;
   old->layout_cache = NULL;
   if ((offset || event_offset) &&
@@ -1322,25 +1340,37 @@ static int restore_region(ZxValue token, Node *parent) {
                                first_event,
                                first_event + events,
                                retain_region_token(token),
-                               region->provider_images};
+                               region->provider_images,
+                               region->scenes};
   region_count++;
   return 1;
 }
 
 static int can_retain_region(int id, size_t first_frame, int drawn,
-                             int *provider_images) {
+                             int *provider_images, int *scenes) {
   Bundle *b = zx_ui.bundle;
   /* Only an explicit memo can promise stable frame callbacks. */
   for (size_t j = first_frame; j < zx_ui.frames.count; j++) {
-    if (drawn || b->node[zx_ui.frames.items[j].node].tag != UI_TAG_img) {
+    const Node *target = &b->node[zx_ui.frames.items[j].node];
+    if (drawn || (target->tag != UI_TAG_img && !scene3d_is_root(target->scene3d))) {
       return 0;
     }
   }
+  int canvas_end = 0;
   for (int i = id + 1; i < b->nnode; i++) {
     const Node *n = &b->node[i];
+    if (n->scene3d) {
+      if (scene3d_is_root(n->scene3d)) {
+        canvas_end = bindings[i].end_node;
+      }
+      if (drawn || i >= canvas_end || !bindings[i].scene_slot) {
+        return 0;
+      }
+      *scenes = 1;
+    }
     if (!strcmp(retained[i].css.tag, "label") || n->child || n->dialog_open ||
-        n->popover_open || n->placeholder_style || n->scene3d || n->option_label ||
-        n->option_value || n->range || choice_kind(n) || n->details ||
+        n->popover_open || n->placeholder_style || n->option_label || n->option_value ||
+        n->range || choice_kind(n) || n->details ||
         !strcmp(retained[i].css.tag, "select")) {
       return 0;
     }
@@ -1349,6 +1379,10 @@ static int can_retain_region(int id, size_t first_frame, int drawn,
     }
     if (regions[i].token.type == ZX_ARRAY) {
       *provider_images |= regions[i].provider_images;
+      *scenes |= regions[i].scenes;
+      if (drawn && *scenes) {
+        return 0;
+      }
       i = regions[i].end - 1;
     }
   }
@@ -1387,7 +1421,7 @@ static void build_children(ZxValue element, Node *parent, int depth,
       return;
     }
   }
-  if (restore_region(token, parent)) {
+  if (restore_region(token, parent, drawn)) {
     return;
   }
   Bundle *b = zx_ui.bundle;
@@ -1398,14 +1432,16 @@ static void build_children(ZxValue element, Node *parent, int depth,
   size_t first_event = zx_ui.events.heap->length;
   build(children, parent, depth + 1, css);
   int id = parent->arg;
-  int provider_images = 0;
+  int provider_images = 0, scenes = 0;
   if (!zx_ui_interrupted() && revision == css_revision() &&
       b->nstyle - style == b->nnode - id - 1 && (!drawn || reads == zx_ui_reads) &&
-      can_retain_region(id, frame_count, drawn, &provider_images)) {
+      can_retain_region(id, frame_count, drawn, &provider_images, &scenes)) {
     size_t end = zx_ui.events.heap->length;
     /* A drawn part gets a stored layout when it is kept for the first time. */
     parent->retained_end =
-        drawn || provider_images || frame_count != zx_ui.frames.count ? 0 : b->nnode;
+        drawn || provider_images || scenes || frame_count != zx_ui.frames.count
+            ? 0
+            : b->nnode;
     regions[id] = (NativeRegion){token,
                                  revision,
                                  b->nnode,
@@ -1413,7 +1449,8 @@ static void build_children(ZxValue element, Node *parent, int depth,
                                  first_event,
                                  end,
                                  retain_region_token(token),
-                                 provider_images};
+                                 provider_images,
+                                 scenes};
     region_count++;
   }
 }
@@ -1763,6 +1800,7 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
     begin_page();
     css_parent = NULL;
   }
+  bindings[id].scene_slot = 0;
   bindings[id].first = zx_ui.events.heap->length;
   BuildPlace place = bindings[id].place = build_place;
   append_value(binding_values, producer);
@@ -2096,17 +2134,21 @@ static void keep_prior_rows(void) {
     size_t event = 0;
     for (int i = 0; i < prior_count; i++) {
       const NativeRegion *region = &prior_regions[i];
-      if (region->token.type == ZX_ARRAY) {
+      /* A canvas can move between consecutive builds. Once unmounted,
+       * release its geometry and callbacks instead of aging it as a row. */
+      if (region->scenes) {
+        prior_region_index[region_slot(region->token.heap)].index = -1;
+      } else if (region->token.type == ZX_ARRAY) {
         while (event < region->first_event) {
           prior_events.heap->items[event++] = zx_void();
         }
         event = region->end_event;
         i = region->end - 1;
-      } else {
-        free((void *)prior_styles[i].css.inline_style);
-        dispose_node(&prior_nodes[i]);
-        transferred[i] = 1;
+        continue;
       }
+      free((void *)prior_styles[i].css.inline_style);
+      dispose_node(&prior_nodes[i]);
+      transferred[i] = 1;
     }
     while (event < prior_events.heap->length) {
       prior_events.heap->items[event++] = zx_void();
@@ -2191,7 +2233,7 @@ static void save_prior_tree(void) {
     zx_frames_dispose(&prior_frames);
     prior_frames.items = malloc(zx_ui.frames.count * sizeof *prior_frames.items);
     if (!prior_frames.items) {
-      zx_error("cannot retain image callbacks");
+      zx_error("cannot retain frame callbacks");
     }
     prior_frames.capacity = zx_ui.frames.count;
   }
@@ -2762,14 +2804,12 @@ void zx_ui_tree_fit(int count) {
   if (!retained) {
     StyleInput *styles = zx_ui_reserve(BUNDLE_MAX_NODE * sizeof *retained);
     UiBinding *binds = zx_ui_reserve(BUNDLE_MAX_NODE * sizeof *bindings);
-    size_t *scene = zx_ui_reserve(BUNDLE_MAX_NODE * sizeof *scene_bindings);
     NativeRegion *native = zx_ui_reserve(BUNDLE_MAX_NODE * sizeof *regions);
-    if (!styles || !binds || !scene || !native) {
+    if (!styles || !binds || !native) {
       bundle_fatal("out of memory");
     }
     retained = styles;
     bindings = binds;
-    scene_bindings = scene;
     regions = native;
   }
   if (count <= tree_ready) {
@@ -2778,7 +2818,6 @@ void zx_ui_tree_fit(int count) {
   int from = tree_ready;
   if (!zx_ui_commit(&retained[from], &retained[count]) ||
       !zx_ui_commit(&bindings[from], &bindings[count]) ||
-      !zx_ui_commit(&scene_bindings[from], &scene_bindings[count]) ||
       !zx_ui_commit(&regions[from], &regions[count])) {
     bundle_fatal("out of memory");
   }
@@ -2797,11 +2836,9 @@ static size_t position_capacity;
 void zx_ui_tree_release(void) {
   zx_ui_release(retained, BUNDLE_MAX_NODE * sizeof *retained);
   zx_ui_release(bindings, BUNDLE_MAX_NODE * sizeof *bindings);
-  zx_ui_release(scene_bindings, BUNDLE_MAX_NODE * sizeof *scene_bindings);
   zx_ui_release(regions, BUNDLE_MAX_NODE * sizeof *regions);
   retained = NULL;
   bindings = NULL;
-  scene_bindings = NULL;
   regions = NULL;
   tree_ready = 0;
   free(positions);
@@ -2832,7 +2869,6 @@ void zx_ui_tree_clear(void) {
   html_css.tag = "html";
   body_css.tag = "body";
   if (tree_ready) {
-    memset(scene_bindings, 0, (size_t)tree_ready * sizeof *scene_bindings);
     memset(bindings, 0, (size_t)tree_ready * sizeof *bindings);
   }
   binding_values = zx_void();
@@ -3304,13 +3340,7 @@ static int refresh_binding(int index, BindingBatch *batch) {
     }
     /* The retained picture of an enclosing row includes this subtree. Its
      * old token no longer describes what the updated producers returned. */
-    for (int i = index; i >= 0; i = b->node[i].parent) {
-      if (regions[i].token.type == ZX_ARRAY) {
-        regions[i].revision = 0;
-        bundle_layout_cache_free(b->node[i].layout_cache);
-        b->node[i].layout_cache = NULL;
-      }
-    }
+    zx_ui_invalidate_regions(index);
   } else {
     for (int i = index; i < built; i++) {
       dispose_node(&b->node[i]);

@@ -168,6 +168,7 @@ typedef struct Scene3dNode Scene3dNode;
 struct Bundle;
 
 Scene3dNode *scene3d_create(const char *tag);
+int scene3d_has_provider_image(const Scene3dNode *);
 void scene3d_dispose(Scene3dNode *);
 /* Consume and free next; retain current and its frame storage. Refresh the
  * canvas after descriptor updates, before rendering the next frame. */

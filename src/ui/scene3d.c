@@ -120,6 +120,19 @@ int scene3d_is_camera(int kind) {
   return kind == Scene3dPerspectiveCamera || kind == Scene3dOrthographicCamera;
 }
 
+int scene3d_has_provider_image(const Scene3dNode *node) {
+  const Scene3dMaterial *material = &node->material;
+  if (material->has_map && material->map.load) {
+    return 1;
+  }
+  for (size_t i = 0; i < material->uniform_count; i++) {
+    if (material->uniforms[i].image.load) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 int scene3d_is_root(const Scene3dNode *node) {
   return node && node->kind == Scene3dRoot;
 }

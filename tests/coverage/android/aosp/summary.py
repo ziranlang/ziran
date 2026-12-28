@@ -7,6 +7,7 @@ import re
 from statistics import median
 import sys
 
+import blocks
 import reference
 from libcore import LIBRARIES, LIBRARY_MODULE, STREAM_OWNERS, STREAM_SUPPORT, UTILITY_OWNERS
 
@@ -19,7 +20,7 @@ from coverage_shards import encode
 def check(report, inventory, suite):
     profiles = {'framework': 'android-37.0', 'libcore': 'android-37.0-source',
                 'libraries': 'android-37.0-source', 'utilities': 'android-37.0-source',
-                'streams': 'android-37.0-source'}
+                'streams': 'android-37.0-source', 'blocks': 'android-37.0-source'}
     if (report['suite'] != suite or report['profile'] != profiles[suite] or
             report['source_sha256'] != reference.SHA256 or report['warmups'] != 1 or
             report['sdk_sha256'] != reference.sdk.load_pin()['sha256'] or
@@ -28,7 +29,7 @@ def check(report, inventory, suite):
         raise ValueError('Invalid SDK capture or reference pin')
     if suite == "libraries" and report.get("modules") != list(LIBRARIES):
         raise ValueError("Unexpected Android library modules")
-    if suite in ('utilities', 'streams') and report.get('modules') != ['java.base']:
+    if suite in ('utilities', 'streams', 'blocks') and report.get('modules') != ['java.base']:
         raise ValueError('Unexpected Android base module')
     probes = report['probes']
     if not probes or set(probes) != set(report['samples_ns']) or set(probes) != set(report['median_ns']):
@@ -45,7 +46,13 @@ def check(report, inventory, suite):
                          'patch/arrays/java/lang/AndroidStringUTF16.class'))
         if any(key.startswith(('patch/arrays/dalvik/', 'patch/arrays/android/')) for key in artifacts):
             raise ValueError('Compile-only Android dependencies in runtime')
-    if suite != 'framework':
+    if suite == 'blocks':
+        required.update(('aosp/blocks.py', 'java/descriptors.tsv', 'patch/' + blocks.SUBSET + '.class'))
+        if 'patch/java/lang/Character.class' in artifacts:
+            raise ValueError('Bootstrap Character replaced')
+        if [key for probe in probes.values() for key in probe['ids']] != list(map(blocks.field_id, blocks.names())):
+            raise ValueError('Unexpected Unicode block fields')
+    elif suite != 'framework':
         required.update(('aosp/libcore.py', 'aosp/orders.py'))
     for name, probe in probes.items():
         keys = probe['ids']

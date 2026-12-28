@@ -28,6 +28,7 @@ node tests/coverage/android/aosp/measure.ts libcore tests/benchmarks/coverage/an
 node tests/coverage/android/aosp/measure.ts libraries tests/benchmarks/coverage/android-aosp-libraries.json
 node tests/coverage/android/aosp/measure.ts utilities tests/benchmarks/coverage/android-aosp-utilities.json
 node tests/coverage/android/aosp/measure.ts streams tests/benchmarks/coverage/android-aosp-streams.json
+node tests/coverage/android/aosp/measure.ts blocks tests/benchmarks/coverage/android-aosp-blocks.json
 ```
 
 Each batch uses one warmup and nine rotating launch-to-exit rounds, including
@@ -55,6 +56,13 @@ character conversion, ZIP and JAR data, stream factories and atomic operations.
 It compiles Android’s `BufferedReader` and `Memory` dependencies and extracts
 only `throwInterruptedIoException` from `IoUtils` for the pipe classes. These
 helpers receive no additional coverage credit.
+
+The `blocks` suite compiles Android’s complete `Character.UnicodeBlock` and
+`Character.Subset` nested classes. The temporary enclosing class is removed
+before launch so the host keeps its bootstrap `Character`. Each probe reads
+public static fields compiled against `android.jar` and prints the Android
+object’s name. The Java descriptor list supplies only field selection. The
+builder checks field descriptors, compiled references and both class origins.
 
 For interfaces, only static factory methods earn source credit. A virtual call
 can dispatch to a different implementation even if the interface was patched.

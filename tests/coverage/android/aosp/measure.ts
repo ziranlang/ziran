@@ -9,11 +9,13 @@ const android = path.dirname(here);
 const root = path.resolve(android, "../../..");
 const [suite, output] = process.argv.slice(2);
 if (
-  !["framework", "libcore", "libraries", "utilities", "streams"].includes(suite) ||
+  !["framework", "libcore", "libraries", "utilities", "streams", "blocks"].includes(
+    suite
+  ) ||
   !output
 ) {
   throw Error(
-    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities|streams FILE"
+    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities|streams|blocks FILE"
   );
 }
 const profile = suite !== "framework" ? "android-37.0-source" : "android-37.0";
@@ -37,7 +39,13 @@ try {
     androidSdk: suite === "streams" ? "archives" : true
   });
   sourceRoot = frozen.sourceRoot;
-  const libcore = suite !== "framework";
+  const patched = suite !== "framework";
+  const libcore = patched && suite !== "blocks";
+  const builder = libcore
+    ? "libcore.py"
+    : suite === "blocks"
+      ? "blocks.py"
+      : "reference.py";
   const inputs = [
     "aosp/measure.ts",
     "aosp/reference.py",
@@ -46,11 +54,18 @@ try {
     "sleep-host/linkage.py",
     ...(libcore
       ? ["aosp/libcore.py", "aosp/orders.py"]
-      : ["PackedColor.java", "ViewSizing.java", "BleConfiguration.java"])
+      : patched
+        ? ["aosp/blocks.py"]
+        : ["PackedColor.java", "ViewSizing.java", "BleConfiguration.java"])
   ];
   frozen.addArtifacts(
     Object.fromEntries(inputs.map((file) => [file, path.join(android, file)]))
   );
+  if (suite === "blocks") {
+    frozen.addArtifacts({
+      "java/descriptors.tsv": path.join(android, "../java/descriptors.tsv")
+    });
+  }
   const classes = path.join(directory, "classes");
   const patch = path.join(directory, "patch");
   const libraries = suite === "libraries";
@@ -62,12 +77,7 @@ try {
   const result = JSON.parse(
     run(
       "python3",
-      [
-        "-B",
-        path.join(here, libcore ? "libcore.py" : "reference.py"),
-        directory,
-        ...(libcore ? [suite] : [])
-      ],
+      ["-B", path.join(here, builder), directory, ...(libcore ? [suite] : [])],
       libcore
         ? JSON.stringify(
             (await import("../../java/methods.ts")).methods.filter((t) =>
@@ -78,7 +88,7 @@ try {
     )
   );
   function referenceArgs(name: string): string[] {
-    if (!libcore) {
+    if (!patched) {
       return [];
     }
     return result.modules.flatMap((target: string) => {
@@ -96,7 +106,7 @@ try {
     });
   }
   const probes: Record<string, Probe> = result.probes;
-  for (const folder of libcore ? [classes, patch] : [classes]) {
+  for (const folder of patched ? [classes, patch] : [classes]) {
     const files = fs
       .readdirSync(folder, { recursive: true, encoding: "utf8" })
       .filter((file) => file.endsWith(".class"))
@@ -119,7 +129,7 @@ try {
   frozen.verifyInputs();
   console.log("Build inputs verified. Linking frozen batches.");
   const batches = Object.entries(probes).map(([name, probe]) => {
-    const source = path.join(libcore ? directory : android, `${name}.java`);
+    const source = path.join(patched ? directory : android, `${name}.java`);
     const image = path.join(directory, `${name}.zx`);
     run(frozen.compiler, ["source", source, "-o", image]);
     // The shared linker reuses its output path for each batch.
@@ -128,7 +138,7 @@ try {
     frozen.addArtifacts({
       [`${name}.zx`]: image,
       [`${name}.native`]: binary,
-      ...(libcore ? { [`${name}.java`]: source } : {})
+      ...(patched ? { [`${name}.java`]: source } : {})
     });
     const javaArgs = [...referenceArgs(name), "-cp", classes, name];
     const targets = Object.entries({
@@ -151,7 +161,7 @@ try {
           const lines = actual.split("\n");
           const line = probe.output.split("\n").findIndex((s, i) => lines[i] !== s);
           throw Error(
-            `${name} ${backend} differs at line ${line + 1} ${libcore ? probe.ids[line] : ""}`
+            `${name} ${backend} differs at line ${line + 1} ${patched ? probe.ids[line] : ""}`
           );
         }
         if (round) {

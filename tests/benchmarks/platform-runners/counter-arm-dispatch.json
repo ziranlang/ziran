@@ -1,0 +1,169 @@
+{
+  "application": "examples/counter/main.tsx",
+  "execution": "runner",
+  "collector": "tests/benchmarks/platform-runners/android.py",
+  "window_seconds": 1,
+  "group_order": [
+    "before",
+    "after",
+    "after",
+    "before"
+  ],
+  "runtime_change": "e3b6ba7076c4dbc5cafbd8e922a6fd114e38f51c",
+  "scope": "Development builds from a shared checkout with concurrent UTF-8 work. The comparison covers the whole APK and cannot isolate dispatch. Android UI samples are sparse and exclude the native renderer.",
+  "image_sha256": "31a98aaf5e626451cf61a3b2fac4246bddf76038ed53b8cb3c0b3fea713ab9bf",
+  "model": "moto e6 play",
+  "android": "9",
+  "abi": "armeabi-v7a",
+  "startup_metric": "am start -W TotalTime; warm filesystem, fresh process",
+  "native_frame_metric": "native render-thread wall time through EGL present submission; excludes app/layout, queue wait and scanout",
+  "ui_frame_metric": "UI-thread FrameCompleted minus IntendedVsync; does not measure the SurfaceView renderer",
+  "before": {
+    "apk_sha256": "06bf934812f17efd5022edad9b7fd00bc450123df566531427c7292b5f269b3c",
+    "measured": [
+      "2026-12-28T10:41:08-0300",
+      "2026-12-28T10:45:09-0300"
+    ],
+    "startup_ms": {
+      "median": 714.5,
+      "samples": [
+        823,
+        746,
+        710,
+        713,
+        716,
+        722,
+        735,
+        703,
+        700,
+        695
+      ]
+    },
+    "render_present_wall_ms": {
+      "median": 1.976346,
+      "samples": [
+        9.709307,
+        1.461692,
+        1.949385,
+        10.361077,
+        1.322231,
+        1.439231,
+        11.920769,
+        1.761076,
+        1.837923,
+        9.901384,
+        1.457,
+        1.357077,
+        9.693692,
+        1.293231,
+        1.102923,
+        9.200846,
+        1.297384,
+        2.003307,
+        9.633,
+        1.685692,
+        2.080769,
+        12.77123,
+        1.448077,
+        2.200308,
+        9.702539,
+        1.456692,
+        3.216846,
+        11.364462,
+        1.289231,
+        2.008539
+      ]
+    },
+    "ui_frame_cost_ms": {
+      "median": 9.023932,
+      "samples": [
+        14.959479,
+        7.469549,
+        80.136065,
+        7.030176,
+        8.075325,
+        7.721618,
+        8.328043,
+        81.70986,
+        9.719821,
+        81.198242
+      ]
+    }
+  },
+  "after": {
+    "apk_sha256": "1729dca56c3c648f0f7fd3229ed569488c57878563c93cdfaa54cb005998d81c",
+    "measured": [
+      "2026-12-28T10:44:20-0300",
+      "2026-12-28T10:44:56-0300"
+    ],
+    "startup_ms": {
+      "median": 708.5,
+      "samples": [
+        805,
+        709,
+        705,
+        708,
+        708,
+        732,
+        703,
+        707,
+        712,
+        725
+      ]
+    },
+    "render_present_wall_ms": {
+      "median": 1.855231,
+      "samples": [
+        9.829154,
+        1.267308,
+        1.697769,
+        11.221769,
+        1.262384,
+        1.771538,
+        10.872769,
+        1.393077,
+        1.077462,
+        13.344154,
+        1.225308,
+        1.722616,
+        13.940231,
+        2.349923,
+        2.299231,
+        9.572077,
+        1.871231,
+        2.336,
+        12.609538,
+        1.13177,
+        1.789154,
+        12.662462,
+        1.492923,
+        1.722769,
+        14.616,
+        1.255616,
+        1.889461,
+        10.760923,
+        1.839231,
+        1.073539
+      ]
+    },
+    "ui_frame_cost_ms": {
+      "median": 44.587508,
+      "samples": [
+        14.201596,
+        76.263404,
+        76.53658,
+        90.158204,
+        8.589108,
+        77.638927,
+        10.569029,
+        78.713732,
+        7.666742,
+        80.377536,
+        7.441791,
+        74.973419,
+        7.05434,
+        8.475296
+      ]
+    }
+  }
+}

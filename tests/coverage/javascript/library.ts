@@ -20,6 +20,7 @@ import { trees } from "./trees.ts";
 import { xml, xpath } from "./xml.ts";
 import { listeners } from "./listeners.ts";
 import { events } from "./events.ts";
+import { inputEvents } from "./input-events.ts";
 import { cssom } from "./cssom.ts";
 import { media } from "./media.ts";
 import { viewport } from "./viewport.ts";
@@ -56,6 +57,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   svg(probes);
   svgFilters(probes);
   typedStyle(probes);
+  inputEvents(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

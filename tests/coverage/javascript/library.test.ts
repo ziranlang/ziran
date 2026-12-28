@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 7944);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8000);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -82,6 +82,30 @@ test("exact selection separates library, console and Test262 cases", () => {
     ]
   );
   assert.deepEqual(libraryProbes(1, new Set(["test/fixture.js"])).programs, []);
+});
+
+test("input event members and initializer snapshots run in Chromium", () => {
+  const cases = [
+    "Touch.target",
+    "TouchInit.force",
+    "TouchList.[Symbol.iterator]",
+    "TouchEvent.targetTouches",
+    "TouchEventInit.changedTouches",
+    "TextEvent.initTextEvent",
+    "KeyboardEvent.initKeyboardEvent",
+    "UIEvent.which",
+    "WheelEvent.DOM_DELTA_PAGE",
+    "BeforeUnloadEvent.returnValue",
+    "PointerEventInit.azimuthAngle"
+  ];
+  const ids = cases.map(
+    (name) => "api/run-" + name.replace("[Symbol.iterator]", "Symbol.iterator")
+  );
+  const { programs } = libraryProbes(1, new Set(ids));
+  assert.deepEqual(
+    programs.map((p) => [p.feature, p.browser]),
+    cases.map((name) => ["library/" + name, true])
+  );
 });
 
 test("typed CSS arithmetic, iterable collections and property maps use Chromium", () => {

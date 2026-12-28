@@ -365,6 +365,12 @@ int main(void) {
     def test_aligned_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('alignment', 3, 150)
 
+    def test_prctl_preserves_all_thread_name_checks(self):
+        import ndk_process_state
+        self.check_complete_probe('prctl', 1, 9)
+        self.assertEqual(behavior.extra_program(prctl=True).groups()['prctl'],
+                         ndk_process_state.groups()['prctl'])
+
     def test_machine_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('machine', 32, 313)
         checks = behavior.extra_program(machine=True).groups()['sysconf']

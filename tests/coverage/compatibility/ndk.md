@@ -517,11 +517,13 @@ and awards no coverage. ZX still lacks the worker and wait operations.
 
 ## Process state reference checks
 
-`python3 -B tests/coverage/compatibility/ndk_process_state.py` runs 17 checks
+`python3 -B tests/coverage/compatibility/ndk_process_state.py` runs 21 checks
 for `getauxval`, `prctl` and `environ` on the two x86 Bionic targets and
 links ARMv7. It compares the executable path with the device and inode of
 `/proc/self/exe`, distinguishes a zero entry from a missing entry and
-checks thread name truncation through pthreads. The probe clears its own
+checks thread name changes through both `prctl` and pthreads. The nine
+`--prctl` cases include a multibyte name cut at byte 15, a padded read
+with a guard byte, null buffers and restoration of the original name. The probe clears its own
 environment before inspecting the vector, then checks ownership, edits,
 removal and null termination. These results carry no benchmark credit.
 

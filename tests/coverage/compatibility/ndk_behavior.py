@@ -395,6 +395,7 @@ PROBES = {
     'ttypairs': 'Check private terminal names, flags, input queues, process groups and window sizes',
     'ttycontrols': 'Check private terminal unlocking, raw I/O, sessions, flow control, break and drain',
     'alignment': 'Check aligned storage, resizing and release with ordinary heap operations',
+    'prctl': 'Check calling-thread name control, byte truncation and pthread interoperability',
     'machine': 'Check system information, process limits, scheduler queries and thread metadata',
     'printq': 'Compare local DNS message diagnostics on streams and standard output',
     'rrtext': 'Compare parsed and field-based offline DNS resource record text',

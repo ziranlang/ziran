@@ -1,6 +1,6 @@
 {
   "emcc": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.6 (ce75e06884093bcefb86a6b8fd56a5d62a4cc245)",
-  "sha256": "9965608e1b2bdc9e53a74bee367fc623c071eab9ef520e8e128d34cf624692a6",
+  "sha256": "45f6d5fa99488174e1f92c2b9a0ee662e89b1e1555f378db06c19159ee4b8494",
   "sources": {
     "src/zx/../../modules/bytes/ieee754.h": "5307acaae94536f601c02b2f10cdf804c8ffb699215b79ce2bcb2dbb2842ac2e",
     "src/zx/../../modules/crypto/sha256.h": "cbafc06b535071f63acd4ecb6bb6a9272c57112d39bbdcc3b6e88d309155cfc1",
@@ -55,7 +55,7 @@
     "src/zx/parts.h": "1c9c8ee9a0ffbc206b82882ffa42ddcff1aa2fa6ed56c8a448b6121c9e0f2ce9",
     "src/zx/pattern_missing.c": "9d28c18ea3a0a94823265972462615877b86aac722bedba4d3eda95721e559a8",
     "src/zx/properties.h": "f1a462d6f2ed1276e63c7167e50df2816579cb3e2475be6e4a9f35abe951c815",
-    "src/zx/read01.h": "761db79a490ade20160066800a90c0368a94d659a5a12fc8374c06107aaae610",
+    "src/zx/read01.h": "519a21d4dee4d89ebbd0ece5f82e4e21044ed21e43ee9a87d209b803d012a2ca",
     "src/zx/realm.h": "7eb2d383532dc159a246241b87f635af3062903c856e5f3cccb53cf335aa1f7e",
     "src/zx/reflection.h": "08d3aa0e939a52774af77f0ba06ca97ab0a80e8b528f9de65470bf0751154a8b",
     "src/zx/runtime.h": "d02ab23093b461d49ae25c4e953a7aa9f99b07ec90d632a2ab7b18bebf599c49",

@@ -155,6 +155,36 @@ with tempfile.TemporaryDirectory(prefix="ziran-shared-files-") as directory:
     assert lists == [["package://ziran/methods"]] * 2 + [[]], lists
     print("PASS an app registers the methods its packages use")
 
+    # What starts the language's operators, and a library's variable that a shared file
+    # reads, belong to each image. Neither makes the shared file differ.
+    first = package(work, "first", {"first.ts":
+        'export const first = (value: any): any => value;\n'})
+    adds = package(work, "adds", {"adds.ts":
+        'import { first } from "test/first/first.ts";\n'
+        'export const early: any = (first as any)({ valueOf: () => 3 }) + 1;\n'
+        'export function adds(a: any, b: any): any { return (first as any)(a) + b; }\n'
+        'export function read(text: string): any { return JSON.parse(text); }\n'}, ["first"])
+    reads = package(work, "reads", {"reads.ts":
+        'export function read(text: string): any { return JSON.parse(text); }\n'})
+    for folder in (first, adds, reads):
+        ziran(folder, "build", f"{folder.name}.ts", "-o", str(app / f"{folder.name}.zx"),
+              cache=cache)
+    name = "package://test/first/first.ts"
+    # Only the package's own entry carries the types of its exports.
+    assert copy_of(app / "first.zx", name, cache)[2] == copy_of(app / "adds.zx", name, cache)[2]
+    for order in itertools.permutations(("first", "adds", "reads")):
+        (app / "operators.ts").write_text(
+            'import { print } from "ziran";\n' +
+            "".join(f'import * as {name} from "./{name}.zx";\n' for name in order) +
+            'export function main() {\n'
+            '  const { early, adds: add, read } = adds as any;\n'
+            '  print(early, add({ valueOf: () => 4 }, "5"), add(2n, 3n),\n'
+            '        read("[6]")[0], (reads as any).read("7"), (first as any).first(8));\n}\n')
+        ziran(app, "build", "operators.ts", "-o", "operators.zx", cache=cache)
+        output = ziran(app, "run", "operators.zx", cache=cache).split()
+        assert output == ["4", "45", "5", "6", "7", "8"], output
+    print("PASS operators start and a library's variable is read beside any other file")
+
     # The app's own JSON comes from the SDK as source, the library's as a copy.
     library = package(work, "text", {"text.ts":
         'export const early: string = JSON.stringify({ a: 1 });\n'

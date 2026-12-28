@@ -3,7 +3,8 @@
 
 The compiler compares each copy of a shared file instruction by instruction and
 names two copies that differ. Different import orders load the copies differently.
-Only Lua and its hosts may need the Wasm C executor on the web, which has no DOM.
+Only Lua, Python's byte strings and tracebacks, and what is built on them may need the
+Wasm C executor on a page, which has no DOM there.
 """
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -16,7 +17,9 @@ import tempfile
 
 SDK = Path(__file__).resolve().parents[3]
 COMPILER = SDK / "build/ziran-compile"
-WASM_ONLY = ["love", "lua"]
+WASM_ONLY = ["love", "lua", "numpy", "python", *(f"python-{name}" for name in (
+    "argparse", "binascii", "codecs", "collections", "compression", "datetime", "io",
+    "pathlib", "random", "shlex"))]
 ENV = {**os.environ, "ZIRAN_ROOT": str(SDK)}
 
 

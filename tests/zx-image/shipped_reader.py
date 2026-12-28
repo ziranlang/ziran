@@ -18,7 +18,10 @@ ROOT = Path(__file__).resolve().parents[2]
 WEB = Path('tools/web')
 FLAGS = WEB / 'reader.flags'
 NO_EMSCRIPTEN = {'EMCC': '/missing/emcc'}
-# Programs the browser runner can run. None may need Emscripten.
+# Programs for the finished engines. None may need Emscripten while those are current.
+# On master a changed engine source outdates them until the next release, and then a
+# program that needs an engine has to say so (docs/distribution.md).
+STALE = 'The finished web engines were made before'
 PROGRAMS = {
     'script.ts': 'export const list = [1, 2].map((n) => n * 2);\ndocument.title = list.join();\n',
     'index.html': '<!doctype html><title>page</title>'
@@ -102,19 +105,26 @@ def rebuilds(directory, root, tool):
 
 
 def without_emscripten(directory):
+    """How many programs build with the finished files alone."""
+    current = not run(sys.executable, 'scripts/check_web_engines.py').returncode
+    built = 0
     compiler = os.environ.get('ZIRAN_COMPILER', ROOT / 'build/ziran-compile')
     environment = {**NO_EMSCRIPTEN, 'BUILD_DIR': str(directory / 'without')}
     for name, text in PROGRAMS.items():
         source = directory / name.split('.')[1] / name
         source.parent.mkdir()
         source.write_text(text, encoding='utf-8')
-        passed(run(compiler, 'build', source, '--target', 'web', '-o',
-                   source.parent / 'web/index', **environment))
+        result = run(compiler, 'build', source, '--target', 'web', '-o',
+                     source.parent / 'web/index', **environment)
+        if current or STALE not in result.stderr:
+            passed(result)
+            built += 1
     source = directory / 'program.lua'
     source.write_text(ENGINE, encoding='utf-8')
     stopped = run(compiler, 'build', source, '--target', 'web', '-o', directory / 'lua/index',
                   ZIRAN_WEB_ENGINE='build', **environment)
     assert stopped.returncode and 'full ZX engine' in stopped.stderr, stopped.stderr
+    return built
 
 
 def main():
@@ -133,10 +143,11 @@ def main():
         root, tool = refuses(directory)
         if rebuilt:
             rebuilds(directory, root, tool)
-        without_emscripten(directory)
+        built = without_emscripten(directory)
     print(f'PASS shipped image reader: {graphs} graphs, {errors} errors and {operations} '
           f'numeric operations{" match a rebuilt one" if rebuilt else ""}; '
-          f'{len(PROGRAMS)} web builds without Emscripten')
+          f'{built} of {len(PROGRAMS)} web builds without Emscripten'
+          f'{"" if built == len(PROGRAMS) else "; the rest wait for the next published engines"}')
 
 
 if __name__ == '__main__':

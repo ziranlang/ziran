@@ -465,7 +465,43 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-protocols.json
 ```
 
-For subsequent programs, include all eleven previous supplements in order.
+## Regex assertions and text wrapping
+
+[This supplement](python-lookaround.json) adds two programs at SDK `6f22b44f44f5`.
+These programs check nested assertions, fixed-width lookbehind, Unicode
+word classes, binary input and the hyphen-aware `TextWrapper` separator.
+
+All 16 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `regex_assertions.py` | 10.005 | 16.406 |
+| `textwrap_separator.py` | 10.507 | 26.433 |
+
+The median of the paired ZX to CPython ratios was 2.078.
+The thirteen reports cover 1,002 distinct programs in 8,016 timed launches
+across multiple builds. The SHA-256 of `python-lookaround.json` is
+`ac85340a872952a264d547b07532a8f34d3d5b082a29d7736a22a30194a0e3dd`.
+
+Reproduce this supplement with the 1,002 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-lookaround.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json \
+  tests/benchmarks/coverage/python-decimal.json \
+  tests/benchmarks/coverage/python-protocols.json \
+  tests/benchmarks/coverage/python-multicall.json
+```
+
+For subsequent programs, include all twelve previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -479,5 +515,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-imports.json \
   tests/benchmarks/coverage/python-decimal.json \
   tests/benchmarks/coverage/python-protocols.json \
-  tests/benchmarks/coverage/python-multicall.json
+  tests/benchmarks/coverage/python-multicall.json \
+  tests/benchmarks/coverage/python-lookaround.json
 ```

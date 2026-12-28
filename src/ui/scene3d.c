@@ -643,6 +643,16 @@ void scene3d_numbers(Scene3dNode *node, const char *name, const double *values,
     }
   }
 
+  if (scene3d_is_material(node->kind) && !strcmp(name, "fragmentBounds")) {
+    if (count != 4 || values[0] > values[2] || values[1] > values[3]) {
+      scene3d_fail("fragmentBounds needs ordered left, bottom, right, top");
+    }
+    node->material.has_fragment_bounds = 1;
+    for (int i = 0; i < 4; i++) {
+      node->material.fragment_bounds[i] = (float)fmin(1, fmax(0, values[i]));
+    }
+    return;
+  }
   if (node->kind == Scene3dRoot && !strncmp(name, "camera-", 7) &&
       transform_vector(&node->camera.transform, name + 7, values, count)) {
     node->camera.has_position |= !strcmp(name + 7, "position");

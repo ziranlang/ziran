@@ -1104,6 +1104,10 @@ static uint64_t hash_material(uint64_t hash, const Scene3dMaterial *m) {
       m->dash_size,          m->gap_size};
   hash = mix(hash, flags, sizeof flags);
   hash = mix(hash, values, sizeof values);
+  hash = mix(hash, &m->has_fragment_bounds, sizeof m->has_fragment_bounds);
+  if (m->has_fragment_bounds) {
+    hash = mix(hash, m->fragment_bounds, sizeof m->fragment_bounds);
+  }
   if (m->has_map) {
     hash = hash_image(hash, &m->map);
   }

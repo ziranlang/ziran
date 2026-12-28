@@ -98,6 +98,8 @@ typedef struct {
   float emissive[3];
   float opacity;
   float alpha_test;
+  int has_fragment_bounds;
+  float fragment_bounds[4]; /* Normalized left, bottom, right, top. */
   float roughness;
   float metalness;
   float emissive_intensity;

@@ -26,7 +26,7 @@ class ContractsTest(unittest.TestCase):
 
     def test_reference_dispatch_covers_distinct_additional_methods(self):
         current = {owner for group in (self.interfaces, self.shared, self.java) for owner, _ in group}
-        groups = list(dispatch_reference.contracts(self.types))
+        groups = list(generate.additional_sets(self.types))
         self.assertEqual([(prefix, len(group)) for prefix, group in groups],
                          [('Android', 9), ('Shared', 8), ('Java', 63), ('Iterable', 1)])
         ids = []
@@ -86,7 +86,7 @@ class ContractsTest(unittest.TestCase):
         self.assertIn('value == -17 ? 1 : -1', source)
 
     def test_reference_actions_preserve_overload_and_array_results(self):
-        java = dict(dict(dispatch_reference.contracts(self.types))['Java'])
+        java = dict(dict(generate.additional_sets(self.types))['Java'])
         owner = 'java/util/concurrent/ExecutorService'
         source = generate.probe([(owner, java[owner])], 0, 'Java', qualified=True)['source']
         for action in ('java.lang.Runnable', 'java.util.concurrent.Callable'):
@@ -102,7 +102,7 @@ class ContractsTest(unittest.TestCase):
 
     def test_enum_arguments_and_results_use_sdk_singletons(self):
         groups = [self.interfaces, self.shared, self.java]
-        groups.extend(group for _, group in dispatch_reference.contracts(self.types))
+        groups.extend(group for _, group in generate.additional_sets(self.types))
         contracts = {name: methods for group in groups for name, methods in group}
         for owner, member in [('android/text/style/AlignmentSpan', 'Alignment.ALIGN_CENTER'),
                               ('java/sql/DatabaseMetaData', 'RowIdLifetime.ROWID_VALID_TRANSACTION'),
@@ -220,17 +220,19 @@ class ContractsTest(unittest.TestCase):
 
     def test_framework_and_shared_listener_types_stay_distinct(self):
         shared = self.shared
-        contracts = self.interfaces + shared
+        contracts = (self.interfaces + shared + self.java +
+                     generate.boot_sets(self.types) + generate.xml_sets(self.types) +
+                     [row for _, rows in generate.additional_sets(self.types) for row in rows])
         references = {t[1:-1] for _, methods in contracts for t in generate.references(methods)}
-        self.assertIn('org/xml/sax/Attributes', references - dict(contracts).keys())
-        for peer in ('org/w3c/dom/Node', 'org/w3c/dom/Document', 'android/content/DialogInterface'):
+        for peer in ('org/w3c/dom/Node', 'org/w3c/dom/Document', 'android/content/DialogInterface',
+                     'org/xml/sax/Attributes'):
             self.assertIn(peer, references & dict(contracts).keys())
         header = generate.HEADER.read_text()
         listeners, opaque = header.split('android_callback_refs[]')
         self.assertIn('"org.w3c.dom.Node"', listeners)
+        self.assertIn('"org.xml.sax.Attributes"', listeners)
         self.assertNotIn('"org.w3c.dom.Node"', opaque)
-        self.assertIn('"org.xml.sax.Attributes"', opaque)
-        contracts += self.java
+        self.assertNotIn('"org.xml.sax.Attributes"', opaque)
         owners = {'L' + owner + ';' for owner, _ in contracts}
         refs = {t for _, methods in contracts for t in generate.references(methods)}
         expected = refs - owners - generate.FUNCTIONS.keys()
@@ -240,6 +242,22 @@ class ContractsTest(unittest.TestCase):
         names = re.findall(r'\{\s*"([\w.]+)"\s*,', opaque)
         self.assertCountEqual(names, [generate.reference_name(t) for t in expected])
         self.assertIn('javax/microedition/khronos/egl/EGL10', dict(shared))
+
+    def test_boot_and_xml_contracts_mirror_the_aosp_dispatch(self):
+        aosp = str(generate.HERE.parents[0] / 'aosp')
+        if aosp not in sys.path:
+            sys.path.insert(0, aosp)
+        import boot_dispatch
+        import xml_dispatch
+        boot, xml = generate.boot_sets(self.types), generate.xml_sets(self.types)
+        self.assertEqual([owner for owner, _ in boot], boot_dispatch.OWNERS)
+        self.assertEqual([owner for owner, _ in xml], xml_dispatch.OWNERS)
+        self.assertEqual((len(boot), len(xml)), (8, 15))
+        boot_ids = sum(desc is not None for _, methods in boot
+                       for _, desc, _, _ in methods)
+        xml_ids = sum(desc is not None for _, methods in xml
+                      for _, desc, _, _ in methods)
+        self.assertEqual((boot_ids, xml_ids), (107, 125))
 
     def test_java_dispatch_counts_only_declared_methods(self):
         batches = generate.batches(self.java, 'Java', types=self.types)
@@ -346,6 +364,35 @@ public class Click implements Templates {
     }
 }
 """, 'Properties', 'List')
+
+    def test_mixed_arity_and_qualified_array_overloads(self):
+        # The second parameter distinguishes these overloads. The import and
+        # the qualified array must denote the same Java type in both passes.
+        self.check_identity('choose', """import android.view.View;
+public class Click {
+    public int choose(int n, android.view.View[] views) { return n; }
+    public int choose() { return 2; }
+    public int choose(int n, android.view.MotionEvent[] events) { return n + 1; }
+    public static void main(String[] args) {
+        Click receiver = new Click();
+        View[] views = null;
+        %s[] events = null;
+        System.out.println(receiver.choose(1, views) == 1 &&
+            receiver.choose(1, events) == receiver.choose());
+    }
+}
+""", 'android.view.MotionEvent', 'android.graphics.Rect', zx_error='no applicable overload')
+
+    def test_qualified_xml_base_rejects_wrong_result(self):
+        self.check_identity('newValidator', """public class Click extends javax.xml.validation.Schema {
+    public %s newValidator() { return null; }
+    public javax.xml.validation.ValidatorHandler newValidatorHandler() { return null; }
+    public static void main(String[] args) {
+        javax.xml.validation.Schema schema = new Click();
+        System.out.println(schema.newValidator() == null);
+    }
+}
+""", 'javax.xml.validation.Validator', 'String')
 
     def test_single_import_resolves_unimported_callback_results(self):
         # No other imports should be needed just to use a constant. The

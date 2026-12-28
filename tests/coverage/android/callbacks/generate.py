@@ -36,6 +36,16 @@ JAVA = dict(J='long', C='char', Z='boolean', I='int', B='byte', S='short', F='fl
             V='void', L='String', A='Object', Q='CharSequence')
 TS = dict.fromkeys(JAVA, 'number') | dict(Z='boolean', V='void', L='string', A='unknown', Q='$JavaCharSequence')
 
+# Boot interfaces the JVM loads before any application classpath.
+BOOT_OWNERS = ('java/lang/reflect/AnnotatedElement java/nio/file/Path java/util/Collection java/util/Iterator '
+               'java/util/List java/util/Map java/util/Set java/util/Spliterator').split()
+XML_OWNERS = ['javax/xml/' + name for name in (
+    'datatype/DatatypeFactory datatype/Duration datatype/XMLGregorianCalendar '
+    'parsers/DocumentBuilder parsers/SAXParser transform/Transformer transform/TransformerFactory '
+    'transform/sax/SAXTransformerFactory validation/Schema validation/SchemaFactory '
+    'validation/SchemaFactoryLoader validation/TypeInfoProvider validation/Validator '
+    'validation/ValidatorHandler xpath/XPathFactory').split()]
+
 
 def reference(t):
     return t.startswith(('Landroid/', 'Ljavax/', 'Lorg/', 'Ljava/'))
@@ -125,6 +135,54 @@ def contracts(jar, *, shared=False):
     yield from interface_sets(read_types(jar))[shared]
 
 
+def boot_sets(types):
+    selected = {owner: types[owner] for owner in BOOT_OWNERS}
+    signatures = signatures_for(selected, True, parents=types, expanded=True)
+    if set(signatures) != set(BOOT_OWNERS):
+        raise ValueError('Missing boot dispatch contract')
+    return [(owner, signatures[owner]) for owner in BOOT_OWNERS]
+
+
+def xml_sets(types):
+    selected = {owner: types[owner] for owner in XML_OWNERS}
+    signatures = signatures_for(selected, True, parents=types, expanded=True,
+                               abstract_classes=True)
+    if set(signatures) != set(XML_OWNERS):
+        raise ValueError('Missing XML dispatch contract')
+    return [(owner, signatures[owner]) for owner in XML_OWNERS]
+
+
+ITERABLE = 'java/lang/Iterable'
+
+
+def specialize(owner, method):
+    name, descriptor, args, result = method
+    if descriptor is None:
+        if owner in ('java/util/stream/DoubleStream', 'java/util/stream/IntStream',
+                     'java/util/stream/LongStream') and result == 'Ljava/util/stream/BaseStream;':
+            result = 'L' + owner + ';'
+    return name, descriptor, args, result
+
+
+def additional_sets(types):
+    current = {key for group in interface_sets(types) for key, _ in group}
+    for prefix, packages in [('Android', 'android/'), ('Shared', ('org/', 'javax/')), ('Java', 'java/')]:
+        candidates = {k: t for k, t in types.items() if k.startswith(packages) and k not in current
+                      and k not in EXTRA and not k.startswith('java/util/function/')}
+        signatures = signatures_for(candidates, prefix != 'Android', parents=types, expanded=True)
+        selected = []
+        for owner, methods in sorted(signatures.items()):
+            if prefix == 'Java' and not java_types.module_for(owner):
+                continue
+            # Raw chrono interfaces erase Comparable's parameter to Object.
+            if owner in ('java/time/chrono/ChronoLocalDateTime', 'java/time/chrono/ChronoZonedDateTime'):
+                methods = [('compareTo', None, ['A'], 'I'), *methods]
+            selected.append((owner, [specialize(owner, m) for m in methods]))
+        yield prefix, selected
+        if prefix == 'Java':
+            yield 'Iterable', [(ITERABLE, signatures[ITERABLE])]
+
+
 def java_dependencies(interfaces, types):
     # Include parameter, return and parent types so the loader can link
     # interfaces introduced after the host JDK, including nested classes.
@@ -172,8 +230,8 @@ def inherited_methods(bases, declared, parents, *, bridges):
 
 
 def typed_overloads(methods):
-    # Match the Java declaration pass. A name uses distinct fixed arities or
-    # one parameter whose static type selects the method.
+    # Preserve the original timed groups. Mixed and array signatures use
+    # the separate dispatch reference with fully qualified types.
     shapes = Counter((name, len(args)) for name, _, args, _ in methods)
     typed = {name for (name, _), count in shapes.items() if count > 1}
     seen = set()
@@ -244,12 +302,14 @@ def signatures_for(classes, shared, *, parents, expanded=False, abstract_classes
     return candidates
 
 
-def header(interfaces, digest):
+def header(interfaces, digest, classes=()):
     # Emit named contracts for listeners that also appear as parameters or
     # return values. The dependency list includes cycles (DOM Node/Document)
     # and is independent of import order and simple-name collisions.
-    indices = {'L' + owner + ';': i for i, (owner, _) in enumerate(interfaces)}
-    refs = {t for _, methods in interfaces for t in references(methods)}
+    kinds = [(owner, methods, 0) for owner, methods in interfaces]
+    kinds += [(owner, methods, 1) for owner, methods in classes]
+    indices = {'L' + owner + ';': i for i, (owner, _, _) in enumerate(kinds)}
+    refs = {t for _, methods, _ in kinds for t in references(methods)}
     symbols = {t: '$sdk_' + reference_name(t).replace('.', '_') for t in refs & indices.keys()}
     if len(set(symbols.values())) != len(symbols):
         raise ValueError('Duplicate Android callback type symbol')
@@ -263,29 +323,37 @@ def header(interfaces, digest):
 
     lines = ['/* Generated by tests/coverage/android/callbacks/generate.py.',
              f' * Android SDK SHA-256 {digest} */',
-             'static const struct { const char *name, *members, *symbol; unsigned begin, end; } android_callbacks[] = {']
+             'static const struct { const char *name, *members, *symbol; unsigned begin, end; int kind; } android_callbacks[] = {']
     edges, overloads = [], []
-    for owner, methods in interfaces:
+    for owner, methods, kind in kinds:
         parts = []
-        typed = typed_overloads(methods)
-        if typed is None:
-            raise ValueError('Unsupported overload group in ' + owner)
-        names = [name for name, _, _, _ in methods]
+        names = Counter(name for name, _, _, _ in methods)
+        shapes = Counter((name, len(args)) for name, _, args, _ in methods)
+        slots = set()
         for name, _, args, result in methods:
-            params = ','.join(f'p{i}:{member_type(t)}' for i, t in enumerate(args))
-            if names.count(name) > 1:
-                parameter = java_type(args[0], qualified=args[0] in FUNCTIONS) if name in typed else ''
+            params = ','.join(f'p{i}:{member_type(t)}' + ('|null' if t.startswith('[') and reference(t[1:]) else '')
+                              for i, t in enumerate(args))
+            if names[name] > 1:
+                # Distinct arities need no type selection. Equal arities use
+                # the complete static Java signature, including array rank.
+                parameter = ''
+                if shapes[name, len(args)] > 1:
+                    parameter = ','.join(java_type(t, qualified=True) for t in args)
                 overloads.append([indices['L' + owner + ';'], name, java_type(result), len(args), parameter])
-                name += '$$' + (parameter.replace('.', '$') or f'arity{len(args)}')
-            parts.append(f'{name}({params}):{member_type(result)};')
+                suffix = parameter.replace('.', '$').replace(',', '$$').replace('[]', '$array')
+                name += '$$' + (suffix or f'arity{len(args)}')
+            if name in slots:
+                raise ValueError(f'Duplicate dispatch slot {owner}.{name}')
+            slots.add(name)
+            parts.append(('abstract ' if kind else '') + f'{name}({params}):{member_type(result)};')
         canonical = owner.replace('/', '.').replace('$', '.')
         symbol = symbols.get('L' + owner + ';', '')
         begin = len(edges)
         edges.extend(indices[t] for t in references(methods) if t in symbols)
-        fields = [canonical, ''.join(parts), symbol, begin, len(edges)]
+        fields = [canonical, ''.join(parts), symbol, begin, len(edges), kind]
         lines.append('{' + ','.join(map(json.dumps, fields)) + '},')
     for t, method in FUNCTIONS.items():
-        lines.append('{' + json.dumps(reference_name(t)) + ',' + json.dumps(method) + ',"",0,0},')
+        lines.append('{' + json.dumps(reference_name(t)) + ',' + json.dumps(method) + ',"",0,0,0},')
     lines.extend(['};', 'static const unsigned android_callback_edges[] = {',
                   ','.join(map(str, edges)) or '0', '};',
                   'static const struct { unsigned owner; const char *name, *result; int arity; const char *parameter; } android_overloads[] = {'])
@@ -536,7 +604,9 @@ if __name__ == '__main__':
         sys.exit('Android SDK digest mismatch')
     types = read_types(jar)
     interfaces, shared, java = interface_sets(types)
-    text = header(interfaces + shared + java, pin['sha256'])
+    boot, xml = boot_sets(types), xml_sets(types)
+    additional = [row for _, rows in additional_sets(types) for row in rows]
+    text = header(interfaces + shared + java + boot + additional, pin['sha256'], xml)
     if args.write:
         HEADER.write_text(text)
     elif HEADER.read_text() != text:

@@ -1,6 +1,6 @@
 # Android interface dispatch
 
-The Java frontend supports explicit imports of 535 public Android interfaces
+The original callback suites use explicit imports of 535 public Android interfaces
 with 1,194 abstract methods. Selecting `ZIRAN_JAVA_ENUM_SDK=android-37.0` enables
 90 more interfaces with 695 abstract methods in `javax.*` and `org.*`, including
 DOM, transform, SAX and row set contracts. The same profile enables 169
@@ -18,7 +18,7 @@ receive IDs. For `EntityIterator`, the receiver implements `next()` with an
 slots. Variable-argument methods receive explicit arrays. For covariant
 returns, the receiver implements the narrower method and the bridge emitted by
 `javac` supplies the inherited descriptor. Bridge methods receive no IDs.
-When overloads take one argument each, its static type selects the method.
+When overloads share an argument count, the static parameter types select the method.
 Typed nulls distinguish the two routing callbacks. `MenuItem` tests integer
 and object setters, and SAX readers test string and input source arguments.
 The generic spliterator probe passes both a null and a live `Consumer`.
@@ -52,7 +52,7 @@ Long arguments and results use positive and negative values outside the 32-bit
 range. They remain within the exact integer range of the shared numeric type.
 The Bluetooth scope includes LE scan and profile service listener dispatch.
 The frontend maps numeric parameters to the shared numeric type. These tests
-cover dispatch by argument count and single-parameter type. Overloads selected by numeric
+cover dispatch by argument count and exact parameter types. Overloads selected by numeric
 conversion and exact numeric type rejection remain untested.
 
 From the SDK root, run `python3 tests/coverage/android/callbacks/generate.py`
@@ -91,8 +91,14 @@ for overloads with the same argument count. `javap` verifies the sequence of
 argument values, receiver state, return values and live action calls. An
 isolated `java.base` patch loads `Iterable` from the pinned jar.
 
-The SDK definitions of `AnnotatedElement`, `Collection`, `Iterator`, `List`,
-`Map`, `Path`, `Set` and `Spliterator` prevent the reference JVM from starting
-when patched individually. Their 107 abstract methods remain untested. The
-additional reference checks write no coverage report. Counting a method also
-requires verified ZX, portable and native execution and a timed measurement.
+Add `--check-zx` to compare each caller with the ZX interpreter. This also
+runs the [pinned Android source checks](../aosp/README.md) for 107 methods on
+eight interfaces needed during JVM startup and 125 methods on 15 abstract XML
+classes. The source checks load Android’s implementations in `java.base` and
+`java.xml` and verify the origins and descriptors of the calls. Each XML
+fixture implements the abstract methods and invokes them through its base
+class. No documents are parsed.
+
+The check requires 1,563 distinct method IDs across the three groups. It
+writes no coverage report. Timed coverage separately requires matching
+portable and native execution and a recorded measurement.

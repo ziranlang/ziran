@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -9,36 +10,6 @@ import sys
 import tempfile
 
 import generate as g
-
-ITERABLE = 'java/lang/Iterable'
-
-
-def specialize(owner, method):
-    name, descriptor, args, result = method
-    if descriptor is None:
-        if owner in ('java/util/stream/DoubleStream', 'java/util/stream/IntStream',
-                     'java/util/stream/LongStream') and result == 'Ljava/util/stream/BaseStream;':
-            result = 'L' + owner + ';'
-    return name, descriptor, args, result
-
-
-def contracts(types):
-    current = {key for group in g.interface_sets(types) for key, _ in group}
-    for prefix, packages in [('Android', 'android/'), ('Shared', ('org/', 'javax/')), ('Java', 'java/')]:
-        candidates = {k: t for k, t in types.items() if k.startswith(packages) and k not in current
-                      and k not in g.EXTRA and not k.startswith('java/util/function/')}
-        signatures = g.signatures_for(candidates, prefix != 'Android', parents=types, expanded=True)
-        selected = []
-        for owner, methods in sorted(signatures.items()):
-            if prefix == 'Java' and not g.java_types.module_for(owner):
-                continue
-            # Raw chrono interfaces erase Comparable's parameter to Object.
-            if owner in ('java/time/chrono/ChronoLocalDateTime', 'java/time/chrono/ChronoZonedDateTime'):
-                methods = [('compareTo', None, ['A'], 'I'), *methods]
-            selected.append((owner, [specialize(owner, m) for m in methods]))
-        yield prefix, selected
-        if prefix == 'Java':
-            yield 'Iterable', [(ITERABLE, signatures[ITERABLE])]
 
 
 def check_calls(root, probes):
@@ -86,13 +57,40 @@ def check_order(ids, calls):
         raise ValueError('SDK interface invocation order or descriptor mismatch')
 
 
-def verify(root):
+def check_zx(root, name, expected, profile):
+    sdk = g.HEADER.parents[4]
+    env = dict(os.environ, ZIRAN_ROOT=str(sdk), ZIRAN_JAVA_ENUM_SDK=profile)
+    image = root / (name + '.zx')
+    subprocess.run([sdk / 'build/ziran-compile', 'source', root / (name + '.java'), '-o', image],
+                   cwd=sdk, env=env, check=True, timeout=60)
+    output = subprocess.check_output([sdk / 'build/ziran-run', image], cwd=sdk, env=env,
+                                     text=True, timeout=30)
+    if output != expected:
+        raise ValueError(f'{name}: ZX output differs from the reference JVM')
+
+
+def verify_sources(root, ids):
+    sys.path.insert(0, str(g.HERE.parent / 'aosp'))
+    import boot_dispatch
+    import xml_dispatch
+    for builder in (boot_dispatch, xml_dispatch):
+        directory = root / builder.__name__
+        directory.mkdir()
+        for name, probe in builder.build(directory)['probes'].items():
+            check_zx(directory, name, probe['output'], 'android-37.0-source')
+            ids.extend(probe['ids'])
+    if len(ids) != 1563 or len(set(ids)) != len(ids):
+        raise ValueError('Missing or duplicate Android dispatch methods')
+    print(len(ids), 'distinct SDK dispatch methods matched ZX and the reference JVM')
+
+
+def verify(root, *, zx=False):
     pin = g.run.load_pin()
     jar = g.run.resolve_jar(pin)
     g.run.verify(jar, pin)
     types = g.read_types(jar)
     probes = []
-    for prefix, group in contracts(types):
+    for prefix, group in g.additional_sets(types):
         batches = g.batches(group, prefix + 'Dispatch', types=types, qualified=True)
         count = sum(len(b['ids']) for b in batches)
         print(prefix, len(group), 'interfaces,', count, 'methods,', len(batches), 'batches')
@@ -105,7 +103,7 @@ def verify(root):
     ids = [key for probe in probes for key in probe['ids']]
     if len(set(ids)) != len(ids):
         raise ValueError('Duplicate SDK dispatch method')
-    sdk, iterable = g.java_types.prepare(root, [ITERABLE], isolated=True)
+    sdk, iterable = g.java_types.prepare(root, [g.ITERABLE], isolated=True)
     if sdk != jar:
         raise ValueError('Different Iterable reference')
     paths = []
@@ -132,16 +130,22 @@ def verify(root):
         result = subprocess.run(cmd, text=True, capture_output=True, timeout=15, cwd=root)
         if result.returncode or result.stdout != 'true\n' * len(probe['ids']):
             raise ValueError(f'{name}: {result.stderr[:800]} {result.stdout[:120]}')
+        if zx:
+            check_zx(root, name, result.stdout, 'android-37.0')
     g.run.verify(jar, pin)
     print(len(ids), 'SDK dispatch methods passed on the reference JVM')
+    if zx:
+        verify_sources(root, ids)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--check-classes', type=Path, help='Verify compiled batches against a JSON list on stdin')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--check-zx', action='store_true', help='Compare interface and XML dispatch with ZX')
+    mode.add_argument('--check-classes', type=Path, help='Verify compiled batches against a JSON list on stdin')
     args = parser.parse_args()
     if args.check_classes:
         check_calls(args.check_classes.resolve(), json.load(sys.stdin))
     else:
         with tempfile.TemporaryDirectory(prefix='sdk-dispatch-') as scratch:
-            verify(Path(scratch))
+            verify(Path(scratch), zx=args.check_zx)

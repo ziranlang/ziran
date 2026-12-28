@@ -166,6 +166,22 @@ SYSTEM_REFERENCES = {
     ndk_mediaformat: media_reference,
     ndk_engine: engine_reference,
 }
+# Each system program records all guest headers. Require the files that
+# implement the measured calls, including internal policy and page checks.
+SYSTEM_INPUTS = {
+    ndk_configmatch: ('android_system.py', 'android/configuration.h', 'android/__configuration_match.h'),
+    ndk_looper: ('android_system.py', 'android/looper.h', 'sys/epoll.h', 'sys/eventfd.h',
+                 '__fd_channels.h', '__fd_io.h', 'poll.h', 'time.h', *ndk_looper.MODULE_INPUTS),
+    ndk_obb: ('android_system.py', 'android/obb.h', 'fcntl.h', 'unistd.h', '__fd_io.h',
+              '__descriptors.h', '__filesystem.h', '__paths.h', '__file_types.h'),
+    ndk_sharedmem: ('android_system.py', 'android/sharedmem.h', '__page_state.h', '__page_control.h',
+                    '__fd_io.h', '__paths.h', 'linux/memfd.h'),
+    ndk_qualifiers: ('android_qualifiers.py', 'android/configuration.h'),
+    ndk_engine: ('android_system.py', 'android_engine.py', '__android_engine.h', 'stddef.h',
+                 'SLES/OpenSLES.h', 'SLES/OpenSLES_Android.h', 'OMXAL/OpenMAXAL.h',
+                 'OMXAL/OpenMAXAL_Android.h'),
+    ndk_mediaformat: ('android_system.py', 'media/NdkMediaFormat.h', 'media/NdkMediaError.h', 'stdbool.h'),
+}
 SOCKETS_PROBES = (ndk_sockets, ndk_socketops, ndk_listeners)
 PIPES_PROBES = (ndk_pipes, ndk_filelocks, ndk_splices)
 NOTIFY_PROBES = (ndk_notify, ndk_watchqueues, ndk_watchadd)
@@ -261,24 +277,7 @@ def validate(report, *, probe=None):
         if system_reference:
             expected.update((Path(system_reference.__file__).name, 'compiled_main.c', 'stdint.h'))
             expected.update(Path(module.__file__).name for module in getattr(system_reference, 'INPUTS', ()))
-            if probe is ndk_configmatch:
-                expected.update(('android_system.py', 'android/configuration.h'))
-            if probe is ndk_looper:
-                expected.update(('android_system.py', 'android/looper.h', 'sys/epoll.h', 'sys/eventfd.h',
-                                 '__fd_channels.h', '__fd_io.h', 'poll.h', 'time.h', *probe.MODULE_INPUTS))
-            if probe is ndk_obb:
-                expected.update(('android_system.py', 'android/obb.h', 'fcntl.h', 'unistd.h', '__fd_io.h',
-                                 '__descriptors.h', '__filesystem.h', '__paths.h'))
-            if probe is ndk_sharedmem:
-                expected.update(('android_system.py', 'android/sharedmem.h', '__page_state.h'))
-            if probe is ndk_qualifiers:
-                expected.update(('android_qualifiers.py', 'android/configuration.h'))
-            if probe is ndk_engine:
-                expected.update(('android_system.py', 'android_engine.py', '__android_engine.h', 'stddef.h',
-                                 'SLES/OpenSLES.h', 'SLES/OpenSLES_Android.h', 'OMXAL/OpenMAXAL.h',
-                                 'OMXAL/OpenMAXAL_Android.h'))
-            if probe is ndk_mediaformat:
-                expected.update(('android_system.py', 'media/NdkMediaFormat.h', 'media/NdkMediaError.h', 'stdbool.h'))
+            expected.update(SYSTEM_INPUTS[probe])
         elif probe is ndk_aeabi:
             expected.update(('android_lp32.py', '__aeabi.h', 'compiled_main.c', 'stddef.h', 'string.h'))
         elif probe is ndk_rawadvice:

@@ -60,6 +60,16 @@ class NativeReports(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'system ' + library):
                 site_ndk.validate(dict(base, abis=[arm], device=dict(base['device'], api=28)), probe=probe)
 
+    def test_system_inputs_include_the_internal_implementations(self):
+        self.assertEqual(site_ndk.SYSTEM_INPUTS.keys(), site_ndk.SYSTEM_REFERENCES.keys())
+        for probe, required in [
+                (site_ndk.ndk_configmatch, {'android/configuration.h', 'android/__configuration_match.h'}),
+                (site_ndk.ndk_obb, {'android/obb.h', '__fd_io.h', '__file_types.h'}),
+                (site_ndk.ndk_sharedmem, {'android/sharedmem.h', '__page_control.h', '__page_state.h'}),
+                (site_ndk.ndk_looper, {'android/looper.h', 'sys/epoll.h', 'sys/eventfd.h'})]:
+            with self.subTest(program=probe.__name__):
+                self.assertTrue(required | {'android_system.py'} <= set(site_ndk.SYSTEM_INPUTS[probe]))
+
     def test_moto_reports_require_the_original_observations(self):
         arm = site_ndk.targets.ARM
         for name in ('rawcpu', 'threadexit'):

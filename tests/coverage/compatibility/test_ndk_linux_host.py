@@ -1,0 +1,47 @@
+"""Check the portable NDK host against Linux independently of the C wrappers."""
+
+import errno
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def query(name, calls):
+    script = '''
+        import {nodeNative} from './src/platform/posix/node-host.ts';
+        const run = nodeNative(process.argv[1]);
+        console.log(JSON.stringify(JSON.parse(process.argv[2]).map(args => run(...args))));
+    '''
+    return json.loads(subprocess.check_output(
+        ['node', '--input-type=module', '-e', script, name, json.dumps(calls)], cwd=ROOT, timeout=30))
+
+
+@unittest.skipUnless(sys.platform == 'linux', 'Linux host queries')
+class LinuxHost(unittest.TestCase):
+    def test_process_group_and_user_priorities(self):
+        # Node inherits the caller's nice value, group and real user.
+        pairs = [(os.PRIO_PROCESS, 0), (os.PRIO_PROCESS, os.getpid()),
+                 (os.PRIO_PGRP, 0), (os.PRIO_PGRP, os.getpgrp()),
+                 (os.PRIO_USER, 0), (os.PRIO_USER, os.getuid())]
+        expected = [[0, os.getpriority(which, who)] for which, who in pairs]
+        self.assertEqual(query('host.resources', [[1, *pair] for pair in pairs]), expected)
+
+    def test_priority_errors(self):
+        calls = [[1, -1, 0], [1, 3, 0], [1, 0, -1], [1, 0, 1.5], [1, 0, 2**32],
+                 [1, 0, 100000000], [1, 1, 100000000]]
+        self.assertEqual(query('host.resources', calls), [[errno.EINVAL]] * 5 + [[errno.ESRCH]] * 2)
+
+    def test_volume_pages(self):
+        (result,) = query('host.machine', [[4, 0]])
+        self.assertEqual(result[:3], [0, os.sysconf('SC_PAGE_SIZE'), os.sysconf('SC_PHYS_PAGES')])
+        self.assertIs(type(result[3]), int)
+        self.assertTrue(0 <= result[3] <= result[2])
+
+
+if __name__ == '__main__':
+    unittest.main()

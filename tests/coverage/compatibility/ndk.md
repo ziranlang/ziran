@@ -14,9 +14,9 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 101 programs cover 27,875 cases and verify 5,165 entries. The
-i686 reference accounts for 1,678 entries, x86-64 for 1,666 and ARMv7 for
-1,821. The other 13,288 entries remain unverified. The benchmark stores nine measured samples
+The published 102 programs cover 27,955 cases and verify 5,179 entries. The
+i686 reference accounts for 1,685 entries, x86-64 for 1,666 and ARMv7 for
+1,828. The other 13,274 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
@@ -1091,6 +1091,23 @@ Run `python3 -B tests/benchmarks/coverage/android_ndk.py --usable --report site/
 to compare the same 16 cases with static i686 and x86-64 Bionic. ZX and native
 matched both references in all nine timed rounds. The two measured exports
 receive credit. The ARM targets and allocator statistics remain unverified.
+
+## LP32 process and file calls
+
+Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawcalls`
+for the i686 comparison with ZX, native and portable. The paired benchmark
+includes all 40 checks on each of i686 and physical ARMv7. Both static
+executables contain the seven LP32 symbols called by the reference object.
+
+`__getpid` checks live process identity. `__getcwd` returns a byte count
+including the terminator and checks size before writing. `__getpriority`
+returns 20 minus the nice value for a thread, process group or real user.
+`__openat` resolves relative paths against a directory descriptor.
+`__llseek` combines signed high and unsigned low words. A failed store to
+a null result pointer leaves the successful change of position in place.
+`__statfs64` and `__fstatfs64` check the supplied structure size, preserve
+buffers on failure and read live volume statistics on success. The tests
+compare C behavior using each target’s own structure layout.
 
 ## LP32 page-aligned allocations
 

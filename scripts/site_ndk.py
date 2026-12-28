@@ -558,6 +558,7 @@ CAPTURES = {
     'mediaformat': (REPORT.with_name('android-ndk-mediaformat.json'), ndk_mediaformat, 'media format keys and values'),
     'engine': (REPORT.with_name('android-ndk-engine.json'), ndk_engine, 'OpenSL ES and OpenMAX AL discovery'),
     'time64': (REPORT.with_name('android-ndk-time64.json'), ndk_time64, '32-bit calendar conversions'),
+    'rawcalls': (REPORT.with_name('android-ndk-rawcalls.json'), ndk_rawcalls, '32-bit process and file calls'),
     'pagealloc': (REPORT.with_name('android-ndk-pagealloc.json'), ndk_pagealloc, '32-bit page-aligned allocations'),
     'pathparts': (REPORT.with_name('android-ndk-pathparts.json'), ndk_pathparts, '32-bit path buffers'),
     'codetables': (REPORT.with_name('android-ndk-codetables.json'), ndk_codetables, 'DEFLATE length and distance codes'),
@@ -717,6 +718,7 @@ def benchmark_table(timings):
 PAIRED_DRIVERS = {
     'qualifiers': 'android_qualifiers.py', 'mediaformat': 'android_system.py mediaformat',
     'engine': 'android_engine.py', 'time64': 'android_lp32.py --suite time64',
+    'rawcalls': 'android_lp32.py --suite rawcalls',
     'pagealloc': 'android_lp32.py --suite pagealloc',
     'pathparts': 'android_lp32.py --suite pathparts', 'aeabi': 'android_lp32.py --suite aeabi',
 }
@@ -902,6 +904,9 @@ def content(report, scorecard):
             'alignment, reuse, resizing and failed reallocarray requests. '
             f'On {measured["pagealloc"]}, valloc and pvalloc checks cover page boundaries, '
             'zero sizes, growth and overflow.</p>'
+            f'<p>On {measured["rawcalls"]}, seven low-level Bionic calls check the process ID, '
+            'working directory, priority encoding, relative file access, split 64-bit seek offsets '
+            'and filesystem statistics by path and descriptor.</p>'
             f'<p>Scheduling checks on {measured["schedset"]} change and restore the calling thread’s policy '
             'and CPU affinity, check rejected requests and read back priority changes in fresh processes. '
             'The two worker thread checks run only on the reference library and earn no coverage credit.</p>'

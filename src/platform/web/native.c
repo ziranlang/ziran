@@ -1075,6 +1075,16 @@ static ZxValue doc_create(ZxRuntime *r, ZxValue self, const ZxValue *args,
 }
 
 static ZxValue host_document(ZxRuntime *r, ZxValue window) {
+  /* Page globals and the timer builtins use the same defaultView, even in
+   * an image that needs the C executor and has no browser DOM. */
+  zx_set(r, window, zx_utf8(r, "window"), window);
+  zx_set(r, window, zx_utf8(r, "self"), window);
+  ZxValue properties[] = {zx_utf8(r, "value"), zx_utf8(r, "writable"),
+                          zx_utf8(r, "configurable")};
+  ZxValue flags[] = {window, zx_boolean(1), zx_boolean(1)};
+  ZxValue define[] = {window, zx_utf8(r, "globalThis"),
+                      zx_object(r, properties, flags, 3)};
+  zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), define, 3);
   ZxValue create = zx_native_closure(r, doc_create, NULL, 0);
   ZxValue keys[] = {zx_utf8(r, "querySelector"),   zx_utf8(r, "getElementById"),
                     zx_utf8(r, "defaultView"),     zx_utf8(r, "createElement"),

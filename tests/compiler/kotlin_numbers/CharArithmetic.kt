@@ -53,4 +53,11 @@ fun main() {
     val quote = '\''
     println(quote + 1)
     println('é' - 'e')
+    println(s.map { it + 1 })
+    println(s.map { c -> c - 1 })
+    println(s.count { it - 1 == 'B' })
+    println(s.let { it + 1 })
+    s.forEachIndexed { index, c -> println(c + index) }
+    println(('a'..'c').map { it + 1 })
+    for (c in 'a'..'c') println(c + 1)
 }

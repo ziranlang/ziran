@@ -212,7 +212,7 @@ test("pinned helpers count successful checks and require async completion", () =
       readFileSync(sample, "utf8")
     );
     assert.equal(cases.length, 1);
-    assert.equal(eligible, 53884);
+    assert.equal(eligible, 53993);
     assert.equal(
       eligible + (Object.values(excluded) as number[]).reduce((a, b) => a + b, 0),
       54293
@@ -722,4 +722,101 @@ print(json.dumps([case(''),case('import source x from "<module source>";'),
     () => vm.runInNewContext(body, { WebAssembly: {}, createRealm() {} }),
     /TypeError/
   );
+});
+
+test("Atomics worker cases require the complete host protocol", () => {
+  const output = execFileSync(
+    "python3",
+    [
+      "-B",
+      "-c",
+      String.raw`
+import json
+from profile262 import classify
+
+def case(body, flags=''):
+    source = '/*---\nflags: [' + flags + ']\nfeatures: [Atomics, SharedArrayBuffer]\nincludes: [atomicsHelper.js]\n---*/\n'
+    return classify('test/built-ins/Atomics/wait/control.js', source + body)
+
+worker = '$262.agent.start("$262.agent.leaving();");'
+print(json.dumps([case(worker), case(worker, 'async'), case(worker, 'module'),
+                  case(worker, 'CanBlockIsFalse'), case(worker + '$262.createRealm()'),
+                  case('$262.agent.start("");'), case('$262.agent.leaving();')]))
+`
+    ],
+    { cwd: import.meta.dirname, encoding: "utf8" }
+  );
+  const mode = {
+    includes: ["atomicsHelper.js"],
+    strict: true,
+    async: false,
+    workerAgent: true
+  };
+  assert.deepEqual(JSON.parse(output), [
+    mode,
+    { ...mode, async: true },
+    ...Array(5).fill("Requires a specialized host")
+  ]);
+});
+
+test("real agents share memory, acknowledge broadcasts and report in order", () => {
+  function run(source: string, async = false) {
+    return spawnSync(process.execPath, [worker, "reference"], {
+      input: JSON.stringify({
+        workerAgent: true,
+        async,
+        helpers: "let __checks = 0;",
+        source
+      }),
+      encoding: "utf8",
+      timeout: 6500
+    });
+  }
+  const result = run(`
+    const a = $262.agent;
+    const data = new Int32Array(new SharedArrayBuffer(4));
+    for(let i = 0; i < 2; i++) a.start(\`
+      $262.agent.receiveBroadcast((buffer, id) => {
+        const words = new Int32Array(buffer);
+        Atomics.add(words, 0, 1);
+        $262.agent.report(String(id) + ':' + \${i});
+        $262.agent.leaving();
+      });
+    \`);
+    if (a.getReport() !== null) throw Error('unexpected report');
+    a.broadcast(data.buffer, 27n);
+    a.finish();
+    if (Atomics.load(data, 0) !== 2) throw Error('unshared buffer');
+    __checks++;
+    if ([a.getReport(), a.getReport()].sort().join() !== '27:0,27:1') throw Error('reports');
+    __checks++;
+    if (a.getReport() !== null) throw Error('duplicate report');
+    __checks++;
+  `);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, "3\n");
+  const delayed = run(
+    `
+    const a = $262.agent;
+    a.start(\`
+      const wait = Atomics.waitAsync(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+      wait.value.then(value => {
+        $262.agent.report('');
+        $262.agent.report(value);
+        $262.agent.report('🕊');
+        $262.agent.leaving();
+      });
+    \`);
+    a.finish();
+    if (a.getReport() !== '' || a.getReport() !== 'timed-out' || a.getReport() !== '🕊') throw Error('report order');
+    __checks++;
+    $DONE();
+  `,
+    true
+  );
+  assert.equal(delayed.status, 0, delayed.stderr);
+  assert.equal(delayed.stdout, "1\n");
+  const missing = run("__checks++;");
+  assert.notEqual(missing.status, 0);
+  assert.match(missing.stderr, /No agent started/);
 });

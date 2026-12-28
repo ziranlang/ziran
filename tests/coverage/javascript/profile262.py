@@ -78,6 +78,15 @@ def classify(name, source):
                   and not data['features'] - {'dynamic-import', 'top-level-await'})
     if negative and ((module and not evaluation) or negative['phase'] != 'runtime' or 'async' in flags):
         return 'Module resolution or evaluation errors'
+    # A dedicated worker must start, receive shared memory and leave. Keep
+    # timer-only cases on the simpler host and reject unrelated host hooks.
+    if (flags <= {'async'} and not negative and 'Atomics' in data['features']
+            and data['includes'] in (['atomicsHelper.js'], ['atomicsHelper.js', 'asyncHelpers.js'])
+            and re.search(r'\$262\.agent\.start\s*\(', source)
+            and re.search(r'\$262\.agent\.leaving\s*\(', source)
+            and '$262' not in source.replace('$262.agent.', '')):
+        return {'includes': data['includes'], 'strict': True, 'async': 'async' in flags,
+                'workerAgent': True}
     # The pinned Atomics helper installs setTimeout from the host. Admit
     # only direct clock and timer calls, never worker or reporting operations.
     timer_agent = ('async' in flags and not module and not negative

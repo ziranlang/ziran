@@ -1,6 +1,8 @@
 // Run in a disposable process. The parent enforces wall time and output limits.
 import fs from "node:fs";
 import vm from "node:vm";
+import { Worker } from "node:worker_threads";
+import { nodeAgentWorker, nodeAgentHost } from "./agents.ts";
 import { types } from "node:util";
 import { resolveModule } from "./resolve-module.ts";
 import { runGraph } from "./modules.ts";
@@ -121,6 +123,7 @@ if (process.argv[2] === "resolve") {
     module,
     dependencies,
     timerAgent,
+    workerAgent,
     moduleSourceIntrinsic,
     collector,
     evaluationError
@@ -140,7 +143,7 @@ if (process.argv[2] === "resolve") {
         );
   function run(body: string) {
     try {
-      return vm.runInContext(body, realm, { timeout: 1500 });
+      return vm.runInContext(body, realm, { timeout: workerAgent ? 12000 : 1500 });
     } catch (error) {
       // Upstream source stays in the cache. Publish the diagnostic only.
       console.error(String(error));
@@ -159,6 +162,22 @@ if (process.argv[2] === "resolve") {
       run(`const __collectHeap = gc;
         let __collected = false;
         $262.gc = function() { __collectHeap(); __collected = true; };`);
+    }
+    if (workerAgent) {
+      const install = vm.compileFunction(nodeAgentHost, ["launch", "now", "schedule"], {
+        parsingContext: realm
+      });
+      install(
+        (source: string, control: SharedArrayBuffer, reports: SharedArrayBuffer) => {
+          const worker = new Worker(nodeAgentWorker, {
+            eval: true,
+            workerData: { source, control, reports }
+          });
+          return { send: (message: unknown) => worker.postMessage(message) };
+        },
+        () => performance.now(),
+        setTimeout
+      );
     }
     if (timerAgent) {
       // Keep the timer handle and clock in the host. Only the callback and
@@ -188,6 +207,9 @@ if (process.argv[2] === "resolve") {
           __result = error ? -1 : __checks;
         }`);
       process.once("beforeExit", () => {
+        if (workerAgent) {
+          run("$262.agent.finish()");
+        }
         const value = run("__result");
         if (!Number.isSafeInteger(value) || value < 0) {
           throw Error("Expected exactly one successful $DONE()");
@@ -212,6 +234,9 @@ if (process.argv[2] === "resolve") {
       throw Error("Missing Test262 collection");
     }
     if (!async) {
+      if (workerAgent) {
+        run("$262.agent.finish()");
+      }
       console.log(run("__checks"));
     }
   } else if (harness) {

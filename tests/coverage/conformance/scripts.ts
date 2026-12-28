@@ -1,5 +1,6 @@
 // The inventory suite also runs tests with includes and non-SameValue checks.
 // Keep the actual Test262 comparisons and their failure paths on both sides.
+import { targetAgentHost } from "./agents.ts";
 import type { Dependencies } from "./resource-files.ts";
 
 export type ScriptCase = {
@@ -10,6 +11,7 @@ export type ScriptCase = {
   async?: boolean;
   canBlock?: boolean;
   timerAgent?: boolean;
+  workerAgent?: boolean;
   collector?: boolean;
   htmlDDA?: boolean;
   moduleSourceIntrinsic?: boolean;
@@ -196,10 +198,11 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
     detachArrayBuffer(buffer) { if (!buffer.detached) buffer.transfer(); }
   };`
     : "";
+  const finish = item.workerAgent ? "$262.agent.finish();" : "";
   const done = item.async
     ? `function $DONE(error) {
     if (error) { print("Test262:AsyncTestFailure"); throw error; }
-    print("${completion}" + __checks);
+    ${finish}print("${completion}" + __checks);
   }
   ${item.includes?.includes("asyncHelpers.js") ? "globalThis.$DONE = $DONE;" : ""}`
     : "";
@@ -208,7 +211,7 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
   const after = item.collector
     ? 'if (!__collected) throw Error("Missing Test262 collection");\n'
     : "";
-  const program = `${before}${host}\n${documentCheck}${done}\n${helpers}\n${scriptBody(item)}\n${after}${item.async ? "" : "print(__checks);"}`;
+  const program = `${before}${host}\n${item.workerAgent ? targetAgentHost : ""}${documentCheck}${done}\n${helpers}\n${scriptBody(item)}\n${after}${item.async ? "" : finish + "print(__checks);"}`;
   // A module entry would impose strict grammar on every nested function.
   // Compile the complete noStrict program as a literal Function with its own
   // directive prologue. Graph entries need the module loader's import context.

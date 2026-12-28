@@ -28799,7 +28799,7 @@
     },
     {
       "id": "test/built-ins/Atomics/notify/bigint/notify-all-on-loc.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/notify/bigint/notify-all-on-loc.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/notify/bigint/notify-all-on-loc.js"
     },
@@ -28817,13 +28817,13 @@
     },
     {
       "id": "test/built-ins/Atomics/notify/count-defaults-to-infinity-missing.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/notify/count-defaults-to-infinity-missing.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/notify/count-defaults-to-infinity-missing.js"
     },
     {
       "id": "test/built-ins/Atomics/notify/count-defaults-to-infinity-undefined.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/notify/count-defaults-to-infinity-undefined.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/notify/count-defaults-to-infinity-undefined.js"
     },
@@ -28871,7 +28871,7 @@
     },
     {
       "id": "test/built-ins/Atomics/notify/negative-count.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/notify/negative-count.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/notify/negative-count.js"
     },
@@ -28943,67 +28943,67 @@
     },
     {
       "id": "test/built-ins/Atomics/notify/notify-all-on-loc.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/notify/notify-all-on-loc.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/notify/notify-all-on-loc.js"
     },
     {
       "id": "test/built-ins/Atomics/notify/notify-all.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/notify/notify-all.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/notify/notify-all.js"
     },
     {
       "id": "test/built-ins/Atomics/notify/notify-in-order-one-time.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/notify/notify-in-order-one-time.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/notify/notify-in-order-one-time.js"
     },
     {
       "id": "test/built-ins/Atomics/notify/notify-in-order.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/notify/notify-in-order.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/notify/notify-in-order.js"
     },
     {
       "id": "test/built-ins/Atomics/notify/notify-nan.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/notify/notify-nan.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/notify/notify-nan.js"
     },
     {
       "id": "test/built-ins/Atomics/notify/notify-one.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/notify/notify-one.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/notify/notify-one.js"
     },
     {
       "id": "test/built-ins/Atomics/notify/notify-renotify-noop.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/notify/notify-renotify-noop.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/notify/notify-renotify-noop.js"
     },
     {
       "id": "test/built-ins/Atomics/notify/notify-two.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/notify/notify-two.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/notify/notify-two.js"
     },
     {
       "id": "test/built-ins/Atomics/notify/notify-with-no-agents-waiting.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/notify/notify-with-no-agents-waiting.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/notify/notify-with-no-agents-waiting.js"
     },
     {
       "id": "test/built-ins/Atomics/notify/notify-with-no-matching-agents-waiting.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/notify/notify-with-no-matching-agents-waiting.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/notify/notify-with-no-matching-agents-waiting.js"
     },
     {
       "id": "test/built-ins/Atomics/notify/notify-zero.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/notify/notify-zero.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/notify/notify-zero.js"
     },
@@ -29051,7 +29051,7 @@
     },
     {
       "id": "test/built-ins/Atomics/notify/undefined-index-defaults-to-zero.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/notify/undefined-index-defaults-to-zero.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/notify/undefined-index-defaults-to-zero.js"
     },
@@ -29423,7 +29423,7 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/bigint/false-for-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/bigint/false-for-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/bigint/false-for-timeout-agent.js"
     },
@@ -29435,7 +29435,7 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/bigint/nan-for-timeout.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/bigint/nan-for-timeout.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/bigint/nan-for-timeout.js"
     },
@@ -29447,7 +29447,7 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/bigint/negative-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/bigint/negative-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/bigint/negative-timeout-agent.js"
     },
@@ -29459,55 +29459,55 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/bigint/no-spurious-wakeup-no-operation.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/bigint/no-spurious-wakeup-no-operation.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/bigint/no-spurious-wakeup-no-operation.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-add.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-add.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-add.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-and.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-and.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-and.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-compareExchange.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-compareExchange.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-compareExchange.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-exchange.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-exchange.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-exchange.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-or.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-or.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-or.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-store.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-store.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-store.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-sub.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-sub.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-sub.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-xor.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-xor.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/bigint/no-spurious-wakeup-on-xor.js"
     },
@@ -29537,25 +29537,25 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/bigint/value-not-equal.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/bigint/value-not-equal.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/bigint/value-not-equal.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/bigint/waiterlist-block-indexedposition-wake.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/bigint/waiterlist-block-indexedposition-wake.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/bigint/waiterlist-block-indexedposition-wake.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/bigint/waiterlist-order-of-operations-is-fifo.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/bigint/waiterlist-order-of-operations-is-fifo.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/bigint/waiterlist-order-of-operations-is-fifo.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/bigint/was-woken-before-timeout.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/bigint/was-woken-before-timeout.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/bigint/was-woken-before-timeout.js"
     },
@@ -29573,7 +29573,7 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/false-for-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/false-for-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/false-for-timeout-agent.js"
     },
@@ -29585,7 +29585,7 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/good-views.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/good-views.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/good-views.js"
     },
@@ -29603,7 +29603,7 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/nan-for-timeout.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/nan-for-timeout.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/nan-for-timeout.js"
     },
@@ -29615,7 +29615,7 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/negative-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/negative-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/negative-timeout-agent.js"
     },
@@ -29627,55 +29627,55 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/no-spurious-wakeup-no-operation.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/no-spurious-wakeup-no-operation.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/no-spurious-wakeup-no-operation.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/no-spurious-wakeup-on-add.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/no-spurious-wakeup-on-add.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/no-spurious-wakeup-on-add.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/no-spurious-wakeup-on-and.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/no-spurious-wakeup-on-and.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/no-spurious-wakeup-on-and.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/no-spurious-wakeup-on-compareExchange.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/no-spurious-wakeup-on-compareExchange.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/no-spurious-wakeup-on-compareExchange.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/no-spurious-wakeup-on-exchange.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/no-spurious-wakeup-on-exchange.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/no-spurious-wakeup-on-exchange.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/no-spurious-wakeup-on-or.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/no-spurious-wakeup-on-or.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/no-spurious-wakeup-on-or.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/no-spurious-wakeup-on-store.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/no-spurious-wakeup-on-store.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/no-spurious-wakeup-on-store.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/no-spurious-wakeup-on-sub.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/no-spurious-wakeup-on-sub.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/no-spurious-wakeup-on-sub.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/no-spurious-wakeup-on-xor.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/no-spurious-wakeup-on-xor.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/no-spurious-wakeup-on-xor.js"
     },
@@ -29711,7 +29711,7 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/null-for-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/null-for-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/null-for-timeout-agent.js"
     },
@@ -29723,7 +29723,7 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/object-for-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/object-for-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/object-for-timeout-agent.js"
     },
@@ -29741,7 +29741,7 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/poisoned-object-for-timeout-throws-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/poisoned-object-for-timeout-throws-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/poisoned-object-for-timeout-throws-agent.js"
     },
@@ -29759,7 +29759,7 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/symbol-for-index-throws-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/symbol-for-index-throws-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/symbol-for-index-throws-agent.js"
     },
@@ -29771,7 +29771,7 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/symbol-for-timeout-throws-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/symbol-for-timeout-throws-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/symbol-for-timeout-throws-agent.js"
     },
@@ -29783,7 +29783,7 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/symbol-for-value-throws-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/symbol-for-value-throws-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/symbol-for-value-throws-agent.js"
     },
@@ -29795,7 +29795,7 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/true-for-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/true-for-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/true-for-timeout-agent.js"
     },
@@ -29807,13 +29807,13 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/undefined-for-timeout.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/undefined-for-timeout.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/undefined-for-timeout.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/undefined-index-defaults-to-zero.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/undefined-index-defaults-to-zero.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/undefined-index-defaults-to-zero.js"
     },
@@ -29837,31 +29837,31 @@
     },
     {
       "id": "test/built-ins/Atomics/wait/value-not-equal.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/value-not-equal.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/value-not-equal.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/wait-index-value-not-equal.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/wait-index-value-not-equal.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/wait-index-value-not-equal.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/waiterlist-block-indexedposition-wake.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/waiterlist-block-indexedposition-wake.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/waiterlist-block-indexedposition-wake.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/waiterlist-order-of-operations-is-fifo.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/waiterlist-order-of-operations-is-fifo.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/waiterlist-order-of-operations-is-fifo.js"
     },
     {
       "id": "test/built-ins/Atomics/wait/was-woken-before-timeout.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/wait/was-woken-before-timeout.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/wait/was-woken-before-timeout.js"
     },
@@ -29879,7 +29879,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/false-for-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/false-for-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/false-for-timeout-agent.js"
     },
@@ -29891,13 +29891,13 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/good-views.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/good-views.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/good-views.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/nan-for-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/nan-for-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/nan-for-timeout-agent.js"
     },
@@ -29909,7 +29909,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/negative-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/negative-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/negative-timeout-agent.js"
     },
@@ -29921,55 +29921,55 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-no-operation.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-no-operation.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-no-operation.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-add.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-add.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-add.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-and.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-and.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-and.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-compareExchange.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-compareExchange.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-compareExchange.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-exchange.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-exchange.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-exchange.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-or.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-or.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-or.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-store.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-store.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-store.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-sub.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-sub.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-sub.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-xor.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-xor.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/no-spurious-wakeup-on-xor.js"
     },
@@ -30005,7 +30005,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/null-for-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/null-for-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/null-for-timeout-agent.js"
     },
@@ -30017,7 +30017,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/object-for-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/object-for-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/object-for-timeout-agent.js"
     },
@@ -30035,7 +30035,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/poisoned-object-for-timeout-throws-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/poisoned-object-for-timeout-throws-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/poisoned-object-for-timeout-throws-agent.js"
     },
@@ -30047,7 +30047,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/symbol-for-index-throws-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/symbol-for-index-throws-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/symbol-for-index-throws-agent.js"
     },
@@ -30059,7 +30059,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/symbol-for-timeout-throws-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/symbol-for-timeout-throws-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/symbol-for-timeout-throws-agent.js"
     },
@@ -30071,7 +30071,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/symbol-for-value-throws-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/symbol-for-value-throws-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/symbol-for-value-throws-agent.js"
     },
@@ -30083,7 +30083,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/true-for-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/true-for-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/true-for-timeout-agent.js"
     },
@@ -30095,7 +30095,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/undefined-for-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/undefined-for-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/undefined-for-timeout-agent.js"
     },
@@ -30107,13 +30107,13 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/undefined-index-defaults-to-zero-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/undefined-index-defaults-to-zero-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/undefined-index-defaults-to-zero-agent.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/value-not-equal-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/value-not-equal-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/value-not-equal-agent.js"
     },
@@ -30125,13 +30125,13 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/waiterlist-block-indexedposition-wake.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/waiterlist-block-indexedposition-wake.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/waiterlist-block-indexedposition-wake.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/bigint/was-woken-before-timeout.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/bigint/was-woken-before-timeout.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/bigint/was-woken-before-timeout.js"
     },
@@ -30143,7 +30143,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/false-for-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/false-for-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/false-for-timeout-agent.js"
     },
@@ -30155,7 +30155,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/good-views.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/good-views.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/good-views.js"
     },
@@ -30185,7 +30185,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/nan-for-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/nan-for-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/nan-for-timeout-agent.js"
     },
@@ -30197,7 +30197,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/negative-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/negative-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/negative-timeout-agent.js"
     },
@@ -30209,55 +30209,55 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/no-spurious-wakeup-no-operation.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/no-spurious-wakeup-no-operation.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/no-spurious-wakeup-no-operation.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/no-spurious-wakeup-on-add.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/no-spurious-wakeup-on-add.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/no-spurious-wakeup-on-add.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/no-spurious-wakeup-on-and.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/no-spurious-wakeup-on-and.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/no-spurious-wakeup-on-and.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/no-spurious-wakeup-on-compareExchange.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/no-spurious-wakeup-on-compareExchange.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/no-spurious-wakeup-on-compareExchange.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/no-spurious-wakeup-on-exchange.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/no-spurious-wakeup-on-exchange.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/no-spurious-wakeup-on-exchange.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/no-spurious-wakeup-on-or.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/no-spurious-wakeup-on-or.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/no-spurious-wakeup-on-or.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/no-spurious-wakeup-on-store.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/no-spurious-wakeup-on-store.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/no-spurious-wakeup-on-store.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/no-spurious-wakeup-on-sub.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/no-spurious-wakeup-on-sub.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/no-spurious-wakeup-on-sub.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/no-spurious-wakeup-on-xor.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/no-spurious-wakeup-on-xor.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/no-spurious-wakeup-on-xor.js"
     },
@@ -30293,7 +30293,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/null-for-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/null-for-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/null-for-timeout-agent.js"
     },
@@ -30305,7 +30305,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/object-for-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/object-for-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/object-for-timeout-agent.js"
     },
@@ -30323,7 +30323,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/poisoned-object-for-timeout-throws-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/poisoned-object-for-timeout-throws-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/poisoned-object-for-timeout-throws-agent.js"
     },
@@ -30365,7 +30365,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/symbol-for-index-throws-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/symbol-for-index-throws-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/symbol-for-index-throws-agent.js"
     },
@@ -30377,7 +30377,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/symbol-for-timeout-throws-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/symbol-for-timeout-throws-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/symbol-for-timeout-throws-agent.js"
     },
@@ -30389,7 +30389,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/symbol-for-value-throws-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/symbol-for-value-throws-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/symbol-for-value-throws-agent.js"
     },
@@ -30401,7 +30401,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/true-for-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/true-for-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/true-for-timeout-agent.js"
     },
@@ -30413,7 +30413,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/undefined-for-timeout-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/undefined-for-timeout-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/undefined-for-timeout-agent.js"
     },
@@ -30425,7 +30425,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/undefined-index-defaults-to-zero-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/undefined-index-defaults-to-zero-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/undefined-index-defaults-to-zero-agent.js"
     },
@@ -30449,7 +30449,7 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/value-not-equal-agent.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/value-not-equal-agent.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/value-not-equal-agent.js"
     },
@@ -30461,13 +30461,13 @@
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/waiterlist-block-indexedposition-wake.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/waiterlist-block-indexedposition-wake.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/waiterlist-block-indexedposition-wake.js"
     },
     {
       "id": "test/built-ins/Atomics/waitAsync/was-woken-before-timeout.js",
-      "category": "Outside adapter",
+      "category": "built-ins/Atomics",
       "name": "built-ins/Atomics/waitAsync/was-woken-before-timeout.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/built-ins/Atomics/waitAsync/was-woken-before-timeout.js"
     },
@@ -405676,10 +405676,10 @@
     {
       "id": "excluded-1",
       "category": "Adapter exclusions",
-      "name": "115 Test262 files",
+      "name": "6 Test262 files",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/",
       "reason": "Requires a specialized host",
-      "count": 115
+      "count": 6
     }
   ]
 }

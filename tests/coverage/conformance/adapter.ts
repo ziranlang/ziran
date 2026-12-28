@@ -263,6 +263,8 @@ export function runtimeAdapter({
     const engines: Engine[] = [];
     if (!upstream) {
       engines.push([undefined, process.execPath, node, 5000]);
+    } else if (item.workerAgent) {
+      engines.push([undefined, references.node, node, 15000]);
     } else if (item.htmlDDA) {
       const result = references.documentAll?.[id];
       if (
@@ -316,6 +318,7 @@ export function runtimeAdapter({
                 helpers,
                 async: item.async,
                 timerAgent: item.timerAgent,
+                workerAgent: item.workerAgent,
                 collector: item.collector,
                 evaluationError,
                 id,

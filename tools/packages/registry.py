@@ -34,6 +34,8 @@ PACKAGE_SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 COMMIT = re.compile(r"[0-9a-f]{40}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
 TRANSIENT_HTTP_ERRORS = {408, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 527}
+# Seconds between the tries of one request. A busy registry can need minutes.
+RETRY_DELAYS = (2, 5, 15, 40, 60)
 USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko)"
     " Chrome/131.0 Safari/537.36"
@@ -145,23 +147,29 @@ class Registry:
 
     def _read(self, path):
         """Retry transient failures while reading the same URL."""
-        for attempt in range(3):
+        for delay in (*RETRY_DELAYS, None):
             try:
                 with self._request("GET", path) as response:
                     return response.read()
             except RegistryError as error:
-                if not error.retryable or attempt == 2:
+                if not error.retryable or delay is None:
                     raise
             except (TimeoutError, ConnectionError, http.client.IncompleteRead) as error:
-                if attempt == 2:
+                if delay is None:
                     raise RegistryError("%s failed: %s" % (self.url + path, error)) from error
-            time.sleep(2 ** attempt)
+            time.sleep(delay)
 
     # ---- immutable commit-addressed files ------------------------------
 
-    def get_file(self, owner, package, version, filename):
-        """Return the stored bytes, or None when the file does not exist."""
+    def get_file(self, owner, package, version, filename, fresh=False):
+        """Return the stored bytes, or None when the file does not exist.
+
+        The proxy before the registry remembers a missing file for some minutes. FRESH
+        asks the registry itself, for a file that can have arrived just now.
+        """
         path = self.version_path(owner, package, version, filename)
+        if fresh:
+            path += "?fresh=%d" % time.time_ns()
         try:
             return self._read(path)
         except RegistryError as error:
@@ -177,7 +185,7 @@ class Registry:
         """
         path = self.version_path(owner, package, version, filename)
         headers = {"Content-Type": "application/octet-stream"}
-        for attempt in range(3):
+        for delay in (*RETRY_DELAYS, None):
             try:
                 with self._request("PUT", path, data=data, headers=headers) as response:
                     response.read()
@@ -189,7 +197,7 @@ class Registry:
             except (TimeoutError, ConnectionError, http.client.IncompleteRead) as error:
                 failure = RegistryError("%s failed: %s" % (self.url + path, error))
 
-            existing = self.get_file(owner, package, version, filename)
+            existing = self.get_file(owner, package, version, filename, fresh=True)
             if existing is not None:
                 if existing == data:
                     return False
@@ -198,9 +206,9 @@ class Registry:
                 )
             if failure.status == 409:
                 raise RegistryError("upload did not persist: %s" % path)
-            if attempt == 2:
+            if delay is None:
                 raise failure
-            time.sleep(2 ** attempt)
+            time.sleep(delay)
 
     def manifest_bytes(self, owner, package, version):
         data = self.get_file(owner, package, version, "manifest.json")

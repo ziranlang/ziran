@@ -478,7 +478,7 @@ def artifact_signature(manifest):
 
 def verify_files(reg, owner, package, version, files):
     for filename, expected in files.items():
-        stored = reg.get_file(owner, package, version, filename)
+        stored = reg.get_file(owner, package, version, filename, fresh=True)
         if stored is None:
             raise CohortError('registry is missing %s/%s@%s/%s' % (owner, package, version, filename))
         if pkg_manifest.sha256_bytes(stored) != expected:
@@ -650,21 +650,23 @@ def _publish_cohort(options, rows, reg):
     # Phase A: every immutable upload, byte-verified, before any pointer.
     if not options.dry_run:
         print('Uploading and verifying %d new immutable versions' % len(plans), flush=True)
-    for directory, (owner, package, version, staging, files) in (() if options.dry_run else plans.items()):
+    def upload(plan):
+        directory, (owner, package, version, staging, files) = plan
         uploaded = 0
-        data = publications[directory][0]
         for filename, expected in files.items():
             if filename == zxpm_module.MANIFEST_NAME:
-                blob = data
+                blob = publications[directory][0]
             else:
                 blob = zxpm_module.read_staged_artifact(staging, filename, expected)
-            if reg.put_file(owner, package, version, filename, blob):
-                uploaded += 1
+            uploaded += bool(reg.put_file(owner, package, version, filename, blob))
         verify_files(reg, owner, package, version, files)
-        if uploaded:
-            uploads[directory] = 'uploaded %d of %d files' % (uploaded, len(files))
-        else:
-            uploads[directory] = 'verified %d files' % len(files)
+        return directory, ('uploaded %d of %d files' % (uploaded, len(files)) if uploaded
+                           else 'verified %d files' % len(files))
+
+    # Most of the time goes to waiting for the registry, so a few packages share it.
+    if not options.dry_run:
+        with concurrent.futures.ThreadPoolExecutor(3) as pool:
+            uploads.update(pool.map(upload, plans.items()))
 
     # Phase B: one atomic generation after every immutable upload.
     if not options.dry_run:

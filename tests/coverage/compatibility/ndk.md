@@ -441,6 +441,17 @@ terminations for undersized poll arrays. Run `python3 tests/coverage/compatibili
 for the corresponding ZX and native rejections. These separate process checks
 and link-only results add no coverage credit.
 
+## Credential reference checks
+
+`python3 -B tests/coverage/compatibility/ndk_credentials.py` checks 13 Bionic
+exports in 37 cases. Each process maps only its own user and group in a
+private namespace. It drops one effective capability, then clears both
+words of all capability sets before testing the ID setters. Checks cover
+current and unmapped IDs, unchanged real, effective and saved slots, the
+previous filesystem ID and rejected supplementary group changes. These
+checks run on both x86 targets and link ARMv7. They record no timings or
+coverage and make no claim about switching between distinct mapped users.
+
 ## Single-thread synchronization
 
 Run `python3 tests/coverage/compatibility/ndk_sync_reference.py` to compare

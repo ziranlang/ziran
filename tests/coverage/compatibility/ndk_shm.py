@@ -9,13 +9,27 @@ from native import inventory
 import ndk_behavior as behavior
 import ndk_children
 import ndk_io
+import ndk_machine
 import ndk_mapped_ipc
 import ndk_shm_cases
 import ndk_targets as targets
 
 SUITES = (ndk_shm_cases,)
-INPUTS = (*SUITES, ndk_io, ndk_mapped_ipc)
+INPUTS = (*SUITES, ndk_io, ndk_mapped_ipc, ndk_machine)
+MODULE_INPUTS = ndk_machine.MODULE_INPUTS
 LIBRARIES = {}
+
+
+class Partition:
+    declarations = staticmethod(ndk_shm_cases.declarations)
+
+    def __init__(self, control):
+        self.control = control
+
+    def checks(self):
+        for case in ndk_shm_cases.checks():
+            if (case[0] == 'shmctl') == self.control:
+                yield case
 
 
 def groups():
@@ -23,7 +37,7 @@ def groups():
 
 
 def program():
-    return ndk_mapped_ipc.program(SUITES)
+    return ndk_mapped_ipc.program(SUITES, drop_privileges=True)
 
 
 def parse(text):

@@ -308,9 +308,21 @@ int main(void) {
     def test_notification_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('notify', 4, 45)
 
+    def test_shared_memory_partitions_keep_all_reference_checks(self):
+        import ndk_shm
+        segments = behavior.extra_program(segments=True)
+        control = behavior.extra_program(shmctl=True)
+        self.assertEqual({**segments.groups(), **control.groups()}, ndk_shm.groups())
+        self.assertEqual(set(segments.groups()), {'shmget', 'shmat', 'shmdt'})
+        self.assertEqual(set(control.groups()), {'shmctl'})
+        for probe in (segments, control):
+            self.assertIn('capset(&header, empty)', probe.program())
+            self.assertIn(ndk_shm, probe.INPUTS)
+            self.assertTrue(set(ndk_shm.INPUTS).issubset(probe.INPUTS))
+
     def test_ipc_controls_require_complete_vectors_and_isolated_execution(self):
-        for key, count in [('semctl', 36), ('msgctl', 24)]:
-            self.check_complete_probe(key, 1, count)
+        for key, count in [('semctl', 36), ('msgctl', 24), ('shmctl', 11), ('segments', 31)]:
+            self.check_complete_probe(key, 3 if key == 'segments' else 1, count)
             options = {key: True}
             probe = behavior.extra_program(**options)
             self.assertIn('unshare(CLONE_NEWUSER | CLONE_NEWIPC)', probe.program())
@@ -321,7 +333,7 @@ int main(void) {
                 behavior.measure({'version': 'test'}, moto=True, **options)
 
     def test_ipc_control_diagnostics_reject_unexpected_reference_failures(self):
-        for key in ('semctl', 'msgctl'):
+        for key in ('semctl', 'msgctl', 'shmctl'):
             probe = behavior.extra_program(**{key: True})
             ipc = behavior.ndk_mapped_ipc
             bits = [int(label in ipc.IA32_SUCCESSES[key]) for label in probe.groups()[key]]

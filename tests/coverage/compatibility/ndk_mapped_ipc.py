@@ -48,6 +48,7 @@ def program(suites, *, drop_privileges=False):
 # This is the observed IPC_64 incompatibility on the IA32 Linux host. Only
 # these exact postconditions succeed. A different failure requires investigation.
 IA32_SUCCESSES = {
+    'shmctl': {'invalid command preserves contents'},
     'msgctl': {'empty queue metadata and owner', 'IPC_SET rejects null metadata without losing data',
                'IPC_STAT rejects null metadata without losing data', 'invalid control preserves pending payload'},
     'semctl': {'invalid index -1', 'invalid index 3', 'negative set identifier', 'unknown command',

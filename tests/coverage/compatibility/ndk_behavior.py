@@ -378,6 +378,8 @@ PROBES = {
     'cxxabi': 'Check Android system C++ allocation, deallocation and initialization guards',
     'nodes': 'Check node creation, named pipe I/O, descriptor aliases, readiness and hangups',
     'notify': 'Check inotify event masks, queues, watch identities, move cookies and descriptor lifetimes',
+    'segments': 'Check System V shared memory creation, live aliases and detach',
+    'shmctl': 'Check shared memory control and preserve IA32 IPC diagnostics',
     'semctl': 'Check semaphore controls on x86-64 and record the i686 IPC_64 diagnostic',
     'semops': 'Check private System V semaphore sets, atomic operations, undo limits and timeout expiry',
     'system': 'Check Bionic shell command evaluation and raw wait statuses',
@@ -482,13 +484,13 @@ def check_moto_results(probe, names, measured):
 
 
 def ipc_control(options):
-    return options.get('semctl') or options.get('msgctl')
+    return options.get('semctl') or options.get('msgctl') or options.get('shmctl')
 
 
 def record_moto(inventory, destination, samples, **options):
     """Collect the physical reference when device and host timing slots differ."""
     probe = extra_program(**options)
-    if ipc_control(options):
+    if ipc_control(options) or options.get('segments'):
         raise ValueError('IPC control probes require private Linux namespaces')
     if options.get('traps'):
         raise ValueError('Floating-point trap delivery requires an x86 reference')
@@ -549,7 +551,7 @@ def measure(inventory, samples=0, moto=False, *, moto_capture=None, **options):
     release = inventory['version'].split()[0]
     tools = sdk / 'ndk' / release / 'toolchains/llvm/prebuilt/linux-x86_64'
     abis = [*targets.HOST]
-    if ipc_control(options) and (moto or moto_capture):
+    if (ipc_control(options) or options.get('segments')) and (moto or moto_capture):
         raise ValueError('IPC control probes require private Linux namespaces')
     if options.get('traps') and (moto or moto_capture):
         raise ValueError('Floating-point trap delivery requires an x86 reference')

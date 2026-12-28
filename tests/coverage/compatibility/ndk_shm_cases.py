@@ -4,6 +4,7 @@ import ndk_mapped_ipc
 
 
 def declarations():
+    yield '#include <stdint.h>'
     yield '#include <sched.h>'
     yield '#include <sys/shm.h>'
     yield '#include <unistd.h>'
@@ -96,6 +97,42 @@ def checks():
         ok = !shmdt(b) && c[2] == 17;
         c[2] = 29;
         ok = ok && !shmdt(c) && a[2] == 29 && !shmdt(a);'''
+
+    yield 'shmat', 'aligned views and bulk writes crossing a page boundary', """
+        int id = shmget(IPC_PRIVATE, 8193, 0600);
+        unsigned char *a = attach(id, 0), *b = attach(id, SHM_RDONLY);
+        unsigned char bytes[] = {11, 0, 33, 44, 55};
+        ok = (uintptr_t)a % SHMLBA == 0 && (uintptr_t)b % SHMLBA == 0 &&
+             memcpy(a + 4094, bytes, sizeof bytes) == a + 4094 &&
+             !memcmp(b + 4094, bytes, sizeof bytes) && !b[4093] && !b[4099] &&
+             memset(a + 4095, 99, 3) == a + 4095 && b[4094] == 11 &&
+             b[4095] == 99 && b[4097] == 99 && b[4098] == 55 && !shmdt(a) && !shmdt(b);"""
+    yield 'shmat', 'aggregate assignment and strings share the same bytes', START + """
+        struct record { int code; char text[16]; } value = {74, "shared"}, copy;
+        struct record *a = (struct record *)attach(id, 0);
+        struct record *b = (struct record *)attach(id, 0);
+        *a = value;
+        b->text[0] = 'S';
+        copy = *b;
+        ok = a != b && a->code == 74 && copy.code == 74 && strlen(b->text) == 6 &&
+             !strcmp(a->text, "Shared") && !strcmp(copy.text, "Shared") && !shmdt(a) && !shmdt(b);"""
+    yield 'shmat', 'read-only segment permits only read-only attachments', """
+        int id = shmget(IPC_PRIVATE, 32, 0400);
+        const unsigned char *p = attach(id, SHM_RDONLY);
+        ok = shmat(id, NULL, 0) == (void *)-1 && errno == EACCES && zeroed(p, 32) && !shmdt(p);"""
+    yield 'shmat', 'no write-only attachment even for the owner', """
+        int id = shmget(IPC_PRIVATE, 32, 0200);
+        ok = id >= 0 && shmat(id, NULL, 0) == (void *)-1 && errno == EACCES &&
+             shmat(id, NULL, SHM_RDONLY) == (void *)-1 && errno == EACCES;"""
+    yield 'shmat', 'remap requires a non-null address', START + """
+        ok = shmat(id, NULL, SHM_REMAP) == (void *)-1 && errno == EINVAL;"""
+    yield 'shmget', 'key lookup checks requested access', """
+        int id = shmget(793, 32, IPC_CREAT | 0400);
+        ok = id >= 0 && shmget(793, 0, 0200) == -1 && errno == EACCES && shmget(793, 0, 0400) == id;"""
+    yield 'shmdt', 'unrelated address leaves attachment live', START + """
+        unsigned char *p = attach(id, 0);
+        p[19] = 63;
+        ok = shmdt(&id) == -1 && errno == EINVAL && p[19] == 63 && !shmdt(p);"""
 
     yield 'shmctl', 'size, creator and initial metadata', START + '''
         struct shmid_ds st;

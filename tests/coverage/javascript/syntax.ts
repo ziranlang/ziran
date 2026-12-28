@@ -50,17 +50,18 @@ export function parseCase(
 ): Result {
   const { directory, compiler, worker, references } = options;
   const { id, parse, decorators } = item;
-  const reference = item.parser ?? "node";
+  // The coverage report counts an unlabelled Test262 reference as V8.
+  const resultIdentity = item.parser ? { id, reference: item.parser } : { id };
   const source = (parse === "strict" ? '"use strict";\n' : "") + item.source;
   const file = path.join(directory, parse === "module" ? "case.mjs" : "case.js");
   fs.writeFileSync(file, source);
   try {
     const answer = requireCommand(
       references.node,
-      reference === "engine262"
+      item.parser === "engine262"
         ? [references.engine262]
         : ["--experimental-vm-modules", worker, "parse", parse],
-      reference === "engine262"
+      item.parser === "engine262"
         ? JSON.stringify({ parse, source, decorators })
         : source,
       5000
@@ -70,8 +71,7 @@ export function parseCase(
     }
   } catch (error) {
     return {
-      id,
-      reference,
+      ...resultIdentity,
       status: "unresolved",
       backends: { reference: "unresolved" },
       detail: detail(error)
@@ -91,8 +91,7 @@ export function parseCase(
       throw Error(stderr || `Expected syntax rejection, exit ${result.status}`);
     }
     return {
-      id,
-      reference,
+      ...resultIdentity,
       expected,
       status: "pass",
       backends: { reference: "reject", compiler: "reject" },
@@ -100,8 +99,7 @@ export function parseCase(
     };
   } catch (error) {
     return {
-      id,
-      reference,
+      ...resultIdentity,
       expected,
       status: "fail",
       backends: { reference: "reject", compiler: "fail" },

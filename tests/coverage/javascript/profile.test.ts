@@ -11,7 +11,8 @@ import {
   scriptHarness,
   scriptProgram
 } from "../conformance/scripts.ts";
-import { syntaxDiagnostic } from "./syntax.ts";
+import { parseCase, syntaxDiagnostic } from "./syntax.ts";
+import { commands } from "./commands.ts";
 
 const worker = path.resolve(import.meta.dirname, "../conformance/execute.ts");
 const file = "/tmp/case.js";
@@ -118,6 +119,39 @@ test("the specification parser distinguishes early errors from valid controls", 
     if (!reject) {
       assert.match(result.stderr, /Reference did not reject with SyntaxError/);
     }
+  }
+});
+
+test("an accepted script stays unresolved with its original parser identity", () => {
+  const directory = mkdtempSync(path.join(tmpdir(), "javascript-syntax-"));
+  try {
+    const references = {
+      node: process.execPath,
+      engine262: path.resolve(import.meta.dirname, "../conformance/engine262.ts")
+    };
+    for (const parser of [undefined, "engine262"] as const) {
+      const result = parseCase(
+        {
+          id: "test/control.js",
+          source: "throw new SyntaxError()",
+          parse: "script",
+          parser
+        },
+        { directory, compiler: path.join(directory, "unused"), worker, references },
+        commands(directory, process.env),
+        String
+      );
+      assert.equal(result.status, "unresolved");
+      assert.equal(result.reference, parser);
+      assert.equal("reference" in result, Boolean(parser));
+      assert.deepEqual(result.backends, { reference: "unresolved" });
+      assert.match(
+        result.detail!,
+        /Reference (parsed a negative test|did not reject with SyntaxError)/
+      );
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
   }
 });
 

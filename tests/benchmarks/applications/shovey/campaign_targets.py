@@ -172,7 +172,12 @@ def main():
         parser.error('Use tools/private-display')
     if args.output.exists() or not args.output.parent.is_dir():
         parser.error('Use a new output file in an existing directory')
-    with tempfile.TemporaryDirectory(prefix='campaign-target-') as scratch:
+    # Android resolves the owning project and build lock from the Lua entry.
+    parent = None
+    if args.platform == 'android':
+        parent = run.ROOT / 'build'
+        parent.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='campaign-target-', dir=parent) as scratch:
         report = compare(args, Path(scratch))
     with args.output.open('x') as stream:
         json.dump(report, stream, indent=2, allow_nan=False)

@@ -313,7 +313,7 @@ class NativeReports(unittest.TestCase):
             'filenames', 'priorities', 'randomdraws', 'randomflags', 'questions', 'loc',
             'pathlimits', 'hostnames', 'deflate', 'inflate', 'codetables', 'trees', 'time64', 'pathparts', 'aeabi', 'cxxabi', 'volumes', 'nodes', 'metadata', 'watchqueues', 'watchadd',
             'sigdelivery', 'processkill', 'messages', 'msgctl', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
-            'logins', 'intervals', 'mappings', 'semops', 'semctl', 'segments', 'shmctl', 'system', 'interfaces', 'ttypairs', 'ttycontrols',
+            'logins', 'signal_stack', 'intervals', 'mappings', 'semops', 'semctl', 'segments', 'shmctl', 'system', 'interfaces', 'ttypairs', 'ttycontrols',
             'alignment', 'prctl', 'schedset', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
             'rrtext', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
         ):
@@ -374,7 +374,9 @@ class NativeReports(unittest.TestCase):
                 headers.extend(('compiled_main.c', 'sys/mman.h', '__mapping.h', '__map_advice.h', '__aligned.h',
                                 '__sysconf.h', '__filesystem.h', '__descriptors.h', 'fcntl.h', 'unistd.h',
                                 'errno.h', *probe.MODULE_INPUTS))
-            if key == 'intervals':
+            if key == 'signal_stack':
+                headers.extend(('__signal_stack.h', '__signal_core.h', 'setjmp.h', '__clock_wait.h'))
+            if key in ('intervals', 'signal_stack'):
                 headers.extend(('compiled_main.c', 'sys/time.h', '__intervals.h', '__resources.h', '__signal_mask.h',
                                 '__signal_queue.h', '__signal_wait.h', '__clock_read.h', 'signal.h',
                                 'unistd.h', 'errno.h', *probe.MODULE_INPUTS))

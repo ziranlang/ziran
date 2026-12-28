@@ -14,9 +14,9 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 96 programs cover 27,697 cases and verify 5,139 entries. The
-i686 reference accounts for 1,665 entries, x86-64 for 1,655 and ARMv7 for
-1,819. The other 13,314 entries remain unverified. The benchmark stores nine measured samples
+The published 97 programs cover 27,715 cases and verify 5,143 entries. The
+i686 reference accounts for 1,667 entries, x86-64 for 1,657 and ARMv7 for
+1,819. The other 13,310 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
@@ -374,13 +374,14 @@ also check which nonlocal jumps restore a saved mask, including a jump from a
 handler. Delivery is synchronous within one image. These checks do not cover
 external signals, host threads or default process termination.
 
-`python3 -B tests/coverage/compatibility/ndk_signal_stack.py` separately
-checks `sigaltstack` and `pause` on both x86 Bionic targets and links
-ARMv7. The handler compares a local address with the configured range and
-checks protection against disabling an active stack. A periodic timer
-interrupts `pause` with and without `SA_RESTART`. The probe cancels the
-timer and restores the stack, dispositions and masks before exit. These
-seven checks add no timings or published coverage.
+Run `python3 -B tests/benchmarks/coverage/android_ndk.py --signal_stack`
+for nine checks of `sigaltstack` and `pause` per x86 ABI. Seven checks
+cover stack configuration, invalid replacements, local addresses in active
+handlers, nested calls, guard bytes and reuse after `siglongjmp`. Two more
+interrupt `pause` with and without `SA_RESTART`. Each run includes two
+5 ms alarm waits and restores the stack, dispositions and masks before exit.
+The reference-only command `python3 -B tests/coverage/compatibility/ndk_signal_stack.py`
+also links ARMv7. Only the two x86 references count toward coverage.
 
 Run `python3 tests/coverage/compatibility/ndk_jump_invalid.py` separately to
 check normal returns and rejection of invalid `sigsetjmp` flags at the save

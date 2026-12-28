@@ -52,6 +52,10 @@ int main(int argc, char **argv) {
                     *arrow = sample(XC_left_ptr);
   move(300, 20);
   expect("background", arrow);
+  move(250, 80);
+  expect("tab above a later swipe surface", hand);
+  move(340, 80);
+  expect("blank part of tab bar", arrow);
   move(20, 270);
   expect("pressable button", hand);
   move(120, 270);

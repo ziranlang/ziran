@@ -19,11 +19,29 @@ static int pressed(const Node *n, double x, double y) {
          x < (double)n->x + n->w + slop[1] && y < (double)n->y + n->h + slop[2];
 }
 
+/* Compare the two branches where they separate. Parents precede children in
+ * the bundle. A raised tab bar carries its buttons above a later swipe area,
+ * but a high z-index inside that area cannot escape its own branch. */
+static int raised_above(const Bundle *b, int earlier, int later) {
+  while (b->node[earlier].parent != b->node[later].parent) {
+    if (b->node[earlier].parent > b->node[later].parent) {
+      earlier = b->node[earlier].parent;
+    } else {
+      later = b->node[later].parent;
+    }
+  }
+  const Style *a = &b->style[b->node[earlier].style_id];
+  const Style *c = &b->style[b->node[later].style_id];
+  return a->position != POSITION_STATIC && a->z_index_set &&
+         (c->position == POSITION_STATIC || !c->z_index_set || a->z_index > c->z_index);
+}
+
 int ui_pointer_hit(const Bundle *b, int x, int y) {
-  int popup = -1, order = 0, transformed = 0;
+  int popup = -1, order = 0, transformed = 0, stacked = 0, hit = -1;
   for (int i = 0; i < b->nnode; i++) {
     const Node *n = &b->node[i];
     transformed |= n->transformed;
+    stacked |= b->style[n->style_id].z_index_set;
     if (n->popover_order > order && ui_dialog_pointer_allows(b, i) &&
         ui_node_box_hit(b, i, x, y) && ui_node_pointer_hit(b, i, x, y) >= 0) {
       popup = i;
@@ -38,16 +56,20 @@ int ui_pointer_hit(const Bundle *b, int x, int y) {
      * the normal clip, shape, dialog and 3D checks. */
     if (b->style[n->style_id].pointer_events ||
         (!transformed && !pressed(n, x + 0.5, y + 0.5)) ||
+        (hit >= 0 && !raised_above(b, i, hit)) ||
         !ui_node_hit_point(b, i, x, y, &px, &py)) {
       continue;
     }
     if ((!transformed || pressed(n, px, py)) && ui_dialog_pointer_allows(b, i) &&
         (popup < 0 || ui_node_contains(b, popup, i)) &&
         (!n->scene3d || scene3d_hit(b, i, (int)floor(px), (int)floor(py)))) {
-      return i;
+      if (!stacked) {
+        return i;
+      }
+      hit = i;
     }
   }
-  return -1;
+  return hit;
 }
 
 char *ui_capture_name(const Bundle *b, int index) {

@@ -65,8 +65,8 @@ def inherited_constants(rows, bases, declared, hidden):
                 del row[key]
 
 
-# These two Android enum classes break the reference VM during bootstrap.
-# AccessMode lacks the JDK-private COUNT field and TimeUnit runs a stub.
+# The regular enum loader needs AccessMode.COUNT and calls a TimeUnit stub.
+# The isolated TimeUnit reference is tested separately in java-types/.
 BOOT_DEPENDENCIES = {'java/lang/invoke/VarHandle$AccessMode', 'java/util/concurrent/TimeUnit'}
 
 

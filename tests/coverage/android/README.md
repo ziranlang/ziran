@@ -103,9 +103,13 @@ integrity without exercising APIs or adding passing credit.
   in 50 `java.*` enums. Each JVM starts with those unmodified class files from
   the pinned jar in temporary `java.base`, `java.desktop` and `java.sql` module
   patches. The loader checks each selected class resource against the pinned
-  bytes and rejects unpatched host classes. Two enums remain untested because
-  the reference JVM requires `VarHandle.AccessMode.COUNT` and a working
-  `TimeUnit` implementation during startup. Enum checks add no type credit.
+  bytes and rejects unpatched host classes. The regular enum patch requires
+  `VarHandle.AccessMode.COUNT` and calls a `TimeUnit` stub. The separate
+  `java-types/TimeUnitProbe.java` reference test checks all seven SDK fields,
+  `values()` and `valueOf()` in isolation. The SDK orders the constants
+  alphabetically, while the JDK orders them by duration. The Android compiler
+  profile still lacks that enum table entry. Neither enum contributes field or
+  method credit to the report. Enum checks add no type credit.
   An isolated JVM loads the pinned jar and executes the
   same assertions as ZX. Fields must return the expected name and ordinal.
   `values()` must return distinct arrays with every member in order, and

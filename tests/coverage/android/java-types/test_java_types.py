@@ -47,6 +47,22 @@ class JavaTypesTest(unittest.TestCase):
         target.write_bytes(data.replace(b'Stub!', b'Other'))
         self.assert_rejected(cmd, 'Wrong SDK type')
 
+    def test_time_unit_reference(self):
+        # TimeUnit is used by the regular archive loader. Its SDK definition
+        # has a different declaration order from the host JDK.
+        owner = 'java/util/concurrent/TimeUnit'
+        jar, rows = types.prepare(self.root, [owner], isolated=True)
+        source = types.HERE / 'TimeUnitProbe.java'
+        subprocess.run(['javac', '--release', '21', '-d', self.root,
+                        types.HERE / 'JavaTypeLoader.java'], check=True)
+        subprocess.run(['javac', '-source', '8', '-target', '8', '-Xlint:none',
+                        '-bootclasspath', jar, '-d', self.root, source], check=True)
+        cmd = types.reference(self.root, jar, rows, 'TimeUnitProbe')
+        expected = ''.join(f'{i}:true\n' for i in range(9))
+        self.assertEqual(subprocess.check_output(cmd, text=True), expected)
+        host = subprocess.check_output(['java', '-cp', self.root, 'TimeUnitProbe'], text=True)
+        self.assertNotEqual(host, expected)
+
     def assert_rejected(self, command, error):
         result = subprocess.run(command, capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)

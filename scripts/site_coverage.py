@@ -573,11 +573,14 @@ def capture(name):
     if name == "direct2d":
         directories.append("modules/direct2d")
     if name == "java":
-        # link_value_parents loads the value parents and number conversion code
-        # through ZIRAN_ROOT even when the entry point is a Java class.
+        # Java reads module bindings and lazily links value helpers. Larger SDK
+        # probes also pull in operators and the RegExp implementation.
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules").glob("*/java.bindings"))
         paths.update("modules/javascript/" + source for source in (
             "zx-package.json", "parents.c", "string-number.c", "builtins.h", "common.h", "engine.h",
-            "function_methods.h", "number.h", "plain_methods.h", "record_methods.h"))
+            "function_methods.h", "number.h", "plain_methods.h", "record_methods.h", "constructor.h",
+            "operands.c", "operators.c", "regexp.c", "regexp-pattern.c", "regexp_behind.h",
+            "regexp_escape.h", "regexp_pattern.h", "regexp_protocol.h", "regexp_shape.h"))
         paths.update("modules/math/" + header for header in (
             "bigint.h", "decimal.h", "digits.h", "ziran_bessel.h"))
     if name == "python":

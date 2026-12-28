@@ -1,6 +1,6 @@
 """Deterministic Bionic stream, formatted I/O and UTC postconditions."""
 
-HEADERS = ['#include <stdarg.h>', '#include <time.h>', '#include <locale.h>']
+HEADERS = ['#include <stddef.h>', '#include <stdarg.h>', '#include <time.h>', '#include <locale.h>']
 
 # Each variadic adapter forwards a real va_list and returns the measured count.
 # Buffer sizes, output text and argument assignments are checked independently.
@@ -41,6 +41,12 @@ def formatted():
                         'va_end(ap); return n; }')
         for symbol, call in [(name, name), ('v' + name, 'call_v' + name)]:
             if name.endswith('scanf'):
+                source = f'{lit}"4294967295:-37:1234"'
+                setup = f'if ({put}({source}, f) < 0) return 4; rewind(f); ' if stream else ''
+                args = f'{"f" if stream else source}, {lit}"%zu:%zd:%*2zu%zu", &a, &b, &c'
+                check(symbol, 'size conversions with suppression and width',
+                      f'{setup}size_t a = 0, c = 0; ptrdiff_t b = 0; int n = {call}({args}); '
+                      'ok = n == 3 && a == 4294967295u && b == -37 && c == 34;', stream)
                 for text, count, decimal, hexa in [('-37:Af', 2, -37, 175), ('8:q', 1, 8, 99), ('x:1', 0, 17, 99)]:
                     source = f'{lit}"{text}"'
                     setup = f'if ({put}({source}, f) < 0) return 4; rewind(f); ' if stream else ''

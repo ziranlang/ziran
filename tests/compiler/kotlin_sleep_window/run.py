@@ -17,7 +17,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 PACKAGE = 'xyz.waozi.sleep.ziran'
 PROVIDERS = {
-    'zx_react_prepare': 'react/platform.c react/pictures.c',
+    'zx_react_prepare': 'react/platform.c react/pictures.c text/html/document.c text/html/reflection.c '
+                        'text/html/storage.c text/html/tokenizer.c text/html/references.c',
     'zx_scroll_prepare': 'scroll/host.c',
     'zx_websocket_prepare': 'websocket/websocket.c',
     'zx_http_prepare': 'http/protocol.c http/curl.c',

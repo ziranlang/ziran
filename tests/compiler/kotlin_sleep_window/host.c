@@ -17,6 +17,8 @@ static const char *reply(const char *body) {
        "{\"ok\":true,\"intent\":{\"component\":{\"packageName\":\"xyz.waozi.sleep\","
        "\"className\":\"xyz.waozi.sleep.MainActivity\"},"
        "\"action\":\"android.intent.action.MAIN\"}}"},
+      /* No other app sends intents to this window. */
+      {"\"op\":\"newIntents\"", "{\"ok\":true,\"intents\":[]}"},
       /* This window has no system bars to style. */
       {"\"op\":\"darkSystemBars\"", "{\"ok\":true}"},
       {"\"op\":\"getAppWidgetIds\"", "{\"ok\":true,\"value\":[]}"},

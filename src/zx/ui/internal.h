@@ -212,7 +212,7 @@ int zx_ui_tag(ZxValue name);
 void zx_ui_svg_properties(Node *node, const char *name, ZxValue props);
 void zx_ui_image_properties(Node *node, ZxValue props);
 int zx_ui_image_resource(ZxValue source, AppImage *image);
-void zx_ui_scene3d_properties(Node *node, const char *name, ZxValue props);
+void zx_ui_scene3d_properties(Node *node, const char *name, ZxValue props, int reuse);
 void zx_ui_bind_events(Node *node, ZxValue props, int index);
 
 ZxValue zx_ui_pinch_handler(void);

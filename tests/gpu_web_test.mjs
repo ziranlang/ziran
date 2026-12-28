@@ -15,6 +15,7 @@ function page() {
   return async () => {
     const counts = { calls: 0, texImage2D: 0, drawArrays: 0 };
     const raw = {};
+    let viewportQueries = 0;
     const proto = WebGL2RenderingContext.prototype;
     for (const name of Object.getOwnPropertyNames(proto)) {
       const descriptor = Object.getOwnPropertyDescriptor(proto, name);
@@ -25,6 +26,9 @@ function page() {
       raw[name] = original;
       proto[name] = function (...args) {
         counts.calls++;
+        if (name === "getParameter" && args[0] === this.VIEWPORT) {
+          viewportQueries++;
+        }
         if (name in counts) {
           counts[name]++;
         }
@@ -197,6 +201,7 @@ function page() {
     out.backText = ink(4, 100, 44, 28, 128);
     out.threeWidth = module._test_three_width();
     out.threeDraws = module._test_three_draws();
+    out.viewportQueries = viewportQueries;
     module._test_close();
     return out;
   };
@@ -300,6 +305,7 @@ try {
     near(result.pixels.glyph, [255, 255, 255], "glyph atlas");
     near(result.pixels.image, [0, 0, 255], "shared image");
     near(result.pixels.three, [0, 255, 0], "Three framebuffer");
+    assert.equal(result.viewportQueries, 0, "Three already knows its viewport");
     near(result.pixels.half, [128, 0, 0], "opacity group");
     near(result.pixels.overlap, [128, 0, 0], "opacity group overlap");
     near(result.pixels.outside, [0, 0, 0], "elliptical clip outside");

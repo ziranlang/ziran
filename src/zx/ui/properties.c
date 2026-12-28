@@ -546,9 +546,14 @@ static int scene3d_image_value(void *host, ZxValue value, AppImage *image) {
   return zx_ui_image_resource(value, image);
 }
 
-void zx_ui_scene3d_properties(Node *node, const char *name, ZxValue props) {
+void zx_ui_scene3d_properties(Node *node, const char *name, ZxValue props, int reuse) {
   ZxScene3dValues values = {zx_ui.runtime, NULL, scene3d_evaluate, scene3d_image_value};
-  node->scene3d = zx_scene3d_properties(&values, name, props);
+  if (reuse) {
+    scene3d_reset_transform(node->scene3d);
+    zx_scene3d_apply(&values, node->scene3d, props);
+  } else {
+    node->scene3d = zx_scene3d_properties(&values, name, props);
+  }
 }
 
 int zx_ui_image_resource(ZxValue source, AppImage *image) {

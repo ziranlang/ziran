@@ -183,6 +183,8 @@ void scene3d_dispose(Scene3dNode *);
 /* Consume and free next; retain current and its frame storage. Refresh the
  * canvas after descriptor updates, before rendering the next frame. */
 void scene3d_update(Scene3dNode *current, Scene3dNode *next);
+/* Reset a retained group or mesh with only transform and visibility inputs. */
+void scene3d_reset_transform(Scene3dNode *);
 void scene3d_geometry_clear(Scene3dGeometry *);
 void scene3d_geometry_share(Scene3dNode *, Scene3dGeometry *);
 

@@ -30,18 +30,19 @@ export default (
         camera={() => collect({ position: [0, 0, 5], zoom: 50 })}
         onFrame={frame}
       >
-        <mesh
-          id="cube"
-          aria-label={time.value >= 1300 ? "Moved cube" : "Cube"}
-          position={[time.value === 500 ? 1.5 : 0, 0, 0]}
-          rotation={[0, time.value < 200 ? time.value / 500 : 0, 0]}
-          onClick={() => {
-            label.value++;
-          }}
-        >
-          <boxGeometry args={[1, 1, 1]} />
-          <meshBasicMaterial color={collect(time.value < 200 ? "orange" : "blue")} />
-        </mesh>
+        <group position={[time.value === 500 ? 1.5 : 0, 0, 0]}>
+          <mesh
+            id="cube"
+            aria-label={time.value >= 1300 ? "Moved cube" : "Cube"}
+            rotation={[0, time.value < 200 ? time.value / 500 : 0, 0]}
+            onClick={() => {
+              label.value++;
+            }}
+          >
+            <boxGeometry args={[1, 1, 1]} />
+            <meshBasicMaterial color={collect(time.value < 200 ? "orange" : "blue")} />
+          </mesh>
+        </group>
         {time.value >= 1200 ? <ambientLight intensity={1} /> : null}
       </Canvas>
       <p id="label">Count {label.value}</p>

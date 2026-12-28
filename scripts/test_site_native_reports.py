@@ -195,7 +195,7 @@ class NativeReports(unittest.TestCase):
         prior = json.loads(site_ndk.REPORT.read_text())['results']
         for key, header in [('qualifiers', 'android/configuration.h'), ('mediaformat', 'media/NdkMediaFormat.h'),
                             ('engine', '__android_engine.h'), ('pathparts', 'libgen.h'), ('time64', 'time64.h'),
-                            ('rawwaits', 'sys/select.h'),
+                            ('rawwaits', 'sys/select.h'), ('rawfds', 'sys/ioctl.h'),
                             ('rawsignals', '__signal_mask.h'), ('rawcalls', 'sys/vfs.h'),
                             ('pagealloc', '__aligned.h'), ('aeabi', '__aeabi.h')]:
             asset, probe, _ = site_ndk.CAPTURES[key]
@@ -319,7 +319,7 @@ class NativeReports(unittest.TestCase):
             'pathlimits', 'hostnames', 'deflate', 'inflate', 'codetables', 'trees', 'time64', 'pathparts', 'aeabi', 'cxxabi', 'volumes', 'nodes', 'metadata', 'watchqueues', 'watchadd',
             'sigdelivery', 'processkill', 'messages', 'msgctl', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
             'logins', 'signal_stack', 'intervals', 'mappings', 'pages', 'semops', 'semctl', 'segments', 'shmctl', 'system', 'interfaces', 'ttypairs', 'ttycontrols',
-            'alignment', 'usable', 'pagealloc', 'rawcalls', 'rawsignals', 'rawwaits', 'prctl', 'schedset', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
+            'alignment', 'usable', 'pagealloc', 'rawcalls', 'rawsignals', 'rawwaits', 'rawfds', 'prctl', 'schedset', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
             'rrtext', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
         ):
             path, probe, _ = site_ndk.CAPTURES[key]
@@ -446,6 +446,10 @@ class NativeReports(unittest.TestCase):
                                 'unistd.h', 'fcntl.h', 'stdlib.h', 'errno.h', *probe.MODULE_INPUTS])
             if key == 'usable':
                 headers.extend(['stdlib.h', 'string.h', '__string_ext.h', *probe.MODULE_INPUTS])
+            if key == 'rawfds':
+                headers.extend(['android_lp32.py', 'compiled_main.c', 'unistd.h', 'errno.h', 'sys/socket.h', 'sys/ioctl.h',
+                                'fcntl.h', '__descriptors.h', '__fd_channels.h', '__fd_io.h', '__fd_socket.h',
+                                '__terminal.h', '__socket_messages.h'])
             if key == 'rawwaits':
                 headers.extend(['android_lp32.py', 'compiled_main.c', 'unistd.h', 'errno.h', 'signal.h', '__signal_mask.h',
                                 '__signal_wait.h', '__sigset.h', 'poll.h', 'sys/epoll.h', 'sys/select.h', '__fd_timer.h',

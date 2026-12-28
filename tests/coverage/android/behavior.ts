@@ -44,6 +44,7 @@ type Callback = { name: string; ids: string[]; source: string };
 
 type Row = {
   module?: string;
+  sdk_sha256?: string;
   id: string;
   name: string;
   kind: string;
@@ -262,7 +263,7 @@ try {
   if ((!scopes.length || javaTypes || types) && candidates.length < limit) {
     const data: {
       jar: string;
-      rows: { id: string; module: string; modifiers: number }[];
+      rows: { id: string; module: string; modifiers: number; sdk_sha256?: string }[];
     } = JSON.parse(
       run("python3", ["tests/coverage/android/java-types/java_types.py", directory])
     );
@@ -530,13 +531,16 @@ try {
       checkEnum && selected[0].id.startsWith("java/")
         ? [...new Set(selected.map((row) => row.id.split("#")[0]))]
         : [];
-    const patchRoot = isFunction
-      ? path.join(functionRoot, "modules")
-      : callback && moduleIds.length
-        ? path.join(callbackRoot, "modules")
-        : moduleIds.length
-          ? typeModules
-          : modules;
+    const isolated = !!selected[0].sdk_sha256;
+    const patchRoot = isolated
+      ? path.join(directory, "isolated-modules")
+      : isFunction
+        ? path.join(functionRoot, "modules")
+        : callback && moduleIds.length
+          ? path.join(callbackRoot, "modules")
+          : moduleIds.length
+            ? typeModules
+            : modules;
     const patches =
       patched.length || moduleIds.length
         ? fs
@@ -550,11 +554,23 @@ try {
     if (moduleIds.some((id) => id.startsWith("java.base/java/security/acl/"))) {
       patches.push("--add-exports", "java.base/java.security.acl=ALL-UNNAMED");
     }
-    const referenceArgs = moduleIds.length
-      ? [...patches, "-cp", classes, "JavaTypeLoader", jar, id, ...moduleIds]
-      : usesJar
-        ? [...patches, "-cp", classes, "SdkProbeLoader", jar, classes, id, ...patched]
-        : ["-cp", classes, id];
+    // Keep HotSpot diagnostics for SDK classes such as StringBuffer off stdout.
+    const referenceArgs = isolated
+      ? [
+          "-XX:+DisplayVMOutputToStderr",
+          ...patches,
+          "-cp",
+          classes,
+          "JavaTypeLoader",
+          "--sha256",
+          id,
+          ...moduleIds.flatMap((name, index) => [name, selected[index].sdk_sha256!])
+        ]
+      : moduleIds.length
+        ? [...patches, "-cp", classes, "JavaTypeLoader", jar, id, ...moduleIds]
+        : usesJar
+          ? [...patches, "-cp", classes, "SdkProbeLoader", jar, classes, id, ...patched]
+          : ["-cp", classes, id];
     const boot =
       usesJar ||
       packageAccess ||
@@ -694,7 +710,8 @@ try {
     [fields.filter((row) => row.access_package), fieldBatch],
     [fields.filter((row) => row.qualifiers), 80],
     [classesToTest, 320],
-    [moduleTypes, 320],
+    [moduleTypes.filter((row) => !row.sdk_sha256), 320],
+    [moduleTypes.filter((row) => row.sdk_sha256), 320],
     [enumsToTest.filter((row) => !row.id.startsWith("java/")), 144],
     [enumsToTest.filter((row) => row.id.startsWith("java/")), 144]
   ] as const) {

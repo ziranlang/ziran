@@ -1,5 +1,6 @@
 """Prepare a focused Android java.* type batch for the reference JVM and ZX."""
 
+from hashlib import sha256
 import json
 from pathlib import Path
 import sys
@@ -33,19 +34,41 @@ def module_for(owner):
     return 'java.base' if patchable(owner) else MODULES.get(owner.rpartition('/')[0])
 
 
-def prepare(directory, owners=None):
+# The regular patches and ZipFile verifier depend on these JDK classes.
+# Load their SDK definitions together in a separate java.base patch. Compute
+# the expected hashes from the pinned archive before starting that JVM.
+ISOLATED_TYPES = frozenset({
+    'java/io/ByteArrayInputStream', 'java/io/RandomAccessFile',
+    'java/lang/StringBuffer', 'java/lang/VirtualMachineError',
+    'java/lang/invoke/MutableCallSite', 'java/lang/invoke/VolatileCallSite',
+    'java/nio/LongBuffer', 'java/nio/MappedByteBuffer',
+    'java/nio/channels/Channels', 'java/nio/channels/FileChannel',
+    'java/nio/channels/spi/AbstractInterruptibleChannel',
+    'java/nio/file/FileVisitOption', 'java/nio/file/LinkOption',
+    'java/nio/file/StandardOpenOption', 'java/nio/file/attribute/FileTime',
+    'java/util/concurrent/TimeUnit', 'java/util/concurrent/atomic/AtomicLong',
+    'java/util/concurrent/locks/LockSupport', 'java/util/zip/Inflater',
+    'java/util/zip/InflaterInputStream', 'java/util/zip/ZipEntry', 'java/util/zip/ZipFile',
+})
+
+
+def prepare(directory, owners=None, *, isolated=False):
     pin = run.load_pin()
     jar = run.resolve_jar(pin)
     if run.sha256_of(jar) != pin['sha256']:
         raise ValueError('Unpinned Android SDK')
     rows = []
-    modules = directory / 'modules'
+    if isolated:
+        owners = ISOLATED_TYPES if owners is None else owners
+        if not ISOLATED_TYPES.issuperset(owners):
+            raise ValueError('Unsupported isolated Android type')
+    modules = directory / ('isolated-modules' if isolated else 'modules')
     modules.mkdir()
     with zipfile.ZipFile(jar) as sdk:
         for entry in sorted(sdk.namelist()):
             if not entry.endswith('.class'):
                 continue
-            module = module_for(entry[:-6])
+            module = 'java.base' if isolated else module_for(entry[:-6])
             if not module or (owners is not None and entry[:-6] not in owners):
                 continue
             data = sdk.read(entry)
@@ -57,6 +80,8 @@ def prepare(directory, owners=None):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
             row = dict(id=owner, module=module, modifiers=info['modifiers'])
+            if isolated:
+                row['sdk_sha256'] = sha256(data).hexdigest()
             if info.get('binary_only'):
                 row['binary_only'] = True
             rows.append(row)
@@ -88,6 +113,11 @@ def source(rows, probe='JavaTypes'):
 
 
 def reference(directory, jar, rows, probe='JavaTypes'):
+    if 'sdk_sha256' in rows[0]:
+        return ['java', '-XX:+DisplayVMOutputToStderr', '--patch-module',
+                f'java.base={directory / "isolated-modules/java.base"}', '-cp', directory,
+                'JavaTypeLoader', '--sha256', probe,
+                *(arg for row in rows for arg in (row['module'] + '/' + row['id'], row['sdk_sha256']))]
     args = ['java']
     for module in sorted({row['module'] for row in rows}):
         args.extend(['--patch-module', f'{module}={directory / "modules" / module}'])
@@ -101,4 +131,5 @@ def reference(directory, jar, rows, probe='JavaTypes'):
 if __name__ == '__main__':
     directory = Path(sys.argv[1])
     jar, rows = prepare(directory)
-    print(json.dumps(dict(jar=str(jar), rows=rows)))
+    _, isolated = prepare(directory, isolated=True)
+    print(json.dumps(dict(jar=str(jar), rows=rows + isolated)))

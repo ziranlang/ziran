@@ -13,8 +13,8 @@ class JavaTypesTest(unittest.TestCase):
         self.addCleanup(scratch.cleanup)
         self.root = Path(scratch.name)
 
-    def compile_probe(self, owners=None):
-        jar, rows = types.prepare(self.root, owners)
+    def compile_probe(self, owners=None, *, isolated=False):
+        jar, rows = types.prepare(self.root, owners, isolated=isolated)
         source = self.root / 'JavaTypes.java'
         source.write_text(types.source(rows))
         subprocess.run(['javac', '-d', self.root, types.HERE / 'JavaTypeLoader.java'], check=True)
@@ -27,6 +27,21 @@ class JavaTypesTest(unittest.TestCase):
         _, cmd = self.compile_probe([owner])
         self.assert_rejected(['java', *cmd[3:]], 'Unpatched SDK type')
         target = self.root / 'modules/java.sql/java/sql/Date.class'
+        data = target.read_bytes()
+        self.assertIn(b'Stub!', data)
+        target.write_bytes(data.replace(b'Stub!', b'Other'))
+        self.assert_rejected(cmd, 'Wrong SDK type')
+
+    def test_isolated_types(self):
+        rows, cmd = self.compile_probe(isolated=True)
+        self.assertEqual(len(rows), 22)
+        self.assertTrue(all(types.module_for(row['id']) is None for row in rows))
+        expected = ''.join(f'{i}:true\n' for i in range(len(rows)))
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout[:500] + result.stderr[-1000:])
+        self.assertEqual(result.stdout, expected)
+        self.assert_rejected([*cmd[:2], *cmd[4:]], 'Unpatched SDK type')
+        target = self.root / 'isolated-modules/java.base/java/util/zip/ZipFile.class'
         data = target.read_bytes()
         self.assertIn(b'Stub!', data)
         target.write_bytes(data.replace(b'Stub!', b'Other'))

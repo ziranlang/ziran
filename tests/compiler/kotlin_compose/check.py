@@ -141,6 +141,7 @@ with tempfile.TemporaryDirectory() as directory:
         ('@Composable fun missing() = Checkbox(false)', 'Checkbox requires checked and onCheckedChange'),
         ('fun outside() = Icon(1, null)', 'composable call outside composition: Icon'),
         ('@Composable fun missing() = Icon(1)', 'Icon requires imageVector and contentDescription'),
+        ('import androidx.compose.foundation.lazy.rememberLazyListState\nfun outside() = rememberLazyListState()', 'rememberLazyListState outside composition'),
         ('fun outside() = rememberCoroutineScope()', 'rememberCoroutineScope outside composition'),
         ('fun outside() = HorizontalDivider()', 'composable call outside composition: HorizontalDivider'),
         ('fun outside() = IconButton({}) {}', 'composable call outside composition: IconButton'),
@@ -238,4 +239,4 @@ with tempfile.TemporaryDirectory() as directory:
     invalid.write_text('import androidx.activity.compose.LocalActivity\n'
                        'fun outside() = LocalActivity.current\n')
     run(COMPILER, 'check', invalid, diagnostic='LocalActivity.current outside composition')
-    print('Kotlin composition passed on ZX and rejected ninety invalid inputs')
+    print('Kotlin composition passed on ZX and rejected ninety-one invalid inputs')

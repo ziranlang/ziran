@@ -1646,6 +1646,7 @@ static int html_constructor(ZxNative entry) {
                                           form_data,
                                           search_params,
                                           option_constructor,
+                                          request_constructor,
                                           response_constructor,
                                           headers_constructor,
                                           worker_constructor,

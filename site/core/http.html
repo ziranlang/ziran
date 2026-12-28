@@ -114,17 +114,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 7a894bdaa</p>
+          <p class="eyebrow">C99 module · 259e2c8be</p>
           <a
-            href="https://git.waozi.xyz/ziran/http/src/commit/7a894bdaa5a6a724ef95438a7d769290286120d8/validation.h"
+            href="https://git.waozi.xyz/ziran/http/src/commit/259e2c8be0c7bfae4240884cc60e52f1747f8d1e/validation.h"
             >validation.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/http/src/commit/7a894bdaa5a6a724ef95438a7d769290286120d8/zx-package.json"
+            href="https://git.waozi.xyz/ziran/http/src/commit/259e2c8be0c7bfae4240884cc60e52f1747f8d1e/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/http/commit/7a894bdaa5a6a724ef95438a7d769290286120d8"
+            href="https://git.waozi.xyz/ziran/http/commit/259e2c8be0c7bfae4240884cc60e52f1747f8d1e"
             >Pinned commit ↗</a
           >
         </div>
@@ -456,7 +456,7 @@ public class Main {
         <details
           class="entry"
           id="api-text"
-          data-api-search="http/text executebinary, executepinned, devicekey, executedevice, readbytes, pollbytes, startbytes, cancel, poll, start set timeout in milliseconds and maxbytes in bytes. call start, then poll the returned id until done or error. check status even on done, since an http 404 completes the transfer. call cancel to release an outstanding id. for binary gets, call startbytes, wait for pollbytes to report the length, then call readbytes until last is true. use executebinary to send integer bytes from 0 to 255 and receive status, headers and raw bytes in one call. get and head require an empty body. on linux this call blocks the calling thread. in chromium, the program pauses while fetch runs and resumes once, leaving the browser event loop free. android device behavior remains unverified."
+          data-api-search="http/text executebinary, executedevice, devicekey, executepinned, readbytes, pollbytes, startbytes, cancel, poll, start set timeout in milliseconds and maxbytes in bytes. call start, then poll the returned id until done or error. check status even on done, since an http 404 completes the transfer. call cancel to release an outstanding id. for binary gets, call startbytes, wait for pollbytes to report the length, then call readbytes until last is true. use executebinary to send integer bytes from 0 to 255 and receive status, headers and raw bytes in one call. get and head require an empty body. on linux this call blocks the calling thread. in chromium, the program pauses while fetch runs and resumes once, leaving the browser event loop free. android device behavior remains unverified."
           open
         >
           <summary>
@@ -464,7 +464,7 @@ public class Main {
               <code>http/text</code><span class="entry-count">10 exports</span>
             </div>
             <span class="entry-symbols"
-              >executeBinary, executePinned, deviceKey, executeDevice, readBytes,
+              >executeBinary, executeDevice, deviceKey, executePinned, readBytes,
               pollBytes, startBytes, cancel, poll, start</span
             >
           </summary>
@@ -486,9 +486,9 @@ public class Main {
               <pre
                 class="signatures"
               ><code class="language-typescript">executeBinary: (arg0: ExecuteBinaryRequest) =&gt; BinaryExecuteResult
-executePinned: (arg0: PinnedRequest) =&gt; BinaryExecuteResult
-deviceKey: (arg0: DeviceKeyRequest) =&gt; DeviceKeyResult
 executeDevice: (arg0: PinnedRequest) =&gt; BinaryExecuteResult
+deviceKey: (arg0: DeviceKeyRequest) =&gt; DeviceKeyResult
+executePinned: (arg0: PinnedRequest) =&gt; BinaryExecuteResult
 readBytes: (arg0: number) =&gt; BinaryResult
 pollBytes: (arg0: number) =&gt; BinaryResult
 startBytes: (arg0: BinaryRequest) =&gt; BinaryResult
@@ -528,13 +528,12 @@ export interface PinnedRequest {
   method: &quot;GET&quot; | &quot;POST&quot; | &quot;PUT&quot; | &quot;PATCH&quot; | &quot;DELETE&quot; | &quot;HEAD&quot; | &quot;OPTIONS&quot;;
   body: number[];
 }
+export type DeviceKeyResult =
+  { state: &quot;key&quot;; spki: number[] } | { state: &quot;error&quot;; error: string };
 export interface DeviceKeyRequest {
   url: string;
   timeout: number;
 }
-export type DeviceKeyResult =
-  | { state: &quot;key&quot;; spki: number[] }
-  | { state: &quot;error&quot;; error: string };
 export type BinaryResult =
   | TransferResult
   | { state: &quot;bytes&quot;; status: number; length: number }
@@ -570,7 +569,7 @@ export interface Request {
                 </li>
                 <li>
                   <code
-                    >executePinned → { state: &quot;error&quot;; error: string; }</code
+                    >executeDevice → { state: &quot;error&quot;; error: string; }</code
                   >
                 </li>
                 <li>
@@ -578,7 +577,7 @@ export interface Request {
                 </li>
                 <li>
                   <code
-                    >executeDevice → { state: &quot;error&quot;; error: string; }</code
+                    >executePinned → { state: &quot;error&quot;; error: string; }</code
                   >
                 </li>
                 <li>
@@ -604,7 +603,7 @@ export interface Request {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/7a894bdaa5a6a724ef95438a7d769290286120d8/text.c"
+                href="https://git.waozi.xyz/ziran/http/src/commit/259e2c8be0c7bfae4240884cc60e52f1747f8d1e/text.c"
                 >Source · text.c ↗</a
               >
               <div class="tags">
@@ -683,7 +682,7 @@ export interface MimeResult {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/7a894bdaa5a6a724ef95438a7d769290286120d8/mime.c"
+                href="https://git.waozi.xyz/ziran/http/src/commit/259e2c8be0c7bfae4240884cc60e52f1747f8d1e/mime.c"
                 >Source · mime.c ↗</a
               >
               <div class="tags">
@@ -747,7 +746,7 @@ SET_HTTP(CURLOPT_NETRC, (long)CURL_NETRC_IGNORED);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/7a894bdaa5a6a724ef95438a7d769290286120d8/transport.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/259e2c8be0c7bfae4240884cc60e52f1747f8d1e/transport.h"
                 >Header · transport.h ↗</a
               >
             </div>
@@ -774,7 +773,7 @@ static inline int zx_sse_feed(ZxSse *s, const char *bytes, size_t n, ZxSseHandle
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/7a894bdaa5a6a724ef95438a7d769290286120d8/sse.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/259e2c8be0c7bfae4240884cc60e52f1747f8d1e/sse.h"
                 >Header · sse.h ↗</a
               >
             </div>
@@ -828,7 +827,7 @@ int zx_http_utf8(const unsigned char *, size_t);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/7a894bdaa5a6a724ef95438a7d769290286120d8/protocol.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/259e2c8be0c7bfae4240884cc60e52f1747f8d1e/protocol.h"
                 >Header · protocol.h ↗</a
               >
             </div>
@@ -859,7 +858,7 @@ static inline void zx_multipart_end(ZxMultipart *out, const char *boundary);</co
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/7a894bdaa5a6a724ef95438a7d769290286120d8/multipart.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/259e2c8be0c7bfae4240884cc60e52f1747f8d1e/multipart.h"
                 >Header · multipart.h ↗</a
               >
             </div>
@@ -883,7 +882,7 @@ static inline int http_start_fields_with_url(ZxRuntime *r, ZxValue v, ZxHttpRequ
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/7a894bdaa5a6a724ef95438a7d769290286120d8/request.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/259e2c8be0c7bfae4240884cc60e52f1747f8d1e/request.h"
                 >Header · request.h ↗</a
               >
             </div>
@@ -926,7 +925,7 @@ static inline int http_valid_header(const char *name, const char *value);</code>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/7a894bdaa5a6a724ef95438a7d769290286120d8/validation.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/259e2c8be0c7bfae4240884cc60e52f1747f8d1e/validation.h"
                 >Header · validation.h ↗</a
               >
             </div>
@@ -970,7 +969,7 @@ static inline zx_value http_mime_extensions(zx_value inverse, zx_value key);</co
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/http/src/commit/7a894bdaa5a6a724ef95438a7d769290286120d8/mime.h"
+                href="https://git.waozi.xyz/ziran/http/src/commit/259e2c8be0c7bfae4240884cc60e52f1747f8d1e/mime.h"
                 >Header · mime.h ↗</a
               >
             </div>

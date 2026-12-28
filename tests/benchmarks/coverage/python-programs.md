@@ -713,7 +713,58 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-extraction.json
 ```
 
-For subsequent programs, include all seventeen previous supplements in order.
+## Filesystem capacity, process queries and math functions
+
+[This supplement](python-volume.json) adds nine programs at SDK `c3130623b808`.
+Three programs check path and descriptor statistics, filesystem errors and
+usage in bytes. Three exercise process priorities, CPU times and system
+identifiers. Three check the error and gamma functions, fused multiply-add
+and sums of products. The priority changes affect only the test process.
+
+All 72 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `math_fused.py` | 6.880 | 12.455 |
+| `math_special.py` | 7.297 | 16.639 |
+| `math_sumprod.py` | 12.199 | 17.872 |
+| `os_priority_changes.py` | 7.258 | 13.171 |
+| `os_process_times.py` | 7.280 | 12.080 |
+| `os_system_name.py` | 7.171 | 11.281 |
+| `volume_edges.py` | 7.689 | 18.680 |
+| `volume_stats.py` | 12.538 | 25.513 |
+| `volume_usage.py` | 12.856 | 24.493 |
+
+The median of the paired ZX to CPython ratios was 1.815.
+The nineteen reports cover 1,034 distinct programs in 8,272 timed launches
+across multiple builds. The SHA-256 of `python-volume.json` is
+`995ae7a3da5da07869e6ea1684eed79d88157e2a0991e2ce585b7d6b7f375126`.
+
+Reproduce this supplement with the 1,034 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-volume.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json \
+  tests/benchmarks/coverage/python-decimal.json \
+  tests/benchmarks/coverage/python-protocols.json \
+  tests/benchmarks/coverage/python-multicall.json \
+  tests/benchmarks/coverage/python-lookaround.json \
+  tests/benchmarks/coverage/python-transport.json \
+  tests/benchmarks/coverage/python-tarfile.json \
+  tests/benchmarks/coverage/python-shutil.json \
+  tests/benchmarks/coverage/python-extraction.json \
+  tests/benchmarks/coverage/python-listeners.json
+```
+
+For subsequent programs, include all eighteen previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -733,5 +784,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-tarfile.json \
   tests/benchmarks/coverage/python-shutil.json \
   tests/benchmarks/coverage/python-extraction.json \
-  tests/benchmarks/coverage/python-listeners.json
+  tests/benchmarks/coverage/python-listeners.json \
+  tests/benchmarks/coverage/python-volume.json
 ```

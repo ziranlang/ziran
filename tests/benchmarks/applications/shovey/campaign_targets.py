@@ -35,7 +35,7 @@ def game_sources():
 def lua51(text, name):
     """Lower only the five scoped continue labels used by the game."""
     labels = {'json': {'chunk': 1}, 'rules': {
-        'emitter': 1, 'shooter': 2, 'block': 2, 'step_direction': 4}}
+        'emitter': 1, 'shooter': 2, 'block': 1, 'step_direction': 4}}
     for label, count in labels.get(name, {}).items():
         jump = 'goto next_' + label
         marker = '::next_' + label + '::'

@@ -687,8 +687,9 @@ export function main() {
       throw new Error("Material checkbox");
     }
     const toggle = controls[0].children[0][2].props;
-    const slider = controls[1].props;
-    const continuous = controls[2].children[0].props;
+    const range = (face: any) => face.children[0][face.children[0].length - 1].props;
+    const slider = range(controls[1]);
+    const continuous = range(controls[2].children[0]);
     if (
       !toggle.checked ||
       toggle.role !== "switch" ||
@@ -699,8 +700,8 @@ export function main() {
       slider.step !== "15" ||
       slider["aria-label"] !== "Sleep goal" ||
       continuous.step !== "any" ||
-      controls[3].props.step !== "5" ||
-      controls[3].props.min !== "-60" ||
+      range(controls[3]).step !== "5" ||
+      range(controls[3]).min !== "-60" ||
       controls[4].props["aria-live"] !== "polite"
     ) {
       throw new Error("Material controls");
@@ -727,12 +728,12 @@ export function main() {
       off[5].props.onChange !== undefined ||
       off[5].props.id !== box.id ||
       !off[0].children[0][2].props.disabled ||
-      !off[1].props.disabled ||
+      !range(off[1]).disabled ||
       off[0].children[0][2].props.onChange !== undefined ||
-      off[1].props.onInput !== undefined ||
-      off[1].props.onChange !== undefined ||
+      range(off[1]).onInput !== undefined ||
+      range(off[1]).onChange !== undefined ||
       off[0].children[0][2].props.id !== toggle.id ||
-      off[1].props.id !== slider.id ||
+      range(off[1]).id !== slider.id ||
       toggle.id === slider.id
     ) {
       throw new Error("Disabled settings");

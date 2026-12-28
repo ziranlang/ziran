@@ -19,7 +19,7 @@ const phases = { onScrollPhase: told };
 const refill = { onScrollPhase: (event: any) => event.phase === "glide" };
 
 export default () => (
-  <window title="Gliding" w={400} h={900}>
+  <window title="Gliding" w={400} h={960}>
     <div id="list" style="height:100px;overflow-y:auto">
       {rows.map((i) => (
         <div id={i ? undefined : "first"} style="height:20px">
@@ -94,6 +94,17 @@ export default () => (
         <div style="height:200px">Unclaimed row</div>
       </div>
       <div style="height:30px">Outside the list</div>
+    </div>
+    <div id="settings" style="height:60px;overflow-y:auto">
+      <input
+        id="range"
+        type="range"
+        min="0"
+        max="100"
+        defaultValue="20"
+        style="display:block;width:200px;height:40px"
+      />
+      <div style="height:200px">More settings</div>
     </div>
   </window>
 );

@@ -1611,31 +1611,33 @@ static int box_tiles(GpuBuilder *b, const AppRect *r, const float *at, float sca
   int y0 = (int)fmax(0, fmin(h, floor(top / RASTER_TILE) * RASTER_TILE));
   int x1 = (int)fmax(0, fmin(w, ceil(right)));
   int y1 = (int)fmax(0, fmin(h, ceil(bottom)));
-  for (int y = y0; y < y1;) {
+  /* Only the edges of the box are smoothed. Between tiles, the page would show. */
+  int ok = 1;
+  b->whole = at;
+  for (int y = y0; ok && y < y1;) {
     int th = h - y < RASTER_TILE ? h - y : RASTER_TILE;
-    for (int x = x0; x < x1;) {
+    for (int x = x0; ok && x < x1;) {
       int tw = w - x < RASTER_TILE ? w - x : RASTER_TILE;
       AppClip tile = {.x = x > 0 ? x - 1 : 0, .y = y > 0 ? y - 1 : 0};
       tile.w = tw + (x > 0) + (w - x > tw);
       tile.h = th + (y > 0) + (h - y > th);
       GpuImage *image = raster(RasterBox, r, scale, &tile, w, h);
       if (!image) {
+        b->whole = NULL;
         return fail(b, "CSS box tile raster failed");
       }
-      int ok = gpu_builder_image(
-          b, image, at[0] + x * at[2] / w, at[1] + y * at[3] / h, tw * at[2] / w,
-          th * at[3] / h, 0, 0xffffffff, (float)(x - tile.x) / tile.w,
-          (float)(y - tile.y) / tile.h, (float)(x - tile.x + tw) / tile.w,
-          (float)(y - tile.y + th) / tile.h);
+      ok = gpu_builder_image(b, image, at[0] + x * at[2] / w, at[1] + y * at[3] / h,
+                             tw * at[2] / w, th * at[3] / h, 0, 0xffffffff,
+                             (float)(x - tile.x) / tile.w, (float)(y - tile.y) / tile.h,
+                             (float)(x - tile.x + tw) / tile.w,
+                             (float)(y - tile.y + th) / tile.h);
       gpu_image_release(image);
-      if (!ok) {
-        return 0;
-      }
       x += tw;
     }
     y += th;
   }
-  return 1;
+  b->whole = NULL;
+  return ok;
 }
 
 /* Where a box lands on the display, moved to whole pixels when the transform only

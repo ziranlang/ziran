@@ -442,6 +442,9 @@ void zx_ui_middle_release(int x, int y) {
 
 /* PointerYields is true, or a function that answers now. */
 int zx_ui_gives_way(const Node *node) {
+  if (range_kind(node)) {
+    return zx_ui.ranges.waits;
+  }
   if (node->pointer_yields == EVENT_ENTRY) {
     return 0;
   }
@@ -465,7 +468,9 @@ int zx_ui_pointer_yield(int x, int y, int dx, int dy) {
       return 0;
     }
   }
-  if (!zx_ui_gives_way(held) || zx_ui_responder_holds()) {
+  /* Sideways a range moves its own handle. */
+  if ((range_kind(held) && !vertical) || !zx_ui_gives_way(held) ||
+      zx_ui_responder_holds()) {
     return 0;
   }
   /* Cancel the pressed control at the current coordinates. The pan starts
@@ -688,8 +693,9 @@ static int pointer_press(int x, int y, const char *type, int refresh, int defer_
       zx_ui.dropdown.open = 0;
       zx_ui.ranges.start = node->range->value;
       zx_ui.ranges.changed = 0;
+      zx_ui.ranges.waits = !strcmp(pointer_type, "touch");
       double value = range_pointer(node, lx);
-      if (value != node->range->value) {
+      if (!zx_ui.ranges.waits && value != node->range->value) {
         zx_ui.ranges.changed = 1;
         zx_ui_range_publish(node, value, 1, 0);
       }
@@ -972,7 +978,12 @@ static void move_pointer(int x, int y) {
   if (captured && range_kind(captured)) {
     int changed = 0;
     int lx, ly;
-    if (!zx_ui_node_flag(captured, SEM_DISABLED) &&
+    /* Hosts report a scroll after eight pixels. */
+    if (zx_ui.ranges.waits) {
+      zx_ui.ranges.waits = fabs((double)x - press_x) <= 8 ||
+                           fabs((double)x - press_x) < fabs((double)y - press_y);
+    }
+    if (!zx_ui.ranges.waits && !zx_ui_node_flag(captured, SEM_DISABLED) &&
         !zx_ui_node_flag(captured, SEM_ARIA_DISABLED) &&
         ui_node_local_point(zx_ui.bundle, (int)(captured - zx_ui.bundle->node), x, y,
                             &lx, &ly)) {

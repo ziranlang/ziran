@@ -247,7 +247,10 @@ static int scene_same(ZxValue a, ZxValue b) {
   if (a.type != b.type) {
     return 0;
   }
-  if (a.type == ZX_NUMBER || a.type == ZX_BOOLEAN) {
+  if (a.type == ZX_NUMBER) {
+    return !memcmp(&a.number, &b.number, sizeof a.number);
+  }
+  if (a.type == ZX_BOOLEAN) {
     return a.number == b.number;
   }
   if (a.type == ZX_VOID || a.type == ZX_NULL) {
@@ -290,14 +293,47 @@ static ZxValue scene_generic_snapshot(ZxValue props) {
   return values[1];
 }
 
+/* A literal sceneImmutable=true promises stable props, bindings, events and
+ * descendants for this element's lifetime. Keep the original props separately
+ * so replacing them or enabling the flag in place still takes a full pass. */
+static ZxValue scene_immutable_props(ZxValue props) {
+  ZxValue flag = zx_ui_get(props, "sceneImmutable");
+  return flag.type == ZX_BOOLEAN && flag.number ? props : zx_void();
+}
+
+/* Value snapshots are safe without an opt-in only for scalar properties.
+ * Never infer immutability from an array, view, object or closure identity. */
+static ZxValue scene_scalar_snapshot(ZxValue props) {
+  for (size_t i = 0; i < props.heap->length; i++) {
+    int type = props.heap->items[i].type;
+    if (props.heap->keys[i].type != ZX_STRING ||
+        (type != ZX_NUMBER && type != ZX_BOOLEAN && type != ZX_STRING &&
+         type != ZX_NULL && type != ZX_VOID)) {
+      return zx_void();
+    }
+  }
+  return zx_object(zx_ui.runtime, props.heap->keys, props.heap->items,
+                   props.heap->length);
+}
+
+static int scene_leaf(ZxValue value) {
+  ZxValue children = zx_ui_get(value, "children");
+  return children.type == ZX_VOID || children.type == ZX_NULL ||
+         (children.type == ZX_ARRAY && !children.heap->length);
+}
+
 static void scene_retain(int index, ZxValue value, ZxValue props) {
-  ZxValue entries[] = {value, zx_void(), zx_void()};
-  ZxRoots roots = {zx_ui.runtime->roots, entries, 3};
+  ZxValue entries[] = {value, zx_void(), scene_immutable_props(props), zx_void(),
+                       zx_void()};
+  ZxRoots roots = {zx_ui.runtime->roots, entries, 5};
   zx_ui.runtime->roots = &roots;
   entries[1] = scene_generic_snapshot(props);
-  entries[2] = zx_array(zx_ui.runtime, entries, 2);
+  if (entries[2].type == ZX_VOID && scene_leaf(value)) {
+    entries[3] = scene_scalar_snapshot(props);
+  }
+  entries[4] = zx_array(zx_ui.runtime, entries, 4);
   size_t slot = zx_ui.events.heap->length;
-  zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)slot), entries[2]);
+  zx_set(zx_ui.runtime, zx_ui.events, zx_number((double)slot), entries[4]);
   scene_bindings[index] = slot + 1;
   zx_ui.runtime->roots = roots.parent;
 }
@@ -408,6 +444,18 @@ static int scene_refresh_node(int index, ZxValue value, int depth) {
     return 0;
   }
   ZxValue record = zx_ui.events.heap->items[scene_bindings[index] - 1];
+  ZxValue immutable = scene_immutable_props(props);
+  if (immutable.type == ZX_OBJECT && record.heap->items[0].heap == value.heap &&
+      record.heap->items[2].type == ZX_OBJECT &&
+      record.heap->items[2].heap == props.heap) {
+    return 1;
+  }
+  if (!node->nkids && scene_same(record.heap->items[3], props) && scene_leaf(value)) {
+    if (record.heap->items[0].heap != value.heap) {
+      zx_set(zx_ui.runtime, record, zx_number(0), value);
+    }
+    return 1;
+  }
   ZxValue snapshot = scene_generic_snapshot(props);
   if (!scene_same(record.heap->items[1], snapshot) ||
       !scene_events(node, index, props)) {
@@ -423,6 +471,13 @@ static int scene_refresh_node(int index, ZxValue value, int depth) {
   scene3d_update(previous, node->scene3d);
   node->scene3d = previous;
   zx_set(zx_ui.runtime, record, zx_number(0), value);
+  if (immutable.type == ZX_OBJECT || record.heap->items[2].type == ZX_OBJECT) {
+    zx_set(zx_ui.runtime, record, zx_number(2), immutable);
+  }
+  /* Once a leaf starts changing, avoid allocating snapshots each frame. */
+  if (record.heap->items[3].type == ZX_OBJECT) {
+    zx_set(zx_ui.runtime, record, zx_number(3), zx_void());
+  }
   return 1;
 }
 

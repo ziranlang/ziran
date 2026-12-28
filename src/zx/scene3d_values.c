@@ -54,7 +54,10 @@ static double *scene3d_number_array(ZxScene3dValues *values, ZxValue array,
     zx_error("cannot allocate 3D property %s", key);
   }
   for (size_t i = 0; i < *count; i++) {
-    ZxValue item = evaluate(values, array.heap->items[i]);
+    ZxValue item = array.heap->items[i];
+    if (item.type != ZX_NUMBER) {
+      item = evaluate(values, item);
+    }
     if (item.type != ZX_NUMBER) {
       free(numbers);
       return NULL;
@@ -262,7 +265,7 @@ Scene3dNode *zx_scene3d_properties(ZxScene3dValues *values, const char *name,
   }
   for (size_t i = 0; i < props.heap->length; i++) {
     char *key = text_value(values, props.heap->keys[i]);
-    if (!zx_scene3d_generic_property(key)) {
+    if (strcmp(key, "sceneImmutable") && !zx_scene3d_generic_property(key)) {
       scene3d_property(values, scene, key, evaluate(values, props.heap->items[i]));
     }
     free(key);

@@ -293,6 +293,21 @@ class CoverageEvidenceTest(unittest.TestCase):
         self.assertEqual(counts['passed'], observations.count('pass'))
         self.assertEqual(counts.get('rejected', 0), observations.count('reject'))
 
+    def test_typescript_console_evidence(self):
+        suite = site.read_snapshot('typescript')['typescript']
+        evidence.expand_inventory(suite)
+        evidence.validate_scores(suite)
+        console = {r['id']: r for r in suite['results'] if r['id'].startswith('console/')}
+        first, second = console['console/console'], console['console/log']
+        # Keep the feature lists and all counts internally consistent while
+        # attributing each observation to the wrong stream comparison.
+        first['id'], second['id'] = second['id'], first['id']
+        for feature in suite['features']:
+            if feature['id'] in (first['feature'], second['feature']):
+                feature['cases'] = [r['id'] for r in suite['results'] if r['feature'] == feature['id']]
+        with self.assertRaisesRegex(ValueError, 'TypeScript console'):
+            evidence.validate_scores(suite)
+
     def test_typescript_conformance_evidence(self):
         suite = site.read_snapshot('typescript')['typescript']
         cases = [r for r in suite['results'] if r['id'].startswith('conformance/')]

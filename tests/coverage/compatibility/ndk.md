@@ -47,9 +47,9 @@ and effective user and group IDs, page size, clock ticks, the executable
 path, secure execution, missing keys and `errno` preservation. Select `auxv` in the ARM64 link check above for the
 same program. These reference results carry no execution credit for ZX.
 
-The published 111 programs cover 28,431 cases and verify 5,218 entries. The
-i686 reference accounts for 1,704 entries, x86-64 for 1,667 and ARMv7 for
-1,847. The other 13,235 entries remain unverified. The benchmark stores nine measured samples
+The published 119 programs cover 28,810 cases and verify 5,252 entries. The
+i686 reference accounts for 1,711 entries, x86-64 for 1,667 and ARMv7 for
+1,874. The other 13,201 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
@@ -1200,7 +1200,8 @@ The 22 checks cover a free, held, recursive and error-checking mutex, plus
 condition variables initialized with either clock. They check elapsed time,
 reacquisition, unchanged inputs and errno. The mutex timeout returns `EBUSY`.
 The absolute monotonic, relative and millisecond condition waits return
-`ETIMEDOUT` on expiry. Other-thread wakeups remain untested.
+`ETIMEDOUT` on expiry. Both i686 and physical ARMv7 passed all 22 checks.
+Other-thread wakeups remain untested.
 
 ## LP32 CPU affinity
 
@@ -1245,8 +1246,8 @@ Select `--suite rawmapping` for 11 checks of `__mmap2`. The adapter converts
 The checks cover private copies, file position, edits after closing the
 file, discarding private edits, anonymous pages and invalid calls.
 
-Both programs matched i686 Bionic on ZX, portable and native. ARMv7 linked
-only. These untimed checks leave the published coverage unchanged.
+Both programs matched the i686 and physical ARMv7 references on ZX and
+native across nine timed rounds. The portable comparison was untimed.
 
 ## LP32 local sockets
 
@@ -1736,6 +1737,11 @@ entries can be measured by this program.
 
 ## Android WAV extraction
 
+The complete file descriptor probe exceeded 30 seconds on the API 28 Moto.
+A separate diagnostic opened the WAV slice and read its first packet. The
+callback probe failed five of 17 checks involving callback selection, source
+lifetime, packet boundaries and replay. Neither probe contributes coverage.
+
 `python3 -B tests/coverage/compatibility/ndk_extractor_reference.py` checks
 calls and imports for 14 ARMv7 `libmediandk.so` exports. The 32 checks use a
 file slice containing integer PCM. They check descriptor lifetime, container
@@ -1762,6 +1768,10 @@ Deleting the settings handle is cleanup and earns no coverage. Both input
 paths use the same WAV parser and retain one packet until advance or seek.
 
 ## Android G.711 decoding
+
+The Moto failed ten of 44 checks across both encodings. The differences
+involved reopening the component by name, output metadata, buffer recycling,
+flushing and reconfiguration. All 18 exports remain unverified by this probe.
 
 `python3 -B tests/coverage/compatibility/ndk_g711_reference.py` checks ARMv7
 linkage. The `g711` system program uses the synchronous API 28 byte-buffer

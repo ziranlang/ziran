@@ -734,6 +734,14 @@ CAPTURES = {
     'zlib': (REPORT.with_name('android-ndk-zlib.json'), ndk_zlib, 'zlib compression and checksums'),
     'gzip': (REPORT.with_name('android-ndk-gzip.json'), ndk_gzip, 'gzip files'),
     'signals': (REPORT.with_name('android-ndk-signals.json'), ndk_signals, 'signal masks and jumps'),
+    'lp32locks': (REPORT.with_name('android-ndk-lp32locks.json'), ndk_lp32locks, '32-bit mutex and condition deadlines'),
+    'rawactions': (REPORT.with_name('android-ndk-rawactions.json'), ndk_rawactions, '32-bit signal actions'),
+    'rawmapping': (REPORT.with_name('android-ndk-rawmapping.json'), ndk_rawmapping, '32-bit mapped file offsets'),
+    'looper': (REPORT.with_name('android-ndk-looper.json'), ndk_looper, 'Android looper readiness and callbacks'),
+    'obb': (REPORT.with_name('android-ndk-obb.json'), ndk_obb, 'Android expansion file metadata'),
+    'sharedmem': (REPORT.with_name('android-ndk-sharedmem.json'), ndk_sharedmem, 'Android shared memory'),
+    'configmatch': (REPORT.with_name('android-ndk-configmatch.json'), ndk_configmatch, 'resource matching and selection'),
+    'armatomics': (REPORT.with_name('android-ndk-armatomics.json'), ndk_armatomics, 'ARMv7 atomic word operations'),
     'traps': (REPORT.with_name('android-ndk-traps.json'), ndk_traps, 'floating-point trap'),
 }
 
@@ -958,6 +966,7 @@ def content(report, scorecard):
         commands.append(f'npm run coverage:android-ndk --{options}')
         commands.append(f'python3 tests/benchmarks/coverage/android_ndk.py{options}')
     instructions = escape('\n'.join(commands))
+    system_checks = [escape(CAPTURES[key][2]) for key in measured if CAPTURES[key][1] in SYSTEM_REFERENCES]
     return (f'<section id="android-ndk"><h1>Android NDK</h1><div class="standards-grid">{card}</div>'
             '<p>The inventory counts each symbol per library and ABI at API 35. '
             'ZX and native run on Linux x86-64. The table lists the reference architectures for each '
@@ -969,9 +978,8 @@ def content(report, scorecard):
             '<p>On 32-bit x86 and ARMv7, the calendar checks cover the 2038 boundary, time zones and '
             'caller-owned buffers. Path checks cover size queries and truncation. The two 64-bit ABIs '
             'do not export these legacy entry points.</p>'
-            '<p>Three ARMv7 programs call system libraries on the phone. They check resource '
-            'configuration fields, media format keys and values, and OpenSL ES and OpenMAX AL '
-            'interface discovery. These checks do not cover playback, recording or codecs.</p>'
+            f'<p>On ARMv7, {len(system_checks)} programs call Android system libraries on the phone. '
+            f'They cover {", ".join(system_checks)}. Playback and recording remain untested.</p>'
             f'<p>DEFLATE block checks on {measured["trees"]} cover bit alignment, symbol buffers, '
             'resets and decoding stored, fixed and dynamic blocks.</p>'
             '<p>A separate program checks bounded strings, C locale handles and conversions, '

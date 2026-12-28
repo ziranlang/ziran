@@ -285,7 +285,7 @@ class NativeReports(unittest.TestCase):
             'pathlimits', 'hostnames', 'deflate', 'inflate', 'codetables', 'trees', 'time64', 'pathparts', 'aeabi', 'cxxabi', 'volumes', 'nodes', 'metadata', 'watchqueues', 'watchadd',
             'sigdelivery', 'processkill', 'messages', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
             'logins', 'intervals', 'mappings', 'semops', 'system', 'interfaces', 'ttypairs', 'ttycontrols',
-            'alignment', 'prctl', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
+            'alignment', 'prctl', 'schedset', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
             'rrtext', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
         ):
             path, probe, _ = site_ndk.CAPTURES[key]
@@ -403,6 +403,10 @@ class NativeReports(unittest.TestCase):
                                 'unistd.h', 'fcntl.h', 'stdlib.h', 'errno.h', *probe.MODULE_INPUTS])
             if key == 'alignment':
                 headers.extend(['compiled_main.c', '__aligned.h', 'malloc.h', 'stdint.h', 'errno.h'])
+            if key == 'schedset':
+                headers.extend(['compiled_main.c', '__host_info.h', 'sched.h', 'pthread.h', '__pthread_local.h',
+                                '__identity.h', '__resources.h', 'sys/resource.h', 'unistd.h', 'errno.h',
+                                'string.h', 'ziran_value.h', *probe.MODULE_INPUTS])
             if key == 'prctl':
                 headers.extend(['compiled_main.c', '__host_info.h', 'sys/prctl.h', 'stdarg.h', 'errno.h',
                                 'pthread.h', '__pthread_local.h', '__identity.h', *probe.MODULE_INPUTS])

@@ -116,17 +116,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 48355e162</p>
+          <p class="eyebrow">C99 module · 393fe0b74</p>
           <a
-            href="https://git.waozi.xyz/ziran/namespace/src/commit/48355e16268e75bd700e11d028eb526376d8068e/path-codec.h"
+            href="https://git.waozi.xyz/ziran/namespace/src/commit/393fe0b74d0bab02ddf3ac0835901cd8d3099ed0/path-codec.h"
             >path-codec.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/namespace/src/commit/48355e16268e75bd700e11d028eb526376d8068e/zx-package.json"
+            href="https://git.waozi.xyz/ziran/namespace/src/commit/393fe0b74d0bab02ddf3ac0835901cd8d3099ed0/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/namespace/commit/48355e16268e75bd700e11d028eb526376d8068e"
+            href="https://git.waozi.xyz/ziran/namespace/commit/393fe0b74d0bab02ddf3ac0835901cd8d3099ed0"
             >Pinned commit ↗</a
           >
         </div>
@@ -439,7 +439,7 @@ export type NamespaceResult =
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/48355e16268e75bd700e11d028eb526376d8068e/namespace.ts"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/393fe0b74d0bab02ddf3ac0835901cd8d3099ed0/namespace.ts"
                 >Source · namespace.ts ↗</a
               >
               <div class="tags">
@@ -530,7 +530,7 @@ export type Directory = {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/48355e16268e75bd700e11d028eb526376d8068e/directory.ts"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/393fe0b74d0bab02ddf3ac0835901cd8d3099ed0/directory.ts"
                 >Source · directory.ts ↗</a
               >
               <div class="tags">
@@ -601,6 +601,7 @@ reverseFileJob: (job: FileJob) =&gt; FileJob</code></pre>
     | &quot;link&quot;
     | &quot;create&quot;
     | &quot;mkdir&quot;
+    | &quot;chmod&quot;
     | &quot;trash&quot;
     | &quot;restore&quot;
     | &quot;delete&quot;
@@ -608,6 +609,14 @@ reverseFileJob: (job: FileJob) =&gt; FileJob</code></pre>
   path: string;
   destination?: string;
   expected?: string;
+  /** Revision of the regular destination file to preserve in Trash before commit. */
+  replace?: string;
+  /** Trash a merged directory only if empty. Supply its stable ID as expected. */
+  emptyOnly?: boolean;
+  /** For chmod, specify the target mode and expected revision. */
+  mode?: number;
+  /** Supplying a file mode opts into postorder traversal of a directory. */
+  fileMode?: number;
 };
 export type FileOutcome = {
   path: string;
@@ -641,7 +650,7 @@ export type FileJob = {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/48355e16268e75bd700e11d028eb526376d8068e/operations.ts"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/393fe0b74d0bab02ddf3ac0835901cd8d3099ed0/operations.ts"
                 >Source · operations.ts ↗</a
               >
               <div class="tags">
@@ -705,6 +714,12 @@ export type FileJob = {
   id: string;
   revision: string;
   size: number;
+  uid?: number;
+  gid?: number;
+  links?: number;
+  accessed?: number;
+  created?: number;
+  changed?: number;
   modified: number;
   mode: number;
 }
@@ -714,6 +729,7 @@ export type FileRequest =
   | {
       action:
         | &quot;resolve&quot;
+        | &quot;linkTarget&quot;
         | &quot;list&quot;
         | &quot;stat&quot;
         | &quot;watch&quot;
@@ -749,6 +765,7 @@ export type FileResult =
       path?: string;
       text?: string;
       warning?: string;
+      deleted?: number;
       version?: number;
       watch?: boolean;
       trash?: boolean;
@@ -778,7 +795,7 @@ export type FileResult =
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/48355e16268e75bd700e11d028eb526376d8068e/filesystem.ts"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/393fe0b74d0bab02ddf3ac0835901cd8d3099ed0/filesystem.ts"
                 >Source · filesystem.ts ↗</a
               >
               <div class="tags">
@@ -836,7 +853,7 @@ void zx_namespace_prepare(ZxRuntime *, void *platform);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/48355e16268e75bd700e11d028eb526376d8068e/namespace.h"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/393fe0b74d0bab02ddf3ac0835901cd8d3099ed0/namespace.h"
                 >Header · namespace.h ↗</a
               >
             </div>
@@ -846,13 +863,13 @@ void zx_namespace_prepare(ZxRuntime *, void *platform);</code></pre>
           <summary>
             <div class="entry-title">
               <code>filesystem-host.h</code
-              ><span class="entry-count">21 fns · 3 types</span>
+              ><span class="entry-count">23 fns · 3 types</span>
             </div>
             <span class="entry-symbols">#include &quot;filesystem-host.h&quot;</span>
           </summary>
           <div class="entry-body">
             <h4>C types &amp; enums</h4>
-            <pre><code class="language-c">enum { FS_PAGE = 128, FS_CHUNK = 65536 };
+            <pre><code class="language-c">enum { FS_PAGE = 128, FS_CHUNK = 65536, FS_RAW = 1048576 };
 typedef enum { FS_LIST, FS_WATCH, FS_READ, FS_WRITE } FsKind;
 typedef struct FsResource {
   struct FsResource *next;
@@ -875,7 +892,8 @@ static int fs_path(ZxRuntime *r, ZxNamespace *space, ZxValue text, char *path);
 static void fs_identity(const struct stat *st, char id[64]);
 static void fs_revision(const struct stat *st, char revision[128]);
 static int fs_matches(ZxRuntime *r, ZxValue object, const struct stat *st);
-static ZxValue fs_entry(ZxRuntime *r, const char *name, const struct stat *st);
+static int fs_entry_stat(int fd, const char *name, struct stat *st, int64_t *created);
+static ZxValue fs_entry(ZxRuntime *r, const char *name, const struct stat *st, int64_t created);
 static ZxValue fs_page(ZxRuntime *r, ZxNamespace *space, FsResource *it);
 static int fs_rename(int from, const char *name, int to, const char *dest);
 static ZxValue fs_watch(ZxRuntime *r, ZxNamespace *space, int fd);
@@ -884,12 +902,13 @@ static int fs_source_changed(FsResource *it);
 static ZxValue fs_finish(ZxRuntime *r, ZxNamespace *space, FsResource *writer, FsResource *reader);
 static ZxValue fs_poll(ZxRuntime *r, FsResource *it);
 static ZxValue fs_handle(ZxRuntime *r, ZxNamespace *space, ZxValue req, const char *action, FsResource *it);
+static ZxValue fs_link_target(ZxRuntime *r, ZxNamespace *space, const char *path, int fd, const char *name);
 static ZxValue fs_at(ZxRuntime *r, ZxNamespace *space, ZxValue req, const char *action, char *path, int fd, const char *name);
 static ZxValue fs_request(ZxRuntime *r, ZxNamespace *space, ZxValue req);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/48355e16268e75bd700e11d028eb526376d8068e/filesystem-host.h"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/393fe0b74d0bab02ddf3ac0835901cd8d3099ed0/filesystem-host.h"
                 >Header · filesystem-host.h ↗</a
               >
             </div>
@@ -915,7 +934,7 @@ static inline int fs_open_rooted(int root_fd, const char *path);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/48355e16268e75bd700e11d028eb526376d8068e/path-codec.h"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/393fe0b74d0bab02ddf3ac0835901cd8d3099ed0/path-codec.h"
                 >Header · path-codec.h ↗</a
               >
             </div>
@@ -939,14 +958,14 @@ static inline int fs_open_rooted(int root_fd, const char *path);</code></pre>
             <pre><code class="language-c">static int trash_directory(int parent_fd, const char *name, int private_dir);
 static int trash_open(ZxNamespace *space, FsTrash *trash);
 static int trash_record(int fd, const char *path);
-static int trash_original(FsTrash *trash, const char *info, char *path);
+static int trash_original(FsTrash *trash, const char *info, char *path, time_t *deleted);
 static ZxValue trash_move(ZxRuntime *r, ZxNamespace *space, FsTrash *trash, const char *path, int fd, const char *name);
 static ZxValue trash_action(ZxRuntime *r, ZxNamespace *space, FsTrash *trash, const char *action, const char *path, int fd, const char *name);
 static ZxValue fs_trash(ZxRuntime *r, ZxNamespace *space, const char *action, const char *path, int fd, const char *name);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/48355e16268e75bd700e11d028eb526376d8068e/trash-host.h"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/393fe0b74d0bab02ddf3ac0835901cd8d3099ed0/trash-host.h"
                 >Header · trash-host.h ↗</a
               >
             </div>

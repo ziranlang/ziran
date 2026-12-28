@@ -3,6 +3,7 @@ import hashlib
 from html import escape
 import json
 from pathlib import Path
+import site_evidence
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET = ROOT / 'site/assets/numerics.json'
@@ -45,7 +46,7 @@ def validate(data):
     for path, digest in data['inputs'].items():
         source = (ROOT / path).resolve()
         if not source.is_relative_to(ROOT) or not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != digest:
-            raise ValueError(f'Rerun python3 tests/coverage/numerics/run.py after changes to {path}')
+            site_evidence.changed('site/assets/numerics.json', f'Rerun python3 tests/coverage/numerics/run.py after changes to {path}')
     return results
 
 

@@ -169,8 +169,8 @@
             </p>
             <p>
               <strong>Test262 · 54,293 JavaScript files</strong><br />47,660 of 54,293
-              outside the adapter · 6,633 eligible for strict SameValue checks · 6,633
-              selected. All files and API entries count.
+              outside the adapter · 6,633 eligible for comparison · 6,633 selected. All
+              files and API entries count.
             </p>
             <p>
               These checks measure behavior. Portable adapter support is unverified.
@@ -356,31 +356,27 @@
             <details>
               <summary>Measurement details</summary>
               <p>
-                Every pinned Test262 file counts, including files outside the strict
-                SameValue adapter. ESNext and DOM declarations count separately and
-                require their own cases. Each selected file runs on a pinned reference
-                engine and then as .mjs through Ziran's JavaScript language support on
-                the ZX interpreter, generated native executable and portable JavaScript
-                interpreter. All three must match the assertion count the reference
-                completed. V8 in the pinned Node judges every file first. Where V8 lacks
-                a proposal or fails the file's own assertions, the pinned JavaScriptCore
-                and then the pinned engine262 establish the count. Compiler rejections
-                are failures. A file no reference engine completes is unresolved and
-                receives no exercised or passing credit. The adapter excludes special
-                flags, includes, negative tests and unsupported harness forms before
-                sampling. Those exclusions are counted below. These strict function-body
-                cases do not establish full script, module or ECMAScript conformance.
+                Every pinned Test262 file counts. Executable cases compare the reference
+                assertion count with ZX, native and portable web. Scripts use function
+                bodies and modules retain their relative imports. Async cases must
+                signal completion. Syntax checks compare parser errors. Module
+                resolution checks require a matching dependency or export error before
+                evaluation. Neither counts as a runtime check. Files outside the adapter
+                and unresolved comparisons remain untested. Separate JavaScript programs
+                check ESNext and DOM behavior against Node or Chromium. Console cases
+                compare ZX output streams with Node. This sample does not establish full
+                ECMAScript conformance.
               </p>
               <p>6,639 / 6,639 cases passed, 0 failed.</p>
 
               <p>
                 <strong
-                  >Test262 execution · 6,633 / 6,633 selected files completed on all
-                  three Ziran backends.</strong
+                  >Test262 execution · 6,633 / 6,633 selected runtime files completed on
+                  all three Ziran backends.</strong
                 >
-                ZX, native and portable web each completed 103,232 SameValue assertions
-                across 6,631 files. In 2 additional files, the reference and all three
-                backends finished without reaching an assertion.
+                ZX, native and portable web each completed 103,232 assertions across
+                6,631 files. In 2 additional files, the reference and all three backends
+                finished without reaching an assertion.
               </p>
               <p class="depth-links">
                 <a href="/coverage/javascript?depth=zero#javascript-features"
@@ -400,7 +396,7 @@
                 outside the adapter / 54,293 total Test262 JavaScript files. 0 selected
                 cases have no usable reference and remain untested in the comparison
                 inventory. Files outside the adapter remain untested. V8 established the
-                expected count of 6,577 files, 28 of them with core-js polyfills for
+                expected result for 6,577 files, 28 of them with core-js polyfills for
                 declared proposals. JavaScriptCore established 50 and engine262 6.
               </p>
               <details>

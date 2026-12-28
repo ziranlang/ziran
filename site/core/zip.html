@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Read and write ZIP archives and compress and decompress gzip data."
+      content="Read and write ZIP archives and work with gzip, bzip2, XZ and LZMA streams."
     />
     <link rel="canonical" href="https://ziran-lang.org/core/zip" />
     <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
@@ -108,26 +108,26 @@
           </div>
           <h1>zip</h1>
           <p class="lead">
-            Read and write ZIP archives and compress and decompress gzip data.
+            Read and write ZIP archives and work with gzip, bzip2, XZ and LZMA streams.
           </p>
           <nav class="jump-nav" aria-label="On this page">
             <a href="#example">Examples (6)</a><a href="#api">API reference</a
-            ><a href="#headers">C99 headers (5)</a><a href="#benchmarks">Benchmarks</a
+            ><a href="#headers">C99 headers (7)</a><a href="#benchmarks">Benchmarks</a
             ><a href="#consumers">Used by (4)</a>
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 6982bd7f0</p>
+          <p class="eyebrow">C99 module · af2437f67</p>
           <a
-            href="https://git.waozi.xyz/ziran/zip/src/commit/6982bd7f0c446ba6985cdabf08a0744e38939d19/deflate.c"
+            href="https://git.waozi.xyz/ziran/zip/src/commit/af2437f6797d8c78a2595ea52986e1a206e81da6/deflate.c"
             >deflate.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/zip/src/commit/6982bd7f0c446ba6985cdabf08a0744e38939d19/zx-package.json"
+            href="https://git.waozi.xyz/ziran/zip/src/commit/af2437f6797d8c78a2595ea52986e1a206e81da6/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/zip/commit/6982bd7f0c446ba6985cdabf08a0744e38939d19"
+            href="https://git.waozi.xyz/ziran/zip/commit/af2437f6797d8c78a2595ea52986e1a206e81da6"
             >Pinned commit ↗</a
           >
         </div>
@@ -434,7 +434,7 @@ export type ZlibInput = string | Uint8Array;</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/6982bd7f0c446ba6985cdabf08a0744e38939d19/zlib.c"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/af2437f6797d8c78a2595ea52986e1a206e81da6/zlib.c"
                 >Source · zlib.c ↗</a
               >
               <div class="tags">
@@ -565,7 +565,7 @@ export interface ByteBuffer {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/6982bd7f0c446ba6985cdabf08a0744e38939d19/zip.ts"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/af2437f6797d8c78a2595ea52986e1a206e81da6/zip.ts"
                 >Source · zip.ts ↗</a
               >
               <div class="tags">
@@ -605,7 +605,7 @@ export interface ByteBuffer {
             <p class="eyebrow">Native C99 interface</p>
             <h2>C99 headers</h2>
           </div>
-          <span class="muted">5 public headers</span>
+          <span class="muted">7 public headers</span>
         </div>
         <details class="entry header-entry" id="header-files-h">
           <summary>
@@ -632,7 +632,7 @@ ZxValue zip_archive_create(ZxRuntime *r, ZxValue request);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/6982bd7f0c446ba6985cdabf08a0744e38939d19/files.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/af2437f6797d8c78a2595ea52986e1a206e81da6/files.h"
                 >Header · files.h ↗</a
               >
             </div>
@@ -641,7 +641,7 @@ ZxValue zip_archive_create(ZxRuntime *r, ZxValue request);</code></pre>
         <details class="entry header-entry" id="header-codecs-h">
           <summary>
             <div class="entry-title">
-              <code>codecs.h</code><span class="entry-count">5 fns · 3 types</span>
+              <code>codecs.h</code><span class="entry-count">7 fns · 3 types</span>
             </div>
             <span class="entry-symbols">#include &quot;codecs.h&quot;</span>
           </summary>
@@ -658,12 +658,14 @@ typedef struct {
             <pre><code class="language-c">ZIRAN_ZIP_API uint8_t *zc_gunzip_member(const uint8_t *, size_t, size_t limit, size_t *, ZcGzipMember *, ZcStatus *);
 ZIRAN_ZIP_API uint8_t *zc_deflate_block(const uint8_t *, size_t, int level, int final, size_t *);
 ZIRAN_ZIP_API uint8_t *zc_gunzip(const uint8_t *, size_t, size_t limit, size_t *, ZcStatus *);
+ZIRAN_ZIP_API int zc_inflate_zlib_to(const uint8_t *, size_t, int (*chunk)(void *state, const unsigned char *, size_t), void *state, size_t *consumed);
+ZIRAN_ZIP_API uint8_t *zc_inflate_zlib(const uint8_t *, size_t, size_t limit, size_t *, size_t *consumed);
 ZIRAN_ZIP_API uint8_t *zc_compress(ZcFormat, const uint8_t *, size_t, int level, size_t *);
 ZIRAN_ZIP_API uint8_t *zc_decompress(ZcFormat, const uint8_t *, size_t, size_t limit, size_t *);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/6982bd7f0c446ba6985cdabf08a0744e38939d19/codecs.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/af2437f6797d8c78a2595ea52986e1a206e81da6/codecs.h"
                 >Header · codecs.h ↗</a
               >
             </div>
@@ -687,7 +689,7 @@ ZIRAN_ZIP_API uint32_t ziran_zip_crc32(uint32_t crc, const unsigned char *bytes,
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/6982bd7f0c446ba6985cdabf08a0744e38939d19/deflate.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/af2437f6797d8c78a2595ea52986e1a206e81da6/deflate.h"
                 >Header · deflate.h ↗</a
               >
             </div>
@@ -737,7 +739,7 @@ int ziran_zip_stream(ZiranZipArchive *archive, size_t index, ZiranZipChunk chunk
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/6982bd7f0c446ba6985cdabf08a0744e38939d19/archive.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/af2437f6797d8c78a2595ea52986e1a206e81da6/archive.h"
                 >Header · archive.h ↗</a
               >
             </div>
@@ -775,8 +777,68 @@ void ziran_zip_abandon(ZiranZipBuild *build);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/6982bd7f0c446ba6985cdabf08a0744e38939d19/build.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/af2437f6797d8c78a2595ea52986e1a206e81da6/build.h"
                 >Header · build.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-bzip-h">
+          <summary>
+            <div class="entry-title">
+              <code>bzip.h</code><span class="entry-count">4 fns · 2 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;bzip.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  uint32_t combined;
+  unsigned level, left, bits, finished;
+} ZcBzRead;
+typedef struct {
+  uint8_t *block;
+  unsigned level, size, run, byte, started, left, bits, finished;
+  uint32_t combined, checksum;
+} ZcBzWrite;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">ZIRAN_ZIP_API uint8_t *zc_bunzip_member(const uint8_t *, size_t, size_t limit, size_t *size, size_t *consumed, ZcStatus *);
+ZIRAN_ZIP_API uint8_t *zc_bzip(const uint8_t *, size_t, int level, size_t *size, ZcStatus *);
+ZIRAN_ZIP_API uint8_t *zc_bzip_read(ZcBzRead *, const uint8_t *, size_t, size_t, size_t *, size_t *, ZcStatus *);
+ZIRAN_ZIP_API uint8_t *zc_bzip_write(ZcBzWrite *, const uint8_t *, size_t, int finish, size_t *, ZcStatus *);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/af2437f6797d8c78a2595ea52986e1a206e81da6/bzip.h"
+                >Header · bzip.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-xz-h">
+          <summary>
+            <div class="entry-title">
+              <code>xz.h</code><span class="entry-count">2 fns · 2 types</span>
+            </div>
+            <span class="entry-symbols">#include &quot;xz.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef enum { ZC_AUTO, ZC_XZ, ZC_ALONE, ZC_RAW1, ZC_RAW2 } ZcLzFormat;
+typedef struct {
+  uint32_t dictionary;
+  unsigned lc, lp, pb, delta;
+
+  unsigned mode, finder, nice, depth;
+} ZcLzOptions;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">ZIRAN_ZIP_API uint8_t *zc_lz_decode(const uint8_t *, size_t, ZcLzFormat, const ZcLzOptions *, size_t limit, size_t *size, size_t *used, ZcStatus *);
+ZIRAN_ZIP_API uint8_t *zc_lz_encode(const uint8_t *, size_t, ZcLzFormat, const ZcLzOptions *, unsigned check, size_t *size, ZcStatus *);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/af2437f6797d8c78a2595ea52986e1a206e81da6/xz.h"
+                >Header · xz.h ↗</a
               >
             </div>
           </div>
@@ -916,7 +978,7 @@ void ziran_zip_abandon(ZiranZipBuild *build);</code></pre>
         <div>
           <h2>Direct dependencies</h2>
           <div class="tags">
-            <a href="/core/bytes">bytes</a>
+            <a href="/core/bytes">bytes</a> <a href="/core/crypto">crypto</a>
             <a href="https://git.waozi.xyz/ziran/files">files</a>
             <a href="/core/text">text</a>
           </div>

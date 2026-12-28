@@ -5,6 +5,7 @@ from html import escape
 import importlib.util
 import json
 from pathlib import Path
+import site_evidence
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITE = ROOT / 'tests/coverage/compatibility'
@@ -21,7 +22,7 @@ def validate(report):
     spec.loader.exec_module(behavior)
     for file in (behavior.SOURCE, SUITE / 'windows_behavior.py', behavior.DIRECT2D / 'reference.txt'):
         if report['inputs'][str(file.relative_to(ROOT))] != sha256(file.read_bytes()).hexdigest():
-            raise ValueError(f'Windows measurement uses a different {file.name}')
+            site_evidence.changed(str(REPORT.relative_to(ROOT)), f'Windows measurement uses a different {file.name}')
     expected = behavior.reference()
     seen = set()
     passed = 0

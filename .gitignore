@@ -23,6 +23,7 @@ __pycache__/
 /site/cui/
 /site/assets/framework-runtime/
 /site/examples/
+/site/build.json
 
 # Local Python analysis caches.
 /.pytest_cache/

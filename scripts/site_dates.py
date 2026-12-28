@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 import subprocess
 
+import site_evidence
+
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
 DATA = ROOT / "tests/coverage/dates"
@@ -294,7 +296,7 @@ def checked_results(data):
         raise ValueError("Missing date sources")
     for path, digest in data["inputs"].items():
         if sha256((ROOT / path).read_bytes()).hexdigest() != digest:
-            raise ValueError(f"Remeasure dates after changes to {path}")
+            site_evidence.changed("tests/coverage/dates/results.json", f"Remeasure dates after changes to {path}")
     for key, rows in data["results"].items():
         if len(rows) != TOTALS[key] or len({r["label"] for r in rows}) != len(rows):
             raise ValueError(f"Incomplete or duplicate {key} cases")

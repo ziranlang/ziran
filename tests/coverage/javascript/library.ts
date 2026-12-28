@@ -7,6 +7,7 @@ import { builtins } from "./builtins.ts";
 import { documents } from "./document.ts";
 import { attributes } from "./attributes.ts";
 import { canvas } from "./canvas.ts";
+import { webgl } from "./webgl.ts";
 import { selections } from "./selection.ts";
 import { forms } from "./forms.ts";
 import { trees } from "./trees.ts";
@@ -42,6 +43,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   performanceProbes(probes);
   realms(probes);
   canvas(probes);
+  webgl(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

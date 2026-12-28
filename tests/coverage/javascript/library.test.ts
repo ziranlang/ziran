@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 5497);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 6916);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -40,6 +40,10 @@ test("exact selection separates library, console and Test262 cases", () => {
     "api/run-StorageEventInit.oldValue",
     "api/run-HTMLDialogElement.requestClose",
     "api/run-CanvasImageData.putImageData",
+    "api/run-WebGLRenderingContext",
+    "api/run-WebGLRenderingContextBase.TRIANGLES",
+    "api/run-WebGL2RenderingContext.TRIANGLES",
+    "api/run-WebGL2RenderingContextBase.TIMEOUT_IGNORED",
     "console/log",
     "api/type-Array.map"
   ]);
@@ -52,7 +56,11 @@ test("exact selection separates library, console and Test262 cases", () => {
       ["run-HTMLLinkElement.relList", true],
       ["run-StorageEventInit.oldValue", true],
       ["run-HTMLDialogElement.requestClose", true],
-      ["run-CanvasImageData.putImageData", true]
+      ["run-CanvasImageData.putImageData", true],
+      ["run-WebGLRenderingContext", true],
+      ["run-WebGLRenderingContextBase.TRIANGLES", true],
+      ["run-WebGL2RenderingContext.TRIANGLES", true],
+      ["run-WebGL2RenderingContextBase.TIMEOUT_IGNORED", true]
     ]
   );
   assert.deepEqual(libraryProbes(1, new Set(["test/fixture.js"])).programs, []);

@@ -17,6 +17,8 @@ static ZxValue option_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return node->self;
 }
 
+#include "dom_webgl.h"
+
 static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                              size_t count) {
   Node *doc = unwrap(fn.heap->items[0]);
@@ -85,11 +87,17 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue result = zx_get(r, fields, args[1]);
   if (result.type == ZX_OBJECT) {
     result = accessor_value(r, fn, args[1], result, args[0]);
-  } else if (result.type == ZX_VOID && !zx_has(r, fields, args[1]) &&
-             !(property_flags(r, fn.heap->items[2], args[1]) & PROPERTY_GONE)) {
-    result = window_class(r, doc, name);
-    if (result.type == ZX_VOID && !cross_origin_window(r, doc)) {
-      result = make_member(r, doc, fn, args[1], name);
+  } else if (result.type == ZX_VOID) {
+    int flags = property_flags(r, fn.heap->items[2], args[1]);
+    if (flags & PROPERTY_LAZY) {
+      result = webgl_interface(r, args[1], !strcmp(name, "WebGL2RenderingContext"));
+      zx_set(r, fields, args[1], result);
+      zx_set(r, fn.heap->items[2], args[1], zx_number(flags & ~PROPERTY_LAZY));
+    } else if (!(flags & PROPERTY_GONE) && !zx_has(r, fields, args[1])) {
+      result = window_class(r, doc, name);
+      if (result.type == ZX_VOID && !cross_origin_window(r, doc)) {
+        result = make_member(r, doc, fn, args[1], name);
+      }
     }
   }
   if (result.type != ZX_VOID) {
@@ -244,5 +252,12 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
       /* Classes are not listed. */
       zx_set(r, captures[2], key, zx_number(PROPERTY_WRITE | PROPERTY_CONFIG));
     }
+  }
+  /* Expose both names to ownKeys without allocating their constants for every page. */
+  const char *interfaces[] = {"WebGLRenderingContext", "WebGL2RenderingContext"};
+  for (size_t i = 0; i < sizeof interfaces / sizeof *interfaces; i++) {
+    put(r, fields, interfaces[i], zx_void());
+    put(r, captures[2], interfaces[i],
+        zx_number(PROPERTY_WRITE | PROPERTY_CONFIG | PROPERTY_LAZY));
   }
 }

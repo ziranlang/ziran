@@ -20,7 +20,8 @@ enum {
   PROPERTY_ENUM = 2,
   PROPERTY_CONFIG = 4,
   PROPERTY_DEFAULT = 7,
-  PROPERTY_GONE = 8 /* Deleted: a member that comes late stays away. */
+  PROPERTY_GONE = 8, /* Deleted: a member that comes late stays away. */
+  PROPERTY_LAZY = 16 /* An own property whose initial value is made on first read. */
 };
 
 static int property_flags(ZxRuntime *r, ZxValue descriptors, ZxValue key) {
@@ -58,6 +59,8 @@ static void write_expando(ZxRuntime *r, ZxValue accessor, ZxValue key, ZxValue v
   }
   if (flags & PROPERTY_GONE) {
     zx_set(r, descriptors, key, zx_number(PROPERTY_DEFAULT));
+  } else if (flags & PROPERTY_LAZY) {
+    zx_set(r, descriptors, key, zx_number(flags & ~PROPERTY_LAZY));
   }
   zx_set(r, accessor.heap->items[1], key, value);
 }
@@ -263,6 +266,10 @@ static ZxValue window_operation(ZxRuntime *r, int operation, const ZxValue *args
     zx_set(r, accessor.heap->items[2], key,
            zx_number(PROPERTY_DEFAULT | PROPERTY_GONE));
     return zx_boolean(1);
+  }
+  if (flags & PROPERTY_LAZY) {
+    /* A partial descriptor can retain the original value. */
+    zx_get(r, target, key);
   }
   return zx_boolean(!intrinsic && define_expando(r, accessor, key, value));
 }

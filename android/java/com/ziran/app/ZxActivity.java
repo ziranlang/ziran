@@ -731,6 +731,14 @@ public class ZxActivity extends ResultActivity {
     }
 
     @Override
+    protected void onSaveInstanceState(Bundle state) {
+        // The program saves when it is paused, on its own thread.
+        if (started)
+            CheckedRuntime.callWithin(() -> {}, 2000);
+        super.onSaveInstanceState(state);
+    }
+
+    @Override
     protected void onStart() {
         super.onStart();
         stopped = false;

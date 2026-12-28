@@ -24,7 +24,7 @@ class RoomApp : Application()
 suspend fun exercise(): Int {
     val database = Room.databaseBuilder(RoomApp(), SleepDb::class.java, "sleep.db").build()
     try {
-        val store: Store = database.store()
+        val store = database.store()
         if (store !== database.store()) return -1
         if (store.records().size > 0) return 0
         store.save(Night(100L, 200L))

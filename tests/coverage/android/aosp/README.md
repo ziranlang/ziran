@@ -61,6 +61,16 @@ The check rejects calls to Android stub implementations and verifies each
 receiver’s class origin, invocation descriptors, order and results. It never
 starts a service or reads device data. Only application dispatch is tested.
 
+`heap_buffers.py` checks 340 heap buffer and byte order methods in five
+batches. It compiles the callers against `android.jar`, then against the
+pinned Android implementations under distinct names so the JVM keeps its
+bootstrap buffers. Both callers must invoke the exact method on the expected
+line. The check verifies class origins and observes cursor state, shared
+storage, typed views and byte order. It omits direct allocation and the VM’s
+NIO service registration. The character string check uses a heap character
+array because byte-backed string conversion requires ART native code.
+These host reference checks alone add no timed coverage.
+
 ## Timed comparisons
 
 From the SDK checkout, run each command separately on a quiet host.

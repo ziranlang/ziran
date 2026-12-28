@@ -242,6 +242,46 @@ static void picture_test(const Scene3d *original) {
   gpu_three_cache_destroy(cache);
 }
 
+/* A still carousel neighbour is captured repeatedly alongside a moving scene.
+ * When it starts moving, the first new pose should reuse its existing assets. */
+static void neighbour_test(Scene3d still) {
+  GpuThreeCache *cache = gpu_three_cache_create(decode);
+  int before = decodes;
+  GpuThreeFrame *frame = gpu_three_frame(cache, &still);
+  assert(frame && decodes == before + 1);
+  Scene3dMaterial plain = {0};
+  Scene3dGeometry geometry = *still.draws[0].geometry;
+  geometry.key++;
+  Scene3dDraw sibling = {.geometry = &geometry, .material = &plain};
+  Scene3d moving = {.width = 1, .height = 1, .draws = &sibling, .draw_count = 1};
+  for (int i = 0; i < 32; i++) {
+    sibling.world[12] += 1;
+    gpu_three_frame_release(gpu_three_frame(cache, &moving));
+    GpuThreeFrame *hit = gpu_three_frame(cache, &still);
+    assert(hit == frame);
+    gpu_three_frame_release(hit);
+  }
+  Scene3dDraw pose = still.draws[0];
+  pose.world[12] = 1;
+  still.draws = &pose;
+  still.draw_count = 1;
+  GpuThreeFrame *next = gpu_three_frame(cache, &still);
+  assert(next && next != frame && decodes == before + 1);
+  assert(gpu_three_frame_scene(next)->draws[0].geometry ==
+         gpu_three_frame_scene(frame)->draws[0].geometry);
+  gpu_three_frame_release(next);
+  gpu_three_frame_release(frame);
+  /* Stop showing it. The usual eviction window still applies. */
+  for (int i = 0; i < 32; i++) {
+    sibling.world[12] += 1;
+    gpu_three_frame_release(gpu_three_frame(cache, &moving));
+  }
+  next = gpu_three_frame(cache, &still);
+  assert(next && decodes == before + 2);
+  gpu_three_frame_release(next);
+  gpu_three_cache_destroy(cache);
+}
+
 static void snapshot_test(void) {
   float pos[] = {1, 2, 3}, palette[16] = {5};
   Scene3dGeometry geometry = {.positions = pos, .vertex_count = 1, .key = 7};
@@ -319,6 +359,7 @@ static void snapshot_test(void) {
   gpu_three_frame_release(moved);
   gpu_three_frame_release(frame);
   picture_test(&original);
+  neighbour_test(original);
   cache = gpu_three_cache_create(decode);
   /* A canvas is straight RGBA, including translucent lettering. It must
    * never reach the encoded-image callback, even with a bad header. */

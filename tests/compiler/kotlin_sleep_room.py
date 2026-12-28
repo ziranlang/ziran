@@ -152,7 +152,7 @@ def main(app):
     folder = app / 'schemas/xyz.waozi.sleep.SleepDb'
     schemas = [json.loads((folder / f'{v}.json').read_text())['database'] for v in range(1, 11)]
     with tempfile.TemporaryDirectory() as tmp:
-        directory = Path(tmp)
+        directory = Path(tmp).resolve()
         program = directory / 'Room.kt'
         metadata = directory / 'Schema.kt'
         image = directory / 'Room.zx'

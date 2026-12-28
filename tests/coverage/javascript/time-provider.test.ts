@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { zoneFiles } from "../../../tools/web/zoneinfo.ts";
-import { webArguments } from "../freeze.ts";
+import { freezeWebEngine, webArguments } from "../freeze.ts";
 import { commands } from "./commands.ts";
 import { timeProvider, zoneFingerprint } from "./time-provider.ts";
 
@@ -85,5 +85,41 @@ test("The Web engine honors time bindings even when the image refers to a page",
   assert.deepEqual(
     webArguments(image, ["page"], { ...engine, nativeBindings: web.engine }),
     [engine.worker, image, engine.module]
+  );
+});
+
+test("time-backed WebAssembly images share one global receiver for timers and clocks", (t) => {
+  const root = path.resolve(import.meta.dirname, "../../..");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zone-globals-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const { requireCommand: run } = commands(root, process.env);
+  const compiler = path.join(root, "build/ziran-compile");
+  const { web } = timeProvider(root, run);
+  const file = path.join(dir, "clock.js");
+  const image = path.join(dir, "clock.zx");
+  fs.writeFileSync(
+    file,
+    web.seed +
+      `import { print } from "ziran";
+    export async function main() {
+      const g = globalThis;
+      print(typeof g, g === window, g === self, g === document.defaultView);
+      print(g.setTimeout === setTimeout, g.performance === performance);
+      const descriptor = Object.getOwnPropertyDescriptor(g, "globalThis");
+      print(descriptor.value === g, descriptor.enumerable, descriptor.writable, descriptor.configurable);
+      const start = g.performance.now();
+      const data = new Int32Array(new SharedArrayBuffer(4));
+      const wait = Atomics.waitAsync(data, 0, 0, 2);
+      await new Promise(done => g.setTimeout(() => done(), 1));
+      print(wait.async, await wait.value, g.performance.now() >= start);
+    }`
+  );
+  run(compiler, ["source", file, "-o", image]);
+  const engine = freezeWebEngine(root, dir, compiler, run, web);
+  const args = webArguments(image, [], engine);
+  assert.equal(args[0], engine.worker);
+  assert.equal(
+    run(process.execPath, args, undefined, 10000),
+    "object true true true\ntrue true\ntrue false true true\ntrue timed-out true\n"
   );
 });

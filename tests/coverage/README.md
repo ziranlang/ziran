@@ -503,7 +503,7 @@ build instead, with only the parts that it needs. That takes a little longer and
 parts that a build leaves out by mistake.
 
 The denominator includes **all 54,293 pinned Test262 files** and **13,313
-ECMAScript and DOM entries**. The adapter selects from 53,807 files. Six
+ECMAScript and DOM entries**. The adapter selects from 53,830 files. Six
 synchronous raw files run as written, without a prelude or wrapper. They must
 exit successfully without output and count zero assertions. Seven blocking
 `Atomics.wait` files use isolated processes and the pinned Node reference.
@@ -515,9 +515,16 @@ For 33 negative module resolution tests, the reference parses the entry,
 loads its dependencies in source order and links without evaluating the graph.
 The compiler must reject the corresponding missing export, malformed dependency
 or invalid JSON. Neither these checks nor early syntax errors count as runtime
-assertions. The 486 exclusions include helper modules, specialized hosts, raw
-negative tests and other negative module cases. Each remains searchable and
-untested.
+assertions. Eight negative module evaluation tests must link first, then
+throw the expected exception during evaluation. A missing dependency, a
+link error or a different exception fails the check.
+
+Fifteen synchronous scripts request garbage collection. The reference runs
+with V8's collector enabled. The same C99 binding invokes the ZX collector
+on ZX, WebAssembly and native targets. Each script must reach a collection,
+even when it contains no assertions. The 463 exclusions include helper
+modules, specialized hosts, raw negative tests and a deferred module import.
+Each remains searchable and untested.
 
 For runtime JSON, text and byte imports the adapter selects engine262 from the
 source features before execution. It keeps resource bytes separate from executable

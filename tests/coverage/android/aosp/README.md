@@ -43,6 +43,14 @@ verifies JVM class origins and receiver state. The fixtures perform no XML
 parsing or network access. Only the abstract declarations receive dispatch
 checks. The reference run alone adds no timed coverage.
 
+`versions.py` checks all 40 public ICU `VersionInfo` fields and 13 methods
+from the pinned SDK. It retains the Android class initialization, cache,
+constructors, getters and comparison logic. The diagnostic entry point and
+hidden timezone lookup are excluded. The reference JVM runs with the
+compiled source class and verifies that the SDK caller links every member.
+The checks include alias identity, high unsigned major versions and all
+five factory overloads. This reference check alone adds no timed coverage.
+
 ## Timed comparisons
 
 From the SDK checkout, run each command separately on a quiet host.

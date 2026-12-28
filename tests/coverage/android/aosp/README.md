@@ -25,17 +25,20 @@ From the SDK checkout, run each command separately on a quiet host.
 ```sh
 node tests/coverage/android/aosp/measure.ts framework tests/benchmarks/coverage/android-aosp-framework.json
 node tests/coverage/android/aosp/measure.ts libcore tests/benchmarks/coverage/android-aosp-libcore.json
+node tests/coverage/android/aosp/measure.ts libraries tests/benchmarks/coverage/android-aosp-libraries.json
 ```
 
 Each batch uses one warmup and nine rotating launch-to-exit rounds, including
 stdout and excluding compilation. Every launch must reproduce the reference
 bytes. The capture records the SDK and archive hashes, compiled class hashes,
 ZX images, native executables, frozen compiler and runtime hashes, raw samples
-and per-batch medians. The two captures have independent provenance and do
+and per-batch medians. The captures have independent provenance and do
 not change the site's single-run SDK score.
 
 `libcore.py` compiles complete selected Android Java library classes from the
-same archive into a `java.base` patch. It matches individual synthetic Java
+same archive into a `java.base` patch for `libcore`. The `libraries` suite
+uses separate `java.sql`, `java.desktop` and `java.xml` patches for SQL value
+objects and exceptions, JavaBeans events and XML fixtures. It matches individual synthetic Java
 fixtures to public descriptors present in both the platform jar and compiled
 Android classes. The disassembly must contain the requested invocation on
 the corresponding output line, and the JVM must load each measured owner
@@ -51,5 +54,7 @@ capture hash and the remaining distance to 50%. It writes no site files.
 `python3 tests/coverage/android/aosp/profiles.py` checks ordinary JDK 21 and
 Android source behavior with the current `build/ziran-compile` and
 `build/ziran-run`. The `android-37.0-source` profile uses Android declaration
-order for the libcore enums checked in `orders.py`. The separate
+order for the libcore enums checked in `orders.py`. Android SAX exceptions
+store a nested exception separately from the Java throwable cause. The profile
+check compares both accessors and the nested message on each runtime. The separate
 `android-37.0` profile continues to model the SDK jar's field order.

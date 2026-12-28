@@ -8,6 +8,7 @@ from statistics import median
 import sys
 
 import reference
+from libcore import LIBRARY_MODULE
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -16,7 +17,8 @@ from coverage_shards import encode
 
 
 def check(report, inventory, suite):
-    profiles = {'framework': 'android-37.0', 'libcore': 'android-37.0-source'}
+    profiles = {'framework': 'android-37.0', 'libcore': 'android-37.0-source',
+                'libraries': 'android-37.0-source'}
     if (report['suite'] != suite or report['profile'] != profiles[suite] or
             report['source_sha256'] != reference.SHA256 or report['warmups'] != 1 or
             report['sdk_sha256'] != reference.sdk.load_pin()['sha256'] or
@@ -31,7 +33,7 @@ def check(report, inventory, suite):
     ids = set()
     artifacts = report['artifacts']
     required = {'compiler', 'runner', 'worker', 'native_runtime', 'aosp/measure.ts', 'aosp/reference.py'}
-    if suite == 'libcore':
+    if suite != 'framework':
         required.update(('aosp/libcore.py', 'aosp/orders.py'))
     for name, probe in probes.items():
         keys = probe['ids']
@@ -44,7 +46,10 @@ def check(report, inventory, suite):
             if key not in inventory or key in ids or owner.startswith('android/') != (suite == 'framework'):
                 raise ValueError(f'Unexpected or duplicate SDK ID {key}')
             ids.add(key)
-            required.add(('patch/' if suite == 'libcore' else 'classes/') + owner + '.class')
+            prefix = 'classes/' if suite == 'framework' else 'patch/'
+            if suite == 'libraries':
+                prefix += LIBRARY_MODULE[owner] + '/'
+            required.add(prefix + owner + '.class')
         samples = report['samples_ns'][name]
         if (set(samples) != set(site_android.EXECUTORS) or
                 any(len(values) != 9 or any(type(n) is not int or n <= 0 for n in values)

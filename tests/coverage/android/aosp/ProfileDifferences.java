@@ -19,6 +19,14 @@ public class ProfileDifferences {
         byte[] buffer = new byte[5];
         System.out.println(new java.net.DatagramPacket(buffer, 4).getPort());
         System.out.println(new java.net.DatagramPacket(buffer, 1, 3).getPort());
+        var cause = new org.xml.sax.SAXException("root");
+        var wrapped = new org.xml.sax.SAXException(cause);
+        System.out.println(wrapped.getMessage());
+        System.out.println(wrapped.getException() == cause);
+        var parse = new org.xml.sax.SAXParseException(
+            "bad", new org.xml.sax.helpers.LocatorImpl(), cause);
+        System.out.println(parse.getCause() == cause);
+        System.out.println(parse.getException() == cause);
         System.out.println(java.time.Month.JANUARY.ordinal());
         System.out.println(java.time.DayOfWeek.MONDAY.ordinal());
         System.out.println(java.time.temporal.ChronoField.NANO_OF_SECOND.ordinal());

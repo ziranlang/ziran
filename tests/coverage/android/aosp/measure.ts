@@ -8,12 +8,12 @@ const here = import.meta.dirname;
 const android = path.dirname(here);
 const root = path.resolve(android, "../../..");
 const [suite, output] = process.argv.slice(2);
-if (!["framework", "libcore"].includes(suite) || !output) {
+if (!["framework", "libcore", "libraries"].includes(suite) || !output) {
   throw Error(
-    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore FILE"
+    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries FILE"
   );
 }
-const profile = suite === "libcore" ? "android-37.0-source" : "android-37.0";
+const profile = suite !== "framework" ? "android-37.0-source" : "android-37.0";
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), "android-reference-"));
 let sourceRoot = root;
 
@@ -32,7 +32,7 @@ type Probe = { ids: string[]; output: string };
 try {
   const frozen = freeze("java", root, directory, run, { androidSdk: true });
   sourceRoot = frozen.sourceRoot;
-  const libcore = suite === "libcore";
+  const libcore = suite !== "framework";
   const inputs = [
     "aosp/measure.ts",
     "aosp/reference.py",
@@ -48,20 +48,34 @@ try {
   );
   const classes = path.join(directory, "classes");
   const patch = path.join(directory, "patch");
-  const referenceArgs = libcore ? ["--patch-module", `java.base=${patch}`] : [];
+  const libraries = suite === "libraries";
+  const pattern = libraries
+    ? /^(java\.(sql|beans)|javax\.xml|org\.xml)\./
+    : /^java\.(time|util|io|math|net|text)\./;
   const result = JSON.parse(
     run(
       "python3",
-      ["-B", path.join(here, libcore ? "libcore.py" : "reference.py"), directory],
+      [
+        "-B",
+        path.join(here, libcore ? "libcore.py" : "reference.py"),
+        directory,
+        ...(libraries ? [suite] : [])
+      ],
       libcore
         ? JSON.stringify(
             (await import("../../java/methods.ts")).methods.filter((t) =>
-              /^java\.(time|util|io|math|net|text)\./.test(t.api ?? "")
+              pattern.test(t.api ?? "")
             )
           )
         : undefined
     )
   );
+  const referenceArgs = libcore
+    ? result.modules.flatMap((target: string) => [
+        "--patch-module",
+        `${target}=${libraries ? path.join(patch, target) : patch}`
+      ])
+    : [];
   const probes: Record<string, Probe> = result.probes;
   for (const folder of libcore ? [classes, patch] : [classes]) {
     const files = fs

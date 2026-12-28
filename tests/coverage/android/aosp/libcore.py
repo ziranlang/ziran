@@ -1,4 +1,4 @@
-"""Check SDK signatures against complete Android libcore classes loaded in java.base."""
+"""Check SDK signatures against complete Android libcore classes loaded in patched JVM modules."""
 import json
 from pathlib import Path
 import re
@@ -61,9 +61,40 @@ def declarations(data, entry):
             and not flags & (sdk.ACC_BRIDGE | 0x0400 | 0x0100)}
 
 
-def inventory(jar, patch):
+LIBRARIES = {
+    'java.sql': {
+        'java/sql': ('Date Time Timestamp DriverPropertyInfo DataTruncation BatchUpdateException '
+                     'SQLException SQLWarning SQLClientInfoException SQLDataException SQLFeatureNotSupportedException '
+                     'SQLIntegrityConstraintViolationException SQLInvalidAuthorizationSpecException '
+                     'SQLNonTransientConnectionException SQLNonTransientException SQLRecoverableException '
+                     'SQLSyntaxErrorException SQLTimeoutException SQLTransactionRollbackException '
+                     'SQLTransientConnectionException SQLTransientException'),
+    },
+    'java.desktop': {
+        'java/beans': 'PropertyChangeEvent IndexedPropertyChangeEvent PropertyChangeListenerProxy PropertyChangeSupport',
+    },
+    'java.xml': {
+        'javax/xml/datatype': 'DatatypeConfigurationException',
+        'javax/xml/namespace': 'QName',
+        'javax/xml/parsers': 'FactoryConfigurationError ParserConfigurationException',
+        'javax/xml/transform': 'TransformerConfigurationException TransformerException TransformerFactoryConfigurationError',
+        'javax/xml/transform/dom': 'DOMResult DOMSource',
+        'javax/xml/transform/sax': 'SAXResult SAXSource',
+        'javax/xml/transform/stream': 'StreamResult StreamSource',
+        'javax/xml/xpath': 'XPathException XPathExpressionException XPathFactoryConfigurationException XPathFunctionException',
+        'org/xml/sax': 'HandlerBase InputSource SAXException SAXNotRecognizedException SAXNotSupportedException SAXParseException',
+        'org/xml/sax/ext': 'Attributes2Impl DefaultHandler2 Locator2Impl',
+        'org/xml/sax/helpers': ('AttributeListImpl AttributesImpl DefaultHandler LocatorImpl NamespaceSupport '
+                                'ParserAdapter XMLFilterImpl XMLReaderAdapter'),
+    },
+}
+LIBRARY_MODULE = {package + '/' + name: module for module, packages in LIBRARIES.items()
+                  for package, names in packages.items() for name in names.split()}
+
+
+def inventory(jar, patch, owners):
     ids = {}
-    for owner in OWNERS:
+    for owner in owners:
         entry = owner + '.class'
         platform = declarations(jar.read(entry), entry)
         implementation = declarations((patch / entry).read_bytes(), entry)
@@ -97,7 +128,7 @@ def verify_calls(bytecode, ids):
             raise ValueError(f'Missing direct invocation on line {line}: {key}')
 
 
-def build(directory, cases):
+def build(directory, cases, libraries=False):
     pin = sdk.load_pin()
     jar = sdk.resolve_jar(pin)
     if sdk.sha256_of(reference.ARCHIVE) != reference.SHA256 or sdk.sha256_of(jar) != pin['sha256']:
@@ -105,18 +136,35 @@ def build(directory, cases):
     patch = directory / 'patch'
     classes = directory / 'classes'
     classes.mkdir()
-    with ZipFile(reference.ARCHIVE) as archive:
+    modules = list(LIBRARIES) if libraries else ['java.base']
+    module = []
+    ids = {}
+    origins = {}
+    with ZipFile(reference.ARCHIVE) as archive, ZipFile(jar) as platform:
         orders.check(archive)
-        files = [archive.extract('src/' + owner + '.java', directory) for owner in OWNERS + ANNOTATIONS]
-    subprocess.run(['javac', '--patch-module', 'java.base=' + str(directory / 'src'), '-d', patch,
-                    *files], check=True)
-    with ZipFile(jar) as platform:
-        ids = inventory(platform, patch)
+        for target in modules:
+            root = directory / target if libraries else directory
+            dest = patch / target if libraries else patch
+            owners = [k for k, v in LIBRARY_MODULE.items() if v == target] if libraries else OWNERS
+            sources = owners if libraries else owners + ANNOTATIONS
+            if target == 'java.xml':
+                sources = owners + ['android/compat/annotation/UnsupportedAppUsage', 'libcore/util/EmptyArray',
+                                    'javax/xml/transform/stream/FilePathToURI', 'android/annotation/SystemApi',
+                                    'dalvik/annotation/compat/VersionCodes', 'libcore/api/IntraCoreApi',
+                                    'libcore/util/NonNull']
+            files = [archive.extract('src/' + owner + '.java', root) for owner in sources]
+            subprocess.run(['javac', '--patch-module', target + '=' + str(root / 'src'), '-d', dest,
+                            *files], check=True)
+            ids.update(inventory(platform, dest, owners))
+            origins.update(dict.fromkeys(owners, dest))
+            module.extend(['--patch-module', target + '=' + str(dest)])
     selected = [(ids[t['api']], t) for t in cases if t.get('batch') and t.get('api') in ids]
     if not selected or len(set(key for key, _ in selected)) != len(selected):
         raise ValueError('Empty or duplicated Android libcore fixtures')
     # Make the exact overload observable and use the declared Android return type.
     for key, test in selected:
+        if key == "org/xml/sax/InputSource#<init>()V":
+            test["expression"] = "new org.xml.sax.InputSource().getSystemId() == null"
         if key == "java/util/LongSummaryStatistics#accept(J)V":
             test["setup"] = "var a=new java.util.LongSummaryStatistics();a.accept(9L);a.accept(-4L);a.accept(6L);"
         if key == "java/time/LocalDate#getEra()Ljava/time/chrono/Era;":
@@ -132,7 +180,6 @@ def build(directory, cases):
         source = f'public class {name} {{ public static void main(String[] args) {{\n'
         (directory / (name + '.java')).write_text(source + '\n'.join(statements) + '\n}}\n')
         batches[name] = dict(ids=[key for key, _ in group])
-    module = ['--patch-module', 'java.base=' + str(patch)]
     subprocess.run(['javac', '-g:lines', *module, '-d', classes,
                     *(directory / (name + '.java') for name in batches)], check=True)
     disassembly = subprocess.check_output(['javap', '-c', '-l', '-classpath', classes, *batches]).decode()
@@ -144,14 +191,16 @@ def build(directory, cases):
                                           '-cp', classes, name], timeout=30).decode()
         loaded = log.read_text().splitlines()
         for owner in {key.split('#')[0] for key in batch['ids']}:
-            suffix = ' ' + owner.replace('/', '.') + ' source: ' + str(patch)
-            if not any(line.endswith(suffix) for line in loaded):
+            prefix = ' ' + owner.replace('/', '.') + ' source: '
+            origin = str(origins[owner])
+            # Platform and bootstrap class loaders log file URLs and paths respectively.
+            if not any(line.endswith((prefix + origin, prefix + 'file:' + origin + '/')) for line in loaded):
                 raise ValueError(f'Missing Android class origin for {owner}')
         if len(output.splitlines()) != len(batch['ids']):
             raise ValueError(f'Wrong number of results from {name}')
         batch['output'] = output
-    return dict(source_sha256=reference.SHA256, sdk_sha256=pin["sha256"], probes=batches)
+    return dict(source_sha256=reference.SHA256, sdk_sha256=pin["sha256"], probes=batches, modules=modules)
 
 
 if __name__ == '__main__':
-    print(json.dumps(build(Path(sys.argv[1]).resolve(), json.load(sys.stdin))))
+    print(json.dumps(build(Path(sys.argv[1]).resolve(), json.load(sys.stdin), sys.argv[2:] == ['libraries'])))

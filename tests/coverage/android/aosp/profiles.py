@@ -19,7 +19,13 @@ def run(directory):
         files = [archive.extract('src/java/' + name + '.java', directory) for name in
                  ('time/Duration', 'time/Instant', 'time/Month', 'time/DayOfWeek',
                   'util/SimpleTimeZone', 'net/DatagramPacket')]
-    module = ['--patch-module', 'java.base=' + str(patch)]
+        xml_files = [archive.extract('src/' + name + '.java', directory / 'xml') for name in
+                     ('org/xml/sax/SAXException', 'org/xml/sax/SAXParseException',
+                      'android/compat/annotation/UnsupportedAppUsage')]
+    xml_patch = directory / 'xml-patch'
+    subprocess.run(['javac', '--patch-module', 'java.xml=' + str(directory / 'xml/src'),
+                    '-d', xml_patch, *xml_files], check=True)
+    module = ['--patch-module', 'java.base=' + str(patch), '--patch-module', 'java.xml=' + str(xml_patch)]
     subprocess.run(['javac', '--patch-module', 'java.base=' + str(directory / 'src'),
                     '-d', patch, *files], check=True)
     subprocess.run(['javac', '-d', directory, SOURCE], check=True)

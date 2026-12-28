@@ -93,6 +93,16 @@ class Window:
         runs = [(y, seen[y]) for y in range(len(seen)) if not y or seen[y] != seen[y - 1]]
         raise AssertionError((page, expected, runs, self.log.read_text()))
 
+    def settled(self):
+        """The pixels once they stopped changing, whatever they show."""
+        last, same = None, 0
+        while same < 4:
+            time.sleep(.15)
+            seen = self.pixels()
+            same = same + 1 if seen == last else 0
+            last = seen
+        return last
+
     def close(self):
         for process in (self.window, self.server):
             if process:
@@ -131,7 +141,19 @@ def main(shot):
             window.xdotool('key', 'c')
             window.position(1, 0)
             first = [max(i for i, start in enumerate(STARTS) if start <= at) for at in (top, other)]
-            assert f'{first[0]} {first[1]}' in window.log.read_text().split('\n'), (first, window.log.read_text())
+            assert f'{first[0]} {first[1]} 0' in window.log.read_text().split('\n'), (first, window.log.read_text())
+            # Tall cards are far from their first estimate when the tab comes back.
+            window.xdotool('key', 'g')
+            window.settled()
+            for _ in range(9):
+                window.xdotool('click', '--repeat', '3', '5')
+                left = window.settled()
+                window.xdotool('key', 'e')
+                window.settled()
+                window.xdotool('key', 'g')
+                back = window.settled()
+                assert left == back, [[(y, p[y]) for y in range(len(p)) if not y or p[y] != p[y - 1]]
+                                      for p in (left, back)]
         finally:
             window.close()
     print('PASS lazy list rows, jumps, wheel scrolling and saved tab positions')

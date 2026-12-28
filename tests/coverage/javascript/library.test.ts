@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 7804);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 7944);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -82,6 +82,28 @@ test("exact selection separates library, console and Test262 cases", () => {
     ]
   );
   assert.deepEqual(libraryProbes(1, new Set(["test/fixture.js"])).programs, []);
+});
+
+test("typed CSS arithmetic, iterable collections and property maps use Chromium", () => {
+  const cases = [
+    "CSSNumericValue.toSum",
+    "CSSNumericType.percentHint",
+    "CSSMathProduct.values",
+    "CSSNumericArray.[Symbol.iterator]",
+    "CSSUnparsedValue.forEach",
+    "CSSTransformValue.toMatrix",
+    "StylePropertyMap.append",
+    "StylePropertyMapReadOnlyIterator.[Symbol.iterator]"
+  ];
+  const ids = cases.map(
+    (name) => "api/run-" + name.replace("[Symbol.iterator]", "Symbol.iterator")
+  );
+  const { programs } = libraryProbes(1, new Set(ids));
+  assert.deepEqual(
+    programs.map((p) => p.feature),
+    cases.map((name) => "library/" + name)
+  );
+  assert.ok(programs.every((p) => p.browser));
 });
 
 test("geometry and SVG cases preserve feature IDs and emitted file names", () => {

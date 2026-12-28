@@ -26,15 +26,23 @@ ms Hz kHz dpi dpcm dppx fr
   }
   run(
     "CSS",
-    `print(typeof CSS,window.CSS===CSS,Object.prototype.toString.call(CSS),typeof CSS.escape,typeof CSS.supports);`
+    `print(typeof CSS,window.CSS===CSS,Object.prototype.toString.call(CSS),typeof CSS.escape,typeof CSS.supports);
+     for(const key of ['in','x']){const f=Reflect.get(CSS,key);print(f.name,f.length,String(Reflect.apply(f,null,[1.5])));try{Reflect.construct(f,[2])}catch(e){print(e instanceof TypeError)}}`
   );
   run(
     "CSSUnitValue",
-    `const a=new CSSUnitValue(1.5,'PX');print(a instanceof CSSNumericValue,a.value,a.unit,String(a));try{new CSSUnitValue(1,'nonsense')}catch(e){print(e instanceof TypeError)}`
+    `const a=new CSSUnitValue(1.5,'PX');print(a instanceof CSSNumericValue,a.value,a.unit,String(a));try{new CSSUnitValue(1,'nonsense')}catch(e){print(e instanceof TypeError)}
+     for(const unit of ['kHZ','Q','%','NUMBER',' px','px ','PX\\0junk'])try{const v=new CSSUnitValue(3,unit);print(v.unit,String(v))}catch(e){print(e instanceof TypeError)}
+     const order:string[]=[];const n={valueOf(){order.push('n');return 2}};const u={toString(){order.push('u');return 'cm'}};
+     print(String(Reflect.construct(CSSUnitValue,[n,u])),order.join());order.length=0;
+     try{Reflect.construct(CSSUnitValue,[NaN,u])}catch(e){print(e instanceof TypeError,order.length)}`
   );
   run(
     "CSSUnitValue.prototype",
-    `print(Object.getPrototypeOf(CSS.px(1))===CSSUnitValue.prototype,CSSUnitValue.prototype.constructor===CSSUnitValue);`
+    `print(Object.getPrototypeOf(CSS.px(1))===CSSUnitValue.prototype,CSSUnitValue.prototype.constructor===CSSUnitValue);
+     const get=Object.getOwnPropertyDescriptor(CSSUnitValue.prototype,'value')!.get!;
+     try{get.call(Object.create(CSSUnitValue.prototype))}catch(e){print(e instanceof TypeError)}
+     print(CSSUnitValue.length,Object.keys(CSS.px(3)).length);`
   );
   run(
     "CSSUnitValue.unit",
@@ -42,7 +50,9 @@ ms Hz kHz dpi dpcm dppx fr
   );
   run(
     "CSSUnitValue.value",
-    `const a=CSS.ms(-123);a.value=0.5;print(a.value,String(a));try{a.value=Infinity}catch(e){print(e instanceof TypeError)}print(a.value);`
+    `const a=CSS.ms(-123);a.value=0.5;print(a.value,String(a));try{a.value=Infinity}catch(e){print(e instanceof TypeError)}print(a.value);
+     for(const v of [1n,Object(1n),{valueOf(){return 2n}},NaN,Symbol()])try{Reflect.set(a,'value',v)}catch(e){print(e instanceof TypeError,a.value)}
+     a.value=-0;print(Object.is(a.value,-0),String(a));`
   );
   run(
     "CSSNumericValue",
@@ -62,7 +72,9 @@ ms Hz kHz dpi dpcm dppx fr
   );
   run(
     "CSSStyleValue.toString",
-    `print(CSSStyleValue.prototype.toString.call(CSS.percent(42.25)),String(CSS.number(2)));`
+    `print(CSSStyleValue.prototype.toString.call(CSS.percent(42.25)),String(CSS.number(2)));
+     for(const n of [1/3,1e-7,1500000,Number.MIN_VALUE])print(String(CSS.px(n)));
+     try{CSSStyleValue.prototype.toString.call({})}catch(e){print(e instanceof TypeError)}`
   );
 }
 
@@ -88,15 +100,18 @@ DATA_CLONE_ERR
   }
   run(
     "DOMException",
-    `const e=new DOMException();print(e instanceof Error,e instanceof DOMException,e.name,e.message,e.code,String(e));`
+    `const e=new DOMException();print(e instanceof Error,e instanceof DOMException,e.name,e.message,e.code,String(e));
+     for(const args of [[undefined,undefined],[null,null],['text',''],[Symbol(),null],['',Symbol()]])try{const v=Reflect.construct(DOMException,args);print(v.name,v.message,v.code,String(v))}catch(e){print(e instanceof TypeError)}`
   );
   run(
     "DOMException.prototype",
-    `const e=new DOMException('halt','AbortError');print(Object.getPrototypeOf(e)===DOMException.prototype,Object.getPrototypeOf(DOMException.prototype)===Error.prototype,Object.prototype.toString.call(e));`
+    `const e=new DOMException('halt','AbortError');print(Object.getPrototypeOf(e)===DOMException.prototype,Object.getPrototypeOf(DOMException.prototype)===Error.prototype,Object.prototype.toString.call(e));
+     print(Object.getPrototypeOf(DOMException)===Function.prototype,Object.getOwnPropertyNames(e).length);
+     for(const k of ['name','message','code']){const d=Object.getOwnPropertyDescriptor(DOMException.prototype,k)!;print(d.enumerable,d.configurable,typeof d.set);try{d.get!.call({})}catch(e){print(e instanceof TypeError)}}`
   );
   run(
     "DOMException.code",
-    `for(const name of ['IndexSizeError','DOMStringSizeError','NoDataAllowedError','ValidationError','DataCloneError','SyntaxError','AbortError','NotAllowedError','TypeError','Custom'])print(new DOMException('',name).code);`
+    `for(const name of ['IndexSizeError','DOMStringSizeError','NoDataAllowedError','ValidationError','DataCloneError','SyntaxError','AbortError','AbortError\\0','URLMismatchError','InvalidNodeTypeError','NotAllowedError','TypeError','Custom'])print(new DOMException('',name).code);`
   );
   run(
     "DOMException.message",
@@ -104,6 +119,7 @@ DATA_CLONE_ERR
   );
   run(
     "DOMException.name",
-    `try{document.querySelector('[')}catch(e){if(e instanceof DOMException)print(e.name,e.code,e instanceof SyntaxError);else print('wrong error');}`
+    `try{document.querySelector('[')}catch(e){if(e instanceof DOMException)print(e.name,e.code,e instanceof SyntaxError);else print('wrong error');}
+     try{JSON.parse('[')}catch(e){print(e instanceof SyntaxError,e instanceof DOMException)}`
   );
 }

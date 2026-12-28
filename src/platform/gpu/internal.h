@@ -29,6 +29,7 @@ typedef struct {
   void *three;
   float three_dpr;
   int three_single_sample;
+  int three_multisample;
   int width, height;
 } GpuBatch;
 

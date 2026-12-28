@@ -348,6 +348,71 @@ EMSCRIPTEN_KEEPALIVE int test_width(int damaged) {
   return known < 0 ? -1 : known ? width : 0;
 }
 
+static unsigned char *half_alpha(const AppImage *image, int *w, int *h) {
+  (void)image;
+  unsigned char *pixels = malloc(16);
+  *w = *h = 2;
+  return pixels ? memcpy(pixels,
+                         "\377\377\377\200\377\377\377\200"
+                         "\377\377\377\200\377\377\377\200",
+                         16)
+                : NULL;
+}
+
+/* The middle pixel of a red plane on blue, as RGBA. Cutouts: 0 leaves the
+ * alpha alone, 1 covers samples by opacity, 2 by a texture above the alpha
+ * test and 3 by a texture below it. */
+EMSCRIPTEN_KEEPALIVE unsigned test_coverage(int cutout) {
+  Bundle *shown = bundle;
+  bundle = calloc(1, sizeof *bundle);
+  int root = node("threeCanvas", -1);
+  scene3d_number(bundle->node[root].scene3d, "samples", 4);
+  scene3d_number(bundle->node[root].scene3d, "flat", 1);
+  int background = node("color", root);
+  scene3d_text(bundle->node[background].scene3d, "attach", "background");
+  scene3d_argument_text(bundle->node[background].scene3d, 0, "#0000ff");
+  int mesh = node("mesh", root), geometry = node("planeGeometry", mesh);
+  for (int i = 0; i < 2; i++) {
+    scene3d_argument_number(bundle->node[geometry].scene3d, i, 40);
+  }
+  Scene3dNode *material = bundle->node[node("meshBasicMaterial", mesh)].scene3d;
+  scene3d_text(material, "color", "#ff0000");
+  scene3d_number(material, "alphaToCoverage", cutout != 0);
+  if (cutout < 2) {
+    scene3d_number(material, "opacity", .5);
+  } else {
+    scene3d_image(material, "map",
+                  (AppImage){.resource = 9, .bytes = raw, .length = sizeof raw});
+    scene3d_number(material, "alphaTest", cutout == 2 ? .4 : .6);
+  }
+  scene3d_layout(bundle, root, 0, 0, 8, 8);
+
+  GLuint color, framebuffer;
+  glGenTextures(1, &color);
+  glBindTexture(GL_TEXTURE_2D, color);
+  glTexStorage2D(GL_TEXTURE_2D, 1, GL_RGBA8, 8, 8);
+  glGenFramebuffers(1, &framebuffer);
+  glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color, 0);
+  ThreeSurface *multisampled = three_surface_create(half_alpha);
+  three_surface_draw_into(multisampled, &bundle->node[root].scene3d->scene, framebuffer,
+                          8, 8);
+  unsigned char pixel[4] = {0};
+  glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+  glReadPixels(4, 4, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
+  unsigned failed = glGetError();
+  three_surface_destroy(multisampled);
+  glDeleteFramebuffers(1, &framebuffer);
+  glDeleteTextures(1, &color);
+  for (int i = 0; i < bundle->nnode; i++) {
+    scene3d_dispose(bundle->node[i].scene3d);
+  }
+  free(bundle);
+  bundle = shown;
+  return failed ? 0
+                : (unsigned)pixel[0] << 24 | pixel[1] << 16 | pixel[2] << 8 | pixel[3];
+}
+
 static void context_changed(int there) {
   if (there) {
     restored++;

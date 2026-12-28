@@ -87,6 +87,21 @@ int main(void) {
   assert(scene3d_hit(bundle, mesh, 113, 101));
   scene3d_update(at(root), scene3d_create("threeCanvas"));
   assert(scene3d_refresh(bundle, root) && image->scene_dpr == 0);
+  /* A change of sampling or cutout coverage draws again. Antialiasing that is
+   * off wins over a sample count. */
+  Scene3dNode *sampled = scene3d_create("threeCanvas");
+  scene3d_number(sampled, "samples", 4);
+  scene3d_update(at(root), sampled);
+  assert(scene3d_refresh(bundle, root) && image->scene_multisample);
+  assert(!scene3d_refresh(bundle, root));
+  sampled = scene3d_create("threeCanvas");
+  scene3d_number(sampled, "samples", 4);
+  scene3d_number(sampled, "antialias", 0);
+  scene3d_update(at(root), sampled);
+  assert(scene3d_refresh(bundle, root) && !image->scene_multisample);
+  assert(image->scene_single_sample);
+  scene3d_update(at(root), scene3d_create("threeCanvas"));
+  assert(scene3d_refresh(bundle, root) && !image->scene_multisample);
   Scene3dNode *next = scene3d_create("boxGeometry");
   scene3d_argument_number(next, 0, 2);
   scene3d_update(at(geo), next);

@@ -418,6 +418,8 @@ static void material_flag(Scene3dNode *node, const char *name, double value) {
                                       : Scene3dNoBlending;
   } else if (!strcmp(name, "alphaTest") && !shader) {
     material->alpha_test = (float)value;
+  } else if (!strcmp(name, "alphaToCoverage")) {
+    material->alpha_to_coverage = value != 0;
   } else if (!strcmp(name, "depthTest")) {
     material->depth_test = value != 0;
   } else if (!strcmp(name, "depthWrite")) {
@@ -496,6 +498,11 @@ static void root_number(Scene3dNode *node, const char *name, double value) {
     node->orthographic = value != 0;
   } else if (!strcmp(name, "antialias")) {
     node->single_sample = !value;
+  } else if (!strcmp(name, "samples")) {
+    if (value != 0 && value != 4) {
+      scene3d_fail("threeCanvas.samples must be 0 or 4");
+    }
+    node->multisample = value != 0;
   } else if (!strcmp(name, "dpr")) {
     if ((float)value <= 0) {
       scene3d_fail("threeCanvas.dpr must be positive");

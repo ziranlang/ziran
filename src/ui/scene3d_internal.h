@@ -115,6 +115,7 @@ struct Scene3dNode {
   Scene3dCameraSettings camera;
   int orthographic;
   int single_sample;
+  int multisample;
   float dpr;
   int flat;
   int linear;

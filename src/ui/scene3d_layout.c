@@ -634,6 +634,7 @@ static void compute_scene(Bundle *b, int index, int x, int y, int width, int hei
   scene->height = height;
   scene->dpr = root->dpr;
   scene->single_sample = root->single_sample;
+  scene->multisample = root->multisample && !root->single_sample;
   scene->tone_mapping = !root->flat;
   scene->output_srgb = !root->linear;
   root->frame_revision = scene3d_revision();
@@ -742,6 +743,7 @@ void scene3d_layout(Bundle *b, int index, int x, int y, int width, int height) {
   b->scene.image[at] = (AppImage){.scene3d = scene,
                                   .scene_dpr = scene->dpr,
                                   .scene_single_sample = scene->single_sample,
+                                  .scene_multisample = scene->multisample,
                                   .x = x,
                                   .y = y,
                                   .w = width,
@@ -784,6 +786,7 @@ int scene3d_refresh(Bundle *b, int index) {
   image->scene3d = &root->scene;
   image->scene_dpr = root->scene.dpr;
   image->scene_single_sample = root->scene.single_sample;
+  image->scene_multisample = root->scene.multisample;
   /* PaintImage already references this image slot, retaining paint order. */
   return previous != root->rendered_hash;
 }
@@ -1093,10 +1096,10 @@ static uint64_t hash_image(uint64_t hash, const AppImage *image) {
 }
 
 static uint64_t hash_material(uint64_t hash, const Scene3dMaterial *m) {
-  int flags[] = {m->kind,        m->transparent,     m->side,
-                 m->blending,    m->depth_test,      m->depth_write,
-                 m->tone_mapped, m->vertex_colors,   m->fog,
-                 m->has_map,     m->size_attenuation};
+  int flags[] = {m->kind,        m->transparent,      m->side,
+                 m->blending,    m->depth_test,       m->depth_write,
+                 m->tone_mapped, m->vertex_colors,    m->fog,
+                 m->has_map,     m->size_attenuation, m->alpha_to_coverage};
   float values[] = {
       m->color[0],           m->color[1], m->color[2],   m->emissive[0], m->emissive[1],
       m->emissive[2],        m->opacity,  m->alpha_test, m->roughness,   m->metalness,
@@ -1128,9 +1131,9 @@ static uint64_t hash_material(uint64_t hash, const Scene3dMaterial *m) {
 
 uint64_t scene3d_frame_hash(const Scene3d *scene) {
   uint64_t hash = 14695981039346656037ull;
-  int flags[] = {scene->width,          scene->height,       scene->orthographic,
-                 scene->has_background, scene->has_fog,      scene->tone_mapping,
-                 scene->output_srgb,    scene->single_sample};
+  int flags[] = {scene->width,          scene->height,        scene->orthographic,
+                 scene->has_background, scene->has_fog,       scene->tone_mapping,
+                 scene->output_srgb,    scene->single_sample, scene->multisample};
   hash = mix(hash, flags, sizeof flags);
   hash = mix(hash, &scene->dpr, sizeof scene->dpr);
   hash = mix(hash, scene->view, sizeof scene->view);

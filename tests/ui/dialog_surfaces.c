@@ -76,6 +76,16 @@ static void check(const char *dialog, const char *opener, const char *input,
   }
 }
 
+/* A dialog that fits its content is as wide as that, within its limits. */
+static void check_fitted(const char *opener, const char *dialog, int width) {
+  click(opener);
+  const Node *surface = &zx_ui.bundle->node[index_of(dialog)];
+  assert(surface->w == width);
+  assert(abs(2 * surface->x + surface->w - zx_ui.bundle->scene.w) <= 1);
+  assert(zx_ui_dismiss());
+  zx_ui_update();
+}
+
 int main(int argc, char **argv) {
   assert(argc == 2);
   FILE *file = fopen(argv[1], "rb");
@@ -100,6 +110,8 @@ int main(int argc, char **argv) {
     assert(zx_ui.bundle->scene.h == (wide ? 900 : 844));
     check("raw", "open-raw", "raw-name", "raw-close");
     check("composed", "open-composed", "composed-name", "composed-close");
+    check_fitted("open-short", "short", 190);
+    check_fitted("open-long", "long", 340);
   }
   zx_ui_close();
   zx_dispose(&runtime);

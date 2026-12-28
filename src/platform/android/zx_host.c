@@ -228,14 +228,14 @@ static ZxValue from_java(jstring s) {
 enum { TEXT_SLOTS = 256, FONT_SLOTS = 32, LABEL_BYTES = 96 };
 
 typedef struct {
-  float size;
+  float size, spacing;
   int weight, italic, width;
 } LabelWidth;
 
 typedef struct {
   char bytes[LABEL_BYTES];
   jstring string;
-  int points, measured;
+  int measured;
   uint32_t used;
   LabelWidth widths[2];
 } Label;
@@ -251,7 +251,7 @@ static struct {
 
 static Label *short_label(const char *s) {
   uint32_t hash = 2166136261u;
-  int points = 0, ascii = 1;
+  int ascii = 1;
   size_t n = 0;
   for (; s[n]; n++) {
     if (n == LABEL_BYTES - 1) {
@@ -260,7 +260,6 @@ static Label *short_label(const char *s) {
     unsigned char c = (unsigned char)s[n];
     hash = (hash ^ c) * 16777619u;
     ascii &= c < 128;
-    points += (c & 0xc0) != 0x80;
   }
   /* A full probe range can contain cold labels left over from startup.
    * Replace the oldest one so two visible labels sharing a home slot do
@@ -296,7 +295,6 @@ static Label *short_label(const char *s) {
   }
   memcpy(entry->bytes, s, n + 1);
   entry->used = now;
-  entry->points = points;
   entry->measured = 0;
   return entry;
 }
@@ -318,35 +316,31 @@ void platform_use_fonts(const App *scene) {
 int platform_text_width(int font, float size, int weight, int italic, float spacing,
                         const char *s) {
   (void)font;
-  /* Bit 1 asks for the fractional advances that spaced text is drawn with. */
-  int slant = (italic != 0) | (spacing != 0 ? 2 : 0);
+  italic = italic != 0;
   Label *entry = short_label(s);
   if (entry) {
     // A destination name often appears both in the tab bar and in the page.
-    int extra = (int)lroundf(entry->points * spacing);
     for (int i = 0; i < entry->measured; i++) {
       const LabelWidth *cached = &entry->widths[i];
-      if (cached->size == size && cached->weight == weight && cached->italic == slant) {
-        return cached->width + extra;
+      if (cached->size == size && cached->weight == weight &&
+          cached->italic == italic && cached->spacing == spacing) {
+        return cached->width;
       }
     }
     int width = (*jni)->CallIntMethod(jni, activity, measure, entry->string, size,
-                                      weight, slant);
+                                      weight, italic, spacing);
     if (entry->measured) {
       entry->widths[1] = entry->widths[0];
     }
-    entry->widths[0] = (LabelWidth){size, weight, slant, width};
+    entry->widths[0] = (LabelWidth){size, spacing, weight, italic, width};
     entry->measured = entry->measured ? 2 : 1;
-    return width + extra;
-  }
-  size_t points = 0;
-  for (const unsigned char *point = (const unsigned char *)s; *point; point++) {
-    points += (*point & 0xc0) != 0x80;
+    return width;
   }
   jstring text = java_text(s);
-  int width = (*jni)->CallIntMethod(jni, activity, measure, text, size, weight, slant);
+  int width = (*jni)->CallIntMethod(jni, activity, measure, text, size, weight, italic,
+                                    spacing);
   (*jni)->DeleteLocalRef(jni, text);
-  return width + (int)lroundf(points * spacing);
+  return width;
 }
 
 static size_t font_slot(float size, int weight, int italic) {
@@ -862,7 +856,7 @@ JNIEXPORT void JNICALL Java_com_ziran_app_ZxActivity_runtimeStart(JNIEnv *env,
   activity = (*env)->NewGlobalRef(env, self);
   activity_class = (*env)->NewGlobalRef(env, (*env)->GetObjectClass(env, self));
   measure =
-      (*env)->GetMethodID(env, activity_class, "measure", "(Ljava/lang/String;FII)I");
+      (*env)->GetMethodID(env, activity_class, "measure", "(Ljava/lang/String;FIIF)I");
   font_metrics = (*env)->GetMethodID(env, activity_class, "fontMetrics", "(FII)[I");
   find_word =
       (*env)->GetMethodID(env, activity_class, "word", "(Ljava/lang/String;I)[I");

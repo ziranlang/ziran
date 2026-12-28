@@ -41,7 +41,13 @@ int bundle_layout_overlay(Bundle *b, int index, int *scroll, int document_scroll
     vertical = b->scene.h;
   }
   int edge = (b->scene.h - vertical) / 2;
-  int width = layout_resolve_width(style, available, 0, edges_x);
+  const int fits = (style->flags & STYLE_WIDTH) && style->width_mode == STYLE_AUTO &&
+                   style->width == STYLE_FIT_CONTENT;
+  const int margins =
+      style->flags & STYLE_MARGIN ? style->margin[1] + style->margin[3] : 2 * dm;
+  int width =
+      fits ? layout_fitted_width(b, index, available + margins, 14, 0, 0, 0) - margins
+           : layout_resolve_width(style, available, 0, edges_x);
   if (width > available) {
     width = available;
   }

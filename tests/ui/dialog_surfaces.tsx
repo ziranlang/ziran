@@ -19,6 +19,28 @@ export default (
     <button id="open-raw" onClick={() => show("raw")}>
       Raw
     </button>
+    <button id="open-short" onClick={() => (active.value = "short")}>
+      Short
+    </button>
+    <button id="open-long" onClick={() => (active.value = "long")}>
+      Long
+    </button>
+    <dialog
+      id="short"
+      open={active.value === "short"}
+      style="width:fit-content;min-width:120px;padding:20px;border:none"
+      onCancel={() => (active.value = "")}
+    >
+      <div style="width:150px;height:20px" />
+    </dialog>
+    <dialog
+      id="long"
+      open={active.value === "long"}
+      style="width:fit-content;max-width:300px;padding:20px;border:none"
+      onCancel={() => (active.value = "")}
+    >
+      <p>This sentence has more words than fit on a single line of the dialog.</p>
+    </dialog>
     <button id="open-composed" onClick={() => show("composed")}>
       Composed
     </button>

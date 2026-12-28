@@ -1356,17 +1356,12 @@ public class ZxActivity extends ResultActivity {
             configureSystemBars();
     }
 
-    /** Text layout rounds letter spacing to whole pixels without linear metrics. */
-    private static void linear(Paint paint, boolean on) {
-        paint.setLinearText(on);
-        paint.setSubpixelText(on);
-    }
-    /** Bit 1 of slant measures the fractional advances of letter-spaced text. */
-    public int measure(String text, float size, int weight, int slant) {
-        font(size, weight, slant & 1);
-        linear(paint, (slant & 2) != 0);
+    /** The advance with the letter spacing that drawing uses. Android rounds it. */
+    public int measure(String text, float size, int weight, int italic, float spacing) {
+        font(size, weight, italic);
+        paint.setLetterSpacing(size > 0 ? spacing / size : 0);
         int width = (int) Math.ceil(paint.measureText(text));
-        linear(paint, false);
+        paint.setLetterSpacing(0);
         return width;
     }
     /* The height of a drawn text, then the font's ascent, descent and line gap. */
@@ -1410,7 +1405,6 @@ public class ZxActivity extends ResultActivity {
             label.paint.setTextSize(size);
             label.paint.setTypeface(typeface(weight, italic));
             label.paint.setLetterSpacing(size > 0 ? spacing / size : 0);
-            linear(label.paint, spacing != 0);
             label.paint.getFontMetrics(label.metrics);
             label.size = size;
             label.weight = weight;

@@ -82,3 +82,30 @@ class LibcoreTest(unittest.TestCase):
             self.assertEqual(report['probes']['Libcore0']['output'], '16909060\n90\n')
             for owner in libcore.STREAM_SUPPORT + ['libcore/io/IoUtils']:
                 self.assertTrue((root / 'patch' / (owner + '.class')).is_file(), owner)
+
+    def test_exception_modules(self):
+        import json
+        from pathlib import Path
+        import subprocess
+        from tempfile import TemporaryDirectory
+        import summary
+
+        script = '''import {methods} from './tests/coverage/java/methods.ts';
+          console.log(JSON.stringify(methods.filter(t => t.id.startsWith('throwable-'))));'''
+        cases = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', script],
+                                                   cwd=summary.ROOT))
+        with TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            report = libcore.build(root, cases, 'exceptions')
+            self.assertEqual(report['modules'], ['java.base', 'java.prefs'])
+            observed = {key: value for probe in report['probes'].values()
+                        for key, value in zip(probe['ids'], probe['output'].splitlines(), strict=True)}
+            self.assertEqual(len(observed), 382)
+            self.assertEqual(len({key.split('#')[0] for key in observed}), 180)
+            self.assertEqual(observed['java/lang/Exception#<init>(Ljava/lang/String;)V'],
+                             'java.lang.Exception: detail 🌱')
+            self.assertIn('java/util/prefs/BackingStoreException#<init>(Ljava/lang/Throwable;)V', observed)
+            self.assertFalse((root / 'patch/java.base/java/lang/Throwable.class').exists())
+            self.assertFalse((root / 'patch/java.base/java/util/prefs').exists())
+            inventory = {row['id'] for row in summary.site_android.read_report()['results']}
+            self.assertEqual(set(observed), libcore.exception_ids(inventory))

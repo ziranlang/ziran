@@ -8,6 +8,7 @@ from statistics import median
 import sys
 
 import blocks
+import libcore
 import reference
 from libcore import LIBRARIES, LIBRARY_MODULE, STREAM_OWNERS, STREAM_SUPPORT, UTILITY_OWNERS
 
@@ -20,6 +21,7 @@ from coverage_shards import encode
 def check(report, inventory, suite):
     profiles = {'framework': 'android-37.0', 'libcore': 'android-37.0-source',
                 'libraries': 'android-37.0-source', 'utilities': 'android-37.0-source',
+                'exceptions': 'android-37.0-source',
                 'streams': 'android-37.0-source', 'blocks': 'android-37.0-source'}
     if (report['suite'] != suite or report['profile'] != profiles[suite] or
             report['source_sha256'] != reference.SHA256 or report['warmups'] != 1 or
@@ -39,6 +41,15 @@ def check(report, inventory, suite):
     ids = set()
     artifacts = report['artifacts']
     required = {'compiler', 'runner', 'worker', 'native_runtime', 'aosp/measure.ts', 'aosp/reference.py'}
+    if suite == 'exceptions':
+        required.add('java/throwables.tsv')
+        if report.get('modules') != libcore.EXCEPTION_MODULES:
+            raise ValueError('Unexpected exception modules')
+        expected = libcore.exception_ids(inventory)
+        if {key for probe in probes.values() for key in probe['ids']} != expected:
+            raise ValueError('Unexpected Android exception constructors')
+        if 'patch/java.base/java/lang/Throwable.class' in artifacts:
+            raise ValueError('Bootstrap Throwable replaced')
     if suite == 'streams':
         required.update('patch/' + owner + '.class' for owner in STREAM_SUPPORT + ['libcore/io/IoUtils'])
     if suite == 'utilities':
@@ -75,6 +86,8 @@ def check(report, inventory, suite):
                 if arrays != name.startswith('ArrayProbe'):
                     raise ValueError('Incorrect utility patch for probe')
                 prefix += 'arrays/' if arrays else 'utilities/'
+            if suite == 'exceptions':
+                prefix += libcore.exception_module(owner) + '/'
             if suite == 'libraries':
                 prefix += LIBRARY_MODULE[owner] + '/'
             required.add(prefix + owner + '.class')

@@ -28,6 +28,7 @@ node tests/coverage/android/aosp/measure.ts libcore tests/benchmarks/coverage/an
 node tests/coverage/android/aosp/measure.ts libraries tests/benchmarks/coverage/android-aosp-libraries.json
 node tests/coverage/android/aosp/measure.ts utilities tests/benchmarks/coverage/android-aosp-utilities.json
 node tests/coverage/android/aosp/measure.ts streams tests/benchmarks/coverage/android-aosp-streams.json
+node tests/coverage/android/aosp/measure.ts exceptions tests/benchmarks/coverage/android-aosp-exceptions.json
 node tests/coverage/android/aosp/measure.ts blocks tests/benchmarks/coverage/android-aosp-blocks.json
 ```
 
@@ -56,6 +57,12 @@ character conversion, ZIP and JAR data, stream factories and atomic operations.
 It compiles Android’s `BufferedReader` and `Memory` dependencies and extracts
 only `throwInterruptedIoException` from `IoUtils` for the pipe classes. These
 helpers receive no additional coverage credit.
+
+The `exceptions` suite checks 382 forwarding constructors from 180 Android
+classes in separate `java.base` and `java.prefs` patches. The shared
+`throwables.tsv` selects signatures. Android source supplies each constructor,
+and synthetic messages and causes exercise the resulting objects. The VM
+retains its own `Throwable` and receives no coverage credit for it.
 
 The `blocks` suite compiles Android’s complete `Character.UnicodeBlock` and
 `Character.Subset` nested classes. The temporary enclosing class is removed

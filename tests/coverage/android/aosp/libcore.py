@@ -121,6 +121,37 @@ LIBRARY_MODULE = {package + '/' + name: module for module, packages in LIBRARIES
                   for package, names in packages.items() for name in names.split()}
 
 
+EXCEPTION_MODULES = ['java.base', 'java.prefs']
+THROWABLES = reference.ANDROID.parent / 'java/throwables.tsv'
+
+
+def exception_module(owner):
+    if owner.startswith('java/util/prefs/'):
+        return 'java.prefs'
+    if owner != 'java/lang/Throwable' and owner.startswith((
+            'java/lang/', 'java/io/', 'java/net/', 'java/util/', 'java/time/', 'java/nio/',
+            'java/security/', 'javax/crypto/', 'javax/net/', 'javax/security/')):
+        return 'java.base'
+    return None
+
+
+def exception_ids(inventory):
+    # The shared Java fixtures cover forwarding constructors. Restrict those
+    # signatures to the Android surface and leave the VM's own Throwable intact.
+    signatures = ['()V', '(Ljava/lang/String;)V', '(Ljava/lang/Throwable;)V',
+                  '(Ljava/lang/String;Ljava/lang/Throwable;)V']
+    result = set()
+    for line in THROWABLES.read_text().splitlines():
+        name, mask = line.split('\t')
+        owner = name.replace('.', '/')
+        if exception_module(owner):
+            for bit, signature in enumerate(signatures):
+                key = owner + '#<init>' + signature
+                if int(mask) & (1 << bit) and key in inventory:
+                    result.add(key)
+    return result
+
+
 def inventory(jar, patch, owners):
     ids = {}
     for owner in owners:
@@ -197,13 +228,15 @@ def build(directory, cases, suite='libcore'):
         arrays = build_patch(directory, cases, 'arrays')
         result['probes'].update(arrays['probes'])
         return result
-    if suite not in ('libcore', 'libraries', 'streams'):
+    if suite not in ('libcore', 'libraries', 'streams', 'exceptions'):
         raise ValueError(f'Unknown library suite {suite}')
     return build_patch(directory, cases, suite)
 
 
 def build_patch(directory, cases, suite):
     libraries = suite == 'libraries'
+    exceptions = suite == 'exceptions'
+    split = libraries or exceptions
     pin = sdk.load_pin()
     jar = sdk.resolve_jar(pin)
     if sdk.sha256_of(reference.ARCHIVE) != reference.SHA256 or sdk.sha256_of(jar) != pin['sha256']:
@@ -214,16 +247,27 @@ def build_patch(directory, cases, suite):
     if suite in ('arrays', 'utilities'):
         patch /= suite
     modules = list(LIBRARIES) if libraries else ['java.base']
+    if exceptions:
+        modules = EXCEPTION_MODULES
+        cases = [case for case in cases if case['id'].startswith('throwable-')]
     module = []
     ids = {}
     origins = {}
     with ZipFile(reference.ARCHIVE) as archive, ZipFile(jar) as platform:
         orders.check(archive)
+        if exceptions:
+            candidates = {row.split('\t')[0].replace('.', '/') for row in THROWABLES.read_text().splitlines()}
+            entries = set(platform.namelist())
+            source_entries = set(archive.namelist())
+            candidates = sorted(owner for owner in candidates if owner + '.class' in entries
+                                and 'src/' + owner + '.java' in source_entries)
         for target in modules:
-            root = directory / target if libraries else directory
-            dest = patch / target if libraries else patch
+            root = directory / target if split else directory
+            dest = patch / target if split else patch
             owners = [k for k, v in LIBRARY_MODULE.items() if v == target] if libraries else OWNERS
-            sources = owners if libraries else owners + ANNOTATIONS
+            if exceptions:
+                owners = [owner for owner in candidates if exception_module(owner) == target]
+            sources = owners if split else owners + ANNOTATIONS
             if suite == 'streams':
                 owners = STREAM_OWNERS
                 sources = owners + STREAM_SUPPORT

@@ -9,13 +9,19 @@ const android = path.dirname(here);
 const root = path.resolve(android, "../../..");
 const [suite, output] = process.argv.slice(2);
 if (
-  !["framework", "libcore", "libraries", "utilities", "streams", "blocks"].includes(
-    suite
-  ) ||
+  ![
+    "framework",
+    "libcore",
+    "libraries",
+    "utilities",
+    "streams",
+    "blocks",
+    "exceptions"
+  ].includes(suite) ||
   !output
 ) {
   throw Error(
-    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities|streams|blocks FILE"
+    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities|streams|blocks|exceptions FILE"
   );
 }
 const profile = suite !== "framework" ? "android-37.0-source" : "android-37.0";
@@ -66,6 +72,11 @@ try {
       "java/descriptors.tsv": path.join(android, "../java/descriptors.tsv")
     });
   }
+  if (suite === "exceptions") {
+    frozen.addArtifacts({
+      "java/throwables.tsv": path.join(android, "../java/throwables.tsv")
+    });
+  }
   const classes = path.join(directory, "classes");
   const patch = path.join(directory, "patch");
   const libraries = suite === "libraries";
@@ -81,7 +92,9 @@ try {
       libcore
         ? JSON.stringify(
             (await import("../../java/methods.ts")).methods.filter((t) =>
-              pattern.test(t.api ?? "")
+              suite === "exceptions"
+                ? t.id.startsWith("throwable-")
+                : pattern.test(t.api ?? "")
             )
           )
         : undefined
@@ -93,7 +106,7 @@ try {
     }
     return result.modules.flatMap((target: string) => {
       let folder = patch;
-      if (libraries) {
+      if (libraries || suite === "exceptions") {
         folder = path.join(patch, target);
       }
       if (suite === "utilities") {

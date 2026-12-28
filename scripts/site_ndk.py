@@ -69,6 +69,12 @@ try:
     import ndk_engine_reference as engine_reference
     import ndk_mediaformat
     import ndk_mediaformat_reference as media_reference
+    import ndk_looper
+    import ndk_looper_reference as looper_reference
+    import ndk_obb
+    import ndk_obb_reference as obb_reference
+    import ndk_sharedmem
+    import ndk_sharedmem_reference as sharedmem_reference
     import ndk_qualifiers
     import ndk_qualifiers_reference as qualifier_reference
     import ndk_limits
@@ -109,6 +115,9 @@ try:
     import ndk_pathparts
     import ndk_pagealloc
     import ndk_rawcalls
+    import ndk_lp32locks
+    import ndk_rawactions
+    import ndk_rawmapping
     import ndk_rawsignals
     import ndk_rawsockets
     import ndk_rawconnect
@@ -147,6 +156,9 @@ finally:
 
 
 SYSTEM_REFERENCES = {
+    ndk_looper: looper_reference,
+    ndk_obb: obb_reference,
+    ndk_sharedmem: sharedmem_reference,
     ndk_qualifiers: qualifier_reference,
     ndk_mediaformat: media_reference,
     ndk_engine: engine_reference,
@@ -176,7 +188,8 @@ def validate(report, *, probe=None):
     lp32_header = {ndk_time64: 'time64.h', ndk_pathparts: 'libgen.h'}.get(probe)
     lp32 = lp32_header is not None or probe in (ndk_pagealloc, ndk_rawcalls, ndk_rawsignals,
                                                ndk_rawsockets, ndk_rawconnect, ndk_rawcreate,
-                                               ndk_rawwaits, ndk_rawtimers, ndk_rawaffinity, ndk_rawcpu, ndk_rawfds)
+                                               ndk_rawwaits, ndk_rawtimers, ndk_rawaffinity, ndk_rawcpu, ndk_rawfds,
+                                               ndk_lp32locks, ndk_rawactions, ndk_rawmapping)
     controls = probe in (ndk_msgctl, ndk_semctl, ndk_shmctl)
     if 'i686_ipc_diagnostic' in report and (not controls or abis != [targets.X64]):
         raise ValueError('Unexpected i686 IPC diagnostic')
@@ -244,6 +257,15 @@ def validate(report, *, probe=None):
         modules = getattr(probe, 'INPUTS', probe.SUITES)
         if system_reference:
             expected.update((Path(system_reference.__file__).name, 'compiled_main.c', 'stdint.h'))
+            expected.update(Path(module.__file__).name for module in getattr(system_reference, 'INPUTS', ()))
+            if probe is ndk_looper:
+                expected.update(('android_system.py', 'android/looper.h', 'sys/epoll.h', 'sys/eventfd.h',
+                                 '__fd_channels.h', '__fd_io.h', 'poll.h', 'time.h', *probe.MODULE_INPUTS))
+            if probe is ndk_obb:
+                expected.update(('android_system.py', 'android/obb.h', 'fcntl.h', 'unistd.h', '__fd_io.h',
+                                 '__descriptors.h', '__filesystem.h', '__paths.h'))
+            if probe is ndk_sharedmem:
+                expected.update(('android_system.py', 'android/sharedmem.h', '__page_state.h'))
             if probe is ndk_qualifiers:
                 expected.update(('android_qualifiers.py', 'android/configuration.h'))
             if probe is ndk_engine:
@@ -257,6 +279,12 @@ def validate(report, *, probe=None):
         elif probe is ndk_rawadvice:
             expected.update(('android_lp32.py', 'compiled_main.c', '__fd_space.h', '__descriptors.h',
                              '__fd_io.h', '__filesystem.h', '__paths.h', 'fcntl.h', 'sys/stat.h', 'unistd.h', 'errno.h'))
+        elif probe is ndk_lp32locks:
+            expected.update(('android_lp32.py', 'compiled_main.c', 'pthread.h', '__pthread_locks.h',
+                             '__sync_deadline.h', 'time.h', '__clock_wait.h', '__timespec.h', 'errno.h',
+                             *probe.MODULE_INPUTS))
+        elif probe is ndk_rawmapping:
+            expected.update(('android_lp32.py', '__page_state.h', '__fd_io.h'))
         elif probe is ndk_rawtimers:
             expected.update(('android_lp32.py', 'compiled_main.c', 'time.h', 'signal.h', 'errno.h', '__sigval.h',
                              '__clockid.h', '__clock_timer.h', '__timespec.h', '__host_info.h', *probe.MODULE_INPUTS))
@@ -276,7 +304,7 @@ def validate(report, *, probe=None):
                              '__signal_wait.h', '__sigset.h', 'poll.h', 'sys/epoll.h', 'sys/select.h', '__fd_timer.h',
                              '__fd_channels.h', '__descriptors.h', 'time.h', '__clock_wait.h', '__clock_read.h',
                              '__timespec.h', *probe.MODULE_INPUTS))
-        elif probe is ndk_rawsignals:
+        elif probe in (ndk_rawsignals, ndk_rawactions):
             expected.update(('android_lp32.py', 'compiled_main.c', 'unistd.h', '__identity.h', 'errno.h', 'signal.h',
                              '__signal_mask.h', '__signal_wait.h', '__signal_calls.h', '__signal_queue.h', '__sigset.h',
                              '__signal_core.h', 'time.h', '__clock_wait.h', '__timespec.h', *probe.MODULE_INPUTS))
@@ -298,6 +326,7 @@ def validate(report, *, probe=None):
             ndk_finalizers, ndk_threadexit, ndk_environment, ndk_environ, ndk_memfd, *SOCKETS_PROBES, ndk_accounts, ndk_numeric,
             ndk_services, ndk_diagnostics, ndk_err, ndk_errx, ndk_verr, ndk_verrx, ndk_zones,
             ndk_calendar, ndk_time64, ndk_pathparts, ndk_pagealloc, ndk_rawcalls, ndk_rawsignals,
+            ndk_rawactions, ndk_rawmapping, ndk_lp32locks,
             ndk_rawsockets, ndk_rawconnect, ndk_rawcreate, ndk_rawwaits, ndk_rawtimers, ndk_rawaffinity, ndk_rawcpu, ndk_rawadvice, ndk_rawfds, ndk_aeabi,
             ndk_back, ndk_filenames, ndk_priorities, ndk_randomdraws,
             ndk_randomflags, ndk_questions, ndk_loc, ndk_pathlimits, ndk_hostnames, ndk_deflate,
@@ -359,7 +388,7 @@ def validate(report, *, probe=None):
         if probe is ndk_pages:
             expected.update(('__page_state.h', '__page_control.h', '__fd_io.h', '__signal_core.h',
                              '__signal_mask.h', 'signal.h', 'setjmp.h', 'string.h'))
-        if probe in (ndk_mappings, ndk_pages):
+        if probe in (ndk_mappings, ndk_pages, ndk_rawmapping, ndk_sharedmem):
             expected.update(('compiled_main.c', 'sys/mman.h', '__mapping.h', '__map_advice.h', '__aligned.h',
                              '__sysconf.h', '__filesystem.h', '__descriptors.h', 'fcntl.h', 'unistd.h',
                              'errno.h', *probe.MODULE_INPUTS))
@@ -736,6 +765,70 @@ def check_benchmark(evidence, recorded):
     return cases, medians
 
 
+# These five original captures stored the digest alone. Freeze those exact
+# identities so a new measurement cannot use the same exception by name.
+HISTORICAL_RECEIPTS = {
+    'engine': '44b8c547b32c909779824ce6fcfcacd415f48b05e79e80a66a17db2ba785a4be',
+    'mediaformat': '484fcfdf3bb50e18274f1c8f934844490ebb6a94240715739fb9516171d628fc',
+    'pathparts': '9b257082ec8af56271e1a14189d7743abbbf1cd35079aa8fba2b5b61fd8f1f72',
+    'qualifiers': '6dc261be3bd8e38ef5c82e9dc44546c2748dd312147130cec54c146a41627cbd',
+    'time64': '7f4ffa4c3152a43b3a5f45625fa23e5a1574362d3c276132ba97538102f18aac',
+}
+
+
+# A report must not lose its physical provenance if both the file and the
+# corresponding artifact key are accidentally dropped during regeneration.
+REQUIRED_RECEIPTS = frozenset({
+    'aeabi', 'pagealloc', 'rawcalls', 'rawsignals', 'rawwaits', 'rawfds', 'rawconnect',
+    'rawaffinity', 'rawcpu', 'rawtimers', 'usable', 'ioctl', 'ifrelease', 'logmask',
+    'assertions', 'cxxabi', 'socketops', 'filelocks', 'watchqueues', 'sigdelivery', 'threadexit',
+    'lp32locks', 'rawactions', 'rawmapping', 'looper', 'obb', 'sharedmem',
+})
+
+
+def check_receipt(name, evidence, timing):
+    """Bind separately measured Moto runs to the report before rendering it."""
+    arm = targets.ARM
+    inputs, artifacts = evidence['inputs'], evidence['artifacts']
+    digest = artifacts.get('moto_capture')
+    receipt = ROOT / 'tests/benchmarks/coverage/android-ndk-moto' / (name + '.json')
+    if not receipt.is_file():
+        if name not in REQUIRED_RECEIPTS and HISTORICAL_RECEIPTS.get(name) == digest:
+            return
+        raise ValueError(f'Missing Moto receipt for {name}')
+    if arm not in evidence['abis'] or behavior.digest(receipt) != digest:
+        raise ValueError(f'Unmatched Moto receipt for {name}')
+    probe = CAPTURES[name][1]
+    probe_files = {path.name: inputs[path.name] for path in behavior.probe_inputs(probe)}
+    common = ('android-ndk.json', 'native.py', 'ndk_behavior.py', 'ndk_targets.py')
+    if probe in SYSTEM_REFERENCES:
+        ref = SYSTEM_REFERENCES[probe]
+        files = (*common, 'android_system.py', Path(ref.__file__).name,
+                 *(Path(module.__file__).name for module in getattr(ref, 'INPUTS', ())))
+        identity = dict(pin=evidence['sha256'], source=artifacts[name + '.c'], binary=artifacts[arm],
+                        reference=inputs[arm], files={**probe_files, **{k: inputs[k] for k in files}})
+    elif PAIRED_DRIVERS.get(name, '').startswith('android_lp32.py '):
+        files = {key: inputs[key] for key in (*common, 'android_lp32.py')}
+        files.update({key: artifacts[key] for key in ('calls.c', arm)})
+        identity = dict(pin=evidence['sha256'], header=getattr(probe, 'HEADER', None),
+                        archives=inputs[arm], files={**probe_files, **files})
+    else:
+        identity = dict(pin=evidence['sha256'], source=artifacts['calls.c'], binary=artifacts[arm],
+                        probe=probe_files, inventory=inputs['native.py'], runner=inputs['ndk_targets.py'],
+                        harness=inputs['ndk_behavior.py'], benchmark=inputs['android_ndk.py'])
+    raw, samples, device = behavior.read_moto(receipt, identity, 9)
+    if (behavior.digest(receipt) != digest or device != evidence['device'] or
+            samples[arm] != timing['benchmark']['samples_ns'][arm]):
+        raise ValueError(f'Inconsistent Moto measurements for {name}')
+    values = probe.parse(raw[arm])
+    behavior.check_moto_results(probe, set(probe.groups()), values)
+    expected = {targets.exported_name(arm, key): row for key, row in values.items()}
+    reported = {row['id'].split(':')[1].split('@@')[0]: row['reference'] for row in evidence['results']
+                if row['id'].startswith(arm + '/')}
+    if expected != reported:
+        raise ValueError(f'Inconsistent Moto output for {name}')
+
+
 def read_report():
     base = json.loads(REPORT.read_text())
     captures = {key: json.loads(path.read_text()) for key, (path, _, _) in CAPTURES.items()}
@@ -746,7 +839,10 @@ def read_report():
             continue
         suffix = '-' + key if key else ''
         path = ROOT / 'tests/benchmarks/coverage' / f'android-ndk{suffix}.json'
-        timings[key] = check_benchmark(evidence, json.loads(path.read_text()))
+        recorded = json.loads(path.read_text())
+        timings[key] = check_benchmark(evidence, recorded)
+        if key:
+            check_receipt(key, evidence, recorded)
     return dict(report, timings=timings)
 
 
@@ -773,6 +869,10 @@ def benchmark_table(timings):
 PAIRED_DRIVERS = {
     'qualifiers': 'android_qualifiers.py', 'mediaformat': 'android_system.py mediaformat',
     'engine': 'android_engine.py', 'time64': 'android_lp32.py --suite time64',
+    'looper': 'android_system.py looper', 'obb': 'android_system.py obb',
+    'sharedmem': 'android_system.py sharedmem',
+    'lp32locks': 'android_lp32.py --suite lp32locks',
+    'rawactions': 'android_lp32.py --suite rawactions', 'rawmapping': 'android_lp32.py --suite rawmapping',
     'rawcpu': 'android_lp32.py --suite rawcpu',
     'rawaffinity': 'android_lp32.py --suite rawaffinity',
     'rawtimers': 'android_lp32.py --suite rawtimers',

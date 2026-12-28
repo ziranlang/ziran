@@ -47,6 +47,9 @@ class NativeReports(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'set of measured NDK targets'):
             site_ndk.validate(dict(base, abis=[arm]))
         for probe, library in [(site_ndk.ndk_qualifiers, 'libandroid'),
+                               (site_ndk.ndk_obb, 'libandroid'),
+                               (site_ndk.ndk_looper, 'libandroid'),
+                               (site_ndk.ndk_sharedmem, 'libandroid'),
                                (site_ndk.ndk_engine, 'libOpenSLES'),
                                (site_ndk.ndk_mediaformat, 'libmediandk')]:
             for abis in ([], [site_ndk.targets.X86], list(site_ndk.targets.HOST),
@@ -55,6 +58,36 @@ class NativeReports(unittest.TestCase):
                     site_ndk.validate(dict(base, abis=abis), probe=probe)
             with self.assertRaisesRegex(ValueError, 'system ' + library):
                 site_ndk.validate(dict(base, abis=[arm], device=dict(base['device'], api=28)), probe=probe)
+
+    def test_moto_reports_require_the_original_observations(self):
+        arm = site_ndk.targets.ARM
+        for name in ('rawcpu', 'threadexit'):
+            path = site_ndk.CAPTURES[name][0]
+            evidence = json.loads(path.read_text())
+            timing = json.loads((site_ndk.ROOT / 'tests/benchmarks/coverage' / path.name).read_text())
+            site_ndk.check_receipt(name, evidence, timing)
+            with self.assertRaisesRegex(ValueError, 'Unmatched Moto'):
+                changed = dict(evidence['artifacts'], moto_capture='0' * 64)
+                site_ndk.check_receipt(name, dict(evidence, artifacts=changed), timing)
+            with self.assertRaisesRegex(ValueError, 'ARM capture'):
+                changed = dict(evidence['inputs'], **{'ndk_targets.py': '0' * 64})
+                site_ndk.check_receipt(name, dict(evidence, inputs=changed), timing)
+            row = next(row for row in evidence['results'] if row['id'].startswith(arm + '/'))
+            row['reference'][0] = 0
+            with self.assertRaisesRegex(ValueError, 'Inconsistent Moto output'):
+                site_ndk.check_receipt(name, evidence, timing)
+            timing['benchmark']['samples_ns'][arm][0] += 1
+            with self.assertRaisesRegex(ValueError, 'Inconsistent Moto measurements'):
+                site_ndk.check_receipt(name, evidence, timing)
+        for name in site_ndk.REQUIRED_RECEIPTS | site_ndk.HISTORICAL_RECEIPTS.keys():
+            without_receipt = dict(evidence, artifacts={})
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'Moto receipt'):
+                site_ndk.check_receipt(name, without_receipt, {})
+        for name in site_ndk.HISTORICAL_RECEIPTS:
+            evidence = json.loads(site_ndk.CAPTURES[name][0].read_text())
+            evidence['artifacts']['moto_capture'] = '0' * 64
+            with self.assertRaisesRegex(ValueError, 'Moto receipt'):
+                site_ndk.check_receipt(name, evidence, {})
 
     def test_ndk_timings_match_the_reported_program_and_cases(self):
         self.check_capture(json.loads(site_ndk.REPORT.read_text()), 'android-ndk')
@@ -156,7 +189,8 @@ class NativeReports(unittest.TestCase):
                                     (site_ndk.ndk_rawconnect, 1, 15), (site_ndk.ndk_rawcreate, 1, 19),
                                     (site_ndk.ndk_rawwaits, 3, 39), (site_ndk.ndk_rawfds, 2, 45),
                                     (site_ndk.ndk_rawaffinity, 1, 14), (site_ndk.ndk_rawtimers, 5, 49),
-                                    (site_ndk.ndk_rawcpu, 1, 8)):
+                                    (site_ndk.ndk_rawcpu, 1, 8), (site_ndk.ndk_lp32locks, 4, 22),
+                                    (site_ndk.ndk_rawactions, 2, 39), (site_ndk.ndk_rawmapping, 1, 11)):
             for abis in (list(targets.HOST), [*targets.HOST, targets.ARM], [targets.X86], [targets.ARM]):
                 with self.subTest(probe=probe, abis=abis), self.assertRaisesRegex(ValueError, 'two LP32'):
                     site_ndk.validate(dict(base, abis=abis), probe=probe)

@@ -81,6 +81,5 @@ the remainder run measured the other 15 (indices 140, 143–147, 151–158 and 1
 | Remainder receipt       | `8719f2c9d847a4e5b3e0c46621c9cbcfb2a638255bc6ac4106070d5ca8609376` |
 | First-run revision      | `3d80f4b370311e68d35ea1c30fe6e4ec65b32f3fd2a9e19735bbdd92b64e00aa` |
 
-The published `site/assets/cleverwasm-benchmarks-linux.json` is the composed
-report plus `cohorts`, `capture` and `disclosures`; its `workloads` are
-unchanged.
+The [17 December archive](cleverwasm-full162-20261217.json) adds `cohorts`,
+`capture` and `disclosures` to the composed report. Its `workloads` are unchanged.

@@ -17,15 +17,15 @@
       "cases": 6
     },
     "cui": {
-      "report": "tests/benchmarks/suites/cui.json",
-      "sha256": "745a72e6ad3e4debdc474e92e055cfc007afc46a77f8b4e2ae1b7a76947ecb68",
-      "measured": "2026-12-16T13:30:56+00:00",
+      "report": "site/assets/cui-benchmarks.json",
+      "sha256": "ac43c805abc5fd2fc4afc4e7df8bfa89ead5731be91f4d761d43fecf847e4968",
+      "measured": "2026-12-26T19:40:38+00:00",
       "workloads": 8
     },
     "mui": {
-      "report": "tests/benchmarks/suites/mui.json",
-      "sha256": "2580b3cae93f2f00c9f684e30e870aee219c55e3d91459822f84aefbf22e7a63",
-      "measured": "2026-12-16T13:31:10.729Z",
+      "report": "site/assets/mui-benchmarks.json",
+      "sha256": "a296b5903091009486dbf0a6e8ec6bb179499da52cf40a144de0bfa4640ee759",
+      "measured": "2026-12-27T00:25:36.014Z",
       "workloads": 30
     },
     "three": {
@@ -42,33 +42,33 @@
       "workloads": 6
     },
     "love": {
-      "report": "tests/benchmarks/suites/love.json",
-      "sha256": "c0f9d9931b2e5aba044ecc89863e391033c23b761286fa8fd5490e13550ca713",
-      "measured": "2026-12-16T13:35:21+00:00",
+      "report": "site/assets/love-benchmarks-linux.json",
+      "sha256": "ebdf881ac0ee86a62992214e5cc79670ffa2ab004ec24804e34f6dc5e053bf1e",
+      "measured": "2026-12-27T15:46:23+00:00",
       "workloads": 24
     },
     "love-android": {
       "report": "site/assets/love-benchmarks-android.json",
-      "sha256": "c0884e3c2f36a1db1fe69140e70c2adc10ab7fada0e21a7fa8c03b547ca20f8a",
-      "measured": "2026-12-16T13:39:11+00:00",
+      "sha256": "795337721ef8af54d5395306ef08fe75be8631075f0cca4db558cea953f60d58",
+      "measured": "2026-12-27T15:44:36+00:00",
       "workloads": 24
     },
     "love-web": {
       "report": "site/assets/love-benchmarks-web.json",
-      "sha256": "9f406582610a085f232261b0cf9ae64e62154166ff4a0fc3d28bbd170d7bd3fb",
-      "measured": "2026-12-16T14:05:57+00:00",
+      "sha256": "ec3e87bdb32c098483c145304b09a8c07af1c09bca5a980059051b072c9055b5",
+      "measured": "2026-12-27T16:00:01+00:00",
       "workloads": 24
     },
     "love-windows-wine": {
       "report": "site/assets/love-benchmarks-windows-wine.json",
-      "sha256": "df39e31f52cea6bdef9e9ba83c75a2be750c81b20fbe1965b752feea85d580c1",
-      "measured": "2026-12-16T13:55:59+00:00",
+      "sha256": "45caa3e24c1fed9e40d9150c7714a3ef9b55f48f39c915fdbca5ed33b9a004e6",
+      "measured": "2026-12-27T15:45:42+00:00",
       "workloads": 24
     },
     "react-native": {
       "report": "site/assets/react-native-benchmarks.json",
-      "sha256": "905fd93bb169425ec6b4738cdb437d82cad0801f300e5392c25d6afb9cd5da1a",
-      "measured": "2026-12-16T13:44:29+00:00",
+      "sha256": "5350ba0a65ea0db95b17ac8f2dff335b9152241ff3b5fda3922ecaf39010c0ee",
+      "measured": "2026-12-27T00:10:48+00:00",
       "workloads": 8
     },
     "tk": {
@@ -121,34 +121,34 @@
     },
     "cleverwasm": {
       "report": "site/assets/cleverwasm-benchmarks-linux.json",
-      "summary": "tests/benchmarks/suites/cleverwasm-full162-20261217.md",
-      "sha256": "b70c448830c04cf0a94beddbc8f16a60f09ea382899e56696cbe42dd3c130cf5",
-      "measured": "2026-12-17T11:26:16+00:00",
+      "summary": "tests/benchmarks/suites/omega-20261226/cleverwasm.md",
+      "sha256": "1d49354c48abd9f609cacaae8c5e9bc1470562b06a61259c64bea397ad2ff71a",
+      "measured": "2026-12-27T03:08:33+00:00",
       "workloads": 162,
       "attempted": 162,
-      "matched": 152,
-      "unpaired": 10,
+      "matched": 159,
+      "unpaired": 3,
       "unknown": 0,
-      "execution": "Archived ZX04 Linux LLVM AOT. Paired profiles have zero interpreted entries.",
+      "execution": "ZX01 Linux LLVM AOT. Paired profiles have zero interpreted entries.",
       "cohort_matches": {
         "fixed65": 65,
         "additional11": 11,
-        "remaining86": 76
+        "remaining86": 83
       }
     },
     "wasm4": {
       "report": "site/assets/wasm4-benchmarks.json",
-      "summary": "tests/benchmarks/suites/wasm4-current-20261217.md",
-      "sha256": "ee70427d1f29e3d4428f94a391819df4e24f6fe303dfbe9683473fd5628a5722",
-      "measured": "2026-12-17T09:52:32.484Z",
+      "summary": "tests/benchmarks/suites/omega-20261226/README.md",
+      "sha256": "e9c86b189d924ce698c4f4210466703615c22f5ed068f0b48d098e3c2ffeeee9",
+      "measured": "2026-12-26T19:41:44.147Z",
       "workloads": 9,
-      "execution": "Chromium compiled all 31 image bodies to JavaScript and linked nine numeric Wasm roots. All 189 diagnostic entries succeeded with zero guard rejections or interpreter entries.",
+      "execution": "Chromium compiled 68 of 68 image bodies to JavaScript and linked 13 numeric Wasm roots. The diagnostic recorded 16,926 successful entries in 16,926 attempts, 0 guard rejections and 0 interpreted entries.",
       "timing_repetitions": 128
     }
   },
   "open": {
-    "cleverwasm": "The full December 17 archive paired 152 of 162 inputs. ZX04 took 219.18 times as long on the geometric mean of warm medians. All paired inputs favored cleverWASM.",
-    "wasm4": "ZX01 takes 1.24 times as long as stock WASM-4 across nine paired median ratios and wins three workloads. Monochrome sprites have the largest gap at 1.96 times the stock median.",
+    "cleverwasm": "ZX01 won 2 of 159 paired inputs out of 162 attempts. The geometric mean of ZX01 time divided by cleverWASM time was 62.08.",
+    "wasm4": "ZX01 won 0 of 9 workloads. The geometric mean of ZX01 time divided by stock WASM-4 time was 4.607.",
     "shovey": "Shovey 0.7.1 with locked packages took 1,203.174 ms versus 1,403.615 ms for stock LÖVE across seven rendered pairs on Linux. The 2× goal remains open. Campaign actions took 193.620 ms versus 34.074 ms.",
     "android": "Downloaded ZX01 execution and ARMv7 checks do not establish ARM64 native promotion or Android performance parity."
   }

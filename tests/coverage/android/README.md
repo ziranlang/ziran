@@ -132,9 +132,9 @@ integrity without exercising APIs or adding passing credit.
   The JVM loader verifies each imported interface against its patched SDK
   class bytes. The probes use app receivers and exclude the lambda group.
   `tests/benchmarks/coverage/android-java-callbacks.json` records 18 batches,
-  including 36 additional methods across eight interfaces beyond the 141-batch
-  full report. These include callbacks with variable arguments passed as arrays
-  and methods with covariant return types.
+  including 36 methods across eight more interfaces. The full report includes
+  all 482 methods, covering variable arguments passed as arrays and methods
+  with covariant return types.
 - `--functions` invokes all 41 abstract methods declared by `java.util.function`
   interfaces and six methods declared by `Comparator`, `Runnable`, `Callable`,
   `Filter` and `PropertyChangeListener`. The JVM supplies lambda linkage.
@@ -198,18 +198,18 @@ that fails decode validation.
 ## Full SDK measurement and benchmarks
 
 Run `node tests/coverage/android/behavior.ts --report "$TMPDIR/android-full.json" --benchmark tests/benchmarks/coverage/android-full.json`.
-The recorded 141-batch run verified 36,772 of 99,518 entries with no failures.
-It covered 26,694 constant fields, 1,165 enum fields, 6,299 class identities,
-326 generated enum methods, 2,241 callback methods and 47 function methods.
+The recorded 142-batch run verified 36,817 of 99,518 entries with no failures.
+It covered 26,694 constant fields, 1,172 enum fields, 6,299 class identities,
+328 generated enum methods, 2,277 callback methods and 47 function methods.
 The benchmark records the probe source digests, execution artifacts and nine
 samples from the same run as the recorded results. Check them with
 `python3 scripts/test_site_android.py`.
 
-The remaining 62,746 entries include 136 types, 4,938 fields, 5,645 constructors
-and 52,027 methods. In the pinned jar, all of those constructors and 46,799 of
+The remaining 62,701 entries include 136 types, 4,931 fields, 5,645 constructors
+and 51,989 methods. In the pinned jar, all of those constructors and 46,799 of
 those methods end in a `RuntimeException("Stub!")` throw. Of the other methods,
-4,001 are abstract, 1,223 are native and four are the generated enum methods
-on `TimeUnit` and `VarHandle.AccessMode` described above. Inspecting bytecode
+3,965 are abstract, 1,223 are native and two are the generated enum methods
+on `VarHandle.AccessMode` described above. Inspecting bytecode
 or observing a stub throw earns no coverage credit.
 
 Run `python3 tests/coverage/android/reference_scope.py` to reproduce the
@@ -252,8 +252,8 @@ for the 33 binary-name lookups recorded in `android-protected.json` and
 Use `--package-fields` to reproduce `android-package-fields.json` for the
 34 protected fields in five packages. Use `--java-enums` to reproduce the
 module checks in `android-java-enums.json`. This five-batch measurement
-verified 584 entries across all four executors. Its seven `TimeUnit` fields
-and two generated methods are separate from the 141-batch full report above.
+verified 584 entries across all four executors. The full report includes all
+584 entries, including seven `TimeUnit` fields and two generated methods.
 The focused report retains all 99,518 entries and leaves every other row
 untested. It cannot replace a full measurement. Omit `--additional` to time
 all supported fields and classes. Full runs use batches of up to 640 fields

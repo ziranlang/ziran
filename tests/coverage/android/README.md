@@ -133,7 +133,9 @@ integrity without exercising APIs or adding passing credit.
   class bytes. The probes use app receivers and exclude the lambda group.
   The probes exercise enum arguments and results, variable arguments passed
   as arrays, covariant returns and live `Callable` objects. Only declared
-  interface calls receive credit. See the recorded run below for measured totals.
+  interface calls receive credit. `tests/benchmarks/coverage/android-java-callbacks.json`
+  records all 695 methods in 18 batches. This focused run retains all 99,518
+  inventory entries and leaves every other entry untested.
 - `--functions` invokes all 41 abstract methods declared by `java.util.function`
   interfaces and six methods declared by `Comparator`, `Runnable`, `Callable`,
   `Filter` and `PropertyChangeListener`. The JVM supplies lambda linkage.

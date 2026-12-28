@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8655);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8687);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -590,5 +590,42 @@ test("performance observers select independent page programs", () => {
     "PerformanceObserverInit.buffered",
     "PerformanceObserverInit.entryTypes",
     "PerformanceObserverInit.type"
+  ]);
+});
+
+test("WebRTC signaling values select separate browser programs", () => {
+  checkBrowserSelection([
+    "RTCIceCandidate",
+    "RTCIceCandidate.prototype",
+    "RTCIceCandidate.candidate",
+    "RTCIceCandidate.sdpMid",
+    "RTCIceCandidate.sdpMLineIndex",
+    "RTCIceCandidate.usernameFragment",
+    "RTCIceCandidate.address",
+    "RTCIceCandidate.component",
+    "RTCIceCandidate.foundation",
+    "RTCIceCandidate.port",
+    "RTCIceCandidate.priority",
+    "RTCIceCandidate.protocol",
+    "RTCIceCandidate.relatedAddress",
+    "RTCIceCandidate.relatedPort",
+    "RTCIceCandidate.tcpType",
+    "RTCIceCandidate.type",
+    "RTCIceCandidate.toJSON",
+    "RTCIceCandidateInit.candidate",
+    "RTCIceCandidateInit.sdpMid",
+    "RTCIceCandidateInit.sdpMLineIndex",
+    "RTCIceCandidateInit.usernameFragment",
+    "RTCPeerConnectionIceEvent",
+    "RTCPeerConnectionIceEvent.prototype",
+    "RTCPeerConnectionIceEvent.candidate",
+    "RTCPeerConnectionIceEventInit.candidate",
+    "RTCSessionDescription",
+    "RTCSessionDescription.prototype",
+    "RTCSessionDescription.type",
+    "RTCSessionDescription.sdp",
+    "RTCSessionDescription.toJSON",
+    "RTCSessionDescriptionInit.sdp",
+    "RTCSessionDescriptionInit.type"
   ]);
 });

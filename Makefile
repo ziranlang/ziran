@@ -226,7 +226,7 @@ PARTIAL = $(@D)/.$$$$-$(@F)
 STEADY = sh tools/build-steady.sh "$(PARTIAL)" $^ --
 PUBLISH = { test -s "$(PARTIAL)" || { echo "$@: the build wrote no data" >&2; exit 1; }; } && mv -f "$(PARTIAL)" "$@"
 
-$(BUILD_DIR)/zx-html.so: $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(HTML_DOCUMENT_HEADERS) $(HTML_DOCUMENT_DEPS) $(wildcard src/ui/html/dom*.h src/ui/css/*.h) $(ZX_HEADERS) Makefile
+$(BUILD_DIR)/zx-html.so: modules/ip/ip.h $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(HTML_DOCUMENT_HEADERS) $(HTML_DOCUMENT_DEPS) $(wildcard src/ui/html/dom*.h src/ui/css/*.h) $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
 	$(STEADY) $(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) -pthread -fPIC -shared $(shell pkg-config --cflags libxml-2.0) \
 	  -o "$(PARTIAL)" $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(shell pkg-config --libs libxml-2.0) -lm -pthread && $(PUBLISH)

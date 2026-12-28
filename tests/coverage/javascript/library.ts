@@ -40,6 +40,7 @@ import { media } from "./media.ts";
 import { viewport } from "./viewport.ts";
 import { transfer } from "./transfer.ts";
 import { realms } from "./realms.ts";
+import { rtcValues } from "./rtc.ts";
 import { performanceObservers, performanceProbes } from "./performance.ts";
 import { oracle } from "../typescript/oracle.ts";
 import { suite } from "../typescript/suite.ts";
@@ -94,6 +95,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   wasmExceptions(probes);
   fileReaders(probes);
   performanceObservers(probes);
+  rtcValues(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

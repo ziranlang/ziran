@@ -29,6 +29,7 @@ import ndk_rawcreate
 import ndk_rawtimers
 import ndk_rawaffinity
 import ndk_rawcpu
+import ndk_lp32locks
 import ndk_rawadvice
 import ndk_rawfds
 import ndk_rawwaits
@@ -39,7 +40,8 @@ PROBES = {'time64': ndk_time64, 'pathparts': ndk_pathparts,
           'rawsignals': ndk_rawsignals, 'rawsockets': ndk_rawsockets,
           'rawconnect': ndk_rawconnect, 'rawcreate': ndk_rawcreate,
           'rawaffinity': ndk_rawaffinity, 'rawtimers': ndk_rawtimers, 'rawcpu': ndk_rawcpu,
-          'rawadvice': ndk_rawadvice, 'rawwaits': ndk_rawwaits, 'rawfds': ndk_rawfds, 'aeabi': ndk_aeabi}
+          'lp32locks': ndk_lp32locks, 'rawadvice': ndk_rawadvice,
+          'rawwaits': ndk_rawwaits, 'rawfds': ndk_rawfds, 'aeabi': ndk_aeabi}
 HEADERS = {ndk_time64: 'time64.h', ndk_pathparts: 'libgen.h'}
 
 

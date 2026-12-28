@@ -65,10 +65,23 @@ function scheduler(kind: unknown, pid: unknown, size: unknown) {
     return [EINVAL];
   }
   try {
-    if (kind === 3) {
+    if (kind === 3 || kind === 11) {
+      if (kind === 11 && pid !== 0) {
+        return [EINVAL];
+      }
       const stat = readFileSync("/proc/thread-self/stat", "utf8");
       const cpu = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[36]);
-      return Number.isInteger(cpu) && cpu >= 0 ? [0, cpu] : [EIO];
+      if (!Number.isInteger(cpu) || cpu < 0) {
+        return [EIO];
+      }
+      if (kind === 3) {
+        return [0, cpu];
+      }
+      // Use the sampled CPU’s topology even if this thread has migrated.
+      const node = readdirSync(`/sys/devices/system/cpu/cpu${cpu}`).find((name) =>
+        /^node[0-9]+$/.test(name)
+      );
+      return node ? [0, cpu, Number(node.slice(4))] : [ENOSYS];
     }
     if (kind !== 4) {
       return [ENOSYS];

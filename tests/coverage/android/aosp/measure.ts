@@ -1,0 +1,157 @@
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { freeze } from "../../freeze.ts";
+
+const here = import.meta.dirname;
+const android = path.dirname(here);
+const root = path.resolve(android, "../../..");
+const [suite, output] = process.argv.slice(2);
+if (!["framework", "libcore"].includes(suite) || !output) {
+  throw Error(
+    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore FILE"
+  );
+}
+const profile = suite === "libcore" ? "android-37.0-source" : "android-37.0";
+const directory = fs.mkdtempSync(path.join(os.tmpdir(), "android-reference-"));
+let sourceRoot = root;
+
+function run(command: string, args: string[], input?: string) {
+  return execFileSync(command, args, {
+    input,
+    cwd: root,
+    timeout: 180000,
+    maxBuffer: 16 << 20,
+    encoding: "utf8",
+    env: { ...process.env, ZIRAN_ROOT: sourceRoot, ZIRAN_JAVA_ENUM_SDK: profile }
+  });
+}
+
+type Probe = { ids: string[]; output: string };
+try {
+  const frozen = freeze("java", root, directory, run, { androidSdk: true });
+  sourceRoot = frozen.sourceRoot;
+  const libcore = suite === "libcore";
+  const inputs = [
+    "aosp/measure.ts",
+    "aosp/reference.py",
+    "run.py",
+    "pin.json",
+    "sleep-host/linkage.py",
+    ...(libcore
+      ? ["aosp/libcore.py", "aosp/orders.py"]
+      : ["PackedColor.java", "ViewSizing.java", "BleConfiguration.java"])
+  ];
+  frozen.addArtifacts(
+    Object.fromEntries(inputs.map((file) => [file, path.join(android, file)]))
+  );
+  const classes = path.join(directory, "classes");
+  const patch = path.join(directory, "patch");
+  const referenceArgs = libcore ? ["--patch-module", `java.base=${patch}`] : [];
+  const result = JSON.parse(
+    run(
+      "python3",
+      ["-B", path.join(here, libcore ? "libcore.py" : "reference.py"), directory],
+      libcore
+        ? JSON.stringify(
+            (await import("../../java/methods.ts")).methods.filter((t) =>
+              /^java\.(time|util|io|math|net|text)\./.test(t.api ?? "")
+            )
+          )
+        : undefined
+    )
+  );
+  const probes: Record<string, Probe> = result.probes;
+  for (const folder of libcore ? [classes, patch] : [classes]) {
+    const files = fs
+      .readdirSync(folder, { recursive: true, encoding: "utf8" })
+      .filter((file) => file.endsWith(".class"))
+      .sort();
+    frozen.addArtifacts(
+      Object.fromEntries(
+        files.map((file) => [
+          path.relative(directory, path.join(folder, file)),
+          path.join(folder, file)
+        ])
+      )
+    );
+  }
+  const ids = Object.values(probes).flatMap((probe) => probe.ids);
+  if (!ids.length || new Set(ids).size !== ids.length) {
+    throw Error("Empty or duplicate reference IDs");
+  }
+  const batches = Object.entries(probes).map(([name, probe]) => {
+    const source = path.join(libcore ? directory : android, `${name}.java`);
+    const image = path.join(directory, `${name}.zx`);
+    run(frozen.compiler, ["source", source, "-o", image]);
+    // The shared linker reuses its output path for each batch.
+    const binary = path.join(directory, `${name}.native`);
+    fs.renameSync(frozen.native(image), binary);
+    frozen.addArtifacts({
+      [`${name}.zx`]: image,
+      [`${name}.native`]: binary,
+      ...(libcore ? { [`${name}.java`]: source } : {})
+    });
+    const targets = Object.entries({
+      reference: () => run("java", [...referenceArgs, "-cp", classes, name]),
+      zx: () => run(frozen.runner, [image]),
+      portable: () => run(process.execPath, [frozen.worker, image]),
+      native: () => run(binary, [])
+    });
+    return { name, probe, targets };
+  });
+  frozen.verifyInputs();
+  const samples: Record<string, Record<string, number[]>> = {};
+  for (const { name, probe, targets } of batches) {
+    const timings: Record<string, number[]> = {};
+    for (let round = 0; round <= 9; round++) {
+      for (const [backend, execute] of targets) {
+        const start = process.hrtime.bigint();
+        const actual = execute();
+        const elapsed = Number(process.hrtime.bigint() - start);
+        if (actual !== probe.output) {
+          const lines = actual.split("\n");
+          const line = probe.output.split("\n").findIndex((s, i) => lines[i] !== s);
+          throw Error(
+            `${name} ${backend} differs at line ${line + 1} ${libcore ? probe.ids[line] : ""}`
+          );
+        }
+        if (round) {
+          (timings[backend] ??= []).push(elapsed);
+        }
+      }
+      targets.push(targets.shift()!);
+    }
+    samples[name] = timings;
+    console.log(`${name} matched ${probe.ids.length} SDK IDs on all four executors`);
+  }
+  const { capture, ...measurement } = frozen.finish(
+    batches.map(({ probe }) => probe.output)
+  );
+  const report = {
+    suite,
+    profile,
+    host: `${os.platform()} ${os.release()} ${os.arch()}`,
+    java: run("java", ["--version"]).trim(),
+    verified: ids.length,
+    ...result,
+    ...measurement,
+    warmups: 1,
+    samples_ns: samples,
+    median_ns: Object.fromEntries(
+      Object.entries(samples).map(([name, targets]) => [
+        name,
+        Object.fromEntries(
+          Object.entries(targets).map(([backend, times]) => [
+            backend,
+            [...times].sort((a, b) => a - b)[4]
+          ])
+        )
+      ])
+    )
+  };
+  fs.writeFileSync(output, JSON.stringify(report, null, 2) + "\n");
+} finally {
+  fs.rmSync(directory, { recursive: true, force: true });
+}

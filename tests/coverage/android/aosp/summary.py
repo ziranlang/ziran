@@ -1,0 +1,85 @@
+"""Validate independent SDK captures and count their union without publishing it."""
+from collections import Counter
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+from statistics import median
+import sys
+
+import reference
+
+ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(ROOT / 'scripts'))
+import site_android
+from coverage_shards import encode
+
+
+def check(report, inventory, suite):
+    profiles = {'framework': 'android-37.0', 'libcore': 'android-37.0-source'}
+    if (report['suite'] != suite or report['profile'] != profiles[suite] or
+            report['source_sha256'] != reference.SHA256 or report['warmups'] != 1 or
+            report['sdk_sha256'] != reference.sdk.load_pin()['sha256'] or
+            not all(report[key] is True for key in ('artifacts_stable', 'imports_stable',
+                                                   'validated_before_and_after_freeze'))):
+        raise ValueError('Invalid SDK capture or reference pin')
+    probes = report['probes']
+    if not probes or set(probes) != set(report['samples_ns']) or set(probes) != set(report['median_ns']):
+        raise ValueError('Incomplete batch evidence')
+    if suite == 'framework' and set(probes) != set(reference.PROBES):
+        raise ValueError('Unexpected framework probes')
+    ids = set()
+    artifacts = report['artifacts']
+    required = {'compiler', 'runner', 'worker', 'native_runtime', 'aosp/measure.ts', 'aosp/reference.py'}
+    if suite == 'libcore':
+        required.update(('aosp/libcore.py', 'aosp/orders.py'))
+    for name, probe in probes.items():
+        keys = probe['ids']
+        count, lines = reference.PROBES[name] if suite == 'framework' else (len(keys), len(keys))
+        if not keys or len(keys) != count or len(probe['output'].splitlines()) != lines:
+            raise ValueError(f'Invalid output count for {name}')
+        required.update((name + '.java', name + '.zx', name + '.native', 'classes/' + name + '.class'))
+        for key in keys:
+            owner = key.split('#')[0]
+            if key not in inventory or key in ids or owner.startswith('android/') != (suite == 'framework'):
+                raise ValueError(f'Unexpected or duplicate SDK ID {key}')
+            ids.add(key)
+            required.add(('patch/' if suite == 'libcore' else 'classes/') + owner + '.class')
+        samples = report['samples_ns'][name]
+        if (set(samples) != set(site_android.EXECUTORS) or
+                any(len(values) != 9 or any(type(n) is not int or n <= 0 for n in values)
+                    for values in samples.values()) or
+                report['median_ns'][name] != {k: median(v) for k, v in samples.items()}):
+            raise ValueError(f'Invalid timing samples for {name}')
+    hashes = [artifacts.get(key, '') for key in required]
+    hashes.extend([report['capture_sha256'], report['frozen_imports_sha256']])
+    if any(not re.fullmatch('[0-9a-f]{64}', digest) for digest in hashes):
+        raise ValueError('Missing measurement hashes')
+    expected = sha256(encode([probe['output'] for probe in probes.values()])).hexdigest()
+    if artifacts['reference'] != expected or len(ids) != report['verified']:
+        raise ValueError('Reference or ID count mismatch')
+    return ids
+
+
+def summary(paths):
+    base = site_android.read_report()
+    site_android.benchmark_table(base, json.loads(site_android.BENCHMARK.read_text()))
+    inventory = {row['id']: row['kind'] for row in base['results']}
+    passed = {row['id'] for row in base['results'] if row['status'] == 'pass'}
+    captures = {'sdk': dict(count=len(passed), sha256=base['measurement']['capture_sha256'])}
+    for path in paths:
+        report = json.loads(path.read_text())
+        suite = report['suite']
+        if suite in captures:
+            raise ValueError(f'Repeated capture {suite}')
+        ids = check(report, inventory, suite)
+        captures[suite] = dict(count=len(ids), additional=len(ids - passed),
+                               kinds=Counter(inventory[key] for key in ids), sha256=report['capture_sha256'])
+        passed.update(ids)
+    goal = (len(inventory) + 1) // 2
+    return dict(captures=captures, distinct=len(passed), total=len(inventory),
+                percent=round(100 * len(passed) / len(inventory), 3), remaining_to_half=max(0, goal - len(passed)))
+
+
+if __name__ == '__main__':
+    print(json.dumps(summary(map(Path, sys.argv[1:])), indent=2))

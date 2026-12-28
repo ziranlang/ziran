@@ -1,0 +1,240 @@
+{
+  "suite": "framework",
+  "profile": "android-37.0",
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "java": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "verified": 18,
+  "source_sha256": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+  "sdk_sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "probes": {
+    "PackedColor": {
+      "ids": [
+        "android/graphics/Color#alpha(I)I",
+        "android/graphics/Color#argb(IIII)I",
+        "android/graphics/Color#blue(I)I",
+        "android/graphics/Color#green(I)I",
+        "android/graphics/Color#red(I)I",
+        "android/graphics/Color#rgb(III)I"
+      ],
+      "output": "0\n-16777216\n0\n0\n0\n0\n-1\n-1\n255\n255\n255\n255\n-2147352961\n-16646529\n128\n1\n254\n127\n2144080213\n-3403435\n127\n204\n17\n85\n16909312\n-16645120\n1\n2\n4\n0\n-130300\n-130300\n255\n254\n3\n4\n-764\n-764\n255\n255\n253\n4\n-4\n-4\n255\n255\n255\n252\n269554195\n-15396117\n231\n"
+    },
+    "ViewSizing": {
+      "ids": [
+        "android/view/View#combineMeasuredStates(II)I",
+        "android/view/View#getDefaultSize(II)I",
+        "android/view/View#resolveSize(II)I",
+        "android/view/View#resolveSizeAndState(III)I",
+        "android/view/View$MeasureSpec#getMode(I)I",
+        "android/view/View$MeasureSpec#getSize(I)I",
+        "android/view/View$MeasureSpec#makeMeasureSpec(II)I",
+        "android/view/View$MeasureSpec#toString(I)Ljava/lang/String;"
+      ],
+      "output": "-2147483600\nMeasureSpec: AT_MOST 48\n48\n-2147483648\n48\n48\n16777264\n16777472\n-2147483600\nMeasureSpec: AT_MOST 48\n48\n-2147483648\n48\n24\n33554456\n50331912\n-2147483600\nMeasureSpec: AT_MOST 48\n48\n-2147483648\n48\n48\n-2147483600\n-2130706176\n1073741924\nMeasureSpec: EXACTLY 100\n100\n1073741824\n100\n100\n335544420\n352321792\n24\nMeasureSpec: UNSPECIFIED 24\n96\n0\n24\n96\n-16777120\n-1\n1073741824\nMeasureSpec: EXACTLY 0\n0\n1073741824\n0\n0\n0\n16777472\n-1\nMeasureSpec: -1073741824 1073741823\n-1\n-1073741824\n1073741823\n16777215\n-1\n-1\n1073741859\nMeasureSpec: EXACTLY 35\n35\n1073741824\n35\n35\n301989923\n322197368\n3\n5\n8\n"
+    },
+    "BleConfiguration": {
+      "ids": [
+        "android/bluetooth/BluetoothAdapter#checkBluetoothAddress(Ljava/lang/String;)Z",
+        "android/bluetooth/BluetoothGattDescriptor#DISABLE_NOTIFICATION_VALUE:[B",
+        "android/bluetooth/BluetoothGattDescriptor#ENABLE_INDICATION_VALUE:[B",
+        "android/bluetooth/BluetoothGattDescriptor#ENABLE_NOTIFICATION_VALUE:[B"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+    }
+  },
+  "frozen_imports_sha256": "b3c8db52eb5d17932a6cf55eaa331757ee9ba6f7db5803967944833297c6ee61",
+  "capture_sha256": "bf289e6afc403c55b52f8a449e7e9b19504550496509c796ab455a7f563017b8",
+  "artifacts": {
+    "compiler": "7da7a1238ed865f69326771e80064f266ebacaf59588e78c26a437b8224d369c",
+    "runner": "f27c7eaa71f9b3bafa5676bf215cf50820c98daeab6dca6c2e7afac6fd858378",
+    "worker": "dfbca0be6853ef30bf659aa3b0450a1c217071fa31a5a7ae6150acf230db66c8",
+    "native_runtime": "8ddad77b3e3c7636fecb941bfff3dbd7994ceeffe6348403439fc0a6cb1bc4ba",
+    "native_headers": "57d5b710a7ae321a191b07f46c52c2c2e2c4dbbd56476d532d8f5c5e60bf9806",
+    "aosp/measure.ts": "684d76ccfa8b8f366fc44dc1396b86e69de2d692d8067d8ab1adef7a303fda45",
+    "aosp/reference.py": "a483d5973710e7a2250d365dd41b0e26039661ec21d31cb7ad30b0f297b0edfe",
+    "run.py": "d1c63e8c87e89ee44630c48d9b8ef23372607b6574c68e7d193ab89ed7c4ca8e",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "sleep-host/linkage.py": "d1a5d69c057593f63046fa738da82505c740caf4a1875aac05f7b388f4f466a0",
+    "PackedColor.java": "353f5b8babb99e51dc25e44d7e8e336e635dfe746ec87a9019ad40e24420ebd1",
+    "ViewSizing.java": "31b3d5c958f906ef0d0b205bb98b4dfc461ab199caea7bc231548b345cb72519",
+    "BleConfiguration.java": "5c43940cb4cf3f9c61a4785db74a898ec74bbbe13ac8918e4d507d0294a9c7a9",
+    "classes/BleConfiguration.class": "6c6b38d361ac7864cce4cae93a774102b50b442fbc33f6cdeafa44cfcd7883c9",
+    "classes/PackedColor.class": "c02cb914deed9d032d2e6643a7f4027a3f088e045dd0c1c45581afbc07501176",
+    "classes/ViewSizing.class": "8287619668f68f08aa92dda21f1db3db63745093318a5a3afd4dfd178ca8e147",
+    "classes/android/bluetooth/BluetoothAdapter.class": "6d03dcab3226de8cf22642ef0c9e53b8c995ce6118a3e79d64ab0c09d2c65636",
+    "classes/android/bluetooth/BluetoothGattDescriptor.class": "4742ca932bc42c4ae49ab1dd72a5f91763d07f8573ff48dec3bff86aac91a24a",
+    "classes/android/graphics/Color.class": "b1949d052096ce8cf233b13ca7d3137cca3bb4b8ba01c1702c7c144ebf816834",
+    "classes/android/view/View$MeasureSpec.class": "ccbdab1c8668d70d7e0b3a790e4ded8f119bfdabd6ea669f8b60109979513d53",
+    "classes/android/view/View.class": "b33cf0cd3076a99f6ed3938c7ff9e8911b423e55b7f878f3ff4cece3b2f46bad",
+    "PackedColor.zx": "65080ac3ba4a963997523ea37000ba463a2807588a1b5240938f83becdee08d6",
+    "PackedColor.native": "d5ff74f45fc41abeeb8f26ff7f7ec1998c2f1ff75ec796bd9161cd2461495040",
+    "ViewSizing.zx": "2a4625abfb8d48ee3c4deb42c39f2563a9537ae16025091bde8fc9d06a9039b4",
+    "ViewSizing.native": "a1808d7f3c62eb8e2f4cb066928993c8d98c468480dedfc747f1102f216d61d9",
+    "BleConfiguration.zx": "699430b5517ef29d14465d298f28552aedf30c99f25e446db477a9acd0c125b6",
+    "BleConfiguration.native": "41593e86b1925347c6afc65cb4653344c83f6caa84930dbe6e28f5a1080f451f",
+    "reference": "66cad5f93ed965ca1d4281dfee72e38d2d8ae530fb86cc1da7f5521896476ff6"
+  },
+  "validated_before_and_after_freeze": true,
+  "artifacts_stable": true,
+  "imports_stable": true,
+  "warmups": 1,
+  "samples_ns": {
+    "PackedColor": {
+      "zx": [
+        1830574,
+        2432145,
+        2289615,
+        2507185,
+        2532915,
+        2296685,
+        2265025,
+        2384165,
+        2680706
+      ],
+      "portable": [
+        43323041,
+        40589345,
+        38900541,
+        39466061,
+        39045443,
+        40675185,
+        39210702,
+        38597991,
+        38962280
+      ],
+      "native": [
+        2664915,
+        2557696,
+        1593964,
+        2748026,
+        2518185,
+        2360865,
+        2087904,
+        2190855,
+        2422945
+      ],
+      "reference": [
+        29215891,
+        17945536,
+        16310304,
+        16950516,
+        17369206,
+        16877046,
+        16874624,
+        17704767,
+        17618998
+      ]
+    },
+    "ViewSizing": {
+      "zx": [
+        1607584,
+        2375466,
+        1798074,
+        3608988,
+        1660074,
+        1996854,
+        2667725,
+        1914384,
+        1998834
+      ],
+      "portable": [
+        39218773,
+        40662706,
+        37328979,
+        41692708,
+        42542579,
+        41034205,
+        42265618,
+        39033482,
+        37350777
+      ],
+      "native": [
+        2226244,
+        2620265,
+        1509803,
+        2257724,
+        2734326,
+        2338326,
+        1540723,
+        2566816,
+        1845254
+      ],
+      "reference": [
+        25977674,
+        17243105,
+        17308755,
+        20292231,
+        18050617,
+        17497446,
+        18133109,
+        18532619,
+        17629597
+      ]
+    },
+    "BleConfiguration": {
+      "zx": [
+        3304697,
+        1735683,
+        2086474,
+        2752715,
+        2111214,
+        2923936,
+        2004184,
+        2323675,
+        2069754
+      ],
+      "portable": [
+        43105760,
+        40220644,
+        40929645,
+        46565588,
+        40757455,
+        39057390,
+        40323813,
+        50715506,
+        41327556
+      ],
+      "native": [
+        2887096,
+        2520415,
+        2248355,
+        2393325,
+        2154605,
+        2317685,
+        2394685,
+        2896606,
+        2368205
+      ],
+      "reference": [
+        15893374,
+        16647075,
+        17009006,
+        17748388,
+        17742578,
+        16921576,
+        17446567,
+        17764538,
+        20629613
+      ]
+    }
+  },
+  "median_ns": {
+    "PackedColor": {
+      "zx": 2384165,
+      "portable": 39210702,
+      "native": 2422945,
+      "reference": 17369206
+    },
+    "ViewSizing": {
+      "zx": 1996854,
+      "portable": 40662706,
+      "native": 2257724,
+      "reference": 18050617
+    },
+    "BleConfiguration": {
+      "zx": 2111214,
+      "portable": 40929645,
+      "native": 2393325,
+      "reference": 17446567
+    }
+  }
+}

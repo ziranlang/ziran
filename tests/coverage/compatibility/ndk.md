@@ -1071,7 +1071,7 @@ no timings or coverage.
 
 ## Heap accounting references
 
-`python3 -B tests/coverage/compatibility/ndk_heap.py` runs 16 checks for
+`python3 -B tests/coverage/compatibility/ndk_heap.py` runs 22 checks for
 `malloc_usable_size`, `mallinfo`, `malloc_info` and `mallopt` in the pinned
 static Bionic allocator. The checks compare exact requested sizes, live
 and mapped byte changes and Scudo XML counts through resize and release.
@@ -1080,6 +1080,13 @@ a purge and queries page residency with `mincore`. At least one released
 page must leave memory and all eight retained blocks must stay intact.
 Both x86 references passed. ARMv7 was linked only. ZX compilation stops
 at `malloc_info`. No timings or coverage credit are recorded.
+
+`python3 -B tests/coverage/compatibility/ndk_usable.py` isolates all 16
+`malloc_usable_size` checks from that reference program. They cover zero
+lengths, aligned storage, exact sizes after shrinking or growing, independent
+allocations in one size class and preservation of the original allocation
+after `reallocarray` rejects an overflow. Both x86 references passed and
+ARMv7 linked. The reference program alone earns no coverage credit.
 
 ## Page protection and locking
 

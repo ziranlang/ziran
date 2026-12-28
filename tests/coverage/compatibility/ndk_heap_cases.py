@@ -1,8 +1,10 @@
 """Compare live allocation sizes, heap movement, XML counts and page release."""
 
+import ndk_usable_cases
+
 
 def declarations():
-    yield '#include <malloc.h>'
+    yield from ndk_usable_cases.declarations()
     yield '#include <stdint.h>'
     yield '#include <sys/mman.h>'
     yield '#include <unistd.h>'
@@ -66,22 +68,7 @@ def declarations():
 
 
 def checks():
-    yield 'malloc_usable_size', 'null pointer', 'ok = malloc_usable_size(NULL) == 0;'
-    for expr, size in [('malloc(0)', 0), ('malloc(1)', 1), ('malloc(129)', 129),
-                       ('calloc(13, 19)', 247), ('memalign(64, 261)', 261),
-                       ('malloc(1048577)', 1048577)]:
-        yield 'malloc_usable_size', expr, f'''
-            void *p = {expr};
-            ok = p && malloc_usable_size(p) == {size};
-            free(p);'''
-    for size in (13, 83, 16385):
-        yield 'malloc_usable_size', f'resize from 79 to {size} bytes', f'''
-            unsigned char *p = malloc(79);
-            if (!p) abort();
-            memset(p, 39, 79);
-            p = realloc(p, {size});
-            ok = p && malloc_usable_size(p) == {size} && p[0] == 39 && p[{min(79, size) - 1}] == 39;
-            free(p);'''
+    yield from ndk_usable_cases.checks()
     yield 'mallinfo', 'large mapping increases live and mapped bytes then releases both', '''
         size_t n = 1048577;
         struct mallinfo base = mallinfo();

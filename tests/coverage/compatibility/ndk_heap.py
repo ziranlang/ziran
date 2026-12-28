@@ -2,9 +2,10 @@
 
 import ndk_heap_cases
 import ndk_io
+import ndk_usable_cases
 
 SUITES = (ndk_heap_cases,)
-INPUTS = (*SUITES, ndk_io)
+INPUTS = (*SUITES, ndk_io, ndk_usable_cases)
 LIBRARIES = {}
 
 

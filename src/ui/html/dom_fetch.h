@@ -863,13 +863,13 @@ static void script_connected(ZxRuntime *r, Node *script) {
   }
   if (type && !strcasecmp(type, "speculationrules")) {
     script->script_started = 1;
-    speculation_rules(r, document_base(r, doc), text_content(r, script));
+    speculation_rules(r, document_base(r, doc), descendant_text(r, script, CHILD_TEXT));
     return;
   }
   if (type && !strcasecmp(type, "importmap")) {
     script->script_started = 1;
     if (attribute(script, "src") ||
-        !register_import_map(r, doc, text_content(r, script))) {
+        !register_import_map(r, doc, descendant_text(r, script, CHILD_TEXT))) {
       fire_event(r, script, "onerror", 0, 0);
     }
     return;
@@ -879,8 +879,8 @@ static void script_connected(ZxRuntime *r, Node *script) {
     return;
   }
   const char *src = attribute(script, "src");
-  ZxValue source =
-      src ? script_source(r, zx_utf8(r, src), module) : text_content(r, script);
+  ZxValue source = src ? script_source(r, zx_utf8(r, src), module)
+                       : descendant_text(r, script, CHILD_TEXT);
   if (!src && (source.type != ZX_STRING || !source.heap->length)) {
     return;
   }

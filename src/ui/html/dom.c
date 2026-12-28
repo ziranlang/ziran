@@ -56,7 +56,7 @@ struct Node {
   size_t index;
   int closed, isolated, plain_text, windows_1252, initial_blank, inherited_standards;
   int writing_script;
-  int script_started, separate_group, opaque_origin;
+  int script_started, force_async, separate_group, opaque_origin;
   int sheet_disabled, require_corp;
   ZxValue linked_css, sheet, adopted;
   HtmlDocument *attr_store;
@@ -338,8 +338,13 @@ static Node *following(Node *root, Node *node) {
   return first(node) ? first(node) : after_subtree(root, node);
 }
 
-static Node *next_text_node(Node *root, Node *node, int skip_scripts) {
-  if (skip_scripts && node->html.type == HTML_ELEMENT &&
+typedef enum { DESCENDANT_TEXT, OPTION_TEXT, CHILD_TEXT } TextScope;
+
+static Node *next_text_node(Node *root, Node *node, TextScope scope) {
+  if (scope == CHILD_TEXT) {
+    return next(node);
+  }
+  if (scope == OPTION_TEXT && node->html.type == HTML_ELEMENT &&
       (node->html.ns == HTML_NS_HTML || node->html.ns == HTML_NS_SVG) &&
       !strcmp(node->html.name, "script")) {
     return after_subtree(root, node);
@@ -353,13 +358,12 @@ static int has_data(Node *node) {
          node->html.type == HTML_PROCESSING_INSTRUCTION;
 }
 
-static ZxValue descendant_text(ZxRuntime *r, Node *root, int skip_scripts) {
+static ZxValue descendant_text(ZxRuntime *r, Node *root, TextScope scope) {
   if (has_data(root)) {
     return zx_utf8_bytes(r, root->html.data, root->html.data_length);
   }
   size_t length = 0;
-  for (Node *node = first(root); node;
-       node = next_text_node(root, node, skip_scripts)) {
+  for (Node *node = first(root); node; node = next_text_node(root, node, scope)) {
     if (node->html.type == HTML_TEXT) {
       if (node->html.data_length > SIZE_MAX - length) {
         zx_error("text content too large");
@@ -375,8 +379,7 @@ static ZxValue descendant_text(ZxRuntime *r, Node *root, int skip_scripts) {
     zx_error("out of memory");
   }
   size_t at = 0;
-  for (Node *node = first(root); node;
-       node = next_text_node(root, node, skip_scripts)) {
+  for (Node *node = first(root); node; node = next_text_node(root, node, scope)) {
     if (node->html.type == HTML_TEXT) {
       memcpy(bytes + at, node->html.data, node->html.data_length);
       at += node->html.data_length;
@@ -388,7 +391,7 @@ static ZxValue descendant_text(ZxRuntime *r, Node *root, int skip_scripts) {
 }
 
 static ZxValue text_content(ZxRuntime *r, Node *root) {
-  return descendant_text(r, root, 0);
+  return descendant_text(r, root, DESCENDANT_TEXT);
 }
 
 static void push(ZxRuntime *, ZxValue, ZxValue);
@@ -500,6 +503,8 @@ static Node *element_named(ZxRuntime *r, ZxValue value, int html) {
     }
   }
   node->html.name = node->name;
+  /* Parser-created scripts start with force async unset. */
+  node->force_async = html && !strcmp(node->name, "script");
   if (html && !strcmp(node->name, "template")) {
     Node *fragment = allocate_node(r, HTML_DOCUMENT_FRAGMENT);
     node->content = fragment->self;
@@ -546,6 +551,8 @@ static Node *element_in_space(ZxRuntime *r, ZxValue space, ZxValue name) {
     node->html.ns = HTML_NS_MATH;
   } else if (!node->uri || strcmp(node->uri, "http://www.w3.org/1999/xhtml")) {
     node->xml = 1;
+  } else {
+    node->force_async = !strcmp(node->name, "script");
   }
   return node;
 }
@@ -620,6 +627,15 @@ static ZxValue dom_named_error(ZxRuntime *r, const char *name, ZxValue text) {
   ZxValue error = zx_call(r, zx_builtin(r, ZX_BUILTIN_ERROR), &text, 1);
   put(r, error, "name", zx_utf8(r, name));
   return error;
+}
+
+/* DOM syntax errors have a legacy code and a different prototype from the
+ * language's SyntaxError. */
+static _Noreturn void dom_exception_code(ZxRuntime *r, const char *name, int code,
+                                         const char *message) {
+  ZxValue error = dom_named_error(r, name, zx_utf8(r, message));
+  put(r, error, "code", zx_number(code));
+  zx_throw(r, error);
 }
 
 /* An error of the language, or with another name one like a DOMException. */
@@ -728,6 +744,7 @@ static Node *clone_tree(ZxRuntime *r, Node *source, int deep) {
   /* The texts of a parsed node belong to its storage, which the copy keeps too. */
   copy->html.name = source->html.name;
   copy->html.ns = source->html.ns;
+  copy->force_async = !copy->xml && element_in(copy, "script");
   copy->html.public_id = source->html.public_id;
   copy->html.system_id = source->html.system_id;
   copy->html.data = source->html.data;
@@ -1089,8 +1106,14 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
                       : html->type == HTML_DOCUMENT_FRAGMENT ? "#document-fragment"
                                                              : html->name);
   }
+  if (!strcmp(name, "async") && element_in(node, "script")) {
+    return zx_boolean(node->force_async || attribute(node, "async") != NULL);
+  }
+  if (!strcmp(name, "text") && element_in(node, "script title")) {
+    return descendant_text(r, node, CHILD_TEXT);
+  }
   if (!strcmp(name, "textContent") ||
-      (element_in(node, "script") && !strcmp(name, "text"))) {
+      (!strcmp(name, "text") && element_in(node, "a"))) {
     return html->type == HTML_DOCUMENT || html->type == HTML_DOCTYPE
                ? zx_null()
                : text_content(r, node);
@@ -1190,6 +1213,12 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
                   name)) ||
         (element_in(node, "base link") && !strcmp(name, "href"))) {
       return link_part(r, node, name);
+    }
+    const char *resource = legacy_resource_attribute(node, name);
+    if (resource) {
+      const char *raw = attribute(node, resource);
+      return raw && !element_in(node, "body") ? element_url(r, node, raw)
+                                              : zx_utf8(r, raw ? raw : "");
     }
     if (token_in("insertAdjacentHTML focus blur click", name)) {
       return method(r, node, key);
@@ -1337,6 +1366,14 @@ static int reflect_value(ZxRuntime *r, Node *node, const char *name, ZxValue val
   if (!strcmp(name, "hidden") && !zx_same_value(value, zx_utf8(r, "until-found"))) {
     none = !on;
     value = zx_utf8(r, "");
+  } else if (!strcmp(name, "contentEditable")) {
+    value = zx_text_case(r, zx_text(r, value), 0);
+    none = zx_same_value(value, zx_utf8(r, "inherit"));
+    if (!none && !zx_same_value(value, zx_utf8(r, "true")) &&
+        !zx_same_value(value, zx_utf8(r, "false")) &&
+        !zx_same_value(value, zx_utf8(r, "plaintext-only"))) {
+      dom_exception_code(r, "SyntaxError", 12, "Invalid contentEditable value");
+    }
   } else if (token_in("draggable spellcheck", name)) {
     value = zx_utf8(r, on ? "true" : "false");
   } else if (!strcmp(name, "translate")) {
@@ -1445,7 +1482,10 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     set_select(r, node, name, args[2]);
   } else if (element_in(node, "option") && token_in("label value", name)) {
     write_attribute(r, node, name, args[2], 0);
-  } else if (element_in(node, "option") && !strcmp(name, "text")) {
+  } else if (!strcmp(name, "async") && element_in(node, "script")) {
+    node->force_async = 0;
+    write_attribute(r, node, "async", zx_utf8(r, ""), !zx_truth(args[2]));
+  } else if (!strcmp(name, "text") && element_in(node, "option a title script")) {
     replace_content(r, node, zx_text(r, args[2]), 0);
   } else if (!strcmp(name, "checked") && element_in(node, "input")) {
     set_checked(node, zx_truth(args[2]));
@@ -1458,8 +1498,7 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
              (!strcmp(name, "textContent") &&
               (node->html.type == HTML_DOCUMENT || node->html.type == HTML_DOCTYPE))) {
     return zx_void(); /* Nodes without a value take none. */
-  } else if (!strcmp(name, "innerHTML") || !strcmp(name, "textContent") ||
-             (element_in(node, "script") && !strcmp(name, "text"))) {
+  } else if (!strcmp(name, "innerHTML") || !strcmp(name, "textContent")) {
     replace_content(r, node, args[2], !strcmp(name, "innerHTML"));
     if (!strcmp(name, "innerHTML")) {
       update_images(r, node);
@@ -1490,6 +1529,9 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else {
     int boolean = 0;
     const char *attr = html_reflection_attribute(&node->html, name, &boolean);
+    if (!attr) {
+      attr = legacy_resource_attribute(node, name);
+    }
     if (!attr && reflect_value(r, node, name, args[2])) {
       return zx_void();
     }

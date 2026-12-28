@@ -114,7 +114,8 @@ static ZxValue collapsed_text(ZxRuntime *r, Node *node) {
   if (!node) {
     return zx_utf8(r, "");
   }
-  ZxValue text = descendant_text(r, node, element_in(node, "option"));
+  ZxValue text = descendant_text(
+      r, node, element_in(node, "option") ? OPTION_TEXT : DESCENDANT_TEXT);
   size_t n = 0;
   int gap = 0;
   uint16_t *units = malloc((text.heap->length + 1) * sizeof *units);

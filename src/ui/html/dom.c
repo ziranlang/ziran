@@ -1257,6 +1257,18 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     if (words >= 0) {
       return token_list(r, node, words);
     }
+    if (element_in(node, "table")) {
+      if (token_in("caption tHead tFoot", name)) {
+        return handle(table_child(node, table_part(name)));
+      }
+      if (!strcmp(name, "tBodies")) {
+        return collection(r, node, TABLE_BODIES);
+      }
+    }
+    if ((element_in(node, "tr") && token_in("rowIndex sectionRowIndex", name)) ||
+        (element_in(node, "td th") && !strcmp(name, "cellIndex"))) {
+      return table_position(r, node, name);
+    }
     ZxValue control = read_control(r, node, name);
     if (control.type != ZX_VOID) {
       return control;
@@ -1358,6 +1370,8 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (count == 2) {
     result = read_node(r, node, name, args[1]);
+  } else if (element_in(node, "table") && token_in("caption tHead tFoot", name)) {
+    set_table_part(r, node, name, args[2]);
   } else if (element_in(node, "canvas") && token_in("width height", name)) {
     write_attribute(r, node, name, args[2], 0);
   } else if (node->html.type == HTML_DOCUMENT &&

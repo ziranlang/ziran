@@ -58,20 +58,14 @@ static ZxValue range_rects(ZxRuntime *r, Boundary a, Boundary b, int mode) {
   return value;
 }
 
-/* The legacy Range API takes optional signed WebIDL longs. */
-static double range_coordinate(ZxRuntime *r, ZxValue value) {
-  double n = collection_index(r, value);
-  return n >= 2147483648.0 ? n - 4294967296.0 : n;
-}
-
 static ZxValue caret_from_point(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                 size_t count) {
   Node *doc = unwrap(fn.heap->items[0]);
   int range = zx_truth(fn.heap->items[1]);
   double x, y;
   if (range) {
-    x = count ? range_coordinate(r, args[0]) : 0;
-    y = count > 1 ? range_coordinate(r, args[1]) : 0;
+    x = count ? signed_long(r, args[0]) : 0;
+    y = count > 1 ? signed_long(r, args[1]) : 0;
   } else {
     const char *name = "caretPositionFromPoint";
     need_arguments(r, "Document", name, count, 2);

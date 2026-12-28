@@ -26,6 +26,13 @@ static ZxValue health(ZxRuntime *r, void *state, ZxValue request) {
       result = NULL;
     } else if (strstr(s, "getGrantedPermissions") && cancelled) {
       result = "{\"value\":[\"android.permission.health.READ_SLEEP\"]}";
+    } else if (strstr(s, "readRecords") && strstr(s, "\"start\":8000000") &&
+               strstr(s, "\"end\":2600000000")) {
+      result = "{\"value\":{\"records\":[{\"startTime\":900000000,\"endTime\":"
+               "910000000}],\"pageToken\":null}}";
+    } else if (strstr(s, "insertRecords") && strstr(s, "sleep-2000000000") &&
+               strstr(s, "\"endTime\":2100000000")) {
+      result = "{\"value\":{\"recordIdsList\":[\"exported\"]}}";
     } else if (strstr(s, "readRecords") && strstr(s, "\"start\":1000") &&
                strstr(s, "\"end\":9000")) {
       if (strstr(s, "HeartRateRecord")) {

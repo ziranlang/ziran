@@ -1,5 +1,6 @@
 """Run a portable Kotlin image with a deterministic asynchronous Health Connect host."""
 import os
+import sys
 from pathlib import Path
 import subprocess
 import tempfile
@@ -23,3 +24,9 @@ with tempfile.TemporaryDirectory() as temp:
     result = run(runner, image, stdout=subprocess.PIPE, text=True)
     assert result.stdout == '3\n2\n2\ntrue\nwatch\n2000\nphone\n63\ninserted\nnext\ndenied\n', result.stdout
     print('PASS Health Connect')
+    if len(sys.argv) > 1:
+        sync = Path(sys.argv[1]).resolve() / 'src/main/java/xyz/waozi/sleep/HealthSync.kt'
+        run('build/ziran-compile', 'source', HERE / 'Sync.kt', sync, '-o', image)
+        result = run(runner, image, stdout=subprocess.PIPE, text=True)
+        assert result.stdout == '900000000\nImported 1 · Exported 1\n', result.stdout
+        print('PASS production HealthSync.kt')

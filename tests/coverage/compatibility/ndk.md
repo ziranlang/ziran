@@ -1031,6 +1031,17 @@ address format does not establish dynamic symbol or source line resolution.
 Both x86 references passed all 13 checks. ARMv7 linked only. The ZX compiler
 lacks `execinfo.h`, so these checks contribute no timings or coverage.
 
+`python3 -B tests/coverage/compatibility/ndk_unwind.py` exercises nine
+unwinder functions in the pinned `libunwind.a`. It checks the stop code and
+visitor count at depths 1, 3 and 9, compares instruction pointers and region
+starts with live recursive calls, and checks frame addresses, enclosing
+functions and the absence of exception tables in plain C frames. A foreign
+exception must return unhandled and invoke its cleanup exactly once on deletion.
+The ARMv7 object must reference the exported `_Unwind_GetIP` even though the
+header also provides an inline implementation. Both x86 ABIs passed 23 checks
+each. ARMv7 linked only. ZX lacks `unwind.h`, so these reference checks add
+no timings or coverage.
+
 ## Heap accounting references
 
 `python3 -B tests/coverage/compatibility/ndk_heap.py` runs 16 checks for

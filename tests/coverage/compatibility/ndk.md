@@ -1772,10 +1772,12 @@ reference and comparison. Only paired, timed results qualify for coverage.
 
 `python3 -B tests/coverage/compatibility/ndk_sharedmem_reference.py` checks
 ARMv7 linkage for three [shared memory functions](https://developer.android.com/ndk/reference/group/memory).
-The 17 checks cover zero fill, distinct simultaneous views of the same bytes,
+The 20 checks cover zero fill, distinct simultaneous views of the same bytes,
 independence of equal names, exact lengths, duplicate descriptors and mapping
-lifetime. Removing write permission must block new writers through either
-descriptor while preserving an existing writable mapping. JNI transfer and
+lifetime. Bulk writes cross a page boundary into an offset view. Private writes
+must leave shared bytes intact. Removing write permission must block new writers
+through either descriptor and prevent `mprotect` from upgrading new views while
+preserving an existing writable mapping. JNI transfer and
 cross-process sharing remain outside the probe.
 
 Use `sharedmem` with the same system library driver as `looper`. A successful

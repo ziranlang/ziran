@@ -63,11 +63,11 @@ class NdkProbes(unittest.TestCase):
         import ndk_sharedmem_reference as ref
         groups = ref.probe.groups()
         self.assertEqual({key: len(cases) for key, cases in groups.items()}, {
-            'ASharedMemory_create': 6, 'ASharedMemory_getSize': 8, 'ASharedMemory_setProt': 3})
+            'ASharedMemory_create': 8, 'ASharedMemory_getSize': 8, 'ASharedMemory_setProt': 4})
         self.assertEqual(ref.probe.LIBRARIES, dict.fromkeys(groups, 'libandroid.so'))
         rows = [name + ' 1' * len(cases) for name, cases in groups.items()]
         text = '\n'.join(rows)
-        self.assertEqual(ref.validate(text), 17)
+        self.assertEqual(ref.validate(text), 20)
         with self.assertRaisesRegex(ValueError, 'two simultaneous views'):
             ref.validate(text.replace(' 1\n', ' 0\n', 1))
         with self.assertRaisesRegex(ValueError, 'monotonic'):

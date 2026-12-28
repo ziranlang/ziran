@@ -486,6 +486,16 @@ for detached workers. Joins check the returned address or signed integer.
 The ARMv7 binary is linked only. This command writes no benchmark report
 and awards no coverage. ZX still lacks the worker and wait operations.
 
+## Process state reference checks
+
+`python3 -B tests/coverage/compatibility/ndk_process_state.py` runs 17 checks
+for `getauxval`, `prctl` and `environ` on the two x86 Bionic targets and
+links ARMv7. It compares the executable path with the device and inode of
+`/proc/self/exe`, distinguishes a zero entry from a missing entry and
+checks thread name truncation through pthreads. The probe clears its own
+environment before inspecting the vector, then checks ownership, edits,
+removal and null termination. These results carry no benchmark credit.
+
 ## Scheduling reference checks
 
 Run `python3 -B tests/coverage/compatibility/ndk_scheduling.py` with an

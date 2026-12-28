@@ -655,7 +655,7 @@ Use `npm run coverage:android-ndk -- --zones` for the shared checks and
 `python3 tests/benchmarks/coverage/android_ndk.py --zones --report site/assets/android-ndk-zones.json`
 for timing. Coordinate Moto use before adding `--moto`.
 
-## LP32 time64
+## LP32 time64 and caller-owned path buffers
 
 `python3 -B tests/benchmarks/coverage/android_lp32.py` checks the static i686
 reference against ZX, native and portable output and verifies the ARMv7 link.
@@ -674,6 +674,12 @@ to compare both references without host timing. In a quiet host window add
 `--report site/assets/android-ndk-time64.json` to measure i686, ZX and native
 and save both reports. The driver verifies the header, archives, source,
 executable, device and runner before accepting a separately recorded sample.
+
+Select `--suite pathparts` with the same driver for the two LP32 `libgen.h`
+exports `basename_r` and `dirname_r`. The 151 checks cover null paths and
+size queries, slash handling, exact-fit and short buffers, untouched bytes,
+input preservation and `ERANGE`. Use separate `pathparts-arm.json` and
+`site/assets/android-ndk-pathparts.json` paths for this program.
 
 ## Calendar parsing
 

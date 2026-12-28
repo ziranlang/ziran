@@ -146,20 +146,21 @@ class NativeReports(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'physical ARM'):
             site_ndk.combine(base, captures)
 
-    def test_time64_requires_the_two_lp32_references(self):
+    def test_lp32_probes_require_both_32_bit_references(self):
         base = json.loads(site_ndk.REPORT.read_text())
-        probe, targets = site_ndk.ndk_time64, site_ndk.targets
-        for abis in (list(targets.HOST), [*targets.HOST, targets.ARM], [targets.X86], [targets.ARM]):
-            with self.subTest(abis=abis), self.assertRaisesRegex(ValueError, 'two LP32'):
-                site_ndk.validate(dict(base, abis=abis), probe=probe)
-        self.assertEqual(len(probe.groups()), 11)
-        self.assertEqual(sum(map(len, probe.groups().values())), 225)
-        for abi in (targets.X86, targets.ARM):
-            exports = {row['id'].split('@@')[0] for row in base['results']}
-            for name in probe.groups():
-                self.assertIn(f'{abi}/libc.so:{name}', exports)
-        with self.assertRaisesRegex(ValueError, 'Invalid LP32'):
-            site_ndk.validate(dict(base, abis=[targets.X86, targets.ARM]), probe=probe)
+        targets = site_ndk.targets
+        exports = {row['id'].split('@@')[0] for row in base['results']}
+        for probe, count, cases in ((site_ndk.ndk_time64, 11, 225), (site_ndk.ndk_pathparts, 2, 151)):
+            for abis in (list(targets.HOST), [*targets.HOST, targets.ARM], [targets.X86], [targets.ARM]):
+                with self.subTest(probe=probe, abis=abis), self.assertRaisesRegex(ValueError, 'two LP32'):
+                    site_ndk.validate(dict(base, abis=abis), probe=probe)
+            self.assertEqual(len(probe.groups()), count)
+            self.assertEqual(sum(map(len, probe.groups().values())), cases)
+            for abi in (targets.X86, targets.ARM):
+                for name in probe.groups():
+                    self.assertIn(f'{abi}/libc.so:{name}', exports)
+            with self.assertRaisesRegex(ValueError, 'Invalid LP32'):
+                site_ndk.validate(dict(base, abis=[targets.X86, targets.ARM]), probe=probe)
 
     def test_ndk_timing_metadata_preserves_integer_counts(self):
         evidence = json.loads(site_ndk.REPORT.read_text())

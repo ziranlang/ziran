@@ -81,6 +81,7 @@ try:
     import ndk_zones
     import ndk_calendar
     import ndk_time64
+    import ndk_pathparts
     import ndk_back
     import ndk_filenames
     import ndk_priorities
@@ -130,12 +131,13 @@ def validate(report, *, probe=None):
     # argument vectors. Importing the comparison code never builds or runs a probe.
     abis = report['abis']
     system_reference = SYSTEM_REFERENCES.get(probe)
+    lp32_header = {ndk_time64: 'time64.h', ndk_pathparts: 'libgen.h'}.get(probe)
     if system_reference:
         if abis != [targets.ARM]:
             raise ValueError('System libraries require the physical ARMv7 reference alone')
-    elif probe is ndk_time64:
+    elif lp32_header:
         if abis != [targets.X86, targets.ARM]:
-            raise ValueError('time64 requires exactly the two LP32 references')
+            raise ValueError(f'{lp32_header} requires exactly the two LP32 references')
     elif abis not in (list(targets.HOST), [*targets.HOST, targets.ARM]):
         raise ValueError('Invalid set of measured NDK targets')
     if probe is ndk_traps and abis != list(targets.HOST):
@@ -147,10 +149,10 @@ def validate(report, *, probe=None):
             raise ValueError('Missing or inconsistent physical ARM reference')
     elif device is not None:
         raise ValueError('Missing or inconsistent physical ARM reference')
-    if probe is ndk_time64:
-        if (device['api'] != 28 or report['inputs'].get('ndk/time64.h') != probe.HEADER
+    if lp32_header:
+        if (device['api'] != 28 or report['inputs'].get('ndk/' + lp32_header) != probe.HEADER
                 or not re.fullmatch('[0-9a-f]{64}', report['artifacts'].get('moto_capture', ''))):
-            raise ValueError('Invalid LP32 time64 reference')
+            raise ValueError(f'Invalid LP32 {lp32_header} reference')
     program = probe.program() if probe else behavior.program()
     if system_reference:
         physical_source = system_reference.device_program().encode()
@@ -178,8 +180,8 @@ def validate(report, *, probe=None):
                                  'OMXAL/OpenMAXAL_Android.h'))
             if probe is ndk_mediaformat:
                 expected.update(('android_system.py', 'media/NdkMediaFormat.h', 'media/NdkMediaError.h', 'stdbool.h'))
-        elif probe is ndk_time64:
-            expected.update(('android_lp32.py', 'time64.h', 'stdint.h'))
+        elif lp32_header:
+            expected.update(('android_lp32.py', lp32_header, 'compiled_main.c', 'stdint.h', 'errno.h'))
         else:
             expected.add('android_ndk.py')
         expected.update(('android-ndk.json', Path(probe.__file__).name))
@@ -189,7 +191,7 @@ def validate(report, *, probe=None):
             *STORAGE_PROBES, *READINESS_PROBES, ndk_sync, ndk_memstreams, ndk_pipes, ndk_timers,
             ndk_finalizers, ndk_environment, ndk_memfd, ndk_sockets, ndk_accounts, ndk_numeric,
             ndk_services, ndk_diagnostics, ndk_err, ndk_errx, ndk_verr, ndk_verrx, ndk_zones,
-            ndk_calendar, ndk_time64, ndk_back, ndk_filenames, ndk_priorities, ndk_randomdraws,
+            ndk_calendar, ndk_time64, ndk_pathparts, ndk_back, ndk_filenames, ndk_priorities, ndk_randomdraws,
             ndk_randomflags, ndk_questions, ndk_loc, ndk_pathlimits, ndk_hostnames, ndk_deflate,
             ndk_inflate, ndk_cxxabi, ndk_nodes, ndk_metadata, ndk_notify, ndk_senders, ndk_messages,
             ndk_libstate, ndk_resstate, ndk_properties, ndk_limits, ndk_namedsem, ndk_hostfile, ndk_logins,

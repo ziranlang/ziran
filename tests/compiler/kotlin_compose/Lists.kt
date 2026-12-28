@@ -1,5 +1,6 @@
 package probe
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -8,6 +9,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
@@ -39,4 +41,11 @@ fun lists(register: ((Int) -> Unit) -> Unit, log: (String) -> Unit) {
             }
         }
     }
+}
+
+// Sleep's sheep: list literals of Int keep arithmetic on their items out of drawing offsets.
+@Composable
+fun stitches() = Canvas(Modifier.size(50.dp)) {
+    fun at(x: Int, y: Int) = Offset(x * 2f, y * 2f)
+    for (x in listOf(20, -3)) drawLine(Color.White, at(x - 3, 24), at(x + 3, 24), 2f)
 }

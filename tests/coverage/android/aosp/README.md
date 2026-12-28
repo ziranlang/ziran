@@ -27,6 +27,14 @@ methods declared abstract by the SDK jar have default implementations in
 Android's sources. The probes exercise the application overrides only.
 These reference checks add no timed coverage on their own.
 
+`camera_keys.py` reads 299 public metadata keys from `CameraCharacteristics`,
+`CaptureRequest` and `CaptureResult`. Five synthetic callers compare each
+key’s name and string representation against its Android source initializer.
+The reference uses the original key constructors, type checks and accessors.
+The SDK jar supplies class literals and generic signatures. The check rejects
+references to Android members outside the compiled source classes and verifies
+their JVM origins. No camera, native tag lookup or device data is involved.
+
 ## Timed comparisons
 
 From the SDK checkout, run each command separately on a quiet host.

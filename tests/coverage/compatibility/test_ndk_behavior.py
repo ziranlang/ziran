@@ -199,6 +199,44 @@ class NdkProbes(unittest.TestCase):
             self.assertEqual(observe_exit([sys.executable, '-c', source]),
                              f'__cxa_pure_virtual {expected}\n')
 
+    def test_device_observer_requires_a_real_abort_and_exact_diagnostic(self):
+        import os
+        import subprocess
+        import tempfile
+        from ndk_cxxabi import DIAGNOSTIC, supervised_program
+
+        # Exercise the supervisor independently of the pinned C++ library.
+        source = r"""#define _GNU_SOURCE 1
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+int main(void) {
+    fputs(getenv("MESSAGE"), stderr);
+    if (getenv("RETURN")) return 134;
+    abort();
+}
+"""
+        with tempfile.TemporaryDirectory(prefix='cxx-observer-') as tmp:
+            binary = Path(tmp) / 'supervisor'
+            subprocess.run(['cc', '-std=c99', '-Wall', '-Wextra', '-Werror', '-x', 'c', '-', '-o', binary],
+                           input=supervised_program(source), text=True, check=True)
+            for message, returns, expected in [
+                ('allocator warning\n' + DIAGNOSTIC + '\n', False, 1),
+                (DIAGNOSTIC + '\n', True, 0),
+                ('', False, 0),
+                ('prefix ' + DIAGNOSTIC, False, 0),
+                (DIAGNOSTIC + '\n' + DIAGNOSTIC, False, 0),
+                (DIAGNOSTIC + '\nnormal exit', False, 0),
+                (DIAGNOSTIC + '\n' + 'x' * 8192, False, 0),
+            ]:
+                env = dict(os.environ, MESSAGE=message)
+                env.pop('RETURN', None)
+                if returns:
+                    env['RETURN'] = '1'
+                output = subprocess.check_output([binary], env=env, text=True, timeout=5)
+                self.assertEqual(output, f'__cxa_pure_virtual {expected}\n')
+
     def test_node_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('nodes', 4, 50)
 

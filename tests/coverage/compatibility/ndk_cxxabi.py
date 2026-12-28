@@ -1,6 +1,7 @@
 """Android system C++ ABI calls from the pinned NDK libstdc++.a."""
 
 from hashlib import sha256
+import json
 import signal
 import subprocess
 
@@ -55,6 +56,64 @@ def observe_exit(command):
     return result.stdout + f'__cxa_pure_virtual {int(ok)}\n'
 
 
+def supervised_program(source):
+    """Keep waitpid on the device. ADB loses the distinction between exit(134) and SIGABRT."""
+    return '#define main probe_main\n' + source + '\n#undef main\n' + r"""
+#include <signal.h>
+#include <sys/resource.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+static int diagnostic_matches(int fd) {
+    char log[4096];
+    size_t used = 0;
+    for (;;) {
+        ssize_t n = read(fd, log + used, sizeof(log) - used);
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0) return 0;
+        if (n == 0) break;
+        used += (size_t)n;
+        if (used == sizeof(log)) return 0;
+    }
+    if (memchr(log, 0, used)) return 0;
+    log[used] = 0;
+    if (strstr(log, "normal exit")) return 0;
+    int count = 0;
+    char *state = NULL;
+    for (char *line = strtok_r(log, "\n", &state); line; line = strtok_r(NULL, "\n", &state)) {
+        if (strcmp(line, EXPECTED_DIAGNOSTIC) == 0) count++;
+    }
+    return count == 1;
+}
+
+int main(void) {
+    int channel[2];
+    if (pipe(channel) < 0) return 93;
+    pid_t child = fork();
+    if (child < 0) return 94;
+    if (child == 0) {
+        struct rlimit limit = {0, 0};
+        close(channel[0]);
+        if (setrlimit(RLIMIT_CORE, &limit) || dup2(channel[1], STDERR_FILENO) < 0) _exit(95);
+        close(channel[1]);
+        exit(probe_main());
+    }
+    close(channel[1]);
+    int diagnostic = diagnostic_matches(channel[0]);
+    close(channel[0]);
+    int status;
+    pid_t reaped;
+    do {
+        reaped = waitpid(child, &status, 0);
+    } while (reaped < 0 && errno == EINTR);
+    if (reaped != child) return 96;
+    int ok = diagnostic && WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT;
+    printf("__cxa_pure_virtual %d\n", ok);
+    return 0;
+}
+""".replace('EXPECTED_DIAGNOSTIC', json.dumps(DIAGNOSTIC))
+
+
 def build(tools, abi, source, names):
     archive = tools / 'sysroot/usr/lib' / abi / 'libstdc++.a'
     if sha256(archive.read_bytes()).hexdigest() != ARCHIVES[abi][archive.name]:
@@ -63,7 +122,12 @@ def build(tools, abi, source, names):
     compiler = [tools / 'bin/clang', '--target=' + target + '35']
     obj = source.parent / (abi + '.o')
     binary = source.parent / abi
-    subprocess.run([*compiler, '-std=c99', '-O2', '-fno-builtin', '-c', source, '-o', obj], check=True)
+    compile_flags = [*compiler, '-std=c99', '-O2', '-fno-builtin', '-c', '-o', obj]
+    if abi == targets.ARM:
+        subprocess.run([*compile_flags, '-x', 'c', '-'], input=supervised_program(source.read_text()),
+                       text=True, check=True)
+    else:
+        subprocess.run([*compile_flags, source], check=True)
     symbols = targets.exported_names(abi, names).keys()
     traces = ['-Wl,--trace-symbol=' + name for name in sorted(symbols)]
     lines = subprocess.check_output([*compiler, '-static', obj, archive, '-Wl,--wrap=free',

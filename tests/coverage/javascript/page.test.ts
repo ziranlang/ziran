@@ -12,6 +12,7 @@ import {
 } from "../../../src/platform/web/execution.ts";
 import { scriptProgram, test262Count } from "../conformance/scripts.ts";
 import { freezeWorker, webArguments } from "../freeze.ts";
+import { freezeNativeRuntime, nativeLinker } from "../native.ts";
 
 test("large page images report the count from a delayed Test262 completion", () => {
   const root = path.resolve(import.meta.dirname, "../../..");
@@ -235,4 +236,41 @@ test("XMLHttpRequest acquires blobs at send time and cancels obsolete transfers"
       expected
     );
   }
+});
+
+test("native pages keep callbacks from successive inline scripts", (t) => {
+  const root = path.resolve(import.meta.dirname, "../../..");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "native-inline-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const build = path.join(root, "build");
+  const env = { ...process.env, ZIRAN_ROOT: root, BUILD_DIR: build };
+  const run = (file: string, args: string[]) =>
+    execFileSync(file, args, { cwd: root, env, encoding: "utf8", timeout: 120000 });
+  const compiler = path.join(build, "ziran-compile");
+  const file = path.join(dir, "callbacks.js"),
+    image = path.join(dir, "callbacks.zx");
+  fs.writeFileSync(
+    file,
+    `import { print } from "ziran";
+     const suffix = "caller";
+     export function main() {
+       const body = document.body;
+       for (const id of ["one", "two"]) {
+         const script = document.createElement("script");
+         script.text = "document.addEventListener('probe', () => document.body.id += '-" + id + "');";
+         body.appendChild(script);
+       }
+       body.id = "parent";
+       document.dispatchEvent(new Event("probe"));
+       print(body.id, suffix);
+     }`
+  );
+  run(compiler, ["source", file, "-o", image]);
+  const include = path.join(root, "src");
+  const runtime = freezeNativeRuntime(root, dir, run, include, [
+    "modules/host/services.c"
+  ])();
+  fs.symlinkSync(path.join(build, "zx-html.so"), path.join(dir, "zx-html.so"));
+  const link = nativeLinker(dir, run, compiler, include, runtime, undefined, [], true);
+  assert.equal(run(link(image), []), "parent-one-two caller\n");
 });

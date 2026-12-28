@@ -152,6 +152,42 @@ static void *grow_script_table(void *data, uint32_t n, uint32_t extra, size_t wi
   return p;
 }
 
+/* Active native calls cache the module and literal arrays, and a running ZX
+ * body can still hold its function record. Grow geometrically and retain the
+ * previous arrays until the page closes. Only the current program owns their
+ * contents. The first three entries store the capacities of the live arrays. */
+enum { SCRIPT_MODULES, SCRIPT_STRINGS, SCRIPT_FUNCTIONS, SCRIPT_CAPACITIES };
+
+static const ZxClass script_table_class = {"Script table", free, NULL};
+
+static void *extend_script_pool(ZxRuntime *r, unsigned pool, void *data, uint32_t n,
+                                uint32_t extra, size_t width) {
+  if (extra > UINT32_MAX - n || n + extra > SIZE_MAX / width) {
+    zx_error("script image too large");
+  }
+  ZxValue *tables = &host_state(r).heap->items[HOST_SCRIPT_TABLES];
+  if (tables->type == ZX_VOID) {
+    *tables = zx_array(r, NULL, SCRIPT_CAPACITIES);
+  }
+  uint32_t need = n + extra;
+  ZxValue capacity = tables->heap->items[pool];
+  if (!extra || (capacity.type == ZX_NUMBER && need <= capacity.number)) {
+    return data;
+  }
+  if (n <= UINT32_MAX / 2 && 2 * n <= SIZE_MAX / width && need < 2 * n) {
+    need = 2 * n;
+  }
+  void *next = grow_script_table(NULL, 0, need, width);
+  if (n) {
+    memcpy(next, data, n * width);
+  }
+  if (data) {
+    zx_array_push(r, *tables, zx_userdata(r, &script_table_class, data, zx_void()));
+  }
+  tables->heap->items[pool] = zx_number(need);
+  return next;
+}
+
 /* The number of the module of the page that keeps the state of MODULE too, or the
  * module count. The libraries of the language register methods and hold hidden state,
  * so a page has them once. Two of them have other parts in every image, and each image
@@ -332,11 +368,12 @@ static ZxValue append_script(ZxRuntime *r, ZxRuntime *image) {
     modules[i] = shared < before ? shared : before + added++;
     starts[i] = q->modules[i].init + first;
   }
-  p->modules = grow_script_table(p->modules, before, added, sizeof *p->modules);
-  p->strings = grow_script_table(p->strings, p->string_count, q->string_count,
-                                 sizeof *p->strings);
-  p->functions =
-      grow_script_table(p->functions, first, function_count, sizeof *p->functions);
+  p->modules = extend_script_pool(r, SCRIPT_MODULES, p->modules, before, added,
+                                  sizeof *p->modules);
+  p->strings = extend_script_pool(r, SCRIPT_STRINGS, p->strings, p->string_count,
+                                  q->string_count, sizeof *p->strings);
+  p->functions = extend_script_pool(r, SCRIPT_FUNCTIONS, p->functions, first,
+                                    function_count, sizeof *p->functions);
   uint32_t *map = grow_script_table(NULL, 0, q->string_count, sizeof *map);
   for (uint32_t i = 0; i < q->string_count; i++) {
     ZxHeap *s = q->strings[i].heap;
@@ -370,6 +407,12 @@ static ZxValue append_script(ZxRuntime *r, ZxRuntime *image) {
   for (uint32_t i = 0; i < function_count; i++) {
     ZxFunction *f = p->functions + p->function_count++;
     *f = q->functions[i];
+    /* A script arrives as a checked ZX image after the application's native
+     * table has been bound. Give each relocated body its own ZX entry, including
+     * callbacks that outlive the script. Leave all application entries intact. */
+    if (p->functions[p->modules[p->root].init].native) {
+      f->native = zx_interpret;
+    }
     f->module = modules[f->module];
     f->name = map[f->name];
     zx_link_debug_strings(f, map, q->string_count, 1);

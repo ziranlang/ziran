@@ -595,6 +595,8 @@ def capture(name):
             "service.json", "protocol.c", "protocol.h", "request.h", "validation.h", "curl.c"))
         paths.update("modules/zip/" + source for source in (
             "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
+        paths.update("modules/process/" + source for source in (
+            "arguments.h", "command-host.c", "command-web.ts", "file-host.h", "service.json"))
         paths.update(python_library_sources())
     if name == "javascript":
         directories += ["tests/coverage/conformance", "modules/javascript"]
@@ -2222,6 +2224,10 @@ def validated_capture(suite):
         # Input fixtures use the bundled web engine. Older captures and runs
         # limited to other fixtures did not build these three artifacts.
         inputs = {item["path"] for item in measurement.get("capture", {}).get("inputs", [])}
+        if "tests/coverage/python/providers.c" in inputs:
+            expected_artifacts.add("python_host")
+        if "modules/process/command-host.c" in inputs:
+            expected_artifacts.add("zx-process.so")
         if "tools/runner/register.c" in inputs:
             expected_artifacts.update({"zx-modules.so", "zx-html.so"})
         if "tests/coverage/web-engine.ts" in inputs and any(

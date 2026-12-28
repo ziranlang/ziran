@@ -17,7 +17,8 @@ const binaries = [
   "ziran-run",
   "zx-html.so",
   "zx-http.so",
-  "zx-modules.so"
+  "zx-modules.so",
+  "zx-process.so"
 ];
 const display = path.join(root, "tools/private-display");
 const env: NodeJS.ProcessEnv = {

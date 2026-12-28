@@ -47,6 +47,19 @@ export function canvas(p: Probes) {
     getImageData: `c.fillStyle="#336699";c.fillRect(0,0,2,2);print(c.getImageData(1,1,2,1).data.join(","));`,
     putImageData: `const a=c.createImageData(1,1);a.data[3]=255;c.translate(4,4);c.putImageData(a,1,1);print(alpha(1,1),alpha(5,5));`
   });
+  run(
+    "CanvasUserInterface.drawFocusIfNeeded",
+    setup +
+      `const button=document.createElement('button');el.append(button);c.rect(1,1,5,5);print(c.drawFocusIfNeeded(button),c.getImageData(1,1,1,1).data[3],c.isPointInPath(3,3));`
+  );
+  // Compare ink bounds without depending on the host font's exact glyph sizes.
+  for (const field of ["actualBoundingBoxAscent", "actualBoundingBoxDescent"]) {
+    run(
+      "TextMetrics." + field,
+      setup +
+        `c.font='32px sans-serif';const small=c.measureText('Hg').${field};print(c.measureText('').${field}===0,small>0);c.font='64px sans-serif';print(c.measureText('Hg').${field}>small);`
+    );
+  }
   group("CanvasState", pixels, {
     save: `c.lineWidth=3;c.save();c.lineWidth=6;c.save();c.lineWidth=9;c.restore();print(c.lineWidth);c.restore();print(c.lineWidth);`,
     restore: `c.save();c.translate(5,4);c.restore();c.restore();print(c.getTransform().e,c.getTransform().f);`,

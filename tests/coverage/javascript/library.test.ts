@@ -699,3 +699,24 @@ test("canvas transfers and detached bitmap dimensions select Chromium", () => {
   assert.match(programs[6].source, /transferFromImageBitmap\(null\)/);
   assert.match(programs[10].source, /await createImageBitmap/);
 });
+
+test("offline destination nodes expose channel settings and context identity", () => {
+  checkBrowserSelection([
+    "AudioNode",
+    "AudioNode.prototype",
+    "AudioNode.channelCount",
+    "AudioNode.channelCountMode",
+    "AudioNode.channelInterpretation",
+    "AudioNode.context",
+    "AudioNode.numberOfInputs",
+    "AudioNode.numberOfOutputs"
+  ]);
+});
+
+test("canvas focus and text bounds run in Chromium", () => {
+  checkBrowserSelection([
+    "CanvasUserInterface.drawFocusIfNeeded",
+    "TextMetrics.actualBoundingBoxAscent",
+    "TextMetrics.actualBoundingBoxDescent"
+  ]);
+});

@@ -77,6 +77,21 @@ function contexts(browser: Browser) {
   brand(browser, "OfflineAudioContext", "c", "BaseAudioContext");
   brand(browser, "BaseAudioContext", "c", "EventTarget");
   brand(browser, "AudioDestinationNode", "c.destination", "AudioNode");
+  const dest = context + `const d:AudioNode=c.destination;`;
+  run(
+    "AudioNode",
+    dest +
+      `print(d instanceof AudioNode,d instanceof EventTarget);try{Reflect.construct(AudioNode,[])}catch(e){print((e as Error).name)}`
+  );
+  group("AudioNode", dest, {
+    prototype: `const proto=AudioNode.prototype;print(proto.constructor===AudioNode,Object.getPrototypeOf(proto)===EventTarget.prototype,proto.isPrototypeOf(d));`,
+    channelCount: `print(d.channelCount);d.channelCount=3;print(d.channelCount);for(const count of [0,33]){try{d.channelCount=count}catch(e){print((e as Error).name,d.channelCount)}}`,
+    channelCountMode: `print(d.channelCountMode);d.channelCountMode='clamped-max';print(d.channelCountMode);d.channelCountMode='max';print(d.channelCountMode);`,
+    channelInterpretation: `print(d.channelInterpretation);d.channelInterpretation='discrete';print(d.channelInterpretation);d.channelInterpretation='speakers';print(d.channelInterpretation);`,
+    context: `const other=new OfflineAudioContext(1,128,8192);print(d.context===c,d.context===other,other.destination.context===other,Reflect.set(d,'context',other),d.context===c);`,
+    numberOfInputs: `print(d.numberOfInputs,d.numberOfOutputs);d.channelCount=4;print(d.numberOfInputs);`,
+    numberOfOutputs: `print(d.numberOfOutputs);d.channelCount=1;print(d.numberOfOutputs,d.channelCount);`
+  });
   run(
     "AudioDestinationNode.maxChannelCount",
     context +

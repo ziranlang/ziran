@@ -686,7 +686,7 @@ export function main() {
     ) {
       throw new Error("Material checkbox");
     }
-    const toggle = controls[0].props;
+    const toggle = controls[0].children[0][2].props;
     const slider = controls[1].props;
     const continuous = controls[2].children[0].props;
     if (
@@ -726,12 +726,12 @@ export function main() {
       !off[5].props.disabled ||
       off[5].props.onChange !== undefined ||
       off[5].props.id !== box.id ||
-      !off[0].props.disabled ||
+      !off[0].children[0][2].props.disabled ||
       !off[1].props.disabled ||
-      off[0].props.onChange !== undefined ||
+      off[0].children[0][2].props.onChange !== undefined ||
       off[1].props.onInput !== undefined ||
       off[1].props.onChange !== undefined ||
-      off[0].props.id !== toggle.id ||
+      off[0].children[0][2].props.id !== toggle.id ||
       off[1].props.id !== slider.id ||
       toggle.id === slider.id
     ) {

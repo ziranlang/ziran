@@ -132,3 +132,48 @@ export function listeners(p: Probes) {
     );
   }
 }
+
+// Deliver events directly so these checks cover listener lifetime and target
+// identity without navigating, fetching encrypted media or entering video mode.
+export function pageListeners(p: Probes) {
+  const { run } = browserProbes(p);
+  for (const [owner, target, events] of [
+    [
+      "Navigation",
+      "window.navigation",
+      "navigate currententrychange navigatesuccess navigateerror"
+    ],
+    ["HTMLMediaElement", 'document.createElement("video")', "encrypted"],
+    [
+      "HTMLVideoElement",
+      'document.createElement("video")',
+      "enterpictureinpicture leavepictureinpicture"
+    ],
+    ["Performance", "window.performance", "resourcetimingbufferfull"]
+  ]) {
+    const setup = `const target:${owner}=${target};let hits=0;
+      const listener=(e:Event)=>{hits++;print(e.type,e.target===target,e.currentTarget===target);};`;
+    const names = events.split(" ");
+    for (const type of names) {
+      const emit = `target.dispatchEvent(new Event('${type}'));print(hits);`;
+      run(
+        `${owner}.on${type}`,
+        setup + `target.on${type}=listener;` + emit + `target.on${type}=null;` + emit
+      );
+      run(
+        `${owner}EventMap.${type}`,
+        setup + `target.addEventListener('${type}',listener,{once:true});` + emit + emit
+      );
+    }
+    if (owner === "Navigation" || owner === "Performance") {
+      const event = names[0];
+      const add = `target.addEventListener('${event}',listener);`;
+      const fire = `target.dispatchEvent(new Event('${event}'));print(hits);`;
+      run(`${owner}.addEventListener`, setup + add + add + fire);
+      run(
+        `${owner}.removeEventListener`,
+        setup + add + fire + `target.removeEventListener('${event}',listener);` + fire
+      );
+    }
+  }
+}

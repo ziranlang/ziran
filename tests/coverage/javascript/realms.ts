@@ -141,3 +141,35 @@ export function realms(p: Probes) {
     `print(CSS.supports("display","block"),CSS.supports("color","not-a-color"));`
   );
 }
+
+export function frameState(p: Probes) {
+  const { run, group } = browserProbes(p);
+  run(
+    "navigation",
+    `const nav=navigation;print(nav===window.navigation,nav===navigation,nav!==(window.history as unknown));`
+  );
+  run(
+    "Window.navigation",
+    `const frame=document.createElement('iframe');document.body.appendChild(frame);
+    const child=frame.contentWindow!;print(child.navigation===child.navigation,child.navigation!==window.navigation);`
+  );
+  group("Navigation", `const nav=window.navigation;`, {
+    canGoBack: `print(nav.canGoBack);history.replaceState({page:1},'');print(nav.canGoBack);`,
+    canGoForward: `print(nav.canGoForward);history.replaceState({page:1},'');print(nav.canGoForward);`
+  });
+  // A sandbox without allow-same-origin cannot expose either storage area.
+  const sandbox = `const frame=document.createElement('iframe');frame.setAttribute('sandbox','');
+    document.body.appendChild(frame);const child=frame.contentWindow!;`;
+  for (const key of ["localStorage", "sessionStorage"]) {
+    run(
+      key === "localStorage"
+        ? "WindowLocalStorage.localStorage"
+        : "WindowSessionStorage.sessionStorage",
+      sandbox + `try{print(child.${key}.length);}catch(e){print((e as Error).name);}`
+    );
+  }
+  run(
+    "StorageEvent.storageArea",
+    `const e=new StorageEvent('storage');print(e.storageArea);`
+  );
+}

@@ -31,7 +31,7 @@ import { selections } from "./selection.ts";
 import { formRanges, forms } from "./forms.ts";
 import { trees } from "./trees.ts";
 import { xml, xpath, xpathEvaluators, xpathNodes } from "./xml.ts";
-import { listeners } from "./listeners.ts";
+import { listeners, pageListeners } from "./listeners.ts";
 import { events } from "./events.ts";
 import { inputEvents } from "./input-events.ts";
 import { eventConstructors, pageEvents } from "./page-events.ts";
@@ -39,7 +39,7 @@ import { cssom } from "./cssom.ts";
 import { media } from "./media.ts";
 import { viewport } from "./viewport.ts";
 import { transfer } from "./transfer.ts";
-import { realms } from "./realms.ts";
+import { frameState, realms } from "./realms.ts";
 import { rtcErrors, rtcValues } from "./rtc.ts";
 import { performanceObservers, performanceProbes } from "./performance.ts";
 import { oracle } from "../typescript/oracle.ts";
@@ -97,6 +97,8 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   performanceObservers(probes);
   rtcValues(probes);
   rtcErrors(probes);
+  frameState(probes);
+  pageListeners(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

@@ -651,3 +651,27 @@ test("WebRTC exceptions and error events use browser observations", () => {
     "RTCErrorEventInit.error"
   ]);
 });
+
+test("frame state and listener lifetimes select independent page programs", () => {
+  const programs = checkBrowserSelection([
+    "navigation",
+    "Window.navigation",
+    "Navigation.canGoBack",
+    "Navigation.canGoForward",
+    "WindowLocalStorage.localStorage",
+    "WindowSessionStorage.sessionStorage",
+    "StorageEvent.storageArea",
+    "Navigation.onnavigate",
+    "NavigationEventMap.navigate",
+    "Navigation.removeEventListener",
+    "HTMLMediaElement.onencrypted",
+    "HTMLVideoElementEventMap.enterpictureinpicture",
+    "Performance.onresourcetimingbufferfull",
+    "Performance.addEventListener"
+  ]);
+  for (const probe of programs.slice(4, 6)) {
+    assert.match(probe.source, /setAttribute\('sandbox',''\)/);
+  }
+  assert.match(programs[8].source, /once:true/);
+  assert.match(programs[9].source, /removeEventListener/);
+});

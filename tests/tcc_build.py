@@ -70,6 +70,16 @@ class TccBuild(unittest.TestCase):
         self.run_ok(TCC, source, "-o", self.tmp / "language", "-lm")
         self.assertEqual(self.run_ok(self.tmp / "language"), "0 5 4 7ff8000000000000 1 2 0\n")
 
+    def test_dependencies_of_preprocessed_text(self):
+        """Build caches preprocess first and read the headers from the same run."""
+        source, rule, text = (self.tmp / name for name in ("a.c", "a.d", "a.i"))
+        (self.tmp / "own.h").write_text("int own;\n")
+        source.write_text('#include "own.h"\n')
+        self.run_ok(TCC, "-E", "-CC", "-MD", "-MF", rule, "-MT", "unit", source, "-o", text)
+        self.assertIn("int own;", text.read_text())
+        self.assertIn(str(self.tmp / "own.h"), rule.read_text())
+        self.run_ok(TCC, "-c", "-x", "cpp-output", text, "-o", self.tmp / "a.o")
+
     def test_runner_and_its_libraries(self):
         """A document loads zx-html.so, and the clipboard has weak names without a window."""
         self.run_ok("make", "-s", "-j4", "TCC=1", f"BUILD_DIR={self.tmp}",

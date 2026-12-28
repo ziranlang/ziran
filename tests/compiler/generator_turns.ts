@@ -17,3 +17,10 @@ function* turns(items: Item[]): Generator<number, string, unknown> {
 const seen: number[] = []; const run = turns([{ id: 1, name: "a" }, { id: 2 }]);
 let step = run.next(); while (!step.done) { seen.push(step.value); step = run.next(); }
 console.log(seen.join(), step.value, kept.map((f) => f()).join());
+// A guard before a generator expression still holds inside its body.
+function upper(text: string | null): string[] {
+  if (text === null) return [];
+  const each = function* (): Generator<string, void, unknown> { for (const c of text) yield c.toUpperCase(); };
+  return [...each()];
+}
+console.log(upper("ab").join(), upper(null).length);

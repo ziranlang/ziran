@@ -384,6 +384,7 @@ PROBES = {
     'semops': 'Check private System V semaphore sets, atomic operations, undo limits and timeout expiry',
     'system': 'Check Bionic shell command evaluation and raw wait statuses',
     'mappings': 'Check private anonymous and file mappings, remapping, page removal, sync and advice',
+    'pages': 'Check private page residency, protections, access faults and memory locks',
     'signal_stack': 'Check alternate signal stacks, nested delivery, nonlocal exits and alarm interruption',
     'intervals': 'Check process interval timers, alarms and blocked expiration signals',
     'logins': 'Check Android login name lookup, caller buffer limits and unsupported utmp operations',

@@ -352,6 +352,12 @@ int main(void) {
     def test_mappings_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('mappings', 7, 56)
 
+    def test_page_controls_require_all_access_and_lock_checks(self):
+        self.check_complete_probe('pages', 7, 34)
+        probe = behavior.extra_program(pages=True)
+        self.assertEqual(set(probe.groups()), {'mincore', 'mprotect', 'mlock', 'mlock2',
+                                               'munlock', 'mlockall', 'munlockall'})
+
     def test_signal_stack_checks_include_nested_delivery_and_alarm_interruption(self):
         self.check_complete_probe('signal_stack', 2, 9)
         probe = behavior.extra_program(signal_stack=True)

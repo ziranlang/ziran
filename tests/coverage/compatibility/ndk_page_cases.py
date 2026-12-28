@@ -3,6 +3,8 @@
 
 def declarations():
     yield '#include <sys/mman.h>'
+    yield '#include <setjmp.h>'
+    yield '#include <signal.h>'
     yield '#include <unistd.h>'
     yield '''
     #define RW (PROT_READ | PROT_WRITE)
@@ -10,6 +12,22 @@ def declarations():
         unsigned char *p = mmap(NULL, length, RW, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
         if (p == MAP_FAILED) abort();
         return p;
+    }
+    static sigjmp_buf recovery;
+    static void fault_handler(int signo) {
+        siglongjmp(recovery, signo);
+    }
+    static int protected_access(volatile unsigned char *p, int writing) {
+        struct sigaction sa = {0}, prior;
+        sa.sa_handler = fault_handler;
+        sigemptyset(&sa.sa_mask);
+        if (sigaction(SIGSEGV, &sa, &prior)) abort();
+        int caught = 0;
+        if (sigsetjmp(recovery, 1)) caught = 1;
+        else if (writing) *p = 74;
+        else (void)*p;
+        if (sigaction(SIGSEGV, &prior, NULL)) abort();
+        return caught;
     }
     /* mincore specifies only the low bit of each returned byte. */
     static int resident(unsigned char *p, size_t n, int mask) {
@@ -66,6 +84,56 @@ def checks():
     yield 'mincore', 'round a partial page and preserve adjacent output', START + '''
         p[page] = 1;
         ok = resident(p, 0, 0) && resident(p, page, 0) && resident(p, page + 1, 2);
+    ''' + END
+    yield 'mincore', 'read fault and a zero store both populate anonymous pages', START + '''
+        volatile unsigned char *v = p;
+        unsigned char got = v[page];
+        ok = got == 0 && resident(p, 3 * page, 2);
+        v[2 * page] = 0;
+        ok = ok && resident(p, 3 * page, 6);
+    ''' + END
+    yield 'mincore', 'empty operations skip pages and a bulk fill spans both ends', START + '''
+        memset(p, 0, 0);
+        ok = resident(p, 3 * page, 0);
+        memset(p + page - 1, 0, page + 2);
+        ok = ok && resident(p, 3 * page, 7);
+    ''' + END
+    yield 'mincore', 'bulk reads and writes populate both sides of a boundary', START + '''
+        unsigned char *q = pages(3 * page);
+        memcpy(q + 2 * page - 1, p + page - 1, 2);
+        ok = resident(p, 3 * page, 3) && resident(q, 3 * page, 6) &&
+             !q[2 * page - 1] && !q[2 * page];
+        if (munmap(q, 3 * page)) abort();
+    ''' + END
+    for scan in ('strlen(at) == 1', 'strcmp(at, "x") == 0', 'strncmp(at, "x", 2) == 0'):
+        yield 'mincore', f'terminator across page boundary with {scan}', START + f'''
+            char *at = (char *)p + page - 1;
+            *at = 'x';
+            ok = resident(p, 3 * page, 1) && {scan} && resident(p, 3 * page, 3);
+        ''' + END
+    for prot, writing in [('PROT_READ', 1), ('PROT_NONE', 0)]:
+        yield 'mprotect', f'catch a direct access fault under {prot}', START + f'''
+            p[page] = 41;
+            ok = !mprotect(p + page, page, {prot}) && protected_access(p + page, {writing}) &&
+                 !mprotect(p + page, page, RW) && p[page] == 41;
+        ''' + END
+    yield 'mprotect', 'protection changes do not fault pages in', START + '''
+        ok = !mprotect(p, page + 1, PROT_NONE) && resident(p, 3 * page, 0) &&
+             !mprotect(p, 2 * page, RW) && resident(p, 3 * page, 0);
+    ''' + END
+    yield 'mprotect', 'discard removes contents without granting write permission', START + '''
+        p[0] = 98;
+        ok = !mprotect(p, page, PROT_READ) && discard(p, page) &&
+             transfer(p, 1, 0, 45) && transfer(p, 0, 1, 0) && resident(p, 3 * page, 1);
+    ''' + END
+    yield 'mlockall', 'future on-fault pages stay absent until accessed', START + '''
+        if (mlockall(MCL_FUTURE | MCL_ONFAULT)) abort();
+        unsigned char *q = pages(2 * page);
+        ok = resident(q, 2 * page, 0) && pinned(q, page);
+        q[page] = 7;
+        ok = ok && resident(q, 2 * page, 2) && pinned(q + page, page) &&
+             !munlockall() && discard(q, 2 * page);
+        if (munmap(q, 2 * page)) abort();
     ''' + END
     for prot, readable in [('PROT_READ', 1), ('PROT_NONE', 0)]:
         yield 'mprotect', f'{prot} on one byte, both boundaries and restoration', START + f'''

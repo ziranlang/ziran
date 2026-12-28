@@ -1,10 +1,12 @@
-"""Untimed Bionic page protection, residency and locking checks."""
+"""Bionic page protection, residency and locking checks."""
 
 import ndk_io
+import ndk_mappings
 import ndk_page_cases
 
 SUITES = (ndk_page_cases,)
-INPUTS = (*SUITES, ndk_io)
+INPUTS = (*SUITES, ndk_io, ndk_mappings)
+MODULE_INPUTS = ndk_mappings.MODULE_INPUTS
 LIBRARIES = {}
 
 

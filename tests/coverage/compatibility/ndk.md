@@ -1070,18 +1070,18 @@ page must leave memory and all eight retained blocks must stay intact.
 Both x86 references passed. ARMv7 was linked only. ZX compilation stops
 at `malloc_info`. No timings or coverage credit are recorded.
 
-## Page protection and locking references
+## Page protection and locking
 
-`python3 -B tests/coverage/compatibility/ndk_pages.py` runs 23 checks for
-`mincore`, `mprotect`, `mlock`, `mlock2`, `munlock`, `mlockall` and `munlockall`.
-It needs a kernel with on-fault locking and a lock allowance of at least
-three pages. The probe uses private anonymous mappings in its own process.
-Pipe transfers test both ends of a protected page. Residency vectors track
-individual pages, and discard attempts distinguish locked pages from pages
-that are merely resident. The probe also checks partial unlocks, holes and
-cancellation of future locks. Both x86 references passed. ARMv7 was linked
-only. ZX compilation stops at `mincore`, so these checks remain untimed
-and outside published coverage.
+`--pages` runs 34 checks for `mincore`, `mprotect`, `mlock`, `mlock2`,
+`munlock`, `mlockall` and `munlockall`. The Bionic references require
+on-fault locking and a lock allowance of at least three pages. The program
+uses private anonymous mappings. It checks page residency after sparse
+writes, reads, cross-page string scans, bulk copies and discard. Direct
+accesses catch `SIGSEGV` and return with `siglongjmp`. Pipe transfers
+check `EFAULT` at both ends of a protected page. Tests distinguish locks
+from residency, including partial unlocks, holes, immediate and on-fault
+future locks, and cancellation. Image locks do not pin host memory.
+Both x86 references, ZX, portable and native passed. ARMv7 was linked only.
 
 ## Process interval timers
 

@@ -163,17 +163,17 @@ that fails decode validation.
 ## Full SDK measurement and benchmarks
 
 Run `node tests/coverage/android/behavior.ts --report "$TMPDIR/android-full.json" --benchmark tests/benchmarks/coverage/android-full.json`.
-The published 139-batch run verified 36,327 of 99,518 entries with no failures.
+The recorded 140-batch run verified 36,748 of 99,518 entries with no failures.
 It covered 26,694 constant fields, 1,165 enum fields, 6,275 class identities,
-326 generated enum methods, 1,820 callback methods and 47 function methods.
+326 generated enum methods, 2,241 callback methods and 47 function methods.
 The benchmark records the probe source digests, execution artifacts and nine
-samples from the same run as the published results. Check them with
+samples from the same run as the recorded results. Check them with
 `python3 scripts/test_site_android.py`.
 
-The remaining 63,191 entries include 160 types, 4,938 fields, 5,645 constructors
-and 52,448 methods. In the pinned jar, all of those constructors and 46,799 of
+The remaining 62,770 entries include 160 types, 4,938 fields, 5,645 constructors
+and 52,027 methods. In the pinned jar, all of those constructors and 46,799 of
 those methods end in a `RuntimeException("Stub!")` throw. Of the other methods,
-4,422 are abstract, 1,223 are native and four are the generated enum methods
+4,001 are abstract, 1,223 are native and four are the generated enum methods
 on `TimeUnit` and `VarHandle.AccessMode` described above. Inspecting bytecode
 or observing a stub throw earns no coverage credit.
 
@@ -189,18 +189,13 @@ results. These checks run outside the timed executor loops.
 
 ### Frozen import checks
 
-The expanded run reached 35,127 passes and 1,621 failures. Its incomplete
-SDK snapshot omitted Java's `calendar.c` and `numeric.c` guest sources.
-The affected batches were `AndroidBatch77–78` (287 enum entries),
-`Callbacks0–1,3,5–8,11,14–15,19–21`, `SharedCallbacks0–1` and
-`JavaCallbacks0–1,4` (1,287 callback methods), and `AndroidFunctions`
-(47 methods). The corrected snapshot includes both guest sources and
-`modules/time/gregorian.h`. It also captures Java bindings and the operator
-and regular expression dependencies used by larger constant batches.
-
-Focused ZX checks passed both enum batches, all 2,241 callback methods and
-all 47 function methods. The 421 newly selected callback methods still need
-a complete timed run on all four executors before the report can count them.
+The frozen snapshot includes Java's `calendar.c` and `numeric.c` guest
+sources, `modules/time/gregorian.h`, Java bindings and the operator and
+regular expression dependencies used by larger constant batches. The full
+run verified 421 additional methods across `android.*` (105), `javax.*`
+(182), `org.*` (65) and `java.*` (69). All previously passing IDs remained
+covered. The benchmark and report must both match the digest recomputed
+from the captured imports.
 
 ## Focused SDK measurement and benchmarks
 

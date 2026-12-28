@@ -223,8 +223,7 @@ def read_report():
             or not measurement['validated_before_and_after_freeze']
             or not measurement['artifacts_stable']):
         raise ValueError('Android execution inputs were not frozen consistently')
-    if 'frozen_imports_sha256' in measurement:
-        check_imports(measurement)
+    check_imports(measurement)
     inventory = {row['id'] for row in rows}
     if len(rows) != report['total'] or len(inventory) != len(rows):
         raise ValueError('Incomplete Android inventory')
@@ -316,8 +315,7 @@ EXECUTORS = {'reference': 'Reference JVM', 'zx': 'ZX', 'portable': 'Portable', '
 def benchmark_table(report, benchmark):
     """Show only the timing capture for these exact batches and frozen inputs."""
     measurement = report['measurement']
-    if 'frozen_imports_sha256' in measurement:
-        check_imports(measurement)
+    check_imports(measurement)
     metric = ('Sum of launch-to-exit times including stdout over all selected batches, '
               'one warmup and nine rotating rounds per batch')
     if (report['failed'] or not measurement.get('imports_stable') or benchmark.get('metric') != metric or

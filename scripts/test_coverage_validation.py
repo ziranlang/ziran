@@ -403,6 +403,27 @@ class CoverageEvidenceTest(unittest.TestCase):
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'syntax rejection'):
                 evidence.validate_script_rejection(dict(row, **change), codes)
 
+    def test_test262_resolution_evidence(self):
+        row = dict(id='test/modules/main.js', status='pass', expected='SyntaxError',
+                   backends={'reference': 'reject', 'compiler': 'reject'})
+        codes = {1005}
+        for detail in ['Export x in test/modules/main.js at 1:10',
+                       'Dependency test/modules/bad_FIXTURE.js TS1005 at 4:1',
+                       'JSON test/modules/bad_FIXTURE.json at 4']:
+            result = dict(row, detail=detail)
+            evidence.validate_script_rejection(result, codes, resolution=True)
+            with self.assertRaisesRegex(ValueError, 'syntax rejection'):
+                evidence.validate_script_rejection(result, codes)
+        for detail in ['TS1005 at 1:1', 'Dependency test/modules/main.js TS1005 at 1:1',
+                       'Dependency test/bad.js TS2307 at 1:1', 'JSON test/../bad.json at 0',
+                       'Export x in test/./bad.js at 1:1', 'Export x in test/bad.js at 0:1']:
+            with self.subTest(detail=detail), self.assertRaisesRegex(ValueError, 'syntax rejection'):
+                evidence.validate_script_rejection(dict(row, detail=detail), codes, resolution=True)
+        for change in [dict(assertions={}), dict(status='fail'), dict(expected='TypeError'),
+                       dict(backends=dict.fromkeys(('zx', 'portable', 'native'), 'pass'))]:
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'syntax rejection'):
+                evidence.validate_script_rejection(dict(result, **change), codes, resolution=True)
+
     def test_javascript_api_evidence(self):
         targets = dict.fromkeys(('zx', 'native', 'portable'), 'pass')
         row = dict(id='api/array-map', feature='library/Array.map', reference='node',

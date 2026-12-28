@@ -20,6 +20,11 @@ static ZxValue respond(ZxRuntime *r, void *state, ZxValue value) {
 
   char data[512];
   if (!strcmp(state, "activity-results")) {
+    if (!strcmp(req, "{\"op\":\"newIntents\"}")) {
+      free(req);
+      return zx_utf8(r, "{\"ok\":true,\"intents\":[]}");
+    }
+    assert(!strcmp(req, "{\"op\":\"currentIntent\"}"));
     snprintf(data, sizeof(data),
              "{\"ok\":true,\"intent\":{\"component\":{\"className\":\"xyz.waozi.sleep."
              "CameraActivity\"},\"action\":\"%s\"}}",

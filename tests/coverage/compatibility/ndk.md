@@ -48,12 +48,13 @@ path, secure execution, missing keys and `errno` preservation. Select `auxv` in 
 same program. These reference results carry no execution credit for ZX.
 
 Run `python3 -B tests/coverage/compatibility/ndk_nnapi_reference.py` to
-cross-link 26 API 28 neural network checks on all four ABIs. The program
-checks invalid model, compilation and execution states and runs two inputs
-per compilation through broadcast multiplication and addition with four
-fused activations. The linker check requires calls and imports for all 15
-targets and four cleanup functions. It checks no inference results and
-awards no coverage. Device execution and guest comparison remain pending.
+cross-link 44 API 28 neural network checks on all four ABIs. The program
+checks model and execution state, broadcast multiplication and addition,
+four fused activations and shared memory. It closes the original descriptor
+before binding constants and ports, checks the file and slice offsets and
+verifies bytes outside each output. The linker check requires calls and
+imports for 19 targets, five cleanup functions and the shared memory helper.
+It awards no coverage. Physical Android comparison and timings remain pending.
 
 The published 119 programs cover 28,810 cases and verify 5,252 entries. The
 i686 reference accounts for 1,711 entries, x86-64 for 1,667 and ARMv7 for

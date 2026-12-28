@@ -25,6 +25,23 @@ static const uint32_t result = 6;
 
 /* Stop at each boundary so a failed prerequisite cannot pass an error check. */
 enum { EMPTY, TYPED, DEFINED, FINAL, COMPILE, READY, EXECUTE };
+static int finish_graph(Graph *g, int stage, int relax, int preference) {
+    ANeuralNetworksModel *m = g->model;
+    if (ANeuralNetworksModel_addOperation(m, ANEURALNETWORKS_MUL, 3, product, 1, sum) ||
+        ANeuralNetworksModel_addOperation(m, ANEURALNETWORKS_ADD, 3, sum, 1, &result) ||
+        ANeuralNetworksModel_identifyInputsAndOutputs(m, 1, product, 1, &result) ||
+        ANeuralNetworksModel_relaxComputationFloat32toFloat16(m, relax)) return 0;
+    if (stage == DEFINED) return 1;
+    if (ANeuralNetworksModel_finish(m)) return 0;
+    if (stage == FINAL) return 1;
+    if (ANeuralNetworksCompilation_create(m, &g->compilation) || !g->compilation) return 0;
+    if (stage == COMPILE) return 1;
+    if (ANeuralNetworksCompilation_setPreference(g->compilation, preference) ||
+        ANeuralNetworksCompilation_finish(g->compilation)) return 0;
+    if (stage == READY) return 1;
+    return !ANeuralNetworksExecution_create(g->compilation, &g->execution) && g->execution;
+}
+
 static int prepare(Graph *g, int stage, int32_t activation, int relax, int preference) {
     ANeuralNetworksOperandType row = {ANEURALNETWORKS_TENSOR_FLOAT32, 1, shape + 1, 0, 0};
     ANeuralNetworksOperandType bias = {ANEURALNETWORKS_TENSOR_FLOAT32, 2, column, 0, 0};
@@ -45,19 +62,7 @@ static int prepare(Graph *g, int stage, int32_t activation, int relax, int prefe
         ANeuralNetworksModel_setOperandValue(m, 5, &activation, sizeof(activation))) return 0;
     /* Small constants must already belong to the model. */
     gains[0] = offsets[0] = 99;
-    if (ANeuralNetworksModel_addOperation(m, ANEURALNETWORKS_MUL, 3, product, 1, sum) ||
-        ANeuralNetworksModel_addOperation(m, ANEURALNETWORKS_ADD, 3, sum, 1, &result) ||
-        ANeuralNetworksModel_identifyInputsAndOutputs(m, 1, product, 1, &result) ||
-        ANeuralNetworksModel_relaxComputationFloat32toFloat16(m, relax)) return 0;
-    if (stage == DEFINED) return 1;
-    if (ANeuralNetworksModel_finish(m)) return 0;
-    if (stage == FINAL) return 1;
-    if (ANeuralNetworksCompilation_create(m, &g->compilation) || !g->compilation) return 0;
-    if (stage == COMPILE) return 1;
-    if (ANeuralNetworksCompilation_setPreference(g->compilation, preference) ||
-        ANeuralNetworksCompilation_finish(g->compilation)) return 0;
-    if (stage == READY) return 1;
-    return !ANeuralNetworksExecution_create(g->compilation, &g->execution) && g->execution;
+    return finish_graph(g, stage, relax, preference);
 }
 
 static int infer(Graph *g, const float *input, const float *expected, int typed) {

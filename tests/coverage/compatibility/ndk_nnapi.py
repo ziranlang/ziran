@@ -2,8 +2,9 @@
 
 import ndk_io
 import ndk_nnapi_cases
+import ndk_nnapi_memory
 
-SUITES = (ndk_nnapi_cases,)
+SUITES = (ndk_nnapi_cases, ndk_nnapi_memory)
 INPUTS = (*SUITES, ndk_io)
 LIBRARIES = dict.fromkeys(ndk_io.groups(SUITES), 'libneuralnetworks.so')
 

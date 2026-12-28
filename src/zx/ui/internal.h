@@ -244,6 +244,7 @@ void zx_ui_tree_build(int remeasure);
 int zx_ui_tree_building(void);
 /* Runs or forgets the scroll commands that waited for the tree. */
 void zx_ui_scroll_pending(int apply);
+void zx_ui_invalidate_regions(int index);
 int zx_ui_scene3d_frame(int index, ZxValue result);
 int zx_ui_refresh_targets(ZxValue targets);
 void zx_ui_update_targets(void);

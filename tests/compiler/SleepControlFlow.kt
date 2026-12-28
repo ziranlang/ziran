@@ -39,7 +39,40 @@ fun checkValue(value: Any?) {
     println("${value is Set<*>}/${value is List<*>}/${entries.size}")
 }
 
+class Grid(val rows: Int, val stride: Int = 5, val base: Int = 0) {
+    private data class Point(val row: Int, val column: Int)
+    operator fun get(row: Int, column: Int) = base + row * stride + column
+    fun same() = Point(1, 2) == Point(1, 2)
+}
+
+fun offset(value: Int, stride: Int = 2, base: Int = 1) = value * stride + base
+
+fun groups(): List<Set<Int>> = listOf(setOf(7))
+
+class Writer {
+    fun send(number: Int, value: String) = value
+    fun send(number: Int, extra: Int = 2, sink: (Int) -> Unit) { sink(number + extra) }
+}
+
 fun main() {
+    val writer = Writer()
+    writer.send(4) { println(it) }
+    println("one.two.three".substringBeforeLast("."))
+    println(listOf<Short>(1, 2).toShortArray().joinToString())
+    val names = listOf("a", "b")
+    println((names + "c").joinToString())
+    val nested = groups()
+    for (item in nested[0]) println(item / 5)
+    println(('1'..'3').joinToString())
+    val grid = Grid(3, base = 10)
+    println(grid[2, 3])
+    println(grid.same())
+    println(offset(2, base = 9))
+    val seen = mutableSetOf<String>()
+    repeat(2) { seen += "one" }
+    println(seen.size)
+    println(byteArrayOf(3, 4).copyOf(4).joinToString())
+    println(listOf(1, 2, 3).filter { it > 1 } == listOf(2, 3))
     println(read(false))
     println(read(true))
     println(Stream(3).use { return@use 42 })

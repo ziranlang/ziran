@@ -8,7 +8,22 @@ from kotlin_sleep import declaration, run_jvm
 
 
 TRACE = '''
+class Selector(val limit: Int) {
+    fun accepts(value: Int) = value < limit
+}
 fun main() {
+    val selector = Selector(3)
+    println(listOf(1, 2, 3).filter(selector::accepts).joinToString())
+    println(listOf(1, 2, 1).groupingBy { it }.eachCount().values.joinToString())
+    println(listOf(listOf(1), emptyList(), listOf(3, 4)).flatten().joinToString())
+    println("a🌙b".reversed().dropLast(1))
+    println("abc".dropLast(7).length)
+    println(listOf(1, 2).dropLast(0) == listOf(1, 2))
+    println(ShortArray(3) { 1 }.contentEquals(ShortArray(3) { 1 }))
+    println(ShortArray(3).contentEquals(ShortArray(2)))
+    println(Long.MAX_VALUE > Int.MAX_VALUE)
+    println(Float.NaN.isFinite())
+    println(IllegalArgumentException::class.java.name)
     val points = listOf(HeartPoint(100L, 72), HeartPoint(110L, 68), HeartPoint(125L, 70))
     for (offset in 90L..135L) println(nearestReading(points, offset))
     for (mask in 0..255) {

@@ -2,6 +2,7 @@ import { browserProbes } from "./browser.ts";
 import type { Probes } from "../typescript/probes.ts";
 
 export function windowTasks(p: Probes) {
+  windowBindings(p);
   const { run } = browserProbes(p);
   run(
     "atob",
@@ -123,5 +124,43 @@ export function windowTasks(p: Probes) {
   run(
     "WorkerOptions.credentials",
     `const url='data:text/javascript,close()';const seen:string[]=[];const opts={get credentials(){seen.push('credentials');return 'omit' as const;},get name(){seen.push('name');return 'worker';},get type(){seen.push('type');return 'classic' as const;}};const w=new Worker(url,opts);w.terminate();print(seen.join());try{const other=Reflect.construct(Worker,[url,{credentials:'never'}]);other.terminate();}catch(e){print((e as Error).name);}`
+  );
+}
+
+// Limit open() to the current browsing context. Dialog methods run in a
+// child without allow-modals so no interactive prompt is shown.
+function windowBindings(p: Probes) {
+  const { run } = browserProbes(p);
+  run(
+    "Image",
+    `const im=new window.Image(14,9);print(im instanceof window.HTMLImageElement,im.width,im.height,im.ownerDocument===document,im.parentNode===null);im.width=3;print(im.getAttribute('width'),im.height);`
+  );
+  run(
+    "Option",
+    `const option=new window.Option('first','key',true,false);print(option instanceof window.HTMLOptionElement,option.text,option.value,option.defaultSelected,option.selected);const b=new window.Option('next');print(b.value,b.hasAttribute('value'),b.selected);`
+  );
+  run(
+    "opener",
+    `const f=document.createElement('iframe');document.body.appendChild(f);print(window.opener===null,f.contentWindow!.opener===null,f.contentWindow!.parent===window);`
+  );
+  run(
+    "open",
+    `const w=globalThis.open('','_self');print(w===window,w!.document===document);`
+  );
+  const frame = `const f=document.createElement('iframe');f.setAttribute('sandbox','allow-same-origin');document.body.appendChild(f);const w=f.contentWindow!;`;
+  for (const name of ["alert", "confirm", "prompt"]) {
+    run(
+      "Window." + name,
+      frame + `print(w.${name}('hello'),w.document.body.childNodes.length);`
+    );
+  }
+  run(
+    "Window.stop",
+    frame +
+      `const d=w.document;d.body.textContent='before';w.stop();print(d.body.textContent,w.document===d);d.body.append(' after');print(d.body.textContent);`
+  );
+  run(
+    "stop",
+    `const root=document.body;const n=document.createElement('i');root.appendChild(n);print(globalThis.stop(),document.body===root,n.isConnected);`
   );
 }

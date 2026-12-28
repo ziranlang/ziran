@@ -702,6 +702,27 @@ test("frame state and listener lifetimes select independent page programs", () =
   assert.match(programs[9].source, /removeEventListener/);
 });
 
+test("window constructors, current context and sandboxed dialog methods select Chromium", () => {
+  const probes = checkBrowserSelection([
+    "Image",
+    "Option",
+    "opener",
+    "open",
+    "Window.alert",
+    "Window.confirm",
+    "Window.prompt",
+    "Window.stop",
+    "stop"
+  ]);
+  assert.match(probes[0].source, /new window.Image/);
+  assert.match(probes[1].source, /defaultSelected/);
+  assert.match(probes[3].source, /_self/);
+  for (const probe of probes.slice(4, 7)) {
+    assert.match(probe.source, /sandbox/);
+    assert.doesNotMatch(probe.source, /allow-modals/);
+  }
+});
+
 test("Sanitizer configuration is checked through both get() and parsed markup", () => {
   const probes = checkBrowserSelection([
     "Sanitizer",

@@ -991,7 +991,12 @@ to compare the static i686 and x86-64 references using the host shell
 with ZX, native and Node portable on Linux. All five passed 16 checks.
 The separate timed run covers both x86 ABIs, ZX and native. Reproduce it with
 `python3 -B tests/benchmarks/coverage/android_ndk.py --system --report site/assets/android-ndk-system.json`.
-The portable check is untimed and ARMv7 was linked only.
+The portable check is untimed. On the Moto, 14 of 16 checks passed. A
+separate diagnostic appended `exit 66` after each self-signal to detect a
+shell that continued execution. For `SIGHUP` and `SIGTERM` the phone returned
+raw wait statuses 33024 and 36608 (normal exits 129 and 143). The x86-64
+reference returned 1 and 15 (signal termination). `SIGKILL` matched. The
+ARMv7 run earned no credit and its timings were rejected.
 
 ## Command stream references
 

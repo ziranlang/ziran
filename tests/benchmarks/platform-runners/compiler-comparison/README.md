@@ -53,3 +53,28 @@ taskset -c 20 python3 -B "$b/startup.py" "$d/compiler.zx" "$TMPDIR/new-startup.j
 ```
 
 `loop-profile.json` reports work counts and exclusive times for one separate profiled loop build using `ZIRAN_COMPILER_PROFILE=1`. It excludes module paths. C preprocessing emitted 33,409 tokens, including the contents pulled in by `<stdio.h>`. The compiler already filters macro lookups by prefix. The change applies the same idea of deferring unnecessary work at module discovery, where unused declarations previously brought in prototype builders. See [FTLC preprocessing at 48c7655](https://github.com/rysana-os/ftlc/blob/48c7655ab593d9dcc4db158b709341d89e688f54/src/front/preprocess.cpp#L46-L131). The source review and the installed FTLC 0.5.0 benchmark are separate.
+
+## C token reuse and eight workloads
+
+`token-reuse.json` preserves all 14 timing runs for compiler `762732c`. Each entry uses the `paired.py` format. The main inputs are the C frontend fixture, loop, 128 functions and wire checker. The additional inputs are Hello World, the specification metadata test and sequential calls to 512 and 2,048 functions. The generated programs keep call depth constant. Every timed command starts a fresh process and writes a new output. Tools rotate each round. Ziran emits portable ZX and the other compilers emit Linux executables. The reader, output comparison and execution checks run outside the timer. Only the wire checker skips execution.
+
+The following figures are geometric means of per-input wall medians, in milliseconds. Compare within each row. Runs took place on shared Omega with warm filesystem caches and varying contention. `cpu` lists the allowed logical CPUs. `load` and `load_end` record machine load. No samples were removed.
+
+| Runs | Rounds per input | Ziran | Reference | FTLC |
+| --- | ---: | ---: | ---: | ---: |
+| `rebuilt-main` and `rebuilt-additional` | 30 | 16.89 | 14.89 | 17.28 |
+| `sdk-main` and `sdk-additional` | 30 | 16.26 | 14.32 | 19.16 |
+| `final-main` and `final-additional` | 30 | 11.66 | 12.51 | 13.46 |
+| `host-1`, `host-10`, `host-29` pooled, main only | 90 | 8.00 | 8.60 | 10.45 |
+
+- `rebuilt-*`, `sdk-*` and `first` use the FTLC-built checkout and compare against the revised static Clang host. `first` is an earlier checkout probe. The SDK was under concurrent development, including Java frontend edits. Check `sha256` for the exact binaries. Ziran led on five of eight inputs in `rebuilt-*`. The 2.3% aggregate gap is small compared with variation across runs.
+- `final-*`, `host-*`, `pair`, `scheduled` and `add` compare revised and previous (`31ce9c9`) static Clang `-O2` hosts built on Alpha with common objects shared. The eight-input paired reduction was 6.8%. The three pinned `host-*` runs also measured TCC (2.38 ms), GCC (32.99 ms) and Clang (47.66 ms). Pool all 90 observations per tool and input before taking medians. `pair` and `scheduled` are extra main runs and `add` covers the additional inputs.
+- `guest` compares the revised static host with the portable compiler it built. Over three rounds per main input the portable compiler took 1,646.62 ms versus 15.17 ms for its host. This short diagnostic includes loading and executing the compiler image. It cannot isolate the token change. See `startup.json` for an earlier breakdown. The launcher decodes the image for provider discovery before the runner loads it for execution.
+
+Repeat the two eight-input halves from the SDK root. Add `--host PATH` for another host, `--reference PATH` for a second compatible compiler or `--all-hosts` for all five tools. To reproduce pinned runs, prefix each command with `taskset -c N` using an available logical CPU.
+
+```sh
+b=tests/benchmarks/platform-runners/compiler-comparison
+python3 -B "$b/paired.py" "$TMPDIR/main-new.json" --rounds 30
+python3 -B "$b/paired.py" "$TMPDIR/add-new.json" --rounds 30 --additional
+```

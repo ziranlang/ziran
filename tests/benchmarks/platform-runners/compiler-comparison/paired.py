@@ -6,33 +6,46 @@ from pathlib import Path
 import statistics
 import tempfile
 
-from compare import HOST, READER, ROOT, command, digest, inputs, timed
+from compare import HOST, READER, ROOT, call_chain, command, digest, inputs, timed
+
+
+def additional_inputs(work):
+    yield 'hello', ROOT / 'tests/benchmarks/zx01/comparison/hello.c', b'Hello, world!\n'
+    yield 'metadata', ROOT / 'spec/zx-spec/tests/metadata.c', (
+        b'ZX01 canonical metadata: integer boundaries, block prefixes and exact UTF-16 passed\n')
+    # All functions are called. Keep the call depth constant as the file grows.
+    for count in (512, 2048):
+        yield f'calls-{count}', *call_chain(work / f'calls-{count}.c', count)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
     parser.add_argument('--all-hosts', action='store_true', help='include TCC, Clang and GCC')
+    parser.add_argument('--host', type=Path, default=HOST)
+    parser.add_argument('--additional', action='store_true', help='run the additional workloads only')
     parser.add_argument('--reference', type=Path)
     parser.add_argument('--guest', type=Path)
     parser.add_argument('--rounds', type=int, default=30)
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error('rounds must be positive')
-    tools = {'Ziran': HOST, 'FTLC': 'ftlc'}
+    host = args.host.resolve()
+    tools = {'Ziran': host, 'FTLC': 'ftlc'}
     if args.all_hosts:
         tools.update(TCC='tcc', Clang='clang', GCC='gcc')
     if args.reference:
         tools['reference'] = args.reference.resolve()
     if args.guest:
-        tools['guest'] = HOST
-    files = {key: path for key, path in [('host', HOST), ('reference', args.reference), ('guest', args.guest)] if path}
+        tools['guest'] = host
+    files = {key: path for key, path in [('host', host), ('reference', args.reference), ('guest', args.guest)] if path}
     hashes = {key: digest(path) for key, path in files.items()}
     data = dict(sha256=hashes, cpu=sorted(os.sched_getaffinity(0)), load=os.getloadavg(), cases={})
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
         env = dict(os.environ, ZIRAN_ROOT=str(ROOT), XDG_CACHE_HOME=folder, ZIRAN_COMPILER_PROFILE='0')
-        for label, source, expected in inputs(work):
+        cases = additional_inputs if args.additional else inputs
+        for label, source, expected in cases(work):
             rows = {key: [] for key in tools}
             reference = None
             for i in range(args.rounds):
@@ -54,7 +67,7 @@ def main():
                         if image != reference:
                             raise RuntimeError(f'{label} image changed with {key}')
                     if expected:
-                        _, output = timed([HOST, 'run', dest] if zx else [dest], env)
+                        _, output = timed([host, 'run', dest] if zx else [dest], env)
                         if output != expected:
                             raise RuntimeError(f'{label} failed with {key}')
                     rows[key].append(row)

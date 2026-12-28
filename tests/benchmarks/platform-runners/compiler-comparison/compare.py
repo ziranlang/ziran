@@ -62,6 +62,19 @@ def command(tool, source, dest, guest):
     return [tool.split()[0].lower(), '-std=c99', *flags, '-Ispec/zx-spec/src', source, '-o', dest]
 
 
+def call_chain(chain, count):
+    lines = ['#include <stdio.h>', 'volatile unsigned seed = 17u;']
+    x = 17
+    for i in range(count):
+        lines.append(f'unsigned f{i}(unsigned x) {{ return (x ^ {i}u) * 33u + {2*i+1}u; }}')
+        x = ((x ^ i) * 33 + 2*i+1) & 0xffffffff
+    lines += ['int main(void) {', '  unsigned x = seed;']
+    lines += [f'  x = f{i}(x);' for i in range(count)]
+    lines += ['  printf("%u\\n", x);', '  return 0;', '}']
+    chain.write_text('\n'.join(lines) + '\n')
+    return chain, f'{x}\n'.encode()
+
+
 def inputs(work):
     yield 'fixture', FIXTURE, b'c99-frontend many 55 4 one 4\n'
     loop = work / 'loop.c'
@@ -82,17 +95,7 @@ int main(void) {
         x = (x * 1664525 + 1013904223) & 0xffffffff
         x ^= x >> 13
     yield 'loop', loop, f'{x}\n'.encode()
-    chain = work / 'chain.c'
-    lines = ['#include <stdio.h>', 'volatile unsigned seed = 17u;']
-    x = 17
-    for i in range(128):
-        lines.append(f'unsigned f{i}(unsigned x) {{ return (x ^ {i}u) * 33u + {2*i+1}u; }}')
-        x = ((x ^ i) * 33 + 2*i+1) & 0xffffffff
-    lines += ['int main(void) {', '  unsigned x = seed;']
-    lines += [f'  x = f{i}(x);' for i in range(128)]
-    lines += ['  printf("%u\\n", x);', '  return 0;', '}']
-    chain.write_text('\n'.join(lines) + '\n')
-    yield 'chain', chain, f'{x}\n'.encode()
+    yield 'chain', *call_chain(work / 'chain.c', 128)
     yield 'checker', CHECKER, None
 
 

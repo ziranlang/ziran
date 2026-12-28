@@ -14,6 +14,8 @@ const char *platform_file_read(int *format);
 int platform_file_drag(const char *uris);
 void platform_file_enable_drops(void);
 char *platform_file_drop(int *x, int *y);
+/* Local intent: 0 copy, 1 move, 2 symbolic link. */
+char *platform_file_drop_kind(int *x, int *y, int *action);
 char *platform_file_drop_action(int *x, int *y, int *move);
 int x11_drag_own(const char *uris);
 void x11_drag_clear(void);

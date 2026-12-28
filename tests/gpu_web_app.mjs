@@ -212,6 +212,13 @@ try {
       () =>
         document.querySelector("[data-ziran-semantics] p")?.textContent === "count: 2"
     );
+    await page.evaluate(() => {
+      const button = document.querySelector("[data-ziran-semantics] button");
+      button.dispatchEvent(
+        new PointerEvent("click", { bubbles: true, detail: 0, pointerType: "touch" })
+      );
+    });
+    assert.equal((await scan()).count, "count: 2", "touch click must not fire twice");
     await page.evaluate(() =>
       document.querySelector("[data-ziran-semantics] button").click()
     );

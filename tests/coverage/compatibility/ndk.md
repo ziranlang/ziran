@@ -542,7 +542,7 @@ same vector. ARMv7 was linked only for this probe.
 Run `python3 -B tests/benchmarks/coverage/android_ndk.py --prctl --report site/assets/android-ndk-prctl.json`
 for the timed thread name comparison. ZX and native matched all nine checks
 on each x86 reference. This measures only `PR_GET_NAME` and `PR_SET_NAME`.
-Both ARM entries, `getauxval` and `environ` remain untested.
+`getauxval` remains reference-only. Neither `prctl` nor `environ` has an ARM measurement.
 
 ## Scheduling changes
 

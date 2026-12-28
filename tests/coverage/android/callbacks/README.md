@@ -78,8 +78,8 @@ artifact provenance.
 ## Additional JVM reference checks
 
 Run `python3 -B tests/coverage/android/callbacks/dispatch_reference.py` from the
-SDK root with JDK 21. It exercises 1,644 additional abstract methods across
-105 interfaces. The generated callers use qualified types and typed arguments
+SDK root with JDK 21. It exercises 1,425 additional abstract methods across
+92 interfaces. The generated callers use qualified types and typed arguments
 for overloads with the same argument count. `javap` verifies the sequence of
 `invokeinterface` owners, names and descriptors in each caller. The JVM checks
 argument values, receiver state, return values and live action calls. An

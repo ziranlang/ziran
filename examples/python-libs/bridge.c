@@ -99,4 +99,5 @@ static void zx_module_init(void) {
   zxv_export("Module90", zx_import("./entries/builtins_system/binding.c", "Library"));
   zxv_export("Module91",
              zx_import("./entries/builtins_string_methods/binding.c", "Library"));
+  zxv_export("Module92", zx_import("./entries/math/binding.c", "Library"));
 }

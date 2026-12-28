@@ -93,6 +93,7 @@ import * as m88 from "ziran/python/dictionary";
 import * as m89 from "ziran/python/floats";
 import * as m90 from "ziran/python/system";
 import * as m91 from "ziran/python/string_methods";
+import * as m92 from "ziran/python/special_math";
 
 const add = (a, b) => a + b;
 
@@ -1494,5 +1495,24 @@ export function main() {
       throw new Error('m91.method("😀abc", "endswith", ["bc"])');
     }
     print("PASS builtins.string_methods -> modules/python/string_methods.c");
+  }
+
+  {
+    if (!(m92.fma(134217729.0, 134217727.0, -1.8014398509481984e16) == -1.0)) {
+      throw new Error("m92.fma(134217729.0, 134217727.0, -18014398509481984.0)");
+    }
+    if (!(m92.gamma(6.0) == 120.0)) {
+      throw new Error("m92.gamma(6.0)");
+    }
+    if (!(m92.lgamma(1.0) == 0.0)) {
+      throw new Error("m92.lgamma(1.0)");
+    }
+    if (!(m92.erf(0.0) == 0.0)) {
+      throw new Error("m92.erf(0.0)");
+    }
+    if (!(m92.erfc(0.0) == 1.0)) {
+      throw new Error("m92.erfc(0.0)");
+    }
+    print("PASS math -> modules/python/special_math.c");
   }
 }

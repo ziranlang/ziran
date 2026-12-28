@@ -92,6 +92,7 @@ from bridge import Module88 as m88
 import builtins as m89
 from bridge import Module90 as m90
 from bridge import Module91 as m91
+import math as m92
 import tkinter as tk
 def add(a, b):
     return a + b
@@ -732,6 +733,14 @@ def example_91():
     assert m91.method("😀abc", "endswith", ["bc"]) == True, "m91.method(\"😀abc\", \"endswith\", [\"bc\"])"
     print("PASS builtins.string_methods -> modules/python/string_methods.c")
 
+def example_92():
+    assert m92.fma(134217729.0, 134217727.0, -1.8014398509481984e+16) == -1.0, "m92.fma(134217729.0, 134217727.0, -18014398509481984.0)"
+    assert m92.gamma(6.0) == 120.0, "m92.gamma(6.0)"
+    assert m92.lgamma(1.0) == 0.0, "m92.lgamma(1.0)"
+    assert m92.erf(0.0) == 0.0, "m92.erf(0.0)"
+    assert m92.erfc(0.0) == 1.0, "m92.erfc(0.0)"
+    print("PASS math -> modules/python/special_math.c")
+
 example_0()
 example_1()
 example_2()
@@ -824,3 +833,4 @@ example_88()
 example_89()
 example_90()
 example_91()
+example_92()

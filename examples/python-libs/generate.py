@@ -39,6 +39,8 @@ def inventory():
     ) if name not in dict(entries))
     entries.extend([('builtins.buffers', 'python/buffers.c'), ('builtins.io', 'python/builtin_io.c'), ('builtins.exceptions', 'python/exceptions.c'), ('builtins.slices', 'python/slices.c'), ('builtins.descriptors', 'python/descriptors.c'), ('builtins.dictionary', 'python/dictionary.c'), ('builtins.floats', 'python/floats.c'), ('builtins.system', 'python/system.c')])
     entries.append(('builtins.string_methods', 'python/string_methods.c'))
+    # Python exposes the C99 special functions through the math intrinsic.
+    entries.append(('math', 'python/special_math.c'))
     # Some SDK entries already have six-language examples in module-libraries.
     shared = {(row['package'], row['entry'], row['source']) for row in
               json.loads((HERE.parent / 'module-libraries/inventory.json').read_text())}

@@ -210,7 +210,7 @@ test("pinned helpers count successful checks and require async completion", () =
       readFileSync(sample, "utf8")
     );
     assert.equal(cases.length, 1);
-    assert.equal(eligible, 53797);
+    assert.equal(eligible, 53804);
     assert.equal(
       eligible + (Object.values(excluded) as number[]).reduce((a, b) => a + b, 0),
       54293
@@ -411,5 +411,33 @@ print(json.dumps([raw('raw'), raw('module, raw'), raw('raw, async'),
     { raw: "script" },
     { raw: "module" },
     ...Array(4).fill("Raw Script goal")
+  ]);
+});
+
+test("blocking Atomics tests run in isolation without admitting multi-agent cases", () => {
+  const output = execFileSync(
+    "python3",
+    [
+      "-B",
+      "-c",
+      String.raw`
+import json
+from profile262 import classify
+
+def case(flags, body=''):
+    return classify('test/built-ins/Atomics/wait/example.js',
+                    '/*---\nflags: [' + flags + ']\n---*/\n' + body)
+
+print(json.dumps([case('CanBlockIsTrue'), case('CanBlockIsFalse'),
+                  case('CanBlockIsTrue, CanBlockIsFalse'),
+                  case('CanBlockIsTrue', '$262.agent.start("");'),
+                  case('CanBlockIsTrue, host-gc-required')]))
+`
+    ],
+    { cwd: import.meta.dirname, encoding: "utf8" }
+  );
+  assert.deepEqual(JSON.parse(output), [
+    { includes: [], strict: true, async: false, canBlock: true },
+    ...Array(4).fill("Requires a specialized host")
   ]);
 });

@@ -8,6 +8,7 @@ export type ScriptCase = {
   includes?: string[];
   strict?: boolean;
   async?: boolean;
+  canBlock?: boolean;
   module?: boolean;
   dependencies?: Dependencies;
   resource?: boolean;

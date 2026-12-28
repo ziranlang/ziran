@@ -19,7 +19,9 @@ def classify(name, source):
         return 'Missing metadata or non-UTF-8 source'
     data = metadata(source)
     flags = data['flags']
-    if flags & SKIPPED or data['features'] & SKIPPED:
+    # The isolated Node and Linux processes permit blocking Atomics.wait.
+    # A non-blocking agent and a multi-agent host are distinct requirements.
+    if flags & (SKIPPED - {'CanBlockIsTrue'}) or data['features'] & SKIPPED:
         return 'Requires a specialized host'
     module = 'module' in flags
     strict = not flags.intersection({'noStrict', 'raw'})
@@ -53,6 +55,8 @@ def classify(name, source):
     if len(source.encode()) <= 16384 and javascript(name, source) is None:
         return {}
     mode = {'includes': data['includes'], 'strict': strict, 'async': 'async' in flags}
+    if 'CanBlockIsTrue' in flags:
+        mode['canBlock'] = True
     if negative:
         mode['throws'] = negative['type']
     if module or re.search(r'\bimport\s*\(', source):

@@ -227,7 +227,7 @@ export function runtimeAdapter({
       engines.push(spec);
     } else {
       engines.push([useCoreJs ? "core-js" : undefined, references.node, node, 5000]);
-      if (!entry) {
+      if (!entry && !item.canBlock) {
         engines.push(["jsc", references.jsc, [worker, "reference"], 5000]);
         if (!item.async) {
           engines.push(spec);

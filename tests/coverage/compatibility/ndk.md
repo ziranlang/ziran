@@ -18,14 +18,15 @@ Run `python3 -B tests/coverage/compatibility/ndk_arm64_reference.py` to
 cross-link the static reference programs for AArch64. Pass program names
 such as `base zlib cxxabi threadexit` to select a subset. This checks each
 export against its library in the pinned inventory, verifies the NDK archive
-hashes and checks the resulting ELF architecture. The 106 programs linked
-1,680 distinct exports. No ARM64 program was executed. This check writes
+hashes and checks the resulting ELF architecture. The 114 programs linked
+1,741 distinct exports, including thread lifecycle, heap, child process,
+session, credential and namespace calls. No ARM64 program was executed. This check writes
 no benchmark or coverage report.
 
-Run `python3 -B tests/coverage/compatibility/ndk_auxv_reference.py` for nine
+Run `python3 -B tests/coverage/compatibility/ndk_auxv_reference.py` for eleven
 `getauxval` checks on each x86 ABI and an ARMv7 link check. They cover real
-and effective user and group IDs, page size, clock ticks, missing keys and
-`errno` preservation. Select `auxv` in the ARM64 link check above for the
+and effective user and group IDs, page size, clock ticks, the executable
+path, secure execution, missing keys and `errno` preservation. Select `auxv` in the ARM64 link check above for the
 same program. These reference results carry no execution credit for ZX.
 
 The published 111 programs cover 28,431 cases and verify 5,218 entries. The

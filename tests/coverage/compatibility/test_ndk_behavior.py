@@ -443,6 +443,35 @@ int main(void) {
         self.assertEqual(behavior.extra_program(environ=True).groups()['environ'],
                          ndk_process_state.groups()['environ'])
 
+    def test_auxiliary_vector_preserves_the_process_state_checks(self):
+        import ndk_auxv
+        import ndk_process_state
+        cases = ndk_auxv.groups()['getauxval']
+        self.assertEqual(len(cases), 11)
+        self.assertEqual(cases, ndk_process_state.groups()['getauxval'])
+        for key in ('AT_EXECFN', 'AT_SECURE', 'AT_NULL', 'AT_CLKTCK', 'AT_PAGESZ'):
+            self.assertIn(key, ndk_auxv.program())
+
+    def test_arm64_link_inputs_match_the_full_library_inventory(self):
+        import ndk_arm64_reference as arm
+        from importlib import import_module
+        from native import inventory
+        entries = {key.split('@@')[0] for key in inventory('android-ndk', symbols=True)['symbols']}
+        self.assertEqual(len(arm.SUITES), len(set(arm.SUITES)))
+        symbols = set()
+        for name in arm.SUITES:
+            probe = None
+            if name in arm.EXTRA:
+                probe = import_module('ndk_' + name)
+            elif name != 'base':
+                probe = behavior.extra_program(**{name: True})
+            for key, library in arm.declarations(probe).items():
+                symbol = arm.targets.exported_name(arm.targets.ARM64, key)
+                entry = f'{arm.targets.ARM64}/{library}:{symbol}'
+                self.assertIn(entry, entries)
+                symbols.add(entry)
+        self.assertEqual(len(symbols), 1741)
+
     def test_prctl_preserves_all_thread_name_checks(self):
         import ndk_process_state
         self.check_complete_probe('prctl', 1, 9)

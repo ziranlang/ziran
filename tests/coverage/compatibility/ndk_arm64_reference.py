@@ -1,19 +1,20 @@
 """Cross-link the static Android reference programs without awarding execution credit."""
 
 import argparse
+from importlib import import_module
 import os
 from pathlib import Path
 import tempfile
 
 from native import inventory
-import ndk_auxv
 import ndk_behavior as behavior
-import ndk_execinfo
 import ndk_targets as targets
-import ndk_unwind
 
 
-EXTRA = {'auxv': ndk_auxv, 'unwind': ndk_unwind, 'execinfo': ndk_execinfo}
+# These reference-only programs have no paired coverage capture. Keep their
+# names out of the runtime benchmark registry until they have executors.
+EXTRA = ('auxv', 'child_processes', 'command_streams', 'credentials', 'execinfo',
+         'heap', 'namespaces', 'pidfd', 'sessions', 'thread_lifecycle', 'unwind')
 SUITES = ('base', *behavior.PROBES, *EXTRA)
 
 
@@ -26,7 +27,7 @@ def declarations(probe):
 
 def link(tools, entries, suite, root):
     abi = targets.ARM64
-    probe = EXTRA.get(suite)
+    probe = import_module('ndk_' + suite) if suite in EXTRA else None
     if suite != 'base' and probe is None:
         probe = behavior.extra_program(**{suite: True})
     libraries = declarations(probe)

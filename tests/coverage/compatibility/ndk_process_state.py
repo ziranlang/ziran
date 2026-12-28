@@ -1,12 +1,13 @@
 """Observe the startup vector, thread name and exported environment in Bionic."""
 
+import ndk_auxv_cases
 import ndk_environ_cases
 import ndk_io
 import ndk_prctl_cases
 import ndk_process_state_cases
 
 SUITES = (ndk_process_state_cases,)
-INPUTS = (*SUITES, ndk_environ_cases, ndk_prctl_cases, ndk_io)
+INPUTS = (*SUITES, ndk_auxv_cases, ndk_environ_cases, ndk_prctl_cases, ndk_io)
 LIBRARIES = {}
 
 

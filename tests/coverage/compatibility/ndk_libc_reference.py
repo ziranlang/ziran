@@ -21,11 +21,12 @@ def verify(probe):
         source = root / 'calls.c'
         source.write_text(probe.program())
         for abi in (*targets.HOST, targets.ARM):
-            behavior.reference_inputs(tools, None, abi)
+            behavior.reference_inputs(tools, probe, abi)
             missing = {f'{abi}/libc.so:{s}' for s in targets.exported_names(abi, checks)} - entries
             if missing:
                 raise ValueError(f'Unknown Android exports: {sorted(missing)}')
-            binary = targets.build(tools, abi, source, set(checks))
+            build = getattr(probe, 'build', targets.build)
+            binary = build(tools, abi, source, set(checks))
             if abi == targets.ARM:
                 print(abi, 'linked only')
                 continue

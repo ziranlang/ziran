@@ -849,6 +849,18 @@ The API level checks read a missing key, insert it, then change the
 value through valid and malformed strings and back to an empty string.
 The device property service is never contacted.
 
+## Interface list ownership
+
+`python3 -B tests/coverage/compatibility/ndk_ifrelease_reference.py` runs 16
+checks for `if_freenameindex` and `freeifaddrs` on the pinned i686 and x86-64
+archives and verifies the ARMv7 link. This reference check awards no coverage.
+The linker must resolve both calls from the pinned `libc.a`. A wrapper records
+freed addresses and forwards calls to the real allocator. Bionic frees each
+address node and each interface name separately. The image owns one contiguous
+allocation per snapshot. Both must release all owned allocations exactly once,
+preserve `errno` and leave independent snapshots usable in either release order.
+No names or addresses are written to the report.
+
 ## Offline resolver state
 
 `--resstate` checks 80 results for six Bionic exports. The reference uses

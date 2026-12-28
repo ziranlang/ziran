@@ -21,7 +21,7 @@ export function checkTest262Inputs(
     if (!liveInput(name)) {
       return false;
     }
-    const file = path.join(root, name);
+    const file = path.resolve(root, name);
     return (
       !fs.existsSync(file) ||
       createHash("sha256").update(fs.readFileSync(file)).digest("hex") !== sha256

@@ -60,9 +60,10 @@ test("Test262 stops on changed live inputs before running the API suite", () => 
     const inputs = [
       "src/app.h",
       "src/compiler/frontends/c99/include/test.h",
-      "src/compiler/driver.c"
+      "src/compiler/driver.c",
+      path.resolve(root, "system.h")
     ].map((name) => {
-      const file = path.join(root, name);
+      const file = path.resolve(root, name);
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, "old");
       return { path: name, sha256: createHash("sha256").update("old").digest("hex") };

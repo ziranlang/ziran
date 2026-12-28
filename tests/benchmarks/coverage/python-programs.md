@@ -263,7 +263,37 @@ several builds. Native and browser comparisons are measured separately.
 `python-env-unix.json` has SHA-256
 `a9f00f3d07453481974429bd6dfe566da8b24e6146e561dc5c64b24ad3534e75`.
 
-For additional programs, supply all five previous supplements in order.
+## URL requests, file transfers and responses
+
+[The URL supplement](python-url.json) adds three programs measured on Linux
+at SDK `0d2e1ebdd34c` with CPython 3.13.5. The benchmark used the local build
+and recorded hashes of the compiler, runner, providers and frozen imports.
+Each program matched CPython on both output streams across four timed runs
+per engine. The times include process startup.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `url_files.py` | 35.666 | 52.049 |
+| `url_requests.py` | 30.303 | 34.477 |
+| `url_responses.py` | 12.686 | 15.530 |
+
+The median of the three ZX to CPython ratios was 1.224. The seven reports
+cover 987 distinct programs in 7,896 timed launches across multiple builds.
+The SHA-256 of `python-url.json` is
+`0848e87aa77d756d60e22b3e03463bee489ee2dbb09d2cbfe477dace20655a86`.
+
+Reproduce the URL supplement with the 987 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-url.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json
+```
+
+For subsequent programs, include all six previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -271,5 +301,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-typing-io.json \
   tests/benchmarks/coverage/python-library.json \
   tests/benchmarks/coverage/python-limits-sendfile.json \
-  tests/benchmarks/coverage/python-env-unix.json
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json
 ```

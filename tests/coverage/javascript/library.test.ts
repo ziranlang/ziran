@@ -702,6 +702,30 @@ test("frame state and listener lifetimes select independent page programs", () =
   assert.match(programs[9].source, /removeEventListener/);
 });
 
+test("Sanitizer configuration is checked through both get() and parsed markup", () => {
+  const probes = checkBrowserSelection([
+    "Sanitizer",
+    "Sanitizer.get",
+    "SanitizerConfig.elements",
+    "SanitizerConfig.removeElements",
+    "SanitizerConfig.attributes",
+    "SanitizerConfig.removeAttributes",
+    "SanitizerConfig.comments",
+    "SanitizerElementNamespace.name",
+    "SanitizerElementNamespace.namespace",
+    "SanitizerAttributeNamespace.name",
+    "SanitizerAttributeNamespace.namespace"
+  ]);
+  for (const probe of probes.slice(2, 7)) {
+    assert.match(probe.source, /setHTMLUnsafe/);
+    assert.match(probe.source, /s\.get\(\)/);
+    assert.match(probe.source, /el\.innerHTML/);
+  }
+  for (const probe of probes.slice(7)) {
+    assert.match(probe.source, /changed/);
+  }
+});
+
 test("SVG link, script and style properties reflect changes in both directions", () => {
   const probes = checkBrowserSelection([
     "SVGAElement.download",

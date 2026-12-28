@@ -142,4 +142,57 @@ export function trees(p: Probes) {
     tree +
       'a.part.add("leaf");print(a.getAttribute("part"));a.setAttribute("part","red blue");print(a.part.length);'
   );
+  sanitizerProbes(p);
+}
+
+// The pinned DOM types declare only the one-argument setHTMLUnsafe overload.
+// Use Reflect.apply to pass a real Sanitizer through the browser's options.
+function sanitizerProbes(p: Probes) {
+  const { run } = browserProbes(p);
+  const env = `const S=window.Sanitizer;`;
+  run(
+    "Sanitizer",
+    env +
+      `for(const cfg of [{elements:[],removeElements:[]},{attributes:[],removeAttributes:[]}]){try{new S(cfg);print('accepted');}catch(e){print(e instanceof TypeError);}}`
+  );
+  run(
+    "Sanitizer.get",
+    env +
+      `const s=new S({elements:['b'],comments:true});const a=s.get();a.elements!.length=0;print(s.get().elements!.length,s.get().comments,a===s.get());`
+  );
+  const target = `const el=document.createElement('div');`;
+  for (const [key, value] of [
+    ["elements", "b"],
+    ["removeElements", "q"],
+    ["attributes", "title"],
+    ["removeAttributes", "lang"]
+  ]) {
+    const markup = key.toLowerCase().includes("elements")
+      ? "<b>keep</b><q>drop</q>"
+      : '<b title="keep" lang="de">text</b>';
+    run(
+      "SanitizerConfig." + key,
+      env +
+        target +
+        `const names=['${value}'];const s=new S({${key}:names});names.push('other');const a=s.get().${key}!;print(a.length,(a[0] as {name:string}).name,(a[0] as {namespace:string|null}).namespace);Reflect.apply(el.setHTMLUnsafe,el,['${markup}',{sanitizer:s}]);print(el.innerHTML);`
+    );
+  }
+  run(
+    "SanitizerConfig.comments",
+    env +
+      target +
+      `for(const comments of [true,false]){const s=new S({comments});Reflect.apply(el.setHTMLUnsafe,el,['one<!--two-->three',{sanitizer:s}]);print(s.get().comments,el.innerHTML);}`
+  );
+  for (const [kind, key, name, namespace] of [
+    ["Element", "removeElements", "circle", "http://www.w3.org/2000/svg"],
+    ["Attribute", "removeAttributes", "href", "http://www.w3.org/1999/xlink"]
+  ]) {
+    for (const prop of ["name", "namespace"]) {
+      run(
+        `Sanitizer${kind}Namespace.${prop}`,
+        env +
+          `const item={name:'${name}',namespace:'${namespace}'};const s=new S({${key}:[item]});item.${prop}='changed';const entry=s.get().${key}![0] as {name:string,namespace:string|null};print(entry.${prop});`
+      );
+    }
+  }
 }

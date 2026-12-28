@@ -69,6 +69,8 @@ try:
     import ndk_engine_reference as engine_reference
     import ndk_mediaformat
     import ndk_mediaformat_reference as media_reference
+    import ndk_configmatch
+    import ndk_configmatch_reference as configmatch_reference
     import ndk_looper
     import ndk_looper_reference as looper_reference
     import ndk_obb
@@ -156,6 +158,7 @@ finally:
 
 
 SYSTEM_REFERENCES = {
+    ndk_configmatch: configmatch_reference,
     ndk_looper: looper_reference,
     ndk_obb: obb_reference,
     ndk_sharedmem: sharedmem_reference,
@@ -258,6 +261,8 @@ def validate(report, *, probe=None):
         if system_reference:
             expected.update((Path(system_reference.__file__).name, 'compiled_main.c', 'stdint.h'))
             expected.update(Path(module.__file__).name for module in getattr(system_reference, 'INPUTS', ()))
+            if probe is ndk_configmatch:
+                expected.update(('android_system.py', 'android/configuration.h'))
             if probe is ndk_looper:
                 expected.update(('android_system.py', 'android/looper.h', 'sys/epoll.h', 'sys/eventfd.h',
                                  '__fd_channels.h', '__fd_io.h', 'poll.h', 'time.h', *probe.MODULE_INPUTS))
@@ -782,7 +787,7 @@ REQUIRED_RECEIPTS = frozenset({
     'aeabi', 'pagealloc', 'rawcalls', 'rawsignals', 'rawwaits', 'rawfds', 'rawconnect',
     'rawaffinity', 'rawcpu', 'rawtimers', 'usable', 'ioctl', 'ifrelease', 'logmask',
     'assertions', 'cxxabi', 'socketops', 'filelocks', 'watchqueues', 'sigdelivery', 'threadexit',
-    'lp32locks', 'rawactions', 'rawmapping', 'looper', 'obb', 'sharedmem',
+    'lp32locks', 'rawactions', 'rawmapping', 'looper', 'obb', 'sharedmem', 'configmatch',
 })
 
 
@@ -870,7 +875,7 @@ PAIRED_DRIVERS = {
     'qualifiers': 'android_qualifiers.py', 'mediaformat': 'android_system.py mediaformat',
     'engine': 'android_engine.py', 'time64': 'android_lp32.py --suite time64',
     'looper': 'android_system.py looper', 'obb': 'android_system.py obb',
-    'sharedmem': 'android_system.py sharedmem',
+    'sharedmem': 'android_system.py sharedmem', 'configmatch': 'android_system.py configmatch',
     'lp32locks': 'android_lp32.py --suite lp32locks',
     'rawactions': 'android_lp32.py --suite rawactions', 'rawmapping': 'android_lp32.py --suite rawmapping',
     'rawcpu': 'android_lp32.py --suite rawcpu',

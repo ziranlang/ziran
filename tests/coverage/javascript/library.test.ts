@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8641);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8655);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -571,5 +571,24 @@ test("FileReader byte, text and event cases select page programs", () => {
     "FileReader.readAsText",
     "FileReader.onerror",
     "FileReaderEventMap.error"
+  ]);
+});
+
+test("performance observers select independent page programs", () => {
+  checkBrowserSelection([
+    "PerformanceObserver",
+    "PerformanceObserver.prototype",
+    "PerformanceObserver.observe",
+    "PerformanceObserver.disconnect",
+    "PerformanceObserver.takeRecords",
+    "PerformanceObserver.supportedEntryTypes",
+    "PerformanceObserverEntryList",
+    "PerformanceObserverEntryList.prototype",
+    "PerformanceObserverEntryList.getEntries",
+    "PerformanceObserverEntryList.getEntriesByName",
+    "PerformanceObserverEntryList.getEntriesByType",
+    "PerformanceObserverInit.buffered",
+    "PerformanceObserverInit.entryTypes",
+    "PerformanceObserverInit.type"
   ]);
 });

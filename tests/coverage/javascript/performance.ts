@@ -90,3 +90,84 @@ export function performanceProbes(p: Probes) {
     setup + `print(clock===performance,typeof clock.now);`
   );
 }
+
+export function performanceObservers(p: Probes) {
+  const { run } = browserProbes(p);
+  const setup = `const P=window.PerformanceObserver;const c=window.performance;`;
+  const init = setup + `const o=new P(()=>{});`;
+  const record = `const a=c.mark('later',{startTime:9});const b=c.mark('start',{startTime:2});const m=c.measure('start',{start:4,end:6});`;
+  const names = `const names=(list:PerformanceEntry[])=>list.map(e=>e.entryType+':'+e.name).join();`;
+  run(
+    "PerformanceObserver",
+    init +
+      `print(o instanceof P, Object.prototype.toString.call(o));try{Reflect.apply(P,null,[()=>{}]);}catch(e){print((e as Error).name);}try{new P(null as any);}catch(e){print((e as Error).name);}`
+  );
+  run(
+    "PerformanceObserver.prototype",
+    init +
+      `print(Object.getPrototypeOf(o)===P.prototype,P.prototype.constructor===P);try{P.prototype.takeRecords.call({});}catch(e){print((e as Error).name);}`
+  );
+  run(
+    "PerformanceObserver.observe",
+    init +
+      `for(const options of [{},{entryTypes:['mark'],type:'mark'},{entryTypes:['mark'],buffered:true}]){try{const t=new P(()=>{});t.observe(options);print("accepted");t.disconnect();}catch(e){print((e as Error).name);}}o.observe({type:'mark'});try{o.observe({entryTypes:['measure']});}catch(e){print((e as Error).name);}o.observe({type:'measure'});` +
+      record +
+      `print(o.takeRecords().length);o.disconnect();`
+  );
+  run(
+    "PerformanceObserver.disconnect",
+    init +
+      `o.observe({type:'mark'});c.mark('a');o.disconnect();c.mark('b');print(o.takeRecords().length);try{o.observe({entryTypes:['mark']});}catch(e){print((e as Error).name);}o.observe({type:'mark'});c.mark('c');print(o.takeRecords()[0].name);o.disconnect();`
+  );
+  run(
+    "PerformanceObserver.takeRecords",
+    init +
+      names +
+      `o.observe({entryTypes:['mark','measure']});` +
+      record +
+      `c.clearMarks();const batch=o.takeRecords();print(names(batch),batch[0]===a,batch[1]===b,o.takeRecords().length);o.disconnect();`
+  );
+  run(
+    "PerformanceObserver.supportedEntryTypes",
+    setup +
+      `const kinds=P.supportedEntryTypes;print(kinds===P.supportedEntryTypes,Object.isFrozen(kinds),kinds.includes('mark'),kinds.includes('measure'),kinds.includes('navigation'),kinds.includes('x-not-an-entry'));`
+  );
+  const receive =
+    setup +
+    names +
+    `let sync=true;let owner:PerformanceObserver;const pending=new Promise<PerformanceObserverEntryList>(resolve=>{owner=new P(function(this:PerformanceObserver,list,o){print(sync,this===o,o===owner,o.takeRecords().length);o.disconnect();resolve(list);});owner.observe({entryTypes:['mark','measure']});});` +
+    record +
+    `sync=false;const list=await pending;`;
+  for (const [id, code] of Object.entries({
+    "": `print(list instanceof window.PerformanceObserverEntryList,Object.prototype.toString.call(list));try{Reflect.construct(window.PerformanceObserverEntryList,[]);}catch(e){print((e as Error).name);}`,
+    ".prototype": `const proto=window.PerformanceObserverEntryList.prototype;print(Object.getPrototypeOf(list)===proto);try{proto.getEntries.call({});}catch(e){print((e as Error).name);}`,
+    ".getEntries": `const batch=list.getEntries();print(names(batch),batch[0]===b,batch[2]===a);batch.pop();print(list.getEntries().length);`,
+    ".getEntriesByName": `print(names(list.getEntriesByName('start')),list.getEntriesByName('start','measure')[0]===m,list.getEntriesByName('none').length);`,
+    ".getEntriesByType": `print(names(list.getEntriesByType('mark')),list.getEntriesByType('measure')[0]===m,list.getEntriesByType('missing').length);`
+  })) {
+    run("PerformanceObserverEntryList" + id, receive + code, true);
+  }
+  run(
+    "PerformanceObserverInit.buffered",
+    init +
+      names +
+      record +
+      `o.observe({type:'mark',buffered:true});print(names(o.takeRecords()));o.observe({type:'measure',buffered:false});print(o.takeRecords().length);o.disconnect();`
+  );
+  run(
+    "PerformanceObserverInit.entryTypes",
+    init +
+      names +
+      `o.observe({entryTypes:['measure','mark','mark','unknown']});o.observe({entryTypes:['measure']});` +
+      record +
+      `print(names(o.takeRecords()));o.disconnect();`
+  );
+  run(
+    "PerformanceObserverInit.type",
+    init +
+      names +
+      `o.observe({type:'mark'});o.observe({type:'mark'});` +
+      record +
+      `print(names(o.takeRecords()));o.disconnect();`
+  );
+}

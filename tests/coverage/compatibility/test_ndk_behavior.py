@@ -76,6 +76,33 @@ class NdkProbes(unittest.TestCase):
                     self.assertEqual(getattr(original, 'MODULE_INPUTS', ()), getattr(probe, 'MODULE_INPUTS', ()))
                     self.assertTrue(set(original.INPUTS).issubset(probe.INPUTS))
 
+    def test_socket_and_pipe_partitions_keep_whole_exports_and_exact_checks(self):
+        import ndk_filelocks
+        import ndk_listeners
+        import ndk_pipes
+        import ndk_socketops
+        import ndk_sockets
+        import ndk_splices
+
+        for complete, common, specific, names, counts in [
+            (ndk_sockets, ndk_socketops, ndk_listeners, {'listen'}, (128, 3)),
+            (ndk_pipes, ndk_filelocks, ndk_splices, {'splice', 'tee', 'vmsplice'}, (27, 54)),
+        ]:
+            with self.subTest(probe=complete.__name__):
+                left, right = common.groups(), specific.groups()
+                self.assertEqual(set(right), names)
+                self.assertTrue(left.keys().isdisjoint(right))
+                self.assertEqual(set(left) | set(right), set(complete.groups()))
+                for key, cases in complete.groups().items():
+                    self.assertEqual(list((left if key in left else right)[key].items()), list(cases.items()))
+                for part, count in zip((common, specific), counts, strict=True):
+                    self.assertEqual(sum(map(len, part.groups().values())), count)
+                    self.assertTrue(set(complete.INPUTS).issubset(part.INPUTS))
+                    self.assertIn(complete, part.INPUTS)
+                    self.assertEqual(part.LIBRARIES, complete.LIBRARIES)
+                    with self.assertRaises(ValueError):
+                        part.parse('')
+
     def test_pipe_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('pipes', 6, 81)
 

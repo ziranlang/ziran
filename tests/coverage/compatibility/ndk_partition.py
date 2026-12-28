@@ -13,6 +13,11 @@ STORAGE = frozenset({
 })
 READINESS = frozenset({'epoll_pwait2', 'epoll_pwait2_64'})
 
+# The Moto rejects a datagram listener differently and accepts different
+# splice flags. Keep the successful paths for those same exports with them.
+SOCKET_LISTEN = frozenset({'listen'})
+PIPE_TRANSFERS = frozenset({'splice', 'tee', 'vmsplice'})
+
 
 class Partition:
     def __init__(self, probe, names, *, include):

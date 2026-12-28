@@ -465,6 +465,26 @@ for timing. The program compares bytes, offsets, short reads, nonblocking
 errors, descriptor sharing and release on close. It exercises locks within
 one process. It does not measure page pinning or interprocess contention.
 
+## Socket and pipe reference groups
+
+`python3 -B tests/coverage/compatibility/ndk_transport_reference.py` checks
+four programs against both x86 static archives and verifies their ARMv7 links.
+The programs preserve the exact case bodies and order for each export from
+`--sockets` and `--pipes`. The published aggregate programs remain unchanged.
+
+| Program | Exports | Checks | Physical Moto observation |
+| --- | ---: | ---: | --- |
+| `socketops` | 22 | 128 | All passed |
+| `listeners` | 1 | 3 | Datagram rejection differed |
+| `filelocks` | 3 | 27 | All passed |
+| `splices` | 3 | 54 | Invalid flags differed on all three exports |
+
+The socket checks still set up real listening endpoints for connection and
+accept tests. Only the three checks attributed to `listen` belong to
+`listeners`. The invalid-flag results keep every `splice`, `tee` and
+`vmsplice` check in `splices`. These untimed observations do not change
+published counts or claim ARMv7 support for any of the four differing APIs.
+
 ## Timer descriptors
 
 Run `python3 tests/coverage/compatibility/ndk_timers_reference.py` to check

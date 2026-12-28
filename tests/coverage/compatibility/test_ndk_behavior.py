@@ -137,6 +137,9 @@ class NdkProbes(unittest.TestCase):
     def test_deflate_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('deflate', 17, 154)
 
+    def test_block_encoding_requires_all_six_exports(self):
+        self.check_complete_probe('trees', 6, 91)
+
     def test_code_tables_require_every_symbol_interval(self):
         self.check_complete_probe('codetables', 2, 60)
 

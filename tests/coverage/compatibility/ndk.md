@@ -682,6 +682,16 @@ different valid block layouts. Use
 `python3 tests/benchmarks/coverage/android_ndk.py --deflate --report site/assets/android-ndk-deflate.json`
 for timing. Coordinate Moto use before adding `--moto`.
 
+## DEFLATE block encoding
+
+`python3 tests/coverage/compatibility/ndk_zlib_reference.py` also checks all
+six exported `_tr_*` routines on the two pinned x86 archives and verifies the
+ARMv7 link. The 91 checks use raw streams allocated by `deflateInit2` and
+observe state through `deflatePending` and `deflate`. They cover partial
+bytes, empty blocks, discarded symbols, symbol buffer limits, literal and
+match codes, and stored, fixed and dynamic blocks. Decoding checks the full
+payload and the byte after the output. Reference checks alone earn no credit.
+
 ## Callback decompression
 
 `python3 tests/coverage/compatibility/ndk_zlib_reference.py` includes 37

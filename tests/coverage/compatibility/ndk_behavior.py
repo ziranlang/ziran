@@ -401,6 +401,7 @@ PROBES = {
     'zlib': 'Check libz checksums and one-shot compression',
     'inflate': 'Check incremental decompression, history, headers and stream recovery',
     'deflate': 'Check streaming compression, dictionaries, flushes and gzip headers',
+    'trees': 'Check Android libz block encoding, symbol buffers and bit alignment',
     'codetables': 'Check Android libz length and distance code tables',
     'back': 'Check raw DEFLATE window and callback semantics',
     'gzip': 'Check libz gzip files and stream positions',

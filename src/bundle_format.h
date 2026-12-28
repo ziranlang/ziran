@@ -204,6 +204,9 @@ enum {
   STYLE_BORDER_PX = 6,
 };
 
+/* The width beside STYLE_AUTO of a box that asks for the size of its content. */
+enum { STYLE_FIT_CONTENT = 1 };
+
 enum { BOX_SIZING_CONTENT = 0, BOX_SIZING_BORDER = 1 };
 
 enum { OBJECT_FILL, OBJECT_CONTAIN, OBJECT_COVER };

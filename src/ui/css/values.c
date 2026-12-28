@@ -3858,7 +3858,10 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   } else if (strcasecmp(p, "width") == 0 || strcasecmp(p, "height") == 0) {
     int mode, n;
     const CssWidth *expression = NULL;
-    if (!parse_size(v, &mode, &n, 1, 1, STYLE_SIZE_MAX)) {
+    if (p[0] == 'w' && !strcasecmp(v, "fit-content")) {
+      mode = STYLE_AUTO;
+      n = STYLE_FIT_CONTENT;
+    } else if (!parse_size(v, &mode, &n, 1, 1, STYLE_SIZE_MAX)) {
       CssNumericContext context = {em_base, root_font, css_viewport_extent(0),
                                    css_viewport_extent(1), lh_base};
       if (p[0] != 'w' || !strchr(v, '%') || !strchr(v, '(') ||

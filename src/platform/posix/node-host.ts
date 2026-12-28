@@ -255,6 +255,123 @@ function machine(kind: unknown, key: unknown): number[] {
   }
 }
 
+const nanosPerSecond = 1000000000n;
+
+function timerClock(id: unknown) {
+  switch (id) {
+    case 0:
+      return () => BigInt(Date.now()) * 1000000n;
+    case 1:
+      return process.hrtime.bigint;
+    case 2:
+    case 3:
+      return () => {
+        const { user, system } =
+          id === 2 ? process.cpuUsage() : process.threadCpuUsage();
+        return BigInt(user + system) * 1000n;
+      };
+    case 7:
+      // Linux uptime includes suspended time, unlike CLOCK_MONOTONIC.
+      return () => {
+        const [seconds, fraction] = readFileSync("/proc/uptime", "utf8")
+          .split(" ")[0]
+          .split(".");
+        return BigInt(seconds) * nanosPerSecond + BigInt(fraction.padEnd(9, "0"));
+      };
+  }
+}
+
+function timerDuration(seconds: unknown, nanos: unknown) {
+  if (
+    typeof seconds === "number" &&
+    Number.isInteger(seconds) &&
+    seconds >= 0 &&
+    seconds < 2 ** 63 &&
+    typeof nanos === "number" &&
+    Number.isInteger(nanos) &&
+    nanos >= 0 &&
+    nanos < 1e9
+  ) {
+    return BigInt(seconds) * nanosPerSecond + BigInt(nanos);
+  }
+}
+
+function timerFields(ns: bigint) {
+  return [Number(ns / nanosPerSecond), Number(ns % nanosPerSecond)];
+}
+
+// SIGEV_NONE sends no notifications. Read elapsed time from the selected clock
+// on each query, keeping periodic expirations aligned with the first deadline.
+const clockTimers = new WeakMap<
+  object,
+  { now: () => bigint; deadline: bigint; interval: bigint }
+>();
+
+function clockTimer(
+  op: unknown,
+  key: unknown,
+  flags?: unknown,
+  seconds?: unknown,
+  nanos?: unknown,
+  intervalSeconds?: unknown,
+  intervalNanos?: unknown
+) {
+  if (op === 0) {
+    const now = timerClock(key);
+    if (!now) {
+      return [key === 4 || key === 5 || key === 6 ? constants.errno.ENOTSUP : EINVAL];
+    }
+    const handle = {};
+    clockTimers.set(handle, { now, deadline: 0n, interval: 0n });
+    return [0, handle];
+  }
+  if (!key || typeof key !== "object") {
+    return [EINVAL];
+  }
+  const timer = clockTimers.get(key);
+  if (!timer) {
+    return [EINVAL];
+  }
+  if (op === 1) {
+    clockTimers.delete(key);
+    return [0];
+  }
+  if (op === 2) {
+    return [0, 0];
+  }
+  if (op !== 3 && op !== 4) {
+    return [EINVAL];
+  }
+  let now: bigint;
+  try {
+    now = timer.now();
+  } catch (error) {
+    return [Math.abs((error as NodeJS.ErrnoException).errno ?? EIO)];
+  }
+  let remaining = timer.deadline - now;
+  if (remaining <= 0n) {
+    remaining = timer.interval ? timer.interval - (-remaining % timer.interval) : 0n;
+  }
+  const reply = [0, ...timerFields(remaining), ...timerFields(timer.interval)];
+  if (op === 4) {
+    const value = timerDuration(seconds, nanos);
+    const interval = timerDuration(intervalSeconds, intervalNanos);
+    if (
+      typeof flags !== "number" ||
+      !Number.isInteger(flags) ||
+      flags < -2147483648 ||
+      flags > 2147483647 ||
+      value === undefined ||
+      interval === undefined
+    ) {
+      return [EINVAL];
+    }
+    timer.deadline = value !== 0n && !(flags & 1) ? now + value : value;
+    timer.interval = value ? interval : 0n;
+  }
+  return reply;
+}
+
 // time.clock uses separate seconds and nanoseconds. Keep absolute deadlines
 // in the same monotonic domain as hrtime, even across repeated waits.
 function clock(op: unknown, id: unknown, seconds: unknown, nanos: unknown) {
@@ -267,22 +384,11 @@ function clock(op: unknown, id: unknown, seconds: unknown, nanos: unknown) {
   if (op !== 6 && op !== 7) {
     return [ENOSYS];
   }
-  if (
-    typeof seconds !== "number" ||
-    !Number.isInteger(seconds) ||
-    seconds < 0 ||
-    seconds >= 2 ** 63 ||
-    typeof nanos !== "number" ||
-    !Number.isInteger(nanos) ||
-    nanos < 0 ||
-    nanos >= 1e9
-  ) {
+  const duration = timerDuration(seconds, nanos);
+  if (duration === undefined) {
     return [EINVAL];
   }
-  const deadline =
-    BigInt(seconds) * 1000000000n +
-    BigInt(nanos) +
-    (op === 6 ? process.hrtime.bigint() : 0n);
+  const deadline = duration + (op === 6 ? process.hrtime.bigint() : 0n);
   const lock = new Int32Array(new SharedArrayBuffer(4));
   for (;;) {
     const remaining = deadline - process.hrtime.bigint();
@@ -319,6 +425,9 @@ export function nodeNative(name: string) {
     }
     if (name === "host.identity") {
       return identity;
+    }
+    if (name === "host.clockTimer") {
+      return clockTimer;
     }
     if (name === "time.clock") {
       return clock;

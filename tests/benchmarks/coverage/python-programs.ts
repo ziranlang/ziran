@@ -6,13 +6,19 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { freezePythonImports } from "../../coverage/freeze.ts";
 import { verify } from "../../coverage/python/verify.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 const suite = path.join(root, "tests/coverage/python");
 const programs = path.join(suite, "programs");
-const compiler = path.join(root, "build/ziran-compile");
-const runner = path.join(root, "build/ziran-run");
+const binaries = [
+  "ziran-compile",
+  "ziran-run",
+  "zx-html.so",
+  "zx-http.so",
+  "zx-modules.so"
+];
 const display = path.join(root, "tools/private-display");
 const env: NodeJS.ProcessEnv = {
   ...process.env,
@@ -55,12 +61,14 @@ const list = () =>
     .readdirSync(programs)
     .filter((name) => name.endsWith(".py"))
     .sort();
+const compiler = path.join(scratch, "ziran-compile");
+const runner = path.join(scratch, "ziran-run");
 const image = path.join(scratch, "program.zx");
 const inventory = path.join(suite, "inventory.json");
 const observer = path.join(suite, "observe.py");
 const observed = path.join(scratch, "observed.json");
 
-function inputs() {
+function captureInputs() {
   const file = path.join(scratch, "inputs.json");
   run(python, [
     "-B",
@@ -72,25 +80,75 @@ function inputs() {
   ]);
   const capture: { commit: string; inputs: { path: string; sha256: string }[] } =
     JSON.parse(fs.readFileSync(file, "utf8"));
-  const hashes = capture.inputs.map((item) => [item.path, item.sha256]);
-  const tools = Object.fromEntries(
-    [
-      compiler,
-      runner,
-      path.join(root, "build/zx-html.so"),
-      display,
-      import.meta.filename
-    ].map((file) => [path.relative(root, file), digest(file)])
+  return capture;
+}
+
+function tools(directory: string) {
+  const artifacts = binaries.map((name) => [
+    "build/" + name,
+    digest(path.join(directory, name))
+  ]);
+  const scripts = [
+    display,
+    import.meta.filename,
+    path.join(root, "tests/coverage/freeze.ts")
+  ];
+  return Object.fromEntries([
+    ...artifacts,
+    ...scripts.map((file) => [path.relative(root, file), digest(file)])
+  ]);
+}
+
+function freezeInputs() {
+  const before = captureInputs();
+  const entries = (capture: typeof before) =>
+    capture.inputs.map(({ path, sha256 }) => [path, sha256]);
+  const hashes = entries(before);
+  const build = path.join(root, "build");
+  const original = tools(build);
+  const imports = freezePythonImports(root, scratch, before.inputs);
+  for (const name of binaries) {
+    fs.copyFileSync(path.join(build, name), path.join(scratch, name));
+  }
+  assert.deepEqual(tools(scratch), original, "Python tools changed while freezing");
+  assert.deepEqual(tools(build), original, "Python build changed while freezing");
+  assert.deepEqual(
+    hash(JSON.stringify(entries(captureInputs()))),
+    hash(JSON.stringify(hashes)),
+    "Python sources changed while freezing"
   );
+  env.ZIRAN_ROOT = imports.sdk;
+  const identity = () => ({
+    tools: tools(scratch),
+    cpython: digest(python),
+    node: digest(process.execPath),
+    inventory: digest(inventory)
+  });
+  const initial = identity();
+  // Compiler and runner source changes no longer affect these executables.
+  // The fixtures, metadata verifier and observer are still read in place.
+  const live = (capture: typeof before) =>
+    hash(
+      JSON.stringify(
+        entries(capture).filter(([file]) => file.startsWith("tests/coverage/python/"))
+      )
+    );
   return {
-    commit: capture.commit,
+    commit: before.commit,
     fingerprint: {
-      tools,
-      cpython: digest(python),
-      node: digest(process.execPath),
-      inventory: digest(inventory),
+      ...initial,
       inputs: hash(JSON.stringify(hashes)),
-      files: hashes.length
+      files: hashes.length,
+      frozen_imports_sha256: imports.sha256
+    },
+    verify() {
+      imports.verify();
+      assert.deepEqual(identity(), initial, "Python benchmark tools changed");
+      assert.deepEqual(
+        live(captureInputs()),
+        live(before),
+        "Python benchmark inputs changed"
+      );
     }
   };
 }
@@ -180,7 +238,7 @@ function measure(name: string, ids: Set<string>) {
 
 try {
   const all = list();
-  const before = inputs();
+  const { commit, fingerprint, verify: verifyInputs } = freezeInputs();
   const features: { id: string }[] = JSON.parse(
     fs.readFileSync(inventory, "utf8")
   ).features;
@@ -201,11 +259,7 @@ try {
     return measure(name, ids);
   });
   assert.deepEqual(list(), all);
-  assert.deepEqual(
-    inputs().fingerprint,
-    before.fingerprint,
-    "Python benchmark inputs changed"
-  );
+  verifyInputs();
   if (!check) {
     assert.deepEqual(
       cases.map((item) => item.name),
@@ -213,7 +267,8 @@ try {
     );
     const report = {
       measured: new Date().toISOString(),
-      ...before,
+      commit,
+      fingerprint,
       reference: version,
       node: process.version,
       platform: process.platform,

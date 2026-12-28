@@ -574,6 +574,9 @@ def capture(name):
         directories.append("modules/direct2d")
     if name == "java":
         paths.add("modules/time/gregorian.h")
+        # The Java archive helper includes both codec implementations directly.
+        paths.update("modules/zip/" + source for source in (
+            "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
         # Java reads module bindings and lazily links value helpers. Larger SDK
         # probes also pull in operators and the RegExp implementation.
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules").glob("*/java.bindings"))

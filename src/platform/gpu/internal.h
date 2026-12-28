@@ -28,6 +28,7 @@ typedef struct {
   int stretched; /* a group's end that shows it in strips at fixed places */
   void *three;
   float three_dpr;
+  int three_single_sample;
   int width, height;
 } GpuBatch;
 

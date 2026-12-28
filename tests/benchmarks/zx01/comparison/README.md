@@ -197,3 +197,18 @@ saved, not rerun or certified current. Their timestamps, source fingerprints,
 raw samples and contracts remain authoritative only for their original capture.
 UI frames and gameplay are not synthesized for Uxn, JVM, Dis, Lua or Wasm.
 No site content is changed or deployed by this harness.
+
+## Linux interpreter comparison
+
+From the SDK root, compare the installed host with a freshly built runner.
+
+```sh
+python3 tests/benchmarks/zx01/comparison/linux_interpreter.py --build --runs 11 ~/.local/bin/zx zx-runner/build/ziran-run
+```
+
+Each pair runs the same ZX image in alternating order. The columns follow
+command-line order and report median elapsed milliseconds including launch.
+Every run must match native C output. Omit `--build` to reuse those images
+when testing an installation. The `reduction_edges` case checks unsigned
+wraparound, batch boundaries, varying divisors and rounding-sensitive sums.
+The six longer cases measure individual workloads, not overall app latency.

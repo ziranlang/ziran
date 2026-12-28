@@ -15,14 +15,17 @@ sys.path.insert(0, str(COMPAT))
 from native import inventory
 import ndk_behavior as behavior
 import ndk_configmatch_reference
+import ndk_datasource_reference
 import ndk_extractor_reference
+import ndk_g711_reference
 import ndk_looper_reference
 import ndk_mediaformat_reference
 import ndk_obb_reference
 import ndk_sharedmem_reference
 import ndk_targets as targets
 
-REFERENCES = {'configmatch': ndk_configmatch_reference, 'extractor': ndk_extractor_reference,
+REFERENCES = {'configmatch': ndk_configmatch_reference, 'datasource': ndk_datasource_reference,
+              'extractor': ndk_extractor_reference, 'g711': ndk_g711_reference,
               'mediaformat': ndk_mediaformat_reference, 'looper': ndk_looper_reference,
               'sharedmem': ndk_sharedmem_reference, 'obb': ndk_obb_reference}
 ARM = targets.ARM

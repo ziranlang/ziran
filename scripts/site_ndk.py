@@ -67,8 +67,12 @@ try:
     import ndk_properties
     import ndk_engine
     import ndk_engine_reference as engine_reference
+    import ndk_datasource
+    import ndk_datasource_reference as datasource_reference
     import ndk_extractor
     import ndk_extractor_reference as extractor_reference
+    import ndk_g711
+    import ndk_g711_reference as g711_reference
     import ndk_mediaformat
     import ndk_mediaformat_reference as media_reference
     import ndk_configmatch
@@ -165,12 +169,16 @@ SYSTEM_REFERENCES = {
     ndk_obb: obb_reference,
     ndk_sharedmem: sharedmem_reference,
     ndk_qualifiers: qualifier_reference,
+    ndk_datasource: datasource_reference,
     ndk_extractor: extractor_reference,
+    ndk_g711: g711_reference,
     ndk_mediaformat: media_reference,
     ndk_engine: engine_reference,
 }
 # Each system program records all guest headers. Require the files that
 # implement the measured calls, including internal policy and page checks.
+WAV_INPUTS = ('android_system.py', 'media/__g711.h', 'media/NdkMediaExtractor.h', 'media/NdkMediaDataSource.h',
+              'media/NdkMediaFormat.h', 'media/NdkMediaError.h', '__ssize.h', '__file_types.h', 'stdbool.h')
 SYSTEM_INPUTS = {
     ndk_configmatch: ('android_system.py', 'android/configuration.h', 'android/__configuration_match.h'),
     ndk_looper: ('android_system.py', 'android/looper.h', 'sys/epoll.h', 'sys/eventfd.h',
@@ -183,9 +191,11 @@ SYSTEM_INPUTS = {
     ndk_engine: ('android_system.py', 'android_engine.py', '__android_engine.h', 'stddef.h',
                  'SLES/OpenSLES.h', 'SLES/OpenSLES_Android.h', 'OMXAL/OpenMAXAL.h',
                  'OMXAL/OpenMAXAL_Android.h'),
-    ndk_extractor: ('android_system.py', 'media/NdkMediaExtractor.h', 'media/NdkMediaFormat.h',
-                    'media/NdkMediaError.h', 'stdbool.h', 'fcntl.h', 'unistd.h', '__fd_io.h',
-                    '__descriptors.h', '__filesystem.h', '__paths.h', '__file_types.h'),
+    ndk_datasource: (*WAV_INPUTS, 'pthread.h', '__pthread_locks.h'),
+    ndk_extractor: (*WAV_INPUTS, 'fcntl.h', 'unistd.h', '__fd_io.h', '__descriptors.h', '__filesystem.h', '__paths.h'),
+    ndk_g711: ('android_system.py', 'media/NdkMediaCodec.h', 'media/__g711.h', 'media/NdkMediaFormat.h',
+               'media/NdkMediaError.h', '__file_types.h', '__ssize.h', 'stdbool.h', 'strings.h',
+               '__clock_wait.h', '__clock_read.h', '__timespec.h', *ndk_g711.MODULE_INPUTS),
     ndk_mediaformat: ('android_system.py', 'media/NdkMediaFormat.h', 'media/NdkMediaError.h', 'stdbool.h'),
 }
 SOCKETS_PROBES = (ndk_sockets, ndk_socketops, ndk_listeners)
@@ -792,7 +802,7 @@ REQUIRED_RECEIPTS = frozenset({
     'aeabi', 'pagealloc', 'rawcalls', 'rawsignals', 'rawwaits', 'rawfds', 'rawconnect',
     'rawaffinity', 'rawcpu', 'rawtimers', 'usable', 'ioctl', 'ifrelease', 'logmask',
     'assertions', 'cxxabi', 'socketops', 'filelocks', 'watchqueues', 'sigdelivery', 'threadexit',
-    'lp32locks', 'rawactions', 'rawmapping', 'looper', 'obb', 'sharedmem', 'configmatch', 'extractor',
+    'lp32locks', 'rawactions', 'rawmapping', 'looper', 'obb', 'sharedmem', 'configmatch', 'extractor', 'datasource', 'g711',
 })
 
 
@@ -880,7 +890,8 @@ PAIRED_DRIVERS = {
     'qualifiers': 'android_qualifiers.py', 'mediaformat': 'android_system.py mediaformat',
     'engine': 'android_engine.py', 'time64': 'android_lp32.py --suite time64',
     'looper': 'android_system.py looper', 'obb': 'android_system.py obb',
-    'extractor': 'android_system.py extractor',
+    'extractor': 'android_system.py extractor', 'datasource': 'android_system.py datasource',
+    'g711': 'android_system.py g711',
     'sharedmem': 'android_system.py sharedmem', 'configmatch': 'android_system.py configmatch',
     'lp32locks': 'android_lp32.py --suite lp32locks',
     'rawactions': 'android_lp32.py --suite rawactions', 'rawmapping': 'android_lp32.py --suite rawmapping',

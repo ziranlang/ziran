@@ -50,7 +50,8 @@ def checked_program(probe, helpers):
 def check_symbols(relocations, imports, probe=probe, helpers=HELPERS, slots=KEYS.keys()):
     # Address checks also cause relocations. Only count real calls as functions.
     branches = {'R_ARM_CALL', 'R_ARM_JUMP24', 'R_ARM_THM_CALL', 'R_ARM_THM_JUMP24'}
-    prefix = ('AMediaFormat_', 'AMEDIAFORMAT_KEY_', 'AMediaExtractor_')
+    prefix = ('AMediaFormat_', 'AMEDIAFORMAT_KEY_', 'AMediaExtractor_', 'AMediaDataSource_',
+              'AMediaCodec_', 'AMediaCodecActionCode_')
     refs = [(fields[2], fields[4]) for fields in map(str.split, relocations.splitlines())
             if len(fields) >= 5 and fields[4].startswith(prefix)]
     calls = {name for kind, name in refs if kind in branches}

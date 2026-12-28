@@ -2,8 +2,11 @@
 
 import unittest
 
+import ndk_datasource as datasource
+import ndk_datasource_reference as callbacks
 import ndk_extractor as extractor
 import ndk_extractor_reference as wave
+import ndk_g711_reference as g711
 import ndk_mediaformat as probe
 import ndk_mediaformat_reference as reference
 from ndk_mediaformat_cases import KEYS
@@ -44,7 +47,28 @@ class MediaFormat(unittest.TestCase):
                 reference.validate('\n'.join(bad))
 
 
-class MediaExtractor(unittest.TestCase):
+class MediaConsumers(unittest.TestCase):
+    def test_g711_exports(self):
+        methods = {'createDecoderByType', 'createCodecByName', 'getName', 'configure', 'getInputFormat',
+                   'start', 'dequeueInputBuffer', 'getInputBuffer', 'queueInputBuffer', 'dequeueOutputBuffer',
+                   'getOutputBuffer', 'getOutputFormat', 'getBufferFormat', 'releaseOutputBuffer', 'flush', 'stop'}
+        names = {'AMediaCodec_' + method for method in methods}
+        names.update(('AMediaCodecActionCode_isRecoverable', 'AMediaCodecActionCode_isTransient'))
+        self.assertEqual(set(g711.probe.groups()), names)
+        self.assertEqual(g711.probe.LIBRARIES, dict.fromkeys(names, 'libmediandk.so'))
+        self.assertTrue(g711.HELPERS.isdisjoint(names))
+        self.assertTrue({'AMediaCodec_releaseName', 'AMediaCodec_delete'} <= g711.HELPERS)
+
+    def test_callback_exports(self):
+        names = {'AMediaDataSource_new', 'AMediaDataSource_setUserdata', 'AMediaDataSource_setReadAt',
+                 'AMediaDataSource_setGetSize', 'AMediaDataSource_setClose', 'AMediaExtractor_setDataSourceCustom',
+                 'AMediaExtractor_delete'}
+        self.assertEqual(set(datasource.groups()), names)
+        self.assertTrue(callbacks.HELPERS.isdisjoint(names))
+        self.assertTrue(names.isdisjoint(extractor.groups()))
+        self.assertIn('AMediaDataSource_delete', callbacks.HELPERS)
+        self.assertEqual(datasource.LIBRARIES, dict.fromkeys(names, 'libmediandk.so'))
+
     def test_only_observed_calls_count(self):
         methods = {'new', 'setDataSourceFd', 'getTrackCount', 'getFileFormat', 'getTrackFormat',
                    'selectTrack', 'unselectTrack', 'readSampleData', 'getSampleTime', 'getSampleSize',
@@ -55,12 +79,17 @@ class MediaExtractor(unittest.TestCase):
         self.assertEqual(extractor.LIBRARIES, dict.fromkeys(names, 'libmediandk.so'))
 
     def test_require_calls_and_imports(self):
-        names = sorted(set(extractor.groups()) | wave.HELPERS)
+        for suite in (wave, callbacks, g711):
+            with self.subTest(suite=suite.__name__):
+                self.check_calls(suite)
+
+    def check_calls(self, suite):
+        names = sorted(set(suite.probe.groups()) | suite.HELPERS)
         imports = '\n'.join(names)
         relocs = '\n'.join('0 0 R_ARM_CALL 0 ' + name for name in names)
-        args = extractor, wave.HELPERS, set()
+        args = suite.probe, suite.HELPERS, set()
         reference.check_symbols(relocs, imports, *args)
-        for name in ('AMediaExtractor_seekTo', 'AMediaFormat_getInt64', 'AMediaExtractor_delete'):
+        for name in names:
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, name):
                 reference.check_symbols(relocs, imports.replace(name, ''), *args)
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, name):
@@ -68,12 +97,17 @@ class MediaExtractor(unittest.TestCase):
                 reference.check_symbols(address, imports, *args)
 
     def test_complete_and_passing_output_required(self):
-        rows = [name + ' 1' * len(cases) for name, cases in extractor.groups().items()]
-        self.assertEqual(wave.validate('\n'.join(rows)), 32)
+        for suite, count in ((wave, 32), (callbacks, 17), (g711, 44)):
+            with self.subTest(suite=suite.__name__):
+                self.check_output(suite, count)
+
+    def check_output(self, suite, count):
+        rows = [name + ' 1' * len(cases) for name, cases in suite.probe.groups().items()]
+        self.assertEqual(suite.validate('\n'.join(rows)), count)
         for bad in (rows[1:], rows + rows[-1:], [rows[0][:-1] + '0', *rows[1:]],
                     [*rows[:-1], rows[-1][:-2]], [*rows[:-1], rows[-1][:-1] + '2']):
             with self.assertRaises(ValueError):
-                wave.validate('\n'.join(bad))
+                suite.validate('\n'.join(bad))
 
 
 if __name__ == '__main__':

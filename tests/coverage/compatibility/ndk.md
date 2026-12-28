@@ -1739,6 +1739,35 @@ both the API 28 library and the NDK headers. Linking alone, cleanup calls
 and format accessors earn no coverage here. This probe covers local PCM
 WAV files only. It does not exercise compressed audio, video or network I/O.
 
+`python3 -B tests/coverage/compatibility/ndk_datasource_reference.py` checks
+ARMv7 linkage for the `datasource` program in the same driver. Its 17 checks
+exercise seven API 28 exports with in-memory PCM WAV streams. Each extractor
+retains its own callbacks and user data pointer. The caller keeps the data
+alive until the extractor closes the stream. The checks observe callback
+replacement, unknown lengths, failed reads, seeking and replay across packet
+boundaries. They observe extractor deletion through the close callback.
+Deleting the settings handle is cleanup and earns no coverage. Both input
+paths use the same WAV parser and retain one packet until advance or seek.
+
+## Android G.711 decoding
+
+`python3 -B tests/coverage/compatibility/ndk_g711_reference.py` checks ARMv7
+linkage. The `g711` system program uses the synchronous API 28 byte-buffer
+interface. It exercises A-law mono and mu-law stereo without audio playback.
+For each encoding it decodes all 256 octets and checks the resulting signed
+16-bit PCM. The reference tables are pinned to independent FFmpeg output
+for bytes 0 through 255 in ascending order, using `-f alaw` or `-f mulaw`,
+`-ar 8000 -ac 1` and `-f s16le` output. No host decoder runs in the probe.
+
+The 44 checks on 18 exports include opening the component by its returned
+name, timestamp and offset handling, empty waits, output reuse, flushing,
+end of stream, reconfiguration and action codes. The WAV extractor keeps G.711 codewords intact and
+reports the encoded track MIME type. The decoder uses bounded queues and
+preserves interleaved samples at the source rate.
+The Android playback backend in `modules/audio/stream-android.c` consumes
+system codecs and contains no G.711 decoder. This probe gives no credit for
+cleanup, asynchronous operation, other codecs or hardware output.
+
 ## Android Looper
 
 `python3 -B tests/coverage/compatibility/ndk_looper_reference.py` verifies the

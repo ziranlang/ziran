@@ -27,7 +27,17 @@ function verifySleep(image) {
   const app = bodies.filter((fn) => fn.module === program.root);
   const names = new Set(app.map((fn) => program.strings[fn.name]));
   for (const name of [
+    "SleepApp",
     "MainActivity",
+    "HealthPrivacyActivity",
+    "RingingActivity",
+    "AlarmReceiver",
+    "Bedtime",
+    "HueReceiver",
+    "CloudBackupJob",
+    "Tracker",
+    "WindDownService",
+    "Ringer",
     "HeartSettings",
     "HeartPatterns",
     "readSleepBackup",

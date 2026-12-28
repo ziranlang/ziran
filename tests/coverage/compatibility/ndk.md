@@ -1137,3 +1137,12 @@ The reference checks the NDK header and link stub hashes, direct ARM calls,
 key slot relocations and dynamic imports. On every launch it checks the
 resolved addresses of both functions and key slots against the physical
 `/system/lib/libmediandk.so` before using them. Linking alone earns no credit.
+
+Use `python3 -B tests/benchmarks/coverage/android_system.py mediaformat`
+with `--record-moto PATH` to record one warmup and nine timed USB launches.
+The runner checks the system library hash on both sides of the capture.
+`--use-moto PATH` checks the saved device identity, executable, generated
+source, inputs and outputs against ZX and native without timing the host.
+Add `--report site/assets/android-ndk-mediaformat.json` in a quiet host
+window to measure nine host rounds and write both files. Only the ARMv7
+entries can be measured by this program.

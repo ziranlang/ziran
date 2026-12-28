@@ -20,6 +20,8 @@ NDK_FILES = {
     'include/media/NdkMediaError.h': '385e751ec4030d2206ea803b4101f177e8ddcf23cae62d87b4986683724d90cf',
     'lib/arm-linux-androideabi/28/libmediandk.so': '1b5d9a42f1c2940e937d0696843ddacdd8d17a2a47626dcd47b8d316f9297acd',
 }
+SYSTEM_API_28 = 'cab34ff6bf65ee4abf84c6a2287999a581752129c87ebf2511d55d7b59498b00'
+REFERENCE_INPUTS = {**NDK_FILES, LIBRARY: SYSTEM_API_28}
 
 
 def device_program():

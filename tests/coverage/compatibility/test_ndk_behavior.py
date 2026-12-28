@@ -430,6 +430,24 @@ int main(void) {
     def test_mappings_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('mappings', 7, 56)
 
+    def test_self_vectors_require_both_directions_and_every_transfer(self):
+        self.check_complete_probe('self_vectors', 2, 62)
+        probe = behavior.extra_program(self_vectors=True)
+        groups = probe.groups()
+        self.assertEqual({name: len(cases) for name, cases in groups.items()},
+                         {'process_vm_readv': 31, 'process_vm_writev': 31})
+        self.assertEqual(list(groups['process_vm_readv']), list(groups['process_vm_writev']))
+        self.assertEqual({path.name for path in behavior.probe_inputs(probe)},
+                         {'ndk_self_vectors.py', 'ndk_io.py', 'ndk_machine.py', 'ndk_mappings.py'})
+        self.assertTrue({'modules/host/process_info.h', 'build/zx-modules.so'} <= set(probe.MODULE_INPUTS))
+        for name, cases in groups.items():
+            for i, label in enumerate(cases):
+                outputs = {key: [1] * len(rows) for key, rows in groups.items()}
+                outputs[name][i] = 0
+                with self.subTest(name=name, case=label), self.assertRaises(ValueError) as error:
+                    behavior.check_moto_results(probe, set(groups), outputs)
+                self.assertIn(f'{name}: {label}', str(error.exception))
+
     def test_page_controls_require_all_access_and_lock_checks(self):
         self.check_complete_probe('pages', 7, 34)
         probe = behavior.extra_program(pages=True)
@@ -544,7 +562,7 @@ int main(void) {
                 entry = f'{arm.targets.ARM64}/{library}:{symbol}'
                 self.assertIn(entry, entries)
                 symbols.add(entry)
-        self.assertEqual(len(symbols), 1741)
+        self.assertEqual(len(symbols), 1743)
 
     def test_prctl_preserves_all_thread_name_checks(self):
         import ndk_process_state

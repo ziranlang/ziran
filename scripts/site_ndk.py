@@ -92,6 +92,7 @@ try:
     import ndk_intervals
     import ndk_signal_stack
     import ndk_mappings
+    import ndk_self_vectors
     import ndk_pages
     import ndk_segments
     import ndk_shmctl
@@ -355,7 +356,8 @@ def validate(report, *, probe=None):
             ndk_randomflags, ndk_questions, ndk_loc, ndk_pathlimits, ndk_hostnames, ndk_deflate,
             ndk_inflate, ndk_cxxabi, ndk_nodes, ndk_metadata, *NOTIFY_PROBES, *SENDERS_PROBES, ndk_messages, ndk_msgctl,
             ndk_libstate, ndk_resstate, ndk_properties, ndk_limits, ndk_namedsem, ndk_hostfile, ndk_logins,
-            ndk_signal_stack, ndk_intervals, ndk_mappings, ndk_pages, ndk_semops, ndk_semctl, ndk_segments, ndk_shmctl, ndk_system, ndk_interfaces, ndk_ttypairs, ndk_ttycontrols,
+            ndk_signal_stack, ndk_intervals, ndk_mappings, ndk_pages, ndk_self_vectors,
+            ndk_semops, ndk_semctl, ndk_segments, ndk_shmctl, ndk_system, ndk_interfaces, ndk_ttypairs, ndk_ttycontrols,
             ndk_volumes, ndk_codetables, ndk_trees, ndk_assertions, ndk_ioctl, ndk_ifrelease, ndk_logmask,
             ndk_alignment, ndk_usable, ndk_machine, ndk_prctl, ndk_schedset, ndk_printq, ndk_rrtext, ndk_regex, *FILE_PROBES, ndk_zlib, ndk_gzip,
         ):
@@ -411,7 +413,10 @@ def validate(report, *, probe=None):
         if probe is ndk_pages:
             expected.update(('__page_state.h', '__page_control.h', '__fd_io.h', '__signal_core.h',
                              '__signal_mask.h', 'signal.h', 'setjmp.h', 'string.h'))
-        if probe in (ndk_mappings, ndk_pages, ndk_rawmapping, ndk_sharedmem):
+        if probe is ndk_self_vectors:
+            expected.update(('sys/uio.h', '__iovec.h', '__identity.h', '__host_info.h', '__paths.h',
+                             '__page_state.h', '__page_control.h', '__fd_io.h', 'limits.h', 'stdint.h'))
+        if probe in (ndk_mappings, ndk_pages, ndk_self_vectors, ndk_rawmapping, ndk_sharedmem):
             expected.update(('compiled_main.c', 'sys/mman.h', '__mapping.h', '__map_advice.h', '__aligned.h',
                              '__sysconf.h', '__filesystem.h', '__descriptors.h', 'fcntl.h', 'unistd.h',
                              'errno.h', *probe.MODULE_INPUTS))

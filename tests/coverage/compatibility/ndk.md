@@ -18,8 +18,8 @@ Run `python3 -B tests/coverage/compatibility/ndk_arm64_reference.py` to
 cross-link the static reference programs for AArch64. Pass program names
 such as `base zlib cxxabi threadexit` to select a subset. This checks each
 export against its library in the pinned inventory, verifies the NDK archive
-hashes and checks the resulting ELF architecture. The 114 programs linked
-1,741 distinct exports, including thread lifecycle, heap, child process,
+hashes and checks the resulting ELF architecture. The 115 programs linked
+1,743 distinct exports, including self-process vector transfers, thread lifecycle, heap, child process,
 session, credential and namespace calls. No ARM64 program was executed. This check writes
 no benchmark or coverage report.
 
@@ -1173,6 +1173,12 @@ file truncation. Each short transfer must preserve all untouched bytes.
 Both commands use the static i686 and x86-64 Bionic references and check the
 ARMv7 link. They run without the phone and publish no measurements. Neither
 program transfers data to or from a different process.
+
+Use `python3 -B tests/benchmarks/coverage/android_ndk.py --self_vectors`
+for the timed comparison with ZX and native. The report covers only the two
+vector functions. Mapping, protection and descriptor calls prepare the test
+and earn no extra credit. Pair a separately reserved ARMv7 measurement with
+`--record-moto` and `--use-moto` using the same probe and harness inputs.
 
 ## Stack trace references
 

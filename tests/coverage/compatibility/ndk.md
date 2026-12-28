@@ -482,6 +482,16 @@ for timing. The program compares bytes, offsets, short reads, nonblocking
 errors, descriptor sharing and release on close. It exercises locks within
 one process. It does not measure page pinning or interprocess contention.
 
+## ARM memory helper reference
+
+`python3 -B tests/coverage/compatibility/ndk_aeabi.py` verifies the link for
+12 ARMv7 `__aeabi_mem*` exports. The default Clang link order selects the
+same spellings from compiler-rt. The probe links the pinned `libc.a` first
+and checks every object reference and its public `@@LIBC_N` definition in
+`__aeabi.o`. The 336 cases check alignment, short tails, overlap, fill-byte
+conversion and both buffer guards against the original byte patterns.
+Link verification alone leaves all 12 entries untested.
+
 ## Timing separate reference groups
 
 `tests/benchmarks/coverage/android_ndk.py` accepts `--ioctl`, `--ifrelease`,

@@ -112,6 +112,22 @@ class NdkProbes(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         part.parse('')
 
+    def test_arm_memory_abi_requires_direct_versioned_bionic_definitions(self):
+        import ndk_aeabi
+        groups = ndk_aeabi.groups()
+        self.assertEqual((len(groups), sum(map(len, groups.values()))), (12, 336))
+        for name in groups:
+            reference = f'calls.o: reference to {name}'
+            definition = f'libc.a(__aeabi.o): definition of {name}@@LIBC_N'
+            builtin = f'libclang_rt.builtins-arm-android.a(runtime.o): definition of {name}'
+            ndk_aeabi.check_link([reference, definition], 'calls.o', 'libc.a', {name})
+            for lines in ([definition], [reference, builtin], [reference, definition, builtin],
+                          [reference, definition.replace('@@LIBC_N', '@LIBC_PRIVATE')]):
+                with self.subTest(name=name, lines=lines), self.assertRaises(ValueError):
+                    ndk_aeabi.check_link(lines, 'calls.o', 'libc.a', {name})
+        with self.assertRaises(ValueError):
+            ndk_aeabi.parse('')
+
     def test_descriptor_interface_and_log_probes_require_every_result(self):
         for name, exports, checks in [('ioctl', 1, 31), ('ifrelease', 2, 16), ('logmask', 1, 16)]:
             with self.subTest(probe=name):

@@ -424,6 +424,21 @@ class CoverageEvidenceTest(unittest.TestCase):
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'syntax rejection'):
                 evidence.validate_script_rejection(dict(result, **change), codes, resolution=True)
 
+    def test_javascript_runtime_denominator(self):
+        suite = dict(name='javascript', sampling={'selected': 4}, features=[
+            dict(id='test/parse.js', category='Syntax errors'),
+            dict(id='test/link.js', category='Module resolution errors'),
+            dict(id='test/other.js', category='Module resolution errors'),
+            dict(id='test/run.js', category='language')], results=[
+            dict(id='test/parse.js', status='pass'), dict(id='test/link.js', status='pass'),
+            dict(id='test/other.js', status='fail'),
+            dict(id='test/run.js', status='pass', assertions=dict(zx=3, native=3, portable=3))])
+        text = site.javascript_assertions(suite)
+        self.assertIn('1 / 1 selected runtime files', text)
+        self.assertIn('1 of 1 separate syntax rejection checks', text)
+        self.assertIn('1 of 2 separate module resolution rejection checks', text)
+        self.assertIn('3 assertions', text)
+
     def test_javascript_api_evidence(self):
         targets = dict.fromkeys(('zx', 'native', 'portable'), 'pass')
         row = dict(id='api/array-map', feature='library/Array.map', reference='node',

@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8614);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8641);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -539,5 +539,37 @@ test("WebAssembly errors, exception tags and payloads select page cases", () => 
     "WebAssembly.Exception.getArg",
     "WebAssembly.Exception.stack",
     "WebAssembly.ExceptionOptions.traceStack"
+  ]);
+});
+
+test("FileReader byte, text and event cases select page programs", () => {
+  checkBrowserSelection([
+    "FileReader",
+    "FileReader.prototype",
+    "FileReader.EMPTY",
+    "FileReader.LOADING",
+    "FileReader.DONE",
+    "FileReader.readyState",
+    "FileReader.result",
+    "FileReader.error",
+    "FileReader.abort",
+    "FileReader.addEventListener",
+    "FileReader.removeEventListener",
+    "FileReader.onloadstart",
+    "FileReaderEventMap.loadstart",
+    "FileReader.onprogress",
+    "FileReaderEventMap.progress",
+    "FileReader.onload",
+    "FileReaderEventMap.load",
+    "FileReader.onloadend",
+    "FileReaderEventMap.loadend",
+    "FileReader.onabort",
+    "FileReaderEventMap.abort",
+    "FileReader.readAsArrayBuffer",
+    "FileReader.readAsBinaryString",
+    "FileReader.readAsDataURL",
+    "FileReader.readAsText",
+    "FileReader.onerror",
+    "FileReaderEventMap.error"
   ]);
 });

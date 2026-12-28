@@ -11,6 +11,7 @@ import { documentStreams } from "./document-streams.ts";
 import { documents } from "./document.ts";
 import { attributes, extraReflection } from "./attributes.ts";
 import { canvas } from "./canvas.ts";
+import { fileReaders } from "./file-reader.ts";
 import { messaging } from "./messaging.ts";
 import { offlineAudio } from "./offline-audio.ts";
 import { tables } from "./tables.ts";
@@ -91,6 +92,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   wasmValues(probes);
   eventConstructors(probes);
   wasmExceptions(probes);
+  fileReaders(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

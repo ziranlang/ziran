@@ -38,6 +38,7 @@ try:
     import ndk_splices
     import ndk_timers
     import ndk_finalizers
+    import ndk_threadexit
     import ndk_environ
     import ndk_environment
     import ndk_memfd
@@ -294,7 +295,7 @@ def validate(report, *, probe=None):
         if probe in (
             ndk_special, ndk_traps, ndk_objects, ndk_signals, ndk_console, ndk_quick,
             *STORAGE_PROBES, *READINESS_PROBES, ndk_sync, ndk_memstreams, *PIPES_PROBES, ndk_timers,
-            ndk_finalizers, ndk_environment, ndk_environ, ndk_memfd, *SOCKETS_PROBES, ndk_accounts, ndk_numeric,
+            ndk_finalizers, ndk_threadexit, ndk_environment, ndk_environ, ndk_memfd, *SOCKETS_PROBES, ndk_accounts, ndk_numeric,
             ndk_services, ndk_diagnostics, ndk_err, ndk_errx, ndk_verr, ndk_verrx, ndk_zones,
             ndk_calendar, ndk_time64, ndk_pathparts, ndk_pagealloc, ndk_rawcalls, ndk_rawsignals,
             ndk_rawsockets, ndk_rawconnect, ndk_rawcreate, ndk_rawwaits, ndk_rawtimers, ndk_rawaffinity, ndk_rawcpu, ndk_rawadvice, ndk_rawfds, ndk_aeabi,
@@ -462,7 +463,7 @@ def validate(report, *, probe=None):
             expected.update(('compiled_main.c', 'sys/socket.h', 'sys/un.h', 'sys/uio.h', 'netinet/in.h',
                              '__iovec.h', '__fd_channels.h', '__fd_socket.h', '__socket_messages.h',
                              '__socket_names.h', 'poll.h', 'sys/epoll.h', 'signal.h'))
-        if probe is ndk_finalizers:
+        if probe in (ndk_finalizers, ndk_threadexit):
             expected.update(('compiled_main.c', 'unistd.h', '__descriptors.h', '__fd_io.h', 'stdlib.h'))
         if probe is ndk_environ:
             expected.update(('__environ.h', 'ziran_value.h', 'string.h', *probe.MODULE_INPUTS))
@@ -664,6 +665,7 @@ CAPTURES = {
     'memfd': (REPORT.with_name('android-ndk-memfd.json'), ndk_memfd, 'anonymous files and seals'),
     'socketops': (REPORT.with_name('android-ndk-socketops.json'), ndk_socketops, 'local sockets and message queues'),
     'listeners': (REPORT.with_name('android-ndk-listeners.json'), ndk_listeners, 'socket listen states'),
+    'threadexit': (REPORT.with_name('android-ndk-threadexit.json'), ndk_threadexit, 'main-thread destructors'),
     'finalizers': (REPORT.with_name('android-ndk-finalizers.json'), ndk_finalizers, 'scoped finalization and immediate exit'),
     'environ': (REPORT.with_name('android-ndk-environ.json'), ndk_environ, 'live environment vector'),
     'environment': (REPORT.with_name('android-ndk-environment.json'), ndk_environment, 'process names and environment mutation'),
@@ -1011,6 +1013,8 @@ def content(report, scorecard):
             f'Local socket checks on {measured["socketops"]} use unnamed pairs and abstract Unix addresses. '
             'They exercise streams, packets, message vectors, readiness and shutdown within a process. '
             f'Listener checks on {measured["listeners"]} include datagram rejection.</p>'
+            f'<p>On {measured["threadexit"]}, main-thread destructors run in reverse registration order, '
+            'including registrations made during cleanup. They finish before process finalizers on return from main.</p>'
             f'<p>Finalizer checks on {measured["finalizers"]} compare callback order, reentrant registration, '
             'per-library selection and immediate exit. '
             f'Environment checks on {measured["environment"]} cover program names, copied and borrowed '

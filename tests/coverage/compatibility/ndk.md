@@ -14,9 +14,9 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 110 programs cover 28,419 cases and verify 5,215 entries. The
-i686 reference accounts for 1,703 entries, x86-64 for 1,666 and ARMv7 for
-1,846. The other 13,238 entries remain unverified. The benchmark stores nine measured samples
+The published 111 programs cover 28,427 cases and verify 5,217 entries. The
+i686 reference accounts for 1,704 entries, x86-64 for 1,667 and ARMv7 for
+1,846. The other 13,236 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
@@ -695,6 +695,17 @@ exact byte sequence produced by reentrant finalization, new registrations
 and mixed callback types. `_Exit` must override the pending exit status,
 skip the oldest handler and leave pending output unflushed. No library is
 loaded or unloaded in this test.
+
+## Main-thread destructors
+
+Run `python3 -B tests/coverage/compatibility/ndk_threadexit_reference.py`
+for both x86 references and an ARMv7 link check. The `--threadexit` benchmark
+compares the exact output `(X)BCAP` from `__cxa_thread_atexit_impl` with ZX
+and native. Finalizing one library runs its process callback `X` while its
+thread destructor stays pending. On return from main, `B` registers `C`,
+then `C` runs before `A` sees its updated argument. Process callback `P` runs
+last. The two x86 references account for eight measured cases. Worker-thread
+termination and the separate libc thread-exit callback remain unverified.
 
 ## Process names and environment changes
 

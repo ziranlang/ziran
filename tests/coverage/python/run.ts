@@ -56,6 +56,25 @@ export async function python(
     verifyInputs
   } = freeze("python", root, directory, run);
   environment.ZIRAN_ROOT = sourceRoot;
+  // Freeze the C library provider once for all native workers. Its source,
+  // headers and registration unit are part of the Python input capture.
+  const host = path.join(directory, "python-host.o");
+  run(process.env.CC ?? "cc", [
+    "-std=gnu11",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-DZIRAN_NATIVE",
+    `-I${path.join(directory, "include/src")}`,
+    "-r",
+    "-nostdlib",
+    "modules/host/clib.c",
+    "tests/coverage/python/providers.c",
+    "-o",
+    host
+  ]);
+  addArtifacts({ python_host: host });
+  verifyInputs();
   // The page builder needs the whole SDK, not only the frozen imports.
   const engine = programs.some(({ stdin }) => stdin)
     ? freezeWebEngine(root, directory, compiler, (command, args) =>

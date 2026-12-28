@@ -40,8 +40,8 @@ function linker(html: boolean) {
     compiler,
     path.join(scratch, "include/src"),
     path.join(scratch, "runtime.o"),
-    "zx_time_register",
-    [],
+    "python_coverage_register",
+    [path.join(scratch, "python-host.o")],
     html
   );
 }

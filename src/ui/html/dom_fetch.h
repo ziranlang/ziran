@@ -51,7 +51,8 @@ typedef struct {
 
 typedef struct {
   HttpBytes body, headers;
-  int status;
+  int status, timed_out, base64;
+  long timeout_ms;
 } HttpResponse;
 
 static size_t http_write(char *part, size_t size, size_t count, void *out) {
@@ -85,7 +86,11 @@ static int http_send(HttpResponse *response, const char *url,
                      size_t body_size) {
   if (!strncasecmp(url, "data:", 5)) {
     const char *start = strchr(url, ',');
-    if (!start || (start - url >= 7 && !strncasecmp(start - 7, ";base64", 7))) {
+    if (!start) {
+      return 0;
+    }
+    response->base64 = start - (url + 5) >= 7 && !strncasecmp(start - 7, ";base64", 7);
+    if (response->base64 && !method) {
       return 0;
     }
     char *bytes = strdup(start + 1);
@@ -133,14 +138,19 @@ static int http_send(HttpResponse *response, const char *url,
     HTTP_SET(POSTFIELDS, body);
   }
   HTTP_SET(NOSIGNAL, 1L);
-  HTTP_SET(TIMEOUT, 15L);
+  if (method && !strcmp(method, "HEAD")) {
+    HTTP_SET(NOBODY, 1L);
+  }
+  HTTP_SET(TIMEOUT_MS, response->timeout_ms ? response->timeout_ms : 15000L);
   HTTP_SET(HTTPHEADER, list);
   HTTP_SET(WRITEFUNCTION, http_write);
   HTTP_SET(WRITEDATA, &response->body);
   HTTP_SET(HEADERFUNCTION, http_write);
   HTTP_SET(HEADERDATA, &response->headers);
 #undef HTTP_SET
-  if (!http_client.perform(handle) && response->headers.data) {
+  int rc = http_client.perform(handle);
+  response->timed_out = rc == 28; /* CURLE_OPERATION_TIMEDOUT */
+  if (!rc && response->headers.data) {
     for (char *line = response->headers.data; line && *line;) {
       if (!strncmp(line, "HTTP/", 5)) {
         char *space = strchr(line, ' ');
@@ -433,46 +443,48 @@ static ZxValue response_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *arg
 #include "dom_abort.h"
 #include "dom_request.h"
 
-static ZxValue send_request(ZxRuntime *r, Node *doc, ZxValue request) {
-  ZxValue *state = request.heap->items[0].heap->items;
-  ZxValue options = state[REQUEST_PROPERTIES];
-  ZxValue signal = signal_state(r, field(r, options, "signal"));
-  if (signal.heap->items[SIGNAL_REASON].type != ZX_VOID) {
-    return zx_promise_reject(r, zx_promise_new(r), signal.heap->items[SIGNAL_REASON]);
+/* Both Fetch and XMLHttpRequest consume the same bytes and filtered headers. */
+typedef struct {
+  ZxValue headers, body, reason;
+  int status, timed_out;
+} FetchResult;
+
+/* Acquire an object URL at send time, before loadstart listeners or other
+ * tasks can revoke it. Null denotes an inaccessible object URL. */
+static ZxValue acquire_blob_url(ZxRuntime *r, Node *doc, ZxValue address,
+                                ZxValue method) {
+  if (!zx_same_value(url_part(r, address, "protocol"), zx_utf8(r, "blob:"))) {
+    return zx_void();
   }
-  ZxValue method_value = field(r, options, "method");
-  ZxValue address = field(r, options, "url");
-  char *method = zx_to_utf8(r, method_value);
   char *url = zx_to_utf8(r, address);
-  if (!strncasecmp(url, "blob:", 5)) {
-    /* Object URLs belong to the in-process registry. Resolve before returning
-     * so later revocation cannot invalidate an already acquired response. */
-    ZxValue promise = zx_promise_new(r);
-    char *origin = zx_to_utf8(r, field(r, doc->window, "origin"));
-    size_t length = strlen(origin);
-    int local = !strncmp(url + 5, origin, length) && url[5 + length] == '/';
-    ZxValue blob =
-        local && (!method || !strcmp(method, "GET")) ? lookup_blob(r, url) : zx_void();
-    free(origin);
-    free(method);
-    free(url);
+  char *origin = zx_to_utf8(r, field(r, doc->window, "origin"));
+  size_t length = strlen(origin);
+  int local = !strncmp(url + 5, origin, length) && url[5 + length] == '/';
+  ZxValue blob = local && zx_same_value(method, zx_utf8(r, "GET")) ? lookup_blob(r, url)
+                                                                   : zx_void();
+  free(origin);
+  free(url);
+  return blob.type == ZX_VOID ? zx_null() : blob;
+}
+
+static FetchResult fetch_resource(ZxRuntime *r, Node *doc, ZxValue address,
+                                  ZxValue method_value, ZxValue request_headers,
+                                  BlobData *body, long timeout_ms, int credentials,
+                                  ZxValue blob) {
+  if (blob.type != ZX_VOID) {
     BlobData *data = zx_userdata_data(blob, &blob_class);
     if (!data) {
-      return zx_promise_reject(r, promise,
-                               dom_error(r, "TypeError", "Failed to fetch"));
+      return (FetchResult){0};
     }
     ZxValue headers = new_headers(r, zx_void(), 1), list = header_list(headers);
     header_append(r, list, zx_utf8(r, "content-type"), field(r, blob, "type"));
     header_append(r, list, zx_utf8(r, "content-length"),
                   zx_text(r, zx_number((double)data->size)));
-    ZxValue response =
-        response_object(r, address, 200, blob, headers, zx_utf8(r, "OK"), 1);
-    return zx_promise_resolve(r, promise, response);
+    return (FetchResult){headers, blob, zx_utf8(r, "OK"), 200, 0};
   }
-  BlobData *body = zx_truth(state[REQUEST_HAS_BODY])
-                       ? zx_userdata_data(state[REQUEST_BODY], &blob_class)
-                       : NULL;
-  ZxValue list = header_list(field(r, options, "headers"));
+  char *method = zx_to_utf8(r, method_value);
+  char *url = zx_to_utf8(r, address);
+  ZxValue list = header_list(request_headers);
   size_t n = list.heap->length;
   const char **lines = calloc(n + 1, sizeof *lines);
   if (!lines) {
@@ -492,7 +504,7 @@ static ZxValue send_request(ZxRuntime *r, Node *doc, ZxValue request) {
     free(value);
     lines[i] = line;
   }
-  HttpResponse reply = {0};
+  HttpResponse reply = {.timeout_ms = timeout_ms};
   int ok = http_send(&reply, url, lines, method, body ? body->bytes : NULL,
                      body ? body->size : 0);
   for (size_t i = 0; i < n; i++) {
@@ -511,32 +523,96 @@ static ZxValue send_request(ZxRuntime *r, Node *doc, ZxValue request) {
       char *allowed = http_header(&reply, "Access-Control-Allow-Origin");
       char *origin = zx_to_utf8(r, url_part(r, document_url(r, doc), "origin"));
       char *target = zx_to_utf8(r, url_part(r, address, "origin"));
+      char *allow_credentials = http_header(&reply, "Access-Control-Allow-Credentials");
       ok = !strcmp(origin, target) ||
-           (allowed && (!strcmp(allowed, "*") || !strcmp(allowed, origin)));
+           (allowed && ((!credentials && !strcmp(allowed, "*")) ||
+                        (!strcmp(allowed, origin) &&
+                         (!credentials ||
+                          (allow_credentials && !strcmp(allow_credentials, "true"))))));
+      free(allow_credentials);
       free(allowed);
       free(origin);
       free(target);
     }
   }
-  free(url);
-  ZxValue promise = zx_promise_new(r);
   if (!ok) {
+    free(url);
     http_dispose(&reply);
-    return zx_promise_reject(r, promise, dom_error(r, "TypeError", "Failed to fetch"));
+    return (FetchResult){.timed_out = reply.timed_out};
   }
   ZxValue response_headers = received_headers(r, &reply);
+  ZxValue reason = zx_utf8(r, "");
+  if (!strncasecmp(url, "data:", 5)) {
+    const char *start = url + 5, *end = strchr(start, ',');
+    if (reply.base64) {
+      end -= 7;
+    }
+    ZxValue mime = zx_utf8_bytes(r, start, end - start);
+    if (start == end || *start == ';') {
+      mime = start == end ? zx_utf8(r, "text/plain;charset=US-ASCII")
+                          : zx_join_strings(r, zx_utf8(r, "text/plain"), mime);
+    }
+    header_append(r, header_list(response_headers), zx_utf8(r, "content-type"), mime);
+    reason = zx_utf8(r, "OK");
+  } else {
+    for (const char *line = reply.headers.data; line && *line;) {
+      size_t length = strcspn(line, "\r\n");
+      if (!strncmp(line, "HTTP/", 5)) {
+        const char *space = memchr(line, ' ', length);
+        if (space && line + length - space >= 5) {
+          reason = zx_utf8_bytes(r, space + 5, line + length - space - 5);
+        }
+      }
+      line += length;
+      line += strspn(line, "\r\n");
+    }
+  }
+  free(url);
   ZxValue type =
       header_lookup(r, header_list(response_headers), zx_utf8(r, "content-type"));
   BlobData *content;
   ZxValue payload =
       new_blob(r, type.type == ZX_STRING ? type : zx_utf8(r, ""), &content);
-  if (reply.body.size) {
+  if (reply.base64) {
+    ZxValue params[] = {zx_number(ZX_TA_U8), zx_number(ZX_TA_FROM_BASE64),
+                        zx_utf8_bytes(r, reply.body.data, reply.body.size)},
+            decoded;
+    if (!zx_protected_call(r, zx_builtin(r, ZX_BUILTIN_NUMERIC_ARRAY), params, 3,
+                           &decoded)) {
+      http_dispose(&reply);
+      return (FetchResult){0};
+    }
+    blob_part(r, content, decoded, 0);
+  } else if (reply.body.size) {
     memcpy(extend_blob(content, reply.body.size), reply.body.data, reply.body.size);
   }
   int status = reply.status;
   http_dispose(&reply);
+  return (FetchResult){response_headers, payload, reason, status, 0};
+}
+
+static ZxValue send_request(ZxRuntime *r, Node *doc, ZxValue request) {
+  ZxValue *state = request.heap->items[0].heap->items;
+  ZxValue options = state[REQUEST_PROPERTIES];
+  ZxValue signal = signal_state(r, field(r, options, "signal"));
+  if (signal.heap->items[SIGNAL_REASON].type != ZX_VOID) {
+    return zx_promise_reject(r, zx_promise_new(r), signal.heap->items[SIGNAL_REASON]);
+  }
+  ZxValue method_value = field(r, options, "method");
+  ZxValue address = field(r, options, "url");
+  BlobData *body = zx_truth(state[REQUEST_HAS_BODY])
+                       ? zx_userdata_data(state[REQUEST_BODY], &blob_class)
+                       : NULL;
+  ZxValue blob = acquire_blob_url(r, doc, address, method_value);
+  FetchResult result = fetch_resource(r, doc, address, method_value,
+                                      field(r, options, "headers"), body, 0, 0, blob);
+  ZxValue promise = zx_promise_new(r);
+  int status = result.status;
+  if (!status) {
+    return zx_promise_reject(r, promise, dom_error(r, "TypeError", "Failed to fetch"));
+  }
   ZxValue response =
-      response_object(r, address, status, payload, response_headers, zx_utf8(r, ""),
+      response_object(r, address, status, result.body, result.headers, result.reason,
                       status != 204 && status != 205 && status != 304 &&
                           !(method_value.type == ZX_STRING &&
                             zx_same_value(method_value, zx_utf8(r, "HEAD"))));

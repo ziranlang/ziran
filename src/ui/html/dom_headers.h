@@ -2,17 +2,21 @@
  * Only Set-Cookie has an entry per value during iteration. */
 static const ZxClass headers_class = {"Headers", NULL, NULL};
 
+static int http_token(ZxValue text) {
+  for (size_t i = 0; i < text.heap->length; i++) {
+    unsigned c = text.heap->text[i];
+    if (!c || c > 127 || !(isalnum(c) || strchr("!#$%&'*+-.^_`|~", c))) {
+      return 0;
+    }
+  }
+  return text.heap->length != 0;
+}
+
 static ZxValue header_key(ZxRuntime *r, ZxValue input) {
   ZxValue text = zx_text(r, input);
   size_t n = text.heap->length;
-  if (!n) {
-    dom_exception(r, "TypeError", "empty header name");
-  }
-  for (size_t i = 0; i < n; i++) {
-    unsigned c = text.heap->text[i];
-    if (!c || c > 127 || !(isalnum(c) || strchr("!#$%&'*+-.^_`|~", c))) {
-      dom_exception(r, "TypeError", "invalid header name");
-    }
+  if (!http_token(text)) {
+    dom_exception(r, "TypeError", n ? "invalid header name" : "empty header name");
   }
   char *name = zx_to_utf8(r, text);
   for (size_t i = 0; i < n; i++) {
@@ -27,7 +31,7 @@ static int header_space(unsigned c) {
   return c == ' ' || c == '\t' || c == '\r' || c == '\n';
 }
 
-static ZxValue header_value(ZxRuntime *r, ZxValue input) {
+static ZxValue checked_header_value(ZxRuntime *r, ZxValue input, int xhr) {
   ZxValue text = zx_text(r, input);
   size_t begin = 0, end = text.heap->length;
   while (begin < end && header_space(text.heap->text[begin])) {
@@ -39,12 +43,19 @@ static ZxValue header_value(ZxRuntime *r, ZxValue input) {
   for (size_t i = begin; i < end; i++) {
     unsigned c = text.heap->text[i];
     if (!c || c > 255 || c == '\r' || c == '\n') {
+      if (xhr && c <= 255) {
+        throw_dom_exception(r, "SyntaxError", "Invalid HTTP header value");
+      }
       dom_exception(r, "TypeError", "invalid header value");
     }
   }
   return begin || end != text.heap->length
              ? zx_string(r, text.heap->text + begin, end - begin)
              : text;
+}
+
+static ZxValue header_value(ZxRuntime *r, ZxValue input) {
+  return checked_header_value(r, input, 0);
 }
 
 static ZxValue header_join(ZxRuntime *r, ZxValue first, ZxValue next) {

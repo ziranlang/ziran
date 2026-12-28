@@ -289,6 +289,8 @@ static ZxValue timing_observer_ctor(ZxRuntime *, ZxValue, const ZxValue *, size_
 static ZxValue construct_timing_observer(ZxRuntime *, ZxValue, ZxValue);
 static ZxValue reader_constructor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue construct_reader(ZxRuntime *, ZxValue);
+static ZxValue xhr_constructor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue construct_xhr(ZxRuntime *, ZxValue);
 static ZxValue wasm_constructor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue wasm_construct(ZxRuntime *, ZxValue, ZxValue);
 static ZxValue xpath_evaluator(ZxRuntime *, ZxValue, const ZxValue *, size_t);
@@ -333,6 +335,10 @@ static int host_object_method(ZxRuntime *r, int operation, const ZxValue *args,
     }
     if (r->natives[args[0].heap->function].function == timing_observer_ctor) {
       *result = construct_timing_observer(r, args[0], args[1]);
+      return 1;
+    }
+    if (r->natives[args[0].heap->function].function == xhr_constructor) {
+      *result = construct_xhr(r, args[0]);
       return 1;
     }
     if (r->natives[args[0].heap->function].function == reader_constructor) {

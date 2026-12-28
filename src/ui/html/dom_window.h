@@ -118,6 +118,7 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 #include "dom_storage.h"
 #include "dom_channels.h"
 #include "dom_file_reader.h"
+#include "dom_xhr.h"
 #include "dom_memory.h"
 #include "dom_rtc.h"
 #include "dom_performance.h"
@@ -242,6 +243,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, fields, "XPathResult", zx_native_closure(r, illegal_constructor, NULL, 0));
   channel_globals(r, doc, fields);
   reader_globals(r, fields);
+  xhr_globals(r, fields, doc);
   memory_globals(r, fields);
   put(r, fields, "Request", zx_native_closure(r, request_constructor, &doc->self, 1));
   put(r, fields, "Response", zx_native_closure(r, response_constructor, NULL, 0));

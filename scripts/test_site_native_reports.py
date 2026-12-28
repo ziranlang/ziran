@@ -47,6 +47,7 @@ class NativeReports(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'set of measured NDK targets'):
             site_ndk.validate(dict(base, abis=[arm]))
         for probe, library in [(site_ndk.ndk_qualifiers, 'libandroid'),
+                               (site_ndk.ndk_engine, 'libOpenSLES'),
                                (site_ndk.ndk_mediaformat, 'libmediandk')]:
             for abis in ([], [site_ndk.targets.X86], list(site_ndk.targets.HOST),
                          [*site_ndk.targets.HOST, arm], [arm, arm], ['aarch64-linux-android']):

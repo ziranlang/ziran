@@ -1146,3 +1146,30 @@ source, inputs and outputs against ZX and native without timing the host.
 Add `--report site/assets/android-ndk-mediaformat.json` in a quiet host
 window to measure nine host rounds and write both files. Only the ARMv7
 entries can be measured by this program.
+
+## OpenSL ES and OpenMAX AL engine discovery
+
+`python3 -B tests/coverage/compatibility/ndk_engine_reference.py` builds the
+API 28 reference and checks discovery on ZX, native and portable. Add `--moto`
+when the phone is available to run only the physical reference. Each data
+export is dereferenced through its own slot. The checks compare the named
+UUID fields, six node bytes and complete 16-byte representation. The two
+query pairs must agree on the count, order, returned identifiers, repeated
+lookups and errors for null outputs and invalid indices. Engine creation,
+playback and recording remain outside this probe.
+
+Android's [shared engine](https://developer.android.com/ndk/guides/audio/opensl/opensl-for-android)
+uses [C++ framework internals](https://android.googlesource.com/platform/frameworks/wilhelm/+/master/src/Android.bp).
+The existing stream provider does not implement either discovery API. The
+C99 implementation shares identifier storage and a single ordered list in
+the image. Public layouts and signatures follow the Khronos headers in r28c.
+The interface values and order come from the Moto. The physical executable
+checks the library of every function and exported slot, plus the shared
+`libwilhelm.so` backing the identifiers. Direct branch relocations and dynamic
+imports are checked separately from those address checks.
+
+`python3 -B tests/benchmarks/coverage/android_engine.py --record-moto PATH`
+checks all three system library hashes around one warmup and nine timed USB
+launches. `--use-moto PATH` compares that receipt with the two untimed host
+executors. Add `--report site/assets/android-ndk-engine.json` during the host
+measurement window to time both and write paired results for ARMv7 only.

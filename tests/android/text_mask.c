@@ -38,6 +38,22 @@ static double measure(TextInk (*scan)(const unsigned char *, size_t, int, int), 
 }
 
 int main(void) {
+  /* Isolate each lane of two vectors and both tails. The first row is
+   * unaligned, and the following row has a different alignment. */
+  for (int x = 0; x < 47; x++) {
+    for (int channel = 0; channel < 4; channel++) {
+      unsigned char rows[2 * 191 + 1] = {0};
+      unsigned char *pixel = rows + 1 + 191 + x * 4;
+      pixel[0] = pixel[1] = pixel[2] = pixel[3] = 1;
+      if (channel < 3) {
+        pixel[channel] = 0;
+      }
+      TextInk ink = text_ink(rows + 1, 191, 47, 2);
+      assert(ink.left == x && ink.right == x + 1 && ink.top == 1 && ink.bottom == 2);
+      assert(ink.mono == (channel == 3));
+    }
+  }
+  puts("188 isolated ink lanes match");
   for (int w = 1; w <= 257; w++) {
     for (int mode = 0; mode < 5; mode++) {
       for (int y = 0; y < 64; y++) {

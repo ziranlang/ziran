@@ -34,10 +34,43 @@ static inline void text_alpha(unsigned char *restrict dst, const unsigned char *
 static inline TextInk text_ink(const unsigned char *pixels, size_t stride, int width,
                                int height) {
   TextInk ink = {width, height, 0, 0, 1};
+#if defined(__ANDROID__) && defined(__ARM_NEON) &&                                     \
+    __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+  uint8x16_t colored = vdupq_n_u8(0);
+#endif
   for (int y = 0; y < height; y++) {
     const unsigned char *row = pixels + (size_t)y * stride;
     int x = 0, left = width, right = 0;
 #if defined(__ARM_NEON) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#ifdef __ANDROID__
+    /* Pack sixteen alpha tests into one word. Each visible pixel occupies
+     * four bits. Keep color disagreement in NEON until the final row. */
+    for (; x <= width - 16; x += 16) {
+      uint8x16x4_t rgba = vld4q_u8(row + (size_t)x * 4);
+      uint8x16_t a = rgba.val[3], visible;
+      uint8x8_t packed;
+#ifdef __aarch64__
+      __asm__("cmtst %0.16b, %2.16b, %2.16b\n\tshrn %1.8b, %0.8h, #4"
+              : "=&w"(visible), "=w"(packed)
+              : "w"(a));
+#else
+      __asm__("vtst.8 %q0, %q2, %q2\n\tvshrn.i16 %P1, %q0, #4"
+              : "=&w"(visible), "=w"(packed)
+              : "w"(a));
+#endif
+      uint64_t bits = vget_lane_u64(vreinterpret_u64_u8(packed), 0);
+      if (!bits) {
+        continue;
+      }
+      if (!right) {
+        left = x + __builtin_ctzll(bits) / 4;
+      }
+      right = x + 16 - __builtin_clzll(bits) / 4;
+      uint8x16_t same = vandq_u8(vceqq_u8(rgba.val[0], a), vceqq_u8(rgba.val[1], a));
+      same = vandq_u8(same, vceqq_u8(rgba.val[2], a));
+      colored = vorrq_u8(colored, vbicq_u8(a, same));
+    }
+#endif
     /* One byte per lane, least significant byte first on Android. */
     for (; x <= width - 8; x += 8) {
       uint8x8x4_t rgba = vld4_u8(row + (size_t)x * 4);
@@ -72,6 +105,11 @@ static inline TextInk text_ink(const unsigned char *pixels, size_t stride, int w
       ink.bottom = y + 1;
     }
   }
+#if defined(__ANDROID__) && defined(__ARM_NEON) &&                                     \
+    __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+  uint8x8_t any = vorr_u8(vget_low_u8(colored), vget_high_u8(colored));
+  ink.mono &= !vget_lane_u64(vreinterpret_u64_u8(any), 0);
+#endif
   return ink;
 }
 #endif

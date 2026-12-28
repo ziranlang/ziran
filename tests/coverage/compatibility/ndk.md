@@ -1089,8 +1089,9 @@ after `reallocarray` rejects an overflow. ARMv7 linked only.
 
 Run `python3 -B tests/benchmarks/coverage/android_ndk.py --usable --report site/assets/android-ndk-usable.json`
 to compare the same 16 cases with static i686 and x86-64 Bionic. ZX and native
-matched both references in all nine timed rounds. The two measured exports
-receive credit. The ARM targets and allocator statistics remain unverified.
+matched both references in all nine timed rounds. The paired ARMv7 run
+on the physical Moto matched the same 16 cases and preserved every original
+host timing. ARM64 and allocator statistics remain unverified.
 
 ## LP32 readiness calls
 
@@ -1115,8 +1116,8 @@ Paired coverage requires physical ARMv7 measurements as well.
 ## LP32 raw signal calls
 
 Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawsignals`
-to compare 44 checks on i686 with ZX, native and portable. The four direct
-entry points require a separate ARMv7 measurement for paired coverage.
+to compare 44 checks on i686 with ZX, native and portable. The paired run
+matched all 44 cases on both i686 and physical ARMv7 across nine rounds.
 
 `__rt_sigprocmask` accepts reserved bits without the public Bionic mask
 filter and excludes SIGKILL and SIGSTOP. `__rt_sigpending` writes only the

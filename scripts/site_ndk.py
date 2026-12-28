@@ -577,6 +577,7 @@ CAPTURES = {
     'mediaformat': (REPORT.with_name('android-ndk-mediaformat.json'), ndk_mediaformat, 'media format keys and values'),
     'engine': (REPORT.with_name('android-ndk-engine.json'), ndk_engine, 'OpenSL ES and OpenMAX AL discovery'),
     'time64': (REPORT.with_name('android-ndk-time64.json'), ndk_time64, '32-bit calendar conversions'),
+    'rawsignals': (REPORT.with_name('android-ndk-rawsignals.json'), ndk_rawsignals, '32-bit signal masks and waits'),
     'rawcalls': (REPORT.with_name('android-ndk-rawcalls.json'), ndk_rawcalls, '32-bit process and file calls'),
     'pagealloc': (REPORT.with_name('android-ndk-pagealloc.json'), ndk_pagealloc, '32-bit page-aligned allocations'),
     'pathparts': (REPORT.with_name('android-ndk-pathparts.json'), ndk_pathparts, '32-bit path buffers'),
@@ -737,6 +738,7 @@ def benchmark_table(timings):
 PAIRED_DRIVERS = {
     'qualifiers': 'android_qualifiers.py', 'mediaformat': 'android_system.py mediaformat',
     'engine': 'android_engine.py', 'time64': 'android_lp32.py --suite time64',
+    'rawsignals': 'android_lp32.py --suite rawsignals',
     'rawcalls': 'android_lp32.py --suite rawcalls',
     'pagealloc': 'android_lp32.py --suite pagealloc',
     'pathparts': 'android_lp32.py --suite pathparts', 'aeabi': 'android_lp32.py --suite aeabi',
@@ -923,6 +925,8 @@ def content(report, scorecard):
             'alignment, reuse, resizing and failed reallocarray requests. '
             f'On {measured["pagealloc"]}, valloc and pvalloc checks cover page boundaries, '
             'zero sizes, growth and overflow.</p>'
+            f'<p>On {measured["rawsignals"]}, four direct signal calls check mask restoration, bounded reads '
+            'of pending signals, delivery order and sender identity within one process.</p>'
             f'<p>On {measured["rawcalls"]}, seven low-level Bionic calls check the process ID, '
             'working directory, priority encoding, relative file access, split 64-bit seek offsets '
             'and filesystem statistics by path and descriptor.</p>'

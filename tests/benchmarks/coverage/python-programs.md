@@ -360,7 +360,40 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-filename.json
 ```
 
-For subsequent programs, include all eight previous supplements in order.
+## Decimal context limits
+
+[This supplement](python-decimal.json) adds one program at SDK `74313e98696f`.
+The program sets the largest precision and exponent range supported by the
+64-bit CPython profile. It checks exact `Etiny()` and `Etop()` results,
+context copies, arithmetic and rejected out-of-range assignments.
+
+All 8 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `decimal_limits.py` | 8.171 | 15.556 |
+
+The ZX to CPython ratio was 1.904.
+The ten reports cover 994 distinct programs in 7,952 timed launches
+across multiple builds. The SHA-256 of `python-decimal.json` is
+`74f81a9c7df9be4d9136478daf8a6516991d311f0d4e0ca99d7be6f8a5819d95`.
+
+Reproduce this supplement with the 994 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-decimal.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json
+```
+
+For subsequent programs, include all nine previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -371,5 +404,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-env-unix.json \
   tests/benchmarks/coverage/python-url.json \
   tests/benchmarks/coverage/python-filename.json \
-  tests/benchmarks/coverage/python-imports.json
+  tests/benchmarks/coverage/python-imports.json \
+  tests/benchmarks/coverage/python-decimal.json
 ```

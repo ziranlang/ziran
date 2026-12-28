@@ -14,9 +14,9 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 90 programs cover 27,502 cases and verify 5,114 entries. The
-i686 reference accounts for 1,654 entries, x86-64 for 1,641 and ARMv7 for
-1,819. The other 13,339 entries remain unverified. The benchmark stores nine measured samples
+The published 91 programs cover 27,520 cases and verify 5,116 entries. The
+i686 reference accounts for 1,655 entries, x86-64 for 1,642 and ARMv7 for
+1,819. The other 13,337 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
@@ -523,9 +523,14 @@ links ARMv7. It compares the executable path with the device and inode of
 `/proc/self/exe`, distinguishes a zero entry from a missing entry and
 checks thread name changes through both `prctl` and pthreads. The nine
 `--prctl` cases include a multibyte name cut at byte 15, a padded read
-with a guard byte, null buffers and restoration of the original name. The probe clears its own
-environment before inspecting the vector, then checks ownership, edits,
-removal and null termination. These results carry no benchmark credit.
+with a guard byte, null buffers and restoration of the original name. The
+probe clears its own environment before checking ownership, edits, removal
+and null termination. The reference-only run earns no coverage credit.
+
+Run `python3 -B tests/benchmarks/coverage/android_ndk.py --prctl --report site/assets/android-ndk-prctl.json`
+for the timed thread name comparison. ZX and native matched all nine checks
+on each x86 reference. This measures only `PR_GET_NAME` and `PR_SET_NAME`.
+Both ARM entries, `getauxval` and `environ` remain untested.
 
 ## Scheduling reference checks
 

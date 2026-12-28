@@ -56,7 +56,7 @@ class MotoReceiptsTest(unittest.TestCase):
     def test_physical_outputs_and_samples_match_the_published_rows(self):
         root = Path(__file__).resolve().parent
         arm = pairing.targets.ARM
-        for name in ('aeabi', 'pagealloc', 'rawcalls', 'rawsignals', 'usable', 'ioctl', 'ifrelease', 'logmask', 'assertions', 'cxxabi',
+        for name in ('aeabi', 'pagealloc', 'rawcalls', 'rawsignals', 'rawwaits', 'usable', 'ioctl', 'ifrelease', 'logmask', 'assertions', 'cxxabi',
                      'socketops', 'filelocks', 'watchqueues', 'sigdelivery'):
             with self.subTest(probe=name):
                 asset, probe, _ = pairing.site_ndk.CAPTURES[name]
@@ -67,7 +67,7 @@ class MotoReceiptsTest(unittest.TestCase):
                 receipt = root / 'android-ndk-moto' / (name + '.json')
                 self.assertEqual(pairing.behavior.digest(receipt), artifacts['moto_capture'])
                 probe_files = {p.name: inputs[p.name] for p in pairing.behavior.probe_inputs(probe)}
-                if name in ('aeabi', 'pagealloc', 'rawcalls', 'rawsignals'):
+                if name in ('aeabi', 'pagealloc', 'rawcalls', 'rawsignals', 'rawwaits'):
                     files = {key: inputs[key] for key in ('android_lp32.py', 'android-ndk.json',
                                                          'ndk_behavior.py', 'ndk_targets.py', 'native.py')}
                     files.update(probe_files)

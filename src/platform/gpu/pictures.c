@@ -3,9 +3,7 @@
 #include "jpeg.h"
 #include "../../ui/image_draw.h"
 #include "../../zx/picture_file.h"
-#ifdef __ARM_NEON
-#include <arm_neon.h>
-#endif
+#include "premultiply.h"
 #include <math.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -998,30 +996,6 @@ static unsigned little(const unsigned char *b) {
   return b[0] | b[1] << 8 | b[2] << 16 | (unsigned)b[3] << 24;
 }
 
-static void premultiply(unsigned char *out, const unsigned char *src, int w) {
-#ifdef __ARM_NEON
-  while (w >= 8) {
-    uint8x8x4_t pixel = vld4_u8(src);
-    for (int i = 0; i < 3; i++) {
-      uint16x8_t product = vmull_u8(pixel.val[i], pixel.val[3]);
-      uint16x8_t biased = vaddq_u16(product, vdupq_n_u16(128));
-      pixel.val[i] = vaddhn_u16(biased, vshrq_n_u16(biased, 8));
-    }
-    vst4_u8(out, pixel);
-    src += 32;
-    out += 32;
-    w -= 8;
-  }
-#endif
-  for (int x = 0; x < w; x++, src += 4, out += 4) {
-    unsigned alpha = src[3];
-    out[0] = (unsigned char)((src[0] * alpha + 127) / 255);
-    out[1] = (unsigned char)((src[1] * alpha + 127) / 255);
-    out[2] = (unsigned char)((src[2] * alpha + 127) / 255);
-    out[3] = (unsigned char)alpha;
-  }
-}
-
 /* Straight RGBA of a canvas or a live frame, behind its dimensions. */
 static Picture *raw(const AppImage *source, int mask) {
   Picture *p = find(source->resource, mask);
@@ -1058,9 +1032,9 @@ static Picture *raw(const AppImage *source, int mask) {
     memcpy(pixels, source->bytes + 8, bytes);
   } else {
     for (int y = 0; y < rect[3]; y++) {
-      premultiply(pixels + y * stride,
-                  source->bytes + 8 + ((size_t)(rect[1] + y) * w + rect[0]) * 4,
-                  rect[2]);
+      gpu_premultiply(pixels + y * stride,
+                      source->bytes + 8 + ((size_t)(rect[1] + y) * w + rect[0]) * 4,
+                      rect[2]);
     }
   }
   p->pixels = image_of(&(GpuPixels){pixels, rect[2], rect[3], stride, 0}, mask, pixels);

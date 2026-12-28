@@ -39,7 +39,8 @@ class NeuralNetworks(unittest.TestCase):
         for abi, branches in reference.BRANCHES.items():
             branch = sorted(branches)[0]
             calls = '\n'.join(f'0 0 {branch} 0 {name}' for name in names)
-            imports = '\n'.join(f'{name}@LIBNEURALNETWORKS' for name in names)
+            imports = '\n'.join(f'{name}@LIBNEURALNETWORKS' if name.startswith('ANeuralNetworks')
+                                else name for name in names)
             reference.check_symbols(abi, calls, imports)
             for name in ('ANeuralNetworksMemory_free', 'ANeuralNetworksExecution_startCompute', 'ASharedMemory_create'):
                 with self.subTest(abi=abi, name=name), self.assertRaisesRegex(ValueError, name):

@@ -56,6 +56,15 @@ verifies bytes outside each output. The linker check requires calls and
 imports for 19 targets, five cleanup functions and the shared memory helper.
 It awards no coverage. Physical Android comparison and timings remain pending.
 
+Run `python3 -B tests/coverage/compatibility/ndk_hardwarebuffer_reference.py`
+to cross-link 20 API 28 CPU buffer checks for all four ABIs. The program
+uses the reported row stride to check full and partial writes to RGBA8888,
+RGB565 and byte buffers. It checks the unlock fence, reference lifetime,
+invalid allocation requests and invalid lock flags. The reference requires
+versioned `libnativewindow.so` calls. The same names in `libandroid.so`
+receive no credit. Release is a cleanup call. Physical execution and timing
+remain pending.
+
 The published 119 programs cover 28,810 cases and verify 5,252 entries. The
 i686 reference accounts for 1,711 entries, x86-64 for 1,667 and ARMv7 for
 1,874. The other 13,201 entries remain unverified. The benchmark stores nine measured samples

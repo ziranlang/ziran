@@ -105,14 +105,14 @@ def class_bytes(pool, index):
     return utf8(pool, entry[1])
 
 
-def parse_class(data, entry, with_constants=False, type_info=None):
+def parse_class(data, entry, with_constants=False, type_info=None, *, inspect_code=None):
     """Decode one class file into (access, name, fields, methods)."""
     reader = Reader(data)
     if reader.u4() != 0xCAFEBABE:
         raise ParseError('bad magic')
     reader.u2()  # minor version
     reader.u2()  # major version
-    pool = constant_pool(reader)
+    pool = constant_pool(reader, members=inspect_code is not None)
     access = reader.u2()
     this_index = reader.u2()
     name = class_bytes(pool, this_index)
@@ -134,7 +134,15 @@ def parse_class(data, entry, with_constants=False, type_info=None):
             for _ in range(reader.u2()):
                 attribute = utf8(pool, reader.u2())
                 size = reader.u4()
-                if fields and with_constants and attribute == b'ConstantValue':
+                if not fields and inspect_code is not None and attribute == b'Code':
+                    if size < 8:
+                        raise ParseError('truncated Code attribute')
+                    length, = struct.unpack_from('>I', data, reader.pos + 4)
+                    if length + 8 > size:
+                        raise ParseError('invalid Code length')
+                    inspect_code(name, descriptor, data[reader.pos + 8:reader.pos + 8 + length], pool)
+                    reader.skip(size)
+                elif fields and with_constants and attribute == b'ConstantValue':
                     if size != 2:
                         raise ParseError('invalid ConstantValue attribute')
                     value = pool[reader.u2()]

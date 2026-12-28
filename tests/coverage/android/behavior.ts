@@ -34,7 +34,7 @@ function run(command: string, args: string[], timeout = 120000) {
   });
   if (result.error || result.status !== 0) {
     throw Error(
-      `${path.basename(command)}: ${result.error ?? result.stderr.slice(0, 1000)}`
+      `${path.basename(command)}: ${result.error ?? result.stderr.replaceAll(directory, "<scratch>").slice(0, 1000)}`
     );
   }
   return result.stdout;
@@ -411,10 +411,20 @@ try {
     ]);
   }
   const version = run("java", ["--version"]).trim();
+  function verifySources() {
+    frozen.verifyInputs();
+    if (JSON.stringify(inputs) !== JSON.stringify(androidInputs())) {
+      throw Error("Android probe sources changed during measurement");
+    }
+  }
   let batch = 0;
   function measure(selected: Row[], callback?: Callback) {
     if (!selected.length) {
       return;
+    }
+    // Recheck between batches, outside the timed executor loops.
+    if (probes.length % 8 === 0) {
+      verifySources();
     }
     const id = callback?.name ?? `AndroidBatch${batch++}`;
     // Alternate fully qualified and explicitly imported nested class access.
@@ -809,9 +819,7 @@ try {
   if (run("sha256sum", [jar]).split(" ")[0] !== pin.sha256) {
     throw Error("Android SDK jar changed during measurement");
   }
-  if (JSON.stringify(inputs) !== JSON.stringify(androidInputs())) {
-    throw Error("Android probe sources changed during measurement");
-  }
+  verifySources();
   const measurement = {
     ...finish(references),
     android_inputs: inputs,

@@ -177,6 +177,16 @@ those methods end in a `RuntimeException("Stub!")` throw. Of the other methods,
 on `TimeUnit` and `VarHandle.AccessMode` described above. Inspecting bytecode
 or observing a stub throw earns no coverage credit.
 
+Run `python3 tests/coverage/android/reference_scope.py` to reproduce the
+classification. It matches the exception class, constructor descriptor and
+message in the final throw sequence. The 52,444 stub bodies leave at most
+47,074 entries outside that group. Reaching 49,759 verified entries (50%)
+requires an executable API 37 reference for at least 2,685 of those stubs,
+even if every other entry could be verified. API 28 device results stay separate.
+
+The runner rechecks source hashes every eight batches and before writing
+results. These checks run outside the timed executor loops.
+
 ### Frozen import checks
 
 The expanded run reached 35,127 passes and 1,621 failures. Its incomplete

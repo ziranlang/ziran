@@ -607,7 +607,7 @@ def measure(inventory, samples=0, moto=False, *, moto_capture=None, **options):
         if ipc_control(options):
             values = probe.parse(raw[targets.X86])
             if not all(all(row) for row in values.values()):
-                diagnostic = raw[targets.X86]
+                diagnostic = raw.pop(targets.X86)
                 ndk_mapped_ipc.check_ia32_diagnostic(probe, diagnostic)
                 compared = [targets.X64]
                 del timings[targets.X86]

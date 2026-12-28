@@ -14,9 +14,9 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 92 programs cover 27,564 cases and verify 5,130 entries. The
-i686 reference accounts for 1,662 entries, x86-64 for 1,649 and ARMv7 for
-1,819. The other 13,323 entries remain unverified. The benchmark stores nine measured samples
+The published 94 programs cover 27,624 cases and verify 5,132 entries. The
+i686 reference accounts for 1,662 entries, x86-64 for 1,651 and ARMv7 for
+1,819. The other 13,321 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
@@ -1203,7 +1203,7 @@ thread-specific storage. They do not assume another thread ran.
 same isolated namespaces as the message tests. It verifies lookup, exact
 values, repeated indices, batch atomicity, overflow, undo adjustments and
 elapsed time on expiry. The pinned IA32 reference returned `EINVAL` on
-`semctl` reads and removal. No `semctl` coverage is claimed.
+`semctl` reads and removal. The i686 `semctl` entry remains unverified.
 
 Run `ZIRAN_ROOT=$PWD python3 -B tests/coverage/compatibility/ndk_semctl.py`
 to compare 36 `semctl` checks. Bionic runs in private user, PID and IPC
@@ -1217,6 +1217,11 @@ and all 39 semaphore operation checks on Linux. The image owns one process
 and a private IPC namespace. These checks do not measure interprocess
 contention or record timings.
 
+Run `python3 -B tests/benchmarks/coverage/android_ndk.py --semctl --report site/assets/android-ndk-semctl.json`
+for the timed comparison. ZX and native matched all 36 checks on x86-64.
+The i686 diagnostic retains all 36 outcomes, including the 30 failed
+reference checks. The report credits only the x86-64 entry.
+
 ## Message queues
 
 `--messages` runs 37 checks for `msgget`, `msgsnd` and `msgrcv`. Each
@@ -1226,7 +1231,7 @@ checks include queue separation, exclusive key lookup, binary payloads,
 capacity, truncation, `MSG_COPY`, `MSG_EXCEPT` and negative selectors.
 The pinned IA32 wrapper sets `IPC_64` on `msgctl`. The test host rejected
 its `IPC_SET` and `IPC_RMID` with `EINVAL` while x86-64 succeeded. No
-`msgctl` entry or Android OS service behavior is credited. These references
+i686 `msgctl` entry or Android OS service behavior is credited. These references
 are restricted to Linux hosts with unprivileged user and IPC namespaces.
 
 Run `python3 -B tests/coverage/compatibility/ndk_msgctl.py` to inspect the
@@ -1236,6 +1241,13 @@ the queue. Cases check metadata, sender and receiver IDs, permission changes,
 capacity limits, removal, stale handles and key reuse. The x86-64 reference,
 ZX and native passed 24 of 24. The i686 reference passed 4 of 24. This
 untimed comparison prints the differing cases and awards no inventory credit.
+
+Run `python3 -B tests/benchmarks/coverage/android_ndk.py --msgctl --report site/assets/android-ndk-msgctl.json`
+for the timed comparison. It verifies the x86-64 entry and preserves all
+24 i686 outcomes separately. Both control programs run both static references
+on every round. Any change to the known i686 failure pattern stops the run
+unless all checks pass. Failed references receive no timing or coverage credit.
+The same ZX and native results must match every valid reference.
 
 ## System V shared memory references
 

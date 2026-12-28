@@ -1010,6 +1010,14 @@ its `IPC_SET` and `IPC_RMID` with `EINVAL` while x86-64 succeeded. No
 `msgctl` entry or Android OS service behavior is credited. These references
 are restricted to Linux hosts with unprivileged user and IPC namespaces.
 
+Run `python3 -B tests/coverage/compatibility/ndk_msgctl.py` to inspect the
+24 queue-control checks. Each Bionic launch creates a private IPC namespace
+and maps the caller's own user and group IDs so that `IPC_SET` can update
+the queue. Cases check metadata, sender and receiver IDs, permission changes,
+capacity limits, removal, stale handles and key reuse. The x86-64 reference,
+ZX and native passed 24 of 24. The i686 reference passed 4 of 24. This
+untimed comparison prints the differing cases and awards no inventory credit.
+
 ## Signal senders
 
 `--senders` checks 37 results for `kill`, `tgkill`, `pthread_kill`, `sigqueue`

@@ -509,6 +509,13 @@ references execute. The ARMv7 link contributes no coverage or timing.
 
 ## Process descriptor reference checks
 
+Run `python3 -B tests/coverage/compatibility/ndk_rawchildren_reference.py`
+for 17 LP32 checks in a private PID namespace. Each `__exit` case checks
+the low eight status bits and bypass of registered cleanup in a single-threaded
+child. `__waitid` checks child selection, status and identity, resource usage,
+observation without reaping, final consumption and errors. The i686 reference
+passed. ARMv7 linked only. No ZX or timing result is recorded.
+
 Run `python3 -B tests/coverage/compatibility/ndk_pidfd.py` on a kernel that
 supports `pidfd_open`, `pidfd_getfd` and `pidfd_send_signal`. The 12 cases
 use the probe and its own children in a private PID namespace. They check
@@ -533,7 +540,7 @@ and awards no coverage. ZX still lacks the worker and wait operations.
 
 ## Process state reference checks
 
-`python3 -B tests/coverage/compatibility/ndk_process_state.py` runs 27 checks
+`python3 -B tests/coverage/compatibility/ndk_process_state.py` runs 30 checks
 for `getauxval`, `prctl` and `environ` on the two x86 Bionic targets and
 links ARMv7. It compares the executable path with the device and inode of
 `/proc/self/exe`, distinguishes a zero entry from a missing entry and

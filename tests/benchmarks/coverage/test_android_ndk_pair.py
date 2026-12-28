@@ -56,25 +56,33 @@ class MotoReceiptsTest(unittest.TestCase):
     def test_physical_outputs_and_samples_match_the_published_rows(self):
         root = Path(__file__).resolve().parent
         arm = pairing.targets.ARM
-        for name in ('aeabi', 'pagealloc', 'rawcalls', 'rawsignals', 'rawwaits', 'rawfds', 'rawconnect',
-                     'rawaffinity', 'rawcpu', 'rawtimers', 'usable', 'ioctl', 'ifrelease', 'logmask', 'assertions', 'cxxabi',
-                     'socketops', 'filelocks', 'watchqueues', 'sigdelivery', 'threadexit'):
+        # Five older paired benchmarks have no separate receipt in Git.
+        # Every later physical capture must have a matching checked-in file.
+        digest_only = {'engine', 'qualifiers', 'mediaformat', 'time64', 'pathparts'}
+        receipts = root / 'android-ndk-moto'
+        checked = set()
+        for name, (asset, probe, _) in pairing.site_ndk.CAPTURES.items():
+            benchmark = json.loads((root / asset.name).read_text())
+            receipt = receipts / (name + '.json')
+            if 'moto_capture' not in benchmark['artifacts']:
+                self.assertFalse(receipt.exists(), f'Unpaired physical receipt for {name}')
+                continue
+            if name in digest_only and not receipt.exists():
+                continue
             with self.subTest(probe=name):
-                asset, probe, _ = pairing.site_ndk.CAPTURES[name]
+                checked.add(name)
                 evidence = json.loads(asset.read_text())
-                benchmark = json.loads((root / asset.name).read_text())
                 pairing.site_ndk.check_benchmark(evidence, benchmark)
                 inputs, artifacts = evidence['inputs'], evidence['artifacts']
-                receipt = root / 'android-ndk-moto' / (name + '.json')
                 self.assertEqual(pairing.behavior.digest(receipt), artifacts['moto_capture'])
                 probe_files = {p.name: inputs[p.name] for p in pairing.behavior.probe_inputs(probe)}
-                if name in ('aeabi', 'pagealloc', 'rawcalls', 'rawsignals', 'rawwaits', 'rawfds', 'rawconnect',
-                             'rawaffinity', 'rawcpu', 'rawtimers'):
+                if pairing.site_ndk.PAIRED_DRIVERS.get(name, '').startswith('android_lp32.py '):
                     files = {key: inputs[key] for key in ('android_lp32.py', 'android-ndk.json',
                                                          'ndk_behavior.py', 'ndk_targets.py', 'native.py')}
                     files.update(probe_files)
                     files.update({k: artifacts[k] for k in ('calls.c', arm)})
-                    identity = dict(pin=evidence['sha256'], header=None, archives=inputs[arm], files=files)
+                    identity = dict(pin=evidence['sha256'], header=getattr(probe, 'HEADER', None),
+                                    archives=inputs[arm], files=files)
                 else:
                     identity = dict(pin=evidence['sha256'], source=artifacts['calls.c'], binary=artifacts[arm],
                                     probe=probe_files, inventory=inputs['native.py'], runner=inputs['ndk_targets.py'],
@@ -88,6 +96,11 @@ class MotoReceiptsTest(unittest.TestCase):
                 reported = {r['id'].split(':')[1].split('@@')[0]: r['reference'] for r in evidence['results']
                             if r['id'].startswith(arm + '/')}
                 self.assertEqual(reported, expected)
+        # Preserve the original required set even if a report or digest disappears.
+        required = {'aeabi', 'pagealloc', 'rawcalls', 'rawsignals', 'rawwaits', 'rawfds', 'rawconnect',
+                    'rawaffinity', 'rawcpu', 'rawtimers', 'usable', 'ioctl', 'ifrelease', 'logmask',
+                    'assertions', 'cxxabi', 'socketops', 'filelocks', 'watchqueues', 'sigdelivery', 'threadexit'}
+        self.assertLessEqual(required, checked)
 
 
 if __name__ == '__main__':

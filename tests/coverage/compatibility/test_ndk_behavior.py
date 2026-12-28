@@ -552,6 +552,13 @@ int main(void) {
             with self.assertRaises(ValueError):
                 probe.parse(text)
 
+    def test_main_thread_destructors_are_distinct_from_process_finalizers(self):
+        probe = behavior.extra_program(threadexit=True)
+        self.assertEqual(probe.parse('(X)BCAP'), {'__cxa_thread_atexit_impl': [1, 1, 1, 1]})
+        for text in ('(XA)BCP', '(X)BACP', '(X)BC?P', '(X)P', '(X)PBCA', '(X)BCAPP', '(X)BCAP\n'):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                probe.parse(text)
+
     def test_quick_exit_requires_exact_order_and_no_flush(self):
         probe = behavior.extra_program(quick=True)
         self.assertEqual(probe.parse('>BBA.'), {'quick_exit': [1], '_exit': [1], 'at_quick_exit': [1]})
@@ -562,7 +569,7 @@ int main(void) {
     def test_invalid_rows_never_count_as_evidence(self):
         for name in ('records', 'special', 'traps', 'objects', 'signals', 'files',
                      'fileops', 'linkmeta', 'storage', 'zlib', 'gzip', 'console', 'quick', 'sync', 'memstreams', 'readiness',
-                     'waitops', 'pwait2', 'storeops', 'storekernel', 'finalizers', 'timers', 'pipes', 'environment'):
+                     'waitops', 'pwait2', 'storeops', 'storekernel', 'finalizers', 'threadexit', 'timers', 'pipes', 'environment'):
             args = self.parser.parse_args(['--' + name])
             probe = behavior.extra_program(**behavior.probe_options(args))
             with self.subTest(name=name):

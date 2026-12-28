@@ -61,7 +61,7 @@ static const char *class_parent(const char *name) {
   }
   return token_in(
              "AbortSignal AudioNode BaseAudioContext BroadcastChannel CloseWatcher "
-             "EventSource MessagePort Performance "
+             "EventSource FileReader MessagePort Performance "
              "SharedWorker VTTCue "
              "WebSocket Worker",
              name)

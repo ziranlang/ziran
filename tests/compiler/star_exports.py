@@ -140,6 +140,47 @@ try { await import.defer('./live.js', {get with() { throw reason; }}); }
 catch (e) { console.log(e === reason); }
 const path = './unlinked.js';
 try { await import.defer(path); } catch (e) { console.log(e instanceof TypeError); }""",
+        'field.js': """import defer * as ns from './live.js';
+class A { constructor() { return ns; } }
+const key = 'x';
+class B extends A { [key] = 10; }
+try { new B(); } catch (e) { console.log(e instanceof TypeError); }""",
+        'field-own.js': """class Parent { set x(v) { console.log('setter'); } }
+class Child extends Parent { x = 7; y; }
+const child = new Child();
+const desc = Object.getOwnPropertyDescriptor(child, 'x');
+console.log(desc.value, desc.writable, desc.enumerable, desc.configurable);
+console.log(Object.hasOwn(child, 'y'));""",
+        'field-private.js': """import defer * as ns from './live.js';
+class Marker extends function (x) { return x; } {
+  #mark = 1;
+  static has(obj) { return #mark in obj; }
+}
+try { new Marker(ns); } catch (e) { console.log(e instanceof TypeError); }
+console.log(Marker.has(ns));
+const closed = Object.preventExtensions({});
+try { new Marker(closed); } catch (e) { console.log(e instanceof TypeError); }
+console.log(Marker.has(closed));
+const plain = {};
+console.log(new Marker(plain) === plain, Marker.has(plain));""",
+        'field-order.js': """class Marker {
+  #mark = Object.preventExtensions(this);
+}
+try { new Marker(); } catch (e) { console.log(e instanceof TypeError); }
+class Parent { static set x(v) { console.log('setter'); } }
+class Child extends Parent { static x = 8; }
+console.log(Child.x);""",
+        'field-repeat.js': """class Marker extends function (obj) { return obj; } {
+  constructor(obj) { super(obj); }
+  #method() {}
+  static has(obj) { return #method in obj; }
+}
+const obj = {};
+new Marker(obj);
+try { new Marker(obj); } catch (e) { console.log(e instanceof TypeError); }
+const closed = Object.freeze({});
+try { new Marker(closed); } catch (e) { console.log(e instanceof TypeError); }
+console.log(Marker.has(obj), Marker.has(closed));""",
         'invalid-dep.js': 'export const value = ;',
         'invalid-entry.js': 'import defer * as unused from "./invalid-dep.js";',
     }
@@ -159,6 +200,11 @@ try { await import.defer(path); } catch (e) { console.log(e instanceof TypeError
     expect(folder, 'computed.js', 'string\ntrue\nloaded\n1\n')
     expect(folder, 'abrupt.js', 'options\nconvert\ntrue\n')
     expect(folder, 'computed-options.js', 'loaded\nresolved 7\ntrue\ntrue\n')
+    expect(folder, 'field.js', 'loaded\ntrue\n')
+    expect(folder, 'field-own.js', '7 true true true\ntrue\n')
+    expect(folder, 'field-private.js', 'true\nfalse\ntrue\nfalse\ntrue true\n')
+    expect(folder, 'field-order.js', 'true\n8\n')
+    expect(folder, 'field-repeat.js', 'true\ntrue\ntrue false\n')
     _, built = compile_file(folder / 'invalid-entry.js')
     assert built.returncode == 1 and 'invalid-dep.js' in built.stderr, built.stderr
 

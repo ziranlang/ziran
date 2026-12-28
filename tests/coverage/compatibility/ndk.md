@@ -1092,6 +1092,16 @@ to compare the same 16 cases with static i686 and x86-64 Bionic. ZX and native
 matched both references in all nine timed rounds. The two measured exports
 receive credit. The ARM targets and allocator statistics remain unverified.
 
+## LP32 local sockets
+
+Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawsockets`
+to compare `__socket` and `__connect` on i686 with ZX, native and portable.
+The 31 checks cover descriptor flags, socket type, rejected arguments,
+connection errors, two-way stream and sequenced-packet traffic, and datagram
+connection and disconnection. The program uses automatically bound abstract
+AF_UNIX addresses within one process. It makes no Internet connections.
+Paired coverage requires physical ARMv7 measurements as well.
+
 ## LP32 raw signal calls
 
 Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawsignals`

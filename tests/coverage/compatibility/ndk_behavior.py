@@ -377,6 +377,7 @@ PROBES = {
     'nodes': 'Check node creation, named pipe I/O, descriptor aliases, readiness and hangups',
     'notify': 'Check inotify event masks, queues, watch identities, move cookies and descriptor lifetimes',
     'semops': 'Check private System V semaphore sets, atomic operations, undo limits and timeout expiry',
+    'system': 'Check Bionic shell command evaluation and raw wait statuses',
     'mappings': 'Check private anonymous and file mappings, remapping, page removal, sync and advice',
     'intervals': 'Check process interval timers, alarms and blocked expiration signals',
     'logins': 'Check Android login name lookup, caller buffer limits and unsupported utmp operations',

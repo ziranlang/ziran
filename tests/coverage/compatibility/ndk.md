@@ -931,6 +931,16 @@ observes the signal. On ARMv7 the parent runs on the device so that ADB
 cannot conflate normal exit 134 with `SIGABRT`. The checks do not cover
 exception handling or concurrent initialization.
 
+## Shell command status
+
+`--system` checks 12 raw wait statuses from Bionic `system`. The commands
+use shell builtins, including a subshell, conditionals and arithmetic. One
+shell signals itself to distinguish termination by `SIGTERM` from `exit 143`.
+The static i686 and x86-64 references use the host shell. ZX and native
+matched all 12 on Linux. A separate Node portable run matched 11 and returned
+failure for signal termination. ARMv7 was linked only. No timing or published
+coverage is included for this program yet.
+
 ## Private memory mappings
 
 `--mappings` runs 56 checks on `mmap`, `mmap64`, `munmap`, `mremap`,

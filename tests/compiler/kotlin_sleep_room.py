@@ -1,8 +1,8 @@
 """Exercise Sleep's Kotlin Room declarations with the native ZX SQLite provider.
 
 Run python3 -B tests/compiler/kotlin_sleep_room.py ../../kryon/sleep from the SDK.
-The directory fixture supplies the private path for this host-only test. It does
-not exercise Android storage permissions, threading or lifecycle integration.
+Linux resolves Context.getDatabasePath inside a temporary XDG data home. Android
+permissions, threading and lifecycle integration need separate device checks.
 """
 import argparse
 from contextlib import closing
@@ -19,14 +19,10 @@ from kotlin_sleep_schema import ROOT, contents, create, room_schema, seed
 
 
 HARNESS = '''
-class DatabaseFile(val parent: String, val name: String)
-class DatabaseDirectory(val root: String) {
-    fun getDatabasePath(name: String) = DatabaseFile(root, name)
-    fun open() = Room.databaseBuilder(this, SleepDb::class.java, "sleep.db").build()
-}
+class RoomApp : Application()
 
 suspend fun exercise(): Int {
-    val database = DatabaseDirectory(DIRECTORY).open()
+    val database = Room.databaseBuilder(RoomApp(), SleepDb::class.java, "sleep.db").build()
     try {
         val store: Store = database.store()
         if (store !== database.store()) return -1
@@ -61,10 +57,10 @@ fun main() {
 '''
 
 
-def source(app, directory, schema):
+def source(app, schema):
     folder = app / 'src/main/java/xyz/waozi/sleep'
     model = (folder / 'Model.kt').read_text()
-    body = ['package xyz.waozi.sleep', 'import androidx.room.*',
+    body = ['package xyz.waozi.sleep', 'import android.app.Application', 'import androidx.room.*',
             'import kotlinx.coroutines.flow.Flow', 'import kotlin.coroutines.Continuation',
             'import kotlin.coroutines.EmptyCoroutineContext', 'import kotlin.coroutines.startCoroutine']
     for table in schema['entities']:
@@ -77,33 +73,24 @@ def source(app, directory, schema):
             raise ValueError(f'Missing entity {name}')
         body.append(match[0])
     body.append(model[model.index('@Dao\n'):model.index('class SleepApp')])
-    body.append(HARNESS.replace('DIRECTORY', json.dumps(str(directory)).replace('$', '\\$')))
+    body.append(HARNESS)
     return '\n'.join(body)
 
 
-def host(directory):
-    registration = directory / 'register.c'
-    registration.write_text('''#include "zx/runtime.h"
-void zx_sqlite_register(ZxRuntime *, void *);
-void zx_native_bind(ZxRuntime *runtime) { zx_sqlite_register(runtime, NULL); }
-''')
-    sqlite = Path(os.environ.get('SQLITE_HOME', Path.home() / '.local/sqlite3'))
-    binary = directory / 'run-room'
-    subprocess.run(['cc', '-std=c11', '-D_GNU_SOURCE', '-Wall', '-Wextra', '-Werror', '-Isrc',
-                    f'-I{sqlite}/include', registration, 'tests/zx-image/run-native.c',
-                    'modules/sqlite/database.c', 'modules/sqlite/posix.c', 'modules/sqlite/file.c',
-                    'src/zx/context.c', 'build/libzx.a', f'-L{sqlite}/lib', f'-Wl,-rpath,{sqlite}/lib',
-                    '-lsqlite3', '-lm', '-ldl', '-lpthread', '-o', binary], cwd=ROOT, check=True)
-    return binary
-
-
-def exercise(binary, image, directory, schemas):
-    path = directory / 'sleep.db'
+def exercise(image, directory, schemas):
+    package = 'xyz.waozi.sleep.ziran'
+    env = dict(os.environ, ZIRAN_ROOT=str(ROOT), ZIRAN_ANDROID_PACKAGE=package,
+               XDG_DATA_HOME=str(directory))
+    path = directory / package / 'databases' / 'sleep.db'
     check = unittest.TestCase()
 
     def execute(expected):
-        output = subprocess.check_output([binary, image], cwd=ROOT, text=True, timeout=15)
+        # Reopening must work even when the login shell allows public files.
+        output = subprocess.check_output([ROOT / 'build/ziran-compile', 'run', image],
+                                         cwd=ROOT, env=env, umask=0o022, text=True, timeout=30)
         check.assertEqual(output, expected)
+        check.assertEqual(path.parent.stat().st_mode & 0o777, 0o700)
+        check.assertEqual(path.stat().st_mode & 0o777, 0o600)
         with closing(sqlite3.connect(path)) as db:
             check.assertEqual(db.execute('PRAGMA integrity_check').fetchone(), ('ok',))
             return db.execute('PRAGMA user_version').fetchone()[0], contents(db)
@@ -117,6 +104,7 @@ def exercise(binary, image, directory, schemas):
     check.assertEqual(execute('0\n'), (version, data))
     path.unlink()
     # Fail the second non-overlapping insert after the first has succeeded.
+    path.touch(mode=0o600)
     with closing(sqlite3.connect(path)) as db:
         create(db, schemas[-1])
         db.execute("CREATE TRIGGER fail_save BEFORE INSERT ON Night WHEN NEW.start=600 "
@@ -129,6 +117,7 @@ def exercise(binary, image, directory, schemas):
         check.assertEqual(rolled_back[table], data[table])
     path.unlink()
     for original in schemas:
+        path.touch(mode=0o600)
         with closing(sqlite3.connect(path)) as db, closing(sqlite3.connect(':memory:')) as ref:
             create(db, original)
             seed(db, original)
@@ -147,6 +136,7 @@ def exercise(binary, image, directory, schemas):
     for sql in ['PRAGMA user_version=11', 'PRAGMA user_version=0',
                 "UPDATE room_master_table SET identity_hash='wrong'", 'ALTER TABLE Night ADD COLUMN tags TEXT',
                 'ALTER TABLE Night RENAME COLUMN note TO renamed']:
+        path.touch(mode=0o600)
         with closing(sqlite3.connect(path)) as db:
             create(db, schemas[0])
             seed(db, schemas[0])
@@ -166,12 +156,12 @@ def main(app):
         program = directory / 'Room.kt'
         metadata = directory / 'Schema.kt'
         image = directory / 'Room.zx'
-        program.write_text(source(app, directory, schemas[-1]))
+        program.write_text(source(app, schemas[-1]))
         metadata.write_text(room_schema.generate(folder))
         subprocess.run([ROOT / 'build/ziran-compile', 'source', program, metadata, '-o', image],
                        cwd=ROOT, env=dict(os.environ, ZIRAN_ROOT=str(ROOT)), check=True, timeout=60)
         subprocess.run([ROOT / 'spec/zx-spec/build/zx01-check', image], check=True, timeout=10)
-        exercise(host(directory), image, directory, schemas)
+        exercise(image, directory, schemas)
 
 
 if __name__ == '__main__':

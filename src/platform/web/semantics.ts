@@ -498,6 +498,12 @@ export function mountSemantics(
           return;
         }
         event.preventDefault();
+        // Chrome on Android can report a touch click with zero detail after
+        // pointerup already activated the target. A menu may now be under it.
+        // Keyboard and assistive clicks have no pointer type.
+        if ("pointerType" in event && event.pointerType) {
+          return;
+        }
         const at = owner(event.target);
         if (event.detail === 0 && at >= 0 && !((states.get(at) ?? 0) & DISABLED)) {
           run(() => check(wasm._zx_web_ui_activate(at)));

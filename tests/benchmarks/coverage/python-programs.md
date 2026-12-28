@@ -581,7 +581,49 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-transport.json
 ```
 
-For subsequent programs, include all fourteen previous supplements in order.
+## File metadata and executable search
+
+[This supplement](python-shutil.json) adds four programs at SDK `778f3ca71df1`.
+The programs copy modes, nanosecond timestamps and extended attributes,
+check link handling in directory trees and search explicit and inherited paths.
+They also compare changes to the text and byte environment mappings.
+
+All 32 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `os_environment_mapping.py` | 10.218 | 32.741 |
+| `shutil_metadata.py` | 13.823 | 26.326 |
+| `shutil_tree_metadata.py` | 13.152 | 24.594 |
+| `shutil_which.py` | 12.783 | 28.875 |
+
+The median of the paired ZX to CPython ratios was 2.082.
+The sixteen reports cover 1,014 distinct programs in 8,112 timed launches
+across multiple builds. The SHA-256 of `python-shutil.json` is
+`26ceac1c45534585709d4395a884e405fdcad6a915dd96be11f1505a3fd7a1c9`.
+
+Reproduce this supplement with the 1,014 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-shutil.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json \
+  tests/benchmarks/coverage/python-decimal.json \
+  tests/benchmarks/coverage/python-protocols.json \
+  tests/benchmarks/coverage/python-multicall.json \
+  tests/benchmarks/coverage/python-lookaround.json \
+  tests/benchmarks/coverage/python-transport.json \
+  tests/benchmarks/coverage/python-tarfile.json
+```
+
+For subsequent programs, include all fifteen previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -598,5 +640,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-multicall.json \
   tests/benchmarks/coverage/python-lookaround.json \
   tests/benchmarks/coverage/python-transport.json \
-  tests/benchmarks/coverage/python-tarfile.json
+  tests/benchmarks/coverage/python-tarfile.json \
+  tests/benchmarks/coverage/python-shutil.json
 ```

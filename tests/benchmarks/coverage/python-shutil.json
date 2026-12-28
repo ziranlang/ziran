@@ -1,0 +1,157 @@
+{
+  "supplement": {
+    "baseline_sha256": "89cc5a98bb134130098c9d1fcaf2d31215a9d1a13a7073366e76960c9e04320b",
+    "prior_supplements_sha256": [
+      "2e3b76919e26cb42ef9a24776b2f9efd9e5172619473ab03cc9fd4be9bfce378",
+      "94ff2a9bda7fa090a377e624eac0686361d0731ee8ff590a0683809cbf858e55",
+      "1e7d6190fe6fc223b3ce3ecc7764af1e52dcd079e86dd6cbe4c73791d9b30f77",
+      "6c1e865a15c8f8a8908c1737b63d2460a23bf45ac74f64582e04a1803df21847",
+      "a9f00f3d07453481974429bd6dfe566da8b24e6146e561dc5c64b24ad3534e75",
+      "0848e87aa77d756d60e22b3e03463bee489ee2dbb09d2cbfe477dace20655a86",
+      "f7ad86bd2998df62645db00dda49cbb4e7d6f083775df3fd13a4398bfe6901a1",
+      "ad84f8f035b0dc37ac0eadad3f165e36fd6900e496abe68a0126d09781a42d66",
+      "74f81a9c7df9be4d9136478daf8a6516991d311f0d4e0ca99d7be6f8a5819d95",
+      "faf7102b99bcde053bb501a0e9e7621d64e94bebea448c01f95e08709e83036a",
+      "d7814127071dc4c01fb8c8f948b1ae0fe49a672eb25f8939a479c8896a7104b5",
+      "ac85340a872952a264d547b07532a8f34d3d5b082a29d7736a22a30194a0e3dd",
+      "a0056e93801ad1233cfc08df934179c05a9207fbe87fadac79db12ea0506d892",
+      "939008d14968190a5d84316b9ce496f85ea1466b2b0db7d76d440ab6dddca42b"
+    ],
+    "baseline_programs": 1010,
+    "total_programs": 1014
+  },
+  "measured": "2026-12-28T10:02:25.247Z",
+  "commit": "778f3ca71df15b02d1005cba812fac6d8caf4295",
+  "fingerprint": {
+    "tools": {
+      "build/ziran-compile": "a5213d04f7654924e29736c25d1f1db2f9bd9d1b0fce8712210bd37b0c60fe15",
+      "build/ziran-run": "32596eb6236d03388a5db8a6f2b5632ccf28d77297036734a7ea33dad093c95e",
+      "build/zx-html.so": "e902bd6ccdea6b2783a1731e66ec55aadf7ef52ded39f9098f27f0161a1c0c93",
+      "build/zx-http.so": "0c28ffae134a49477c8411ff0a857e48561a8b7f115a303bdd877fb825057c7e",
+      "build/zx-modules.so": "1254337863b9c9b7cd774f1c64f98fc6402aae464fb8ba57b8d274f5952c47d1",
+      "build/zx-process.so": "5bda65b0f9815149442dac8972827838b16524066848a7646da2139aa131b70f",
+      "tools/private-display": "408f50123d23807f0d7fcfa7a7940a2e7e89fcf4ad9c1c78fdb41b8e25ea95c7",
+      "tests/benchmarks/coverage/python-programs.ts": "77c6e5ea68677bde14d6aa7b94226686132fc7ad8541a8f5ac3e2a780510f978",
+      "tests/coverage/freeze.ts": "6cd5c07a5f43d3fda47cc64503918a7724f6f8d477724233a41b710680876511"
+    },
+    "cpython": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+    "node": "72e21d4997cdf1d1b4046a02d2d8556a5efae6d1d734d077674bc6b1e83a117e",
+    "inventory": "3fcab537fd3448d962e5c5f94da24c4818376a0f881b913c569f962019432387",
+    "inputs": "b0012243f8d1b4959b2dfb7809644394dc4545869572551b4b15d6c23d4641f0",
+    "files": 3312,
+    "frozen_imports_sha256": "28191db1fd8e292ae89e96f83d601a9e2305debbcd0b1d6fed93b8e8b48d3fbe"
+  },
+  "reference": "cpython 3.13.5",
+  "node": "v22.24.0",
+  "platform": "linux",
+  "arch": "x64",
+  "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+  "programs": 4,
+  "runs": 4,
+  "cases": [
+    {
+      "name": "os_environment_mapping.py",
+      "gui": false,
+      "source_sha256": "1ed71bb62c0f2867d141bc39dcb26d0ee794168097c617e15b12da327546930e",
+      "image_sha256": "9bf505b4744bccc97183c6055b9e2cdd609be9b490398deb9375a737f980e5f5",
+      "stdout_sha256": "7ccec2f7e574ecde1cbffa7e93fedba0ad0da918adcabea7eb9f1d853c748a24",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          10.357461,
+          10.07939,
+          8.969836,
+          10.503282
+        ],
+        "zx": [
+          32.713909,
+          33.11998,
+          31.631265,
+          32.768959
+        ]
+      },
+      "median_ms": {
+        "cpython": 10.2184255,
+        "zx": 32.741434
+      }
+    },
+    {
+      "name": "shutil_metadata.py",
+      "gui": false,
+      "source_sha256": "80fb853083f70fc40336a20036088714998af81e30afffa76691c7c091367c24",
+      "image_sha256": "30c54d5262f5f2b6a41462c896c339f7ad9e565c555ecdc573224167220b2cb6",
+      "stdout_sha256": "b80712c502046f3f3c2f1c67aecb16f014a600c6bf89b7794b7e40b9501fc7f8",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          13.752614,
+          13.894045,
+          12.77518,
+          13.977895
+        ],
+        "zx": [
+          25.519141,
+          25.859262,
+          26.792626,
+          29.445406
+        ]
+      },
+      "median_ms": {
+        "cpython": 13.8233295,
+        "zx": 26.325944
+      }
+    },
+    {
+      "name": "shutil_tree_metadata.py",
+      "gui": false,
+      "source_sha256": "2eee8aea1fc5f7ee40a170b7cb2c5b8c49e8276e558508c286b0146b0aaee0fc",
+      "image_sha256": "52ef5e2dc25c80e1186001ac7743c32a54d4bd081223ba619d2acdc19bd5d0dd",
+      "stdout_sha256": "8a2993adfcb38877f804180aecd3527fd7f05822bbdefa82eb68cd19ce486146",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          15.31013,
+          13.320442,
+          12.51835,
+          12.983832
+        ],
+        "zx": [
+          25.33845,
+          25.025838,
+          23.849733,
+          24.162905
+        ]
+      },
+      "median_ms": {
+        "cpython": 13.152137,
+        "zx": 24.5943715
+      }
+    },
+    {
+      "name": "shutil_which.py",
+      "gui": false,
+      "source_sha256": "a8a43cc6bbcf753ca8239cd018efabe19bfc16f43feb17a1bce3a5c6fa54a4be",
+      "image_sha256": "bf0ccb6d286f5a6e9419e2a974a2b3a239a5ab40314455d60edfdf2015ac648b",
+      "stdout_sha256": "384daaed5092199f44b1fc5e41bdf40aa1e7be59a8490a8f87e984ec95f5f9b6",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "samples_ms": {
+        "cpython": [
+          13.300202,
+          12.71,
+          12.177689,
+          12.856261
+        ],
+        "zx": [
+          28.938854,
+          28.505552,
+          28.811143,
+          28.973744
+        ]
+      },
+      "median_ms": {
+        "cpython": 12.7831305,
+        "zx": 28.8749985
+      }
+    }
+  ]
+}

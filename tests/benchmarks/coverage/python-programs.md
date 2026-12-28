@@ -948,7 +948,54 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-code-objects.json
 ```
 
-For subsequent programs, include all twenty-two previous supplements in order.
+## Coroutine creation and origin tracking
+
+[This supplement](python-coroutine-origin.json) adds two programs at SDK `4dfe535ea372`.
+These programs check the coroutine type and code object, the creation stack at
+several depths, and validation of the origin tracking setting.
+
+All 16 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `coroutine_depth.py` | 6.728 | 6.855 |
+| `coroutine_origin.py` | 31.107 | 13.145 |
+
+The median of the paired ZX to CPython ratios was 0.721.
+The twenty-four reports cover 1,043 distinct programs in 8,344 timed launches
+across multiple builds. The SHA-256 of `python-coroutine-origin.json` is
+`7639cd6e65c6494bbb22df9dd9fa51237e72eeb685401bb884da5f3fbcb10d20`.
+
+Reproduce this supplement with the 1,043 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-coroutine-origin.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json \
+  tests/benchmarks/coverage/python-decimal.json \
+  tests/benchmarks/coverage/python-protocols.json \
+  tests/benchmarks/coverage/python-multicall.json \
+  tests/benchmarks/coverage/python-lookaround.json \
+  tests/benchmarks/coverage/python-transport.json \
+  tests/benchmarks/coverage/python-tarfile.json \
+  tests/benchmarks/coverage/python-shutil.json \
+  tests/benchmarks/coverage/python-extraction.json \
+  tests/benchmarks/coverage/python-listeners.json \
+  tests/benchmarks/coverage/python-volume.json \
+  tests/benchmarks/coverage/python-digits.json \
+  tests/benchmarks/coverage/python-terminal-size.json \
+  tests/benchmarks/coverage/python-code-objects.json \
+  tests/benchmarks/coverage/python-generator-state.json
+```
+
+For subsequent programs, include all twenty-three previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -973,5 +1020,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-digits.json \
   tests/benchmarks/coverage/python-terminal-size.json \
   tests/benchmarks/coverage/python-code-objects.json \
-  tests/benchmarks/coverage/python-generator-state.json
+  tests/benchmarks/coverage/python-generator-state.json \
+  tests/benchmarks/coverage/python-coroutine-origin.json
 ```

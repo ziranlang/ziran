@@ -7,7 +7,6 @@ import io
 import json
 import os
 from pathlib import Path
-import re
 import shlex
 import subprocess
 import tempfile
@@ -155,14 +154,18 @@ def main():
         env['PKG_CONFIG_PATH'] = os.pathsep.join([*paths, env.get('PKG_CONFIG_PATH', '')])
     provider = json.loads((ROOT / 'modules/gnumeric/native.json').read_text())['native']
     flags = shlex.split(subprocess.check_output(['pkg-config', '--cflags', '--libs', *provider['packages']], env=env, text=True))
-    makefile = (ROOT / 'Makefile').read_text()
-    sources = [p for match in re.finditer(r'^ZX_(?:CORE|POSIX_HOST|JSON_HOST)\s*(?::=|\+=)\s*(.+)$', makefile, re.M) for p in match[1].split()]
+    # Let Make expand the shared runtime lists, including the desktop host.
+    recipe = '.PHONY: workbook-sources\nworkbook-sources:\n\t@echo $(ZX_CORE) $(ZX_POSIX_HOST) $(ZX_JSON_HOST)\n'
+    sources = subprocess.check_output(['make', '-s', '--no-print-directory', '-f', 'Makefile',
+                                       '-f', '-', 'workbook-sources'], input=recipe, cwd=ROOT,
+                                      env=env, text=True).split()
     sources += ['src/zx/execute.c', *('modules/gnumeric/' + p for p in provider['sources']), 'tests/workbook/probe.c']
     with tempfile.TemporaryDirectory(prefix='ziran-workbook-') as temporary:
         directory = Path(temporary)
+        (directory / 'ziran').symlink_to(ROOT / 'modules', target_is_directory=True)
         core, binary = directory / 'core', directory / 'probe'
         subprocess.run(['cc', '-std=c99', '-pedantic-errors', '-Wall', '-Wextra', '-Werror',
-                        'tests/workbook/core.c', '-o', core], cwd=ROOT, env=env, check=True)
+                        '-I', directory, 'tests/workbook/core.c', '-o', core], cwd=ROOT, env=env, check=True)
         subprocess.run([core], check=True)
         subprocess.run(['cc', '-std=gnu11', '-O1', '-Isrc', *sources, *flags, '-lm', '-ldl', '-o', binary], cwd=ROOT, env=env, check=True)
         check_native(binary, directory, env)

@@ -1093,6 +1093,15 @@ matched both references in all nine timed rounds. The paired ARMv7 run
 on the physical Moto matched the same 16 cases and preserved every original
 host timing. ARM64 and allocator statistics remain unverified.
 
+## LP32 descriptor controls
+
+Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawfds`
+to compare 45 checks on i686 with ZX, native and portable. The `__fcntl64`
+cases cover integer arguments, duplication, per-descriptor flags and shared
+file status flags. Record locking is outside this suite. The `__ioctl` cases
+check queued bytes on pipes and sockets, nonblocking mode, close-on-exec
+and error handling. Paired coverage also requires physical ARMv7.
+
 ## LP32 readiness calls
 
 Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawwaits`

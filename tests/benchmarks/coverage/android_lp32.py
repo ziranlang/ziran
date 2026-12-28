@@ -24,13 +24,14 @@ import ndk_pagealloc
 import ndk_rawcalls
 import ndk_rawsignals
 import ndk_rawsockets
+import ndk_rawfds
 import ndk_rawwaits
 
 SAMPLES = 9
 PROBES = {'time64': ndk_time64, 'pathparts': ndk_pathparts,
           'pagealloc': ndk_pagealloc, 'rawcalls': ndk_rawcalls,
           'rawsignals': ndk_rawsignals, 'rawsockets': ndk_rawsockets,
-          'rawwaits': ndk_rawwaits, 'aeabi': ndk_aeabi}
+          'rawwaits': ndk_rawwaits, 'rawfds': ndk_rawfds, 'aeabi': ndk_aeabi}
 HEADERS = {ndk_time64: 'time64.h', ndk_pathparts: 'libgen.h'}
 
 

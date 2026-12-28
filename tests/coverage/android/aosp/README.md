@@ -37,6 +37,7 @@ node tests/coverage/android/aosp/measure.ts libcore tests/benchmarks/coverage/an
 node tests/coverage/android/aosp/measure.ts libraries tests/benchmarks/coverage/android-aosp-libraries.json
 node tests/coverage/android/aosp/measure.ts utilities tests/benchmarks/coverage/android-aosp-utilities.json
 node tests/coverage/android/aosp/measure.ts arithmetic tests/benchmarks/coverage/android-aosp-arithmetic.json
+node tests/coverage/android/aosp/measure.ts data tests/benchmarks/coverage/android-aosp-data.json
 node tests/coverage/android/aosp/measure.ts archives tests/benchmarks/coverage/android-aosp-archives.json
 node tests/coverage/android/aosp/measure.ts streams tests/benchmarks/coverage/android-aosp-streams.json
 node tests/coverage/android/aosp/measure.ts fields tests/benchmarks/coverage/android-aosp-fields.json
@@ -73,6 +74,11 @@ distinct names in `java.lang`, including their calls to each other. Native
 declarations earn no credit. It disassembles the original SDK callers and
 renamed reference callers, verifies each overload on the corresponding line,
 and checks that both reference classes load from the patch.
+
+The `data` suite exercises 32 `Properties` and six `CRC32C` constructors and
+methods with in-memory inputs. It compiles Android’s `XMLUtils` alongside
+`Properties` and gives `java.base` access to `java.xml`. The fixtures do not
+load external XML or claim coverage of the helper or host XML implementation.
 
 The `archives` suite exercises in-memory ZIP, GZIP, JAR and sequence streams
 along with `DecimalStyle`. Android’s `InflaterInputStream` and `ZipInputStream`

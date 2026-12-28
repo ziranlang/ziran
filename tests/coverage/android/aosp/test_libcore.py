@@ -61,6 +61,23 @@ class LibcoreTest(unittest.TestCase):
         self.assertIn(('sort', '(Ljava/util/Comparator;)V'), libcore.declarations(data, entry))
         self.assertNotIn(('sort', '(Ljava/util/Comparator;)V'), methods)
 
+    def test_data_patch(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        cases = [dict(batch=True, api='java.util.Properties.getProperty(java.lang.String)',
+                      setup='var d=new java.util.Properties();d.setProperty("fruit","fig");'
+                            'var p=new java.util.Properties(d);', expression='p.getProperty("fruit")'),
+                 dict(batch=True, api='java.util.zip.CRC32C.getValue()',
+                      setup='var c=new java.util.zip.CRC32C();c.update(new byte[]{49,50,51,52,53,54,55,56,57});',
+                      expression='c.getValue()')]
+        with TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            report = libcore.build(root, cases, 'data')
+            self.assertEqual(report['modules'], ['java.base'])
+            self.assertEqual(report['probes']['Libcore0']['output'], 'fig\n3808858755\n')
+            self.assertTrue((root / 'patch/java/util/XMLUtils.class').is_file())
+
     def test_stream_patch(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory

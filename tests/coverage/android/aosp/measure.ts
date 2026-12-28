@@ -16,6 +16,7 @@ if (
     "utilities",
     "streams",
     "archives",
+    "data",
     "arithmetic",
     "blocks",
     "exceptions",
@@ -26,7 +27,7 @@ if (
   !output
 ) {
   throw Error(
-    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities|streams|archives|arithmetic|blocks|exceptions|collections|types|fields FILE"
+    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities|streams|archives|data|arithmetic|blocks|exceptions|collections|types|fields FILE"
   );
 }
 const profile = suite !== "framework" ? "android-37.0-source" : "android-37.0";
@@ -47,7 +48,7 @@ function run(command: string, args: string[], input?: string) {
 type Probe = { ids: string[]; output: string };
 try {
   const frozen = freeze("java", root, directory, run, {
-    androidSdk: suite === "streams" || suite === "archives" ? "archives" : true
+    androidSdk: ["streams", "archives", "data"].includes(suite) ? "archives" : true
   });
   sourceRoot = frozen.sourceRoot;
   const patched = suite !== "framework";
@@ -90,6 +91,12 @@ try {
       "java/mathCalls.ts": path.join(android, "../java/mathCalls.ts")
     });
   }
+  if (suite === "data") {
+    frozen.addArtifacts({
+      "java/properties.ts": path.join(android, "../java/properties.ts"),
+      "java/archives.ts": path.join(android, "../java/archives.ts")
+    });
+  }
   if (suite === "fields") {
     frozen.addArtifacts({
       "java/descriptors.tsv": path.join(android, "../java/descriptors.tsv"),
@@ -113,26 +120,31 @@ try {
     run(
       "python3",
       ["-B", path.join(here, builder), directory, ...(libcore ? [suite] : [])],
-      libcore
-        ? JSON.stringify(
-            (await import("../../java/methods.ts")).methods.filter((t) =>
-              suite === "exceptions"
-                ? t.id.startsWith("throwable-")
-                : pattern.test(t.api ?? "")
+      suite === "data"
+        ? JSON.stringify([
+            ...(await import("../../java/properties.ts")).properties,
+            ...(await import("../../java/archives.ts")).archives
+          ])
+        : libcore
+          ? JSON.stringify(
+              (await import("../../java/methods.ts")).methods.filter((t) =>
+                suite === "exceptions"
+                  ? t.id.startsWith("throwable-")
+                  : pattern.test(t.api ?? "")
+              )
             )
-          )
-        : suite === "fields"
-          ? JSON.stringify((await import("../../java/descriptors.ts")).descriptors)
-          : suite === "arithmetic"
-            ? JSON.stringify((await import("../../java/mathCalls.ts")).mathCalls)
-            : undefined
+          : suite === "fields"
+            ? JSON.stringify((await import("../../java/descriptors.ts")).descriptors)
+            : suite === "arithmetic"
+              ? JSON.stringify((await import("../../java/mathCalls.ts")).mathCalls)
+              : undefined
     )
   );
   function referenceArgs(name: string): string[] {
     if (!patched) {
       return [];
     }
-    return result.modules.flatMap((target: string) => {
+    const modules = result.modules.flatMap((target: string) => {
       let folder = patch;
       if (libraries || suite === "exceptions" || suite === "fields") {
         folder = path.join(patch, target);
@@ -145,6 +157,9 @@ try {
       }
       return ["--patch-module", `${target}=${folder}`];
     });
+    return suite === "data"
+      ? ["--add-modules", "java.xml", "--add-reads", "java.base=java.xml", ...modules]
+      : modules;
   }
   const probes: Record<string, Probe> = result.probes;
   const folders = patched ? [classes, patch] : [classes];

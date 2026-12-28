@@ -59,6 +59,11 @@ COLLECTION_OWNERS = ['java/util/Collections'] + ['java/time/chrono/' + name for 
 UTILITY_SUPPORT = ['jdk/internal/invoke/MhUtil', 'libcore/net/http/HttpDate',
                    'android/compat/annotation/UnsupportedAppUsage']
 ANNOTATIONS = ['dalvik/annotation/codegen/CovariantReturnType', 'android/annotation/SystemApi']
+DATA_OWNERS = ['java/util/Properties', 'java/util/zip/CRC32C']
+DATA_SUPPORT = ['java/util/XMLUtils']
+# Android Properties depends on the Android XML helper in java.base. Its
+# implementation imports JAXP types from java.xml, a separate host module.
+DATA_OPTIONS = ['--add-modules', 'java.xml', '--add-reads', 'java.base=java.xml']
 ARCHIVE_OWNERS = (
     'java/io/SequenceInputStream java/time/format/DecimalStyle java/util/jar/JarOutputStream '
     'java/util/zip/InflaterInputStream java/util/zip/ZipInputStream java/util/zip/GZIPInputStream '
@@ -238,7 +243,7 @@ def build(directory, cases, suite='libcore'):
         arrays = build_patch(directory, cases, 'arrays')
         result['probes'].update(arrays['probes'])
         return result
-    if suite not in ('libcore', 'libraries', 'streams', 'archives', 'exceptions', 'collections'):
+    if suite not in ('libcore', 'libraries', 'streams', 'archives', 'data', 'exceptions', 'collections'):
         raise ValueError(f'Unknown library suite {suite}')
     return build_patch(directory, cases, suite)
 
@@ -260,7 +265,7 @@ def build_patch(directory, cases, suite):
     if exceptions:
         modules = EXCEPTION_MODULES
         cases = [case for case in cases if case['id'].startswith('throwable-')]
-    module = []
+    module = list(DATA_OPTIONS) if suite == 'data' else []
     ids = {}
     origins = {}
     with ZipFile(reference.ARCHIVE) as archive, ZipFile(jar) as platform:
@@ -283,6 +288,9 @@ def build_patch(directory, cases, suite):
                 # Collections.sort reads the app's target SDK. Compile the actual
                 # declarations, but keep VMRuntime out of the host patch.
                 compile_only_vm(archive, root, [(60, 60), (221, 221), (225, 225), (251, 253), (477, 479)])
+            if suite == 'data':
+                owners = DATA_OWNERS
+                sources = owners + DATA_SUPPORT
             if suite == 'archives':
                 owners = ARCHIVE_OWNERS
                 sources = owners + ARCHIVE_SUPPORT
@@ -312,6 +320,8 @@ def build_patch(directory, cases, suite):
             if suite == 'arrays':
                 files.extend(array_dependencies(archive, root))
             options = ['-implicit:none'] if suite in ('arrays', 'collections') else []
+            if suite == 'data':
+                options = DATA_OPTIONS
             subprocess.run(['javac', *options, '--patch-module', target + '=' + str(root / 'src'), '-d', dest,
                             *files], check=True)
             if suite in ('arrays', 'collections') and any((dest / p).exists() for p in ('android', 'dalvik')):

@@ -25,7 +25,7 @@ def check(report, inventory, suite):
     profiles = {'framework': 'android-37.0', 'libcore': 'android-37.0-source',
                 'libraries': 'android-37.0-source', 'utilities': 'android-37.0-source',
                 'types': 'android-37.0-source', 'exceptions': 'android-37.0-source', 'collections': 'android-37.0-source',
-                'archives': 'android-37.0-source', 'fields': 'android-37.0-source',
+                'data': 'android-37.0-source', 'archives': 'android-37.0-source', 'fields': 'android-37.0-source',
                 'arithmetic': 'android-37.0-source', 'streams': 'android-37.0-source', 'blocks': 'android-37.0-source'}
     if (report['suite'] != suite or report['profile'] != profiles[suite] or
             report['source_sha256'] != reference.SHA256 or report['warmups'] != 1 or
@@ -35,7 +35,7 @@ def check(report, inventory, suite):
         raise ValueError('Invalid SDK capture or reference pin')
     if suite == "libraries" and report.get("modules") != list(LIBRARIES):
         raise ValueError("Unexpected Android library modules")
-    if suite in ('utilities', 'streams', 'archives', 'arithmetic', 'blocks', 'collections', 'types') and report.get('modules') != ['java.base']:
+    if suite in ('utilities', 'streams', 'archives', 'data', 'arithmetic', 'blocks', 'collections', 'types') and report.get('modules') != ['java.base']:
         raise ValueError('Unexpected Android base module')
     probes = report['probes']
     if not probes or set(probes) != set(report['samples_ns']) or set(probes) != set(report['median_ns']):
@@ -63,6 +63,13 @@ def check(report, inventory, suite):
             raise ValueError('Bootstrap math class replaced')
         if {name: len(probe['ids']) for name, probe in probes.items()} != {'Arithmetic0': 80, 'Arithmetic80': 69}:
             raise ValueError('Incomplete arithmetic batches')
+    if suite == 'data':
+        required.update(('java/properties.ts', 'java/archives.ts'))
+        required.update('patch/' + owner + '.class' for owner in libcore.DATA_SUPPORT)
+        owners = Counter(key.split('#')[0] for probe in probes.values() for key in probe['ids'])
+        if (set(probes) != {'Libcore0'} or owners != {'java/util/Properties': 32, 'java/util/zip/CRC32C': 6} or
+                any('(' not in key for key in probes['Libcore0']['ids'])):
+            raise ValueError('Unexpected Android properties and checksum methods')
     if suite == 'archives':
         required.update('patch/' + owner + '.class' for owner in libcore.ARCHIVE_SUPPORT)
         if {k.split('#')[0] for probe in probes.values() for k in probe['ids']} != set(libcore.ARCHIVE_OWNERS):

@@ -2,7 +2,7 @@ import { print, signal } from "ziran";
 import { createComposition, composeView } from "ziran/ui/composition";
 import { lists } from "./Lists.kt";
 
-const STEPS: Record<string, number> = { a: 30, b: 60, c: 0, d: 101, e: 100, f: -1 };
+const STEPS: Record<string, number> = { a: 30, b: 60, c: 0, d: 101, e: 100, f: -1, g: 102 };
 
 export default function Lists() {
   const version = signal(0);

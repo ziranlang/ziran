@@ -74,11 +74,11 @@ class Phone:
     def tap(self, pattern, wait=12):
         self.press(self.see(pattern, wait))
 
-    def reach(self, pattern, up=False, tries=14):
+    def reach(self, pattern, up=False, tries=20, below=1240):
         """Scroll to PATTERN and keep it clear of the bars that cover the list."""
         for _ in range(tries):
             for node in self.all(pattern):
-                if 230 < node.box[1] and node.box[3] < 1240:
+                if 230 < node.box[1] and node.box[3] < below:
                     return node
             ends = (600, 1000) if up else (1000, 600)
             self.shell('input', 'swipe', '140', str(ends[0]), '140', str(ends[1]), '500')
@@ -88,6 +88,10 @@ class Phone:
     def type(self, text):
         self.shell('input', 'text', text.replace(' ', '%s'))
         time.sleep(.8)
+
+    def hide_keyboard(self):
+        if 'mInputShown=true' in self.shell('dumpsys', 'input_method'):
+            self.back()
 
     def back(self):
         self.shell('input', 'keyevent', '4')
@@ -132,7 +136,7 @@ def backup_details(p):
     p.tab('Settings')
     p.tap('^Search settings$')
     p.type('Sleep log backups')
-    p.back()
+    p.hide_keyboard()
     p.see('^Sleep log backup$')
     p.see('^Restore$')
     p.see('^Export$')
@@ -147,7 +151,8 @@ def backup_details(p):
 
 def tabs_keep_place(p):
     p.tab('Settings')
-    p.reach('^Hue sunrise$')
+    # Landscape shows only the top of the same place.
+    p.reach('^Hue sunrise$', below=600)
     p.tab('Alarms')
     p.see('Add alarm')
     p.tab('Settings')
@@ -177,17 +182,17 @@ def browse_and_search(p):
         p.tab(name)
     p.tap('^Search settings$')
     p.type('hue')
-    p.back()
+    p.hide_keyboard()
     p.see('^Hue sunrise$')
     assert not p.all('^Bedtime reminder$')
     p.tap('^Clear settings search$')
     p.tap('^Search settings$')
     p.type('bluetooth')
-    p.back()
+    p.hide_keyboard()
     p.see('^Overnight heart rate$')
     assert not p.all('^Hue sunrise$')
     p.tap('^Clear settings search$')
-    p.back()
+    p.hide_keyboard()
     p.see('^Bedtime reminder$')
 
 
@@ -363,7 +368,7 @@ def alarm_editor(p):
     p.press(field)
     p.shell('input', 'keyevent', '123', *['67'] * 8)
     p.type('Morning')
-    p.back()
+    p.hide_keyboard()
     p.turn()
     p.see('^Morning$')
     p.tap('^Save alarm$')
@@ -386,9 +391,9 @@ def tracking_and_diary(p):
     p.tab('Sleep log')
     p.tap('^30 days$')
     p.reach('^Phone movement')
-    p.press(p.reach('^Note|note'))
+    p.press(p.reach('^How did you sleep'))
     p.type('Quiet night')
-    p.back()
+    p.hide_keyboard()
     p.press(p.reach('^Save note$'), 2)
     p.turn()
     p.reach('^Quiet night$')
@@ -406,12 +411,35 @@ def relaxation(p):
     p.reach('^Stop ·', up=True)
     p.tap('^Stop ·')
     p.see('^Play sounds$')
-    p.press(p.reach('^Start breathing guide$'))
+    p.press(p.reach('^Start.*breathing'))
     p.press(p.reach('^End guide$'))
-    p.reach('^Start breathing guide$')
+    p.reach('^Start.*breathing')
     p.tab('Settings')
     p.see('^Bedtime reminder$')
     p.reach('^Restore$')
+
+
+def lucid_cues(p):
+    p.tab('Settings')
+    p.tap('^Search settings$')
+    p.type('lucid')
+    p.hide_keyboard()
+    p.tap('^Lucid dreaming cues$')
+    p.see('^After 5 h: 3 cues, 20 s apart. Again every 60 min.$')
+    p.press(p.reach('^Bell$'))
+    p.press(p.reach('^Try cue$'))
+    assert not p.all('could not play')
+    p.press(p.reach('^4½ h$'))
+    p.press(p.reach('^5$'))
+    p.press(p.reach('^30 s$'))
+    p.press(p.reach('^Once$'))
+    p.reach('^After 4 h 30 min: 5 cues, 30 s apart. Once a night.$', up=True)
+    p.turn()
+    p.see('^After 4 h 30 min: 5 cues, 30 s apart. Once a night.$')
+    p.shell('am', 'force-stop', p.package)
+    p.open()
+    p.tab('Settings')
+    p.reach('^After 4 h 30 min: 5 cues, 30 s apart. Once a night.$')
 
 
 def main():
@@ -421,7 +449,7 @@ def main():
     phone = Phone(serial, package)
     cases = [backup_details, tabs_keep_place, back_closes_search, browse_and_search, odd_symbol, numbers,
              typed_math, emoji, piano, pairs, flags, sheep, privacy_off, alarm_request, alarm_editor,
-             tracking_and_diary, relaxation]
+             tracking_and_diary, relaxation, lucid_cues]
     passed = total = 0
     for case in cases:
         if names and case.__name__ not in names:

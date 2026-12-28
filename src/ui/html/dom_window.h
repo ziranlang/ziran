@@ -168,6 +168,7 @@ static ZxValue document_function(ZxRuntime *r, Node *doc) {
 }
 
 static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
+  r->nonblocking_agent = 1;
   static const ZxClass cls = {"Window", NULL, NULL};
   ZxValue fields = zx_object(r, NULL, NULL, 0);
   ZxValue captures[] = {doc->self, fields, zx_object(r, NULL, NULL, 0),

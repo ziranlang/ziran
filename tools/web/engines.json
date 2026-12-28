@@ -61,7 +61,7 @@
     "src/accessibility.c": "71f0a449544f8597932974bf2ce60e71e71c8d03dd6cf2e99f8170734a0a2bb9",
     "src/accessibility.h": "4f307586b6ba0309c3a60317e539107ebed48074e4335700a5ee59ead5e357b6",
     "src/app.h": "23fb8b59979c81c7aec7db324e7a2f987fd67eeae5c409c015db6eb442201a21",
-    "src/bundle_format.h": "a64b2921edff798898963c06d8838d73d667c6d959fa72051c500168d624d0a2",
+    "src/bundle_format.h": "e8a7200ba8dd78b7c0fcaf4d9a791ad95ba069bcd6b498a4fdcbf4cfc764a1f4",
     "src/bundle_internal.h": "579619463a01e0a392c051bfe1450da30fb3ad9f853236adc3c643d1de0393e5",
     "src/elements.h": "b92e298907ef7156e43bc7b8f43fce0c0538faa122a0e1bcbdd541ccfcadd5bf",
     "src/numeric_text.h": "dffd9435c4261b004f8d3cb00ab79d84e4a9e6b3c8728bf12c0dcbcf351bb804",
@@ -194,7 +194,7 @@
     "src/ui/masks.c": "1c80c0095bbba2d83397ff94b8dbe86cab9dc280f3aaeaf2d08a46114e3a1a17",
     "src/ui/masks.h": "3ce551d6baa778321714ff4b92d7e392adae08ab4d6a8f9283bc3a7063ed6c10",
     "src/ui/pinch.h": "8a99624a2b03cd39d6073791adc9d306681aa6118c4b5a7cc232bb62827cca4f",
-    "src/ui/pointer.c": "4f203aff0b7492edf37e93f7e14f74636f79babce78d535afc80210eb098faea",
+    "src/ui/pointer.c": "b3fef38916c871d223d9229bffebd33e7d3d8648bfeacd79717b38b108b98382",
     "src/ui/pointer.h": "00ecc61f7408b3f6c871edfc3ea20bfedfae21012e867bb83dd9b3fc8b81a98b",
     "src/ui/popover.c": "b2e474b96ede8ebd6d1f91c837e85e349ec39acc38028db67f4b1e9b813f8fb8",
     "src/ui/popover.h": "3e470f39219eaa5a5d271c9523be149f3db6d0b0572ada5856c518cbcad0073b",
@@ -286,7 +286,7 @@
     "src/zx/picture_file.h": "5fcd8f1d71831e2014e4a2bbfa4e5d84bda504c09fd6d5bf77198d67b550b3aa",
     "src/zx/properties.h": "f1a462d6f2ed1276e63c7167e50df2816579cb3e2475be6e4a9f35abe951c815",
     "src/zx/protect.c": "9c318832f5f3f7858fa07639381f6f828044bef76a3c3784cd91b1d2cab55e21",
-    "src/zx/read01.h": "761db79a490ade20160066800a90c0368a94d659a5a12fc8374c06107aaae610",
+    "src/zx/read01.h": "519a21d4dee4d89ebbd0ece5f82e4e21044ed21e43ee9a87d209b803d012a2ca",
     "src/zx/realm.h": "7eb2d383532dc159a246241b87f635af3062903c856e5f3cccb53cf335aa1f7e",
     "src/zx/reflection.h": "08d3aa0e939a52774af77f0ba06ca97ab0a80e8b528f9de65470bf0751154a8b",
     "src/zx/resources.c": "90e133dbfbe78dd4c6c7ecc432d67a997f3add77cfa0e739531383b84378c345",
@@ -325,8 +325,8 @@
     "src/zx/ui/internal.h": "532e12933675650a17bf57cd3d1c537303d354cb8f4ffdea42ae1e33e9612b54",
     "src/zx/ui/motion.c": "4ea7b053be9cb0989be0ca76560ce3f3f200c6d465cf0e4f853d1243fa3ce092",
     "src/zx/ui/pan.c": "c3c0d12076899da0220f682435b54f9d0eea31023a419f69fe24e549df1b1949",
-    "src/zx/ui/pointer.c": "84c5af1bb321f52d2b60fe4094653072645c9c941335e382ee020753cdfadad1",
-    "src/zx/ui/properties.c": "ff3217b76528791ea113cb63d0c8e8473c23dd2ec6b770a4ee0ed0fe332f8b3e",
+    "src/zx/ui/pointer.c": "3e2504605d2d5a59c35c043a00f5ae496edfea2cd947bdf9b39d4f50be16ae72",
+    "src/zx/ui/properties.c": "7db72cc74a7b040657ccd2cc2c35d56f7874110d53825cf8a9850f010ad9cc69",
     "src/zx/ui/scroll_rules.c": "af165e3b6671619ba1733bda970263248da4cc3db39f28b50f1fcf9d414e0245",
     "src/zx/ui/text.c": "303ec0640bb36c97d1d835992a92bf10f64d58ebb6fc7c3f459183ec85cbe809",
     "src/zx/ui/touch.c": "47a5b37d1ffa7a60b996d6ba5247d52d7eb28edf6cc48c360a8152e3669c79cf",
@@ -362,35 +362,35 @@
   "engines": {
     "console-patterns": {
       "native-module.mjs": "b8f7302536858b5be71fbcedd0f8f8556ef7f8a9a331b42edb20312b90657b9c",
-      "native-module.wasm": "5cf383f9f91d0796cee5f111d4417b2c896c9372b8790880a44ae3dec0a3f25f"
+      "native-module.wasm": "13fc3358649db39146572f777cd18d31fe644cc267d3cf2a9632b23b3fbd0751"
     },
     "console": {
       "native-module.mjs": "61b33ae405182896d8d5de2cd6ac00142fe0e5208c51417161d8584781f15c80",
-      "native-module.wasm": "a5587bfb967cf426a0352b9c01c10b22640e81e975d625e5dc61b0a666924488"
+      "native-module.wasm": "37fc9cbc06d55d5a1b044651438820277ce2eab8b06008964296b57dc5146b6f"
     },
     "console-async-patterns": {
       "native-module.mjs": "fb2f2c0b771a4b8ecac4870aabb50b9992ba8d7712657a26d1cd382ec21fd6d7",
-      "native-module.wasm": "e3d5cd2708a11cb170f0775d821db9554653710edbc9fb40a6345e2d456a7d31"
+      "native-module.wasm": "5b9413e8c84efa1cb91472967d60e213458a9c9103d89c913fe29187e4c35335"
     },
     "console-async": {
       "native-module.mjs": "08b34038bfcaeabec219da7e7511cdbb881bb6c23fc41dc744382b7c82dbe7d4",
-      "native-module.wasm": "2516c11cca13c1754bce1257ad22e488afd6691342fc3a64d13e41b890a2bc1a"
+      "native-module.wasm": "9fb0086bd5d6ee9a6e36daf65c3847fd8e75c4eaea1457eccb9949d91f9e6494"
     },
     "view-patterns": {
-      "native-module.mjs": "f7e3b62559778f6cf4f7f49ba602c4bcf6a6e396b284b13ea772943974733353",
-      "native-module.wasm": "a09e5da894739871609472c0f5151321363aadb14676d0ed8f38f0023bb1e1d2"
+      "native-module.mjs": "a1458c52f3ffd9d4b95bb7b83f0a1d345bbac39643b1646fc42f560fc329b483",
+      "native-module.wasm": "1be53a2b42198bb19c64d4ea0e80026311b5a2286a365da4e6dc1c479de41d9a"
     },
     "view": {
-      "native-module.mjs": "06788a8fa8875158ed3988ef50ed527630e353cebb6cf4edbf121278859e7a18",
-      "native-module.wasm": "b7a59a1ef811ad2e60d6463e9de6d270b6b454621c691da2e6126caed1e99f4b"
+      "native-module.mjs": "7011eb7d2efe24d3eeab832767836bfcdcaa35b5a12c8a824c9245b2d2b2d4fc",
+      "native-module.wasm": "e6681b0b4f29027427ef0a058b7eb115a772ea9f9663259f27bee1e52d4f24a0"
     },
     "view-async-patterns": {
-      "native-module.mjs": "ccee227c1843ed81741958efa28af56bad7bf9673eb2d5b60f8c1eef297e305a",
-      "native-module.wasm": "19c44b66265963f56ae1abe5d009beffaaf84262296d1ddfc5494f63b93bf6fa"
+      "native-module.mjs": "f619d15a7e6e21570788cb4ca6f8dc1de8a37933b287898fc2f57b8105a9e5ba",
+      "native-module.wasm": "0685fd61c77d16b7fbae14296e2aff8d87887dcaacf1ae3b4f7275722768e054"
     },
     "view-async": {
-      "native-module.mjs": "833df691221f5cbf8a9cf287dae4da359ee09e90748edd782fc42a856c961129",
-      "native-module.wasm": "840ca9bce2cc9f75e10b7af4d86c43994c6e9200bedbd31ee623bdbfe9cd4c3c"
+      "native-module.mjs": "16483584e16402e671c20aa79cf13c82ab8a6aa25575e9272f4443c5ab328a36",
+      "native-module.wasm": "cb36f8e05a0131e03f601a4a1f50793b0f5fc0d0d2c5c542b5bb051598d1f3fa"
     }
   }
 }

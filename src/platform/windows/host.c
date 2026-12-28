@@ -111,13 +111,22 @@ static HANDLE open_path(const char *path, DWORD access, DWORD flags) {
   return file;
 }
 
-char *zx_windows_handle_path(HANDLE file) {
+static WCHAR *resolved_name(HANDLE file) {
   DWORD size = GetFinalPathNameByHandleW(file, NULL, 0, FILE_NAME_NORMALIZED);
   WCHAR *wide = size ? malloc((size_t)size * sizeof *wide) : NULL;
   DWORD length =
       wide ? GetFinalPathNameByHandleW(file, wide, size, FILE_NAME_NORMALIZED) : 0;
+  if (!length || length >= size) {
+    free(wide);
+    return NULL;
+  }
+  return wide;
+}
+
+char *zx_windows_handle_path(HANDLE file) {
+  WCHAR *wide = resolved_name(file);
   char *result = NULL;
-  if (length && length < size) {
+  if (wide) {
     const WCHAR *name = wide;
     if (!wcsncmp(wide, L"\\\\?\\UNC\\", 8)) {
       wide[6] = L'\\';
@@ -290,6 +299,27 @@ HANDLE zx_windows_open_directory(const char *path) {
   return directory;
 }
 
+/* A host filesystem can resolve a link without reporting a reparse point
+   (for example a Unix symlink under Wine). Verify both still-open handles
+   describe the requested parent and single component before handing it out. */
+static int direct_child(HANDLE parent, HANDLE child, const WCHAR *name) {
+  WCHAR *base = resolved_name(parent);
+  WCHAR *path = resolved_name(child);
+  int ok = 0;
+  if (base && path) {
+    size_t n = wcslen(base);
+    while (n && base[n - 1] == L'\\') {
+      n--;
+    }
+    ok = n && wcslen(path) > n && path[n] == L'\\' &&
+         CompareStringOrdinal(base, (int)n, path, (int)n, FALSE) == CSTR_EQUAL &&
+         CompareStringOrdinal(path + n + 1, -1, name, -1, TRUE) == CSTR_EQUAL;
+  }
+  free(path);
+  free(base);
+  return ok;
+}
+
 HANDLE zx_windows_open_child(HANDLE directory, const char *name, int subfolder,
                              DWORD access, DWORD creation) {
   typedef NTSTATUS(NTAPI * CreateFileFn)(PHANDLE, ACCESS_MASK, POBJECT_ATTRIBUTES,
@@ -324,7 +354,7 @@ HANDLE zx_windows_open_child(HANDLE directory, const char *name, int subfolder,
                                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                                disposition, flags, NULL, 0);
       if (status >= 0) {
-        if (plain_disk(found, subfolder)) {
+        if (plain_disk(found, subfolder) && direct_child(directory, found, wide)) {
           file = found;
           error = ERROR_SUCCESS;
         } else {

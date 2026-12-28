@@ -86,6 +86,16 @@ It rejects duplicate baseline entries, missing or changed baseline sources and
 an empty set of additions. The separate report includes the baseline file's
 SHA-256 digest. The default command still measures the entire directory.
 
+For later additions, list earlier supplemental files after `--additional` in
+capture order. The runner checks their hashes against the recorded history,
+verifies each source and recomputes medians from the recorded samples. It
+stops before timing if the destination exists or all programs are accounted for.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
+  --additional tests/benchmarks/coverage/python-additional.json
+```
+
 The [additional timings](python-additional.json) were recorded on CPU 31 at
 2026-12-28T01:04:01.920Z with [this SDK checkout](https://git.waozi.xyz/ziran/ziran/commit/c2c3d6dd144467dbea4d8700809cdfc463547589).
 The report fingerprints the compiler and uncommitted harness changes used for

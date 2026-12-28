@@ -40,13 +40,15 @@ for (const key of [
 }
 const [destination, ...extra] = process.argv.slice(2);
 const check = destination === "--check";
-const additional = extra.length === 1 && extra[0] === "--additional";
+const additional = extra[0] === "--additional";
+const supplements = extra.slice(1);
 if (
   !destination ||
   (!check && destination.startsWith("--")) ||
-  (extra.length && (!additional || check))
+  (extra.length &&
+    (!additional || check || supplements.some((file) => file.startsWith("--"))))
 ) {
-  throw Error("Supply a new output file [--additional] or --check");
+  throw Error("Supply a new output file [--additional [prior.json ...]] or --check");
 }
 const count = check ? 2 : 4;
 const hash = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");
@@ -166,32 +168,47 @@ function freezeInputs() {
 // Supplemental measurements stay separate. A deleted or modified baseline
 // program requires a new full run, as does an inventory change.
 function additions(all: string[]) {
-  const file = path.join(import.meta.dirname, "python-programs.json");
-  const bytes = fs.readFileSync(file);
-  const baseline = JSON.parse(bytes.toString("utf8"));
-  assert(!baseline.supplement && baseline.programs > 0);
-  assert.equal(baseline.reference, version);
-  assert.equal(baseline.runs, count);
-  assert.equal(baseline.fingerprint.inventory, digest(inventory));
-  const prior = new Set<string>();
+  const baseline = path.join(import.meta.dirname, "python-programs.json");
+  const inventoryHash = digest(inventory);
   const current = new Set(all);
-  for (const row of baseline.cases) {
-    assert(current.has(row.name), `Missing baseline program ${row.name}`);
-    assert.equal(digest(path.join(programs, row.name)), row.source_sha256, row.name);
-    prior.add(row.name);
+  const prior = new Set<string>();
+  const hashes: string[] = [];
+  function provenance(total: number) {
+    return {
+      baseline_sha256: hashes[0],
+      ...(hashes.length > 1 && { prior_supplements_sha256: hashes.slice(1) }),
+      baseline_programs: prior.size,
+      total_programs: total
+    };
   }
-  assert.equal(prior.size, baseline.programs);
-  assert.equal(prior.size, baseline.cases.length);
+  for (const file of [baseline, ...supplements]) {
+    const bytes = fs.readFileSync(file);
+    const report = JSON.parse(bytes.toString("utf8"));
+    assert.equal(report.reference, version);
+    assert.equal(report.runs, count);
+    assert.equal(report.fingerprint.inventory, inventoryHash);
+    assert(report.programs > 0 && report.cases.length === report.programs);
+    assert.deepEqual(
+      report.supplement,
+      hashes.length ? provenance(prior.size + report.programs) : undefined,
+      file
+    );
+    for (const row of report.cases) {
+      assert(!prior.has(row.name), `Duplicate baseline program ${row.name}`);
+      assert(current.has(row.name), `Missing baseline program ${row.name}`);
+      assert.equal(digest(path.join(programs, row.name)), row.source_sha256, row.name);
+      for (const engine of ["cpython", "zx"]) {
+        const samples: number[] = row.samples_ms[engine];
+        assert(samples.every((ms) => Number.isFinite(ms) && ms > 0));
+        assert.equal(median(samples), row.median_ms[engine], row.name);
+      }
+      prior.add(row.name);
+    }
+    hashes.push(hash(bytes));
+  }
   const selected = all.filter((name) => !prior.has(name));
   assert(selected.length > 0, "No new programs to measure");
-  return {
-    selected,
-    supplement: {
-      baseline_sha256: hash(bytes),
-      baseline_programs: prior.size,
-      total_programs: all.length
-    }
-  };
+  return { selected, supplement: provenance(all.length) };
 }
 
 function launch(command: string[], stdin: string, gui: boolean) {
@@ -278,14 +295,17 @@ function measure(name: string, ids: Set<string>) {
 }
 
 try {
+  if (!check) {
+    assert(!fs.existsSync(destination), `Output already exists: ${destination}`);
+  }
   const all = list();
+  const delta = additional ? additions(all) : undefined;
   const { commit, fingerprint, verify: verifyInputs } = freezeInputs();
   const features: { id: string }[] = JSON.parse(
     fs.readFileSync(inventory, "utf8")
   ).features;
   const ids = new Set(features.map((f) => f.id));
   assert.equal(ids.size, features.length);
-  const delta = additional ? additions(all) : undefined;
   const selected = check
     ? [
         "builtin_input.py",

@@ -577,6 +577,16 @@ and simple queues, including nonblocking operations, task accounting and shutdow
 `_queue` provides `SimpleQueue` and `Empty`. Operations that would have to wait for
 another task raise `NotImplementedError`.
 
+`pkgutil.iter_modules()` lists Python modules and packages in directories
+and ZIP archives. `walk_packages()` recurses into linked packages and can
+report import errors to a callback. `extend_path()` includes namespace
+portions and `.pkg` records. Custom path hooks are unsupported.
+
+`pkgutil.resolve_name()` accepts a dotted path or a `module:attribute` name.
+It resolves modules linked into the image. Direct imports, `sys.modules`
+and `importlib.import_module('sys')` share the same `sys` object. Discovering
+a source or extension file does not load it into the image.
+
 `site.makepath()` returns an absolute path and its normalized key. On POSIX,
 `os.path.normcase()` preserves text and byte paths. `site.removeduppaths()`
 updates `sys.path` in place and keeps the first occurrence of each path.

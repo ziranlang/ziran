@@ -289,7 +289,8 @@ Scene3dNode *zx_scene3d_properties(ZxScene3dValues *values, const char *name,
 void zx_scene3d_apply(ZxScene3dValues *values, Scene3dNode *scene, ZxValue props) {
   for (size_t i = 0; i < props.heap->length; i++) {
     char *key = text_value(values, props.heap->keys[i]);
-    if (strcmp(key, "sceneImmutable") && !zx_scene3d_generic_property(key)) {
+    if (strcmp(key, "sceneImmutable") && strcmp(key, "suspendWhenHidden") &&
+        !zx_scene3d_generic_property(key)) {
       scene3d_property(values, scene, key, evaluate(values, props.heap->items[i]));
     }
     free(key);

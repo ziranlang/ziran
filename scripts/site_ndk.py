@@ -58,6 +58,7 @@ try:
     import ndk_senders
     import ndk_sigdelivery
     import ndk_processkill
+    import ndk_msgctl
     import ndk_messages
     import ndk_libstate
     import ndk_resstate
@@ -74,6 +75,7 @@ try:
     import ndk_logins
     import ndk_intervals
     import ndk_mappings
+    import ndk_semctl
     import ndk_semops
     import ndk_system
     import ndk_interfaces
@@ -153,7 +155,18 @@ def validate(report, *, probe=None):
     abis = report['abis']
     system_reference = SYSTEM_REFERENCES.get(probe)
     lp32_header = {ndk_time64: 'time64.h', ndk_pathparts: 'libgen.h'}.get(probe)
-    if probe is ndk_aeabi:
+    controls = probe in (ndk_msgctl, ndk_semctl)
+    if 'i686_ipc_diagnostic' in report and (not controls or abis != [targets.X64]):
+        raise ValueError('Unexpected i686 IPC diagnostic')
+    if controls:
+        if abis == [targets.X64]:
+            behavior.ndk_mapped_ipc.check_ia32_diagnostic(probe, report.get('i686_ipc_diagnostic'))
+            if (report['inputs'].get(targets.X86) != behavior.archive_pins(probe, targets.X86) or
+                    not re.fullmatch('[0-9a-f]{64}', report['artifacts'].get(targets.X86, ''))):
+                raise ValueError('Missing i686 IPC reference evidence')
+        elif abis != list(targets.HOST):
+            raise ValueError('Invalid IPC control reference targets')
+    elif probe is ndk_aeabi:
         if abis != [targets.ARM]:
             raise ValueError('ARM memory helpers require only the ARMv7 reference')
     elif system_reference:
@@ -223,9 +236,9 @@ def validate(report, *, probe=None):
             ndk_services, ndk_diagnostics, ndk_err, ndk_errx, ndk_verr, ndk_verrx, ndk_zones,
             ndk_calendar, ndk_time64, ndk_pathparts, ndk_aeabi, ndk_back, ndk_filenames, ndk_priorities, ndk_randomdraws,
             ndk_randomflags, ndk_questions, ndk_loc, ndk_pathlimits, ndk_hostnames, ndk_deflate,
-            ndk_inflate, ndk_cxxabi, ndk_nodes, ndk_metadata, *NOTIFY_PROBES, *SENDERS_PROBES, ndk_messages,
+            ndk_inflate, ndk_cxxabi, ndk_nodes, ndk_metadata, *NOTIFY_PROBES, *SENDERS_PROBES, ndk_messages, ndk_msgctl,
             ndk_libstate, ndk_resstate, ndk_properties, ndk_limits, ndk_namedsem, ndk_hostfile, ndk_logins,
-            ndk_intervals, ndk_mappings, ndk_semops, ndk_system, ndk_interfaces, ndk_ttypairs, ndk_ttycontrols,
+            ndk_intervals, ndk_mappings, ndk_semops, ndk_semctl, ndk_system, ndk_interfaces, ndk_ttypairs, ndk_ttycontrols,
             ndk_volumes, ndk_codetables, ndk_trees, ndk_assertions, ndk_ioctl, ndk_ifrelease, ndk_logmask,
             ndk_alignment, ndk_machine, ndk_prctl, ndk_schedset, ndk_printq, ndk_rrtext, ndk_regex, *FILE_PROBES, ndk_zlib, ndk_gzip,
         ):
@@ -271,7 +284,7 @@ def validate(report, *, probe=None):
             expected.update(('compiled_main.c', 'cxxabi.h', 'stdio.h', '__aligned.h', 'stdlib.h', 'stdint.h', 'errno.h'))
         if probe is ndk_system:
             expected.update(('compiled_main.c', 'stdlib.h', 'signal.h', '__signal_core.h', 'stdio.h', 'errno.h'))
-        if probe is ndk_semops:
+        if probe in (ndk_semops, ndk_semctl):
             expected.update(('compiled_main.c', 'sys/ipc.h', 'sys/sem.h', '__identity.h', '__filesystem.h',
                              'sched.h', 'time.h', '__clock_wait.h', 'errno.h', *probe.MODULE_INPUTS))
         if probe is ndk_mappings:
@@ -304,7 +317,7 @@ def validate(report, *, probe=None):
         if probe is ndk_libstate:
             expected.update(('compiled_main.c', 'ctype.h', 'stdio.h', 'stdio_ext.h', '__stream_descriptors.h',
                              'threads.h', 'pthread.h', 'sched.h', '__identity.h', 'errno.h', *probe.MODULE_INPUTS))
-        if probe is ndk_messages:
+        if probe in (ndk_messages, ndk_msgctl):
             expected.update(('compiled_main.c', 'sys/ipc.h', 'sys/msg.h', '__identity.h', '__filesystem.h',
                              'sched.h', 'limits.h', 'unistd.h', 'errno.h', *probe.MODULE_INPUTS))
         if probe in SENDERS_PROBES:
@@ -526,6 +539,7 @@ CAPTURES = {
     'volumes': (REPORT.with_name('android-ndk-volumes.json'), ndk_volumes, 'filesystem statistics'),
     'nodes': (REPORT.with_name('android-ndk-nodes.json'), ndk_nodes, 'named pipes and file nodes'),
     'system': (REPORT.with_name('android-ndk-system.json'), ndk_system, 'shell commands and wait statuses'),
+    'semctl': (REPORT.with_name('android-ndk-semctl.json'), ndk_semctl, 'System V semaphore controls'),
     'semops': (REPORT.with_name('android-ndk-semops.json'), ndk_semops, 'System V semaphore operations'),
     'mappings': (REPORT.with_name('android-ndk-mappings.json'), ndk_mappings, 'private memory mappings'),
     'intervals': (REPORT.with_name('android-ndk-intervals.json'), ndk_intervals, 'process interval timers'),
@@ -536,6 +550,7 @@ CAPTURES = {
     'properties': (REPORT.with_name('android-ndk-properties.json'), ndk_properties, 'private Android property reads'),
     'resstate': (REPORT.with_name('android-ndk-resstate.json'), ndk_resstate, 'offline resolver state'),
     'libstate': (REPORT.with_name('android-ndk-libstate.json'), ndk_libstate, 'character flags, standard streams and thread yields'),
+    'msgctl': (REPORT.with_name('android-ndk-msgctl.json'), ndk_msgctl, 'System V message queue controls'),
     'messages': (REPORT.with_name('android-ndk-messages.json'), ndk_messages, 'System V message queues'),
     'sigdelivery': (REPORT.with_name('android-ndk-sigdelivery.json'), ndk_sigdelivery, 'thread and queued signals'),
     'processkill': (REPORT.with_name('android-ndk-processkill.json'), ndk_processkill, 'process signals'),
@@ -778,6 +793,10 @@ def content(report, scorecard):
             'including the first unmatched byte and field changes on failure.</p>'
             f'<p>Shell commands on {measured["system"]} use the host shell. The checks distinguish '
             'normal exit codes from termination by SIGHUP, SIGKILL and SIGTERM.</p>'
+            f'<p>Semaphore controls on {measured["semctl"]} check all 36 changes and error cases. '
+            f'Queue controls on {measured["msgctl"]} check 24 metadata, capacity and removal cases. '
+            'The i686 reference passed only 6 of 36 and 4 of 24 respectively on this kernel. '
+            'The downloads retain both diagnostics. Neither i686 control counts toward coverage.</p>'
             f'<p>System V semaphores on {measured["semops"]} check atomic transactions, '
             'undo limits and timeout expiry. Bionic timings include namespace isolation.</p>'
             f'<p>Private memory mappings on {measured["mappings"]} check zeroed pages, '

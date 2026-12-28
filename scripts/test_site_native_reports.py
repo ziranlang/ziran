@@ -274,6 +274,25 @@ class NativeReports(unittest.TestCase):
                      if row != old and row['id'].split('/')[0] in site_ndk.targets.HOST]
         self.assertEqual(additions, original['results'])
 
+    def test_ndk_ipc_controls_require_both_references_and_credit_only_valid_results(self):
+        prior = json.loads(site_ndk.REPORT.read_text())['results']
+        x86, x64 = site_ndk.targets.HOST
+        for key, passed, total in [('semctl', 6, 36), ('msgctl', 4, 24)]:
+            path, probe, _ = site_ndk.CAPTURES[key]
+            report = json.loads(path.read_text())
+            self.assertEqual(report['abis'], [x64])
+            self.assertEqual(len(report['results']), 1)
+            self.assertTrue(report['results'][0]['id'].startswith(x64 + '/libc.so:' + key + '@@'))
+            line = report['i686_ipc_diagnostic']
+            values = probe.parse(line)[key]
+            self.assertEqual((sum(values), len(values)), (passed, total))
+            for change in (dict(abis=[x86, x64]), dict(i686_ipc_diagnostic=None),
+                           dict(i686_ipc_diagnostic=line.replace(' 1', ' 0', 1)),
+                           dict(inputs={**report['inputs'], x86: {}}),
+                           dict(artifacts={**report['artifacts'], x86: ''})):
+                with self.assertRaisesRegex(ValueError, 'i686'):
+                    site_ndk.merge_capture(prior, dict(report, **change), probe)
+
     def test_ndk_special_inputs_and_trap_targets_are_required(self):
         prior = json.loads(site_ndk.REPORT.read_text())['results']
         for key in (
@@ -283,8 +302,8 @@ class NativeReports(unittest.TestCase):
             'diagnostics', 'err', 'errx', 'verr', 'verrx', 'zones', 'calendar', 'back',
             'filenames', 'priorities', 'randomdraws', 'randomflags', 'questions', 'loc',
             'pathlimits', 'hostnames', 'deflate', 'inflate', 'codetables', 'trees', 'time64', 'pathparts', 'aeabi', 'cxxabi', 'volumes', 'nodes', 'metadata', 'watchqueues', 'watchadd',
-            'sigdelivery', 'processkill', 'messages', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
-            'logins', 'intervals', 'mappings', 'semops', 'system', 'interfaces', 'ttypairs', 'ttycontrols',
+            'sigdelivery', 'processkill', 'messages', 'msgctl', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
+            'logins', 'intervals', 'mappings', 'semops', 'semctl', 'system', 'interfaces', 'ttypairs', 'ttycontrols',
             'alignment', 'prctl', 'schedset', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
             'rrtext', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
         ):
@@ -334,7 +353,7 @@ class NativeReports(unittest.TestCase):
                 headers.extend(['__strptime.h', 'strings.h', 'ctype.h', 'locale.h', '__locale.h'])
             if key == 'system':
                 headers.extend(('compiled_main.c', 'stdlib.h', 'signal.h', '__signal_core.h', 'stdio.h', 'errno.h'))
-            if key == 'semops':
+            if key in ('semops', 'semctl'):
                 headers.extend(('compiled_main.c', 'sys/ipc.h', 'sys/sem.h', '__identity.h', '__filesystem.h',
                                 'sched.h', 'time.h', '__clock_wait.h', 'errno.h', *probe.MODULE_INPUTS))
             if key == 'mappings':
@@ -367,7 +386,7 @@ class NativeReports(unittest.TestCase):
             if key == 'libstate':
                 headers.extend(('compiled_main.c', 'ctype.h', 'stdio.h', 'stdio_ext.h', '__stream_descriptors.h',
                                 'threads.h', 'pthread.h', 'sched.h', '__identity.h', 'errno.h', *probe.MODULE_INPUTS))
-            if key == 'messages':
+            if key in ('messages', 'msgctl'):
                 headers.extend(('compiled_main.c', 'sys/ipc.h', 'sys/msg.h', '__identity.h', '__filesystem.h',
                                 'sched.h', 'limits.h', 'unistd.h', 'errno.h', *probe.MODULE_INPUTS))
             if key in ('sigdelivery', 'processkill'):

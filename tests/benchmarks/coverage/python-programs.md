@@ -132,3 +132,67 @@ records the hashes of both earlier reports and all new measurements.
 
 `python-typing-io.json` has SHA-256
 `94ff2a9bda7fa090a377e624eac0686361d0731ee8ff590a0683809cbf858e55`.
+
+## Python library additions
+
+The [library timings](python-library.json) cover 34 more programs measured
+on logical CPU 31 at 2026-12-28T04:11:48.669Z with
+[the captured SDK](https://git.waozi.xyz/ziran/ziran/commit/04ce1712b3178216370f8ce45d7a05a77db603ce).
+All 272 timed launches matched CPython 3.13.5 on both output streams.
+Each row shows the median of four launches in milliseconds. Across these
+34 programs the median of the CPython values was 11.752 ms and the median
+of the ZX values was 39.015 ms. The median paired ZX to CPython ratio was
+2.619. Other work on the shared host can affect these timings.
+
+| Program | CPython ms | ZX ms |
+|---|---:|---:|
+| `codec_surrogates.py` | 6.900 | 11.645 |
+| `log_config.py` | 16.370 | 43.841 |
+| `log_hierarchy.py` | 14.614 | 37.828 |
+| `log_records.py` | 18.197 | 50.387 |
+| `long_conversions.py` | 14.427 | 108.032 |
+| `loop_base_io.py` | 31.996 | 36.477 |
+| `loop_socket_io.py` | 32.916 | 43.893 |
+| `loop_socket_ready.py` | 31.684 | 79.957 |
+| `mail_headers.py` | 12.712 | 54.708 |
+| `mail_transfer.py` | 12.439 | 67.541 |
+| `marshal_links.py` | 8.312 | 131.806 |
+| `marshal_values.py` | 7.660 | 65.615 |
+| `name_suggestions.py` | 7.634 | 124.125 |
+| `netrc_files.py` | 9.226 | 24.452 |
+| `opts_arguments.py` | 12.619 | 30.454 |
+| `opts_callbacks.py` | 12.954 | 37.342 |
+| `opts_help.py` | 13.105 | 41.372 |
+| `platform_files.py` | 13.444 | 31.153 |
+| `pstats_report.py` | 18.357 | 73.217 |
+| `regex_unicode.py` | 10.756 | 17.213 |
+| `site_printers.py` | 7.052 | 13.047 |
+| `socket_receive_into.py` | 10.905 | 19.132 |
+| `sre_chars.py` | 6.752 | 8.584 |
+| `sre_code.py` | 12.448 | 583.140 |
+| `sre_symbols.py` | 11.066 | 26.287 |
+| `sre_tree.py` | 12.599 | 49.618 |
+| `terminal_colors.py` | 9.776 | 19.450 |
+| `timeit_callbacks.py` | 8.572 | 14.957 |
+| `ucd_normalize.py` | 7.938 | 64.924 |
+| `ucd_props.py` | 8.318 | 25.233 |
+| `ucd_stringprep.py` | 8.593 | 40.203 |
+| `unittest_logs.py` | 25.168 | 56.371 |
+| `zen_import.py` | 8.804 | 11.749 |
+| `zlib_strategy_interop.py` | 7.057 | 12.948 |
+
+The four captures cover 956 distinct programs and 7,648 timed launches.
+The compiler and provider hashes vary across runs. Each capture retains its
+own timings and the supplement records all three earlier report hashes.
+
+`python-library.json` has SHA-256
+`1e7d6190fe6fc223b3ce3ecc7764af1e52dcd079e86dd6cbe4c73791d9b30f77`.
+
+For programs added after these 956, include all three supplements in order.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-new.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json
+```

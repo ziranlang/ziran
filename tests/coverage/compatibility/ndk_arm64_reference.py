@@ -6,13 +6,14 @@ from pathlib import Path
 import tempfile
 
 from native import inventory
+import ndk_auxv
 import ndk_behavior as behavior
 import ndk_execinfo
 import ndk_targets as targets
 import ndk_unwind
 
 
-EXTRA = {'unwind': ndk_unwind, 'execinfo': ndk_execinfo}
+EXTRA = {'auxv': ndk_auxv, 'unwind': ndk_unwind, 'execinfo': ndk_execinfo}
 SUITES = ('base', *behavior.PROBES, *EXTRA)
 
 

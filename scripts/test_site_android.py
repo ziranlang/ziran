@@ -68,6 +68,22 @@ class AndroidShards(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'callback contracts'):
             site_android.check_dispatch([dict(id='Callbacks0', callbacks=['android/example#foo()V'], sha256='a' * 64)])
 
+    def test_isolated_classes_must_match_the_pinned_jar_and_batch(self):
+        names = ['java/util/zip/ZipEntry', 'java/util/zip/ZipFile']
+        probe = dict(types=names)
+        a, b = [f'isolated/java.base/{name}.class' for name in names]
+        files = {a: 'a' * 64, b: 'b' * 64}
+        digest = sha256(coverage_shards.encode([[names[0], files[a]], [names[1], files[b]]])).hexdigest()
+        with patch.object(site_android, 'ISOLATED_SHA256', digest):
+            site_android.check_isolated([probe], dict(files, compiler='c' * 64))
+            for invalid in ({}, {a: files[a]}, {a: files[b], b: files[a]},
+                            {**files, 'isolated/extra.class': 'd' * 64}):
+                with self.assertRaisesRegex(ValueError, 'isolated Android class'):
+                    site_android.check_isolated([probe], invalid)
+            for probes in ([], [probe, probe], [dict(types=names[:1]), dict(types=names[1:])]):
+                with self.assertRaisesRegex(ValueError, 'isolated Android'):
+                    site_android.check_isolated(probes, files)
+
     def test_java_callbacks_need_distinct_module_and_generator_evidence(self):
         keys = ['java/io/Closeable#close()V', 'java/sql/Driver#getMajorVersion()I']
         modules = ['java.base/java/io/Closeable', 'java.sql/java/sql/Driver']

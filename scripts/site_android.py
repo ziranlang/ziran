@@ -180,6 +180,23 @@ def check_modules(probe, measurement):
     return True
 
 
+# Sorted [binary name, class file SHA-256] pairs for the isolated java.base
+# patch, independently read from the pinned API 37 archive.
+ISOLATED_SHA256 = '7aa4522ab440f68be721dc4333e8474257c7913f7794cf942fff37beaa37ae7d'
+
+
+def check_isolated(probes, artifacts):
+    patches = {key: value for key, value in artifacts.items() if key.startswith('isolated/')}
+    batches = [p['types'] for p in probes if 'java/util/zip/ZipFile' in p.get('types', ())]
+    if not batches and not patches:
+        return
+    if len(batches) != 1:
+        raise ValueError('Missing or duplicate isolated Android type batch')
+    entries = [[name, patches.get(f'isolated/java.base/{name}.class')] for name in sorted(batches[0])]
+    if len(patches) != len(entries) or sha256(coverage_shards.encode(entries)).hexdigest() != ISOLATED_SHA256:
+        raise ValueError('Invalid isolated Android class hashes')
+
+
 def check_evidence(report):
     # Preserve the entire inventory, including the identity of untested rows.
     entries = [[r['id'], r['name'], r['kind']] for r in report['results']]
@@ -187,6 +204,7 @@ def check_evidence(report):
         raise ValueError('Android inventory differs from the pinned API entries')
 
     check_dispatch(report['probes'])
+    check_isolated(report['probes'], report['measurement']['artifacts'])
     # Callback classes emit one boolean per dispatch. Other programs index each line. The
     # recorded hash is over the ordered list of per-program stdout strings.
     names = set()

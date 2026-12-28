@@ -220,3 +220,56 @@ Each report retains the tool and input hashes for its build.
 
 For later additions, append `tests/benchmarks/coverage/python-limits-sendfile.json`
 to the command above after `python-library.json`.
+
+## Environment, Unix I/O, process and terminal programs
+
+The [25 additional programs](python-env-unix.json) ran on logical CPU 31 at
+2026-12-28T06:40:44.552Z using [this SDK revision](https://git.waozi.xyz/ziran/ziran/commit/2374af752a4589aa48a43993f31e75923af93b5d) with local edits.
+All 200 timed launches matched CPython 3.13.5 on both output streams.
+Each value is the median of four launches including startup.
+
+| Program | CPython ms | ZX ms |
+|---|---:|---:|
+| `apple_log_streams.py` | 7.050 | 15.898 |
+| `loop_listener_sockets.py` | 30.443 | 40.595 |
+| `loop_packet_endpoint.py` | 32.610 | 132.801 |
+| `loop_pipe_transports.py` | 31.942 | 83.208 |
+| `loop_sendfile_drain.py` | 32.460 | 102.422 |
+| `loop_stream_transports.py` | 33.477 | 420.505 |
+| `loop_unix_connections.py` | 31.442 | 46.201 |
+| `loop_unix_datagrams.py` | 31.627 | 50.134 |
+| `loop_unix_readiness.py` | 31.584 | 50.224 |
+| `loop_unix_servers.py` | 32.583 | 82.601 |
+| `os_configuration_strings.py` | 7.168 | 16.522 |
+| `os_env_write.py` | 7.095 | 13.828 |
+| `os_fifo_nodes.py` | 6.728 | 12.723 |
+| `os_load_average.py` | 6.503 | 10.407 |
+| `os_online_cpus.py` | 6.522 | 9.705 |
+| `os_process_credentials.py` | 6.617 | 12.595 |
+| `os_process_ids.py` | 6.691 | 12.005 |
+| `os_process_scheduler.py` | 6.707 | 13.077 |
+| `pty_pairs.py` | 7.329 | 21.478 |
+| `resource_limits.py` | 6.790 | 15.262 |
+| `resource_usage.py` | 6.793 | 17.252 |
+| `stream_subclass_hooks.py` | 6.704 | 10.197 |
+| `termios_errors.py` | 6.860 | 16.597 |
+| `termios_modes.py` | 7.377 | 17.704 |
+| `tty_flags.py` | 6.701 | 12.271 |
+
+The median of the 25 paired ZX to CPython ratios was 1.950.
+The six reports cover 984 distinct programs and 7,872 timed launches across
+several builds. Native and browser comparisons are measured separately.
+
+`python-env-unix.json` has SHA-256
+`a9f00f3d07453481974429bd6dfe566da8b24e6146e561dc5c64b24ad3534e75`.
+
+For additional programs, supply all five previous supplements in order.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json
+```

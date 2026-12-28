@@ -16,7 +16,17 @@ javac --release 11 -cp "$api:$classes" -d "$out" "$here/Probe.java"
 (cd "$out" && zip -q -0 test.apk classes.dex)
 "$tools/zipalign" 4 "$out/test.apk" "$out/aligned.apk"
 export ANDROID_DEBUG_STORE_PASSWORD=android
-"$tools/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-key-alias androiddebugkey \
+# Gradle keeps its debug key under ~/.config when that folder exists. Android lets
+# the probe instrument the app only when one key signed both.
+signer=$("$tools/apksigner" verify --print-certs build/camera-fixture.apk | sed -n 's/.*SHA-256 digest: //p' | head -1)
+key=
+for store in "$HOME/.config/.android/debug.keystore" "$HOME/.android/debug.keystore"; do
+    [[ -f $store ]] || continue
+    digest=$(keytool -exportcert -keystore "$store" -storepass android -alias androiddebugkey 2>/dev/null | sha256sum)
+    if [[ ${digest%% *} == "$signer" ]]; then key=$store; fi
+done
+[[ -n $key ]] || { echo "No local debug key signed build/camera-fixture.apk" >&2; exit 1; }
+"$tools/apksigner" sign --ks "$key" --ks-key-alias androiddebugkey \
     --ks-pass env:ANDROID_DEBUG_STORE_PASSWORD --v4-signing-enabled false --out "$out/probe.apk" "$out/aligned.apk"
 "$tools/apksigner" verify "$out/probe.apk"
 app=org.ziranlang.camerazx.test

@@ -1086,3 +1086,23 @@ Coordinate Moto use before adding `--moto`.
 Run `npm run coverage:android-ndk -- --questions` for the shared checks and
 `python3 tests/benchmarks/coverage/android_ndk.py --questions --report site/assets/android-ndk-questions.json`
 for timing. Coordinate Moto use before adding `--moto`.
+
+## Resource configuration
+
+`python3 -B tests/coverage/compatibility/ndk_qualifiers_reference.py` checks
+107 postconditions for 43 `AConfiguration` exports on ZX, portable and native.
+It also tests screen roundness and grammatical gender in an expanded set of
+117 local checks. The pinned NDK header defines the constants and signatures.
+The C99 guest header implements the public [qualifier field operations](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/native/android/configuration.cpp)
+and [change flags](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/libs/androidfw/ResourceTypes.cpp)
+using image-local storage. No Android framework objects or C++ binary layouts
+are shared. Cases cover field widths, independent writes, two-byte locale
+buffers, copying, destruction of the source and exact differences in both
+directions. Cleanup calls do not earn `AConfiguration_delete` credit.
+
+The default run only links the physical reference. With the shared Moto free,
+add `--moto` to run the API 28 set on the phone. This reference uses the
+device's `/system/lib/libandroid.so`. The build checks direct ARM call
+relocations and dynamic imports. On the device `dladdr` must identify the
+system library for every tested function. The API 28 link stub supplies no
+results. Neither mode writes a coverage report or benchmark.

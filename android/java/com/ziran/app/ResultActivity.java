@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
+import android.os.Bundle;
 import android.view.View;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
@@ -64,6 +65,33 @@ public abstract class ResultActivity extends Activity implements ResultHost {
                 flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
             decor.setSystemUiVisibility(flags);
         }
+    }
+
+    private static final String PROGRAM_STATE = "com.ziran.app.PROGRAM_STATE";
+    private volatile String programState;
+
+    /** What the program last saved, here or before Android recreated the activity. */
+    public final String programState() {
+        return programState;
+    }
+
+    /** Keeps the state of a program that leaves the screen. Any thread may call it. */
+    public final void keepProgramState(String state) {
+        programState = state;
+    }
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        if (state != null)
+            programState = state.getString(PROGRAM_STATE);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (programState != null)
+            state.putString(PROGRAM_STATE, programState);
     }
 
     private final Results results = new Results();

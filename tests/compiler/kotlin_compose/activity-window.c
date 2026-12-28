@@ -11,6 +11,7 @@ void zx_private_storage_prepare(ZxRuntime *, void *);
 
 static const char *arrival;
 static unsigned flags;
+static char saved[2048]; /* The last state that the program saved. */
 
 static ZxValue intent(ZxRuntime *r, void *data, ZxValue request) {
   unsigned *starts = data;
@@ -30,9 +31,24 @@ static ZxValue intent(ZxRuntime *r, void *data, ZxValue request) {
     free(body);
     return zx_utf8(r, "{\"ok\":true}");
   }
+  static const char save[] = "{\"op\":\"saveState\",\"state\":";
+  if (!strncmp(body, save, sizeof save - 1)) {
+    int length = snprintf(saved, sizeof saved, "%s", body + sizeof save - 1);
+    assert(length < (int)sizeof saved);
+    saved[length - 1] = 0; /* The object that held the string ends here. */
+    free(body);
+    return zx_utf8(r, "{\"ok\":true}");
+  }
   assert(!strcmp(body, "{\"op\":\"currentIntent\"}"));
   free(body);
-  ++*starts;
+  if (++*starts == 4) {
+    char reply[sizeof saved + 200];
+    snprintf(reply, sizeof reply,
+             "{\"ok\":true,\"intent\":{\"component\":{\"className\":\"probe.Launch\"},"
+             "\"action\":\"again\"},\"fontScale\":1.5,\"saved\":%s}",
+             saved);
+    return zx_utf8(r, reply);
+  }
   return zx_utf8(
       r, "{\"ok\":true,\"intent\":{\"component\":{\"className\":\"probe.Launch\"},"
          "\"action\":\"search\"},\"fontScale\":1.5}");
@@ -120,6 +136,11 @@ int main(int argc, char **argv) {
     assert(!zx_truth(zx_call(r, handler, &back, 1)));
     render(r, view, NULL);
   }
+  /* Android recreated the activity with what it saved. */
+  assert(*saved);
+  r->window_state(r, "created");
+  render(r, view, "search:again");
+  r->window_state(r, "destroyed");
   r->roots = root.parent;
   zx_dispose(r);
   free(bytes);

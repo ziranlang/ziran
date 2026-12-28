@@ -48,7 +48,8 @@ export function main() {
   ) {
     throw new Error("page back");
   }
-  const state = a.save();
+  // Android keeps the state as text.
+  const state = JSON.parse(JSON.stringify(a.save()));
   a.destroy();
   a.destroy();
   let rejected = false;

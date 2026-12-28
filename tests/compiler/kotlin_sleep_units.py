@@ -3,7 +3,9 @@
 python3 -B tests/compiler/kotlin_sleep_units.py ../../kryon/sleep [TestClass ...]
 compiles every production Kotlin file together with one unchanged test class at a time
 and runs each @Test method in one image. Only the JUnit imports and annotations are
-taken out; ASSERTIONS stands in for org.junit.Assert.
+taken out; ASSERTIONS stands in for org.junit.Assert. --storage runs the instrumentation
+tests that need a database but no screen, with a database file for each one in memory.
+kotlin_sleep_room.py covers the migrations, and a phone the tests that need a screen.
 """
 import argparse
 import json
@@ -34,6 +36,9 @@ internal fun assertTrue(vararg args: Any?) {
 }
 internal fun assertFalse(vararg args: Any?) {
     if (args.last() != false) differs(args.first(), false, args.last())
+}
+internal fun assertSame(vararg args: Any?) {
+    if (args[args.size - 2] !== args.last()) differs("", args[args.size - 2], args.last())
 }
 internal fun assertNull(vararg args: Any?) {
     if (args.last() != null) differs(args.first(), null, args.last())
@@ -95,8 +100,58 @@ def build(folder):
     return [dict(name=entry, path=str(library), entry=entry) for entry in entries]
 
 
-def tests_of(path):
+# The instrumentation tests that need no screen, with the method after the last of them.
+STORAGE = {'AutoSleepStoreTest': None, 'CloudBackupRestoreTest': None, 'FeaturesTest': 'upgradeV8PreservesStages',
+           'HeartSessionStorageTest': None, 'WearableDiaryTest': None}
+
+
+GATT = '''
+internal class FakeGattDescriptor(val uuid: UUID, val permissions: Int) {
+    var characteristic: FakeGattCharacteristic? = null
+    companion object { const val PERMISSION_WRITE = 16 }
+}
+internal class FakeGattCharacteristic(val uuid: UUID, val properties: Int, val permissions: Int) {
+    private val descriptors = mutableListOf<FakeGattDescriptor>()
+    fun addDescriptor(descriptor: FakeGattDescriptor): Boolean {
+        descriptor.characteristic = this
+        return descriptors.add(descriptor)
+    }
+    fun getDescriptor(uuid: UUID): FakeGattDescriptor? = descriptors.firstOrNull { it.uuid == uuid }
+    companion object { const val PROPERTY_NOTIFY = 16 }
+}
+'''
+
+
+def storage(path):
     text = path.read_text()
+    last = STORAGE[path.stem]
+    if last:
+        text = text[:text.index(f'    @Test fun {last}')] + '}\n'
+        text = re.sub(r'^import android(?:\.|x\.compose\.).*\n', '', text, flags=re.MULTILINE)
+        text = text.replace('    @get:Rule val ui = createAndroidComposeRule<MainActivity>()\n', '')
+    text = re.sub(r'^import androidx\.test\..*\n|^@RunWith.*\n', '', text, flags=re.MULTILINE)
+    for context in ['InstrumentationRegistry.getInstrumentation().targetContext', 'ui.activity']:
+        text = text.replace(context, 'SleepApp()')
+    # Android's put removes the key of a null value too.
+    text = text.replace('.apply { remove("entries") }', '.put("entries", null)')
+    if 'BluetoothGattCharacteristic(' in text:
+        # HeartGatt is generic. The platform classes need a radio, so plain ones stand in.
+        text = re.sub(r'^import android\.bluetooth\..*\n', '', text, flags=re.MULTILINE) + GATT
+        text = text.replace(', context.cacheDir)', ')').replace('BluetoothGatt', 'FakeGatt')
+        text = re.sub(r'\) = (FakeGattCharacteristic\([^)]*\))\.apply \{\n(.*?)\n    \}\n',
+                      r'): FakeGattCharacteristic {\n        val made = \1\n\2\n        return made\n    }\n', text,
+                      flags=re.DOTALL).replace('assertTrue(addDescriptor(', 'assertTrue(made.addDescriptor(')
+    if 'org.json.JSONObject(' in text:
+        text = text.replace('org.json.JSONObject(', 'JSONObject(').replace(
+            'package xyz.waozi.sleep\n', 'package xyz.waozi.sleep\n\nimport org.json.JSONObject\n', 1)
+    stores = iter(range(100))
+    text = re.sub(r'Room\.inMemoryDatabaseBuilder\((.*?SleepDb::class\.java)\)',
+                  lambda m: f'Room.databaseBuilder({m[1]}, "store{next(stores)}.db")', text, flags=re.DOTALL)
+    return text
+
+
+def tests_of(path):
+    text = storage(path) if 'androidTest' in path.parts else path.read_text()
     name, = re.findall(r'^class (\w+)', text, re.MULTILINE)
     cases = re.findall(r'@Test(?:\(expected\s*=\s*([\w.]+)::class\))?\s+(?:internal )?fun (\w+)\(', text)
     methods = [method for _, method in cases]
@@ -169,9 +224,12 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('checkout', type=Path)
     parser.add_argument('classes', nargs='*')
+    parser.add_argument('--storage', action='store_true')
     args = parser.parse_args()
     root = args.checkout.resolve()
     paths = sorted((root / 'src/test').rglob('*Test.kt'))
+    if args.storage:
+        paths = [path for path in sorted((root / 'src/androidTest').rglob('*Test.kt')) if path.stem in STORAGE]
     unknown = set(args.classes) - {path.stem for path in paths}
     if unknown or not paths:
         parser.error(f'No matching tests for {sorted(unknown) or root}')
@@ -192,5 +250,5 @@ if __name__ == '__main__':
             print(f'{path.stem}: {len(good)} of {len(methods)}', flush=True)
             if rest:
                 print('  ' + '\n  '.join(line[:400] for line in rest.splitlines()[:20]), flush=True)
-    print(f'{passed} of {total} Sleep unit tests passed on ZX')
+    print(f'{passed} of {total} Sleep {'storage' if args.storage else 'unit'} tests passed on ZX')
     raise SystemExit(passed != total)

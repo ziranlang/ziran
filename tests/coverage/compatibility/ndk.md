@@ -14,9 +14,9 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 98 programs cover 27,783 cases and verify 5,157 entries. The
-i686 reference accounts for 1,674 entries, x86-64 for 1,664 and ARMv7 for
-1,819. The other 13,296 entries remain unverified. The benchmark stores nine measured samples
+The published 99 programs cover 27,803 cases and verify 5,159 entries. The
+i686 reference accounts for 1,675 entries, x86-64 for 1,665 and ARMv7 for
+1,819. The other 13,294 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
@@ -530,6 +530,14 @@ pointer, then clears its environment before checking ownership, edits, removal
 and null termination. It also exercises vector growth, preserving insertion
 order on replacement and removing duplicate names after a caller edits an
 assignment in place. The reference-only run earns no coverage credit.
+
+Run `python3 -B tests/benchmarks/coverage/android_ndk.py --environ --report site/assets/android-ndk-environ.json`
+for the ten vector checks on each x86 ABI. The standalone C image imports
+inherited assignments from the process service on first enumeration and
+keeps changes local to the image. The tests compare `getenv` pointer identity,
+caller-owned replacement arrays and `&environ` across vector growth. The
+separate `ndk_file_link.py` test checks that two translation units share the
+same vector. ARMv7 was linked only for this probe.
 
 Run `python3 -B tests/benchmarks/coverage/android_ndk.py --prctl --report site/assets/android-ndk-prctl.json`
 for the timed thread name comparison. ZX and native matched all nine checks

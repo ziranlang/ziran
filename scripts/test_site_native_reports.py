@@ -308,7 +308,7 @@ class NativeReports(unittest.TestCase):
         for key in (
             'special', 'traps', 'objects', 'signals', 'console', 'quick', 'storeops',
             'storekernel', 'waitops', 'pwait2', 'sync', 'memstreams', 'filelocks', 'splices', 'timers',
-            'finalizers', 'environment', 'memfd', 'socketops', 'listeners', 'accounts', 'numeric', 'services',
+            'finalizers', 'environment', 'environ', 'memfd', 'socketops', 'listeners', 'accounts', 'numeric', 'services',
             'diagnostics', 'err', 'errx', 'verr', 'verrx', 'zones', 'calendar', 'back',
             'filenames', 'priorities', 'randomdraws', 'randomflags', 'questions', 'loc',
             'pathlimits', 'hostnames', 'deflate', 'inflate', 'codetables', 'trees', 'time64', 'pathparts', 'aeabi', 'cxxabi', 'volumes', 'nodes', 'metadata', 'watchqueues', 'watchadd',
@@ -479,7 +479,9 @@ class NativeReports(unittest.TestCase):
                                 '__socket_names.h', 'poll.h', 'sys/epoll.h', 'signal.h'])
             if key == 'finalizers':
                 headers.extend(['compiled_main.c', 'unistd.h', '__descriptors.h', '__fd_io.h', 'stdlib.h'])
-            if key == 'environment':
+            if key == 'environ':
+                headers.extend(['__environ.h', 'ziran_value.h', 'string.h', *probe.MODULE_INPUTS])
+            if key in ('environment', 'environ'):
                 headers.extend(['compiled_main.c', '__environment.h', 'stdlib.h', 'unistd.h', 'errno.h'])
             if key in ('filelocks', 'splices'):
                 headers.extend(['compiled_main.c', 'sys/file.h', 'sys/uio.h', 'signal.h', '__fd_channels.h',

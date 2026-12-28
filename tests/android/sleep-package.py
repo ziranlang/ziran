@@ -95,17 +95,44 @@ def sha256(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
-def verify_elf(abi, filename, header):
+def verify_elf(abi, item, stream):
+    filename = item.filename
+    header = stream.read(64)
     # Android shared libraries are little-endian ELF objects. Check the actual
     # machine and word size even when every ABI directory contains the same names.
     targets = {'armeabi-v7a': (1, 40), 'arm64-v8a': (2, 183), 'x86': (1, 3),
                'x86_64': (2, 62), 'riscv64': (2, 243)}
     assert abi in targets, f'Unknown native ABI {abi}'
-    assert len(header) >= 24 and header[:4] == b'\x7fELF', filename
+    assert len(header) == 64 and header[:4] == b'\x7fELF', filename
     assert header[5:7] == b'\x01\x01', f'{filename} has invalid ELF encoding'
     kind, machine, version = struct.unpack_from('<HHI', header, 16)
     assert kind == 3 and version == 1, f'{filename} is not a shared object'
     assert (header[4], machine) == targets[abi], f'{filename} does not match {abi}'
+
+    # A matching ELF identification alone does not make the file loadable.
+    wide = header[4] == 2
+    offset, = struct.unpack_from('<Q' if wide else '<I', header, 32 if wide else 28)
+    size, count = struct.unpack_from('<HH', header, 54 if wide else 42)
+    program = struct.Struct('<II6Q' if wide else '<8I')
+    assert size == program.size and offset + count * size <= item.file_size, filename
+    stream.seek(offset)
+    executable = dynamic = False
+    for _ in range(count):
+        fields = program.unpack(stream.read(size))
+        segment = fields[0]
+        if segment not in (1, 2):  # PT_LOAD, PT_DYNAMIC
+            continue
+        if wide:
+            _, flags, start, _, _, length, memory, _ = fields
+        else:
+            _, start, _, _, length, memory, flags, _ = fields
+        assert start + length <= item.file_size and length <= memory, filename
+        executable |= segment == 1 and length > 0 and bool(flags & 1)
+        dynamic |= segment == 2 and length > 0
+    assert executable and dynamic, f'{filename} lacks executable code or dynamic linking data'
+    # Finish the entry so ZipFile verifies the CRC of the actual library.
+    while stream.read(128 * 1024):
+        pass
 
 
 def native_libraries(apk):
@@ -119,12 +146,13 @@ def native_libraries(apk):
                 names = libraries.setdefault(abi, set())
                 assert name not in names, f'Duplicate library {item.filename}'
                 with archive.open(item) as stream:
-                    verify_elf(abi, item.filename, stream.read(24))
+                    verify_elf(abi, item, stream)
                 names.add(name)
         assert {'arm64-v8a', 'armeabi-v7a'} <= libraries.keys(), sorted(libraries)
         for abi, names in libraries.items():
             assert 'libziran.so' in names, f'{abi} advertised without libziran.so'
             assert names == libraries['arm64-v8a'], (abi, names ^ libraries['arm64-v8a'])
+        print(f'Checked {sum(map(len, libraries.values()))} native libraries')
         return sorted(libraries)
 
 

@@ -273,7 +273,8 @@ typedef struct AppImage {
   int radius;
   unsigned char html, object_fit, object_x, object_y;
   int scene_single_sample;
-  float scene_dpr; /* Captured separately because scene3d is opaque to the compositor. */
+  /* The compositor sees scene3d as an opaque handle. */
+  float scene_dpr;
 } AppImage;
 
 // Queued resources must outlive scene changes. Never retain provider handles

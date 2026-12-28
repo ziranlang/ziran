@@ -1874,6 +1874,10 @@ export class Runtime extends PageHost<ZxProgram> {
             return result.status === 0 ? 1 : 0;
           }
           if (result.status === null) {
+            if (!windows && !result.error && result.signal) {
+              const { signals } = process.getBuiltinModule("node:os").constants;
+              return signals[result.signal] ?? -1;
+            }
             return -1;
           }
           return windows ? result.status : result.status << 8;

@@ -982,13 +982,14 @@ exception handling or concurrent initialization.
 
 ## Shell command status
 
-`--system` checks 12 raw wait statuses from Bionic `system`. The commands
-use shell builtins, including a subshell, conditionals and arithmetic. One
-shell signals itself to distinguish termination by `SIGTERM` from `exit 143`.
-The static i686 and x86-64 references use the host shell. ZX and native
-matched all 12 on Linux. A separate Node portable run matched 11 and returned
-failure for signal termination. ARMv7 was linked only. No timing or published
-coverage is included for this program yet.
+`--system` checks 16 raw wait statuses from Bionic `system`. The commands
+use shell builtins, including a subshell, conditionals and arithmetic.
+Three shells signal themselves to distinguish `SIGHUP`, `SIGKILL` and
+`SIGTERM` from normal exits with codes 129, 137 and 143. Run
+`ZIRAN_ROOT=$PWD python3 -B tests/coverage/compatibility/ndk_system.py`
+to compare the static i686 and x86-64 references using the host shell
+with ZX, native and Node portable on Linux. All five passed 16 checks.
+ARMv7 was linked only. This check does not record timings or coverage.
 
 ## Command stream references
 

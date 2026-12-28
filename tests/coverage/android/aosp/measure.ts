@@ -18,12 +18,13 @@ if (
     "blocks",
     "exceptions",
     "collections",
-    "types"
+    "types",
+    "fields"
   ].includes(suite) ||
   !output
 ) {
   throw Error(
-    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities|streams|blocks|exceptions|collections|types FILE"
+    "Usage: node tests/coverage/android/aosp/measure.ts framework|libcore|libraries|utilities|streams|blocks|exceptions|collections|types|fields FILE"
   );
 }
 const profile = suite !== "framework" ? "android-37.0-source" : "android-37.0";
@@ -48,32 +49,42 @@ try {
   });
   sourceRoot = frozen.sourceRoot;
   const patched = suite !== "framework";
-  const libcore = patched && suite !== "blocks" && suite !== "types";
-  const builder =
-    suite === "types"
-      ? "boot_types.py"
-      : suite === "blocks"
-        ? "blocks.py"
-        : libcore
-          ? "libcore.py"
-          : "reference.py";
+  const builders: Record<string, string> = {
+    types: "boot_types.py",
+    fields: "object_fields.py",
+    blocks: "blocks.py",
+    framework: "reference.py"
+  };
+  const libcore = !Object.hasOwn(builders, suite);
+  const builder = libcore ? "libcore.py" : builders[suite];
   const inputs = [
     "aosp/measure.ts",
     "aosp/reference.py",
     "run.py",
     "pin.json",
-    "sleep-host/linkage.py",
-    ...(libcore
-      ? ["aosp/libcore.py", "aosp/orders.py"]
-      : suite === "types"
-        ? ["aosp/boot_types.py", "java-types/java_types.py", "java-types/bootstrap.py"]
-        : patched
-          ? ["aosp/blocks.py"]
-          : ["PackedColor.java", "ViewSizing.java", "BleConfiguration.java"])
+    "sleep-host/linkage.py"
   ];
+  if (patched) {
+    inputs.push(`aosp/${builder}`);
+  }
+  if (libcore) {
+    inputs.push("aosp/orders.py");
+  }
+  if (suite === "types") {
+    inputs.push("java-types/java_types.py", "java-types/bootstrap.py");
+  }
+  if (!patched) {
+    inputs.push("PackedColor.java", "ViewSizing.java", "BleConfiguration.java");
+  }
   frozen.addArtifacts(
     Object.fromEntries(inputs.map((file) => [file, path.join(android, file)]))
   );
+  if (suite === "fields") {
+    frozen.addArtifacts({
+      "java/descriptors.tsv": path.join(android, "../java/descriptors.tsv"),
+      "java/descriptors.ts": path.join(android, "../java/descriptors.ts")
+    });
+  }
   if (suite === "blocks") {
     frozen.addArtifacts({
       "java/descriptors.tsv": path.join(android, "../java/descriptors.tsv")
@@ -104,7 +115,9 @@ try {
                 : pattern.test(t.api ?? "")
             )
           )
-        : undefined
+        : suite === "fields"
+          ? JSON.stringify((await import("../../java/descriptors.ts")).descriptors)
+          : undefined
     )
   );
   function referenceArgs(name: string): string[] {
@@ -113,7 +126,7 @@ try {
     }
     return result.modules.flatMap((target: string) => {
       let folder = patch;
-      if (libraries || suite === "exceptions") {
+      if (libraries || suite === "exceptions" || suite === "fields") {
         folder = path.join(patch, target);
       }
       if (suite === "utilities") {

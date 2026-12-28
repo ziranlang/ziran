@@ -28,6 +28,7 @@ node tests/coverage/android/aosp/measure.ts libcore tests/benchmarks/coverage/an
 node tests/coverage/android/aosp/measure.ts libraries tests/benchmarks/coverage/android-aosp-libraries.json
 node tests/coverage/android/aosp/measure.ts utilities tests/benchmarks/coverage/android-aosp-utilities.json
 node tests/coverage/android/aosp/measure.ts streams tests/benchmarks/coverage/android-aosp-streams.json
+node tests/coverage/android/aosp/measure.ts fields tests/benchmarks/coverage/android-aosp-fields.json
 node tests/coverage/android/aosp/measure.ts types tests/benchmarks/coverage/android-aosp-types.json
 node tests/coverage/android/aosp/measure.ts collections tests/benchmarks/coverage/android-aosp-collections.json
 node tests/coverage/android/aosp/measure.ts exceptions tests/benchmarks/coverage/android-aosp-exceptions.json
@@ -59,6 +60,14 @@ character conversion, ZIP and JAR data, stream factories and atomic operations.
 It compiles Android’s `BufferedReader` and `Memory` dependencies and extracts
 only `throwInterruptedIoException` from `IoUtils` for the pipe classes. These
 helpers receive no additional coverage credit.
+
+The `fields` suite checks 152 object fields in four JVM modules using Android
+initializers for text attributes, format fields, JAR names, socket options,
+algorithm names, logging levels and XML names. It extracts the complete nested
+`Field` classes from `DateFormat`, `NumberFormat` and `MessageFormat` and
+removes the temporary outer classes before launch. Each batch checks field
+references against `android.jar` and verifies the origin of each declaring
+class. The Java descriptor manifest selects the fields and supplies no values.
 
 The `types` suite covers 60 bootstrap types whose SDK stubs interfere with JVM
 startup or patch loading. It builds the complete Android classes and compares

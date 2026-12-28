@@ -10,6 +10,7 @@ import sys
 import blocks
 import boot_types
 import libcore
+import object_fields
 import reference
 from libcore import LIBRARIES, LIBRARY_MODULE, STREAM_OWNERS, STREAM_SUPPORT, UTILITY_OWNERS
 
@@ -23,7 +24,7 @@ def check(report, inventory, suite):
     profiles = {'framework': 'android-37.0', 'libcore': 'android-37.0-source',
                 'libraries': 'android-37.0-source', 'utilities': 'android-37.0-source',
                 'types': 'android-37.0-source', 'exceptions': 'android-37.0-source', 'collections': 'android-37.0-source',
-                'streams': 'android-37.0-source', 'blocks': 'android-37.0-source'}
+                'fields': 'android-37.0-source', 'streams': 'android-37.0-source', 'blocks': 'android-37.0-source'}
     if (report['suite'] != suite or report['profile'] != profiles[suite] or
             report['source_sha256'] != reference.SHA256 or report['warmups'] != 1 or
             report['sdk_sha256'] != reference.sdk.load_pin()['sha256'] or
@@ -73,6 +74,15 @@ def check(report, inventory, suite):
         expected = ''.join(f'{i}:true\n' for i in range(len(boot_types.OWNERS)))
         if probes != {boot_types.NAME: dict(ids=boot_types.OWNERS, output=expected)}:
             raise ValueError('Unexpected Android type identities')
+    elif suite == 'fields':
+        required.update(('aosp/object_fields.py', 'java/descriptors.ts', 'java/descriptors.tsv'))
+        if report.get('modules') != list(object_fields.MODULES):
+            raise ValueError('Unexpected Android field modules')
+        if any('patch/java.base/' + name + '.class' in artifacts for name in object_fields.NESTED):
+            raise ValueError('Temporary enclosing formatter at runtime')
+        expected = object_fields.batches(object_fields.field_ids(inventory))
+        if {name: probe['ids'] for name, probe in probes.items()} != expected:
+            raise ValueError('Unexpected Android object fields')
     elif suite != 'framework':
         required.update(('aosp/libcore.py', 'aosp/orders.py'))
     for name, probe in probes.items():
@@ -100,6 +110,8 @@ def check(report, inventory, suite):
                 prefix += 'arrays/' if arrays else 'utilities/'
             if suite == 'exceptions':
                 prefix += libcore.exception_module(owner) + '/'
+            if suite == 'fields':
+                prefix += object_fields.MODULE[owner] + '/'
             if suite == 'libraries':
                 prefix += LIBRARY_MODULE[owner] + '/'
             required.add(prefix + owner + '.class')

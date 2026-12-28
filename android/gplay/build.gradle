@@ -21,6 +21,8 @@ android {
         targetSdk appTarget
         versionCode providers.gradleProperty('appVersionCode').get().toInteger()
         versionName providers.gradleProperty('appVersionName').get()
+        // Library archives can carry more architectures than the app has code for.
+        if (libraries) ndk.abiFilters(*file('../apk/lib').list())
     }
 
     sourceSets.main {

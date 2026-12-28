@@ -175,7 +175,11 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *
   if (!load->received) {
     load->received = monotonic_ms();
   }
-  r->nonblocking_agent = 1;
+  /* Only a page's Window agent may not block. A command has a document, made
+   * as soon as it reads a timer or the clock, but no window of its own. */
+  if (r->program.view >= 0) {
+    r->nonblocking_agent = 1;
+  }
   static const ZxClass cls = {"Window", NULL, NULL};
   ZxValue fields = zx_object(r, NULL, NULL, 0);
   ZxValue captures[WINDOW_CAPTURE_COUNT] = {doc->self,

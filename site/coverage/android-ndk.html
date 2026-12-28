@@ -183,7 +183,7 @@
               aria-labelledby="android-ndk-diagram-title"
             >
               <title id="android-ndk-diagram-title">
-                Android NDK · 4,735 passed, 0 failing, 13,718 untested
+                Android NDK · 4,765 passed, 0 failing, 13,688 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -191,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="70.93908 276.46015"
+                stroke-dasharray="71.38853 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -200,16 +200,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-70.93908"
+                stroke-dashoffset="-71.38853"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">25.7%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">25.8%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android NDK">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  >4,735</strong
+                  >4,765</strong
                 >
               </li>
               <li>
@@ -217,7 +217,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >13,718</strong
+                  >13,688</strong
                 >
               </li>
             </ul>
@@ -254,6 +254,11 @@
           terminal settings, descriptor sets and owner tags, and resolver error
           messages. Its measured targets are i686-linux-android, x86_64-linux-android,
           arm-linux-androideabi.
+        </p>
+        <p>
+          On i686-linux-android, x86_64-linux-android, arm-linux-androideabi, the two
+          libz encoder tables map every length from 3 to 258 and every distance from 1
+          to 32,768 to its RFC 1951 code.
         </p>
         <p>
           Streaming compression on i686-linux-android, x86_64-linux-android,
@@ -396,6 +401,13 @@
           System C++ checks on i686-linux-android, x86_64-linux-android compare
           allocation, matching delete calls, the nothrow tag, pure virtual termination
           and initialization guards against the pinned Android libstdc++ archive.
+        </p>
+        <p>
+          Filesystem statistics on i686-linux-android, x86_64-linux-android,
+          arm-linux-androideabi cover paths, open files after unlink, duplicate
+          descriptors, symlink resolution and unchanged output on error. ZX reports its
+          memory-backed volume. The checks compare counter relationships and stable
+          mount attributes.
         </p>
         <p>
           File node checks on i686-linux-android, x86_64-linux-android exercise
@@ -609,21 +621,21 @@
               </tr>
               <tr>
                 <th scope="row">arm-linux-androideabi</th>
-                <td>1,501</td>
+                <td>1,511</td>
                 <td>0</td>
-                <td>3,163</td>
+                <td>3,153</td>
               </tr>
               <tr>
                 <th scope="row">i686-linux-android</th>
-                <td>1,617</td>
+                <td>1,627</td>
                 <td>0</td>
-                <td>3,020</td>
+                <td>3,010</td>
               </tr>
               <tr>
                 <th scope="row">x86_64-linux-android</th>
-                <td>1,617</td>
+                <td>1,627</td>
                 <td>0</td>
-                <td>2,959</td>
+                <td>2,949</td>
               </tr>
             </tbody>
           </table>
@@ -893,6 +905,15 @@
                 <td>38.303</td>
               </tr>
               <tr>
+                <th scope="row">DEFLATE length and distance codes</th>
+                <td>180</td>
+                <td>0.467</td>
+                <td>0.351</td>
+                <td>2.717</td>
+                <td>1.246</td>
+                <td>60.242</td>
+              </tr>
+              <tr>
                 <th scope="row">Streaming compression and dictionaries</th>
                 <td>462</td>
                 <td>2.317</td>
@@ -918,6 +939,15 @@
                 <td>4.647</td>
                 <td>3.035</td>
                 <td>Untested</td>
+              </tr>
+              <tr>
+                <th scope="row">Filesystem statistics</th>
+                <td>168</td>
+                <td>0.866</td>
+                <td>0.700</td>
+                <td>5.063</td>
+                <td>3.634</td>
+                <td>80.581</td>
               </tr>
               <tr>
                 <th scope="row">Named pipes and file nodes</th>
@@ -4236,6 +4266,46 @@
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:fstat@@LIBC</th>
                 <td>unlinked file held open</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fstatfs64@@LIBC</th>
+                <td>
+                  regular file leaves position intact · unlinked open file · directory
+                  descriptor · alias after closing original · closed descriptor ·
+                  negative descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fstatfs@@LIBC</th>
+                <td>
+                  regular file leaves position intact · unlinked open file · directory
+                  descriptor · alias after closing original · closed descriptor ·
+                  negative descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fstatvfs64@@LIBC</th>
+                <td>
+                  regular file leaves position intact · unlinked open file · directory
+                  descriptor · alias after closing original · closed descriptor ·
+                  negative descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:fstatvfs@@LIBC</th>
+                <td>
+                  regular file leaves position intact · unlinked open file · directory
+                  descriptor · alias after closing original · closed descriptor ·
+                  negative descriptor
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -9607,6 +9677,46 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:statfs64@@LIBC</th>
+                <td>
+                  working directory · regular file · missing path · empty path ·
+                  non-directory component · follow symlink then detect dangling link ·
+                  component exceeds NAME_MAX · symlink cycle
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:statfs@@LIBC</th>
+                <td>
+                  working directory · regular file · missing path · empty path ·
+                  non-directory component · follow symlink then detect dangling link ·
+                  component exceeds NAME_MAX · symlink cycle
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:statvfs64@@LIBC</th>
+                <td>
+                  working directory · regular file · missing path · empty path ·
+                  non-directory component · follow symlink then detect dangling link ·
+                  component exceeds NAME_MAX · symlink cycle
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:statvfs@@LIBC</th>
+                <td>
+                  working directory · regular file · missing path · empty path ·
+                  non-directory component · follow symlink then detect dangling link ·
+                  component exceeds NAME_MAX · symlink cycle
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:stderr@@LIBC</th>
                 <td>redirect, flush, rewind and read the written bytes</td>
                 <td>Passed</td>
@@ -13544,6 +13654,54 @@
                   3, -4.0 · 8, 4.0 · 8, -4.0 · 4, 8.0 · 16, 16.0 · 35, 18.0 · 42, 42.0 ·
                   80, 256.0 · -3, 0.0 · -2, 0.0 · -1, -0.0 · 0, -0.0 · 1, -0.0 · 2, -0.0
                   · 3, -0.0 · 2, INFINITY · -3, INFINITY · 3, -INFINITY · 2, NAN
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libz.so:_dist_code</th>
+                <td>
+                  distances 1 through 1, symbol 0 · distances 2 through 2, symbol 1 ·
+                  distances 3 through 3, symbol 2 · distances 4 through 4, symbol 3 ·
+                  distances 5 through 6, symbol 4 · distances 7 through 8, symbol 5 ·
+                  distances 9 through 12, symbol 6 · distances 13 through 16, symbol 7 ·
+                  distances 17 through 24, symbol 8 · distances 25 through 32, symbol 9
+                  · distances 33 through 48, symbol 10 · distances 49 through 64, symbol
+                  11 · distances 65 through 96, symbol 12 · distances 97 through 128,
+                  symbol 13 · distances 129 through 192, symbol 14 · distances 193
+                  through 256, symbol 15 · distances 257 through 384, symbol 16 ·
+                  distances 385 through 512, symbol 17 · distances 513 through 768,
+                  symbol 18 · distances 769 through 1024, symbol 19 · distances 1025
+                  through 1536, symbol 20 · distances 1537 through 2048, symbol 21 ·
+                  distances 2049 through 3072, symbol 22 · distances 3073 through 4096,
+                  symbol 23 · distances 4097 through 6144, symbol 24 · distances 6145
+                  through 8192, symbol 25 · distances 8193 through 12288, symbol 26 ·
+                  distances 12289 through 16384, symbol 27 · distances 16385 through
+                  24576, symbol 28 · distances 24577 through 32768, symbol 29 · unused
+                  long-distance slots
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libz.so:_length_code</th>
+                <td>
+                  lengths 3 through 3, symbol 257 · lengths 4 through 4, symbol 258 ·
+                  lengths 5 through 5, symbol 259 · lengths 6 through 6, symbol 260 ·
+                  lengths 7 through 7, symbol 261 · lengths 8 through 8, symbol 262 ·
+                  lengths 9 through 9, symbol 263 · lengths 10 through 10, symbol 264 ·
+                  lengths 11 through 12, symbol 265 · lengths 13 through 14, symbol 266
+                  · lengths 15 through 16, symbol 267 · lengths 17 through 18, symbol
+                  268 · lengths 19 through 22, symbol 269 · lengths 23 through 26,
+                  symbol 270 · lengths 27 through 30, symbol 271 · lengths 31 through
+                  34, symbol 272 · lengths 35 through 42, symbol 273 · lengths 43
+                  through 50, symbol 274 · lengths 51 through 58, symbol 275 · lengths
+                  59 through 66, symbol 276 · lengths 67 through 82, symbol 277 ·
+                  lengths 83 through 98, symbol 278 · lengths 99 through 114, symbol 279
+                  · lengths 115 through 130, symbol 280 · lengths 131 through 162,
+                  symbol 281 · lengths 163 through 194, symbol 282 · lengths 195 through
+                  226, symbol 283 · lengths 227 through 257, symbol 284 · lengths 258
+                  through 258, symbol 285
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -17502,6 +17660,46 @@
                 <td>
                   metadata with 0 · metadata with AT_SYMLINK_NOFOLLOW · empty path reads
                   open directory
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:fstatfs64@@LIBC</th>
+                <td>
+                  regular file leaves position intact · unlinked open file · directory
+                  descriptor · alias after closing original · closed descriptor ·
+                  negative descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:fstatfs@@LIBC</th>
+                <td>
+                  regular file leaves position intact · unlinked open file · directory
+                  descriptor · alias after closing original · closed descriptor ·
+                  negative descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:fstatvfs64@@LIBC</th>
+                <td>
+                  regular file leaves position intact · unlinked open file · directory
+                  descriptor · alias after closing original · closed descriptor ·
+                  negative descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:fstatvfs@@LIBC</th>
+                <td>
+                  regular file leaves position intact · unlinked open file · directory
+                  descriptor · alias after closing original · closed descriptor ·
+                  negative descriptor
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -23500,6 +23698,46 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:statfs64@@LIBC</th>
+                <td>
+                  working directory · regular file · missing path · empty path ·
+                  non-directory component · follow symlink then detect dangling link ·
+                  component exceeds NAME_MAX · symlink cycle
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:statfs@@LIBC</th>
+                <td>
+                  working directory · regular file · missing path · empty path ·
+                  non-directory component · follow symlink then detect dangling link ·
+                  component exceeds NAME_MAX · symlink cycle
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:statvfs64@@LIBC</th>
+                <td>
+                  working directory · regular file · missing path · empty path ·
+                  non-directory component · follow symlink then detect dangling link ·
+                  component exceeds NAME_MAX · symlink cycle
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:statvfs@@LIBC</th>
+                <td>
+                  working directory · regular file · missing path · empty path ·
+                  non-directory component · follow symlink then detect dangling link ·
+                  component exceeds NAME_MAX · symlink cycle
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:statx@@LIBC_R</th>
                 <td>
                   follow link with 0 · follow link with AT_NO_AUTOMOUNT · follow link
@@ -27735,6 +27973,54 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libz.so:_dist_code</th>
+                <td>
+                  distances 1 through 1, symbol 0 · distances 2 through 2, symbol 1 ·
+                  distances 3 through 3, symbol 2 · distances 4 through 4, symbol 3 ·
+                  distances 5 through 6, symbol 4 · distances 7 through 8, symbol 5 ·
+                  distances 9 through 12, symbol 6 · distances 13 through 16, symbol 7 ·
+                  distances 17 through 24, symbol 8 · distances 25 through 32, symbol 9
+                  · distances 33 through 48, symbol 10 · distances 49 through 64, symbol
+                  11 · distances 65 through 96, symbol 12 · distances 97 through 128,
+                  symbol 13 · distances 129 through 192, symbol 14 · distances 193
+                  through 256, symbol 15 · distances 257 through 384, symbol 16 ·
+                  distances 385 through 512, symbol 17 · distances 513 through 768,
+                  symbol 18 · distances 769 through 1024, symbol 19 · distances 1025
+                  through 1536, symbol 20 · distances 1537 through 2048, symbol 21 ·
+                  distances 2049 through 3072, symbol 22 · distances 3073 through 4096,
+                  symbol 23 · distances 4097 through 6144, symbol 24 · distances 6145
+                  through 8192, symbol 25 · distances 8193 through 12288, symbol 26 ·
+                  distances 12289 through 16384, symbol 27 · distances 16385 through
+                  24576, symbol 28 · distances 24577 through 32768, symbol 29 · unused
+                  long-distance slots
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libz.so:_length_code</th>
+                <td>
+                  lengths 3 through 3, symbol 257 · lengths 4 through 4, symbol 258 ·
+                  lengths 5 through 5, symbol 259 · lengths 6 through 6, symbol 260 ·
+                  lengths 7 through 7, symbol 261 · lengths 8 through 8, symbol 262 ·
+                  lengths 9 through 9, symbol 263 · lengths 10 through 10, symbol 264 ·
+                  lengths 11 through 12, symbol 265 · lengths 13 through 14, symbol 266
+                  · lengths 15 through 16, symbol 267 · lengths 17 through 18, symbol
+                  268 · lengths 19 through 22, symbol 269 · lengths 23 through 26,
+                  symbol 270 · lengths 27 through 30, symbol 271 · lengths 31 through
+                  34, symbol 272 · lengths 35 through 42, symbol 273 · lengths 43
+                  through 50, symbol 274 · lengths 51 through 58, symbol 275 · lengths
+                  59 through 66, symbol 276 · lengths 67 through 82, symbol 277 ·
+                  lengths 83 through 98, symbol 278 · lengths 99 through 114, symbol 279
+                  · lengths 115 through 130, symbol 280 · lengths 131 through 162,
+                  symbol 281 · lengths 163 through 194, symbol 282 · lengths 195 through
+                  226, symbol 283 · lengths 227 through 257, symbol 284 · lengths 258
+                  through 258, symbol 285
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libz.so:adler32</th>
                 <td>
                   initialize with null · empty with seed · seeded binary length 1 ·
@@ -31373,6 +31659,46 @@
                 <td>
                   metadata with 0 · metadata with AT_SYMLINK_NOFOLLOW · empty path reads
                   open directory
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:fstatfs64@@LIBC</th>
+                <td>
+                  regular file leaves position intact · unlinked open file · directory
+                  descriptor · alias after closing original · closed descriptor ·
+                  negative descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:fstatfs@@LIBC</th>
+                <td>
+                  regular file leaves position intact · unlinked open file · directory
+                  descriptor · alias after closing original · closed descriptor ·
+                  negative descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:fstatvfs64@@LIBC</th>
+                <td>
+                  regular file leaves position intact · unlinked open file · directory
+                  descriptor · alias after closing original · closed descriptor ·
+                  negative descriptor
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:fstatvfs@@LIBC</th>
+                <td>
+                  regular file leaves position intact · unlinked open file · directory
+                  descriptor · alias after closing original · closed descriptor ·
+                  negative descriptor
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -37740,6 +38066,46 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:statfs64@@LIBC</th>
+                <td>
+                  working directory · regular file · missing path · empty path ·
+                  non-directory component · follow symlink then detect dangling link ·
+                  component exceeds NAME_MAX · symlink cycle
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:statfs@@LIBC</th>
+                <td>
+                  working directory · regular file · missing path · empty path ·
+                  non-directory component · follow symlink then detect dangling link ·
+                  component exceeds NAME_MAX · symlink cycle
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:statvfs64@@LIBC</th>
+                <td>
+                  working directory · regular file · missing path · empty path ·
+                  non-directory component · follow symlink then detect dangling link ·
+                  component exceeds NAME_MAX · symlink cycle
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:statvfs@@LIBC</th>
+                <td>
+                  working directory · regular file · missing path · empty path ·
+                  non-directory component · follow symlink then detect dangling link ·
+                  component exceeds NAME_MAX · symlink cycle
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:statx@@LIBC_R</th>
                 <td>
                   follow link with 0 · follow link with AT_NO_AUTOMOUNT · follow link
@@ -41981,6 +42347,54 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libz.so:_dist_code</th>
+                <td>
+                  distances 1 through 1, symbol 0 · distances 2 through 2, symbol 1 ·
+                  distances 3 through 3, symbol 2 · distances 4 through 4, symbol 3 ·
+                  distances 5 through 6, symbol 4 · distances 7 through 8, symbol 5 ·
+                  distances 9 through 12, symbol 6 · distances 13 through 16, symbol 7 ·
+                  distances 17 through 24, symbol 8 · distances 25 through 32, symbol 9
+                  · distances 33 through 48, symbol 10 · distances 49 through 64, symbol
+                  11 · distances 65 through 96, symbol 12 · distances 97 through 128,
+                  symbol 13 · distances 129 through 192, symbol 14 · distances 193
+                  through 256, symbol 15 · distances 257 through 384, symbol 16 ·
+                  distances 385 through 512, symbol 17 · distances 513 through 768,
+                  symbol 18 · distances 769 through 1024, symbol 19 · distances 1025
+                  through 1536, symbol 20 · distances 1537 through 2048, symbol 21 ·
+                  distances 2049 through 3072, symbol 22 · distances 3073 through 4096,
+                  symbol 23 · distances 4097 through 6144, symbol 24 · distances 6145
+                  through 8192, symbol 25 · distances 8193 through 12288, symbol 26 ·
+                  distances 12289 through 16384, symbol 27 · distances 16385 through
+                  24576, symbol 28 · distances 24577 through 32768, symbol 29 · unused
+                  long-distance slots
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libz.so:_length_code</th>
+                <td>
+                  lengths 3 through 3, symbol 257 · lengths 4 through 4, symbol 258 ·
+                  lengths 5 through 5, symbol 259 · lengths 6 through 6, symbol 260 ·
+                  lengths 7 through 7, symbol 261 · lengths 8 through 8, symbol 262 ·
+                  lengths 9 through 9, symbol 263 · lengths 10 through 10, symbol 264 ·
+                  lengths 11 through 12, symbol 265 · lengths 13 through 14, symbol 266
+                  · lengths 15 through 16, symbol 267 · lengths 17 through 18, symbol
+                  268 · lengths 19 through 22, symbol 269 · lengths 23 through 26,
+                  symbol 270 · lengths 27 through 30, symbol 271 · lengths 31 through
+                  34, symbol 272 · lengths 35 through 42, symbol 273 · lengths 43
+                  through 50, symbol 274 · lengths 51 through 58, symbol 275 · lengths
+                  59 through 66, symbol 276 · lengths 67 through 82, symbol 277 ·
+                  lengths 83 through 98, symbol 278 · lengths 99 through 114, symbol 279
+                  · lengths 115 through 130, symbol 280 · lengths 131 through 162,
+                  symbol 281 · lengths 163 through 194, symbol 282 · lengths 195 through
+                  226, symbol 283 · lengths 227 through 257, symbol 284 · lengths 258
+                  through 258, symbol 285
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libz.so:adler32</th>
                 <td>
                   initialize with null · empty with seed · seeded binary length 1 ·
@@ -42814,6 +43228,10 @@
             >Download numeric host records and caller buffers measurements</a
           >
           ·
+          <a href="/assets/android-ndk-codetables.json" download
+            >Download DEFLATE length and distance codes measurements</a
+          >
+          ·
           <a href="/assets/android-ndk-deflate.json" download
             >Download streaming compression and dictionaries measurements</a
           >
@@ -42824,6 +43242,10 @@
           ·
           <a href="/assets/android-ndk-cxxabi.json" download
             >Download system C++ ABI measurements</a
+          >
+          ·
+          <a href="/assets/android-ndk-volumes.json" download
+            >Download filesystem statistics measurements</a
           >
           ·
           <a href="/assets/android-ndk-nodes.json" download
@@ -43051,12 +43473,16 @@ npm run coverage:android-ndk -- --pathlimits --moto
 python3 tests/benchmarks/coverage/android_ndk.py --pathlimits --moto
 npm run coverage:android-ndk -- --hostnames --moto
 python3 tests/benchmarks/coverage/android_ndk.py --hostnames --moto
+npm run coverage:android-ndk -- --codetables --moto
+python3 tests/benchmarks/coverage/android_ndk.py --codetables --moto
 npm run coverage:android-ndk -- --deflate --moto
 python3 tests/benchmarks/coverage/android_ndk.py --deflate --moto
 npm run coverage:android-ndk -- --inflate --moto
 python3 tests/benchmarks/coverage/android_ndk.py --inflate --moto
 npm run coverage:android-ndk -- --cxxabi
 python3 tests/benchmarks/coverage/android_ndk.py --cxxabi
+npm run coverage:android-ndk -- --volumes --moto
+python3 tests/benchmarks/coverage/android_ndk.py --volumes --moto
 npm run coverage:android-ndk -- --nodes
 python3 tests/benchmarks/coverage/android_ndk.py --nodes
 npm run coverage:android-ndk -- --semops

@@ -42,6 +42,7 @@ try:
     import ndk_accounts
     import ndk_cxxabi
     import ndk_nodes
+    import ndk_volumes
     import ndk_metadata
     import ndk_notify
     import ndk_senders
@@ -83,6 +84,7 @@ try:
     import ndk_pathlimits
     import ndk_hostnames
     import ndk_deflate
+    import ndk_codetables
     import ndk_inflate
     import ndk_objects
     import ndk_records
@@ -147,6 +149,7 @@ def validate(report, *, probe=None):
             ndk_inflate, ndk_cxxabi, ndk_nodes, ndk_metadata, ndk_notify, ndk_senders, ndk_messages,
             ndk_libstate, ndk_resstate, ndk_properties, ndk_limits, ndk_namedsem, ndk_hostfile, ndk_logins,
             ndk_intervals, ndk_mappings, ndk_semops, ndk_interfaces, ndk_ttypairs, ndk_ttycontrols,
+            ndk_volumes, ndk_codetables,
             ndk_alignment, ndk_machine, ndk_printq, ndk_rrtext, ndk_regex, *FILE_PROBES, ndk_zlib, ndk_gzip,
         ):
             expected.update(('modules/math/ziran_bessel.h', 'modules/bytes/ziran_bytes.h'))
@@ -235,6 +238,10 @@ def validate(report, *, probe=None):
         if probe in (ndk_nodes, ndk_metadata, ndk_notify):
             expected.update(('compiled_main.c', '__descriptors.h', '__fd_channels.h', '__filesystem.h',
                              '__paths.h', '__file_types.h', 'sys/stat.h', 'fcntl.h', 'unistd.h', 'errno.h'))
+        if probe is ndk_volumes:
+            expected.update(('compiled_main.c', 'sys/statfs.h', 'sys/statvfs.h', 'sys/vfs.h', 'sys/stat.h',
+                             '__sysconf.h', 'sys/sysinfo.h', '__descriptors.h', '__filesystem.h', '__paths.h',
+                             'fcntl.h', 'unistd.h', 'errno.h', *probe.MODULE_INPUTS))
         if probe is ndk_nodes:
             expected.update(('__fifo.h', '__pipe_spans.h', '__fd_io.h', 'dirent.h', 'poll.h', 'stdio.h'))
         if probe is ndk_metadata:
@@ -313,7 +320,9 @@ def validate(report, *, probe=None):
             expected.update(('sys/uio.h', 'sys/stat.h', 'dirent.h', '__dir_scan.h', 'glob.h', 'fnmatch.h', 'ftw.h', 'fts.h'))
         if probe in (ndk_back, ndk_deflate, ndk_inflate):
             expected.update(('__zstream.h', '__inflate_back.h', '__zdeflate.h', '__zinflate.h'))
-        if probe in (ndk_zlib, ndk_gzip, ndk_back, ndk_deflate, ndk_inflate):
+        if probe is ndk_codetables:
+            expected.update(('__zlib_codes.h', 'compiled_main.c'))
+        if probe in (ndk_zlib, ndk_gzip, ndk_back, ndk_deflate, ndk_inflate, ndk_codetables):
             expected.update(('zlib.h', '__gzfile.h', *probe.MODULE_INPUTS))
     if any(not isinstance(report['inputs'].get(key), str) or
            not re.fullmatch('[0-9a-f]{64}', report['inputs'][key]) for key in expected):
@@ -406,9 +415,11 @@ CAPTURES = {
     'loc': (REPORT.with_name('android-ndk-loc.json'), ndk_loc, 'DNS location records'),
     'pathlimits': (REPORT.with_name('android-ndk-pathlimits.json'), ndk_pathlimits, 'path configuration and terminal errors'),
     'hostnames': (REPORT.with_name('android-ndk-hostnames.json'), ndk_hostnames, 'numeric host records and caller buffers'),
+    'codetables': (REPORT.with_name('android-ndk-codetables.json'), ndk_codetables, 'DEFLATE length and distance codes'),
     'deflate': (REPORT.with_name('android-ndk-deflate.json'), ndk_deflate, 'streaming compression and dictionaries'),
     'inflate': (REPORT.with_name('android-ndk-inflate.json'), ndk_inflate, 'incremental decompression and recovery'),
     'cxxabi': (REPORT.with_name('android-ndk-cxxabi.json'), ndk_cxxabi, 'system C++ ABI'),
+    'volumes': (REPORT.with_name('android-ndk-volumes.json'), ndk_volumes, 'filesystem statistics'),
     'nodes': (REPORT.with_name('android-ndk-nodes.json'), ndk_nodes, 'named pipes and file nodes'),
     'semops': (REPORT.with_name('android-ndk-semops.json'), ndk_semops, 'System V semaphore operations'),
     'mappings': (REPORT.with_name('android-ndk-mappings.json'), ndk_mappings, 'private memory mappings'),
@@ -588,6 +599,8 @@ def content(report, scorecard):
             '<p>The I/O program checks explicit stream buffers, option parsing, mount records, '
             'terminal settings, descriptor sets and owner tags, and resolver error messages. '
             f'Its measured targets are {measured["io"]}.</p>'
+            f'<p>On {measured["codetables"]}, the two libz encoder tables map every length from 3 to 258 '
+            'and every distance from 1 to 32,768 to its RFC 1951 code.</p>'
             f'<p>Streaming compression on {measured["deflate"]} checks input and output counters, '
             'allocation, flush modes, preset dictionaries, gzip headers, state copies, '
             'bounds and decoded payloads. Valid encoders may choose different block layouts.</p>'
@@ -651,6 +664,9 @@ def content(report, scorecard):
             'coalescing, ignore rules and synchronous handlers within one process.</p>'
             f'<p>System C++ checks on {measured["cxxabi"]} compare allocation, matching delete calls, '
             'the nothrow tag, pure virtual termination and initialization guards against the pinned Android libstdc++ archive.</p>'
+            f'<p>Filesystem statistics on {measured["volumes"]} cover paths, open files after unlink, '
+            'duplicate descriptors, symlink resolution and unchanged output on error. ZX reports its '
+            'memory-backed volume. The checks compare counter relationships and stable mount attributes.</p>'
             f'<p>File node checks on {measured["nodes"]} exercise descriptor-relative creation, named pipe '
             'data transfer, independent readers and writers, replacement and hangups. '
             f'File metadata on {measured["metadata"]} checks mapped ownership, mode changes, '

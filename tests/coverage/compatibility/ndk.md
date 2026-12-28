@@ -1140,6 +1140,16 @@ clocks for `SIGEV_NONE` and computes remaining time when queried. The C99
 frontend keeps integer IDs separate from the public timer pointers.
 Signal delivery and thread notifications remain outside this measurement.
 
+## LP32 mutex and condition variable timeouts
+
+Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite lp32locks`
+to compare four legacy Bionic exports with ZX, portable and native on i686.
+The 22 checks cover a free, held, recursive and error-checking mutex, plus
+condition variables initialized with either clock. They check elapsed time,
+reacquisition, unchanged inputs and errno. The mutex timeout returns `EBUSY`.
+The absolute monotonic, relative and millisecond condition waits return
+`ETIMEDOUT` on expiry. Other-thread wakeups remain untested.
+
 ## LP32 CPU affinity
 
 Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawaffinity`

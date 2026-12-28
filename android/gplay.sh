@@ -56,6 +56,11 @@ fs.writeFileSync(destination, staged);
 process.stdout.write(id);
 JS
 )
+# Gradle links resources under the application ID.
+rm -f "$project/resources.ids"
+if [ -f "$build/resources.ids" ]; then
+    sed "s/^[^:]*:/$package:/" "$build/resources.ids" >"$project/resources.ids"
+fi
 if [ -n "$bundle" ]; then
     task=bundleRelease
     artifact=bundle/release/ziran-play-release.aab

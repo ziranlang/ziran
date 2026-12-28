@@ -1,5 +1,6 @@
 """Check ordered, digest-protected Android probe and result downloads."""
 
+from hashlib import sha256
 import json
 from pathlib import Path
 from statistics import median
@@ -188,12 +189,25 @@ class AndroidShards(unittest.TestCase):
         for name, label in site_android.EXECUTORS.items():
             self.assertIn(f'>{label}</th><td>{median(samples[name]) / 1_000_000:,.3f}</td>', table)
 
+    def test_import_digest_binds_the_measured_modules_and_headers(self):
+        measurement = site_android.read_report()['measurement']
+        imports = [item for item in measurement['capture']['inputs']
+                   if item['path'].startswith(('modules/', 'src/compiler/frontends/c99/include/'))]
+        self.assertTrue(any(item['path'].startswith('modules/host/') for item in imports))
+        self.assertTrue(any(item['path'].endswith('/include/stdlib.h') for item in imports))
+        digest = sha256(coverage_shards.encode(imports)).hexdigest()
+        site_android.check_imports(dict(measurement, frozen_imports_sha256=digest))
+        for changed in (imports[:-1], imports[::-1], [dict(imports[0], sha256='0' * 64), *imports[1:]]):
+            with self.assertRaisesRegex(ValueError, 'import digest'):
+                site_android.check_imports(dict(measurement, capture=dict(inputs=changed), frozen_imports_sha256=digest))
+
     def test_reject_stale_or_incomplete_android_timings(self):
         report = site_android.read_report()
         saved = json.loads(site_android.BENCHMARK.read_text())
         batches = saved['batches']
         samples = saved['samples_ns']
         for change in (dict(verified=saved['verified'] + 1), dict(capture_sha256=''), dict(artifacts={}),
+                       dict(frozen_imports_sha256='0' * 64),
                        dict(metric=''), dict(android_inputs={}), dict(batches=batches[::-1]), dict(batches=batches[:-1]),
                        dict(batches=[dict(batches[0], sha256='0' * 64), *batches[1:]]),
                        dict(samples_ns={'native': samples['native']}), dict(median_ns={}),

@@ -572,6 +572,14 @@ def capture(name):
                       "tests/coverage/raylib/browser.ts"})
     if name == "direct2d":
         directories.append("modules/direct2d")
+    if name == "java":
+        # link_value_parents loads the value parents and number conversion code
+        # through ZIRAN_ROOT even when the entry point is a Java class.
+        paths.update("modules/javascript/" + source for source in (
+            "zx-package.json", "parents.c", "string-number.c", "builtins.h", "common.h", "engine.h",
+            "function_methods.h", "number.h", "plain_methods.h", "record_methods.h"))
+        paths.update("modules/math/" + header for header in (
+            "bigint.h", "decimal.h", "digits.h", "ziran_bessel.h"))
     if name == "python":
         paths.update({"modules/csv/csv.c", "tools/runner/sources.py", "tools/runner/register.c", "tools/native-env"})
         # Programs that need the C executor on the web run as a built page.

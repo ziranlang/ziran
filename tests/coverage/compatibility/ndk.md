@@ -1735,6 +1735,18 @@ Add `--report site/assets/android-ndk-mediaformat.json` in a quiet host
 window to measure nine host rounds and write both files. Only the ARMv7
 entries can be measured by this program.
 
+## Diagnosing media checks
+
+Run `python3 -B tests/coverage/compatibility/ndk_media_trace.py extractor`
+for a case-by-case trace on ZX. Use `datasource` or `g711` for the callback
+and decoder programs. Each command checks the ARMv7 link first. Add `--moto`
+only during a reserved phone window to run that trace once on Android instead.
+The phone flushes each message immediately and limits the program to 20 seconds.
+A missing end marker identifies the interrupted case. The decoder executes
+both streams in the first two cases and reports their saved results in later
+cases, so inspect the first failed operation before interpreting later zeros.
+Traces include extra output, are untimed and cannot serve as coverage receipts.
+
 ## Android WAV extraction
 
 The complete file descriptor probe exceeded 30 seconds on the API 28 Moto.

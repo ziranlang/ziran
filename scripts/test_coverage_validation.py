@@ -749,6 +749,12 @@ class CoverageEvidenceTest(unittest.TestCase):
                            validated_before_and_after_freeze=True, artifacts_stable=True,
                            artifacts={key: '0' * 64 for key in base})
         suite = dict(name='python', measurement=measurement, results=[dict(feature='builtin.print')])
+        self.assertTrue({'modules/process/command-host.c', 'modules/process/command-web.ts',
+                         'tests/coverage/python/providers.c'} <= paths)
+        for key in ('python_host', 'zx-process.so'):
+            with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
+                site.validated_capture(suite)
+            measurement['artifacts'][key] = '1' * 64
         self.assertEqual(site.validated_capture(suite), capture)
         suite['results'].append(dict(feature='builtin.input'))
         for key in ('web_worker', 'web_module', 'web_wasm'):

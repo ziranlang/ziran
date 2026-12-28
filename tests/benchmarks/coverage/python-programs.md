@@ -3,7 +3,7 @@
 Build the current compiler and runner from the SDK root. Run this suite alone.
 
 ```sh
-make -s -j1 build/ziran-compile build/ziran-run
+make -s -j1 build/ziran-compile build/ziran-run build/zx-html.so build/zx-http.so build/zx-modules.so build/zx-process.so
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-programs.json"
 ```
 

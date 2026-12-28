@@ -425,6 +425,9 @@ export function freeze(
     // Temporal also loads the native module provider through the ZX runner.
     providers.push("zx-html.so", "zx-modules.so");
   }
+  if (suite === "python") {
+    providers.push("zx-process.so");
+  }
   if (suite === "python" || suite === "requests") {
     providers.push("zx-http.so");
   }

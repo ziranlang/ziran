@@ -56,7 +56,7 @@ export async function python(
     verifyInputs
   } = freeze("python", root, directory, run);
   environment.ZIRAN_ROOT = sourceRoot;
-  // Freeze the C library provider once for all native workers. Its source,
+  // Freeze the C library and process providers once. Their sources,
   // headers and registration unit are part of the Python input capture.
   const host = path.join(directory, "python-host.o");
   run(process.env.CC ?? "cc", [
@@ -68,7 +68,9 @@ export async function python(
     `-I${path.join(directory, "include/src")}`,
     "-r",
     "-nostdlib",
+    "-Imodules/host",
     "modules/host/clib.c",
+    "modules/process/command-host.c",
     "tests/coverage/python/providers.c",
     "-o",
     host

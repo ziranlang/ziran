@@ -60,31 +60,34 @@ export function resolutionDiagnostic(
 }
 
 export function resolutionCase(
-  item: Graph,
+  item: Graph & { deferredResolution?: boolean },
   options: {
     directory: string;
     compiler: string;
     worker: string;
-    references: { node: string };
+    references: { node: string; engine262: string };
   },
   { command, requireCommand }: ReturnType<typeof commands>,
   detail: (error: unknown) => string
 ): Result {
   const { directory, compiler, worker, references } = options;
-  const { id, source, dependencies } = item;
+  const { id, source, dependencies, deferredResolution } = item;
+  const identity = deferredResolution ? { id, reference: "engine262" } : { id };
   let reference: ResolutionError;
   try {
     reference = JSON.parse(
       requireCommand(
         references.node,
-        ["--experimental-vm-modules", worker, "resolve"],
-        JSON.stringify({ id, source, dependencies }),
+        deferredResolution
+          ? [references.engine262]
+          : ["--experimental-vm-modules", worker, "resolve"],
+        JSON.stringify({ id, source, dependencies, deferredResolution }),
         5000
       )
     );
   } catch (error) {
     return {
-      id,
+      ...identity,
       status: "unresolved",
       backends: { reference: "unresolved" },
       detail: detail(error)
@@ -107,7 +110,7 @@ export function resolutionCase(
       );
     }
     return {
-      id,
+      ...identity,
       expected,
       status: "pass",
       backends: { reference: "reject", compiler: "reject" },
@@ -115,7 +118,7 @@ export function resolutionCase(
     };
   } catch (error) {
     return {
-      id,
+      ...identity,
       expected,
       status: "fail",
       backends: { reference: "reject", compiler: "fail" },

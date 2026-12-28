@@ -21,6 +21,29 @@ function resolve(source: string, dependencies: Dependencies = {}) {
   );
 }
 
+test("deferred resolution requires a syntax error from the loaded dependency", () => {
+  const engine = path.resolve(import.meta.dirname, "../conformance/engine262.ts");
+  const source = `import defer * as ns from './bad.js'; throw new Error('never evaluate');`;
+  function check(entry: string, dependency?: string) {
+    const graph = {
+      id,
+      source: entry,
+      deferredResolution: true,
+      dependencies: { "test/bad.js": dependency }
+    };
+    return JSON.parse(host.requireCommand(node, [engine], JSON.stringify(graph)));
+  }
+  const invalid = "invalid syntax!";
+  assert.deepEqual(check(source, invalid), { dependency: "test/bad.js" });
+  assert.throws(
+    () => check(source + " export * from ;", invalid),
+    /Invalid deferred import entry/
+  );
+  assert.throws(() => check(source.replace("defer ", ""), invalid), /direct deferred/);
+  assert.throws(() => check(source), /Missing deferred dependency/);
+  assert.throws(() => check(source, "throw new SyntaxError();"), /did not reject/);
+});
+
 test("entry parsing, missing files and evaluation errors never count as resolution errors", () => {
   assert.throws(() => resolve("import { ;"), /SyntaxError/);
   assert.throws(() => resolve(`import './absent.js'`), /Missing module/);

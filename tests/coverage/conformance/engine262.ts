@@ -2,8 +2,11 @@
 // It can also count assertions for synchronous scripts.
 import { resourceAssertions } from "./resource-engine.ts";
 import fs from "node:fs";
+import path from "node:path/posix";
+import type { Graph } from "./resolve-module.ts";
 import {
   Agent,
+  FinishLoadingImportedModule,
   ManagedRealm,
   NumberValue,
   ObjectValue,
@@ -17,8 +20,70 @@ import {
 } from "@engine262/engine262";
 import { counted, counter } from "./assertions.ts";
 
+// A deferred module must be loaded before evaluation. Require the exact
+// SyntaxError from the requested dependency to reject LoadRequestedModules.
+// The pinned resolution negative has one direct deferred source dependency.
+function deferredResolution({ id, source, dependencies }: Graph) {
+  let failed: { dependency: string; error: ObjectValue } | undefined;
+  const agent = new Agent({
+    hostHooks: {
+      HostLoadImportedModule(referrer, request, _host, payload) {
+        if (
+          referrer.HostDefined?.specifier !== id ||
+          request.Phase !== "defer" ||
+          request.Attributes.length ||
+          !/^\.\.?\//.test(request.Specifier)
+        ) {
+          throw Error("Expected a direct deferred JavaScript import");
+        }
+        const dependency = path.join(path.dirname(id), request.Specifier);
+        const text = dependencies[dependency];
+        if (typeof text !== "string" || dependency === id) {
+          throw Error("Missing deferred dependency");
+        }
+        const result = realm.compileModule(text, { specifier: dependency });
+        if (
+          result instanceof ThrowCompletion &&
+          skipDebugger(result.Value.GetPrototypeOf()) ===
+            realm.Intrinsics["%SyntaxError.prototype%"]
+        ) {
+          failed = { dependency, error: result.Value };
+        }
+        FinishLoadingImportedModule(referrer, request, payload, result);
+      }
+    }
+  });
+  setSurroundingAgent(agent);
+  const realm = new ManagedRealm({ specifier: id });
+  const entry = realm.compileModule(source, { specifier: id });
+  if (entry instanceof ThrowCompletion) {
+    throw Error("Invalid deferred import entry");
+  }
+  const main = ValueOfNormalCompletion(entry);
+  if (main.RequestedModules.length !== 1) {
+    throw Error("Expected one module request");
+  }
+  const leave = realm.pushTopContext();
+  try {
+    const loading = main.LoadRequestedModules();
+    agent.eventLoop.runOnce();
+    if (
+      !failed ||
+      loading.PromiseState !== "rejected" ||
+      loading.PromiseResult !== failed.error
+    ) {
+      throw Error("Deferred dependency did not reject with SyntaxError");
+    }
+    return { dependency: failed.dependency };
+  } finally {
+    leave?.();
+  }
+}
+
 const input = JSON.parse(fs.readFileSync(0, "utf8"));
-if (input.parse) {
+if (input.deferredResolution) {
+  console.log(JSON.stringify(deferredResolution(input)));
+} else if (input.parse) {
   // Compile the original Script or Module without linking or evaluating it.
   // Only the realm's own syntax error can establish a negative reference.
   setSurroundingAgent(new Agent({ features: input.decorators ? ["decorators"] : [] }));

@@ -44,10 +44,11 @@ def classify(name, source):
             mode['parser'] = 'engine262'
             mode['decorators'] = 'decorators' in data['features']
         return mode
-    # The pinned VM cannot parse import-defer. A parse failure in the
-    # entry would obscure the actual dependency's syntax error.
-    if (module and data['negative'] == {'phase': 'resolution', 'type': 'SyntaxError'}
-            and 'import-defer' not in data['features']):
+    # The pinned VM rejects import-defer in the entry. Use the specification
+    # interpreter for that grammar and check the dependency's loading error.
+    if module and data['negative'] == {'phase': 'resolution', 'type': 'SyntaxError'}:
+        if 'import-defer' in data['features']:
+            return {'module': True, 'resolution': True, 'deferredResolution': True}
         return {'module': True, 'resolution': True}
     if 'raw' in flags or source.startswith('#!'):
         # No prelude, function wrapper or directive may precede a hashbang.

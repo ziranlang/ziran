@@ -249281,7 +249281,7 @@
     },
     {
       "id": "test/language/import/import-defer/errors/syntax-error/import-defer-of-syntax-error-fails.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/import/import-defer/errors/syntax-error/import-defer-of-syntax-error-fails.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/import/import-defer/errors/syntax-error/import-defer-of-syntax-error-fails.js"
     },
@@ -405675,14 +405675,6 @@
     },
     {
       "id": "excluded-1",
-      "category": "Adapter exclusions",
-      "name": "1 Test262 files",
-      "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/",
-      "reason": "Module resolution or evaluation errors",
-      "count": 1
-    },
-    {
-      "id": "excluded-2",
       "category": "Adapter exclusions",
       "name": "165 Test262 files",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/",

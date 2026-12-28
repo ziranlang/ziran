@@ -459,6 +459,14 @@ Use `makefile('rwb', 0)` for unbuffered `SocketIO`. Closing the socket keeps
 its descriptor open until the last file closes. Direct calls to inherited
 `io.RawIOBase` methods use the subclass's `readinto`, `seek` and `flush` hooks.
 
+Use `socketserver.UnixStreamServer` or `UnixDatagramServer` with an abstract
+Unix address. Pass `b''` to let the provider choose a private address, then
+connect to `server.server_address`. Each `handle_request()` waits for one
+request or the server's `timeout`. Stream handlers use `rfile` and `wfile`.
+Datagram handlers send the contents of `wfile` back as one packet. Threaded
+and forking servers, `serve_forever()` and request socket timeouts are
+unsupported.
+
 `poplib.POP3`, `smtplib.SMTP` and `smtplib.LMTP` can exchange commands over
 connected socket pairs. Supply the connected socket through `_create_socket`
 for POP3 or `_get_socket` for SMTP, and pass `local_hostname` for SMTP greetings.

@@ -462,6 +462,17 @@ observation without reaping and repeated waits. The final cases distinguish
 `fork` handler order from `_Fork` and `vfork` behavior. Only the two x86
 references execute. The ARMv7 link contributes no coverage or timing.
 
+## Process descriptor reference checks
+
+Run `python3 -B tests/coverage/compatibility/ndk_pidfd.py` on a kernel that
+supports `pidfd_open`, `pidfd_getfd` and `pidfd_send_signal`. The 12 cases
+use the probe and its own children in a private PID namespace. They check
+readiness at exit, close-on-exec, shared pipe reads and status flags, signal
+sender identity, stale handles and invalid arguments. The tests require
+permission to duplicate the child’s test pipe. An unavailable operation
+fails the probe. This reference check runs on i686 and x86-64 and checks
+the ARMv7 link. It does not publish a measurement.
+
 ## Worker thread reference checks
 
 Run `python3 -B tests/coverage/compatibility/ndk_thread_lifecycle.py` to

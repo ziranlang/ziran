@@ -61,6 +61,13 @@ independent iterators. Linked functions execute ZX instructions. The image
 uses source paths relative to the entry directory. Executing CPython bytecode,
 replacing function bodies and constructing arbitrary code objects are unsupported.
 
+Linked Python functions expose `__closure__` in `co_freevars` order. Functions
+that capture the same binding share a cell. Writing `cell_contents` updates the
+captured variable, and a `nonlocal` assignment updates the cell. Deleting the
+contents empties the cell. Reading an empty cell raises `ValueError`.
+`types.CellType()` creates a separate empty cell and `types.CellType(value)`
+creates one with a value.
+
 Synchronous generators expose `gi_running`, `gi_suspended`, `gi_yieldfrom`
 and `gi_frame`. The frame keeps its identity across yields and reports the
 line of suspension. Its `f_back` points to the caller during execution and

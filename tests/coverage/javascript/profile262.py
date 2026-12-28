@@ -48,7 +48,7 @@ def classify(name, source):
         mode = dict(parse='module' if module else 'strict' if strict else 'script')
         # V8 defers some invalid assignment targets to evaluation and accepts
         # `new import(...).x`. Select the grammar before invoking either parser.
-        if (data['features'] & {'dynamic-import', 'decorators'} or
+        if (data['features'] & {'dynamic-import', 'decorators', 'import-defer'} or
                 name.startswith('test/language/expressions/assignmenttargettype/')):
             mode['parser'] = 'engine262'
             mode['decorators'] = 'decorators' in data['features']
@@ -98,11 +98,16 @@ def classify(name, source):
         mode['canBlock'] = True
     if negative:
         mode['throws'] = negative['type']
-    if module or re.search(r'\bimport\s*\(', source):
+    # The VM may reject an unsupported dependency at parse time. That can
+    # accidentally satisfy tests expecting a later linking or evaluation error.
+    deferred = 'import-defer' in data['features']
+    if module or deferred or re.search(r'\bimport\s*\(', source):
         mode['module'] = module
         if data['features'] & {'json-modules', 'import-text', 'import-bytes'}:
             mode['resource'] = True
             mode['immutable'] = 'immutable-arraybuffer' in data['features']
+        elif not negative and (deferred or 'ShadowRealm' in data['features']):
+            mode['specGraph'] = True
     return mode
 
 

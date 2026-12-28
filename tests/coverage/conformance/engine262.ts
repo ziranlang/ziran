@@ -101,7 +101,7 @@ if (input.deferredResolution) {
     throw Error("Reference did not reject with SyntaxError");
   }
   console.log("SyntaxError");
-} else if (input.resource) {
+} else if (input.resource || input.specGraph) {
   console.log(resourceAssertions(input));
 } else {
   const { source, harness, helpers } = input;

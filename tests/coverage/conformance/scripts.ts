@@ -15,6 +15,7 @@ export type ScriptCase = {
   module?: boolean;
   dependencies?: Dependencies;
   resource?: boolean;
+  specGraph?: boolean;
   immutable?: boolean;
   throws?: string;
 };

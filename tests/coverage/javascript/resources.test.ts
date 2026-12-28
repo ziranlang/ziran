@@ -120,3 +120,27 @@ test("missing files, bad attributes and incomplete jobs cannot produce a count",
     1
   );
 });
+
+test("deferred module references preserve evaluation order, identity and loading errors", () => {
+  const dependency = `globalThis.events.push('run'); export const value=42;`;
+  const source = `import defer * as ns from './lazy.js';
+    import defer * as again from './lazy.js';
+    globalThis.events = [];
+    check(ns===again && events.length===0);
+    check(ns.value===42 && events.join()==='run');
+    check(again.value===42 && events.length===1);`;
+  const run = (text: string) =>
+    resourceAssertions({ ...fixture, source, dependencies: { "test/lazy.js": text } });
+  assert.equal(run(dependency), 3);
+  assert.throws(() => run(`import './missing.js';`), /TypeError/);
+  assert.throws(() => run(`export const = ;`), /SyntaxError/);
+  assert.throws(() => run(`throw new RangeError('evaluation');`), /RangeError/);
+  assert.equal(
+    resourceAssertions({
+      ...fixture,
+      source: `import defer * as ns from './lazy.js'; check(typeof ns==='object');`,
+      dependencies: { "test/lazy.js": `throw new Error('must not run');` }
+    }),
+    1
+  );
+});

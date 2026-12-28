@@ -121,6 +121,7 @@ $DONOTEVALUATE();""" % features
 
 print(json.dumps([negative('assignmenttargettype', ''),
                   negative('import', 'dynamic-import'),
+                  negative('import', 'import-defer'),
                   negative('class', 'decorators'),
                   negative('class', '')]))
 `
@@ -128,6 +129,7 @@ print(json.dumps([negative('assignmenttargettype', ''),
     { cwd: import.meta.dirname, encoding: "utf8" }
   );
   assert.deepEqual(JSON.parse(output), [
+    { parse: "strict", parser: "engine262", decorators: false },
     { parse: "strict", parser: "engine262", decorators: false },
     { parse: "strict", parser: "engine262", decorators: false },
     { parse: "strict", parser: "engine262", decorators: true },
@@ -647,4 +649,33 @@ test("collector cases require real V8 collection even with zero assertions", () 
     assert.notEqual(failed.status, 0);
     assert.equal(failed.stdout, "");
   }
+});
+
+test("deferred and ShadowRealm graphs select the specification loader before execution", () => {
+  const output = execFileSync(
+    "python3",
+    [
+      "-B",
+      "-c",
+      String.raw`
+import json
+from profile262 import classify
+
+def graph(features, flags='module'):
+    source = '/*---\nflags: ['+flags+']\nfeatures: ['+features+']\n---*/\n'
+    return classify('test/language/import/example.js',source)
+print(json.dumps([graph('import-defer'),graph('import-defer','async'),
+                  graph('ShadowRealm'),graph('import-defer, json-modules'),graph('')]))
+`
+    ],
+    { cwd: import.meta.dirname, encoding: "utf8" }
+  );
+  const moduleCase = { includes: [], strict: true, async: false, module: true };
+  assert.deepEqual(JSON.parse(output), [
+    { ...moduleCase, specGraph: true },
+    { ...moduleCase, async: true, module: false, specGraph: true },
+    { ...moduleCase, specGraph: true },
+    { ...moduleCase, resource: true, immutable: false },
+    moduleCase
+  ]);
 });

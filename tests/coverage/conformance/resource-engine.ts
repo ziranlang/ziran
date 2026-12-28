@@ -36,8 +36,8 @@ type ResourceCase = {
   immutable: boolean;
 };
 
-// Use the pinned specification interpreter for declared JSON, text and bytes
-// imports. One agent owns the whole graph, including dynamic imports.
+// One agent owns the entire graph, including dynamic, deferred and typed
+// imports. Eager and deferred requests share the same underlying record.
 export function resourceAssertions(item: ResourceCase) {
   const inputs = new Map(Object.entries(item.dependencies));
   inputs.set(item.id, item.source);

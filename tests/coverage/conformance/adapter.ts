@@ -250,7 +250,8 @@ export function runtimeAdapter({
       "reference",
       ...(useCoreJs ? [references.builtins] : [])
     ];
-    // Resource tests need a loader that distinguishes requested module types.
+    // Resource types, deferred evaluation and ShadowRealm imports need the
+    // specification interpreter’s module loader.
     // Their metadata selects one reference before any code is executed.
     type Engine = [string | undefined, string, string[], number];
     const spec: Engine = [
@@ -290,7 +291,7 @@ export function runtimeAdapter({
         ],
         5000
       ]);
-    } else if (item.resource) {
+    } else if (item.resource || item.specGraph) {
       engines.push(spec);
     } else {
       engines.push([useCoreJs ? "core-js" : undefined, references.node, node, 5000]);
@@ -308,6 +309,7 @@ export function runtimeAdapter({
             ? {
                 source: item.resource ? source : scriptBody(item),
                 resource: item.resource,
+                specGraph: item.specGraph,
                 immutable: item.immutable,
                 strict: item.strict,
                 helpers,

@@ -10,6 +10,10 @@ ROOT = Path(__file__).resolve().parents[2]
 ENV = {**os.environ, 'ZIRAN_ROOT': str(ROOT)}
 
 INVALID = {
+    ' #!misplaced': 'TS1127',
+    '#!first\n#!second': 'TS1127',
+    '/* comment */#!misplaced': 'TS1127',
+    'let n=1; n --> invalid tokens': '',
     'let async; for (async of [1]) {}': 'TS1106',
     'const o = { if };': '',
     'export async function f() { const await = 1; }': '',
@@ -62,8 +66,8 @@ g().then(value => console.log(value));
 '''
 
 
-def build(folder, name, text):
-    source = folder / f'{name}.js'
+def build(folder, name, text, suffix='.js'):
+    source = folder / f'{name}{suffix}'
     source.write_text(text)
     return subprocess.run([str(ROOT / 'build/ziran-compile'), 'build', str(source), '-o',
                            str(source.with_suffix('.zx'))], env=ENV, text=True, capture_output=True)
@@ -83,7 +87,19 @@ def main():
         with ThreadPoolExecutor(4) as pool:
             wrong = [w for w in pool.map(refused, enumerate(INVALID.items())) if w]
         assert not wrong, '\n'.join(map(str, wrong))
-        built = build(folder, 'good', VALID)
+        for prefix in ('<!-- ignored', '--> ignored'):
+            built = build(folder, 'module-comment', prefix + '\nexport {};', '.mjs')
+            assert built.returncode == 1 and 'TS1' in built.stderr, built.stderr
+        for ending in ('\n', '\r', '\u2028', '\u2029'):
+            built = build(folder, 'hashbang', '#! ignored' + ending + 'console.log(42);', '.mjs')
+            assert built.returncode == 0, built.stderr
+            ran = subprocess.run([str(ROOT / 'build/ziran-run'), str(folder / 'hashbang.zx')],
+                                 env=ENV, text=True, capture_output=True)
+            assert ran.returncode == 0 and ran.stdout == '42\n', (ran.stdout, ran.stderr)
+        comments = ('/* first */ --> ignored\n<!-- ignored\nlet x = 2;\n'
+                    'if (!(x-->1) || x !== 1) throw new Error("decrement");\n'
+                    '/* new\nline */ --> ignored\n')
+        built = build(folder, 'good', comments + VALID)
         assert built.returncode == 0, built.stderr
         ran = subprocess.run([str(ROOT / 'build/ziran-run'), str(folder / 'good.zx')], env=ENV,
                              text=True, capture_output=True)

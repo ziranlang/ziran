@@ -1,5 +1,6 @@
 #include "pointer.h"
 #include "choice.h"
+#include "labels.h"
 #include "range.h"
 #include "scene3d.h"
 #include "dialog.h"
@@ -142,8 +143,13 @@ int ui_pointer_cursor(const UiPointer *p, const Bundle *b) {
                                       !range_kind(n) && !ui_form_submit_button(b, i))) {
       return CURSOR_TEXT;
     }
-    if (n->event != EVENT_ENTRY || n->opener || ui_form_control(n) ||
-        ui_node_web_link(n)) {
+    if (n->event != EVENT_ENTRY || n->pointer_event[0] != EVENT_ENTRY || n->opener ||
+        ui_form_control(n) || ui_node_web_link(n)) {
+      return CURSOR_POINTER;
+    }
+    int control = label_target(b, i);
+    if (control >= 0 && ui_dialog_focusable(b, control) &&
+        !ui_node_flag(&b->node[control], SEM_ARIA_DISABLED)) {
       return CURSOR_POINTER;
     }
   }

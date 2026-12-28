@@ -1140,8 +1140,8 @@ static void open_display(void *payload) {
   swa.bit_gravity = NorthWestGravity;
   swa.background_pixel = get_pixel(a->bg);
   swa.event_mask = ExposureMask | StructureNotifyMask | KeyPressMask | ButtonPressMask |
-                   ButtonReleaseMask | PointerMotionMask | LeaveWindowMask |
-                   FocusChangeMask | PropertyChangeMask;
+                   ButtonReleaseMask | PointerMotionMask | EnterWindowMask |
+                   LeaveWindowMask | FocusChangeMask | PropertyChangeMask;
   x11.win =
       XCreateWindow(x11.d, RootWindow(x11.d, scr), 0, 0, (unsigned)x11.pixel_w,
                     (unsigned)x11.pixel_h, 0, CopyFromParent, InputOutput,
@@ -1822,6 +1822,10 @@ static void read_event(XEvent *e) {
              e->xselectionclear.selection == xdnd.selection &&
              XGetSelectionOwner(x11.d, xdnd.selection) != x11.win) {
     end_drag(1);
+  } else if (e->type == EnterNotify) {
+    /* Mapping or moving a window under the mouse need not produce motion. */
+    modifiers(e->xcrossing.state);
+    emit_at(PlatformMove, e->xcrossing.x, e->xcrossing.y);
   } else if (e->type == LeaveNotify) {
     emit(PlatformLeave, 0, 0, 0, NULL);
   } else if (e->type == MotionNotify) {

@@ -1,6 +1,6 @@
 /* clang -O2 -Isrc -idirafter ~/emsdk/upstream/emscripten/cache/sysroot/include \
  *   -ffunction-sections -fdata-sections -Wl,--gc-sections tests/web_cursor_test.c \
- *   src/ui/{pointer,tree,selection,dialog,choice,range,select}.c -lm -o
+ *   src/ui/{pointer,tree,selection,dialog,choice,range,select,labels}.c -lm -o
  * "$TMPDIR/web-cursor"
  */
 #include "../src/platform/web/ui.c"
@@ -30,8 +30,12 @@ int main(void) {
   b->node[0] = (Node){.parent = -1, .event = EVENT_ENTRY};
   b->node[1] = (Node){.parent = 0, .event = 1};
   b->node[2] = (Node){.parent = 1, .event = EVENT_ENTRY, .text_length = 3};
+  for (int i = 0; i < b->nnode; i++) {
+    b->node[i].pointer_event[0] = EVENT_ENTRY;
+  }
   zx_ui.pointer.pressed = "#0";
   release_pointer(8, 20, 30, 0);
+  assert(cursor(b, 0) == CURSOR_AUTO);
   assert(cursor(b, 2) == CURSOR_POINTER);
   b->node[2].tag = UI_TAG_input;
   assert(cursor(b, 2) == CURSOR_TEXT);

@@ -68,6 +68,65 @@ def expect(folder, name, output):
     assert ran.stdout == output, (name, ran.stdout, ran.stderr)
 
 
+def check_deferred(folder):
+    sources = {
+        'live.js': """console.log('loaded');
+export let x = 1;
+export function inc() { x++; }
+export const then = 3;
+export default 7;""",
+        'unused.js': 'import defer * as ns from "./live.js"; console.log("entry");',
+        'read.js': """import defer * as ns from './live.js';
+import defer * as other from './live.js';
+console.log(ns === other, typeof ns, ns.then === undefined, ns[Symbol.toStringTag]);
+console.log(ns.x);
+other.inc();
+console.log(ns.x, Object.keys(ns).join(), ns.default);
+console.log(Object.getPrototypeOf(ns) === null, Object.isExtensible(ns));""",
+        'reflect.js': """import defer * as ns from './live.js';
+console.log(Reflect.set(ns, 'x', 2), Reflect.has(ns, 'then'), ns[Symbol.iterator]);
+console.log('missing' in ns);
+const desc = Object.getOwnPropertyDescriptor(ns, 'x');
+console.log(desc.value, desc.writable, desc.enumerable, desc.configurable);
+console.log(Reflect.defineProperty(ns, 'x', {value: 1}), Reflect.defineProperty(ns, 'x', {value: 2}));
+console.log(Reflect.deleteProperty(ns, 'x'), Reflect.deleteProperty(ns, 'missing'));""",
+        'failure.js': 'console.log("once"); throw {}; export const x = 0;',
+        'retry.js': """import defer * as ns from './failure.js';
+let first;
+try { ns.x; } catch (error) { first = error; }
+try { ns.x; } catch (error) { console.log(typeof first, error === first); }""",
+        'ordinary.js': 'import defer, * as ns from "./live.js"; console.log(defer, ns.then);',
+        'first.js': 'console.log("first");',
+        'second.js': 'console.log("second");',
+        'mixed.js': """import defer * as later from './second.js';
+import './first.js';
+import * as eager from './second.js';
+console.log(eager === later, later.missing);""",
+        'wait.js': 'export const ready = await Promise.resolve(9); console.log("ready");',
+        'after.js': 'import {ready} from "./wait.js"; console.log("after"); export const x = ready;',
+        'transitive.js': 'import defer * as ns from "./after.js"; console.log("entry"); console.log(ns.x);',
+        'busy.js': """import defer * as self from './busy.js';
+import defer * as other from './indirect.js';
+try { self.any; } catch (e) { console.log(e instanceof TypeError); }
+try { other.any; } catch (e) { console.log(e instanceof TypeError); }""",
+        'indirect.js': 'import "./first.js"; import "./busy.js";',
+        'invalid-dep.js': 'export const value = ;',
+        'invalid-entry.js': 'import defer * as unused from "./invalid-dep.js";',
+    }
+    for name, text in sources.items():
+        (folder / name).write_text(text + '\n')
+    expect(folder, 'unused.js', 'entry\n')
+    expect(folder, 'read.js', 'true object true Deferred Module\nloaded\n1\n2 default,inc,x 7\ntrue false\n')
+    expect(folder, 'reflect.js', 'false false undefined\nloaded\nfalse\n1 true true false\ntrue false\nfalse true\n')
+    expect(folder, 'retry.js', 'once\nobject true\n')
+    expect(folder, 'ordinary.js', 'loaded\n7 3\n')
+    expect(folder, 'mixed.js', 'first\nsecond\nfalse undefined\n')
+    expect(folder, 'transitive.js', 'ready\nentry\nafter\n9\n')
+    expect(folder, 'busy.js', 'true\ntrue\n')
+    _, built = compile_file(folder / 'invalid-entry.js')
+    assert built.returncode == 1 and 'invalid-dep.js' in built.stderr, built.stderr
+
+
 def check_resolution(folder):
     sources = {
         'record.json': '{"count": 42}',
@@ -110,6 +169,7 @@ def main():
         folder = Path(name).resolve()
         for file, text in {**TYPED, **PLAIN}.items():
             (folder / file).write_text(text)
+        check_deferred(folder)
         check_resolution(folder)
         expect(folder, 'main.ts', 'a 3 4 6 5 q 1 2 false false\n')
         expect(folder, 'main.js', 'a 6 7 Box,f,own\n')

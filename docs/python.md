@@ -81,6 +81,12 @@ and `gi_frame`. The frame keeps its identity across yields and reports the
 line of suspension. Its `f_back` points to the caller during execution and
 clears while suspended. Closing or exhausting the generator clears `gi_frame`.
 
+`inspect.iscoroutinefunction()` and `asyncio.iscoroutinefunction()` recognize
+async functions, bound methods and `functools.partial` wrappers without
+calling them. Async generators return false. Use `inspect.markcoroutinefunction()`
+to mark a synchronous wrapper that returns a coroutine. The asyncio predicate
+also recognizes its legacy marker. `functools.partialmethod` is unsupported.
+
 Coroutines created by linked `async def` functions expose `cr_code` and
 `cr_origin`. Use `sys.set_coroutine_origin_tracking_depth()` to record the
 calling Python source locations, innermost first. The depth starts at zero.

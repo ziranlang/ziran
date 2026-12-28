@@ -1410,7 +1410,82 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-sax.json
 ```
 
-For subsequent programs, include all thirty-one previous supplements in order.
+## Local socket servers, mail clients and bytearray slices
+
+[This supplement](python-mail-server.json) adds thirteen programs at SDK `f1dac3585c22`.
+They compare bytearray slice assignment, inherited stream methods, socket file
+lifetimes, POP3, SMTP and LMTP exchanges, address parsing and synchronous
+Unix stream and datagram servers. The mail clients use connected socket pairs.
+
+All 104 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `bytearray_assignment.py` | 9.392 | 8.010 |
+| `pop3_errors.py` | 19.604 | 49.371 |
+| `pop3_session.py` | 18.933 | 37.585 |
+| `smtp_addresses.py` | 26.278 | 77.448 |
+| `smtp_connect.py` | 28.697 | 51.136 |
+| `smtp_errors.py` | 36.646 | 102.979 |
+| `smtp_session.py` | 27.306 | 60.265 |
+| `socket_streams.py` | 12.791 | 31.912 |
+| `socketserver_datagram.py` | 15.609 | 56.091 |
+| `socketserver_errors.py` | 16.235 | 55.409 |
+| `socketserver_lifecycle.py` | 14.799 | 52.151 |
+| `socketserver_stream.py` | 14.952 | 64.196 |
+| `stream_raw_dispatch.py` | 8.673 | 12.957 |
+
+The median of the paired ZX to CPython ratios was 2.518.
+The thirty-three reports cover 1,073 distinct programs in 8,584 timed launches
+across multiple builds. The SHA-256 of `python-mail-server.json` is
+`186ce54b6c4ea868f45c8d6c7b76dd03058467edfd475ef01145026daa176831`.
+
+The measurement used the 1,073 programs at that revision. Seven other inputs
+had local differences from the SDK pins, including `package.json`,
+`modules/bytes/utf8.h`, `modules/numpy/numpy_linalg.d.ts`, `frames.d.ts` and
+`system.d.ts` in `modules/python`, and `locale_methods.h` and `locales.h` in
+`src/compiler/frontends/java`. The timing and cross-target runs matched on
+all 3,399 input hashes, the compiler, the runner and four service providers.
+
+To repeat the comparison, use the measured program set and run this command.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-mail-server.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json \
+  tests/benchmarks/coverage/python-decimal.json \
+  tests/benchmarks/coverage/python-protocols.json \
+  tests/benchmarks/coverage/python-multicall.json \
+  tests/benchmarks/coverage/python-lookaround.json \
+  tests/benchmarks/coverage/python-transport.json \
+  tests/benchmarks/coverage/python-tarfile.json \
+  tests/benchmarks/coverage/python-shutil.json \
+  tests/benchmarks/coverage/python-extraction.json \
+  tests/benchmarks/coverage/python-listeners.json \
+  tests/benchmarks/coverage/python-volume.json \
+  tests/benchmarks/coverage/python-digits.json \
+  tests/benchmarks/coverage/python-terminal-size.json \
+  tests/benchmarks/coverage/python-code-objects.json \
+  tests/benchmarks/coverage/python-generator-state.json \
+  tests/benchmarks/coverage/python-coroutine-origin.json \
+  tests/benchmarks/coverage/python-closure-cells.json \
+  tests/benchmarks/coverage/python-recursion-limit.json \
+  tests/benchmarks/coverage/python-coroutine-functions.json \
+  tests/benchmarks/coverage/python-site.json \
+  tests/benchmarks/coverage/python-audit-hooks.json \
+  tests/benchmarks/coverage/python-startup.json \
+  tests/benchmarks/coverage/python-sax.json \
+  tests/benchmarks/coverage/python-pkgutil.json
+```
+
+For subsequent programs, include all thirty-two previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -1444,5 +1519,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-audit-hooks.json \
   tests/benchmarks/coverage/python-startup.json \
   tests/benchmarks/coverage/python-sax.json \
-  tests/benchmarks/coverage/python-pkgutil.json
+  tests/benchmarks/coverage/python-pkgutil.json \
+  tests/benchmarks/coverage/python-mail-server.json
 ```

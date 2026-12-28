@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8253);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8296);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -173,6 +173,18 @@ test("image decoding, loading and retained display objects use Chromium", () => 
   ].map((key) => `HTMLImageElement.${key}`);
   names.push("screen", "visualViewport");
   checkBrowserSelection(names);
+});
+
+test("offline audio checks include buffer copies, suspended renders and completion", () => {
+  checkBrowserSelection([
+    "AudioBuffer.copyFromChannel",
+    "AudioBuffer.copyToChannel",
+    "OfflineAudioCompletionEventInit.renderedBuffer",
+    "OfflineAudioContext.startRendering",
+    "OfflineAudioContext.suspend",
+    "BaseAudioContext.createBuffer",
+    "OfflineAudioContextEventMap.complete"
+  ]);
 });
 
 test("live table collections and section mutations select Chromium", () => {

@@ -25,7 +25,7 @@ static double monotonic_ms(void) {
 /* Where the state keeps the object with the global names of a worker, and the custom
  * elements whose class is running: pairs of the class and its element. Then come what
  * the classes of events share, the event that listeners run for, and whether the page
- * is hearing of an error. The last key identifies private rectangle state. */
+ * is hearing of an error. Private keys keep unrelated interfaces distinct. */
 enum {
   HOST_SCOPE = 6,
   HOST_UPGRADES,
@@ -34,6 +34,8 @@ enum {
   HOST_REPORTING,
   HOST_RECT_KEY,
   HOST_QUERY_KEY,
+  HOST_AUDIO_BUFFER_KEY,
+  HOST_AUDIO_CONTEXT_KEY,
   HOST_VIEWPORTS,
   HOST_HIDDEN
 };

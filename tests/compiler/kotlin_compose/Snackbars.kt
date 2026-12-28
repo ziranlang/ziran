@@ -23,6 +23,11 @@ fun messages(log: (String) -> Unit, act: ((Int) -> Unit) -> Unit) {
             }
             2 -> cancelled?.cancel()
             3 -> snack.currentSnackbarData?.dismiss()
+            4 -> scope.launch(Dispatchers.Unconfined) {
+                val result = snack.showSnackbar("Saved", actionLabel = "Undo", withDismissAction = true,
+                    duration = SnackbarDuration.Indefinite)
+                log(if (result == SnackbarResult.ActionPerformed) "undone" else "dismissed")
+            }
         }
     }
     Gate(label = "hidden", required = false) { Text("shown") }

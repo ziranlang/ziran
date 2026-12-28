@@ -43,8 +43,22 @@ export function main() {
   expect("shown,blocked,Second", "first done");
   act(2);
   expect("shown,blocked", "first done,second left");
+  const actions = (node: any): any[] => {
+    if (Array.isArray(node)) return node.flatMap(actions);
+    if (node && node.tag === "button") return [node.props.onClick];
+    return node && node.children ? actions(node.children) : [];
+  };
+  act(4);
+  expect("shown,blocked,Saved,Undo,×", "first done,second left");
+  const [undo, stale] = actions(view());
+  undo();
+  act(4);
+  stale();
+  expect("shown,blocked,Saved,Undo,×", "first done,second left,undone");
+  actions(view())[1]();
+  expect("shown,blocked", "first done,second left,undone,dismissed");
   act(0);
-  expect("shown,blocked,First", "first done,second left");
+  expect("shown,blocked,First", "first done,second left,undone,dismissed");
   disposeComposition(root);
   print("Snackbars passed");
 }

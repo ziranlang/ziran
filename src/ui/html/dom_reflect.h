@@ -281,6 +281,8 @@ static Node *active_document(ZxRuntime *);
 static int node_class_of(Node *);
 static const char *class_name_of(Node *);
 static ZxValue node_prototype(ZxRuntime *, Node *, int);
+static ZxValue timing_observer_ctor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue construct_timing_observer(ZxRuntime *, ZxValue, ZxValue);
 static ZxValue reader_constructor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue construct_reader(ZxRuntime *, ZxValue);
 static ZxValue wasm_constructor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
@@ -315,6 +317,10 @@ static int host_object_method(ZxRuntime *r, int operation, const ZxValue *args,
     }
     if (r->natives[args[0].heap->function].function == offline_context) {
       *result = construct_offline_context(r, args[0], args[1]);
+      return 1;
+    }
+    if (r->natives[args[0].heap->function].function == timing_observer_ctor) {
+      *result = construct_timing_observer(r, args[0], args[1]);
       return 1;
     }
     if (r->natives[args[0].heap->function].function == reader_constructor) {

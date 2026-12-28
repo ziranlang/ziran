@@ -91,54 +91,21 @@ static ZxValue timing_measure(ZxRuntime *r, ZxValue timeline, ZxValue prototype,
                       detail.type == ZX_VOID ? zx_null() : detail);
 }
 
-static ZxValue timing_record(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                             size_t count) {
-  if (!count) {
-    dom_exception(r, "TypeError", "a performance entry needs a name");
+static void timing_insert(ZxRuntime *r, ZxValue timeline, ZxValue entry) {
+  double start = field(r, entry, "startTime").number;
+  size_t i = timeline.heap->length;
+  push(r, timeline, entry);
+  while (i && field(r, timeline.heap->items[i - 1], "startTime").number > start) {
+    timeline.heap->items[i] = timeline.heap->items[i - 1];
+    i--;
   }
-  ZxValue *state = fn.heap->items;
-  ZxValue timeline = state[0], name = zx_text(r, args[0]);
-  ZxValue options = count > 1 ? args[1] : zx_void();
-  double now = monotonic_ms() - state[1].number;
-  ZxValue entry;
-  if (zx_truth(state[3])) {
-    entry = timing_measure(r, timeline, state[2], now, name, options,
-                           count > 2 ? args[2] : zx_void());
-  } else {
-    if (options.type != ZX_VOID && options.type != ZX_NULL &&
-        options.type != ZX_OBJECT && options.type != ZX_ARRAY &&
-        options.type != ZX_FUNCTION && options.type != ZX_USERDATA) {
-      dom_exception(r, "TypeError", "expected performance mark options");
-    }
-    ZxValue time = init_field(r, options, "startTime", zx_number(now));
-    entry = timing_entry(r, state[2], "mark", name, timing_number(r, time), 0,
-                         init_field(r, options, "detail", zx_null()));
-  }
-  /* Calling new PerformanceMark alone does not put it on a timeline. */
-  if (timeline.type == ZX_ARRAY) {
-    double start = field(r, entry, "startTime").number;
-    size_t i = timeline.heap->length;
-    push(r, timeline, entry);
-    while (i && field(r, timeline.heap->items[i - 1], "startTime").number > start) {
-      timeline.heap->items[i] = timeline.heap->items[i - 1];
-      i--;
-    }
-    timeline.heap->items[i] = entry;
-  }
-  return entry;
+  timeline.heap->items[i] = entry;
 }
 
-/* Keep only the interface constructor constructible, not the two methods. */
-static ZxValue mark_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                size_t count) {
-  return timing_record(r, fn, args, count);
-}
-
-static ZxValue timing_query(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                            size_t count) {
-  ZxValue timeline = fn.heap->items[0];
+static ZxValue timing_filter(ZxRuntime *r, ZxValue timeline, ZxValue operation,
+                             const ZxValue *args, size_t count) {
   char op[64];
-  member_name(fn.heap->items[1], op);
+  member_name(operation, op);
   int clear = !strncmp(op, "clear", 5);
   ZxValue name = zx_void(), type = zx_void();
   if (clear) {
@@ -178,6 +145,50 @@ static ZxValue timing_query(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return result;
 }
 
+#include "dom_performance_observer.h"
+
+static ZxValue timing_record(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  if (!count) {
+    dom_exception(r, "TypeError", "a performance entry needs a name");
+  }
+  ZxValue *state = fn.heap->items;
+  ZxValue timeline = state[0], name = zx_text(r, args[0]);
+  ZxValue options = count > 1 ? args[1] : zx_void();
+  double now = monotonic_ms() - state[1].number;
+  ZxValue entry;
+  if (zx_truth(state[3])) {
+    entry = timing_measure(r, timeline, state[2], now, name, options,
+                           count > 2 ? args[2] : zx_void());
+  } else {
+    if (options.type != ZX_VOID && options.type != ZX_NULL &&
+        options.type != ZX_OBJECT && options.type != ZX_ARRAY &&
+        options.type != ZX_FUNCTION && options.type != ZX_USERDATA) {
+      dom_exception(r, "TypeError", "expected performance mark options");
+    }
+    ZxValue time = init_field(r, options, "startTime", zx_number(now));
+    entry = timing_entry(r, state[2], "mark", name, timing_number(r, time), 0,
+                         init_field(r, options, "detail", zx_null()));
+  }
+  /* Calling new PerformanceMark alone does not put it on a timeline. */
+  if (timeline.type == ZX_ARRAY) {
+    timing_insert(r, timeline, entry);
+    timing_publish(r, state[4], entry);
+  }
+  return entry;
+}
+
+/* Keep only the interface constructor constructible, not the two methods. */
+static ZxValue mark_constructor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                size_t count) {
+  return timing_record(r, fn, args, count);
+}
+
+static ZxValue timing_query(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  return timing_filter(r, fn.heap->items[0], fn.heap->items[1], args, count);
+}
+
 static ZxValue performance_now(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                size_t count) {
   (void)r;
@@ -209,10 +220,11 @@ static void performance_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
   ZxValue performance =
       with_state(r, "Performance", zx_object(r, NULL, NULL, 0), prototypes[0]);
   put(r, fields, "performance", performance);
+  ZxValue observers = timing_observers(r, doc, fields, timeline);
   for (int i = 0; i < 2; i++) {
-    ZxValue state[] = {timeline, start, prototypes[2 + i], zx_boolean(i)};
+    ZxValue state[] = {timeline, start, prototypes[2 + i], zx_boolean(i), observers};
     put(r, performance, i ? "measure" : "mark",
-        zx_native_closure(r, timing_record, state, 4));
+        zx_native_closure(r, timing_record, state, 5));
   }
   /* Headless documents start with one navigation and one visibility entry. */
   for (int i = 0; i < 2; i++) {

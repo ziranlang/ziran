@@ -210,7 +210,7 @@ test("pinned helpers count successful checks and require async completion", () =
       readFileSync(sample, "utf8")
     );
     assert.equal(cases.length, 1);
-    assert.equal(eligible, 53830);
+    assert.equal(eligible, 53833);
     assert.equal(
       eligible + (Object.values(excluded) as number[]).reduce((a, b) => a + b, 0),
       54293
@@ -453,7 +453,7 @@ test("raw Test262 programs keep their first line, goal and runtime errors", () =
   }
 });
 
-test("only standalone positive synchronous raw programs use the completion check", () => {
+test("raw programs distinguish positive completion from an observed runtime EvalError", () => {
   const output = execFileSync(
     "python3",
     [
@@ -470,6 +470,8 @@ def raw(flags, extra=''):
 print(json.dumps([raw('raw'), raw('module, raw'), raw('raw, async'),
                   raw('raw', 'includes: [compareArray.js]'),
                   raw('raw', 'negative:\n  phase: runtime\n  type: EvalError'),
+                  raw('raw', 'negative:\n  phase: runtime\n  type: TypeError'),
+                  raw('raw, module', 'negative:\n  phase: runtime\n  type: EvalError'),
                   raw('noStrict')]))
 `
     ],
@@ -478,7 +480,9 @@ print(json.dumps([raw('raw'), raw('module, raw'), raw('raw, async'),
   assert.deepEqual(JSON.parse(output), [
     { raw: "script" },
     { raw: "module" },
-    ...Array(4).fill("Raw Script goal")
+    ...Array(2).fill("Raw Script goal"),
+    { raw: "eval-error" },
+    ...Array(3).fill("Raw Script goal")
   ]);
 });
 

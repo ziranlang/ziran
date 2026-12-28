@@ -1487,19 +1487,19 @@
     },
     {
       "id": "test/annexB/language/comments/single-line-html-close-first-line-1.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/comments/single-line-html-close-first-line-1.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/comments/single-line-html-close-first-line-1.js"
     },
     {
       "id": "test/annexB/language/comments/single-line-html-close-first-line-2.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/comments/single-line-html-close-first-line-2.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/comments/single-line-html-close-first-line-2.js"
     },
     {
       "id": "test/annexB/language/comments/single-line-html-close-first-line-3.js",
-      "category": "Outside adapter",
+      "category": "annexB/language",
       "name": "annexB/language/comments/single-line-html-close-first-line-3.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/annexB/language/comments/single-line-html-close-first-line-3.js"
     },
@@ -405683,14 +405683,6 @@
     },
     {
       "id": "excluded-2",
-      "category": "Adapter exclusions",
-      "name": "3 Test262 files",
-      "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/",
-      "reason": "Raw Script goal",
-      "count": 3
-    },
-    {
-      "id": "excluded-3",
       "category": "Adapter exclusions",
       "name": "165 Test262 files",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/",

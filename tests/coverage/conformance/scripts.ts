@@ -4,7 +4,7 @@ import type { Dependencies } from "./resource-files.ts";
 
 export type ScriptCase = {
   source: string;
-  raw?: "script" | "module";
+  raw?: "script" | "module" | "eval-error";
   includes?: string[];
   strict?: boolean;
   async?: boolean;
@@ -117,6 +117,32 @@ export function rawCompletion(output: string) {
     throw Error("Unexpected output from raw Test262 program");
   }
   return "0";
+}
+
+// Indirect eval parses the exact input as a separate Script. Keep the
+// observer outside it so no prefix changes first-line HTML comment syntax.
+// Stderr can look identical for a thrown string and a real EvalError.
+export function rawEvalErrorProgram(source: string) {
+  return `const prototype = EvalError.prototype;
+    try {
+      (0, eval)(${JSON.stringify(source)});
+    } catch (error) {
+      if (!Error.isError(error) || Object.getPrototypeOf(error) !== prototype ||
+          typeof error.message !== "string") throw error;
+      print(JSON.stringify(error.message));
+      return;
+    }
+    throw Error("Raw script completed without EvalError");`;
+}
+
+// Require one message with the exact reference bytes. This also distinguishes
+// the guest's exception from an engine failure to evaluate unknown source.
+export function rawEvalErrorMessage(output: string) {
+  const value = JSON.parse(output);
+  if (typeof value !== "string" || output !== JSON.stringify(value) + "\n") {
+    throw Error("Invalid raw EvalError observation");
+  }
+  return value;
 }
 
 export function test262Count(output: string, async: boolean) {

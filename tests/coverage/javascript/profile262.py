@@ -55,6 +55,9 @@ def classify(name, source):
         if ('raw' in flags and not data['negative'] and not data['includes']
                 and 'async' not in flags):
             return {'raw': 'module' if module else 'script'}
+        if (flags == {'raw'} and not data['includes'] and
+                data['negative'] == {'phase': 'runtime', 'type': 'EvalError'}):
+            return {'raw': 'eval-error'}
         return 'Raw Script goal'
     negative = data['negative']
     # Evaluation negatives run with the pinned sta.js and assert.js. The

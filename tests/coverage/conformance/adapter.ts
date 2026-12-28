@@ -11,6 +11,8 @@ import { usesPage, webBindings } from "../../../src/platform/web/execution.ts";
 import {
   countedAssertions,
   rawCompletion,
+  rawEvalErrorMessage,
+  rawEvalErrorProgram,
   test262Count,
   scriptHarness,
   scriptBody,
@@ -227,6 +229,8 @@ export function runtimeAdapter({
     const file =
       entry ??
       path.join(scratch, upstream && item.raw !== "module" ? "case.js" : "case.mjs");
+    const rawNegative = item.raw === "eval-error";
+    let expectedMessage: string | undefined;
     let expected: string | undefined;
     let reference: string | undefined;
     const referenceErrors: string[] = [];
@@ -312,7 +316,12 @@ export function runtimeAdapter({
     for (const [name, executable, args, timeout] of engines) {
       try {
         const output = requireCommand(executable, args, input, timeout);
-        expected = item.raw ? rawCompletion(output) : output.replace(/\n$/, "");
+        if (rawNegative) {
+          expectedMessage = rawEvalErrorMessage(output);
+          expected = "1";
+        } else {
+          expected = item.raw ? rawCompletion(output) : output.replace(/\n$/, "");
+        }
         if (
           upstream &&
           (!/^(?:0|[1-9]\d*)$/.test(expected) || !Number.isSafeInteger(+expected))
@@ -356,12 +365,14 @@ export function runtimeAdapter({
         }
         throw new Test262Error("Module evaluation completed without an exception");
       }`
-      : item.raw
-        ? source
-        : includes
-          ? scriptProgram(item, scriptHarness(corpus.harness, includes, "ziran"))
-          : upstream
-            ? `"use strict";
+      : rawNegative
+        ? rawEvalErrorProgram(source)
+        : item.raw
+          ? source
+          : includes
+            ? scriptProgram(item, scriptHarness(corpus.harness, includes, "ziran"))
+            : upstream
+              ? `"use strict";
       ${host}
       let __checks = 0;
       const assert = {sameValue(a, b, message) {
@@ -369,13 +380,13 @@ export function runtimeAdapter({
         __checks++;
       }};
       ${source}\nprint(__checks);`
-            : source;
+              : source;
     const collectorImport = item.collector
       ? `import { __collectHeap } from ${JSON.stringify("./" + path.relative(path.dirname(file), path.join(import.meta.dirname, "collector.c")))};\n`
       : "";
     fs.writeFileSync(
       file,
-      item.raw
+      item.raw && !rawNegative
         ? body
         : `import { print, createRealm } from "ziran";\n` +
             collectorImport +
@@ -413,7 +424,16 @@ export function runtimeAdapter({
     function check(name: string, run: () => string) {
       try {
         const output = run();
-        let observed = item.raw ? rawCompletion(output) : output.replace(/\n$/, "");
+        let observed: string;
+        if (rawNegative) {
+          const message = rawEvalErrorMessage(output);
+          if (expectedMessage !== undefined && message !== expectedMessage) {
+            throw Error(`Unexpected EvalError message ${JSON.stringify(message)}`);
+          }
+          observed = "1";
+        } else {
+          observed = item.raw ? rawCompletion(output) : output.replace(/\n$/, "");
+        }
         if (upstream) {
           observed = test262Count(observed, !!item.async);
           assertions[name] = +observed;

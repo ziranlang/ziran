@@ -1,6 +1,7 @@
 // Run in a disposable process. The parent enforces wall time and output limits.
 import fs from "node:fs";
 import vm from "node:vm";
+import { types } from "node:util";
 import { resolveModule } from "./resolve-module.ts";
 import { runGraph } from "./modules.ts";
 import { counted, counter } from "./assertions.ts";
@@ -58,8 +59,26 @@ if (process.argv[2] === "resolve") {
       throw Error("Unexpected dependency in a raw Test262 module");
     });
     await unit.evaluate({ timeout: 1500 });
-  } else if (process.argv[3] === "script") {
-    new vm.Script(source).runInContext(context, { timeout: 1500 });
+  } else if (process.argv[3] === "script" || process.argv[3] === "eval-error") {
+    const script = new vm.Script(source);
+    const negative = process.argv[3] === "eval-error";
+    const prototype = negative && vm.runInContext("EvalError.prototype", context);
+    try {
+      script.runInContext(context, { timeout: 1500 });
+      if (negative) {
+        throw Error("Raw script completed without EvalError");
+      }
+    } catch (error) {
+      if (
+        !negative ||
+        !types.isNativeError(error) ||
+        Object.getPrototypeOf(error) !== prototype ||
+        typeof error.message !== "string"
+      ) {
+        throw error;
+      }
+      console.log(JSON.stringify(error.message));
+    }
   } else {
     throw Error("Unknown raw Test262 goal");
   }

@@ -4,7 +4,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import vm from "node:vm";
-import { scriptProgram } from "../conformance/scripts.ts";
+import {
+  rawEvalErrorMessage,
+  rawEvalErrorProgram,
+  scriptProgram
+} from "../conformance/scripts.ts";
 import { commands } from "./commands.ts";
 
 const root = path.resolve(import.meta.dirname, "../../..");
@@ -120,4 +124,31 @@ test("constructed functions bind non-strict receivers once before parameter defa
     print: (...values: unknown[]) => lines.push(values.join(" "))
   });
   assert.equal(run(body), lines.join("\n") + "\n");
+});
+
+test("raw Script exceptions require the actual EvalError and its reference message", () => {
+  const worker = path.resolve(import.meta.dirname, "../conformance/execute.ts");
+  const reference = (source: string) =>
+    requireCommand(process.execPath, [worker, "raw", "eval-error"], source);
+  for (const prefix of ["", "   ", "/* prior */ /* another */"]) {
+    const source = `${prefix}--> comment\nthrow new EvalError("ran");`;
+    const expected = rawEvalErrorMessage(reference(source));
+    assert.equal(expected, "ran");
+    assert.equal(rawEvalErrorMessage(run(rawEvalErrorProgram(source))), expected);
+  }
+  for (const source of [
+    `--> throw new EvalError("ran");`,
+    `throw new Error("EvalError: ran");`,
+    `throw "EvalError: ran";`,
+    `throw {name:"EvalError",message:"ran"};`,
+    `throw Object.create(EvalError.prototype);`,
+    `throw new SyntaxError("ran");`,
+    `let = ;`
+  ]) {
+    assert.throws(() => reference(source), source);
+    assert.throws(() => run(rawEvalErrorProgram(source)), source);
+  }
+  for (const output of ["", "1\n", '"ran"', '"ran"\n"ran"\n']) {
+    assert.throws(() => rawEvalErrorMessage(output));
+  }
 });

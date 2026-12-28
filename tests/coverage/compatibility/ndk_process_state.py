@@ -23,8 +23,11 @@ def parse(text):
 
 
 if __name__ == '__main__':
+    import os
     import sys
     from ndk_children import observe
     from ndk_libc_reference import verify
 
+    os.environ['ZIRAN_NDK_TEST'] = 'api35'
+    os.environ.pop('ZIRAN_NDK_ABSENT', None)
     observe(lambda: verify(sys.modules[__name__]))

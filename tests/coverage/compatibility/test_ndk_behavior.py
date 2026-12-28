@@ -427,6 +427,12 @@ int main(void) {
                           for label in checks.keys() - measured[name].keys()},
                          {('nice', 'increment worker only'), ('setpriority', 'lower priority by worker TID')})
 
+    def test_environ_requires_all_process_state_vector_checks(self):
+        import ndk_process_state
+        self.check_complete_probe('environ', 1, 9)
+        self.assertEqual(behavior.extra_program(environ=True).groups()['environ'],
+                         ndk_process_state.groups()['environ'])
+
     def test_prctl_preserves_all_thread_name_checks(self):
         import ndk_process_state
         self.check_complete_probe('prctl', 1, 9)

@@ -10,6 +10,16 @@ def declarations():
 
 
 def checks():
+    yield 'environ', 'inherited assignment shares its value with getenv', '''
+        char *value = getenv("ZIRAN_NDK_TEST");
+        int matches = 0;
+        for (char **p = environ; p && *p; ++p) {
+            if (!strncmp(*p, "ZIRAN_NDK_TEST=", sizeof "ZIRAN_NDK_TEST=" - 1)) {
+                ++matches;
+                ok = value == *p + sizeof "ZIRAN_NDK_TEST=" - 1 && !strcmp(value, "api35");
+            }
+        }
+        ok = ok && matches == 1 && !getenv("ZIRAN_NDK_ABSENT");'''
     yield 'environ', 'clear and repopulate a terminated vector', '''
         ok = !clearenv() && (!environ || !environ[0]) && !setenv("ZXA", "", 1) && single_entry("ZXA=");'''
     yield 'environ', 'replace owned storage without duplicating a key', '''

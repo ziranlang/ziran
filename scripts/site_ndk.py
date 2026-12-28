@@ -505,6 +505,10 @@ CAPTURES = {
     'codetables': (REPORT.with_name('android-ndk-codetables.json'), ndk_codetables, 'DEFLATE length and distance codes'),
     'deflate': (REPORT.with_name('android-ndk-deflate.json'), ndk_deflate, 'streaming compression and dictionaries'),
     'inflate': (REPORT.with_name('android-ndk-inflate.json'), ndk_inflate, 'incremental decompression and recovery'),
+    'assertions': (REPORT.with_name('android-ndk-assertions.json'), ndk_assertions, 'assertion failures'),
+    'logmask': (REPORT.with_name('android-ndk-logmask.json'), ndk_logmask, 'system log masks'),
+    'ifrelease': (REPORT.with_name('android-ndk-ifrelease.json'), ndk_ifrelease, 'interface list release'),
+    'ioctl': (REPORT.with_name('android-ndk-ioctl.json'), ndk_ioctl, 'terminal I/O requests'),
     'cxxabi': (REPORT.with_name('android-ndk-cxxabi.json'), ndk_cxxabi, 'system C++ ABI'),
     'volumes': (REPORT.with_name('android-ndk-volumes.json'), ndk_volumes, 'filesystem statistics'),
     'nodes': (REPORT.with_name('android-ndk-nodes.json'), ndk_nodes, 'named pipes and file nodes'),
@@ -519,8 +523,10 @@ CAPTURES = {
     'resstate': (REPORT.with_name('android-ndk-resstate.json'), ndk_resstate, 'offline resolver state'),
     'libstate': (REPORT.with_name('android-ndk-libstate.json'), ndk_libstate, 'character flags, standard streams and thread yields'),
     'messages': (REPORT.with_name('android-ndk-messages.json'), ndk_messages, 'System V message queues'),
-    'senders': (REPORT.with_name('android-ndk-senders.json'), ndk_senders, 'self-directed signals'),
-    'notify': (REPORT.with_name('android-ndk-notify.json'), ndk_notify, 'file change notifications'),
+    'sigdelivery': (REPORT.with_name('android-ndk-sigdelivery.json'), ndk_sigdelivery, 'thread and queued signals'),
+    'processkill': (REPORT.with_name('android-ndk-processkill.json'), ndk_processkill, 'process signals'),
+    'watchqueues': (REPORT.with_name('android-ndk-watchqueues.json'), ndk_watchqueues, 'file change queues'),
+    'watchadd': (REPORT.with_name('android-ndk-watchadd.json'), ndk_watchadd, 'file watch registration'),
     'metadata': (REPORT.with_name('android-ndk-metadata.json'), ndk_metadata, 'extended metadata and ownership'),
     'interfaces': (REPORT.with_name('android-ndk-interfaces.json'), ndk_interfaces, 'local network interfaces'),
     'ttypairs': (REPORT.with_name('android-ndk-ttypairs.json'), ndk_ttypairs, 'private terminal pairs'),
@@ -533,10 +539,12 @@ CAPTURES = {
     'numeric': (REPORT.with_name('android-ndk-numeric.json'), ndk_numeric, 'numeric address and service conversion'),
     'accounts': (REPORT.with_name('android-ndk-accounts.json'), ndk_accounts, 'Android user and group records'),
     'memfd': (REPORT.with_name('android-ndk-memfd.json'), ndk_memfd, 'anonymous files and seals'),
-    'sockets': (REPORT.with_name('android-ndk-sockets.json'), ndk_sockets, 'local sockets and message queues'),
+    'socketops': (REPORT.with_name('android-ndk-socketops.json'), ndk_socketops, 'local sockets and message queues'),
+    'listeners': (REPORT.with_name('android-ndk-listeners.json'), ndk_listeners, 'socket listen states'),
     'finalizers': (REPORT.with_name('android-ndk-finalizers.json'), ndk_finalizers, 'scoped finalization and immediate exit'),
     'environment': (REPORT.with_name('android-ndk-environment.json'), ndk_environment, 'process names and environment mutation'),
-    'pipes': (REPORT.with_name('android-ndk-pipes.json'), ndk_pipes, 'pipe transfers and advisory locks'),
+    'filelocks': (REPORT.with_name('android-ndk-filelocks.json'), ndk_filelocks, 'advisory file locks'),
+    'splices': (REPORT.with_name('android-ndk-splices.json'), ndk_splices, 'pipe transfers'),
     'timers': (REPORT.with_name('android-ndk-timers.json'), ndk_timers, 'timer descriptors and wakeups'),
     'memstreams': (REPORT.with_name('android-ndk-memstreams.json'), ndk_memstreams, 'memory, descriptor and cookie streams'),
     'sync': (REPORT.with_name('android-ndk-sync.json'), ndk_sync, 'single-thread synchronization'),
@@ -774,8 +782,13 @@ def content(report, scorecard):
             'three standard streams and check thread state across a yield.</p>'
             f'<p>System V queues on {measured["messages"]} check private messages, selection, '
             'capacity and payload copying. Bionic timings include namespace isolation.</p>'
-            f'<p>Signal sends on {measured["senders"]} check payload order, sender identity, '
-            'coalescing, ignore rules and synchronous handlers within one process.</p>'
+            f'<p>Thread and queued signals on {measured["sigdelivery"]} check payload order, sender identity, '
+            'coalescing, ignore rules and synchronous handlers within one process. '
+            f'Process signal checks on {measured["processkill"]} exercise kill against the calling process.</p>'
+            f'<p>Each assertion round on {measured["assertions"]} checks nine signal exits and one normal exit. '
+            f'Log mask checks on {measured["logmask"]} compare changes and queries. '
+            f'Interface list checks on {measured["ifrelease"]} release independent snapshots. '
+            f'Terminal requests on {measured["ioctl"]} exercise ioctl on private pseudoterminals.</p>'
             f'<p>System C++ checks on {measured["cxxabi"]} compare allocation, matching delete calls, '
             'the nothrow tag, pure virtual termination and initialization guards against the pinned Android libstdc++ archive.</p>'
             f'<p>Filesystem statistics on {measured["volumes"]} cover paths, open files after unlink, '
@@ -785,7 +798,8 @@ def content(report, scorecard):
             'data transfer, independent readers and writers, replacement and hangups. '
             f'File metadata on {measured["metadata"]} checks mapped ownership, mode changes, '
             'link and descriptor lookup, timestamps and invalid flags. '
-            f'File watches on {measured["notify"]} check queued names, moves and descriptor lifetimes.</p>'
+            f'File watch queues on {measured["watchqueues"]} check names, moves and descriptor lifetimes. '
+            f'Watch registration on {measured["watchadd"]} covers mask changes and duplicate watches.</p>'
             f'<p>Local interface checks on {measured["interfaces"]} compare loopback names, addresses, masks '
             'and Android network database lookups without network traffic.</p>'
             f'<p>Private pseudoterminals on {measured["ttypairs"]} check names, modes, input queues and window sizes. '
@@ -810,18 +824,19 @@ def content(report, scorecard):
             'storage groups, enumeration and reentrant lookups with caller-owned buffers. '
             'Vendor account files are outside the measured scope.</p>'
             f'<p>Anonymous file checks on {measured["memfd"]} verify inode lifetime and seal enforcement. '
-            f'Local socket checks on {measured["sockets"]} use unnamed pairs and abstract Unix addresses. '
-            'They exercise streams, packets, message vectors, readiness and shutdown within a process.</p>'
+            f'Local socket checks on {measured["socketops"]} use unnamed pairs and abstract Unix addresses. '
+            'They exercise streams, packets, message vectors, readiness and shutdown within a process. '
+            f'Listener checks on {measured["listeners"]} include datagram rejection.</p>'
             f'<p>Finalizer checks on {measured["finalizers"]} compare callback order, reentrant registration, '
             'per-library selection and immediate exit. '
             f'Environment checks on {measured["environment"]} cover program names, copied and borrowed '
             'assignments, replacement and removal within one process.</p>'
-            '<p>On the Moto, the pipe program failed three invalid flag checks, the socket program '
-            'failed the datagram listen check and the anonymous file program failed four seal and '
-            'execution checks. All 30 ARMv7 entries in those programs remain unverified.</p>'
-            f'<p>Pipe and lock checks on {measured["pipes"]} compare transferred bytes, offsets, '
-            'descriptor sharing and lock release within one process. They do not measure kernel '
-            'page pinning or lock contention between processes. '
+            '<p>The Moto disagreed on invalid flags for splice, tee and vmsplice, datagram listen, '
+            'watch registration with IN_MASK_CREATE, kill and anonymous file seals and execution. '
+            'These seven exports remain unverified on ARMv7.</p>'
+            f'<p>File locks on {measured["filelocks"]} check descriptor sharing and lock release. '
+            f'Pipe transfers on {measured["splices"]} compare bytes and offsets within one process. '
+            'These checks exclude kernel page pinning and lock contention between processes. '
             f'Timer checks on {measured["timers"]} include periodic overruns, disarming and '
             'wakeups through poll, select and epoll. The timings include the waits.</p>'
             f'<p>Stream checks on {measured["memstreams"]} exercise fixed and growing buffers, '

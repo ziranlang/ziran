@@ -120,17 +120,18 @@ int scene3d_is_camera(int kind) {
   return kind == Scene3dPerspectiveCamera || kind == Scene3dOrthographicCamera;
 }
 
-int scene3d_has_provider_image(const Scene3dNode *node) {
+int scene3d_images_valid(const Scene3dNode *node, int (*valid)(const AppImage *)) {
   const Scene3dMaterial *material = &node->material;
-  if (material->has_map && material->map.load) {
-    return 1;
+  if (material->has_map && !valid(&material->map)) {
+    return 0;
   }
   for (size_t i = 0; i < material->uniform_count; i++) {
-    if (material->uniforms[i].image.load) {
-      return 1;
+    const Scene3dUniform *uniform = &material->uniforms[i];
+    if (uniform->type == Scene3dUniformTexture && !valid(&uniform->image)) {
+      return 0;
     }
   }
-  return 0;
+  return 1;
 }
 
 int scene3d_is_root(const Scene3dNode *node) {

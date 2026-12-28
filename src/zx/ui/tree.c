@@ -1182,6 +1182,18 @@ static void node_room(Bundle *b, int count) {
   }
 }
 
+/* Live image handles in 2D elements, maps and shader uniforms are resolved
+ * again on paint. Only carry them over while their provider is unchanged. */
+static int same_provider(const AppImage *image) {
+  if (!image->load) {
+    return 1;
+  }
+  const ZxImageProvider *provider =
+      zx_image_provider_for(zx_ui.runtime, -image->resource);
+  return !prior_age && provider && provider->load == image->load &&
+         provider->host == image->source && provider->result == image->result;
+}
+
 static int restore_region(ZxValue token, Node *parent, int drawn) {
   const unsigned pointer =
       CSS_HOVER | CSS_ACTIVE | CSS_FOCUS | CSS_FOCUS_VISIBLE | CSS_FOCUS_WITHIN;
@@ -1226,18 +1238,9 @@ static int restore_region(ZxValue token, Node *parent, int drawn) {
     const Node *node = &prior_nodes[i - offset];
     /* An inner region may already have moved independently. Never transfer
      * its allocations twice. Dynamic textures can also change on a frame. */
-    if (transferred[i - offset] ||
-        (node->scene3d && scene3d_has_provider_image(node->scene3d))) {
+    if (transferred[i - offset] || !same_provider(&node->image) ||
+        (node->scene3d && !scene3d_images_valid(node->scene3d, same_provider))) {
       return 0;
-    }
-    if (node->image.load) {
-      const ZxImageProvider *provider =
-          zx_image_provider_for(zx_ui.runtime, -node->image.resource);
-      if (prior_age || !provider || provider->load != node->image.load ||
-          provider->host != node->image.source ||
-          provider->result != node->image.result) {
-        return 0;
-      }
     }
     if ((node->control_state & pointer) != zx_ui.pointer.state[i] ||
         (restyle &&

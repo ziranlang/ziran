@@ -112,7 +112,8 @@ function pageRuntime(root: string) {
         `
       import { decode } from "./src/zx/format.ts";
       import { Runtime } from "./src/platform/web/runtime.ts";
-      globalThis.runImage = async (bytes, asyncTest) => {
+      import { prepareNatives } from "./src/platform/web/native.ts";
+      globalThis.runImage = async (bytes, asyncTest, engine) => {
         let output = "", complete;
         const finished = asyncTest && new Promise(resolve => { complete = resolve; });
         const runtime = new Runtime(decode(bytes), {
@@ -123,6 +124,22 @@ function pageRuntime(root: string) {
             }
           }
         });
+        if (engine) {
+          // Keep the C engine and give its frame requests a real browser clock.
+          const url = URL.createObjectURL(new Blob([engine.source], {type: "text/javascript"}));
+          try {
+            const factory = (await import(url)).default;
+            const natives = await prepareNatives(
+              options => factory({...options, wasmBinary: engine.binary, locateFile: () => url}),
+              () => runtime, bytes
+            );
+            runtime.native = natives.native;
+            await natives.start();
+            return output;
+          } finally {
+            URL.revokeObjectURL(url);
+          }
+        }
         const detach = runtime.attachDocument();
         let timer, failed;
         try {
@@ -269,7 +286,14 @@ const engines = new Map<string, Engine>();
 export function webArguments(
   image: string,
   worker: string[],
-  engine: { worker: string; module: string; whole: string[]; nativeBindings?: string[] }
+  engine: {
+    worker: string;
+    module: string;
+    wasm?: string;
+    whole: string[];
+    nativeBindings?: string[];
+  },
+  pageHost = false
 ) {
   const program = decode(fs.readFileSync(image));
   const bindings = webBindings(program);
@@ -280,6 +304,21 @@ export function webArguments(
   const module = whole.length
     ? cutEngine(image, program, bindings, whole)
     : engine.module;
+  // The document timer builtin also serves pages with no DOM imports. Node
+  // can run ordinary timers, but the display must supply animation frames.
+  if (
+    pageHost &&
+    bindings.builtins.has(56) &&
+    program.strings.includes("requestAnimationFrame")
+  ) {
+    const wasm = whole.length
+      ? path.join(path.dirname(module), "native-module.wasm")
+      : engine.wasm;
+    if (!wasm) {
+      throw Error("Missing WebAssembly engine for browser animation frames");
+    }
+    return [...worker, image, "--web-engine", module, wasm];
+  }
   return [engine.worker, image, module];
 }
 

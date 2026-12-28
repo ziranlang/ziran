@@ -13,7 +13,20 @@ declare const __ZIRAN_PAGE_RUNTIME__: string | undefined;
 
 const bytes = fs.readFileSync(process.argv[2]);
 const image = decode(bytes);
-if (typeof __ZIRAN_PAGE_RUNTIME__ === "string" && usesPage(webBindings(image))) {
+const engine =
+  process.argv[3] === "--web-engine"
+    ? {
+        source: fs.readFileSync(process.argv[4], "utf8"),
+        binary: new Uint8Array(fs.readFileSync(process.argv[5]))
+      }
+    : undefined;
+if (engine && typeof __ZIRAN_PAGE_RUNTIME__ !== "string") {
+  throw Error("The browser runtime was not captured for this engine");
+}
+if (
+  typeof __ZIRAN_PAGE_RUNTIME__ === "string" &&
+  (engine || usesPage(webBindings(image)))
+) {
   const { chromium } = createRequire(path.resolve("package.json"))("playwright-core");
   // Keep the Linux singleton socket below the Unix path limit, even
   // when a managed test directory has a long absolute path.
@@ -35,12 +48,20 @@ if (typeof __ZIRAN_PAGE_RUNTIME__ === "string" && usesPage(webBindings(image))) 
     );
     process.stdout.write(
       await page.evaluate(
-        ({ input, asyncTest }: { input: Uint8Array; asyncTest: boolean }) =>
-          (globalThis as any).runImage(input, asyncTest),
+        ({
+          input,
+          asyncTest,
+          wasm
+        }: {
+          input: Uint8Array;
+          asyncTest: boolean;
+          wasm: typeof engine;
+        }) => (globalThis as any).runImage(input, asyncTest, wasm),
         {
           // A typed array travels as one binary payload. Serializing an object
           // per byte exhausts the worker heap on larger Test262 images.
           input: new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength),
+          wasm: engine,
           asyncTest: process.argv[3] === "--test262-async"
         }
       )

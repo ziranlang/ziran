@@ -58,7 +58,9 @@ export async function runPrograms(
               .filter((_, i) => i % count === index)
               .map(({ id, feature, tsx }) => ({ id, feature, tsx }));
             const task = new Worker(new URL(import.meta.url), {
-              env,
+              // Native programs run in per-worker subdirectories. Dynamic scripts
+              // must use the same captured compiler as the initial page image.
+              env: { ...env, BUILD_DIR: path.dirname(artifacts.compiler) },
               workerData: {
                 ...artifacts,
                 output: path.join(artifacts.directory, `${prefix}-${index}`),
@@ -210,10 +212,10 @@ if (!isMainThread) {
     }
     observe("zx", () => requireCommand(runner, [image]).replace(/\n$/, ""));
     observe("portable", () =>
-      requireCommand(process.execPath, webArguments(image, [worker], engine)).replace(
-        /\n$/,
-        ""
-      )
+      requireCommand(
+        process.execPath,
+        webArguments(image, [worker], engine, true)
+      ).replace(/\n$/, "")
     );
     observe("native", () => requireCommand(native(image), []).replace(/\n$/, ""));
     parentPort!.postMessage({

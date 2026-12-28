@@ -11,7 +11,7 @@ import {
   webBindings
 } from "../../../src/platform/web/execution.ts";
 import { scriptProgram, test262Count } from "../conformance/scripts.ts";
-import { freezeWorker } from "../freeze.ts";
+import { freezeWorker, webArguments } from "../freeze.ts";
 
 test("large page images report the count from a delayed Test262 completion", () => {
   const root = path.resolve(import.meta.dirname, "../../..");
@@ -107,5 +107,36 @@ export async function main(){
     }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("frame timers keep the Wasm engine and receive a browser clock", (t) => {
+  const root = path.resolve(import.meta.dirname, "../../..");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "frame-engine-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const source = path.join(dir, "clock.js"),
+    image = path.join(dir, "clock.zx");
+  const engine = {
+    worker: "node",
+    module: "engine.mjs",
+    wasm: "engine.wasm",
+    whole: []
+  };
+  for (const name of ["requestAnimationFrame", "setTimeout"]) {
+    fs.writeFileSync(
+      source,
+      `import {print} from 'ziran';export function main(){${name}(()=>print('done'));}`
+    );
+    execFileSync(
+      path.join(root, "build/ziran-compile"),
+      ["source", source, "-o", image],
+      { cwd: root, env: { ...process.env, ZIRAN_ROOT: root } }
+    );
+    assert.deepEqual(
+      webArguments(image, ["page"], engine, true),
+      name === "requestAnimationFrame"
+        ? ["page", image, "--web-engine", engine.module, engine.wasm]
+        : [engine.worker, image, engine.module]
+    );
   }
 });

@@ -122,7 +122,7 @@ export function messaging(p: Probes) {
       true
     );
   }
-  const broken = make(`throw new Error('worker');`);
+  const broken = make(`throw new Error('exception-from-inside');`);
   for (const key of ["onerror", "addEventListener", "removeEventListener", "error"]) {
     const name =
       key === "error" ? "AbstractWorkerEventMap.error" : `AbstractWorker.${key}`;
@@ -136,7 +136,7 @@ export function messaging(p: Probes) {
     run(
       name,
       broken +
-        `let n=0;const count=()=>n++;${count}const e=await new Promise<ErrorEvent>(resolve=>{const handle=(event:ErrorEvent)=>{event.preventDefault();resolve(event);};${listen}});print(e.type,e.target===w,e instanceof ErrorEvent,e.defaultPrevented,n);${finish}`,
+        `let n=0;const count=()=>n++;${count}const e=await new Promise<ErrorEvent>(resolve=>{const handle=(event:ErrorEvent)=>{event.preventDefault();resolve(event);};${listen}});print(e.type,e.target===w,e instanceof ErrorEvent,e.defaultPrevented,n,e.message.includes('exception-from-inside'));${finish}`,
       true
     );
   }

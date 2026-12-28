@@ -286,6 +286,12 @@ static ZxValue collect_table_rows(ZxRuntime *r, Node *table) {
 static ZxValue collect(ZxRuntime *r, Node *owner, CollectionKind kind,
                        const char *name) {
   Node *root = kind == FORM_ELEMENTS || kind == LABELS ? tree_root(owner) : owner;
+  /* A live labels list searches the document or shadow tree. A detached
+   * subtree has no labels in that scope until it is inserted. */
+  if (kind == LABELS && root->html.type != HTML_DOCUMENT &&
+      root->shadow_host.type != ZX_USERDATA) {
+    return zx_array(r, NULL, 0);
+  }
   int single = kind == SELECTED_OPTIONS && !attribute(owner, "multiple");
   Node *selected = single ? single_selection(owner) : NULL;
   if (kind == ROWS && element_in(owner, "table")) {
@@ -633,6 +639,9 @@ static ZxValue form_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     for (size_t i = 0; i < controls.heap->length; i++) {
       Node *item = unwrap(controls.heap->items[i]);
       if (op == FORM_RESET) {
+        if (element_in(item, "output") && item->value.type != ZX_VOID) {
+          replace_content(r, item, item->value, 0);
+        }
         item->value = zx_void();
         item->checked = zx_void();
         if (element_in(item, "select")) {
@@ -668,6 +677,80 @@ static ZxValue form_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     focus_node(r, node, 1);
   }
   return zx_boolean(valid);
+}
+
+/* Meter and progress attributes consume a decimal prefix. This differs from
+ * the strict value syntax of an input of type number. */
+static double gauge_number(Node *node, const char *key, double missing) {
+  const char *s = attribute(node, key);
+  if (!s) {
+    return missing;
+  }
+  s += strspn(s, " \t\r\n\f");
+  const char *digits = s + (*s == '-' || *s == '+');
+  if (*digits == '0' && (digits[1] == 'x' || digits[1] == 'X')) {
+    return 0;
+  }
+  if (!isdigit((unsigned char)*digits) && *digits != '.') {
+    return missing;
+  }
+  char *end;
+  double value = ascii_strtod(s, &end);
+  return end != s && isfinite(value) ? value : missing;
+}
+
+static int gauge_property(Node *node, const char *name) {
+  return (element_in(node, "meter") &&
+          token_in("value min max low high optimum", name)) ||
+         (element_in(node, "progress") && token_in("value max", name));
+}
+
+static ZxValue gauge_value(Node *node, const char *name) {
+  int progress = element_in(node, "progress");
+  double min = progress ? 0 : gauge_number(node, "min", 0);
+  double max = fmax(min, gauge_number(node, "max", 1));
+  if (progress && max <= 0) {
+    max = 1;
+  }
+  if (!strcmp(name, "min")) {
+    return zx_number(min);
+  }
+  if (!strcmp(name, "max")) {
+    return zx_number(max);
+  }
+  if (!strcmp(name, "position")) {
+    if (!attribute(node, "value")) {
+      return zx_number(-1);
+    }
+    return zx_number(fmax(0, fmin(max, gauge_number(node, "value", 0))) / max);
+  }
+  double initial = 0;
+  if (!strcmp(name, "low")) {
+    initial = min;
+  }
+  if (!strcmp(name, "high")) {
+    initial = max;
+    min = fmax(min, fmin(max, gauge_number(node, "low", min)));
+  }
+  if (!strcmp(name, "optimum")) {
+    initial = min / 2 + max / 2;
+  }
+  return zx_number(fmax(min, fmin(max, gauge_number(node, name, initial))));
+}
+
+/* Output text follows its children until the first assignment to value.
+ * Its saved default then remains independent of all child mutations. */
+static void set_output(ZxRuntime *r, Node *node, const char *name, ZxValue value) {
+  ZxValue text = zx_text(r, value);
+  if (!strcmp(name, "value")) {
+    if (node->value.type == ZX_VOID) {
+      node->value = text_content(r, node);
+    }
+  } else if (node->value.type != ZX_VOID) {
+    node->value = text;
+    return;
+  }
+  replace_content(r, node, text, 0);
 }
 
 static ZxValue read_control(ZxRuntime *r, Node *node, const char *name) {
@@ -768,13 +851,14 @@ static ZxValue read_control(ZxRuntime *r, Node *node, const char *name) {
     free(text);
     return zx_number(number);
   }
-  if (!strcmp(name, "value") && element_in(node, "meter progress")) {
-    double min = element_in(node, "meter") ? number_attr(node, "min", 0) : 0;
-    double max = number_attr(node, "max", 1);
-    if (element_in(node, "progress") && max <= 0) {
-      max = 1;
-    }
-    return zx_number(fmax(min, fmin(max, number_attr(node, "value", 0))));
+  if (gauge_property(node, name) ||
+      (element_in(node, "progress") && !strcmp(name, "position"))) {
+    return gauge_value(node, name);
+  }
+  if (element_in(node, "output") && token_in("value defaultValue", name)) {
+    return !strcmp(name, "defaultValue") && node->value.type != ZX_VOID
+               ? node->value
+               : text_content(r, node);
   }
   int form = element_in(node, "form");
   if (form || listed(node)) {

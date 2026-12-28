@@ -1464,6 +1464,20 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (!strcmp(name, "innerHTML")) {
       update_images(r, node);
     }
+  } else if (gauge_property(node, name)) {
+    double value = webidl_number(r, args[2]).number;
+    if (!isfinite(value)) {
+      dom_exception(r, "TypeError", "Expected a finite value");
+    }
+    if (element_in(node, "progress")) {
+      if (!strcmp(name, "max") && value <= 0) {
+        return zx_void();
+      }
+      value = fmax(value, 0);
+    }
+    write_attribute(r, node, name, zx_text(r, zx_number(value)), 0);
+  } else if (element_in(node, "output") && token_in("value defaultValue", name)) {
+    set_output(r, node, name, args[2]);
   } else if (!strcmp(name, "value") && element_in(node, "input textarea")) {
     ZxValue previous = control_value(r, node);
     set_control_value(r, node, args[2]);

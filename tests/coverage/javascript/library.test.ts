@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8479);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8494);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -379,5 +379,25 @@ test("XPath evaluators compile and reuse expressions against the browser referen
     "XPathExpression",
     "XPathExpression.prototype",
     "XPathExpression.evaluate"
+  ]);
+});
+
+test("meter, progress, output and area collections select live DOM checks", () => {
+  checkBrowserSelection([
+    "HTMLMeterElement.min",
+    "HTMLMeterElement.max",
+    "HTMLMeterElement.value",
+    "HTMLMeterElement.low",
+    "HTMLMeterElement.high",
+    "HTMLMeterElement.optimum",
+    "HTMLProgressElement.max",
+    "HTMLProgressElement.value",
+    "HTMLProgressElement.position",
+    "HTMLMeterElement.labels",
+    "HTMLProgressElement.labels",
+    "HTMLOutputElement.value",
+    "HTMLOutputElement.defaultValue",
+    "HTMLOutputElement.htmlFor",
+    "HTMLMapElement.areas"
   ]);
 });

@@ -27,7 +27,7 @@ import { svg } from "./svg-values.ts";
 import { svgFilters } from "./svg-filters.ts";
 import { stylesheet } from "./stylesheet.ts";
 import { selections } from "./selection.ts";
-import { forms } from "./forms.ts";
+import { formRanges, forms } from "./forms.ts";
 import { trees } from "./trees.ts";
 import { xml, xpath, xpathEvaluators, xpathNodes } from "./xml.ts";
 import { listeners } from "./listeners.ts";
@@ -86,6 +86,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   domLists(probes);
   xpathNodes(probes);
   xpathEvaluators(probes);
+  formRanges(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

@@ -1,3 +1,4 @@
+import { browserProbes } from "./browser.ts";
 import type { Probes } from "../typescript/probes.ts";
 
 export function forms(p: Probes) {
@@ -211,4 +212,42 @@ export function forms(p: Probes) {
     typeMismatch:
       'e.type="email";e.value="invalid";print(e.validity.typeMismatch);e.value="user@waozi.xyz";print(e.validity.typeMismatch);'
   });
+}
+
+export function formRanges(p: Probes) {
+  const { run, group } = browserProbes(p);
+  const meter = `const m=document.createElement('meter');`;
+  const progress = `const p=document.createElement('progress');`;
+  const output = `const f=document.createElement('form');const o=document.createElement('output');f.append(o);o.textContent='initial';`;
+  group("HTMLMeterElement", meter, {
+    min: `print(m.min,m.max);m.min=4;print(m.min,m.max,m.value,m.getAttribute('min'));m.setAttribute('min','bad');print(m.min);`,
+    max: `m.min=-4;m.max=-6;print(m.max,m.getAttribute('max'));m.max=2.5;print(m.max);try{m.max=Infinity;}catch(e){print((e as Error).name);}print(m.max);`,
+    value: `print(m.value);m.min=-4;m.max=6;m.value=9;print(m.value,m.getAttribute('value'));m.value=-5;print(m.value);m.setAttribute('value','2.25');print(m.value);for(const v of [' 1.5','+2','4px','0x2','1.2e+1','3e','0.75 ']){m.setAttribute('value',v);print(m.value);}`,
+    low: `m.min=2;m.max=8;print(m.low);m.low=10;print(m.low,m.getAttribute('low'));m.low=-3;print(m.low);`,
+    high: `m.max=10;m.low=4;print(m.high);m.high=2;print(m.high,m.getAttribute('high'));m.high=12;print(m.high);`,
+    optimum: `m.min=-2;m.max=6;print(m.optimum);m.optimum=15;print(m.optimum,m.getAttribute('optimum'));m.optimum=-8;print(m.optimum);m.removeAttribute('optimum');print(m.optimum);`
+  });
+  group("HTMLProgressElement", progress, {
+    max: `print(p.max);p.max=8;p.max=0;print(p.max,p.getAttribute('max'));p.setAttribute('max','-10');print(p.max);p.max=2.5;print(p.max);`,
+    value: `print(p.value,p.hasAttribute('value'));p.value=2;print(p.value,p.getAttribute('value'));p.value=-3;print(p.value,p.getAttribute('value'));try{p.value=NaN;}catch(e){print((e as Error).name);}`,
+    position: `print(p.position);p.max=8;p.value=2;print(p.position);p.value=18;print(p.position);p.removeAttribute('value');print(p.position);p.setAttribute('value','bad');print(p.position);`
+  });
+  for (const [name, tag] of [
+    ["HTMLMeterElement", "meter"],
+    ["HTMLProgressElement", "progress"]
+  ]) {
+    run(
+      name + ".labels",
+      `const e=document.createElement('${tag}');const labels=e.labels;const wrapper=document.createElement('label');wrapper.append(e);print(labels.length,labels[0]===wrapper,e.labels===labels);const form=document.createElement('form');form.append(wrapper);print(labels.length,labels[0]===wrapper);document.body.append(form);print(labels.length,labels[0]===wrapper);e.remove();print(labels.length);`
+    );
+  }
+  group("HTMLOutputElement", output, {
+    value: `print(o.value);o.value='changed';print(o.textContent,o.defaultValue,o.hasAttribute('value'));o.textContent='other';print(o.value,o.defaultValue);f.reset();print(o.value,o.defaultValue);`,
+    defaultValue: `print(o.defaultValue);o.defaultValue='default';print(o.value,o.textContent);o.value='live';o.defaultValue='reset';print(o.value,o.defaultValue);f.reset();print(o.value,o.defaultValue);o.textContent='next';print(o.defaultValue);`,
+    htmlFor: `const l=o.htmlFor;o.setAttribute('for','a b a');print(l===o.htmlFor,l.length,l[1]);l.remove('a');print(o.getAttribute('for'));`
+  });
+  run(
+    "HTMLMapElement.areas",
+    `const m=document.createElement('map');const list=m.areas;const a=document.createElement('area');m.append(a);print(list===m.areas,list.length,list[0]===a);a.remove();print(list.length);`
+  );
 }

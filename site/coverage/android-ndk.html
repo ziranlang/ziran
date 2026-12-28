@@ -183,7 +183,7 @@
               aria-labelledby="android-ndk-diagram-title"
             >
               <title id="android-ndk-diagram-title">
-                Android NDK · 5,034 passed, 0 failing, 13,419 untested
+                Android NDK · 5,048 passed, 0 failing, 13,405 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -191,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="75.41865 276.46015"
+                stroke-dasharray="75.62840 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -200,16 +200,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-75.41865"
+                stroke-dashoffset="-75.62840"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">27.3%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">27.4%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android NDK">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  >5,034</strong
+                  >5,048</strong
                 >
               </li>
               <li>
@@ -217,7 +217,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >13,419</strong
+                  >13,405</strong
                 >
               </li>
             </ul>
@@ -407,9 +407,18 @@
           namespace isolation.
         </p>
         <p>
-          Signal sends on i686-linux-android, x86_64-linux-android check payload order,
-          sender identity, coalescing, ignore rules and synchronous handlers within one
-          process.
+          Thread and queued signals on i686-linux-android, x86_64-linux-android check
+          payload order, sender identity, coalescing, ignore rules and synchronous
+          handlers within one process. Process signal checks on i686-linux-android,
+          x86_64-linux-android exercise kill against the calling process.
+        </p>
+        <p>
+          Each assertion round on i686-linux-android, x86_64-linux-android checks nine
+          signal exits and one normal exit. Log mask checks on i686-linux-android,
+          x86_64-linux-android compare changes and queries. Interface list checks on
+          i686-linux-android, x86_64-linux-android release independent snapshots.
+          Terminal requests on i686-linux-android, x86_64-linux-android exercise ioctl
+          on private pseudoterminals.
         </p>
         <p>
           System C++ checks on i686-linux-android, x86_64-linux-android compare
@@ -428,9 +437,10 @@
           descriptor-relative creation, named pipe data transfer, independent readers
           and writers, replacement and hangups. File metadata on i686-linux-android,
           x86_64-linux-android checks mapped ownership, mode changes, link and
-          descriptor lookup, timestamps and invalid flags. File watches on
-          i686-linux-android, x86_64-linux-android check queued names, moves and
-          descriptor lifetimes.
+          descriptor lookup, timestamps and invalid flags. File watch queues on
+          i686-linux-android, x86_64-linux-android check names, moves and descriptor
+          lifetimes. Watch registration on i686-linux-android, x86_64-linux-android
+          covers mask changes and duplicate watches.
         </p>
         <p>
           Local interface checks on i686-linux-android, x86_64-linux-android,
@@ -490,7 +500,8 @@
           lifetime and seal enforcement. Local socket checks on i686-linux-android,
           x86_64-linux-android use unnamed pairs and abstract Unix addresses. They
           exercise streams, packets, message vectors, readiness and shutdown within a
-          process.
+          process. Listener checks on i686-linux-android, x86_64-linux-android include
+          datagram rejection.
         </p>
         <p>
           Finalizer checks on i686-linux-android, x86_64-linux-android,
@@ -501,16 +512,16 @@
           process.
         </p>
         <p>
-          On the Moto, the pipe program failed three invalid flag checks, the socket
-          program failed the datagram listen check and the anonymous file program failed
-          four seal and execution checks. All 30 ARMv7 entries in those programs remain
-          unverified.
+          The Moto disagreed on invalid flags for splice, tee and vmsplice, datagram
+          listen, watch registration with IN_MASK_CREATE, kill and anonymous file seals
+          and execution. These seven exports remain unverified on ARMv7.
         </p>
         <p>
-          Pipe and lock checks on i686-linux-android, x86_64-linux-android compare
-          transferred bytes, offsets, descriptor sharing and lock release within one
-          process. They do not measure kernel page pinning or lock contention between
-          processes. Timer checks on i686-linux-android, x86_64-linux-android,
+          File locks on i686-linux-android, x86_64-linux-android check descriptor
+          sharing and lock release. Pipe transfers on i686-linux-android,
+          x86_64-linux-android compare bytes and offsets within one process. These
+          checks exclude kernel page pinning and lock contention between processes.
+          Timer checks on i686-linux-android, x86_64-linux-android,
           arm-linux-androideabi include periodic overruns, disarming and wakeups through
           poll, select and epoll. The timings include the waits.
         </p>
@@ -641,15 +652,15 @@
               </tr>
               <tr>
                 <th scope="row">i686-linux-android</th>
-                <td>1,646</td>
+                <td>1,653</td>
                 <td>0</td>
-                <td>2,991</td>
+                <td>2,984</td>
               </tr>
               <tr>
                 <th scope="row">x86_64-linux-android</th>
-                <td>1,633</td>
+                <td>1,640</td>
                 <td>0</td>
-                <td>2,943</td>
+                <td>2,936</td>
               </tr>
             </tbody>
           </table>
@@ -1000,6 +1011,42 @@
                 <td>62.907</td>
               </tr>
               <tr>
+                <th scope="row">Assertion failures</th>
+                <td>18</td>
+                <td>3.979</td>
+                <td>3.373</td>
+                <td>13.992</td>
+                <td>11.964</td>
+                <td>Untested</td>
+              </tr>
+              <tr>
+                <th scope="row">System log masks</th>
+                <td>32</td>
+                <td>0.263</td>
+                <td>0.327</td>
+                <td>0.834</td>
+                <td>0.568</td>
+                <td>Untested</td>
+              </tr>
+              <tr>
+                <th scope="row">Interface list release</th>
+                <td>32</td>
+                <td>1.765</td>
+                <td>1.845</td>
+                <td>2.935</td>
+                <td>2.391</td>
+                <td>Untested</td>
+              </tr>
+              <tr>
+                <th scope="row">Terminal I/O requests</th>
+                <td>62</td>
+                <td>0.696</td>
+                <td>0.874</td>
+                <td>4.655</td>
+                <td>3.282</td>
+                <td>Untested</td>
+              </tr>
+              <tr>
                 <th scope="row">System C++ ABI</th>
                 <td>122</td>
                 <td>1.479</td>
@@ -1126,21 +1173,39 @@
                 <td>Untested</td>
               </tr>
               <tr>
-                <th scope="row">Self-directed signals</th>
-                <td>74</td>
-                <td>1.584</td>
-                <td>1.559</td>
-                <td>4.954</td>
-                <td>3.933</td>
+                <th scope="row">Thread and queued signals</th>
+                <td>60</td>
+                <td>0.418</td>
+                <td>0.367</td>
+                <td>3.251</td>
+                <td>2.518</td>
                 <td>Untested</td>
               </tr>
               <tr>
-                <th scope="row">File change notifications</th>
-                <td>90</td>
-                <td>161.279</td>
-                <td>149.128</td>
-                <td>7.445</td>
-                <td>6.148</td>
+                <th scope="row">Process signals</th>
+                <td>14</td>
+                <td>0.356</td>
+                <td>0.324</td>
+                <td>2.030</td>
+                <td>1.739</td>
+                <td>Untested</td>
+              </tr>
+              <tr>
+                <th scope="row">File change queues</th>
+                <td>34</td>
+                <td>40.679</td>
+                <td>40.912</td>
+                <td>3.255</td>
+                <td>2.397</td>
+                <td>Untested</td>
+              </tr>
+              <tr>
+                <th scope="row">File watch registration</th>
+                <td>56</td>
+                <td>80.440</td>
+                <td>88.055</td>
+                <td>4.861</td>
+                <td>2.817</td>
                 <td>Untested</td>
               </tr>
               <tr>
@@ -1253,11 +1318,20 @@
               </tr>
               <tr>
                 <th scope="row">Local sockets and message queues</th>
-                <td>262</td>
-                <td>1.697</td>
-                <td>1.659</td>
-                <td>8.180</td>
-                <td>4.449</td>
+                <td>256</td>
+                <td>0.759</td>
+                <td>0.825</td>
+                <td>8.238</td>
+                <td>4.031</td>
+                <td>Untested</td>
+              </tr>
+              <tr>
+                <th scope="row">Socket listen states</th>
+                <td>6</td>
+                <td>0.344</td>
+                <td>0.386</td>
+                <td>1.516</td>
+                <td>1.345</td>
                 <td>Untested</td>
               </tr>
               <tr>
@@ -1279,12 +1353,21 @@
                 <td>60.126</td>
               </tr>
               <tr>
-                <th scope="row">Pipe transfers and advisory locks</th>
-                <td>162</td>
-                <td>2.434</td>
-                <td>1.860</td>
-                <td>7.125</td>
-                <td>4.196</td>
+                <th scope="row">Advisory file locks</th>
+                <td>54</td>
+                <td>0.543</td>
+                <td>0.525</td>
+                <td>2.855</td>
+                <td>1.919</td>
+                <td>Untested</td>
+              </tr>
+              <tr>
+                <th scope="row">Pipe transfers</th>
+                <td>108</td>
+                <td>1.936</td>
+                <td>1.666</td>
+                <td>5.349</td>
+                <td>3.237</td>
                 <td>Untested</td>
               </tr>
               <tr>
@@ -16817,6 +16900,32 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:__assert2@@LIBC</th>
+                <td>
+                  SIGABRT with diagnostic &#x27;module.c:42: check(int): assertion
+                  &quot;x &gt; 0&quot; failed\n&#x27; · SIGABRT with diagnostic
+                  &#x27;f:-9: : assertion &quot;&quot; failed\n&#x27; · SIGABRT with
+                  diagnostic &#x27;a:b:1: f %s: assertion &quot;é != 0&quot;
+                  failed\n&#x27; · SIGABRT with diagnostic &#x27;path/worker.c:100:
+                  worker: assertion &quot;first\nsecond&quot; failed\n&#x27;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:__assert@@LIBC</th>
+                <td>
+                  SIGABRT with diagnostic &#x27;module.c:31: assertion &quot;count % 2
+                  == 1&quot; failed\n&#x27; · SIGABRT with diagnostic
+                  &#x27;nested/file.cc:0: assertion &quot;&quot;ready&quot;&quot;
+                  failed\n&#x27; · SIGABRT with diagnostic &#x27;:-1: assertion
+                  &quot;&quot; failed\n&#x27; · SIGABRT with diagnostic
+                  &#x27;a%b:2147483647: assertion &quot;%s %d %%&quot; failed\n&#x27;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:__b64_ntop@@LIBC</th>
                 <td>
                   capacity 0 · capacity 1 · capacity 2 · 66 capacity 0 · 66 capacity 2 ·
@@ -18477,6 +18586,14 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:abort@@LIBC</th>
+                <td>
+                  SIGABRT without output or normal cleanup, distinct from exit 134
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:abs@@LIBC</th>
                 <td>abs(-319) · abs(0) · abs(477)</td>
                 <td>Passed</td>
@@ -20061,6 +20178,19 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:freeifaddrs@@LIBC_N</th>
+                <td>
+                  null list with a live snapshot · all allocations exactly once with
+                  errno 0 · all allocations exactly once with errno EDOM · all
+                  allocations exactly once with errno EINTR · free older list while
+                  addresses remain live · free newer list while addresses remain live ·
+                  free older list while names remain live · free newer list while names
+                  remain live
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:freelocale@@LIBC</th>
                 <td>release duplicate and reuse original</td>
                 <td>Passed</td>
@@ -21454,6 +21584,19 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:if_freenameindex@@LIBC_N</th>
+                <td>
+                  null list with a live snapshot · all allocations exactly once with
+                  errno 0 · all allocations exactly once with errno EDOM · all
+                  allocations exactly once with errno EINTR · free older list while
+                  names remain live · free newer list while names remain live · free
+                  older list while addresses remain live · free newer list while
+                  addresses remain live
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:if_indextoname@@LIBC</th>
                 <td>
                   loopback zero padding and write boundary · unknown index 0 leaves
@@ -21667,6 +21810,32 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:insque@@LIBC</th>
                 <td>linear list, insert and remove middle node</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:ioctl@@LIBC</th>
+                <td>
+                  FIOCLEX invalid descriptor · FIONCLEX invalid descriptor · FIONBIO
+                  invalid descriptor · TIOCGWINSZ invalid descriptor · TIOCSWINSZ
+                  invalid descriptor · FIONREAD invalid descriptor · 0x78ff invalid
+                  descriptor · FIOCLEX is idempotent and local to one descriptor ·
+                  FIONCLEX is idempotent and local to one descriptor · FIONBIO 0 updates
+                  shared flags only · FIONBIO 1 updates shared flags only · FIONBIO -1
+                  updates shared flags only · FIONBIO 42 updates shared flags only ·
+                  nonblocking read from an empty pipe · FIONBIO null argument on pipe ·
+                  FIONREAD null argument on pipe · TIOCGWINSZ null argument on pipe ·
+                  TIOCSWINSZ null argument on pipe · 0x78ff null argument on pipe · both
+                  pipe ends see partial reads without consuming the queue · regular file
+                  at offset 0 survives unlink · regular file at offset 3 survives unlink
+                  · regular file at offset 6 survives unlink · regular file at offset 10
+                  survives unlink · SOCK_STREAM queue across two sends and a short read
+                  · SOCK_DGRAM queue across two sends and a short read · SOCK_SEQPACKET
+                  queue across two sends and a short read · empty datagram is distinct
+                  from the next packet · TIOCGWINSZ master and alias share every field ·
+                  TIOCSWINSZ master and alias share every field · inotify counts padded
+                  records until read
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -25709,6 +25878,20 @@
               <tr>
                 <th scope="row">i686-linux-android/libc.so:setlocale@@LIBC</th>
                 <td>select C numeric locale and query it</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:setlogmask@@LIBC</th>
+                <td>
+                  initial mask and repeated query · EMERG alone and through priority ·
+                  ALERT alone and through priority · CRIT alone and through priority ·
+                  ERR alone and through priority · WARNING alone and through priority ·
+                  NOTICE alone and through priority · INFO alone and through priority ·
+                  DEBUG alone and through priority · disjoint priorities · priority from
+                  facility · outside priority range · mixed high and low bits · sign bit
+                  alone · all bits set · restore saved mask after nested change
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -31472,6 +31655,32 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__assert2@@LIBC</th>
+                <td>
+                  SIGABRT with diagnostic &#x27;module.c:42: check(int): assertion
+                  &quot;x &gt; 0&quot; failed\n&#x27; · SIGABRT with diagnostic
+                  &#x27;f:-9: : assertion &quot;&quot; failed\n&#x27; · SIGABRT with
+                  diagnostic &#x27;a:b:1: f %s: assertion &quot;é != 0&quot;
+                  failed\n&#x27; · SIGABRT with diagnostic &#x27;path/worker.c:100:
+                  worker: assertion &quot;first\nsecond&quot; failed\n&#x27;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:__assert@@LIBC</th>
+                <td>
+                  SIGABRT with diagnostic &#x27;module.c:31: assertion &quot;count % 2
+                  == 1&quot; failed\n&#x27; · SIGABRT with diagnostic
+                  &#x27;nested/file.cc:0: assertion &quot;&quot;ready&quot;&quot;
+                  failed\n&#x27; · SIGABRT with diagnostic &#x27;:-1: assertion
+                  &quot;&quot; failed\n&#x27; · SIGABRT with diagnostic
+                  &#x27;a%b:2147483647: assertion &quot;%s %d %%&quot; failed\n&#x27;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:__b64_ntop@@LIBC</th>
                 <td>
                   capacity 0 · capacity 1 · capacity 2 · 66 capacity 0 · 66 capacity 2 ·
@@ -32799,6 +33008,14 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:_toupper@@LIBC</th>
                 <td>all 26 ASCII letters of the required case</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:abort@@LIBC</th>
+                <td>
+                  SIGABRT without output or normal cleanup, distinct from exit 134
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -34252,6 +34469,19 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libc.so:freeifaddrs@@LIBC_N</th>
+                <td>
+                  null list with a live snapshot · all allocations exactly once with
+                  errno 0 · all allocations exactly once with errno EDOM · all
+                  allocations exactly once with errno EINTR · free older list while
+                  addresses remain live · free newer list while addresses remain live ·
+                  free older list while names remain live · free newer list while names
+                  remain live
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:freelocale@@LIBC</th>
                 <td>release duplicate and reuse original</td>
                 <td>Passed</td>
@@ -35625,6 +35855,21 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">
+                  x86_64-linux-android/libc.so:if_freenameindex@@LIBC_N
+                </th>
+                <td>
+                  null list with a live snapshot · all allocations exactly once with
+                  errno 0 · all allocations exactly once with errno EDOM · all
+                  allocations exactly once with errno EINTR · free older list while
+                  names remain live · free newer list while names remain live · free
+                  older list while addresses remain live · free newer list while
+                  addresses remain live
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libc.so:if_indextoname@@LIBC</th>
                 <td>
                   loopback zero padding and write boundary · unknown index 0 leaves
@@ -35842,6 +36087,32 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:insque@@LIBC</th>
                 <td>linear list, insert and remove middle node</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:ioctl@@LIBC</th>
+                <td>
+                  FIOCLEX invalid descriptor · FIONCLEX invalid descriptor · FIONBIO
+                  invalid descriptor · TIOCGWINSZ invalid descriptor · TIOCSWINSZ
+                  invalid descriptor · FIONREAD invalid descriptor · 0x78ff invalid
+                  descriptor · FIOCLEX is idempotent and local to one descriptor ·
+                  FIONCLEX is idempotent and local to one descriptor · FIONBIO 0 updates
+                  shared flags only · FIONBIO 1 updates shared flags only · FIONBIO -1
+                  updates shared flags only · FIONBIO 42 updates shared flags only ·
+                  nonblocking read from an empty pipe · FIONBIO null argument on pipe ·
+                  FIONREAD null argument on pipe · TIOCGWINSZ null argument on pipe ·
+                  TIOCSWINSZ null argument on pipe · 0x78ff null argument on pipe · both
+                  pipe ends see partial reads without consuming the queue · regular file
+                  at offset 0 survives unlink · regular file at offset 3 survives unlink
+                  · regular file at offset 6 survives unlink · regular file at offset 10
+                  survives unlink · SOCK_STREAM queue across two sends and a short read
+                  · SOCK_DGRAM queue across two sends and a short read · SOCK_SEQPACKET
+                  queue across two sends and a short read · empty datagram is distinct
+                  from the next packet · TIOCGWINSZ master and alias share every field ·
+                  TIOCSWINSZ master and alias share every field · inotify counts padded
+                  records until read
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -40197,6 +40468,20 @@
               <tr>
                 <th scope="row">x86_64-linux-android/libc.so:setlocale@@LIBC</th>
                 <td>select C numeric locale and query it</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libc.so:setlogmask@@LIBC</th>
+                <td>
+                  initial mask and repeated query · EMERG alone and through priority ·
+                  ALERT alone and through priority · CRIT alone and through priority ·
+                  ERR alone and through priority · WARNING alone and through priority ·
+                  NOTICE alone and through priority · INFO alone and through priority ·
+                  DEBUG alone and through priority · disjoint priorities · priority from
+                  facility · outside priority range · mixed high and low bits · sign bit
+                  alone · all bits set · restore saved mask after nested change
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -46047,6 +46332,22 @@
             >Download incremental decompression and recovery measurements</a
           >
           ·
+          <a href="/assets/android-ndk-assertions.json" download
+            >Download assertion failures measurements</a
+          >
+          ·
+          <a href="/assets/android-ndk-logmask.json" download
+            >Download system log masks measurements</a
+          >
+          ·
+          <a href="/assets/android-ndk-ifrelease.json" download
+            >Download interface list release measurements</a
+          >
+          ·
+          <a href="/assets/android-ndk-ioctl.json" download
+            >Download terminal I/O requests measurements</a
+          >
+          ·
           <a href="/assets/android-ndk-cxxabi.json" download
             >Download system C++ ABI measurements</a
           >
@@ -46104,12 +46405,20 @@
             >Download System V message queues measurements</a
           >
           ·
-          <a href="/assets/android-ndk-senders.json" download
-            >Download self-directed signals measurements</a
+          <a href="/assets/android-ndk-sigdelivery.json" download
+            >Download thread and queued signals measurements</a
           >
           ·
-          <a href="/assets/android-ndk-notify.json" download
-            >Download file change notifications measurements</a
+          <a href="/assets/android-ndk-processkill.json" download
+            >Download process signals measurements</a
+          >
+          ·
+          <a href="/assets/android-ndk-watchqueues.json" download
+            >Download file change queues measurements</a
+          >
+          ·
+          <a href="/assets/android-ndk-watchadd.json" download
+            >Download file watch registration measurements</a
           >
           ·
           <a href="/assets/android-ndk-metadata.json" download
@@ -46160,8 +46469,12 @@
             >Download anonymous files and seals measurements</a
           >
           ·
-          <a href="/assets/android-ndk-sockets.json" download
+          <a href="/assets/android-ndk-socketops.json" download
             >Download local sockets and message queues measurements</a
+          >
+          ·
+          <a href="/assets/android-ndk-listeners.json" download
+            >Download socket listen states measurements</a
           >
           ·
           <a href="/assets/android-ndk-finalizers.json" download
@@ -46172,8 +46485,12 @@
             >Download process names and environment mutation measurements</a
           >
           ·
-          <a href="/assets/android-ndk-pipes.json" download
-            >Download pipe transfers and advisory locks measurements</a
+          <a href="/assets/android-ndk-filelocks.json" download
+            >Download advisory file locks measurements</a
+          >
+          ·
+          <a href="/assets/android-ndk-splices.json" download
+            >Download pipe transfers measurements</a
           >
           ·
           <a href="/assets/android-ndk-timers.json" download
@@ -46298,6 +46615,14 @@ npm run coverage:android-ndk -- --deflate --moto
 python3 tests/benchmarks/coverage/android_ndk.py --deflate --moto
 npm run coverage:android-ndk -- --inflate --moto
 python3 tests/benchmarks/coverage/android_ndk.py --inflate --moto
+npm run coverage:android-ndk -- --assertions
+python3 tests/benchmarks/coverage/android_ndk.py --assertions
+npm run coverage:android-ndk -- --logmask
+python3 tests/benchmarks/coverage/android_ndk.py --logmask
+npm run coverage:android-ndk -- --ifrelease
+python3 tests/benchmarks/coverage/android_ndk.py --ifrelease
+npm run coverage:android-ndk -- --ioctl
+python3 tests/benchmarks/coverage/android_ndk.py --ioctl
 npm run coverage:android-ndk -- --cxxabi
 python3 tests/benchmarks/coverage/android_ndk.py --cxxabi
 npm run coverage:android-ndk -- --volumes --moto
@@ -46326,10 +46651,14 @@ npm run coverage:android-ndk -- --libstate --moto
 python3 tests/benchmarks/coverage/android_ndk.py --libstate --moto
 npm run coverage:android-ndk -- --messages
 python3 tests/benchmarks/coverage/android_ndk.py --messages
-npm run coverage:android-ndk -- --senders
-python3 tests/benchmarks/coverage/android_ndk.py --senders
-npm run coverage:android-ndk -- --notify
-python3 tests/benchmarks/coverage/android_ndk.py --notify
+npm run coverage:android-ndk -- --sigdelivery
+python3 tests/benchmarks/coverage/android_ndk.py --sigdelivery
+npm run coverage:android-ndk -- --processkill
+python3 tests/benchmarks/coverage/android_ndk.py --processkill
+npm run coverage:android-ndk -- --watchqueues
+python3 tests/benchmarks/coverage/android_ndk.py --watchqueues
+npm run coverage:android-ndk -- --watchadd
+python3 tests/benchmarks/coverage/android_ndk.py --watchadd
 npm run coverage:android-ndk -- --metadata
 python3 tests/benchmarks/coverage/android_ndk.py --metadata
 npm run coverage:android-ndk -- --interfaces --moto
@@ -46354,14 +46683,18 @@ npm run coverage:android-ndk -- --accounts --moto
 python3 tests/benchmarks/coverage/android_ndk.py --accounts --moto
 npm run coverage:android-ndk -- --memfd
 python3 tests/benchmarks/coverage/android_ndk.py --memfd
-npm run coverage:android-ndk -- --sockets
-python3 tests/benchmarks/coverage/android_ndk.py --sockets
+npm run coverage:android-ndk -- --socketops
+python3 tests/benchmarks/coverage/android_ndk.py --socketops
+npm run coverage:android-ndk -- --listeners
+python3 tests/benchmarks/coverage/android_ndk.py --listeners
 npm run coverage:android-ndk -- --finalizers --moto
 python3 tests/benchmarks/coverage/android_ndk.py --finalizers --moto
 npm run coverage:android-ndk -- --environment --moto
 python3 tests/benchmarks/coverage/android_ndk.py --environment --moto
-npm run coverage:android-ndk -- --pipes
-python3 tests/benchmarks/coverage/android_ndk.py --pipes
+npm run coverage:android-ndk -- --filelocks
+python3 tests/benchmarks/coverage/android_ndk.py --filelocks
+npm run coverage:android-ndk -- --splices
+python3 tests/benchmarks/coverage/android_ndk.py --splices
 npm run coverage:android-ndk -- --timers --moto
 python3 tests/benchmarks/coverage/android_ndk.py --timers --moto
 npm run coverage:android-ndk -- --memstreams --moto

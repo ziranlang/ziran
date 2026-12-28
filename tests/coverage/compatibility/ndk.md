@@ -14,16 +14,16 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 80 programs cover 26,631 cases and verify 5,034 entries. The
-i686 reference accounts for 1,646 entries, x86-64 for 1,633 and ARMv7 for
-1,755. The other 13,419 entries remain unverified. The benchmark stores nine measured samples
+The published 88 programs cover 26,775 cases and verify 5,048 entries. The
+i686 reference accounts for 1,653 entries, x86-64 for 1,640 and ARMv7 for
+1,755. The other 13,405 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
 programs. It disagreed on invalid flags for `splice`, `tee` and `vmsplice`,
 `listen` on a datagram socket, and four `memfd_create` checks covering future
-writes and executable modes. The entire pipe, socket and anonymous file
-programs therefore contribute no ARMv7 timings or credit for their 30 exports.
+writes and executable modes. The affected exports remain unverified on ARMv7.
+The report counts each passing program only on ABIs with recorded timings.
 
 The static references use r28c Clang targeting API 35 with builtins disabled.
 Resource configuration, media format and engine discovery use the Moto's
@@ -476,9 +476,8 @@ exports retain their complete tests in the kernel-specific programs.
 
 Run `python3 tests/coverage/compatibility/ndk_pipes_reference.py` for 81
 checks on six Bionic exports on i686 and x86_64 and an ARMv7 link check.
-Use `npm run coverage:android-ndk -- --pipes` for ZX and native, then
-`python3 tests/benchmarks/coverage/android_ndk.py --pipes --report site/assets/android-ndk-pipes.json`
-for timing. The program compares bytes, offsets, short reads, nonblocking
+Use `npm run coverage:android-ndk -- --pipes` for ZX and native. Record
+`--filelocks` and `--splices` separately for the benchmark. The program compares bytes, offsets, short reads, nonblocking
 errors, descriptor sharing and release on close. It exercises locks within
 one process. It does not measure page pinning or interprocess contention.
 
@@ -516,7 +515,8 @@ observer, dependencies and reference binary when consumed by `--use-moto`.
 `python3 -B tests/coverage/compatibility/ndk_transport_reference.py` checks
 four programs against both x86 static archives and verifies their ARMv7 links.
 The programs preserve the exact case bodies and order for each export from
-`--sockets` and `--pipes`. The published aggregate programs remain unchanged.
+`--sockets` and `--pipes`. Report tests compare the new x86 rows with the
+original aggregate results, preserving every argument and observed value.
 
 | Program | Exports | Checks | Physical Moto observation |
 | --- | ---: | ---: | --- |
@@ -528,8 +528,7 @@ The programs preserve the exact case bodies and order for each export from
 The socket checks still set up real listening endpoints for connection and
 accept tests. Only the three checks attributed to `listen` belong to
 `listeners`. The invalid-flag results keep every `splice`, `tee` and
-`vmsplice` check in `splices`. These untimed observations do not change
-published counts or claim ARMv7 support for any of the four differing APIs.
+`vmsplice` check in `splices`. None of the four differing exports receives ARMv7 credit.
 
 ## Timer descriptors
 
@@ -584,9 +583,8 @@ future-write seals require kernel support on the reference target.
 
 Run `python3 tests/coverage/compatibility/ndk_sockets_reference.py` for
 131 checks across 23 exports on both x86 Bionic targets and an ARMv7 link.
-Use `npm run coverage:android-ndk -- --sockets` for ZX and native. Record
-timings with
-`python3 tests/benchmarks/coverage/android_ndk.py --sockets --report site/assets/android-ndk-sockets.json`.
+Use `npm run coverage:android-ndk -- --sockets` for ZX and native. Measure
+`--socketops` and `--listeners` separately with the benchmark driver.
 
 The program uses unnamed pairs and automatically allocated abstract Unix
 addresses. It checks bidirectional streams, datagrams, sequenced packets,
@@ -946,7 +944,8 @@ The device property service is never contacted.
 
 `python3 -B tests/coverage/compatibility/ndk_ifrelease_reference.py` runs 16
 checks for `if_freenameindex` and `freeifaddrs` on the pinned i686 and x86-64
-archives and verifies the ARMv7 link. This reference check awards no coverage.
+archives and verifies the ARMv7 link. Only the timed `--ifrelease` program
+contributes coverage for the two deallocators.
 The linker must resolve both calls from the pinned `libc.a`. A wrapper records
 freed addresses and forwards calls to the real allocator. Bionic frees each
 address node and each interface name separately. The image owns one contiguous
@@ -1025,9 +1024,10 @@ and `pthread_sigqueue`. The target is always the current process or thread.
 Checks cover signal zero, invalid numbers, error conventions, unblocked
 handlers, ignoring pending signals, delivery codes, standard signal
 coalescing and real-time payload order across wait calls and signal file
-descriptors. Each case restores the prior mask and dispositions. The Moto
-disagreed on real-time `kill` delivery across two consumers. All five
-ARMv7 entries remain unverified.
+descriptors. Each case restores the prior mask and dispositions. The `--sigdelivery`
+program covers 30 checks for four exports. The other seven belong to
+`--processkill`. The Moto disagreed on real-time `kill` delivery across two
+consumers, so `kill` remains unverified on ARMv7.
 
 ## File nodes and metadata
 
@@ -1051,14 +1051,16 @@ different user or group is claimed.
 On the API 28 Moto the node probe exited at its channel removal check.
 The metadata probe failed ownership checks involving `statx` and other
 `statx` checks. The inotify probe disagreed on `IN_MASK_CREATE` for an
-existing watch. All 13 ARMv7 exports in these groups remain unverified.
+existing watch. The `--watchadd` program keeps all 28 registration checks
+together. The `--watchqueues` program covers the 17 remaining checks. The
+node, metadata and watch registration exports remain unverified on ARMv7.
 
 ## Local interfaces and private terminals
 
 `--interfaces` checks 10 exports in 41 cases with no network traffic. It
 checks loopback indices, names, list ownership, addresses and masks as well
-as Android's empty network and protocol databases. The list deallocators
-and void cursor controls receive no separate credit.
+as Android's empty network and protocol databases. The `--ifrelease` program checks list deallocation separately.
+Void cursor controls receive no separate credit.
 
 `--ttypairs` and `--ttycontrols` partition all 57 checks for 17 exports by
 export. Both use private pseudoterminals. On the Moto, nine checks differed

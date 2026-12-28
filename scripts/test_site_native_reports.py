@@ -249,6 +249,10 @@ class NativeReports(unittest.TestCase):
     def test_ndk_partitions_preserve_every_host_measurement(self):
         for key, probe, parts in [('files', site_ndk.ndk_files, ('fileops', 'linkmeta')),
                                   ('storage', site_ndk.ndk_storage, ('storeops', 'storekernel')),
+                                  ('sockets', site_ndk.ndk_sockets, ('socketops', 'listeners')),
+                                  ('pipes', site_ndk.ndk_pipes, ('filelocks', 'splices')),
+                                  ('notify', site_ndk.ndk_notify, ('watchqueues', 'watchadd')),
+                                  ('senders', site_ndk.ndk_senders, ('sigdelivery', 'processkill')),
                                   ('readiness', site_ndk.ndk_readiness, ('waitops', 'pwait2'))]:
             with self.subTest(key=key):
                 self.check_partitions(key, probe, parts)
@@ -273,14 +277,14 @@ class NativeReports(unittest.TestCase):
         prior = json.loads(site_ndk.REPORT.read_text())['results']
         for key in (
             'special', 'traps', 'objects', 'signals', 'console', 'quick', 'storeops',
-            'storekernel', 'waitops', 'pwait2', 'sync', 'memstreams', 'pipes', 'timers',
-            'finalizers', 'environment', 'memfd', 'sockets', 'accounts', 'numeric', 'services',
+            'storekernel', 'waitops', 'pwait2', 'sync', 'memstreams', 'filelocks', 'splices', 'timers',
+            'finalizers', 'environment', 'memfd', 'socketops', 'listeners', 'accounts', 'numeric', 'services',
             'diagnostics', 'err', 'errx', 'verr', 'verrx', 'zones', 'calendar', 'back',
             'filenames', 'priorities', 'randomdraws', 'randomflags', 'questions', 'loc',
-            'pathlimits', 'hostnames', 'deflate', 'inflate', 'codetables', 'trees', 'time64', 'pathparts', 'cxxabi', 'volumes', 'nodes', 'metadata', 'notify',
-            'senders', 'messages', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
+            'pathlimits', 'hostnames', 'deflate', 'inflate', 'codetables', 'trees', 'time64', 'pathparts', 'cxxabi', 'volumes', 'nodes', 'metadata', 'watchqueues', 'watchadd',
+            'sigdelivery', 'processkill', 'messages', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
             'logins', 'intervals', 'mappings', 'semops', 'interfaces', 'ttypairs', 'ttycontrols',
-            'alignment', 'machine', 'printq',
+            'alignment', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
             'rrtext', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
         ):
             path, probe, _ = site_ndk.CAPTURES[key]
@@ -361,14 +365,14 @@ class NativeReports(unittest.TestCase):
             if key == 'messages':
                 headers.extend(('compiled_main.c', 'sys/ipc.h', 'sys/msg.h', '__identity.h', '__filesystem.h',
                                 'sched.h', 'limits.h', 'unistd.h', 'errno.h', *probe.MODULE_INPUTS))
-            if key == 'senders':
+            if key in ('sigdelivery', 'processkill'):
                 headers.extend(('compiled_main.c', 'signal.h', '__signal_core.h', '__signal_mask.h', '__signal_wait.h',
                                 '__sigval.h', '__signal_queue.h', '__signal_calls.h', '__fd_channels.h',
                                 '__descriptors.h', '__identity.h', 'sys/signalfd.h', 'pthread.h', 'errno.h',
                                 'unistd.h', *probe.MODULE_INPUTS))
-            if key == 'notify':
+            if key in ('watchqueues', 'watchadd'):
                 headers.extend(['sys/inotify.h', '__notify_events.h', '__notify_queue.h', '__fd_io.h', 'stdio.h', 'poll.h'])
-            if key in ('nodes', 'metadata', 'notify'):
+            if key in ('nodes', 'metadata', 'watchqueues', 'watchadd'):
                 headers.extend(['compiled_main.c', '__descriptors.h', '__fd_channels.h', '__filesystem.h',
                                 '__paths.h', '__file_types.h', 'sys/stat.h', 'fcntl.h', 'unistd.h', 'errno.h'])
             if key == 'cxxabi':
@@ -381,10 +385,14 @@ class NativeReports(unittest.TestCase):
                 headers.extend(['__fifo.h', '__pipe_spans.h', '__fd_io.h', 'dirent.h', 'poll.h', 'stdio.h'])
             if key == 'metadata':
                 headers.extend(['__file_owner.h', '__identity.h', '__statx.h', '__utimens.h', *probe.MODULE_INPUTS])
-            if key == 'interfaces':
+            if key == 'assertions':
+                headers.extend(['compiled_main.c', 'assert.h', '__environment.h', 'stdlib.h', 'stdio.h'])
+            if key == 'logmask':
+                headers.extend(['compiled_main.c', 'syslog.h', 'errno.h'])
+            if key in ('interfaces', 'ifrelease'):
                 headers.extend(['compiled_main.c', '__host_info.h', 'net/if.h', 'ifaddrs.h', 'netdb.h',
                                 'arpa/inet.h', 'netinet/in.h', 'sys/socket.h', 'errno.h', *probe.MODULE_INPUTS])
-            if key in ('ttypairs', 'ttycontrols'):
+            if key in ('ttypairs', 'ttycontrols', 'ioctl'):
                 headers.extend(['compiled_main.c', '__host_info.h', 'pty.h', 'sys/ioctl.h', 'termios.h',
                                 '__terminal.h', '__descriptors.h', '__pathconf.h', '__fd_io.h', '__fd_space.h',
                                 'unistd.h', 'fcntl.h', 'stdlib.h', 'errno.h', *probe.MODULE_INPUTS])
@@ -415,7 +423,7 @@ class NativeReports(unittest.TestCase):
             if key == 'memfd':
                 headers.extend(['compiled_main.c', 'linux/memfd.h', 'sys/mman.h', 'sys/stat.h',
                                 '__fd_space.h', '__fd_channels.h', '__splice.h', '__pipe_spans.h'])
-            if key == 'sockets':
+            if key in ('socketops', 'listeners'):
                 headers.extend(['compiled_main.c', 'sys/socket.h', 'sys/un.h', 'sys/uio.h', 'netinet/in.h',
                                 '__iovec.h', '__fd_channels.h', '__fd_socket.h', '__socket_messages.h',
                                 '__socket_names.h', 'poll.h', 'sys/epoll.h', 'signal.h'])
@@ -423,7 +431,7 @@ class NativeReports(unittest.TestCase):
                 headers.extend(['compiled_main.c', 'unistd.h', '__descriptors.h', '__fd_io.h', 'stdlib.h'])
             if key == 'environment':
                 headers.extend(['compiled_main.c', '__environment.h', 'stdlib.h', 'unistd.h', 'errno.h'])
-            if key == 'pipes':
+            if key in ('filelocks', 'splices'):
                 headers.extend(['compiled_main.c', 'sys/file.h', 'sys/uio.h', 'signal.h', '__fd_channels.h',
                                 '__iovec.h', '__pipe_spans.h', '__splice.h', '__file_locks.h', '__fd_transfer.h'])
             if key == 'timers':
@@ -448,7 +456,7 @@ class NativeReports(unittest.TestCase):
                                 'sys/sendfile.h', 'sys/uio.h', 'linux/close_range.h', 'linux/fs.h', 'android/fdsan.h', 'linux/xattr.h', 'sys/xattr.h'])
             if key == 'signals':
                 headers.extend(['signal.h', '__sigset.h', '__signal_mask.h', 'setjmp.h', 'stdlib.h', 'errno.h'])
-            if key in ('fileops', 'linkmeta', 'storeops', 'storekernel', 'waitops', 'pwait2', 'memstreams', 'pipes', 'timers', 'memfd', 'sockets', 'gzip'):
+            if key in ('fileops', 'linkmeta', 'storeops', 'storekernel', 'waitops', 'pwait2', 'memstreams', 'filelocks', 'splices', 'timers', 'memfd', 'socketops', 'listeners', 'gzip'):
                 headers.extend(['__filesystem.h', '__descriptors.h', '__fd_io.h'])
             if key in ('back', 'deflate', 'inflate', 'trees'):
                 headers.extend(['__zstream.h', '__inflate_back.h', '__zdeflate.h', '__zinflate.h'])

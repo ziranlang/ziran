@@ -53,7 +53,11 @@ int main(int argc, char **argv) {
   move(300, 20);
   expect("background", arrow);
   move(20, 270);
-  expect("pointer press handler", hand);
+  expect("pressable button", hand);
+  move(120, 270);
+  expect("child of a passive press listener", arrow);
+  move(185, 270);
+  expect("passive press listener", arrow);
   move(300, 20);
   expect("leaving press handler", arrow);
   move(160, 20);

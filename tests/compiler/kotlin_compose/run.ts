@@ -1,4 +1,5 @@
 import { observeResume } from "ziran/ui/composition";
+
 function checkResume() {
   let events = "",
     listeners = 0;
@@ -19,7 +20,9 @@ function checkResume() {
   const close = observeResume(() => "background", listen, start);
   change("focus");
   change("blur");
-  if (events !== "") throw new Error("early resume");
+  if (events !== "") {
+    throw new Error("early resume");
+  }
   change("active");
   change("active");
   change("blur");
@@ -30,12 +33,15 @@ function checkResume() {
   close();
   close();
   change("active");
-  if (String(events) !== "+-+-" || listeners !== 0)
+  if (String(events) !== "+-+-" || listeners !== 0) {
     throw new Error("lifecycle " + events);
+  }
   const stop = observeResume(() => "active", listen, start);
   change("background");
   stop();
-  if (String(events) !== "+-+-+-" || listeners !== 0) throw new Error("double pause");
+  if (String(events) !== "+-+-+-" || listeners !== 0) {
+    throw new Error("double pause");
+  }
   let caught = false;
   try {
     observeResume(
@@ -48,8 +54,11 @@ function checkResume() {
   } catch {
     caught = true;
   }
-  if (!caught || listeners !== 0) throw new Error("leaked observer");
+  if (!caught || listeners !== 0) {
+    throw new Error("leaked observer");
+  }
 }
+
 import { calendarScroll } from "./Scroll.kt";
 import { toolbar, eventScope } from "./Toolbar.kt";
 import { roundedIcons } from "./Icons.kt";
@@ -99,7 +108,9 @@ export function main() {
     for (let i = 0; i < fills.length; i++) {
       writeState(index, i);
       const color = view().children[0].children[0].children[0].props.fill;
-      if (color !== fills[i]) throw new Error("stage color " + color);
+      if (color !== fills[i]) {
+        throw new Error("stage color " + color);
+      }
     }
     disposeComposition(root);
   }
@@ -119,15 +130,19 @@ export function main() {
     chart.props.onPointerDown({ offsetX: 37, offsetY: 25 });
     chart.props.onPointerUp({ offsetX: 37, offsetY: 25 });
     let surface = view().children[0];
-    if (surface.children[0].children[0].props.cx !== 37 || String(builds) !== "1")
+    if (surface.children[0].children[0].props.cx !== 37 || String(builds) !== "1") {
       throw new Error("cached cursor " + builds);
+    }
     surface.props.onLayout({ width: 220, height: 60 });
     surface = view().children[0];
-    if (surface.children[0].children[0].props.cy !== 30 || String(builds) !== "11")
+    if (surface.children[0].children[0].props.cy !== 30 || String(builds) !== "11") {
       throw new Error("cached resize " + builds);
+    }
     writeState(id, 2);
     view();
-    if (String(builds) !== "112") throw new Error("captured chart key " + builds);
+    if (String(builds) !== "112") {
+      throw new Error("captured chart key " + builds);
+    }
     disposeComposition(root);
   }
   {
@@ -145,8 +160,9 @@ export function main() {
     const chart = view(),
       s = chart.children[0].props;
     const point = (x: number, y = 15) => ({ offsetX: x, offsetY: y });
-    if (!s.pointerYields || chart.props["aria-label"] !== "Movement chart")
+    if (!s.pointerYields || chart.props["aria-label"] !== "Movement chart") {
       throw new Error("movement chart semantics");
+    }
     s.onPointerDown(point(14));
     s.onPointerUp(point(16));
     s.onPointerDown(point(15));
@@ -167,8 +183,9 @@ export function main() {
     changed.onPointerDown(point(44));
     disposeComposition(root);
     changed.onPointerUp(point(44));
-    if (events !== "16/210,29/210,20/210,")
+    if (events !== "16/210,29/210,20/210,") {
       throw new Error("movement events " + events);
+    }
   }
   {
     const events: number[] = [];
@@ -186,8 +203,9 @@ export function main() {
     writeState(id, 7);
     view();
     disposeComposition(root);
-    if (events.join() !== "4,-4,7,-7")
+    if (events.join() !== "4,-4,7,-7") {
       throw new Error("active window cleanup " + events.join());
+    }
   }
   {
     const selected = mutableState(false);
@@ -229,12 +247,15 @@ export function main() {
         !bar.props.style.includes("width:22px;height:86px;overflow:hidden") ||
         bar.props["aria-label"] !== "Monday" ||
         bar.props.onClick !== undefined
-      )
+      ) {
         throw new Error("alarm interactions " + order + JSON.stringify(row));
+      }
       day.props.onClick();
       row.props.onClick();
     }
-    if (Number(edits) !== 4) throw new Error("alarm edits");
+    if (Number(edits) !== 4) {
+      throw new Error("alarm edits");
+    }
     disposeComposition(root);
   }
   {
@@ -247,11 +268,14 @@ export function main() {
       (scope: any) => {
         readState(scope, tick);
         const id = readState(scope, item);
-        if (id !== 0)
+        if (id !== 0) {
           registration(scope, id, readState(scope, token), (key: number) => {
             calls.push(key);
           });
-        if (failed) throw new Error("failed composition");
+        }
+        if (failed) {
+          throw new Error("failed composition");
+        }
       },
       () => {}
     );
@@ -259,7 +283,9 @@ export function main() {
     view();
     writeState(tick, 1);
     view();
-    if (calls.join() !== "104") throw new Error("restarted unchanged registration");
+    if (calls.join() !== "104") {
+      throw new Error("restarted unchanged registration");
+    }
     writeState(token, 5);
     view();
     writeState(item, 2);
@@ -272,8 +298,9 @@ export function main() {
     } catch {
       rejected = true;
     }
-    if (!rejected || calls.join() !== "104,-104,105,-105,205")
+    if (!rejected || calls.join() !== "104,-104,105,-105,205") {
       throw new Error("failed render changed effects " + calls.join());
+    }
     failed = false;
     view();
     writeState(item, 0);
@@ -282,8 +309,9 @@ export function main() {
     view();
     disposeComposition(root);
     disposeComposition(root);
-    if (calls.join() !== "104,-104,105,-105,205,-205,206,-206,306,-306")
+    if (calls.join() !== "104,-104,105,-105,205,-205,206,-206,306,-306") {
       throw new Error("registration disposal " + calls.join());
+    }
   }
   {
     const create = () =>
@@ -306,8 +334,9 @@ export function main() {
       !v.children[0].props.style.includes("width:100%") ||
       !v.children[0].props.style.includes("padding:24px") ||
       v.props.style.split("padding:").length !== 2
-    )
+    ) {
       throw new Error("calendar scroll modifiers " + JSON.stringify(rows));
+    }
     const event = {
       currentTarget: {
         scrollLeft: 17,
@@ -331,8 +360,9 @@ export function main() {
     const restored = composeView(next)().children[0];
     restored[0].props.onScrollLayout(event);
     restored[1].props.onScrollLayout(event);
-    if (JSON.stringify(saveComposition(next)) !== JSON.stringify(snapshot))
+    if (JSON.stringify(saveComposition(next)) !== JSON.stringify(snapshot)) {
       throw new Error("restored scroll offsets");
+    }
     disposeComposition(next);
   }
 
@@ -352,8 +382,9 @@ export function main() {
       !emblem.props.style.includes("width:23px;height:23px") ||
       emblem.children[0].props.fill !== "rgba(141,229,211,1)" ||
       !emblem.children[0].props.d.startsWith("M13.35 20.13c-0.76 0.69")
-    )
+    ) {
       throw new Error("tinted emblem");
+    }
     let paths = 0;
     const shapes: string[] = [];
     for (let i = 1; i < nodes.length; i++) {
@@ -362,23 +393,28 @@ export function main() {
         icon.props["aria-hidden"] !== "true" ||
         icon.props["aria-label"] !== undefined ||
         icon.children.length === 0
-      )
+      ) {
         throw new Error("decorative icon");
+      }
       const shape = icon.children[0].props.d;
-      if (shapes.includes(shape)) throw new Error("duplicate icon");
+      if (shapes.includes(shape)) {
+        throw new Error("duplicate icon");
+      }
       shapes.push(shape);
       for (const path of icon.children) {
         if (
           path.tag !== "path" ||
           !path.props.d.startsWith("M") ||
           path.props.fill !== "currentColor"
-        )
+        ) {
           throw new Error("rounded icon path");
+        }
         paths++;
       }
     }
-    if (paths !== 31 || nodes[26].children.length !== 5)
+    if (paths !== 31 || nodes[26].children.length !== 5) {
       throw new Error("lost icon layers");
+    }
     disposeComposition(root);
   }
   {
@@ -387,10 +423,11 @@ export function main() {
     const root = createComposition(
       (scope: any) => {
         const value = readState(scope, label);
-        if (value)
+        if (value) {
           eventScope(scope, value, (v: string) => {
             events.push(v);
           });
+        }
       },
       () => {}
     );
@@ -399,18 +436,21 @@ export function main() {
     oldAction();
     writeState(label, "b");
     view().props.onClick();
-    if (events.join() !== "a,b")
+    if (events.join() !== "a,b") {
       throw new Error("scope lost on redraw: " + events.join());
+    }
     writeState(label, "");
     view();
     oldAction();
-    if (events.join() !== "a,b,cancelled a,cancelled b")
+    if (events.join() !== "a,b,cancelled a,cancelled b") {
       throw new Error("scope removal: " + events.join());
+    }
     writeState(label, "c");
     view().props.onClick();
     disposeComposition(root);
-    if (events.join() !== "a,b,cancelled a,cancelled b,c,cancelled c")
+    if (events.join() !== "a,b,cancelled a,cancelled b,c,cancelled c") {
       throw new Error("scope disposal: " + events.join());
+    }
   }
   for (const enabled of [true, false]) {
     let clicks = 0;
@@ -423,7 +463,9 @@ export function main() {
     );
     const nodes = composeView(root)();
     const button = nodes[0].props;
-    if (enabled) button.onClick();
+    if (enabled) {
+      button.onClick();
+    }
     if (
       clicks !== (enabled ? 1 : 0) ||
       (!enabled && (!button.disabled || button.onClick !== undefined)) ||
@@ -434,8 +476,9 @@ export function main() {
         "height:2px;background:rgba(255,0,0,1)"
       ) ||
       !nodes[2].children[0].props.style.includes("height:1px")
-    )
+    ) {
       throw new Error("toolbar: " + JSON.stringify(nodes));
+    }
     disposeComposition(root);
   }
   for (const met of [true, false]) {
@@ -456,8 +499,9 @@ export function main() {
       !layers[1].props.style.includes(
         "linear-gradient(to bottom,rgba(0,0,0,1) 0%,rgba(0,0,0,0) 50%,rgba(255,255,255,1) 100%)"
       )
-    )
+    ) {
       throw new Error("gradient stops: " + JSON.stringify(layers));
+    }
     disposeComposition(root);
   }
   for (const met of [true, false]) {
@@ -479,8 +523,9 @@ export function main() {
       !bar.props.style.includes(
         "height:75%;background:" + (met ? "rgba(255,255,255,1)" : "rgba(0,0,0,1)")
       )
-    )
+    ) {
       throw new Error("trend colors: " + JSON.stringify(row));
+    }
     disposeComposition(root);
   }
   for (const fraction of [-0.25, 0, 0.375, 1, 1.5]) {
@@ -498,8 +543,9 @@ export function main() {
       ) ||
       !box.children[1].props.style.includes("width:100%;height:" + percent) ||
       !layers[1].props.style.includes("width:" + percent + ";height:" + percent)
-    )
+    ) {
       throw new Error(JSON.stringify(layers));
+    }
     disposeComposition(root);
   }
   {
@@ -514,30 +560,34 @@ export function main() {
     let chart = view();
     for (const width of [200, 400]) {
       const measure = chart.children[0].props.onLayout;
-      if (!measure({ width, height: 90 }) || measure({ width, height: 90 }))
+      if (!measure({ width, height: 90 }) || measure({ width, height: 90 })) {
         throw new Error("duplicate chart layout");
+      }
       chart = view();
       const svg = chart.children[0].children[0];
       const line = svg.children[0].props;
       const circle = svg.children[1].props;
       const diagonal = svg.children[3].props;
       for (let ring = 1; ring <= 3; ring++) {
-        if (svg.children[3 + ring].props.r !== 90 * (0.25 + ring * 0.125))
+        if (svg.children[3 + ring].props.r !== 90 * (0.25 + ring * 0.125)) {
           throw new Error("range circle radius");
+        }
       }
       for (let i = 0; i < 2; i++) {
         const ray = svg.children[7 + i].props;
         const x = width * (0.625 + 0.125 * i);
-        if (ray.x1 !== x - 1 || ray.x2 !== x + 1 || ray.y1 !== 45 + i * 4)
+        if (ray.x1 !== x - 1 || ray.x2 !== x + 1 || ray.y1 !== 45 + i * 4) {
           throw new Error("range offset arithmetic");
+        }
       }
       if (
         diagonal.x1 !== width / 2 - 10 ||
         diagonal.y1 !== 35 ||
         diagonal.x2 !== width / 2 + 10 ||
         diagonal.y2 !== 55
-      )
+      ) {
         throw new Error("offset arithmetic");
+      }
       const rect = svg.children[2].props;
       if (
         svg.props.viewBox !== "0 0 " + width + " 90" ||
@@ -557,10 +607,13 @@ export function main() {
         rect.height !== 72 ||
         rect.fill !== "none" ||
         rect["stroke-width"] !== 1
-      )
+      ) {
         throw new Error("chart geometry or paint");
+      }
     }
-    if (frames !== 2) throw new Error("chart redraw count");
+    if (frames !== 2) {
+      throw new Error("chart redraw count");
+    }
     disposeComposition(root);
   }
   {
@@ -574,8 +627,29 @@ export function main() {
       chart.children[0].props.onLayout({ width, height: 100 });
       chart = view();
       const line = chart.children[0].children[0].children[0].props;
-      if (line.x1 !== width / 4 || line.x2 !== width / 4 || line.y1 !== 100 || line.y2 !== 50)
+      if (
+        line.x1 !== width / 4 ||
+        line.x2 !== width / 4 ||
+        line.y1 !== 100 ||
+        line.y2 !== 50
+      ) {
         throw new Error("destructured sample geometry " + JSON.stringify(line));
+      }
+      const marks = chart.children[0].children[0].children;
+      for (let i = 0; i < 2; i++) {
+        const segment = marks[i + 1].props;
+        const dot = marks[i + 3].props;
+        if (
+          segment.x1 !== (i * width) / 2 ||
+          segment.x2 !== ((i + 1) * width) / 2 ||
+          segment.y1 !== 100 - i * 50 ||
+          segment.y2 !== 50 - i * 50 ||
+          dot.cx !== (i + 1) * 6 ||
+          Math.abs(dot.cy - (50 - (i * 100) / 3)) > 0.001
+        ) {
+          throw new Error("indexed chart geometry " + JSON.stringify([segment, dot]));
+        }
+      }
     }
     disposeComposition(root);
   }
@@ -609,8 +683,9 @@ export function main() {
       !box.checked ||
       box.disabled ||
       box["aria-label"] !== "Light"
-    )
+    ) {
       throw new Error("Material checkbox");
+    }
     const toggle = controls[0].props;
     const slider = controls[1].props;
     const continuous = controls[2].children[0].props;
@@ -627,8 +702,9 @@ export function main() {
       controls[3].props.step !== "5" ||
       controls[3].props.min !== "-60" ||
       controls[4].props["aria-live"] !== "polite"
-    )
+    ) {
       throw new Error("Material controls");
+    }
     toggle.onChange(false);
     slider.onInput("495");
     slider.onChange("495");
@@ -641,8 +717,9 @@ export function main() {
       values[1] !== 495 ||
       values[2] !== "saved" ||
       values[3] !== Math.fround(0.1)
-    )
+    ) {
       throw new Error("Material callbacks");
+    }
     writeState(enabled, false);
     const off = view();
     if (
@@ -657,8 +734,9 @@ export function main() {
       off[0].props.id !== toggle.id ||
       off[1].props.id !== slider.id ||
       toggle.id === slider.id
-    )
+    ) {
       throw new Error("Disabled settings");
+    }
     disposeComposition(root);
   }
   {
@@ -696,7 +774,9 @@ export function main() {
     }
     next[1].props.onClick();
     next[2].props.onClick();
-    if (choices.join() !== "1,2,3") throw new Error("Navigation callbacks");
+    if (choices.join() !== "1,2,3") {
+      throw new Error("Navigation callbacks");
+    }
     disposeComposition(root);
   }
   {
@@ -1203,8 +1283,9 @@ export function main() {
         options.verticalArrangement !== 7 ||
         options.horizontalAlignment !== "center" ||
         typeof options.scaffoldPadding.bottom !== "function"
-      )
+      ) {
         throw new Error("lazy layout options");
+      }
       return {
         id: site,
         rowHeight: () => [24, 72, 52, 68],

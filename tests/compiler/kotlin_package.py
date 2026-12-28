@@ -40,7 +40,7 @@ def main():
     parser.add_argument('sleep', nargs='?', type=Path)
     args = parser.parse_args()
     sources = [CASES / 'Main.kt', CASES / 'Other.kt']
-    check(sources, expected='14\n28\n31\n')
+    check(sources, expected='14\n28\n31\n20\n')
     check([CASES / "First.kt", CASES / "Second.kt", CASES / "Parent.kt"],
           expected="true\nfalse\ntrue\n16\n")
     check([CASES / 'Usage.kt', CASES / 'Values.kt', CASES / 'Other.kt'],

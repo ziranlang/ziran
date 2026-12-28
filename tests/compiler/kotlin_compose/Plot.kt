@@ -92,10 +92,22 @@ data class Sample(val at: Long, val db: Int)
 @Composable
 fun sampleChart(start: Long) {
     val levels by remember { mutableStateOf(listOf<Sample>(Sample(start + 25L, -48))) }
+    val values = listOf(6, 12, 18)
+    val low = values.minOf { it }
+    val high = values.maxOf { it }
     Canvas(Modifier.fillMaxWidth().height(100.dp)) {
         for ((at, db) in levels) {
             val x = size.width * ((at - start).toFloat() / 100L).coerceIn(0f, 1f)
             drawLine(Color.Blue, Offset(x, size.height), Offset(x, size.height * (-db / 96f)))
+        }
+        fun position(i: Int) = Offset(size.width * i / 2f,
+            size.height * ((high - values[i]).toFloat() / (high - low)))
+        values.indices.forEach { i ->
+            if (i > 0) drawLine(Color.Blue, position(i - 1), position(i))
+        }
+        values.forEachIndexed { i, value ->
+            if (i > 0) drawCircle(Color.Blue, 2f, Offset(values[i - 1].toFloat(),
+                size.height * (high + 3 - value) / (high - low + 6)))
         }
     }
 }

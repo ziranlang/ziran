@@ -89,6 +89,8 @@ def compile_sources(root, order, sources):
                 record['diagnostics_by_message'] = dict(messages.most_common())
                 record['diagnostics_by_source'] = dict(sorted(counts.items()))
                 record['diagnostics_emitted'] = sum(counts.values())
+                if result.returncode and not counts:
+                    record['compiler_failure'] = 'Compilation failed without Kotlin source diagnostics'
             report['stages'].append(record)
             if result.returncode:
                 break
@@ -110,7 +112,9 @@ if __name__ == '__main__':
     args.output.write_text(json.dumps(report, indent=2) + '\n')
     print(len(report['sources']), 'production sources')
     for row in report['stages']:
-        if 'diagnostics_emitted' in row:
+        if 'compiler_failure' in row:
+            print(row['compiler_failure'])
+        elif 'diagnostics_emitted' in row:
             print(row['diagnostics_emitted'], 'Kotlin source diagnostics emitted')
             for name, count in Counter(row['diagnostics_by_source']).most_common(10):
                 print(count, name)

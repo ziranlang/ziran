@@ -41,6 +41,7 @@ PACKAGES = {
 }
 OWNERS += [package + '/' + name for package, names in PACKAGES.items() for name in names.split()]
 UTILITIES = {
+    'java/util': 'Arrays',
     'java/util/concurrent': 'PriorityBlockingQueue Phaser',
     'java/util/concurrent/atomic': 'AtomicBoolean AtomicReference',
     'java/util/jar': 'Attributes',
@@ -141,9 +142,52 @@ def verify_calls(bytecode, ids):
             raise ValueError(f'Missing direct invocation on line {line}: {key}')
 
 
+def array_dependencies(archive, root):
+    # javac needs the hidden Android compatibility APIs referenced by
+    # Arrays.ArrayList.toArray(). They must never be linked at execution.
+    for name in ('android/compat/Compatibility', 'android/compat/annotation/ChangeId',
+                 'android/compat/annotation/EnabledSince', 'dalvik/annotation/compat/VersionCodes',
+                 'libcore/api/IntraCoreApi', 'libcore/util/NonNull', 'android/annotation/SystemApi'):
+        archive.extract('src/' + name + '.java', root)
+    # The host JVM calls its own ArraysSupport during startup with a different ABI.
+    # Isolate Android's helper and the two UTF-16 methods it uses by name.
+    entry = 'src/java/lang/StringUTF16.java'
+    lines = archive.read(entry).decode().splitlines()
+    path = root / 'src/java/lang/AndroidStringUTF16.java'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = '\n'.join(lines[63:69] + lines[86:89] + lines[1715:1717])
+    path.write_text('package java.lang; public final class AndroidStringUTF16 {\n' + body + '\n}\n')
+    files = [path]
+    for name in ('java/util/Arrays', 'jdk/internal/util/ArraysSupport'):
+        text = archive.read('src/' + name + '.java').decode()
+        path = root / 'src' / (name.replace('ArraysSupport', 'AndroidArraysSupport') + '.java')
+        path.parent.mkdir(parents=True, exist_ok=True)
+        files.append(path)
+        path.write_text(text.replace('ArraysSupport', 'AndroidArraysSupport').replace('StringUTF16', 'AndroidStringUTF16'))
+    entry = 'src/dalvik/system/VMRuntime.java'
+    lines = archive.read(entry).decode().splitlines()
+    ranges = [(418, 418), (426, 431), (447, 449), (484, 484)]
+    body = '\n'.join(line for start, end in ranges for line in lines[start - 1:end])
+    path = root / entry
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('package dalvik.system; public final class VMRuntime {\n' + body + '\n}\n')
+    return files
+
+
 def build(directory, cases, suite='libcore'):
-    if suite not in ('libcore', 'libraries', 'utilities'):
+    if suite == 'utilities':
+        # Loading time-zone services calls the Android list-view compatibility
+        # path. Give Arrays and the other utilities independent java.base patches.
+        result = build_patch(directory, cases, 'utilities')
+        arrays = build_patch(directory, cases, 'arrays')
+        result['probes'].update(arrays['probes'])
+        return result
+    if suite not in ('libcore', 'libraries'):
         raise ValueError(f'Unknown library suite {suite}')
+    return build_patch(directory, cases, suite)
+
+
+def build_patch(directory, cases, suite):
     libraries = suite == 'libraries'
     pin = sdk.load_pin()
     jar = sdk.resolve_jar(pin)
@@ -151,7 +195,9 @@ def build(directory, cases, suite='libcore'):
         raise ValueError('Android sources or platform jar differ from pin')
     patch = directory / 'patch'
     classes = directory / 'classes'
-    classes.mkdir()
+    classes.mkdir(exist_ok=True)
+    if suite in ('arrays', 'utilities'):
+        patch /= suite
     modules = list(LIBRARIES) if libraries else ['java.base']
     module = []
     ids = {}
@@ -164,16 +210,24 @@ def build(directory, cases, suite='libcore'):
             owners = [k for k, v in LIBRARY_MODULE.items() if v == target] if libraries else OWNERS
             sources = owners if libraries else owners + ANNOTATIONS
             if suite == 'utilities':
-                owners = UTILITY_OWNERS
+                owners = [owner for owner in UTILITY_OWNERS if owner != 'java/util/Arrays']
                 sources = owners + UTILITY_SUPPORT
+            if suite == 'arrays':
+                owners = ['java/util/Arrays']
+                sources = []
             if target == 'java.xml':
                 sources = owners + ['android/compat/annotation/UnsupportedAppUsage', 'libcore/util/EmptyArray',
                                     'javax/xml/transform/stream/FilePathToURI', 'android/annotation/SystemApi',
                                     'dalvik/annotation/compat/VersionCodes', 'libcore/api/IntraCoreApi',
                                     'libcore/util/NonNull']
             files = [archive.extract('src/' + owner + '.java', root) for owner in sources]
-            subprocess.run(['javac', '--patch-module', target + '=' + str(root / 'src'), '-d', dest,
+            if suite == 'arrays':
+                files.extend(array_dependencies(archive, root))
+            options = ['-implicit:none'] if suite == 'arrays' else []
+            subprocess.run(['javac', *options, '--patch-module', target + '=' + str(root / 'src'), '-d', dest,
                             *files], check=True)
+            if suite == 'arrays' and any((dest / p).exists() for p in ('android', 'dalvik')):
+                raise ValueError('Compile-only Android classes in array runtime')
             ids.update(inventory(platform, dest, owners))
             origins.update(dict.fromkeys(owners, dest))
             module.extend(['--patch-module', target + '=' + str(dest)])
@@ -190,7 +244,7 @@ def build(directory, cases, suite='libcore'):
             test["expression"] = "java.time.LocalDate.of(0,12,31).getEra().toString()"
     batches = {}
     for start in range(0, len(selected), 96):
-        name = f'Libcore{start}'
+        name = f'ArrayProbe{start}' if suite == 'arrays' else f'Libcore{start}'
         group = selected[start:start + 96]
         statements = ['{ ' + t.get('setup', '') + ' System.out.println(' + t['expression'] + '); }'
                       for _, t in group]

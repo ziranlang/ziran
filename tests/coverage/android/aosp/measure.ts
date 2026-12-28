@@ -70,12 +70,24 @@ try {
         : undefined
     )
   );
-  const referenceArgs = libcore
-    ? result.modules.flatMap((target: string) => [
-        "--patch-module",
-        `${target}=${libraries ? path.join(patch, target) : patch}`
-      ])
-    : [];
+  function referenceArgs(name: string): string[] {
+    if (!libcore) {
+      return [];
+    }
+    return result.modules.flatMap((target: string) => {
+      let folder = patch;
+      if (libraries) {
+        folder = path.join(patch, target);
+      }
+      if (suite === "utilities") {
+        folder = path.join(
+          patch,
+          name.startsWith("ArrayProbe") ? "arrays" : "utilities"
+        );
+      }
+      return ["--patch-module", `${target}=${folder}`];
+    });
+  }
   const probes: Record<string, Probe> = result.probes;
   for (const folder of libcore ? [classes, patch] : [classes]) {
     const files = fs
@@ -111,8 +123,9 @@ try {
       [`${name}.native`]: binary,
       ...(libcore ? { [`${name}.java`]: source } : {})
     });
+    const javaArgs = [...referenceArgs(name), "-cp", classes, name];
     const targets = Object.entries({
-      reference: () => run("java", [...referenceArgs, "-cp", classes, name]),
+      reference: () => run("java", javaArgs),
       zx: () => run(frozen.runner, [image]),
       portable: () => run(process.execPath, [frozen.worker, image]),
       native: () => run(binary, [])

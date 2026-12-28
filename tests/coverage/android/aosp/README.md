@@ -40,7 +40,7 @@ not change the site's single-run SDK score.
 same archive into a `java.base` patch for `libcore`. The `libraries` suite
 uses separate `java.sql`, `java.desktop` and `java.xml` patches for SQL value
 objects and exceptions, JavaBeans events and XML fixtures. The `utilities`
-run patches `java.base` separately for concurrency, JAR attributes, print
+run patches `java.base` separately for arrays, concurrency, JAR attributes, print
 writers, HTTP cookies, clocks, Hijrah dates and zone transitions. It matches individual synthetic Java
 fixtures to public descriptors present in both the platform jar and compiled
 Android classes. The disassembly must contain the requested invocation on
@@ -48,6 +48,16 @@ the corresponding output line, and the JVM must load each measured owner
 from the patch. The rest of the JVM and unpatched dependencies are OpenJDK 21.
 No credit goes to these dependencies. The tests exclude generated enum
 `values()` and `valueOf(String)` methods already in the SDK suite.
+
+The Android `ArraysSupport` helper has a different binary interface from the
+one used to start the host JVM. The builder renames this helper and extracts
+its UTF-16 accessors from the pinned Android source. The public `Arrays`
+class keeps its original name and implementation. Hidden Android compatibility
+APIs referenced by the internal list view are available only to javac. The
+patch excludes them so an invocation requiring ART fails the run. Array
+probes run in their own JVM patch because the host time-zone service loader
+uses that list view internally. The other utility probes use a separate patch
+in the same frozen capture.
 
 `python3 tests/coverage/android/aosp/summary.py tests/benchmarks/coverage/android-aosp-*.json`
 checks each supplied file, validates the existing full SDK benchmark against

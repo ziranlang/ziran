@@ -33,3 +33,18 @@ class LibcoreTest(unittest.TestCase):
         self.assertTrue(owners.isdisjoint(libcore.LIBRARY_MODULE))
         self.assertTrue(owners.isdisjoint(libcore.UTILITY_SUPPORT))
         self.assertIn('java/time/zone/ZoneOffsetTransitionRule', owners)
+
+    def test_array_patch(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        cases = [dict(batch=True, api='java.util.Arrays.hashCode(int[])',
+                      expression='java.util.Arrays.hashCode(new int[]{1,2,3})')]
+        with TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            report = libcore.build_patch(root, cases, 'arrays')
+            self.assertEqual(report['probes']['ArrayProbe0']['output'], '30817\n')
+            patch = root / 'patch/arrays'
+            self.assertFalse((patch / 'dalvik').exists())
+            self.assertFalse((patch / 'android').exists())
+            self.assertTrue((patch / 'jdk/internal/util/AndroidArraysSupport.class').is_file())

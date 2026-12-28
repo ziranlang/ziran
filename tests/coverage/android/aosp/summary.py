@@ -37,6 +37,11 @@ def check(report, inventory, suite):
     ids = set()
     artifacts = report['artifacts']
     required = {'compiler', 'runner', 'worker', 'native_runtime', 'aosp/measure.ts', 'aosp/reference.py'}
+    if suite == 'utilities':
+        required.update(('patch/arrays/jdk/internal/util/AndroidArraysSupport.class',
+                         'patch/arrays/java/lang/AndroidStringUTF16.class'))
+        if any(key.startswith(('patch/arrays/dalvik/', 'patch/arrays/android/')) for key in artifacts):
+            raise ValueError('Compile-only Android dependencies in runtime')
     if suite != 'framework':
         required.update(('aosp/libcore.py', 'aosp/orders.py'))
     for name, probe in probes.items():
@@ -53,6 +58,11 @@ def check(report, inventory, suite):
                 raise ValueError(f'Unexpected Android utility owner {owner}')
             ids.add(key)
             prefix = 'classes/' if suite == 'framework' else 'patch/'
+            if suite == 'utilities':
+                arrays = owner == 'java/util/Arrays'
+                if arrays != name.startswith('ArrayProbe'):
+                    raise ValueError('Incorrect utility patch for probe')
+                prefix += 'arrays/' if arrays else 'utilities/'
             if suite == 'libraries':
                 prefix += LIBRARY_MODULE[owner] + '/'
             required.add(prefix + owner + '.class')

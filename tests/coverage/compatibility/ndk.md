@@ -1737,6 +1737,19 @@ The device program verifies each function address against the system library.
 Use `looper --use-moto PATH` with the same driver for an untimed comparison.
 Only matching device and guest runs with complete timings qualify for the report.
 
+## Android expansion files
+
+`python3 -B tests/coverage/compatibility/ndk_obb_reference.py` checks ARMv7
+linkage for the scanner and three metadata getters. The 29 checks write
+[Android OBB footers](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/libs/androidfw/ObbFile.cpp)
+to closed files and read the metadata after unlink. They exercise the minimum
+file size, the 32 KiB footer limit, invalid lengths and markers, independent
+scans, package names, signed versions and flag bits. The program calls
+`AObbInfo_delete` for cleanup without counting it as a tested export.
+
+Use `obb` with the system library driver described above for the physical
+reference and comparison. Only paired, timed results qualify for coverage.
+
 ## Android shared memory
 
 `python3 -B tests/coverage/compatibility/ndk_sharedmem_reference.py` checks

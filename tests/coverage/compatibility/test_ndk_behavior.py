@@ -16,6 +16,28 @@ class NdkProbes(unittest.TestCase):
         self.parser = argparse.ArgumentParser()
         behavior.add_probes(self.parser)
 
+    def test_obb_requires_complete_metadata_and_rejection_checks(self):
+        import ndk_obb_reference as ref
+        groups = ref.probe.groups()
+        self.assertEqual({key: len(cases) for key, cases in groups.items()}, {
+            'AObbScanner_getObbInfo': 14, 'AObbInfo_getPackageName': 4,
+            'AObbInfo_getVersion': 6, 'AObbInfo_getFlags': 5})
+        self.assertEqual(ref.probe.LIBRARIES, dict.fromkeys(groups, 'libandroid.so'))
+        rows = [name + ' 1' * len(cases) for name, cases in groups.items()]
+        text = '\n'.join(rows)
+        self.assertEqual(ref.validate(text), 29)
+        for name, labels in groups.items():
+            self.assertIn(f'from_system((const void *){name})', ref.device_program())
+            for i, label in enumerate(labels):
+                with self.subTest(name=name, label=label):
+                    bad = text.replace(name + ' 1' * (i + 1), name + ' 1' * i + ' 0')
+                    with self.assertRaises(ValueError) as failure:
+                        ref.validate(bad)
+                    self.assertIn(label, str(failure.exception))
+        for bad in (text + ' 1', '\n'.join(rows[:-1]), text.replace('getVersion', 'delete')):
+            with self.assertRaises(ValueError):
+                ref.validate(bad)
+
     def test_sharedmem_requires_alias_and_protection_checks(self):
         import ndk_sharedmem_reference as ref
         groups = ref.probe.groups()

@@ -176,6 +176,20 @@ class NativeReports(unittest.TestCase):
             with self.assertRaises(ValueError):
                 site_ndk.check_benchmark(evidence, dict(saved, **change))
 
+    def test_ndk_device_captures_require_receipts_and_program_inputs(self):
+        prior = json.loads(site_ndk.REPORT.read_text())['results']
+        for key, header in [('qualifiers', 'android/configuration.h'), ('mediaformat', 'media/NdkMediaFormat.h'),
+                            ('engine', '__android_engine.h'), ('pathparts', 'libgen.h'), ('time64', 'time64.h')]:
+            asset, probe, _ = site_ndk.CAPTURES[key]
+            report = json.loads(asset.read_text())
+            with self.subTest(name=key, field='receipt'), self.assertRaises(ValueError):
+                artifacts = dict(report['artifacts'], moto_capture='')
+                site_ndk.merge_capture(prior, dict(report, artifacts=artifacts), probe)
+            with self.subTest(name=key, field=header), self.assertRaisesRegex(ValueError, 'fingerprint'):
+                inputs = dict(report['inputs'])
+                del inputs[header]
+                site_ndk.merge_capture(prior, dict(report, inputs=inputs), probe)
+
     def test_ndk_table_reports_whole_program_medians_by_executor(self):
         report = site_ndk.read_report()
         table = site_ndk.benchmark_table(report['timings'])
@@ -229,7 +243,7 @@ class NativeReports(unittest.TestCase):
             'finalizers', 'environment', 'memfd', 'sockets', 'accounts', 'numeric', 'services',
             'diagnostics', 'err', 'errx', 'verr', 'verrx', 'zones', 'calendar', 'back',
             'filenames', 'priorities', 'randomdraws', 'randomflags', 'questions', 'loc',
-            'pathlimits', 'hostnames', 'deflate', 'inflate', 'codetables', 'cxxabi', 'volumes', 'nodes', 'metadata', 'notify',
+            'pathlimits', 'hostnames', 'deflate', 'inflate', 'codetables', 'trees', 'time64', 'pathparts', 'cxxabi', 'volumes', 'nodes', 'metadata', 'notify',
             'senders', 'messages', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
             'logins', 'intervals', 'mappings', 'semops', 'interfaces', 'ttypairs', 'ttycontrols',
             'alignment', 'machine', 'printq',
@@ -270,7 +284,9 @@ class NativeReports(unittest.TestCase):
                                 '__format.h', '__filesystem.h', '__descriptors.h', '__fd_io.h'])
             if key == 'diagnostics':
                 headers.extend(['error.h', 'signal.h', 'netdb.h'])
-            if key in ('zones', 'calendar'):
+            if key in ('time64', 'pathparts'):
+                headers.extend(['android_lp32.py', 'compiled_main.c', 'time64.h' if key == 'time64' else 'libgen.h'])
+            if key in ('zones', 'calendar', 'time64'):
                 headers.extend(['compiled_main.c', 'time.h', '__timezone.h', '__tzif.h', '__environment.h',
                                 '__timespec.h', 'errno.h', *probe.MODULE_INPUTS])
             if key == 'calendar':

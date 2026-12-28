@@ -183,7 +183,7 @@
               aria-labelledby="android-ndk-diagram-title"
             >
               <title id="android-ndk-diagram-title">
-                Android NDK · 4,765 passed, 0 failing, 13,688 untested
+                Android NDK · 5,034 passed, 0 failing, 13,419 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -191,7 +191,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="71.38853 276.46015"
+                stroke-dasharray="75.41865 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -200,16 +200,16 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-71.38853"
+                stroke-dashoffset="-75.41865"
                 transform="rotate(-90 60 60)"
               />
-              <text class="ring-value" x="60" y="58" text-anchor="middle">25.8%</text>
+              <text class="ring-value" x="60" y="58" text-anchor="middle">27.3%</text>
               <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
             </svg>
             <ul class="chart-key" aria-label="Android NDK">
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
-                  >4,765</strong
+                  >5,034</strong
                 >
               </li>
               <li>
@@ -217,7 +217,7 @@
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >13,688</strong
+                  >13,419</strong
                 >
               </li>
             </ul>
@@ -225,15 +225,29 @@
           </article>
         </div>
         <p>
-          The inventory counts each symbol per library and ABI at API 35. On Linux
-          x86-64, the ZX interpreter and native compiler each run the same C99 program
-          as 32-bit and 64-bit x86 static NDK references. ARMv7 runs the same static
-          probe on a Moto e6 play with Android API 28. Tests include number parsing,
-          UTF-8 conversions, memory operations, reseeding, nonlocal jumps,
-          floating-point classification, file operations, redirected streams, formatted
-          output, UTC dates, clock and signal behavior, floating-point state and math
-          results converted to double. Dynamic linking and Android framework behavior
-          remain untested.
+          The inventory counts each symbol per library and ABI at API 35. ZX and native
+          run on Linux x86-64. The table lists the reference architectures for each
+          program. Static NDK references target API 35. ARMv7 measurements use a Moto e6
+          play with Android API 28. Tests include number parsing, UTF-8 conversions,
+          memory operations, reseeding, nonlocal jumps, floating-point classification,
+          file operations, redirected streams, formatted output, UTC dates, clock and
+          signal behavior, floating-point state and math results converted to double.
+        </p>
+        <p>
+          On 32-bit x86 and ARMv7, the calendar checks cover the 2038 boundary, time
+          zones and caller-owned buffers. Path checks cover size queries and truncation.
+          The two 64-bit ABIs do not export these legacy entry points.
+        </p>
+        <p>
+          Three ARMv7 programs call system libraries on the phone. They check resource
+          configuration fields, media format keys and values, and OpenSL ES and OpenMAX
+          AL interface discovery. These checks do not cover playback, recording or
+          codecs.
+        </p>
+        <p>
+          DEFLATE block checks on i686-linux-android, x86_64-linux-android,
+          arm-linux-androideabi cover bit alignment, symbol buffers, resets and decoding
+          stored, fixed and dynamic blocks.
         </p>
         <p>
           A separate program checks bounded strings, C locale handles and conversions,
@@ -621,21 +635,21 @@
               </tr>
               <tr>
                 <th scope="row">arm-linux-androideabi</th>
-                <td>1,511</td>
+                <td>1,755</td>
                 <td>0</td>
-                <td>3,153</td>
+                <td>2,909</td>
               </tr>
               <tr>
                 <th scope="row">i686-linux-android</th>
-                <td>1,627</td>
+                <td>1,646</td>
                 <td>0</td>
-                <td>3,010</td>
+                <td>2,991</td>
               </tr>
               <tr>
                 <th scope="row">x86_64-linux-android</th>
-                <td>1,627</td>
+                <td>1,633</td>
                 <td>0</td>
-                <td>2,949</td>
+                <td>2,943</td>
               </tr>
             </tbody>
           </table>
@@ -903,6 +917,60 @@
                 <td>2.451</td>
                 <td>1.645</td>
                 <td>38.303</td>
+              </tr>
+              <tr>
+                <th scope="row">DEFLATE block encoding</th>
+                <td>306</td>
+                <td>3.215</td>
+                <td>3.023</td>
+                <td>83.633</td>
+                <td>6.633</td>
+                <td>128.982</td>
+              </tr>
+              <tr>
+                <th scope="row">Resource configuration</th>
+                <td>107</td>
+                <td>Untested</td>
+                <td>Untested</td>
+                <td>1.777</td>
+                <td>1.315</td>
+                <td>610.939</td>
+              </tr>
+              <tr>
+                <th scope="row">Media format keys and values</th>
+                <td>111</td>
+                <td>Untested</td>
+                <td>Untested</td>
+                <td>4.019</td>
+                <td>2.591</td>
+                <td>910.993</td>
+              </tr>
+              <tr>
+                <th scope="row">OpenSL ES and OpenMAX AL discovery</th>
+                <td>118</td>
+                <td>Untested</td>
+                <td>Untested</td>
+                <td>2.064</td>
+                <td>1.692</td>
+                <td>758.526</td>
+              </tr>
+              <tr>
+                <th scope="row">32-bit calendar conversions</th>
+                <td>450</td>
+                <td>0.696</td>
+                <td>Untested</td>
+                <td>9.224</td>
+                <td>4.915</td>
+                <td>104.331</td>
+              </tr>
+              <tr>
+                <th scope="row">32-bit path buffers</th>
+                <td>302</td>
+                <td>0.308</td>
+                <td>Untested</td>
+                <td>1.357</td>
+                <td>0.933</td>
+                <td>59.009</td>
               </tr>
               <tr>
                 <th scope="row">DEFLATE length and distance codes</th>
@@ -1342,6 +1410,1248 @@
               </tr>
             </thead>
             <tbody>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_ANDROIDBUFFERQUEUESOURCE
+                </th>
+                <td>
+                  exported UUID fields and bytes · shared identifier with distinct slots
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_AUDIODECODERCAPABILITIES
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_AUDIOENCODER
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_AUDIOENCODERCAPABILITIES
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_AUDIOIODEVICECAPABILITIES
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenMAXAL.so:XA_IID_CAMERA</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_CAMERACAPABILITIES
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_CONFIGEXTENSION
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_DEVICEVOLUME
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_DYNAMICINTERFACEMANAGEMENT
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_DYNAMICSOURCE
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenMAXAL.so:XA_IID_ENGINE</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_EQUALIZER
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_IMAGECONTROLS
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_IMAGEDECODERCAPABILITIES
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_IMAGEEFFECTS
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_IMAGEENCODER
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_IMAGEENCODERCAPABILITIES
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenMAXAL.so:XA_IID_LED</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_METADATAEXTRACTION
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_METADATAINSERTION
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_METADATATRAVERSAL
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenMAXAL.so:XA_IID_NULL</th>
+                <td>
+                  exported UUID fields and bytes · shared identifier with distinct slots
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenMAXAL.so:XA_IID_OBJECT</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_OUTPUTMIX
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenMAXAL.so:XA_IID_PLAY</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_PLAYBACKRATE
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_PREFETCHSTATUS
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenMAXAL.so:XA_IID_RADIO</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenMAXAL.so:XA_IID_RDS</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenMAXAL.so:XA_IID_RECORD</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenMAXAL.so:XA_IID_SEEK</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_SNAPSHOT
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_STREAMINFORMATION
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_THREADSYNC
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenMAXAL.so:XA_IID_VIBRA</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_VIDEODECODERCAPABILITIES
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_VIDEOENCODER
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_VIDEOENCODERCAPABILITIES
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:XA_IID_VIDEOPOSTPROCESSING
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenMAXAL.so:XA_IID_VOLUME</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:xaQueryNumSupportedEngineInterfaces
+                </th>
+                <td>query twice overwrites previous count · null count</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenMAXAL.so:xaQuerySupportedEngineInterfaces
+                </th>
+                <td>
+                  index 0 resolves SL_IID_OBJECT · index 1 resolves
+                  SL_IID_DYNAMICINTERFACEMANAGEMENT · index 2 resolves SL_IID_ENGINE ·
+                  index 3 resolves XA_IID_ENGINE · index 4 resolves
+                  SL_IID_ANDROIDEFFECTCAPABILITIES · index 5 resolves
+                  XA_IID_VIDEODECODERCAPABILITIES · past end clears identifier · maximum
+                  index clears identifier · null identifier output
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_3DCOMMIT
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_3DDOPPLER
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_3DGROUPING
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_3DLOCATION
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_3DMACROSCOPIC
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_3DSOURCE
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_ANDROIDACOUSTICECHOCANCELLATION
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_ANDROIDAUTOMATICGAINCONTROL
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_ANDROIDBUFFERQUEUESOURCE
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_ANDROIDCONFIGURATION
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_ANDROIDEFFECT
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_ANDROIDEFFECTCAPABILITIES
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_ANDROIDEFFECTSEND
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_ANDROIDNOISESUPPRESSION
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_ANDROIDSIMPLEBUFFERQUEUE
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_AUDIODECODERCAPABILITIES
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_AUDIOENCODER
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_AUDIOENCODERCAPABILITIES
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_AUDIOIODEVICECAPABILITIES
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_BASSBOOST
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_BUFFERQUEUE
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_DEVICEVOLUME
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_DYNAMICINTERFACEMANAGEMENT
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_DYNAMICSOURCE
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_EFFECTSEND
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenSLES.so:SL_IID_ENGINE</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_ENGINECAPABILITIES
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_ENVIRONMENTALREVERB
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_EQUALIZER
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenSLES.so:SL_IID_LED</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_METADATAEXTRACTION
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_METADATATRAVERSAL
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_MIDIMESSAGE
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_MIDIMUTESOLO
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_MIDITEMPO
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_MIDITIME
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_MUTESOLO
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenSLES.so:SL_IID_NULL</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenSLES.so:SL_IID_OBJECT</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_OUTPUTMIX
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenSLES.so:SL_IID_PITCH</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenSLES.so:SL_IID_PLAY</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_PLAYBACKRATE
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_PREFETCHSTATUS
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_PRESETREVERB
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_RATEPITCH
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenSLES.so:SL_IID_RECORD</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenSLES.so:SL_IID_SEEK</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_THREADSYNC
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenSLES.so:SL_IID_VIBRA</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_VIRTUALIZER
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:SL_IID_VISUALIZATION
+                </th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libOpenSLES.so:SL_IID_VOLUME</th>
+                <td>exported UUID fields and bytes</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:slQueryNumSupportedEngineInterfaces
+                </th>
+                <td>query twice overwrites previous count · null count</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libOpenSLES.so:slQuerySupportedEngineInterfaces
+                </th>
+                <td>
+                  index 0 resolves SL_IID_OBJECT · index 1 resolves
+                  SL_IID_DYNAMICINTERFACEMANAGEMENT · index 2 resolves SL_IID_ENGINE ·
+                  index 3 resolves XA_IID_ENGINE · index 4 resolves
+                  SL_IID_ANDROIDEFFECTCAPABILITIES · index 5 resolves
+                  XA_IID_VIDEODECODERCAPABILITIES · past end clears identifier · maximum
+                  index clears identifier · null identifier output
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_copy
+                </th>
+                <td>
+                  all fields survive source destruction · empty source clears populated
+                  destination · self assignment retains every field
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_diff
+                </th>
+                <td>
+                  same object and equal independent objects · Mcc alone in both
+                  directions · Mnc alone in both directions · Orientation alone in both
+                  directions · Touchscreen alone in both directions · Density alone in
+                  both directions · Keyboard alone in both directions · Navigation alone
+                  in both directions · KeysHidden alone in both directions · NavHidden
+                  alone in both directions · SdkVersion alone in both directions ·
+                  ScreenSize alone in both directions · ScreenLong alone in both
+                  directions · UiModeType alone in both directions · UiModeNight alone
+                  in both directions · ScreenWidthDp alone in both directions ·
+                  ScreenHeightDp alone in both directions · SmallestScreenWidthDp alone
+                  in both directions · LayoutDirection alone in both directions ·
+                  Language alone in both directions · Country alone in both directions ·
+                  combined mask and cancellation after copy
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getCountry
+                </th>
+                <td>
+                  exactly two zero bytes with guard bytes · two bytes with no terminator
+                  or overrun
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getDensity
+                </th>
+                <td>
+                  fresh and independently populated objects · read the maximum twice
+                  without modifying state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getKeyboard
+                </th>
+                <td>
+                  fresh and independently populated objects · read the maximum twice
+                  without modifying state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getKeysHidden
+                </th>
+                <td>
+                  fresh and independently populated objects · read the maximum twice
+                  without modifying state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getLanguage
+                </th>
+                <td>
+                  exactly two zero bytes with guard bytes · two bytes with no terminator
+                  or overrun
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getLayoutDirection
+                </th>
+                <td>
+                  fresh and independently populated objects · read the maximum twice
+                  without modifying state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getMcc
+                </th>
+                <td>
+                  fresh and independently populated objects · read the maximum twice
+                  without modifying state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getMnc
+                </th>
+                <td>
+                  fresh and independently populated objects · read the maximum twice
+                  without modifying state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getNavHidden
+                </th>
+                <td>
+                  fresh and independently populated objects · read the maximum twice
+                  without modifying state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getNavigation
+                </th>
+                <td>
+                  fresh and independently populated objects · read the maximum twice
+                  without modifying state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getOrientation
+                </th>
+                <td>
+                  fresh and independently populated objects · read the maximum twice
+                  without modifying state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getScreenHeightDp
+                </th>
+                <td>
+                  fresh and independently populated objects · read the maximum twice
+                  without modifying state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getScreenLong
+                </th>
+                <td>
+                  fresh and independently populated objects · read the maximum twice
+                  without modifying state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getScreenSize
+                </th>
+                <td>
+                  fresh and independently populated objects · read the maximum twice
+                  without modifying state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getScreenWidthDp
+                </th>
+                <td>
+                  fresh and independently populated objects · read the maximum twice
+                  without modifying state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getSdkVersion
+                </th>
+                <td>
+                  fresh and independently populated objects · read the maximum twice
+                  without modifying state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getSmallestScreenWidthDp
+                </th>
+                <td>
+                  fresh and independently populated objects · read the maximum twice
+                  without modifying state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getTouchscreen
+                </th>
+                <td>
+                  fresh and independently populated objects · read the maximum twice
+                  without modifying state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getUiModeNight
+                </th>
+                <td>
+                  fresh and independently populated objects · read the maximum twice
+                  without modifying state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_getUiModeType
+                </th>
+                <td>
+                  fresh and independently populated objects · read the maximum twice
+                  without modifying state
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_new
+                </th>
+                <td>
+                  fresh objects are zeroed and independent · new object after disposal
+                  starts blank
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setCountry
+                </th>
+                <td>
+                  independent of source buffer and other locale field · two-byte raw
+                  input with embedded zero
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setDensity
+                </th>
+                <td>
+                  clear and restore among populated neighbors · truncate high bits
+                  without changing adjacent fields
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setKeyboard
+                </th>
+                <td>
+                  clear and restore among populated neighbors · truncate high bits
+                  without changing adjacent fields
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setKeysHidden
+                </th>
+                <td>
+                  clear and restore among populated neighbors · truncate high bits
+                  without changing adjacent fields
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setLanguage
+                </th>
+                <td>
+                  independent of source buffer and other locale field · two-byte raw
+                  input with embedded zero
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setLayoutDirection
+                </th>
+                <td>
+                  clear and restore among populated neighbors · truncate high bits
+                  without changing adjacent fields
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setMcc
+                </th>
+                <td>
+                  clear and restore among populated neighbors · truncate high bits
+                  without changing adjacent fields
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setMnc
+                </th>
+                <td>
+                  clear and restore among populated neighbors · truncate high bits
+                  without changing adjacent fields
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setNavHidden
+                </th>
+                <td>
+                  clear and restore among populated neighbors · truncate high bits
+                  without changing adjacent fields
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setNavigation
+                </th>
+                <td>
+                  clear and restore among populated neighbors · truncate high bits
+                  without changing adjacent fields
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setOrientation
+                </th>
+                <td>
+                  clear and restore among populated neighbors · truncate high bits
+                  without changing adjacent fields
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setScreenHeightDp
+                </th>
+                <td>
+                  clear and restore among populated neighbors · truncate high bits
+                  without changing adjacent fields
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setScreenLong
+                </th>
+                <td>
+                  clear and restore among populated neighbors · truncate high bits
+                  without changing adjacent fields
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setScreenSize
+                </th>
+                <td>
+                  clear and restore among populated neighbors · truncate high bits
+                  without changing adjacent fields
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setScreenWidthDp
+                </th>
+                <td>
+                  clear and restore among populated neighbors · truncate high bits
+                  without changing adjacent fields
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setSdkVersion
+                </th>
+                <td>
+                  clear and restore among populated neighbors · truncate high bits
+                  without changing adjacent fields
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setSmallestScreenWidthDp
+                </th>
+                <td>
+                  clear and restore among populated neighbors · truncate high bits
+                  without changing adjacent fields
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setTouchscreen
+                </th>
+                <td>
+                  clear and restore among populated neighbors · truncate high bits
+                  without changing adjacent fields
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setUiModeNight
+                </th>
+                <td>
+                  clear and restore among populated neighbors · truncate high bits
+                  without changing adjacent fields
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libandroid.so:AConfiguration_setUiModeType
+                </th>
+                <td>
+                  clear and restore among populated neighbors · truncate high bits
+                  without changing adjacent fields
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
               <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:_Exit@@LIBC</th>
                 <td>
@@ -3091,6 +4401,30 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:asctime64@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0 · tm_year=8100 · tm_mon=12 ·
+                  tm_wday=-1
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:asctime64_r@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0 · tm_year=8100 · tm_mon=12 ·
+                  tm_wday=-1
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:asctime@@LIBC</th>
                 <td>1969-12-31 · 1970-01-01 · 2000-02-29</td>
                 <td>Passed</td>
@@ -3158,6 +4492,53 @@
                 <td>
                   &#x27;&#x27; · &#x27;a&#x27; · &#x27;//&#x27; · &#x27;/x&#x27; ·
                   &#x27;a/b&#x27; · &#x27;/usr//local///bin///&#x27;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:basename_r@@LIBC</th>
+                <td>
+                  None query 0 · None query 3 · None buffer 0 · None buffer 1 · None
+                  buffer 2 · None buffer 5 · &#x27;&#x27; query 0 · &#x27;&#x27; query 3
+                  · &#x27;&#x27; buffer 0 · &#x27;&#x27; buffer 1 · &#x27;&#x27; buffer
+                  2 · &#x27;&#x27; buffer 5 · &#x27;/&#x27; query 0 · &#x27;/&#x27;
+                  query 3 · &#x27;/&#x27; buffer 0 · &#x27;/&#x27; buffer 1 ·
+                  &#x27;/&#x27; buffer 2 · &#x27;/&#x27; buffer 5 · &#x27;////&#x27;
+                  query 0 · &#x27;////&#x27; query 3 · &#x27;////&#x27; buffer 0 ·
+                  &#x27;////&#x27; buffer 1 · &#x27;////&#x27; buffer 2 ·
+                  &#x27;////&#x27; buffer 5 · &#x27;alpha&#x27; query 0 ·
+                  &#x27;alpha&#x27; query 3 · &#x27;alpha&#x27; buffer 0 ·
+                  &#x27;alpha&#x27; buffer 1 · &#x27;alpha&#x27; buffer 2 ·
+                  &#x27;alpha&#x27; buffer 5 · &#x27;alpha&#x27; buffer 6 ·
+                  &#x27;alpha&#x27; buffer 9 · &#x27;///root&#x27; query 0 ·
+                  &#x27;///root&#x27; query 3 · &#x27;///root&#x27; buffer 0 ·
+                  &#x27;///root&#x27; buffer 1 · &#x27;///root&#x27; buffer 2 ·
+                  &#x27;///root&#x27; buffer 4 · &#x27;///root&#x27; buffer 5 ·
+                  &#x27;///root&#x27; buffer 8 · &#x27;x///y/&#x27; query 0 ·
+                  &#x27;x///y/&#x27; query 3 · &#x27;x///y/&#x27; buffer 0 ·
+                  &#x27;x///y/&#x27; buffer 1 · &#x27;x///y/&#x27; buffer 2 ·
+                  &#x27;x///y/&#x27; buffer 5 · &#x27;//alpha/beta///&#x27; query 0 ·
+                  &#x27;//alpha/beta///&#x27; query 3 · &#x27;//alpha/beta///&#x27;
+                  buffer 0 · &#x27;//alpha/beta///&#x27; buffer 1 ·
+                  &#x27;//alpha/beta///&#x27; buffer 2 · &#x27;//alpha/beta///&#x27;
+                  buffer 4 · &#x27;//alpha/beta///&#x27; buffer 5 ·
+                  &#x27;//alpha/beta///&#x27; buffer 8 · &#x27;./a/../&#x27; query 0 ·
+                  &#x27;./a/../&#x27; query 3 · &#x27;./a/../&#x27; buffer 0 ·
+                  &#x27;./a/../&#x27; buffer 1 · &#x27;./a/../&#x27; buffer 2 ·
+                  &#x27;./a/../&#x27; buffer 3 · &#x27;./a/../&#x27; buffer 6 ·
+                  &#x27;/usr//local///bin///&#x27; query 0 ·
+                  &#x27;/usr//local///bin///&#x27; query 3 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 0 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 1 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 2 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 3 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 4 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 7 · &#x27;dir/.hidden&#x27;
+                  query 0 · &#x27;dir/.hidden&#x27; query 3 · &#x27;dir/.hidden&#x27;
+                  buffer 0 · &#x27;dir/.hidden&#x27; buffer 1 · &#x27;dir/.hidden&#x27;
+                  buffer 2 · &#x27;dir/.hidden&#x27; buffer 7 · &#x27;dir/.hidden&#x27;
+                  buffer 8 · &#x27;dir/.hidden&#x27; buffer 11
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -3421,6 +4802,39 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:ctime64@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0 · -2147483649 NPT-5:45 ·
+                  2147483648 NST3:30 · 4133980800 NST3:30 · 2208988800
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2224713600 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2091878895 EST5EDT,M3.2.0/2,M11.1.0/2 · 2091878896
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2123328496 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2086072096 AAA0BBB,J2,J3 · 2114380800 AEST-10AEDT,M10.1.0,M4.1.0/3 ·
+                  shared text storage
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:ctime64_r@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0 · -2147483649 NPT-5:45 ·
+                  2147483648 NST3:30 · 4133980800 NST3:30 · 2208988800
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2224713600 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2091878895 EST5EDT,M3.2.0/2,M11.1.0/2 · 2091878896
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2123328496 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2086072096 AAA0BBB,J2,J3 · 2114380800 AEST-10AEDT,M10.1.0,M4.1.0/3
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:ctime@@LIBC</th>
                 <td>UTC0 leap day and next-day normalization</td>
                 <td>Passed</td>
@@ -3457,6 +4871,51 @@
                 <td>
                   &#x27;&#x27; · &#x27;a&#x27; · &#x27;//&#x27; · &#x27;/x&#x27; ·
                   &#x27;a/b&#x27; · &#x27;/usr//local///bin///&#x27;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:dirname_r@@LIBC</th>
+                <td>
+                  None query 0 · None query 3 · None buffer 0 · None buffer 1 · None
+                  buffer 2 · None buffer 5 · &#x27;&#x27; query 0 · &#x27;&#x27; query 3
+                  · &#x27;&#x27; buffer 0 · &#x27;&#x27; buffer 1 · &#x27;&#x27; buffer
+                  2 · &#x27;&#x27; buffer 5 · &#x27;/&#x27; query 0 · &#x27;/&#x27;
+                  query 3 · &#x27;/&#x27; buffer 0 · &#x27;/&#x27; buffer 1 ·
+                  &#x27;/&#x27; buffer 2 · &#x27;/&#x27; buffer 5 · &#x27;////&#x27;
+                  query 0 · &#x27;////&#x27; query 3 · &#x27;////&#x27; buffer 0 ·
+                  &#x27;////&#x27; buffer 1 · &#x27;////&#x27; buffer 2 ·
+                  &#x27;////&#x27; buffer 5 · &#x27;alpha&#x27; query 0 ·
+                  &#x27;alpha&#x27; query 3 · &#x27;alpha&#x27; buffer 0 ·
+                  &#x27;alpha&#x27; buffer 1 · &#x27;alpha&#x27; buffer 2 ·
+                  &#x27;alpha&#x27; buffer 5 · &#x27;///root&#x27; query 0 ·
+                  &#x27;///root&#x27; query 3 · &#x27;///root&#x27; buffer 0 ·
+                  &#x27;///root&#x27; buffer 1 · &#x27;///root&#x27; buffer 2 ·
+                  &#x27;///root&#x27; buffer 5 · &#x27;x///y/&#x27; query 0 ·
+                  &#x27;x///y/&#x27; query 3 · &#x27;x///y/&#x27; buffer 0 ·
+                  &#x27;x///y/&#x27; buffer 1 · &#x27;x///y/&#x27; buffer 2 ·
+                  &#x27;x///y/&#x27; buffer 5 · &#x27;//alpha/beta///&#x27; query 0 ·
+                  &#x27;//alpha/beta///&#x27; query 3 · &#x27;//alpha/beta///&#x27;
+                  buffer 0 · &#x27;//alpha/beta///&#x27; buffer 1 ·
+                  &#x27;//alpha/beta///&#x27; buffer 2 · &#x27;//alpha/beta///&#x27;
+                  buffer 7 · &#x27;//alpha/beta///&#x27; buffer 8 ·
+                  &#x27;//alpha/beta///&#x27; buffer 11 · &#x27;./a/../&#x27; query 0 ·
+                  &#x27;./a/../&#x27; query 3 · &#x27;./a/../&#x27; buffer 0 ·
+                  &#x27;./a/../&#x27; buffer 1 · &#x27;./a/../&#x27; buffer 2 ·
+                  &#x27;./a/../&#x27; buffer 3 · &#x27;./a/../&#x27; buffer 4 ·
+                  &#x27;./a/../&#x27; buffer 7 · &#x27;/usr//local///bin///&#x27; query
+                  0 · &#x27;/usr//local///bin///&#x27; query 3 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 0 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 1 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 2 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 11 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 12 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 15 · &#x27;dir/.hidden&#x27;
+                  query 0 · &#x27;dir/.hidden&#x27; query 3 · &#x27;dir/.hidden&#x27;
+                  buffer 0 · &#x27;dir/.hidden&#x27; buffer 1 · &#x27;dir/.hidden&#x27;
+                  buffer 2 · &#x27;dir/.hidden&#x27; buffer 3 · &#x27;dir/.hidden&#x27;
+                  buffer 4 · &#x27;dir/.hidden&#x27; buffer 7
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -5227,6 +6686,28 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:gmtime64@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:gmtime64_r@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:gmtime@@LIBC</th>
                 <td>UTC -1 · UTC 0 · UTC 951782400</td>
                 <td>Passed</td>
@@ -6203,6 +7684,39 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:localtime64@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0 · -2147483649 NPT-5:45 ·
+                  2147483648 NST3:30 · 4133980800 NST3:30 · 2208988800
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2224713600 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2091878895 EST5EDT,M3.2.0/2,M11.1.0/2 · 2091878896
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2123328496 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2086072096 AAA0BBB,J2,J3 · 2114380800 AEST-10AEDT,M10.1.0,M4.1.0/3 ·
+                  shared date storage
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:localtime64_r@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0 · -2147483649 NPT-5:45 ·
+                  2147483648 NST3:30 · 4133980800 NST3:30 · 2208988800
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2224713600 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2091878895 EST5EDT,M3.2.0/2,M11.1.0/2 · 2091878896
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2123328496 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2086072096 AAA0BBB,J2,J3 · 2114380800 AEST-10AEDT,M10.1.0,M4.1.0/3
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:localtime@@LIBC</th>
                 <td>UTC0 leap day and next-day normalization</td>
                 <td>Passed</td>
@@ -6646,6 +8160,23 @@
                   &#x27;&#x27; · 6 suffix bytes after &#x27;./a&#x27; · 12 suffix bytes
                   after &#x27;p&#x27; · 8 suffix bytes after &#x27;missing/file&#x27; ·
                   7 suffix bytes after &#x27;.&#x27; · non-directory component
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:mktime64@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0 · -2147483649 NPT-5:45 ·
+                  2147483648 NST3:30 · 4133980800 NST3:30 · 2208988800
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2224713600 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2091878895 EST5EDT,M3.2.0/2,M11.1.0/2 · 2091878896
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2123328496 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2086072096 AAA0BBB,J2,J3 · 2114380800 AEST-10AEDT,M10.1.0,M4.1.0/3 ·
+                  2038 minute carry
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -10542,8 +12073,36 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:timegm64@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0 · 2038 minute carry
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libc.so:timegm@@LIBC</th>
                 <td>normalize February 30, 2000 in UTC</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libc.so:timelocal64@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0 · -2147483649 NPT-5:45 ·
+                  2147483648 NST3:30 · 4133980800 NST3:30 · 2208988800
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2224713600 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2091878895 EST5EDT,M3.2.0/2,M11.1.0/2 · 2091878896
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2123328496 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2086072096 AAA0BBB,J2,J3 · 2114380800 AEST-10AEDT,M10.1.0,M4.1.0/3 ·
+                  2038 minute carry
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -13659,6 +15218,705 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_AAC_DRC_ATTENUATION_FACTOR
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_AAC_DRC_BOOST_FACTOR
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_AAC_DRC_HEAVY_COMPRESSION
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_AAC_DRC_TARGET_REFERENCE_LEVEL
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_AAC_ENCODED_TARGET_LEVEL
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_AAC_MAX_OUTPUT_CHANNEL_COUNT
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_AAC_PROFILE
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_AAC_SBR_MODE
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_AUDIO_SESSION_ID
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_BITRATE_MODE
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_BIT_RATE
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_CAPTURE_RATE
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_CHANNEL_COUNT
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_CHANNEL_MASK
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_COLOR_FORMAT
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_COLOR_RANGE
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_COLOR_STANDARD
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_COLOR_TRANSFER
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_COMPLEXITY
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_CSD
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_CSD_0
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_CSD_1
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_CSD_2
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_DISPLAY_CROP
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_DISPLAY_HEIGHT
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_DISPLAY_WIDTH
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_DURATION
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_FLAC_COMPRESSION_LEVEL
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_FRAME_RATE
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_GRID_COLUMNS
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_GRID_ROWS
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_HDR_STATIC_INFO
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_HEIGHT
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_INTRA_REFRESH_PERIOD
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_IS_ADTS
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_IS_AUTOSELECT
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_IS_DEFAULT
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_IS_FORCED_SUBTITLE
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_I_FRAME_INTERVAL
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_LANGUAGE
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_LATENCY
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_LEVEL
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_MAX_HEIGHT
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_MAX_INPUT_SIZE
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_MAX_WIDTH
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_MIME
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_MPEG_USER_DATA
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_OPERATING_RATE
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_PCM_ENCODING
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_PRIORITY
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_PROFILE
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_PUSH_BLANK_BUFFERS_ON_STOP
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_REPEAT_PREVIOUS_FRAME_AFTER
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_ROTATION
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_SAMPLE_RATE
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_SEI
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_SLICE_HEIGHT
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_STRIDE
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_TEMPORAL_LAYERING
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_TEMPORAL_LAYER_ID
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_TILE_HEIGHT
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_TILE_WIDTH
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_TIME_US
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_TRACK_ID
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_TRACK_INDEX
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMEDIAFORMAT_KEY_WIDTH
+                </th>
+                <td>literal and two-way lookup</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMediaFormat_getBuffer
+                </th>
+                <td>
+                  zero length is present · returned storage belongs to format · missing
+                  preserves both outputs · wrong type preserves both outputs
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMediaFormat_getDouble
+                </th>
+                <td>
+                  absent key preserves output · type mismatch preserves output · read
+                  twice with another key
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMediaFormat_getFloat
+                </th>
+                <td>
+                  absent key preserves output · type mismatch preserves output · read
+                  twice with another key
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMediaFormat_getInt32
+                </th>
+                <td>
+                  absent key preserves output · type mismatch preserves output · read
+                  twice with another key
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMediaFormat_getInt64
+                </th>
+                <td>
+                  absent key preserves output · type mismatch preserves output · read
+                  twice with another key
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMediaFormat_getRect
+                </th>
+                <td>
+                  signed coordinates · missing preserves all edges · wrong type
+                  preserves all edges
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMediaFormat_getSize
+                </th>
+                <td>
+                  absent key preserves output · type mismatch preserves output · read
+                  twice with another key
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMediaFormat_getString
+                </th>
+                <td>
+                  snapshot across replacement and other reads · missing preserves
+                  pointer · wrong type preserves pointer
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMediaFormat_new
+                </th>
+                <td>independent empty formats · case sensitive copied names</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMediaFormat_setBuffer
+                </th>
+                <td>
+                  embedded zero and mutable input · replace using slice of previous
+                  value
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMediaFormat_setDouble
+                </th>
+                <td>replace a different type · last write wins</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMediaFormat_setFloat
+                </th>
+                <td>replace a different type · last write wins</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMediaFormat_setInt32
+                </th>
+                <td>replace a different type · last write wins</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMediaFormat_setInt64
+                </th>
+                <td>replace a different type · last write wins</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMediaFormat_setRect
+                </th>
+                <td>replace all four edges</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMediaFormat_setSize
+                </th>
+                <td>replace a different type · last write wins</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMediaFormat_setString
+                </th>
+                <td>copy mutable input · replace with empty value</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  arm-linux-androideabi/libmediandk.so:AMediaFormat_toString
+                </th>
+                <td>empty · stable snapshot and insertion order · all eight types</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">arm-linux-androideabi/libz.so:_dist_code</th>
                 <td>
                   distances 1 through 1, symbol 0 · distances 2 through 2, symbol 1 ·
@@ -13702,6 +15960,98 @@
                   symbol 281 · lengths 163 through 194, symbol 282 · lengths 195 through
                   226, symbol 283 · lengths 227 through 257, symbol 284 · lengths 258
                   through 258, symbol 285
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libz.so:_tr_align</th>
+                <td>
+                  1 empty fixed blocks before stored data · 2 empty fixed blocks before
+                  stored data · 3 empty fixed blocks before stored data · 4 empty fixed
+                  blocks before stored data · 5 empty fixed blocks before stored data ·
+                  6 empty fixed blocks before stored data · 7 empty fixed blocks before
+                  stored data · 8 empty fixed blocks before stored data
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libz.so:_tr_flush_bits</th>
+                <td>
+                  flush 10 bits twice · flush 11 bits twice · flush 12 bits twice ·
+                  flush 13 bits twice · flush 14 bits twice · flush 15 bits twice ·
+                  flush 16 bits twice
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libz.so:_tr_flush_block</th>
+                <td>
+                  0 copies of 0, final=0 · 1 copies of 0, final=0 · 1 copies of 65,
+                  final=0 · 4 copies of 65, final=0 · 15 copies of 0, final=0 · 33
+                  copies of 65, final=0 · 256 copies of 65, final=0 · 0 copies of 0,
+                  final=1 · 1 copies of 0, final=1 · 1 copies of 65, final=1 · 4 copies
+                  of 65, final=1 · 15 copies of 0, final=1 · 33 copies of 65, final=1 ·
+                  256 copies of 65, final=1 · level 0, 256 bytes, default strategy ·
+                  level 0, 1024 bytes, default strategy · level 0, 4096 bytes, default
+                  strategy · level 1, 256 bytes, default strategy · level 1, 1024 bytes,
+                  default strategy · level 1, 4096 bytes, default strategy · level 6,
+                  256 bytes, default strategy · level 6, 1024 bytes, default strategy ·
+                  level 6, 4096 bytes, default strategy · level 9, 256 bytes, default
+                  strategy · level 9, 1024 bytes, default strategy · level 9, 4096
+                  bytes, default strategy · discard symbols after reset, keep=0 ·
+                  discard symbols after reset, keep=1
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libz.so:_tr_init</th>
+                <td>
+                  discard a literal and 1 primed bits · discard a literal and 2 primed
+                  bits · discard a literal and 3 primed bits · discard a literal and 4
+                  primed bits · discard a literal and 5 primed bits · discard a literal
+                  and 6 primed bits · discard a literal and 7 primed bits
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libz.so:_tr_stored_block</th>
+                <td>
+                  0 bytes, final=0 · 1 bytes, final=0 · 2 bytes, final=0 · 255 bytes,
+                  final=0 · 256 bytes, final=0 · 257 bytes, final=0 · 4096 bytes,
+                  final=0 · 32768 bytes, final=0 · 65525 bytes, final=0 · 0 bytes,
+                  final=1 · 1 bytes, final=1 · 2 bytes, final=1 · 255 bytes, final=1 ·
+                  256 bytes, final=1 · 257 bytes, final=1 · 4096 bytes, final=1 · 32768
+                  bytes, final=1 · 65525 bytes, final=1
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">arm-linux-androideabi/libz.so:_tr_tally</th>
+                <td>
+                  full symbol buffer at memory level 1 · full symbol buffer at memory
+                  level 2 · full symbol buffer at memory level 4 · full symbol buffer at
+                  memory level 8 · full symbol buffer at memory level 9 · independent
+                  last symbol in copied stream, memory 1 · independent last symbol in
+                  copied stream, memory 2 · independent last symbol in copied stream,
+                  memory 3 · independent last symbol in copied stream, memory 4 ·
+                  independent last symbol in copied stream, memory 5 · independent last
+                  symbol in copied stream, memory 6 · independent last symbol in copied
+                  stream, memory 7 · independent last symbol in copied stream, memory 8
+                  · independent last symbol in copied stream, memory 9 · distance 1,
+                  length 3 · distance 1, length 11 · distance 1, length 130 · distance
+                  1, length 258 · distance 3, length 3 · distance 3, length 11 ·
+                  distance 3, length 130 · distance 3, length 258 · distance 5, length 3
+                  · distance 5, length 11 · distance 5, length 130 · distance 5, length
+                  258 · distance 17, length 3 · distance 17, length 11 · distance 17,
+                  length 130 · distance 17, length 258 · distance 257, length 3 ·
+                  distance 257, length 11 · distance 257, length 130 · distance 257,
+                  length 258
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -16338,6 +18688,30 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:asctime64@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0 · tm_year=8100 · tm_mon=12 ·
+                  tm_wday=-1
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:asctime64_r@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0 · tm_year=8100 · tm_mon=12 ·
+                  tm_wday=-1
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:asctime@@LIBC</th>
                 <td>1969-12-31 · 1970-01-01 · 2000-02-29</td>
                 <td>Passed</td>
@@ -16405,6 +18779,53 @@
                 <td>
                   &#x27;&#x27; · &#x27;a&#x27; · &#x27;//&#x27; · &#x27;/x&#x27; ·
                   &#x27;a/b&#x27; · &#x27;/usr//local///bin///&#x27;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:basename_r@@LIBC</th>
+                <td>
+                  None query 0 · None query 3 · None buffer 0 · None buffer 1 · None
+                  buffer 2 · None buffer 5 · &#x27;&#x27; query 0 · &#x27;&#x27; query 3
+                  · &#x27;&#x27; buffer 0 · &#x27;&#x27; buffer 1 · &#x27;&#x27; buffer
+                  2 · &#x27;&#x27; buffer 5 · &#x27;/&#x27; query 0 · &#x27;/&#x27;
+                  query 3 · &#x27;/&#x27; buffer 0 · &#x27;/&#x27; buffer 1 ·
+                  &#x27;/&#x27; buffer 2 · &#x27;/&#x27; buffer 5 · &#x27;////&#x27;
+                  query 0 · &#x27;////&#x27; query 3 · &#x27;////&#x27; buffer 0 ·
+                  &#x27;////&#x27; buffer 1 · &#x27;////&#x27; buffer 2 ·
+                  &#x27;////&#x27; buffer 5 · &#x27;alpha&#x27; query 0 ·
+                  &#x27;alpha&#x27; query 3 · &#x27;alpha&#x27; buffer 0 ·
+                  &#x27;alpha&#x27; buffer 1 · &#x27;alpha&#x27; buffer 2 ·
+                  &#x27;alpha&#x27; buffer 5 · &#x27;alpha&#x27; buffer 6 ·
+                  &#x27;alpha&#x27; buffer 9 · &#x27;///root&#x27; query 0 ·
+                  &#x27;///root&#x27; query 3 · &#x27;///root&#x27; buffer 0 ·
+                  &#x27;///root&#x27; buffer 1 · &#x27;///root&#x27; buffer 2 ·
+                  &#x27;///root&#x27; buffer 4 · &#x27;///root&#x27; buffer 5 ·
+                  &#x27;///root&#x27; buffer 8 · &#x27;x///y/&#x27; query 0 ·
+                  &#x27;x///y/&#x27; query 3 · &#x27;x///y/&#x27; buffer 0 ·
+                  &#x27;x///y/&#x27; buffer 1 · &#x27;x///y/&#x27; buffer 2 ·
+                  &#x27;x///y/&#x27; buffer 5 · &#x27;//alpha/beta///&#x27; query 0 ·
+                  &#x27;//alpha/beta///&#x27; query 3 · &#x27;//alpha/beta///&#x27;
+                  buffer 0 · &#x27;//alpha/beta///&#x27; buffer 1 ·
+                  &#x27;//alpha/beta///&#x27; buffer 2 · &#x27;//alpha/beta///&#x27;
+                  buffer 4 · &#x27;//alpha/beta///&#x27; buffer 5 ·
+                  &#x27;//alpha/beta///&#x27; buffer 8 · &#x27;./a/../&#x27; query 0 ·
+                  &#x27;./a/../&#x27; query 3 · &#x27;./a/../&#x27; buffer 0 ·
+                  &#x27;./a/../&#x27; buffer 1 · &#x27;./a/../&#x27; buffer 2 ·
+                  &#x27;./a/../&#x27; buffer 3 · &#x27;./a/../&#x27; buffer 6 ·
+                  &#x27;/usr//local///bin///&#x27; query 0 ·
+                  &#x27;/usr//local///bin///&#x27; query 3 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 0 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 1 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 2 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 3 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 4 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 7 · &#x27;dir/.hidden&#x27;
+                  query 0 · &#x27;dir/.hidden&#x27; query 3 · &#x27;dir/.hidden&#x27;
+                  buffer 0 · &#x27;dir/.hidden&#x27; buffer 1 · &#x27;dir/.hidden&#x27;
+                  buffer 2 · &#x27;dir/.hidden&#x27; buffer 7 · &#x27;dir/.hidden&#x27;
+                  buffer 8 · &#x27;dir/.hidden&#x27; buffer 11
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -16726,6 +19147,39 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:ctime64@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0 · -2147483649 NPT-5:45 ·
+                  2147483648 NST3:30 · 4133980800 NST3:30 · 2208988800
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2224713600 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2091878895 EST5EDT,M3.2.0/2,M11.1.0/2 · 2091878896
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2123328496 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2086072096 AAA0BBB,J2,J3 · 2114380800 AEST-10AEDT,M10.1.0,M4.1.0/3 ·
+                  shared text storage
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:ctime64_r@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0 · -2147483649 NPT-5:45 ·
+                  2147483648 NST3:30 · 4133980800 NST3:30 · 2208988800
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2224713600 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2091878895 EST5EDT,M3.2.0/2,M11.1.0/2 · 2091878896
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2123328496 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2086072096 AAA0BBB,J2,J3 · 2114380800 AEST-10AEDT,M10.1.0,M4.1.0/3
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:ctime@@LIBC</th>
                 <td>UTC0 leap day and next-day normalization</td>
                 <td>Passed</td>
@@ -16762,6 +19216,51 @@
                 <td>
                   &#x27;&#x27; · &#x27;a&#x27; · &#x27;//&#x27; · &#x27;/x&#x27; ·
                   &#x27;a/b&#x27; · &#x27;/usr//local///bin///&#x27;
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:dirname_r@@LIBC</th>
+                <td>
+                  None query 0 · None query 3 · None buffer 0 · None buffer 1 · None
+                  buffer 2 · None buffer 5 · &#x27;&#x27; query 0 · &#x27;&#x27; query 3
+                  · &#x27;&#x27; buffer 0 · &#x27;&#x27; buffer 1 · &#x27;&#x27; buffer
+                  2 · &#x27;&#x27; buffer 5 · &#x27;/&#x27; query 0 · &#x27;/&#x27;
+                  query 3 · &#x27;/&#x27; buffer 0 · &#x27;/&#x27; buffer 1 ·
+                  &#x27;/&#x27; buffer 2 · &#x27;/&#x27; buffer 5 · &#x27;////&#x27;
+                  query 0 · &#x27;////&#x27; query 3 · &#x27;////&#x27; buffer 0 ·
+                  &#x27;////&#x27; buffer 1 · &#x27;////&#x27; buffer 2 ·
+                  &#x27;////&#x27; buffer 5 · &#x27;alpha&#x27; query 0 ·
+                  &#x27;alpha&#x27; query 3 · &#x27;alpha&#x27; buffer 0 ·
+                  &#x27;alpha&#x27; buffer 1 · &#x27;alpha&#x27; buffer 2 ·
+                  &#x27;alpha&#x27; buffer 5 · &#x27;///root&#x27; query 0 ·
+                  &#x27;///root&#x27; query 3 · &#x27;///root&#x27; buffer 0 ·
+                  &#x27;///root&#x27; buffer 1 · &#x27;///root&#x27; buffer 2 ·
+                  &#x27;///root&#x27; buffer 5 · &#x27;x///y/&#x27; query 0 ·
+                  &#x27;x///y/&#x27; query 3 · &#x27;x///y/&#x27; buffer 0 ·
+                  &#x27;x///y/&#x27; buffer 1 · &#x27;x///y/&#x27; buffer 2 ·
+                  &#x27;x///y/&#x27; buffer 5 · &#x27;//alpha/beta///&#x27; query 0 ·
+                  &#x27;//alpha/beta///&#x27; query 3 · &#x27;//alpha/beta///&#x27;
+                  buffer 0 · &#x27;//alpha/beta///&#x27; buffer 1 ·
+                  &#x27;//alpha/beta///&#x27; buffer 2 · &#x27;//alpha/beta///&#x27;
+                  buffer 7 · &#x27;//alpha/beta///&#x27; buffer 8 ·
+                  &#x27;//alpha/beta///&#x27; buffer 11 · &#x27;./a/../&#x27; query 0 ·
+                  &#x27;./a/../&#x27; query 3 · &#x27;./a/../&#x27; buffer 0 ·
+                  &#x27;./a/../&#x27; buffer 1 · &#x27;./a/../&#x27; buffer 2 ·
+                  &#x27;./a/../&#x27; buffer 3 · &#x27;./a/../&#x27; buffer 4 ·
+                  &#x27;./a/../&#x27; buffer 7 · &#x27;/usr//local///bin///&#x27; query
+                  0 · &#x27;/usr//local///bin///&#x27; query 3 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 0 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 1 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 2 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 11 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 12 ·
+                  &#x27;/usr//local///bin///&#x27; buffer 15 · &#x27;dir/.hidden&#x27;
+                  query 0 · &#x27;dir/.hidden&#x27; query 3 · &#x27;dir/.hidden&#x27;
+                  buffer 0 · &#x27;dir/.hidden&#x27; buffer 1 · &#x27;dir/.hidden&#x27;
+                  buffer 2 · &#x27;dir/.hidden&#x27; buffer 3 · &#x27;dir/.hidden&#x27;
+                  buffer 4 · &#x27;dir/.hidden&#x27; buffer 7
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -18690,6 +21189,28 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:gmtime64@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:gmtime64_r@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:gmtime@@LIBC</th>
                 <td>UTC -1 · UTC 0 · UTC 951782400</td>
                 <td>Passed</td>
@@ -19779,6 +22300,39 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:localtime64@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0 · -2147483649 NPT-5:45 ·
+                  2147483648 NST3:30 · 4133980800 NST3:30 · 2208988800
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2224713600 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2091878895 EST5EDT,M3.2.0/2,M11.1.0/2 · 2091878896
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2123328496 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2086072096 AAA0BBB,J2,J3 · 2114380800 AEST-10AEDT,M10.1.0,M4.1.0/3 ·
+                  shared date storage
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:localtime64_r@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0 · -2147483649 NPT-5:45 ·
+                  2147483648 NST3:30 · 4133980800 NST3:30 · 2208988800
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2224713600 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2091878895 EST5EDT,M3.2.0/2,M11.1.0/2 · 2091878896
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2123328496 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2086072096 AAA0BBB,J2,J3 · 2114380800 AEST-10AEDT,M10.1.0,M4.1.0/3
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:localtime@@LIBC</th>
                 <td>UTC0 leap day and next-day normalization</td>
                 <td>Passed</td>
@@ -20339,6 +22893,23 @@
                   &#x27;&#x27; · 6 suffix bytes after &#x27;./a&#x27; · 12 suffix bytes
                   after &#x27;p&#x27; · 8 suffix bytes after &#x27;missing/file&#x27; ·
                   7 suffix bytes after &#x27;.&#x27; · non-directory component
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:mktime64@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0 · -2147483649 NPT-5:45 ·
+                  2147483648 NST3:30 · 4133980800 NST3:30 · 2208988800
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2224713600 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2091878895 EST5EDT,M3.2.0/2,M11.1.0/2 · 2091878896
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2123328496 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2086072096 AAA0BBB,J2,J3 · 2114380800 AEST-10AEDT,M10.1.0,M4.1.0/3 ·
+                  2038 minute carry
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -24641,8 +27212,36 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">i686-linux-android/libc.so:timegm64@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0 · 2038 minute carry
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">i686-linux-android/libc.so:timegm@@LIBC</th>
                 <td>normalize February 30, 2000 in UTC</td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libc.so:timelocal64@@LIBC</th>
+                <td>
+                  -62135596800 UTC0 · -11670998400 UTC0 · -2203891200 UTC0 · -2147483649
+                  UTC0 · -2147483648 UTC0 · -1 UTC0 · 0 UTC0 · 951827696 UTC0 ·
+                  2147483647 UTC0 · 2147483648 UTC0 · 4294967296 UTC0 · 4107542400 UTC0
+                  · 13574563200 UTC0 · 253402300799 UTC0 · -2147483649 NPT-5:45 ·
+                  2147483648 NST3:30 · 4133980800 NST3:30 · 2208988800
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2224713600 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2091878895 EST5EDT,M3.2.0/2,M11.1.0/2 · 2091878896
+                  EST5EDT,M3.2.0/2,M11.1.0/2 · 2123328496 EST5EDT,M3.2.0/2,M11.1.0/2 ·
+                  2086072096 AAA0BBB,J2,J3 · 2114380800 AEST-10AEDT,M10.1.0,M4.1.0/3 ·
+                  2038 minute carry
+                </td>
                 <td>Passed</td>
                 <td>Passed</td>
               </tr>
@@ -28016,6 +30615,98 @@
                   symbol 281 · lengths 163 through 194, symbol 282 · lengths 195 through
                   226, symbol 283 · lengths 227 through 257, symbol 284 · lengths 258
                   through 258, symbol 285
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libz.so:_tr_align</th>
+                <td>
+                  1 empty fixed blocks before stored data · 2 empty fixed blocks before
+                  stored data · 3 empty fixed blocks before stored data · 4 empty fixed
+                  blocks before stored data · 5 empty fixed blocks before stored data ·
+                  6 empty fixed blocks before stored data · 7 empty fixed blocks before
+                  stored data · 8 empty fixed blocks before stored data
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libz.so:_tr_flush_bits</th>
+                <td>
+                  flush 10 bits twice · flush 11 bits twice · flush 12 bits twice ·
+                  flush 13 bits twice · flush 14 bits twice · flush 15 bits twice ·
+                  flush 16 bits twice
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libz.so:_tr_flush_block</th>
+                <td>
+                  0 copies of 0, final=0 · 1 copies of 0, final=0 · 1 copies of 65,
+                  final=0 · 4 copies of 65, final=0 · 15 copies of 0, final=0 · 33
+                  copies of 65, final=0 · 256 copies of 65, final=0 · 0 copies of 0,
+                  final=1 · 1 copies of 0, final=1 · 1 copies of 65, final=1 · 4 copies
+                  of 65, final=1 · 15 copies of 0, final=1 · 33 copies of 65, final=1 ·
+                  256 copies of 65, final=1 · level 0, 256 bytes, default strategy ·
+                  level 0, 1024 bytes, default strategy · level 0, 4096 bytes, default
+                  strategy · level 1, 256 bytes, default strategy · level 1, 1024 bytes,
+                  default strategy · level 1, 4096 bytes, default strategy · level 6,
+                  256 bytes, default strategy · level 6, 1024 bytes, default strategy ·
+                  level 6, 4096 bytes, default strategy · level 9, 256 bytes, default
+                  strategy · level 9, 1024 bytes, default strategy · level 9, 4096
+                  bytes, default strategy · discard symbols after reset, keep=0 ·
+                  discard symbols after reset, keep=1
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libz.so:_tr_init</th>
+                <td>
+                  discard a literal and 1 primed bits · discard a literal and 2 primed
+                  bits · discard a literal and 3 primed bits · discard a literal and 4
+                  primed bits · discard a literal and 5 primed bits · discard a literal
+                  and 6 primed bits · discard a literal and 7 primed bits
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libz.so:_tr_stored_block</th>
+                <td>
+                  0 bytes, final=0 · 1 bytes, final=0 · 2 bytes, final=0 · 255 bytes,
+                  final=0 · 256 bytes, final=0 · 257 bytes, final=0 · 4096 bytes,
+                  final=0 · 32768 bytes, final=0 · 65525 bytes, final=0 · 0 bytes,
+                  final=1 · 1 bytes, final=1 · 2 bytes, final=1 · 255 bytes, final=1 ·
+                  256 bytes, final=1 · 257 bytes, final=1 · 4096 bytes, final=1 · 32768
+                  bytes, final=1 · 65525 bytes, final=1
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">i686-linux-android/libz.so:_tr_tally</th>
+                <td>
+                  full symbol buffer at memory level 1 · full symbol buffer at memory
+                  level 2 · full symbol buffer at memory level 4 · full symbol buffer at
+                  memory level 8 · full symbol buffer at memory level 9 · independent
+                  last symbol in copied stream, memory 1 · independent last symbol in
+                  copied stream, memory 2 · independent last symbol in copied stream,
+                  memory 3 · independent last symbol in copied stream, memory 4 ·
+                  independent last symbol in copied stream, memory 5 · independent last
+                  symbol in copied stream, memory 6 · independent last symbol in copied
+                  stream, memory 7 · independent last symbol in copied stream, memory 8
+                  · independent last symbol in copied stream, memory 9 · distance 1,
+                  length 3 · distance 1, length 11 · distance 1, length 130 · distance
+                  1, length 258 · distance 3, length 3 · distance 3, length 11 ·
+                  distance 3, length 130 · distance 3, length 258 · distance 5, length 3
+                  · distance 5, length 11 · distance 5, length 130 · distance 5, length
+                  258 · distance 17, length 3 · distance 17, length 11 · distance 17,
+                  length 130 · distance 17, length 258 · distance 257, length 3 ·
+                  distance 257, length 11 · distance 257, length 130 · distance 257,
+                  length 258
                 </td>
                 <td>Passed</td>
                 <td>Passed</td>
@@ -42395,6 +45086,98 @@
                 <td>Passed</td>
               </tr>
               <tr>
+                <th scope="row">x86_64-linux-android/libz.so:_tr_align</th>
+                <td>
+                  1 empty fixed blocks before stored data · 2 empty fixed blocks before
+                  stored data · 3 empty fixed blocks before stored data · 4 empty fixed
+                  blocks before stored data · 5 empty fixed blocks before stored data ·
+                  6 empty fixed blocks before stored data · 7 empty fixed blocks before
+                  stored data · 8 empty fixed blocks before stored data
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libz.so:_tr_flush_bits</th>
+                <td>
+                  flush 10 bits twice · flush 11 bits twice · flush 12 bits twice ·
+                  flush 13 bits twice · flush 14 bits twice · flush 15 bits twice ·
+                  flush 16 bits twice
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libz.so:_tr_flush_block</th>
+                <td>
+                  0 copies of 0, final=0 · 1 copies of 0, final=0 · 1 copies of 65,
+                  final=0 · 4 copies of 65, final=0 · 15 copies of 0, final=0 · 33
+                  copies of 65, final=0 · 256 copies of 65, final=0 · 0 copies of 0,
+                  final=1 · 1 copies of 0, final=1 · 1 copies of 65, final=1 · 4 copies
+                  of 65, final=1 · 15 copies of 0, final=1 · 33 copies of 65, final=1 ·
+                  256 copies of 65, final=1 · level 0, 256 bytes, default strategy ·
+                  level 0, 1024 bytes, default strategy · level 0, 4096 bytes, default
+                  strategy · level 1, 256 bytes, default strategy · level 1, 1024 bytes,
+                  default strategy · level 1, 4096 bytes, default strategy · level 6,
+                  256 bytes, default strategy · level 6, 1024 bytes, default strategy ·
+                  level 6, 4096 bytes, default strategy · level 9, 256 bytes, default
+                  strategy · level 9, 1024 bytes, default strategy · level 9, 4096
+                  bytes, default strategy · discard symbols after reset, keep=0 ·
+                  discard symbols after reset, keep=1
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libz.so:_tr_init</th>
+                <td>
+                  discard a literal and 1 primed bits · discard a literal and 2 primed
+                  bits · discard a literal and 3 primed bits · discard a literal and 4
+                  primed bits · discard a literal and 5 primed bits · discard a literal
+                  and 6 primed bits · discard a literal and 7 primed bits
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libz.so:_tr_stored_block</th>
+                <td>
+                  0 bytes, final=0 · 1 bytes, final=0 · 2 bytes, final=0 · 255 bytes,
+                  final=0 · 256 bytes, final=0 · 257 bytes, final=0 · 4096 bytes,
+                  final=0 · 32768 bytes, final=0 · 65525 bytes, final=0 · 0 bytes,
+                  final=1 · 1 bytes, final=1 · 2 bytes, final=1 · 255 bytes, final=1 ·
+                  256 bytes, final=1 · 257 bytes, final=1 · 4096 bytes, final=1 · 32768
+                  bytes, final=1 · 65525 bytes, final=1
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">x86_64-linux-android/libz.so:_tr_tally</th>
+                <td>
+                  full symbol buffer at memory level 1 · full symbol buffer at memory
+                  level 2 · full symbol buffer at memory level 4 · full symbol buffer at
+                  memory level 8 · full symbol buffer at memory level 9 · independent
+                  last symbol in copied stream, memory 1 · independent last symbol in
+                  copied stream, memory 2 · independent last symbol in copied stream,
+                  memory 3 · independent last symbol in copied stream, memory 4 ·
+                  independent last symbol in copied stream, memory 5 · independent last
+                  symbol in copied stream, memory 6 · independent last symbol in copied
+                  stream, memory 7 · independent last symbol in copied stream, memory 8
+                  · independent last symbol in copied stream, memory 9 · distance 1,
+                  length 3 · distance 1, length 11 · distance 1, length 130 · distance
+                  1, length 258 · distance 3, length 3 · distance 3, length 11 ·
+                  distance 3, length 130 · distance 3, length 258 · distance 5, length 3
+                  · distance 5, length 11 · distance 5, length 130 · distance 5, length
+                  258 · distance 17, length 3 · distance 17, length 11 · distance 17,
+                  length 130 · distance 17, length 258 · distance 257, length 3 ·
+                  distance 257, length 11 · distance 257, length 130 · distance 257,
+                  length 258
+                </td>
+                <td>Passed</td>
+                <td>Passed</td>
+              </tr>
+              <tr>
                 <th scope="row">x86_64-linux-android/libz.so:adler32</th>
                 <td>
                   initialize with null · empty with seed · seeded binary length 1 ·
@@ -43228,6 +46011,30 @@
             >Download numeric host records and caller buffers measurements</a
           >
           ·
+          <a href="/assets/android-ndk-trees.json" download
+            >Download DEFLATE block encoding measurements</a
+          >
+          ·
+          <a href="/assets/android-ndk-qualifiers.json" download
+            >Download resource configuration measurements</a
+          >
+          ·
+          <a href="/assets/android-ndk-mediaformat.json" download
+            >Download media format keys and values measurements</a
+          >
+          ·
+          <a href="/assets/android-ndk-engine.json" download
+            >Download OpenSL ES and OpenMAX AL discovery measurements</a
+          >
+          ·
+          <a href="/assets/android-ndk-time64.json" download
+            >Download 32-bit calendar conversions measurements</a
+          >
+          ·
+          <a href="/assets/android-ndk-pathparts.json" download
+            >Download 32-bit path buffers measurements</a
+          >
+          ·
           <a href="/assets/android-ndk-codetables.json" download
             >Download DEFLATE length and distance codes measurements</a
           >
@@ -43473,6 +46280,18 @@ npm run coverage:android-ndk -- --pathlimits --moto
 python3 tests/benchmarks/coverage/android_ndk.py --pathlimits --moto
 npm run coverage:android-ndk -- --hostnames --moto
 python3 tests/benchmarks/coverage/android_ndk.py --hostnames --moto
+npm run coverage:android-ndk -- --trees --moto
+python3 tests/benchmarks/coverage/android_ndk.py --trees --moto
+python3 -B tests/benchmarks/coverage/android_qualifiers.py --record-moto &quot;$TMPDIR/ndk-qualifiers-arm.json&quot;
+python3 -B tests/benchmarks/coverage/android_qualifiers.py --use-moto &quot;$TMPDIR/ndk-qualifiers-arm.json&quot;
+python3 -B tests/benchmarks/coverage/android_system.py mediaformat --record-moto &quot;$TMPDIR/ndk-mediaformat-arm.json&quot;
+python3 -B tests/benchmarks/coverage/android_system.py mediaformat --use-moto &quot;$TMPDIR/ndk-mediaformat-arm.json&quot;
+python3 -B tests/benchmarks/coverage/android_engine.py --record-moto &quot;$TMPDIR/ndk-engine-arm.json&quot;
+python3 -B tests/benchmarks/coverage/android_engine.py --use-moto &quot;$TMPDIR/ndk-engine-arm.json&quot;
+python3 -B tests/benchmarks/coverage/android_lp32.py --suite time64 --record-moto &quot;$TMPDIR/ndk-time64-arm.json&quot;
+python3 -B tests/benchmarks/coverage/android_lp32.py --suite time64 --use-moto &quot;$TMPDIR/ndk-time64-arm.json&quot;
+python3 -B tests/benchmarks/coverage/android_lp32.py --suite pathparts --record-moto &quot;$TMPDIR/ndk-pathparts-arm.json&quot;
+python3 -B tests/benchmarks/coverage/android_lp32.py --suite pathparts --use-moto &quot;$TMPDIR/ndk-pathparts-arm.json&quot;
 npm run coverage:android-ndk -- --codetables --moto
 python3 tests/benchmarks/coverage/android_ndk.py --codetables --moto
 npm run coverage:android-ndk -- --deflate --moto

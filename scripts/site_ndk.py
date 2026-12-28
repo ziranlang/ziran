@@ -465,6 +465,12 @@ CAPTURES = {
     'loc': (REPORT.with_name('android-ndk-loc.json'), ndk_loc, 'DNS location records'),
     'pathlimits': (REPORT.with_name('android-ndk-pathlimits.json'), ndk_pathlimits, 'path configuration and terminal errors'),
     'hostnames': (REPORT.with_name('android-ndk-hostnames.json'), ndk_hostnames, 'numeric host records and caller buffers'),
+    'trees': (REPORT.with_name('android-ndk-trees.json'), ndk_trees, 'DEFLATE block encoding'),
+    'qualifiers': (REPORT.with_name('android-ndk-qualifiers.json'), ndk_qualifiers, 'resource configuration'),
+    'mediaformat': (REPORT.with_name('android-ndk-mediaformat.json'), ndk_mediaformat, 'media format keys and values'),
+    'engine': (REPORT.with_name('android-ndk-engine.json'), ndk_engine, 'OpenSL ES and OpenMAX AL discovery'),
+    'time64': (REPORT.with_name('android-ndk-time64.json'), ndk_time64, '32-bit calendar conversions'),
+    'pathparts': (REPORT.with_name('android-ndk-pathparts.json'), ndk_pathparts, '32-bit path buffers'),
     'codetables': (REPORT.with_name('android-ndk-codetables.json'), ndk_codetables, 'DEFLATE length and distance codes'),
     'deflate': (REPORT.with_name('android-ndk-deflate.json'), ndk_deflate, 'streaming compression and dictionaries'),
     'inflate': (REPORT.with_name('android-ndk-inflate.json'), ndk_inflate, 'incremental decompression and recovery'),
@@ -629,7 +635,7 @@ def content(report, scorecard):
                       f'<td>{counts["fail"]:,}</td><td>{counts["untested"]:,}</td></tr>'
                       for abi, counts in sorted(groups.items()))
     device = report['device']
-    phone = (f' ARMv7 runs the same static probe on a Moto e6 play with Android API {int(device["api"])}.'
+    phone = (f' ARMv7 measurements use a Moto e6 play with Android API {int(device["api"])}.'
              if device else '')
     measured = {name: ', '.join(map(escape, abis)) for name, abis in report['targets_by_probe'].items()}
     downloads = [f'<a href="/assets/{REPORT.name}" download>Download the inventory and original measurements</a>']
@@ -649,12 +655,20 @@ def content(report, scorecard):
     instructions = escape('\n'.join(commands))
     return (f'<section id="android-ndk"><h1>Android NDK</h1><div class="standards-grid">{card}</div>'
             '<p>The inventory counts each symbol per library and ABI at API 35. '
-            'On Linux x86-64, the ZX interpreter and native compiler each run the same C99 program '
-            f'as 32-bit and 64-bit x86 static NDK references.{phone} Tests include number parsing, '
+            'ZX and native run on Linux x86-64. The table lists the reference architectures for each '
+            f'program. Static NDK references target API 35.{phone} Tests include number parsing, '
             'UTF-8 conversions, memory operations, reseeding, nonlocal jumps, floating-point classification, '
             'file operations, redirected streams, formatted output, UTC dates, '
             'clock and signal behavior, floating-point state and math results converted '
-            'to double. Dynamic linking and Android framework behavior remain untested.</p>'
+            'to double.</p>'
+            '<p>On 32-bit x86 and ARMv7, the calendar checks cover the 2038 boundary, time zones and '
+            'caller-owned buffers. Path checks cover size queries and truncation. The two 64-bit ABIs '
+            'do not export these legacy entry points.</p>'
+            '<p>Three ARMv7 programs call system libraries on the phone. They check resource '
+            'configuration fields, media format keys and values, and OpenSL ES and OpenMAX AL '
+            'interface discovery. These checks do not cover playback, recording or codecs.</p>'
+            f'<p>DEFLATE block checks on {measured["trees"]} cover bit alignment, symbol buffers, '
+            'resets and decoding stored, fixed and dynamic blocks.</p>'
             '<p>A separate program checks bounded strings, C locale handles and conversions, '
             'error messages, Unicode conversion, numeric addresses, math, signal sets, searches, paths, '
             'unlocked streams and file offsets on small files. '

@@ -24,13 +24,13 @@ SYSTEM_API_28 = '167f9d982ae13d0027922c718d44ca7494c92dc1299a65991edbbf26903a7ad
 REFERENCE_INPUTS = {'configuration.h': HEADER, 'API 28 link stub': LINK_API_28, LIBRARY: SYSTEM_API_28}
 
 
-def device_program():
+def device_program(probe=probe):
     # The sysroot library is only a link stub. Verify actual function addresses
     # in the running PIE before invoking the common, directly linked calls.
     start = 'int main(void) {'
     source = probe.program()
     if source.count(start) != 1:
-        raise ValueError('Missing resource configuration probe entry point')
+        raise ValueError('Missing libandroid probe entry point')
     preflight = ['#include <dlfcn.h>', '''static int from_system(const void *address) {
         Dl_info info;
         return dladdr(address, &info) && info.dli_fname &&
@@ -42,19 +42,26 @@ def device_program():
 
 
 def build(tools, root, pin):
+    # Cleanup alone does not establish that a deallocation took place.
+    return build_android(tools, root, pin, probe, 'configuration.h', HEADER,
+                         'AConfiguration_', {'AConfiguration_delete'})
+
+
+def build_android(tools, root, pin, probe, header, digest, prefix, cleanup):
     usr = tools / 'sysroot/usr'
-    for path, expected in ((usr / 'include/android/configuration.h', HEADER),
+    for path, expected in ((usr / 'include/android' / header, digest),
                            (usr / 'lib' / targets.ARM / '28/libandroid.so', LINK_API_28)):
         if sha256(path.read_bytes()).hexdigest() != expected:
-            raise ValueError(f'NDK configuration input changed: {path}')
+            raise ValueError(f'NDK libandroid input changed: {path}')
     names = set(probe.groups())
     available = {entry.split('@@')[0] for entry in pin['symbols']}
     missing = {f'{targets.ARM}/libandroid.so:{symbol}' for symbol in names} - available
     if missing:
         raise ValueError(f'Absent from API 35 inventory: {sorted(missing)}')
     clang = [tools / 'bin/clang', '--target=armv7a-linux-androideabi28']
-    source, obj, exe = (root / f'qualifiers{ext}' for ext in ('.c', '.o', ''))
-    source.write_text(device_program())
+    name = probe.__name__.removeprefix('ndk_')
+    source, obj, exe = (root / f'{name}{ext}' for ext in ('.c', '.o', ''))
+    source.write_text(device_program(probe))
     subprocess.run([*clang, '-O2', '-std=c99', '-fPIC', '-fno-builtin', '-c', source, '-o', obj], check=True)
     subprocess.run([*clang, '-pie', obj, '-landroid', '-ldl', '-o', exe], check=True)
     # dladdr needs addresses of the functions. Require a branch relocation
@@ -62,12 +69,11 @@ def build(tools, root, pin):
     relocs = subprocess.check_output([tools / 'bin/llvm-readelf', '-rW', obj], text=True)
     calls = {fields[4] for fields in map(str.split, relocs.splitlines())
              if len(fields) >= 5 and fields[2] in ('R_ARM_CALL', 'R_ARM_JUMP24', 'R_ARM_THM_CALL',
-                                                   'R_ARM_THM_JUMP24') and fields[4].startswith('AConfiguration_')}
+                                                   'R_ARM_THM_JUMP24') and fields[4].startswith(prefix)}
     symbols = subprocess.check_output([tools / 'bin/llvm-nm', '-D', '--undefined-only',
                                        '--format=just-symbols', exe], text=True)
-    imports = {s.split('@')[0] for s in symbols.splitlines() if s.startswith('AConfiguration_')}
-    # Cleanup alone does not establish that a deallocation took place.
-    expected = names | {'AConfiguration_delete'}
+    imports = {s.split('@')[0] for s in symbols.splitlines() if s.startswith(prefix)}
+    expected = names | cleanup
     if calls != expected or imports != expected:
         raise ValueError(f'Unexpected libandroid calls or imports: {sorted((calls ^ expected) | (imports ^ expected))}')
     elf = subprocess.check_output([tools / 'bin/llvm-readelf', '-l', '-d', exe], text=True)

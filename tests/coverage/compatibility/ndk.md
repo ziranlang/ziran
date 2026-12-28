@@ -1704,6 +1704,21 @@ Add `--report site/assets/android-ndk-mediaformat.json` in a quiet host
 window to measure nine host rounds and write both files. Only the ARMv7
 entries can be measured by this program.
 
+## Android Looper
+
+`python3 -B tests/coverage/compatibility/ndk_looper_reference.py` verifies the
+ARMv7 branch relocations and dynamic imports for seven `libandroid.so` exports.
+Linking earns no coverage. The 24 checks use nonblocking pipes to exercise
+thread binding, wake coalescing, readiness, hangup, descriptor replacement,
+callback removal and re-registration, and the legacy `ALooper_pollAll` export.
+They do not establish cross-thread behavior or reference lifetime.
+
+When the Moto is available, `python3 -B tests/benchmarks/coverage/android_system.py
+looper --record-moto PATH` checks the system library and records nine runs.
+The device program verifies each function address against the system library.
+Use `looper --use-moto PATH` with the same driver for an untimed comparison.
+Only matching device and guest runs with complete timings qualify for the report.
+
 ## OpenSL ES and OpenMAX AL engine discovery
 
 `python3 -B tests/coverage/compatibility/ndk_engine_reference.py` builds the

@@ -16,6 +16,21 @@ class NdkProbes(unittest.TestCase):
         self.parser = argparse.ArgumentParser()
         behavior.add_probes(self.parser)
 
+    def test_looper_requires_complete_successful_dispatch_evidence(self):
+        import ndk_looper_reference as ref
+        groups = ref.probe.groups()
+        expected = {'ALooper_' + name for name in ('forThread', 'prepare', 'wake', 'addFd',
+                                                   'removeFd', 'pollOnce', 'pollAll')}
+        self.assertEqual(set(groups), expected)
+        self.assertEqual(ref.probe.LIBRARIES, dict.fromkeys(expected, 'libandroid.so'))
+        rows = [name + ' 1' * len(cases) for name, cases in groups.items()]
+        text = '\n'.join(rows)
+        self.assertEqual(ref.validate(text), 24)
+        for bad in ('\n'.join(rows[:-1]), text.replace('ALooper_wake', 'ALooper_release'),
+                    text.replace(' 1', ' 0', 1), text + ' 1'):
+            with self.subTest(output=bad), self.assertRaises(ValueError):
+                ref.validate(bad)
+
     def test_each_option_selects_exactly_one_program(self):
         for name in [None, *behavior.PROBES]:
             with self.subTest(name=name):

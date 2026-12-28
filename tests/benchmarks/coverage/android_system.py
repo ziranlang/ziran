@@ -14,10 +14,11 @@ COMPAT = HERE.parents[1] / 'coverage/compatibility'
 sys.path.insert(0, str(COMPAT))
 from native import inventory
 import ndk_behavior as behavior
+import ndk_looper_reference
 import ndk_mediaformat_reference
 import ndk_targets as targets
 
-REFERENCES = {'mediaformat': ndk_mediaformat_reference}
+REFERENCES = {'mediaformat': ndk_mediaformat_reference, 'looper': ndk_looper_reference}
 ARM = targets.ARM
 SAMPLES = 9
 
@@ -34,7 +35,7 @@ def check_library(ref):
 def inputs(ref, pin, exe):
     files = [Path(__file__), COMPAT / 'native.py', COMPAT / 'android-ndk.json', Path(behavior.__file__),
              Path(targets.__file__), Path(ref.__file__), Path(ref.probe.__file__),
-             *(Path(module.__file__) for module in ref.probe.INPUTS)]
+             *(Path(module.__file__) for module in (*ref.probe.INPUTS, *getattr(ref, 'INPUTS', ())))]
     return dict(pin=pin['sha256'], source=behavior.digest(exe.with_suffix('.c')), binary=behavior.digest(exe),
                 reference=ref.REFERENCE_INPUTS, files={path.name: behavior.digest(path) for path in files})
 
@@ -54,13 +55,14 @@ def capture(ref, pin, exe, path):
     print(count, 'Moto checks, median ns including USB', median(elapsed[ARM]), 'receipt', behavior.digest(path))
 
 
-def host_inputs(identity):
+def host_inputs(identity, probe):
     headers = behavior.ROOT / 'src/compiler/frontends/c99/include'
     digests = dict(identity['files'])
     for path in (behavior.COMPILER, behavior.RUNNER, behavior.ROOT / 'src/zx/compiled_main.c',
                  COMPAT / 'ndk_conversions.py', COMPAT / 'ndk_process.py', COMPAT / 'ndk_stdio.py'):
         digests[path.name] = behavior.digest(path)
     digests.update({str(p.relative_to(headers)): behavior.digest(p) for p in headers.rglob('*.h')})
+    digests.update({name: behavior.digest(behavior.ROOT / name) for name in getattr(probe, 'MODULE_INPUTS', ())})
     digests[ARM] = identity['reference']
     return digests
 
@@ -72,13 +74,13 @@ def compare(ref, pin, exe, path, samples):
     if device['api'] != 28 or receipt != behavior.digest(path):
         raise ValueError('Invalid physical reference or receipt changed')
     ref.validate(raw[ARM])
-    before = host_inputs(identity)
+    before = host_inputs(identity, ref.probe)
     src, image, binary = (exe.parent / f'calls{ext}' for ext in ('.c', '.zx', ''))
     src.write_text(ref.probe.program())
     behavior.command(behavior.COMPILER, 'source', src, '-o', image)
     behavior.command(behavior.COMPILER, 'build', image, '--target', 'native', '-o', binary)
     outputs, durations = targets.launches({'zx': [behavior.RUNNER, image], 'native': [binary]}, samples)
-    if inputs(ref, pin, exe) != identity or before != host_inputs(identity):
+    if inputs(ref, pin, exe) != identity or before != host_inputs(identity, ref.probe):
         raise ValueError('System library benchmark inputs changed')
     raw.update(outputs)
     times.update(durations)

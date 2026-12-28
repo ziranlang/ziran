@@ -41,18 +41,19 @@ class NativeReports(unittest.TestCase):
                 seen.add(key)
         self.assertEqual(seen, adapters.keys())
 
-    def test_device_configuration_cannot_use_static_or_unmeasured_references(self):
+    def test_system_libraries_require_the_matching_physical_reference(self):
         base = json.loads(site_ndk.REPORT.read_text())
-        probe = site_ndk.ndk_qualifiers
         arm = site_ndk.targets.ARM
-        for abis in ([], [site_ndk.targets.X86], list(site_ndk.targets.HOST),
-                     [*site_ndk.targets.HOST, arm], [arm, arm], ['aarch64-linux-android']):
-            with self.subTest(abis=abis), self.assertRaisesRegex(ValueError, 'physical ARMv7'):
-                site_ndk.validate(dict(base, abis=abis), probe=probe)
         with self.assertRaisesRegex(ValueError, 'set of measured NDK targets'):
             site_ndk.validate(dict(base, abis=[arm]))
-        with self.assertRaisesRegex(ValueError, 'system libandroid'):
-            site_ndk.validate(dict(base, abis=[arm], device=dict(base['device'], api=28)), probe=probe)
+        for probe, library in [(site_ndk.ndk_qualifiers, 'libandroid'),
+                               (site_ndk.ndk_mediaformat, 'libmediandk')]:
+            for abis in ([], [site_ndk.targets.X86], list(site_ndk.targets.HOST),
+                         [*site_ndk.targets.HOST, arm], [arm, arm], ['aarch64-linux-android']):
+                with self.subTest(probe=probe, abis=abis), self.assertRaisesRegex(ValueError, 'physical ARMv7'):
+                    site_ndk.validate(dict(base, abis=abis), probe=probe)
+            with self.assertRaisesRegex(ValueError, 'system ' + library):
+                site_ndk.validate(dict(base, abis=[arm], device=dict(base['device'], api=28)), probe=probe)
 
     def test_ndk_timings_match_the_reported_program_and_cases(self):
         self.check_capture(json.loads(site_ndk.REPORT.read_text()), 'android-ndk')

@@ -50,6 +50,8 @@ try:
     import ndk_libstate
     import ndk_resstate
     import ndk_properties
+    import ndk_mediaformat
+    import ndk_mediaformat_reference as media_reference
     import ndk_qualifiers
     import ndk_qualifiers_reference as qualifier_reference
     import ndk_limits
@@ -102,6 +104,7 @@ finally:
     sys.path.pop(0)
 
 
+SYSTEM_REFERENCES = {ndk_qualifiers: qualifier_reference, ndk_mediaformat: media_reference}
 FILE_PROBES = (ndk_files, ndk_fileops, ndk_linkmeta)
 STORAGE_PROBES = (ndk_storage, ndk_storeops, ndk_storekernel)
 READINESS_PROBES = (ndk_readiness, ndk_waitops, ndk_pwait2)
@@ -119,10 +122,10 @@ def validate(report, *, probe=None):
     # Recompute statuses from each executor's measured values and the original
     # argument vectors. Importing the comparison code never builds or runs a probe.
     abis = report['abis']
-    system_library = probe is ndk_qualifiers
-    if system_library:
+    system_reference = SYSTEM_REFERENCES.get(probe)
+    if system_reference:
         if abis != [targets.ARM]:
-            raise ValueError('Resource configuration requires the physical ARMv7 reference alone')
+            raise ValueError('System libraries require the physical ARMv7 reference alone')
     elif abis not in (list(targets.HOST), [*targets.HOST, targets.ARM]):
         raise ValueError('Invalid set of measured NDK targets')
     if probe is ndk_traps and abis != list(targets.HOST):
@@ -135,12 +138,13 @@ def validate(report, *, probe=None):
     elif device is not None:
         raise ValueError('Missing or inconsistent physical ARM reference')
     program = probe.program() if probe else behavior.program()
-    if system_library:
-        physical_source = qualifier_reference.device_program().encode()
-        if (device['api'] != 28 or report['inputs'].get(targets.ARM) != qualifier_reference.REFERENCE_INPUTS
-                or report['artifacts'].get('qualifiers.c') != sha256(physical_source).hexdigest()
+    if system_reference:
+        physical_source = system_reference.device_program().encode()
+        filename = probe.__name__.removeprefix('ndk_') + '.c'
+        if (device['api'] != 28 or report['inputs'].get(targets.ARM) != system_reference.REFERENCE_INPUTS
+                or report['artifacts'].get(filename) != sha256(physical_source).hexdigest()
                 or not re.fullmatch('[0-9a-f]{64}', report['artifacts'].get('moto_capture', ''))):
-            raise ValueError('Invalid system libandroid reference')
+            raise ValueError(f'Invalid system {Path(system_reference.LIBRARY).name} reference')
     elif any(report['inputs'][abi] != behavior.archive_pins(probe, abi) for abi in abis):
         raise ValueError('NDK reference archives or probes changed')
     if (report['artifacts']['calls.c'] != sha256(program.encode()).hexdigest()
@@ -150,9 +154,12 @@ def validate(report, *, probe=None):
                 'ndk_conversions.py', 'ndk_process.py', 'ndk_stdio.py', 'stdio.h', 'stdlib.h', 'string.h', 'math.h'}
     if probe:
         modules = getattr(probe, 'INPUTS', probe.SUITES)
-        if system_library:
-            expected.update(('android_qualifiers.py', 'ndk_qualifiers_reference.py',
-                             'android/configuration.h', 'compiled_main.c', 'stdint.h'))
+        if system_reference:
+            expected.update((Path(system_reference.__file__).name, 'compiled_main.c', 'stdint.h'))
+            if probe is ndk_qualifiers:
+                expected.update(('android_qualifiers.py', 'android/configuration.h'))
+            if probe is ndk_mediaformat:
+                expected.update(('android_system.py', 'media/NdkMediaFormat.h', 'media/NdkMediaError.h', 'stdbool.h'))
         else:
             expected.add('android_ndk.py')
         expected.update(('android-ndk.json', Path(probe.__file__).name))

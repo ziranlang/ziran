@@ -1,5 +1,5 @@
-import { closeSync, openSync, readFileSync, readSync } from "node:fs";
-import { constants } from "node:os";
+import { closeSync, openSync, readdirSync, readFileSync, readSync } from "node:fs";
+import { constants, getPriority } from "node:os";
 import { CompatibilityModuleUnavailable } from "../web/execution.ts";
 
 const { EINVAL, EIO, ENOENT, ENOSYS, ESRCH } = constants.errno;
@@ -52,11 +52,118 @@ function identity(kind: unknown, pid: unknown) {
   }
 }
 
+// getpriority for a group or user returns the lowest nice value among
+// matching threads. Thread names may contain spaces, newlines and ')'.
+function taskStat(path: string) {
+  const stat = readFileSync(path + "/stat", "utf8");
+  const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+  const group = Number(fields[2]);
+  const nice = Number(fields[16]);
+  if (!Number.isInteger(group) || !Number.isInteger(nice)) {
+    throw Error("Invalid Linux task statistics");
+  }
+  return { group, nice };
+}
+
+function resources(kind: unknown, which: unknown, who: unknown) {
+  if (kind !== 1) {
+    return [ENOSYS];
+  }
+  if (
+    (which !== 0 && which !== 1 && which !== 2) ||
+    typeof who !== "number" ||
+    !Number.isInteger(who) ||
+    who < 0 ||
+    who > 0xffffffff
+  ) {
+    return [EINVAL];
+  }
+  try {
+    if (which === 0) {
+      return who > 0x7fffffff ? [ESRCH] : [0, getPriority(who)];
+    }
+    const id =
+      who || (which === 1 ? taskStat("/proc/thread-self").group : process.getuid!());
+    let best = Infinity;
+    for (const pid of readdirSync("/proc")) {
+      if (!/^\d+$/.test(pid)) {
+        continue;
+      }
+      const base = `/proc/${pid}`;
+      try {
+        if (which === 1 && taskStat(base).group !== id) {
+          continue;
+        }
+        for (const tid of readdirSync(base + "/task")) {
+          const path = `${base}/task/${tid}`;
+          try {
+            if (which === 2) {
+              const uid = /^Uid:\s+(\d+)/m.exec(readFileSync(path + "/status", "utf8"));
+              if (!uid) {
+                return [EIO];
+              }
+              if (Number(uid[1]) !== id) {
+                continue;
+              }
+            }
+            const { group, nice } = taskStat(path);
+            if (which === 2 || group === id) {
+              best = Math.min(best, nice);
+            }
+          } catch (error) {
+            // A thread can exit between enumeration and reading its files.
+            if (!vanished(error)) {
+              throw error;
+            }
+          }
+        }
+      } catch (error) {
+        if (!vanished(error)) {
+          throw error;
+        }
+      }
+    }
+    return Number.isFinite(best) ? [0, best] : [ESRCH];
+  } catch (error) {
+    return [Math.abs((error as NodeJS.ErrnoException).errno ?? EIO)];
+  }
+}
+
+function vanished(error: unknown) {
+  const code = (error as NodeJS.ErrnoException).code;
+  return code === "ENOENT" || code === "ESRCH";
+}
+
 // Linux supplies AT_PAGESZ and AT_CLKTCK at startup. The auxiliary vector
 // contains pairs of native words in the ELF class of this process.
 const configuration = new Map<number, number>();
 
-function machine(kind: unknown, key: unknown) {
+function machine(kind: unknown, key: unknown): number[] {
+  if (kind === 4) {
+    // Match the native memory volume's sysinfo sample, including buffers.
+    const [error, page] = machine(2, 0);
+    if (error) {
+      return [error];
+    }
+    try {
+      const info = readFileSync("/proc/meminfo", "utf8");
+      function bytes(field: string) {
+        const row = new RegExp(`^${field}:\\s+(\\d+) kB$`, "m").exec(info);
+        if (!row) {
+          throw Error("Missing Linux memory field");
+        }
+        return Number(row[1]) * 1024;
+      }
+      return [
+        0,
+        page,
+        Math.floor(bytes("MemTotal") / page),
+        Math.floor((bytes("MemFree") + bytes("Buffers")) / page)
+      ];
+    } catch (error) {
+      return [Math.abs((error as NodeJS.ErrnoException).errno ?? EIO)];
+    }
+  }
   if (kind !== 2 || (key !== 0 && key !== 1)) {
     return [ENOSYS];
   }
@@ -146,6 +253,9 @@ export function nodeNative(name: string) {
   if (process.platform === "linux") {
     if (name === "host.machine") {
       return machine;
+    }
+    if (name === "host.resources") {
+      return resources;
     }
     if (name === "host.identity") {
       return identity;

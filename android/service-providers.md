@@ -119,6 +119,21 @@ to check generation with the existing compiler. Run
 window through three native lifecycle cycles with a test intent. The probe
 also renders between destruction and recreation to catch stale owners.
 
+## ZX job services
+
+Set `ZIRAN_ANDROID_ZX_JOBS` to comma-separated fully qualified `JobService`
+classes. Each needs a manifest service with an explicit `android:exported` and
+`android:permission="android.permission.BIND_JOB_SERVICE"`. The generated class
+keeps the manifest name. It uses the `AndroidStartedService` exports described
+for started services, with `create`, `startJob`, `stopJob` and `destroy`.
+`startJob` and `stopJob` carry `job` with a `token` and `jobId` and return `true`
+or `false`. The `background-jobs` service schedules and cancels jobs. The
+`started-services` request `jobFinished` ends one by its token.
+
+`bash tests/android/zx-jobs.sh` checks generation and Java compilation. Add
+`--device` to run finished, stopped, declined, cancelled and cold-process jobs
+through JobScheduler on the attached Moto.
+
 ## Private ZX broadcast receivers
 
 Set `ZIRAN_ANDROID_ZX_RECEIVERS` to comma-separated fully qualified classes

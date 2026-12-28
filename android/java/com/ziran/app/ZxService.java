@@ -3,19 +3,12 @@ package com.ziran.app;
 import android.app.Service;
 import android.content.Intent;
 import android.os.IBinder;
-import java.util.HashMap;
-import org.json.JSONException;
-import org.json.JSONObject;
 
 /** Private started services share the process image and its async queue. */
 public abstract class ZxService extends Service {
-    // Android lifecycle callbacks and service requests are serialized on the main
-    // looper.
-    private static final HashMap<String, ZxService> live = new HashMap<>();
-
     public static boolean stop(String component, int startId, boolean result) {
         return CheckedRuntime.uiCall(() -> {
-            ZxService service = live.get(component);
+            Service service = ServiceLifecycle.find(component);
             if (service == null)
                 return false;
             if (result)
@@ -31,7 +24,7 @@ public abstract class ZxService extends Service {
     public static boolean foreground(
         String component, int id, android.app.Notification notification, int types) {
         return CheckedRuntime.uiCall(() -> {
-            ZxService service = live.get(component);
+            Service service = ServiceLifecycle.find(component);
             if (service == null) {
                 return false;
             }
@@ -46,41 +39,16 @@ public abstract class ZxService extends Service {
         });
     }
 
-    private String dispatch(String op, Intent intent, int flags, int startId) {
-        try {
-            JSONObject request =
-                new JSONObject()
-                    .put("component", getClass().getName())
-                    .put("op", op)
-                    .put("intent",
-                        intent == null ? JSONObject.NULL
-                                       : BroadcastMessage.object(intent))
-                    .put("flags", flags)
-                    .put("startId", startId);
-            return CheckedRuntime.startedService(this, request.toString());
-        } catch (JSONException error) {
-            throw new IllegalArgumentException(
-                "Invalid Android service request", error);
-        }
-    }
-
     @Override
     public final void onCreate() {
         super.onCreate();
-        live.put(getClass().getName(), this);
-        try {
-            if (!"ready".equals(dispatch("create", null, 0, 0)))
-                throw new IllegalStateException("ZX service creation failed");
-            CheckedRuntime.scheduleStartedFrame(true);
-        } catch (RuntimeException | Error error) {
-            live.remove(getClass().getName());
-            throw error;
-        }
+        ServiceLifecycle.create(this);
     }
 
     @Override
     public final int onStartCommand(Intent intent, int flags, int startId) {
-        String reply = dispatch("start", intent, flags, startId);
+        String reply =
+            ServiceLifecycle.dispatch(this, "start", intent, flags, startId, null);
         if (reply == null || !reply.matches("[0-3]"))
             throw new IllegalStateException(
                 "Invalid ZX service restart code: " + reply);
@@ -91,11 +59,8 @@ public abstract class ZxService extends Service {
     @Override
     public final void onDestroy() {
         try {
-            if (!"done".equals(dispatch("destroy", null, 0, 0)))
-                throw new IllegalStateException("ZX service destruction failed");
+            ServiceLifecycle.destroy(this);
         } finally {
-            live.remove(getClass().getName());
-            CheckedRuntime.scheduleStartedFrame(!live.isEmpty());
             super.onDestroy();
         }
     }

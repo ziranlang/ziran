@@ -450,11 +450,12 @@ if [ -n "${ZIRAN_ANDROID_NAMESPACE:-}" ] || [ "$MIN_SDK" -gt 21 ] || [ -s "$BUIL
     MANIFEST=$BUILD/AndroidManifest.xml
 fi
 
-if [ -n "${ZIRAN_ANDROID_ZX_RECEIVERS:-}${ZIRAN_ANDROID_ZX_APPLICATION:-}${ZIRAN_ANDROID_ZX_SERVICES:-}${ZIRAN_ANDROID_ZX_ACTIVITIES:-}" ]; then
+if [ -n "${ZIRAN_ANDROID_ZX_RECEIVERS:-}${ZIRAN_ANDROID_ZX_APPLICATION:-}${ZIRAN_ANDROID_ZX_SERVICES:-}${ZIRAN_ANDROID_ZX_ACTIVITIES:-}${ZIRAN_ANDROID_ZX_JOBS:-}" ]; then
     test "$RUNNER" = 0 || { echo 'ZX components require a packaged image' >&2; exit 1; }
     python3 android/receivers.py "$COMPILER_BUILD/ziran-compile" "$IMAGE" "$MANIFEST" \
         "$BUILD" "${ZIRAN_ANDROID_ZX_RECEIVERS:-}" "${ZIRAN_ANDROID_ZX_APPLICATION:-}" \
-        "${ZIRAN_ANDROID_ZX_SERVICES:-}" "${ZIRAN_ANDROID_ZX_ACTIVITIES:-}"
+        "${ZIRAN_ANDROID_ZX_SERVICES:-}" "${ZIRAN_ANDROID_ZX_ACTIVITIES:-}" \
+        "${ZIRAN_ANDROID_ZX_JOBS:-}"
 fi
 
 # Only the launching project contributes a launcher icon. Embedded projects

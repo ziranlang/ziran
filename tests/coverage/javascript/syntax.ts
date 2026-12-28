@@ -32,26 +32,37 @@ export function syntaxDiagnostic(
 }
 
 export function parseCase(
-  item: { id: string; source: string; parse: "script" | "strict" | "module" },
+  item: {
+    id: string;
+    source: string;
+    parse: "script" | "strict" | "module";
+    parser?: "engine262";
+    decorators?: boolean;
+  },
   options: {
     directory: string;
     compiler: string;
     worker: string;
-    references: { node: string };
+    references: { node: string; engine262: string };
   },
   { command, requireCommand }: ReturnType<typeof commands>,
   detail: (error: unknown) => string
 ): Result {
   const { directory, compiler, worker, references } = options;
-  const { id, parse } = item;
+  const { id, parse, decorators } = item;
+  const reference = item.parser ?? "node";
   const source = (parse === "strict" ? '"use strict";\n' : "") + item.source;
   const file = path.join(directory, parse === "module" ? "case.mjs" : "case.js");
   fs.writeFileSync(file, source);
   try {
     const answer = requireCommand(
       references.node,
-      ["--experimental-vm-modules", worker, "parse", parse],
-      source,
+      reference === "engine262"
+        ? [references.engine262]
+        : ["--experimental-vm-modules", worker, "parse", parse],
+      reference === "engine262"
+        ? JSON.stringify({ parse, source, decorators })
+        : source,
       5000
     );
     if (answer !== "SyntaxError\n") {
@@ -60,6 +71,7 @@ export function parseCase(
   } catch (error) {
     return {
       id,
+      reference,
       status: "unresolved",
       backends: { reference: "unresolved" },
       detail: detail(error)
@@ -80,6 +92,7 @@ export function parseCase(
     }
     return {
       id,
+      reference,
       expected,
       status: "pass",
       backends: { reference: "reject", compiler: "reject" },
@@ -88,6 +101,7 @@ export function parseCase(
   } catch (error) {
     return {
       id,
+      reference,
       expected,
       status: "fail",
       backends: { reference: "reject", compiler: "fail" },

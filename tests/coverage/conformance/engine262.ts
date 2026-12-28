@@ -1,4 +1,4 @@
-// The adapter selects this interpreter directly for declared resource tests.
+// The adapter selects this interpreter for resource and grammar tests.
 // It can also count assertions for synchronous scripts.
 import { resourceAssertions } from "./resource-engine.ts";
 import fs from "node:fs";
@@ -6,17 +6,37 @@ import {
   Agent,
   ManagedRealm,
   NumberValue,
+  ObjectValue,
   R,
   ThrowCompletion,
   ValueOfNormalCompletion,
   createTest262Intrinsics,
   inspect,
-  setSurroundingAgent
+  setSurroundingAgent,
+  skipDebugger
 } from "@engine262/engine262";
 import { counted, counter } from "./assertions.ts";
 
 const input = JSON.parse(fs.readFileSync(0, "utf8"));
-if (input.resource) {
+if (input.parse) {
+  // Compile the original Script or Module without linking or evaluating it.
+  // Only the realm's own syntax error can establish a negative reference.
+  setSurroundingAgent(new Agent({ features: input.decorators ? ["decorators"] : [] }));
+  const realm = new ManagedRealm({});
+  const result =
+    input.parse === "module"
+      ? realm.compileModule(input.source)
+      : realm.compileScript(input.source);
+  if (
+    !(result instanceof ThrowCompletion) ||
+    !(result.Value instanceof ObjectValue) ||
+    skipDebugger(result.Value.GetPrototypeOf()) !==
+      realm.Intrinsics["%SyntaxError.prototype%"]
+  ) {
+    throw Error("Reference did not reject with SyntaxError");
+  }
+  console.log("SyntaxError");
+} else if (input.resource) {
   console.log(resourceAssertions(input));
 } else {
   const { source, harness, helpers } = input;

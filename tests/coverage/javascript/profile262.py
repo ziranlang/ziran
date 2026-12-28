@@ -24,7 +24,14 @@ def classify(name, source):
     module = 'module' in flags
     strict = not flags.intersection({'noStrict', 'raw'})
     if data['negative'] == {'phase': 'parse', 'type': 'SyntaxError'}:
-        return dict(parse='module' if module else 'strict' if strict else 'script')
+        mode = dict(parse='module' if module else 'strict' if strict else 'script')
+        # V8 defers some invalid assignment targets to evaluation and accepts
+        # `new import(...).x`. Select the grammar before invoking either parser.
+        if (data['features'] & {'dynamic-import', 'decorators'} or
+                name.startswith('test/language/expressions/assignmenttargettype/')):
+            mode['parser'] = 'engine262'
+            mode['decorators'] = 'decorators' in data['features']
+        return mode
     if 'raw' in flags or source.startswith('#!'):
         return 'Raw Script goal'
     negative = data['negative']

@@ -59,6 +59,68 @@ test("parse references distinguish Script from Module and never execute", () => 
   }
 });
 
+test("the Test262 profile selects a parser from the grammar before execution", () => {
+  const output = execFileSync(
+    "python3",
+    [
+      "-B",
+      "-c",
+      `
+import json
+from profile262 import classify
+
+def negative(group, features):
+    source = """/*---
+negative:
+  phase: parse
+  type: SyntaxError
+features: [%s]
+---*/
+$DONOTEVALUATE();""" % features
+    return classify('test/language/expressions/' + group + '/case.js', source)
+
+print(json.dumps([negative('assignmenttargettype', ''),
+                  negative('import', 'dynamic-import'),
+                  negative('class', 'decorators'),
+                  negative('class', '')]))
+`
+    ],
+    { cwd: import.meta.dirname, encoding: "utf8" }
+  );
+  assert.deepEqual(JSON.parse(output), [
+    { parse: "strict", parser: "engine262", decorators: false },
+    { parse: "strict", parser: "engine262", decorators: false },
+    { parse: "strict", parser: "engine262", decorators: true },
+    { parse: "strict" }
+  ]);
+});
+
+test("the specification parser distinguishes early errors from valid controls", () => {
+  const parser = path.resolve(import.meta.dirname, "../conformance/engine262.ts");
+  for (const [parse, source, reject] of [
+    ["script", "throw new SyntaxError()", false],
+    ["module", "import './missing.js'", false],
+    ["module", "export * from ;", true],
+    ["strict", '"use strict"; f()++;', true],
+    ["strict", '"use strict"; f().x++;', false],
+    ["script", "new import('./m.js').x", true],
+    ["script", "import('./m.js').x", false],
+    ["script", "new import.source('./m.js').x", true],
+    ["script", "import.source('./m.js').x", false],
+    ["script", "@dec class C {}", false]
+  ] as const) {
+    const result = spawnSync(process.execPath, [parser], {
+      input: JSON.stringify({ parse, source, decorators: source.startsWith("@") }),
+      encoding: "utf8"
+    });
+    assert.equal(result.status, reject ? 0 : 1, source + result.stderr);
+    assert.equal(result.stdout, reject ? "SyntaxError\n" : "");
+    if (!reject) {
+      assert.match(result.stderr, /Reference did not reject with SyntaxError/);
+    }
+  }
+});
+
 test("pinned helpers count successful checks and require async completion", () => {
   const directory = mkdtempSync(path.join(tmpdir(), "javascript-profile-"));
   try {

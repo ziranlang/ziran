@@ -57,6 +57,15 @@ class LinuxHost(unittest.TestCase):
         self.assertEqual(query('host.scheduler', [[4, 0, len(mask)], [4, 0, len(mask) - 1]]),
                          [child, [errno.EINVAL]])
 
+    def test_cpu_and_node(self):
+        allowed = os.sched_getaffinity(0)
+        current, invalid = query('host.scheduler', [[11, 0], [11, os.getpid()]])
+        self.assertEqual(current[0], 0)
+        _, cpu, node = current
+        self.assertIn(cpu, allowed)
+        self.assertTrue(Path(f'/sys/devices/system/node/node{node}/cpu{cpu}').is_dir())
+        self.assertEqual(invalid, [errno.EINVAL])
+
     def test_affinity_errors(self):
         invalid = [[4, 0, size] for size in (0, 1, 127, -8, 1.5, 2**31)] + [[4, 1.5, 128]]
         missing = [[4, pid, 8192] for pid in (-1, 100000000)]

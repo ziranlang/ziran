@@ -195,6 +195,25 @@ static int three(void *u, void *p, unsigned fbo, int w, int h) {
   return 1;
 }
 
+static int samples(void *u, void *p, unsigned fbo, int w, int h) {
+  if (p == &token) {
+    three(u, p, fbo, w, h);
+    /* Color half a resolved row red. The row above it stays green. */
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(0, h - 2, w, 1);
+    glClearColor(1, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glDisable(GL_SCISSOR_TEST);
+    return 1;
+  }
+  if (!surface) {
+    surface = three_surface_create(gpu_three_snapshot_decode);
+  }
+  three_surface_draw_grid(surface, gpu_three_frame_scene(p), fbo, w, h);
+  real_draws++;
+  return 1;
+}
+
 static void rect(App *a, int x, int y, int w, int h, int radius, unsigned long color) {
   int n = a->nrect++;
   a->rect[n] =
@@ -232,7 +251,7 @@ static GpuScene *capture(void) {
   a->nimage = 6;
   a->image[0] = (AppImage){.x = 70, .y = 5, .w = 8, .h = 8};
   a->paint[a->npaint++] = (AppPaint){.kind = PaintImage};
-  a->image[1] = (AppImage){.x = 100, .y = 5, .w = 12, .h = 12, .scene3d = (void *)1};
+  a->image[1] = (AppImage){.x = 100, .y = 4, .w = 12, .h = 14, .scene3d = (void *)1};
   a->paint[a->npaint++] = (AppPaint){.kind = PaintImage, .index = 1};
   a->image[2] = (AppImage){.x = 112,
                            .y = 24,
@@ -347,7 +366,7 @@ EMSCRIPTEN_KEEPALIVE int test_open(void) {
   for (int i = 0; i < 4; i++) {
     raw[8 + i * 4 + 2] = raw[8 + i * 4 + 3] = 255;
   }
-  GpuRenderHost host = {.three = three};
+  GpuRenderHost host = {.three = three, .three_samples = samples};
   gpu = web_gpu_open("#canvas", &host, context_changed, error, sizeof error);
   return photo && gpu;
 }

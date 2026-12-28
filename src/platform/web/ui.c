@@ -24,6 +24,7 @@ void web_frame_end(void);
 void *web_scene3d_capture(const AppImage *) __attribute__((weak));
 void web_scene3d_release(void *) __attribute__((weak));
 int web_scene3d_draw(void *, void *, unsigned, int, int) __attribute__((weak));
+int web_scene3d_samples(void *, void *, unsigned, int, int) __attribute__((weak));
 void web_scene3d_captured(void) __attribute__((weak));
 void web_scene3d_lost(void) __attribute__((weak));
 void web_scene3d_close(void) __attribute__((weak));
@@ -306,7 +307,8 @@ int platform_open(const App *a) {
                              .retain_three = retain_three,
                              .release_three = release_three,
                              .scale = (float)web.density};
-  GpuRenderHost host = {.three = web_scene3d_draw};
+  GpuRenderHost host = {.three = web_scene3d_draw,
+                        .three_samples = web_scene3d_samples};
   web.gpu = web_gpu_open(web.selector, &host, context_changed, error, sizeof error);
   if (!web.gpu) {
     zx_error("%s", error);

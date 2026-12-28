@@ -2,6 +2,7 @@ package com.ziran.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -67,7 +68,6 @@ public abstract class ResultActivity extends Activity implements ResultHost {
         }
     }
 
-    private static final String PROGRAM_STATE = "com.ziran.app.PROGRAM_STATE";
     private volatile String programState;
 
     /** What the program last saved, here or before Android recreated the activity. */
@@ -80,18 +80,30 @@ public abstract class ResultActivity extends Activity implements ResultHost {
         programState = state;
     }
 
+    /** Android keeps the state across an update, but another program cannot read it. */
+    private String programStateKey() {
+        try {
+            return "com.ziran.app.PROGRAM_STATE "
+                + getPackageManager()
+                      .getPackageInfo(getPackageName(), 0)
+                      .lastUpdateTime;
+        } catch (PackageManager.NameNotFoundException error) {
+            throw new IllegalStateException(error);
+        }
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         if (state != null)
-            programState = state.getString(PROGRAM_STATE);
+            programState = state.getString(programStateKey());
     }
 
     @Override
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         if (programState != null)
-            state.putString(PROGRAM_STATE, programState);
+            state.putString(programStateKey(), programState);
     }
 
     private final Results results = new Results();

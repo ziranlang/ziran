@@ -38,6 +38,8 @@ int main(int argc, char **argv) {
   assert((find_view("italic")->flags & pressed) == A11Y_TOGGLE);
   assert((find_view("day")->flags & (pressed | A11Y_SELECTED)) == A11Y_SELECTED);
   assert(!(find_view("week")->flags & (pressed | A11Y_SELECTED)));
+  assert(!strcmp(find_view("timer")->value, "30"));
+  assert(!strcmp(find_view("mix")->value, "0.35"));
   const A11yNode *ordinary = find_view("ordinary");
   assert(!(ordinary->flags & A11Y_PASSWORD));
   assert(ordinary->value && !strcmp(ordinary->value, "Visible"));

@@ -3,6 +3,8 @@
 from pathlib import Path
 import os
 import shutil
+import tarfile
+import zipfile
 
 
 def fail(name, base, **options):
@@ -33,3 +35,17 @@ for operation in (
     except Exception as error:
         print(type(error).__name__, str(error), os.getcwd() == start)
 shutil.unregister_archive_format('broken')
+
+for fmt, suffix in (('tar', '.tar'), ('gztar', '.tar.gz'), ('bztar', '.tar.bz2'),
+                    ('xztar', '.tar.xz'), ('zip', '.zip')):
+    try:
+        shutil.make_archive('partial', fmt, root_dir='root', base_dir='missing')
+    except FileNotFoundError as error:
+        print(fmt, error.errno, error.strerror, error.filename, os.getcwd() == start)
+    path = 'partial' + suffix
+    if fmt == 'zip':
+        with zipfile.ZipFile(path) as archive:
+            print(archive.namelist())
+    else:
+        with tarfile.open(path) as archive:
+            print(archive.getnames())

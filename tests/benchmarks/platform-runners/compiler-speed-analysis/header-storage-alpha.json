@@ -1,0 +1,157 @@
+{
+  "host": "Alpha, physical Linux",
+  "scope": "Isolated C99 header read and token lookup stress test. Excludes full builds, application startup and filesystem latency on disk.",
+  "method": "Twelve pairs in alternating order. Fresh native probes built with cc -O2, same supporting objects, preproc.c varied. Each probe reads seven flattened C inputs from a memory-backed file 80 times each. Prefix each with a comment containing 8250 a characters. Change one byte at offset 8200 halfway through each series. Compare the complete read buffer with expected bytes on every iteration. CPU uses clock() around read_file and header_tokens. Peak RSS covers the whole process.",
+  "inputs": [
+    "react/react.c",
+    "mui/material.c",
+    "mui/material-controls.c",
+    "mui/material-autocomplete.c",
+    "mui/forms.c",
+    "javascript/parents.c",
+    "javascript/string-number.c"
+  ],
+  "input_expansion": "Resolve quoted includes relative to their source first, then C99 SDK headers. Inline each resolved path once per input. Retain unresolved directives. No macro expansion.",
+  "token_count_sum": 44287520,
+  "token_count_checksum": "10128358983077655393",
+  "token_bytes": 64,
+  "columns": [
+    "read_cpu_us",
+    "token_lookup_cpu_us",
+    "peak_rss_KiB"
+  ],
+  "before": {
+    "preprocessor_revision": "9503cff7f12240bc7dba0341dcbc816a766defb1",
+    "median_cpu_us": 175439.5,
+    "median_peak_rss_KiB": 325634.0,
+    "samples": [
+      [
+        72001,
+        107067,
+        325720
+      ],
+      [
+        70159,
+        105191,
+        325504
+      ],
+      [
+        70206,
+        104617,
+        325648
+      ],
+      [
+        71376,
+        106888,
+        325660
+      ],
+      [
+        69746,
+        103862,
+        325648
+      ],
+      [
+        70784,
+        106448,
+        325660
+      ],
+      [
+        69824,
+        104630,
+        325600
+      ],
+      [
+        70569,
+        104960,
+        325620
+      ],
+      [
+        71152,
+        105816,
+        325508
+      ],
+      [
+        69478,
+        104640,
+        325448
+      ],
+      [
+        69443,
+        104222,
+        325540
+      ],
+      [
+        70975,
+        106811,
+        325660
+      ]
+    ]
+  },
+  "after": {
+    "preprocessor_revision": "1318649da0f3732f2e9487047123e94d85d19c19",
+    "median_cpu_us": 113326.0,
+    "median_peak_rss_KiB": 92580.0,
+    "samples": [
+      [
+        34179,
+        79673,
+        92564
+      ],
+      [
+        33448,
+        79215,
+        92696
+      ],
+      [
+        34092,
+        79989,
+        92432
+      ],
+      [
+        32588,
+        78616,
+        92572
+      ],
+      [
+        34126,
+        79691,
+        92660
+      ],
+      [
+        34082,
+        81539,
+        92680
+      ],
+      [
+        33541,
+        77810,
+        92596
+      ],
+      [
+        33832,
+        78717,
+        92556
+      ],
+      [
+        34049,
+        78786,
+        92404
+      ],
+      [
+        32685,
+        79370,
+        92588
+      ],
+      [
+        34894,
+        79344,
+        92564
+      ],
+      [
+        34222,
+        81789,
+        92588
+      ]
+    ]
+  }
+}

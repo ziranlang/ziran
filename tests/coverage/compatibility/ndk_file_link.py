@@ -65,6 +65,10 @@ FIRST = '''
     FILE *f=fopen("data","w");
     if (!f || fputs("shared",f)<0 || fclose(f)) return zxv_number(-3);
     if (sighold(SIGUSR1) || signal(SIGUSR1,SIG_IGN)==SIG_ERR || raise(SIGUSR1)) return zxv_number(-4);
+    sigset64_t raw;
+    if (__rt_sigprocmask(0,NULL,&raw,sizeof raw) || sigismember64(&raw,32)!=1 ||
+        sigdelset64(&raw,32) || sigaddset64(&raw,33) ||
+        __rt_sigprocmask(SIG_SETMASK,&raw,NULL,sizeof raw)) return zxv_number(-60);
     shared_fd=open("data",O_RDWR);
     if (shared_fd<3 || lseek(shared_fd,2,SEEK_SET)!=2) return zxv_number(-5);
     if (flock(shared_fd,LOCK_EX) || lockf(shared_fd,F_LOCK,0) || pipe(shared_pipe) ||
@@ -130,6 +134,9 @@ SECOND = '''
     char buf[64];
     if (!getcwd(buf,sizeof buf) || strcmp(buf,"/base")) return zxv_number(-8);
     if (stat("data",&s) || s.st_size!=6 || umask(0022)!=0027) return zxv_number(-9);
+    sigset64_t raw;
+    if (__rt_sigprocmask(0,NULL,&raw,sizeof raw) || sigismember64(&raw,32)!=0 ||
+        sigismember64(&raw,33)!=1 || sigismember64(&raw,SIGUSR1)!=1) return zxv_number(-61);
     sigset_t p;
     if (sigpending(&p) || !sigismember(&p,SIGUSR1) || sigrelse(SIGUSR1)) return zxv_number(-10);
     if (signal(SIGUSR1,SIG_DFL)!=SIG_IGN) return zxv_number(-11);

@@ -16,7 +16,7 @@ begin/append/finish, rejects a wrong digest, correctly hashed plain text and
 non-SVG XML, then gives the valid handle to a visible image. A frame callback
 requires `pollImage` to become ready after actual platform decoding. Merely
 accepting the bytes at finish is insufficient.
-The same consumer authenticates seven simultaneous original handles, verifies
+The same consumer holds 128 small thumbnails, authenticates seven simultaneous original handles, verifies
 that the eighth is rejected, cancels them and decodes a new image from a
 released slot. Original README images share the existing bounded pool.
 

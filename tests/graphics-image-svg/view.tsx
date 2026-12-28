@@ -38,6 +38,20 @@ reject(plainText, plainText.sha256, "Plain text");
 reject(nonSvgXml, nonSvgXml.sha256, "Non-SVG XML root");
 require(beginImage("text/plain", plainText.size, plainText.sha256, "record") ===
   undefined, "text/plain is not an accepted image media type");
+const thumbnails: ImageHandle[] = [];
+for (let i = 0; i < 128; i++) {
+  const thumbnail = beginImage(
+    "image/svg+xml",
+    architecture.size,
+    architecture.sha256,
+    "record",
+    64
+  );
+  if (!thumbnail) {
+    throw new Error("thumbnail slot missing");
+  }
+  thumbnails.push(thumbnail);
+}
 const originals: ImageHandle[] = [];
 for (let i = 0; i < 7; i++) {
   const original = begin(architecture, architecture.sha256);
@@ -54,6 +68,30 @@ require(beginImage(
   architecture.sha256,
   "record"
 ) === undefined, "seven-handle pool bound remains enforced");
+require(!beginImage(
+  "image/svg+xml",
+  architecture.size,
+  architecture.sha256,
+  "record",
+  64
+), "thumbnail pool bound");
+for (const thumbnail of thumbnails) {
+  cancelImage(thumbnail);
+}
+require(!beginImage(
+  "image/svg+xml",
+  architecture.size,
+  architecture.sha256,
+  "record",
+  129
+), "large thumbnail uses general slots");
+require(!beginImage(
+  "image/svg+xml",
+  131073,
+  architecture.sha256,
+  "record",
+  64
+), "large file uses general slots");
 for (const original of originals) {
   cancelImage(original);
 }

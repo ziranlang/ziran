@@ -769,6 +769,35 @@ static void glide_checks(void) {
   assert(!zx_ui_pointer_yield(x, y, 0, -30));
   zx_ui_pointer_up(x, y, 0);
 
+  /* A swipe that starts on a slider scrolls the list and leaves the value. Sideways, or
+   * with a tap, the finger moves the slider. */
+  n = node("range");
+  x = n->x + 150, y = n->y + 20;
+  assert(zx_ui_touch_down_on_frame(x, y));
+  zx_ui_pointer_move(x + 3, y - 6);
+  assert(node("range")->range->value == 20);
+  assert(zx_ui_pointer_yield(x + 3, y - 12, 3, -12));
+  zx_ui_pan(0, 20);
+  assert(node("settings")->scroll->y == 20 && node("range")->range->value == 20);
+  zx_ui_pan_end(0, 0, 10, 1);
+  zx_ui_pointer_up(x, y - 32, 0);
+  assert(node("range")->range->value == 20);
+  node("settings")->scroll->y = 0;
+  zx_ui_update();
+  assert(zx_ui_touch_down_on_frame(x, y));
+  assert(!zx_ui_pointer_yield(x - 12, y - 3, -12, -3));
+  zx_ui_pointer_move(x - 50, y - 3);
+  assert(node("range")->range->value == 48);
+  assert(!zx_ui_pointer_yield(x - 50, y - 90, 0, -90));
+  zx_ui_pointer_up(x - 50, y - 90, 0);
+  assert(node("range")->range->value == 48 && node("settings")->scroll->y == 0);
+  assert(zx_ui_touch_down_on_frame(x, y));
+  zx_ui_pointer_up(x, y, 0);
+  assert(node("range")->range->value > 70);
+  assert(zx_ui_pointer_down(x - 50, y, "mouse"));
+  assert(node("range")->range->value == 48);
+  zx_ui_pointer_up(x - 50, y, 0);
+
   glow_checks();
   stretch_checks();
   /* Pages turn by one in a quarter of a second; a slow lift goes back to the nearest.

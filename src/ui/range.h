@@ -19,6 +19,7 @@ typedef struct {
   size_t count;
   double start;
   int changed;
+  int waits; /* a touch that may still become a scroll moves nothing */
 } RangeState;
 
 int range_kind(const Node *);

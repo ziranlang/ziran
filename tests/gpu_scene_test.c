@@ -2046,6 +2046,46 @@ static void border_scale_test(GpuRenderer *renderer) {
   free(a);
 }
 
+/* A box taller than the view is drawn in tiles. Nothing shows between two of them, also
+ * when the box starts between two pixels or is turned. */
+static void box_tiles_test(GpuRenderer *renderer) {
+  App *a = calloc(1, sizeof *a);
+  assert(a);
+  a->w = a->h = 64;
+  CssGradient gradient = {.direction_y = 1, .count = 2};
+  gradient.stops[0].color = gradient.stops[1].color = 0xffff0000;
+  rect(a, -300, -280, 600, 600, 0, 0xff0000);
+  a->rect[0].css_box.active = 1;
+  a->rect[0].background_gradient = &gradient;
+  a->rect[0].css_box.background.size[0] = a->rect[0].css_box.background.area[0] = 600;
+  a->rect[0].css_box.background.size[1] = a->rect[0].css_box.background.area[1] = 600;
+  a->paint[1] = a->paint[0];
+  a->paint[2] = (AppPaint){.kind = PaintTransformEnd};
+  a->npaint = 3;
+  for (int turned = 0; turned < 2; turned++) {
+    for (int n = 0; n < 8; n++) {
+      float turn = turned ? .02f : 0;
+      a->paint[0] = (AppPaint){.kind = PaintTransformBegin,
+                               .index = 1,
+                               .transform = {1, turn, -turn, 1, n * .13f, n * .13f}};
+
+      enum { SIZE = 112 };
+
+      unsigned char *p = draw_scaled(renderer, a, 1.75f, SIZE);
+      for (int i = 0; i < SIZE * SIZE; i++) {
+        if (p[i * 4] < 252 || p[i * 4 + 1] > 3) {
+          fprintf(stderr, "box tiles %d, %d: %u %u at %d, %d\n", turned, n, p[i * 4],
+                  p[i * 4 + 1], i % SIZE, SIZE - 1 - i / SIZE);
+          abort();
+        }
+      }
+      free(p);
+    }
+  }
+  gpu_renderer_viewport(renderer, 0, 0);
+  free(a);
+}
+
 /* Boxes of all sizes share the picture of their shadow. Its parts leave no cracks, also
  * when the box is turned, and the box covers what they leave out. */
 static void shadow_parts_test(GpuRenderer *renderer) {
@@ -3899,6 +3939,7 @@ int main(void) {
   css_test(renderer);
   large_css_test(renderer);
   border_scale_test(renderer);
+  box_tiles_test(renderer);
   outline_scale_test(renderer);
   shadow_parts_test(renderer);
   round_fill_test(renderer);

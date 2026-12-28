@@ -1,0 +1,126 @@
+{
+  "source": "18d8647460ca5d5886f3433c62b32406bd230bbd4eb438c39206d2224e1231f5",
+  "elapsed_ns": 18537651,
+  "counts": {
+    "commands": 1,
+    "source.attempts": 1,
+    "modules.discovered": 1,
+    "c99.tokens.lexed": 65,
+    "c99.header.lex.misses": 28,
+    "c99.header.lex.bytes_read": 173034,
+    "c99.header.storage.bytes_reused": 117890,
+    "c99.header.lex.hits": 22,
+    "c99.header.lex.bytes_reused": 117890,
+    "c99.header.guard.hits": 22,
+    "c99.header.guard.tokens_skipped": 15807,
+    "c99.macro.lookups": 10114,
+    "c99.macro.probes": 1754,
+    "c99.tokens.preprocessed": 33409,
+    "c99.names.lookups": 32060,
+    "c99.names.probes": 47136,
+    "c99.modules.parsed": 1,
+    "functions.before_link": 6,
+    "modules.before_link": 1,
+    "functions.after_link": 5,
+    "modules.after_link": 1,
+    "image.bytes": 1020
+  },
+  "phases": [
+    {
+      "phase": "source",
+      "self_ns": 292080
+    },
+    {
+      "phase": "setup",
+      "self_ns": 107440
+    },
+    {
+      "phase": "discovery",
+      "self_ns": 695990
+    },
+    {
+      "phase": "c99.lex",
+      "self_ns": 17500
+    },
+    {
+      "phase": "c99.preprocess",
+      "self_ns": 13403589
+    },
+    {
+      "phase": "c99.parse",
+      "self_ns": 2296821
+    },
+    {
+      "phase": "types",
+      "self_ns": 69010
+    },
+    {
+      "phase": "c99.prepare",
+      "self_ns": 11180
+    },
+    {
+      "phase": "c99.lower",
+      "self_ns": 49650
+    },
+    {
+      "phase": "descriptors",
+      "self_ns": 13880
+    },
+    {
+      "phase": "link",
+      "self_ns": 32530
+    },
+    {
+      "phase": "encode",
+      "self_ns": 72140
+    },
+    {
+      "phase": "encode.prune",
+      "self_ns": 4500
+    },
+    {
+      "phase": "encode.bind",
+      "self_ns": 1550
+    },
+    {
+      "phase": "encode.lower",
+      "self_ns": 28180
+    },
+    {
+      "phase": "encode.promote",
+      "self_ns": 570
+    },
+    {
+      "phase": "encode.analysis",
+      "self_ns": 16780
+    },
+    {
+      "phase": "encode.counter",
+      "self_ns": 2680
+    },
+    {
+      "phase": "encode.typed",
+      "self_ns": 8650
+    },
+    {
+      "phase": "encode.words",
+      "self_ns": 460
+    },
+    {
+      "phase": "encode.constants",
+      "self_ns": 3820
+    },
+    {
+      "phase": "encode.emit",
+      "self_ns": 4620
+    },
+    {
+      "phase": "encode.clean",
+      "self_ns": 34380
+    },
+    {
+      "phase": "publish",
+      "self_ns": 121050
+    }
+  ]
+}

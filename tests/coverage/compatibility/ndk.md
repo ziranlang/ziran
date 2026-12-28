@@ -1092,6 +1092,19 @@ to compare the same 16 cases with static i686 and x86-64 Bionic. ZX and native
 matched both references in all nine timed rounds. The two measured exports
 receive credit. The ARM targets and allocator statistics remain unverified.
 
+## LP32 raw signal calls
+
+Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawsignals`
+to compare 44 checks on i686 with ZX, native and portable. The four direct
+entry points require a separate ARMv7 measurement for paired coverage.
+
+`__rt_sigprocmask` accepts reserved bits without the public Bionic mask
+filter and excludes SIGKILL and SIGSTOP. `__rt_sigpending` writes only the
+requested bytes for short reads. `__rt_sigtimedwait` checks sender identity,
+coalescing of standard signals, queued real-time signals and invalid timeouts.
+`__rt_sigsuspend` restores the caller’s mask after an interrupted wait.
+All signals originate inside the test process.
+
 ## LP32 process and file calls
 
 Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawcalls`

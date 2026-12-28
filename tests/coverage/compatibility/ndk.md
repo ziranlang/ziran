@@ -14,9 +14,9 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 109 programs cover 28,399 cases and verify 5,214 entries. The
-i686 reference accounts for 1,702 entries, x86-64 for 1,666 and ARMv7 for
-1,846. The other 13,239 entries remain unverified. The benchmark stores nine measured samples
+The published 110 programs cover 28,419 cases and verify 5,215 entries. The
+i686 reference accounts for 1,703 entries, x86-64 for 1,666 and ARMv7 for
+1,846. The other 13,238 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
@@ -1137,6 +1137,15 @@ the current thread and process masks, test the exact kernel length and short
 buffers, and verify errors and guard bytes. The raw call returns the length
 and preserves the unused tail. The public API returns zero and clears it.
 The paired i686 and physical ARMv7 run passed all 28 checks.
+
+## i686 file advice
+
+Run `python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawadvice`
+to compare all six advice values, 64-bit offsets and lengths, invalid
+arguments, closed descriptors and pipe ends. The 20 checks also verify
+errno, file position, contents and guard bytes. Only i686 exports the raw
+`__fadvise64` entry in the pinned inventory. It returns −1 on error and sets
+errno. The public POSIX function returns the error number directly.
 
 ## LP32 processor and NUMA node
 

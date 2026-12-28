@@ -119,6 +119,7 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 #include "dom_channels.h"
 #include "dom_file_reader.h"
 #include "dom_memory.h"
+#include "dom_rtc.h"
 #include "dom_performance.h"
 
 /* Use the same array storage and methods as the main realm. Only the
@@ -245,6 +246,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, fields, "Response", zx_native_closure(r, response_constructor, NULL, 0));
   put(r, fields, "Headers", zx_native_closure(r, headers_constructor, NULL, 0));
   module_globals(r, doc, fields);
+  rtc_globals(r, fields);
   performance_globals(r, doc, fields);
   put(r, fields, "originAgentCluster", zx_boolean(doc->opaque_origin || doc->isolated));
   error_globals(r, fields);

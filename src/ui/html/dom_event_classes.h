@@ -73,6 +73,7 @@ static const struct {
     {"AudioProcessingEvent", "Event",
      "inputBuffer=AudioBuffer! outputBuffer=AudioBuffer! playbackTime=double!", ""},
     {"MediaEncryptedEvent", "Event", "initData=ArrayBuffer initDataType=", ""},
+    {"RTCPeerConnectionIceEvent", "Event", "candidate=RTCIceCandidate", ""},
     {"RTCDTMFToneChangeEvent", "Event", "tone=", ""},
     {"RTCPeerConnectionIceErrorEvent", "Event",
      "address=text? errorCode=u16! errorText= port=u16? url=", ""},
@@ -415,6 +416,10 @@ static int is_event_part(ZxRuntime *r, ZxValue value, const char *name) {
   if (!strcmp(name, "Blob")) {
     return value.type == ZX_USERDATA &&
            !strcmp(value.heap->userdata_class->name, "Blob");
+  }
+  if (!strcmp(name, "RTCIceCandidate")) {
+    ZxValue keys[] = {value, host_state(r).heap->items[HOST_ICE_KEY]};
+    return zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), keys, 2).type == ZX_ARRAY;
   }
   if (!strcmp(name, "AudioBuffer")) {
     return audio_buffer_data(r, value).type == ZX_ARRAY;

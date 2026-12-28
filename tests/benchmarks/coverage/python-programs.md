@@ -673,7 +673,47 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-shutil.json
 ```
 
-For subsequent programs, include all sixteen previous supplements in order.
+## Multiple asyncio listeners
+
+[This supplement](python-listeners.json) adds one program at SDK `05933af94624`.
+The server accepts separate requests on two Unix sockets, sends each reply
+through the selected listener and releases both descriptors when closed.
+
+All 8 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `loop_server_group.py` | 32.015 | 53.742 |
+
+The ZX to CPython ratio was 1.679.
+The eighteen reports cover 1,025 distinct programs in 8,200 timed launches
+across multiple builds. The SHA-256 of `python-listeners.json` is
+`3bc3a5a713c7344bc6679adcfca3dd61c326571459316a8fa8d8187f9d2b46a5`.
+
+Reproduce this supplement with the 1,025 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-listeners.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json \
+  tests/benchmarks/coverage/python-decimal.json \
+  tests/benchmarks/coverage/python-protocols.json \
+  tests/benchmarks/coverage/python-multicall.json \
+  tests/benchmarks/coverage/python-lookaround.json \
+  tests/benchmarks/coverage/python-transport.json \
+  tests/benchmarks/coverage/python-tarfile.json \
+  tests/benchmarks/coverage/python-shutil.json \
+  tests/benchmarks/coverage/python-extraction.json
+```
+
+For subsequent programs, include all seventeen previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -692,5 +732,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-transport.json \
   tests/benchmarks/coverage/python-tarfile.json \
   tests/benchmarks/coverage/python-shutil.json \
-  tests/benchmarks/coverage/python-extraction.json
+  tests/benchmarks/coverage/python-extraction.json \
+  tests/benchmarks/coverage/python-listeners.json
 ```

@@ -25,7 +25,7 @@
 - Linux apps show their icons, support popovers, exit safely at startup and report X11 move and link drops.
 - Windows builds package DLLs, icons and publisher information. Set `renderer = "cpu"` to run without ANGLE.
 - Windows apps display SVG and bitmap icons at startup, scroll correctly and free scene data on close.
-- Java supports more reflection, generics, exceptions, Android SDK classes and callbacks.
+- Java supports more reflection, generics, exceptions and Android SDK classes, including overloaded callbacks and abstract XML subclasses.
 - C99 adds alignment, file and memory operations, scheduling, DNS and regular expressions on supported hosts.
 - C programs copy whole file blocks, preserve flushed output on exit and skip unused prototype libraries.
 - Python adds compressed streams and archives, CSV dialects, package discovery and file management with `shutil`.

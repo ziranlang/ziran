@@ -6,7 +6,10 @@ The Compose test rule needs the app's own Compose nodes, so src/androidTest cann
 to a ZX app. The same steps here run against any build of Sleep: run them on the Gradle
 build as well to check the driver. Every case CLEARS THE DATA of PACKAGE first, so give
 it an installation made for testing. Hold the phone's lock while this runs.
+For tracking and relaxation use sh tests/android/sleep-snapshot/check.sh SERIAL PACKAGE [case ...]
+so that constantly refreshing controls can be read without waiting for the UI to idle.
 """
+import json
 import re
 import subprocess
 import sys
@@ -24,7 +27,9 @@ STRIPES = {'green, white, red': ('Italy', 'Hungary'), 'blue, white, red': ('Fran
 
 
 class Phone:
-    def __init__(self, serial, package):
+    def __init__(self, serial, package, live=False):
+        self.live = live
+        self.animating = False
         self.serial, self.package = serial, package
 
     def adb(self, *args):
@@ -35,6 +40,17 @@ class Phone:
         return self.adb('shell', *args)
 
     def nodes(self):
+        if self.live and self.animating:
+            for _ in range(5):
+                output = self.shell('am', 'instrument', '-w', '-e', 'target', self.package,
+                                    'org.ziranlang.sleep.snapshot/.Snapshot')
+                for line in output.splitlines():
+                    if line.startswith('INSTRUMENTATION_RESULT: rows='):
+                        rows = json.loads(line.split('=', 1)[1])
+                        if rows:
+                            return [SimpleNamespace(label=label, box=box) for label, *box in rows]
+                time.sleep(.5)
+            raise AssertionError('no live Sleep accessibility tree')
         for _ in range(25):
             self.shell('uiautomator dump /sdcard/sleep-screens.xml >/dev/null 2>&1; true')
             text = self.shell('cat /sdcard/sleep-screens.xml 2>/dev/null; rm -f /sdcard/sleep-screens.xml')
@@ -77,13 +93,17 @@ class Phone:
     def reach(self, pattern, up=False, tries=20, below=1240):
         """Scroll to PATTERN and keep it clear of the bars that cover the list."""
         for _ in range(tries):
-            for node in self.all(pattern):
-                if 230 < node.box[1] and node.box[3] < below:
+            nodes = self.nodes()
+            for node in nodes:
+                # Only the tap point needs to clear the lower bar. The last
+                # note field ends at y=1245 and cannot scroll any farther.
+                edge = (node.box[1] + node.box[3]) // 2 if self.live else node.box[3]
+                if re.search(pattern, node.label) and 230 < node.box[1] and edge < below:
                     return node
             ends = (600, 1000) if up else (1000, 600)
             self.shell('input', 'swipe', '140', str(ends[0]), '140', str(ends[1]), '500')
             time.sleep(1)
-        raise AssertionError(f'{pattern} is not in the list')
+        raise AssertionError(f'{pattern} unreachable, last rows: {[(n.label, n.box) for n in nodes[-12:]]}')
 
     def type(self, text):
         self.shell('input', 'text', text.replace(' ', '%s'))
@@ -380,25 +400,27 @@ def alarm_editor(p):
     p.see('^Mon$')
     p.reach('After the first snooze')
     p.reach('The last snooze shortens')
-    p.press(p.reach('^Delete alarm$'))
+    p.press(p.reach('^Delete alarm$', below=1320))
     p.see('^No alarms yet$')
 
 
 def tracking_and_diary(p):
     p.tap('Start sleep')
+    p.animating = True
     p.see('Finish sleep')
     time.sleep(3)
     p.tap('Finish sleep')
+    p.animating = False
     p.see('Start sleep')
     p.tab('Sleep log')
     p.tap('^30 days$')
     p.reach('^Phone movement')
-    p.press(p.reach('^How did you sleep'))
+    p.press(p.reach('^How did you sleep', below=1310))
     p.type('Quiet night')
     p.hide_keyboard()
-    p.press(p.reach('^Save note$'), 2)
+    p.press(p.reach('^Save note$', below=1310), 2)
     p.turn()
-    p.reach('^Quiet night$')
+    p.reach('^Quiet night$', below=1310)
     p.press(p.reach('^Delete night$', up=True))
     p.tap('^Delete$')
     p.see('^Log sleep manually$')
@@ -410,12 +432,16 @@ def tracking_and_diary(p):
 def relaxation(p):
     p.tab('Relax')
     p.press(p.reach('^Play sounds$'))
+    p.animating = True
     p.reach('^Stop ·', up=True)
     p.tap('^Stop ·')
+    p.animating = False
     p.see('^Play sounds$')
-    p.press(p.reach('^Start.*breathing'))
-    p.press(p.reach('^End guide$'))
-    p.reach('^Start.*breathing')
+    p.press(p.reach('^Start.*breathing', below=1310))
+    p.animating = True
+    p.press(p.reach('^End guide$', below=1310))
+    p.animating = False
+    p.reach('^Start.*breathing', below=1310)
     p.tab('Settings')
     p.see('^Bedtime reminder$')
     p.reach('^Restore$')
@@ -448,7 +474,10 @@ def main():
     serial, package, *names = sys.argv[1:]
     if package in ORIGINAL:
         raise SystemExit(f'{package} may hold real sleep data; use a test installation')
-    phone = Phone(serial, package)
+    live = '--live' in names
+    if live:
+        names.remove('--live')
+    phone = Phone(serial, package, live)
     cases = [backup_details, tabs_keep_place, back_closes_search, browse_and_search, odd_symbol, numbers,
              typed_math, emoji, piano, pairs, flags, sheep, privacy_off, alarm_request, alarm_editor,
              tracking_and_diary, relaxation, lucid_cues]
@@ -457,6 +486,7 @@ def main():
         if names and case.__name__ not in names:
             continue
         total += 1
+        phone.animating = False
         phone.shell('pm', 'clear', package)
         phone.shell('settings', 'put', 'system', 'user_rotation', '0')
         try:

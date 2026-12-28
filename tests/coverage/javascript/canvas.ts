@@ -140,3 +140,75 @@ export function canvas(p: Probes) {
     colorSpace: `print(image.colorSpace,c.getImageData(0,0,1,1).colorSpace);`
   });
 }
+
+// Check observable pixels and ownership before and after transferring a bitmap.
+// Text probes check for ink within the drawing area without depending on a font's exact shape.
+export function canvasTransfers(p: Probes) {
+  const { run, group } = browserProbes(p);
+  const off = `const canvas=new OffscreenCanvas(5,3);`;
+  const ctx = off + `const c=canvas.getContext('2d')!;`;
+  const painted = ctx + `c.fillStyle='#336699';c.fillRect(0,0,3,2);`;
+  const bitmap = painted + `const image=canvas.transferToImageBitmap();`;
+  const render = `const dst=document.createElement('canvas');dst.width=5;dst.height=3;const view=dst.getContext('bitmaprenderer')!;`;
+  group("OffscreenCanvas", off, {
+    getContext: `const c=canvas.getContext('2d');print(!!c,c===canvas.getContext('2d'),canvas.getContext('bitmaprenderer')===null);`,
+    transferToImageBitmap: `try{canvas.transferToImageBitmap();}catch(e){print((e as Error).name);} const c=canvas.getContext('2d')!;c.fillRect(0,0,2,1);print(c.getImageData(0,0,1,1).data[3]);const b=canvas.transferToImageBitmap();print(b.width,b.height,c.getImageData(0,0,1,1).data[3]);b.close();`
+  });
+  for (const dimension of ["width", "height"]) {
+    run(
+      "OffscreenCanvas." + dimension,
+      painted +
+        `print(canvas.${dimension},c.getImageData(1,1,1,1).data[3]);canvas.${dimension}=8;print(canvas.width,canvas.height,c===canvas.getContext('2d'),c.getImageData(1,1,1,1).data[3]);`
+    );
+  }
+  run(
+    "OffscreenCanvasRenderingContext2D.canvas",
+    ctx + `print(c.canvas===canvas);canvas.height=7;print(c.canvas.height);`
+  );
+  run(
+    "ImageBitmapRenderingContext.canvas",
+    render + `print(view.canvas===dst);dst.width=9;print(view.canvas.width);`
+  );
+  run(
+    "ImageBitmapRenderingContext.transferFromImageBitmap",
+    bitmap +
+      render +
+      `view.transferFromImageBitmap(image);print(image.width,image.height);const reader=document.createElement('canvas').getContext('2d')!;reader.drawImage(dst,0,0);print(reader.getImageData(1,1,1,1).data.join(','));view.transferFromImageBitmap(null);reader.clearRect(0,0,5,3);reader.drawImage(dst,0,0);print(reader.getImageData(1,1,1,1).data[3]);`
+  );
+  group("ImageBitmap", bitmap, {
+    close: `print(image.width,image.height);image.close();image.close();print(image.width,image.height);`,
+    width: `canvas.width=7;print(image.width,canvas.width);image.close();print(image.width);`,
+    height: `canvas.height=2;print(image.height,canvas.height);image.close();print(image.height);`
+  });
+  run(
+    "createImageBitmap",
+    painted +
+      `const b=await createImageBitmap(canvas,1,1,3,1);c.clearRect(0,0,5,3);c.drawImage(b,0,0);print(b.width,b.height,c.getImageData(0,0,3,1).data.join(','));b.close();`,
+    true
+  );
+  run(
+    "ImageData",
+    `const bytes=new Uint8ClampedArray([10,20,30,255,4,5,6,255]);const image=new ImageData(bytes,2);bytes[0]=223;print(image.width,image.height,image.data===bytes,image.data[0]);`
+  );
+  run(
+    "ImageData.prototype",
+    `const image=new ImageData(2,1);print(Object.getPrototypeOf(image)===ImageData.prototype,image instanceof ImageData);`
+  );
+  const paths = `const c=document.createElement('canvas').getContext('2d')!;const shape=new Path2D();shape.rect(1,1,5,5);`;
+  run(
+    "Path2D",
+    paths +
+      `const other=new Path2D(shape);shape.rect(8,8,2,2);print(c.isPointInPath(other,3,3),c.isPointInPath(other,9,9),c.isPointInPath(shape,9,9));`
+  );
+  run(
+    "Path2D.prototype",
+    paths +
+      `print(Object.getPrototypeOf(shape)===Path2D.prototype,shape instanceof Path2D);`
+  );
+  for (const method of ["fillText", "strokeText"]) {
+    run(
+      "CanvasText." + method,
+      `const c=document.createElement('canvas').getContext('2d')!;c.font='24px sans-serif';c.${method}('ZX',8,28);const bytes=c.getImageData(0,0,60,36).data;print(bytes.some((x,i)=>i%4===3&&x>0),c.getImageData(80,0,1,1).data[3]);`
+    );
+  }
+}

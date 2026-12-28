@@ -10,7 +10,7 @@ import { windowTasks } from "./window-tasks.ts";
 import { documentStreams } from "./document-streams.ts";
 import { documents } from "./document.ts";
 import { attributes, extraReflection } from "./attributes.ts";
-import { canvas } from "./canvas.ts";
+import { canvas, canvasTransfers } from "./canvas.ts";
 import { fileReaders } from "./file-reader.ts";
 import { messaging } from "./messaging.ts";
 import { offlineAudio } from "./offline-audio.ts";
@@ -99,6 +99,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   rtcErrors(probes);
   frameState(probes);
   pageListeners(probes);
+  canvasTransfers(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

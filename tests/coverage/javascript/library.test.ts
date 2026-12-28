@@ -675,3 +675,27 @@ test("frame state and listener lifetimes select independent page programs", () =
   assert.match(programs[8].source, /once:true/);
   assert.match(programs[9].source, /removeEventListener/);
 });
+
+test("canvas transfers and detached bitmap dimensions select Chromium", () => {
+  const programs = checkBrowserSelection([
+    "OffscreenCanvas.getContext",
+    "OffscreenCanvas.transferToImageBitmap",
+    "OffscreenCanvas.width",
+    "OffscreenCanvas.height",
+    "OffscreenCanvasRenderingContext2D.canvas",
+    "ImageBitmapRenderingContext.canvas",
+    "ImageBitmapRenderingContext.transferFromImageBitmap",
+    "ImageBitmap.close",
+    "ImageBitmap.width",
+    "ImageBitmap.height",
+    "createImageBitmap",
+    "ImageData",
+    "ImageData.prototype",
+    "Path2D",
+    "Path2D.prototype",
+    "CanvasText.fillText",
+    "CanvasText.strokeText"
+  ]);
+  assert.match(programs[6].source, /transferFromImageBitmap\(null\)/);
+  assert.match(programs[10].source, /await createImageBitmap/);
+});

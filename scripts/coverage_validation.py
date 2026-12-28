@@ -169,16 +169,19 @@ def validate_script_rejection(row, codes):
         raise ValueError(f"Inconsistent Test262 syntax rejection for {row['id']}")
 
 
+def valid_console_result(row):
+    # JavaScript and TypeScript run the same six Node stream comparisons.
+    member = row['id'].removeprefix('console/')
+    return (member in {'console', 'log', 'info', 'debug', 'warn', 'error'}
+            and row['feature'] == ('library/console' if member == 'console' else f'library/console.{member}')
+            and row['status'] in {'pass', 'fail'} and row.get('backends') == {'zx': row['status']})
+
+
 def validate_javascript_api(row):
     key, feature = row['id'], row['feature']
     targets = row.get('backends', {})
-    # Only the six stream comparisons are intentionally ZX-only. An API
-    # case cannot opt out of the independent oracle by changing its prefix.
     if key.startswith('console/'):
-        member = key.removeprefix('console/')
-        valid = (member in {'console', 'log', 'info', 'debug', 'warn', 'error'}
-                 and feature == ('library/console' if member == 'console' else f'library/console.{member}')
-                 and row['status'] in {'pass', 'fail'} and targets == {'zx': row['status']})
+        valid = valid_console_result(row)
     else:
         if (not key.startswith('api/') or key == 'api/' or not feature.startswith('library/')
                 or row.get('reference') not in {'node', 'chromium'}
@@ -288,9 +291,10 @@ def validate_scores(suite):
         states = set(targets.values())
         negative = name == 'typescript' and targets == {'reference': 'reject', 'ziran': 'reject'}
         required = {'zx', 'native', 'portable'}
-        if name == 'typescript' and row['id'].startswith('console/') and (
-                row['feature'] == 'library/console' or row['feature'].startswith('library/console.')):
-            required = {'zx'}
+        if name == 'typescript' and row['id'].startswith('console/'):
+            if not valid_console_result(row):
+                raise ValueError(f"Inconsistent TypeScript console evidence for {row['id']}")
+            continue
         if name in {'java', 'kotlin', 'python'}:
             required.add('compile')
         if name == 'python' and 'portable' not in targets:

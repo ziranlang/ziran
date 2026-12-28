@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 7086);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 7188);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -49,6 +49,10 @@ test("exact selection separates library, console and Test262 cases", () => {
     "api/run-CSSPageDescriptors.size",
     "api/run-CSSKeyframesRule.findRule",
     "api/run-CSSImportRule.styleSheet",
+    "api/run-CSS.Q",
+    "api/run-CSSUnitValue.value",
+    "api/run-DOMException.DATA_CLONE_ERR",
+    "api/run-DOMException.code",
     "console/log",
     "api/type-Array.map"
   ]);
@@ -70,7 +74,11 @@ test("exact selection separates library, console and Test262 cases", () => {
       ["run-CSSPositionTryDescriptors.insetBlockStart", true],
       ["run-CSSPageDescriptors.size", true],
       ["run-CSSKeyframesRule.findRule", true],
-      ["run-CSSImportRule.styleSheet", true]
+      ["run-CSSImportRule.styleSheet", true],
+      ["run-CSS.Q", true],
+      ["run-CSSUnitValue.value", true],
+      ["run-DOMException.DATA_CLONE_ERR", true],
+      ["run-DOMException.code", true]
     ]
   );
   assert.deepEqual(libraryProbes(1, new Set(["test/fixture.js"])).programs, []);

@@ -8,6 +8,7 @@ import { documents } from "./document.ts";
 import { attributes } from "./attributes.ts";
 import { canvas } from "./canvas.ts";
 import { webgl } from "./webgl.ts";
+import { browserValues } from "./browser-values.ts";
 import { stylesheet } from "./stylesheet.ts";
 import { selections } from "./selection.ts";
 import { forms } from "./forms.ts";
@@ -46,6 +47,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   canvas(probes);
   webgl(probes);
   stylesheet(probes);
+  browserValues(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

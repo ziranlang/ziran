@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { closeSync, openSync, readFileSync, readSync } from "node:fs";
 import { constants } from "node:os";
 import { CompatibilityModuleUnavailable } from "../web/execution.ts";
 
@@ -52,6 +52,45 @@ function identity(kind: unknown, pid: unknown) {
   }
 }
 
+// Linux supplies AT_PAGESZ and AT_CLKTCK at startup. The auxiliary vector
+// contains pairs of native words in the ELF class of this process.
+const configuration = new Map<number, number>();
+
+function machine(kind: unknown, key: unknown) {
+  if (kind !== 2 || (key !== 0 && key !== 1)) {
+    return [ENOSYS];
+  }
+  try {
+    if (!configuration.has(key)) {
+      const elfClass = Buffer.alloc(1);
+      const fd = openSync("/proc/self/exe", "r");
+      try {
+        if (readSync(fd, elfClass, 0, 1, 4) !== 1 || ![1, 2].includes(elfClass[0])) {
+          return [EIO];
+        }
+      } finally {
+        closeSync(fd);
+      }
+      const bytes = Uint8Array.from(readFileSync("/proc/self/auxv"));
+      const words =
+        elfClass[0] === 2
+          ? new BigUint64Array(bytes.buffer)
+          : new Uint32Array(bytes.buffer);
+      for (let i = 0; i + 1 < words.length && words[i]; i += 2) {
+        const tag = Number(words[i]);
+        const value = Number(words[i + 1]);
+        if ((tag === 6 || tag === 17) && Number.isSafeInteger(value) && value > 0) {
+          configuration.set(tag === 6 ? 0 : 1, value);
+        }
+      }
+    }
+    const value = configuration.get(key);
+    return value === undefined ? [EIO] : [0, value];
+  } catch (error) {
+    return [Math.abs((error as NodeJS.ErrnoException).errno ?? EIO)];
+  }
+}
+
 // time.clock uses separate seconds and nanoseconds. Keep absolute deadlines
 // in the same monotonic domain as hrtime, even across repeated waits.
 function clock(op: unknown, id: unknown, seconds: unknown, nanos: unknown) {
@@ -92,6 +131,9 @@ function clock(op: unknown, id: unknown, seconds: unknown, nanos: unknown) {
 
 export function nodeNative(name: string) {
   if (process.platform === "linux") {
+    if (name === "host.machine") {
+      return machine;
+    }
     if (name === "host.identity") {
       return identity;
     }

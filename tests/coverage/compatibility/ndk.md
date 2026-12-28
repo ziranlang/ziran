@@ -1259,6 +1259,13 @@ caller's user and group IDs and dropping namespace privileges. To inspect
 all 42 reference checks without timing, run
 `python3 -B tests/coverage/compatibility/ndk_shm.py`.
 
+To check the same 42 cases on ZX, native and the Linux Node runner, run
+`PYTHONPATH=tests/coverage/compatibility python3 -B -c 'import ndk_guest_checks, ndk_shm; ndk_guest_checks.verify(ndk_shm)'`.
+`python3 -B tests/compiler/shm_views.py` also checks reads and writes in a
+second C unit, page alignment, deferred destruction, zero-length writes
+and delivery of `SIGSEGV` on an attempted write to a read-only view.
+These extra runtime checks do not add coverage entries.
+
 Both x86 targets passed the checks for `shmget`, `shmat` and `shmdt`.
 They cover size and permission checks, zero fill, detach and reattachment,
 simultaneous writable and read-only views, record assignments, strings and

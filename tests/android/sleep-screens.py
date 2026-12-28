@@ -128,7 +128,9 @@ class Phone:
         self.editor()
         self.switch('^Wake-up challenge$')
         self.press(self.reach(f'^{kind}$'), 1.5)
-        self.press(self.reach(f'^Try {kind} challenge$'), 2)
+        # At maximum scroll the last label ends at y=1282 on the Moto.
+        # Keep it above the dialog actions, which start below y=1320.
+        self.press(self.reach(f'^Try {kind} challenge$', below=1320), 2)
         self.see(f'^Practice · {kind}$')
 
 

@@ -240,10 +240,6 @@ static void init_classes(ZxRuntime *r, ZxValue fields) {
   define_hidden(r, fields, "[[Names]]", shared, 0);
   define_hidden(r, fields, "[[Declare]]",
                 zx_native_closure(r, declare_names, &shared, 1), 0);
-  ZxValue parser = zx_builtin(r, ZX_BUILTIN_DOM_PARSER);
-  if (field(r, parser, "prototype").type == ZX_VOID) {
-    give_prototype(r, parser, zx_utf8(r, "DOMParser"));
-  }
   ZxValue names = zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_KEYS), &fields, 1);
   for (int link = 0; link < 2; link++) {
     for (size_t i = 0; i < names.heap->length; i++) {

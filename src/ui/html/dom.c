@@ -1634,6 +1634,8 @@ void html_dom_install(ZxRuntime *r) {
   r->function_constructor = function_constructor;
   r->promise_rejection = queue_rejection;
   r->builtins[ZX_BUILTIN_DOM_PARSER] = zx_native_closure(r, dom_parser, NULL, 0);
+  /* A parser can be created before a Window initializes its classes. */
+  give_prototype(r, r->builtins[ZX_BUILTIN_DOM_PARSER], zx_utf8(r, "DOMParser"));
   r->builtins[ZX_BUILTIN_PARSE_HTML_UNSAFE] =
       zx_native_closure(r, parse_html_unsafe, NULL, 0);
   ZxValue initial[] = {zx_void(),

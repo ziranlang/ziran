@@ -2085,6 +2085,13 @@ export class Runtime extends PageHost<ZxProgram> {
                     ? 2
                     : 1;
     Object.defineProperties(fn, { builtin: { value: id }, arity: { value: arity } });
+    if (id === 87) {
+      // ZX calls a factory, but the returned parser has the browser's prototype.
+      Object.defineProperties(fn, {
+        name: { value: "DOMParser", configurable: true },
+        prototype: { get: () => DOMParser.prototype }
+      });
+    }
     if (id === 127) {
       Object.defineProperties(fn, {
         name: { value: "isError", configurable: true },

@@ -479,6 +479,28 @@ function show(text: string) {
     return f"{name}: {browser.stderr[-1200:]}" if browser.returncode else ""
 
 
+def parser_previews(work):
+    """Switch from a console preview to parsers that never import html.document."""
+    label = "parserpreview"
+    source = work / f"{label}.js"
+    preview = dict(ENVIRONMENT, ZIRAN_WEB_PREVIEW="1")
+    for expression, expected in [
+        ("6 * 7", "42"),
+        ("new DOMParser().parseFromString('<tree/>', 'text/xml').documentElement.tagName", "tree"),
+        ("Document.parseHTMLUnsafe('<p>leaf</p>').body.textContent", "leaf"),
+    ]:
+        source.write_text(f"console.log({expression});\n")
+        built = run([tool("ziran-compile"), "build", source, "--target", "web", "-o",
+                     work / label / "client"], env=preview)
+        if built.returncode:
+            return f"{expression}: web build failed:\n{built.stderr[-600:]}"
+        (work / f"{label}.txt").write_text(expected)
+        browser = run(["node", DRIVER, work, label])
+        if browser.returncode:
+            return f"{expression}: {browser.stderr[-1200:]}"
+    return ""
+
+
 def construct_pages(work):
     with ThreadPoolExecutor(3) as pool:
         failures = pool.map(lambda name: construct_page(work, name), PAGES)
@@ -519,6 +541,7 @@ def main():
                                    ("window timers", window_timers(work)),
                                    ("awaitables", awaitables(work)),
                                    ("page without DOM", no_dom(work)),
+                                   ("parser previews", parser_previews(work)),
                                    ("pages by construct", construct_pages(work))):
                 if failure:
                     failures.append((label, failure))

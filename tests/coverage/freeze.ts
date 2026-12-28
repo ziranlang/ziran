@@ -52,7 +52,7 @@ const liveInputs = (
 // Python resolves imports through ZIRAN_ROOT. The library drivers also import
 // modules by path and compile a Java bridge. Snapshot these inputs together
 // and reject additions, deletions or changed bytes in the copy at finish.
-function freezePythonImports(
+export function freezePythonImports(
   root: string,
   directory: string,
   inputs: { path: string; sha256: string }[]

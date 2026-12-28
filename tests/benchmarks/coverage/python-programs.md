@@ -10,9 +10,10 @@ node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-programs.json"
 The runner discovers every `.py` file in `tests/coverage/python/programs`.
 It uses the coverage suite's syntax verifier, stdin, CPython observer and
 private displays. Every launch has an empty working directory. GUI processes
-also get a private home directory. The script checks the Python input capture,
-fixture list, runtime and tool hashes at the beginning and end of the run. It
-writes a new report only after all programs pass. Choose a new output path
+also get a private home directory. The script verifies the full Python input capture while freezing the compiler,
+runner, providers and import files. It verifies those frozen files, the live
+Python fixtures, observer, inventory and benchmark tools again at the end.
+It writes a new report only after all programs pass. Choose a new output path
 for each run.
 
 For each program the runner starts CPython 3.13 in isolated mode and saves

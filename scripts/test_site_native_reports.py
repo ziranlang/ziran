@@ -285,7 +285,7 @@ class NativeReports(unittest.TestCase):
             'pathlimits', 'hostnames', 'deflate', 'inflate', 'codetables', 'trees', 'time64', 'pathparts', 'aeabi', 'cxxabi', 'volumes', 'nodes', 'metadata', 'watchqueues', 'watchadd',
             'sigdelivery', 'processkill', 'messages', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
             'logins', 'intervals', 'mappings', 'semops', 'system', 'interfaces', 'ttypairs', 'ttycontrols',
-            'alignment', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
+            'alignment', 'prctl', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
             'rrtext', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
         ):
             path, probe, _ = site_ndk.CAPTURES[key]
@@ -403,6 +403,9 @@ class NativeReports(unittest.TestCase):
                                 'unistd.h', 'fcntl.h', 'stdlib.h', 'errno.h', *probe.MODULE_INPUTS])
             if key == 'alignment':
                 headers.extend(['compiled_main.c', '__aligned.h', 'malloc.h', 'stdint.h', 'errno.h'])
+            if key == 'prctl':
+                headers.extend(['compiled_main.c', '__host_info.h', 'sys/prctl.h', 'stdarg.h', 'errno.h',
+                                'pthread.h', '__pthread_local.h', '__identity.h', *probe.MODULE_INPUTS])
             if key == 'machine':
                 headers.extend(['compiled_main.c', '__host_info.h', 'sys/utsname.h', 'sys/sysinfo.h',
                                 '__sysconf.h', '__resources.h', '__clock_type.h', '__clock_timer.h', 'sys/resource.h',

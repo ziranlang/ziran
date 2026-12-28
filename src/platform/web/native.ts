@@ -1390,16 +1390,22 @@ export async function prepareNatives(
 
   const images = new Map<number, HTMLCanvasElement>();
   if (image) {
-    const buffer = wasm._zx_web_alloc(image.length);
+    let buffer = wasm._zx_web_alloc(image.length);
     try {
       wasm.HEAPU8.set(image, buffer);
-      scope((current) =>
-        current.result(wasm._zx_web_program_load(buffer, image.length))
-      );
+      scope((current) => {
+        const result = wasm._zx_web_program_take(buffer, image.length);
+        if (result >= 0) {
+          buffer = 0; // The engine owns the resource bytes from here on.
+        }
+        return current.result(result);
+      });
     } finally {
-      wasm._zx_web_free(buffer);
+      if (buffer) {
+        wasm._zx_web_free(buffer);
+      }
     }
-    // The C loader owns the decoded image. Drop the original array buffer.
+    // The original browser ArrayBuffer can now be collected.
     image = undefined;
     const owner = host();
     const indexes = new Map<number, number>();

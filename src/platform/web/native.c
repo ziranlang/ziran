@@ -1417,6 +1417,41 @@ EMSCRIPTEN_KEEPALIVE int zx_web_program_load(const unsigned char *bytes, size_t 
   return loaded ? put(zx_void()) : -put(zx_utf8(&runtime, message));
 }
 
+static void release_web_image(const unsigned char *bytes, size_t size) {
+  (void)size;
+  free((void *)bytes);
+}
+
+/* The browser hands over a private zx_web_alloc buffer on success. Keep the
+   copying entry above for callers that reuse or free their input. The same
+   protected eager reader validates every body and resource in both cases. */
+EMSCRIPTEN_KEEPALIVE int zx_web_program_take(unsigned char *bytes, size_t size) {
+  ZxProgram *program = &runtime.program;
+  if (program_loaded || program->mapped) {
+    return -put(zx_utf8(&runtime, "runtime already has a program"));
+  }
+  program->mapped = bytes;
+  program->mapped_size = size;
+  int result = zx_web_program_load(bytes, size);
+  if (result >= 0 && program->borrowed_resources) {
+    program->release_image = release_web_image;
+  } else {
+    program->mapped = NULL;
+    program->mapped_size = 0;
+    if (result >= 0) {
+      free(bytes);
+    } else if (program->resources) {
+      /* A late validation failure can leave partially read resources. No
+         pointer into the caller's buffer may survive its return. */
+      for (uint32_t i = 0; i < program->borrowed_resources; ++i) {
+        program->resources[i].bytes = NULL;
+        program->resources[i].length = 0;
+      }
+    }
+  }
+  return result;
+}
+
 static ZxValue start_program(ZxRuntime *r, ZxValue self, const ZxValue *args,
                              size_t count) {
   (void)self;

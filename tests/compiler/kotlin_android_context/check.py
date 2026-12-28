@@ -1,6 +1,7 @@
 """Exercise Sleep's Bluetooth, recording, preference and broadcast calls with ZX and Android's SDK declarations.
 
-The Linux run must reject Android reads and writes. The device image uses
+The unconfigured Linux host must reject Android reads and writes. linux.py
+checks the native provider with an explicit app identity. The device image uses
 private files, preferences, the test receiver and read-only Bluetooth state.
 """
 import argparse
@@ -13,6 +14,9 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 ENV = dict(os.environ, ZIRAN_ROOT=str(ROOT))
+# A parent APK build may export its package ID. This probe requires an
+# unconfigured host and must never read or edit the caller's preferences.
+ENV.pop('ZIRAN_ANDROID_PACKAGE', None)
 
 
 def run(*args, **kwargs):

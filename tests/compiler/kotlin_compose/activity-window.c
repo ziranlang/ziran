@@ -35,7 +35,7 @@ static ZxValue intent(ZxRuntime *r, void *data, ZxValue request) {
   ++*starts;
   return zx_utf8(
       r, "{\"ok\":true,\"intent\":{\"component\":{\"className\":\"probe.Launch\"},"
-         "\"action\":\"search\"}}");
+         "\"action\":\"search\"},\"fontScale\":1.5}");
 }
 
 static ZxValue field(ZxRuntime *r, ZxValue obj, const char *name) {

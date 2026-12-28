@@ -799,6 +799,37 @@ class CoverageEvidenceTest(unittest.TestCase):
             measurement['artifacts'][key] = '1' * 64
         self.assertEqual(site.validated_capture(suite), capture)
 
+        # A filtered run can use stdin without targeting builtin.input.
+        suite['results'] = [dict(id='site_notices.py-builtin.license', feature='builtin.license')]
+        self.assertEqual(site.validated_capture(suite), capture)
+        for key in ('web_worker', 'web_module', 'web_wasm'):
+            digest = measurement['artifacts'].pop(key)
+            with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
+                site.validated_capture(suite)
+            measurement['artifacts'][key] = digest
+        suite['results'] = [dict(id='site_paths.py-stdlib.site', feature='stdlib.site')]
+        with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
+            site.validated_capture(suite)
+        for key in ('web_worker', 'web_module', 'web_wasm'):
+            del measurement['artifacts'][key]
+        self.assertEqual(site.validated_capture(suite), capture)
+
+    def test_python_input_header_is_bound_to_capture(self):
+        results = [dict(id='case.py-builtin.license', feature='builtin.license')]
+        path = 'tests/coverage/python/programs/case.py'
+        with TemporaryDirectory() as directory, patch.object(site, 'ROOT', Path(directory)):
+            program = site.ROOT / path
+            program.parent.mkdir(parents=True)
+            for value, needed in [('', False), ('q\n', True), (' ', True)]:
+                program.write_text('# Covers: builtin.license\n# Stdin: ' + json.dumps(value) + '\nlicense()\n')
+                inputs = [dict(path=path, sha256=hashlib.sha256(program.read_bytes()).hexdigest())]
+                self.assertEqual(site.python_uses_input_engine(results, inputs), needed)
+            program.write_text('license()\n')
+            with self.assertRaisesRegex(ValueError, 'differs from frozen'):
+                site.python_uses_input_engine(results, inputs)
+            with self.assertRaisesRegex(ValueError, 'Missing captured'):
+                site.python_uses_input_engine(results, [])
+
     def test_typescript_frozen_artifacts(self):
         base = {'compiler', 'runner', 'worker', 'reference', 'native_runtime', 'native_headers'}
         web = {'web_worker', 'web_module', 'web_wasm'}

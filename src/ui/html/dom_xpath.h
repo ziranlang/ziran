@@ -147,11 +147,11 @@ static ZxValue xpath_bindings(ZxRuntime *r, ZxValue source, ZxValue resolver) {
       }
     }
     if (uri.type == ZX_VOID || uri.type == ZX_NULL) {
-      dom_exception_code(r, "NamespaceError", 14, "Unresolved XPath namespace prefix");
+      throw_dom_exception(r, "NamespaceError", "Unresolved XPath namespace prefix");
     }
     uri = zx_text(r, uri);
     if (!uri.heap->length) {
-      dom_exception_code(r, "NamespaceError", 14, "Empty XPath namespace URI");
+      throw_dom_exception(r, "NamespaceError", "Empty XPath namespace URI");
     }
     push(r, bindings, prefix);
     push(r, bindings, uri);
@@ -173,7 +173,7 @@ static ZxValue xpath_compile(ZxRuntime *r, ZxValue source, ZxValue resolver) {
   xmlXPathCompExpr *code = xmlXPathCompile(BAD_CAST expression);
   free(expression);
   if (!code) {
-    dom_exception_code(r, "SyntaxError", 12, "Invalid XPath");
+    throw_dom_exception(r, "SyntaxError", "Invalid XPath");
   }
   return zx_userdata(r, &xpath_code_class, code, bindings);
 }
@@ -231,7 +231,7 @@ static ZxValue xpath_run(ZxRuntime *r, ZxValue program, Node *context, unsigned 
     if (failed) {
       xmlXPathFreeContext(scope);
       xmlFreeDoc(doc);
-      dom_exception_code(r, "NamespaceError", 14, "Invalid XPath namespace");
+      throw_dom_exception(r, "NamespaceError", "Invalid XPath namespace");
     }
   }
   xmlXPathObject *value =
@@ -239,7 +239,7 @@ static ZxValue xpath_run(ZxRuntime *r, ZxValue program, Node *context, unsigned 
   xmlXPathFreeContext(scope);
   if (!value) {
     xmlFreeDoc(doc);
-    dom_exception_code(r, "SyntaxError", 12, "Invalid XPath");
+    throw_dom_exception(r, "SyntaxError", "Invalid XPath");
   }
   if (type == XP_ANY) {
     type = value->type == XPATH_NUMBER    ? XP_NUMERIC

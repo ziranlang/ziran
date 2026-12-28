@@ -36,6 +36,8 @@ enum {
   HOST_QUERY_KEY,
   HOST_XPATH_KEY,
   HOST_READER_KEY,
+  HOST_EXCEPTION_KEY,
+  HOST_EXCEPTION_CTOR,
   HOST_ICE_KEY,
   HOST_SDP_KEY,
   HOST_TIMING_KEY,
@@ -47,6 +49,8 @@ enum {
   HOST_VIEWPORTS,
   HOST_HIDDEN
 };
+
+enum { EXCEPTION_SLOTS = 3, RTC_ERROR_SLOTS = EXCEPTION_SLOTS + 6 };
 
 static int error_taken(ZxRuntime *, Node *, ZxValue);
 

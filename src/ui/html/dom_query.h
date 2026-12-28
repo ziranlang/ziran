@@ -654,7 +654,7 @@ static Selector *read_selector(ZxRuntime *r, Node *node, const char *name,
              : node->html.type == HTML_DOCUMENT_FRAGMENT ? "DocumentFragment"
                                                          : "Element",
              text);
-    dom_exception(r, "SyntaxError", message);
+    throw_dom_exception(r, "SyntaxError", message);
   }
   return list;
 }

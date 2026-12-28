@@ -281,6 +281,8 @@ static Node *active_document(ZxRuntime *);
 static int node_class_of(Node *);
 static const char *class_name_of(Node *);
 static ZxValue node_prototype(ZxRuntime *, Node *, int);
+static ZxValue exception_constructor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue construct_exception(ZxRuntime *, ZxValue);
 static ZxValue rtc_value_ctor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue construct_rtc_value(ZxRuntime *, ZxValue, ZxValue);
 static ZxValue timing_observer_ctor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
@@ -319,6 +321,10 @@ static int host_object_method(ZxRuntime *r, int operation, const ZxValue *args,
     }
     if (r->natives[args[0].heap->function].function == offline_context) {
       *result = construct_offline_context(r, args[0], args[1]);
+      return 1;
+    }
+    if (r->natives[args[0].heap->function].function == exception_constructor) {
+      *result = construct_exception(r, args[1]);
       return 1;
     }
     if (r->natives[args[0].heap->function].function == rtc_value_ctor) {

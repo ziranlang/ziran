@@ -629,3 +629,25 @@ test("WebRTC signaling values select separate browser programs", () => {
     "RTCSessionDescriptionInit.type"
   ]);
 });
+
+test("WebRTC exceptions and error events use browser observations", () => {
+  checkBrowserSelection([
+    "RTCError",
+    "RTCError.prototype",
+    "RTCError.errorDetail",
+    "RTCError.receivedAlert",
+    "RTCError.sctpCauseCode",
+    "RTCError.sdpLineNumber",
+    "RTCError.sentAlert",
+    "RTCErrorInit.errorDetail",
+    "RTCErrorInit.httpRequestStatusCode",
+    "RTCErrorInit.receivedAlert",
+    "RTCErrorInit.sctpCauseCode",
+    "RTCErrorInit.sdpLineNumber",
+    "RTCErrorInit.sentAlert",
+    "RTCErrorEvent",
+    "RTCErrorEvent.prototype",
+    "RTCErrorEvent.error",
+    "RTCErrorEventInit.error"
+  ]);
+});

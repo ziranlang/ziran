@@ -116,3 +116,70 @@ export function rtcValues(p: Probes) {
     );
   }
 }
+
+export function rtcErrors(p: Probes) {
+  const { run } = browserProbes(p);
+  const base = `const C=window.RTCError;const e=new C({errorDetail:'sdp-syntax-error',sdpLineNumber:-7,httpRequestStatusCode:409,sctpCauseCode:5,receivedAlert:65536,sentAlert:4},'bad');const empty=new C({errorDetail:'data-channel-failure'});`;
+  run(
+    "RTCError",
+    base +
+      `print(e instanceof C,e instanceof window.DOMException,e instanceof Error,e.name,e.message,e.code,String(e),empty.message==='');for(const attrs of [{},{errorDetail:'invalid'},{errorDetail:'dtls-failure'},{errorDetail:'hardware-encoder-error'},{errorDetail:'hardware-encoder-not-available'},{errorDetail:'fingerprint-failure'},{errorDetail:'sctp-failure'}]){try{print(new C(attrs as RTCErrorInit).errorDetail);}catch(err){print((err as Error).name);}}try{Reflect.apply(C,null,[{errorDetail:'dtls-failure'}]);}catch(err){print((err as Error).name);}`
+  );
+  run(
+    "RTCError.prototype",
+    base +
+      `print(Object.getPrototypeOf(C.prototype)===window.DOMException.prototype,Object.getPrototypeOf(C)===window.DOMException,Object.getPrototypeOf(e)===C.prototype,Object.prototype.toString.call(e));try{Object.getOwnPropertyDescriptor(C.prototype,'errorDetail')!.get!.call(new window.DOMException());}catch(err){print((err as Error).name);}`
+  );
+  for (const key of [
+    "errorDetail",
+    "receivedAlert",
+    "sctpCauseCode",
+    "sdpLineNumber",
+    "sentAlert"
+  ]) {
+    run(
+      "RTCError." + key,
+      base + `print(e.${key},empty.${key},Reflect.set(e,'${key}',42));`
+    );
+  }
+  run(
+    "RTCErrorInit.errorDetail",
+    base +
+      `const init:RTCErrorInit={errorDetail:'dtls-failure'};const other=new C(init);init.errorDetail='sctp-failure';print(other.errorDetail,init.errorDetail);`
+  );
+  for (const key of [
+    "httpRequestStatusCode",
+    "receivedAlert",
+    "sctpCauseCode",
+    "sdpLineNumber",
+    "sentAlert"
+  ]) {
+    run(
+      "RTCErrorInit." + key,
+      base +
+        `for(const value of [undefined,null,4294967295,4294967298,-3.7,NaN]){const init:RTCErrorInit={errorDetail:'sctp-failure',${key}:value as number};const item=new C(init);print((item as any).${key});}`
+    );
+  }
+  const ev =
+    base +
+    `const E=window.RTCErrorEvent;const evt=new E('error',{error:e,bubbles:true});`;
+  run(
+    "RTCErrorEvent",
+    ev +
+      `print(evt instanceof E,evt instanceof window.Event,evt.type,evt.bubbles);for(const error of [null,undefined,new window.DOMException(),Object.create(C.prototype)]){try{new E('error',{error} as any);print('accepted');}catch(err){print((err as Error).name);}}`
+  );
+  run(
+    "RTCErrorEvent.prototype",
+    ev +
+      `print(Object.getPrototypeOf(evt)===E.prototype,Object.getPrototypeOf(E.prototype)===window.Event.prototype);`
+  );
+  run(
+    "RTCErrorEvent.error",
+    ev + `print(evt.error===e,evt.error.errorDetail,Reflect.set(evt,'error',empty));`
+  );
+  run(
+    "RTCErrorEventInit.error",
+    ev +
+      `const init:RTCErrorEventInit={error:empty};const second=new E('error',init);init.error=e;print(second.error===empty,second.error.name);`
+  );
+}

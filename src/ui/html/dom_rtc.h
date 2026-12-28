@@ -180,12 +180,19 @@ static ZxValue rtc_value_ctor(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   dom_exception(r, "TypeError", "WebRTC constructors require new");
 }
 
+enum { RTC_SESSION, RTC_ICE, RTC_ERROR };
+
+static ZxValue construct_rtc_error(ZxRuntime *, ZxValue, ZxValue);
+
 static ZxValue construct_rtc_value(ZxRuntime *r, ZxValue ctor, ZxValue args) {
+  if (ctor.heap->items[0].number == RTC_ERROR) {
+    return construct_rtc_error(r, ctor, args);
+  }
   ZxValue dict = args.heap->length ? args.heap->items[0] : zx_void();
   if (dict.type != ZX_VOID && dict.type != ZX_NULL && !webidl_object(dict)) {
     dom_exception(r, "TypeError", "Expected a dictionary");
   }
-  int ice = zx_truth(ctor.heap->items[0]);
+  int ice = ctor.heap->items[0].number == RTC_ICE;
   ZxValue live[] = {zx_array(r, NULL, ice ? ICE_FIELDS : 2), zx_void()};
   ZxRoots roots = {r->roots, live, 2};
   r->roots = &roots;
@@ -268,10 +275,84 @@ static ZxValue rtc_member(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   return out;
 }
 
+/* RTCError carries the DOMException fields and six additional read-only
+ * fields. Read dictionary members in Web IDL order before the message. */
+static const char *const rtc_error_names[] = {"errorDetail",   "httpRequestStatusCode",
+                                              "receivedAlert", "sctpCauseCode",
+                                              "sdpLineNumber", "sentAlert"};
+
+static ZxValue rtc_detail(ZxRuntime *r, ZxValue value) {
+  static const char *const details[] = {"data-channel-failure",
+                                        "dtls-failure",
+                                        "fingerprint-failure",
+                                        "hardware-encoder-error",
+                                        "hardware-encoder-not-available",
+                                        "sctp-failure",
+                                        "sdp-syntax-error"};
+  ZxValue text = zx_text(r, value);
+  for (size_t i = 0; i < sizeof details / sizeof *details; i++) {
+    if (zx_same_value(text, zx_utf8(r, details[i]))) {
+      return text;
+    }
+  }
+  dom_exception(r, "TypeError", "Invalid WebRTC error detail");
+}
+
+static ZxValue construct_rtc_error(ZxRuntime *r, ZxValue ctor, ZxValue args) {
+  if (!args.heap->length || !webidl_object(args.heap->items[0])) {
+    dom_exception(r, "TypeError", "Expected an RTCErrorInit dictionary");
+  }
+  ZxValue init = args.heap->items[0], data[RTC_ERROR_SLOTS] = {0};
+  ZxRoots roots = {r->roots, data, RTC_ERROR_SLOTS};
+  r->roots = &roots;
+  data[1] = zx_utf8(r, "OperationError");
+  data[2] = zx_number(0);
+  data[EXCEPTION_SLOTS] = rtc_detail(r, field(r, init, rtc_error_names[0]));
+  for (int i = 1; i < RTC_ERROR_SLOTS - EXCEPTION_SLOTS; i++) {
+    ZxValue value = field(r, init, rtc_error_names[i]);
+    if (value.type == ZX_VOID) {
+      data[EXCEPTION_SLOTS + i] = zx_null();
+      continue;
+    }
+    double number = webidl_number(r, value).number;
+    number = isfinite(number) ? fmod(trunc(number), 0x1p32) : 0;
+    if (number < 0) {
+      number += 0x1p32;
+    }
+    /* The TLS alerts are unsigned. Status, cause and line are signed. */
+    if (i != 2 && i != 5 && number >= 0x1p31) {
+      number -= 0x1p32;
+    }
+    data[EXCEPTION_SLOTS + i] = zx_number(number + 0.0);
+  }
+  data[0] = args.heap->length > 1 && args.heap->items[1].type != ZX_VOID
+                ? exception_text(r, args.heap->items[1])
+                : zx_utf8(r, "");
+  ZxValue result = exception_instance(r, ctor, "RTCError", data, RTC_ERROR_SLOTS);
+  r->roots = roots.parent;
+  return result;
+}
+
+static void rtc_error_global(ZxRuntime *r, ZxValue fields) {
+  ZxValue kind = zx_number(RTC_ERROR), base = exception_class(r),
+          ctor = zx_native_closure(r, rtc_value_ctor, &kind, 1);
+  put(r, fields, "RTCError", ctor);
+  give_prototype(r, ctor, zx_utf8(r, "RTCError"));
+  define_with(r, ctor, zx_utf8(r, "length"), property_of(r, zx_number(1), 0, 0));
+  ZxValue pair[] = {ctor, base};
+  zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), pair, 2);
+  ZxValue proto = field(r, ctor, "prototype");
+  link_parent(r, proto, field(r, base, "prototype"));
+  for (int i = 0; i < RTC_ERROR_SLOTS - EXCEPTION_SLOTS; i++) {
+    webidl_getter(r, proto, rtc_error_names[i], exception_member, EXCEPTION_SLOTS + i);
+  }
+}
+
 static void rtc_globals(ZxRuntime *r, ZxValue fields) {
+  rtc_error_global(r, fields);
   for (int ice = 0; ice < 2; ice++) {
     const char *name = ice ? "RTCIceCandidate" : "RTCSessionDescription";
-    ZxValue kind = zx_boolean(ice),
+    ZxValue kind = zx_number(ice ? RTC_ICE : RTC_SESSION),
             ctor = zx_native_closure(r, rtc_value_ctor, &kind, 1);
     put(r, fields, name, ctor);
     give_prototype(r, ctor, zx_utf8(r, name));

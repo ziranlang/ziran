@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { createRequire } from "node:module";
+import { isolateWindow } from "./javascript/isolated-window.ts";
 import { usesPage, webBindings } from "../../src/platform/web/execution.ts";
 
 import { nodeNative, nodeValueService } from "../../src/platform/posix/node-host.ts";
@@ -42,6 +43,9 @@ if (
   });
   try {
     const page = await browser.newPage();
+    if (process.argv.includes("--test262-isolated")) {
+      await isolateWindow(page);
+    }
     await page.addScriptTag({ type: "module", content: __ZIRAN_PAGE_RUNTIME__ });
     await page.waitForFunction(
       () => typeof (globalThis as any).runImage === "function"
@@ -62,7 +66,7 @@ if (
           // per byte exhausts the worker heap on larger Test262 images.
           input: new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength),
           wasm: engine,
-          asyncTest: process.argv[3] === "--test262-async"
+          asyncTest: process.argv.includes("--test262-async")
         }
       )
     );

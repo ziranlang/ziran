@@ -524,7 +524,10 @@ export function runtimeAdapter({
           !item.async
             ? ["--test262-sync"]
             : []),
-          ...(upstream && item.async && documentHost ? ["--test262-async"] : [])
+          ...(upstream && item.async && documentHost ? ["--test262-async"] : []),
+          ...(upstream && documentHost && (item.canBlock === false || item.workerAgent)
+            ? ["--test262-isolated"]
+            : [])
         ],
         undefined,
         caseTimeout ?? 10000

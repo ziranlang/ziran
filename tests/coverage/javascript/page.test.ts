@@ -58,6 +58,42 @@ test("large page images report the count from a delayed Test262 completion", () 
   }
 });
 
+test("isolated Test262 pages expose shared memory and reject blocking waits", () => {
+  const root = path.resolve(import.meta.dirname, "../../..");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "test262-window-"));
+  const env = { ...process.env, ZIRAN_ROOT: root };
+  try {
+    const worker = path.join(dir, "worker.mjs"),
+      file = path.join(dir, "wait.js"),
+      image = path.join(dir, "wait.zx");
+    freezeWorker(root, path.join(root, "tests/coverage/portable.ts"), worker, true);
+    const source = `const view = new Int32Array(new SharedArrayBuffer(4));
+      try { Atomics.wait(view, 0, 0, 0); }
+      catch (error) { if (error instanceof TypeError) __checks++; }`;
+    const program = scriptProgram(
+      { source, canBlock: false, includes: [] },
+      "let __checks = 0;"
+    );
+    fs.writeFileSync(
+      file,
+      `import {print} from "ziran";export function main(){\n${program}\n}`
+    );
+    execFileSync(
+      path.join(root, "build/ziran-compile"),
+      ["source", file, "-o", image],
+      { cwd: root, env }
+    );
+    const result = execFileSync(
+      process.execPath,
+      [worker, image, "--test262-sync", "--test262-isolated"],
+      { cwd: root, env, encoding: "utf8", timeout: 30000 }
+    );
+    assert.equal(result, "1\n");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("browser promises use guest identity and leave arbitrary return values untouched", () => {
   const root = path.resolve(import.meta.dirname, "../../..");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "host-promise-"));

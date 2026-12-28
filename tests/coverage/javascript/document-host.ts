@@ -1,6 +1,5 @@
 // Test262 requires a real Window for document.all and non-blocking agents.
-import { createServer } from "node:http";
-import { once } from "node:events";
+import { isolateWindow } from "./isolated-window.ts";
 import fs from "node:fs";
 import os from "node:os";
 import { chromium } from "playwright-core";
@@ -30,19 +29,7 @@ const browser = await chromium.launch({
   executablePath: env.CHROMIUM ?? "/usr/bin/chromium"
 });
 const results: Record<string, { count: number } | { error: string }> = {};
-const isolated = createServer((_request, response) => {
-  response.writeHead(200, {
-    "Content-Type": "text/html",
-    "Cross-Origin-Opener-Policy": "same-origin",
-    "Cross-Origin-Embedder-Policy": "require-corp"
-  });
-  response.end("<!doctype html><title>Test262</title>");
-});
 try {
-  if (cases.some((item) => item.canBlock === false)) {
-    isolated.listen(0, "127.0.0.1");
-    await once(isolated, "listening");
-  }
   for (const item of cases) {
     if (
       Boolean(item.htmlDDA) === (item.canBlock === false) ||
@@ -58,14 +45,7 @@ try {
     const page = await browser.newPage();
     try {
       if (item.canBlock === false) {
-        const address = isolated.address();
-        if (!address || typeof address === "string") {
-          throw Error("Missing isolated origin");
-        }
-        await page.goto(`http://127.0.0.1:${address.port}/`);
-        if (!(await page.evaluate(() => crossOriginIsolated))) {
-          throw Error("Window is not isolated");
-        }
+        await isolateWindow(page);
       }
       const count = await page.evaluate(
         async ({ body, async }) => {
@@ -110,9 +90,6 @@ try {
     }
   }
 } finally {
-  if (isolated.listening) {
-    isolated.close();
-  }
   await browser.close();
 }
 console.log(JSON.stringify(results));

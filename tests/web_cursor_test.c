@@ -33,6 +33,8 @@ int main(void) {
   for (int i = 0; i < b->nnode; i++) {
     b->node[i].pointer_event[0] = EVENT_ENTRY;
   }
+  /* A surface may observe pointer presses to wake a scene or track swipes. */
+  b->node[0].pointer_event[0] = 1;
   zx_ui.pointer.pressed = "#0";
   release_pointer(8, 20, 30, 0);
   assert(cursor(b, 0) == CURSOR_AUTO);

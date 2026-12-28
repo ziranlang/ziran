@@ -143,8 +143,11 @@ int ui_pointer_cursor(const UiPointer *p, const Bundle *b) {
                                       !range_kind(n) && !ui_form_submit_button(b, i))) {
       return CURSOR_TEXT;
     }
-    if (n->event != EVENT_ENTRY || n->pointer_event[0] != EVENT_ENTRY || n->opener ||
-        ui_form_control(n) || ui_node_web_link(n)) {
+    /* Swipes and activity listeners also observe presses on entire pages. */
+    if (n->event != EVENT_ENTRY || n->opener || ui_form_control(n) ||
+        ui_node_web_link(n) ||
+        (n->pointer_event[0] != EVENT_ENTRY &&
+         !strcmp(select_string(n, SEM_ROLE), "button"))) {
       return CURSOR_POINTER;
     }
     int control = label_target(b, i);

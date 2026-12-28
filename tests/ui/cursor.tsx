@@ -24,8 +24,14 @@ export default () => (
     <label for="choice" style={row}>
       Toggle
     </label>
-    <div style={row} onPointerDown={() => true}>
-      Press
+    <div
+      style="display:flex;flex-direction:row;width:200px;height:50px"
+      onPointerDown={() => false}
+    >
+      <div role="button" style="width:80px;height:50px" onPointerDown={() => true}>
+        Press
+      </div>
+      <div style="width:80px;height:50px" />
     </div>
     <input id="choice" type="checkbox" />
   </window>

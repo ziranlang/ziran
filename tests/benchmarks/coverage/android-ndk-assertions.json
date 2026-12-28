@@ -4,10 +4,10 @@
   "groups": 100,
   "total": 18453,
   "sha256": "c39834ae7900d699b6542c7531b625f9d08d17bc763939f09d88a70dc558a8f4",
-  "verified": 6,
-  "missing": 18447,
+  "verified": 9,
+  "missing": 18444,
   "failed": 0,
-  "untested": 18447,
+  "untested": 18444,
   "inputs": {
     "ziran-compile": "ce15579ad8077f0f46093922ba20638b9fdfa227a5bd7af0eb8c91cf3051d48b",
     "ziran-run": "32dc0105c864abe11879ab211f8bbb5023ae174acf58f4bccabd9d33a90a33aa",
@@ -263,24 +263,37 @@
       "libm.a": "738000a19883f89e0e6767090625532e89d876487414eeb77f7d454d1dbe5d65",
       "libc.a": "be982fead4075f4bfc5c545696e551d8c19a838a6ed5697f350169362be302aa",
       "libclang_rt.builtins-x86_64-android.a": "82419d3e4735288342b2042c7418c3f49e352a721f43ce3966918a835580326a"
-    }
+    },
+    "arm-linux-androideabi": {
+      "libm.a": "5a6c8f66cb70a7ee4a1fbe881a7a7a2b728cd3c9cce3918e4914588d17945c15",
+      "libc.a": "cc996d4fcc2561a6eabc685e82120e45e6c4394c62a529e43e4c8da9181866a7",
+      "libclang_rt.builtins-arm-android.a": "e5c3aaa24cd139d04a9ddd66d48439d52d95ece837bb47481a76c2f2e0aec402"
+    },
+    "android_ndk_pair.py": "50ddab87aff45aef0113164e506bbbeaa140c04f9af0483a92b9c4b9f43f5ef7"
   },
   "artifacts": {
     "calls.c": "9fab400ad9acc87c0cad5bda59514afc53bfcae989131eb0712c53a01601a3f3",
     "calls.zx": "f762e370216ebe689cd29a4b4f1df7fe2ad29f2f99e871844a59028c788a612b",
     "calls": "a9de98214aa458b3e0f1dde6eb18760c80cb436c4fe09d096bc3c7673199c6a8",
     "i686-linux-android": "fa029040f626a9d085ac873ea9d86081f288ab1d57464c842c7b530b9e60fb4e",
-    "x86_64-linux-android": "a5b127bc136dd535a6b923218fe7cb950c623744f92cd17a5cdd50bf89fe21d3"
+    "x86_64-linux-android": "a5b127bc136dd535a6b923218fe7cb950c623744f92cd17a5cdd50bf89fe21d3",
+    "arm-linux-androideabi": "959b36e5b67412295fa706c7c65be6d3f9531aa86b0376aa9758cefaec7604de",
+    "moto_capture": "dc12b50c3a2e533a9b7e8cdddfdf72a2d3ed3b73431e31d8e529f65adf6e5d1c"
   },
   "abis": [
     "i686-linux-android",
-    "x86_64-linux-android"
+    "x86_64-linux-android",
+    "arm-linux-androideabi"
   ],
-  "device": null,
+  "device": {
+    "abi": "armeabi-v7a",
+    "api": 28,
+    "model": "Moto e6 play"
+  },
   "scope": "Static API 35 NDK references on matching physical CPUs compared with ZX and native execution on Linux x86-64. No dynamic linking or OS API compatibility claim.",
-  "cases": 18,
+  "cases": 27,
   "host": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
-  "metric": "Launch to exit including stdout, one warmup then nine rotating rounds. Each round observes nine signal exits and one ordinary exit control",
+  "metric": "Launch to exit including stdout, one warmup then nine rotating rounds. Each round observes nine signal exits and one ordinary exit control. ARMv7 measured separately including USB ADB transport",
   "benchmark": {
     "samples_ns": {
       "i686-linux-android": [
@@ -326,13 +339,25 @@
         11131847,
         12588422,
         14380599
+      ],
+      "arm-linux-androideabi": [
+        37517595,
+        39790927,
+        36215983,
+        38654135,
+        36992114,
+        36162505,
+        38870235,
+        41763828,
+        45289639
       ]
     },
     "median_ns": {
       "i686-linux-android": 3978803,
       "x86_64-linux-android": 3373001,
       "zx": 13991917,
-      "native": 11963700
+      "native": 11963700,
+      "arm-linux-androideabi": 38654135
     }
   }
 }

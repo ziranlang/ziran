@@ -509,6 +509,7 @@ CAPTURES = {
     'logmask': (REPORT.with_name('android-ndk-logmask.json'), ndk_logmask, 'system log masks'),
     'ifrelease': (REPORT.with_name('android-ndk-ifrelease.json'), ndk_ifrelease, 'interface list release'),
     'ioctl': (REPORT.with_name('android-ndk-ioctl.json'), ndk_ioctl, 'terminal I/O requests'),
+    'aeabi': (REPORT.with_name('android-ndk-aeabi.json'), ndk_aeabi, 'ARM EABI memory helpers'),
     'cxxabi': (REPORT.with_name('android-ndk-cxxabi.json'), ndk_cxxabi, 'system C++ ABI'),
     'volumes': (REPORT.with_name('android-ndk-volumes.json'), ndk_volumes, 'filesystem statistics'),
     'nodes': (REPORT.with_name('android-ndk-nodes.json'), ndk_nodes, 'named pipes and file nodes'),
@@ -647,7 +648,7 @@ def benchmark_table(timings):
 PAIRED_DRIVERS = {
     'qualifiers': 'android_qualifiers.py', 'mediaformat': 'android_system.py mediaformat',
     'engine': 'android_engine.py', 'time64': 'android_lp32.py --suite time64',
-    'pathparts': 'android_lp32.py --suite pathparts',
+    'pathparts': 'android_lp32.py --suite pathparts', 'aeabi': 'android_lp32.py --suite aeabi',
 }
 
 
@@ -789,6 +790,9 @@ def content(report, scorecard):
             f'Log mask checks on {measured["logmask"]} compare changes and queries. '
             f'Interface list checks on {measured["ifrelease"]} release independent snapshots. '
             f'Terminal requests on {measured["ioctl"]} exercise ioctl on private pseudoterminals.</p>'
+            f'<p>ARM EABI memory helpers on {measured["aeabi"]} check copies, overlapping moves, fills and '
+            'clears at different alignments. Link traces identify the versioned Bionic definitions. '
+            'The checks compare the entire destination buffer, including both guards.</p>'
             f'<p>System C++ checks on {measured["cxxabi"]} compare allocation, matching delete calls, '
             'the nothrow tag, pure virtual termination and initialization guards against the pinned Android libstdc++ archive.</p>'
             f'<p>Filesystem statistics on {measured["volumes"]} cover paths, open files after unlink, '

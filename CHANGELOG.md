@@ -28,7 +28,7 @@
 - Java supports more reflection, generics, exceptions and Android SDK classes, including overloaded callbacks and abstract XML subclasses.
 - C99 adds alignment, file and memory operations, scheduling, DNS and regular expressions on supported hosts.
 - C programs copy whole file blocks, preserve flushed output on exit and skip unused prototype libraries.
-- Python adds compressed streams and archives, CSV dialects, package discovery and file management with `shutil`.
+- Python adds compressed streams and archives, CSV dialects, package discovery and file management with `shutil`. Missing archive inputs report the path and leave readable archives.
 - Python supports more socket protocols, asyncio transports, XML processing, logging and command-line parsing.
 - Python expands Unicode, regular expressions, numeric conversions, enums, collections and testing support.
 - TypeScript checks frozen values, returns, overloads and collections more precisely and narrows iterator results.

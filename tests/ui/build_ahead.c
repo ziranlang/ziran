@@ -193,6 +193,7 @@ int main(int argc, char **argv) {
   stage = &zx_ui.bundle->node[list];
   stage->swipe_threshold = 40;
   assert(stage->scroll->slides && stage->w > 100);
+  zx_ui.pointer_type = "touch";
   zx_ui.pointer.capture = ui_capture_name(zx_ui.bundle, list);
   zx_ui.pointer.down = 1;
   zx_ui.page =
@@ -216,6 +217,29 @@ int main(int argc, char **argv) {
   assert(zx_ui_frame(end - 1) == ZX_UI_UNCHANGED && applied == prior + 2);
   assert(zx_ui_frame(end + 1) == ZX_UI_CHANGED && applied == prior + 3);
   assert(!zx_ui.pointer.capture && !zx_ui.page.active);
+
+  /* A short native drag returns to the same page. The retained strip must
+   * be recentered for hit testing without rebuilding the application. */
+  list = find("list");
+  stage = &zx_ui.bundle->node[list];
+  stage->swipe_threshold = 40;
+  zx_ui.pointer.capture = ui_capture_name(zx_ui.bundle, list);
+  zx_ui.pointer.down = 1;
+  zx_ui.page =
+      (PageGesture){.active = 1,
+                    .x = 150,
+                    .y = 30,
+                    .follow = {.gesture = 43, .finger = 300, .density = 2, .way = 1}};
+  zx_ui_pointer_move(130, 30);
+  zx_ui_pointer_up(125, 30, 0);
+  assert(zx_ui.page.snapping && !zx_ui.page.to && stage->scroll->layout_x == 25);
+  unsigned long revision = zx_ui_update_count();
+  end = zx_ui.page.started + zx_ui.page.duration;
+  assert(zx_ui_frame(end + 1) == ZX_UI_CHANGED);
+  assert(!zx_ui.pointer.capture && !zx_ui.page.active);
+  assert(zx_ui_update_count() == revision);
+  assert(!stage->scroll->x && !stage->scroll->layout_x);
+  assert(!zx_ui.bundle->scene.ahead || !zx_ui.bundle->scene.ahead->slides);
 
   /* Not within a second of a touch, nor under a dialog. */
   click("motion-button");

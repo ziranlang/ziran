@@ -10,7 +10,7 @@ from statistics import median
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'site/assets'
-SOURCE = ROOT / 'tests/benchmarks/suites/zx01-measured.json'
+SOURCE = ROOT / 'tests/benchmarks/suites/omega-20261226/zx01.json'
 OUTPUT = ASSETS / 'benchmark-pairs.json'
 
 

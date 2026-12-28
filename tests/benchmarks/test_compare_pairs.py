@@ -9,8 +9,8 @@ class ComparisonTest(unittest.TestCase):
     def test_baseline_against_itself(self):
         old = read(SOURCE)
         result = runtime_delta(old, old)
-        self.assertEqual(result['samples'], 3456)
-        self.assertEqual(len(result['rows']), 54)
+        self.assertEqual(result['samples'], 3776)
+        self.assertEqual(len(result['rows']), 59)
         for row in result['rows']:
             self.assertFalse(row['new'])
             for metric in row['metrics'].values():
@@ -26,9 +26,19 @@ class ComparisonTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Incomplete sample'):
             runtime_delta(old, new)
 
+    def test_latest_gui_pairs(self):
+        run = distill_run(SOURCE.with_name('gui.json'))
+        result = gui_delta(read(ASSETS / 'gui-benchmarks.json'), run, read(Path(CATALOG)))
+        self.assertFalse(result['missing'])
+        self.assertEqual(len({row['app'] for row in result['rows']}), 6)
+        for row in result['rows']:
+            for side in ('native', 'web'):
+                self.assertEqual(row[side]['before'], row[side]['after'])
+
     def test_only_full_gui_pairs(self):
         old = read(ASSETS / 'gui-benchmarks.json')
-        run = distill_run(SOURCE.with_name('gui-current-20261218.json'))
+        old['runs'] = [run for run in old['runs'] if run['id'] == 'gui-current-20261218']
+        run = distill_run(Path(__file__).parent / 'suites/gui-current-20261218.json')
         result = gui_delta(old, run, read(Path(CATALOG)))
         self.assertEqual(set(result['missing']), {'diary', 'practice', 'breeze', 'mui'})
         self.assertEqual({row['app'] for row in result['rows']}, {'counter', 'account-forms'})

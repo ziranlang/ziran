@@ -1,11 +1,13 @@
 """Android API 28 neural network models, compilation and execution."""
 
 import ndk_io
+import ndk_mappings
 import ndk_nnapi_cases
 import ndk_nnapi_memory
 
 SUITES = (ndk_nnapi_cases, ndk_nnapi_memory)
-INPUTS = (*SUITES, ndk_io)
+INPUTS = (*SUITES, ndk_io, ndk_mappings)
+MODULE_INPUTS = ndk_mappings.MODULE_INPUTS
 LIBRARIES = dict.fromkeys(ndk_io.groups(SUITES), 'libneuralnetworks.so')
 
 

@@ -1,17 +1,14 @@
-"""Cross-link Android 9 NNAPI calls without running or counting the reference."""
+"""Check Android 9 NNAPI calls and the shared memory dependency."""
 
-from pathlib import Path
-import tempfile
-
-from native import inventory
 import ndk_api28_reference as api28
 import ndk_nnapi as probe
 import ndk_sharedmem_reference as sharedmem
 import ndk_targets as targets
-from ndk_mediaformat_reference import toolchain
+
+toolchain = api28.media.toolchain
 
 LIBRARY = '/system/lib/libneuralnetworks.so'
-INPUTS = (api28, sharedmem, sharedmem.android)
+INPUTS = (api28, api28.media, sharedmem, sharedmem.android)
 BRANCHES = api28.BRANCHES
 HEADERS = {
     'include/android/sharedmem.h': sharedmem.HEADER,
@@ -54,8 +51,4 @@ def validate(text):
 
 
 if __name__ == '__main__':
-    pin = inventory('android-ndk', symbols=True)
-    with tempfile.TemporaryDirectory(prefix='ndk-nnapi-') as scratch:
-        for abi in STUBS:
-            build(toolchain(pin), Path(scratch), pin, abi)
-            print(abi, len(probe.groups()), 'NNAPI exports linked only, no coverage recorded')
+    api28.main(probe, build, BINDINGS, {sharedmem.LIBRARY: sharedmem.SYSTEM_API_28})

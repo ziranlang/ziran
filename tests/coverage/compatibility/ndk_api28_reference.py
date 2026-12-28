@@ -1,9 +1,15 @@
 """Verify API 28 system calls, library identities and Android linker selection."""
 
+import argparse
 from hashlib import sha256
+from pathlib import Path
+import re
 import subprocess
+import tempfile
 
+from native import inventory
 import ndk_behavior as behavior
+import ndk_mediaformat_reference as media
 import ndk_targets as targets
 
 BRANCHES = {
@@ -47,13 +53,27 @@ def check_symbols(abi, relocations, imports, prefixes, bindings):
                          f'imports by {sorted(linked ^ expected_imports)}')
 
 
+def check_exports(abi, library, bindings, exports):
+    required = {symbol(name, lib, '@@') for name, lib in bindings.items() if lib == library}
+    missing = required.difference(exports.splitlines())
+    if missing:
+        raise ValueError(f'Missing API 28 exports from {abi}/{library}: {sorted(missing)}')
+
+
 def build(tools, root, pin, abi, probe, headers, stubs, prefixes, bindings):
+    if probe.groups().keys() != probe.LIBRARIES.keys() or not probe.LIBRARIES.items() <= bindings.items():
+        raise ValueError('Android check groups disagree with the selected export libraries')
     if set(bindings.values()) != set(stubs):
         raise ValueError('Missing or unused Android library pin')
     files = {**headers, **{f'lib/{abi}/28/{lib}': digests[abi] for lib, digests in stubs.items()}}
     for path, digest in files.items():
         if sha256((tools / 'sysroot/usr' / path).read_bytes()).hexdigest() != digest:
             raise ValueError(f'Changed NDK input: {path}')
+    for library in stubs:
+        path = tools / 'sysroot/usr/lib' / abi / '28' / library
+        exports = subprocess.check_output([tools / 'bin/llvm-nm', '-D', '--defined-only', '--extern-only',
+                                           '--format=just-symbols', path], text=True)
+        check_exports(abi, library, bindings, exports)
     names = set(pin['symbols'])
     missing = {f"{abi}/{lib}:{symbol(name, lib, '@@')}" for name, lib in bindings.items()} - names
     if missing:
@@ -61,7 +81,10 @@ def build(tools, root, pin, abi, probe, headers, stubs, prefixes, bindings):
     target = 'armv7a-linux-androideabi' if abi == targets.ARM else abi
     clang = [tools / 'bin/clang', f'--target={target}28']
     stem = probe.__name__.removeprefix('ndk_')
-    source, obj, exe = (root / f'{stem}-{abi}{ext}' for ext in ('.c', '.o', ''))
+    # ARMv7 receipts use the program name as the source artifact key.
+    if abi != targets.ARM:
+        stem += '-' + abi
+    source, obj, exe = (root / f'{stem}{ext}' for ext in ('.c', '.o', ''))
     source.write_text(device_program(abi, probe.program(), bindings))
     subprocess.run([*clang, '-O2', '-std=c99', '-Wall', '-Werror', '-fPIC', '-fno-builtin',
                     '-c', source, '-o', obj], check=True)
@@ -83,3 +106,48 @@ def validate(probe, text):
     outputs = probe.parse(text)
     behavior.check_moto_results(probe, set(probe.groups()), outputs)
     return sum(map(len, outputs.values()))
+
+
+def parse_hashes(text, paths, known):
+    digests = {}
+    for line in text.splitlines():
+        fields = line.split()
+        if len(fields) != 2 or not re.fullmatch('[0-9a-f]{64}', fields[0]) or fields[1] in digests:
+            raise ValueError('Invalid or repeated Android library digest')
+        digests[fields[1]] = fields[0]
+    if digests.keys() != paths or not known.items() <= digests.items():
+        raise ValueError('Unexpected Android system libraries or changed dependency')
+    return digests
+
+
+def system_hashes(bindings, known):
+    paths = {'/system/lib/' + lib for lib in bindings.values()}
+    with (Path.home() / '.cache/harmony/moto.lock').open('a') as lock:
+        targets.lock_device(lock)
+        text = subprocess.check_output(['adb', '-s', 'ZE2223BQZT', 'shell', 'sha256sum', *sorted(paths)],
+                                       timeout=15, text=True)
+    return parse_hashes(text, paths, known)
+
+
+def main(probe, build, bindings, known):
+    parser = argparse.ArgumentParser(description=probe.__doc__)
+    parser.add_argument('--moto', action='store_true', help='run once on the physical API 28 Moto without timing')
+    args = parser.parse_args()
+    pin = inventory('android-ndk', symbols=True)
+    tools = media.toolchain(pin)
+    with tempfile.TemporaryDirectory(prefix='ndk-api28-') as scratch:
+        root = Path(scratch)
+        if not args.moto:
+            for abi in BRANCHES:
+                build(tools, root, pin, abi)
+                print(abi, len(probe.groups()), 'exports linked only, no coverage recorded')
+            return
+        exe = build(tools, root, pin)
+        before = system_hashes(bindings, known)
+        outputs, _, device = targets.moto_runs(exe, 0)
+        if device['api'] != 28 or before != system_hashes(bindings, known):
+            raise ValueError('Expected API 28 with unchanged system libraries')
+        count = validate(probe, outputs[targets.ARM])
+        print(device['model'], count, 'checks passed, no coverage or timings recorded')
+        for path, digest in sorted(before.items()):
+            print(digest, path)

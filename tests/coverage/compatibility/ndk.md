@@ -67,6 +67,14 @@ versioned `libnativewindow.so` calls. The same names in `libandroid.so`
 receive no credit. Release is a cleanup call. Physical execution and timing
 remain pending.
 
+Both commands check the default exports in each API 28 link stub and the
+versioned imports in the executable. With the physical Moto reserved for
+these checks, add `--moto` to either command to run its ARMv7 program once.
+It verifies each function's library path and compares system library hashes
+before and after execution. The neural network probe also requires the known
+`libandroid.so` hash for shared memory. Review the printed hashes before
+pinning new device libraries. Neither command updates benchmark records.
+
 The published 119 programs cover 28,810 cases and verify 5,252 entries. The
 i686 reference accounts for 1,711 entries, x86-64 for 1,667 and ARMv7 for
 1,874. The other 13,201 entries remain unverified. The benchmark stores nine measured samples

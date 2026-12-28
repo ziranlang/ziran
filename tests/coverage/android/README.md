@@ -199,17 +199,17 @@ that fails decode validation.
 ## Full SDK measurement and benchmarks
 
 Run `node tests/coverage/android/behavior.ts --report "$TMPDIR/android-full.json" --benchmark tests/benchmarks/coverage/android-full.json`.
-The recorded 142-batch run verified 36,817 of 99,518 entries with no failures.
+The recorded 142-batch run verified 37,036 of 99,518 entries with no failures.
 It covered 26,694 constant fields, 1,172 enum fields, 6,299 class identities,
-328 generated enum methods, 2,277 callback methods and 47 function methods.
+328 generated enum methods, 2,496 callback methods and 47 function methods.
 The benchmark records the probe source digests, execution artifacts and nine
 samples from the same run as the recorded results. Check them with
 `python3 scripts/test_site_android.py`.
 
-The remaining 62,701 entries include 136 types, 4,931 fields, 5,645 constructors
-and 51,989 methods. In the pinned jar, all of those constructors and 46,799 of
+The remaining 62,482 entries include 136 types, 4,931 fields, 5,645 constructors
+and 51,770 methods. In the pinned jar, all of those constructors and 46,799 of
 those methods end in a `RuntimeException("Stub!")` throw. Of the other methods,
-3,965 are abstract, 1,223 are native and two are the generated enum methods
+3,746 are abstract, 1,223 are native and two are the generated enum methods
 on `VarHandle.AccessMode` described above. Inspecting bytecode
 or observing a stub throw earns no coverage credit.
 

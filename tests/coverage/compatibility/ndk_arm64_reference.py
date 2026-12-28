@@ -25,7 +25,7 @@ def declarations(probe):
     return {name: probe.LIBRARIES.get(name, 'libc.so') for name in probe.groups()}
 
 
-def link(tools, entries, suite, root):
+def build(tools, entries, suite, root):
     abi = targets.ARM64
     probe = import_module('ndk_' + suite) if suite in EXTRA else None
     if suite != 'base' and probe is None:
@@ -44,6 +44,11 @@ def link(tools, entries, suite, root):
         header = stream.read(20)
     if header[:6] != b'\x7fELF\x02\x01' or header[18:20] != b'\xb7\x00':
         raise ValueError(f'{suite} did not produce an AArch64 executable')
+    return required, probe, binary
+
+
+def link(tools, entries, suite, root):
+    required, _, _ = build(tools, entries, suite, root)
     return required
 
 

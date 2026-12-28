@@ -23,6 +23,16 @@ hashes and checks the resulting ELF architecture. The 114 programs linked
 session, credential and namespace calls. No ARM64 program was executed. This check writes
 no benchmark or coverage report.
 
+For a reserved physical ARM64 device, the separate driver
+`python3 -B tests/benchmarks/coverage/android_arm64.py base --record DIR
+--physical-serial SERIAL` requires the reservation's `ANDROID_SERIAL` and
+checks the physical serial, primary ABI, kernel architecture and executable
+hash before launch. It leaves ARMv7 measurements independent. Select each
+program explicitly. One warmup and nine measured launches must agree, and
+the times include ADB transport. Use `base --verify DIR` with the same driver
+to rebuild the reference and validate the receipt offline. Existing receipts
+are never overwritten. A receipt alone provides no guest or coverage result.
+
 Run `python3 -B tests/coverage/compatibility/ndk_auxv_reference.py` for eleven
 `getauxval` checks on each x86 ABI and an ARMv7 link check. They cover real
 and effective user and group IDs, page size, clock ticks, the executable

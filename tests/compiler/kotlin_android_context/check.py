@@ -41,7 +41,7 @@ def android_compile(directory, *sources):
 
 def host(directory):
     binary = directory / 'private-host'
-    run('cc', '-std=gnu11', '-Isrc', HERE / 'register.c', 'tests/zx-image/run-native.c',
+    run('cc', '-std=gnu11', '-Isrc', '-Imodules/host', HERE / 'register.c', 'tests/zx-image/run-native.c',
         'modules/private-storage/posix.c', 'modules/host/services.c', 'modules/json/host.c',
         'src/zx/context.c', 'build/libzx.a', '-lm', '-ldl', '-lpthread', '-o', binary)
     return binary

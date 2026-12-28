@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8215);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8222);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -143,6 +143,21 @@ test("page globals, nested frames and caret positions select Chromium", () => {
     "Window.scrollBy",
     "CaretPosition.offset",
     "Document.caretRangeFromPoint"
+  ];
+  const selected = new Set(names.map((key) => `api/run-${key}`));
+  const { programs } = libraryProbes(1, selected);
+  assert.deepEqual(
+    programs.map((p) => [p.feature, p.browser]),
+    names.map((key) => [`library/${key}`, true])
+  );
+});
+
+test("page memory checks include limits and shared buffer growth", () => {
+  const names = [
+    "WebAssembly.Memory.buffer",
+    "WebAssembly.Memory.grow",
+    "WebAssembly.MemoryDescriptor.maximum",
+    "WebAssembly.MemoryDescriptor.shared"
   ];
   const selected = new Set(names.map((key) => `api/run-${key}`));
   const { programs } = libraryProbes(1, selected);

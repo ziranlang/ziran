@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { builtins } from "./builtins.ts";
+import { documentStreams } from "./document-streams.ts";
 import { documents } from "./document.ts";
 import { attributes } from "./attributes.ts";
 import { canvas } from "./canvas.ts";
@@ -76,6 +77,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   tables(probes);
   offlineAudio(probes);
   messaging(probes);
+  documentStreams(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

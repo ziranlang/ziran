@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8329);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8360);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -215,6 +215,21 @@ test("streams, worker messages, errors and form iterators select Chromium", () =
     "AbstractWorkerEventMap.error",
     "FormDataIterator.[Symbol.iterator]",
     "URLSearchParamsIterator.[Symbol.iterator]"
+  ]);
+});
+
+test("document writing, reflected colors and form submission select Chromium", () => {
+  checkBrowserSelection([
+    "Document.open",
+    "Document.write",
+    "Document.writeln",
+    "Document.close",
+    "Document.linkColor",
+    "Document.queryCommandSupported",
+    "DocumentOrShadowRoot.activeElement",
+    "DocumentOrShadowRoot.styleSheets",
+    "ParentNode.moveBefore",
+    "HTMLFormElement.requestSubmit"
   ]);
 });
 

@@ -197,7 +197,8 @@ class AndroidShards(unittest.TestCase):
         self.assertTrue(any(item['path'].startswith('modules/host/') for item in imports))
         self.assertTrue(any(item['path'].endswith('/include/stdlib.h') for item in imports))
         digest = sha256(coverage_shards.encode(imports)).hexdigest()
-        site_android.check_imports(dict(measurement, frozen_imports_sha256=digest))
+        self.assertEqual(measurement['frozen_imports_sha256'], digest)
+        site_android.check_imports(measurement)
         for changed in (imports[:-1], imports[::-1], [dict(imports[0], sha256='0' * 64), *imports[1:]]):
             with self.assertRaisesRegex(ValueError, 'import digest'):
                 site_android.check_imports(dict(measurement, capture=dict(inputs=changed), frozen_imports_sha256=digest))
@@ -205,9 +206,10 @@ class AndroidShards(unittest.TestCase):
     def test_timings_require_independent_import_verification(self):
         report = site_android.read_report()
         benchmark = json.loads(site_android.BENCHMARK.read_text())
-        report['measurement'].pop('frozen_imports_sha256', None)
+        for record in (report['measurement'], benchmark):
+            del record['frozen_imports_sha256']
         with self.assertRaisesRegex(ValueError, 'import digest'):
-            site_android.check_imports(report['measurement'])
+            site_android.benchmark_table(report, benchmark)
         for record in (report['measurement'], benchmark):
             record['frozen_imports_sha256'] = '0' * 64
         with self.assertRaisesRegex(ValueError, 'import digest'):

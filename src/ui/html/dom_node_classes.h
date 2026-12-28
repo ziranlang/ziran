@@ -197,7 +197,7 @@ static const struct {
      "createNodeIterator createProcessingInstruction createRange getSelection "
      "caretPositionFromPoint caretRangeFromPoint "
      "createTextNode createTreeWalker elementFromPoint elementsFromPoint "
-     "evaluate execCommand "
+     "createExpression createNSResolver evaluate execCommand "
      "exitFullscreen getElementById getElementsByClassName getElementsByName "
      "getElementsByTagName getElementsByTagNameNS hasFocus importNode "
      "moveBefore open prepend queryCommandEnabled queryCommandIndeterm "

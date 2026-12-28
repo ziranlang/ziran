@@ -281,6 +281,8 @@ static Node *active_document(ZxRuntime *);
 static int node_class_of(Node *);
 static const char *class_name_of(Node *);
 static ZxValue node_prototype(ZxRuntime *, Node *, int);
+static ZxValue xpath_evaluator(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue construct_xpath_evaluator(ZxRuntime *, ZxValue);
 static ZxValue new_audio_buffer(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue construct_audio_buffer(ZxRuntime *, ZxValue, ZxValue);
 static ZxValue offline_context(ZxRuntime *, ZxValue, const ZxValue *, size_t);
@@ -309,6 +311,10 @@ static int host_object_method(ZxRuntime *r, int operation, const ZxValue *args,
     }
     if (r->natives[args[0].heap->function].function == offline_context) {
       *result = construct_offline_context(r, args[0], args[1]);
+      return 1;
+    }
+    if (r->natives[args[0].heap->function].function == xpath_evaluator) {
+      *result = construct_xpath_evaluator(r, args[0]);
       return 1;
     }
     if (r->natives[args[0].heap->function].function == new_audio_buffer) {

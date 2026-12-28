@@ -96,23 +96,109 @@ static ZxValue xpath_node(ZxRuntime *r, xmlNode *node) {
     return zx_void();
   }
   if (node->type == XML_ATTRIBUTE_NODE) {
-    return attr_of(r, node->parent->_private, (const char *)node->name);
+    char *name = xml_qualified(node->ns ? node->ns->prefix : NULL, node->name);
+    ZxValue attr = attr_of(r, node->parent->_private, name);
+    free(name);
+    return attr;
   }
   return node->_private ? handle(node->_private) : zx_void();
 }
 
-static ZxValue xpath_evaluate(ZxRuntime *r, const ZxValue *args, size_t count) {
-  if (count < 2 || args[0].type != ZX_STRING ||
-      !zx_userdata_data(args[1], &node_class) ||
-      (count > 2 && args[2].type != ZX_NULL && args[2].type != ZX_VOID)) {
-    dom_exception(r, "TypeError",
-                  "Expected XPath and a context node without a namespace resolver");
+/* XPath syntax failures are DOM exceptions (legacy code 12). A language
+ * SyntaxError has a different prototype and no DOM code. */
+static _Noreturn void xpath_error(ZxRuntime *r, const char *name, int code,
+                                  const char *message) {
+  ZxValue error = dom_named_error(r, name, zx_utf8(r, message));
+  put(r, error, "code", zx_number(code));
+  zx_throw(r, error);
+}
+
+/* Resolve namespace prefixes at createExpression time. Only QName tokens have a
+ * single colon. Skip literals and axis separators, leaving validation to libxml. */
+static ZxValue xpath_bindings(ZxRuntime *r, ZxValue source, ZxValue resolver) {
+  ZxValue bindings = zx_array(r, NULL, 0);
+  ZxValue live[] = {source, bindings, zx_void()};
+  ZxRoots roots = {r->roots, live, 3};
+  r->roots = &roots;
+  const uint16_t *text = source.heap->text;
+  size_t length = source.heap->length;
+  for (size_t i = 0; i < length; i++) {
+    if (text[i] == '\'' || text[i] == '"') {
+      uint16_t quote = text[i];
+      while (++i < length && text[i] != quote) {
+      }
+      continue;
+    }
+    if (text[i] != ':') {
+      continue;
+    }
+    if (i + 1 < length && text[i + 1] == ':') {
+      i++;
+      continue;
+    }
+    size_t start = i;
+    while (start > 0 && (text[start - 1] >= 128 || isalnum(text[start - 1]) ||
+                         text[start - 1] == '_' || text[start - 1] == '.' ||
+                         text[start - 1] == '-')) {
+      start--;
+    }
+    if (start == i) {
+      continue;
+    }
+    ZxValue prefix = zx_string(r, text + start, i - start), uri = zx_null();
+    live[2] = prefix;
+    if (resolver.type == ZX_FUNCTION) {
+      uri = zx_call_this(r, resolver, zx_void(), &prefix, 1);
+    } else if (webidl_object(resolver)) {
+      ZxValue lookup = field(r, resolver, "lookupNamespaceURI");
+      if (lookup.type == ZX_FUNCTION) {
+        uri = zx_call_this(r, lookup, resolver, &prefix, 1);
+      }
+    }
+    if (uri.type == ZX_VOID || uri.type == ZX_NULL) {
+      xpath_error(r, "NamespaceError", 14, "Unresolved XPath namespace prefix");
+    }
+    uri = zx_text(r, uri);
+    if (!uri.heap->length) {
+      xpath_error(r, "NamespaceError", 14, "Empty XPath namespace URI");
+    }
+    push(r, bindings, prefix);
+    push(r, bindings, uri);
   }
-  unsigned type = count > 3 ? (uint16_t)collection_index(r, args[3]) : XP_ANY;
+  r->roots = roots.parent;
+  return bindings;
+}
+
+static void xpath_free(void *data) {
+  xmlXPathFreeCompExpr(data);
+}
+
+static const ZxClass xpath_code_class = {"Compiled XPath", xpath_free, NULL};
+
+static ZxValue xpath_compile(ZxRuntime *r, ZxValue source, ZxValue resolver) {
+  source = zx_text(r, source);
+  ZxValue bindings = xpath_bindings(r, source, resolver);
+  char *expression = zx_to_utf8(r, source);
+  xmlXPathCompExpr *code = xmlXPathCompile(BAD_CAST expression);
+  free(expression);
+  if (!code) {
+    xpath_error(r, "SyntaxError", 12, "Invalid XPath");
+  }
+  return zx_userdata(r, &xpath_code_class, code, bindings);
+}
+
+static ZxValue xpath_object(ZxRuntime *r, const char *name, ZxValue state,
+                            ZxValue proto) {
+  ZxValue init[] = {zx_void(), host_state(r).heap->items[HOST_XPATH_KEY],
+                    zx_utf8(r, name), state, proto};
+  return zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_SET), init, 5);
+}
+
+static ZxValue xpath_run(ZxRuntime *r, ZxValue program, Node *context, unsigned type) {
   if (type > XP_FIRST_NODE) {
     dom_exception(r, "NotSupportedError", "Unknown XPath result type");
   }
-  Node *context = unwrap(args[1]), *root = tree_root(context), *element = root;
+  Node *root = tree_root(context), *element = root;
   if (root->html.type == HTML_DOCUMENT) {
     element = first(root);
     while (element && element->html.type != HTML_ELEMENT) {
@@ -144,13 +230,25 @@ static ZxValue xpath_evaluate(ZxRuntime *r, const ZxValue *args, size_t count) {
     zx_error("cannot allocate XPath context");
   }
   scope->node = target;
-  char *expression = zx_to_utf8(r, args[0]);
-  xmlXPathObject *value = xmlXPathEvalExpression(BAD_CAST expression, scope);
-  free(expression);
+  ZxHeap *bindings = program.heap->items[0].heap;
+  for (size_t i = 0; i < bindings->length; i += 2) {
+    char *prefix = zx_to_utf8(r, bindings->items[i]);
+    char *uri = zx_to_utf8(r, bindings->items[i + 1]);
+    int failed = xmlXPathRegisterNs(scope, BAD_CAST prefix, BAD_CAST uri);
+    free(prefix);
+    free(uri);
+    if (failed) {
+      xmlXPathFreeContext(scope);
+      xmlFreeDoc(doc);
+      xpath_error(r, "NamespaceError", 14, "Invalid XPath namespace");
+    }
+  }
+  xmlXPathObject *value =
+      xmlXPathCompiledEval(zx_userdata_data(program, &xpath_code_class), scope);
   xmlXPathFreeContext(scope);
   if (!value) {
     xmlFreeDoc(doc);
-    dom_exception(r, "SyntaxError", "Invalid XPath");
+    xpath_error(r, "SyntaxError", 12, "Invalid XPath");
   }
   if (type == XP_ANY) {
     type = value->type == XPATH_NUMBER    ? XP_NUMERIC
@@ -199,10 +297,8 @@ static ZxValue xpath_evaluate(ZxRuntime *r, const ZxValue *args, size_t count) {
   ZxValue data[XP_SLOTS] = {zx_number(type), result,
                             xpath_iterator(type) ? root->self : zx_void(),
                             zx_number(root->xpath_version), zx_number(0)};
-  ZxValue init[] = {zx_void(), host_state(r).heap->items[HOST_XPATH_KEY],
-                    zx_utf8(r, "XPathResult"), zx_array(r, data, XP_SLOTS),
-                    class_prototype(r, class_fields(r), "XPathResult")};
-  result = zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_SET), init, 5);
+  result = xpath_object(r, "XPathResult", zx_array(r, data, XP_SLOTS),
+                        class_prototype(r, class_fields(r), "XPathResult"));
   r->roots = roots.parent;
   return result;
 }
@@ -233,4 +329,85 @@ static void init_xpath_result(ZxRuntime *r, ZxValue fields) {
         receiver_function(r, xpath_member, zx_number(i), xpath_members[i],
                           i == XP_ITEM));
   }
+}
+
+static ZxValue xpath_evaluator(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t count) {
+  (void)fn;
+  (void)args;
+  (void)count;
+  dom_exception(r, "TypeError", "Please use the 'new' operator.");
+}
+
+static ZxValue construct_xpath_evaluator(ZxRuntime *r, ZxValue ctor) {
+  return xpath_object(r, "XPathEvaluator", zx_boolean(1), field(r, ctor, "prototype"));
+}
+
+static ZxValue xpath_method(ZxRuntime *r, const char *name, const ZxValue *args,
+                            size_t count) {
+  if (!strcmp(name, "createNSResolver")) {
+    if (!count || !zx_userdata_data(args[0], &node_class)) {
+      dom_exception(r, "TypeError", "Expected a namespace resolver node");
+    }
+    return args[0];
+  }
+  int evaluate = !strcmp(name, "evaluate");
+  need_arguments(r, "XPathEvaluator", name, count, evaluate ? 2 : 1);
+  if (evaluate && !zx_userdata_data(args[1], &node_class)) {
+    dom_exception(r, "TypeError", "Expected an XPath context node");
+  }
+  size_t slot = evaluate ? 2 : 1;
+  ZxValue resolver = count > slot ? args[slot] : zx_void();
+  if (resolver.type != ZX_VOID && resolver.type != ZX_NULL &&
+      !webidl_object(resolver)) {
+    dom_exception(r, "TypeError", "Expected a namespace resolver");
+  }
+  unsigned type =
+      evaluate && count > 3 ? (uint16_t)collection_index(r, args[3]) : XP_ANY;
+  ZxValue code = xpath_compile(r, args[0], resolver);
+  ZxRoots roots = {r->roots, &code, 1};
+  r->roots = &roots;
+  ZxValue result =
+      evaluate ? xpath_run(r, code, unwrap(args[1]), type)
+               : xpath_object(r, "XPathExpression", code,
+                              class_prototype(r, class_fields(r), "XPathExpression"));
+  r->roots = roots.parent;
+  return result;
+}
+
+static ZxValue xpath_operation(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *call = args[1].heap->items;
+  size_t n = args[1].heap->length - 1;
+  ZxValue keys[] = {call[0], host_state(r).heap->items[HOST_XPATH_KEY]};
+  ZxValue state = zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), keys, 2);
+  if (args[0].type == ZX_STRING && state.type == ZX_BOOLEAN) {
+    char method[64];
+    member_name(args[0], method);
+    return xpath_method(r, method, call + 1, n);
+  }
+  if (args[0].type != ZX_VOID || !zx_userdata_data(state, &xpath_code_class)) {
+    dom_exception(r, "TypeError", "Illegal invocation");
+  }
+  if (!n || !zx_userdata_data(call[1], &node_class)) {
+    dom_exception(r, "TypeError", "Expected an XPath context node");
+  }
+  unsigned type = n > 1 ? (uint16_t)collection_index(r, call[2]) : XP_ANY;
+  return xpath_run(r, state, unwrap(call[1]), type);
+}
+
+static void init_xpath_evaluator(ZxRuntime *r, ZxValue fields) {
+  ZxValue proto = class_prototype(r, fields, "XPathEvaluator");
+  static const char *const names[] = {"createExpression", "createNSResolver",
+                                      "evaluate"};
+  for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+    put(r, proto, names[i],
+        receiver_function(r, xpath_operation, zx_utf8(r, names[i]), names[i],
+                          i == 2 ? 2 : 1));
+  }
+  proto = class_prototype(r, fields, "XPathExpression");
+  put(r, proto, "evaluate",
+      receiver_function(r, xpath_operation, zx_void(), "evaluate", 1));
 }

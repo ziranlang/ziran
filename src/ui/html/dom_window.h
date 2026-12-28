@@ -235,6 +235,8 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   put(r, fields, "fetch", zx_native_closure(r, window_fetch, &doc->self, 1));
   put(r, fields, "opener", zx_null());
   put(r, fields, "XMLSerializer", zx_native_closure(r, xml_serializer, NULL, 0));
+  put(r, fields, "XPathEvaluator", zx_native_closure(r, xpath_evaluator, NULL, 0));
+  put(r, fields, "XPathExpression", zx_native_closure(r, illegal_constructor, NULL, 0));
   put(r, fields, "XPathResult", zx_native_closure(r, illegal_constructor, NULL, 0));
   channel_globals(r, doc, fields);
   memory_globals(r, fields);
@@ -250,6 +252,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy) {
   init_classes(r, fields);
   init_validity(r, fields);
   init_xpath_result(r, fields);
+  init_xpath_evaluator(r, fields);
   link_parent(r, doc->registry, class_prototype(r, fields, "CustomElementRegistry"));
   init_node_classes(r, doc);
   init_storage(r, doc, fields, "localStorage");

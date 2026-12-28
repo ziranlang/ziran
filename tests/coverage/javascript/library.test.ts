@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8044);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8157);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -120,6 +120,19 @@ test("event members, initializer snapshots and listener maps run in Chromium", (
     programs.map((p) => [p.feature, p.browser]),
     cases.map((name) => ["library/" + name, true])
   );
+});
+
+test("global event handlers are checked independently of element handlers", () => {
+  const names = ["onclick", "onpageshow", "onwebkitanimationstart", "onwheel"];
+  const selected = new Set(names.map((key) => `api/run-${key}`));
+  const { programs } = libraryProbes(1, selected);
+  assert.deepEqual(
+    programs.map((p) => [p.feature, p.browser]),
+    names.map((key) => [`library/${key}`, true])
+  );
+  for (const p of programs) {
+    assert.ok(p.source.includes(`globalThis.${p.feature.slice(8)}=`));
+  }
 });
 
 test("typed CSS arithmetic, iterable collections and property maps use Chromium", () => {

@@ -10,10 +10,14 @@ import sys
 import tempfile
 import tomllib
 
+TSC = Path(__file__).resolve().parents[1] / 'node_modules/.bin/tsc'
+
 
 def main():
     config = Path(sys.argv[1]).resolve()
     project = config.parent
+    if not tomllib.loads((project / 'ziran.toml').read_text()).get('dependencies'):
+        return subprocess.run([TSC, '-p', config]).returncode
     cache = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache')
     key = hashlib.sha256(os.fsencode(project)).hexdigest()
     stamp = (project / 'modules/.ziran-installed').read_text().strip()
@@ -68,11 +72,10 @@ def main():
         if target not in paths:
             raise SystemExit(f'No installed declaration for {alias} ({target}).')
         paths[alias] = paths[target]
-    tsc = Path(__file__).resolve().parents[1] / 'node_modules/.bin/tsc'
     with tempfile.TemporaryDirectory(prefix='ziran-types-') as temp:
         mapped = Path(temp) / 'tsconfig.json'
         mapped.write_text(json.dumps({'extends': str(config), 'compilerOptions': {'paths': paths}}))
-        return subprocess.run([tsc, '-p', mapped]).returncode
+        return subprocess.run([TSC, '-p', mapped]).returncode
 
 
 if __name__ == '__main__':

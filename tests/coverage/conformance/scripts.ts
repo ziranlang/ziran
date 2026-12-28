@@ -176,7 +176,12 @@ export function scriptProgram(item: ScriptCase, helpers: string) {
   if (item.strict !== false || item.module || item.dependencies) {
     return program;
   }
-  const bindings = ["print", "createRealm"];
+  // Even a reference passed as an unused argument retains the realm library.
+  // Keep the same host decision as the code emitted above, including escapes.
+  const bindings = ["print"];
+  if (host) {
+    bindings.push("createRealm");
+  }
   if (item.collector) {
     bindings.push("__collectHeap");
   }

@@ -76,3 +76,16 @@ test("noStrict Test262 scripts retain bindings, directives and completion checks
   );
   assert.equal(run(asyncProgram), "Test262:AsyncTestComplete:1\n");
 });
+
+test("noStrict programs link realm support only when the host is exposed", () => {
+  const program = (source: string) =>
+    scriptProgram({ source, strict: false }, "let __checks = 0;");
+  assert.doesNotMatch(program("__checks++;"), /createRealm/);
+  for (const name of ["$262", String.raw`\u0024262`]) {
+    const body = program(
+      `if (typeof ${name}.createRealm().global.Array === "function") __checks++;`
+    );
+    assert.match(body, /createRealm/);
+    assert.equal(run(body), "1\n");
+  }
+});

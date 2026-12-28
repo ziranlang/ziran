@@ -1,6 +1,7 @@
 // Run in a disposable process. The parent enforces wall time and output limits.
 import fs from "node:fs";
 import vm from "node:vm";
+import { resolveModule } from "./resolve-module.ts";
 import { runGraph } from "./modules.ts";
 import { counted, counter } from "./assertions.ts";
 
@@ -44,7 +45,11 @@ function createRealm(builtins: vm.Script | undefined, reference = false) {
   return { context, host };
 }
 
-if (process.argv[2] === "raw") {
+if (process.argv[2] === "resolve") {
+  console.log(
+    JSON.stringify(await resolveModule(JSON.parse(fs.readFileSync(0, "utf8"))))
+  );
+} else if (process.argv[2] === "raw") {
   const source = fs.readFileSync(0, "utf8");
   const context = vm.createContext({});
   if (process.argv[3] === "module") {

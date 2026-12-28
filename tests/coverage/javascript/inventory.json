@@ -248927,13 +248927,13 @@
     },
     {
       "id": "test/language/import/import-attributes/json-invalid.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/import/import-attributes/json-invalid.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/import/import-attributes/json-invalid.js"
     },
     {
       "id": "test/language/import/import-attributes/json-named-bindings.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/import/import-attributes/json-named-bindings.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/import/import-attributes/json-named-bindings.js"
     },
@@ -253649,13 +253649,13 @@
     },
     {
       "id": "test/language/module-code/ambiguous-export-bindings/error-export-from-named-as.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/ambiguous-export-bindings/error-export-from-named-as.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/ambiguous-export-bindings/error-export-from-named-as.js"
     },
     {
       "id": "test/language/module-code/ambiguous-export-bindings/error-export-from-named.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/ambiguous-export-bindings/error-export-from-named.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/ambiguous-export-bindings/error-export-from-named.js"
     },
@@ -253679,13 +253679,13 @@
     },
     {
       "id": "test/language/module-code/ambiguous-export-bindings/error-import-named-as.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/ambiguous-export-bindings/error-import-named-as.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/ambiguous-export-bindings/error-import-named-as.js"
     },
     {
       "id": "test/language/module-code/ambiguous-export-bindings/error-import-named.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/ambiguous-export-bindings/error-import-named.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/ambiguous-export-bindings/error-import-named.js"
     },
@@ -254465,7 +254465,7 @@
     },
     {
       "id": "test/language/module-code/import-attributes/allow-nlt-before-with.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/import-attributes/allow-nlt-before-with.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/import-attributes/allow-nlt-before-with.js"
     },
@@ -254519,49 +254519,49 @@
     },
     {
       "id": "test/language/module-code/import-attributes/import-attribute-key-identifiername.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/import-attributes/import-attribute-key-identifiername.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/import-attributes/import-attribute-key-identifiername.js"
     },
     {
       "id": "test/language/module-code/import-attributes/import-attribute-key-string-double.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/import-attributes/import-attribute-key-string-double.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/import-attributes/import-attribute-key-string-double.js"
     },
     {
       "id": "test/language/module-code/import-attributes/import-attribute-key-string-single.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/import-attributes/import-attribute-key-string-single.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/import-attributes/import-attribute-key-string-single.js"
     },
     {
       "id": "test/language/module-code/import-attributes/import-attribute-many.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/import-attributes/import-attribute-many.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/import-attributes/import-attribute-many.js"
     },
     {
       "id": "test/language/module-code/import-attributes/import-attribute-newlines.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/import-attributes/import-attribute-newlines.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/import-attributes/import-attribute-newlines.js"
     },
     {
       "id": "test/language/module-code/import-attributes/import-attribute-trlng-comma.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/import-attributes/import-attribute-trlng-comma.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/import-attributes/import-attribute-trlng-comma.js"
     },
     {
       "id": "test/language/module-code/import-attributes/import-attribute-value-string-double.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/import-attributes/import-attribute-value-string-double.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/import-attributes/import-attribute-value-string-double.js"
     },
     {
       "id": "test/language/module-code/import-attributes/import-attribute-value-string-single.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/import-attributes/import-attribute-value-string-single.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/import-attributes/import-attribute-value-string-single.js"
     },
@@ -254639,13 +254639,13 @@
     },
     {
       "id": "test/language/module-code/instn-iee-err-circular-as.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/instn-iee-err-circular-as.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/instn-iee-err-circular-as.js"
     },
     {
       "id": "test/language/module-code/instn-iee-err-circular.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/instn-iee-err-circular.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/instn-iee-err-circular.js"
     },
@@ -254657,7 +254657,7 @@
     },
     {
       "id": "test/language/module-code/instn-iee-err-dflt-thru-star-as.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/instn-iee-err-dflt-thru-star-as.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/instn-iee-err-dflt-thru-star-as.js"
     },
@@ -254675,13 +254675,13 @@
     },
     {
       "id": "test/language/module-code/instn-iee-err-dflt-thru-star.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/instn-iee-err-dflt-thru-star.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/instn-iee-err-dflt-thru-star.js"
     },
     {
       "id": "test/language/module-code/instn-iee-err-not-found-as.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/instn-iee-err-not-found-as.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/instn-iee-err-not-found-as.js"
     },
@@ -254693,7 +254693,7 @@
     },
     {
       "id": "test/language/module-code/instn-iee-err-not-found.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/instn-iee-err-not-found.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/instn-iee-err-not-found.js"
     },
@@ -254921,13 +254921,13 @@
     },
     {
       "id": "test/language/module-code/instn-named-err-dflt-thru-star-as.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/instn-named-err-dflt-thru-star-as.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/instn-named-err-dflt-thru-star-as.js"
     },
     {
       "id": "test/language/module-code/instn-named-err-dflt-thru-star-dflt.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/instn-named-err-dflt-thru-star-dflt.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/instn-named-err-dflt-thru-star-dflt.js"
     },
@@ -254945,13 +254945,13 @@
     },
     {
       "id": "test/language/module-code/instn-named-err-not-found-as.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/instn-named-err-not-found-as.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/instn-named-err-not-found-as.js"
     },
     {
       "id": "test/language/module-code/instn-named-err-not-found-dflt.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/instn-named-err-not-found-dflt.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/instn-named-err-not-found-dflt.js"
     },
@@ -254963,7 +254963,7 @@
     },
     {
       "id": "test/language/module-code/instn-named-err-not-found.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/instn-named-err-not-found.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/instn-named-err-not-found.js"
     },
@@ -255011,7 +255011,7 @@
     },
     {
       "id": "test/language/module-code/instn-resolve-empty-export.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/instn-resolve-empty-export.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/instn-resolve-empty-export.js"
     },
@@ -255023,7 +255023,7 @@
     },
     {
       "id": "test/language/module-code/instn-resolve-empty-import.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/instn-resolve-empty-import.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/instn-resolve-empty-import.js"
     },
@@ -255035,7 +255035,7 @@
     },
     {
       "id": "test/language/module-code/instn-resolve-err-syntax-1.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/instn-resolve-err-syntax-1.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/instn-resolve-err-syntax-1.js"
     },
@@ -255047,7 +255047,7 @@
     },
     {
       "id": "test/language/module-code/instn-resolve-err-syntax-2.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/instn-resolve-err-syntax-2.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/instn-resolve-err-syntax-2.js"
     },
@@ -255077,7 +255077,7 @@
     },
     {
       "id": "test/language/module-code/instn-resolve-order-depth.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/instn-resolve-order-depth.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/instn-resolve-order-depth.js"
     },
@@ -255101,7 +255101,7 @@
     },
     {
       "id": "test/language/module-code/instn-resolve-order-src.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/instn-resolve-order-src.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/instn-resolve-order-src.js"
     },
@@ -255155,7 +255155,7 @@
     },
     {
       "id": "test/language/module-code/instn-star-err-not-found.js",
-      "category": "Outside adapter",
+      "category": "Module resolution errors",
       "name": "language/module-code/instn-star-err-not-found.js",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/language/module-code/instn-star-err-not-found.js"
     },
@@ -405676,18 +405676,18 @@
     {
       "id": "excluded-1",
       "category": "Adapter exclusions",
-      "name": "41 Test262 files",
+      "name": "9 Test262 files",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/",
       "reason": "Module resolution or evaluation errors",
-      "count": 41
+      "count": 9
     },
     {
       "id": "excluded-2",
       "category": "Adapter exclusions",
-      "name": "4 Test262 files",
+      "name": "3 Test262 files",
       "url": "https://github.com/tc39/test262/blob/e4a5a93b463b02653ce963c58c9fabbfaec528d3/test/",
       "reason": "Raw Script goal",
-      "count": 4
+      "count": 3
     },
     {
       "id": "excluded-3",

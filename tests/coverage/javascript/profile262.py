@@ -32,6 +32,11 @@ def classify(name, source):
             mode['parser'] = 'engine262'
             mode['decorators'] = 'decorators' in data['features']
         return mode
+    # The pinned VM cannot parse import-defer. A parse failure in the
+    # entry would obscure the actual dependency's syntax error.
+    if (module and data['negative'] == {'phase': 'resolution', 'type': 'SyntaxError'}
+            and 'import-defer' not in data['features']):
+        return {'module': True, 'resolution': True}
     if 'raw' in flags or source.startswith('#!'):
         # No prelude, function wrapper or directive may precede a hashbang.
         # The raw runner checks synchronous completion without a test harness.

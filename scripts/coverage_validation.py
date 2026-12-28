@@ -153,13 +153,23 @@ def corpus_counts(suite):
     return eligible, excluded
 
 
-def validate_script_rejection(row, codes):
+def validate_script_rejection(row, codes, *, resolution=False):
     states = row.get('backends')
     valid = False
     if row['status'] == 'pass':
-        diagnostic = re.fullmatch(r'TS([0-9]+) at [1-9][0-9]*:[1-9][0-9]*', row.get('detail') or '')
-        valid = (states == {'reference': 'reject', 'compiler': 'reject'}
-                 and diagnostic and int(diagnostic[1]) in codes)
+        detail = row.get('detail') or ''
+        location = r' at [1-9][0-9]*:[1-9][0-9]*'
+        syntax = r'TS([0-9]+)' + location
+        if resolution:
+            path = r'test/(?:(?!\.{1,2}/)[\w.-]+/)*[\w.-]+\.'
+            diagnostic = re.fullmatch(r'Dependency (' + path + r'js) ' + syntax, detail)
+            valid = (re.fullmatch(r'Export [$\w]+ in ' + path + 'js' + location, detail)
+                     or re.fullmatch('JSON ' + path + r'json at \d+', detail)
+                     or (diagnostic and diagnostic[1] != row['id'] and int(diagnostic[2]) in codes))
+        else:
+            diagnostic = re.fullmatch(syntax, detail)
+            valid = diagnostic and int(diagnostic[1]) in codes
+        valid = valid and states == {'reference': 'reject', 'compiler': 'reject'}
     elif row['status'] == 'fail':
         valid = states == {'reference': 'reject', 'compiler': 'fail'}
     elif row['status'] == 'unresolved':
@@ -262,6 +272,7 @@ def validate_scores(suite):
     if name == 'javascript':
         corpus_counts(suite)
         syntax_cases = {f['id'] for f in features if f['category'] == 'Syntax errors'}
+        resolution_cases = {f['id'] for f in features if f['category'] == 'Module resolution errors'}
         syntax_codes = set(json.loads((ROOT / 'tests/coverage/javascript/syntax.json').read_text()))
     if name in {'ods', 'xlsx'}:
         from runpy import run_path
@@ -285,8 +296,8 @@ def validate_scores(suite):
                                      row['feature'].startswith('tests/cases/conformance/')):
             validate_ts_conformance(row)
         if name == 'javascript':
-            if row['id'] in syntax_cases:
-                validate_script_rejection(row, syntax_codes)
+            if row['id'] in syntax_cases or row['id'] in resolution_cases:
+                validate_script_rejection(row, syntax_codes, resolution=row['id'] in resolution_cases)
                 continue
             if not row['id'].startswith('test/'):
                 validate_javascript_api(row)

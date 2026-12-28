@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { parentPort, workerData } from "node:worker_threads";
 import { nativeLinker } from "../native.ts";
 import { runtimeAdapter } from "../conformance/adapter.ts";
+import { resolutionCase } from "./resolve.ts";
 import { parseCase } from "./syntax.ts";
 import { commands } from "./commands.ts";
 
@@ -67,8 +68,10 @@ const compare = runtimeAdapter({
 });
 for (const item of cases) {
   parentPort!.postMessage(
-    item.parse
-      ? parseCase(item, workerData, { command, requireCommand }, detail)
-      : compare(item, true)
+    item.resolution
+      ? resolutionCase(item, workerData, { command, requireCommand }, detail)
+      : item.parse
+        ? parseCase(item, workerData, { command, requireCommand }, detail)
+        : compare(item, true)
   );
 }

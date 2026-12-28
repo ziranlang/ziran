@@ -125,8 +125,16 @@ export async function javascript(
   const syntax = new Set(
     reference.features.filter((f) => f.category === "Syntax errors").map((f) => f.id)
   );
+  const resolution = new Set(
+    reference.features
+      .filter((f) => f.category === "Module resolution errors")
+      .map((f) => f.id)
+  );
   for (const item of corpus.cases) {
-    if (syntax.has(item.id) !== Boolean(item.parse)) {
+    if (
+      syntax.has(item.id) !== Boolean(item.parse) ||
+      resolution.has(item.id) !== Boolean(item.resolution)
+    ) {
       throw Error(`JavaScript syntax profile mismatch for ${item.id}`);
     }
   }

@@ -32,7 +32,8 @@ def inventory(profile, files):
         'features': [{
             'id': name,
             'category': ('Outside adapter' if name not in eligible else 'Syntax errors'
-                         if 'parse' in eligible[name] else '/'.join(name.split('/')[1:3])),
+                         if 'parse' in eligible[name] else 'Module resolution errors'
+                         if 'resolution' in eligible[name] else '/'.join(name.split('/')[1:3])),
             'name': name.removeprefix('test/'),
             'url': url + name,
         } for name in sorted(files)] + [row for row in declarations['features']

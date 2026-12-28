@@ -81,6 +81,13 @@ int main(void) {
   assert(scene3d_refresh(bundle, root));
   assert(!scene3d_refresh(bundle, root));
   AppImage *image = &bundle->scene.image[0];
+  /* The hash kept for this frame is the one its contents give. */
+  assert(image->scene3d->hashed == image->scene3d);
+  Scene3d copied = *image->scene3d;
+  assert(scene3d_frame_hash(image->scene3d) == scene3d_frame_hash(&copied));
+  /* The browser empties a copy while textures load. It is another frame. */
+  copied.draw_count = 0;
+  assert(scene3d_frame_hash(image->scene3d) != scene3d_frame_hash(&copied));
   assert(image->scene_dpr == .625f && image->scene3d->dpr == .625f);
   assert(image->w == 200 && image->h == 160 && image->x == 13 && image->y == 21);
   assert(image->scene3d->width == 200 && image->scene3d->height == 160);
@@ -150,6 +157,16 @@ int main(void) {
   scene3d_update(at(pos), next);
   scene3d_refresh(bundle, root);
   assert(at(geo)->geometry.positions[0] == -1);
+  /* Inputs can differ only after a long equal start. */
+  double last = skin_weight[11];
+  skin_weight[11] = .5;
+  attribute(weights, "attributes-skinWeight", skin_weight, 12, 4);
+  uint64_t before = at(geo)->geometry.key;
+  scene3d_refresh(bundle, root);
+  assert(at(geo)->geometry.key != before);
+  skin_weight[11] = last;
+  attribute(weights, "attributes-skinWeight", skin_weight, 12, 4);
+  scene3d_refresh(bundle, root);
   /* Direct setters also invalidate retained geometry, even with the same
    * source pointer, length and unchanged first coordinates. */
   triangle[8] = 4;

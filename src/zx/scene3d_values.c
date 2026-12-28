@@ -286,13 +286,33 @@ Scene3dNode *zx_scene3d_properties(ZxScene3dValues *values, const char *name,
   return scene;
 }
 
+/* Property names repeat on every frame. Most fit the caller's buffer. */
+static int short_name(ZxValue name, char *text, size_t size) {
+  if (name.type != ZX_STRING || name.heap->length >= size) {
+    return 0;
+  }
+  for (size_t i = 0; i < name.heap->length; i++) {
+    uint16_t unit = name.heap->text[i];
+    if (!unit || unit > 127) {
+      return 0;
+    }
+    text[i] = (char)unit;
+  }
+  text[name.heap->length] = 0;
+  return 1;
+}
+
 void zx_scene3d_apply(ZxScene3dValues *values, Scene3dNode *scene, ZxValue props) {
   for (size_t i = 0; i < props.heap->length; i++) {
-    char *key = text_value(values, props.heap->keys[i]);
+    char name[32], *owned = NULL;
+    if (!short_name(props.heap->keys[i], name, sizeof name)) {
+      owned = text_value(values, props.heap->keys[i]);
+    }
+    const char *key = owned ? owned : name;
     if (strcmp(key, "sceneImmutable") && strcmp(key, "suspendWhenHidden") &&
         !zx_scene3d_generic_property(key)) {
       scene3d_property(values, scene, key, evaluate(values, props.heap->items[i]));
     }
-    free(key);
+    free(owned);
   }
 }

@@ -312,6 +312,19 @@ static ZxValue make_range(ZxRuntime *r, Boundary a, Boundary b) {
   return zx_userdata(r, &list_classes[DOM_RANGE], link, fn);
 }
 
+/* An InputEvent keeps live boundaries until dispatch ends. Its public getter
+ * takes a new static snapshot of those boundaries on each call. */
+static ZxValue input_range(ZxRuntime *r, ZxValue span) {
+  ZxValue *points = list_state(span);
+  Boundary a = endpoint(points, 0), b = endpoint(points, 1);
+  checked_point(r, a.node, a.offset);
+  checked_point(r, b.node, b.offset);
+  if (tree_root(a.node) != tree_root(b.node) || compare_points(a, b) > 0) {
+    a = b;
+  }
+  return make_range(r, a, b);
+}
+
 static ZxValue create_range(ZxRuntime *r, Node *doc) {
   Boundary p = {doc, 0};
   return make_range(r, p, p);

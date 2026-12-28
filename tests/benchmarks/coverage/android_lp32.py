@@ -29,6 +29,7 @@ import ndk_rawcreate
 import ndk_rawtimers
 import ndk_rawaffinity
 import ndk_rawcpu
+import ndk_rawadvice
 import ndk_rawfds
 import ndk_rawwaits
 
@@ -38,13 +39,15 @@ PROBES = {'time64': ndk_time64, 'pathparts': ndk_pathparts,
           'rawsignals': ndk_rawsignals, 'rawsockets': ndk_rawsockets,
           'rawconnect': ndk_rawconnect, 'rawcreate': ndk_rawcreate,
           'rawaffinity': ndk_rawaffinity, 'rawtimers': ndk_rawtimers, 'rawcpu': ndk_rawcpu,
-          'rawwaits': ndk_rawwaits, 'rawfds': ndk_rawfds, 'aeabi': ndk_aeabi}
+          'rawadvice': ndk_rawadvice, 'rawwaits': ndk_rawwaits, 'rawfds': ndk_rawfds, 'aeabi': ndk_aeabi}
 HEADERS = {ndk_time64: 'time64.h', ndk_pathparts: 'libgen.h'}
 
 
 def reference_abis(probe):
     if probe is ndk_aeabi:
         return [targets.ARM]
+    if probe is ndk_rawadvice:
+        return [targets.X86]
     if probe in PROBES.values():
         return [targets.X86, targets.ARM]
     raise ValueError('Unknown LP32 probe')
@@ -59,10 +62,13 @@ def reference(probe, tools, abi):
 
 
 def identity(probe, pin, tools, source, arm):
-    files = [source, arm, DRIVER, HERE / 'android-ndk.json', HERE / 'ndk_behavior.py',
+    files = [source, DRIVER, HERE / 'android-ndk.json', HERE / 'ndk_behavior.py',
              HERE / 'ndk_targets.py', HERE / 'native.py',
              *(Path(m.__file__) for m in (probe, *probe.INPUTS))]
-    return dict(pin=pin['sha256'], header=getattr(probe, 'HEADER', None), archives=reference(probe, tools, targets.ARM),
+    if arm is not None:
+        files.append(arm)
+    abi = targets.ARM if arm is not None else targets.X86
+    return dict(pin=pin['sha256'], header=getattr(probe, 'HEADER', None), archives=reference(probe, tools, abi),
                 files={f.name: behavior.digest(f) for f in files})
 
 
@@ -92,6 +98,8 @@ def host_runs(references, image, native, samples):
 
 def compare(probe, path, pin, tools, source, arm, samples):
     abis = reference_abis(probe)
+    if (targets.ARM in abis) != (arm is not None) or (path and arm is None):
+        raise ValueError('LP32 reference ABI mismatch')
     image, binary = source.with_suffix('.zx'), source.with_suffix('')
     headers = ROOT / 'src/compiler/frontends/c99/include'
     files = (behavior.COMPILER, behavior.RUNNER, ROOT / 'src/zx/compiled_main.c',
@@ -113,7 +121,7 @@ def compare(probe, path, pin, tools, source, arm, samples):
     hosts = [targets.build(tools, abi, source, set(probe.groups())) for abi in abis if abi in targets.HOST]
     behavior.command(behavior.COMPILER, 'source', source, '-o', image)
     behavior.command(behavior.COMPILER, 'build', image, '--target', 'native', '-o', binary)
-    artifacts = {p.name: behavior.digest(p) for p in (source, image, binary, *hosts, arm)}
+    artifacts = {p.name: behavior.digest(p) for p in (source, image, binary, *hosts, arm) if p is not None}
     raw, times = host_runs(hosts, image, binary, samples)
     device = None
     if path:
@@ -140,22 +148,23 @@ def compare(probe, path, pin, tools, source, arm, samples):
     changed = {key for key in inputs.keys() | current.keys() if inputs.get(key) != current.get(key)}
     changed.update(name for name, value in artifacts.items() if behavior.digest(source.parent / name) != value)
     if before != after:
-        changed.add('ARM reference identity')
+        changed.add('reference identity')
     if receipt != current_receipt:
         changed.add('Moto receipt')
     if changed:
         raise ValueError('LP32 inputs or artifacts changed during comparison: ' + ', '.join(sorted(changed)))
     rows = [row for row in rows if row['status'] != 'untested']
-    if not path:
+    if not path and targets.ARM in abis:
         if hosts:
             print(len(rows), 'i686 entries matched ZX, native and portable. ARM link verified only.')
         else:
             print('ZX, native and portable postconditions passed. No ARM execution or coverage recorded.')
         return
-    artifacts['moto_capture'] = receipt
+    if path:
+        artifacts['moto_capture'] = receipt
     report = {k: v for k, v in pin.items() if k != 'symbols'}
     remaining = pin['total'] - len(rows)
-    label = 'i686 and physical ARMv7' if hosts else 'physical ARMv7'
+    label = ' and '.join('physical ARMv7' if abi == targets.ARM else 'i686' for abi in abis)
     report.update(verified=len(rows), failed=0, untested=remaining, missing=remaining, abis=abis,
                   inputs=inputs, artifacts=artifacts, device=device,
                   scope=f'Static API 35 LP32 Bionic exports on {label} compared with ZX and native on Linux x86-64.')
@@ -170,11 +179,14 @@ def main():
     arm.add_argument('--use-moto', type=Path)
     parser.add_argument('--report', type=Path, help='Measure host timings and save paired coverage and benchmark files')
     args = parser.parse_args()
-    if args.report and not args.use_moto:
+    probe = PROBES[args.suite]
+    needs_arm = targets.ARM in reference_abis(probe)
+    if not needs_arm and (args.record_moto or args.use_moto):
+        parser.error('This export is absent on ARMv7')
+    if needs_arm and args.report and not args.use_moto:
         parser.error('--report needs matching physical measurements via --use-moto')
     if platform.system() != 'Linux' or platform.machine() != 'x86_64':
         parser.error('Expected Linux x86-64 with IA32 execution')
-    probe = PROBES[args.suite]
     output = DRIVER.with_name(f'android-ndk-{args.suite}.json')
     if args.report:
         if args.report.exists() or output.exists() or args.report.resolve() == output:
@@ -186,8 +198,12 @@ def main():
     with tempfile.TemporaryDirectory(prefix='ndk-lp32-') as directory:
         source = Path(directory) / 'calls.c'
         source.write_text(probe.program())
-        reference(probe, tools, targets.ARM)
-        arm = getattr(probe, 'build', targets.build)(tools, targets.ARM, source, set(probe.groups()))
+        arm = None
+        if needs_arm:
+            reference(probe, tools, targets.ARM)
+            arm = getattr(probe, 'build', targets.build)(tools, targets.ARM, source, set(probe.groups()))
+        else:
+            probe.check_inventory(pin)
         if args.record_moto:
             return record(probe, args.record_moto, pin, tools, source, arm)
         result = compare(probe, args.use_moto, pin, tools, source, arm, SAMPLES if args.report else 0)
@@ -199,9 +215,10 @@ def main():
             print(count, 'ABI checks passed, no host timings or coverage saved')
             return
         medians = {k: median(v) for k, v in times.items()}
-        benchmark = dict(report, cases=count, host=platform.platform(),
-                         metric='Launch to exit including stdout, one warmup then nine rotating rounds. '
-                                'ARMv7 measured separately including USB ADB transport',
+        metric = 'Launch to exit including stdout, one warmup then nine rotating rounds'
+        if needs_arm:
+            metric += '. ARMv7 measured separately including USB ADB transport'
+        benchmark = dict(report, cases=count, host=platform.platform(), metric=metric,
                          benchmark=dict(samples_ns=times, median_ns=medians))
         with args.report.open('x') as stream:
             json.dump(dict(report, results=rows), stream, separators=(',', ':'))

@@ -317,7 +317,7 @@ static void canvas_paint_path(Canvas *c, int stroke, int clear) {
   raster.restore(cr);
 }
 
-static int canvas_font(const char *text, cairo_t *cr) {
+static double canvas_font(const char *text, cairo_t *cr) {
   const char *p = text;
   while (*p && !isdigit((unsigned char)*p)) {
     p++;
@@ -334,7 +334,28 @@ static int canvas_font(const char *text, cairo_t *cr) {
         strstr(text, "bold") ? CAIRO_FONT_WEIGHT_BOLD : CAIRO_FONT_WEIGHT_NORMAL);
     raster.set_font_size(cr, px);
   }
-  return 1;
+  return px;
+}
+
+/* Distance up from the alphabetic baseline to the requested anchor. The
+ * em box has the requested CSS size, independent of the string's ink. */
+static double canvas_baseline(const char *name, const cairo_font_extents_t *font,
+                              double size) {
+  if (!strcmp(name, "hanging")) {
+    return font->ascent * 0.8;
+  }
+  if (!strcmp(name, "ideographic")) {
+    return -font->descent;
+  }
+  double height = font->ascent + font->descent;
+  if (!strcmp(name, "alphabetic") || height <= 0) {
+    return 0;
+  }
+  double top = size * (font->ascent / height);
+  if (!strcmp(name, "middle")) {
+    return top - size / 2;
+  }
+  return !strcmp(name, "bottom") ? top - size : top;
 }
 
 static ZxValue canvas_text(ZxRuntime *r, Canvas *c, const char *method,
@@ -345,35 +366,39 @@ static ZxValue canvas_text(ZxRuntime *r, Canvas *c, const char *method,
   }
   cairo_t *cr = c->cr;
   char *text = zx_to_utf8(r, args[0]);
-  canvas_font(c->state->font, cr);
+  double size = canvas_font(c->state->font, cr);
+  cairo_font_extents_t font;
+  raster.font_extents(cr, &font);
   cairo_text_extents_t ext;
   raster.text_extents(cr, text, &ext);
+  double dx = 0;
+  if (!strcmp(c->state->align, "center")) {
+    dx = ext.x_advance / 2;
+  } else if (token_in("right end", c->state->align)) {
+    dx = ext.x_advance;
+  }
+  double dy = canvas_baseline(c->state->baseline, &font, size);
   if (measure) {
     free(text);
     ZxValue object = zx_object(r, NULL, NULL, 0);
     canvas_prototype(r, object, "TextMetrics");
     put(r, object, "width", zx_number(ext.x_advance));
-    put(r, object, "actualBoundingBoxAscent", zx_number(-ext.y_bearing));
-    put(r, object, "actualBoundingBoxDescent", zx_number(ext.height + ext.y_bearing));
+    put(r, object, "actualBoundingBoxLeft", zx_number(dx - ext.x_bearing));
+    put(r, object, "actualBoundingBoxRight", zx_number(ext.x_bearing + ext.width - dx));
+    put(r, object, "actualBoundingBoxAscent", zx_number(-ext.y_bearing - dy));
+    put(r, object, "actualBoundingBoxDescent",
+        zx_number(ext.height + ext.y_bearing + dy));
+    put(r, object, "fontBoundingBoxAscent", zx_number(font.ascent - dy));
+    put(r, object, "fontBoundingBoxDescent", zx_number(font.descent + dy));
+    put(r, object, "alphabeticBaseline", zx_number(0.0 - dy));
+    put(r, object, "hangingBaseline",
+        zx_number(canvas_baseline("hanging", &font, size) - dy));
+    put(r, object, "ideographicBaseline",
+        zx_number(canvas_baseline("ideographic", &font, size) - dy));
     return object;
   }
   c->pending_opaque = 0;
-  double x = args[1].number, y = args[2].number;
-  if (!strcmp(c->state->align, "center")) {
-    x -= ext.x_advance / 2;
-  }
-  if (token_in("right end", c->state->align)) {
-    x -= ext.x_advance;
-  }
-  if (token_in("top hanging", c->state->baseline)) {
-    y -= ext.y_bearing;
-  }
-  if (!strcmp(c->state->baseline, "middle")) {
-    y -= ext.y_bearing + ext.height / 2;
-  }
-  if (!strcmp(c->state->baseline, "bottom")) {
-    y -= ext.y_bearing + ext.height;
-  }
+  double x = args[1].number - dx, y = args[2].number + dy;
   cairo_path_t *path = raster.copy_path(cr);
   raster.new_path(cr);
   raster.move_to(cr, x, y);

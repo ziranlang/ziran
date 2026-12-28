@@ -718,7 +718,14 @@ test("canvas focus and text bounds run in Chromium", () => {
   checkBrowserSelection([
     "CanvasUserInterface.drawFocusIfNeeded",
     "TextMetrics.actualBoundingBoxAscent",
-    "TextMetrics.actualBoundingBoxDescent"
+    "TextMetrics.actualBoundingBoxDescent",
+    "TextMetrics.actualBoundingBoxLeft",
+    "TextMetrics.actualBoundingBoxRight",
+    "TextMetrics.fontBoundingBoxAscent",
+    "TextMetrics.fontBoundingBoxDescent",
+    "TextMetrics.alphabeticBaseline",
+    "TextMetrics.hangingBaseline",
+    "TextMetrics.ideographicBaseline"
   ]);
 });
 

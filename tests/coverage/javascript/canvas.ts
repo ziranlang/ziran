@@ -60,6 +60,7 @@ export function canvas(p: Probes) {
         `c.font='32px sans-serif';const small=c.measureText('Hg').${field};print(c.measureText('').${field}===0,small>0);c.font='64px sans-serif';print(c.measureText('Hg').${field}>small);`
     );
   }
+  textMetrics(p);
   group("CanvasState", pixels, {
     save: `c.lineWidth=3;c.save();c.lineWidth=6;c.save();c.lineWidth=9;c.restore();print(c.lineWidth);c.restore();print(c.lineWidth);`,
     restore: `c.save();c.translate(5,4);c.restore();c.restore();print(c.getTransform().e,c.getTransform().f);`,
@@ -343,4 +344,68 @@ function bitmapOptions(p: Probes) {
     catch(e){print((e as Error).name)}`,
     true
   );
+}
+
+function textMetrics(p: Probes) {
+  const { run } = browserProbes(p);
+  const text = `const c=document.createElement('canvas').getContext('2d')!;c.font='32px sans-serif';
+    function measure(){return c.measureText('Hg');}
+    function near(x:number,y:number){return Math.abs(x-y)<0.001;}`;
+  for (const side of ["Left", "Right"]) {
+    const key = `actualBoundingBox${side}`;
+    const sign = side === "Left" ? "+" : "-";
+    run(
+      `TextMetrics.${key}`,
+      text +
+        `
+      const start=measure(),w=start.width;
+      print(c.measureText('').${key}===0,start.actualBoundingBoxLeft+start.actualBoundingBoxRight>0);
+      c.textAlign='center';print(near(measure().${key},start.${key}${sign}w/2));
+      c.textAlign='right';print(near(measure().${key},start.${key}${sign}w));
+      c.textAlign='left';print(near(measure().${key},start.${key}));`
+    );
+  }
+  for (const side of ["Ascent", "Descent"]) {
+    const key = `fontBoundingBox${side}`;
+    const sign = side === "Ascent" ? "+" : "-";
+    run(
+      `TextMetrics.${key}`,
+      text +
+        `
+      const m=measure();print(m.${key}>0,c.measureText('').${key}===m.${key});
+      c.textBaseline='top';const top=measure();
+      print(near(top.${key},m.${key}${sign}top.alphabeticBaseline));
+      c.textBaseline='alphabetic';c.font='64px sans-serif';print(measure().${key}>m.${key});`
+    );
+  }
+  run(
+    "TextMetrics.alphabeticBaseline",
+    text +
+      `
+    const m=measure();print(m.alphabeticBaseline);
+    c.textBaseline='top';const top=measure();
+    c.textBaseline='middle';const mid=measure();
+    c.textBaseline='bottom';const bottom=measure();
+    print(top.alphabeticBaseline<0,bottom.alphabeticBaseline>0,near(bottom.alphabeticBaseline-top.alphabeticBaseline,32),near(mid.alphabeticBaseline-top.alphabeticBaseline,16));
+    print(near(top.actualBoundingBoxAscent-m.actualBoundingBoxAscent,top.alphabeticBaseline),near(m.actualBoundingBoxDescent-bottom.actualBoundingBoxDescent,bottom.alphabeticBaseline));
+    function firstInk(y:number){
+      c.clearRect(0,0,80,80);c.fillText('Hg',8,y);
+      const pixels=c.getImageData(0,0,80,80).data;
+      return Math.floor(pixels.findIndex((v,i)=>i%4===3&&v>0)/320);
+    }
+    const row=firstInk(48);c.textBaseline='top';
+    print(row>0,firstInk(16)===row);`
+  );
+  for (const baseline of ["hanging", "ideographic"]) {
+    const key = `${baseline}Baseline`;
+    run(
+      `TextMetrics.${key}`,
+      text +
+        `
+      const m=measure();print(m.${key}${baseline === "hanging" ? ">" : "<"}0);
+      c.textBaseline='${baseline}';const shifted=measure();
+      print(shifted.${key}===0,near(shifted.alphabeticBaseline,-m.${key}),near(shifted.actualBoundingBoxAscent+m.${key},m.actualBoundingBoxAscent));
+      c.textBaseline='middle';const mid=measure();print(near(mid.${key}-mid.alphabeticBaseline,m.${key}));`
+    );
+  }
 }

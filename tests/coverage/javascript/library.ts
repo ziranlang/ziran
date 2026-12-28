@@ -7,6 +7,7 @@ import { builtins } from "./builtins.ts";
 import { documents } from "./document.ts";
 import { attributes } from "./attributes.ts";
 import { canvas } from "./canvas.ts";
+import { messaging } from "./messaging.ts";
 import { offlineAudio } from "./offline-audio.ts";
 import { tables } from "./tables.ts";
 import { images } from "./images.ts";
@@ -74,6 +75,7 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   displayGlobals(probes);
   tables(probes);
   offlineAudio(probes);
+  messaging(probes);
   probes.contracts = [];
   probes.rejections = [];
   probes.programs = probes.programs.filter(({ feature }) =>

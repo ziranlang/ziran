@@ -28,7 +28,7 @@ test("only runtime fixtures with a JavaScript inventory entry are selected", () 
     assert.ok(!p.tsx && !p.dependency, p.id);
     ids.add(p.id);
   }
-  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8296);
+  assert.ok(new Set(probes.programs.map((p) => p.feature)).size >= 8329);
   assert.deepEqual(libraryProbes(2).programs, probes.programs.slice(0, 2));
 });
 
@@ -123,7 +123,9 @@ test("event members, initializer snapshots and listener maps run in Chromium", (
 });
 
 function checkBrowserSelection(names: string[]) {
-  const selected = new Set(names.map((key) => `api/run-${key}`));
+  const selected = new Set(
+    names.map((key) => `api/run-${key.replace("[Symbol.iterator]", "Symbol.iterator")}`)
+  );
   const { programs } = libraryProbes(1, selected);
   assert.deepEqual(
     programs.map((p) => [p.feature, p.browser]),
@@ -195,6 +197,24 @@ test("live table collections and section mutations select Chromium", () => {
     "HTMLTableSectionElement.insertRow",
     "HTMLTableRowElement.deleteCell",
     "HTMLTableCellElement.cellIndex"
+  ]);
+});
+
+test("streams, worker messages, errors and form iterators select Chromium", () => {
+  checkBrowserSelection([
+    "EventSource.close",
+    "EventSourceInit.withCredentials",
+    "EventSource.readyState",
+    "EventSourceEventMap.message",
+    "EventSource.onerror",
+    "AbortSignal.timeout",
+    "Worker.postMessage",
+    "WorkerOptions.type",
+    "Worker.terminate",
+    "AbstractWorker.onerror",
+    "AbstractWorkerEventMap.error",
+    "FormDataIterator.[Symbol.iterator]",
+    "URLSearchParamsIterator.[Symbol.iterator]"
   ]);
 });
 

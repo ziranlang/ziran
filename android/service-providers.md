@@ -124,8 +124,8 @@ also renders between destruction and recreation to catch stale owners.
 Set `ZIRAN_ANDROID_ZX_JOBS` to comma-separated fully qualified `JobService`
 classes. Each needs a manifest service with an explicit `android:exported` and
 `android:permission="android.permission.BIND_JOB_SERVICE"`. The generated class
-keeps the manifest name. It uses the `AndroidStartedService` exports described
-for started services, with `create`, `startJob`, `stopJob` and `destroy`.
+keeps the manifest name. It calls the `AndroidStartedService` export of started
+services with `create`, `startJob`, `stopJob` and `destroy`.
 `startJob` and `stopJob` carry `job` with a `token` and `jobId` and return `true`
 or `false`. The `background-jobs` service schedules and cancels jobs. The
 `started-services` request `jobFinished` ends one by its token.
@@ -145,8 +145,10 @@ the packaged image's root module.
 - `AndroidBroadcastService(request: string): string` receives a JSON object
   with `component` (`packageName` and `className`), `flags`, `extras` and
   any supplied `action`, `packageName` and `data` URI. Each extra has `type`
-  and `value`. The types `int` and `long` carry decimal strings. `boolean`
-  and `string` use their JSON values. Other extra types are rejected.
+  and `value`. The types `int`, `long` and `uri` carry strings. `boolean`
+  and `string` use their JSON values. `intArray` and `intList` hold numbers.
+  Any other value arrives as `parcel`: base64 with its `className`, or a null
+  `value` if Android cannot marshal it. Host services can decode it.
 - Return `done` when finished or `pending` to keep the Android result open.
   `AndroidBroadcastServiceFrame(): boolean` advances pending work for all
   receivers and returns whether more work remains. Each frame advances
@@ -161,6 +163,12 @@ For independent completion, return `pending:` followed by a unique token of
 to return `done` or `pending` for `poll:<token>` and release the token on
 `expire:<token>`. A completed delivery is acknowledged immediately, even
 when another receiver still has work in the same process.
+
+An `AppWidgetProvider` is one of these receivers. Keep its
+`android.appwidget.provider` metadata in the manifest. The `app-widgets` service
+finds its widget IDs and updates their text and click intents.
+`bash tests/android/zx-widgets.sh --device` binds, updates, clicks, resizes and
+deletes one on the attached Moto.
 
 `sh tests/android/zx-receivers.sh` checks the root exports, manifest scope
 and Java compilation. The Kotlin context device probe checks message types.

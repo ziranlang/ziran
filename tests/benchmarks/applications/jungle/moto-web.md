@@ -165,3 +165,36 @@ versus 14.45/s. Across the film 1,210 submissions over 110.742 s measured
 10.92/s versus 10.54/s, median call 41.8 versus 45.4 ms, and 95th percentile
 interval 152.5 versus 184 ms. The 90–100 s pond interval improved from 5.45
 to 7.96/s. The phone remains below the 58 fps target.
+
+## Browser cadence and scene timing
+
+Run `python3 moto_cadence.py` here to replay the timing columns from the full
+portrait run at `d06312d5`. The CSV contains only animation timestamps and
+UI calls. To extract another capture, run
+`python3 moto_cadence.py capture.json --export timing.csv`. The capture's
+`data` array holds URL, visibility, capture time, animation timestamps,
+export trace and page metadata, in that order. Record the timestamp passed to
+a continuously rescheduled `requestAnimationFrame` callback. For each WASM
+export, record its name without `zx_web_`, `performance.now()` at entry
+rounded to milliseconds, elapsed milliseconds to one decimal place and the
+number of WebGL draws issued during the call. Later fields are ignored.
+
+The fastest span of 60 consecutive callback intervals measured 57.744 Hz
+across the recording and 15.536 Hz between the first and last scene starts.
+The first figure includes the idle cabinet. Neither figure measures display
+presentations or establishes a hardware limit. Keep the 58 fps comparison
+unrounded. Only 41 of 1,210 scene calls returned within 1000/58 ms.
+
+| Seconds from first submission | Submissions/s | Mean WASM call including WebGL (ms) | Mean return to next start (ms) |
+| --- | ---: | ---: | ---: |
+| Full run | 10.92 | 42.88 | 48.72 |
+| 40–50 | 12.25 | 45.10 | 36.52 |
+| 90–100 | 7.96 | 44.66 | 80.96 |
+
+The two time columns partition the interval between adjacent scene starts.
+They omit the last call in each window. The pond slowdown occurs primarily
+after the call returns. Browser scheduling, other main-thread work and GPU
+queueing can all contribute to this gap. Compare it with GPU fence completion
+on the phone before attributing it to a shader or the executor. A fence
+indicates command completion. Verifying visible frames also requires
+presentation timestamps from the compositor.

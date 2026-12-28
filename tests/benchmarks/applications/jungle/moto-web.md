@@ -125,3 +125,26 @@ about 31 seconds. The phone’s clock rates were uncontrolled.
 In the first pair program load took 927.1 → 925.3 ms, UI open took
 253.7 → 246.1 ms and first submission started at 9.597 → 9.528 s. The
 callback savings did not produce a meaningful change in frame throughput.
+
+## Limiting foreground water fragments
+
+On a separate diagnostic run, drawing both opaque water passes three times
+instead of once raised the median submission interval to 449 ms during the
+jump. Two extra sky draws in the next four seconds measured 186 ms. The
+phone lacks a WebGL timer query extension, so this comparison includes queue
+backpressure and scene changes. It identifies expensive passes without giving
+an isolated GPU duration.
+
+The foreground pass discards every fragment outside two boxes. Projecting
+their union into the viewport allows GLES to skip the work before running
+the shader. The original plane, interpolation, fragment discard conditions
+and sample grid are unchanged. Run `node tools/check_pond_bounds.cjs` in
+Jungle to check coverage against the live bindings, including backward seeks.
+
+In the same 89-second seek test, the initial experimental scissor reached
+8.42 submissions/s. The compiled implementation in Jungle `0e2e9a77`, SDK
+`08e1da580` and Three `0eb6512` submitted 123 scenes in 14.780 seconds
+(8.25/s, up 46% from 5.65/s). Median WASM call time including WebGL rose
+from 32.45 to 51.8 ms. Program load took 899.8 ms and UI open took 232.1 ms.
+The packaged output matched all four measured runtime files, including
+2,854,033 bytes of WASM and 10,840,560 bytes of ZX. These are single runs.

@@ -365,6 +365,18 @@ int main(void) {
     def test_aligned_calls_are_distinct_and_require_every_result(self):
         self.check_complete_probe('alignment', 3, 150)
 
+    def test_scheduling_requires_all_single_thread_cases(self):
+        import ndk_scheduling
+        self.check_complete_probe('schedset', 7, 22)
+        measured = behavior.extra_program(schedset=True).groups()
+        reference = ndk_scheduling.groups()
+        self.assertEqual(measured.keys(), reference.keys())
+        for name, checks in measured.items():
+            self.assertEqual(checks, {k: reference[name][k] for k in checks})
+        self.assertEqual({(name, label) for name, checks in reference.items()
+                          for label in checks.keys() - measured[name].keys()},
+                         {('nice', 'increment worker only'), ('setpriority', 'lower priority by worker TID')})
+
     def test_prctl_preserves_all_thread_name_checks(self):
         import ndk_process_state
         self.check_complete_probe('prctl', 1, 9)

@@ -1,9 +1,10 @@
 """Exercise scheduler setters on a disposable Bionic process and its threads."""
 
 import ndk_io
+import ndk_schedset_cases
 import ndk_scheduling_cases
 
-SUITES = (ndk_scheduling_cases,)
+SUITES = (ndk_schedset_cases, ndk_scheduling_cases)
 INPUTS = (*SUITES, ndk_io)
 LIBRARIES = {}
 

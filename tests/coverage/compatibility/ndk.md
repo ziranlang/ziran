@@ -535,12 +535,17 @@ Both ARM entries, `getauxval` and `environ` remain untested.
 ## Scheduling reference checks
 
 Run `python3 -B tests/coverage/compatibility/ndk_scheduling.py` with an
-initial nice value below 19. The 18 checks for seven exports compare the
+at least two permitted CPUs and an initial nice value of 16 or lower.
+The 24 checks for seven exports compare the
 kernel and pthread views after normal policy changes and rejected priority
 writes. The affinity test selects a CPU in the current mask and restores
 the original mask. Two short-lived workers lower their own priority by one
 step and check the creator's priority before exiting. Both x86 Bionic
-targets run locally. ARMv7 is link-only. No timings or coverage are recorded.
+targets run locally. ARMv7 is link-only. The reference run earns no credit.
+
+`--schedset` selects 22 checks in fresh processes, including independent
+readback after `nice` and `setpriority` lower the calling thread's priority.
+The other two checks require worker creation and remain reference-only.
 
 ## Memory, descriptor and cookie streams
 

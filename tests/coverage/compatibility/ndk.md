@@ -33,6 +33,14 @@ the times include ADB transport. Use `base --verify DIR` with the same driver
 to rebuild the reference and validate the receipt offline. Existing receipts
 are never overwritten. A receipt alone provides no guest or coverage result.
 
+Use `python3 -B tests/benchmarks/coverage/android_arm64_pair.py base DIR/base.json`
+to check the rebuilt physical reference against a fresh host run. The guest
+source and observer hashes must match the receipt. Both x86 controls must pass
+and supply identical ZX and native outputs across the full inventory. Add
+`--output NEW_DIR` during a quiet timing window to save a disjoint ARM64
+report and benchmark. The runner leaves existing reports untouched. Each
+ARM64 program must still pass report validation before publication.
+
 Run `python3 -B tests/coverage/compatibility/ndk_auxv_reference.py` for eleven
 `getauxval` checks on each x86 ABI and an ARMv7 link check. They cover real
 and effective user and group IDs, page size, clock ticks, the executable

@@ -443,14 +443,27 @@ when `reverse=True`.
 ASCII whitespace between pairs and report the position of invalid input.
 `bytes`, `bytearray` and `memoryview` support `hex(sep, bytes_per_sep)`.
 Positive group sizes count from the right, negative sizes from the left.
-`bytearray` accepts an integer length or an iterable of bytes. `memoryview`
-shares byte storage, including for reversed and strided slices. Use `release()`
+`bytearray` accepts an integer length or an iterable of bytes. Slice assignment
+supports overlapping data and negative steps. A live `memoryview` allows
+same-size replacement and prevents resizing. Views share byte storage,
+including for reversed and strided slices. Use `release()`
 or a `with` statement for each live view before resizing a bytearray. Codecs
 accept contiguous views. Other element formats and multidimensional casts are
 unsupported. Class definitions support `@staticmethod`, `@classmethod`,
 `@property` and matching property setters.
 
 These libraries implement subsets of the Python APIs. `PIL.Image` supports in-memory L, LA, RGB and RGBA pixels. `yaml.safe_load` reads nested block and flow collections and basic scalars. Tags, anchors and aliases are unsupported. The [comparison programs](../tests/coverage/python/programs) show the specific calls measured against CPython.
+
+`socket.makefile()` wraps a connected socket in a binary or text stream.
+Use `makefile('rwb', 0)` for unbuffered `SocketIO`. Closing the socket keeps
+its descriptor open until the last file closes. Direct calls to inherited
+`io.RawIOBase` methods use the subclass's `readinto`, `seek` and `flush` hooks.
+
+`poplib.POP3`, `smtplib.SMTP` and `smtplib.LMTP` can exchange commands over
+connected socket pairs. Supply the connected socket through `_create_socket`
+for POP3 or `_get_socket` for SMTP, and pass `local_hostname` for SMTP greetings.
+`email.utils.parseaddr` and `getaddresses` parse mailbox addresses. These clients
+lack Internet connections, filesystem Unix socket connections, TLS and SMTP login.
 
 `ntpath` handles drive letters, UNC shares, reserved names and Windows path
 normalization for strings and bytes. It uses the portable filesystem for file

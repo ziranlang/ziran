@@ -181,6 +181,40 @@ try { new Marker(obj); } catch (e) { console.log(e instanceof TypeError); }
 const closed = Object.freeze({});
 try { new Marker(closed); } catch (e) { console.log(e instanceof TypeError); }
 console.log(Marker.has(obj), Marker.has(closed));""",
+        'gate.js': """export const open = Promise.withResolvers();
+export const entered = Promise.withResolvers();""",
+        'cycle-a.js': """import {open, entered} from './gate.js';
+import './cycle-b.js';
+console.log('suspend');
+entered.resolve();
+await open.promise;
+console.log('resume');""",
+        'cycle-b.js': "import './cycle-a.js'; console.log('back');",
+        'cycle-lazy.js': "import './cycle-b.js'; console.log('lazy'); export const x = 7;",
+        'cycle-reader.js': "import defer * as ns from './cycle-lazy.js'; console.log(ns.x);",
+        'release.js': "import {open} from './gate.js'; console.log('release'); open.resolve();",
+        'read-cycle.js': "import './cycle-reader.js'; import './release.js';",
+        'cycle-entry.js': """import {entered} from './gate.js';
+const pending = import('./cycle-a.js');
+await entered.promise;
+await Promise.all([pending, import('./read-cycle.js')]);
+console.log('finished');""",
+        'reject-a.js': """import {open, entered} from './gate.js';
+import './reject-b.js';
+entered.resolve();
+await open.promise;
+throw entered;""",
+        'reject-b.js': "import './reject-a.js';",
+        'reject-lazy.js': "import './reject-b.js'; console.log('unexpected');",
+        'cycle-reject.js': """import {open, entered} from './gate.js';
+const first = import('./reject-a.js');
+await entered.promise;
+const other = import.defer('./reject-lazy.js');
+open.resolve();
+for (const request of [first, other]) {
+  try { await request; } catch (error) { console.log(error === entered); }
+}
+try { await import('./reject-b.js'); } catch (error) { console.log(error === entered); }""",
         'invalid-dep.js': 'export const value = ;',
         'invalid-entry.js': 'import defer * as unused from "./invalid-dep.js";',
     }
@@ -205,6 +239,8 @@ console.log(Marker.has(obj), Marker.has(closed));""",
     expect(folder, 'field-private.js', 'true\nfalse\ntrue\nfalse\ntrue true\n')
     expect(folder, 'field-order.js', 'true\n8\n')
     expect(folder, 'field-repeat.js', 'true\ntrue\ntrue false\n')
+    expect(folder, 'cycle-entry.js', 'back\nsuspend\nrelease\nresume\nlazy\n7\nfinished\n')
+    expect(folder, 'cycle-reject.js', 'true\ntrue\ntrue\n')
     _, built = compile_file(folder / 'invalid-entry.js')
     assert built.returncode == 1 and 'invalid-dep.js' in built.stderr, built.stderr
 

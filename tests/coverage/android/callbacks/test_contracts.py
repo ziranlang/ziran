@@ -28,18 +28,54 @@ class ContractsTest(unittest.TestCase):
         current = {owner for group in (self.interfaces, self.shared, self.java) for owner, _ in group}
         groups = list(dispatch_reference.contracts(self.types))
         self.assertEqual([(prefix, len(group)) for prefix, group in groups],
-                         [('Android', 14), ('Shared', 12), ('Java', 65), ('Iterable', 1)])
+                         [('Android', 12), ('Shared', 12), ('Java', 65), ('Iterable', 1)])
         ids = []
         for prefix, group in groups:
             self.assertTrue(current.isdisjoint(dict(group)))
             probes = generate.batches(group, prefix + 'Dispatch', types=self.types, qualified=True)
             ids.extend(key for probe in probes for key in probe['ids'])
-        self.assertEqual(len(ids), 1425)
+        self.assertEqual(len(ids), 1409)
         self.assertEqual(len(set(ids)), len(ids))
         self.assertIn('java/sql/ResultSet#getString(I)Ljava/lang/String;', ids)
         self.assertIn('java/sql/ResultSet#getString(Ljava/lang/String;)Ljava/lang/String;', ids)
-        self.assertIn('android/content/EntityIterator#reset()V', ids)
+        self.assertFalse(any(key.startswith('android/content/EntityIterator#') for key in ids))
+
+    def test_entity_iterator_specializes_the_inherited_return_type(self):
+        owner = 'android/content/EntityIterator'
+        batch, = generate.batches([(owner, dict(self.interfaces)[owner])])
+        ids = batch['ids']
+        self.assertEqual(ids, [owner + '#close()V', owner + '#reset()V'])
+        self.assertIn('public Entity next()', batch['source'])
+        self.assertIn('listener1.next() == null', batch['source'])
+        self.assertIn('listener1.hasNext()', batch['source'])
         self.assertFalse(any(key.startswith('android/content/EntityIterator#next(') for key in ids))
+
+    def test_inspector_mapper_checks_null_and_live_int_functions(self):
+        owner = 'android/view/inspector/PropertyMapper'
+        batch, = generate.batches([(owner, dict(self.interfaces)[owner])])
+        self.assertEqual(len(batch['ids']), 14)
+        source = batch['source']
+        for method in ('mapIntEnum', 'mapIntFlag'):
+            for argument in ('null', 'instance'):
+                self.assertIn(f'listener1.{method}("arg1", 2, {argument})', source)
+        self.assertEqual(source.count('"mapped".equals(a2.apply(-17))'), 2)
+        self.assertEqual(source.count('instance.runs == 1'), 2)
+        self.assertIn('value == -17 ? 1 : -1', source)
+
+    def test_reference_actions_preserve_overload_and_array_results(self):
+        java = dict(dict(dispatch_reference.contracts(self.types))['Java'])
+        owner = 'java/util/concurrent/ExecutorService'
+        source = generate.probe([(owner, java[owner])], 0, 'Java', qualified=True)['source']
+        for action in ('java.lang.Runnable', 'java.util.concurrent.Callable'):
+            local = re.search(re.escape(action) + r' (argument[0-9]+_0) = null;', source).group(1)
+            self.assertIn(f'{local} = instance;', source)
+            self.assertEqual(source.count(f'.submit({local})'), 2)
+        owner = 'java/util/stream/Stream'
+        source = generate.probe([(owner, java[owner])], 0, 'Java', qualified=True)['source']
+        for prefix, argument in [('returned', 'null'), ('live', 'instance')]:
+            local = re.search(r'Object\[\] (' + prefix + r'[0-9]+) = listener1\.toArray\(' + argument + r'\);', source).group(1)
+            self.assertIn(local + '.length == 2', source)
+            self.assertIn(local + '[1]', source)
 
     def test_enum_arguments_and_results_use_sdk_singletons(self):
         groups = [self.interfaces, self.shared, self.java]
@@ -96,7 +132,7 @@ class ContractsTest(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len(ids), sum(desc is not None for _, methods in self.interfaces
                                        for _, desc, _, _ in methods))
-        self.assertEqual((len(self.interfaces), len(ids)), (530, 1135))
+        self.assertEqual((len(self.interfaces), len(ids)), (532, 1151))
         self.assertIn('android/sax/StartElementListener#start(Lorg/xml/sax/Attributes;)V', ids)
         self.assertIn('android/opengl/GLSurfaceView$Renderer#onDrawFrame(Ljavax/microedition/khronos/opengles/GL10;)V', ids)
         self.assertIn('android/text/TextWatcher#beforeTextChanged(Ljava/lang/CharSequence;III)V', ids)

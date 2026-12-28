@@ -83,6 +83,9 @@ def check_readers(probe, packages, jar_digest):
 # The same output (true) is expected for each invocation, so bind every ID
 # and its position to the actual generated implementation and caller.
 CALLBACK_SHA256 = {
+    1151: 'e2472f6eec2fe63c2ea5ad3ab781091128c7d1366c151ef5e2ffbcb18e76e3c3',
+    1817: '537059ec31fe14be4355c65f0769c8e242285ed1c0314c68cda21543502e701e',
+    2512: 'f13a4cb7970baf5f4b5bb32355a980ecb8e2c58eafc073580347976f0f5d0322',
     1135: '6f4dfa677f2c691b9f1767e0012fe7af10d487f748575f5b91e4be7f41a73ab8',
     1801: 'e83f5adc3819a2e2fa1e44e6bfb40d23cd1153139dcf115703e012361ffdba47',
     695: '12cb55d48d7c9a7a14f0af57243117d5c73fc6088e1dcbd91d972749be485f19',

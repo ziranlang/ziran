@@ -21,6 +21,7 @@ FUNCTIONS = {
     'Ljava/lang/Runnable;': 'run():void;',
     'Ljava/util/concurrent/Callable;': 'call():unknown;',
     'Ljava/util/function/Consumer;': 'accept(value:unknown):void;',
+    'Ljava/util/function/IntFunction;': 'apply(value:number):unknown;',
 }
 # Exercise singleton identity at the callback boundary. Dispatch receives
 # credit only for the declared method, never for the enum or its fields.
@@ -115,11 +116,6 @@ def interface_sets(types):
             if any(t[1:-1] not in types or (types[t[1:-1]][0] & 0x4000 and t not in ENUM_VALUES) or
                    (t.startswith('Ljava/util/function/') and t not in FUNCTIONS) for t in refs):
                 continue
-            # A live action must be checked together with its return value.
-            # Array results need separate storage for the two invocations.
-            if any(FUNCTIONS.keys() & set(args) and ret.startswith('[')
-                   for _, _, args, ret in methods):
-                continue
             selected.append((owner, methods))
         result.append(selected)
     return result
@@ -193,9 +189,8 @@ def signatures_for(classes, shared, *, parents, expanded=False):
         methods = [m for m in methods if m[0] & 0x0400 and not m[0] & run.ACC_BRIDGE]
         if not flags & 0x200 or flags & 0x2000 or not methods:
             continue
-        # Iterator<Entity> requires generic substitution. WindowManager's own
-        # LayoutParams shadows the ViewGroup parameter in ViewManager.
-        if not expanded and owner in ('android/content/EntityIterator', 'android/view/WindowManager'):
+        # WindowManager's own LayoutParams shadows the ViewGroup parameter in ViewManager.
+        if not expanded and owner == 'android/view/WindowManager':
             continue
         inherited = inherited_methods(bases, methods, parents, bridges=bridges)
         if inherited is None:
@@ -215,6 +210,10 @@ def signatures_for(classes, shared, *, parents, expanded=False):
             # Inherited calls are extra assertions, never new inventory IDs.
             if len(signatures) < len(inherited):
                 descriptor = None
+                # EntityIterator inherits Iterator<Entity>. Its erased next()
+                # requires a covariant implementation and a javac bridge.
+                if owner == 'android/content/EntityIterator' and name == b'next' and raw == b'()Ljava/lang/Object;':
+                    result = 'Landroid/content/Entity;'
             signatures.append((name.decode('ascii'), descriptor, params,
                                compact(result)))
         else:
@@ -328,8 +327,6 @@ def probe(batch, index, prefix, *, qualified=False):
             params = ', '.join(f'{spelling(t)} a{i}' for i, t in enumerate(args))
             checks, actions = [], []
             for i, t in enumerate(args):
-                if t in FUNCTIONS and result.startswith('['):
-                    raise ValueError('Untested action return shape in ' + owner)
                 if t in FUNCTIONS:
                     actions.append(i)
                 elif t in ('[L', '[A', '[Q'):
@@ -378,17 +375,28 @@ def probe(batch, index, prefix, *, qualified=False):
                               'instance.hit = 0;'])
                 for i in actions:
                     helpers.add(args[i])
-                    values[i] = 'instance'
+                    # The receiver can implement several action interfaces.
+                    # Keep the static type used to select the null overload.
+                    if shapes[name, len(args)] > 1:
+                        calls.append(f'{values[i]} = instance;')
+                    else:
+                        values[i] = 'instance'
                     if args[i] == 'Ljava/util/concurrent/Callable;':
                         # Callable.call declares a checked exception, but submit does not.
                         body += (f' if (a{i} != null) {{ try {{ if (!"task".equals(a{i}.call())) hit = -1; }}'
                                  ' catch (Exception e) { hit = -1; } }')
+                    elif args[i] == 'Ljava/util/function/IntFunction;':
+                        body += f' if (a{i} != null && !"mapped".equals(a{i}.apply(-17))) hit = -1;'
                     else:
                         op = 'run()' if args[i] == 'Ljava/lang/Runnable;' else 'accept(null)'
                         body += f' if (a{i} != null) {{ a{i}.{op}; }}'
                 live = f'{target}.{name}({", ".join(values)})'
                 if result == 'V':
                     calls.append(f'{live};')
+                elif result.startswith('['):
+                    # Check the second result independently of the null-action call.
+                    calls.append(f'{spelling(result)} live{n} = {live};')
+                    verify = verify.replace(f'returned{n}', f'live{n}')
                 else:
                     verify = verify.replace(invoke, live)
                 verify += f' && empty{n} && instance.runs == {len(actions)}'
@@ -410,6 +418,8 @@ def probe(batch, index, prefix, *, qualified=False):
             members.append('public void run() { runs += 1; }')
         if 'Ljava/util/concurrent/Callable;' in helpers:
             members.append('public Object call() { runs += 1; return "task"; }')
+        if 'Ljava/util/function/IntFunction;' in helpers:
+            members.append('public Object apply(int value) { runs += value == -17 ? 1 : -1; return "mapped"; }')
         if 'Ljava/util/function/Consumer;' in helpers:
             members.append('public void accept(Object value) { runs += value == null ? 1 : -1; }')
     # InvocationHandler.invoke can propagate Throwable through its interface.

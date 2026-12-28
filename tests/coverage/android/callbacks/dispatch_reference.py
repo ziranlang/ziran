@@ -16,8 +16,6 @@ ITERABLE = 'java/lang/Iterable'
 def specialize(owner, method):
     name, descriptor, args, result = method
     if descriptor is None:
-        if owner == 'android/content/EntityIterator' and name == 'next':
-            result = 'Landroid/content/Entity;'
         if owner in ('java/util/stream/DoubleStream', 'java/util/stream/IntStream',
                      'java/util/stream/LongStream') and result == 'Ljava/util/stream/BaseStream;':
             result = 'L' + owner + ';'

@@ -177,12 +177,13 @@ public final class Probe extends Instrumentation {
                 && "-9223372036854775808".equals(
                     times.getJSONObject("at").get("value")),
             "lossless signed timestamps");
-        try {
-            BroadcastMessage.encode(new Intent().putExtra("bad", 1.25));
-            throw new AssertionError("unsupported extras accepted");
-        } catch (IllegalArgumentException expected) {
-            // Unsupported values must not silently disappear.
-        }
+        JSONObject rate =
+            new JSONObject(BroadcastMessage.encode(new Intent().putExtra("rate", 1.25)))
+                .getJSONObject("extras")
+                .getJSONObject("rate");
+        check("parcel".equals(rate.getString("type"))
+                && "java.lang.Double".equals(rate.getString("className")),
+            "other extra types arrive as parcels");
         ArrayBlockingQueue<Intent> received = new ArrayBlockingQueue<>(2);
         BroadcastReceiver receiver = new BroadcastReceiver() {
             @Override

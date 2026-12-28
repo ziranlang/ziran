@@ -31,7 +31,7 @@ import {
   promiseState,
   eventArguments,
   eventPromise,
-  fromHost,
+  hostPromises,
   type Listener,
   type Settlement
 } from "./promise.ts";
@@ -439,6 +439,7 @@ export class Runtime extends PageHost<ZxProgram> {
   private objectConstructor: Function;
   private stringConstructor: Function;
   private promises: ReturnType<typeof promiseIntrinsics>;
+  private readonly fromHost: ReturnType<typeof hostPromises>;
   private promiseCatchIntrinsic: Function;
   private promiseCatch: Function;
   private atomicsNamespace: object;
@@ -673,6 +674,7 @@ export class Runtime extends PageHost<ZxProgram> {
       this.errors.get("TypeError") as TypeErrorConstructor,
       this.checkTrap
     );
+    this.fromHost = hostPromises(this.promises.ZxPromise);
     this.promiseCatchIntrinsic = this.promises.ZxPromise.prototype.catch;
     this.atomicsNamespace = createAtomicsNamespace(this.promises.ZxPromise);
     this.resourcesAPI = resourceIntrinsics(
@@ -834,19 +836,18 @@ export class Runtime extends PageHost<ZxProgram> {
     return new Runtime(decode(bytes), host);
   }
 
-  // Host code creates arrays on the shared host prototype. Move them onto the
-  // realm's own chain so Array.prototype identity stays consistent.
-  normalizeArray(value: unknown) {
-    // Proxy results must be returned untouched. Even IsArray can throw for
-    // a revoked proxy and GetPrototypeOf would call a user trap.
+  // Host arrays and promises must expose this realm's prototypes. Leave
+  // proxies alone, including revoked proxies and observable prototype traps.
+  normalizeResult(value: unknown) {
+    const object = typeof value === "object" && value !== null && !delegates.has(value);
     if (
-      typeof value === "object" &&
-      value !== null &&
-      !delegates.has(value) &&
+      object &&
       Array.isArray(value) &&
       Object.getPrototypeOf(value) === Array.prototype
     ) {
       Object.setPrototypeOf(value, this.arrayPrototype);
+    } else if (object && this.documentLookup && !objectStates.get(value)?.made) {
+      return this.fromHost(value);
     }
     return value;
   }
@@ -1482,7 +1483,7 @@ export class Runtime extends PageHost<ZxProgram> {
         case VALUE_BUILTIN.PATTERN_COMPILE:
           return compilePattern(args);
         case VALUE_BUILTIN.PATTERN_MATCH:
-          return matchPattern(args, (items) => this.normalizeArray(items));
+          return matchPattern(args, (items) => this.normalizeResult(items));
         case VALUE_BUILTIN.BIND:
           if (
             args.length !== 3 ||
@@ -1495,7 +1496,7 @@ export class Runtime extends PageHost<ZxProgram> {
         case VALUE_BUILTIN.METHOD_DEFINE:
           return this.methods.define(args);
         case VALUE_BUILTIN.METHODS:
-          return this.normalizeArray(
+          return this.normalizeResult(
             this.methods.of(args[0], args.length === 1 && this.ownParent(args[0]))
           );
         case VALUE_BUILTIN.LOCALE:
@@ -1989,10 +1990,7 @@ export class Runtime extends PageHost<ZxProgram> {
         }
         case 192:
           this.moduleNamespaces ??= new ModuleNamespaces(this);
-          return fromHost(
-            this.moduleNamespaces.load(args[0], args[1], args[2]),
-            ZxPromise
-          );
+          return this.fromHost(this.moduleNamespaces.load(args[0], args[1], args[2]));
         case 191:
           if (!this.createRealm) {
             throw Error("this host does not provide JavaScript realms");
@@ -2492,7 +2490,7 @@ export class Runtime extends PageHost<ZxProgram> {
       if (!input.ok) {
         throw input.value;
       }
-      return this.normalizeArray(input.value);
+      return this.normalizeResult(input.value);
     }
     let next = this.step(pause.frame, input);
     while (!next.done) {
@@ -2944,7 +2942,7 @@ export class Runtime extends PageHost<ZxProgram> {
             const value = this.guarded(a[2], read(a[3]), operands(read, a, 4));
             write(
               a[1],
-              this.normalizeArray(
+              this.normalizeResult(
                 this.hostPaused(value) ? yield* this.resumeHost(value) : value
               )
             );
@@ -2974,7 +2972,7 @@ export class Runtime extends PageHost<ZxProgram> {
             if (this.onSignal && callee.builtin === 1) {
               this.onSignal(fn, result);
             }
-            write(a[1], this.normalizeArray(result));
+            write(a[1], this.normalizeResult(result));
             break;
           }
           case OP.CLOSURE:
@@ -3013,7 +3011,7 @@ export class Runtime extends PageHost<ZxProgram> {
             );
             write(
               a[1],
-              this.normalizeArray(
+              this.normalizeResult(
                 this.hostPaused(value) ? yield* this.resumeHost(value) : value
               )
             );
@@ -3070,7 +3068,11 @@ export class Runtime extends PageHost<ZxProgram> {
           case OP.THROW:
             throw read(a[1]);
           case OP.AWAIT: {
-            const value = fromHost(read(a[2]), this.promises.ZxPromise);
+            const input = read(a[2]);
+            const value =
+              typeof input === "object" && input !== null && !delegates.has(input)
+                ? this.fromHost(input)
+                : input;
             const isPromise = isZxPromise(value);
             let awaited: ZxPromise;
             if (!suspend && !isPromise) {
@@ -3296,7 +3298,7 @@ function unary(vm, kind, value, other?: number, ...rest) {
   }
   if (typeof value !== "number") {
     if (other !== undefined) {
-      return vm.normalizeArray(vm.direct(other)(value, ...rest));
+      return vm.normalizeResult(vm.direct(other)(value, ...rest));
     }
     if (typeof value !== "bigint" || kind === 2) {
       wrongOperand(kind === 1 ? 1 : kind === 2 ? 0 : 14, value);
@@ -3316,7 +3318,7 @@ function arith(vm, op, a, b, other?: number, ...rest) {
     const text = type === "string" && typeof b === "string";
     if (!text || (op && !(op >= 8 && op <= 11))) {
       if (other !== undefined) {
-        return vm.normalizeArray(vm.direct(other)(a, b, ...rest));
+        return vm.normalizeResult(vm.direct(other)(a, b, ...rest));
       }
       if (type !== "bigint" || typeof b !== "bigint" || op === 17) {
         wrongOperand(op, type === "number" ? b : a);

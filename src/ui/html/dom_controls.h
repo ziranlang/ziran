@@ -518,9 +518,15 @@ static int valid_email(const char *s, size_t length) {
   return label && s[length - 1] != '-';
 }
 
-static ZxValue validity(ZxRuntime *r, Node *node, int object) {
+static ZxValue live_validity(ZxRuntime *, Node *);
+static void focus_node(ZxRuntime *, Node *, int);
+static int focusable(Node *);
+
+/* A control keeps one ValidityState. Read each flag from the current input or
+ * the most recent setValidity dictionary, including through a retained reference. */
+static ZxValue validity_flag(ZxRuntime *r, Node *node, const char *name) {
   if (node->custom_validity.type == ZX_OBJECT) {
-    return object ? node->custom_validity : field(r, node->custom_validity, "valid");
+    return field(r, node->custom_validity, name);
   }
   int missing = 0, mismatch = 0, under = 0, over = 0, step = 0, pattern_mismatch = 0;
   int custom = node->custom_error.type == ZX_STRING && node->custom_error.heap->length;
@@ -582,27 +588,32 @@ static ZxValue validity(ZxRuntime *r, Node *node, int object) {
   }
   int valid =
       !(missing || under || over || mismatch || custom || step || pattern_mismatch);
-  if (!object) {
+  if (!strcmp(name, "valid")) {
     return zx_boolean(valid);
   }
-  ZxValue keys[] = {zx_utf8(r, "valid"),         zx_utf8(r, "valueMissing"),
-                    zx_utf8(r, "typeMismatch"),  zx_utf8(r, "rangeUnderflow"),
-                    zx_utf8(r, "rangeOverflow"), zx_utf8(r, "stepMismatch"),
-                    zx_utf8(r, "customError"),   zx_utf8(r, "patternMismatch")};
-  ZxValue values[] = {zx_boolean(valid),    zx_boolean(missing),
-                      zx_boolean(mismatch), zx_boolean(under),
-                      zx_boolean(over),     zx_boolean(step),
-                      zx_boolean(custom),   zx_boolean(pattern_mismatch)};
-  return zx_object(r, keys, values, sizeof values / sizeof *values);
+  return zx_boolean(!strcmp(name, "valueMissing")      ? missing
+                    : !strcmp(name, "typeMismatch")    ? mismatch
+                    : !strcmp(name, "rangeUnderflow")  ? under
+                    : !strcmp(name, "rangeOverflow")   ? over
+                    : !strcmp(name, "stepMismatch")    ? step
+                    : !strcmp(name, "customError")     ? custom
+                    : !strcmp(name, "patternMismatch") ? pattern_mismatch
+                                                       : 0);
+}
+
+static ZxValue validity(ZxRuntime *r, Node *node, int object) {
+  return object ? live_validity(r, node) : validity_flag(r, node, "valid");
 }
 
 static int fire_event(ZxRuntime *, Node *, const char *, int, int);
+
+enum { FORM_CHECK, FORM_RESET, FORM_SET_ERROR, FORM_REPORT };
 
 static ZxValue form_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
   Node *node = unwrap(fn.heap->items[0]);
   int op = (int)fn.heap->items[1].number;
-  if (op == 2) {
+  if (op == FORM_SET_ERROR) {
     if (!count) {
       zx_error("setCustomValidity requires a message");
     }
@@ -610,16 +621,18 @@ static ZxValue form_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return zx_void();
   }
   if (element_in(node, "form")) {
-    if (op == 1 && (node->resetting || !fire_event(r, node, "onreset", 1, 1))) {
+    if (op == FORM_RESET &&
+        (node->resetting || !fire_event(r, node, "onreset", 1, 1))) {
       return zx_void();
     }
     ZxValue controls = collect(r, node, FORM_ELEMENTS, NULL);
     ZxRoots roots = {r->roots, &controls, 1};
     r->roots = &roots;
     int valid = 1;
+    Node *report = NULL;
     for (size_t i = 0; i < controls.heap->length; i++) {
       Node *item = unwrap(controls.heap->items[i]);
-      if (op == 1) {
+      if (op == FORM_RESET) {
         item->value = zx_void();
         item->checked = zx_void();
         if (element_in(item, "select")) {
@@ -638,15 +651,21 @@ static ZxValue form_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
         }
       } else if (will_validate(item) && !zx_truth(validity(r, item, 0))) {
         valid = 0;
-        fire_event(r, item, "oninvalid", 0, 1);
+        if (fire_event(r, item, "oninvalid", 0, 1) && op == FORM_REPORT && !report &&
+            focusable(item)) {
+          report = item;
+        }
       }
     }
+    if (report) {
+      focus_node(r, report, 1);
+    }
     r->roots = roots.parent;
-    return op == 1 ? zx_void() : zx_boolean(valid);
+    return op == FORM_RESET ? zx_void() : zx_boolean(valid);
   }
   int valid = !will_validate(node) || zx_truth(validity(r, node, 0));
-  if (!valid) {
-    fire_event(r, node, "oninvalid", 0, 1);
+  if (!valid && fire_event(r, node, "oninvalid", 0, 1) && op == FORM_REPORT) {
+    focus_node(r, node, 1);
   }
   return zx_boolean(valid);
 }
@@ -759,9 +778,13 @@ static ZxValue read_control(ZxRuntime *r, Node *node, const char *name) {
   }
   int form = element_in(node, "form");
   if (form || listed(node)) {
-    if ((!strcmp(name, "reset") && form) || !strcmp(name, "checkValidity") ||
+    if ((!strcmp(name, "reset") && form) ||
+        token_in("checkValidity reportValidity", name) ||
         (!strcmp(name, "setCustomValidity") && !form)) {
-      int op = !strcmp(name, "reset") ? 1 : !strcmp(name, "setCustomValidity") ? 2 : 0;
+      int op = !strcmp(name, "reset")               ? FORM_RESET
+               : !strcmp(name, "setCustomValidity") ? FORM_SET_ERROR
+               : !strcmp(name, "reportValidity")    ? FORM_REPORT
+                                                    : FORM_CHECK;
       ZxValue captures[] = {node->self, zx_number(op)};
       return zx_native_closure(r, form_action, captures, 2);
     }

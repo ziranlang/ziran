@@ -429,7 +429,43 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-decimal.json
 ```
 
-For subsequent programs, include all ten previous supplements in order.
+## XML-RPC batches and shared packages
+
+[This supplement](python-multicall.json) adds two programs at SDK `1e22e4f6faa1`.
+The two programs exercise queued and repeated XML-RPC calls, individual faults,
+malformed results and access to the shared HTTP and URL packages. They run
+locally without an HTTP connection.
+
+All 16 timed launches matched both CPython 3.13.5 output streams. Each
+median includes process startup and uses four samples on Linux.
+
+| Program | CPython median (ms) | ZX interpreter median (ms) |
+|---|---:|---:|
+| `rpc_multicall.py` | 21.651 | 61.346 |
+| `rpc_packages.py` | 21.550 | 43.540 |
+
+The median of the paired ZX to CPython ratios was 2.427.
+The twelve reports cover 1,000 distinct programs in 8,000 timed launches
+across multiple builds. The SHA-256 of `python-multicall.json` is
+`d7814127071dc4c01fb8c8f948b1ae0fe49a672eb25f8939a479c8896a7104b5`.
+
+Reproduce this supplement with the 1,000 programs at the measured revision.
+
+```sh
+taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-multicall.json" \
+  --additional tests/benchmarks/coverage/python-additional.json \
+  tests/benchmarks/coverage/python-typing-io.json \
+  tests/benchmarks/coverage/python-library.json \
+  tests/benchmarks/coverage/python-limits-sendfile.json \
+  tests/benchmarks/coverage/python-env-unix.json \
+  tests/benchmarks/coverage/python-url.json \
+  tests/benchmarks/coverage/python-filename.json \
+  tests/benchmarks/coverage/python-imports.json \
+  tests/benchmarks/coverage/python-decimal.json \
+  tests/benchmarks/coverage/python-protocols.json
+```
+
+For subsequent programs, include all eleven previous supplements in order.
 
 ```sh
 taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-next.json" \
@@ -442,5 +478,6 @@ taskset -c 31 node tests/benchmarks/coverage/python-programs.ts "$TMPDIR/python-
   tests/benchmarks/coverage/python-filename.json \
   tests/benchmarks/coverage/python-imports.json \
   tests/benchmarks/coverage/python-decimal.json \
-  tests/benchmarks/coverage/python-protocols.json
+  tests/benchmarks/coverage/python-protocols.json \
+  tests/benchmarks/coverage/python-multicall.json
 ```

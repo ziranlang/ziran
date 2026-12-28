@@ -63,6 +63,46 @@ class LinuxHost(unittest.TestCase):
         self.assertEqual(query('host.scheduler', invalid + missing),
                          [[errno.EINVAL]] * len(invalid) + [[errno.ESRCH]] * len(missing))
 
+    def test_monotonic_wait_durations(self):
+        invalid = [[6, 1, -1, 0], [6, 1, 0, 1e9], [7, 1, 1, -1], [7, 1, 2**63, 0]]
+        self.assertEqual(query('time.clock', invalid), [[errno.EINVAL]] * len(invalid))
+        self.assertEqual(query('time.clock', [[6, 1, 0, 1], [7, 1, 0, 1]]), [[0, 0, 0]] * 2)
+
+    def test_timer_deadlines_and_handle_lifetime(self):
+        script = '''
+            import {nodeNative} from './src/platform/posix/node-host.ts';
+            import assert from 'node:assert/strict';
+            import {constants} from 'node:os';
+            const timer = nodeNative('host.clockTimer');
+            const [err, id] = timer(0, 1);
+            assert.equal(err, 0);
+            const zero = [0, 0, 0, 0, 0];
+            assert.deepEqual(timer(3, id), zero);
+            assert.deepEqual(timer(4, id, 0, 0, 1000000, 0, 0), zero);
+            Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+            assert.deepEqual(timer(3, id), zero);
+            // An expired periodic deadline rolls forward by whole intervals.
+            assert.deepEqual(timer(4, id, 1, 0, 1, 0, 20000000), zero);
+            const [status, sec, ns, interval, sub] = timer(3, id);
+            assert.deepEqual([status, sec, interval, sub], [0, 0, 0, 20000000]);
+            assert.ok(ns > 0 && ns <= 20000000);
+            assert.deepEqual(timer(2, id), [0, 0]);
+            // Invalid replacements must leave the active deadline unchanged.
+            for (const args of [[0, -1, 0, 0, 0], [0, 0, 1e9, 0, 0],
+                                [0, 0, 1, 0, -1], [2**31, 0, 1, 0, 0]]) {
+                assert.deepEqual(timer(4, id, ...args), [constants.errno.EINVAL]);
+                assert.deepEqual(timer(3, id).slice(3), [0, 20000000]);
+            }
+            assert.deepEqual(timer(4, id, 0, 0, 0, 0, 0).slice(3), [0, 20000000]);
+            assert.deepEqual(timer(3, id), zero);
+            assert.deepEqual(timer(1, id), [0]);
+            for (const op of [1, 2, 3, 4]) {
+                assert.deepEqual(timer(op, id), [constants.errno.EINVAL]);
+                assert.deepEqual(timer(op, {}), [constants.errno.EINVAL]);
+            }
+        '''
+        subprocess.run(['node', '--input-type=module', '-e', script], cwd=ROOT, timeout=30, check=True)
+
     def test_volume_pages(self):
         (result,) = query('host.machine', [[4, 0]])
         self.assertEqual(result[:3], [0, os.sysconf('SC_PAGE_SIZE'), os.sysconf('SC_PHYS_PAGES')])

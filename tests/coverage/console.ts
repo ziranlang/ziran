@@ -1,3 +1,4 @@
+import { deepStrictEqual } from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -133,7 +134,6 @@ if (
   process.argv.includes("--backends")
 ) {
   const { buildSync } = await import("esbuild");
-  const { deepStrictEqual } = await import("node:assert/strict");
   const base = path.join(root, "build/console-backend");
   const image = base + ".zx";
   const native = base + ".native";
@@ -197,13 +197,22 @@ if (
       // string has no substitutions, even with percent directives or NUL.
       for (const [snippet, methods] of [
         ['console.log("Hello World");', []],
-        ['globalThis.console["log"]("%s %% \\0 😀"); console.info("i"); console.debug("d");', []],
-        ['console.log({ answer: 42 });', ["log"]],
-        ['console.info(1); console.debug(-0);', ["debug", "info"]],
-        ['const c = console; c.log("alias"); c.warn("warn");', ["debug", "error", "info", "log", "warn"]],
+        [
+          'globalThis.console["log"]("%s %% \\0 😀"); console.info("i"); console.debug("d");',
+          []
+        ],
+        ["console.log({ answer: 42 });", ["log"]],
+        ["console.info(1); console.debug(-0);", ["debug", "info"]],
+        [
+          'const c = console; c.log("alias"); c.warn("warn");',
+          ["debug", "error", "info", "log", "warn"]
+        ],
         ['console["warn"]("warning");', ["warn"]],
         ['const report = console.error; report("failure");', ["error"]],
-        ['const saved = console.log; console.log = () => saved("changed"); console.log("original");', ["log"]]
+        [
+          'const saved = console.log; console.log = () => saved("changed"); console.log("original");',
+          ["log"]
+        ]
       ] as const) {
         fs.writeFileSync(file, snippet);
         run("build/ziran-compile", "build", file, "-o", image);
@@ -215,9 +224,19 @@ if (
         if (!methods.length) {
           const bytes = fs.statSync(image).size;
           if (linked.ids.length !== 1 || bytes >= 1024) {
-            throw Error(`${language} literal console linked ${linked.ids} in ${bytes} bytes`);
+            throw Error(
+              `${language} literal console linked ${linked.ids} in ${bytes} bytes`
+            );
           }
-          run("build/ziran-compile", "build", image, "--target", "native", "-o", native);
+          run(
+            "build/ziran-compile",
+            "build",
+            image,
+            "--target",
+            "native",
+            "-o",
+            native
+          );
           deepStrictEqual(run(native), output);
           console.log(language, snippet, bytes, "bytes");
         }

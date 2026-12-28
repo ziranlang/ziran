@@ -21,6 +21,12 @@ REFERENCES = {'extractor': extractor, 'datasource': datasource, 'g711': g711}
 # diagnose advance, or dequeue another buffer to inspect a codec status.
 WAVE = r'''
 #include <media/NdkMediaExtractor.h>
+static media_status_t trace_selectTrack(AMediaExtractor *e, size_t index) {
+    printf("select %d\n", (int)index);
+    media_status_t status = AMediaExtractor_selectTrack(e, index);
+    printf("selected %d\n", (int)status);
+    return status;
+}
 static media_status_t trace_delete(AMediaExtractor *e) {
     printf("deleting extractor\n");
     media_status_t status = AMediaExtractor_delete(e);
@@ -43,6 +49,7 @@ static int64_t trace_getSampleTime(AMediaExtractor *e) {
     return us;
 }
 static ssize_t trace_readSampleData(AMediaExtractor *e, uint8_t *p, size_t capacity) {
+    printf("reading sample\n");
     ssize_t n = AMediaExtractor_readSampleData(e, p, capacity);
     printf("read capacity %d returned %d", (int)capacity, (int)n);
     if (n > 0 && (size_t)n <= capacity) {
@@ -50,6 +57,29 @@ static ssize_t trace_readSampleData(AMediaExtractor *e, uint8_t *p, size_t capac
     }
     printf("\n");
     return n;
+}
+'''
+
+DESCRIPTOR = r'''
+static media_status_t trace_setDataSourceFd(AMediaExtractor *e, int fd, off64_t start, off64_t size) {
+    printf("bind offset %lld size %lld\n", (long long)start, (long long)size);
+    media_status_t status = AMediaExtractor_setDataSourceFd(e, fd, start, size);
+    printf("bound %d\n", (int)status);
+    return status;
+}
+static ssize_t trace_getSampleSize(AMediaExtractor *e) {
+    printf("query sample size\n");
+    ssize_t size = AMediaExtractor_getSampleSize(e);
+    printf("sample size %d\n", (int)size);
+    return size;
+}
+'''
+
+CALLBACK = r'''
+static ssize_t supply(void *opaque, off64_t offset, void *buffer, size_t n) {
+    ssize_t result = trace_supply(opaque, offset, buffer, n);
+    printf("callback offset %lld requested %d returned %d\n", (long long)offset, (int)n, (int)result);
+    return result;
 }
 '''
 
@@ -90,6 +120,26 @@ static ssize_t trace_dequeueOutputBuffer(AMediaCodec *c, AMediaCodecBufferInfo *
 '''
 
 
+def instrument(declarations, old, new):
+    if declarations.count(old) != 1:
+        raise ValueError(f'Expected one diagnostic site: {old}')
+    return declarations.replace(old, new)
+
+
+def trace_pcm(declarations):
+    # Use the verifier's own pointer and index. The buffer belongs to the
+    # client only until release, and a second lookup could mask a failure.
+    declarations = instrument(declarations, 'if (!out) return 0;',
+                              r'if (!out) { printf("missing PCM buffer\n"); return 0; }')
+    mismatch = 'if (out[j] != pcm[(j + 2 * seed) % 512])'
+    return instrument(declarations, mismatch + ' return 0;', mismatch + r''' {
+        printf("PCM seed %d byte %d expected %d got %d\n", seed, j,
+               (int)pcm[(j + 2 * seed) % 512], (int)out[j]);
+        return 0;
+    }
+    printf("PCM seed %d matched 512 bytes\n", seed);''')
+
+
 def cases(ref):
     for name, group in ref.probe.groups().items():
         for label, body in group.items():
@@ -106,11 +156,20 @@ def program(ref, device=False):
         code.append('#include <unistd.h>')
     if ref is g711:
         code.append(CODEC)
+        declarations = trace_pcm(declarations)
         prefix = 'AMediaCodec_'
         methods = ('flush', 'dequeueInputBuffer', 'queueInputBuffer', 'dequeueOutputBuffer', 'releaseOutputBuffer')
     else:
         code.append(WAVE)
-        prefix, methods = 'AMediaExtractor_', ('advance', 'seekTo', 'getSampleTime', 'readSampleData', 'delete')
+        prefix = 'AMediaExtractor_'
+        methods = ('advance', 'seekTo', 'getSampleTime', 'readSampleData', 'delete', 'selectTrack')
+        if ref is extractor:
+            code.append(DESCRIPTOR)
+            methods += ('setDataSourceFd', 'getSampleSize')
+        else:
+            declarations = instrument(declarations, 'static ssize_t supply(', 'static ssize_t trace_supply(')
+            after = 'static ssize_t unavailable('
+            declarations = instrument(declarations, after, CALLBACK + after)
     lines = [declarations, 'int main(void) {']
     if device:
         lines.append('    setbuf(stdout, NULL); alarm(20);')

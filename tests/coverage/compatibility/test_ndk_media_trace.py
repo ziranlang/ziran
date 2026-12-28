@@ -10,6 +10,34 @@ import ndk_media_trace as trace
 
 
 class MediaTrace(unittest.TestCase):
+    def test_stage_markers_do_not_repeat_reads(self):
+        wave = trace.program(trace.extractor)
+        for name, before, after in [('setDataSourceFd', 'bind offset', 'bound %d'),
+                                    ('selectTrack', 'select %d', 'selected %d'),
+                                    ('getSampleSize', 'query sample size', 'sample size %d'),
+                                    ('readSampleData', 'reading sample', 'read capacity')]:
+            call = 'AMediaExtractor_' + name + '('
+            with self.subTest(name=name):
+                self.assertEqual(wave.count(call), 1)
+                self.assertLess(wave.index(before), wave.index(call))
+                self.assertLess(wave.index(call), wave.index(after))
+                self.assertEqual(wave.count('trace_' + name + '('), 1 + trace.extractor.probe.program().count(call))
+        callback = trace.program(trace.datasource)
+        self.assertEqual(callback.count('trace_supply(opaque, offset, buffer, n)'), 1)
+        self.assertIn('callback offset %lld requested %d returned %d', callback)
+        self.assertNotIn('AMediaExtractor_getSampleSize(', callback)
+
+    def test_pcm_diagnostics_use_the_original_output_and_fail_closed_on_drift(self):
+        codec = trace.program(trace.g711)
+        self.assertEqual(codec.count('AMediaCodec_getOutputBuffer('), 1)
+        self.assertIn('missing PCM buffer', codec)
+        self.assertIn('PCM seed %d byte %d expected %d got %d', codec)
+        self.assertIn('PCM seed %d matched 512 bytes', codec)
+        original = trace.g711.probe.program()
+        for changed in (original.replace('2 * seed', 'seed * 2'), original * 2):
+            with self.assertRaisesRegex(ValueError, 'diagnostic site'):
+                trace.trace_pcm(changed)
+
     def test_all_cases_in_original_order_without_changing_probe(self):
         for ref, count in ((trace.extractor, 32), (trace.datasource, 17), (trace.g711, 44)):
             original = ref.device_program()

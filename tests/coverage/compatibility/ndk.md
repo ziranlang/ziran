@@ -1742,17 +1742,22 @@ for a case-by-case trace on ZX. Use `datasource` or `g711` for the callback
 and decoder programs. Each command checks the ARMv7 link first. Add `--moto`
 only during a reserved phone window to run that trace once on Android instead.
 The phone flushes each message immediately and limits the program to 20 seconds.
-A missing end marker identifies the interrupted case. The decoder executes
-both streams in the first two cases and reports their saved results in later
-cases, so inspect the first failed operation before interpreting later zeros.
+A missing end marker identifies the interrupted case. The descriptor trace
+shows entry and return for source binding, track selection, size queries and
+packet reads. The callback trace shows the offset, request size and actual
+byte count for each read. The decoder executes both streams in the first two
+cases and reports their saved results in later cases. Its trace distinguishes
+a missing buffer from a PCM mismatch and identifies the first differing byte.
 Traces include extra output, are untimed and cannot serve as coverage receipts.
 
 ## Android WAV extraction
 
-The complete file descriptor probe exceeded 30 seconds on the API 28 Moto.
-A separate diagnostic opened the WAV slice and read its first packet. The
-callback probe failed five of 17 checks involving callback selection, source
-lifetime, packet boundaries and replay. Neither probe contributes coverage.
+The API 28 Moto passed the first 17 descriptor checks, failed the 24-bit
+stereo check before the packet read and timed out during the 32-bit check.
+Five of 17 callback checks failed. The first packet matched, but three reads
+of the last 142 bytes returned −1, the second timestamp was missing and a
+seek to the last 910 bytes returned `AMEDIA_ERROR_END_OF_STREAM`. Neither
+probe contributes coverage.
 
 `python3 -B tests/coverage/compatibility/ndk_extractor_reference.py` checks
 calls and imports for 14 ARMv7 `libmediandk.so` exports. The 32 checks use a
@@ -1781,9 +1786,11 @@ paths use the same WAV parser and retain one packet until advance or seek.
 
 ## Android G.711 decoding
 
-The Moto failed ten of 44 checks across both encodings. The differences
-involved reopening the component by name, output metadata, buffer recycling,
-flushing and reconfiguration. All 18 exports remain unverified by this probe.
+The Moto failed ten of 44 checks across both encodings. After flushing,
+each decoder returned 512 bytes with the expected timestamp of 500 µs.
+The verifier then stopped before release. The checks for recycling, end of
+stream, restart and reopening by name depend on this step and did not run.
+All 18 exports remain unverified by this probe.
 
 `python3 -B tests/coverage/compatibility/ndk_g711_reference.py` checks ARMv7
 linkage. The `g711` system program uses the synchronous API 28 byte-buffer

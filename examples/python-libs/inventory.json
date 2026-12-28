@@ -392,6 +392,13 @@
     "limit": null
   },
   {
+    "module": "_zoneinfo",
+    "source": "python-datetime/zoneinfo.c",
+    "package": "ziran/python-datetime",
+    "entry": "zoneinfo",
+    "limit": null
+  },
+  {
     "module": "struct",
     "source": "python-struct/struct.c",
     "package": "ziran/python-struct",

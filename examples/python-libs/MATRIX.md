@@ -97,8 +97,9 @@ P = asserted behavior passed; C = limited checks only; F = failed.
 | `dateutil.rrule` | [python-datetime/datetime.c](../../modules/python-datetime/datetime.c) | P | P | P | P | P | P |
 | `dateutil.zoneinfo` | [python-datetime/datetime.c](../../modules/python-datetime/datetime.c) | P | P | P | P | P | P |
 | `os` | [python/os.c](../../modules/python/os.c) | P | P | P | P | P | P |
+| `_zoneinfo` | [python-datetime/zoneinfo.c](../../modules/python-datetime/zoneinfo.c) | P | P | P | P | P | P |
 
-The six complete entry points: python passed (91 entries), ts passed (91 entries), js passed (91 entries), lua passed (91 entries), c99 passed (91 entries), java passed (91 entries).
+The six complete entry points: python passed (92 entries), ts passed (92 entries), js passed (92 entries), lua passed (92 entries), c99 passed (92 entries), java passed (92 entries).
 
 The Tk examples verify No and Cancel responses from real dialogs on a private display.
 

@@ -211,4 +211,6 @@ command-line order and report median elapsed milliseconds including launch.
 Every run must match native C output. Omit `--build` to reuse those images
 when testing an installation. The `reduction_edges` case checks unsigned
 wraparound, batch boundaries, varying divisors and rounding-sensitive sums.
+It also varies which branch runs on the last iteration, skips selected
+updates and checks masks and accumulators that depend on earlier results.
 The six longer cases measure individual workloads, not overall app latency.

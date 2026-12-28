@@ -301,12 +301,22 @@ static inline void zx_prepare_play_services(ZxRuntime *runtime, void *platform) 
 #endif
 EOF
 fi
-# Only images that select the barcode service need ZXing in their class path and dex.
+# Only images that select a barcode or camera service need ZXing in their class path and dex.
 ZXING_JAR=
 export ZXING_JAR
-if grep -q '/barcode/java/Barcode.java$' "$BUILD/services.java"; then
+if grep -Eq '/(barcode/java/Barcode|camera-preview/java/CameraService)\.java$' "$BUILD/services.java"; then
     ZXING_JAR=$(sh android/zxing.sh "$PROJECT_CACHE/dependencies")
     echo android/optional/zxing/com/ziran/app/ZxBarcode.java >>"$BUILD/services.java"
+fi
+# Gradle resolves library archives with their manifests, resources and native code.
+USES_MAVEN=0
+if [ -s "$BUILD/services.maven" ]; then
+    USES_MAVEN=1
+    if [ "$EDITION" = fdroid ] || [ "$COMPRESSION" = maximum ]; then
+        echo 'Maven libraries need the standard or gplay edition with standard compression:' >&2
+        cat "$BUILD/services.maven" >&2
+        exit 1
+    fi
 fi
 # Services and Host's native descriptor both name the registry. Link it once.
 awk '!seen[$0]++' "$BUILD/services.sources" >"$BUILD/services.unique"
@@ -445,8 +455,11 @@ if [ "$NEEDS_SQLITE" = 1 ]; then
     fi
     SQLITE_SOURCE=$SQLITE/sqlite3.c
 fi
+# Gradle's manifest merger still needs permission removal markers.
+MERGER=$EDITION
+if [ "$USES_MAVEN" = 1 ]; then MERGER=gplay; fi
 if [ -n "${ZIRAN_ANDROID_NAMESPACE:-}" ] || [ "$MIN_SDK" -gt 21 ] || [ -s "$BUILD/services.permissions" ] || [ -s "$BUILD/services.providers" ] || [ -s "$BUILD/services.receivers" ] || grep -q 'schemas.android.com/tools' "$MANIFEST"; then
-    python3 android/permissions.py "$MANIFEST" "$BUILD/services.permissions" "$BUILD/AndroidManifest.xml" "$EDITION" "$MIN_SDK" "$BUILD/services.providers" "${ZIRAN_ANDROID_PACKAGE:-}" "$BUILD/services.receivers" "${ZIRAN_ANDROID_NAMESPACE:-}"
+    python3 android/permissions.py "$MANIFEST" "$BUILD/services.permissions" "$BUILD/AndroidManifest.xml" "$MERGER" "$MIN_SDK" "$BUILD/services.providers" "${ZIRAN_ANDROID_PACKAGE:-}" "$BUILD/services.receivers" "${ZIRAN_ANDROID_NAMESPACE:-}"
     MANIFEST=$BUILD/AndroidManifest.xml
 fi
 
@@ -893,7 +906,7 @@ for abi in $ABIS; do
     mkdir -p "$BUILD/apk/lib/$abi"
     cp "$BUILD/libs/$abi/"*.so "$BUILD/apk/lib/$abi/"
 done
-if [ "$EDITION" = gplay ]; then
+if [ "$EDITION" = gplay ] || [ "$USES_MAVEN" = 1 ]; then
     package=$(sh android/gplay.sh "$BUILD" "$SDK" "$MANIFEST" "$RES" \
         "$TARGET_SDK" "$VERSION_CODE" "$VERSION_NAME" "$SIGNING" "$OUTPUT" "${ZIRAN_ANDROID_PACKAGE:-}" "$BUNDLE" "$MIN_SDK")
     echo "built $OUTPUT"

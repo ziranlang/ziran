@@ -35,6 +35,11 @@ Gradle 8.13. Set `ZIRAN_ANDROID_GRADLE` to the Gradle executable if needed.
 For an unsigned Play bundle, use build mode with `ZIRAN_ANDROID_SIGNING=unsigned`
 and set `ZIRAN_ANDROID_BUNDLE` to the output `.aab` path.
 
+A host service can list exact Maven libraries in its `service.json` as
+`"android": {"maven": ["group:artifact:version"]}`. When the image uses such a
+service, Gradle 8.13 packages the app with those libraries, their manifests,
+resources and native code. The F-Droid edition and maximum compression refuse them.
+
 An optional `ZIRAN_ANDROID_RECEIPT` names a JSON file relative to the staged
 assets directory. The builder adds the linked `app.zx` file name, byte count
 and SHA-256 under `runtime` and preserves the other receipt fields.

@@ -70,6 +70,6 @@ export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
 "$gradle" -p "$project" --no-daemon --max-workers=2 "$task" \
     -Pandroid.useAndroidX=true "-PappId=$package" "-PsourceNamespace=${ZIRAN_ANDROID_NAMESPACE:-$package}" \
     "-PminSdkVersion=$minimum" "-PtargetSdkVersion=$target" "-PappVersionCode=$version_code" \
-    "-PappVersionName=$version_name" >&2
+    "-PappVersionName=$version_name" "-Pedition=${ZIRAN_ANDROID_EDITION:-standard}" >&2
 cp "$project/build/outputs/$artifact" "$output"
 printf '%s\n' "$package"

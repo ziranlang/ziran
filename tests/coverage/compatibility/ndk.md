@@ -74,8 +74,10 @@ through the reader's window and checks queue order, the two image limit, slot
 reuse, latest frame selection, plane layout, the hardware buffer shape and
 image invalidation when the reader closes. It requires calls and imports for
 26 exports from `libmediandk.so` and `libnativewindow.so`. It awards no
-coverage. The guest headers do not implement the image queue yet, and physical
-execution and timing remain pending.
+coverage. The C99 guest headers keep the queue inside the image for CPU RGBA8888
+frames. Other formats and GPU only usage are refused, and a full queue fails the
+producer's lock instead of waiting. Physical execution and timing remain
+pending.
 
 Both commands check the default exports in each API 28 link stub and the
 versioned imports in the executable. With the physical Moto reserved for

@@ -1037,6 +1037,10 @@ static void release_pointer(int x, int y, int cancelled, int published) {
   }
   if (cancelled || (zx_ui.pointer_type && !strcmp(zx_ui.pointer_type, "touch"))) {
     zx_ui.pointer.valid = 0;
+  } else if (zx_ui.pointer_type && !strcmp(zx_ui.pointer_type, "mouse")) {
+    /* A click may replace the pressed node under a stationary mouse. Allow
+     * hover on its replacement as soon as capture ends. */
+    zx_ui.pointer.moved = 1;
   }
   if (zx_ui.backdrop != BACKDROP_IDLE) {
     int dismiss = !cancelled && zx_ui.backdrop == BACKDROP_HELD && modal_outside(x, y);

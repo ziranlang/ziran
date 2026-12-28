@@ -15,7 +15,10 @@ METHODS = [SUBSET + '#toString()Ljava/lang/String;', SUBSET + '#equals(Ljava/lan
 
 
 def fields(data, target):
-    _, owner, table, _ = sdk.parse_class(data, target + '.class')
+    info = {}
+    _, owner, table, _ = sdk.parse_class(data, target + '.class', type_info=info)
+    if info['bases'][:1] != [SUBSET]:
+        raise ValueError('Unexpected Unicode block superclass')
     if owner != target:
         raise ValueError('Unexpected block class')
     return {name.decode() for access, name, desc in table
@@ -62,12 +65,12 @@ def fixtures(directory, classes, patch, platform):
         entry = owner + '.class'
         for data in (platform.read(entry), (origin / entry).read_bytes()):
             methods = {linkage.symbol(owner, name.decode(), desc.decode(), False)
-                       for flags, name, desc in sdk.parse_class(data, entry)[3] if flags & sdk.ACC_PUBLIC}
+                       for flags, name, desc in sdk.parse_class(data, entry)[3] if flags & sdk.ACC_PUBLIC and (owner != SUBSET or flags & 0x0010)}
             if any(key not in methods for key in METHODS if key.startswith(owner + '#')):
                 raise ValueError('Missing Android block method')
     probes['BlockMethods'] = (METHODS, [
-        f'java.lang.Character.Subset a={java}TODHRI;System.out.println(a.toString());',
-        f'java.lang.Character.Subset b={icu}PRIVATE_USE;System.out.println(b.equals({icu}PRIVATE_USE_AREA)'
+        f'System.out.println({java}TODHRI.toString());',
+        f'System.out.println({icu}PRIVATE_USE.equals({icu}PRIVATE_USE_AREA)'
         f' + "/" + {icu}CYRILLIC_SUPPLEMENT.equals({icu}CYRILLIC_SUPPLEMENTARY));',
         f'System.out.println({icu}INVALID_CODE.getID());'])
     for name, (_, body) in probes.items():
@@ -106,7 +109,11 @@ def build(directory):
     for name, probe in probes.items():
         refs = list(linkage.references((classes / (name + '.class')).read_bytes()))
         if name == 'BlockMethods':
-            if not set(METHODS) <= {linkage.symbol(*ref) for ref in refs}:
+            # javac records the concrete field type. Both classes directly extend
+            # Subset and its two final methods cannot be overridden.
+            calls = {linkage.symbol(*ref) for ref in refs}
+            expected = {METHODS[0].replace(SUBSET, BLOCK), METHODS[1].replace(SUBSET, ICU), METHODS[2]}
+            if not expected <= calls:
                 raise ValueError('Missing direct block method reference')
         elif {linkage.symbol(*ref) for ref in refs if ref[0] in (BLOCK, ICU) and ref[3]} != set(probe['ids']):
             raise ValueError('Block field references differ from SDK probe')

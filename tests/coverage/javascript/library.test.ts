@@ -233,6 +233,20 @@ test("document writing, reflected colors and form submission select Chromium", (
   ]);
 });
 
+test("document state, hit testing, frames and bitmap snapshots select Chromium", () => {
+  checkBrowserSelection([
+    "Document.cookie",
+    "Document.exitFullscreen",
+    "Element.requestFullscreen",
+    "DocumentOrShadowRoot.adoptedStyleSheets",
+    "DocumentOrShadowRoot.elementFromPoint",
+    "DocumentOrShadowRoot.elementsFromPoint",
+    "HTMLFrameElement.contentDocument",
+    "HTMLFrameElement.contentWindow",
+    "WindowOrWorkerGlobalScope.createImageBitmap"
+  ]);
+});
+
 test("window scheduling, message delivery and worker options select Chromium", () => {
   checkBrowserSelection([
     "atob",

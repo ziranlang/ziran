@@ -65,4 +65,64 @@ export function documentStreams(p: Probes) {
     "HTMLFormElement.requestSubmit",
     `const form=document.createElement('form');const button=document.createElement('button');const control=document.createElement('input');control.required=true;form.append(control,button);document.body.appendChild(form);let submits=0;form.addEventListener('submit',e=>{e.preventDefault();submits++;print(e.submitter===button,e.cancelable);});form.requestSubmit(button);print(submits);control.value='ok';form.requestSubmit(button);print(submits);try{form.requestSubmit(control);}catch(e){print((e as Error).name);}`
   );
+  documentHosts(p);
+}
+
+function documentHosts(p: Probes) {
+  const { run } = browserProbes(p);
+  // The detached document has no browsing context and must not persist cookies.
+  run(
+    "Document.cookie",
+    `const d=document.implementation.createHTMLDocument();print(JSON.stringify(d.cookie));d.cookie='test=one';print(JSON.stringify(d.cookie));`
+  );
+  for (const name of ["Document.exitFullscreen", "Element.requestFullscreen"]) {
+    const op =
+      name === "Document.exitFullscreen"
+        ? "document.exitFullscreen()"
+        : "document.createElement('div').requestFullscreen()";
+    run(
+      name,
+      `const p=${op};print(p instanceof Promise);
+      try{await p;print('resolved')}catch(e){print(e instanceof TypeError,(e as Error).name,document.fullscreenElement)}`,
+      true
+    );
+  }
+  run(
+    "DocumentOrShadowRoot.adoptedStyleSheets",
+    `
+    const el=document.createElement('div');document.body.append(el);
+    const root=el.attachShadow({mode:'open'});const sheet=new CSSStyleSheet();sheet.replaceSync('span {color:red}');
+    document.adoptedStyleSheets=[sheet];root.adoptedStyleSheets=[sheet];
+    print(document.adoptedStyleSheets.length,root.adoptedStyleSheets[0]===sheet,root.adoptedStyleSheets!==document.adoptedStyleSheets);
+    document.adoptedStyleSheets=[];print(document.adoptedStyleSheets.length,root.adoptedStyleSheets.length);
+    try{root.adoptedStyleSheets=[{} as CSSStyleSheet]}catch(e){print((e as Error).name)}`
+  );
+  const hit = `const root:DocumentOrShadowRoot=document;const el=document.createElement('div');
+    el.style.cssText='position:fixed;left:0;top:0;width:100px;height:100px;z-index:100';document.body.append(el);`;
+  run(
+    "DocumentOrShadowRoot.elementFromPoint",
+    hit + `print(root.elementFromPoint(5,5)===el,root.elementFromPoint(-1,-1));`
+  );
+  run(
+    "DocumentOrShadowRoot.elementsFromPoint",
+    hit +
+      `print(root.elementsFromPoint(5,5)[0]===el,root.elementsFromPoint(-1,-1).length);`
+  );
+  for (const key of ["contentDocument", "contentWindow"]) {
+    run(
+      "HTMLFrameElement." + key,
+      `const a=document.createElement('frame');print(a.${key});document.body.appendChild(a);
+      print(a.${key}!==null,a.contentWindow?.document===a.contentDocument,a.contentWindow?.frameElement===a);
+      a.remove();print(a.${key});`
+    );
+  }
+  run(
+    "WindowOrWorkerGlobalScope.createImageBitmap",
+    `
+    const w:WindowOrWorkerGlobalScope=window;const pixels=new ImageData(2,1);
+    pixels.data.set([1,2,3,255,4,5,6,255]);const b=await w.createImageBitmap(pixels);pixels.data.fill(0);
+    const c=document.createElement('canvas').getContext('2d')!;c.drawImage(b,0,0);
+    print(b.width,b.height,c.getImageData(0,0,2,1).data.join(','));b.close();print(b.width,b.height);`,
+    true
+  );
 }

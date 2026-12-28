@@ -298,6 +298,11 @@ static void snapshot_test(void) {
   gpu_three_snapshot_destroy(next);
   cache = gpu_three_cache_create(decode);
   GpuThreeFrame *frame = gpu_three_frame(cache, &original);
+  original.dpr = .5f;
+  GpuThreeFrame *scaled = gpu_three_frame(cache, &original);
+  assert(scaled && scaled != frame && gpu_three_frame_scene(scaled)->dpr == .5f);
+  gpu_three_frame_release(scaled);
+  original.dpr = 0;
   int decoded = decodes;
   assert(frame && gpu_three_frame(cache, &original) == frame);
   gpu_three_frame_release(frame);
@@ -3848,6 +3853,30 @@ int main(void) {
   assert(physical[0] == 255 && physical[1] == 0);
   gpu_renderer_forget(renderer);
   gpu_scene_destroy(s);
+  assert(released == retained);
+  /* At 2x display scale an explicit ratio replaces that scale. The displayed
+   * 12x12 quad still covers 24x24 pixels, even with an opaque host handle. */
+  App *scaled = scene_app();
+  scaled->image[1].scene_dpr = .55f;
+  s = gpu_scene_capture(scaled, &capture, error, sizeof error);
+  three_width = 7;
+  assert(s && gpu_renderer_draw(renderer, s, 0, 1) == 1);
+  glReadPixels(223, 222, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, physical);
+  assert(physical[0] == 0 && physical[1] == 255);
+  glReadPixels(224, 222, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, physical);
+  assert(physical[1] == 0);
+  gpu_renderer_forget(renderer);
+  gpu_scene_destroy(s);
+  scaled->image[1].scene_dpr = NAN;
+  assert(!gpu_scene_capture(scaled, &capture, error, sizeof error));
+  scaled->image[1].scene_dpr = -1;
+  assert(!gpu_scene_capture(scaled, &capture, error, sizeof error));
+  scaled->image[1].scene_dpr = 1e12f;
+  s = gpu_scene_capture(scaled, &capture, error, sizeof error);
+  assert(s && gpu_renderer_draw(renderer, s, 0, 1) < 0);
+  gpu_renderer_forget(renderer);
+  gpu_scene_destroy(s);
+  free(scaled);
   assert(released == retained);
   /* Recycled scene storage must get a fresh id so the renderer never skips it. */
   App *first_recycle = calloc(1, sizeof *first_recycle);

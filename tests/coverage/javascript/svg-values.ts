@@ -7,6 +7,7 @@ export function svg(p: Probes) {
   const browser = browserProbes(p);
   svgValues(browser);
   svgLists(browser);
+  svgAttributes(browser);
 }
 
 const root = `const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');`;
@@ -349,4 +350,31 @@ function svgLists(browser: Browser) {
     viewBox: `svg.setAttribute('viewBox','1 2 30 40');const v=svg.viewBox.baseVal;print(v.x,v.y,v.width,v.height);v.width=20;print(svg.getAttribute('viewBox'));`,
     preserveAspectRatio: `svg.setAttribute('preserveAspectRatio','xMaxYMax slice');const v=svg.preserveAspectRatio.baseVal;print(v.align,v.meetOrSlice);v.align=2;print(svg.getAttribute('preserveAspectRatio'));`
   });
+}
+
+// Read the underlying attribute after a property assignment, then mutate it
+// directly so an ordinary expando property cannot satisfy the comparison.
+function svgAttributes({ run }: Browser) {
+  for (const [tag, type, key, value] of [
+    ["a", "SVGAElement", "download", "file"],
+    ["a", "SVGAElement", "hreflang", "de"],
+    ["a", "SVGAElement", "ping", "/one /two"],
+    ["a", "SVGAElement", "referrerPolicy", "no-referrer"],
+    ["a", "SVGAElement", "rel", "noopener"],
+    ["a", "SVGAElement", "type", "text/plain"],
+    ["script", "SVGScriptElement", "type", "application/json"],
+    ["style", "SVGStyleElement", "type", "text/css"],
+    ["style", "SVGStyleElement", "media", "screen"],
+    ["style", "SVGStyleElement", "title", "style-name"]
+  ]) {
+    const attr = key.toLowerCase();
+    run(
+      `${type}.${key}`,
+      root +
+        `const el=document.createElementNS(ns,'${tag}');svg.appendChild(el);
+      print(el.${key}==='');el.${key}='${value}';print(el.getAttribute('${attr}'));
+      el.removeAttribute('${attr}');print(el.${key}==='');
+      el.setAttribute('${attr}','${value}');print(el.${key});`
+    );
+  }
 }

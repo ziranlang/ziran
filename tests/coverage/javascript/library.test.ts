@@ -702,6 +702,25 @@ test("frame state and listener lifetimes select independent page programs", () =
   assert.match(programs[9].source, /removeEventListener/);
 });
 
+test("SVG link, script and style properties reflect changes in both directions", () => {
+  const probes = checkBrowserSelection([
+    "SVGAElement.download",
+    "SVGAElement.hreflang",
+    "SVGAElement.ping",
+    "SVGAElement.referrerPolicy",
+    "SVGAElement.rel",
+    "SVGAElement.type",
+    "SVGScriptElement.type",
+    "SVGStyleElement.type",
+    "SVGStyleElement.media",
+    "SVGStyleElement.title"
+  ]);
+  for (const probe of probes) {
+    assert.match(probe.source, /createElementNS/);
+    assert.match(probe.source, /getAttribute.*removeAttribute.*setAttribute/s);
+  }
+});
+
 test("WebSocket failures compare event delivery and connection states with Chromium", () => {
   const probes = checkBrowserSelection(
     [

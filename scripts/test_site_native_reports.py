@@ -199,7 +199,7 @@ class NativeReports(unittest.TestCase):
         for key, header in [('qualifiers', 'android/configuration.h'), ('mediaformat', 'media/NdkMediaFormat.h'),
                             ('engine', '__android_engine.h'), ('pathparts', 'libgen.h'), ('time64', 'time64.h'),
                             ('rawwaits', 'sys/select.h'), ('rawfds', 'sys/ioctl.h'), ('rawconnect', 'sys/un.h'),
-                            ('rawaffinity', 'sched.h'), ('rawtimers', '__clock_timer.h'),
+                            ('rawaffinity', 'sched.h'), ('rawcpu', 'sched.h'), ('rawtimers', '__clock_timer.h'),
                             ('rawsignals', '__signal_mask.h'), ('rawcalls', 'sys/vfs.h'),
                             ('pagealloc', '__aligned.h'), ('aeabi', '__aeabi.h')]:
             asset, probe, _ = site_ndk.CAPTURES[key]
@@ -324,7 +324,7 @@ class NativeReports(unittest.TestCase):
             'sigdelivery', 'processkill', 'messages', 'msgctl', 'libstate', 'resstate', 'properties', 'limits', 'namedsem', 'hostfile',
             'logins', 'signal_stack', 'intervals', 'mappings', 'pages', 'semops', 'semctl', 'segments', 'shmctl', 'system', 'interfaces', 'ttypairs', 'ttycontrols',
             'alignment', 'usable', 'pagealloc', 'rawcalls', 'rawsignals', 'rawwaits', 'rawfds', 'rawconnect',
-            'rawaffinity', 'rawtimers', 'prctl', 'schedset', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
+            'rawaffinity', 'rawcpu', 'rawtimers', 'prctl', 'schedset', 'machine', 'printq', 'assertions', 'logmask', 'ifrelease', 'ioctl',
             'rrtext', 'regex', 'fileops', 'linkmeta', 'zlib', 'gzip',
         ):
             path, probe, _ = site_ndk.CAPTURES[key]
@@ -451,7 +451,7 @@ class NativeReports(unittest.TestCase):
                                 'unistd.h', 'fcntl.h', 'stdlib.h', 'errno.h', *probe.MODULE_INPUTS])
             if key == 'usable':
                 headers.extend(['stdlib.h', 'string.h', '__string_ext.h', *probe.MODULE_INPUTS])
-            if key == 'rawaffinity':
+            if key in ('rawaffinity', 'rawcpu'):
                 headers.extend(['android_lp32.py', 'compiled_main.c', 'sched.h', 'unistd.h', '__identity.h',
                                 'errno.h', '__host_info.h', 'string.h', *probe.MODULE_INPUTS])
             if key == 'rawtimers':

@@ -14,9 +14,9 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 108 programs cover 28,383 cases and verify 5,212 entries. The
-i686 reference accounts for 1,701 entries, x86-64 for 1,666 and ARMv7 for
-1,845. The other 13,241 entries remain unverified. The benchmark stores nine measured samples
+The published 109 programs cover 28,399 cases and verify 5,214 entries. The
+i686 reference accounts for 1,702 entries, x86-64 for 1,666 and ARMv7 for
+1,846. The other 13,239 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
@@ -1144,7 +1144,10 @@ Run `python3 -B tests/coverage/compatibility/ndk_rawcpu_reference.py` to
 check the eight combinations of CPU, NUMA node and legacy cache pointers
 for `__getcpu`. The current CPU must belong to the thread’s affinity mask.
 The checks also verify output guard words, errno and the untouched cache.
-The i686 run and ARMv7 link alone earn no coverage credit.
+The paired `android_lp32.py --suite rawcpu` benchmark passed all 16 checks
+on i686 and physical ARMv7. The Linux native host obtains both outputs in
+one `getcpu` call. The portable Linux host reads the current CPU from procfs
+and its NUMA topology from sysfs. It reports `ENOSYS` if topology is unavailable.
 
 ## LP32 local sockets
 

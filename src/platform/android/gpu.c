@@ -106,10 +106,19 @@ static struct {
   int ages, width, height;
 #if ZIRAN_ANDROID_FRAME_TIMING
   int age, repair[4], repair_count, repair_pixels;
+  uint64_t submitted_at;
+  PFNEGLGETNEXTFRAMEIDANDROIDPROC next_id;
+  PFNEGLGETFRAMETIMESTAMPSANDROIDPROC timestamps;
+  struct {
+    EGLuint64KHR id;
+    uint64_t capture, swap;
+  } pending_times[16];
+  unsigned read_time, write_time;
 #endif
   int asked; /* a new scene is on its way */
   int stepping;
   int presented_width, presented_height;
+  int three_pending; /* render thread, reset for each window draw */
   PFNEGLSWAPBUFFERSWITHDAMAGEKHRPROC swap_damage;
   PFNEGLSETDAMAGEREGIONKHRPROC set_damage;
 } gpu = {
@@ -207,9 +216,19 @@ static void damage_region(void *unused, const int rect[4], const int *rects,
   for (int i = 0; i < count * 4; i++) {
     region[i] = rects[i];
   }
-  if (gpu.set_damage && !gpu.set_damage(gpu.display, gpu.surface, region, count)) {
+  /* Before the first swap the full back buffer is redrawn. EGL permits
+   * only one damage declaration between swaps, even across retries. */
+  if (gpu.presented_width && gpu.set_damage &&
+      !gpu.set_damage(gpu.display, gpu.surface, region, count)) {
     fail("cannot set the GLES3 surface damage region");
   }
+}
+
+static int draw_three(void *user, void *frame, unsigned target, int w, int h) {
+  int result = android_scene3d_gpu(user, frame, target, w, h);
+  /* A second canvas can finish before the first. Never let it erase a miss. */
+  gpu.three_pending |= result != GPU_THREE_COMPLETE;
+  return result;
 }
 
 static void create_context(void) {
@@ -261,7 +280,7 @@ static void create_context(void) {
   }
   gpu.width = gpu.height = 0;
   char error[256];
-  GpuRenderHost host = {.three = android_scene3d_gpu,
+  GpuRenderHost host = {.three = android_scene3d_gpu ? draw_three : NULL,
                         .three_serial = android_scene3d_gpu_serial,
                         .buffer_age = buffer_age,
                         .damage_region = damage_region};
@@ -270,6 +289,55 @@ static void create_context(void) {
     fail(error);
   }
 }
+
+#if ZIRAN_ANDROID_FRAME_TIMING
+/* SurfaceFlinger timestamps arrive after swap. Never wait for one or infer a
+ * display time from a ready fence. IDs are scoped to this EGL surface. */
+static void timestamp_setup(void) {
+  gpu.read_time = gpu.write_time = 0;
+  gpu.timestamps = NULL;
+  if (extension(eglQueryString(gpu.display, EGL_EXTENSIONS),
+                "EGL_ANDROID_get_frame_timestamps")) {
+    gpu.next_id = (PFNEGLGETNEXTFRAMEIDANDROIDPROC)eglGetProcAddress(
+        "eglGetNextFrameIdANDROID");
+    PFNEGLGETFRAMETIMESTAMPSUPPORTEDANDROIDPROC supported =
+        (PFNEGLGETFRAMETIMESTAMPSUPPORTEDANDROIDPROC)eglGetProcAddress(
+            "eglGetFrameTimestampSupportedANDROID");
+    if (gpu.next_id && supported &&
+        supported(gpu.display, gpu.surface, EGL_DISPLAY_PRESENT_TIME_ANDROID) &&
+        eglSurfaceAttrib(gpu.display, gpu.surface, EGL_TIMESTAMPS_ANDROID, EGL_TRUE)) {
+      gpu.timestamps = (PFNEGLGETFRAMETIMESTAMPSANDROIDPROC)eglGetProcAddress(
+          "eglGetFrameTimestampsANDROID");
+    }
+  }
+  __android_log_print(ANDROID_LOG_INFO, "ZX_DISPLAY", "supported=%d",
+                      gpu.timestamps != NULL);
+}
+
+static void timestamp_record(EGLuint64KHR id, uint64_t capture, uint64_t swap) {
+  unsigned at = gpu.write_time++ % 16;
+  gpu.pending_times[at].id = id;
+  gpu.pending_times[at].capture = capture;
+  gpu.pending_times[at].swap = swap;
+  const EGLint name = EGL_DISPLAY_PRESENT_TIME_ANDROID;
+  while (gpu.write_time != gpu.read_time) {
+    at = gpu.read_time % 16;
+    EGLnsecsANDROID value;
+    if (!gpu.timestamps(gpu.display, gpu.surface, gpu.pending_times[at].id, 1, &name,
+                        &value)) {
+      value = EGL_TIMESTAMP_INVALID_ANDROID;
+    }
+    if (value == EGL_TIMESTAMP_PENDING_ANDROID && gpu.write_time - gpu.read_time < 16) {
+      break;
+    }
+    __android_log_print(ANDROID_LOG_INFO, "ZX_DISPLAY",
+                        "capture=%" PRIu64 " swap=%" PRIu64 " display=%" PRId64,
+                        gpu.pending_times[at].capture, gpu.pending_times[at].swap,
+                        (int64_t)value);
+    gpu.read_time++;
+  }
+}
+#endif
 
 static void bind_window(void) {
   EGLint format;
@@ -286,6 +354,9 @@ static void bind_window(void) {
     fail("cannot synchronize presentation with the display");
   }
   gpu.width = gpu.height = 0;
+#if ZIRAN_ANDROID_FRAME_TIMING
+  timestamp_setup();
+#endif
 }
 
 static void draw(void *unused);
@@ -332,11 +403,20 @@ static int present(int force) {
 #if ZIRAN_ANDROID_FRAME_TIMING
   uint64_t sized = frame_now();
 #endif
-  int result = gpu_renderer_draw(gpu.renderer, gpu.current, 0, force);
+  gpu.three_pending = 0;
+  int result = gpu_renderer_draw(gpu.renderer, gpu.current, 0, force || !gpu.presented_width);
   if (result < 0) {
     fail(gpu_renderer_error(gpu.renderer));
   }
   if (!result) {
+    return 1;
+  }
+  if (!gpu.presented_width && gpu.three_pending) {
+    /* Decode, shader and upload completion each schedule their own retry.
+     * No wait on the UI thread. A replacement scene without a canvas can
+     * present immediately. Do not count an unswapped buffer as damage history. */
+    gpu_renderer_forget(gpu.renderer);
+    glFlush();
     return 1;
   }
   int rect[4];
@@ -344,6 +424,8 @@ static int present(int force) {
   uint64_t input_swap_start = gpu.current_input ? android_input_now() : 0;
 #endif
 #if ZIRAN_ANDROID_FRAME_TIMING
+  EGLuint64KHR id = 0;
+  int query = gpu.timestamps && gpu.next_id(gpu.display, gpu.surface, &id);
   uint64_t swap_start = frame_now();
 #endif
   EGLBoolean shown =
@@ -371,6 +453,9 @@ static int present(int force) {
                           gpu.repair_count, gpu.repair_pixels);
     }
     /* Report after swapping so logcat cannot delay submission. */
+    if (query) {
+      timestamp_record(id, gpu.current->capture_id, completed);
+    }
     draw_phases(gpu_renderer_upload_times(gpu.renderer), started, sized, swap_start);
     int sliding = 0, fading = 0, lists = 0;
     int offset = -1, least = -1, most = -1;
@@ -460,6 +545,9 @@ static void step(void *unused) {
   (void)unused;
   double end = zx_executor_clock() + STEP_TIME;
   int more, queued;
+#if ZIRAN_ANDROID_FRAME_TIMING
+  uint64_t start = frame_now();
+#endif
   do {
     more = android_scene3d_gpu_step();
     glFlush();
@@ -467,6 +555,11 @@ static void step(void *unused) {
     queued = gpu.queued;
     pthread_mutex_unlock(&gpu.lock);
   } while (more && !queued && zx_executor_clock() < end);
+#if ZIRAN_ANDROID_FRAME_TIMING
+  __android_log_print(ANDROID_LOG_INFO, "ZX_MODEL",
+                      "stage=upload start=%" PRIu64 " end=%" PRIu64 " more=%d",
+                      start, frame_now(), more);
+#endif
   gpu.stepping = 0;
   if (more) {
     android_gpu_unfinished();
@@ -654,6 +747,9 @@ static void draw(void *unused) {
   wait_for_gpu();
   pthread_mutex_lock(&gpu.lock);
   GpuScene *next = gpu.pending;
+#if ZIRAN_ANDROID_FRAME_TIMING
+  uint64_t queued_at = gpu.submitted_at;
+#endif
 #if ZIRAN_ANDROID_INPUT_TIMING
   uint64_t next_input = gpu.pending_input;
   gpu.pending_input = 0;
@@ -667,6 +763,11 @@ static void draw(void *unused) {
     present(0);
     return;
   }
+#if ZIRAN_ANDROID_FRAME_TIMING
+  __android_log_print(ANDROID_LOG_INFO, "ZX_QUEUE",
+                      "capture=%" PRIu64 " queued=%" PRIu64 " taken=%" PRIu64,
+                      next->capture_id, queued_at, frame_now());
+#endif
   GpuScene *old = gpu.current;
   gpu.current = next;
   gpu.asked = 0;
@@ -775,11 +876,22 @@ void android_gpu_submit(GpuScene *scene
   uint64_t dropped = old_input ? android_input_now() : 0;
   gpu.pending_input = input_frame;
 #endif
+#if ZIRAN_ANDROID_FRAME_TIMING
+  uint64_t replaced_at = gpu.submitted_at;
+  uint64_t now = gpu.submitted_at = frame_now();
+#endif
   gpu.pending = scene;
   gpu.hold.owners = gpu.touched ? gpu.hold.owners & UINT64_C(1) << APP_GLIDE_OWNER : 0;
   int queued = gpu.queued;
   gpu.queued = 1;
   pthread_mutex_unlock(&gpu.lock);
+#if ZIRAN_ANDROID_FRAME_TIMING
+  if (old) {
+    __android_log_print(ANDROID_LOG_INFO, "ZX_QUEUE",
+                        "capture=%" PRIu64 " queued=%" PRIu64 " dropped=%" PRIu64,
+                        old->capture_id, replaced_at, now);
+  }
+#endif
   gpu_scene_destroy(old);
   if (!queued && zx_executor_submit(render, (ZxTask){.run = draw})) {
     fail("render executor rejected a frame");

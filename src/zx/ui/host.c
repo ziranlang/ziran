@@ -823,9 +823,15 @@ static int advance(double time, int moved) {
                                           zx_ui.events, time, &asked);
   slow_phase("callbacks", callbacks);
   if (asks || (!tells && run_work(zx_ui.runtime))) {
+    if (zx_ui.frame_timing) {
+      zx_ui_frame_span("request-work", callbacks);
+    }
     changed = ZX_FRAME_REBUILD;
   }
   if (zx_ui.refresh_pending) {
+    if (zx_ui.frame_timing) {
+      zx_ui_frame_span("request-refresh", callbacks);
+    }
     zx_ui.refresh_pending = 0;
     changed = ZX_FRAME_REBUILD;
   }
@@ -852,7 +858,12 @@ static int advance(double time, int moved) {
     return ZX_UI_CHANGED;
   }
   zx_ui.runtime->roots = types_root.parent;
-  if (zx_ui_motion_sample(time) || changed == ZX_FRAME_LAYOUT) {
+  double sample = zx_ui.frame_timing ? zx_frame_clock() : 0;
+  int motion = zx_ui_motion_sample(time);
+  if (motion && zx_ui.frame_timing) {
+    zx_ui_frame_span("request-motion", sample);
+  }
+  if (motion || changed == ZX_FRAME_LAYOUT) {
     zx_ui_update_frame(time, 0);
     return ZX_UI_CHANGED;
   }

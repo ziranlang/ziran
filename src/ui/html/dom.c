@@ -1143,6 +1143,12 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
                  name)) {
       return read_editing(r, node, name, key);
     }
+    if (!strcmp(name, "loading") && element_in(node, "iframe img")) {
+      const char *mode = attribute(node, "loading");
+      if (!mode || (strcasecmp(mode, "lazy") && strcasecmp(mode, "eager"))) {
+        return zx_utf8(r, "auto");
+      }
+    }
     if (element_in(node, "img") &&
         token_in("decode width height naturalWidth naturalHeight currentSrc complete",
                  name)) {

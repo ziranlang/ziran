@@ -21,6 +21,9 @@ enum { CANVAS_UNBOUND, CANVAS_2D, CANVAS_RENDERER };
 typedef struct {
   ZxValue owner, context, document;
   int width, height, kind, mode, opaque, closed;
+  /* An opaque element reads as transparent until its 2D backing store is used.
+   * Cairo allocates eagerly, so track the browser-visible state separately. */
+  int pending_opaque;
   cairo_surface_t *surface;
   cairo_t *cr;
   CanvasState *state;
@@ -77,6 +80,9 @@ static void canvas_dimensions(ZxRuntime *r, int w, int h) {
 
 static void canvas_resize(ZxRuntime *r, Canvas *c, int w, int h) {
   canvas_dimensions(r, w, h);
+  if (w != c->width || h != c->height) {
+    c->pending_opaque = c->opaque && c->kind == CANVAS_ELEMENT && c->mode == CANVAS_2D;
+  }
   canvas_dispose(c);
   c->width = w;
   c->height = h;
@@ -354,6 +360,7 @@ static ZxValue canvas_get_context(ZxRuntime *r, Canvas *c, ZxValue surface,
       ZxValue alpha = field(r, args[1], "alpha");
       if (alpha.type != ZX_VOID && !zx_truth(alpha)) {
         c->opaque = 1;
+        c->pending_opaque = c->kind == CANVAS_ELEMENT && mode == CANVAS_2D;
         canvas_resize(r, c, c->width, c->height);
       }
     }
@@ -487,6 +494,12 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       v[i] = args[i].number;
     }
   }
+  if (c->pending_opaque &&
+      token_in("save resetTransform setTransform transform translate scale rotate clip "
+               "isPointInPath isPointInStroke",
+               name)) {
+    c->pending_opaque = 0;
+  }
   if (!strcmp(name, "reset")) {
     canvas_resize(r, c, c->width, c->height);
   } else if (!strcmp(name, "save")) {
@@ -571,6 +584,10 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (!strcmp(name, "rect")) {
     raster.rectangle(cr, v[0], v[1], v[2], v[3]);
   } else if (token_in("fillRect clearRect strokeRect", name)) {
+    if (!v[2] && !v[3]) {
+      return zx_void();
+    }
+    c->pending_opaque = 0;
     cairo_path_t *saved = raster.copy_path(cr);
     raster.new_path(cr);
     raster.rectangle(cr, v[0], v[1], v[2], v[3]);
@@ -610,6 +627,7 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
           zx_userdata_data(tree_root(owner)->focus, &node_class) == target) {
         for (Node *p = parent(target); p; p = parent(p)) {
           if (p == owner) {
+            c->pending_opaque = 0;
             raster.save(cr);
             raster.set_source_rgba(cr, 0.1, 0.4, 0.95, 1);
             raster.set_line_width(cr, 2);
@@ -620,6 +638,11 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
         }
       }
     } else {
+      if (c->pending_opaque) {
+        cairo_path_t *current = raster.copy_path(cr);
+        c->pending_opaque = !current->num_data;
+        raster.path_destroy(current);
+      }
       canvas_paint_path(c, !strcmp(name, "stroke"), 0);
     }
     raster.set_fill_rule(cr, CAIRO_FILL_RULE_WINDING);

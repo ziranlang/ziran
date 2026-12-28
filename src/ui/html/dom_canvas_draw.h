@@ -296,6 +296,7 @@ static ZxValue canvas_text(ZxRuntime *r, Canvas *c, const char *method,
     put(r, object, "actualBoundingBoxDescent", zx_number(ext.height + ext.y_bearing));
     return object;
   }
+  c->pending_opaque = 0;
   double x = args[1].number, y = args[2].number;
   if (!strcmp(c->state->align, "center")) {
     x -= ext.x_advance / 2;

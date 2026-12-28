@@ -1180,6 +1180,17 @@ existing watch. The `--watchadd` program keeps all 28 registration checks
 together. The `--watchqueues` program covers the 17 remaining checks. The
 node, metadata and watch registration exports remain unverified on ARMv7.
 
+## Session and foreground group references
+
+`python3 -B tests/coverage/compatibility/ndk_sessions.py` checks `setsid`,
+`setpgid`, `setpgrp`, `killpg`, `forkpty`, `login_tty` and `tcsetpgrp` in a
+private PID namespace. The group signal must reach both child members and
+leave their parent untouched. Fresh terminals exercise foreground transfer,
+restoration, window dimensions and all three standard descriptors, including
+an embedded NUL. No case opens the launching terminal. Both x86 references
+passed all 15 checks. ARMv7 was linked only. ZX lacks `sys/wait.h`, so
+these results remain outside timed coverage.
+
 ## Local interfaces and private terminals
 
 `--interfaces` checks 10 exports in 41 cases with no network traffic. It

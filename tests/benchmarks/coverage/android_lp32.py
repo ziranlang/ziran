@@ -21,17 +21,18 @@ import ndk_aeabi
 import ndk_time64
 import ndk_pathparts
 import ndk_pagealloc
+import ndk_rawcalls
 
 SAMPLES = 9
 PROBES = {'time64': ndk_time64, 'pathparts': ndk_pathparts,
-          'pagealloc': ndk_pagealloc, 'aeabi': ndk_aeabi}
+          'pagealloc': ndk_pagealloc, 'rawcalls': ndk_rawcalls, 'aeabi': ndk_aeabi}
 HEADERS = {ndk_time64: 'time64.h', ndk_pathparts: 'libgen.h'}
 
 
 def reference_abis(probe):
     if probe is ndk_aeabi:
         return [targets.ARM]
-    if probe in HEADERS or probe is ndk_pagealloc:
+    if probe in HEADERS or probe in (ndk_pagealloc, ndk_rawcalls):
         return [targets.X86, targets.ARM]
     raise ValueError('Unknown LP32 probe')
 
@@ -114,8 +115,10 @@ def compare(probe, path, pin, tools, source, arm, samples):
     checks = probe.groups()
     outputs = {k: probe.parse(v) for k, v in raw.items()}
     for key, output in outputs.items():
-        if any(values != [1] * len(checks[name]) for name, values in output.items()):
-            raise ValueError(f'Failed LP32 checks on {key}')
+        failures = [(name, label) for name, cases in checks.items()
+                    for label, passed in zip(cases, output[name], strict=True) if passed != 1]
+        if failures:
+            raise ValueError(f'Failed LP32 checks on {key}: {failures}')
     # Portable is an additional untimed gate, outside the two benchmark executors.
     outputs.pop('portable', None)
     measured = abis if path else [abi for abi in abis if abi in targets.HOST]

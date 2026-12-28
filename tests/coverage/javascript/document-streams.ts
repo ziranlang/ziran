@@ -70,6 +70,20 @@ export function documentStreams(p: Probes) {
 
 function documentHosts(p: Probes) {
   const { run } = browserProbes(p);
+  run(
+    "HTMLFrameElement.src",
+    `const f=document.createElement('frame');print(f.src==='');
+    f.src='https://ziran-lang.org/a/../b';print(f.getAttribute('src'),f.src);
+    f.removeAttribute('src');print(f.src==='');`
+  );
+  run(
+    "Document.queryCommandValue",
+    `
+    print(JSON.stringify(document.queryCommandValue('no-such-command')));
+    try{Reflect.apply(document.queryCommandValue,document,[])}catch(e){print((e as Error).name)}
+    const xml=new DOMParser().parseFromString('<r/>','application/xml');
+    try{print(xml.queryCommandValue('formatBlock'))}catch(e){print((e as Error).name)}`
+  );
   // The detached document has no browsing context and must not persist cookies.
   run(
     "Document.cookie",

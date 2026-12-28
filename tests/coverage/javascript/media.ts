@@ -44,6 +44,16 @@ export function media(p: Probes) {
     volume:
       "print(v.volume);v.volume=0.25;print(v.volume);try{v.volume=1.1}catch(e){print((e as Error).name,v.volume);}"
   });
+  run(
+    "HTMLMediaElement.load",
+    `
+    for(const tag of ['audio','video'] as const){
+      const e=document.createElement(tag);print(e.networkState,e.readyState);e.currentTime=4;
+      print(e.load(),e.paused,e.currentTime,e.networkState,e.error);
+      await new Promise(resolve=>setTimeout(resolve,0));print(e.networkState,e.error);
+    }`,
+    true
+  );
   group("HTMLVideoElement", video, {
     videoHeight: "print(v.videoHeight);v.height=40;print(v.videoHeight,v.height);",
     videoWidth: "print(v.videoWidth);v.width=80;print(v.videoWidth,v.width);"

@@ -201,7 +201,8 @@ static const struct {
      "exitFullscreen getElementById getElementsByClassName getElementsByName "
      "getElementsByTagName getElementsByTagNameNS hasFocus importNode "
      "moveBefore open prepend queryCommandEnabled queryCommandIndeterm "
-     "queryCommandState queryCommandSupported querySelector querySelectorAll "
+     "queryCommandState queryCommandSupported queryCommandValue querySelector "
+     "querySelectorAll "
      "releaseEvents replaceChildren write writeln"},
     {"HTMLDocument", "Document", "", ""},
     {"XMLDocument", "Document", "", ""},

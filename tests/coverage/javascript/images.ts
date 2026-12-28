@@ -5,6 +5,16 @@ import type { Probes } from "../typescript/probes.ts";
 // the browser and the native host use different encoders.
 export function images(p: Probes) {
   const { run } = browserProbes(p);
+  for (const axis of ["x", "y"]) {
+    run(
+      `HTMLImageElement.${axis}`,
+      `const img=document.createElement('img');print(img.${axis});
+      img.style.cssText='position:absolute;top:15px;left:23px;width:30px;height:5px';
+      document.body.appendChild(img);print(img.${axis});
+      img.style.left='52px';img.style.top='41px';print(img.${axis});
+      img.remove();print(img.${axis});`
+    );
+  }
   const setup = `const img=document.createElement("img"),canvas=document.createElement("canvas");
     canvas.width=4;canvas.height=3;const c=canvas.getContext("2d")!;
     c.fillStyle="#008800";c.fillRect(0,0,4,3);const url=canvas.toDataURL();`;

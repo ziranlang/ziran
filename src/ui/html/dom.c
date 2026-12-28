@@ -1176,8 +1176,9 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       }
     }
     if (element_in(node, "img") &&
-        token_in("decode width height naturalWidth naturalHeight currentSrc complete",
-                 name)) {
+        token_in(
+            "decode x y width height naturalWidth naturalHeight currentSrc complete",
+            name)) {
       return read_image(r, node, name);
     }
     if (element_in(node, "audio video") &&
@@ -1203,7 +1204,8 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
                                                                        : node->content;
     }
     if ((element_in(node, "a area") &&
-         token_in("href origin hash search pathname host hostname port protocol",
+         token_in("href origin hash search pathname host hostname port protocol "
+                  "username password",
                   name)) ||
         (element_in(node, "base link") && !strcmp(name, "href"))) {
       return link_part(r, node, name);
@@ -1412,6 +1414,18 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     result = read_node(r, node, name, args[1]);
   } else if (element_in(node, "table") && token_in("caption tHead tFoot", name)) {
     set_table_part(r, node, name, args[2]);
+  } else if (element_in(node, "a area") && token_in("username password", name)) {
+    ZxValue value = zx_text(r, args[2]);
+    const char *href = attribute(node, "href");
+    if (href) {
+      ZxValue url = try_url(r, zx_utf8(r, href), document_base(r, tree_root(node)));
+      if (url.type == ZX_STRING) {
+        ZxValue changed = url_userinfo(r, url, name, value);
+        if (changed.type == ZX_STRING) {
+          write_attribute(r, node, "href", changed, 0);
+        }
+      }
+    }
   } else if (element_in(node, "canvas") && token_in("width height", name)) {
     write_attribute(r, node, name, args[2], 0);
   } else if (node->html.type == HTML_DOCUMENT &&

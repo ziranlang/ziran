@@ -186,6 +186,25 @@ static ZxValue link_part(ZxRuntime *r, Node *node, const char *name) {
   return href ? url_part(r, element_url(r, node, href), name) : zx_utf8(r, "");
 }
 
+static ZxValue url_userinfo(ZxRuntime *r, ZxValue url, const char *key, ZxValue value) {
+  size_t length;
+  char *text = zx_to_utf8_bytes(r, value, &length);
+  char *address = zx_to_utf8(r, url), *changed;
+  int status =
+      html_url_set_userinfo(address, !strcmp(key, "password"), text, length, &changed);
+  free(address);
+  free(text);
+  if (status < 0) {
+    zx_error("out of memory");
+  }
+  if (!status) {
+    return zx_void();
+  }
+  ZxValue result = zx_utf8(r, changed);
+  free(changed);
+  return result;
+}
+
 static ZxValue url_to_string(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                              size_t count) {
   (void)args;
@@ -263,7 +282,14 @@ static ZxValue url_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
       url = resolve_url(r, args[2], doc ? url : zx_void());
     } else if (!doc && !strcmp(key, "search")) {
       url = resolve_url(r, url_query(r, url, zx_text(r, args[2])), zx_void());
-    } else if (token_in("searchParams username password", key)) {
+    } else if (!doc && token_in("username password", key)) {
+      ZxValue value = zx_text(r, args[2]);
+      ZxValue changed = url_userinfo(r, state.heap->items[0], key, value);
+      if (changed.type == ZX_STRING) {
+        state.heap->items[0] = changed;
+      }
+      return zx_void();
+    } else if (!strcmp(key, "searchParams")) {
       zx_error("unsupported URL setter %s", key);
     } else {
       write_own(r, &fn.heap->items[1], args[1], args[2]);

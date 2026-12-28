@@ -247,6 +247,18 @@ test("document state, hit testing, frames and bitmap snapshots select Chromium",
   ]);
 });
 
+test("link edits, image placement and document commands select Chromium", () => {
+  checkBrowserSelection([
+    "HTMLHyperlinkElementUtils.username",
+    "HTMLHyperlinkElementUtils.password",
+    "HTMLMediaElement.load",
+    "HTMLImageElement.x",
+    "HTMLImageElement.y",
+    "HTMLFrameElement.src",
+    "Document.queryCommandValue"
+  ]);
+});
+
 test("window scheduling, message delivery and worker options select Chromium", () => {
   checkBrowserSelection([
     "atob",

@@ -14,9 +14,9 @@ The test exercises that static code and makes no claim about Android 35 OS
 services. ARM64 stays untested. `--inventory-only` checks the pinned symbols without compiling or awarding credit.
 The denominator includes all 18,453 versioned entries across four ABIs.
 
-The published 99 programs cover 27,803 cases and verify 5,159 entries. The
-i686 reference accounts for 1,675 entries, x86-64 for 1,665 and ARMv7 for
-1,819. The other 13,294 entries remain unverified. The benchmark stores nine measured samples
+The published 100 programs cover 27,835 cases and verify 5,161 entries. The
+i686 reference accounts for 1,676 entries, x86-64 for 1,666 and ARMv7 for
+1,819. The other 13,292 entries remain unverified. The benchmark stores nine measured samples
 per executor after one warmup. The separate ARMv7 timings include USB ADB.
 
 The Moto passed the timer, finalizer, environment, account and numeric address
@@ -1079,14 +1079,18 @@ After disabling automatic decay, the probe frees 120 of 128 blocks, forces
 a purge and queries page residency with `mincore`. At least one released
 page must leave memory and all eight retained blocks must stay intact.
 Both x86 references passed. ARMv7 was linked only. ZX compilation stops
-at `malloc_info`. No timings or coverage credit are recorded.
+at `malloc_info`. The combined heap program earns no coverage credit.
 
 `python3 -B tests/coverage/compatibility/ndk_usable.py` isolates all 16
 `malloc_usable_size` checks from that reference program. They cover zero
 lengths, aligned storage, exact sizes after shrinking or growing, independent
 allocations in one size class and preservation of the original allocation
-after `reallocarray` rejects an overflow. Both x86 references passed and
-ARMv7 linked. The reference program alone earns no coverage credit.
+after `reallocarray` rejects an overflow. ARMv7 linked only.
+
+Run `python3 -B tests/benchmarks/coverage/android_ndk.py --usable --report site/assets/android-ndk-usable.json`
+to compare the same 16 cases with static i686 and x86-64 Bionic. ZX and native
+matched both references in all nine timed rounds. The two measured exports
+receive credit. The ARM targets and allocator statistics remain unverified.
 
 ## Page protection and locking
 

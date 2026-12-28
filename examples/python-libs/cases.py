@@ -156,6 +156,21 @@ CASES = {
     'random.c': [('r = m.Random(42)', None), ('r.random()', 0.6394267984578837), ('r.randint(7, 7)', 7), ('r.choice(["only"])', 'only')],
     'struct.c': [('blob = m.pack(">HI", 7, 1024)', None), ('m.unpack(">HI", blob)[1]', 1024), ('m.calcsize(">HI")', 6)],
     'zlib.c': [('blob = m.compress(raw([90, 88, 90]))', None), ('m.decompress(blob)[2]', 90)],
+    'bzip.c': [
+        ('blob = m.pack(raw([90, 88, 33]), 1)', None),
+        ('blob[0]', 66), ('blob[1]', 90),
+        ('plain = m.unpack(blob)[0]', None),
+        ('plain[0]', 90), ('plain[1]', 88), ('plain[2]', 33),
+    ],
+    'lzma.c': [
+        # XZ with a 4 KiB dictionary and CRC32. The decoder returns bytes, size and status.
+        ('options = [4096, 3, 0, 2, 0, 0, 0, 0, 0]', None),
+        ('blob = m.encode(raw([90, 88, 33]), 1, options, 1, 0)', None),
+        ('blob[0]', 253), ('blob[1]', 55),
+        ('decoded = m.decode(blob, 1, options, 32, 1048576, 0)', None),
+        ('decoded[2]', 0),
+        ('decoded[0][0]', 90), ('decoded[0][1]', 88), ('decoded[0][2]', 33),
+    ],
     'gzip.c': [('blob = m.compress(raw([90, 88, 90]))', None), ('m.decompress(blob)[1]', 88)],
     'binascii.c': [('m.unhexlify("5a58")[0]', 90)],
     'pil.c': [('im = m.Image.new("L", [2, 2], 17)', None), ('im.putpixel([1, 1], 42)', None), ('im.getpixel([1, 1])', 42)],

@@ -344,7 +344,13 @@ export function buffers(p: Probes) {
   })) {
     p.run(
       `Atomics.${key}`,
-      `${atomic} print(Atomics.${key}(${args})${key === "waitAsync" ? ".value" : ""}, a[0]);`
+      `${atomic} print(Atomics.${key}(${args})${key === "waitAsync" ? ".value" : ""}, a[0]);` +
+        (key === "wait"
+          ? `const wide = new BigInt64Array(new SharedArrayBuffer(16));
+             wide[1] = 4294967296n;
+             print(Atomics.wait(a, 0, 5, 1), Atomics.wait(wide, 1, 0n, 1),
+                   Atomics.wait(wide, 1, 4294967296n, 1), Atomics.notify(a, 0));`
+          : "")
     );
   }
   p.run("Atomics", `${atomic} print(Atomics.load(a, 0));`);

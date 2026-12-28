@@ -34,6 +34,25 @@ EM_JS(void, host_service_finished, (), { Module.zxHostServiceFinished(); });
 #endif
 EM_JS(void, host_release, (unsigned id), { Module.zxHostRelease(id); });
 EM_JS(double, host_now, (), { return Module.zxHostNow(); });
+/* The Web engine has a private linear memory. The guest word is compared
+ * in C. Only this agent can access it, so a private futex suffices to park
+ * the agent until its deadline. A browser main thread must refuse the wait. */
+EM_JS(int, host_park_isolated, (double milliseconds), {
+  if (typeof SharedArrayBuffer != "function" ||
+      HEAPU8.buffer instanceof SharedArrayBuffer) {
+    return 0;
+  }
+  try {
+    const gate = new Int32Array(new SharedArrayBuffer(4));
+    return Atomics.wait(gate, 0, 0, milliseconds) == "timed-out";
+  } catch (error) {
+    if (error instanceof TypeError) {
+      return 0;
+    }
+    throw error;
+  }
+});
+
 /* A worker has no page. */
 EM_JS(int, host_page, (), { return typeof document != "undefined"; });
 EM_JS(void, host_started, (int success, int error),
@@ -1483,6 +1502,7 @@ EMSCRIPTEN_KEEPALIVE int zx_web_init(int has_view, unsigned used) {
   runtime.roots = &transient.roots;
   runtime.write = write;
   runtime.now = now;
+  runtime.park_isolated = host_park_isolated;
   runtime.random_bytes = random_bytes;
   runtime.call_service = call_service;
   runtime.call_value_service = call_value_service;

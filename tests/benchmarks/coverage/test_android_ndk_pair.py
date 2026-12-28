@@ -58,7 +58,7 @@ class MotoReceiptsTest(unittest.TestCase):
         arm = pairing.targets.ARM
         for name in ('aeabi', 'pagealloc', 'rawcalls', 'rawsignals', 'rawwaits', 'rawfds', 'rawconnect',
                      'rawaffinity', 'rawcpu', 'rawtimers', 'usable', 'ioctl', 'ifrelease', 'logmask', 'assertions', 'cxxabi',
-                     'socketops', 'filelocks', 'watchqueues', 'sigdelivery'):
+                     'socketops', 'filelocks', 'watchqueues', 'sigdelivery', 'threadexit'):
             with self.subTest(probe=name):
                 asset, probe, _ = pairing.site_ndk.CAPTURES[name]
                 evidence = json.loads(asset.read_text())

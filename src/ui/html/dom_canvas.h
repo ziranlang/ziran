@@ -685,8 +685,16 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     return matrix;
   } else if (!strcmp(name, "resetTransform") ||
-             (!strcmp(name, "setTransform") && !count)) {
+             (!strcmp(name, "setTransform") &&
+              (!count ||
+               (count == 1 && (args[0].type == ZX_VOID || args[0].type == ZX_NULL))))) {
     raster.identity_matrix(cr);
+  } else if (!strcmp(name, "setTransform") && count == 1) {
+    double m[6];
+    if (canvas_matrix_2d(r, args[0], m) && m[0] * m[3] != m[1] * m[2]) {
+      cairo_matrix_t matrix = {m[0], m[1], m[2], m[3], m[4], m[5]};
+      raster.set_matrix(c->cr, &matrix);
+    }
   } else if (token_in("transform setTransform", name) && count >= 6) {
     cairo_matrix_t matrix = {v[0], v[1], v[2], v[3], v[4], v[5]};
     if (v[0] * v[3] != v[1] * v[2]) {

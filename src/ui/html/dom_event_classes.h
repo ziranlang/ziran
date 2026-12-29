@@ -108,11 +108,13 @@ static const struct {
     {"DeviceOrientationEvent", "Event",
      "alpha=null beta=null gamma=null absolute=false", ""},
     {"NavigateEvent", "Event",
-     "navigationType='push destination=null canIntercept=false userInitiated=false "
-     "hashChange=false signal=null formData=null downloadRequest=null info=undefined "
-     "hasUAVisualTransition=false sourceElement=null",
+     "canIntercept=false destination=NavigationDestination! downloadRequest=text? "
+     "formData=FormData hasUAVisualTransition=false hashChange=false info=undefined "
+     "navigationType='push signal=AbortSignal! sourceElement=Element "
+     "userInitiated=false",
      ""},
-    {"NavigationCurrentEntryChangeEvent", "Event", "navigationType=null from=null", ""},
+    {"NavigationCurrentEntryChangeEvent", "Event",
+     "from=NavigationHistoryEntry! navigationType=null", ""},
     /* No events, but made of the same kind of parts. */
     {"Touch", "",
      "identifier=0 target=EventTarget! screenX=0.0 screenY=0.0 clientX=0.0 clientY=0.0 "
@@ -413,8 +415,26 @@ static ZxValue audio_buffer_data(ZxRuntime *r, ZxValue value) {
 
 static int is_offscreen_canvas(ZxValue);
 
+static ZxValue signal_data(ZxRuntime *, ZxValue);
+
 /* Whether VALUE is an object of the class NAME, as far as the page can tell. */
+
 static int is_event_part(ZxRuntime *r, ZxValue value, const char *name) {
+  if (!strcmp(name, "NavigationHistoryEntry") ||
+      !strcmp(name, "NavigationDestination")) {
+    int entry = !strcmp(name, "NavigationHistoryEntry");
+    ZxValue keys[] = {entry ? hidden_state(r, value) : value,
+                      host_state(r).heap->items[entry ? HOST_HISTORY_ENTRY_KEY
+                                                      : HOST_DESTINATION_KEY]};
+    return zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), keys, 2).type == ZX_OBJECT;
+  }
+  if (!strcmp(name, "AbortSignal")) {
+    return signal_data(r, value).type == ZX_ARRAY;
+  }
+  if (!strcmp(name, "Element")) {
+    Node *node = zx_userdata_data(value, &node_class);
+    return node && node->html.type == HTML_ELEMENT;
+  }
   if (!strcmp(name, "ArrayBuffer")) {
     return zx_buffer_fixed_private(value);
   }
@@ -534,6 +554,17 @@ static ZxValue event_scalar(ZxRuntime *r, ZxValue value, const char *type) {
 
 static ZxValue part_value(ZxRuntime *r, ZxValue value, int class, int owner,
                           const EventPart *part) {
+  if (!strcmp(part->name, "navigationType") &&
+      (value.type != ZX_NULL || part->kind == PART_TEXT)) {
+    ZxValue kind = zx_text(r, value);
+    if (!zx_same_value(kind, zx_utf8(r, "push")) &&
+        !zx_same_value(kind, zx_utf8(r, "replace")) &&
+        !zx_same_value(kind, zx_utf8(r, "reload")) &&
+        !zx_same_value(kind, zx_utf8(r, "traverse"))) {
+      part_error(r, class, owner, part->name, "Invalid NavigationType.");
+    }
+    return kind;
+  }
   switch (part->kind) {
   case PART_TEXT:
     return zx_text(r, value);
@@ -848,8 +879,17 @@ static ZxValue event_getter(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (state.type != ZX_ARRAY) {
     dom_exception(r, "TypeError", "Illegal invocation");
   }
-  if (args[0].type == ZX_NUMBER) {
-    size_t slot = (size_t)args[0].number;
+  ZxValue member = args[0];
+  if (member.type == ZX_ARRAY) {
+    int owner = (int)member.heap->items[0].number;
+    if (!event_class_is((int)state.heap->items[EVENT_CLASS].number,
+                        event_classes[owner].name)) {
+      dom_exception(r, "TypeError", "Illegal invocation");
+    }
+    member = member.heap->items[1];
+  }
+  if (member.type == ZX_NUMBER) {
+    size_t slot = (size_t)member.number;
     if (slot == EVENT_PARTS && slot < state.heap->length &&
         event_class_is((int)state.heap->items[EVENT_CLASS].number,
                        "FontFaceSetLoadEvent")) {
@@ -861,7 +901,7 @@ static ZxValue event_getter(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return slot < state.heap->length ? state.heap->items[slot] : zx_void();
   }
   char name[64];
-  member_name(args[0], name);
+  member_name(member, name);
   if (!strcmp(name, "length")) {
     return zx_number((double)state.heap->items[1].heap->length);
   }
@@ -1099,7 +1139,9 @@ static void make_event_class(ZxRuntime *r, int class, ZxValue *kept) {
             context = slot ? zx_number(slot) : zx_utf8(r, part.name);
     char title[48];
     snprintf(title, sizeof title, "get %s", part.name);
-    put(r, desc, "get", receiver_function(r, event_getter, context, title, 0));
+    ZxValue getter[] = {number, context};
+    put(r, desc, "get",
+        receiver_function(r, event_getter, zx_array(r, getter, 2), title, 0));
     if (token_in("returnValue cancelBubble", part.name)) {
       *title = 's';
       put(r, desc, "set", receiver_function(r, event_setter, context, title, 1));

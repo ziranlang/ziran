@@ -794,9 +794,16 @@ async function html(): Promise<Result[]> {
       `import { print } from "ziran";\nexport function main() {\n${body}\n}\n`
     );
   const image = path.join(scratch, "html-api.zx");
-  function execute() {
+  const networkScript = path.join(here, "html", "network.sh");
+  function execute(network = false) {
     const compiled = command(compiler, ["source", source, "-o", image]);
-    return compiled.ok ? command(runner, [image]) : compiled;
+    if (!compiled.ok) {
+      return compiled;
+    }
+    // The interface exists only in a namespace of this one program.
+    return network
+      ? command("unshare", ["-rn", "sh", networkScript, runner, image])
+      : command(runner, [image]);
   }
   writeProgram('print("html-api-ready");');
   const ready = execute();
@@ -806,9 +813,9 @@ async function html(): Promise<Result[]> {
   const server = new Worker(new URL("./html/responses.ts", import.meta.url));
   try {
     const [origin] = await once(server, "message");
-    for (const { features, body, expected } of htmlPrograms) {
+    for (const { features, body, expected, host } of htmlPrograms) {
       writeProgram(body.replaceAll("http://127.0.0.1:0", origin));
-      const observed = execute();
+      const observed = execute(host === "network");
       const actual = observed.stdout.replace(/\r?\n$/, "");
       const pass = observed.ok && actual === expected;
       const diagnostic = observed.stderr.replaceAll(source, "<html-api.ts>").trim();

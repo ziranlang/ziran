@@ -194,6 +194,7 @@ static void insert_node(ZxRuntime *r, Node *owner, Node *child, Node *before,
     node_left(r, unwrap(live[3].heap->items[i]));
   }
   for (size_t i = 0; i < live[2].heap->length; i++) {
+    marquee_restart(unwrap(live[2].heap->items[i]));
     custom_tree(r, unwrap(live[2].heap->items[i]), moving ? CE_MOVE_RECONNECT : 0);
   }
   nodes_arrived(r, owner, live[2]);

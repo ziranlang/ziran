@@ -135,7 +135,9 @@ static ZxValue canvas_create_paint(ZxRuntime *r, const char *name, const ZxValue
     p->repeat_y = ry;
     p->width = source->width;
     p->height = source->height;
-    p->tile = raster.image_surface_create(CAIRO_FORMAT_ARGB32, p->width, p->height);
+    p->tile = raster.image_surface_create(source->floating ? CAIRO_FORMAT_RGBA128F
+                                                           : CAIRO_FORMAT_ARGB32,
+                                          p->width, p->height);
     cairo_t *copy = raster.create(p->tile);
     raster.set_source_surface(copy, source->surface, 0, 0);
     raster.paint(copy);

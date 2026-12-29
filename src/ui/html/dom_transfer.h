@@ -91,6 +91,15 @@ static ZxValue transfer_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     remove_index(items, (size_t)collection_index(r, args[0]));
     return zx_void();
   }
+  if (!strcmp(op, "setDragImage")) {
+    Node *image = zx_userdata_data(args[0], &node_class);
+    if (count < 3 || !image || image->html.type != HTML_ELEMENT) {
+      dom_exception(r, "TypeError", "expected an element and its offset");
+    }
+    (void)webidl_uint32(r, args[1]);
+    (void)webidl_uint32(r, args[2]);
+    return zx_void(); /* A transfer made by a script has no drag to draw. */
+  }
   int add = !strcmp(op, "add");
   ZxValue pair[2];
   if (add && count == 1) {
@@ -167,7 +176,7 @@ static ZxValue transfer_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (token_in(files  ? "item"
                : list ? "remove clear add"
-                      : "getData clearData setData",
+                      : "getData clearData setData setDragImage",
                name) ||
       ((list || files) && zx_is_symbol(key) &&
        zx_same_value(key, well_known(r, "iterator")))) {

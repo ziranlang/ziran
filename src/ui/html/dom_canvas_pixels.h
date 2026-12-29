@@ -133,26 +133,36 @@ static ZxValue canvas_read_pixels(ZxRuntime *r, Canvas *c, int x, int y, int w, 
       continue;
     }
     const uint32_t *row = (const uint32_t *)(data + sy * stride);
+    const float *wide = (const float *)(data + sy * stride);
     for (int i = 0; i < w; i++) {
       int64_t sx = left + i;
       if (sx < 0 || sx >= c->width) {
         continue;
       }
-      uint32_t pixel = row[sx];
-      unsigned alpha = c->opaque ? 255 : pixel >> 24;
       size_t offset = ((size_t)j * w + i) * 4;
-      if (alpha) {
-        double rgb[3];
-        for (int k = 0; k < 3; k++) {
-          rgb[k] = ((pixel >> (16 - 8 * k)) & 255) / (double)alpha;
+      double alpha = 1, rgb[3];
+      if (c->floating) {
+        const float *pixel = wide + sx * (c->opaque ? 3 : 4);
+        alpha = c->opaque ? 1 : pixel[3];
+        for (int k = 0; k < 3 && alpha; k++) {
+          rgb[k] = pixel[k] / alpha;
         }
+      } else {
+        uint32_t pixel = row[sx];
+        unsigned level = c->opaque ? 255 : pixel >> 24;
+        alpha = level / 255.0;
+        for (int k = 0; k < 3 && level; k++) {
+          rgb[k] = ((pixel >> (16 - 8 * k)) & 255) / (double)level;
+        }
+      }
+      if (alpha) {
         convert_pixels(rgb, format, 0);
         for (int k = 0; k < 3; k++) {
           zx_set(r, bytes, zx_number(offset + k),
                  zx_number(format.floating ? rgb[k] : pixel_byte(rgb[k])));
         }
         zx_set(r, bytes, zx_number(offset + 3),
-               zx_number(format.floating ? alpha / 255.0 : alpha));
+               zx_number(format.floating ? alpha : pixel_byte(alpha)));
       }
     }
   }
@@ -188,6 +198,7 @@ static void canvas_write_pixels(ZxRuntime *r, Canvas *c, ZxValue image, int x, i
       continue;
     }
     uint32_t *row = (uint32_t *)(data + dy * stride);
+    float *wide = (float *)(data + dy * stride);
     for (int i = left; i < w; i++) {
       int64_t dx = (int64_t)x + i;
       if (dx < 0 || dx >= c->width) {
@@ -195,13 +206,24 @@ static void canvas_write_pixels(ZxRuntime *r, Canvas *c, ZxValue image, int x, i
       }
       size_t offset = ((size_t)j * pitch + i) * 4;
       double scale = format.floating ? 1 : 255;
-      unsigned alpha =
-          pixel_byte(zx_get(r, bytes, zx_number(offset + 3)).number / scale);
+      double cover = zx_get(r, bytes, zx_number(offset + 3)).number / scale;
+      unsigned alpha = pixel_byte(cover);
       double rgb[3];
       for (int k = 0; k < 3; k++) {
         rgb[k] = zx_get(r, bytes, zx_number(offset + k)).number / scale;
       }
       convert_pixels(rgb, format, 1);
+      if (c->floating) {
+        float *pixel = wide + dx * (c->opaque ? 3 : 4);
+        cover = fmin(1, fmax(0, cover));
+        for (int k = 0; k < 3; k++) {
+          pixel[k] = (float)(rgb[k] * cover);
+        }
+        if (!c->opaque) {
+          pixel[3] = (float)cover;
+        }
+        continue;
+      }
       uint32_t pixel = (c->opaque ? 255u : alpha) << 24;
       for (int k = 0; k < 3; k++) {
         pixel |= ((pixel_byte(rgb[k]) * alpha + 127) / 255) << (16 - k * 8);
@@ -238,8 +260,9 @@ static void canvas_draw_image(Canvas *c, Canvas *source, double sx, double sy,
   }
   cairo_surface_t *image = source->surface;
   if (source == c) {
-    image =
-        raster.image_surface_create(CAIRO_FORMAT_ARGB32, source->width, source->height);
+    image = raster.image_surface_create(source->floating ? CAIRO_FORMAT_RGBA128F
+                                                         : CAIRO_FORMAT_ARGB32,
+                                        source->width, source->height);
     cairo_t *copy = raster.create(image);
     raster.set_source_surface(copy, source->surface, 0, 0);
     raster.paint(copy);

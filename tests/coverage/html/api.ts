@@ -1,7 +1,14 @@
 // Each program uses the public web API directly. There is no JS host, DOM shim
 // or polyfill in the measured process. Multiple anchors are explicit references
 // to the same observable behavior, e.g. an algorithm and its public interface.
-export type ApiProbe = { features: string[]; body: string; expected: string };
+// An isolated program needs shared memory, which browsers allow only a document
+// with cross-origin isolation. A network program loses and regains its network.
+export type ApiProbe = {
+  features: string[];
+  body: string;
+  expected: string;
+  host?: "isolated" | "network";
+};
 export const programs: ApiProbe[] = [];
 
 type Expected = string | number | boolean;
@@ -44,7 +51,7 @@ export function api(chapter: string) {
 }
 
 // Members sharing one program each have an observable assertion in its body.
-export function verify(members: string[], body: string) {
+export function verify(members: string[], body: string, host?: ApiProbe["host"]) {
   programs.push({
     features: members.map((m) =>
       m.startsWith("sections/")
@@ -52,6 +59,7 @@ export function verify(members: string[], body: string) {
         : `DOM ${/^[a-z-]+\//.test(m) ? m : (m.includes("(") ? "method/" : "attribute/") + m}`
     ),
     body,
-    expected: "true"
+    expected: "true",
+    ...(host ? { host } : {})
   });
 }

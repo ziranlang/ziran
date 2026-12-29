@@ -72,11 +72,14 @@ enum {
   LISTENER_SLOTS
 };
 
+static void watch_network(ZxRuntime *, ZxValue);
+
 static ZxValue listener_list(ZxRuntime *r, ZxValue registry, ZxValue type, int make) {
   ZxValue list = zx_get(r, registry, type);
   if (list.type != ZX_ARRAY && make) {
     list = zx_array(r, NULL, 0);
     zx_set(r, registry, type, list);
+    watch_network(r, type);
   }
   return list.type == ZX_ARRAY ? list : zx_void();
 }

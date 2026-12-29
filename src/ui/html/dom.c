@@ -61,7 +61,8 @@ struct Node {
   int shadow_closed, form_associated, custom_connected, custom_disabled, initializing;
   double image_density;
   int image_pending;
-  double media_time;
+  double media_time, marquee_started, marquee_elapsed;
+  int marquee_stopped;
   size_t index;
   int closed, unloading, isolated, plain_text, windows_1252, initial_blank,
       inherited_standards;
@@ -751,6 +752,8 @@ static void queue_select_event(ZxRuntime *r, Node *node) {
 
 #include "dom_raster.h"
 #include "dom_style.h"
+static ZxValue new_event(ZxRuntime *, const char *, const char *);
+#include "dom_marquee.h"
 #include "dom_layout.h"
 #include "dom_webidl.h"
 #include "dom_style_objects.h"
@@ -769,6 +772,7 @@ static void queue_select_event(ZxRuntime *r, Node *node) {
 #include "dom_custom.h"
 #include "dom_transfer.h"
 #include "dom_navigator.h"
+#include "dom_network.h"
 #include "dom_workers.h"
 #include "dom_audio_worklet.h"
 #include "dom_media.h"
@@ -1335,6 +1339,10 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     if (element_in(node, "form") && token_in("requestSubmit submit", name)) {
       ZxValue pair[] = {node->self, zx_boolean(!strcmp(name, "submit"))};
       return zx_native_closure(r, request_submit, pair, 2);
+    }
+    if (element_in(node, "marquee") && token_in("start stop", name)) {
+      ZxValue pair[] = {node->self, zx_boolean(!strcmp(name, "start"))};
+      return zx_native_closure(r, marquee_switch, pair, 2);
     }
     if (element_in(node, "input select") && !strcmp(name, "showPicker")) {
       return zx_native_closure(r, show_picker, &node->self, 1);
@@ -2000,18 +2008,9 @@ void html_dom_visibility(ZxRuntime *r, int hidden) {
   if (state[0].type != ZX_USERDATA) {
     return;
   }
-  /* Snapshot live frames before callbacks can remove or navigate them. */
-  ZxValue documents = zx_array(r, state, 1);
+  ZxValue documents = live_documents(r);
   ZxRoots roots = {r->roots, &documents, 1};
   r->roots = &roots;
-  for (size_t i = 0; i < documents.heap->length; i++) {
-    Node *doc = unwrap(documents.heap->items[i]);
-    for (Node *n = first(doc); n; n = following(doc, n)) {
-      if (element_in(n, "iframe frame") && n->content.type == ZX_USERDATA) {
-        push(r, documents, n->content);
-      }
-    }
-  }
   for (size_t i = 0; i < documents.heap->length; i++) {
     Node *doc = unwrap(documents.heap->items[i]);
     if (!doc->closed && doc->window.type != ZX_VOID) {

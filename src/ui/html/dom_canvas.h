@@ -27,7 +27,10 @@ typedef struct {
   int width, height, kind, mode, opaque, closed;
   /* An opaque element reads as transparent until its 2D backing store is used.
    * Cairo allocates eagerly, so track the browser-visible state separately. */
-  int pending_opaque, frequent_reads, extended_range;
+  int pending_opaque, frequent_reads, extended_range, floating;
+  /* The size that was asked for. A larger one than the host can back loses the
+   * 2D context until it changes, unless a listener declined the restoration. */
+  int asked_width, asked_height, lost, abandoned;
   cairo_surface_t *surface;
   cairo_t *cr;
   CanvasState *state;
@@ -93,8 +96,48 @@ static void canvas_dimensions(ZxRuntime *r, int w, int h) {
 
 static void canvas_changed(ZxRuntime *, Canvas *, ZxValue);
 
+static int canvas_fits(int w, int h) {
+  return w >= 0 && h >= 0 && w <= 32767 && h <= 32767 && (size_t)w * h <= 67108864;
+}
+
+static ZxValue canvas_context_event(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                    size_t count) {
+  (void)args;
+  (void)count;
+  Canvas *c = zx_userdata_data(fn.heap->items[0], &canvas_class);
+  if (zx_truth(fn.heap->items[1])) {
+    ZxValue event = new_event(r, "Event", "contextlost");
+    set_part(r, event, "cancelable", zx_boolean(1));
+    c->abandoned = !dispatch_event(r, c->owner, event);
+  }
+  if (c->lost && !c->abandoned && canvas_fits(c->asked_width, c->asked_height)) {
+    c->lost = 0;
+    dispatch_event(r, c->owner, new_event(r, "Event", "contextrestored"));
+  }
+  return zx_void();
+}
+
+static void canvas_check_backing(ZxRuntime *r, Canvas *c, ZxValue surface) {
+  int fits = canvas_fits(c->asked_width, c->asked_height);
+  if (c->mode != CANVAS_2D || fits != c->lost || (fits && c->abandoned)) {
+    return;
+  }
+  c->lost = 1;
+  ZxValue pair[] = {surface, zx_boolean(!fits)};
+  queue_task(r, zx_native_closure(r, canvas_context_event, pair, 2),
+             zx_array(r, NULL, 0), 0, 0, 0);
+}
+
 static void canvas_resize(ZxRuntime *r, Canvas *c, int w, int h) {
-  canvas_dimensions(r, w, h);
+  int grows = !c->gl && (c->kind == CANVAS_ELEMENT || c->kind == CANVAS_OFFSCREEN);
+  if (!grows || w < 0 || h < 0) {
+    canvas_dimensions(r, w, h);
+  }
+  c->asked_width = w;
+  c->asked_height = h;
+  if (!canvas_fits(w, h)) {
+    w = h = 0;
+  }
   if (w != c->width || h != c->height) {
     c->pending_opaque = c->opaque && c->kind == CANVAS_ELEMENT && c->mode == CANVAS_2D;
   }
@@ -105,7 +148,10 @@ static void canvas_resize(ZxRuntime *r, Canvas *c, int w, int h) {
   c->width = w;
   c->height = h;
   c->surface = raster.image_surface_create(
-      c->opaque ? CAIRO_FORMAT_RGB24 : CAIRO_FORMAT_ARGB32, w, h);
+      c->floating ? (c->opaque ? CAIRO_FORMAT_RGB96F : CAIRO_FORMAT_RGBA128F)
+      : c->opaque ? CAIRO_FORMAT_RGB24
+                  : CAIRO_FORMAT_ARGB32,
+      w, h);
   c->cr = raster.create(c->surface);
   if (raster.surface_status(c->surface) || raster.status(c->cr)) {
     zx_error("cannot allocate canvas bitmap");
@@ -169,7 +215,6 @@ static ZxValue canvas_document(ZxRuntime *r, Node *node) {
 }
 
 static ZxValue canvas_new(ZxRuntime *r, int kind, Node *owner, int w, int h) {
-  canvas_dimensions(r, w, h);
   dom_raster_backend();
   Canvas *c = calloc(1, sizeof *c);
   if (!c) {
@@ -213,6 +258,7 @@ static void canvas_attribute_changed(ZxRuntime *r, Node *node) {
   if (c && c->offscreen.type != ZX_USERDATA) {
     canvas_resize(r, c, canvas_attribute(node, "width", 300),
                   canvas_attribute(node, "height", 150));
+    canvas_check_backing(r, c, node->canvas);
   }
 }
 
@@ -269,9 +315,12 @@ static ZxValue canvas_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     int width = !strcmp(name, "width");
     if (count == 3 && c->kind != CANVAS_BITMAP) {
       int n = canvas_integer(zx_check_number(args, count, 2, name));
-      canvas_resize(r, c, width ? n : c->width, width ? c->height : n);
+      canvas_resize(r, c, width ? n : c->asked_width, width ? c->asked_height : n);
+      canvas_check_backing(r, c, args[0]);
     }
-    return zx_number(width ? c->width : c->height);
+    int asked = c->kind == CANVAS_OFFSCREEN;
+    return zx_number(width ? (asked ? c->asked_width : c->width)
+                           : (asked ? c->asked_height : c->height));
   }
   if (count == 2 &&
       ((c->kind == CANVAS_PATH &&
@@ -529,7 +578,7 @@ static ZxValue canvas_get_context(ZxRuntime *r, Canvas *c, ZxValue surface,
              : !strcmp(id, "bitmaprenderer") ? CANVAS_RENDERER
                                              : CANVAS_UNBOUND;
   free(id);
-  int extended = 0;
+  int extended = 0, floating = 0;
   if (mode == CANVAS_2D && count > 1 && args[1].type == ZX_OBJECT) {
     ZxValue mapping = field(r, args[1], "toneMapping");
     if (mapping.type != ZX_VOID && mapping.type != ZX_NULL) {
@@ -546,6 +595,16 @@ static ZxValue canvas_get_context(ZxRuntime *r, Canvas *c, ZxValue surface,
       }
     }
   }
+  if (mode == CANVAS_2D && count > 1 && args[1].type == ZX_OBJECT) {
+    ZxValue type = field(r, args[1], "colorType");
+    if (type.type != ZX_VOID) {
+      type = zx_text(r, type);
+      floating = zx_same_value(type, zx_utf8(r, "float16"));
+      if (!floating && !zx_same_value(type, zx_utf8(r, "unorm8"))) {
+        dom_exception(r, "TypeError", "invalid canvas color type");
+      }
+    }
+  }
   if (!mode || (c->mode && mode != c->mode)) {
     return zx_null();
   }
@@ -555,6 +614,8 @@ static ZxValue canvas_get_context(ZxRuntime *r, Canvas *c, ZxValue surface,
   if (!c->mode) {
     c->mode = mode;
     c->extended_range = extended;
+    c->floating = floating;
+    int rebuild = floating;
     if (count > 1 && args[1].type == ZX_OBJECT) {
       if (mode == CANVAS_2D) {
         c->frequent_reads = zx_truth(field(r, args[1], "willReadFrequently"));
@@ -563,9 +624,13 @@ static ZxValue canvas_get_context(ZxRuntime *r, Canvas *c, ZxValue surface,
       if (alpha.type != ZX_VOID && !zx_truth(alpha)) {
         c->opaque = 1;
         c->pending_opaque = c->kind == CANVAS_ELEMENT && mode == CANVAS_2D;
-        canvas_resize(r, c, c->width, c->height);
+        rebuild = 1;
       }
     }
+    if (rebuild) { /* The backing store has another format. */
+      canvas_resize(r, c, c->asked_width, c->asked_height);
+    }
+    canvas_check_backing(r, c, surface);
     c->context = zx_userdata(r, &context_class, NULL,
                              zx_native_closure(r, context_access, &surface, 1));
     const char *name = mode == CANVAS_RENDERER ? "ImageBitmapRenderingContext"
@@ -653,6 +718,10 @@ static ZxValue canvas_transfer(ZxRuntime *r, Canvas *c, const ZxValue *args, siz
   }
   ZxValue result = canvas_new(r, CANVAS_BITMAP, NULL, c->width, c->height);
   Canvas *image = zx_userdata_data(result, &canvas_class);
+  if (c->floating) {
+    image->floating = 1;
+    canvas_resize(r, image, c->width, c->height);
+  }
   webgl_snapshot(r, c);
   canvas_draw_image(image, c, 0, 0, c->width, c->height, 0, 0, c->width, c->height);
   if (c->gl) {
@@ -763,7 +832,13 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return canvas_create_paint(r, name, args, count);
   }
   if (!strcmp(name, "isContextLost")) {
-    return zx_boolean(raster.status(cr) || raster.surface_status(c->surface));
+    return zx_boolean(c->lost || raster.status(cr) ||
+                      raster.surface_status(c->surface));
+  }
+  if (c->lost && token_in("fillRect strokeRect clearRect fill stroke fillText "
+                          "strokeText drawImage putImageData drawFocusIfNeeded",
+                          name)) {
+    return zx_void();
   }
   if (!strcmp(name, "getContextAttributes")) {
     ZxValue object = zx_object(r, NULL, NULL, 0);
@@ -772,7 +847,7 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     put(r, object, "toneMapping", mapping);
     put(r, object, "willReadFrequently", zx_boolean(c->frequent_reads));
     put(r, object, "desynchronized", zx_boolean(0));
-    put(r, object, "colorType", zx_utf8(r, "unorm8"));
+    put(r, object, "colorType", zx_utf8(r, c->floating ? "float16" : "unorm8"));
     put(r, object, "colorSpace", zx_utf8(r, "srgb"));
     put(r, object, "alpha", zx_boolean(!c->opaque));
     return object;
@@ -796,7 +871,7 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     c->pending_opaque = 0;
   }
   if (!strcmp(name, "reset")) {
-    canvas_resize(r, c, c->width, c->height);
+    canvas_resize(r, c, c->asked_width, c->asked_height);
   } else if (!strcmp(name, "save")) {
     canvas_save(c);
   } else if (!strcmp(name, "restore")) {

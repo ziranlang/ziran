@@ -3,6 +3,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static void key(cui_ctx *ui, cui_key k) {
   cui_input_key(ui, k, true, 0);
@@ -102,6 +103,139 @@ static void confirm(CuiEngine *e) {
        "CUI_BUTTON_OUTLINE CUI_BUTTON_DANGER");
 }
 
+/* The first three rows fill the 300-point viewport. The compact bar
+   occupies 240 points, with three equal hit targets. */
+static void navigation(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  const char *items[] = {"One", "Two", "Three"};
+  const cui_tab_bar_item tabs[] = {
+      {.label = "One", .icon = CUI_ICON_PLUS},
+      {.label = "Two", .icon = CUI_ICON_CHECK, .badge = 12},
+      {.label = "Three", .icon = CUI_ICON_X}};
+  const int expected[] = {0, 0, 2, 2, 1, 0, 0, 1};
+  const char *ids[] = {"segments", "pills", "underline", "bar"};
+  for (int kind = 0; kind < 4; kind++) {
+    int index = 0;
+    const char *id = ids[kind];
+    for (int f = 0; f < 8; f++) {
+      if (f == 1 || f == 2) {
+        point(e, f == 1 ? CUI_POINTER_DOWN : CUI_POINTER_UP, kind == 3 ? 200 : 250, 15);
+      }
+      if (f >= 3) {
+        key(ui, f == 3 || f == 7 ? CUI_KEY_RIGHT : CUI_KEY_LEFT);
+      }
+      zx_cui_engine_begin(e, 300, 100, .016f, false);
+      bool changed;
+      if (!kind) {
+        changed = cui_segmented(ui, id, items, 3, &index, .full_width = true,
+                                .size = CUI_SIZE_LG);
+      } else if (kind == 3) {
+        changed = cui_tab_bar(ui, id, tabs, 3, &index, .width = CUI_PX(240),
+                              .labels_on_selected_only = true);
+      } else {
+        changed = cui_tabs(ui, id, items, 3, &index, .full_width = true,
+                           .variant = kind == 1 ? CUI_TABS_PILL : CUI_TABS_UNDERLINE);
+      }
+      zx_cui_engine_end(e);
+      if (index != expected[f]) {
+        fprintf(stderr, "%s frame %d index %d\n", id, f, index);
+      }
+      assert(index == expected[f] && changed == (f && index != expected[f - 1]));
+      cui_rect r = cui_get_rect(ui, cui_make_id(ui, id));
+      assert(r.w == (kind == 3 ? 240 : 300));
+      if (!kind) {
+        assert(r.h == 44);
+      }
+    }
+  }
+  puts("navigation cui_segmented cui_segmented_ex cui_segmented_opts.full_width "
+       "cui_segmented_opts.size cui_tabs cui_tabs_ex cui_tabs_opts.variant "
+       "cui_tabs_opts.full_width CUI_TABS_PILL CUI_TABS_UNDERLINE cui_tab_bar "
+       "cui_tab_bar_ex cui_tab_bar_opts.width");
+}
+
+static void seek(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  float progress = .5f;
+  const int positions[] = {0, 40, 120, 200, -20, 35, 0};
+  const float expected[] = {.5f, .25f, .75f, 1, 0, 0, .05f};
+  unsigned char image[64][240][4];
+  for (int f = 0; f < 7; f++) {
+    if (f >= 1 && f <= 5) {
+      point(e,
+            f == 1   ? CUI_POINTER_DOWN
+            : f == 5 ? CUI_POINTER_UP
+                     : CUI_POINTER_MOVE,
+            positions[f], 20);
+    }
+    if (f == 6) {
+      key(ui, CUI_KEY_RIGHT);
+    }
+    zx_cui_engine_begin(e, 240, 64, .016f, false);
+    float peaks[] = {1, .5f, .25f, .75f, 1, .25f, .5f, 1};
+    bool changed =
+        cui_waveform(ui, "audio", peaks, 8, &progress, .width = CUI_PX(160),
+                     .height = 40, .bar = 12, .gap = 8, .color = CUI_RGB(0xff0000));
+    assert(progress == expected[f] && changed == (f && expected[f] != expected[f - 1]));
+    cui_id id = cui_last_id(ui);
+    memset(peaks, 0, sizeof peaks);
+    zx_cui_engine_end(e);
+    cui_rect r = cui_get_rect(ui, id);
+    assert(r.w == 160 && r.h == 40);
+    zx_cui_engine_render(e, image, 240, 64, 960);
+    for (int k = 0; k < 8; k++) {
+      int x = k * 20 + 10;
+      unsigned char *p = image[20][x];
+      assert((p[0] == 255 && !p[1] && !p[2]) == (x <= 160 * expected[f]));
+      assert(image[20][x + 8][1] > 240);
+    }
+    if (!f) {
+      assert(image[5][10][1] == 0 && image[5][30][1] == 255);
+    }
+  }
+  puts("seek cui_waveform cui_waveform_ex cui_waveform_opts.width "
+       "cui_waveform_opts.height cui_waveform_opts.bar cui_waveform_opts.gap "
+       "cui_waveform_opts.color");
+}
+
+static void splitters(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  const int pos[] = {0, 0, 100, -20, 260, 120, 40};
+  const int widths[] = {100, 100, 100, 40, 140, 120, 120};
+  for (int vertical = 0; vertical < 2; vertical++) {
+    float ratio = .5f;
+    for (int i = 0; i < 7; i++) {
+      if (i >= 2) {
+        point(e,
+              i == 2   ? CUI_POINTER_DOWN
+              : i == 6 ? CUI_POINTER_UP
+                       : CUI_POINTER_MOVE,
+              vertical ? 30 : pos[i], vertical ? pos[i] : 30);
+      }
+      zx_cui_engine_begin(e, 240, 240, .016f, false);
+      cui_split(ui, vertical ? "horizontal-rule" : "vertical-rule", &ratio,
+                .vertical = vertical, .width = CUI_PX(201), .height = CUI_PX(201),
+                .min_first = 40, .min_second = 60) {
+        cui_box(ui, .id = "first", .width = CUI_FILL, .height = CUI_FILL) {
+        }
+        cui_split_next(ui);
+        cui_box(ui, .id = "second", .width = CUI_FILL, .height = CUI_FILL) {
+        }
+      }
+      zx_cui_engine_end(e);
+      cui_rect a = cui_get_rect(ui, cui_make_id(ui, "first")),
+               b = cui_get_rect(ui, cui_make_id(ui, "second"));
+      assert(fabsf(ratio * 200 - widths[i]) < .001f);
+      assert(fabsf((vertical ? a.h : a.w) - widths[i]) < .01f);
+      assert(fabsf((vertical ? b.y : b.x) - widths[i] - 1) < .01f);
+      assert(fabsf((vertical ? b.h : b.w) + widths[i] - 200) < .01f);
+    }
+  }
+  puts("divider cui_split cui_split_begin cui_split_next cui_split_end "
+       "cui_split_opts.vertical cui_split_opts.width cui_split_opts.height "
+       "cui_split_opts.min_first cui_split_opts.min_second");
+}
+
 void actions(void) {
   CuiEngine e = {0};
   assert(zx_cui_engine_init(&e));
@@ -109,5 +243,8 @@ void actions(void) {
   cui_set_click_on_press(e.ui, false);
   toggles(&e);
   confirm(&e);
+  navigation(&e);
+  seek(&e);
+  splitters(&e);
   zx_cui_engine_close(&e);
 }

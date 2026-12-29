@@ -18,14 +18,31 @@ def additional_inputs(work):
         yield f'calls-{count}', *call_chain(work / f'calls-{count}.c', count)
 
 
+def literal_inputs(work):
+    # Equal-length strings with an embedded NUL exercise byte-based interning.
+    # Each executable checks every row, including the bytes following the NUL.
+    for count in (256, 1024, 4096):
+        source = work / f'literals-{count}.c'
+        rows = ''.join(f'"entry.{i:05d}\\0tail",\n' for i in range(count))
+        source.write_text('static const char *const words[]={\n' + rows + '};\n'
+                          'int main(void){for(unsigned i=0;i<' + str(count) + ';i++){'
+                          'unsigned x=0;for(int j=6;j<11;j++)x=x*10+words[i][j]-48;'
+                          'if(x!=i||words[i][11]||words[i][12]!=116)return 1;}return 0;}\n')
+        yield f'literals-{count}', source, b''
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
     parser.add_argument('--all-hosts', action='store_true', help='include TCC, Clang and GCC')
     parser.add_argument('--host', type=Path, default=HOST)
-    parser.add_argument('--additional', action='store_true', help='run the additional workloads only')
+    suite = parser.add_mutually_exclusive_group()
+    suite.add_argument('--additional', action='store_const', dest='cases', const=additional_inputs)
+    suite.add_argument('--literals', action='store_const', dest='cases', const=literal_inputs)
+    parser.set_defaults(cases=inputs)
     parser.add_argument('--reference', type=Path)
     parser.add_argument('--guest', type=Path)
+    parser.add_argument('--reference-guest', type=Path, help='second portable image on the same host')
     parser.add_argument('--rounds', type=int, default=30)
     args = parser.parse_args()
     if args.rounds < 1:
@@ -38,40 +55,63 @@ def main():
         tools['reference'] = args.reference.resolve()
     if args.guest:
         tools['guest'] = host
-    files = {key: path for key, path in [('host', host), ('reference', args.reference), ('guest', args.guest)] if path}
+    if args.reference_guest:
+        if not args.guest:
+            parser.error('--reference-guest requires --guest')
+        tools['reference-guest'] = host
+    files = {'host': host}
+    if args.reference:
+        files['reference'] = args.reference.resolve()
+    if args.guest:
+        files['guest'] = args.guest.resolve()
+        files['runner'] = ROOT / 'build/ziran-run'
+    if args.reference_guest:
+        files['reference-guest'] = args.reference_guest.resolve()
     hashes = {key: digest(path) for key, path in files.items()}
-    data = dict(sha256=hashes, cpu=sorted(os.sched_getaffinity(0)), load=os.getloadavg(), cases={})
+    data = dict(sha256=hashes, cpu=sorted(os.sched_getaffinity(0)), load=os.getloadavg(),
+                hot_code=os.environ.get('ZIRAN_HOT_CODE'), cases={})
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
         env = dict(os.environ, ZIRAN_ROOT=str(ROOT), XDG_CACHE_HOME=folder, ZIRAN_COMPILER_PROFILE='0')
-        cases = additional_inputs if args.additional else inputs
-        for label, source, expected in cases(work):
+        for label, source, expected in args.cases(work):
             rows = {key: [] for key in tools}
             reference = None
+            earlier = None
             for i in range(args.rounds):
                 order = list(tools)
                 start = i % len(order)
                 for key in order[start:] + order[:start]:
-                    zx = key in ('Ziran', 'reference', 'guest')
-                    target = 'Ziran ZX' if key == 'guest' else ('Ziran' if zx else key)
+                    portable = key in ('guest', 'reference-guest')
+                    zx = portable or key in ('Ziran', 'reference')
+                    target = 'Ziran ZX' if portable else ('Ziran' if zx else key)
                     dest = work / ('app.zx' if zx else 'app')
                     dest.unlink(missing_ok=True)
-                    cmd = command(target, source, dest, args.guest.resolve() if args.guest else None)
+                    cmd = command(target, source, dest, files[key] if portable else None)
                     cmd[0] = tools[key]
                     row, _ = timed(cmd, env)
                     if zx:
                         timed([READER, dest], env)
                         image = digest(dest)
-                        if reference is None:
-                            reference = image
-                        if image != reference:
-                            raise RuntimeError(f'{label} image changed with {key}')
-                    if expected:
+                        # Earlier code generators may use a different layout. Only
+                        # allow this when the executable has a checked result.
+                        if key == 'reference-guest' and expected is not None:
+                            if earlier is None:
+                                earlier = image
+                            if earlier != image:
+                                raise RuntimeError(f'{label} reference guest output changed')
+                        else:
+                            if reference is None:
+                                reference = image
+                            if image != reference:
+                                raise RuntimeError(f'{label} image changed with {key}')
+                    if expected is not None:
                         _, output = timed([host, 'run', dest] if zx else [dest], env)
                         if output != expected:
                             raise RuntimeError(f'{label} failed with {key}')
                     rows[key].append(row)
             data['cases'][label] = dict(source=digest(source), image=reference, results=rows)
+            if earlier is not None:
+                data['cases'][label]['reference_guest_image'] = earlier
             print(label, {k: statistics.median(r['ms'] for r in v) for k, v in rows.items()}, flush=True)
     if hashes != {key: digest(path) for key, path in files.items()}:
         raise RuntimeError('compiler changed during run')

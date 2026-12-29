@@ -1,4 +1,4 @@
-"""Measure the Health Connect exercise callers with zero, normal and quadruple work."""
+"""Measure the Health Connect exercise and sample callers with zero, normal and quadruple work."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -14,9 +14,9 @@ from android_text_offsets import COUNTER, ROOT, zx
 import health_units
 
 
-def exercise_callers(archive, platform):
+def record_callers(archive, platform):
     files, probes = health_units.generate(archive, platform)
-    return files, {name: probe for name, probe in probes.items() if name.startswith('Exercise')}
+    return files, {name: probe for name, probe in probes.items() if not name.startswith('HealthUnits')}
 
 
 def measure(root):
@@ -27,8 +27,8 @@ def measure(root):
               ROOT / 'modules/time/gregorian.h',
               *(Path(module.__file__) for module in (cost, cost.values, zx, health_units)),
               *(ROOT / 'src/compiler/frontends/java' / name for name in (
-                  'parser.c', 'android_sdk.h', 'health_exercises.h', 'health_goals.h', 'health_units.h', 'amounts.h',
-                  'calendar.c', 'calendar.h', 'wrappers.h', 'numeric.c'))]
+                  'parser.c', 'android_sdk.h', 'health_exercises.h', 'health_samples.h', 'health_goals.h',
+                  'health_units.h', 'amounts.h', 'builders.h', 'calendar.c', 'calendar.h', 'wrappers.h', 'numeric.c'))]
     hashes = {str(path.relative_to(ROOT)): digest(path) for path in inputs}
     worker, counter, entry = (root / filename for filename in ('portable.mjs', 'counter.mjs', 'count.js'))
     entry.write_text(COUNTER.replace('@ROOT@', str(ROOT)))
@@ -42,7 +42,7 @@ def measure(root):
     artifacts = report['artifacts']
     if digest(worker) != artifacts['worker'] or hashes['build/ziran-compile'] != artifacts['compiler']:
         raise ValueError('Compiler or portable worker changed since the Health Connect capture')
-    suite = SimpleNamespace(__name__=health_units.__name__, generate=exercise_callers)
+    suite = SimpleNamespace(__name__=health_units.__name__, generate=record_callers)
     runs = cost.capture(root, worker, counter, suite, 'i', 256)
     for name, rows in runs.items():
         expected = report['probes'][name]['output'].encode()
@@ -50,7 +50,7 @@ def measure(root):
         # entry-relative paths for numeric.c and calendar.c. Keep both hashes.
         rows['workload']['four_executor_image'] = artifacts[name + '.zx']
         if rows['workload']['output'] != sha256(expected).hexdigest():
-            raise ValueError('Exercise output differs from the four-executor measurement')
+            raise ValueError('Record output differs from the four-executor measurement')
         for mode in ('workload', 'extended'):
             row = rows[mode]
             deltas = [t - base for t, base in zip(row['samples_ns'], rows['baseline']['samples_ns'], strict=True)]
@@ -58,7 +58,7 @@ def measure(root):
             row['paired_slower_rounds'] = sum(delta > 0 for delta in deltas)
     changed = [name for name, value in hashes.items() if digest(ROOT / name) != value]
     if changed:
-        raise ValueError(f'Exercise inputs changed during measurement: {changed}')
+        raise ValueError(f'Record inputs changed during measurement: {changed}')
     return dict(inputs=hashes, host=platform.platform(), node=subprocess.check_output(['node', '-v'], text=True).strip(),
                 sdk=zx.sdk.load_pin()['sha256'], source=zx.SHA256, worker=digest(worker), counter=digest(counter),
                 metric='Portable launch to exit with stdout, rotating order, one warmup. Frames counted separately.',

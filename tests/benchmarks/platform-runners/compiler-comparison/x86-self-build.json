@@ -1,0 +1,24 @@
+{
+  "bootstrap": {
+    "ms": 3888.0526,
+    "cpu_ms": 3769.219,
+    "rss_kib": 1007608,
+    "files": 67,
+    "bytes": 16754740,
+    "sha256": "3cd3ec482d9b4f9f6425046c7bc1e3977718e1d6659e7f918f53eba98e5203ab",
+    "host": "c011feb00ce272f0248d02f0f522b82448adca638cf61e06f863108773029f0b"
+  },
+  "rebuild": {
+    "ms": 67387.0706,
+    "cpu_ms": 67304.674,
+    "rss_kib": 1284520,
+    "files": 67,
+    "bytes": 16754740,
+    "sha256": "3cd3ec482d9b4f9f6425046c7bc1e3977718e1d6659e7f918f53eba98e5203ab",
+    "host": "c011feb00ce272f0248d02f0f522b82448adca638cf61e06f863108773029f0b"
+  },
+  "runner": "ff4c97d69056ea39413effbc90046d3d3840543162a339d3145f3eab28ced495",
+  "runtime": "a599d5d",
+  "compiler": "d74cd97 with local Java locale edits",
+  "method": "Omega Linux x86-64 CPU 20, 2026-12-29. One compare.py bootstrap then rebuild with ZIRAN_HOT_CODE=0 and ZIRAN_COMPILER_PROFILE=0. Checked bootstrap.py input_digests before and after each stage. Runner unchanged. Independent reader checked both images. Times in milliseconds. Earlier attempts overlapping lexer edits excluded. Different compiler sources from interpreter-self-build.json."
+}

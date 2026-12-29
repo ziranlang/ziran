@@ -15,8 +15,17 @@ def main():
         for kind, before, local, expected, guarded in [
             ('open', '', '', 41, True),
             ('closed', '', '', 41, False),
+            ('read', 'int seed = 40; int a = seed;', 'if (a != 40) return 1;', 41, False),
+            ('local_read', 'int seed = 40;', 'static int a = seed; if (a != 40) return 1;', 41, False),
+            ('nested', 'int a[] = {1, 2 + invoke()};', 'if (a[1] != 43) return 1;', 42, True),
+            ('indirect', 'int (*fp)(void) = invoke; int a = fp();', '', 42, True),
             ('global', 'int a = invoke();', '', 42, True),
             ('local', '', 'static int a = invoke();', 42, True),
+            ('callback', '#include <zx.h>\nstatic void run(void) { invoke(); }\n'
+                         'static void zx_module_init(void) { zxv_export("run", zxv_callback(run)); }',
+                         '', 41, False),
+            ('factory', '#include <zx.h>\nstatic void zx_module_init(void) { '
+                        'zxv_export("count", zxv_number(invoke())); }', '', 42, True),
             ('constructor', 'static void zx_module_init(void) { invoke(); }', '', 42, True),
         ]:
             entry.write_text('int bump(void); int invoke(void) { return bump(); }\n'

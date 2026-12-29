@@ -24,9 +24,32 @@ if not icons or not all(re.fullmatch('CUI_ICON_[A-Z0-9_]+', name) for name in ic
 with tempfile.TemporaryDirectory(prefix='cui-native-') as scratch:
     directory = Path(scratch)
     (directory / 'icon-list.inc').write_text(''.join(f'{{"{name}", {name}}},\n' for name in icons))
+    # Inspect the actual engine with hidden visibility by default. Its public
+    # destructor must still be exported while internal helpers remain hidden.
+    core = directory / 'visibility.o'
+    subprocess.run(['cc', '-std=gnu99', '-DCUI_SHARED', '-fvisibility=hidden',
+                    '-I', module, '-c', module / 'upstream/src/cui_core.c', '-o', core],
+                   check=True)
+    symbols = subprocess.check_output(['readelf', '-Ws', core], text=True)
+    if not (re.search(r'GLOBAL\s+DEFAULT\s+\d+ cui_destroy$', symbols, re.M) and
+            re.search(r'GLOBAL\s+HIDDEN\s+\d+ cui__contains_ci$', symbols, re.M)):
+        raise ValueError('CUI_SHARED visibility mismatch')
+    print('public-symbol CUI_API')
+    for argument in ('42', '"wrong"'):
+        result = subprocess.run(['cc', '-std=c99', '-Werror=format', '-I', module,
+                                 '-fsyntax-only', '-x', 'c', '-'], text=True,
+                                input='#include "cui/cui.h"\n'
+                                      f'void label(cui_ctx *ui) {{ cui_textf(ui, "%d", {argument}); }}\n',
+                                stderr=subprocess.PIPE, env=dict(os.environ, LC_ALL='C'))
+        if argument == '42':
+            result.check_returncode()
+        elif result.returncode == 0 or 'format' not in result.stderr or '%d' not in result.stderr:
+            raise ValueError('Expected a diagnostic for the wrong cui_textf argument')
+    print('format-diagnostic CUI_PRINTF')
+
     units = [here / name for name in ('behavior.c', 'editing.c', 'interaction.c', 'layout.c',
              'lifecycle.c', 'palette.c', 'actions.c', 'widgets.c', 'overlays.c', 'drawing.c',
-             'calendar.c', 'pickers.c', 'icons.c', 'renderer.c', 'voice.c')]
+             'calendar.c', 'pickers.c', 'icons.c', 'renderer.c', 'voice.c', 'typography.c')]
     probe_count = len(units)
     units.extend(module / name for name in sources if name.startswith('upstream/') or
                  name in ('engine.c', 'actions.c', 'dates.c', 'pickers.c'))

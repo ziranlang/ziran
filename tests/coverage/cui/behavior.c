@@ -223,11 +223,13 @@ void calendar(void);
 void pickers(void);
 void renderer(void);
 void voice(void);
+void typography(void);
 
 int main(void) {
   drawing();
   renderer();
   voice();
+  typography();
   icon_sheet();
   calendar();
   pickers();

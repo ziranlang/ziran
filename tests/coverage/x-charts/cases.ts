@@ -221,7 +221,119 @@ const chartProbes = [
 
 const allCharts = [...chartProbes, ["Bar", bars, one]] as const;
 
+// Generated chart prefixes differ between renderers. Resolve each actual
+// paint reference against this SVG before comparing the axis and all stops.
+const gradients: Probe["read"] = (node) => {
+  const defs = [...node.querySelectorAll("linearGradient")];
+  const name = (id: string) => id.slice(id.indexOf("-gradient-"));
+  const attrs = (el: Element, keys: string[]) =>
+    keys
+      .map((key) => {
+        const value = el.getAttribute(key) ?? "";
+        if (key === "id") {
+          return name(value);
+        }
+        if (!value.startsWith("url(#")) {
+          return value;
+        }
+        const id = value.slice(5, -1);
+        if (!defs.some((d) => d.getAttribute("id") === id)) {
+          throw Error("Unresolved gradient " + id);
+        }
+        return name(id);
+      })
+      .join(" ");
+  const shapes = [
+    ...node.querySelectorAll(
+      ".MuiLineChart-line, .MuiLineChart-area, .MuiLineChart-mark, .MuiScatterChart-marker, .MuiBarChart-element"
+    )
+  ];
+  return [
+    ...shapes.map((el) => attrs(el, ["stroke", "fill", "filter", "r"])),
+    ...defs.map((el) =>
+      [
+        attrs(el, ["id", "gradientUnits", "x1", "x2", "y1", "y2"]),
+        ...[...el.querySelectorAll("stop")].map(
+          (stop) =>
+            `${Math.round(Number(stop.getAttribute("offset")) * 1e6)} ${attrs(stop, ["stop-color", "stop-opacity"])}`
+        )
+      ].join("|")
+    )
+  ].join("\n");
+};
+
 export const cases: Probe[] = [
+  lines(
+    "YAxis.colorMap",
+    "gradient-line",
+    `id="plot" yAxis={[{id:"heat level",min:0,max:10,colorMap:{type:"continuous",min:0,max:10,color:["#135","#eca"]}}]} series={[{area:true,showMark:true,data:[0,5,10]}]}`,
+    { read: gradients }
+  ),
+  lines(
+    "XAxis.colorMap",
+    "gradient-reverse",
+    `id="trend" xAxis={[{id:"age",scaleType:"linear",reverse:true,min:0,max:10,data:[0,5,10],colorMap:{type:"continuous",min:2,max:8,color:t=>t<0.5?"red":"blue"}}]} series={[{data:[2,5,1]}]}`,
+    { read: gradients }
+  ),
+  lines(
+    "YAxis.colorMap",
+    "gradient-cuts",
+    `id="steps" yAxis={[{id:"price",reverse:true,min:0,max:10,colorMap:{type:"piecewise",thresholds:[0,5,10],colors:["red","pink","green","blue"]}}]} series={[{area:true,data:[0,5,10]}]}`,
+    { read: gradients }
+  ),
+  lines(
+    "LineSeries.area",
+    "gradient-priority",
+    `xAxis={[{id:"x",scaleType:"linear",min:0,max:10,data:[0,5,10],colorMap:{type:"piecewise",thresholds:[5],colors:["red","blue"]}}]} yAxis={[{id:"y",min:1,max:100,scaleType:"log",colorMap:{type:"continuous",min:1,max:100,color:["#000","#fff"]}}]} series={[{area:true,data:[1,10,100]}]}`,
+    { read: gradients }
+  ),
+  scatters(
+    "ScatterChart.zAxis",
+    "gradient-z",
+    `zAxis={[{id:"volume",colorMap:{type:"continuous",min:5,max:10,color:["#123","#abc"]}}]} series={[{data:[{x:1,y:3,z:5},{x:4,y:5,z:10}]}]}`,
+    { read: gradients }
+  ),
+  ...allCharts.map(([name, probe, data]) =>
+    probe(`${name}Chart.id`, `ramp-id-${name}`, `id="chart-${name}" ${data}`, {
+      read: (node) =>
+        node.querySelector(".MuiChartsSvgLayer-root")!.getAttribute("id") ?? "absent"
+    })
+  ),
+  bars(
+    "YAxis.colorMap",
+    "ramp-bar",
+    `id="sales" yAxis={[{id:"net",min:-5,max:15,colorMap:{type:"continuous",min:0,max:10,color:["red","blue"]}}]} series={[{data:[-5,1,5,10,15]}]}`
+  ),
+  scatters(
+    "ScatterChart.zAxis",
+    "ramp-bubbles",
+    `id="bubbles" zAxis={[{id:"z",colorMap:{type:"continuous",min:0,max:10,color:["#000000","#ffffff"],unknownColor:"gray"},sizeMap:{type:"continuous",min:0,max:16,size:[2,10]}}]} series={[{data:[{x:1,y:3,z:0,sizeValue:-1},{x:2,y:4,z:5,sizeValue:4},{x:3,y:2,z:10,sizeValue:25},{x:4,y:1}]}]}`
+  ),
+  scatters(
+    "ScatterSeries.sizeAxisId",
+    "ramp-log",
+    `zAxis={[{id:"base"},{id:"sizes",min:1,max:100,sizeMap:{type:"continuous",size:[2,12],interpolator:"log"}}]} series={[{sizeAxisId:"sizes",data:[{x:1,y:3,sizeValue:1},{x:2,y:2,sizeValue:10},{x:3,y:1,sizeValue:100}]}]}`
+  ),
+  scatters(
+    "ScatterSeries.colorAxisId",
+    "ramp-flat",
+    `zAxis={[{id:"color",min:4,max:4,colorMap:{type:"continuous",color:["rgb(10, 20, 30)","#fa0"]},sizeMap:{type:"continuous",size:t=>t*10+1}}]} series={[{colorAxisId:"color",data:[{x:1,y:2,colorValue:-1,sizeValue:4},{x:2,y:3,colorValue:7,sizeValue:0}]}]}`
+  ),
+  bars(
+    "YAxis.colorMap",
+    "ramp-alpha",
+    `yAxis={[{colorMap:{type:"continuous",min:10,max:0,color:["transparent","#557799"]}}]} series={[{data:[-1,2,5,10,11]}]}`
+  ),
+  scatters(
+    "ScatterSeries.sizeAxisId",
+    "ramp-linear",
+    `zAxis={[{id:"size",data:[-2,5,14],sizeMap:{type:"continuous",min:0,max:10,size:[2,12],interpolator:"linear"}}]} series={[{sizeAxisId:"size",data:[{x:1,y:1},{x:2,y:2},{x:3,y:3}]}]}`
+  ),
+  bars(
+    "XAxis.colorMap",
+    "ramp-callback",
+    `layout="horizontal" xAxis={[{colorMap:{type:"continuous",min:1,max:5,color:(t)=>t<0?"red":t>=1?"blue":"teal"}}]} series={[{data:[-1,1,3,5,8]}]}`
+  ),
   bars(
     "XAxis.colorMap",
     "maps-category",

@@ -212,7 +212,7 @@ jobs:
         run: git config --global core.symlinks true
       - uses: actions/checkout@v4
       - name: Load the shared headers
-        run: git submodule update --init -- spec/zx-spec zx-runtime
+        run: git submodule update --init -- spec/zx-spec zx-runtime modules/color
       - name: Fetch the GCC of the guide, whose shell has unzip
         run: |
           python tests/windows/toolchain.py "$env:RUNNER_TEMP/tools"

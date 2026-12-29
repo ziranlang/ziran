@@ -583,3 +583,16 @@ taskset -c 9 python3 -B "$b/text_load.py" "$d/compiler.zx" "$d/loads.json" "$d/t
 | 2,048 calls | 651.71 | 647.17 | 7/11 | 15.60 |
 
 Each elapsed column uses its own median. The last column uses the median of within-pair differences. The improvement was limited to the larger inputs. FTLC 0.5.0 took 21.53 ms on the largest input. This experiment measures fresh compilation into different target formats, including command startup. It does not establish parity.
+
+### Conditional C helpers
+
+`cond-leaf.json` repeats the eleven-pair command above for `c0196fd`. Only `frontends/c99/lower.c` differed in the compiler input manifests. Short, read-only conditional expressions are eligible for inlining and the expression budget rose from 15 to 24 nodes. `cond-leaf-entries.json` shows 4,638,227 versus 4,475,404 interpreted calls on 2,048 calls. The 67-unit compiler grew by 13,096 bytes. All four output images matched their references and passed both validation and execution.
+
+| Input | Before, ms | After, ms | Faster pairs | Median paired saving, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Hello | 169.40 | 168.77 | 7/11 | 0.63 |
+| Metadata | 242.31 | 229.61 | 8/11 | 9.65 |
+| 512 calls | 290.78 | 288.49 | 7/11 | 3.56 |
+| 2,048 calls | 621.53 | 616.96 | 4/11 | −13.49 |
+
+The separate medians fell on every input. The largest case lost seven paired comparisons, so the timings do not demonstrate a consistent speedup. FTLC 0.5.0 completed the largest case in 10.62 ms. These fresh process launches include startup, and Ziran and the other compilers target different formats.

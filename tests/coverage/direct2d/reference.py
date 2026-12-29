@@ -6,7 +6,9 @@ headers. The reference is cases.c compiled against system Direct2D on Windows;
 its output is recorded in reference.txt and pinned by SHA-256 in the
 inventory, so measurement does not need Windows. state.c and bitmap.c are separately compiled
 with MinGW -include modules/direct2d/system.h and the same link flags, then run
-on a private display under Wine 10.0. The two *-wine.txt files hold their results.
+on a private display under Wine 10.0. declarations.c uses the exact pinned headers with
+-I INCLUDE and -DULONGLONG_MAX=ULLONG_MAX (MinGW's spelling for the 64-bit
+maximum used by D2D1_INVALID_TAG). The *-wine.txt files hold these results.
 
   reference.py                      print the pinned observations
   reference.py --record [--cc GCC]  Windows only: rebuild and record them
@@ -85,7 +87,8 @@ def inventory(include):
                 for key in re.findall(r'^\s*((?:DWRITE|D2D1)_\w+)\s*[,=]', body, re.M):
                     declarations[key] = 'Constants'
             else:
-                for key in re.findall(r'\b(\w+)\s*(?:\[[^]]+\])?;', body):
+                # Match the declarator before an optional bit width, never the width.
+                for key in re.findall(r'\b([A-Za-z_]\w*)\s*(?:\[[^]]+\]|:\s*\d+)?\s*;', body):
                     declarations[f'{owner}.{key}'] = 'Fields'
         for key in re.findall(r'^#define ((?:DWRITE|D2D1)_\w+)\s+\S', text, re.M):
             declarations[key] = 'Constants'
@@ -112,7 +115,8 @@ def verified_reference():
     if digest(data) != recording['sha256']:
         raise ValueError('reference.txt differs from its pinned SHA-256')
     recordings = [recording]
-    for probe, label in [('state', 'drawing state'), ('bitmap', 'bitmaps')]:
+    for probe, label in [('state', 'drawing state'), ('bitmap', 'bitmaps'),
+                         ('declarations', 'declarations')]:
         source = next(item for item in pinned['sources']
                       if item['name'] == f'Direct2D {label} (Windows under Wine)')
         path = HERE / f'{probe}-wine.txt'

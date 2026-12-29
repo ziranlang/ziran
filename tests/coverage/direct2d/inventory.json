@@ -36,6 +36,13 @@
       "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/bitmap-wine.txt",
       "sha256": "628dfb48a06badb81b78ab6f12ff6bcf29a6ddecdb01cc9bc9a91936aa6aa0bc",
       "license": "BSD-3-Clause"
+    },
+    {
+      "name": "Direct2D declarations (Windows under Wine)",
+      "version": "Wine 10.0",
+      "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/declarations-wine.txt",
+      "sha256": "14cf773ba67169f1ae0d7546eab9a270158275ef9f462d2c0eda5dd37fe0296b",
+      "license": "BSD-3-Clause"
     }
   ],
   "features": [
@@ -3472,20 +3479,44 @@
       "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
     },
     {
-      "id": "DWRITE_CLUSTER_METRICS.1",
-      "name": "DWRITE_CLUSTER_METRICS.1",
+      "id": "DWRITE_CLUSTER_METRICS.canWrapLineAfter",
+      "name": "DWRITE_CLUSTER_METRICS.canWrapLineAfter",
       "category": "Fields",
       "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
     },
     {
-      "id": "DWRITE_CLUSTER_METRICS.11",
-      "name": "DWRITE_CLUSTER_METRICS.11",
+      "id": "DWRITE_CLUSTER_METRICS.isNewline",
+      "name": "DWRITE_CLUSTER_METRICS.isNewline",
+      "category": "Fields",
+      "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
+    },
+    {
+      "id": "DWRITE_CLUSTER_METRICS.isRightToLeft",
+      "name": "DWRITE_CLUSTER_METRICS.isRightToLeft",
+      "category": "Fields",
+      "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
+    },
+    {
+      "id": "DWRITE_CLUSTER_METRICS.isSoftHyphen",
+      "name": "DWRITE_CLUSTER_METRICS.isSoftHyphen",
+      "category": "Fields",
+      "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
+    },
+    {
+      "id": "DWRITE_CLUSTER_METRICS.isWhitespace",
+      "name": "DWRITE_CLUSTER_METRICS.isWhitespace",
       "category": "Fields",
       "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
     },
     {
       "id": "DWRITE_CLUSTER_METRICS.length",
       "name": "DWRITE_CLUSTER_METRICS.length",
+      "category": "Fields",
+      "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
+    },
+    {
+      "id": "DWRITE_CLUSTER_METRICS.padding",
+      "name": "DWRITE_CLUSTER_METRICS.padding",
       "category": "Fields",
       "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
     },
@@ -4798,14 +4829,32 @@
       "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
     },
     {
-      "id": "DWRITE_LINE_BREAKPOINT.1",
-      "name": "DWRITE_LINE_BREAKPOINT.1",
+      "id": "DWRITE_LINE_BREAKPOINT.breakConditionAfter",
+      "name": "DWRITE_LINE_BREAKPOINT.breakConditionAfter",
       "category": "Fields",
       "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
     },
     {
-      "id": "DWRITE_LINE_BREAKPOINT.2",
-      "name": "DWRITE_LINE_BREAKPOINT.2",
+      "id": "DWRITE_LINE_BREAKPOINT.breakConditionBefore",
+      "name": "DWRITE_LINE_BREAKPOINT.breakConditionBefore",
+      "category": "Fields",
+      "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
+    },
+    {
+      "id": "DWRITE_LINE_BREAKPOINT.isSoftHyphen",
+      "name": "DWRITE_LINE_BREAKPOINT.isSoftHyphen",
+      "category": "Fields",
+      "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
+    },
+    {
+      "id": "DWRITE_LINE_BREAKPOINT.isWhitespace",
+      "name": "DWRITE_LINE_BREAKPOINT.isWhitespace",
+      "category": "Fields",
+      "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
+    },
+    {
+      "id": "DWRITE_LINE_BREAKPOINT.padding",
+      "name": "DWRITE_LINE_BREAKPOINT.padding",
       "category": "Fields",
       "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
     },
@@ -5176,20 +5225,32 @@
       "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
     },
     {
-      "id": "DWRITE_SHAPING_GLYPH_PROPERTIES.1",
-      "name": "DWRITE_SHAPING_GLYPH_PROPERTIES.1",
+      "id": "DWRITE_SHAPING_GLYPH_PROPERTIES.isClusterStart",
+      "name": "DWRITE_SHAPING_GLYPH_PROPERTIES.isClusterStart",
       "category": "Fields",
       "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
     },
     {
-      "id": "DWRITE_SHAPING_GLYPH_PROPERTIES.4",
-      "name": "DWRITE_SHAPING_GLYPH_PROPERTIES.4",
+      "id": "DWRITE_SHAPING_GLYPH_PROPERTIES.isDiacritic",
+      "name": "DWRITE_SHAPING_GLYPH_PROPERTIES.isDiacritic",
       "category": "Fields",
       "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
     },
     {
-      "id": "DWRITE_SHAPING_GLYPH_PROPERTIES.9",
-      "name": "DWRITE_SHAPING_GLYPH_PROPERTIES.9",
+      "id": "DWRITE_SHAPING_GLYPH_PROPERTIES.isZeroWidthSpace",
+      "name": "DWRITE_SHAPING_GLYPH_PROPERTIES.isZeroWidthSpace",
+      "category": "Fields",
+      "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
+    },
+    {
+      "id": "DWRITE_SHAPING_GLYPH_PROPERTIES.justification",
+      "name": "DWRITE_SHAPING_GLYPH_PROPERTIES.justification",
+      "category": "Fields",
+      "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
+    },
+    {
+      "id": "DWRITE_SHAPING_GLYPH_PROPERTIES.reserved",
+      "name": "DWRITE_SHAPING_GLYPH_PROPERTIES.reserved",
       "category": "Fields",
       "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
     },
@@ -5200,14 +5261,26 @@
       "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
     },
     {
-      "id": "DWRITE_SHAPING_TEXT_PROPERTIES.1",
-      "name": "DWRITE_SHAPING_TEXT_PROPERTIES.1",
+      "id": "DWRITE_SHAPING_TEXT_PROPERTIES.canBreakShapingAfter",
+      "name": "DWRITE_SHAPING_TEXT_PROPERTIES.canBreakShapingAfter",
       "category": "Fields",
       "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
     },
     {
-      "id": "DWRITE_SHAPING_TEXT_PROPERTIES.13",
-      "name": "DWRITE_SHAPING_TEXT_PROPERTIES.13",
+      "id": "DWRITE_SHAPING_TEXT_PROPERTIES.isShapedAlone",
+      "name": "DWRITE_SHAPING_TEXT_PROPERTIES.isShapedAlone",
+      "category": "Fields",
+      "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
+    },
+    {
+      "id": "DWRITE_SHAPING_TEXT_PROPERTIES.reserved",
+      "name": "DWRITE_SHAPING_TEXT_PROPERTIES.reserved",
+      "category": "Fields",
+      "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
+    },
+    {
+      "id": "DWRITE_SHAPING_TEXT_PROPERTIES.reserved1",
+      "name": "DWRITE_SHAPING_TEXT_PROPERTIES.reserved1",
       "category": "Fields",
       "url": "https://github.com/mingw-w64/mingw-w64/blob/v14.0.0/mingw-w64-headers/include/dwrite.h"
     },

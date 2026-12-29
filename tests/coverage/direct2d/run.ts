@@ -28,7 +28,7 @@ export function direct2d(root: string, scratch: string, env: NodeJS.ProcessEnv) 
   const source = "tests/coverage/direct2d/cases.c";
   const image = path.join(dir, "cases.zx");
   const reference = run("python3", ["tests/coverage/direct2d/reference.py"]);
-  const expected = observations(reference);
+  const expected = observations(reference, true);
   run(compiler, ["source", source, "-o", image]);
   // The C frontend reads the module headers while compiling this program.
   for (const item of capture.inputs) {
@@ -46,9 +46,9 @@ export function direct2d(root: string, scratch: string, env: NodeJS.ProcessEnv) 
     }
   }
   const actual = {
-    zx: observations(run(runner, [image])),
-    portable: observations(run(process.execPath, [worker, image])),
-    native: observations(run(native(image), []))
+    zx: observations(run(runner, [image]), true),
+    portable: observations(run(process.execPath, [worker, image]), true),
+    native: observations(run(native(image), []), true)
   };
   for (const cases of Object.values(actual)) {
     if ([...cases.keys()].some((name) => !expected.has(name))) {
@@ -62,21 +62,39 @@ export function direct2d(root: string, scratch: string, env: NodeJS.ProcessEnv) 
   ]
     .map((file) => fs.readFileSync(path.join(root, file), "utf8"))
     .join("\n");
-  const results = Array.from(expected, ([feature, value]) => {
-    if (!new RegExp(`\\b${feature}\\s*\\(`).test(program)) {
+  const declarations = fs.readFileSync(
+    path.join(root, "tests/coverage/direct2d/declarations.c"),
+    "utf8"
+  );
+  const probes = new Set(
+    Array.from(
+      declarations.matchAll(
+        /^\s*(?:VALUE|TOLERANCE|LAYOUT|FIELD|BITS|INTERFACE_ID|OBJECT)\(\s*(\w+)(?:,\s*(\w+))?\s*\);/gm
+      ),
+      ([, type, field]) => (field ? `${type}.${field}` : type)
+    )
+  );
+  const results = Array.from(expected, ([key, value]) => {
+    const header = key.startsWith("header/");
+    const feature = header ? key.slice(7) : key;
+    if (header) {
+      if (!probes.has(feature)) {
+        throw Error(`No declaration probe for ${feature}`);
+      }
+    } else if (!new RegExp(`\\b${feature}\\s*\\(`).test(program)) {
       throw Error(`No call to ${feature}`);
     }
     const errors: string[] = [];
     const backends: Record<string, string> = { compile: "pass" };
     for (const [backend, cases] of Object.entries(actual)) {
-      const observed = cases.get(feature);
+      const observed = cases.get(key);
       backends[backend] = agrees(value, observed) ? "pass" : "fail";
       if (backends[backend] === "fail") {
         errors.push(`${backend} expected ${value}, got ${observed}`);
       }
     }
     return {
-      id: `cases.c-${feature}`,
+      id: `${header ? "declarations" : "cases"}.c-${feature}`,
       feature,
       status: errors.length ? ("fail" as const) : ("pass" as const),
       backends,

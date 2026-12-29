@@ -1,0 +1,4 @@
+var score: Integer;
+begin
+  score := true
+end.

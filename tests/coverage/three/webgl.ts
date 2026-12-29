@@ -18,6 +18,12 @@ async function exercise(THREE: any) {
   if (!gl || !gl.getExtension("WEBGL_lose_context")) {
     throw new Error("WebGL2 context loss extension unavailable");
   }
+  const linked: WebGLProgram[] = [];
+  const link = gl.linkProgram.bind(gl);
+  gl.linkProgram = (program) => {
+    link(program);
+    linked.push(program);
+  };
   const renderer = new THREE.WebGLRenderer({ canvas, context: gl });
   if (renderer.getContext() !== gl) {
     throw new Error("renderer context mismatch");
@@ -51,7 +57,20 @@ async function exercise(THREE: any) {
       );
     });
   }
+  const start = linked.length;
+  const prepared = renderer.compile(scene, camera);
+  const sync = linked[start];
+  const compiled = [
+    prepared.size === 1,
+    prepared.has(material),
+    linked.length === start + 1,
+    gl.getProgramParameter(sync, gl.LINK_STATUS)
+  ];
   const before = frame();
+  compiled.push(
+    gl.getParameter(gl.CURRENT_PROGRAM) === sync,
+    linked.length === start + 1
+  );
   const prior = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, prior);
   const valid = gl.isBuffer(prior);
@@ -72,6 +91,27 @@ async function exercise(THREE: any) {
   const after = frame();
   material.color.setHex(0x00ff00);
   const changed = frame();
+  const raw = new THREE.RawShaderMaterial({
+    vertexShader:
+      "precision highp float; attribute vec3 position; void main(){gl_Position=vec4(position,1.0);}",
+    fragmentShader:
+      "precision highp float; void main(){gl_FragColor=vec4(0.,1.,1.,1.);}"
+  });
+  mesh.material = raw;
+  const count = linked.length;
+  const promise = renderer.compileAsync(scene, camera);
+  compiled.push(
+    typeof promise.then === "function",
+    (await promise) === scene,
+    linked.length === count + 1,
+    gl.getProgramParameter(linked[count], gl.LINK_STATUS)
+  );
+  const asyncFrame = frame();
+  compiled.push(
+    gl.getParameter(gl.CURRENT_PROGRAM) === linked[count],
+    linked.length === count + 1
+  );
+  mesh.material = material;
   function texture(format: number) {
     const handle = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, handle);
@@ -130,6 +170,8 @@ async function exercise(THREE: any) {
     before,
     after,
     changed,
+    compiled,
+    asyncFrame,
     bindings,
     framebuffer,
     textures,
@@ -196,10 +238,19 @@ try {
     deepStrictEqual(actual.loss, [true, true, true, true]);
     deepStrictEqual(actual.recovered, [false, false]);
     deepStrictEqual(actual.before, actual.after);
+    deepStrictEqual(actual.compiled, Array(12).fill(true));
+    deepStrictEqual(actual.asyncFrame.slice(544, 548), [0, 255, 255, 255]);
     deepStrictEqual(actual.bindings, [true, true, true, true, true]);
     deepStrictEqual(actual.preserved, [255, 255, 0, 255]);
     deepStrictEqual(actual.textures.slice(544, 548), [255, 0, 255, 255]);
-    for (const field of ["before", "after", "changed", "framebuffer", "textures"]) {
+    for (const field of [
+      "before",
+      "after",
+      "changed",
+      "asyncFrame",
+      "framebuffer",
+      "textures"
+    ]) {
       strictEqual(actual[field].length, 1024);
       for (let i = 0; i < 1024; i++) {
         strictEqual(actual[field][i], expected[field][i], field + " component " + i);
@@ -209,7 +260,7 @@ try {
     deepStrictEqual(actual.changed.slice(544, 548), [0, 255, 0, 255]);
     deepStrictEqual(actual, expected);
     console.log(
-      "WebGL2 loss and restoration, invalidated buffer and external framebuffer and textures, 5120 exact RGBA components passed"
+      "WebGL2 loss and restoration, invalidated buffer and external framebuffer and textures, shader preparation, 6144 exact RGBA components passed"
     );
   } finally {
     await browser.close();

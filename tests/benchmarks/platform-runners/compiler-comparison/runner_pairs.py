@@ -2,7 +2,7 @@
 
 Run from the SDK root. Prepare WORK with compare.bootstrap and use the same
 XDG_CACHE_HOME=WORK for a build through ziran-compile run WORK/compiler.zx
-so the time and process libraries are compiled before the first pair.
+so the time, process and host libraries are compiled before the first pair.
 Pin the process with taskset and supply both runner executables, for example
 runner_pairs.py WORK BASE TRIAL --rounds 8 --output results.json.
 """
@@ -22,7 +22,8 @@ def libraries(work):
     exports = {p: subprocess.check_output(['nm', '-D', p], text=True).splitlines()
                for p in (work / 'ziran/native').glob('*.so')}
     result = []
-    for name, entry in [('time', 'zx_time_register'), ('process', 'zx_process_prepare')]:
+    for name, entry in [('time', 'zx_time_register'), ('process', 'zx_process_prepare'),
+                        ('host', 'zx_host_register')]:
         paths = [p for p, lines in exports.items() if any(
             line.endswith(' T ' + entry) for line in lines)]
         if len(paths) != 1:
@@ -69,7 +70,8 @@ def main():
     libs = libraries(work)
     tools = dict(base=opts.base.resolve(), trial=opts.trial.resolve())
     files = dict(**tools, guest=image, host=HOST, reader=READER)
-    files.update({lib['name']: Path(lib['path']) for lib in libs})
+    files.update({('host_provider' if lib['name'] == 'host' else lib['name']): Path(lib['path'])
+                  for lib in libs})
     hashes = {name: digest(path) for name, path in files.items()}
     report = dict(hashes=hashes, cpu=sorted(os.sched_getaffinity(0)),
                   method='Alternating pairs, elapsed and process CPU milliseconds. Hot code disabled. '

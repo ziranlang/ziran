@@ -2,6 +2,7 @@
 #include "../../accessibility.h"
 #include "../../ui/dialog.h"
 #include "../../ui/select.h"
+#include "../../ui/semantic_names.h"
 #include "../../ui/text_input.h"
 #include "../../ui/tree.h"
 #include "../../zx/ui.h"
@@ -13,69 +14,6 @@
 #include <strings.h>
 
 enum { RECORD = 0x1e, FIELD = 0x1f, ITEM = 0x1d, PAIR = 0x1c };
-
-static const char *const attributes[SEM_KEY_COUNT] = {
-    [SEM_ID] = "id",
-    [SEM_ROLE] = "role",
-    [SEM_HREF] = "href",
-    [SEM_FOR] = "for",
-    [SEM_ALT] = "alt",
-    [SEM_TITLE] = "aria-description",
-    [SEM_ARIA_LABEL] = "aria-label",
-    [SEM_ARIA_LABELLEDBY] = "aria-labelledby",
-    [SEM_ARIA_DESCRIBEDBY] = "aria-describedby",
-    [SEM_ARIA_DETAILS] = "aria-details",
-    [SEM_ARIA_DISABLED] = "aria-disabled",
-    [SEM_ARIA_CHECKED] = "aria-checked",
-    [SEM_ARIA_EXPANDED] = "aria-expanded",
-    [SEM_ARIA_SELECTED] = "aria-selected",
-    [SEM_ARIA_REQUIRED] = "aria-required",
-    [SEM_ARIA_HIDDEN] = "aria-hidden",
-    [SEM_ARIA_CONTROLS] = "aria-controls",
-    [SEM_ARIA_OWNS] = "aria-owns",
-    [SEM_ARIA_ACTIVEDESCENDANT] = "aria-activedescendant",
-    [SEM_VALUE] = "value",
-    [SEM_PLACEHOLDER] = "placeholder",
-    [SEM_NAME] = "name",
-    [SEM_TYPE] = "type",
-    [SEM_TARGET] = "target",
-    [SEM_REL] = "rel",
-    [SEM_LANG] = "lang",
-    [SEM_LEVEL] = "aria-level",
-    [SEM_VALUENOW] = "aria-valuenow",
-    [SEM_VALUEMIN] = "aria-valuemin",
-    [SEM_VALUEMAX] = "aria-valuemax",
-    [SEM_VALUETEXT] = "aria-valuetext",
-    [SEM_LIVE] = "aria-live",
-    [SEM_CURRENT] = "aria-current",
-    [SEM_PRESSED] = "aria-pressed",
-    [SEM_ORIENTATION] = "aria-orientation",
-    [SEM_READONLY] = "readonly",
-    [SEM_DISABLED] = "disabled",
-    [SEM_CHECKED] = "checked",
-    [SEM_REQUIRED] = "required",
-    [SEM_MAXLENGTH] = "maxlength",
-    [SEM_MINLENGTH] = "minlength",
-    [SEM_MIN] = "min",
-    [SEM_MAX] = "max",
-    [SEM_STEP] = "step",
-    [SEM_PATTERN] = "pattern",
-    [SEM_AUTOCOMPLETE] = "autocomplete",
-    [SEM_INPUTMODE] = "inputmode",
-    [SEM_MULTIPLE] = "multiple",
-    [SEM_ACCEPT] = "accept",
-    [SEM_SELECTED] = "selected",
-    [SEM_LABEL] = "label",
-    [SEM_TABINDEX] = "tabindex",
-    [SEM_HASPOPUP] = "aria-haspopup",
-    [SEM_LOW] = "low",
-    [SEM_HIGH] = "high",
-    [SEM_OPTIMUM] = "optimum",
-    [SEM_AUTOCAPITALIZE] = "autocapitalize",
-    [SEM_AUTOCORRECT] = "autocorrect",
-    [SEM_ENTERKEYHINT] = "enterkeyhint",
-    [SEM_ARIA_DESCRIPTION] = "aria-description",
-    [SEM_ARIA_BUSY] = "aria-busy"};
 
 static struct {
   char *data;
@@ -194,7 +132,7 @@ static int inert(const char *name) {
 
 static int semantic(const Node *node, const char *name) {
   for (int key = 0; key < SEM_KEY_COUNT; key++) {
-    if (attributes[key] && !strcmp(attributes[key], name)) {
+    if (ui_semantic_names[key] && !strcmp(ui_semantic_names[key], name)) {
       return ui_node_attribute(node, key) != NULL;
     }
   }
@@ -202,7 +140,7 @@ static int semantic(const Node *node, const char *name) {
 }
 
 static void attribute(const SemAttr *a) {
-  const char *name = a->key < SEM_KEY_COUNT ? attributes[a->key] : NULL;
+  const char *name = a->key < SEM_KEY_COUNT ? ui_semantic_names[a->key] : NULL;
   if (!name) {
     return;
   }

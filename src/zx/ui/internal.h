@@ -288,6 +288,8 @@ void zx_ui_ref_attach(int id, ZxValue ref);
 void zx_ui_transition_watch(int id, ZxValue handler, ZxValue name);
 void zx_ui_view_transition_begin(ZxValue types);
 int zx_ui_view_transition_end(ZxValue types);
+ZxValue zx_ui_active_element(void);
+int zx_ui_notify_scroll(int index);
 ZxValue zx_ui_lookup_element(ZxRuntime *r, const char *query, int by_id);
 void zx_ui_dispatch_image_errors(void);
 

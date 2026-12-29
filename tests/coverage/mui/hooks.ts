@@ -147,8 +147,9 @@ hooks.push(
     feature: "useScrollTrigger",
     id: "mui-scroll-threshold",
     imports: ["useState", "useEffect"],
-    source: `function App(){const [target,set]=useState<any>(null);useEffect(()=>{set(document.getElementById("scroller"));},[]);const a=useScrollTrigger({target,threshold:40});const b=useScrollTrigger({target,threshold:40,disableHysteresis:true});return <div><div id="scroller" style={{height:50,overflow:"auto"}}><div style={{height:500}}>Content</div></div><button id="down" onClick={()=>target.scrollTop=150}>Down</button><button id="up" onClick={()=>target.scrollTop=80}>Up</button><span id="probe">{String(a)}/{String(b)}</span></div>}`,
+    source: `function App(){const [target,set]=useState<any>(null);useEffect(()=>{const frame=requestAnimationFrame(()=>set(document.getElementById("scroller")));return ()=>cancelAnimationFrame(frame);},[]);const a=useScrollTrigger({target,threshold:40});const b=useScrollTrigger({target,threshold:40,disableHysteresis:true});return <div><div id="scroller" style={{height:50,overflow:"auto"}}><div style={{height:500}}>Content</div></div><button id="down" onClick={()=>target.scrollTop=150}>Down</button><button id="up" onClick={()=>target.scrollTop=80}>Up</button><span id="probe">{String(a)}/{String(b)}/{target?.scrollTop}</span>{target && <span id="mounted"/>}</div>}`,
     steps: ["#down", "#up"],
-    expected: ["false/false", "true/true", "false/true"]
+    ready: ["#mounted"],
+    expected: ["false/false/0", "true/true/150", "false/true/80"]
   }
 );

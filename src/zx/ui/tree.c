@@ -99,7 +99,7 @@ static int building_tree;
 /* Host element handles. ref_state survives across builds; its entries hold
  * {ref, cleanup, handle, mounted}. ref_seen and transition_watch are rebuilt
  * on every build pass. binding_roots keeps all of them reachable. */
-static ZxValue ref_state, ref_seen, transition_watch;
+static ZxValue ref_state, ref_seen, transition_watch, document_handles;
 static char **error_fired;
 static size_t error_fired_count, error_fired_capacity;
 
@@ -1182,12 +1182,14 @@ static void rebase_node(Node *node, int offset, int styles, int events) {
 
 /* Keep retained JSX out of the finite event-slot number space. */
 static void binding_roots(int keep_prior) {
-  ZxValue values[] = {zx_ui.events,  binding_values,
-                      region_tokens, keep_prior ? prior_roots : zx_void(),
-                      ref_state,     transition_watch};
-  ZxRoots roots = {zx_ui.runtime->roots, values, 6};
+  ZxValue values[] = {zx_ui.events,    binding_values,
+                      region_tokens,   keep_prior ? prior_roots : zx_void(),
+                      ref_state,       transition_watch,
+                      document_handles};
+  size_t count = sizeof values / sizeof *values;
+  ZxRoots roots = {zx_ui.runtime->roots, values, count};
   zx_ui.runtime->roots = &roots;
-  zx_ui.runtime->retained = zx_array(zx_ui.runtime, values, 6);
+  zx_ui.runtime->retained = zx_array(zx_ui.runtime, values, count);
   zx_ui.runtime->roots = roots.parent;
 }
 
@@ -2469,6 +2471,8 @@ static ZxValue element_handle(int id) {
   return zx_object(r, keys, values, 3);
 }
 
+#include "document_handles.h"
+
 static ZxValue ref_entry(ZxRuntime *r, ZxValue ref) {
   if (ref_state.type != ZX_ARRAY) {
     ref_state = zx_array(r, NULL, 0);
@@ -2841,7 +2845,7 @@ ZxValue zx_ui_lookup_element(ZxRuntime *r, const char *query, int by_id) {
   for (int i = 0; i < b->nnode; i++) {
     const char *id = attribute_text(&b->node[i], SEM_ID);
     if (id && !strcmp(id, want)) {
-      return element_handle(i);
+      return document_handle(i);
     }
   }
   /* Renders run mid-walk, before their own nodes exist; resolve against the
@@ -2992,7 +2996,7 @@ void zx_ui_tree_clear(void) {
   free(binding_backup);
   binding_backup = NULL;
   binding_capacity = 0;
-  ref_state = ref_seen = transition_watch = zx_void();
+  ref_state = ref_seen = transition_watch = document_handles = zx_void();
   for (size_t i = 0; i < error_fired_count; i++) {
     free(error_fired[i]);
   }
@@ -3664,6 +3668,7 @@ void zx_ui_tree_build(int remeasure) {
       prior_styles[i].next_child = bindings[i].end_node;
     }
   }
+  snapshot_document_handles();
   lookup_snapshot();
   zx_ui_ahead_rebuild();
   clear_tree(keep);
@@ -3696,6 +3701,7 @@ void zx_ui_tree_build(int remeasure) {
   build_place = (BuildPlace){0};
   build(zx_ui.runtime->root, NULL, 0, NULL);
   building_tree = 0;
+  refresh_document_handles();
   if (!keep) {
     for (int i = 0; i < style_count; i++) {
       free((void *)prior_styles[i].css.inline_style);

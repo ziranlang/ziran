@@ -1004,6 +1004,8 @@ EM_JS(int, host_root_id, (int body, char *buffer, int capacity),
 /* The UI adapter supplies element lookups; plain natives have no document. */
 ZxValue zx_ui_lookup_element(ZxRuntime *, const char *, int) __attribute__((weak));
 
+ZxValue zx_ui_active_element(void) __attribute__((weak));
+
 static ZxValue root_element(ZxRuntime *r, int body) {
   char id[128];
   int length = host_root_id(body, id, (int)sizeof id);
@@ -1074,6 +1076,15 @@ static ZxValue doc_create(ZxRuntime *r, ZxValue self, const ZxValue *args,
       "engine. Show the page in a <window>, or leave them out to use the DOM");
 }
 
+static ZxValue active_element(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                              size_t count) {
+  (void)self;
+  (void)args;
+  (void)count;
+  ZxValue current = zx_ui_active_element ? zx_ui_active_element() : zx_null();
+  return current.type == ZX_NULL ? root_element(r, 1) : current;
+}
+
 static ZxValue host_document(ZxRuntime *r, ZxValue window) {
   /* Page globals and the timer builtins use the same defaultView, even in
    * an image that needs the C executor and has no browser DOM. */
@@ -1095,7 +1106,12 @@ static ZxValue host_document(ZxRuntime *r, ZxValue window) {
                       create,
                       create,
                       create};
-  return zx_object(r, keys, values, 6);
+  ZxValue doc = zx_object(r, keys, values, 6);
+  ZxValue getter = zx_native_closure(r, active_element, NULL, 0),
+          key = zx_utf8(r, "get");
+  ZxValue active[] = {doc, zx_utf8(r, "activeElement"), zx_object(r, &key, &getter, 1)};
+  zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), active, 3);
+  return doc;
 }
 
 static ZxValue page_now(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {

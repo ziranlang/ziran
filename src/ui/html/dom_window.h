@@ -270,7 +270,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *
   init_xpath_evaluator(r, fields);
   link_parent(r, doc->registry, class_prototype(r, fields, "CustomElementRegistry"));
   init_node_classes(r, doc);
-  typed_style_globals(r, fields, css);
+  typed_style_globals(r, doc, fields, css);
   init_storage(r, doc, fields, "localStorage");
   init_storage(r, doc, fields, "sessionStorage");
   for (size_t i = 0; i < fields.heap->length; i++) {

@@ -311,7 +311,7 @@ static void computed_text(ZxRuntime *r, Node *node, const char *pseudo, const ch
 }
 
 /* What a style object holds. */
-enum { STYLE_NODE, STYLE_COMPUTED, STYLE_PART };
+enum { STYLE_NODE, STYLE_COMPUTED, STYLE_PART, STYLE_INLINE_MAP, STYLE_COMPUTED_MAP };
 
 static const char *style_part(ZxValue style, char part[64]) {
   member_name(list_state(style)[STYLE_PART], part);
@@ -686,9 +686,10 @@ static int style_operation(ZxRuntime *r, int operation, const ZxValue *args,
 /* The styles of OWNER, an element or a rule. */
 static ZxValue style_object(ZxRuntime *r, ZxValue owner, int computed, ZxValue pseudo) {
   ZxValue state[] = {owner, zx_boolean(computed),
-                     pseudo.type == ZX_STRING ? pseudo : zx_utf8(r, "")};
+                     pseudo.type == ZX_STRING ? pseudo : zx_utf8(r, ""), zx_void(),
+                     zx_void()};
   return zx_userdata(r, &list_classes[STYLE_DECLARATION], NULL,
-                     zx_native_closure(r, style_access, state, 3));
+                     zx_native_closure(r, style_access, state, 5));
 }
 
 static ZxValue computed_style(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -824,7 +825,7 @@ static const struct {
                   {"CSSTranslate", OM_COMPONENT, 2},
                   {"CSSScale", OM_COMPONENT, 2},
                   {"CSSRotate", OM_COMPONENT, 1},
-                  {"CSSSkew", OM_COMPONENT, 1},
+                  {"CSSSkew", OM_COMPONENT, 2},
                   {"CSSSkewX", OM_COMPONENT, 1},
                   {"CSSSkewY", OM_COMPONENT, 1},
                   {"CSSPerspective", OM_COMPONENT, 1},
@@ -1162,7 +1163,7 @@ static ZxValue om_math(ZxRuntime *r, int kind, ZxValue list) {
  * can canonicalize absolute units, while arithmetic preserves their spelling. */
 static ZxValue om_reduce(ZxRuntime *r, int kind, ZxValue list, int canonical) {
   int unit = -1;
-  double value = 0;
+  double value = 0, lower = 0;
   for (size_t i = 0; i < list.heap->length; i++) {
     ZxValue v = list.heap->items[i], *s = om_require(r, v, OM_NUMERIC);
     if (s[OM_KIND].number != OM_UNIT) {
@@ -1176,7 +1177,7 @@ static ZxValue om_reduce(ZxRuntime *r, int kind, ZxValue list, int canonical) {
     }
     if (!i) {
       unit = u;
-      value = x;
+      lower = value = x;
       continue;
     }
     if (kind == OM_PRODUCT) {
@@ -1188,7 +1189,13 @@ static ZxValue om_reduce(ZxRuntime *r, int kind, ZxValue list, int canonical) {
       }
       value *= x;
     } else if (u != unit) {
+      if (canonical && om_units[u].dim != om_units[unit].dim && unit != OM_PERCENT &&
+          u != OM_PERCENT) {
+        throw_dom_exception(r, "SyntaxError", "Incompatible CSS dimensions");
+      }
       return om_math(r, kind, list);
+    } else if (kind == OM_CLAMP) {
+      value = i == 1 ? x : fmax(lower, fmin(value, x));
     } else if (kind == OM_MIN) {
       value = fmin(value, x);
     } else if (kind == OM_MAX) {
@@ -1251,6 +1258,10 @@ static void om_accumulate(ZxRuntime *r, ZxValue v, double totals[], int seen[],
   int k = (int)s[OM_KIND].number;
   if (k == OM_UNIT) {
     int u = (int)s[OM_EXTRA].number;
+    if (om_units[u].factor) {
+      scale *= om_units[u].factor;
+      u = om_units[u].dim;
+    }
     seen[u] = 1;
     totals[u] += s[OM_VALUE].number * scale;
     return;
@@ -1293,11 +1304,24 @@ static ZxValue om_sum_in(ZxRuntime *r, ZxValue v, const ZxValue *units, size_t n
   ZxValue out = zx_array(r, NULL, 0);
   ZxRoots roots = {r->roots, &out, 1};
   r->roots = &roots;
-  for (size_t i = 0; i < (n ? n : OM_UNITS); i++) {
-    int to = n ? om_unit_id(r, units[i]) : (int)i;
-    if (!n && !seen[to]) {
-      continue;
+  /* Without a requested order, emit canonical units in lexical order. */
+  int order[OM_UNITS];
+  size_t length = 0;
+  if (!n) {
+    for (size_t i = 0; i < OM_UNITS; i++) {
+      if (!seen[i]) {
+        continue;
+      }
+      size_t j = length++;
+      while (j && strcmp(om_units[order[j - 1]].name, om_units[i].name) > 0) {
+        order[j] = order[j - 1];
+        j--;
+      }
+      order[j] = (int)i;
     }
+  }
+  for (size_t i = 0; i < (n ? n : length); i++) {
+    int to = n ? om_unit_id(r, units[i]) : order[i];
     double value = 0;
     for (size_t j = 0; j < OM_UNITS; j++) {
       if (seen[j] && om_compatible((int)j, to)) {
@@ -1406,7 +1430,8 @@ static ZxValue om_atom(ZxRuntime *r, const char **at, int depth) {
   char *end;
   if (isdigit((unsigned char)*p) || *p == '.' || *p == '+' || *p == '-') {
     double x = strtod(p, &end);
-    if (end == p || !isfinite(x)) {
+    if (end == p || !isfinite(x) || end[-1] == '.' ||
+        strspn(p, "0123456789.eE+-") < (size_t)(end - p)) {
       om_syntax(r);
     }
     size_t n = strspn(end, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz%");
@@ -1417,7 +1442,8 @@ static ZxValue om_atom(ZxRuntime *r, const char **at, int depth) {
     memcpy(name, end, n);
     name[n] = 0;
     int unit = n ? om_lookup(name) : OM_NUMBER;
-    if (unit < 0) {
+    if (unit < 0 ||
+        (n && (unit == OM_NUMBER || (unit == OM_PERCENT && *name != '%')))) {
       om_syntax(r);
     }
     *at = end + n;
@@ -1455,9 +1481,10 @@ static ZxValue om_atom(ZxRuntime *r, const char **at, int depth) {
     om_syntax(r);
   }
   *at = p + 1;
-  ZxValue out = !kind              ? list.heap->items[0]
-                : kind == OM_CLAMP ? om_math(r, kind, list)
-                                   : om_reduce(r, kind, list, 1);
+  ZxValue out = kind ? om_reduce(r, kind, list, 1) : list.heap->items[0];
+  if (!kind && om_kind(r, out) == OM_UNIT) {
+    out = om_math(r, OM_SUM, list);
+  }
   r->roots = roots.parent;
   return out;
 }
@@ -1492,6 +1519,11 @@ static ZxValue om_expression(ZxRuntime *r, const char **at, int product, int dep
 
 static void om_text(ZxRuntime *r, ZxValue value, char buf[CSS_VALUE]) {
   ZxValue text = zx_text(r, value);
+  for (size_t i = 0; i < text.heap->length; i++) {
+    if (!text.heap->text[i]) {
+      om_error(r);
+    }
+  }
   char *str = zx_to_utf8(r, text);
   size_t n = strlen(str);
   if (n < CSS_VALUE) {

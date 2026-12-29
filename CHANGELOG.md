@@ -2,6 +2,7 @@
 ## [Unreleased]
 - Native C and Go programs run up to 50 times faster when they call library code or pass small structs around.
 - Native programs no longer stop with "stack overflow" in a function that begins with a loop.
+- TypeScript that tests a generic value for `undefined` more than once compiles, as it does in `tsc`.
 ## [0.13.1] - 2026-12-29
 - Large apps keep their compiled machine code between launches on 64-bit x86 Linux.
 - Link Python and C package images together when they share files that wait on the task scheduler.

@@ -1,8 +1,5 @@
-#include "engine.h"
-#include <assert.h>
+#include "scenes.h"
 #include <math.h>
-#include <stdio.h>
-#include <string.h>
 
 static unsigned char pixels[128][192][4];
 
@@ -722,22 +719,68 @@ static void hex_editor(CuiEngine *e) {
       "cui_hex_result.copied");
 }
 
+static void hex_layout(cui_ctx *ui) {
+  const uint8_t bytes[] = "0123456789ABCDEFabcdefghijklmnop";
+  cui_input_mouse_leave(ui);
+#define HEX_OPTION(field, value)                                                       \
+  SHOW(cui_hex_view_opts.field, cui_hex_view_opts o = {0}; if (alt) o.field = value;   \
+       cui_hex_view_ex(ui, "hex", bytes, sizeof bytes, NULL, &o))
+  HEX_OPTION(base, 0xabcdef00);
+  HEX_OPTION(no_ascii, true);
+  HEX_OPTION(no_header, true);
+  HEX_OPTION(size, 18);
+#undef HEX_OPTION
+  const cui_hex_range marks[] = {{0, 4, CUI_TONE_DANGER, NULL},
+                                 {14, 6, CUI_TONE_INFO, NULL}};
+  SHOW(cui_hex_view_opts.ranges,
+       cui_hex_view(ui, "hex", bytes, sizeof bytes, NULL, .ranges = alt ? marks : NULL,
+                    .range_count = 2));
+  SHOW(cui_hex_view_opts.range_count,
+       cui_hex_view(ui, "hex", bytes, sizeof bytes, NULL, .ranges = marks,
+                    .range_count = alt ? 2 : 1));
+#define HEX_MARK(field, value)                                                         \
+  SHOW(cui_hex_range.field, cui_hex_range mark = marks[1];                             \
+       if (alt) mark.field = value; cui_hex_view(ui, "hex", bytes, sizeof bytes, NULL, \
+                                                 .ranges = &mark, .range_count = 1))
+  HEX_MARK(offset, 4);
+  HEX_MARK(length, 1);
+  HEX_MARK(tone, CUI_TONE_DANGER);
+#undef HEX_MARK
+  /* A label changes only the delayed tooltip, never the marked cells. */
+  for (int pass = 0; pass < 3; pass++) {
+    cui_hex_range mark = marks[0];
+    mark.label = pass == 1 ? "Identifier" : "Header";
+    for (int frame = 0; frame < 55; frame++) {
+      cui_input_mouse_move(ui, 62, 35);
+      begin(10000 + pass);
+      cui_hex_result r = cui_hex_view(ui, "hex", bytes, sizeof bytes, NULL,
+                                      .ranges = &mark, .range_count = 1);
+      finish();
+      if (frame > 1) {
+        assert(r.hovered == 0);
+      }
+    }
+    check(pass, "cui_hex_range.label");
+  }
+  puts("hex-highlights cui_hex_range");
+}
+
 void drawing(void) {
-  CuiEngine e = {0};
-  assert(zx_cui_engine_init(&e));
-  scale(&e);
-  images(&e);
-  shapes(&e);
-  cui_set_reduced_motion(e.ui, true);
-  bars(&e);
-  lines(&e);
-  shares(&e);
-  dots(&e);
-  track(&e);
-  axes(&e);
-  display(&e);
-  bands(&e);
-  readout(&e);
-  hex_editor(&e);
-  zx_cui_engine_close(&e);
+  assert(zx_cui_engine_init(&engine));
+  scale(&engine);
+  images(&engine);
+  shapes(&engine);
+  cui_set_reduced_motion(engine.ui, true);
+  bars(&engine);
+  lines(&engine);
+  shares(&engine);
+  dots(&engine);
+  track(&engine);
+  axes(&engine);
+  display(&engine);
+  bands(&engine);
+  readout(&engine);
+  hex_editor(&engine);
+  hex_layout(engine.ui);
+  zx_cui_engine_close(&engine);
 }

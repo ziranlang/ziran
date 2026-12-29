@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-299 example entries / 332 manifest library entries outside the Python compatibility inventory.
+301 example entries / 334 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -57,6 +57,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/device-secret:device-secret` | [device-secret/device-secret.ts](../../modules/device-secret/device-secret.ts) | P | P | P | P | P | P |
 | `ziran/direct2d:d2d1` | [direct2d/d2d1.c](../../modules/direct2d/d2d1.c) | P | P | P | P | P | P |
 | `ziran/direct2d:dwrite` | [direct2d/dwrite.c](../../modules/direct2d/dwrite.c) | P | P | P | P | P | P |
+| `ziran/duckdb:duckdb` | [duckdb/duckdb.c](../../modules/duckdb/duckdb.c) | U | U | U | U | U | U |
 | `ziran/ed25519:keys` | [ed25519/keys.ts](../../modules/ed25519/keys.ts) | P | P | P | P | P | P |
 | `ziran/elf:elf` | [elf/elf.c](../../modules/elf/elf.c) | P | P | P | P | P | P |
 | `ziran/embedded-app:embedded` | [embedded-app/embedded.ts](../../modules/embedded-app/embedded.ts) | P | P | P | P | P | P |
@@ -141,6 +142,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/json:reader` | [json/reader.c](../../modules/json/reader.c) | P | P | P | P | P | P |
 | `ziran/kanban:kanban` | [kanban/kanban.ts](../../modules/kanban/kanban.ts) | P | P | P | P | P | P |
 | `ziran/kanban:cli` | [kanban/cli.ts](../../modules/kanban/cli.ts) | P | P | P | P | P | P |
+| `ziran/libpq:libpq` | [libpq/libpq.c](../../modules/libpq/libpq.c) | P | P | P | P | P | P |
 | `ziran/love:love` | [love/love.ts](../../modules/love/love.ts) | P | P | P | P | P | P |
 | `ziran/love:ui` | [love/ui.ts](../../modules/love/ui.ts) | P | P | P | P | P | P |
 | `ziran/lua:lua` | [lua/lua.c](../../modules/lua/lua.c) | P | P | P | P | P | P |
@@ -339,6 +341,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 299}; ts {'passed': 299}; js {'passed': 299}; lua {'passed': 299}; c99 {'passed': 299}; java {'passed': 299}.
+Per frontend: python {'passed': 300}; ts {'passed': 300}; js {'passed': 300}; lua {'passed': 300}; c99 {'passed': 300}; java {'passed': 300}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

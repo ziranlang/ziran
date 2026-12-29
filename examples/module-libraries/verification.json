@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 332,
+  "library_entries": 334,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -18,6 +18,7 @@
     "documents",
     "documents_extra",
     "dom",
+    "duckdb",
     "elements",
     "elf",
     "extended",
@@ -28,6 +29,7 @@
     "http_mime",
     "images",
     "javascript",
+    "libpq",
     "local_ui",
     "lua",
     "markdown",
@@ -43,26 +45,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 299,
+  "example_entries": 301,
   "unexercised_entries": 33,
   "matrix": {
     "python": {
-      "passed": 299
+      "passed": 300
     },
     "ts": {
-      "passed": 299
+      "passed": 300
     },
     "js": {
-      "passed": 299
+      "passed": 300
     },
     "lua": {
-      "passed": 299
+      "passed": 300
     },
     "c99": {
-      "passed": 299
+      "passed": 300
     },
     "java": {
-      "passed": 299
+      "passed": 300
     }
   },
   "modules": [
@@ -34546,6 +34548,216 @@
         "m.remove(board, \"todo\", card)",
         "equal(m.findCard(board, card), None)",
         "m.command(board, [\"unknown-sdk-command\"], 0).status"
+      ]
+    },
+    {
+      "module": "libpq/libpq",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/libpq_libpq/main.c",
+      "source_sha256": "b21e80326f7a8d5a8629795a0821c48d4c661e755ad8ace51481fa0b0fe3644c",
+      "runner_entry": "examples/module-libraries/entries/libpq_libpq/main.c",
+      "module_sha256": "beab8968d3cfc302460df9c7f33687d4cd2af038cd128b667fd7ea059a8fd793",
+      "inputs": {
+        "examples/module-libraries/entries/libpq_libpq/main.c": "b21e80326f7a8d5a8629795a0821c48d4c661e755ad8ace51481fa0b0fe3644c",
+        "examples/module-libraries/entries/libpq_libpq/binding.c": "2397b4613761f234bd54c4e0bd42c4e09f7553121b87bc8a379e17eb2045ac14",
+        "examples/module-libraries/entries/libpq_libpq/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "ca71aa2afdf16467408d93dd16beeea56c627488fb20245e282946fc1fb87b47",
+      "runner_sha256": "6aab566615e9760e07d60a1853544b9515b15de3da3ba7bd968e30acbaf03791",
+      "prepared_fixture": {},
+      "seconds": 17.946,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:57:30.681686+00:00",
+      "package": "ziran/libpq",
+      "entry": "libpq",
+      "module_source": "modules/libpq/libpq.c",
+      "assertions": 6,
+      "operations": [
+        "m.PQescapeBytea([65, 39, 0, 255])",
+        "decoded = m.PQunescapeBytea(\"\\\\x00ff41\")",
+        "decoded[0]",
+        "decoded[1]",
+        "decoded[2]",
+        "m.PQmblen(\"\ud83d\ude00\", 6)",
+        "m.PQmblenBounded(\"\", 6)"
+      ]
+    },
+    {
+      "module": "libpq/libpq",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/libpq_libpq/Main.java",
+      "source_sha256": "9794df3bfa31333d2718476aefa9c62998c8369b22225ded86b193abc792c08b",
+      "runner_entry": "examples/module-libraries/entries/libpq_libpq/Main.java",
+      "module_sha256": "beab8968d3cfc302460df9c7f33687d4cd2af038cd128b667fd7ea059a8fd793",
+      "inputs": {
+        "examples/module-libraries/entries/libpq_libpq/Main.java": "9794df3bfa31333d2718476aefa9c62998c8369b22225ded86b193abc792c08b",
+        "examples/module-libraries/entries/libpq_libpq/binding.c": "2397b4613761f234bd54c4e0bd42c4e09f7553121b87bc8a379e17eb2045ac14",
+        "examples/module-libraries/entries/libpq_libpq/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "ca71aa2afdf16467408d93dd16beeea56c627488fb20245e282946fc1fb87b47",
+      "runner_sha256": "6aab566615e9760e07d60a1853544b9515b15de3da3ba7bd968e30acbaf03791",
+      "prepared_fixture": {},
+      "seconds": 0.389,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:57:30.681996+00:00",
+      "package": "ziran/libpq",
+      "entry": "libpq",
+      "module_source": "modules/libpq/libpq.c",
+      "assertions": 6,
+      "operations": [
+        "m.PQescapeBytea([65, 39, 0, 255])",
+        "decoded = m.PQunescapeBytea(\"\\\\x00ff41\")",
+        "decoded[0]",
+        "decoded[1]",
+        "decoded[2]",
+        "m.PQmblen(\"\ud83d\ude00\", 6)",
+        "m.PQmblenBounded(\"\", 6)"
+      ]
+    },
+    {
+      "module": "libpq/libpq",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/libpq_libpq/main.js",
+      "source_sha256": "c8d74fe0912ef0fa9722ea71981d4341049311ce066cef6792deb463f4764472",
+      "runner_entry": "examples/module-libraries/entries/libpq_libpq/main.js",
+      "module_sha256": "beab8968d3cfc302460df9c7f33687d4cd2af038cd128b667fd7ea059a8fd793",
+      "inputs": {
+        "examples/module-libraries/entries/libpq_libpq/main.js": "c8d74fe0912ef0fa9722ea71981d4341049311ce066cef6792deb463f4764472",
+        "examples/module-libraries/entries/libpq_libpq/binding.c": "2397b4613761f234bd54c4e0bd42c4e09f7553121b87bc8a379e17eb2045ac14",
+        "examples/module-libraries/entries/libpq_libpq/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "14349d3d61a4cca185973f51f9fca58007ccd88be953be810012a0f0f1d53d83",
+      "runner_sha256": "6aab566615e9760e07d60a1853544b9515b15de3da3ba7bd968e30acbaf03791",
+      "prepared_fixture": {},
+      "seconds": 0.275,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:57:30.682064+00:00",
+      "package": "ziran/libpq",
+      "entry": "libpq",
+      "module_source": "modules/libpq/libpq.c",
+      "assertions": 6,
+      "operations": [
+        "m.PQescapeBytea([65, 39, 0, 255])",
+        "decoded = m.PQunescapeBytea(\"\\\\x00ff41\")",
+        "decoded[0]",
+        "decoded[1]",
+        "decoded[2]",
+        "m.PQmblen(\"\ud83d\ude00\", 6)",
+        "m.PQmblenBounded(\"\", 6)"
+      ]
+    },
+    {
+      "module": "libpq/libpq",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/libpq_libpq/main.lua",
+      "source_sha256": "64f0eb0f2dfab021104f1e449f6fcb221e6fd1b9dbb50dff22fa5ba136b063d0",
+      "runner_entry": "examples/module-libraries/entries/libpq_libpq/main.lua",
+      "module_sha256": "beab8968d3cfc302460df9c7f33687d4cd2af038cd128b667fd7ea059a8fd793",
+      "inputs": {
+        "examples/module-libraries/entries/libpq_libpq/main.lua": "64f0eb0f2dfab021104f1e449f6fcb221e6fd1b9dbb50dff22fa5ba136b063d0",
+        "examples/module-libraries/entries/libpq_libpq/binding.c": "2397b4613761f234bd54c4e0bd42c4e09f7553121b87bc8a379e17eb2045ac14",
+        "examples/module-libraries/entries/libpq_libpq/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "14349d3d61a4cca185973f51f9fca58007ccd88be953be810012a0f0f1d53d83",
+      "runner_sha256": "6aab566615e9760e07d60a1853544b9515b15de3da3ba7bd968e30acbaf03791",
+      "prepared_fixture": {},
+      "seconds": 0.423,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:57:30.682128+00:00",
+      "package": "ziran/libpq",
+      "entry": "libpq",
+      "module_source": "modules/libpq/libpq.c",
+      "assertions": 6,
+      "operations": [
+        "m.PQescapeBytea([65, 39, 0, 255])",
+        "decoded = m.PQunescapeBytea(\"\\\\x00ff41\")",
+        "decoded[0]",
+        "decoded[1]",
+        "decoded[2]",
+        "m.PQmblen(\"\ud83d\ude00\", 6)",
+        "m.PQmblenBounded(\"\", 6)"
+      ]
+    },
+    {
+      "module": "libpq/libpq",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/libpq_libpq/main.py",
+      "source_sha256": "6da38510345d1662f393f3b1b6d2a2e7b4e827160cc12607d45c24bb04fa3bb4",
+      "runner_entry": "examples/module-libraries/entries/libpq_libpq/main.py",
+      "module_sha256": "beab8968d3cfc302460df9c7f33687d4cd2af038cd128b667fd7ea059a8fd793",
+      "inputs": {
+        "examples/module-libraries/entries/libpq_libpq/main.py": "6da38510345d1662f393f3b1b6d2a2e7b4e827160cc12607d45c24bb04fa3bb4",
+        "examples/module-libraries/entries/libpq_libpq/binding.c": "2397b4613761f234bd54c4e0bd42c4e09f7553121b87bc8a379e17eb2045ac14",
+        "examples/module-libraries/entries/libpq_libpq/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "14349d3d61a4cca185973f51f9fca58007ccd88be953be810012a0f0f1d53d83",
+      "runner_sha256": "6aab566615e9760e07d60a1853544b9515b15de3da3ba7bd968e30acbaf03791",
+      "prepared_fixture": {},
+      "seconds": 0.273,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:57:30.682186+00:00",
+      "package": "ziran/libpq",
+      "entry": "libpq",
+      "module_source": "modules/libpq/libpq.c",
+      "assertions": 6,
+      "operations": [
+        "m.PQescapeBytea([65, 39, 0, 255])",
+        "decoded = m.PQunescapeBytea(\"\\\\x00ff41\")",
+        "decoded[0]",
+        "decoded[1]",
+        "decoded[2]",
+        "m.PQmblen(\"\ud83d\ude00\", 6)",
+        "m.PQmblenBounded(\"\", 6)"
+      ]
+    },
+    {
+      "module": "libpq/libpq",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/libpq_libpq/main.ts",
+      "source_sha256": "91b0d4eb9600fcebebc74e2b49f0e358f7b0bb1cb0b42a48fc576f4d60841fa9",
+      "runner_entry": "examples/module-libraries/entries/libpq_libpq/main.ts",
+      "module_sha256": "beab8968d3cfc302460df9c7f33687d4cd2af038cd128b667fd7ea059a8fd793",
+      "inputs": {
+        "examples/module-libraries/entries/libpq_libpq/main.ts": "91b0d4eb9600fcebebc74e2b49f0e358f7b0bb1cb0b42a48fc576f4d60841fa9",
+        "examples/module-libraries/entries/libpq_libpq/binding.c": "2397b4613761f234bd54c4e0bd42c4e09f7553121b87bc8a379e17eb2045ac14",
+        "examples/module-libraries/entries/libpq_libpq/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "14349d3d61a4cca185973f51f9fca58007ccd88be953be810012a0f0f1d53d83",
+      "runner_sha256": "6aab566615e9760e07d60a1853544b9515b15de3da3ba7bd968e30acbaf03791",
+      "prepared_fixture": {},
+      "seconds": 0.929,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:57:30.682242+00:00",
+      "package": "ziran/libpq",
+      "entry": "libpq",
+      "module_source": "modules/libpq/libpq.c",
+      "assertions": 6,
+      "operations": [
+        "m.PQescapeBytea([65, 39, 0, 255])",
+        "decoded = m.PQunescapeBytea(\"\\\\x00ff41\")",
+        "decoded[0]",
+        "decoded[1]",
+        "decoded[2]",
+        "m.PQmblen(\"\ud83d\ude00\", 6)",
+        "m.PQmblenBounded(\"\", 6)"
       ]
     },
     {
@@ -75019,10 +75231,12 @@
       ]
     }
   ],
-  "pending_evidence": [],
-  "updated_at": "2026-12-29T11:57:03.345907+00:00",
+  "pending_evidence": [
+    "duckdb/duckdb"
+  ],
+  "updated_at": "2026-12-29T11:57:30.690043+00:00",
   "refreshed_modules": [
-    "mysql/mysql"
+    "libpq/libpq"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

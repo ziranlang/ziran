@@ -10,7 +10,7 @@ TEMPORAL = PACKAGE + 'TemporalAction'
 CLASSES = tuple(n + 'Action' for n in ('Float', 'Int', 'MoveTo', 'ScaleTo', 'SizeTo', 'RotateTo',
                                          'MoveBy', 'ScaleBy', 'SizeBy', 'RotateBy', 'Alpha', 'Color',
                                          'Visible', 'Touchable', 'RemoveActor', 'Parallel', 'Sequence', 'Delay',
-                                         'TimeScale', 'After', 'Add', 'Remove', 'Repeat'))
+                                         'TimeScale', 'After', 'Add', 'Remove', 'Repeat', 'AddListener', 'RemoveListener', 'Layout'))
 IMPORTS = [(PACKAGE + name, 'scene.c') for name in CLASSES]
 IMPORTS.append((PACKAGE + "Actions", "scene.c"))
 IMPORTS.extend([(ACTOR, 'scene.c'), (GROUP, 'scene.c'), (TOUCH, 'contracts.c'),
@@ -145,6 +145,7 @@ def fixtures():
     yield from compositions()
     yield from factories()
     yield from repetitions()
+    yield from listener_actions()
 
 
 def cases():
@@ -158,6 +159,7 @@ def helpers(language):
             yield f'static Object actionCase{index}() {{ {body} }}\n'
         else:
             body = re.sub(r'(?<=\d)f\b', '', body).replace('var ', 'const ')
+            body = body.replace('catch (Exception e)', 'catch (e)')
             yield f'function actionCase{index}() {{ {body} }}\n'
 
 
@@ -282,3 +284,42 @@ def repetitions():
     for ticks in (1, 2, 5):
         setup = child + 'var r = Actions.forever(m); a.addAction(r); '
         yield PACKAGE + 'Actions', f'forever({ACTION})', setup + 'a.act(1); ' * ticks + 'return a.hasActions() ? a.getX() : -1;'
+
+
+def listener_actions():
+    actions = PACKAGE + 'Actions'
+    listener = SCENE + 'EventListener'
+    for verb in ('add', 'remove'):
+        name = verb.title() + 'ListenerAction'
+        owner = PACKAGE + name
+        start = f'var r = new {name}(); var l = new InputListener(); '
+        yield owner, '<init>()', start + 'return r.getListener() == null && !r.getCapture();'
+        yield owner, 'getListener()', start + 'r.setListener(l); return r.getListener() == l;'
+        yield owner, f'setListener({listener})', start + 'r.setListener(l); r.setListener(null); return r.getListener() == null;'
+        for capture in ('true', 'false'):
+            setup = start + f'r.setListener(l); r.setCapture({capture}); '
+            yield owner, 'getCapture()', setup + 'return r.getCapture();'
+            yield owner, 'reset()', setup + 'r.reset(); return r.getListener() == null && r.getCapture();'
+            actors = 'var a = new Actor(); var b = new Actor(); '
+            if verb == 'remove':
+                actors += 'b.addListener(l); b.addCaptureListener(l); '
+            result = 'return b.getListeners().size + 10*b.getCaptureListeners().size;'
+            direct = setup + actors + 'r.setTarget(b); '
+            yield owner, 'act(float)', direct + 'return r.act(1);'
+            yield owner, 'setCapture(boolean)', direct + 'r.act(1); ' + result
+            for extra, sig, host in [('', '', 'b'), (',b', ',' + ACTOR, 'a')]:
+                factory = f'Actions.{verb}Listener(l,{capture}{extra})'
+                method = f'{verb}Listener({listener},boolean{sig})'
+                yield actions, method, 'var l = new InputListener(); ' + actors + f'{host}.addAction({factory}); {host}.act(1); ' + result
+    owner = PACKAGE + 'LayoutAction'
+    start = 'var r = new LayoutAction(); var w = new Widget(); '
+    yield owner, '<init>()', start + 'return r.isEnabled();'
+    for enabled in ('true', 'false'):
+        setup = start + f'r.setLayoutEnabled({enabled}); r.setTarget(w); '
+        yield owner, 'isEnabled()', setup + 'return r.isEnabled();'
+        yield owner, 'act(float)', setup + 'return r.act(0);'
+        yield owner, 'setLayoutEnabled(boolean)', setup + 'r.act(1); w.invalidate(); w.validate(); return w.needsLayout();'
+        yield actions, 'layout(boolean)', start + f'w.addAction(Actions.layout({enabled})); w.act(1); w.invalidate(); w.validate(); return w.needsLayout();'
+    method = f'setTarget({ACTOR})'
+    yield owner, method, start + 'r.setTarget(w); r.setTarget(null); return r.getTarget() == null;'
+    yield owner, method, start + 'r.setTarget(w); try { r.setTarget(new Actor()); } catch (Exception e) { return r.getTarget() == w; } return false;'

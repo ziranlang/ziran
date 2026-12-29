@@ -1163,3 +1163,9 @@ reject another action class and change the target through a widened alias.
 composition code owns child attachment, restart and pool release. Repeat counts
 advance at child completion, with `finish()` taking effect at that boundary.
 The Scene2D constructor exposes the existing `FOREVER` value for Java and TS.
+
+The 1.14.2 `AddListenerAction` and `RemoveListenerAction` invoke the existing
+actor listener lists, including the capture list. Their reset clears the listener
+and retains capture. `LayoutAction` uses the existing Layout marker and widget
+validation state. Tests check rejected targets, cancellation of validation and
+listener placement on a target distinct from the actor driving the action.

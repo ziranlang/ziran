@@ -4,6 +4,10 @@ import action_cases
 
 def identities():
     for name in action_cases.CLASSES:
+        if name == 'LayoutAction':
+            yield (action_cases.PACKAGE + name, name, 'new LayoutAction()', 'new VisibleAction()',
+                   'alias.setLayoutEnabled(seed > 0); return value.isEnabled();')
+            continue
         other = 'IntAction' if name == 'FloatAction' else 'FloatAction'
         yield (action_cases.PACKAGE + name, name, f'new {name}()', f'new {other}()',
                'var actor = new Actor(); actor.setX(seed); alias.setTarget(actor); var target = value.getTarget(); return target == null ? -999 : target.getX();')

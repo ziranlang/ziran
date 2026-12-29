@@ -1365,12 +1365,12 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return video_read(r, node, name);
     }
     if (element_in(node, "audio video") &&
-        token_in(
-            "currentTime buffered seekable played audioTracks videoTracks "
-            "textTracks addTextTrack networkState readyState duration currentSrc "
-            "paused load canPlayType error seeking ended volume muted preservesPitch "
-            "playbackRate defaultPlaybackRate remote disableRemotePlayback",
-            name)) {
+        token_in("currentTime buffered seekable played audioTracks videoTracks "
+                 "textTracks addTextTrack networkState readyState duration currentSrc "
+                 "paused load canPlayType getStartDate error seeking ended volume "
+                 "muted preservesPitch "
+                 "playbackRate defaultPlaybackRate remote disableRemotePlayback",
+                 name)) {
       return read_media(r, node, name);
     }
     if (element_in(node, "track") && !strcmp(name, "readyState")) {

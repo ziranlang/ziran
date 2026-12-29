@@ -58,6 +58,13 @@ static void video_source(ZxRuntime *r, Node *node, ZxValue value) {
   (void)read_media(r, node, "paused");
   pause_capture(r, node);
   ZxValue media = node->media;
+  int network = (int)field(r, media, "networkState").number;
+  if (network == 1 || network == 2) {
+    queue_event(r, node->self, new_event(r, "Event", "abort"));
+  }
+  if (network != 0) {
+    queue_event(r, node->self, new_event(r, "Event", "emptied"));
+  }
   put(r, media, "loadId", zx_number(field(r, media, "loadId").number + 1));
   put(r, media, "srcObject", value.type == ZX_VOID ? zx_null() : value);
   put(r, media, "frame", zx_void());

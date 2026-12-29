@@ -97,6 +97,7 @@ static ZxValue create_track(ZxRuntime *r, Node *node, ZxValue kind, ZxValue labe
   ZxValue track = webidl_target(r, HOST_TEXT_TRACK_KEY, "TextTrack", data,
                                 class_prototype(r, class_fields(r), "TextTrack"));
   put(r, data, "owner", node->self);
+  define_hidden(r, track, "inBandMetadataTrackDispatchType", zx_utf8(r, ""), 0);
   put(r, track, "kind", kind);
   put(r, track, "label", label);
   put(r, track, "language", language);
@@ -214,6 +215,13 @@ static ZxValue media_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   Node *node = unwrap(fn.heap->items[0]);
   char name[64];
   member_name(fn.heap->items[1], name);
+  if (!strcmp(name, "getStartDate")) {
+    /* Neither an empty resource nor a canvas stream has a wall-clock offset. */
+    ZxValue create = language_value(r, host_state(r).heap->items[0],
+                                    zx_utf8(r, "(value => new Date(value))"));
+    ZxValue offset = zx_number(NAN);
+    return zx_call(r, create, &offset, 1);
+  }
   if (!strcmp(name, "canPlayType")) {
     return zx_utf8(r, "");
   }
@@ -307,7 +315,7 @@ static ZxValue read_media(ZxRuntime *r, Node *node, const char *name) {
     }
     return list;
   }
-  if (token_in("addTextTrack load canPlayType", name)) {
+  if (token_in("addTextTrack load canPlayType getStartDate", name)) {
     ZxValue pair[] = {node->self, zx_utf8(r, name)};
     return zx_native_closure(r, media_method, pair, 2);
   }

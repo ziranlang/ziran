@@ -74,6 +74,8 @@ static void sanitizer_attributes(ZxRuntime *r, ZxValue output, ZxValue input,
   }
   if (global) {
     put(r, output, "comments", init_field(r, input, "comments", zx_boolean(1)));
+    put(r, output, "javascriptURLs",
+        zx_boolean(zx_truth(init_field(r, input, "javascriptURLs", zx_boolean(1)))));
     ZxValue data = init_field(r, input, "dataAttributes", zx_void());
     if (data.type != ZX_VOID || allow.type != ZX_VOID) {
       put(r, output, "dataAttributes",
@@ -204,6 +206,7 @@ static int sanitizer_change(ZxRuntime *r, ZxValue config, ZxValue value, int ele
 }
 
 static void sanitizer_remove_unsafe(ZxRuntime *r, ZxValue config) {
+  put(r, config, "javascriptURLs", zx_boolean(0));
   const char *elements[] = {"script", "iframe", "object", "embed", "frame", "frameset"};
   for (size_t i = 0; i < sizeof elements / sizeof *elements; i++) {
     sanitizer_change(r, config, zx_utf8(r, elements[i]), 1, 1);
@@ -224,6 +227,7 @@ static ZxValue sanitizer_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            "comments",
                            "dataAttributes",
                            "elements",
+                           "javascriptURLs",
                            "processingInstructions",
                            "removeAttributes",
                            "removeElements",
@@ -248,6 +252,14 @@ static ZxValue sanitizer_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (args[1].heap->length < 2) {
     dom_exception(r, "TypeError", "Missing sanitizer argument");
+  }
+  if (!strcmp(method, "setJavascriptURLs")) {
+    int allow = zx_truth(a[1]);
+    if (allow == zx_truth(field(r, s[0], "javascriptURLs"))) {
+      return zx_boolean(0);
+    }
+    put(r, s[0], "javascriptURLs", zx_boolean(allow));
+    return zx_boolean(1);
   }
   if (!strncmp(method, "set", 3)) {
     put(r, s[0], !strcmp(method, "setComments") ? "comments" : "dataAttributes",
@@ -299,7 +311,8 @@ static void sanitizer_globals(ZxRuntime *r, ZxValue fields) {
                            "removeAttribute",
                            "replaceElementWithChildren",
                            "setComments",
-                           "setDataAttributes"};
+                           "setDataAttributes",
+                           "setJavascriptURLs"};
   for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
     om_method(r, proto, methods[i], sanitizer_member, zx_utf8(r, methods[i]), i >= 2);
   }
@@ -396,7 +409,15 @@ static void sanitize_children(ZxRuntime *r, Node *fragment, ZxValue config, int 
     ZxValue local = index == SIZE_MAX ? zx_void() : allow.heap->items[index];
     for (const HtmlAttribute *a = node->html.attributes; a; a = a->next) {
       const char *key = a->name;
-      if ((safe && (!strncasecmp(key, "on", 2) || token_in("srcdoc style is", key) ||
+      int navigating =
+          (!strcmp(key, "href") && element_in(node, "a area")) ||
+          (!strcmp(key, "xlink:href") && element_in(node, "a")) ||
+          (!strcmp(key, "action") && element_in(node, "form")) ||
+          (!strcmp(key, "formaction") && element_in(node, "input button")) ||
+          (!strcmp(key, "src") && element_in(node, "iframe frame"));
+      if ((navigating && !zx_truth(field(r, config, "javascriptURLs")) &&
+           script_url(a->value)) ||
+          (safe && (!strncasecmp(key, "on", 2) || token_in("srcdoc style is", key) ||
                     (token_in("href src action formaction xlink:href", key) &&
                      script_url(a->value)))) ||
           !sanitizer_attribute_allowed(r, config, local, node, key)) {

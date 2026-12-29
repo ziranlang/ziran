@@ -208,7 +208,6 @@ const elsewhere: [string[], string[]][] = [
     ]
   ],
   [["StatusBar"], ["animated", "barStyle", "hidden"]],
-  [["Switch"], ["aria-checked"]],
   [["TextInput"], ["blurOnSubmit", "onSubmitEditing", "submitBehavior"]],
   [
     [

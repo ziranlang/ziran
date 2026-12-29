@@ -1,3 +1,4 @@
+import { classes } from "./classes.ts";
 import { variants } from "./variants.ts";
 import { formStates } from "./form-states.ts";
 import { overlayStates } from "./overlay-states.ts";
@@ -10,6 +11,7 @@ import { overlays } from "./overlays.ts";
 import type { Probe } from "../components/run.ts";
 
 export const cases: Probe[] = [
+  ...classes,
   ...surfaces,
   ...forms,
   ...navigation,
@@ -119,7 +121,11 @@ export const cases: Probe[] = [
       return <Typography id="probe" variant="h6" component="h1">Reports</Typography>;
     }`,
     read: (node) =>
-      [node.tagName, node.textContent, ((globalThis as any).ziranStyle ?? getComputedStyle)(node).fontSize].join("/"),
+      [
+        node.tagName,
+        node.textContent,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).fontSize
+      ].join("/"),
     expected: ["H1/Reports/20px"]
   },
   {
@@ -169,7 +175,11 @@ export const cases: Probe[] = [
     feature: "ListItem",
     source: `function App() {return <ul><ListItem id="probe">February</ListItem></ul>;}`,
     read: (node) =>
-      [node.tagName, node.textContent, ((globalThis as any).ziranStyle ?? getComputedStyle)(node).display].join("/"),
+      [
+        node.tagName,
+        node.textContent,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).display
+      ].join("/"),
     expected: ["LI/February/flex"]
   },
   {

@@ -74,6 +74,17 @@ static ZxValue attr_of(ZxRuntime *r, Node *node, const char *name) {
   return attr;
 }
 
+static ZxValue stored_namespace(ZxRuntime *r, Node *node, const char *key) {
+  ZxValue name = zx_utf8(r, key);
+  for (size_t i = 0; i < node->attributes.heap->length; i++) {
+    ZxValue *attr = list_state(node->attributes.heap->items[i]);
+    if (zx_same_value(attr[ATTR_NAME], name)) {
+      return attr[ATTR_SPACE];
+    }
+  }
+  return zx_null();
+}
+
 /* A qualified name does not determine its namespace. Bind the supplied URI
  * to the Attr so it survives detachment, adoption and ancestor changes. */
 static const HtmlAttribute *find_attribute_in(ZxRuntime *r, Node *node,
@@ -272,14 +283,17 @@ static void set_attribute_in(ZxRuntime *r, Node *node, const ZxValue *args) {
     free(name);
     failed(r, "NamespaceError", type, method, why);
   }
+  ZxValue input = zx_text(r, args[2]);
   const HtmlAttribute *old =
       find_attribute_in(r, node, space, colon ? colon + 1 : name);
+  ZxValue uri = text_or_null(r, space);
   if (!old && folds_names(node) && strpbrk(name, "ABCDEFGHIJKLMNOPQRSTUVWXYZ")) {
     /* Only this way can the name have capital letters. */
-    char *value = zx_to_utf8(r, zx_text(r, args[2]));
+    char *value = zx_to_utf8(r, input);
     update_attribute(node, name, value, 0);
     free(value);
-    mutation_attribute(r, node, name, zx_null());
+    list_state(attr_of(r, node, name))[ATTR_SPACE] = uri;
+    mutation_attribute(r, node, name, zx_null(), uri);
   } else {
     if (old) {
       char *existing = strdup(old->name);
@@ -289,9 +303,9 @@ static void set_attribute_in(ZxRuntime *r, Node *node, const ZxValue *args) {
       free(name);
       name = existing;
     }
-    store_attribute(r, node, name, zx_text(r, args[2]), 0);
+    list_state(attr_of(r, node, name))[ATTR_SPACE] = uri;
+    store_attribute(r, node, name, input, 0);
   }
-  list_state(attr_of(r, node, name))[ATTR_SPACE] = text_or_null(r, space);
   free(given);
   free(name);
 }

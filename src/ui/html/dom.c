@@ -53,6 +53,8 @@ struct Node {
   ZxValue media, image_url, svg_values;
   ZxValue registry, definition, internals, states, form_value, node_classes;
   ZxValue shadow, shadow_host, associated_form, custom_validity, validity_state;
+  ZxValue manual_slot, manual_nodes, assigned_nodes, slot_changes;
+  unsigned char shadow_clonable, delegates_focus, serializable, manual_slots;
   int shadow_closed, form_associated, custom_connected, custom_disabled, initializing;
   double image_density;
   int image_pending;
@@ -129,6 +131,10 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->form_value);
   mark(node->shadow);
   mark(node->shadow_host);
+  mark(node->manual_slot);
+  mark(node->manual_nodes);
+  mark(node->assigned_nodes);
+  mark(node->slot_changes);
   mark(node->associated_form);
   mark(node->custom_validity);
   mark(node->validity_state);
@@ -204,7 +210,7 @@ static void options_changed(Node *, Node *);
 static int element_in(Node *, const char *);
 static void detach_overlays(Node *, Node *);
 static void remove_overlay(Node *, Node *);
-static void mutation_attribute(ZxRuntime *, Node *, const char *, ZxValue);
+static void mutation_attribute(ZxRuntime *, Node *, const char *, ZxValue, ZxValue);
 static void mutation_children(ZxRuntime *, Node *, Node *, int, Node *, Node *);
 static void changes_begin(ZxRuntime *, Node *);
 static void ranges_child(ZxRuntime *r, Node *, int);
@@ -224,6 +230,29 @@ static ZxValue tree_document(Node *node) {
   return node->html.type == HTML_DOCUMENT ? node->self : node->detached_document;
 }
 
+/* Keep each tree's focused element retargeted to its own shadow host. */
+static Node *tree_root(Node *);
+
+static Node *focus_leaf(Node *root) {
+  Node *node = zx_userdata_data(root->focus, &node_class);
+  while (node && node->shadow.type == ZX_USERDATA &&
+         unwrap(node->shadow)->focus.type == ZX_USERDATA) {
+    node = unwrap(unwrap(node->shadow)->focus);
+  }
+  return node;
+}
+
+static void clear_tree_focus(Node *root) {
+  while (root->shadow_host.type == ZX_USERDATA) {
+    root = tree_root(unwrap(root->shadow_host));
+  }
+  while (root && root->focus.type == ZX_USERDATA) {
+    Node *node = unwrap(root->focus);
+    root->focus = zx_void();
+    root = zx_userdata_data(node->shadow, &node_class);
+  }
+}
+
 static void detach(ZxRuntime *r, Node *node) {
   Node *owner = parent(node), *after = next(node), *before = node->previous;
   if (!owner) {
@@ -240,7 +269,7 @@ static void detach(ZxRuntime *r, Node *node) {
   detach_overlays(root, node);
   for (Node *p = zx_userdata_data(root->focus, &node_class); p; p = parent(p)) {
     if (p == node) {
-      root->focus = zx_void();
+      clear_tree_focus(root);
       break;
     }
   }
@@ -800,6 +829,22 @@ static Node *clone_tree(ZxRuntime *r, Node *source, int deep) {
       append(r, copy, clone_tree(r, child, 1));
     }
   }
+  if (source->shadow.type == ZX_USERDATA && unwrap(source->shadow)->shadow_clonable) {
+    Node *original = unwrap(source->shadow);
+    Node *root = clone_tree(r, original, 0);
+    for (Node *child = first(original); child; child = next(child)) {
+      append(r, root, clone_tree(r, child, deep));
+    }
+    root->shadow_host = copy->self;
+    root->shadow_clonable = 1;
+    root->delegates_focus = original->delegates_focus;
+    root->serializable = original->serializable;
+    root->manual_slots = original->manual_slots;
+    root->registry = original->registry;
+    copy->shadow_closed = source->shadow_closed;
+    copy->shadow = root->self;
+    distribute_tree(r, root);
+  }
   if (source->html.template_content) {
     Node *content = deep ? clone_tree(r, unwrap(source->content), 1)
                          : allocate_node(r, HTML_DOCUMENT_FRAGMENT);
@@ -872,6 +917,9 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     member_name(args[0], position);
     insert_markup(r, node, position, args[1]);
   } else if (!strcmp(method, "cloneNode")) {
+    if (node->shadow_host.type == ZX_USERDATA) {
+      dom_exception(r, "NotSupportedError", "Cannot clone a shadow root directly");
+    }
     Node *copy = clone_tree(r, node, count && zx_truth(args[0]));
     /* The parts of a template become custom elements where they are inserted. */
     copy->registry = custom_registry(node);
@@ -945,8 +993,35 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       token_in("setHTML setHTMLUnsafe", name)) {
     return method(r, node, key);
   }
-  if (node->shadow_host.type == ZX_USERDATA && !strcmp(name, "host")) {
-    return node->shadow_host;
+  if (slottable(node) && !strcmp(name, "assignedSlot")) {
+    Node *host = parent(node);
+    return handle(host && !host->shadow_closed ? assigned_slot(node) : NULL);
+  }
+  if (node->shadow_host.type == ZX_USERDATA) {
+    if (!strcmp(name, "host")) {
+      return node->shadow_host;
+    }
+    if (!strcmp(name, "mode")) {
+      return zx_utf8(r, unwrap(node->shadow_host)->shadow_closed ? "closed" : "open");
+    }
+    if (!strcmp(name, "clonable")) {
+      return zx_boolean(node->shadow_clonable);
+    }
+    if (!strcmp(name, "delegatesFocus")) {
+      return zx_boolean(node->delegates_focus);
+    }
+    if (!strcmp(name, "serializable")) {
+      return zx_boolean(node->serializable);
+    }
+    if (!strcmp(name, "slotAssignment")) {
+      return zx_utf8(r, node->manual_slots ? "manual" : "named");
+    }
+    if (!strcmp(name, "activeElement")) {
+      return node->focus.type == ZX_USERDATA ? node->focus : zx_null();
+    }
+    if (!strcmp(name, "onslotchange")) {
+      return node_handler(r, node, name);
+    }
   }
   if (token_in("attachInternals attachShadow moveBefore", name)) {
     return method(r, node, key);

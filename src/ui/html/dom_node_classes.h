@@ -93,7 +93,7 @@ static const struct {
     {"HTMLScriptElement", "HTMLElement", "script", ""},
     {"HTMLSelectElement", "HTMLElement", "select",
      "add checkValidity reportValidity item namedItem setCustomValidity"},
-    {"HTMLSlotElement", "HTMLElement", "slot", ""},
+    {"HTMLSlotElement", "HTMLElement", "slot", "assign assignedElements assignedNodes"},
     {"HTMLSourceElement", "HTMLElement", "source", ""},
     {"HTMLSpanElement", "HTMLElement", "span", ""},
     {"HTMLStyleElement", "HTMLElement", "style", ""},
@@ -215,7 +215,7 @@ static const struct {
     {"DocumentFragment", "Node", "",
      "append getElementById moveBefore prepend querySelector querySelectorAll "
      "replaceChildren"},
-    {"ShadowRoot", "DocumentFragment", "", "setHTML setHTMLUnsafe"},
+    {"ShadowRoot", "DocumentFragment", "", "getHTML setHTML setHTMLUnsafe"},
     {"MediaQueryList", "EventTarget", "", "addListener removeListener"},
     {"DOMPointReadOnly", "", "", ""},
     {"DOMPoint", "DOMPointReadOnly", "", ""},

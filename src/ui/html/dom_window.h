@@ -200,6 +200,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *
   init_history(r, doc, fields);
   init_timers(r, fields);
   init_events(r, fields);
+  put(r, fields, "MutationRecord", zx_native_closure(r, illegal_constructor, NULL, 0));
   put(r, fields, "MutationObserver",
       zx_native_closure(r, mutation_constructor, NULL, 0));
   websocket_globals(r, fields, doc);

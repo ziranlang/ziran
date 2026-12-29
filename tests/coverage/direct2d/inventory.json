@@ -78,6 +78,13 @@
       "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/paths-wine.txt",
       "sha256": "a0cd79b7dec12f7376e19ebb943af2f288112b015e93d421eee7ea25a56c85d8",
       "license": "BSD-3-Clause"
+    },
+    {
+      "name": "Direct2D strokes (Windows under Wine)",
+      "version": "Wine 10.0",
+      "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/strokes-wine.txt",
+      "sha256": "bc396d3301c5ccc120baf66a1d3d8ea17a12129fb9c17a54efcf47b92edadf95",
+      "license": "BSD-3-Clause"
     }
   ],
   "features": [

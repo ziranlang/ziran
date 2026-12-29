@@ -457,6 +457,7 @@ static void text(void) {
 #include "collection.c"
 #include "layout.c"
 #include "paths.c"
+#include "strokes.c"
 #include "declarations.c"
 #endif
 
@@ -494,6 +495,7 @@ int main(void) {
   collection_cases();
   layout_cases();
   paths_cases();
+  strokes_cases();
   declarations();
 #endif
   ID2D1SolidColorBrush_Release(brush);

@@ -1,0 +1,114 @@
+#include <d2d1.h>
+#include <wincodec.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+static void strokes_cases(void) {
+  ID2D1Factory *factory = NULL;
+  if (FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, &IID_ID2D1Factory,
+                               NULL, (void **)&factory))) {
+    abort();
+  }
+  FLOAT x = 0, y = 0;
+  printf("ID2D1Factory_ReloadSystemMetrics %d\n",
+         (int)ID2D1Factory_ReloadSystemMetrics(factory));
+  ID2D1Factory_GetDesktopDpi(factory, &x, &y);
+  printf("ID2D1Factory_GetDesktopDpi %d %d\n", x > 0, y == x);
+  ID2D1StrokeStyle *style = NULL;
+  D2D1_STROKE_STYLE_PROPERTIES p = {D2D1_CAP_STYLE_SQUARE,
+                                    D2D1_CAP_STYLE_TRIANGLE,
+                                    D2D1_CAP_STYLE_ROUND,
+                                    D2D1_LINE_JOIN_BEVEL,
+                                    3.25f,
+                                    D2D1_DASH_STYLE_CUSTOM,
+                                    -1.5f};
+  FLOAT pattern[] = {2.25f, 1, 0, 4};
+  HRESULT missing = ID2D1Factory_CreateStrokeStyle(factory, &p, NULL, 0, &style);
+  if (style) {
+    ID2D1StrokeStyle_Release(style);
+  }
+  HRESULT hr = ID2D1Factory_CreateStrokeStyle(factory, &p, pattern, 4, &style);
+  if (FAILED(hr)) {
+    abort();
+  }
+  ID2D1Factory *owner = NULL;
+  ID2D1StrokeStyle_GetFactory(style, &owner);
+  printf("ID2D1Factory_CreateStrokeStyle %08x %d %d\n", (unsigned)missing, (int)hr,
+         owner == factory);
+  ID2D1Factory_Release(owner);
+  pattern[0] = 100;
+  p.startCap = D2D1_CAP_STYLE_FLAT;
+#define STYLE(name)                                                                    \
+  printf("ID2D1StrokeStyle_" #name " %d\n", (int)(4 * ID2D1StrokeStyle_##name(style)))
+  STYLE(GetStartCap);
+  STYLE(GetEndCap);
+  STYLE(GetDashCap);
+  STYLE(GetMiterLimit);
+  STYLE(GetLineJoin);
+  STYLE(GetDashOffset);
+  STYLE(GetDashStyle);
+  STYLE(GetDashesCount);
+#undef STYLE
+  printf("ID2D1StrokeStyle_GetDashes");
+  for (int i = 5; i >= 0; --i) {
+    if (i != 5) {
+      p.dashStyle = (D2D1_DASH_STYLE)i;
+      if (FAILED(ID2D1Factory_CreateStrokeStyle(factory, &p, NULL, 0, &style))) {
+        abort();
+      }
+    }
+    FLOAT actual[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
+    ID2D1StrokeStyle_GetDashes(style, actual, 7);
+    printf(" %u", (unsigned)ID2D1StrokeStyle_GetDashesCount(style));
+    for (int j = 0; j < 8; ++j) {
+      printf(" %d", (int)(actual[j] * 4));
+    }
+    ID2D1StrokeStyle_Release(style);
+  }
+  puts("");
+  ID2D1Factory_Release(factory);
+
+  ID2D1Factory *f = NULL;
+  IWICImagingFactory *wic = NULL;
+  IWICBitmap *bitmap = NULL;
+  ID2D1RenderTarget *t = NULL;
+  D2D1_RENDER_TARGET_PROPERTIES props = {0};
+  CoInitializeEx(NULL, COINIT_MULTITHREADED);
+  if (FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, &IID_ID2D1Factory,
+                               NULL, (void **)&f)) ||
+      FAILED(CoCreateInstance(&CLSID_WICImagingFactory, NULL, CLSCTX_INPROC_SERVER,
+                              &IID_IWICImagingFactory, (void **)&wic)) ||
+      FAILED(IWICImagingFactory_CreateBitmap(wic, 64, 64,
+                                             &GUID_WICPixelFormat32bppPBGRA,
+                                             WICBitmapCacheOnLoad, &bitmap)) ||
+      FAILED(ID2D1Factory_CreateWicBitmapRenderTarget(f, bitmap, &props, &t))) {
+    abort();
+  }
+  UINT32 max = ID2D1RenderTarget_GetMaximumBitmapSize(t);
+  printf("ID2D1RenderTarget_GetMaximumBitmapSize %u\n", (unsigned)max);
+  /* Wine reports false even for the WIC target's own format. */
+#ifndef _WIN32
+  BOOL base = ID2D1RenderTarget_IsSupported(t, &props);
+  props.pixelFormat.format = DXGI_FORMAT_B8G8R8A8_UNORM;
+  props.pixelFormat.alphaMode = D2D1_ALPHA_MODE_PREMULTIPLIED;
+  BOOL bgra = ID2D1RenderTarget_IsSupported(t, &props);
+  props.pixelFormat.alphaMode = D2D1_ALPHA_MODE_STRAIGHT;
+  BOOL straight = ID2D1RenderTarget_IsSupported(t, &props);
+  props.pixelFormat.format = (DXGI_FORMAT)999;
+  if (!base || !bgra || straight || ID2D1RenderTarget_IsSupported(t, &props)) {
+    abort();
+  }
+#endif
+  ID2D1RenderTarget_Release(t);
+  IWICBitmap_Release(bitmap);
+  IWICImagingFactory_Release(wic);
+  ID2D1Factory_Release(f);
+  CoUninitialize();
+}
+
+#ifndef D2D_SUITE
+int main(void) {
+  strokes_cases();
+  return 0;
+}
+#endif

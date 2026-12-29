@@ -1,0 +1,13 @@
+ID2D1Factory_ReloadSystemMetrics 0
+ID2D1Factory_GetDesktopDpi 1 1
+ID2D1Factory_CreateStrokeStyle 80070057 0 1
+ID2D1StrokeStyle_GetStartCap 4
+ID2D1StrokeStyle_GetEndCap 12
+ID2D1StrokeStyle_GetDashCap 8
+ID2D1StrokeStyle_GetMiterLimit 13
+ID2D1StrokeStyle_GetLineJoin 4
+ID2D1StrokeStyle_GetDashOffset -6
+ID2D1StrokeStyle_GetDashStyle 20
+ID2D1StrokeStyle_GetDashesCount 16
+ID2D1StrokeStyle_GetDashes 4 9 4 0 16 0 0 0 -4 6 8 8 0 8 0 8 0 -4 4 8 8 0 8 0 0 0 -4 2 0 8 0 0 0 0 0 -4 2 8 8 0 0 0 0 0 -4 0 0 0 0 0 0 0 0 -4
+ID2D1RenderTarget_GetMaximumBitmapSize 16384

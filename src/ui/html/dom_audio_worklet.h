@@ -1,7 +1,7 @@
 /* Offline rendering has no audio-device dependency. Processor constructors,
  * globals and render callbacks live in a separate ZX realm for each context. */
 typedef struct {
-  ZxValue modules, nodes, realm;
+  ZxValue modules, nodes, realm, graph, prototypes, listener;
   size_t length;
   unsigned channels;
   double rate;
@@ -13,6 +13,9 @@ typedef struct {
 
 static void trace_audio_context(void *data, void (*mark)(ZxValue)) {
   OfflineContext *ctx = data;
+  mark(ctx->graph);
+  mark(ctx->prototypes);
+  mark(ctx->listener);
   mark(ctx->modules);
   mark(ctx->nodes);
   mark(ctx->realm);

@@ -601,8 +601,8 @@
         "reason": ""
       },
       "sqlite3_open16": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_open16"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_open_v2": {
         "status": "pass",
@@ -1937,8 +1937,8 @@
         "reason": ""
       },
       "PQresultVerboseErrorMessage": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQresultVerboseErrorMessage"
+        "status": "pass",
+        "reason": ""
       },
       "PQsendClosePortal": {
         "status": "fail",

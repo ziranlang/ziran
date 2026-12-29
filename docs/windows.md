@@ -173,6 +173,16 @@ ziran run main.tsx
 This needs the runner. Install Python 3 from the Microsoft Store, because the
 build calls `python3`, and run `make windows` in `C:\ziran` once.
 
+### Open a `.zx` file with a double click
+
+`make windows` also writes `ziran-runw.exe`, the runner without a console of its
+own. Let Explorer open `.zx` files with it. A program with a window then opens
+only its window and writes its errors to `ziran-runw-errors.log` beside the
+runner. A program without a window gets a console, as with `ziran-run.exe`. In a
+Command Prompt, keep using `ziran-run.exe`: it waits for the program and shows
+what it prints. Programs whose launch configuration loads provider DLLs also need
+`ziran-run.exe`, because those DLLs link against it by name.
+
 ### Later builds are quick
 
 The first build compiles about a hundred C sources of Ziran, several at a time.
@@ -280,8 +290,8 @@ Cross-compile the Windows SDK on Linux with MinGW-w64, curl and unzip.
 make -j1 windows
 ```
 
-Keep `ziran-compile.exe`, `ziran-run.exe` and the provider DLL import library
-`libziran-run.a` in the SDK’s `build/` directory. Set `ZIRAN_ROOT` to select
+Keep `ziran-compile.exe`, `ziran-run.exe`, `ziran-runw.exe` and the provider DLL
+import library `libziran-run.a` in the SDK’s `build/` directory. Set `ZIRAN_ROOT` to select
 another SDK root.
 
 | Variable           | Tool                                                                |

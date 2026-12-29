@@ -364,7 +364,7 @@ WINDOWS_TOOLCHAIN ?= $(CACHE_HOME)/ziran/windows-toolchain
 WINDOWS_DLLTOOL := $(or $(ZIRAN_WINDOWS_DLLTOOL),x86_64-w64-mingw32-dlltool)
 WINDOWS_LIBRARIES := $(addprefix $(BUILD_DIR)/,av_libglesv2.dll sqlite3.dll libcurl-x64.dll windows/lib/libangle.a windows/lib/libangle_delay.a windows/lib/libsqlite3.a windows/lib/libcurl.a)
 .PHONY: windows compiler-windows runner-windows windows-toolchain test-windows test-windows-pixels test-windows-text test-windows-gui test-windows-rows test-host test-android-presentation
-windows: $(BUILD_DIR)/ziran-compile.exe $(BUILD_DIR)/ziran-run.exe
+windows: $(BUILD_DIR)/ziran-compile.exe $(BUILD_DIR)/ziran-run.exe $(BUILD_DIR)/ziran-runw.exe
 compiler-windows: $(BUILD_DIR)/ziran-compile.exe $(WINDOWS_LIBRARIES)
 windows-toolchain:
 	python3 tests/windows/toolchain.py $(WINDOWS_TOOLCHAIN)
@@ -405,6 +405,10 @@ $(BUILD_DIR)/ziran-compile.exe: $(COMPILER_WINDOWS_SRCS) $(COMPILER_HEADERS) $(Z
 $(BUILD_DIR)/ziran-run.exe: $(ZX_PACK_INPUTS) $(ZX_LAUNCH) src/zx/runner.c src/zx/runner.h modules/host/c_service.c src/zx/launch.h $(ZX_HEADERS) $(HOST_COMMON) $(HOST_WINDOWS) $(HOST_HEADERS) $(WINDOWS_UI_HOST) src/platform/posix/data.c src/data.h $(WINDOWS_UI_HEADERS) src/platform/windows/entry.h src/platform/windows/providers.h src/zx/run_config.h $(WINDOWS_LIBRARIES) Makefile
 	@mkdir -p $(BUILD_DIR)
 	$(WINDOWS_CC) $(WINDOWS_FLAGS) -DZIRAN_UI -Imodules/host -I$(BUILD_DIR)/windows/include -L$(BUILD_DIR)/windows/lib -Wl,--export-all-symbols,--out-implib,$(BUILD_DIR)/libziran-run.a -o $@ $(ZX_LAUNCH) src/zx/runner.c modules/host/c_service.c $(HOST_COMMON) $(HOST_WINDOWS) $(WINDOWS_UI_HOST) src/platform/posix/data.c tools/runner/register.c $(filter-out $(ZX_JSON_HOST),$(shell python3 tools/runner/sources.py windows $(addsuffix /native.json,$(ZX_PACK_MODULES)))) -lbcrypt -ladvapi32 -langle -lshell32 -limm32 -lsqlite3 -ld2d1 -lwindowscodecs -lole32 -lgdi32 -lwinpthread -lm
+
+# The same runner without a console, for opening .zx files from Explorer.
+$(BUILD_DIR)/ziran-runw.exe: $(BUILD_DIR)/ziran-run.exe tools/windows/windowless.py
+	python3 tools/windows/windowless.py $< $@
 
 # Small, statically selected host for headless machines without a plugin loader.
 # Linux x86-64 headless launches avoid loading shared libc and libm on each

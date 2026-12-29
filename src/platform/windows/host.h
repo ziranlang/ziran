@@ -22,6 +22,8 @@ int zx_windows_rename_handle(HANDLE file, HANDLE directory, const char *name);
 int zx_windows_publish_handle(HANDLE file, HANDLE directory, const char *name);
 int zx_windows_executable(char *path, size_t size);
 void zx_windows_error_log(void);
+/* Standard streams for ziran-runw.exe; WINDOW is 1 for a program that opens one. */
+void zx_windows_runner_streams(int window);
 const void *zx_windows_map_file(const char *path, size_t *size);
 /* Addresses for SIZE bytes with no memory behind them, or NULL; commit gives
  * memory to the bytes from FROM up to TO, and 0 when there is none. */

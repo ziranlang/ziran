@@ -1,0 +1,14 @@
+# Database coverage
+
+Run `python3 tests/coverage/databases/sqlite/run.py` for the Linux adapter and SQL probes. See [the SQLite test requirements](sqlite/README.md). Run `python3 -B scripts/site_databases.py` to validate and render the saved results. The catalog keeps SQL behavior separate from upstream C function inventories.
+
+`python3 tests/coverage/databases/inventory.py` refreshes the latter from pinned versions. It checks SHA-256 before extraction. The local SQLite header comes from the same SQLite 3.50.4 installation used by the probes. The other three sources are upstream release files. Each distinct name counts once, including optional declarations. A listed function alone carries no passing credit.
+
+| Inventory | What is counted |
+| --- | --- |
+| SQLite 3.50.4 | Functions declared with `SQLITE_API` in `sqlite3.h`, including the session extension |
+| PostgreSQL 17.4 | Named exports with ordinals in `libpq/exports.txt` |
+| MySQL 8.4.4 | Client, undocumented and nonblocking API functions in the libmysql CMake export lists |
+| DuckDB 1.2.2 | `DUCKDB_C_API` function declarations in `duckdb.h` |
+
+These inventories do not establish server, protocol, SQL dialect or binary compatibility. Ziran's Linux SQLite probes test its native adapter through ZX values. Using SQLite internally does not expose the SQLite C API to a ZX application.

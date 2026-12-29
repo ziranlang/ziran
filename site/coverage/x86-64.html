@@ -162,14 +162,13 @@
         <div class="suite-overview">
           <div>
             <h1>x86 · 64-bit</h1>
-            <p><strong>0 / 4,690 passed</strong> · Instruction forms · 2026-12-29</p>
+            <p><strong>367 / 4,690 passed</strong> · Instruction forms · 2026-12-29</p>
             <p>
               Each entry counts one instruction form defined for this mode by iced-x86
               1.21.0. A pass requires both AT&amp;T and Intel syntax to produce one
               instruction with the reference opcode and operands. The probe samples one
               operand combination per form. It does not execute the instruction or
-              measure directives, linking or CPU availability. This mode has inventory
-              data only. No assembly results have been recorded.
+              measure directives, linking or CPU availability.
             </p>
             <nav class="report-links">
               <a href="/coverage?category=Assembly">Assembly</a>
@@ -186,7 +185,7 @@
             aria-labelledby="x86-64-diagram-title"
           >
             <title id="x86-64-diagram-title">
-              x86 · 64-bit · 0 passed, 0 failing, 4,690 untested
+              x86 · 64-bit · 367 passed, 3,996 failing, 327 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -194,7 +193,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="0.00000 276.46015"
+              stroke-dasharray="21.63345 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -202,11 +201,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-0.00000"
+              stroke-dasharray="235.55112 276.46015"
+              stroke-dashoffset="-21.63345"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">0%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">7.8%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -224,33 +223,43 @@
               <tr>
                 <th scope="row">D3NOW</th>
                 <td data-label="Passed">0</td>
-                <td data-label="Failing">0</td>
-                <td data-label="Untested">
+                <td data-label="Failing">
                   <a
-                    href="/coverage/x86-64?state=untested&amp;category=D3NOW#x86-64-features"
+                    href="/coverage/x86-64?state=fail&amp;category=D3NOW#x86-64-features"
                     >24</a
                   >
                 </td>
+                <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">EVEX</th>
                 <td data-label="Passed">0</td>
-                <td data-label="Failing">0</td>
-                <td data-label="Untested">
+                <td data-label="Failing">
                   <a
-                    href="/coverage/x86-64?state=untested&amp;category=EVEX#x86-64-features"
+                    href="/coverage/x86-64?state=fail&amp;category=EVEX#x86-64-features"
                     >1,733</a
                   >
                 </td>
+                <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">LEGACY</th>
-                <td data-label="Passed">0</td>
-                <td data-label="Failing">0</td>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/x86-64?state=pass&amp;category=LEGACY#x86-64-features"
+                    >367</a
+                  >
+                </td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/x86-64?state=fail&amp;category=LEGACY#x86-64-features"
+                    >1,188</a
+                  >
+                </td>
                 <td data-label="Untested">
                   <a
                     href="/coverage/x86-64?state=untested&amp;category=LEGACY#x86-64-features"
-                    >1,627</a
+                    >72</a
                   >
                 </td>
               </tr>
@@ -268,24 +277,27 @@
               <tr>
                 <th scope="row">VEX</th>
                 <td data-label="Passed">0</td>
-                <td data-label="Failing">0</td>
+                <td data-label="Failing">
+                  <a href="/coverage/x86-64?state=fail&amp;category=VEX#x86-64-features"
+                    >948</a
+                  >
+                </td>
                 <td data-label="Untested">
                   <a
                     href="/coverage/x86-64?state=untested&amp;category=VEX#x86-64-features"
-                    >996</a
+                    >48</a
                   >
                 </td>
               </tr>
               <tr>
                 <th scope="row">XOP</th>
                 <td data-label="Passed">0</td>
-                <td data-label="Failing">0</td>
-                <td data-label="Untested">
-                  <a
-                    href="/coverage/x86-64?state=untested&amp;category=XOP#x86-64-features"
+                <td data-label="Failing">
+                  <a href="/coverage/x86-64?state=fail&amp;category=XOP#x86-64-features"
                     >103</a
                   >
                 </td>
+                <td data-label="Untested">0</td>
               </tr>
             </tbody>
           </table>
@@ -368,8 +380,8 @@
           "vectors": "9cb6d6735366af9ca8c8ba4743ec511841db4e31a1252644e3293416a7042179",
           "utc": "2026-12-29",
           "shards": {
-            "features": ["/assets/coverage/x86-64/features-0.json?v=0b586f24e5bc2823"],
-            "results": []
+            "features": ["/assets/coverage/x86-64/features-0.json?v=ddd6173b0a9e6631"],
+            "results": ["/assets/coverage/x86-64/results-0.json?v=049bdb269ed66c55"]
           }
         },
         "groups": {}

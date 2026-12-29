@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Linux ZX adapter and SQL" />
+    <link rel="canonical" href="https://ziran-lang.org/coverage/sqlite" />
+    <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
+    <title>SQLite coverage · Ziran</title>
+    <script src="../assets/header.js?v=454920813960"></script>
+    <link rel="stylesheet" href="../assets/header.css?v=9316da5a7f80" />
+    <link rel="stylesheet" href="../assets/coverage.css?v=bed2cb050e1c" />
+    <link rel="stylesheet" href="../assets/behavior.css?v=413417faa512" />
+    <script defer src="../assets/coverage.js?v=76910c3e56d4"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="../index.html" aria-label="Ziran home">
+          <img src="../assets/logo-capybara.png" width="42" height="42" alt="" />
+          <span>Ziran</span>
+        </a>
+        <button
+          type="button"
+          class="menu-button"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+          Menu
+        </button>
+        <nav class="header-nav" id="primary-nav" aria-label="Primary">
+          <a href="../get-started.html">Get started</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../examples.html">Examples</a>
+          <a href="../core.html">Core</a>
+          <a href="../benchmarks.html">Benchmarks</a>
+          <details class="nav-more">
+            <summary>Explore</summary>
+            <div>
+              <a href="../ui.html">UI gallery</a>
+              <a href="../showcase.html">Showcase</a>
+              <a href="../coverage.html" aria-current="page">Coverage</a>
+              <a href="../zx.html">Specification</a>
+            </div>
+          </details>
+          <a class="external" href="https://git.waozi.xyz/ziran/ziran"
+            >Gitea <span aria-hidden="true">↗</span></a
+          >
+        </nav>
+        <div class="theme-switcher" role="radiogroup" aria-label="Color theme">
+          <label title="Light theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="light"
+              aria-label="Light theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19"
+              />
+            </svg>
+          </label>
+          <label title="Use system theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="system"
+              aria-label="System theme"
+              checked
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="4" width="19" height="13" rx="2" />
+              <path d="M12 17v3m-4 0h8" />
+            </svg>
+          </label>
+          <label title="Dark theme">
+            <input
+              type="radio"
+              name="site-theme"
+              value="dark"
+              aria-label="Dark theme"
+            />
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" />
+            </svg>
+          </label>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <nav class="section-nav" aria-label="Coverage reports">
+        <a href="/coverage">Overview</a>
+        <a href="/coverage/re">re</a>
+        <a href="/coverage/marked">Marked</a>
+        <a href="/coverage/commonmark">CommonMark</a>
+        <a href="/coverage/gfm">GFM</a>
+        <a href="/coverage/txt">Plain text</a>
+        <a href="/coverage/pdf">PDF</a>
+        <a href="/coverage/docx">DOCX</a>
+        <a href="/coverage/pptx">PPTX</a>
+        <a href="/coverage/odt">ODT</a>
+        <a href="/coverage/odp">ODP</a>
+        <a href="/coverage/numpy">NumPy</a>
+        <a href="/coverage/random">random</a>
+        <a href="/coverage/datetime">datetime</a>
+        <a href="/coverage/json">JSON</a>
+        <a href="/coverage/xml">XML</a>
+        <a href="/coverage/yaml">YAML</a>
+        <a href="/coverage/csv">CSV</a>
+        <a href="/coverage/tsv">TSV</a>
+        <a href="/coverage/struct">struct</a>
+        <a href="/coverage/gnumeric">Gnumeric XML</a>
+        <a href="/coverage/ods">ODS</a>
+        <a href="/coverage/xlsx">XLSX</a>
+        <a href="/coverage/compression">Compression</a>
+        <a href="/coverage/requests">requests</a>
+        <a href="/coverage/ip">IP addresses</a>
+        <a href="/coverage/tcpip">TCP/IP</a>
+        <a href="/coverage/pathlib">pathlib</a>
+        <a href="/coverage/collections">collections</a>
+        <a href="/coverage/itertools">itertools</a>
+        <a href="/coverage/three">Three.js</a>
+        <a href="/coverage/raylib">raylib</a>
+        <a href="/coverage/raygui">raygui</a>
+        <a href="/coverage/direct2d">Direct2D</a>
+        <a href="/coverage/cui">CUI</a>
+        <a href="/coverage/xterm">xterm.js</a>
+        <a href="/coverage/tkinter">Tkinter</a>
+        <a href="/coverage/love">LÖVE</a>
+        <a href="/coverage/libgdx">libGDX</a>
+        <a href="/coverage/react">React</a>
+        <a href="/coverage/react-native">React Native</a>
+        <a href="/coverage/mui">MUI</a>
+        <a href="/coverage/x-charts">MUI X Charts</a>
+        <a href="/coverage/html">HTML</a>
+        <a href="/coverage/css">CSS</a>
+        <a href="/coverage/c">C99</a>
+        <a href="/coverage/javascript">JavaScript</a>
+        <a href="/coverage/typescript">TypeScript</a>
+        <a href="/coverage/python">Python</a>
+        <a href="/coverage/java">Java</a>
+        <a href="/coverage/go">Go</a>
+        <a href="/coverage/go-stdlib">Go standard library</a>
+        <a href="/coverage/kotlin">Kotlin</a>
+        <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/pascalscript">Pascal Script</a>
+        <a href="/coverage/argparse">argparse</a>
+        <a href="/coverage/android">Android</a>
+        <a href="/coverage/linux">Linux</a>
+        <a href="/coverage/behavior">Behavior checks</a>
+        <a href="/coverage/conformance">Conformance</a>
+        <a href="/coverage/method">Measurement details</a>
+      </nav>
+      <section>
+        <div class="suite-overview">
+          <div>
+            <h1>SQLite</h1>
+            <p>
+              <strong>302 / 332 passed</strong> · Linux ZX adapter and SQL ·
+              2026-12-29T11:17:23Z
+            </p>
+            <p>
+              Each row measures a Ziran database method, a SQL statement or expression,
+              a named function, a pragma or a selected virtual table. Overloads share a
+              row. An unavailable optional extension can fail a query. Results apply to
+              this Linux build.
+            </p>
+            <nav class="report-links">
+              <a href="/coverage?category=Databases">Databases</a>
+              <a href="https://sqlite.org/releaselog/3_50_4.html"
+                >SQLite 3.50.4 reference</a
+              >
+            </nav>
+          </div>
+          <svg
+            class="coverage-ring"
+            viewBox="0 0 120 120"
+            role="img"
+            aria-labelledby="sqlite-diagram-title"
+          >
+            <title id="sqlite-diagram-title">
+              SQLite · 302 passed, 16 failing, 14 untested
+            </title>
+            <circle class="ring-track" cx="60" cy="60" r="44" />
+            <circle
+              class="ring-pass"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="251.47881 276.46015"
+              transform="rotate(-90 60 60)"
+            />
+            <circle
+              class="ring-fail"
+              cx="60"
+              cy="60"
+              r="44"
+              stroke-dasharray="13.32338 276.46015"
+              stroke-dashoffset="-251.47881"
+              transform="rotate(-90 60 60)"
+            />
+            <text class="ring-value" x="60" y="58" text-anchor="middle">91%</text>
+            <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
+          </svg>
+        </div>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">Group</th>
+                <th scope="col">Passed</th>
+                <th scope="col">Failing</th>
+                <th scope="col">Untested</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Aggregate functions</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite?state=pass&amp;category=Aggregate+functions#sqlite-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Clauses</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite?state=pass&amp;category=Clauses#sqlite-features"
+                    >30</a
+                  >
+                </td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/sqlite?state=fail&amp;category=Clauses#sqlite-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Core functions</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite?state=pass&amp;category=Core+functions#sqlite-features"
+                    >48</a
+                  >
+                </td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/sqlite?state=fail&amp;category=Core+functions#sqlite-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/sqlite?state=untested&amp;category=Core+functions#sqlite-features"
+                    >1</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Date and time</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite?state=pass&amp;category=Date+and+time#sqlite-features"
+                    >10</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Expressions</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite?state=pass&amp;category=Expressions#sqlite-features"
+                    >19</a
+                  >
+                </td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/sqlite?state=fail&amp;category=Expressions#sqlite-features"
+                    >2</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">JSON</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite?state=pass&amp;category=JSON#sqlite-features"
+                    >32</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Math functions</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite?state=pass&amp;category=Math+functions#sqlite-features"
+                    >29</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Pragmas</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite?state=pass&amp;category=Pragmas#sqlite-features"
+                    >61</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">
+                  <a
+                    href="/coverage/sqlite?state=untested&amp;category=Pragmas#sqlite-features"
+                    >13</a
+                  >
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Schema</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite?state=pass&amp;category=Schema#sqlite-features"
+                    >10</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Statements</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite?state=pass&amp;category=Statements#sqlite-features"
+                    >33</a
+                  >
+                </td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/sqlite?state=fail&amp;category=Statements#sqlite-features"
+                    >1</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Virtual tables</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/sqlite?state=fail&amp;category=Virtual+tables#sqlite-features"
+                    >9</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Window functions</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite?state=pass&amp;category=Window+functions#sqlite-features"
+                    >11</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Ziran API</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite?state=pass&amp;category=Ziran+API#sqlite-features"
+                    >11</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <details id="sqlite-features" class="feature-explorer" data-suite="sqlite">
+          <summary>Explore all 332 SQLite entries</summary>
+          <div class="toolbar">
+            <label
+              >Find a feature<input
+                id="sqlite-query"
+                type="search"
+                placeholder="Feature, definition or case ID"
+            /></label>
+            <label
+              >Category<select id="sqlite-category">
+                <option value="all">All categories</option>
+                <option>Aggregate functions</option>
+                <option>Clauses</option>
+                <option>Core functions</option>
+                <option>Date and time</option>
+                <option>Expressions</option>
+                <option>JSON</option>
+                <option>Math functions</option>
+                <option>Pragmas</option>
+                <option>Schema</option>
+                <option>Statements</option>
+                <option>Virtual tables</option>
+                <option>Window functions</option>
+                <option>Ziran API</option>
+              </select></label
+            >
+            <label
+              >Evidence state<select id="sqlite-state">
+                <option value="all">All states</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failing</option>
+                <option value="untested">Untested</option>
+              </select></label
+            >
+            <label
+              >Case coverage<select id="sqlite-depth">
+                <option value="all">All cases</option>
+                <option value="single">With one registered case (318)</option>
+              </select></label
+            >
+            <label
+              >Case result<select id="sqlite-outcome">
+                <option value="all">All results</option>
+                <option value="pass">Passed</option>
+                <option value="fail">Failed</option>
+              </select></label
+            >
+            <button type="button" id="sqlite-reset">Reset</button
+            ><output id="sqlite-count" aria-live="polite"></output>
+          </div>
+          <div
+            class="table-wrap coverage-list"
+            role="region"
+            aria-label="SQLite feature matrix"
+            tabindex="0"
+          >
+            <table id="sqlite-table" class="feature-table">
+              <thead>
+                <tr>
+                  <th scope="col">Inventory feature / definition</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Evidence state / cases</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="sqlite-empty" hidden>No features match these filters.</p>
+          <noscript><p>Enable JavaScript to search the feature matrix.</p></noscript>
+        </details>
+        <h2>Reproduce locally</h2>
+        <pre><code>python3 tests/coverage/databases/sqlite/run.py
+python3 -B scripts/site_databases.py</code></pre>
+      </section>
+    </main>
+    <footer>
+      Saved local measurements · <a href="/coverage">All suites</a> ·
+      <a href="/modules">C99 modules</a> · <a href="#main">Back to top</a>
+    </footer>
+    <script type="application/json" id="snapshot-data">
+      {
+        "sqlite": {
+          "title": "SQLite",
+          "reference": "SQLite 3.50.4",
+          "url": "https://sqlite.org/releaselog/3_50_4.html",
+          "scope": "Linux ZX native adapter • public callables, SQL statements and clauses, functions by name and family, pragmas and virtual tables",
+          "utc": "2026-12-29T11:17:23Z",
+          "inputs": {
+            "tests/coverage/databases/sqlite/probe.c": "6309c99becf0b599c3a6617af8d5c79d08cbd5c1d7cde8e6c0b07519575398a9",
+            "tests/coverage/databases/sqlite/run.py": "4d775726fe439a91a9e89af13b45f9ed25a468cdddf9725bbe0ab66ca7976658",
+            "tests/coverage/databases/sqlite/cases.txt": "53f7afc2763deccc54f8bf2cb4b4789e95d8e6fa7d9a719273ab9543b8b65459",
+            "modules/sqlite/sqlite.ts": "e1f5ad34e4f8008d6ca8ee2b44c7d2f7eb4a49c54a3e1eb9148aae37825d9708",
+            "modules/sqlite/database.c": "2331cdd22c600f79c9ad6f0d3df02b0c02ad916db8eb93c6d5d37222757bb0f8",
+            "modules/sqlite/database.h": "89b8fd2efea66595cfb6ce923408661cad51bc2d97afa7beeb54950f9bce4766",
+            "modules/sqlite/file.c": "fc76184705724996d6fecc55a073e4d68de96d9917ccfdb0f5feaa63d187a3b2",
+            "modules/sqlite/posix.c": "15e73f905461148bbbde6d6cf8076e53c74ee708ec455df97741ada52d05378e",
+            "modules/sqlite/native.json": "e03054b212f48742c36fd550032b63febf29b616ba740610bc0e6b874e071894",
+            "src/zx/context.c": "5942d45a8adb5470845d0cabc38f35b4bae46c1507a7a446c956f51a20b7ecff",
+            "src/zx/runtime.h": "c70df563469823f53401135b6a09c4cc51fa79ed44dd3e4badc0e091511cc543"
+          },
+          "categories": [
+            "Aggregate functions",
+            "Clauses",
+            "Core functions",
+            "Date and time",
+            "Expressions",
+            "JSON",
+            "Math functions",
+            "Pragmas",
+            "Schema",
+            "Statements",
+            "Virtual tables",
+            "Window functions",
+            "Ziran API"
+          ],
+          "summary": {
+            "features": 332
+          },
+          "shards": {
+            "features": ["/assets/coverage/sqlite/features-0.json?v=08f805f8e18954d0"],
+            "results": ["/assets/coverage/sqlite/results-0.json?v=d4adf2e1c96a9040"]
+          }
+        },
+        "groups": {}
+      }
+    </script>
+  </body>
+</html>

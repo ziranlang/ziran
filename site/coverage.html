@@ -407,9 +407,9 @@
         </div>
         <div class="catalog-panel">
           <div class="catalog-stats">
-            <div><strong>112</strong><span>entries</span></div>
-            <div><strong>12</strong><span>categories</span></div>
-            <div><strong>68</strong><span>references</span></div>
+            <div><strong>117</strong><span>entries</span></div>
+            <div><strong>13</strong><span>categories</span></div>
+            <div><strong>72</strong><span>references</span></div>
           </div>
         </div>
       </header>
@@ -439,6 +439,7 @@
               <option>CommonMark</option>
               <option>Day.js</option>
               <option>Direct2D</option>
+              <option>DuckDB 1.2.2</option>
               <option>ECMA-262</option>
               <option>ECMA-376</option>
               <option>ECMA-402</option>
@@ -482,6 +483,7 @@
               <option>React Native</option>
               <option>RemObjects</option>
               <option>Rust</option>
+              <option>SQLite 3.50.4</option>
               <option>Tcl/Tk</option>
               <option>Test262</option>
               <option>TypeScript</option>
@@ -493,6 +495,8 @@
               <option>dateutil</option>
               <option>iced-x86 1.21.0</option>
               <option>libGDX</option>
+              <option>libmysqlclient 8.4.4</option>
+              <option>libpq 17.4</option>
               <option>raygui</option>
               <option>raylib</option>
               <option>three.js</option>
@@ -500,7 +504,7 @@
             </select>
           </label>
           <output id="catalog-count" class="catalog-count" aria-live="polite"
-            >112 entries</output
+            >117 entries</output
           >
         </div>
         <div class="category-chips" role="group" aria-label="Capability category">
@@ -518,6 +522,8 @@
             Compression</button
           ><button type="button" class="chip" data-category="Networking">
             Networking</button
+          ><button type="button" class="chip" data-category="Databases">
+            Databases</button
           ><button type="button" class="chip" data-category="Storage &amp; data">
             Storage &amp; data</button
           ><button type="button" class="chip" data-category="UI">UI</button
@@ -6826,6 +6832,416 @@
             </article>
           </div>
         </section>
+        <section class="catalog-group" id="databases">
+          <h2 class="coverage-category">
+            Databases<span aria-label="5 entries">5</span>
+          </h2>
+          <div class="catalog-grid">
+            <article
+              id="sqlite-card"
+              class="standard-card catalog-card"
+              data-category="Databases"
+              data-tags="SQLite 3.50.4"
+              data-search="sqlite sqlite databases linux zx adapter and sql sqlite 3.50.4"
+            >
+              <div class="card-heading">
+                <h3 id="sqlite-card-title">SQLite</h3>
+                <a
+                  class="card-tag"
+                  href="https://sqlite.org/releaselog/3_50_4.html"
+                  title="reference: SQLite 3.50.4 · SQLite"
+                  aria-label="reference: SQLite 3.50.4 · SQLite"
+                  ><span class="tag-prefix">reference:</span> SQLite 3.50.4<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="sqlite-diagram-title"
+              >
+                <title id="sqlite-diagram-title">
+                  SQLite · 302 passed, 16 failing, 14 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="251.47881 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="13.32338 276.46015"
+                  stroke-dashoffset="-251.47881"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">91%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="SQLite">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/sqlite?state=pass#sqlite-features"
+                      >302</a
+                    ></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    ><a href="/coverage/sqlite?state=fail#sqlite-features"
+                      >16</a
+                    ></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    ><a href="/coverage/sqlite?state=untested#sqlite-features"
+                      >14</a
+                    ></strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>Linux ZX adapter and SQL</small
+                ><a
+                  class="card-link"
+                  href="/coverage/sqlite"
+                  aria-label="SQLite details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="sqlite-c-card"
+              class="standard-card catalog-card"
+              data-category="Databases"
+              data-tags="SQLite 3.50.4"
+              data-search="sqlite-c sqlite c api databases c api functions sqlite 3.50.4"
+            >
+              <div class="card-heading">
+                <h3 id="sqlite-c-card-title">SQLite C API</h3>
+                <a
+                  class="card-tag"
+                  href="https://sqlite.org/c3ref/funclist.html"
+                  title="reference: SQLite 3.50.4 · SQLite C API"
+                  aria-label="reference: SQLite 3.50.4 · SQLite C API"
+                  ><span class="tag-prefix">reference:</span> SQLite 3.50.4<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="sqlite-c-diagram-title"
+              >
+                <title id="sqlite-c-diagram-title">
+                  SQLite C API · 0 passed, 0 failing, 349 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-0.00000"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">0%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="SQLite C API">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong>0</strong>
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    ><a href="/coverage/sqlite-c?state=untested#sqlite-c-features"
+                      >349</a
+                    ></strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>C API functions</small
+                ><a
+                  class="card-link"
+                  href="/coverage/sqlite-c"
+                  aria-label="SQLite C API details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="postgresql-card"
+              class="standard-card catalog-card"
+              data-category="Databases"
+              data-tags="libpq 17.4"
+              data-search="postgresql postgresql databases c api functions libpq 17.4"
+            >
+              <div class="card-heading">
+                <h3 id="postgresql-card-title">PostgreSQL</h3>
+                <a
+                  class="card-tag"
+                  href="https://github.com/postgres/postgres/blob/REL_17_4/src/interfaces/libpq/exports.txt"
+                  title="reference: libpq 17.4 · PostgreSQL"
+                  aria-label="reference: libpq 17.4 · PostgreSQL"
+                  ><span class="tag-prefix">reference:</span> libpq 17.4<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="postgresql-diagram-title"
+              >
+                <title id="postgresql-diagram-title">
+                  PostgreSQL · 0 passed, 0 failing, 205 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-0.00000"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">0%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="PostgreSQL">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong>0</strong>
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    ><a href="/coverage/postgresql?state=untested#postgresql-features"
+                      >205</a
+                    ></strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>C API functions</small
+                ><a
+                  class="card-link"
+                  href="/coverage/postgresql"
+                  aria-label="PostgreSQL details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="mysql-card"
+              class="standard-card catalog-card"
+              data-category="Databases"
+              data-tags="libmysqlclient 8.4.4"
+              data-search="mysql mysql databases c api functions libmysqlclient 8.4.4"
+            >
+              <div class="card-heading">
+                <h3 id="mysql-card-title">MySQL</h3>
+                <a
+                  class="card-tag"
+                  href="https://github.com/mysql/mysql-server/blob/mysql-8.4.4/libmysql/CMakeLists.txt"
+                  title="reference: libmysqlclient 8.4.4 · MySQL"
+                  aria-label="reference: libmysqlclient 8.4.4 · MySQL"
+                  ><span class="tag-prefix">reference:</span> libmysqlclient 8.4.4<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="mysql-diagram-title"
+              >
+                <title id="mysql-diagram-title">
+                  MySQL · 0 passed, 0 failing, 137 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-0.00000"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">0%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="MySQL">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong>0</strong>
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    ><a href="/coverage/mysql?state=untested#mysql-features"
+                      >137</a
+                    ></strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>C API functions</small
+                ><a class="card-link" href="/coverage/mysql" aria-label="MySQL details"
+                  >Details</a
+                >
+              </div>
+            </article>
+            <article
+              id="duckdb-card"
+              class="standard-card catalog-card"
+              data-category="Databases"
+              data-tags="DuckDB 1.2.2"
+              data-search="duckdb duckdb databases c api functions duckdb 1.2.2"
+            >
+              <div class="card-heading">
+                <h3 id="duckdb-card-title">DuckDB</h3>
+                <a
+                  class="card-tag"
+                  href="https://github.com/duckdb/duckdb/blob/v1.2.2/src/include/duckdb.h"
+                  title="reference: DuckDB 1.2.2 · DuckDB"
+                  aria-label="reference: DuckDB 1.2.2 · DuckDB"
+                  ><span class="tag-prefix">reference:</span> DuckDB 1.2.2<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="duckdb-diagram-title"
+              >
+                <title id="duckdb-diagram-title">
+                  DuckDB · 0 passed, 0 failing, 408 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-0.00000"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">0%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="DuckDB">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong>0</strong>
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    ><a href="/coverage/duckdb?state=untested#duckdb-features"
+                      >408</a
+                    ></strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>C API functions</small
+                ><a
+                  class="card-link"
+                  href="/coverage/duckdb"
+                  aria-label="DuckDB details"
+                  >Details</a
+                >
+              </div>
+            </article>
+          </div>
+        </section>
         <section class="catalog-group" id="storage">
           <span id="core" class="catalog-anchor" aria-hidden="true"></span>
           <h2 class="coverage-category">
@@ -9409,7 +9825,7 @@
                 aria-labelledby="x86-64-diagram-title"
               >
                 <title id="x86-64-diagram-title">
-                  x86 · 64-bit · 0 passed, 0 failing, 4,690 untested
+                  x86 · 64-bit · 367 passed, 3,996 failing, 327 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -9417,7 +9833,7 @@
                   cx="60"
                   cy="60"
                   r="44"
-                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dasharray="21.63345 276.46015"
                   transform="rotate(-90 60 60)"
                 />
                 <circle
@@ -9425,28 +9841,34 @@
                   cx="60"
                   cy="60"
                   r="44"
-                  stroke-dasharray="0.00000 276.46015"
-                  stroke-dashoffset="-0.00000"
+                  stroke-dasharray="235.55112 276.46015"
+                  stroke-dashoffset="-21.63345"
                   transform="rotate(-90 60 60)"
                 />
-                <text class="ring-value" x="60" y="58" text-anchor="middle">0%</text>
+                <text class="ring-value" x="60" y="58" text-anchor="middle">7.8%</text>
                 <text class="ring-label" x="60" y="73" text-anchor="middle">
                   passed
                 </text>
               </svg>
               <ul class="chart-key" aria-label="x86 · 64-bit">
                 <li>
-                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong>0</strong>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a href="/coverage/x86-64?state=pass#x86-64-features"
+                      >367</a
+                    ></strong
+                  >
                 </li>
                 <li>
                   <i class="swatch fail" aria-hidden="true"></i>Failing<strong
-                    >0</strong
+                    ><a href="/coverage/x86-64?state=fail#x86-64-features"
+                      >3,996</a
+                    ></strong
                   >
                 </li>
                 <li>
                   <i class="swatch untested" aria-hidden="true"></i>Untested<strong
                     ><a href="/coverage/x86-64?state=untested#x86-64-features"
-                      >4,690</a
+                      >327</a
                     ></strong
                   >
                 </li>

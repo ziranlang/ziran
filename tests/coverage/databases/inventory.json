@@ -1,0 +1,4422 @@
+{
+  "sqlite-c": {
+    "sha256": "abd1514e0351f79393d1be882830afdb40a8099e8257f311f0bfdf8486f11bea",
+    "utc": "2026-12-29",
+    "functions": [
+      [
+        "sqlite3_activate_cerod",
+        "SQLite"
+      ],
+      [
+        "sqlite3_aggregate_context",
+        "SQLite"
+      ],
+      [
+        "sqlite3_aggregate_count",
+        "SQLite"
+      ],
+      [
+        "sqlite3_auto_extension",
+        "SQLite"
+      ],
+      [
+        "sqlite3_autovacuum_pages",
+        "SQLite"
+      ],
+      [
+        "sqlite3_backup_finish",
+        "SQLite"
+      ],
+      [
+        "sqlite3_backup_init",
+        "SQLite"
+      ],
+      [
+        "sqlite3_backup_pagecount",
+        "SQLite"
+      ],
+      [
+        "sqlite3_backup_remaining",
+        "SQLite"
+      ],
+      [
+        "sqlite3_backup_step",
+        "SQLite"
+      ],
+      [
+        "sqlite3_bind_blob",
+        "SQLite"
+      ],
+      [
+        "sqlite3_bind_blob64",
+        "SQLite"
+      ],
+      [
+        "sqlite3_bind_double",
+        "SQLite"
+      ],
+      [
+        "sqlite3_bind_int",
+        "SQLite"
+      ],
+      [
+        "sqlite3_bind_int64",
+        "SQLite"
+      ],
+      [
+        "sqlite3_bind_null",
+        "SQLite"
+      ],
+      [
+        "sqlite3_bind_parameter_count",
+        "SQLite"
+      ],
+      [
+        "sqlite3_bind_parameter_index",
+        "SQLite"
+      ],
+      [
+        "sqlite3_bind_parameter_name",
+        "SQLite"
+      ],
+      [
+        "sqlite3_bind_pointer",
+        "SQLite"
+      ],
+      [
+        "sqlite3_bind_text",
+        "SQLite"
+      ],
+      [
+        "sqlite3_bind_text16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_bind_text64",
+        "SQLite"
+      ],
+      [
+        "sqlite3_bind_value",
+        "SQLite"
+      ],
+      [
+        "sqlite3_bind_zeroblob",
+        "SQLite"
+      ],
+      [
+        "sqlite3_bind_zeroblob64",
+        "SQLite"
+      ],
+      [
+        "sqlite3_blob_bytes",
+        "SQLite"
+      ],
+      [
+        "sqlite3_blob_close",
+        "SQLite"
+      ],
+      [
+        "sqlite3_blob_open",
+        "SQLite"
+      ],
+      [
+        "sqlite3_blob_read",
+        "SQLite"
+      ],
+      [
+        "sqlite3_blob_reopen",
+        "SQLite"
+      ],
+      [
+        "sqlite3_blob_write",
+        "SQLite"
+      ],
+      [
+        "sqlite3_busy_handler",
+        "SQLite"
+      ],
+      [
+        "sqlite3_busy_timeout",
+        "SQLite"
+      ],
+      [
+        "sqlite3_cancel_auto_extension",
+        "SQLite"
+      ],
+      [
+        "sqlite3_changes",
+        "SQLite"
+      ],
+      [
+        "sqlite3_changes64",
+        "SQLite"
+      ],
+      [
+        "sqlite3_clear_bindings",
+        "SQLite"
+      ],
+      [
+        "sqlite3_close",
+        "SQLite"
+      ],
+      [
+        "sqlite3_close_v2",
+        "SQLite"
+      ],
+      [
+        "sqlite3_collation_needed",
+        "SQLite"
+      ],
+      [
+        "sqlite3_collation_needed16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_blob",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_bytes",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_bytes16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_count",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_database_name",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_database_name16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_decltype",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_decltype16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_double",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_int",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_int64",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_name",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_name16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_origin_name",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_origin_name16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_table_name",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_table_name16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_text",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_text16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_type",
+        "SQLite"
+      ],
+      [
+        "sqlite3_column_value",
+        "SQLite"
+      ],
+      [
+        "sqlite3_commit_hook",
+        "SQLite"
+      ],
+      [
+        "sqlite3_compileoption_get",
+        "SQLite"
+      ],
+      [
+        "sqlite3_compileoption_used",
+        "SQLite"
+      ],
+      [
+        "sqlite3_complete",
+        "SQLite"
+      ],
+      [
+        "sqlite3_complete16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_config",
+        "SQLite"
+      ],
+      [
+        "sqlite3_context_db_handle",
+        "SQLite"
+      ],
+      [
+        "sqlite3_create_collation",
+        "SQLite"
+      ],
+      [
+        "sqlite3_create_collation16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_create_collation_v2",
+        "SQLite"
+      ],
+      [
+        "sqlite3_create_filename",
+        "SQLite"
+      ],
+      [
+        "sqlite3_create_function",
+        "SQLite"
+      ],
+      [
+        "sqlite3_create_function16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_create_function_v2",
+        "SQLite"
+      ],
+      [
+        "sqlite3_create_module",
+        "SQLite"
+      ],
+      [
+        "sqlite3_create_module_v2",
+        "SQLite"
+      ],
+      [
+        "sqlite3_create_window_function",
+        "SQLite"
+      ],
+      [
+        "sqlite3_data_count",
+        "SQLite"
+      ],
+      [
+        "sqlite3_database_file_object",
+        "SQLite"
+      ],
+      [
+        "sqlite3_db_cacheflush",
+        "SQLite"
+      ],
+      [
+        "sqlite3_db_config",
+        "SQLite"
+      ],
+      [
+        "sqlite3_db_filename",
+        "SQLite"
+      ],
+      [
+        "sqlite3_db_handle",
+        "SQLite"
+      ],
+      [
+        "sqlite3_db_mutex",
+        "SQLite"
+      ],
+      [
+        "sqlite3_db_name",
+        "SQLite"
+      ],
+      [
+        "sqlite3_db_readonly",
+        "SQLite"
+      ],
+      [
+        "sqlite3_db_release_memory",
+        "SQLite"
+      ],
+      [
+        "sqlite3_db_status",
+        "SQLite"
+      ],
+      [
+        "sqlite3_declare_vtab",
+        "SQLite"
+      ],
+      [
+        "sqlite3_deserialize",
+        "SQLite"
+      ],
+      [
+        "sqlite3_drop_modules",
+        "SQLite"
+      ],
+      [
+        "sqlite3_enable_load_extension",
+        "SQLite"
+      ],
+      [
+        "sqlite3_enable_shared_cache",
+        "SQLite"
+      ],
+      [
+        "sqlite3_errcode",
+        "SQLite"
+      ],
+      [
+        "sqlite3_errmsg",
+        "SQLite"
+      ],
+      [
+        "sqlite3_errmsg16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_error_offset",
+        "SQLite"
+      ],
+      [
+        "sqlite3_errstr",
+        "SQLite"
+      ],
+      [
+        "sqlite3_exec",
+        "SQLite"
+      ],
+      [
+        "sqlite3_expanded_sql",
+        "SQLite"
+      ],
+      [
+        "sqlite3_expired",
+        "SQLite"
+      ],
+      [
+        "sqlite3_extended_errcode",
+        "SQLite"
+      ],
+      [
+        "sqlite3_extended_result_codes",
+        "SQLite"
+      ],
+      [
+        "sqlite3_file_control",
+        "SQLite"
+      ],
+      [
+        "sqlite3_filename_database",
+        "SQLite"
+      ],
+      [
+        "sqlite3_filename_journal",
+        "SQLite"
+      ],
+      [
+        "sqlite3_filename_wal",
+        "SQLite"
+      ],
+      [
+        "sqlite3_finalize",
+        "SQLite"
+      ],
+      [
+        "sqlite3_free",
+        "SQLite"
+      ],
+      [
+        "sqlite3_free_filename",
+        "SQLite"
+      ],
+      [
+        "sqlite3_free_table",
+        "SQLite"
+      ],
+      [
+        "sqlite3_get_autocommit",
+        "SQLite"
+      ],
+      [
+        "sqlite3_get_auxdata",
+        "SQLite"
+      ],
+      [
+        "sqlite3_get_clientdata",
+        "SQLite"
+      ],
+      [
+        "sqlite3_get_table",
+        "SQLite"
+      ],
+      [
+        "sqlite3_global_recover",
+        "SQLite"
+      ],
+      [
+        "sqlite3_hard_heap_limit64",
+        "SQLite"
+      ],
+      [
+        "sqlite3_initialize",
+        "SQLite"
+      ],
+      [
+        "sqlite3_interrupt",
+        "SQLite"
+      ],
+      [
+        "sqlite3_is_interrupted",
+        "SQLite"
+      ],
+      [
+        "sqlite3_keyword_check",
+        "SQLite"
+      ],
+      [
+        "sqlite3_keyword_count",
+        "SQLite"
+      ],
+      [
+        "sqlite3_keyword_name",
+        "SQLite"
+      ],
+      [
+        "sqlite3_last_insert_rowid",
+        "SQLite"
+      ],
+      [
+        "sqlite3_libversion",
+        "SQLite"
+      ],
+      [
+        "sqlite3_libversion_number",
+        "SQLite"
+      ],
+      [
+        "sqlite3_limit",
+        "SQLite"
+      ],
+      [
+        "sqlite3_load_extension",
+        "SQLite"
+      ],
+      [
+        "sqlite3_log",
+        "SQLite"
+      ],
+      [
+        "sqlite3_malloc",
+        "SQLite"
+      ],
+      [
+        "sqlite3_malloc64",
+        "SQLite"
+      ],
+      [
+        "sqlite3_memory_alarm",
+        "SQLite"
+      ],
+      [
+        "sqlite3_memory_highwater",
+        "SQLite"
+      ],
+      [
+        "sqlite3_memory_used",
+        "SQLite"
+      ],
+      [
+        "sqlite3_mprintf",
+        "SQLite"
+      ],
+      [
+        "sqlite3_msize",
+        "SQLite"
+      ],
+      [
+        "sqlite3_mutex_alloc",
+        "SQLite"
+      ],
+      [
+        "sqlite3_mutex_enter",
+        "SQLite"
+      ],
+      [
+        "sqlite3_mutex_free",
+        "SQLite"
+      ],
+      [
+        "sqlite3_mutex_held",
+        "SQLite"
+      ],
+      [
+        "sqlite3_mutex_leave",
+        "SQLite"
+      ],
+      [
+        "sqlite3_mutex_notheld",
+        "SQLite"
+      ],
+      [
+        "sqlite3_mutex_try",
+        "SQLite"
+      ],
+      [
+        "sqlite3_next_stmt",
+        "SQLite"
+      ],
+      [
+        "sqlite3_normalized_sql",
+        "SQLite"
+      ],
+      [
+        "sqlite3_open",
+        "SQLite"
+      ],
+      [
+        "sqlite3_open16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_open_v2",
+        "SQLite"
+      ],
+      [
+        "sqlite3_os_end",
+        "SQLite"
+      ],
+      [
+        "sqlite3_os_init",
+        "SQLite"
+      ],
+      [
+        "sqlite3_overload_function",
+        "SQLite"
+      ],
+      [
+        "sqlite3_prepare",
+        "SQLite"
+      ],
+      [
+        "sqlite3_prepare16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_prepare16_v2",
+        "SQLite"
+      ],
+      [
+        "sqlite3_prepare16_v3",
+        "SQLite"
+      ],
+      [
+        "sqlite3_prepare_v2",
+        "SQLite"
+      ],
+      [
+        "sqlite3_prepare_v3",
+        "SQLite"
+      ],
+      [
+        "sqlite3_preupdate_blobwrite",
+        "SQLite"
+      ],
+      [
+        "sqlite3_preupdate_count",
+        "SQLite"
+      ],
+      [
+        "sqlite3_preupdate_depth",
+        "SQLite"
+      ],
+      [
+        "sqlite3_preupdate_hook",
+        "SQLite"
+      ],
+      [
+        "sqlite3_preupdate_new",
+        "SQLite"
+      ],
+      [
+        "sqlite3_preupdate_old",
+        "SQLite"
+      ],
+      [
+        "sqlite3_profile",
+        "SQLite"
+      ],
+      [
+        "sqlite3_progress_handler",
+        "SQLite"
+      ],
+      [
+        "sqlite3_randomness",
+        "SQLite"
+      ],
+      [
+        "sqlite3_realloc",
+        "SQLite"
+      ],
+      [
+        "sqlite3_realloc64",
+        "SQLite"
+      ],
+      [
+        "sqlite3_release_memory",
+        "SQLite"
+      ],
+      [
+        "sqlite3_reset",
+        "SQLite"
+      ],
+      [
+        "sqlite3_reset_auto_extension",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_blob",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_blob64",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_double",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_error",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_error16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_error_code",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_error_nomem",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_error_toobig",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_int",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_int64",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_null",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_pointer",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_subtype",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_text",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_text16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_text16be",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_text16le",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_text64",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_value",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_zeroblob",
+        "SQLite"
+      ],
+      [
+        "sqlite3_result_zeroblob64",
+        "SQLite"
+      ],
+      [
+        "sqlite3_rollback_hook",
+        "SQLite"
+      ],
+      [
+        "sqlite3_rtree_geometry_callback",
+        "SQLite"
+      ],
+      [
+        "sqlite3_rtree_query_callback",
+        "SQLite"
+      ],
+      [
+        "sqlite3_serialize",
+        "SQLite"
+      ],
+      [
+        "sqlite3_set_authorizer",
+        "SQLite"
+      ],
+      [
+        "sqlite3_set_auxdata",
+        "SQLite"
+      ],
+      [
+        "sqlite3_set_clientdata",
+        "SQLite"
+      ],
+      [
+        "sqlite3_set_last_insert_rowid",
+        "SQLite"
+      ],
+      [
+        "sqlite3_setlk_timeout",
+        "SQLite"
+      ],
+      [
+        "sqlite3_shutdown",
+        "SQLite"
+      ],
+      [
+        "sqlite3_sleep",
+        "SQLite"
+      ],
+      [
+        "sqlite3_snapshot_cmp",
+        "SQLite"
+      ],
+      [
+        "sqlite3_snapshot_free",
+        "SQLite"
+      ],
+      [
+        "sqlite3_snapshot_get",
+        "SQLite"
+      ],
+      [
+        "sqlite3_snapshot_open",
+        "SQLite"
+      ],
+      [
+        "sqlite3_snapshot_recover",
+        "SQLite"
+      ],
+      [
+        "sqlite3_snprintf",
+        "SQLite"
+      ],
+      [
+        "sqlite3_soft_heap_limit",
+        "SQLite"
+      ],
+      [
+        "sqlite3_soft_heap_limit64",
+        "SQLite"
+      ],
+      [
+        "sqlite3_sourceid",
+        "SQLite"
+      ],
+      [
+        "sqlite3_sql",
+        "SQLite"
+      ],
+      [
+        "sqlite3_status",
+        "SQLite"
+      ],
+      [
+        "sqlite3_status64",
+        "SQLite"
+      ],
+      [
+        "sqlite3_step",
+        "SQLite"
+      ],
+      [
+        "sqlite3_stmt_busy",
+        "SQLite"
+      ],
+      [
+        "sqlite3_stmt_explain",
+        "SQLite"
+      ],
+      [
+        "sqlite3_stmt_isexplain",
+        "SQLite"
+      ],
+      [
+        "sqlite3_stmt_readonly",
+        "SQLite"
+      ],
+      [
+        "sqlite3_stmt_scanstatus",
+        "SQLite"
+      ],
+      [
+        "sqlite3_stmt_scanstatus_reset",
+        "SQLite"
+      ],
+      [
+        "sqlite3_stmt_scanstatus_v2",
+        "SQLite"
+      ],
+      [
+        "sqlite3_stmt_status",
+        "SQLite"
+      ],
+      [
+        "sqlite3_str_append",
+        "SQLite"
+      ],
+      [
+        "sqlite3_str_appendall",
+        "SQLite"
+      ],
+      [
+        "sqlite3_str_appendchar",
+        "SQLite"
+      ],
+      [
+        "sqlite3_str_appendf",
+        "SQLite"
+      ],
+      [
+        "sqlite3_str_errcode",
+        "SQLite"
+      ],
+      [
+        "sqlite3_str_finish",
+        "SQLite"
+      ],
+      [
+        "sqlite3_str_length",
+        "SQLite"
+      ],
+      [
+        "sqlite3_str_new",
+        "SQLite"
+      ],
+      [
+        "sqlite3_str_reset",
+        "SQLite"
+      ],
+      [
+        "sqlite3_str_value",
+        "SQLite"
+      ],
+      [
+        "sqlite3_str_vappendf",
+        "SQLite"
+      ],
+      [
+        "sqlite3_strglob",
+        "SQLite"
+      ],
+      [
+        "sqlite3_stricmp",
+        "SQLite"
+      ],
+      [
+        "sqlite3_strlike",
+        "SQLite"
+      ],
+      [
+        "sqlite3_strnicmp",
+        "SQLite"
+      ],
+      [
+        "sqlite3_system_errno",
+        "SQLite"
+      ],
+      [
+        "sqlite3_table_column_metadata",
+        "SQLite"
+      ],
+      [
+        "sqlite3_test_control",
+        "SQLite"
+      ],
+      [
+        "sqlite3_thread_cleanup",
+        "SQLite"
+      ],
+      [
+        "sqlite3_threadsafe",
+        "SQLite"
+      ],
+      [
+        "sqlite3_total_changes",
+        "SQLite"
+      ],
+      [
+        "sqlite3_total_changes64",
+        "SQLite"
+      ],
+      [
+        "sqlite3_trace",
+        "SQLite"
+      ],
+      [
+        "sqlite3_trace_v2",
+        "SQLite"
+      ],
+      [
+        "sqlite3_transfer_bindings",
+        "SQLite"
+      ],
+      [
+        "sqlite3_txn_state",
+        "SQLite"
+      ],
+      [
+        "sqlite3_unlock_notify",
+        "SQLite"
+      ],
+      [
+        "sqlite3_update_hook",
+        "SQLite"
+      ],
+      [
+        "sqlite3_uri_boolean",
+        "SQLite"
+      ],
+      [
+        "sqlite3_uri_int64",
+        "SQLite"
+      ],
+      [
+        "sqlite3_uri_key",
+        "SQLite"
+      ],
+      [
+        "sqlite3_uri_parameter",
+        "SQLite"
+      ],
+      [
+        "sqlite3_user_data",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_blob",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_bytes",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_bytes16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_double",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_dup",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_encoding",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_free",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_frombind",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_int",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_int64",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_nochange",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_numeric_type",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_pointer",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_subtype",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_text",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_text16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_text16be",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_text16le",
+        "SQLite"
+      ],
+      [
+        "sqlite3_value_type",
+        "SQLite"
+      ],
+      [
+        "sqlite3_vfs_find",
+        "SQLite"
+      ],
+      [
+        "sqlite3_vfs_register",
+        "SQLite"
+      ],
+      [
+        "sqlite3_vfs_unregister",
+        "SQLite"
+      ],
+      [
+        "sqlite3_vmprintf",
+        "SQLite"
+      ],
+      [
+        "sqlite3_vsnprintf",
+        "SQLite"
+      ],
+      [
+        "sqlite3_vtab_collation",
+        "SQLite"
+      ],
+      [
+        "sqlite3_vtab_config",
+        "SQLite"
+      ],
+      [
+        "sqlite3_vtab_distinct",
+        "SQLite"
+      ],
+      [
+        "sqlite3_vtab_in",
+        "SQLite"
+      ],
+      [
+        "sqlite3_vtab_in_first",
+        "SQLite"
+      ],
+      [
+        "sqlite3_vtab_in_next",
+        "SQLite"
+      ],
+      [
+        "sqlite3_vtab_nochange",
+        "SQLite"
+      ],
+      [
+        "sqlite3_vtab_on_conflict",
+        "SQLite"
+      ],
+      [
+        "sqlite3_vtab_rhs_value",
+        "SQLite"
+      ],
+      [
+        "sqlite3_wal_autocheckpoint",
+        "SQLite"
+      ],
+      [
+        "sqlite3_wal_checkpoint",
+        "SQLite"
+      ],
+      [
+        "sqlite3_wal_checkpoint_v2",
+        "SQLite"
+      ],
+      [
+        "sqlite3_wal_hook",
+        "SQLite"
+      ],
+      [
+        "sqlite3_win32_set_directory",
+        "SQLite"
+      ],
+      [
+        "sqlite3_win32_set_directory16",
+        "SQLite"
+      ],
+      [
+        "sqlite3_win32_set_directory8",
+        "SQLite"
+      ],
+      [
+        "sqlite3changegroup_add",
+        "Extensions"
+      ],
+      [
+        "sqlite3changegroup_add_change",
+        "Extensions"
+      ],
+      [
+        "sqlite3changegroup_add_strm",
+        "Extensions"
+      ],
+      [
+        "sqlite3changegroup_delete",
+        "Extensions"
+      ],
+      [
+        "sqlite3changegroup_new",
+        "Extensions"
+      ],
+      [
+        "sqlite3changegroup_output",
+        "Extensions"
+      ],
+      [
+        "sqlite3changegroup_output_strm",
+        "Extensions"
+      ],
+      [
+        "sqlite3changegroup_schema",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_apply",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_apply_strm",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_apply_v2",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_apply_v2_strm",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_concat",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_concat_strm",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_conflict",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_finalize",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_fk_conflicts",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_invert",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_invert_strm",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_new",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_next",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_old",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_op",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_pk",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_start",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_start_strm",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_start_v2",
+        "Extensions"
+      ],
+      [
+        "sqlite3changeset_start_v2_strm",
+        "Extensions"
+      ],
+      [
+        "sqlite3rebaser_configure",
+        "Extensions"
+      ],
+      [
+        "sqlite3rebaser_create",
+        "Extensions"
+      ],
+      [
+        "sqlite3rebaser_delete",
+        "Extensions"
+      ],
+      [
+        "sqlite3rebaser_rebase",
+        "Extensions"
+      ],
+      [
+        "sqlite3rebaser_rebase_strm",
+        "Extensions"
+      ],
+      [
+        "sqlite3session_attach",
+        "Extensions"
+      ],
+      [
+        "sqlite3session_changeset",
+        "Extensions"
+      ],
+      [
+        "sqlite3session_changeset_size",
+        "Extensions"
+      ],
+      [
+        "sqlite3session_changeset_strm",
+        "Extensions"
+      ],
+      [
+        "sqlite3session_config",
+        "Extensions"
+      ],
+      [
+        "sqlite3session_create",
+        "Extensions"
+      ],
+      [
+        "sqlite3session_delete",
+        "Extensions"
+      ],
+      [
+        "sqlite3session_diff",
+        "Extensions"
+      ],
+      [
+        "sqlite3session_enable",
+        "Extensions"
+      ],
+      [
+        "sqlite3session_indirect",
+        "Extensions"
+      ],
+      [
+        "sqlite3session_isempty",
+        "Extensions"
+      ],
+      [
+        "sqlite3session_memory_used",
+        "Extensions"
+      ],
+      [
+        "sqlite3session_object_config",
+        "Extensions"
+      ],
+      [
+        "sqlite3session_patchset",
+        "Extensions"
+      ],
+      [
+        "sqlite3session_patchset_strm",
+        "Extensions"
+      ],
+      [
+        "sqlite3session_table_filter",
+        "Extensions"
+      ]
+    ]
+  },
+  "postgresql": {
+    "sha256": "859f8735a7105202f9aec9c5c394d00ad144f9236245fcf5ff294171626f61ca",
+    "utc": "2026-12-29",
+    "functions": [
+      [
+        "PQbackendPID",
+        "libpq"
+      ],
+      [
+        "PQbinaryTuples",
+        "libpq"
+      ],
+      [
+        "PQcancel",
+        "libpq"
+      ],
+      [
+        "PQcancelBlocking",
+        "libpq"
+      ],
+      [
+        "PQcancelCreate",
+        "libpq"
+      ],
+      [
+        "PQcancelErrorMessage",
+        "libpq"
+      ],
+      [
+        "PQcancelFinish",
+        "libpq"
+      ],
+      [
+        "PQcancelPoll",
+        "libpq"
+      ],
+      [
+        "PQcancelReset",
+        "libpq"
+      ],
+      [
+        "PQcancelSocket",
+        "libpq"
+      ],
+      [
+        "PQcancelStart",
+        "libpq"
+      ],
+      [
+        "PQcancelStatus",
+        "libpq"
+      ],
+      [
+        "PQchangePassword",
+        "libpq"
+      ],
+      [
+        "PQclear",
+        "libpq"
+      ],
+      [
+        "PQclientEncoding",
+        "libpq"
+      ],
+      [
+        "PQclosePortal",
+        "libpq"
+      ],
+      [
+        "PQclosePrepared",
+        "libpq"
+      ],
+      [
+        "PQcmdStatus",
+        "libpq"
+      ],
+      [
+        "PQcmdTuples",
+        "libpq"
+      ],
+      [
+        "PQconndefaults",
+        "libpq"
+      ],
+      [
+        "PQconnectPoll",
+        "libpq"
+      ],
+      [
+        "PQconnectStart",
+        "libpq"
+      ],
+      [
+        "PQconnectStartParams",
+        "libpq"
+      ],
+      [
+        "PQconnectdb",
+        "libpq"
+      ],
+      [
+        "PQconnectdbParams",
+        "libpq"
+      ],
+      [
+        "PQconnectionNeedsPassword",
+        "libpq"
+      ],
+      [
+        "PQconnectionUsedGSSAPI",
+        "libpq"
+      ],
+      [
+        "PQconnectionUsedPassword",
+        "libpq"
+      ],
+      [
+        "PQconninfo",
+        "libpq"
+      ],
+      [
+        "PQconninfoFree",
+        "libpq"
+      ],
+      [
+        "PQconninfoParse",
+        "libpq"
+      ],
+      [
+        "PQconsumeInput",
+        "libpq"
+      ],
+      [
+        "PQcopyResult",
+        "libpq"
+      ],
+      [
+        "PQdb",
+        "libpq"
+      ],
+      [
+        "PQdefaultSSLKeyPassHook_OpenSSL",
+        "libpq"
+      ],
+      [
+        "PQdescribePortal",
+        "libpq"
+      ],
+      [
+        "PQdescribePrepared",
+        "libpq"
+      ],
+      [
+        "PQdisplayTuples",
+        "libpq"
+      ],
+      [
+        "PQdsplen",
+        "libpq"
+      ],
+      [
+        "PQencryptPassword",
+        "libpq"
+      ],
+      [
+        "PQencryptPasswordConn",
+        "libpq"
+      ],
+      [
+        "PQendcopy",
+        "libpq"
+      ],
+      [
+        "PQenterPipelineMode",
+        "libpq"
+      ],
+      [
+        "PQenv2encoding",
+        "libpq"
+      ],
+      [
+        "PQerrorMessage",
+        "libpq"
+      ],
+      [
+        "PQescapeBytea",
+        "libpq"
+      ],
+      [
+        "PQescapeByteaConn",
+        "libpq"
+      ],
+      [
+        "PQescapeIdentifier",
+        "libpq"
+      ],
+      [
+        "PQescapeLiteral",
+        "libpq"
+      ],
+      [
+        "PQescapeString",
+        "libpq"
+      ],
+      [
+        "PQescapeStringConn",
+        "libpq"
+      ],
+      [
+        "PQexec",
+        "libpq"
+      ],
+      [
+        "PQexecParams",
+        "libpq"
+      ],
+      [
+        "PQexecPrepared",
+        "libpq"
+      ],
+      [
+        "PQexitPipelineMode",
+        "libpq"
+      ],
+      [
+        "PQfformat",
+        "libpq"
+      ],
+      [
+        "PQfinish",
+        "libpq"
+      ],
+      [
+        "PQfireResultCreateEvents",
+        "libpq"
+      ],
+      [
+        "PQflush",
+        "libpq"
+      ],
+      [
+        "PQfmod",
+        "libpq"
+      ],
+      [
+        "PQfn",
+        "libpq"
+      ],
+      [
+        "PQfname",
+        "libpq"
+      ],
+      [
+        "PQfnumber",
+        "libpq"
+      ],
+      [
+        "PQfreeCancel",
+        "libpq"
+      ],
+      [
+        "PQfreeNotify",
+        "libpq"
+      ],
+      [
+        "PQfreemem",
+        "libpq"
+      ],
+      [
+        "PQfsize",
+        "libpq"
+      ],
+      [
+        "PQftable",
+        "libpq"
+      ],
+      [
+        "PQftablecol",
+        "libpq"
+      ],
+      [
+        "PQftype",
+        "libpq"
+      ],
+      [
+        "PQgetCancel",
+        "libpq"
+      ],
+      [
+        "PQgetCopyData",
+        "libpq"
+      ],
+      [
+        "PQgetCurrentTimeUSec",
+        "libpq"
+      ],
+      [
+        "PQgetResult",
+        "libpq"
+      ],
+      [
+        "PQgetSSLKeyPassHook_OpenSSL",
+        "libpq"
+      ],
+      [
+        "PQgetgssctx",
+        "libpq"
+      ],
+      [
+        "PQgetisnull",
+        "libpq"
+      ],
+      [
+        "PQgetlength",
+        "libpq"
+      ],
+      [
+        "PQgetline",
+        "libpq"
+      ],
+      [
+        "PQgetlineAsync",
+        "libpq"
+      ],
+      [
+        "PQgetssl",
+        "libpq"
+      ],
+      [
+        "PQgetvalue",
+        "libpq"
+      ],
+      [
+        "PQgssEncInUse",
+        "libpq"
+      ],
+      [
+        "PQhost",
+        "libpq"
+      ],
+      [
+        "PQhostaddr",
+        "libpq"
+      ],
+      [
+        "PQinitOpenSSL",
+        "libpq"
+      ],
+      [
+        "PQinitSSL",
+        "libpq"
+      ],
+      [
+        "PQinstanceData",
+        "libpq"
+      ],
+      [
+        "PQisBusy",
+        "libpq"
+      ],
+      [
+        "PQisnonblocking",
+        "libpq"
+      ],
+      [
+        "PQisthreadsafe",
+        "libpq"
+      ],
+      [
+        "PQlibVersion",
+        "libpq"
+      ],
+      [
+        "PQmakeEmptyPGresult",
+        "libpq"
+      ],
+      [
+        "PQmblen",
+        "libpq"
+      ],
+      [
+        "PQmblenBounded",
+        "libpq"
+      ],
+      [
+        "PQnfields",
+        "libpq"
+      ],
+      [
+        "PQnotifies",
+        "libpq"
+      ],
+      [
+        "PQnparams",
+        "libpq"
+      ],
+      [
+        "PQntuples",
+        "libpq"
+      ],
+      [
+        "PQoidStatus",
+        "libpq"
+      ],
+      [
+        "PQoidValue",
+        "libpq"
+      ],
+      [
+        "PQoptions",
+        "libpq"
+      ],
+      [
+        "PQparameterStatus",
+        "libpq"
+      ],
+      [
+        "PQparamtype",
+        "libpq"
+      ],
+      [
+        "PQpass",
+        "libpq"
+      ],
+      [
+        "PQping",
+        "libpq"
+      ],
+      [
+        "PQpingParams",
+        "libpq"
+      ],
+      [
+        "PQpipelineStatus",
+        "libpq"
+      ],
+      [
+        "PQpipelineSync",
+        "libpq"
+      ],
+      [
+        "PQport",
+        "libpq"
+      ],
+      [
+        "PQprepare",
+        "libpq"
+      ],
+      [
+        "PQprint",
+        "libpq"
+      ],
+      [
+        "PQprintTuples",
+        "libpq"
+      ],
+      [
+        "PQprotocolVersion",
+        "libpq"
+      ],
+      [
+        "PQputCopyData",
+        "libpq"
+      ],
+      [
+        "PQputCopyEnd",
+        "libpq"
+      ],
+      [
+        "PQputline",
+        "libpq"
+      ],
+      [
+        "PQputnbytes",
+        "libpq"
+      ],
+      [
+        "PQregisterEventProc",
+        "libpq"
+      ],
+      [
+        "PQregisterThreadLock",
+        "libpq"
+      ],
+      [
+        "PQrequestCancel",
+        "libpq"
+      ],
+      [
+        "PQresStatus",
+        "libpq"
+      ],
+      [
+        "PQreset",
+        "libpq"
+      ],
+      [
+        "PQresetPoll",
+        "libpq"
+      ],
+      [
+        "PQresetStart",
+        "libpq"
+      ],
+      [
+        "PQresultAlloc",
+        "libpq"
+      ],
+      [
+        "PQresultErrorField",
+        "libpq"
+      ],
+      [
+        "PQresultErrorMessage",
+        "libpq"
+      ],
+      [
+        "PQresultInstanceData",
+        "libpq"
+      ],
+      [
+        "PQresultMemorySize",
+        "libpq"
+      ],
+      [
+        "PQresultSetInstanceData",
+        "libpq"
+      ],
+      [
+        "PQresultStatus",
+        "libpq"
+      ],
+      [
+        "PQresultVerboseErrorMessage",
+        "libpq"
+      ],
+      [
+        "PQsendClosePortal",
+        "libpq"
+      ],
+      [
+        "PQsendClosePrepared",
+        "libpq"
+      ],
+      [
+        "PQsendDescribePortal",
+        "libpq"
+      ],
+      [
+        "PQsendDescribePrepared",
+        "libpq"
+      ],
+      [
+        "PQsendFlushRequest",
+        "libpq"
+      ],
+      [
+        "PQsendPipelineSync",
+        "libpq"
+      ],
+      [
+        "PQsendPrepare",
+        "libpq"
+      ],
+      [
+        "PQsendQuery",
+        "libpq"
+      ],
+      [
+        "PQsendQueryParams",
+        "libpq"
+      ],
+      [
+        "PQsendQueryPrepared",
+        "libpq"
+      ],
+      [
+        "PQserverVersion",
+        "libpq"
+      ],
+      [
+        "PQsetChunkedRowsMode",
+        "libpq"
+      ],
+      [
+        "PQsetClientEncoding",
+        "libpq"
+      ],
+      [
+        "PQsetErrorContextVisibility",
+        "libpq"
+      ],
+      [
+        "PQsetErrorVerbosity",
+        "libpq"
+      ],
+      [
+        "PQsetInstanceData",
+        "libpq"
+      ],
+      [
+        "PQsetNoticeProcessor",
+        "libpq"
+      ],
+      [
+        "PQsetNoticeReceiver",
+        "libpq"
+      ],
+      [
+        "PQsetResultAttrs",
+        "libpq"
+      ],
+      [
+        "PQsetSSLKeyPassHook_OpenSSL",
+        "libpq"
+      ],
+      [
+        "PQsetSingleRowMode",
+        "libpq"
+      ],
+      [
+        "PQsetTraceFlags",
+        "libpq"
+      ],
+      [
+        "PQsetdbLogin",
+        "libpq"
+      ],
+      [
+        "PQsetnonblocking",
+        "libpq"
+      ],
+      [
+        "PQsetvalue",
+        "libpq"
+      ],
+      [
+        "PQsocket",
+        "libpq"
+      ],
+      [
+        "PQsocketPoll",
+        "libpq"
+      ],
+      [
+        "PQsslAttribute",
+        "libpq"
+      ],
+      [
+        "PQsslAttributeNames",
+        "libpq"
+      ],
+      [
+        "PQsslInUse",
+        "libpq"
+      ],
+      [
+        "PQsslStruct",
+        "libpq"
+      ],
+      [
+        "PQstatus",
+        "libpq"
+      ],
+      [
+        "PQtrace",
+        "libpq"
+      ],
+      [
+        "PQtransactionStatus",
+        "libpq"
+      ],
+      [
+        "PQtty",
+        "libpq"
+      ],
+      [
+        "PQunescapeBytea",
+        "libpq"
+      ],
+      [
+        "PQuntrace",
+        "libpq"
+      ],
+      [
+        "PQuser",
+        "libpq"
+      ],
+      [
+        "appendBinaryPQExpBuffer",
+        "libpq"
+      ],
+      [
+        "appendPQExpBuffer",
+        "libpq"
+      ],
+      [
+        "appendPQExpBufferChar",
+        "libpq"
+      ],
+      [
+        "appendPQExpBufferStr",
+        "libpq"
+      ],
+      [
+        "createPQExpBuffer",
+        "libpq"
+      ],
+      [
+        "destroyPQExpBuffer",
+        "libpq"
+      ],
+      [
+        "enlargePQExpBuffer",
+        "libpq"
+      ],
+      [
+        "initPQExpBuffer",
+        "libpq"
+      ],
+      [
+        "lo_close",
+        "Large objects"
+      ],
+      [
+        "lo_creat",
+        "Large objects"
+      ],
+      [
+        "lo_create",
+        "Large objects"
+      ],
+      [
+        "lo_export",
+        "Large objects"
+      ],
+      [
+        "lo_import",
+        "Large objects"
+      ],
+      [
+        "lo_import_with_oid",
+        "Large objects"
+      ],
+      [
+        "lo_lseek",
+        "Large objects"
+      ],
+      [
+        "lo_lseek64",
+        "Large objects"
+      ],
+      [
+        "lo_open",
+        "Large objects"
+      ],
+      [
+        "lo_read",
+        "Large objects"
+      ],
+      [
+        "lo_tell",
+        "Large objects"
+      ],
+      [
+        "lo_tell64",
+        "Large objects"
+      ],
+      [
+        "lo_truncate",
+        "Large objects"
+      ],
+      [
+        "lo_truncate64",
+        "Large objects"
+      ],
+      [
+        "lo_unlink",
+        "Large objects"
+      ],
+      [
+        "lo_write",
+        "Large objects"
+      ],
+      [
+        "pg_char_to_encoding",
+        "libpq"
+      ],
+      [
+        "pg_encoding_to_char",
+        "libpq"
+      ],
+      [
+        "pg_utf_mblen",
+        "libpq"
+      ],
+      [
+        "pg_valid_server_encoding",
+        "libpq"
+      ],
+      [
+        "pg_valid_server_encoding_id",
+        "libpq"
+      ],
+      [
+        "pgresStatus",
+        "libpq"
+      ],
+      [
+        "pqsignal",
+        "libpq"
+      ],
+      [
+        "printfPQExpBuffer",
+        "libpq"
+      ],
+      [
+        "resetPQExpBuffer",
+        "libpq"
+      ],
+      [
+        "termPQExpBuffer",
+        "libpq"
+      ]
+    ]
+  },
+  "mysql": {
+    "sha256": "887bbee56fcbd15b8c825582df079393107aeaeab1ac38b0c7d913e3a709ae33",
+    "utc": "2026-12-29",
+    "functions": [
+      [
+        "get_tty_password",
+        "Undocumented exports"
+      ],
+      [
+        "handle_options",
+        "Undocumented exports"
+      ],
+      [
+        "my_load_defaults",
+        "Undocumented exports"
+      ],
+      [
+        "my_make_scrambled_password",
+        "Undocumented exports"
+      ],
+      [
+        "mysql_affected_rows",
+        "Client API"
+      ],
+      [
+        "mysql_autocommit",
+        "Client API"
+      ],
+      [
+        "mysql_bind_param",
+        "Client API"
+      ],
+      [
+        "mysql_binlog_close",
+        "Client API"
+      ],
+      [
+        "mysql_binlog_fetch",
+        "Client API"
+      ],
+      [
+        "mysql_binlog_open",
+        "Client API"
+      ],
+      [
+        "mysql_change_user",
+        "Client API"
+      ],
+      [
+        "mysql_character_set_name",
+        "Client API"
+      ],
+      [
+        "mysql_client_find_plugin",
+        "Client API"
+      ],
+      [
+        "mysql_client_register_plugin",
+        "Client API"
+      ],
+      [
+        "mysql_close",
+        "Client API"
+      ],
+      [
+        "mysql_commit",
+        "Client API"
+      ],
+      [
+        "mysql_data_seek",
+        "Client API"
+      ],
+      [
+        "mysql_debug",
+        "Client API"
+      ],
+      [
+        "mysql_dump_debug_info",
+        "Client API"
+      ],
+      [
+        "mysql_eof",
+        "Client API"
+      ],
+      [
+        "mysql_errno",
+        "Client API"
+      ],
+      [
+        "mysql_error",
+        "Client API"
+      ],
+      [
+        "mysql_escape_string",
+        "Client API"
+      ],
+      [
+        "mysql_fetch_field",
+        "Client API"
+      ],
+      [
+        "mysql_fetch_field_direct",
+        "Client API"
+      ],
+      [
+        "mysql_fetch_fields",
+        "Client API"
+      ],
+      [
+        "mysql_fetch_lengths",
+        "Client API"
+      ],
+      [
+        "mysql_fetch_row",
+        "Client API"
+      ],
+      [
+        "mysql_fetch_row_nonblocking",
+        "Nonblocking API"
+      ],
+      [
+        "mysql_field_count",
+        "Client API"
+      ],
+      [
+        "mysql_field_seek",
+        "Client API"
+      ],
+      [
+        "mysql_field_tell",
+        "Client API"
+      ],
+      [
+        "mysql_free_result",
+        "Client API"
+      ],
+      [
+        "mysql_free_result_nonblocking",
+        "Nonblocking API"
+      ],
+      [
+        "mysql_free_ssl_session_data",
+        "Client API"
+      ],
+      [
+        "mysql_get_character_set_info",
+        "Client API"
+      ],
+      [
+        "mysql_get_client_info",
+        "Client API"
+      ],
+      [
+        "mysql_get_client_version",
+        "Client API"
+      ],
+      [
+        "mysql_get_connect_nonblocking_stage",
+        "Nonblocking API"
+      ],
+      [
+        "mysql_get_host_info",
+        "Client API"
+      ],
+      [
+        "mysql_get_option",
+        "Client API"
+      ],
+      [
+        "mysql_get_proto_info",
+        "Client API"
+      ],
+      [
+        "mysql_get_server_info",
+        "Client API"
+      ],
+      [
+        "mysql_get_server_version",
+        "Client API"
+      ],
+      [
+        "mysql_get_ssl_cipher",
+        "Client API"
+      ],
+      [
+        "mysql_get_ssl_session_data",
+        "Client API"
+      ],
+      [
+        "mysql_get_ssl_session_reused",
+        "Client API"
+      ],
+      [
+        "mysql_hex_string",
+        "Client API"
+      ],
+      [
+        "mysql_info",
+        "Client API"
+      ],
+      [
+        "mysql_init",
+        "Client API"
+      ],
+      [
+        "mysql_insert_id",
+        "Client API"
+      ],
+      [
+        "mysql_kill",
+        "Client API"
+      ],
+      [
+        "mysql_list_dbs",
+        "Client API"
+      ],
+      [
+        "mysql_list_fields",
+        "Client API"
+      ],
+      [
+        "mysql_list_processes",
+        "Client API"
+      ],
+      [
+        "mysql_list_tables",
+        "Client API"
+      ],
+      [
+        "mysql_load_plugin",
+        "Client API"
+      ],
+      [
+        "mysql_load_plugin_v",
+        "Client API"
+      ],
+      [
+        "mysql_more_results",
+        "Client API"
+      ],
+      [
+        "mysql_next_result",
+        "Client API"
+      ],
+      [
+        "mysql_next_result_nonblocking",
+        "Nonblocking API"
+      ],
+      [
+        "mysql_num_fields",
+        "Client API"
+      ],
+      [
+        "mysql_num_rows",
+        "Client API"
+      ],
+      [
+        "mysql_options",
+        "Client API"
+      ],
+      [
+        "mysql_options4",
+        "Client API"
+      ],
+      [
+        "mysql_ping",
+        "Client API"
+      ],
+      [
+        "mysql_plugin_get_option",
+        "Client API"
+      ],
+      [
+        "mysql_plugin_options",
+        "Client API"
+      ],
+      [
+        "mysql_query",
+        "Client API"
+      ],
+      [
+        "mysql_read_query_result",
+        "Client API"
+      ],
+      [
+        "mysql_real_connect",
+        "Client API"
+      ],
+      [
+        "mysql_real_connect_dns_srv",
+        "Client API"
+      ],
+      [
+        "mysql_real_connect_nonblocking",
+        "Nonblocking API"
+      ],
+      [
+        "mysql_real_escape_string",
+        "Client API"
+      ],
+      [
+        "mysql_real_escape_string_quote",
+        "Client API"
+      ],
+      [
+        "mysql_real_query",
+        "Client API"
+      ],
+      [
+        "mysql_real_query_nonblocking",
+        "Nonblocking API"
+      ],
+      [
+        "mysql_refresh",
+        "Client API"
+      ],
+      [
+        "mysql_reset_connection",
+        "Client API"
+      ],
+      [
+        "mysql_reset_connection_nonblocking",
+        "Nonblocking API"
+      ],
+      [
+        "mysql_reset_server_public_key",
+        "Client API"
+      ],
+      [
+        "mysql_result_metadata",
+        "Client API"
+      ],
+      [
+        "mysql_rollback",
+        "Client API"
+      ],
+      [
+        "mysql_row_seek",
+        "Client API"
+      ],
+      [
+        "mysql_row_tell",
+        "Client API"
+      ],
+      [
+        "mysql_select_db",
+        "Client API"
+      ],
+      [
+        "mysql_send_query",
+        "Client API"
+      ],
+      [
+        "mysql_send_query_nonblocking",
+        "Nonblocking API"
+      ],
+      [
+        "mysql_server_end",
+        "Client API"
+      ],
+      [
+        "mysql_server_init",
+        "Client API"
+      ],
+      [
+        "mysql_session_track_get_first",
+        "Client API"
+      ],
+      [
+        "mysql_session_track_get_next",
+        "Client API"
+      ],
+      [
+        "mysql_set_character_set",
+        "Client API"
+      ],
+      [
+        "mysql_set_local_infile_default",
+        "Client API"
+      ],
+      [
+        "mysql_set_local_infile_handler",
+        "Client API"
+      ],
+      [
+        "mysql_set_server_option",
+        "Client API"
+      ],
+      [
+        "mysql_shutdown",
+        "Client API"
+      ],
+      [
+        "mysql_sqlstate",
+        "Client API"
+      ],
+      [
+        "mysql_ssl_set",
+        "Client API"
+      ],
+      [
+        "mysql_stat",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_affected_rows",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_attr_get",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_attr_set",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_bind_named_param",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_bind_param",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_bind_result",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_close",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_data_seek",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_errno",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_error",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_execute",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_fetch",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_fetch_column",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_field_count",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_free_result",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_init",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_insert_id",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_next_result",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_num_rows",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_param_count",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_param_metadata",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_prepare",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_reset",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_result_metadata",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_row_seek",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_row_tell",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_send_long_data",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_sqlstate",
+        "Client API"
+      ],
+      [
+        "mysql_stmt_store_result",
+        "Client API"
+      ],
+      [
+        "mysql_store_result",
+        "Client API"
+      ],
+      [
+        "mysql_store_result_nonblocking",
+        "Nonblocking API"
+      ],
+      [
+        "mysql_thread_end",
+        "Client API"
+      ],
+      [
+        "mysql_thread_id",
+        "Client API"
+      ],
+      [
+        "mysql_thread_init",
+        "Client API"
+      ],
+      [
+        "mysql_thread_safe",
+        "Client API"
+      ],
+      [
+        "mysql_use_result",
+        "Client API"
+      ],
+      [
+        "mysql_warning_count",
+        "Client API"
+      ]
+    ]
+  },
+  "duckdb": {
+    "sha256": "0ee9d5f57be00e0965fa5f0d35a4bb32b8c634a286f3709c33a8cf76100582c2",
+    "utc": "2026-12-29",
+    "functions": [
+      [
+        "duckdb_add_aggregate_function_to_set",
+        "C API"
+      ],
+      [
+        "duckdb_add_replacement_scan",
+        "C API"
+      ],
+      [
+        "duckdb_add_scalar_function_to_set",
+        "C API"
+      ],
+      [
+        "duckdb_aggregate_function_add_parameter",
+        "C API"
+      ],
+      [
+        "duckdb_aggregate_function_get_extra_info",
+        "C API"
+      ],
+      [
+        "duckdb_aggregate_function_set_destructor",
+        "C API"
+      ],
+      [
+        "duckdb_aggregate_function_set_error",
+        "C API"
+      ],
+      [
+        "duckdb_aggregate_function_set_extra_info",
+        "C API"
+      ],
+      [
+        "duckdb_aggregate_function_set_functions",
+        "C API"
+      ],
+      [
+        "duckdb_aggregate_function_set_name",
+        "C API"
+      ],
+      [
+        "duckdb_aggregate_function_set_return_type",
+        "C API"
+      ],
+      [
+        "duckdb_aggregate_function_set_special_handling",
+        "C API"
+      ],
+      [
+        "duckdb_append_blob",
+        "C API"
+      ],
+      [
+        "duckdb_append_bool",
+        "C API"
+      ],
+      [
+        "duckdb_append_data_chunk",
+        "C API"
+      ],
+      [
+        "duckdb_append_date",
+        "C API"
+      ],
+      [
+        "duckdb_append_default",
+        "C API"
+      ],
+      [
+        "duckdb_append_default_to_chunk",
+        "C API"
+      ],
+      [
+        "duckdb_append_double",
+        "C API"
+      ],
+      [
+        "duckdb_append_float",
+        "C API"
+      ],
+      [
+        "duckdb_append_hugeint",
+        "C API"
+      ],
+      [
+        "duckdb_append_int16",
+        "C API"
+      ],
+      [
+        "duckdb_append_int32",
+        "C API"
+      ],
+      [
+        "duckdb_append_int64",
+        "C API"
+      ],
+      [
+        "duckdb_append_int8",
+        "C API"
+      ],
+      [
+        "duckdb_append_interval",
+        "C API"
+      ],
+      [
+        "duckdb_append_null",
+        "C API"
+      ],
+      [
+        "duckdb_append_time",
+        "C API"
+      ],
+      [
+        "duckdb_append_timestamp",
+        "C API"
+      ],
+      [
+        "duckdb_append_uhugeint",
+        "C API"
+      ],
+      [
+        "duckdb_append_uint16",
+        "C API"
+      ],
+      [
+        "duckdb_append_uint32",
+        "C API"
+      ],
+      [
+        "duckdb_append_uint64",
+        "C API"
+      ],
+      [
+        "duckdb_append_uint8",
+        "C API"
+      ],
+      [
+        "duckdb_append_value",
+        "C API"
+      ],
+      [
+        "duckdb_append_varchar",
+        "C API"
+      ],
+      [
+        "duckdb_append_varchar_length",
+        "C API"
+      ],
+      [
+        "duckdb_appender_add_column",
+        "C API"
+      ],
+      [
+        "duckdb_appender_begin_row",
+        "C API"
+      ],
+      [
+        "duckdb_appender_clear_columns",
+        "C API"
+      ],
+      [
+        "duckdb_appender_close",
+        "C API"
+      ],
+      [
+        "duckdb_appender_column_count",
+        "C API"
+      ],
+      [
+        "duckdb_appender_column_type",
+        "C API"
+      ],
+      [
+        "duckdb_appender_create",
+        "C API"
+      ],
+      [
+        "duckdb_appender_create_ext",
+        "C API"
+      ],
+      [
+        "duckdb_appender_destroy",
+        "C API"
+      ],
+      [
+        "duckdb_appender_end_row",
+        "C API"
+      ],
+      [
+        "duckdb_appender_error",
+        "C API"
+      ],
+      [
+        "duckdb_appender_flush",
+        "C API"
+      ],
+      [
+        "duckdb_array_type_array_size",
+        "C API"
+      ],
+      [
+        "duckdb_array_type_child_type",
+        "C API"
+      ],
+      [
+        "duckdb_array_vector_get_child",
+        "C API"
+      ],
+      [
+        "duckdb_arrow_array_scan",
+        "C API"
+      ],
+      [
+        "duckdb_arrow_column_count",
+        "C API"
+      ],
+      [
+        "duckdb_arrow_row_count",
+        "C API"
+      ],
+      [
+        "duckdb_arrow_rows_changed",
+        "C API"
+      ],
+      [
+        "duckdb_arrow_scan",
+        "C API"
+      ],
+      [
+        "duckdb_bind_add_result_column",
+        "C API"
+      ],
+      [
+        "duckdb_bind_blob",
+        "C API"
+      ],
+      [
+        "duckdb_bind_boolean",
+        "C API"
+      ],
+      [
+        "duckdb_bind_date",
+        "C API"
+      ],
+      [
+        "duckdb_bind_decimal",
+        "C API"
+      ],
+      [
+        "duckdb_bind_double",
+        "C API"
+      ],
+      [
+        "duckdb_bind_float",
+        "C API"
+      ],
+      [
+        "duckdb_bind_get_extra_info",
+        "C API"
+      ],
+      [
+        "duckdb_bind_get_named_parameter",
+        "C API"
+      ],
+      [
+        "duckdb_bind_get_parameter",
+        "C API"
+      ],
+      [
+        "duckdb_bind_get_parameter_count",
+        "C API"
+      ],
+      [
+        "duckdb_bind_hugeint",
+        "C API"
+      ],
+      [
+        "duckdb_bind_int16",
+        "C API"
+      ],
+      [
+        "duckdb_bind_int32",
+        "C API"
+      ],
+      [
+        "duckdb_bind_int64",
+        "C API"
+      ],
+      [
+        "duckdb_bind_int8",
+        "C API"
+      ],
+      [
+        "duckdb_bind_interval",
+        "C API"
+      ],
+      [
+        "duckdb_bind_null",
+        "C API"
+      ],
+      [
+        "duckdb_bind_parameter_index",
+        "C API"
+      ],
+      [
+        "duckdb_bind_set_bind_data",
+        "C API"
+      ],
+      [
+        "duckdb_bind_set_cardinality",
+        "C API"
+      ],
+      [
+        "duckdb_bind_set_error",
+        "C API"
+      ],
+      [
+        "duckdb_bind_time",
+        "C API"
+      ],
+      [
+        "duckdb_bind_timestamp",
+        "C API"
+      ],
+      [
+        "duckdb_bind_timestamp_tz",
+        "C API"
+      ],
+      [
+        "duckdb_bind_uhugeint",
+        "C API"
+      ],
+      [
+        "duckdb_bind_uint16",
+        "C API"
+      ],
+      [
+        "duckdb_bind_uint32",
+        "C API"
+      ],
+      [
+        "duckdb_bind_uint64",
+        "C API"
+      ],
+      [
+        "duckdb_bind_uint8",
+        "C API"
+      ],
+      [
+        "duckdb_bind_value",
+        "C API"
+      ],
+      [
+        "duckdb_bind_varchar",
+        "C API"
+      ],
+      [
+        "duckdb_bind_varchar_length",
+        "C API"
+      ],
+      [
+        "duckdb_cast_function_get_cast_mode",
+        "C API"
+      ],
+      [
+        "duckdb_cast_function_get_extra_info",
+        "C API"
+      ],
+      [
+        "duckdb_cast_function_set_error",
+        "C API"
+      ],
+      [
+        "duckdb_cast_function_set_extra_info",
+        "C API"
+      ],
+      [
+        "duckdb_cast_function_set_function",
+        "C API"
+      ],
+      [
+        "duckdb_cast_function_set_implicit_cast_cost",
+        "C API"
+      ],
+      [
+        "duckdb_cast_function_set_row_error",
+        "C API"
+      ],
+      [
+        "duckdb_cast_function_set_source_type",
+        "C API"
+      ],
+      [
+        "duckdb_cast_function_set_target_type",
+        "C API"
+      ],
+      [
+        "duckdb_clear_bindings",
+        "C API"
+      ],
+      [
+        "duckdb_close",
+        "C API"
+      ],
+      [
+        "duckdb_column_count",
+        "C API"
+      ],
+      [
+        "duckdb_column_data",
+        "C API"
+      ],
+      [
+        "duckdb_column_has_default",
+        "C API"
+      ],
+      [
+        "duckdb_column_logical_type",
+        "C API"
+      ],
+      [
+        "duckdb_column_name",
+        "C API"
+      ],
+      [
+        "duckdb_column_type",
+        "C API"
+      ],
+      [
+        "duckdb_config_count",
+        "C API"
+      ],
+      [
+        "duckdb_connect",
+        "C API"
+      ],
+      [
+        "duckdb_create_aggregate_function",
+        "C API"
+      ],
+      [
+        "duckdb_create_aggregate_function_set",
+        "C API"
+      ],
+      [
+        "duckdb_create_array_type",
+        "C API"
+      ],
+      [
+        "duckdb_create_array_value",
+        "C API"
+      ],
+      [
+        "duckdb_create_bit",
+        "C API"
+      ],
+      [
+        "duckdb_create_blob",
+        "C API"
+      ],
+      [
+        "duckdb_create_bool",
+        "C API"
+      ],
+      [
+        "duckdb_create_cast_function",
+        "C API"
+      ],
+      [
+        "duckdb_create_config",
+        "C API"
+      ],
+      [
+        "duckdb_create_data_chunk",
+        "C API"
+      ],
+      [
+        "duckdb_create_date",
+        "C API"
+      ],
+      [
+        "duckdb_create_decimal",
+        "C API"
+      ],
+      [
+        "duckdb_create_decimal_type",
+        "C API"
+      ],
+      [
+        "duckdb_create_double",
+        "C API"
+      ],
+      [
+        "duckdb_create_enum_type",
+        "C API"
+      ],
+      [
+        "duckdb_create_enum_value",
+        "C API"
+      ],
+      [
+        "duckdb_create_float",
+        "C API"
+      ],
+      [
+        "duckdb_create_hugeint",
+        "C API"
+      ],
+      [
+        "duckdb_create_instance_cache",
+        "C API"
+      ],
+      [
+        "duckdb_create_int16",
+        "C API"
+      ],
+      [
+        "duckdb_create_int32",
+        "C API"
+      ],
+      [
+        "duckdb_create_int64",
+        "C API"
+      ],
+      [
+        "duckdb_create_int8",
+        "C API"
+      ],
+      [
+        "duckdb_create_interval",
+        "C API"
+      ],
+      [
+        "duckdb_create_list_type",
+        "C API"
+      ],
+      [
+        "duckdb_create_list_value",
+        "C API"
+      ],
+      [
+        "duckdb_create_logical_type",
+        "C API"
+      ],
+      [
+        "duckdb_create_map_type",
+        "C API"
+      ],
+      [
+        "duckdb_create_null_value",
+        "C API"
+      ],
+      [
+        "duckdb_create_scalar_function",
+        "C API"
+      ],
+      [
+        "duckdb_create_scalar_function_set",
+        "C API"
+      ],
+      [
+        "duckdb_create_struct_type",
+        "C API"
+      ],
+      [
+        "duckdb_create_struct_value",
+        "C API"
+      ],
+      [
+        "duckdb_create_table_function",
+        "C API"
+      ],
+      [
+        "duckdb_create_task_state",
+        "C API"
+      ],
+      [
+        "duckdb_create_time",
+        "C API"
+      ],
+      [
+        "duckdb_create_time_tz",
+        "C API"
+      ],
+      [
+        "duckdb_create_time_tz_value",
+        "C API"
+      ],
+      [
+        "duckdb_create_timestamp",
+        "C API"
+      ],
+      [
+        "duckdb_create_timestamp_ms",
+        "C API"
+      ],
+      [
+        "duckdb_create_timestamp_ns",
+        "C API"
+      ],
+      [
+        "duckdb_create_timestamp_s",
+        "C API"
+      ],
+      [
+        "duckdb_create_timestamp_tz",
+        "C API"
+      ],
+      [
+        "duckdb_create_uhugeint",
+        "C API"
+      ],
+      [
+        "duckdb_create_uint16",
+        "C API"
+      ],
+      [
+        "duckdb_create_uint32",
+        "C API"
+      ],
+      [
+        "duckdb_create_uint64",
+        "C API"
+      ],
+      [
+        "duckdb_create_uint8",
+        "C API"
+      ],
+      [
+        "duckdb_create_union_type",
+        "C API"
+      ],
+      [
+        "duckdb_create_uuid",
+        "C API"
+      ],
+      [
+        "duckdb_create_varchar",
+        "C API"
+      ],
+      [
+        "duckdb_create_varchar_length",
+        "C API"
+      ],
+      [
+        "duckdb_create_varint",
+        "C API"
+      ],
+      [
+        "duckdb_data_chunk_get_column_count",
+        "C API"
+      ],
+      [
+        "duckdb_data_chunk_get_size",
+        "C API"
+      ],
+      [
+        "duckdb_data_chunk_get_vector",
+        "C API"
+      ],
+      [
+        "duckdb_data_chunk_reset",
+        "C API"
+      ],
+      [
+        "duckdb_data_chunk_set_size",
+        "C API"
+      ],
+      [
+        "duckdb_decimal_internal_type",
+        "C API"
+      ],
+      [
+        "duckdb_decimal_scale",
+        "C API"
+      ],
+      [
+        "duckdb_decimal_to_double",
+        "C API"
+      ],
+      [
+        "duckdb_decimal_width",
+        "C API"
+      ],
+      [
+        "duckdb_destroy_aggregate_function",
+        "C API"
+      ],
+      [
+        "duckdb_destroy_aggregate_function_set",
+        "C API"
+      ],
+      [
+        "duckdb_destroy_arrow",
+        "C API"
+      ],
+      [
+        "duckdb_destroy_arrow_stream",
+        "C API"
+      ],
+      [
+        "duckdb_destroy_cast_function",
+        "C API"
+      ],
+      [
+        "duckdb_destroy_config",
+        "C API"
+      ],
+      [
+        "duckdb_destroy_data_chunk",
+        "C API"
+      ],
+      [
+        "duckdb_destroy_extracted",
+        "C API"
+      ],
+      [
+        "duckdb_destroy_instance_cache",
+        "C API"
+      ],
+      [
+        "duckdb_destroy_logical_type",
+        "C API"
+      ],
+      [
+        "duckdb_destroy_pending",
+        "C API"
+      ],
+      [
+        "duckdb_destroy_prepare",
+        "C API"
+      ],
+      [
+        "duckdb_destroy_result",
+        "C API"
+      ],
+      [
+        "duckdb_destroy_scalar_function",
+        "C API"
+      ],
+      [
+        "duckdb_destroy_scalar_function_set",
+        "C API"
+      ],
+      [
+        "duckdb_destroy_table_function",
+        "C API"
+      ],
+      [
+        "duckdb_destroy_task_state",
+        "C API"
+      ],
+      [
+        "duckdb_destroy_value",
+        "C API"
+      ],
+      [
+        "duckdb_disconnect",
+        "C API"
+      ],
+      [
+        "duckdb_double_to_decimal",
+        "C API"
+      ],
+      [
+        "duckdb_double_to_hugeint",
+        "C API"
+      ],
+      [
+        "duckdb_double_to_uhugeint",
+        "C API"
+      ],
+      [
+        "duckdb_enum_dictionary_size",
+        "C API"
+      ],
+      [
+        "duckdb_enum_dictionary_value",
+        "C API"
+      ],
+      [
+        "duckdb_enum_internal_type",
+        "C API"
+      ],
+      [
+        "duckdb_execute_n_tasks_state",
+        "C API"
+      ],
+      [
+        "duckdb_execute_pending",
+        "C API"
+      ],
+      [
+        "duckdb_execute_prepared",
+        "C API"
+      ],
+      [
+        "duckdb_execute_prepared_arrow",
+        "C API"
+      ],
+      [
+        "duckdb_execute_prepared_streaming",
+        "C API"
+      ],
+      [
+        "duckdb_execute_tasks",
+        "C API"
+      ],
+      [
+        "duckdb_execute_tasks_state",
+        "C API"
+      ],
+      [
+        "duckdb_execution_is_finished",
+        "C API"
+      ],
+      [
+        "duckdb_extract_statements",
+        "C API"
+      ],
+      [
+        "duckdb_extract_statements_error",
+        "C API"
+      ],
+      [
+        "duckdb_fetch_chunk",
+        "C API"
+      ],
+      [
+        "duckdb_finish_execution",
+        "C API"
+      ],
+      [
+        "duckdb_free",
+        "C API"
+      ],
+      [
+        "duckdb_from_date",
+        "C API"
+      ],
+      [
+        "duckdb_from_time",
+        "C API"
+      ],
+      [
+        "duckdb_from_time_tz",
+        "C API"
+      ],
+      [
+        "duckdb_from_timestamp",
+        "C API"
+      ],
+      [
+        "duckdb_function_get_bind_data",
+        "C API"
+      ],
+      [
+        "duckdb_function_get_extra_info",
+        "C API"
+      ],
+      [
+        "duckdb_function_get_init_data",
+        "C API"
+      ],
+      [
+        "duckdb_function_get_local_init_data",
+        "C API"
+      ],
+      [
+        "duckdb_function_set_error",
+        "C API"
+      ],
+      [
+        "duckdb_get_bit",
+        "C API"
+      ],
+      [
+        "duckdb_get_blob",
+        "C API"
+      ],
+      [
+        "duckdb_get_bool",
+        "C API"
+      ],
+      [
+        "duckdb_get_config_flag",
+        "C API"
+      ],
+      [
+        "duckdb_get_date",
+        "C API"
+      ],
+      [
+        "duckdb_get_decimal",
+        "C API"
+      ],
+      [
+        "duckdb_get_double",
+        "C API"
+      ],
+      [
+        "duckdb_get_enum_value",
+        "C API"
+      ],
+      [
+        "duckdb_get_float",
+        "C API"
+      ],
+      [
+        "duckdb_get_hugeint",
+        "C API"
+      ],
+      [
+        "duckdb_get_int16",
+        "C API"
+      ],
+      [
+        "duckdb_get_int32",
+        "C API"
+      ],
+      [
+        "duckdb_get_int64",
+        "C API"
+      ],
+      [
+        "duckdb_get_int8",
+        "C API"
+      ],
+      [
+        "duckdb_get_interval",
+        "C API"
+      ],
+      [
+        "duckdb_get_list_child",
+        "C API"
+      ],
+      [
+        "duckdb_get_list_size",
+        "C API"
+      ],
+      [
+        "duckdb_get_map_key",
+        "C API"
+      ],
+      [
+        "duckdb_get_map_size",
+        "C API"
+      ],
+      [
+        "duckdb_get_map_value",
+        "C API"
+      ],
+      [
+        "duckdb_get_or_create_from_cache",
+        "C API"
+      ],
+      [
+        "duckdb_get_profiling_info",
+        "C API"
+      ],
+      [
+        "duckdb_get_struct_child",
+        "C API"
+      ],
+      [
+        "duckdb_get_time",
+        "C API"
+      ],
+      [
+        "duckdb_get_time_tz",
+        "C API"
+      ],
+      [
+        "duckdb_get_timestamp",
+        "C API"
+      ],
+      [
+        "duckdb_get_timestamp_ms",
+        "C API"
+      ],
+      [
+        "duckdb_get_timestamp_ns",
+        "C API"
+      ],
+      [
+        "duckdb_get_timestamp_s",
+        "C API"
+      ],
+      [
+        "duckdb_get_timestamp_tz",
+        "C API"
+      ],
+      [
+        "duckdb_get_type_id",
+        "C API"
+      ],
+      [
+        "duckdb_get_uhugeint",
+        "C API"
+      ],
+      [
+        "duckdb_get_uint16",
+        "C API"
+      ],
+      [
+        "duckdb_get_uint32",
+        "C API"
+      ],
+      [
+        "duckdb_get_uint64",
+        "C API"
+      ],
+      [
+        "duckdb_get_uint8",
+        "C API"
+      ],
+      [
+        "duckdb_get_uuid",
+        "C API"
+      ],
+      [
+        "duckdb_get_value_type",
+        "C API"
+      ],
+      [
+        "duckdb_get_varchar",
+        "C API"
+      ],
+      [
+        "duckdb_get_varint",
+        "C API"
+      ],
+      [
+        "duckdb_hugeint_to_double",
+        "C API"
+      ],
+      [
+        "duckdb_init_get_bind_data",
+        "C API"
+      ],
+      [
+        "duckdb_init_get_column_count",
+        "C API"
+      ],
+      [
+        "duckdb_init_get_column_index",
+        "C API"
+      ],
+      [
+        "duckdb_init_get_extra_info",
+        "C API"
+      ],
+      [
+        "duckdb_init_set_error",
+        "C API"
+      ],
+      [
+        "duckdb_init_set_init_data",
+        "C API"
+      ],
+      [
+        "duckdb_init_set_max_threads",
+        "C API"
+      ],
+      [
+        "duckdb_interrupt",
+        "C API"
+      ],
+      [
+        "duckdb_is_finite_date",
+        "C API"
+      ],
+      [
+        "duckdb_is_finite_timestamp",
+        "C API"
+      ],
+      [
+        "duckdb_is_finite_timestamp_ms",
+        "C API"
+      ],
+      [
+        "duckdb_is_finite_timestamp_ns",
+        "C API"
+      ],
+      [
+        "duckdb_is_finite_timestamp_s",
+        "C API"
+      ],
+      [
+        "duckdb_is_null_value",
+        "C API"
+      ],
+      [
+        "duckdb_library_version",
+        "C API"
+      ],
+      [
+        "duckdb_list_type_child_type",
+        "C API"
+      ],
+      [
+        "duckdb_list_vector_get_child",
+        "C API"
+      ],
+      [
+        "duckdb_list_vector_get_size",
+        "C API"
+      ],
+      [
+        "duckdb_list_vector_reserve",
+        "C API"
+      ],
+      [
+        "duckdb_list_vector_set_size",
+        "C API"
+      ],
+      [
+        "duckdb_logical_type_get_alias",
+        "C API"
+      ],
+      [
+        "duckdb_logical_type_set_alias",
+        "C API"
+      ],
+      [
+        "duckdb_malloc",
+        "C API"
+      ],
+      [
+        "duckdb_map_type_key_type",
+        "C API"
+      ],
+      [
+        "duckdb_map_type_value_type",
+        "C API"
+      ],
+      [
+        "duckdb_nparams",
+        "C API"
+      ],
+      [
+        "duckdb_nullmask_data",
+        "C API"
+      ],
+      [
+        "duckdb_open",
+        "C API"
+      ],
+      [
+        "duckdb_open_ext",
+        "C API"
+      ],
+      [
+        "duckdb_param_logical_type",
+        "C API"
+      ],
+      [
+        "duckdb_param_type",
+        "C API"
+      ],
+      [
+        "duckdb_parameter_name",
+        "C API"
+      ],
+      [
+        "duckdb_pending_error",
+        "C API"
+      ],
+      [
+        "duckdb_pending_execute_check_state",
+        "C API"
+      ],
+      [
+        "duckdb_pending_execute_task",
+        "C API"
+      ],
+      [
+        "duckdb_pending_execution_is_finished",
+        "C API"
+      ],
+      [
+        "duckdb_pending_prepared",
+        "C API"
+      ],
+      [
+        "duckdb_pending_prepared_streaming",
+        "C API"
+      ],
+      [
+        "duckdb_prepare",
+        "C API"
+      ],
+      [
+        "duckdb_prepare_error",
+        "C API"
+      ],
+      [
+        "duckdb_prepare_extracted_statement",
+        "C API"
+      ],
+      [
+        "duckdb_prepared_arrow_schema",
+        "C API"
+      ],
+      [
+        "duckdb_prepared_statement_type",
+        "C API"
+      ],
+      [
+        "duckdb_profiling_info_get_child",
+        "C API"
+      ],
+      [
+        "duckdb_profiling_info_get_child_count",
+        "C API"
+      ],
+      [
+        "duckdb_profiling_info_get_metrics",
+        "C API"
+      ],
+      [
+        "duckdb_profiling_info_get_value",
+        "C API"
+      ],
+      [
+        "duckdb_query",
+        "C API"
+      ],
+      [
+        "duckdb_query_arrow",
+        "C API"
+      ],
+      [
+        "duckdb_query_arrow_array",
+        "C API"
+      ],
+      [
+        "duckdb_query_arrow_error",
+        "C API"
+      ],
+      [
+        "duckdb_query_arrow_schema",
+        "C API"
+      ],
+      [
+        "duckdb_query_progress",
+        "C API"
+      ],
+      [
+        "duckdb_register_aggregate_function",
+        "C API"
+      ],
+      [
+        "duckdb_register_aggregate_function_set",
+        "C API"
+      ],
+      [
+        "duckdb_register_cast_function",
+        "C API"
+      ],
+      [
+        "duckdb_register_logical_type",
+        "C API"
+      ],
+      [
+        "duckdb_register_scalar_function",
+        "C API"
+      ],
+      [
+        "duckdb_register_scalar_function_set",
+        "C API"
+      ],
+      [
+        "duckdb_register_table_function",
+        "C API"
+      ],
+      [
+        "duckdb_replacement_scan_add_parameter",
+        "C API"
+      ],
+      [
+        "duckdb_replacement_scan_set_error",
+        "C API"
+      ],
+      [
+        "duckdb_replacement_scan_set_function_name",
+        "C API"
+      ],
+      [
+        "duckdb_result_arrow_array",
+        "C API"
+      ],
+      [
+        "duckdb_result_chunk_count",
+        "C API"
+      ],
+      [
+        "duckdb_result_error",
+        "C API"
+      ],
+      [
+        "duckdb_result_error_type",
+        "C API"
+      ],
+      [
+        "duckdb_result_get_chunk",
+        "C API"
+      ],
+      [
+        "duckdb_result_is_streaming",
+        "C API"
+      ],
+      [
+        "duckdb_result_return_type",
+        "C API"
+      ],
+      [
+        "duckdb_result_statement_type",
+        "C API"
+      ],
+      [
+        "duckdb_row_count",
+        "C API"
+      ],
+      [
+        "duckdb_rows_changed",
+        "C API"
+      ],
+      [
+        "duckdb_scalar_function_add_parameter",
+        "C API"
+      ],
+      [
+        "duckdb_scalar_function_get_extra_info",
+        "C API"
+      ],
+      [
+        "duckdb_scalar_function_set_error",
+        "C API"
+      ],
+      [
+        "duckdb_scalar_function_set_extra_info",
+        "C API"
+      ],
+      [
+        "duckdb_scalar_function_set_function",
+        "C API"
+      ],
+      [
+        "duckdb_scalar_function_set_name",
+        "C API"
+      ],
+      [
+        "duckdb_scalar_function_set_return_type",
+        "C API"
+      ],
+      [
+        "duckdb_scalar_function_set_special_handling",
+        "C API"
+      ],
+      [
+        "duckdb_scalar_function_set_varargs",
+        "C API"
+      ],
+      [
+        "duckdb_scalar_function_set_volatile",
+        "C API"
+      ],
+      [
+        "duckdb_set_config",
+        "C API"
+      ],
+      [
+        "duckdb_stream_fetch_chunk",
+        "C API"
+      ],
+      [
+        "duckdb_string_is_inlined",
+        "C API"
+      ],
+      [
+        "duckdb_string_t_data",
+        "C API"
+      ],
+      [
+        "duckdb_string_t_length",
+        "C API"
+      ],
+      [
+        "duckdb_struct_type_child_count",
+        "C API"
+      ],
+      [
+        "duckdb_struct_type_child_name",
+        "C API"
+      ],
+      [
+        "duckdb_struct_type_child_type",
+        "C API"
+      ],
+      [
+        "duckdb_struct_vector_get_child",
+        "C API"
+      ],
+      [
+        "duckdb_table_description_create",
+        "C API"
+      ],
+      [
+        "duckdb_table_description_create_ext",
+        "C API"
+      ],
+      [
+        "duckdb_table_description_destroy",
+        "C API"
+      ],
+      [
+        "duckdb_table_description_error",
+        "C API"
+      ],
+      [
+        "duckdb_table_description_get_column_name",
+        "C API"
+      ],
+      [
+        "duckdb_table_function_add_named_parameter",
+        "C API"
+      ],
+      [
+        "duckdb_table_function_add_parameter",
+        "C API"
+      ],
+      [
+        "duckdb_table_function_set_bind",
+        "C API"
+      ],
+      [
+        "duckdb_table_function_set_extra_info",
+        "C API"
+      ],
+      [
+        "duckdb_table_function_set_function",
+        "C API"
+      ],
+      [
+        "duckdb_table_function_set_init",
+        "C API"
+      ],
+      [
+        "duckdb_table_function_set_local_init",
+        "C API"
+      ],
+      [
+        "duckdb_table_function_set_name",
+        "C API"
+      ],
+      [
+        "duckdb_table_function_supports_projection_pushdown",
+        "C API"
+      ],
+      [
+        "duckdb_task_state_is_finished",
+        "C API"
+      ],
+      [
+        "duckdb_to_date",
+        "C API"
+      ],
+      [
+        "duckdb_to_time",
+        "C API"
+      ],
+      [
+        "duckdb_to_timestamp",
+        "C API"
+      ],
+      [
+        "duckdb_uhugeint_to_double",
+        "C API"
+      ],
+      [
+        "duckdb_union_type_member_count",
+        "C API"
+      ],
+      [
+        "duckdb_union_type_member_name",
+        "C API"
+      ],
+      [
+        "duckdb_union_type_member_type",
+        "C API"
+      ],
+      [
+        "duckdb_validity_row_is_valid",
+        "C API"
+      ],
+      [
+        "duckdb_validity_set_row_invalid",
+        "C API"
+      ],
+      [
+        "duckdb_validity_set_row_valid",
+        "C API"
+      ],
+      [
+        "duckdb_validity_set_row_validity",
+        "C API"
+      ],
+      [
+        "duckdb_value_blob",
+        "C API"
+      ],
+      [
+        "duckdb_value_boolean",
+        "C API"
+      ],
+      [
+        "duckdb_value_date",
+        "C API"
+      ],
+      [
+        "duckdb_value_decimal",
+        "C API"
+      ],
+      [
+        "duckdb_value_double",
+        "C API"
+      ],
+      [
+        "duckdb_value_float",
+        "C API"
+      ],
+      [
+        "duckdb_value_hugeint",
+        "C API"
+      ],
+      [
+        "duckdb_value_int16",
+        "C API"
+      ],
+      [
+        "duckdb_value_int32",
+        "C API"
+      ],
+      [
+        "duckdb_value_int64",
+        "C API"
+      ],
+      [
+        "duckdb_value_int8",
+        "C API"
+      ],
+      [
+        "duckdb_value_interval",
+        "C API"
+      ],
+      [
+        "duckdb_value_is_null",
+        "C API"
+      ],
+      [
+        "duckdb_value_string",
+        "C API"
+      ],
+      [
+        "duckdb_value_string_internal",
+        "C API"
+      ],
+      [
+        "duckdb_value_time",
+        "C API"
+      ],
+      [
+        "duckdb_value_timestamp",
+        "C API"
+      ],
+      [
+        "duckdb_value_uhugeint",
+        "C API"
+      ],
+      [
+        "duckdb_value_uint16",
+        "C API"
+      ],
+      [
+        "duckdb_value_uint32",
+        "C API"
+      ],
+      [
+        "duckdb_value_uint64",
+        "C API"
+      ],
+      [
+        "duckdb_value_uint8",
+        "C API"
+      ],
+      [
+        "duckdb_value_varchar",
+        "C API"
+      ],
+      [
+        "duckdb_value_varchar_internal",
+        "C API"
+      ],
+      [
+        "duckdb_vector_assign_string_element",
+        "C API"
+      ],
+      [
+        "duckdb_vector_assign_string_element_len",
+        "C API"
+      ],
+      [
+        "duckdb_vector_ensure_validity_writable",
+        "C API"
+      ],
+      [
+        "duckdb_vector_get_column_type",
+        "C API"
+      ],
+      [
+        "duckdb_vector_get_data",
+        "C API"
+      ],
+      [
+        "duckdb_vector_get_validity",
+        "C API"
+      ],
+      [
+        "duckdb_vector_size",
+        "C API"
+      ]
+    ]
+  }
+}

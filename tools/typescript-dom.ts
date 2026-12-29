@@ -95,6 +95,7 @@ for (const map of [
   "TextTrackCueEventMap",
   "TextTrackEventMap",
   "FileReaderEventMap",
+  "FontFaceSetEventMap",
   "XMLHttpRequestEventTargetEventMap",
   "XMLHttpRequestEventMap",
   "AnimationEventMap",
@@ -158,6 +159,7 @@ const initializers = new Set([...events.keys()].map((name) => `${name}Init`));
 for (const name of [
   "DOMQuadInit",
   "EventModifierInit",
+  "AddEventListenerOptions",
   "AudioBufferSourceOptions",
   "OscillatorOptions",
   "WaveShaperOptions",
@@ -178,10 +180,33 @@ const update = declared("ViewTransitionUpdateCallback").getCallSignatures()[0];
 lines.push(
   `{"ViewTransitionUpdateCallback", 0, ${JSON.stringify(checker.signatureToString(update, undefined, ts.TypeFormatFlags.WriteArrowStyleSignature))}},`
 );
-record(
-  "ViewTransition",
-  interfaces.get("ViewTransition")!.members.map((member) => member.getText())
-);
+for (const name of ["ViewTransition", "FontFace"]) {
+  record(
+    name,
+    interfaces.get(name)!.members.map((member) => member.getText())
+  );
+}
+// lib.dom merges the event target with an iterable Set<FontFace>. Preserve
+// the DOM forEach receiver and the event type shared by all three handlers.
+const faceSet = statements.find(
+  (node): node is ts.InterfaceDeclaration =>
+    ts.isInterfaceDeclaration(node) &&
+    node.name.text === "FontFaceSet" &&
+    node.members.length > 0
+)!;
+record("FontFaceSet", [
+  ...faceSet.members
+    .filter((member) => !member.name?.getText().endsWith("EventListener"))
+    .map((member) => member.getText()),
+  "readonly size: number;",
+  "add(value: FontFace): FontFaceSet;",
+  "clear(): void;",
+  "delete(value: FontFace): boolean;",
+  "has(value: FontFace): boolean;",
+  "dispatchEvent(event: Event): boolean;",
+  "addEventListener(type: string, listener: (ev: FontFaceSetLoadEvent) => void, options?: boolean | AddEventListenerOptions): void;",
+  "removeEventListener(type: string, listener: (ev: FontFaceSetLoadEvent) => void, options?: boolean | EventListenerOptions): void;"
+]);
 for (const [name, event] of events) {
   record(
     name,
@@ -201,8 +226,8 @@ for (const node of statements) {
     const type = checker.getTypeFromTypeNode(node.type);
     if (type.isUnion() && type.types.every((part) => part.isStringLiteral())) {
       lines.push(`{"${node.name.text}", 0, ${JSON.stringify(render(type))}},`);
-    } else if (node.name.text === "CSSNumberish") {
-      lines.push(`{"CSSNumberish", 0, ${JSON.stringify(node.type.getText())}},`);
+    } else if (["CSSNumberish", "BufferSource"].includes(node.name.text)) {
+      lines.push(`{"${node.name.text}", 0, ${JSON.stringify(node.type.getText())}},`);
     }
   }
   if (!ts.isInterfaceDeclaration(node) || node.typeParameters) {

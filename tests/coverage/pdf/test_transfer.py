@@ -71,6 +71,17 @@ def ramps(probe):
     assert render(probe, pdf, 256, 32) == bytes(x for x in raw for _ in range(3)) + expected
 
 
+def color_key(probe):
+    # The key hides the raw red pixel. Its complement must remain visible.
+    image = stream('/Type /XObject /Subtype /Image /Width 2 /Height 1 /BitsPerComponent 8 '
+                   '/ColorSpace /DeviceRGB /Mask [255 255 0 0 0 0]', '\xff\0\0\0\xff\xff')
+    resources = f'/ExtGState << /G << /TR {INVERT} >> >> /XObject << /I 8 0 R >>'
+    pdf = document('0 0 1 rg 0 0 48 16 re f /G gs q 32 0 0 16 0 0 cm /I Do Q '
+                   '1 0 0 rg 32 0 16 16 re f', media='0 0 48 16', resources=resources, extra=[image])
+    row = b'\0\0\xff'*16 + b'\xff\0\0'*16 + b'\0\xff\xff'*16
+    assert render(probe, pdf, 48, 16) == row*16
+
+
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as tmp:
         probe = Path(tmp) / 'probe'
@@ -79,3 +90,4 @@ if __name__ == '__main__':
                         '-o', probe, *flags.split(), '-lm'], check=True)
         swatches(probe)
         ramps(probe)
+        color_key(probe)

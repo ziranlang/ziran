@@ -14,6 +14,7 @@ modes = parser.add_mutually_exclusive_group()
 modes.add_argument('--lab', type=Path, help='PDF.js issue2761.pdf for a direct Lab image benchmark')
 modes.add_argument('--calibrated', type=Path, help='768x512 RGB photograph for calibrated color checks')
 modes.add_argument('--bilevel', action='store_true', help='Flate-compressed one-bit TIFF-predicted scan')
+modes.add_argument('--transfer', action='store_true', help='RGB image with per-channel transfer curves')
 modes.add_argument('--components', action='store_true', help='Three 4096-sample discrete color scales')
 modes.add_argument('--stitching', action='store_true', help='256 discrete bands in a stitched axial shading')
 modes.add_argument('--gradient', action='store_true', help='Two columns of clipped sampled gradient bars')
@@ -71,6 +72,19 @@ with tempfile.TemporaryDirectory() as tmp:
         page = document('2048 0 0 2048 0 0 cm /Scan Do', media='0 0 2048 2048',
                         resources='/XObject << /Scan 8 0 R >>', extra=[image])
         compare('bilevel', page)
+        raise SystemExit(0)
+
+    if args.transfer:
+        from test_transfer import IDENTITY, INVERT, SQUARE
+
+        raw = bytes(c & 255 for y in range(512) for x in range(512) for c in (x, y, x+y))
+        image = stream('/Type /XObject /Subtype /Image /Width 512 /Height 512 '
+                       '/BitsPerComponent 8 /ColorSpace /DeviceRGB', raw.decode('latin1'))
+        resources = (f'/ExtGState << /G << /TR2 [{SQUARE} {INVERT} {IDENTITY} {IDENTITY}] >> >> '
+                     '/XObject << /Scan 8 0 R >>')
+        page = document('/G gs 512 0 0 512 0 0 cm /Scan Do', media='0 0 512 512',
+                        resources=resources, extra=[image])
+        compare('transfer', page)
         raise SystemExit(0)
 
     if args.components:

@@ -386,3 +386,12 @@ most two levels after squaring. Splash's untransferred image differs by at
 most one level, and the transfer on its own input agrees within one level.
 The focused suite covers `TR2` precedence, `Default`, `Identity`, sampled
 streams, malformed arrays, strokes and graphics-state save and restore.
+
+`python3 tests/coverage/pdf/benchmark.py --transfer --compare 1f9200c`
+measures a 512 × 512 RGB image with independent horizontal, vertical and
+diagonal ramps. The oracle checks all pixels, page dimensions, page count,
+text and annotations. Across six alternating pairs of nine timed reads after
+warmup, median batch times fell from 7.2605 ms to 0.3825 ms (19.0×) with
+byte tables and fused RGB conversion. Including verification, the medians
+were 7.544 ms and 0.652 ms (11.6×). A separate color-key test checks raw
+sample masking and vector painting after the tables have been built.

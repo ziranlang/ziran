@@ -40,6 +40,7 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int soft = !strcmp(mode, "masked");
   int bilevel = !strcmp(mode, "bilevel");
   int binary = !strcmp(mode, "key") || !strcmp(mode, "explicit");
+  int transfer = !strcmp(mode, "transfer");
   int components = !strcmp(mode, "components");
   int stitching = !strcmp(mode, "stitching");
   int gradient = !strcmp(mode, "gradient");
@@ -47,11 +48,11 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int mixed = spot || !strcmp(mode, "mixed");
   int calibrated = !strcmp(mode, "calibrated");
   int lab = !strcmp(mode, "lab");
-  int edge = components || stitching || gradient ? 512
-             : lab                               ? 302
-             : calibrated                        ? 768
-             : soft || binary || mixed           ? 1024
-                                                 : 2048;
+  int edge = transfer || components || stitching || gradient ? 512
+             : lab                                           ? 302
+             : calibrated                                    ? 768
+             : soft || binary || mixed                       ? 1024
+                                                             : 2048;
   int width = lab ? 298 : edge;
   double times[9], cpu[9], checks[9], totals[9];
   for (int i = -1; i < 9; i++) {
@@ -86,6 +87,10 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
         }
         if (mixed) {
           expected = mixed_pixel(x, y, spot);
+        }
+        if (transfer) {
+          unsigned r = x % 256, g = 255 - y % 256, b = (x + y) % 256;
+          expected = (((r * r + 127) / 255) << 16) | (g << 8) | b;
         }
         if (components) {
           unsigned red = 17 * (x / 32), blue = 255 - red;

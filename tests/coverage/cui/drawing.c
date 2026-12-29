@@ -476,6 +476,99 @@ static void track(CuiEngine *e) {
        "cui_event_track_result.dragging");
 }
 
+/* Compare the generated time labels across midnight with explicit text,
+   then compare the number format against the equivalent callback. */
+static void clock_label(void *user, double value, char *out, size_t capacity) {
+  (void)user;
+  const char *hours[] = {"18", "00", "06"};
+  int i = (int)((value - 18) / 6);
+  assert(i >= 0 && i < 3 && value == 18 + 6 * i);
+  snprintf(out, capacity, "%s", hours[i]);
+}
+
+static void axes(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  unsigned char reference[sizeof pixels];
+  float data[] = {2, 3, 1};
+  cui_dot_series series = {.values = data};
+  for (int chart = 0; chart < 2; chart++) {
+    for (int i = 0; i < 4; i++) {
+      Labels log = {0};
+      cui_axis_units units = i < 2 ? CUI_AXIS_HOURS : CUI_AXIS_NUMBER;
+      cui_axis_label_fn format = i == 1 ? clock_label : i == 3 ? label : NULL;
+      zx_cui_engine_begin(e, 192, 128, .016f, false);
+      int count = 0;
+      double events[1];
+      if (chart) {
+        cui_dot_chart(ui, "axis", &series, 1, 3, .height = 96, .x_min = 18, .x_max = 30,
+                      .x_step = 6, .x_units = units, .x_format = "%.1f",
+                      .x_label = format, .x_label_user = &log);
+      } else {
+        cui_event_track(ui, "axis-track", events, &count, 1, 18, 30, .label_step = 6,
+                        .units = units, .format = "%.1f", .label = format,
+                        .label_user = &log);
+      }
+      zx_cui_engine_end(e);
+      zx_cui_engine_render(e, pixels, 192, 128, 768);
+      int top = chart ? 83 : 36;
+      assert(ink(0, top, 192, top + 13) > 30);
+      if (i == 2 || i == 3) {
+        assert(log.count == (i == 3 ? 3 : 0));
+      }
+      if (i == 2) {
+        assert(memcmp(reference, pixels, sizeof pixels));
+      }
+      if (i % 2 == 0) {
+        memcpy(reference, pixels, sizeof pixels);
+      } else {
+        assert(!memcmp(reference, pixels, sizeof pixels));
+      }
+    }
+  }
+  puts("axis-clock cui_axis_units CUI_AXIS_NUMBER CUI_AXIS_HOURS "
+       "cui_dot_chart_opts.x_units "
+       "cui_dot_chart_opts.x_format cui_event_track_opts.units "
+       "cui_event_track_opts.format");
+}
+
+static void display(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  cui_set_accent(ui, CUI_ACCENT_BLUE);
+  for (int i = 0; i < 3; i++) {
+    zx_cui_engine_begin(e, 192, 128, .016f, false);
+    cui_dot_display(ui, "+", .width = CUI_PX(160), .pitch = 8,
+                    .color = CUI_RGB(0xff0000), .no_dim = i != 1, .accent = i == 2,
+                    .align = i == 2 ? CUI_TEXT_CENTER : CUI_TEXT_END);
+    chart_frame(e);
+    int left = i == 2 ? 60 : 120;
+    assert(ink(0, 0, left, 56) == 0 && !ink(left + 40, 0, 192, 56));
+    for (int y = 0; y < 7; y++) {
+      for (int x = 0; x < 5; x++) {
+        int px = left + 4 + 8 * x, py = 4 + 8 * y;
+        if (y == 3 || (x == 2 && y > 0 && y < 6)) {
+          if (i == 2) {
+            cui_color c = cui_color_of(ui, CUI_COLOR_ACCENT);
+            assert(c.b > c.r);
+            rgb(px, py, (c.r << 16) | (c.g << 8) | c.b);
+          } else {
+            rgb(px, py, 0xff0000);
+          }
+        } else if (i == 1) {
+          assert(pixels[py][px][0] == 255 && pixels[py][px][1] > 200 &&
+                 pixels[py][px][1] < 250);
+        } else {
+          rgb(px, py, 0xffffff);
+        }
+      }
+    }
+  }
+  puts("matrix cui_dot_display cui_dot_display_ex cui_dot_display_opts "
+       "cui_dot_display_opts.width "
+       "cui_dot_display_opts.pitch cui_dot_display_opts.color "
+       "cui_dot_display_opts.no_dim "
+       "cui_dot_display_opts.accent cui_dot_display_opts.align");
+}
+
 void drawing(void) {
   CuiEngine e = {0};
   assert(zx_cui_engine_init(&e));
@@ -488,5 +581,7 @@ void drawing(void) {
   shares(&e);
   dots(&e);
   track(&e);
+  axes(&e);
+  display(&e);
   zx_cui_engine_close(&e);
 }

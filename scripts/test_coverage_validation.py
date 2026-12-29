@@ -630,6 +630,28 @@ class CoverageEvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'import digest'):
             evidence.historical_runtimes(suite, baseline, {'lua': '0' * 40})
 
+    def test_love_requires_both_hosts_and_recounts_passes(self):
+        snapshot = site.read_snapshot('love')
+        suite = snapshot['love']
+        measured = snapshot['measurements']['love']
+        baseline = dict(suite='love', commit=measured['commit'], inputs=measured['inputs'])
+        report = dict(format=1, commit=baseline['commit'], generated_at=measured['generated_at'])
+        evidence.validate(report, suite, baseline, baseline)
+        first, *rest = suite['results']
+        for host in ('native Lua/C', 'browser C/Wasm'):
+            for state in (None, 'fail', 'unresolved'):
+                targets = dict(first['backends'])
+                if state is None:
+                    del targets[host]
+                else:
+                    targets[host] = state
+                partial = dict(suite, results=[dict(first, backends=targets), *rest])
+                with self.subTest(host=host, state=state), self.assertRaisesRegex(ValueError, 'execution targets'):
+                    evidence.validate(report, partial, baseline, baseline)
+        inflated = dict(suite['summary'], passed=suite['summary']['passed'] + 1)
+        with self.assertRaisesRegex(ValueError, 'inconsistent summary'):
+            evidence.validate(report, dict(suite, summary=inflated), baseline, baseline)
+
     def test_libgdx_requires_the_pinned_inventory_and_observations(self):
         suite = site.read_snapshot('libgdx')['libgdx']
         evidence.validate_scores(suite)

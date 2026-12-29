@@ -94,3 +94,25 @@ b=tests/benchmarks/platform-runners/compiler-comparison
 taskset -c 1 python3 -B "$b/discovery.py" "$d/compiler.zx" "$d/controlled.json" --startup-only --rounds 10
 taskset -c 1 python3 -B "$b/discovery.py" "$d/compiler.zx" "$d/suite.json" --rounds 4
 ```
+
+## Verified function index and C literal lookup
+
+`indexed-launch.json` records six rounds on Omega, CPU 9, with the provider index in `e41ce75` and runner `f8fdd57`. Each timed process compiled a fresh output. The first launch includes image validation. Later launches can use an index of functions with host references. The launcher's validation record includes the reader identity and an integrity check over the image key and index. It stores no compiler output. The ZX and native tools produce different formats. The checker case measures compilation only.
+
+`paired.py --literals` generates equal-length strings with embedded zeros. A failing program exits nonzero if any row has the wrong number, terminator or byte after the terminator. `--reference-guest` runs an earlier portable compiler through the same native host. The harness checks every ZX image with the independent reader, requires the current guest and host to emit identical bytes and executes all literal tests outside the timer. An older code generator can produce a different layout only for tests with checked execution. Its output must be byte-identical across rounds. A change to the host, runner or either portable compiler during a run invalidates it.
+
+```sh
+b=tests/benchmarks/platform-runners/compiler-comparison
+ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B "$b/paired.py" "$TMPDIR/literal-index.json" \
+  --literals --all-hosts --guest "$new" --reference-guest "$old" --rounds 7
+```
+
+`literal-index.json` compares the portable compiler before `9a707a4` and after `87af02d` with one driver and runner on CPU 9. The seven rounds rotated tool order and included first launches. Automatic native compilation was disabled. Other frontends changed between builds, including PascalScript, so these results measure the combined revision change. Shared machine load varied.
+
+| Strings | Earlier ZX median (ms) | New ZX median (ms) | FTLC median (ms) |
+| ---: | ---: | ---: | ---: |
+| 256 | 370.14 | 288.32 | 12.53 |
+| 1,024 | 808.91 | 385.23 | 14.37 |
+| 4,096 | 4,501.38 | 1,015.55 | 18.22 |
+
+At 4,096 strings, elapsed time improved by 4.43× and remained 55.7× FTLC's time. Median CPU time fell from 4,498.43 ms to 1,011.79 ms. FTLC used 17.96 ms.

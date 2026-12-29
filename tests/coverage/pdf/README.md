@@ -50,9 +50,10 @@ also checks multiple annotations, Unicode text, border styles and empty pages.
 ## Interpreting the Linux score
 
 `npm run coverage:pdf -- --require-complete --output "$TMPDIR/pdf.json"`
-checks 4,046 distinct entries. The 563 page checks overlap 481 of the 3,964
-structural checks. The other 3,483 entries have evidence for typed object
-reading only. The report separates `page_behavior_cases` and
+checks 4,046 distinct entries. Of the 581 page behavior checks, 499 cover
+entries also exercised by the 3,964 structural checks. The remaining 3,465
+structural entries have evidence for typed object reading only.
+The reader report separates `page_behavior_cases` and
 `object_structure_cases`. A full inventory score leaves
 `requirement_inventory_complete` false.
 

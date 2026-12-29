@@ -3,16 +3,25 @@
   "clients": {
     "sqlite-c": {
       "modules/sqlite/tests/portable.c": {
-        "sha256": "c56ed68ec3c1fa828d0528f9b8551c526be81540ebf4074b8bc18ddf29624dfa",
+        "sha256": "5e396477b6524024f25d2a60c15cf5bdcecdf387c50979a53a073e64d2955523",
         "calls": [
           "sqlite3_complete",
+          "sqlite3_create_filename",
+          "sqlite3_filename_database",
+          "sqlite3_filename_journal",
+          "sqlite3_filename_wal",
+          "sqlite3_free_filename",
           "sqlite3_keyword_check",
           "sqlite3_keyword_count",
           "sqlite3_keyword_name",
           "sqlite3_strglob",
           "sqlite3_stricmp",
           "sqlite3_strlike",
-          "sqlite3_strnicmp"
+          "sqlite3_strnicmp",
+          "sqlite3_uri_boolean",
+          "sqlite3_uri_int64",
+          "sqlite3_uri_key",
+          "sqlite3_uri_parameter"
         ]
       },
       "modules/sqlite/tests/str.c": {

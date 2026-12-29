@@ -297,8 +297,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_create_collation_v2"
       },
       "sqlite3_create_filename": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_create_filename"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_create_function": {
         "status": "fail",
@@ -433,16 +433,16 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_file_control"
       },
       "sqlite3_filename_database": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_filename_database"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_filename_journal": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_filename_journal"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_filename_wal": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_filename_wal"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_finalize": {
         "status": "pass",
@@ -453,8 +453,8 @@
         "reason": ""
       },
       "sqlite3_free_filename": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_free_filename"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_free_table": {
         "status": "pass",
@@ -1025,20 +1025,20 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_update_hook"
       },
       "sqlite3_uri_boolean": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_uri_boolean"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_uri_int64": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_uri_int64"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_uri_key": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_uri_key"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_uri_parameter": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_uri_parameter"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_user_data": {
         "status": "fail",

@@ -65,7 +65,16 @@ def main():
         run(ROOT / "build/ziran-compile", "encode", library, "--sdk-from", ROOT, "-o", image)
         # Publishing the C module itself must keep its complete public API.
         assert DEAD.encode() in image.read_bytes()
-        # A C entry only needs script globals when discovery reaches this
+        # The stdio shortcut creates a script with an implicit print import.
+        source = work / "hello.c"
+        source.write_text('#include <stdio.h>\nint main(void) { puts("Hello, world!"); return 0; }\n')
+        image = work / "hello.zx"
+        run(ROOT / "build/ziran-compile", "build", source, "--target", "zx", "-o", image)
+        run(ROOT / "spec/zx-spec/build/zx01-check", image)
+        assert run(ROOT / "build/ziran-run", image) == b"Hello, world!\n"
+        print("PASS implicit print import for C stdio", flush=True)
+
+        # A C entry also needs script globals when discovery reaches this
         # TypeScript dependency. Exercise both an import and a global name.
         (work / "late.ts").write_text('import {print} from "ziran"; '
                                       'export function answer(n: number) { '

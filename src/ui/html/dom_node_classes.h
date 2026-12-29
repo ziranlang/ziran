@@ -215,6 +215,7 @@ static const struct {
     {"MediaQueryList", "EventTarget", "", "addListener removeListener"},
     {"DOMRectReadOnly", "", "", ""},
     {"DOMRect", "DOMRectReadOnly", "", ""},
+    {"NodeRange", "AbstractRange", "", ""},
     /* The lists follow in the order of list_classes. */
     {"HTMLCollection", "", "", "item namedItem"},
     {"NodeList", "", "", "entries forEach item keys values"},
@@ -239,8 +240,8 @@ static const struct {
      "previousSibling"},
     {"NodeIterator", "", "", "detach nextNode previousNode"},
     {"AbstractRange", "", "", ""},
-    {"StaticRange", "AbstractRange", "", ""},
-    {"Range", "AbstractRange", "",
+    {"StaticRange", "NodeRange", "", ""},
+    {"Range", "NodeRange", "",
      "setStart setEnd setStartBefore setStartAfter setEndBefore setEndAfter "
      "getClientRects getBoundingClientRect selectNode selectNodeContents collapse "
      "cloneRange compareBoundaryPoints "
@@ -250,7 +251,7 @@ static const struct {
      "deleteContents extractContents insertNode surroundContents"},
     {"Selection", "", "",
      "addRange removeRange getRangeAt removeAllRanges empty collapse setPosition "
-     "collapseToStart collapseToEnd setBaseAndExtent extend selectAllChildren "
+     "collapseToStart collapseToEnd setBaseAndExtent extend modify selectAllChildren "
      "containsNode getComposedRanges "
      "deleteFromDocument toString"},
     {"CaretPosition", "", "", "getClientRect"},

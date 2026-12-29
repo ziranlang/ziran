@@ -145,7 +145,11 @@ def execution_suite(data, clients, snapshot):
             for name in trace['calls']:
                 case = f'{key}/{source.stem}/{name}'
                 cases[name].append(case)
-                results.append(dict(id=case, status='pass', detail=f'{fixture} called {name}() on ZX and exited successfully.'))
+                detail = f'{fixture} called {name}() on ZX and exited successfully.'
+                if fixture == 'modules/duckdb/tests/result_errors.c':
+                    detail = (f'{fixture} checked {name}() on ZX for rejected, interrupted or destroyed results. '
+                              'Successful queries require the native DuckDB provider and are tested separately.')
+                results.append(dict(id=case, status='pass', detail=detail))
         owner, repo, rest = path.split('/', 2)
         url = f'https://github.com/{owner}/{repo}/blob/{rest}'
         for name, ids in cases.items():
@@ -214,6 +218,7 @@ def refresh(site, catalog):
     site_assembly.report(site, catalog, 'database-calls', execution, 'Databases', 'Database client calls',
         'C functions exercised on ZX', 'https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/databases',
         'SQLite calls use the extended Linux build with column metadata. '
+        'DuckDB result readers on ZX cover error handling and cleanup. Successful SQL queries use the native provider. '
         'A pass means a test client directly called this function and exited successfully. '
         'Functions without a recorded call are untested here, including unavailable functions. '
         'See each database’s build report for missing symbols. These tests do not establish full API or server compatibility.',

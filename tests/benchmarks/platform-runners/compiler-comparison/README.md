@@ -1032,3 +1032,24 @@ The selected rule avoids the two slowdowns while retaining the faster comparison
 | 621.89 | 613.72 | 48.92 | 106.72 | 5.84 | 211.07 | 499.03 |
 
 These are median build milliseconds including startup. The selected compiler took 5.75× as long as FTLC. It won 5 of 12 pairs. CPU medians were 607.98 and 613.11 ms, and the median within-pair wall time increased by 49.24 ms. The lower wall median alone does not establish a sustained improvement.
+
+### C stream headers, callback entries and ZX reader operands
+
+These 29 December runs on Omega used CPU 9, the 67-source portable compiler and `ZIRAN_HOT_CODE=0`. `paired.py --additional --case calls-2048` measures launch through exit for each fresh build. It checks the output against native Ziran, runs the independent reader and executes the result. Every 2,048-call result here has the same SHA-256 beginning `5241c3cf7f2e`. The files identify each executable and image by digest. The checkout was shared, and the host and runner changed between trials. Compare columns within each trial.
+
+| Alternating trial | Pairs | Reference median ms | Trial median ms | Trial wins | Median paired saving ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `short-operands.json`, spec b07a9af | 11 | 335.48 | 337.89 | 7 | 4.32 |
+| `c-entry.json`, compiler 60eb1a1 | 11 | 327.14 | 315.16 | 7 | 11.00 |
+| `reader-slots.json`, runtime 7c8b17c | 13 | 317.56 | 318.27 | 8 | 1.84 |
+
+The first and last trials have mixed wall-time results. In `reader-slots-phases.json`, 15 additional alternating pairs used `ZIRAN_COMPILER_PROFILE=1` on the same input. All outputs matched the checked image. The encoding phase includes reading the image back. Its median fell from 90.29 to 89.23 ms, winning 12 of 15 pairs with a median paired saving of 1.79 ms. The phase totals exclude startup.
+
+Compiler 8b30e25 shares the floating-point operations used by narrow and wide formatting without parsing the entire math library for stdio. `stdio-before.json` and `stdio-suite.json` use nine rounds of `paired.py --additional`, the latter with `--all-hosts`. The compiler images, runners and hosts differ across these two runs, so the differences include other changes.
+
+| Workload | Earlier portable ms | Later portable ms | Later native Ziran ms | Later FTLC ms |
+| --- | ---: | ---: | ---: | ---: |
+| Hello | 137.37 | 129.90 | 2.85 | 3.06 |
+| Metadata | 169.23 | 149.20 | 4.47 | 6.76 |
+| 512 calls | 182.75 | 171.15 | 4.92 | 3.90 |
+| 2,048 calls | 345.57 | 305.01 | 11.18 | 9.13 |

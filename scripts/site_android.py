@@ -282,6 +282,7 @@ CAPTURES = {
     'text_boundaries': 'SegmentFinder construction and UTF-16 offsets',
     'splitter': 'Reusable text delimiter iterator',
     'spans': 'Spanned strings and text selection',
+    'sparse_arrays': 'Primitive sparse arrays, ordered lookup and cloning',
     'health_units': 'Health Connect unit factories and value methods',
     'print_attributes': 'Print media sizes, margins and resolutions',
     'rs_vectors': 'RenderScript vector constructors and mutable components',

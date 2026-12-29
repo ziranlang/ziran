@@ -193,6 +193,7 @@ public class ViewTrace {
         Gdx.app=(com.badlogic.gdx.Application)java.lang.reflect.Proxy.newProxyInstance(
             getClass().getClassLoader(),new Class<?>[]{com.badlogic.gdx.Application.class},(p,m,a)->{
                 if(m.getName().equals("getType")) return com.badlogic.gdx.Application.ApplicationType.Desktop;
+                if(m.getName().equals("postRunnable")) { ((Runnable)a[0]).run(); return null; }
                 throw new AssertionError(m);
             });
     }
@@ -221,7 +222,7 @@ export function closeViewHost(){
 }
 export class ViewTrace {
     saved:any=null;
-    desktop(){this.saved=Gdx.app; Gdx.app={getType(){return ApplicationType.Desktop;}} as any;}
+    desktop(){this.saved=Gdx.app; Gdx.app={getType(){return ApplicationType.Desktop;},postRunnable(task:any){task.run();}} as any;}
     restore(){Gdx.app=this.saved;}
     log="";
     prepare(){

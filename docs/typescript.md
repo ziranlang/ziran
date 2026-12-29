@@ -285,6 +285,10 @@ does not link SQLite or the UI.
 The two-counter folder retains `host.tsx`/`ziran.toml` for the existing packaged
 scene example; `main.tsx` and `counter.tsx` exercise the checked module compiler.
 
+On X11, pass a PNG image handle to `windowIcon` on `<window>` to change the
+task switcher icon. Use images up to 1024 pixels per side and 4 MiB encoded.
+Omit the handle to restore the packaged icon.
+
 `viewport()` from `ziran` returns logical `width` and `height` and a `maximized`
 flag. X11 and Windows report maximization after the desktop changes the window.
 Other hosts return false. Native windows reflow on resize. Android uses density-independent

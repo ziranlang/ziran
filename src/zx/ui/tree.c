@@ -1807,6 +1807,12 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
       zx_set(zx_ui.runtime, zx_ui.events, zx_number(zx_ui.close_event), close);
     }
     zx_ui.window_options = (PlatformWindowOptions){.decorated = 1};
+    ZxValue icon = zx_ui_evaluate(zx_ui_get(props, "windowIcon"));
+    zx_ui.bundle->scene.window_icon = (AppImage){0};
+    if (icon.type != ZX_VOID &&
+        !zx_ui_image_resource(icon, &zx_ui.bundle->scene.window_icon)) {
+      zx_error("windowIcon requires an image handle");
+    }
     ZxValue identity = zx_ui_evaluate(zx_ui_get(props, "windowClass"));
     if (identity.type != ZX_VOID) {
       if (identity.type != ZX_STRING || !identity.heap->length) {

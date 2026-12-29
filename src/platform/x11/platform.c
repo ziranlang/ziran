@@ -78,6 +78,7 @@ void platform_window_options(const PlatformWindowOptions *options) {
 static struct {
   Display *d;
   Window win, picture;
+  char *identity;
   int picture_drag, grab_x, grab_y, origin_x, origin_y;
   XIM im;
   XIC ic;
@@ -112,6 +113,7 @@ static struct {
   unsigned dpi; /* of the last size that the UI took */
   unsigned long background;
   char *title, *input, *paste;
+  int icon_resource;
   unsigned modifiers;
   double event_time;
 } app;
@@ -1183,7 +1185,8 @@ static void open_display(void *payload) {
                     (unsigned)x11.pixel_h, 0, CopyFromParent, InputOutput,
                     CopyFromParent, CWBackPixel | CWBitGravity | CWEventMask, &swa);
   x11.cursor = -1;
-  window_identity(x11.d, x11.win, window_options.window_class);
+  x11.identity = g_strdup(window_options.window_class);
+  window_identity(x11.d, x11.win, x11.identity);
   window_options.window_class = NULL;
   x11_clipboard_open(x11.d, x11.win);
   /* An input method is an optional system service: a missing or wedged IM
@@ -1336,6 +1339,8 @@ static void prepared(const App *page) {
 
 static void picture_drag(void);
 
+static void apply_icon(AppImage image);
+
 int platform_open(const App *a) {
   if (a->ntext > MAX_TEXT || a->nbutton > MAX_BUTTON || a->nrect > MAX_RECT) {
     return 0;
@@ -1383,10 +1388,72 @@ int platform_open(const App *a) {
   pump.gpu = app.gpu;
   app_theme_text = x11_gpu_control_text;
   pthread_mutex_unlock(&pump.lock);
+  apply_icon(a->window_icon);
   return 1;
 }
 
+/* Resolve provider data on the UI thread while the image handle is live.
+ * The X thread owns only the decoded pixels, including after a cache eviction. */
+static void update_icon(void *payload) {
+  cairo_surface_t *icon = payload;
+  if (icon) {
+    publish_icon(x11.d, x11.win, icon);
+    cairo_surface_destroy(icon);
+  } else {
+    XDeleteProperty(x11.d, x11.win, XInternAtom(x11.d, "_NET_WM_ICON", False));
+    window_identity(x11.d, x11.win, x11.identity);
+  }
+  XFlush(x11.d);
+}
+
+typedef struct {
+  const unsigned char *bytes;
+  size_t left;
+} IconReader;
+
+static cairo_status_t read_icon(void *data, unsigned char *out, unsigned int size) {
+  IconReader *reader = data;
+  if (size > reader->left) {
+    return CAIRO_STATUS_READ_ERROR;
+  }
+  memcpy(out, reader->bytes, size);
+  reader->bytes += size;
+  reader->left -= size;
+  return CAIRO_STATUS_SUCCESS;
+}
+
+static void apply_icon(AppImage image) {
+  int resource = image.load ? image.resource : 0;
+  if (resource == app.icon_resource) {
+    return;
+  }
+  cairo_surface_t *icon = NULL;
+  if (resource && app_load_image(&image)) {
+    if (image.mime && !strcmp(image.mime, "image/png") && image.length >= 24 &&
+        image.length <= 4 * 1024 * 1024 && image.bytes &&
+        !memcmp(image.bytes, "\x89PNG\r\n\032\n", 8)) {
+      guint32 w, h;
+      memcpy(&w, image.bytes + 16, 4);
+      memcpy(&h, image.bytes + 20, 4);
+      if (GUINT32_FROM_BE(w) <= 1024 && GUINT32_FROM_BE(h) <= 1024) {
+        IconReader reader = {image.bytes, image.length};
+        icon = cairo_image_surface_create_from_png_stream(read_icon, &reader);
+        if (cairo_surface_status(icon) != CAIRO_STATUS_SUCCESS) {
+          cairo_surface_destroy(icon);
+          icon = NULL;
+        }
+      }
+    }
+    app_image_result(&image, icon != NULL);
+  }
+  if (icon || app.icon_resource) {
+    post(update_icon, icon);
+  }
+  app.icon_resource = resource;
+}
+
 int platform_apply(const App *a) {
+  apply_icon(a->window_icon);
   if (a->ntext > MAX_TEXT || a->nbutton > MAX_BUTTON || a->nrect > MAX_RECT) {
     return -1;
   }
@@ -2086,6 +2153,7 @@ int platform_poll(int timeout_ms, int *x, int *y, unsigned long *keysym, char *t
 }
 
 static void close_display(void *unused) {
+  g_clear_pointer(&x11.identity, g_free);
   (void)unused;
   release_display();
   pthread_mutex_lock(&pump.lock);

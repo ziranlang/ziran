@@ -1,6 +1,6 @@
 # Database coverage
 
-Run `python3 tests/coverage/databases/sqlite/run.py` for the Linux adapter and SQL probes. See [the SQLite test requirements](sqlite/README.md). Run `python3 -B scripts/site_databases.py` to validate and render the saved results. The catalog keeps SQL behavior separate from upstream C function inventories.
+Run `python3 tests/coverage/databases/sqlite/run.py` for the Linux adapter and SQL probes. See [the SQLite test requirements](sqlite/README.md). Run `python3 -B tests/coverage/databases/calls.py` after the build inventory, then `python3 -B scripts/site_databases.py` to validate and render the saved results. The catalog keeps SQL behavior separate from upstream C function inventories.
 
 `python3 tests/coverage/databases/inventory.py` refreshes the latter from pinned versions. It checks SHA-256 before extraction. The local SQLite header comes from the same SQLite 3.50.4 installation used by the probes. The other three sources are upstream release files. Each distinct name counts once, including optional declarations. A listed function alone carries no passing credit.
 
@@ -14,3 +14,9 @@ Run `python3 tests/coverage/databases/sqlite/run.py` for the Linux adapter and S
 Run `python3 tests/coverage/databases/client.py` after updating an inventory or the SDK headers. `--check` compares a fresh run with the saved build results. The runner first verifies positive, undeclared-symbol and unresolved-link controls. If an SDK header is missing, every function that needs it fails the same prerequisite. Once the header compiles, the runner builds one ZX image per function address. This measures availability to C callers. It does not check signatures or execute database calls.
 
 These inventories do not establish server, protocol, SQL dialect or binary compatibility. Ziran's Linux SQLite probes test its native adapter through ZX values. Using SQLite internally does not expose the SQLite C API to a ZX application.
+
+## Calls executed on ZX
+
+The Database client calls report keeps one row for every function in all four inventories. Each test client includes the SDK header before enabling call recording. A function-like macro marks each directly executed call and then invokes the actual function with its original arguments. A control checks that a call in a dead branch remains unrecorded. The runner rejects malformed traces, timeouts, failed assertions and nonzero exit codes. It writes a new snapshot only after every client succeeds. `python3 -B tests/coverage/databases/calls.py --check` repeats the executions and compares their results with the saved snapshot.
+
+A call counts once per test program. Indirect calls and internal helpers earn no credit. The report marks unobserved functions untested, including functions which fail to link. A recorded call establishes execution on the tested inputs. It cannot establish exhaustive behavior, signature compatibility or server connectivity. The separate build reports show missing implementations. Run `python3 -B scripts/test_coverage_catalog.py` to check that every linked entry has at least one recorded call.

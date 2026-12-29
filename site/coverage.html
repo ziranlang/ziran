@@ -407,9 +407,9 @@
         </div>
         <div class="catalog-panel">
           <div class="catalog-stats">
-            <div><strong>117</strong><span>entries</span></div>
+            <div><strong>118</strong><span>entries</span></div>
             <div><strong>13</strong><span>categories</span></div>
-            <div><strong>72</strong><span>references</span></div>
+            <div><strong>73</strong><span>references</span></div>
           </div>
         </div>
       </header>
@@ -432,6 +432,7 @@
               <option>Android</option>
               <option>Android NDK</option>
               <option>BLAS</option>
+              <option>C client tests</option>
               <option>C99</option>
               <option>CPython</option>
               <option>CSS</option>
@@ -504,7 +505,7 @@
             </select>
           </label>
           <output id="catalog-count" class="catalog-count" aria-live="polite"
-            >117 entries</output
+            >118 entries</output
           >
         </div>
         <div class="category-chips" role="group" aria-label="Capability category">
@@ -6834,7 +6835,7 @@
         </section>
         <section class="catalog-group" id="databases">
           <h2 class="coverage-category">
-            Databases<span aria-label="5 entries">5</span>
+            Databases<span aria-label="6 entries">6</span>
           </h2>
           <div class="catalog-grid">
             <article
@@ -6955,7 +6956,7 @@
                 aria-labelledby="sqlite-c-diagram-title"
               >
                 <title id="sqlite-c-diagram-title">
-                  SQLite C API · 81 passed, 268 failing, 0 untested
+                  SQLite C API · 100 passed, 249 failing, 0 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -6963,7 +6964,7 @@
                   cx="60"
                   cy="60"
                   r="44"
-                  stroke-dasharray="64.16410 276.46015"
+                  stroke-dasharray="79.21494 276.46015"
                   transform="rotate(-90 60 60)"
                 />
                 <circle
@@ -6971,11 +6972,11 @@
                   cx="60"
                   cy="60"
                   r="44"
-                  stroke-dasharray="212.29605 276.46015"
-                  stroke-dashoffset="-64.16410"
+                  stroke-dasharray="197.24521 276.46015"
+                  stroke-dashoffset="-79.21494"
                   transform="rotate(-90 60 60)"
                 />
-                <text class="ring-value" x="60" y="58" text-anchor="middle">23.2%</text>
+                <text class="ring-value" x="60" y="58" text-anchor="middle">28.7%</text>
                 <text class="ring-label" x="60" y="73" text-anchor="middle">
                   passed
                 </text>
@@ -6984,14 +6985,14 @@
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
                     ><a href="/coverage/sqlite-c?state=pass#sqlite-c-features"
-                      >81</a
+                      >100</a
                     ></strong
                   >
                 </li>
                 <li>
                   <i class="swatch fail" aria-hidden="true"></i>Failing<strong
                     ><a href="/coverage/sqlite-c?state=fail#sqlite-c-features"
-                      >268</a
+                      >249</a
                     ></strong
                   >
                 </li>
@@ -7039,7 +7040,7 @@
                 aria-labelledby="postgresql-diagram-title"
               >
                 <title id="postgresql-diagram-title">
-                  PostgreSQL · 28 passed, 177 failing, 0 untested
+                  PostgreSQL · 30 passed, 175 failing, 0 untested
                 </title>
                 <circle class="ring-track" cx="60" cy="60" r="44" />
                 <circle
@@ -7047,7 +7048,7 @@
                   cx="60"
                   cy="60"
                   r="44"
-                  stroke-dasharray="37.76041 276.46015"
+                  stroke-dasharray="40.45758 276.46015"
                   transform="rotate(-90 60 60)"
                 />
                 <circle
@@ -7055,11 +7056,11 @@
                   cx="60"
                   cy="60"
                   r="44"
-                  stroke-dasharray="238.69974 276.46015"
-                  stroke-dashoffset="-37.76041"
+                  stroke-dasharray="236.00257 276.46015"
+                  stroke-dashoffset="-40.45758"
                   transform="rotate(-90 60 60)"
                 />
-                <text class="ring-value" x="60" y="58" text-anchor="middle">13.7%</text>
+                <text class="ring-value" x="60" y="58" text-anchor="middle">14.6%</text>
                 <text class="ring-label" x="60" y="73" text-anchor="middle">
                   passed
                 </text>
@@ -7068,14 +7069,14 @@
                 <li>
                   <i class="swatch pass" aria-hidden="true"></i>Passed<strong
                     ><a href="/coverage/postgresql?state=pass#postgresql-features"
-                      >28</a
+                      >30</a
                     ></strong
                   >
                 </li>
                 <li>
                   <i class="swatch fail" aria-hidden="true"></i>Failing<strong
                     ><a href="/coverage/postgresql?state=fail#postgresql-features"
-                      >177</a
+                      >175</a
                     ></strong
                   >
                 </li>
@@ -7274,6 +7275,92 @@
                   title="Runnable examples in six languages"
                   aria-label="DuckDB examples in six languages"
                   >Examples</a
+                >
+              </div>
+            </article>
+            <article
+              id="database-calls-card"
+              class="standard-card catalog-card"
+              data-category="Databases"
+              data-tags="C client tests"
+              data-search="database-calls database client calls databases c functions exercised on zx c client tests"
+            >
+              <div class="card-heading">
+                <h3 id="database-calls-card-title">Database client calls</h3>
+                <a
+                  class="card-tag"
+                  href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/databases"
+                  title="reference: C client tests · Database client calls"
+                  aria-label="reference: C client tests · Database client calls"
+                  ><span class="tag-prefix">reference:</span> C client tests<span
+                    class="tag-arrow"
+                    aria-hidden="true"
+                    >↗</span
+                  ></a
+                >
+              </div>
+              <svg
+                class="coverage-ring"
+                viewBox="0 0 120 120"
+                role="img"
+                aria-labelledby="database-calls-diagram-title"
+              >
+                <title id="database-calls-diagram-title">
+                  Database client calls · 257 passed, 0 failing, 842 untested
+                </title>
+                <circle class="ring-track" cx="60" cy="60" r="44" />
+                <circle
+                  class="ring-pass"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="64.64992 276.46015"
+                  transform="rotate(-90 60 60)"
+                />
+                <circle
+                  class="ring-fail"
+                  cx="60"
+                  cy="60"
+                  r="44"
+                  stroke-dasharray="0.00000 276.46015"
+                  stroke-dashoffset="-64.64992"
+                  transform="rotate(-90 60 60)"
+                />
+                <text class="ring-value" x="60" y="58" text-anchor="middle">23.4%</text>
+                <text class="ring-label" x="60" y="73" text-anchor="middle">
+                  passed
+                </text>
+              </svg>
+              <ul class="chart-key" aria-label="Database client calls">
+                <li>
+                  <i class="swatch pass" aria-hidden="true"></i>Passed<strong
+                    ><a
+                      href="/coverage/database-calls?state=pass#database-calls-features"
+                      >257</a
+                    ></strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch fail" aria-hidden="true"></i>Failing<strong
+                    >0</strong
+                  >
+                </li>
+                <li>
+                  <i class="swatch untested" aria-hidden="true"></i>Untested<strong
+                    ><a
+                      href="/coverage/database-calls?state=untested#database-calls-features"
+                      >842</a
+                    ></strong
+                  >
+                </li>
+              </ul>
+              <div class="card-actions">
+                <small>C functions exercised on ZX</small
+                ><a
+                  class="card-link"
+                  href="/coverage/database-calls"
+                  aria-label="Database client calls details"
+                  >Details</a
                 >
               </div>
             </article>

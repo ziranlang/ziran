@@ -45,8 +45,10 @@ try {
     }
   };
   await page.goto("http://127.0.0.1/index.html");
+  // The program also learns whether its window has focus or fills the screen.
+  const extent = ({ width, height }) => ({ width, height });
   const [size, noBounds, noFocus] = await report("start", 1);
-  assert.deepEqual(size, { width: 500, height: 400 });
+  assert.deepEqual(extent(size), { width: 500, height: 400 });
   assert.match(noBounds, /bounds host is unavailable/);
   assert.match(noFocus, /focus host is unavailable/);
 
@@ -68,7 +70,7 @@ try {
   // has the place and size.
   const place = ({ x, y, width, height }) => ({ x, y, width, height });
   const [opened, first, missing] = await ask(1);
-  assert.deepEqual(opened, { width: 500, height: 400 });
+  assert.deepEqual(extent(opened), { width: 500, height: 400 });
   assert.deepEqual(place(first), await measured());
   assert.equal(missing, null);
 
@@ -85,7 +87,7 @@ try {
   await page.setViewportSize({ width: 380, height: 300 });
   await page.waitForFunction(() => window.resized);
   const [resized, narrow] = await ask(2);
-  assert.deepEqual(resized, { width: 380, height: 300 });
+  assert.deepEqual(extent(resized), { width: 380, height: 300 });
   assert.deepEqual(place(narrow), await measured());
 
   await page.mouse.move(200, 250);

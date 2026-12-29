@@ -193,7 +193,8 @@ try {
   await settle();
   assert.match(await page.locator("body").innerText(), /Last picture blue/);
 
-  // A picture nobody shows any more is dropped, also when it arrives late.
+  // Both pictures fit in the 48 MiB kept for pictures out of view, so showing one
+  // again decodes nothing. tests/gpu_scene_test.c drops those beyond that size.
   const size = () => page.evaluate(() => window.programMemory.buffer.byteLength);
   const frame = () => page.evaluate(() => new Promise(requestAnimationFrame));
   const press = async (id) => {
@@ -203,11 +204,8 @@ try {
   };
   const swaps = async (count) => {
     for (let i = 0; i < count; i++) {
-      await page.evaluate(() => (window.holding = true));
       await press("swap");
       await press("swap");
-      await page.evaluate(() => window.releasePictures());
-      // Enough new scenes to push the unused picture out of the cache.
       for (let j = 0; j < 18; j++) {
         await press("move");
       }
@@ -218,14 +216,14 @@ try {
   const decoded = await page.evaluate(() => window.decoded);
   await swaps(8);
   const again = (await page.evaluate(() => window.decoded)) - decoded;
-  // A leak of eight pictures would be 128 MiB.
-  assert(again >= 8, `only ${again} pictures were decoded again`);
+  assert.equal(again, 0, "pictures decoded again");
+  // A leak of one picture in each round would be 78 MiB.
   assert((await size()) - first < 32 << 20, `${first} bytes became ${await size()}`);
   await settle();
   near((await pixels([right]))[0], blue, "after many changes");
   assert.deepEqual(failures, []);
   console.log(
-    `PASS view-three: ${again} pictures decoded again, memory ${first >> 20} MiB, then ${(await size()) >> 20}`
+    `PASS view-three: pictures kept, memory ${first >> 20} MiB, then ${(await size()) >> 20}`
   );
 } finally {
   await browser.close();

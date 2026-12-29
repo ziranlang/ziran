@@ -28,6 +28,7 @@ const timers = ["setTimeout", "setInterval", "requestAnimationFrame", "queueMicr
 interface WebBindings extends ZxBindings {
   operations: Set<number>;
   builtins: Set<number>;
+  bytes: boolean;
   memory: Set<number>;
 }
 
@@ -42,19 +43,32 @@ function asksForPage(program: ZxProgram, load: number[], next?: number[]) {
   );
 }
 
+// The calls of C to a terminal or the scheduler send byte strings to natives that no
+// page has, so such a function ends without them in every runner.
+const absent = ["host.terminal", "host.scheduler"];
+
+function makesBytes(program: ZxProgram, code: ZxProgram["functions"][number]["code"]) {
+  return (
+    code.some(([op, , id]) => op === OP.TYPED_MEMORY && id === Memory.Bytes) &&
+    !code.some(([op, , id]) => op === OP.NATIVE && absent.includes(program.strings[id]))
+  );
+}
+
 export function webBindings(program?: ZxProgram): WebBindings {
   const bindings: WebBindings = {
     natives: new Set(),
     services: new Set(),
     operations: new Set(),
     builtins: new Set(),
-    memory: new Set()
+    memory: new Set(),
+    bytes: false
   };
   // A predecoded program can also be passed directly to buildWeb.
   if (!program) {
     return bindings;
   }
   for (const fn of program.functions) {
+    bindings.bytes ||= makesBytes(program, fn.code);
     for (const [at, instruction] of fn.code.entries()) {
       bindings.operations.add(instruction[0]);
       if (
@@ -111,9 +125,19 @@ export function useCExecutor(
   return (
     linked ||
     !usesPage(bindings) ||
-    [...bindings.builtins].some((id) => !browserBuiltin(id)) ||
-    bindings.memory.has(Memory.Bytes) ||
+    [...bindings.builtins].some((id) => needsEngine(bindings, id)) ||
+    bindings.bytes ||
     engine.some((name) => bindings.natives.has(name))
+  );
+}
+
+// Resuming and yielding only happen in a program that starts fibers. A runtime keeps
+// that code linked when nothing starts one, and it is then never reached.
+function needsEngine(bindings: WebBindings, id: number) {
+  const { FIBER_NEW, FIBER_RESUME, FIBER_YIELD } = VALUE_BUILTIN;
+  return (
+    !browserBuiltin(id) &&
+    ((id !== FIBER_RESUME && id !== FIBER_YIELD) || bindings.builtins.has(FIBER_NEW))
   );
 }
 
@@ -136,9 +160,9 @@ export function requireDocument(program: ZxProgram, bindings: WebBindings) {
     return;
   }
   const missing = Object.entries(VALUE_BUILTIN)
-    .filter(([, id]) => bindings.builtins.has(id) && !browserBuiltin(id))
+    .filter(([, id]) => bindings.builtins.has(id) && needsEngine(bindings, id))
     .map(([name]) => name);
-  if (bindings.memory.has(Memory.Bytes)) {
+  if (bindings.bytes) {
     missing.push("BYTES");
   }
   if (missing.length) {

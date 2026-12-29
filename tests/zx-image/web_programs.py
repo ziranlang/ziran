@@ -162,6 +162,8 @@ def byte_string_sources():
     found = {}
     for folder in ("zx-runtime/src/zx", "modules", "src/platform"):
         for path in sorted((ROOT / folder).rglob("*.[ch]")):
+            if "tests" in path.relative_to(ROOT / folder).parts:
+                continue
             count = len(created.findall(path.read_text(errors="replace")))
             if count:
                 name = path.relative_to(ROOT).as_posix()
@@ -173,10 +175,15 @@ def byte_string_sources():
     # start from) and BYTES_OF. typed.h: ZX_MEMORY_BYTES. clib.c: the host
     # functions behind Lua's io, os and package. native.h: text for LOVE. dense.h:
     # texts of Lua, which has the C executor. time: names of zones and errors, and
-    # zone files. The bridge gives a page those as ordinary texts.
+    # zone files. opus: encoded packets. window.c: the pixels of a frame, for windows,
+    # which run in the engine. namespace, process and sqlite: contents of files, pipes
+    # and databases. The bridge gives a page those as ordinary texts.
     known = {"zx-runtime/src/zx/value.c": 5, "zx-runtime/src/zx/typed.h": 1,
              "modules/host/clib.c": 1, "modules/lua/native.h": 1, "modules/lua/dense.h": 1,
-             "modules/time/clock-host.c": 1, "modules/time/zone-file.h": 1}
+             "modules/time/clock-host.c": 1, "modules/time/zone-file.h": 1,
+             "modules/audio/opus-provider.h": 1, "modules/host/window.c": 2,
+             "modules/namespace/filesystem-host.h": 1, "modules/process/file-host.h": 1,
+             "modules/process/spawn-pipe.h": 1, "modules/sqlite/statement_provider.h": 1}
     return "" if found == known else f"byte strings are created in {found}, expected {known}"
 
 

@@ -1026,6 +1026,27 @@ class CoverageEvidenceTest(unittest.TestCase):
                 site.validated_capture(suite)
             measurement['artifacts'][key] = value
 
+    def test_script_archive_proves_dom_rebuild_dependency(self):
+        compiler = 'a2946dcb99f72e5ffcc7777a3418db19f475f08a'
+        def snapshot(commit, revision):
+            make = (site.git('show', commit + ':Makefile') + '\n').encode()
+            path = 'frontends/typescript/dom.inc'
+            dom = (site.git('-C', 'src/compiler', 'show', revision + ':' + path) + '\n').encode()
+            return dict(commit=commit, inputs=[dict(path='Makefile', tracked=True, modified=False,
+                                                   sha256=hashlib.sha256(make).hexdigest()),
+                                               dict(path='src/compiler/' + path, sha256=hashlib.sha256(dom).hexdigest())])
+        baseline = snapshot('60df519847cae3a3ca702abbe497b7334dbc965c', compiler)
+        sdk = '3d57224e5935fe3e0a7ab636222d4d1a85c2116d'
+        current = snapshot(sdk, site.git('rev-parse', sdk + ':src/compiler'))
+        self.assertFalse(evidence.archived_script_makefile(baseline, current, {}))
+        pins = {'compiler': compiler}
+        self.assertTrue(evidence.archived_script_makefile(baseline, current, pins))
+        for snap in (baseline, current):
+            for item in snap['inputs']:
+                old, item['sha256'] = item['sha256'], '0' * 64
+                self.assertFalse(evidence.archived_script_makefile(baseline, current, pins))
+                item['sha256'] = old
+
     def test_script_archive_requires_complete_trees_for_added_headers(self):
         old = 'a2946dcb99f72e5ffcc7777a3418db19f475f08a'
         sdk = '3d57224e5935fe3e0a7ab636222d4d1a85c2116d'

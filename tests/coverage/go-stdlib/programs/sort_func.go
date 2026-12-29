@@ -15,7 +15,62 @@ func (r ranks) Swap(i, j int) {
 	r.Values[j] = v
 }
 
+// Only the odd positions belong to the view. The keys never move, and the
+// order of the row IDs distinguishes equal keys after a stable sort.
+type rowView struct {
+	Keys  []int
+	Slots []int
+	// Size, Len calls and Swap calls are shared with the caller and Reverse.
+	Stats []int
+}
+
+func (v rowView) Len() int {
+	v.Stats[1]++
+	return v.Stats[0]
+}
+func (v rowView) Less(i, j int) bool {
+	return v.Keys[v.Slots[2*i+1]] < v.Keys[v.Slots[2*j+1]]
+}
+func (v rowView) Swap(i, j int) {
+	v.Stats[2]++
+	a, b := 2*i+1, 2*j+1
+	v.Slots[a], v.Slots[b] = v.Slots[b], v.Slots[a]
+}
+
+func (v rowView) report(ordered bool) {
+	fmt.Println(ordered, v.Stats[1], v.Stats[2] > 0)
+	for _, slot := range v.Slots {
+		fmt.Println(slot)
+	}
+}
+
+func checkView() {
+	v := rowView{
+		Stats: make([]int, 3),
+		Keys:  []int{2, 1, 2, 0, 1, 0},
+		Slots: []int{-1, 4, -2, 2, -3, 5, -4, 1, -5, 0, -6, 3, -7},
+	}
+	reverse := sort.Reverse(v)
+	sort.Stable(reverse)
+	v.Stats[0] = 1
+	sort.Sort(v)
+	fmt.Println(v.Stats[1], v.Stats[2])
+	// Change the logical length after wrapping, without changing the backing array.
+	v.Stats[0] = 2
+	sort.Sort(reverse)
+	fmt.Println(v.Stats[1], v.Stats[2], v.Slots[1], v.Slots[3])
+	v.Stats[0] = 6
+	fmt.Println(sort.IsSorted(v))
+	v.Stats[2] = 0
+	sort.Stable(v)
+	v.report(sort.IsSorted(v))
+	v.Stats[2] = 0
+	sort.Stable(reverse)
+	v.report(sort.IsSorted(reverse))
+}
+
 func main() {
+	checkView()
 	r := ranks{Values: []int{23, 11, 13, 42, 21}}
 	fmt.Println(sort.IsSorted(r))
 	sort.Stable(r)

@@ -295,6 +295,7 @@ def native(cache, plan):
             run([argv[0], *unit_flags, "-E", "-CC", "-MD", "-MF", depfile, "-MT", "unit",
                  source, "-o", preprocessed], check=True, env=env)
             dependencies = read_dependencies(depfile)
+            depfile.unlink()
             digest = hashlib.sha256(config.result())
             digest.update(json.dumps(unit_flags).encode())
             with preprocessed.open("rb") as file:
@@ -314,6 +315,8 @@ def native(cache, plan):
                     stamp.write_text(checksum(staged))
                     os.replace(staged, obj)
                     os.replace(stamp, receipt)
+            # Keep scratch proportional to active workers, even on cache hits.
+            preprocessed.unlink()
             return position, str(obj), valid, dependencies
 
         workers = worker_limit()

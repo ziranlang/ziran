@@ -129,10 +129,21 @@ def main():
             prelude = work / 'services.h'
             output = work / 'scoped-program'
             args = ['cc', '-O2', '-include', str(prelude), str(source), str(helper), '-o', str(output)]
+            # With one worker, no earlier unit's scratch files should survive
+            # until the next preprocessing pass or the final link.
+            run = cache_helper.run
+
+            def check_scratch(command, **kwargs):
+                if '-E' in command or str(output) in command:
+                    scratch = Path(kwargs['env']['TMPDIR'])
+                    assert not list(scratch.glob('*.[id]'))
+                return run(command, **kwargs)
+
             for extra, expected in [('2', 'reused=0'), ('2', 'reused=2'), ('4', 'reused=1')]:
                 prelude.write_text('#define EXTRA ' + extra + '\n')
                 stream = io.StringIO()
-                with redirect_stderr(stream):
+                with redirect_stderr(stream), patch.dict(os.environ, ZIRAN_BUILD_JOBS='1'), \
+                        patch.object(cache_helper, 'run', check_scratch):
                     cache_helper.native(cache, [args, str(prelude), [str(source)]])
                 assert expected in stream.getvalue(), stream.getvalue()
                 assert subprocess.run([output]).returncode == 5 + int(extra)

@@ -149,8 +149,11 @@
         <a href="/coverage/typescript">TypeScript</a>
         <a href="/coverage/python">Python</a>
         <a href="/coverage/java">Java</a>
+        <a href="/coverage/go">Go</a>
+        <a href="/coverage/go-stdlib">Go standard library</a>
         <a href="/coverage/kotlin">Kotlin</a>
         <a href="/coverage/lua">Lua</a>
+        <a href="/coverage/pascalscript">Pascal Script</a>
         <a href="/coverage/argparse">argparse</a>
         <a href="/coverage/android">Android</a>
         <a href="/coverage/linux">Linux</a>
@@ -163,8 +166,8 @@
           <div>
             <h1 id="compression-title">DEFLATE, zlib, gzip and LZ4</h1>
             <p>
-              <strong>Stale run · source inputs changed</strong> · 2026-12-26 ·
-              <code>ef05f3759fa5</code><br />Compiler hash unavailable · Runner hash
+              <strong>Saved run · current inputs unverified</strong> · 2026-12-29 ·
+              <code>fb7a78b467a5</code><br />Compiler hash unavailable · Runner hash
               unavailable
             </p>
             <p>
@@ -172,7 +175,7 @@
               <a href="/coverage/method">How to read the evidence</a>
             </p>
             <p>
-              <strong>138 / 138 inventory features passed.</strong> 0 failing · 0
+              <strong>140 / 140 inventory features passed.</strong> 0 failing · 0
               untested.
             </p>
 
@@ -191,29 +194,29 @@
                 selected requirements. ZIP archives, LZ4 frames and other platforms are
                 outside this score.
               </p>
-              <p>138 / 138 cases passed, 0 failed.</p>
+              <p>140 / 140 cases passed, 0 failed.</p>
               <p>
                 Native C99 zip with Python zlib 1.3.1 and liblz4 1.10.0. Default encoder
-                setting and levels 0–9. 2,315 codec calls across 138 grouped checks.
+                setting and levels 0–9. 2,327 codec calls across 140 grouped checks.
               </p>
               <p class="digest">
                 Frozen zip SHA-256
                 <code
-                  >6d35a3cd56f40dcc27b25b2366491bcb92c882cf4d0903557fbdfe59629d97e5</code
+                  >479d6e1ca55fef9b43b9dda3714622b21b36d38582eface6aa54174c2ad1f457</code
                 >
               </p>
 
               <p class="depth-links">
                 <a href="/coverage/compression?depth=single#compression-features"
-                  >138 with one registered case</a
+                  >140 with one registered case</a
                 >
               </p>
               <p>Targets · c99/native</p>
               <p>Changes · No previous comparable run</p>
 
               <p class="measurement">
-                <time datetime="2026-12-26T03:04:39.683366Z"
-                  >2026-12-26 03:04:39.683366 UTC</time
+                <time datetime="2026-12-29T06:52:23.483742Z"
+                  >2026-12-29 06:52:23.483742 UTC</time
                 >
                 ·
                 <a
@@ -250,7 +253,7 @@
               aria-labelledby="compression-diagram-title"
             >
               <title id="compression-diagram-title">
-                Inventory · 138 passed, 0 failing, 0 untested
+                Inventory · 140 passed, 0 failing, 0 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -277,7 +280,7 @@
               <li>
                 <i class="swatch pass" aria-hidden="true"></i>Passed<strong
                   ><a href="/coverage/compression?state=pass#compression-features"
-                    >138</a
+                    >140</a
                   ></strong
                 >
               </li>
@@ -311,13 +314,13 @@
                 <td data-label="Total">
                   <a
                     href="/coverage/compression?state=all&amp;category=DEFLATE#compression-features"
-                    >37</a
+                    >39</a
                   >
                 </td>
                 <td data-label="Passing">
                   <a
                     href="/coverage/compression?state=pass&amp;category=DEFLATE#compression-features"
-                    >37</a
+                    >39</a
                   >
                 </td>
                 <td data-label="Failing">0</td>
@@ -393,7 +396,7 @@
                 <td>
                   <a
                     href="/coverage/compression?outcome=c99%2Fnative%3Apass#compression-features"
-                    >138</a
+                    >140</a
                   >
                 </td>
                 <td>0</td>
@@ -413,7 +416,7 @@
           class="feature-explorer"
           data-suite="compression"
         >
-          <summary>Explore all 138 Compression inventory features</summary>
+          <summary>Explore all 140 Compression inventory features</summary>
           <div class="toolbar">
             <label
               >Find a feature<input
@@ -441,7 +444,7 @@
             <label
               >Case coverage<select id="compression-depth">
                 <option value="all">All cases</option>
-                <option value="single">With one registered case (138)</option>
+                <option value="single">With one registered case (140)</option>
               </select></label
             >
             <label
@@ -484,7 +487,7 @@
                 >Selected fixture inventory (canonical JSON digest)</a
               ><code class="digest"
                 >SHA-256
-                ddd2f92fbdd551fd553bbc6fb5e948355d3ffac2e99566719dbd5c2007fbbc35</code
+                cef9af87e0a4e0684b27edd9e70ce470b87daa2cdd2122bd3ac09609a9ba045f</code
               >
             </li>
             <li>
@@ -521,7 +524,7 @@
         </details>
 
         <p class="muted">
-          Measured checkout base <code>ef05f3759fa5a1afc1737a13ee7038f254daaf7d</code>.
+          Measured checkout base <code>fb7a78b467a5599f96601ed2f632d9dacb81749d</code>.
           Local source changes, where present, are identified by exact input hashes
           below. This is a saved local measurement, not a CI result.
         </p>
@@ -530,83 +533,83 @@
           <ul class="evidence">
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/archive.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/archive.h"
                 >modules/zip/archive.h</a
               ><code class="digest"
                 >SHA-256
-                df73acb1c3ba69c6218137f7970418f143319801cfb5c7432188d40fedd623cd</code
+                3e2ad25a5159dbff13574fc86decb94f6b49446cc409511ad22072bdc5c2b899</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/codecs.c"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/codecs.c"
                 >modules/zip/codecs.c</a
               ><code class="digest"
                 >SHA-256
-                500254749908cb41c807bcb204e8fa90562029cd684b6318fb6685a351e578ef</code
+                72ecdd6cf23c1c21c8a8fb2a8db8cc54d32a770936694f2d7a0a578669affe06</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/codecs.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/codecs.h"
                 >modules/zip/codecs.h</a
               ><code class="digest"
                 >SHA-256
-                85c4b4169533a4ec5650f8e08a86dff7da0a49841b64d4ada6b49531b797b459</code
+                887c83a42784fa71d1570daada61c0b9d9c40d198199130b54b7040cfa6d1ae6</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/deflate.c"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/deflate.c"
                 >modules/zip/deflate.c</a
               ><code class="digest"
                 >SHA-256
-                255654f4f6bcf8233297f60b844184b3cbdacece5ebc811264b9afa895fe3629</code
+                6d3f178805892d3df1685439600ae3b4d6dab0a68bdf193d7d584a9957ae1dea</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/deflate.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/deflate.h"
                 >modules/zip/deflate.h</a
               ><code class="digest"
                 >SHA-256
-                75d45cd84932d7ac232b7881e2cbfcb494ae5d0a71499caeb056aaac65c64fd5</code
+                3e4a851bdfd7d4698a1f1216939f77bef531b87274961f222f9b64e81a2f4bde</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/ef05f3759fa5a1afc1737a13ee7038f254daaf7d/tests/coverage/compression/inventory.json"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/fb7a78b467a5599f96601ed2f632d9dacb81749d/tests/coverage/compression/inventory.json"
                 >tests/coverage/compression/inventory.json</a
               ><code class="digest"
                 >SHA-256
-                178c9a53bc30af14cca4e1826883f8e465e691b5f62991445831b5c845cb11c4</code
+                e27b595a948c2d848687ba06145eacfb278a1cbbdf7029d7fd644d6741a7303a</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/ef05f3759fa5a1afc1737a13ee7038f254daaf7d/tests/coverage/standards/compression.py"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/fb7a78b467a5599f96601ed2f632d9dacb81749d/tests/coverage/standards/compression.py"
                 >tests/coverage/standards/compression.py</a
               ><code class="digest"
                 >SHA-256
-                49f84d629b2fb189b1e4190f6ab11798d8e25d48b18e7bc3a4919d293021a5c7</code
+                8d32135e0c6fff2e5b21867ed6ddd3ee2606f03b7fbd963535c8c02767f4bf1f</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/ef05f3759fa5a1afc1737a13ee7038f254daaf7d/tests/coverage/standards/formats.py"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/fb7a78b467a5599f96601ed2f632d9dacb81749d/tests/coverage/standards/formats.py"
                 >tests/coverage/standards/formats.py</a
               ><code class="digest"
                 >SHA-256
-                76582f31a55903397b0f55a5b0cc2be5f568d7b07ac0014d8a5671e4dc1eba83</code
+                2b295cbe7da3d03cfbcc1ef36897fd25a5a35842750797aaec94e6a38868d745</code
               >
             </li>
             <li>
               <a
-                href="https://git.waozi.xyz/ziran/ziran/src/commit/ef05f3759fa5a1afc1737a13ee7038f254daaf7d/tests/coverage/standards/refresh_formats.py"
+                href="https://git.waozi.xyz/ziran/ziran/src/commit/fb7a78b467a5599f96601ed2f632d9dacb81749d/tests/coverage/standards/refresh_formats.py"
                 >tests/coverage/standards/refresh_formats.py</a
               ><code class="digest"
                 >SHA-256
-                7cc150cd0ea400c0e46d7449a6dfac59a468f93ff2ab7f360b2abeede83642a0</code
+                743885244ddf03c47936055387a428a9a77f9b9dfcac0f12cb7676a24ff03466</code
               >
             </li>
           </ul>
@@ -628,7 +631,7 @@
               "version": "RFC 1951, 1950, 1952 and LZ4 block v1.10.0",
               "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/compression.py",
               "definitions": "https://www.rfc-editor.org/rfc/rfc1951.txt",
-              "sha256": "ddd2f92fbdd551fd553bbc6fb5e948355d3ffac2e99566719dbd5c2007fbbc35",
+              "sha256": "cef9af87e0a4e0684b27edd9e70ce470b87daa2cdd2122bd3ac09609a9ba045f",
               "license": "See referenced specification and repository licenses"
             },
             {
@@ -663,9 +666,9 @@
           "excluded": [],
           "categories": {
             "DEFLATE": {
-              "total": 37,
-              "tested": 37,
-              "passing": 37,
+              "total": 39,
+              "tested": 39,
+              "passing": 39,
               "failing": 0,
               "untested": 0,
               "tested_percent": 100.0
@@ -696,18 +699,18 @@
             }
           },
           "summary": {
-            "features": 138,
-            "tested_features": 138,
+            "features": 140,
+            "tested_features": 140,
             "untested_features": 0,
             "tested_feature_percent": 100.0,
-            "cases": 138,
-            "passed": 138,
+            "cases": 140,
+            "passed": 140,
             "failed": 0,
             "case_pass_percent": 100.0,
             "inventory_complete": true,
             "backends": {
               "c99/native": {
-                "passed": 138,
+                "passed": 140,
                 "failed": 0
               }
             },
@@ -715,82 +718,82 @@
           },
           "shards": {
             "features": [
-              "/assets/coverage/compression/features-0.json?v=747a491cdfcd4023"
+              "/assets/coverage/compression/features-0.json?v=1cec5c1ac8a95719"
             ],
             "results": [
-              "/assets/coverage/compression/results-0.json?v=dd7aaa9410045161"
+              "/assets/coverage/compression/results-0.json?v=3c49b364618fb6c0"
             ]
           }
         },
         "measurements": {
           "compression": {
-            "commit": "ef05f3759fa5a1afc1737a13ee7038f254daaf7d",
+            "commit": "fb7a78b467a5599f96601ed2f632d9dacb81749d",
             "inputs": [
               {
                 "path": "modules/zip/archive.h",
-                "sha256": "df73acb1c3ba69c6218137f7970418f143319801cfb5c7432188d40fedd623cd",
+                "sha256": "3e2ad25a5159dbff13574fc86decb94f6b49446cc409511ad22072bdc5c2b899",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/archive.h"
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/archive.h"
               },
               {
                 "path": "modules/zip/codecs.c",
-                "sha256": "500254749908cb41c807bcb204e8fa90562029cd684b6318fb6685a351e578ef",
+                "sha256": "72ecdd6cf23c1c21c8a8fb2a8db8cc54d32a770936694f2d7a0a578669affe06",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/codecs.c"
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/codecs.c"
               },
               {
                 "path": "modules/zip/codecs.h",
-                "sha256": "85c4b4169533a4ec5650f8e08a86dff7da0a49841b64d4ada6b49531b797b459",
+                "sha256": "887c83a42784fa71d1570daada61c0b9d9c40d198199130b54b7040cfa6d1ae6",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/codecs.h"
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/codecs.h"
               },
               {
                 "path": "modules/zip/deflate.c",
-                "sha256": "255654f4f6bcf8233297f60b844184b3cbdacece5ebc811264b9afa895fe3629",
+                "sha256": "6d3f178805892d3df1685439600ae3b4d6dab0a68bdf193d7d584a9957ae1dea",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/deflate.c"
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/deflate.c"
               },
               {
                 "path": "modules/zip/deflate.h",
-                "sha256": "75d45cd84932d7ac232b7881e2cbfcb494ae5d0a71499caeb056aaac65c64fd5",
+                "sha256": "3e4a851bdfd7d4698a1f1216939f77bef531b87274961f222f9b64e81a2f4bde",
                 "modified": false,
                 "tracked": true,
-                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/8ea6784d7bca6f939f112de76556c5bfb371bb23/deflate.h"
+                "source_url": "https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/deflate.h"
               },
               {
                 "path": "tests/coverage/compression/inventory.json",
-                "sha256": "178c9a53bc30af14cca4e1826883f8e465e691b5f62991445831b5c845cb11c4",
+                "sha256": "e27b595a948c2d848687ba06145eacfb278a1cbbdf7029d7fd644d6741a7303a",
                 "modified": false,
                 "tracked": true
               },
               {
                 "path": "tests/coverage/standards/compression.py",
-                "sha256": "49f84d629b2fb189b1e4190f6ab11798d8e25d48b18e7bc3a4919d293021a5c7",
+                "sha256": "8d32135e0c6fff2e5b21867ed6ddd3ee2606f03b7fbd963535c8c02767f4bf1f",
                 "modified": false,
                 "tracked": true
               },
               {
                 "path": "tests/coverage/standards/formats.py",
-                "sha256": "76582f31a55903397b0f55a5b0cc2be5f568d7b07ac0014d8a5671e4dc1eba83",
+                "sha256": "2b295cbe7da3d03cfbcc1ef36897fd25a5a35842750797aaec94e6a38868d745",
                 "modified": false,
                 "tracked": true
               },
               {
                 "path": "tests/coverage/standards/refresh_formats.py",
-                "sha256": "7cc150cd0ea400c0e46d7449a6dfac59a468f93ff2ab7f360b2abeede83642a0",
+                "sha256": "743885244ddf03c47936055387a428a9a77f9b9dfcac0f12cb7676a24ff03466",
                 "modified": false,
                 "tracked": true
               }
             ],
-            "generated_at": "2026-12-26T03:04:39.683366Z",
+            "generated_at": "2026-12-29T06:52:23.483742Z",
             "artifacts": {
-              "zip": "6d35a3cd56f40dcc27b25b2366491bcb92c882cf4d0903557fbdfe59629d97e5"
+              "zip": "479d6e1ca55fef9b43b9dda3714622b21b36d38582eface6aa54174c2ad1f457"
             },
-            "execution": "Native C99 zip with Python zlib 1.3.1 and liblz4 1.10.0. Default encoder setting and levels 0–9. 2,315 codec calls across 138 grouped checks."
+            "execution": "Native C99 zip with Python zlib 1.3.1 and liblz4 1.10.0. Default encoder setting and levels 0–9. 2,327 codec calls across 140 grouped checks."
           }
         },
         "groups": {
@@ -804,7 +807,8 @@
               75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92,
               93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108,
               109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123,
-              124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137
+              124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138,
+              139
             ]
           }
         }

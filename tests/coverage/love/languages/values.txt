@@ -1,6 +1,7 @@
 window 300 200 true 50
 items true
 info file 1
+data clone true
 canvas 4
 color 1 0.5 0 1
 mesh 3

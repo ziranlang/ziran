@@ -1,5 +1,7 @@
 /* Lists and records go to LÖVE as they are; tables come back as ordinary values. */
 import {
+  data,
+  type Data,
   event,
   filesystem,
   graphics,
@@ -35,6 +37,12 @@ function values() {
   show("info", () => {
     const info = filesystem.getInfo("note.txt");
     return [info?.type, info?.size];
+  });
+  show("data", () => {
+    const original: Data = data.newByteData("clone");
+    const copy = original.clone();
+    original.release();
+    return [copy.getString(), copy.getFFIPointer() === undefined];
   });
   show("canvas", () => [graphics.newCanvas(8, 4, { msaa: 0 }).getHeight()]);
   show("color", () => {

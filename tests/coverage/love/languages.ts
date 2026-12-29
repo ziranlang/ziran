@@ -24,11 +24,6 @@ const games: Record<string, string> = {
 /* One of each kind of frontend also plays in a browser, where no other part of the
  * program asks for the waiting that LÖVE's files, dialogs and sleep need. */
 const browsed = ["Lua", "TypeScript", "C"];
-/* Declared differently on purpose, with the reason. */
-const known: Record<string, string> = {
-  "Data:clone": "the TypeScript checker rejects a narrower clone in ImageData",
-  "Data:getFFIPointer": "a LuaJIT FFI pointer"
-};
 
 interface Feature {
   id: string;
@@ -73,9 +68,6 @@ export function missing(file = path.join(root, "modules/love/love.ts")) {
     / (functions|methods)$|^callbacks$/.test(category)
   );
   const absent = checked.filter(({ id, category }) => {
-    if (id in known) {
-      return false;
-    }
     if (category === "callbacks") {
       return !callbacks.has(id.slice("love.".length));
     }
@@ -191,7 +183,7 @@ export async function play() {
 /** Prints both results. False when an API is missing or a game fails. */
 export async function languages() {
   const { checked, absent } = missing();
-  const declared = checked - absent.length - Object.keys(known).length;
+  const declared = checked - absent.length;
   const played = await play();
   for (const [language, game] of Object.entries(games)) {
     const api =
@@ -207,9 +199,6 @@ export async function languages() {
   }
   for (const id of absent) {
     console.log(`missing outside Lua: ${id}`);
-  }
-  for (const [id, reason] of Object.entries(known)) {
-    console.log(`not declared: ${id} (${reason})`);
   }
   return !absent.length && Object.values(played).every((result) => result === "pass");
 }

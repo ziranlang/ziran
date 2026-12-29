@@ -443,6 +443,29 @@ class CoverageEvidenceTest(unittest.TestCase):
             with self.subTest(case=bad['id']), self.assertRaisesRegex(ValueError, 'conformance'):
                 evidence.validate_ts_conformance(bad)
 
+    def test_typescript_project_diagnostics(self):
+        def project(expected, observed, reference, status):
+            return dict(id='conformance/project.ts', feature='tests/cases/conformance/project.ts',
+                        expected=expected, observed=observed, status=status,
+                        backends={'reference': reference, 'ziran': reference if status == 'pass' else 'fail'})
+
+        accept = 'lib/a.mts: accept, b.cts: accept'
+        reject = 'lib/a.mts: accept, b.cts: TS2307'
+        imported = 'lib/a.mts: accept, b.cts: lib/a.mts TS2307'
+        evidence.validate_ts_conformance(project(accept, accept, 'pass', 'pass'))
+        evidence.validate_ts_conformance(project(reject, reject, 'reject', 'pass'))
+        evidence.validate_ts_conformance(project(reject, imported, 'reject', 'fail'))
+        for bad in [project(reject, imported, 'reject', 'pass'),
+                    project(reject, reject, 'pass', 'pass'),
+                    project(accept, 'b.cts: accept, lib/a.mts: accept', 'pass', 'fail'),
+                    project(reject, 'lib/a.mts: accept', 'reject', 'fail')]:
+            with self.subTest(row=bad), self.assertRaisesRegex(ValueError, 'conformance'):
+                evidence.validate_ts_conformance(bad)
+        for bad in ['a.ts: accept, a.ts: accept', '../a.ts: accept, b.cts: accept',
+                    'a.ts: accept, b.cts: unclassified rejection', imported, 'a.ts: accept']:
+            with self.subTest(text=bad), self.assertRaisesRegex(ValueError, 'conformance'):
+                evidence.validate_ts_conformance(project(bad, bad, 'reject', 'pass'))
+
     def test_lua_references_and_totals(self):
         suite = site.read_snapshot('lua')['lua']
         self.assertIn('Lua 5.1 + LuaJIT 2.1.1737090214', site.catalog_suite_card('lua', suite))

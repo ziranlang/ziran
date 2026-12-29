@@ -104,8 +104,9 @@ export function media(p: Probes) {
     kind: "print(t.kind);",
     label: "print(t.label);",
     language: "print(t.language);",
-    mode: 'print(t.mode);t.mode="showing";print(t.mode);t.mode="disabled";print(t.cues);',
-    inBandMetadataTrackDispatchType: 'print(t.inBandMetadataTrackDispatchType==="");'
+    mode: `const cues=t.cues!;t.addCue(new VTTCue(0,2,'keep'));print(t.mode);t.mode="showing";print(t.mode);t.mode="disabled";print(t.cues,t.activeCues);t.mode="hidden";print(t.cues===cues,cues.length);`
+    // Chromium lacks inBandMetadataTrackDispatchType. Comparing undefined to
+    // an empty string would award a pass to a missing implementation.
   });
   const list = element + "const list=v.textTracks;";
   run(
@@ -139,7 +140,8 @@ export function media(p: Probes) {
   run(
     "VTTCue.getCueAsHTML",
     cue +
-      'c.text="<b>bold</b>";const f=c.getCueAsHTML();print(f.firstChild!.nodeName,f.textContent);'
+      `c.text='<v Adam><b>hi &amp; bye</b></v><i>there</i><img src=x>';
+       const f=c.getCueAsHTML();print(f.firstChild!.nodeName,f.firstChild!.firstChild!.nodeName,f.textContent,f.querySelector('img')===null);`
   );
   for (const [type, fields] of [
     [

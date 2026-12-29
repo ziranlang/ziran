@@ -1,12 +1,16 @@
 /* Text tracks are independent of playback codecs. A declarative track belongs
  * to its <track> element, while addTextTrack creates a script-owned track. */
+#include "dom_text_tracks.h"
+
 static ZxValue vtt_cue(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   if (count < 3 || args[0].type != ZX_NUMBER || args[1].type != ZX_NUMBER ||
       isnan(args[0].number) || isnan(args[1].number)) {
     dom_exception(r, "TypeError", "invalid cue times");
   }
   (void)fn;
-  ZxValue cue = target_object(r, "VTTCue");
+  ZxValue cue = webidl_target(r, HOST_VTT_CUE_KEY, "VTTCue", own_fields(r),
+                              class_prototype(r, class_fields(r), "VTTCue"));
+  put(r, cue, "vertical", zx_utf8(r, ""));
   put(r, cue, "startTime", args[0]);
   put(r, cue, "endTime", args[1]);
   put(r, cue, "text", zx_text(r, args[2]));
@@ -22,8 +26,12 @@ static ZxValue vtt_cue(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t cou
 }
 
 static void update_active_cues(ZxRuntime *r, ZxValue track, double time) {
-  ZxValue cues = field(r, track, "cues"), active = field(r, track, "activeCues");
+  ZxValue data = text_track_data(r, track);
+  ZxValue cues = field(r, data, "cues"), active = field(r, data, "activeCues");
   active.heap->length = 0;
+  if (zx_same_value(field(r, data, "mode"), zx_utf8(r, "disabled"))) {
+    return;
+  }
   for (size_t i = 0; i < cues.heap->length; i++) {
     ZxValue cue = cues.heap->items[i];
     if (field(r, cue, "startTime").number <= time &&
@@ -37,7 +45,9 @@ static ZxValue edit_cue(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t co
   if (!count || args[0].type != ZX_OBJECT) {
     dom_exception(r, "TypeError", "text track cue required");
   }
-  ZxValue track = fn.heap->items[0], cues = field(r, track, "cues"), cue = args[0];
+  ZxValue track = fn.heap->items[0], cues = field(r, text_track_data(r, track), "cues"),
+          cue = args[0];
+  (void)webidl_state(r, hidden_state(r, cue), HOST_VTT_CUE_KEY);
   ZxValue prev = field(r, cue, "track");
   Node *owner = unwrap(fn.heap->items[1]);
   if (element_in(owner, "track") && parent(owner)) {
@@ -83,13 +93,19 @@ static ZxValue edit_cue(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t co
 
 static ZxValue create_track(ZxRuntime *r, Node *node, ZxValue kind, ZxValue label,
                             ZxValue language, int scripted) {
-  ZxValue track = target_object(r, "TextTrack");
+  ZxValue data = own_fields(r);
+  ZxValue track = webidl_target(r, HOST_TEXT_TRACK_KEY, "TextTrack", data,
+                                class_prototype(r, class_fields(r), "TextTrack"));
+  put(r, data, "owner", node->self);
   put(r, track, "kind", kind);
   put(r, track, "label", label);
   put(r, track, "language", language);
-  put(r, track, "mode", zx_utf8(r, scripted ? "hidden" : "disabled"));
-  put(r, track, "cues", zx_array(r, NULL, 0));
-  put(r, track, "activeCues", zx_array(r, NULL, 0));
+  put(r, data, "mode", zx_utf8(r, scripted ? "hidden" : "disabled"));
+  ZxValue cues = zx_array(r, NULL, 0), active = zx_array(r, NULL, 0);
+  put(r, data, "cues", cues);
+  put(r, data, "activeCues", active);
+  put(r, data, "cueView", track_list_view(r, cues));
+  put(r, data, "activeView", track_list_view(r, active));
   const char *id = scripted ? NULL : attribute(node, "id");
   put(r, track, "id", zx_utf8(r, id ? id : ""));
   for (int i = 0; i < 2; i++) {
@@ -113,6 +129,8 @@ static ZxValue element_track(ZxRuntime *r, Node *node) {
         create_track(r, node, zx_utf8(r, kind), zx_utf8(r, label ? label : ""),
                      zx_utf8(r, lang ? lang : ""), 0);
   } else {
+    const char *id = attribute(node, "id");
+    put(r, node->media, "id", zx_utf8(r, id ? id : ""));
     put(r, node->media, "kind", zx_utf8(r, kind));
     put(r, node->media, "label", zx_utf8(r, label ? label : ""));
     put(r, node->media, "language", zx_utf8(r, lang ? lang : ""));
@@ -254,7 +272,12 @@ static ZxValue read_media(ZxRuntime *r, Node *node, const char *name) {
     return zx_number(node->media_time);
   }
   if (!strcmp(name, "textTracks")) {
-    return media_tracks(r, node);
+    ZxValue list = field(r, node->media, "trackList");
+    if (list.type == ZX_VOID) {
+      list = track_list_view(r, node->self);
+      put(r, node->media, "trackList", list);
+    }
+    return list;
   }
   if (token_in("addTextTrack load canPlayType", name)) {
     ZxValue pair[] = {node->self, zx_utf8(r, name)};

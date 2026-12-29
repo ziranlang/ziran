@@ -1529,7 +1529,8 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       dom_exception(r, "TypeError", "invalid playback position");
     }
     node->media_time = fmax(0, args[2].number);
-    ZxValue tracks = read_media(r, node, "textTracks");
+    (void)read_media(r, node, "paused");
+    ZxValue tracks = media_tracks(r, node);
     for (size_t i = 0; i < tracks.heap->length; i++) {
       update_active_cues(r, tracks.heap->items[i], node->media_time);
     }
@@ -1882,6 +1883,8 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_MEDIA_STREAM_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_VIDEO_QUALITY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_TIME_RANGES_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_TEXT_TRACK_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_VTT_CUE_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_REMOTE_PLAYBACK_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_VIDEO_COLOR_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_AUDIO_DATA_KEY] = zx_object(r, NULL, NULL, 0),

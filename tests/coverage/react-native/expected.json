@@ -769,6 +769,7 @@
     "PublicTextInstance.textContent": "\"hi there\"",
     "TextInputInstance.getNativeRef": "true",
     "ScrollViewInstance.getNativeScrollRef": "true",
+    "ScrollViewInstance.content and responder": "[true,true,true,true,\"RN:View\",true,true,[true,true,true,true,true],[true,true,true,true,true]]",
     "TextInputInstance.focus cycle": "[false,true,false]",
     "View.Focus dispatch": "[\"onFocusCapture\",\"onFocus\"]",
     "View.Blur dispatch": "[\"onBlurCapture\",\"onBlur\"]",

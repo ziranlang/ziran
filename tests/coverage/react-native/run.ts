@@ -177,7 +177,7 @@ export async function reactNative(
     ...services({}, () => ({})),
     ...notifications({}),
     ...hooks({}, []),
-    ...elements(() => ({})),
+    ...elements(() => ({}), {}),
     ...events(() => []),
     ...layout(() => ({}))
   ];

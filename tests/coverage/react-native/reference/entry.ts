@@ -58,7 +58,7 @@ measure(
     ...services(native, () => trees),
     ...notifications(native),
     ...hooks(native, renders),
-    ...elements(() => trees),
+    ...elements(() => trees, native),
     ...events((component, action) => {
       eventLog.length = 0;
       (globalThis as any).sendControlEvent(

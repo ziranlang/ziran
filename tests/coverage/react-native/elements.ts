@@ -47,7 +47,12 @@ export const tree = (create: any, native: any, component: string, refs: any) => 
     { ref: keep("root"), style: places.root },
     create(
       native[component],
-      { ref: keep("first"), nativeID: `first-${component}`, style: places.first },
+      {
+        ...(component === "ScrollView" ? { innerViewRef: keep("content") } : {}),
+        ref: keep("first"),
+        nativeID: `first-${component}`,
+        style: places.first
+      },
       ...content
     ),
     create(Text, { ref: keep("second"), style: places.second }, "hi there"),
@@ -211,7 +216,7 @@ function coverage(type: string, component: string, member: string) {
 }
 
 /** TREES returns, by component name, the references of one mounted tree. */
-export const elements = (trees: () => any): Case[] => [
+export const elements = (trees: () => any, native: any): Case[] => [
   ...Object.entries(types).flatMap(([type, component]) =>
     Object.entries(readings).map(([member, read]) => ({
       id: `${type}.${member}`,
@@ -221,7 +226,9 @@ export const elements = (trees: () => any): Case[] => [
         const name = (node: any) =>
           node === null
             ? null
-            : (Object.keys(refs).find((key) => refs[key] === node) ?? node.nodeName);
+            : (Object.keys(refs).find(
+                (key) => key !== "content" && refs[key] === node
+              ) ?? node.nodeName);
         return read(refs, name);
       }
     }))
@@ -241,6 +248,47 @@ export const elements = (trees: () => any): Case[] => [
     run: () => {
       const { first } = trees().ScrollView;
       return first.getNativeScrollRef() === first;
+    }
+  },
+  {
+    id: "ScrollViewInstance.content and responder",
+    covers: [
+      "ScrollViewProps.innerViewRef",
+      ...[
+        "ScrollViewInstance",
+        "ScrollViewImperativeMethods",
+        "ScrollResponderType"
+      ].flatMap((type) =>
+        [
+          "getScrollResponder",
+          "getScrollableNode",
+          "getInnerViewNode",
+          "getInnerViewRef",
+          "getNativeScrollRef"
+        ].map((method) => `${type}.${method}`)
+      )
+    ],
+    run: () => {
+      const { first, content } = trees().ScrollView;
+      const responder = first.getScrollResponder();
+      const outer = native.findNodeHandle(first),
+        inner = native.findNodeHandle(content);
+      return [
+        first !== responder,
+        typeof outer === "number",
+        typeof inner === "number",
+        outer !== inner,
+        content.nodeName,
+        content === first.firstElementChild,
+        content.parentElement === first,
+        ...[first, responder].map((view) => [
+          view.getNativeScrollRef() === first,
+          view.getScrollResponder() === responder,
+          view.getInnerViewRef() === content,
+          view.getInnerViewNode() === inner,
+          view.getScrollableNode() === outer
+        ])
+      ];
     }
   },
   {

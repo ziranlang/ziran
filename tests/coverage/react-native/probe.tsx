@@ -193,7 +193,7 @@ const Main = component(() => {
       ...services(native, () => trees),
       ...notifications(native),
       ...hooks(native, renders.current),
-      ...elements(() => trees),
+      ...elements(() => trees, native),
       ...events(eventHost(native, createElement, renderApplication)),
       ...layout(async () => {
         // Many boxes slow the frames that the animation cases need, so they come last.

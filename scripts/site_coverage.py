@@ -726,6 +726,8 @@ def capture(name):
         paths.add("node_modules/playwright-core/browsers.json")
     if name == "typescript":
         paths.update(["tests/coverage/conformance/adapter.ts", "tests/coverage/conformance/sources.json"])
+        # TypeScript also compiles the original sources of the JavaScript API fixtures.
+        paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "tests/coverage/javascript").glob("*.ts"))
     if name in {"typescript", "javascript"}:
         paths.update({"tests/coverage/conformance/corpus.py", "tools/native-env",
                       "tools/runner/register.c", "tools/runner/sources.py"})

@@ -610,6 +610,89 @@ static ZxValue range_method(ZxRuntime *r, ZxValue *state, const char *name,
   return zx_void();
 }
 
+/* Move between rendered caret stops, skipping hidden nodes and the duplicate
+ * position at the join of adjacent text runs. Offsets stay in UTF-16 units. */
+static Boundary selection_destination(Boundary focus, int back, const char *unit) {
+  Boundary result = focus;
+  int word = !strcmp(unit, "word"), found_word = 0;
+  int line = !strcmp(unit, "lineboundary");
+  double y = 0;
+  int started = 0;
+  for (size_t i = 0; i < page.box_count; i++) {
+    const LayoutBox *box = &page.boxes[back ? page.box_count - 1 - i : i];
+    if (!box->stop_end || box->node->html.type != HTML_TEXT) {
+      continue;
+    }
+    for (size_t j = 1; j < box->stop_end - box->stop_start; j++) {
+      size_t k = back ? box->stop_end - 1 - j : box->stop_start + j;
+      Boundary candidate = {box->node, page.stops[k].offset};
+      if ((back ? -1 : 1) * compare_points(candidate, focus) <= 0) {
+        continue;
+      }
+      if (line && started && box->y != y) {
+        return result;
+      }
+      if (word) {
+        unsigned c = page.stops[back ? k : k - 1].scalar;
+        int blank = c < 128 && css_blank(c);
+        if (found_word && blank) {
+          return result;
+        }
+        found_word |= !blank;
+      }
+      result = candidate;
+      started = 1;
+      y = box->y;
+      if (!strcmp(unit, "character")) {
+        return result;
+      }
+    }
+  }
+  return result;
+}
+
+static void modify_selection(ZxRuntime *r, ZxValue *s, const ZxValue *args,
+                             size_t count) {
+  char action[64] = "move", direction[64] = "forward", unit[64] = "character";
+  char *options[] = {action, direction, unit};
+  for (size_t i = 0; i < count && i < 3; i++) {
+    if (args[i].type != ZX_VOID) {
+      member_name(zx_text(r, args[i]), options[i]);
+      for (char *c = options[i]; *c; c++) {
+        *c = (char)tolower((unsigned char)*c);
+      }
+    }
+  }
+  if (s[1].type == ZX_NULL || !token_in("move extend", action) ||
+      !token_in("forward backward left right", direction) ||
+      !token_in("character word lineboundary documentboundary", unit)) {
+    return;
+  }
+  ZxValue *state = list_state(s[1]);
+  Boundary anchor = endpoint(state, zx_truth(s[2])),
+           focus = endpoint(state, !zx_truth(s[2]));
+  int back = token_in("backward left", direction), move = !strcmp(action, "move");
+  page_open();
+  layout(r, unwrap(s[0]));
+  if (token_in("left right", direction) && parent(focus.node) &&
+      text_rtl(r, parent(focus.node))) {
+    back = !back;
+  }
+  if (move && !strcmp(unit, "character") && compare_points(anchor, focus)) {
+    focus = endpoint(state, !back);
+  } else {
+    focus = selection_destination(focus, back, unit);
+  }
+  page_close();
+  if (move) {
+    anchor = focus;
+  }
+  int reversed = compare_points(anchor, focus) > 0;
+  select_range(r, s,
+               make_range(r, reversed ? focus : anchor, reversed ? anchor : focus),
+               reversed);
+}
+
 static ZxValue selection_method(ZxRuntime *r, ZxValue object, const char *name,
                                 const ZxValue *args, size_t count) {
   ZxValue *s = list_state(object);
@@ -622,6 +705,10 @@ static ZxValue selection_method(ZxRuntime *r, ZxValue object, const char *name,
   }
   Node *doc = unwrap(s[0]);
   ZxValue *state = s[1].type == ZX_NULL ? NULL : list_state(s[1]);
+  if (!strcmp(name, "modify")) {
+    modify_selection(r, s, args, count);
+    return zx_void();
+  }
   if (!strcmp(name, "getComposedRanges")) {
     if (!state) {
       return zx_array(r, NULL, 0);

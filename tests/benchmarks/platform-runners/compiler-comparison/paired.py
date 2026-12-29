@@ -18,6 +18,21 @@ def additional_inputs(work):
         yield f'calls-{count}', *call_chain(work / f'calls-{count}.c', count)
 
 
+def macro_inputs(work):
+    # A long final argument used to trigger reallocation of every prior one.
+    # The last operand also exercises nested expansion and repeated use.
+    for count in (128, 512, 2048):
+        source = work / f'macros-{count}.c'
+        rows = ''.join(f'ROW({i},1,2,3,4,5,6,7,8,SUM(9,10+11+12+13+14+15+16+17)),\n'
+                       for i in range(count))
+        source.write_text('#define SUM(x,y) ((x)+(y))\n'
+                          '#define ROW(a,b,c,d,e,f,g,h,i,j) ((a)+(b)+(i)+(j)+(j))\n'
+                          'static int values[]={\n' + rows + '};\n'
+                          'int main(void){for(int i=0;i<' + str(count) + ';i++)'
+                          'if(values[i]!=i+243)return 1;return 0;}\n')
+        yield f'macros-{count}', source, b''
+
+
 def switch_inputs(work):
     # An odd stride permutes each power-of-two range. Exercise every label and
     # the default, with a distinct return value for every successful lookup.
@@ -76,6 +91,7 @@ def main():
     parser.add_argument('--host', type=Path, default=HOST)
     suite = parser.add_mutually_exclusive_group()
     suite.add_argument('--additional', action='store_const', dest='cases', const=additional_inputs)
+    suite.add_argument('--macros', action='store_const', dest='cases', const=macro_inputs)
     suite.add_argument('--switches', action='store_const', dest='cases', const=switch_inputs)
     suite.add_argument('--literals', action='store_const', dest='cases', const=literal_inputs)
     suite.add_argument('--statics', action='store_const', dest='cases', const=static_inputs)

@@ -639,3 +639,21 @@ Runtime `e9ba912` writes shared results into the register reserved across blocks
 | 2,048 calls | 582.45 | 579.37 | 6/11 | 4.11 |
 
 Elapsed times are mixed. On the largest input the portable compiler took 65.2 times as long as FTLC 0.5.0 (8.89 ms). Native Ziran took 19.11 ms. Ziran emitted ZX images and the other compilers emitted native programs.
+
+### Borrowed C macro arguments
+
+`macro-launch.json` repeats `paired.py --additional --all-hosts --rounds 11` and `macro-span.json` uses `--macros` in place of `--additional`. Both use `--reference-guest BEFORE --guest AFTER` with `ZIRAN_HOT_CODE=0` on CPU 9. The two 67-unit portable compiler builds differed only in `frontends/c99/preproc.c` (compiler 6b35590). All ZX digests agreed, the independent reader accepted each output and each executable produced its expected result.
+
+Each generated row invokes a ten-argument macro, expanding the long last argument twice. Each program verifies all entries against `i + 243`. Formerly a growing argument resized every preceding argument buffer. The preprocessor now borrows the raw token ranges until expansion finishes. `macro-span-entries.json` records an untimed profile on the separate 2,048-call workload, where interpreted entries fell from 4,387,193 to 4,385,042.
+
+| Input | Before ms | After ms | Faster pairs | Median paired saving, ms | FTLC ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Hello | 174.97 | 178.07 | 4/11 | -1.64 | 2.48 |
+| Metadata | 209.70 | 210.37 | 5/11 | -1.07 | 4.35 |
+| 512 calls | 292.26 | 278.59 | 10/11 | 8.86 | 6.73 |
+| 2,048 calls | 613.12 | 615.68 | 2/11 | -12.55 | 13.72 |
+| 128 rows | 145.55 | 149.28 | 7/11 | 2.57 | 2.78 |
+| 512 rows | 252.49 | 253.49 | 5/11 | -2.25 | 3.99 |
+| 2,048 rows | 722.92 | 712.30 | 7/11 | 10.62 | 6.23 |
+
+These results are mixed. On the largest macro workload median CPU time fell from 722.70 to 712.08 ms while median peak RSS rose from 129,600 to 131,432 KiB. The large call chain was slower in nine of eleven pairs. Self-hosted Ziran still took 44.9 times as long as FTLC 0.5.0 on that input. Each timing includes startup. Ziran produces a portable image and FTLC produces a native executable.

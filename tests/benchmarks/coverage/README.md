@@ -1,5 +1,20 @@
 # Coverage comparisons
 
+## Updating one language card
+
+Run `python3 -B tests/benchmarks/coverage/catalog.py` from the SDK root. Each
+sample checks that the measured card matches a rebuild of all ten language
+cards and that every other card matches the saved catalog. These are median
+CPU times on Omega over seven alternating pairs after warmup. They include
+reading snapshots and rebuilding the catalog in memory. They exclude test
+execution, formatting, writing pages and deployment.
+
+| Suite | All languages (ms) | One suite (ms) | Speedup |
+| --- | ---: | ---: | ---: |
+| Go standard library | 296.941 | 4.537 | 65.45× |
+| TypeScript | 307.218 | 43.373 | 7.08× |
+| JavaScript | 330.728 | 102.588 | 3.22× |
+
 ## Grouping coverage by category
 
 Run `node tests/benchmarks/coverage/categories.ts` from the SDK root. Each

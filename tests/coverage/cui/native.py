@@ -47,12 +47,15 @@ with tempfile.TemporaryDirectory(prefix='cui-native-') as scratch:
             raise ValueError('Expected a diagnostic for the wrong cui_textf argument')
     print('format-diagnostic CUI_PRINTF')
 
-    units = [here / name for name in ('behavior.c', 'tools.c', 'panels.c', 'planning.c', 'timeline.c', 'structures.c', 'monitoring.c', 'photograph.c', 'diagrammer.c', 'workspaces.c', 'formfields.c', 'editing.c', 'interaction.c', 'layout.c',
+    units = [here / name for name in ('behavior.c', 'tools.c', 'panels.c', 'planning.c',
+             'timeline.c', 'structures.c', 'monitoring.c', 'photograph.c', 'diagrammer.c', 'workspaces.c',
+             'formfields.c', 'appearance.c', 'editing.c', 'interaction.c', 'layout.c',
              'lifecycle.c', 'palette.c', 'actions.c', 'widgets.c', 'overlays.c', 'drawing.c',
              'calendar.c', 'pickers.c', 'icons.c', 'renderer.c', 'voice.c', 'typography.c')]
     probe_count = len(units)
     units.extend(module / name for name in sources if name.startswith('upstream/') or
-                 name in ('engine.c', 'actions.c', 'controls.c', 'additional_pickers.c', 'planning.c', 'visualization.c', 'photo.c', 'dates.c', 'pickers.c'))
+                 name in ('engine.c', 'direction.c', 'actions.c', 'controls.c', 'additional_pickers.c',
+                          'planning.c', 'visualization.c', 'photo.c', 'dates.c', 'pickers.c'))
     # Compile separately so editing a probe does not rebuild the entire CUI engine.
     # Preprocess on every lookup, including the generated inventory and new headers.
     compiler = ['ccache', 'cc'] if shutil.which('ccache') else ['cc']

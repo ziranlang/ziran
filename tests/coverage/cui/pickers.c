@@ -138,7 +138,7 @@ void pickers(void) {
   reference_field(1, "Stay", "2024-02-01 – 2024-02-02", 300, CUI_ICON_CALENDAR);
   reference_field(2, "When", "23:59", 200, CUI_ICON_CLOCK);
   reference_field(3, "When", "12:00 AM", 200, CUI_ICON_CLOCK);
-  puts("fields cui_date_range_opts.label cui_date_range_opts.width "
+  puts("fields cui_time_opts cui_date_range_opts.label cui_date_range_opts.width "
        "cui_date_range_opts.placeholder cui_time_opts.label cui_time_opts.width");
   fixture_start(5);
   idle();
@@ -179,7 +179,8 @@ void pickers(void) {
   click(90, 38);
   click(35, 85);
   check(fixture_value(4), fixture_value(4), 0, 1);
-  puts("stay cui_date_range_picker cui_date_range_picker_ex "
+  puts("stay cui_date_range cui_date_range_opts cui_date_range_picker "
+       "cui_date_range_picker_ex "
        "cui_date_range_opts.no_presets");
   fixture_start(2);
   idle();

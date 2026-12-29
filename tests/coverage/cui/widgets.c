@@ -86,7 +86,7 @@ static void selection(CuiEngine *e) {
     }
   }
   puts(
-      "choices cui_rating cui_chip cui_chip_ex cui_chip_opts.icon "
+      "choices cui_chip_opts cui_rating cui_chip cui_chip_ex cui_chip_opts.icon "
       "cui_chip_opts.disabled cui_control_tile cui_control_tile_ex cui_tile_opts.width "
       "cui_tile_opts.wide cui_tile_opts.color cui_tile_opts.detail");
 }
@@ -177,7 +177,8 @@ static void buttons(CuiEngine *e) {
       assert(ink(100, 5, 120, 40) > 5);
     }
   }
-  puts("buttons cui_icon_button cui_icon_button_ex cui_button_opts.size "
+  puts("buttons cui_control_size cui_icon_button cui_icon_button_ex "
+       "cui_button_opts.size "
        "cui_button_opts.disabled cui_button_opts.color cui_button_opts.width "
        "cui_button_opts.full_width cui_button_opts.icon cui_button_opts.icon_right "
        "CUI_ICON_PLUS CUI_SIZE_SM CUI_SIZE_MD CUI_SIZE_LG cui_theme.control_sm "
@@ -245,7 +246,8 @@ static void feedback(CuiEngine *e) {
     assert(pixels[13][11][1] == 255 && pixels[13][16][1] < 100);
     assert(pixels[25][12][1] < 100 && pixels[26][12][1] == 255);
   }
-  puts("tones cui_progress cui_progress_ex cui_progress_opts.tone "
+  puts("tones cui_tone cui_progress_opts cui_badge_opts cui_progress cui_progress_ex "
+       "cui_progress_opts.tone "
        "cui_progress_opts.height cui_progress_opts.width CUI_TOKEN_CONTROL_TRACK "
        "CUI_TOKEN_CONTROL_ON cui_badge cui_badge_ex cui_badge_opts.tone "
        "cui_badge_opts.size cui_badge_opts.dot cui_badge_opts.solid CUI_TONE_NEUTRAL "

@@ -44,7 +44,8 @@ static void rows(CuiEngine *e) {
       }
     }
   }
-  puts("mirrors cui_box cui_box_begin cui_box_end cui_box.id cui_box.dir cui_box.width "
+  puts("mirrors cui_justify cui_box cui_box_begin cui_box_end cui_box.id cui_box.dir "
+       "cui_box.width "
        "cui_box.height cui_box.pad_left cui_box.pad_right cui_box.pad_top "
        "cui_box.pad_bottom cui_box.gap cui_box.align cui_box.justify cui_box.direction "
        "CUI_ROW CUI_PCT CUI_DIRECTION_LTR CUI_DIRECTION_RTL CUI_ALIGN_START "
@@ -357,7 +358,8 @@ static void decoration(CuiEngine *e) {
       assert((memcmp(frame[y][x], frame[2][50], 4) != 0) == (i == 4 || i == corner));
     }
   }
-  puts("corners cui_box.bg cui_box.border cui_box.border_color cui_box.radius "
+  puts("corners cui_corners cui_box.bg cui_box.border cui_box.border_color "
+       "cui_box.radius "
        "cui_box.radius_tl cui_box.radius_tr cui_box.radius_br cui_box.radius_bl "
        "cui_box.opacity");
   cui_elevation levels[] = {CUI_ELEVATION_NONE, CUI_ELEVATION_RESTING,
@@ -403,26 +405,26 @@ static void data_rows(CuiEngine *e) {
       cui_scroll_to(ui, "window", 1000);
     }
     zx_cui_engine_begin(e, 320, 200, .016f, false);
-    cui_virtual_list_begin(ui, "window", count, 20, CUI_PX(100), &first, &last);
-    if (f == 1) {
-      assert(!first && last == 7);
+    cui_virtual_list(ui, "window", count, 20, CUI_PX(100), &first, &last) {
+      if (f == 1) {
+        assert(!first && last == 7);
+      }
+      if (f == 3) {
+        assert(first == 48 && last == 57);
+      }
+      if (f == 4) {
+        assert(!first && last == 3);
+      }
+      for (int n = first; n < last; n++) {
+        cui_textf(ui, "Row %d", n);
+      }
     }
-    if (f == 3) {
-      assert(first == 48 && last == 57);
-    }
-    if (f == 4) {
-      assert(!first && last == 3);
-    }
-    for (int n = first; n < last; n++) {
-      cui_textf(ui, "Row %d", n);
-    }
-    cui_virtual_list_end(ui);
     cui_box(ui, .id = "below", .height = CUI_PX(10), .width = CUI_PX(20)) {
     }
     zx_cui_engine_end(e);
     assert(cui_get_rect(ui, cui_make_id(ui, "below")).y == 100);
   }
-  puts("virtual-shrink cui_virtual_list_begin cui_virtual_list_end");
+  puts("virtual-shrink cui_virtual_list cui_virtual_list_begin cui_virtual_list_end");
   cui_set_click_on_press(ui, false);
   for (int tree = 0; tree < 2; tree++) {
     bool open = false;
@@ -492,7 +494,8 @@ static void data_rows(CuiEngine *e) {
       assert(cui_get_cursor(ui) == CUI_CURSOR_HAND);
     }
   }
-  puts("table-sort cui_table cui_table_begin_ex cui_table_end cui_table_column "
+  puts("table-sort cui_table_cell cui_table cui_table_begin_ex cui_table_end "
+       "cui_table_column "
        "cui_table_column.width cui_table_column.sortable "
        "cui_table_column.descending_first cui_table_opts cui_table_opts.sort "
        "cui_table_opts.selectable cui_table_sort cui_table_sort.column "

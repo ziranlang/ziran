@@ -54,7 +54,8 @@ static void toggles(CuiEngine *e) {
       assert(first && cui_focused_id(ui) == first);
     }
   }
-  puts("styles cui_toggle_group cui_toggle_group_ex cui_toggle_group_opts.icons "
+  puts("styles cui_toggle_group_opts cui_toggle_group cui_toggle_group_ex "
+       "cui_toggle_group_opts.icons "
        "cui_toggle_group_opts.icon_only cui_toggle_group_opts.size "
        "cui_toggle_group_opts.exclusive");
 }
@@ -98,7 +99,8 @@ static void confirm(CuiEngine *e) {
       assert(r.w == resting && abs((int)p[0] - p[1]) < 20);
     }
   }
-  puts("delete cui_confirm_button cui_confirm_button_ex cui_confirm_opts.confirm_label "
+  puts("delete cui_confirm_opts cui_confirm_button cui_confirm_button_ex "
+       "cui_confirm_opts.confirm_label "
        "cui_confirm_opts.timeout cui_confirm_opts.size cui_confirm_opts.variant "
        "CUI_BUTTON_OUTLINE CUI_BUTTON_DANGER");
 }
@@ -148,7 +150,8 @@ static void navigation(CuiEngine *e) {
       }
     }
   }
-  puts("navigation cui_segmented cui_segmented_ex cui_segmented_opts.full_width "
+  puts("navigation cui_segmented_opts cui_tabs_opts cui_tabs_variant cui_segmented "
+       "cui_segmented_ex cui_segmented_opts.full_width "
        "cui_segmented_opts.size cui_tabs cui_tabs_ex cui_tabs_opts.variant "
        "cui_tabs_opts.full_width CUI_TABS_PILL CUI_TABS_UNDERLINE cui_tab_bar "
        "cui_tab_bar_ex cui_tab_bar_opts.width");
@@ -193,7 +196,7 @@ static void seek(CuiEngine *e) {
       assert(image[5][10][1] == 0 && image[5][30][1] == 255);
     }
   }
-  puts("seek cui_waveform cui_waveform_ex cui_waveform_opts.width "
+  puts("seek cui_waveform_opts cui_waveform cui_waveform_ex cui_waveform_opts.width "
        "cui_waveform_opts.height cui_waveform_opts.bar cui_waveform_opts.gap "
        "cui_waveform_opts.color");
 }
@@ -231,7 +234,7 @@ static void splitters(CuiEngine *e) {
       assert(fabsf((vertical ? b.h : b.w) + widths[i] - 200) < .01f);
     }
   }
-  puts("divider cui_split cui_split_begin cui_split_next cui_split_end "
+  puts("divider cui_split_opts cui_split cui_split_begin cui_split_next cui_split_end "
        "cui_split_opts.vertical cui_split_opts.width cui_split_opts.height "
        "cui_split_opts.min_first cui_split_opts.min_second");
 }

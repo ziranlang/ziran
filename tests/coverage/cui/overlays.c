@@ -64,7 +64,9 @@ static void placements(CuiEngine *e) {
       if (first) {
         cui_rect a = cui_get_rect(ui, first), b = cui_get_rect(ui, second);
         if (a.x != x || a.y != y) {
-          fprintf(stderr, "placement %d: %g,%g expected %d,%d\n", i, a.x, a.y, x, y);
+          fprintf(stderr,
+                  "placement cui_placement cui_popover_opts %d: %g,%g expected %d,%d\n",
+                  i, a.x, a.y, x, y);
         }
         assert(a.x == x && a.y == y && a.w == 140 && b.y == y + 24);
       }
@@ -114,7 +116,8 @@ static void sheets(CuiEngine *e) {
       }
     }
   }
-  puts("sheets cui_sheet cui_sheet_begin cui_sheet_end cui_sheet_opts.side "
+  puts("sheets cui_side cui_sheet_opts cui_sheet cui_sheet_begin cui_sheet_end "
+       "cui_sheet_opts.side "
        "cui_sheet_opts.size CUI_SIDE_RIGHT CUI_SIDE_LEFT CUI_SIDE_BOTTOM CUI_SIDE_TOP");
 }
 
@@ -157,7 +160,8 @@ static void modal(CuiEngine *e) {
       assert(cui_focused_id(ui) == opener);
     }
   }
-  puts("modal cui_dialog cui_dialog_begin cui_dialog_end cui_dialog_opts.width "
+  puts("modal cui_dialog_opts cui_dialog cui_dialog_begin cui_dialog_end "
+       "cui_dialog_opts.width "
        "cui_dialog_opts.persistent cui_dialog_footer cui_dialog_footer_begin "
        "cui_dialog_footer_end");
 }
@@ -206,7 +210,8 @@ static void menus(CuiEngine *e) {
       assert(red > 20 && check > 4);
     }
   }
-  puts("dropdown cui_menu cui_menu_begin cui_menu_end cui_menu_opts.icon_only "
+  puts("dropdown cui_menu_opts cui_menu_item_opts cui_menu cui_menu_begin cui_menu_end "
+       "cui_menu_opts.icon_only "
        "cui_menu_opts.width cui_menu_opts.placement cui_menu_label cui_menu_separator "
        "cui_menu_item cui_menu_item_ex cui_menu_item_opts.disabled "
        "cui_menu_item_opts.danger cui_menu_item_opts.checked "
@@ -280,7 +285,7 @@ static void combo(CuiEngine *e) {
       assert(!cui_focused_id(ui));
     }
   }
-  puts("filter cui_select cui_select_ex cui_select_opts.searchable "
+  puts("filter cui_select_opts cui_select cui_select_ex cui_select_opts.searchable "
        "cui_select_opts.width cui_select_opts.label cui_select_opts.disabled");
 }
 

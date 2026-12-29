@@ -115,7 +115,7 @@ static void shortcuts(CuiEngine *e) {
     assert(!cui_key_down(ui, key) && !cui_key_action_down(ui, key));
     assert(cui_shortcut(ui, mods, key));
     zx_cui_engine_end(e);
-    printf("shortcuts %s\n", keys[i].name);
+    printf("shortcuts cui_mod %s\n", keys[i].name);
   }
   cui_input_key(ui, CUI_KEY_NONE, false, 0);
   assert(!cui_key_mods(ui));
@@ -249,7 +249,8 @@ static void canvas(CuiEngine *e) {
     }
     zx_cui_engine_end(e);
   }
-  puts("hit cui_canvas_result.rect cui_canvas_result.mouse cui_canvas_result.hovered "
+  puts("hit cui_canvas_result cui_canvas_result.rect cui_canvas_result.mouse "
+       "cui_canvas_result.hovered "
        "cui_canvas_result.pressed cui_canvas_result.clicked cui_wheel_region "
        "cui_wheel_take cui_wants_mouse cui_disabled_scope cui_column cui_column_begin "
        "cui_box.pad");
@@ -303,7 +304,8 @@ static void focus(CuiEngine *e) {
   begin(e);
   zx_cui_engine_end(e);
   assert(!cui_focused_id(ui));
-  puts("panes cui_canvas_ex cui_canvas_opts.focusable cui_canvas_opts.component_input "
+  puts("panes cui_canvas_opts cui_canvas_ex cui_canvas_opts.focusable "
+       "cui_canvas_opts.component_input "
        "cui_focus_scope cui_push_focus_scope cui_pop_focus_scope CUI_KEY_TAB "
        "cui_focus_visible cui_request_component_focus cui_component_has_input "
        "cui_window_focused");

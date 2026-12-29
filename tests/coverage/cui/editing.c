@@ -263,7 +263,8 @@ static void dispatch(CuiEngine *e) {
   assert(cui_input_ex(ui, f.id, f.text, sizeof f.text, NULL) == CUI_CHANGED &&
          !strcmp(f.text, "界"));
   zx_cui_engine_end(e);
-  puts("dispatch cui_dispatch_input cui_input_repeated cui_input_focus cui_shortcut "
+  puts("dispatch cui_input_route_fn cui_dispatch_input cui_input_repeated "
+       "cui_input_focus cui_shortcut "
        "CUI_MOD_CTRL CUI_MOD_ALT CUI_KEY_K CUI_INPUT_FOCUS CUI_INPUT_TEXT "
        "CUI_INPUT_KEY cui_input_event.key cui_input_event.mods cui_input_event.focused "
        "cui_input_event.text");
@@ -303,7 +304,8 @@ static void number(CuiEngine *e, Host *host) {
     zx_cui_engine_end(e);
   }
   assert(!strcmp(host->clipboard, "5.00"));
-  puts("draft cui_number cui_number_ex cui_number_opts.step cui_number_opts.decimals");
+  puts("draft cui_number_opts cui_number cui_number_ex cui_number_opts.step "
+       "cui_number_opts.decimals");
 }
 
 /* Force collisions and wraparound through multiple growths. The same surface

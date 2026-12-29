@@ -105,9 +105,11 @@ static void rows(void) {
   }
   zx_cui_engine_close(&e);
   assert(released == 3);
-  puts("rows cui_frame_alloc cui_frame_strdup cui_state cui_state_on_free cui_make_id "
+  puts("rows cui_id cui_frame_alloc cui_frame_strdup cui_state cui_state_on_free "
+       "cui_make_id "
        "cui_id_scope cui_push_id cui_push_id_int cui_pop_id");
-  puts("cursor cui_set_platform cui_platform_iface.user cui_platform_iface.set_cursor "
+  puts("cursor cui_cursor cui_set_platform cui_platform_iface.user "
+       "cui_platform_iface.set_cursor "
        "cui_set_cursor cui_get_cursor CUI_CURSOR_ARROW CUI_CURSOR_HAND CUI_CURSOR_TEXT "
        "CUI_CURSOR_RESIZE_EW CUI_CURSOR_RESIZE_NS CUI_CURSOR_MOVE "
        "CUI_CURSOR_NOT_ALLOWED CUI_CURSOR_COUNT");

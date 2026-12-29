@@ -58,12 +58,14 @@ static void pixels(CuiEngine *e) {
       }
     }
   }
-  puts("grid cui_canvas CUI_PX cui_rect.x cui_rect.y cui_rect.w cui_rect.h "
-       "cui_draw_rect cui_push_clip cui_pop_clip CUI_RGB CUI_RGBA cui_sw_render "
-       "CUI_SW_RGBA cui_sw_last_damage cui_sw_set_incremental cui_get_draw_data "
-       "cui_draw_data.width_px cui_draw_data.height_px cui_draw_data.command_count "
-       "cui_draw_data.index_count cui_draw_data.indices cui_draw_data.vertex_count");
-  puts("frames cui_set_viewport cui_viewport_size cui_vec2.x cui_vec2.y cui_set_theme "
+  puts(
+      "grid cui_paint_fn cui_canvas CUI_PX cui_rect.x cui_rect.y cui_rect.w cui_rect.h "
+      "cui_draw_rect cui_push_clip cui_pop_clip CUI_RGB CUI_RGBA cui_sw_render "
+      "CUI_SW_RGBA cui_sw_last_damage cui_sw_set_incremental cui_get_draw_data "
+      "cui_draw_data.width_px cui_draw_data.height_px cui_draw_data.command_count "
+      "cui_draw_data.index_count cui_draw_data.indices cui_draw_data.vertex_count");
+  puts("frames cui_vec2 cui_set_viewport cui_viewport_size cui_vec2.x cui_vec2.y "
+       "cui_set_theme "
        "cui_get_theme_mode CUI_THEME_LIGHT CUI_THEME_DARK cui_begin_frame "
        "cui_end_frame cui_frame_count cui_time cui_delta_time");
 }
@@ -100,7 +102,8 @@ static void pointer(CuiEngine *e) {
   zx_cui_engine_begin(e, 320, 160, 0.016f, false);
   assert(!cui_mouse_down(ui, CUI_MOUSE_LEFT) && !cui_mouse_clicked(ui, CUI_MOUSE_LEFT));
   zx_cui_engine_end(e);
-  puts("tap cui_set_input_hook cui_input_mouse_move cui_input_mouse_button "
+  puts("tap cui_input_hook_fn cui_input_event cui_input_event_kind cui_mouse_button "
+       "cui_set_input_hook cui_input_mouse_move cui_input_mouse_button "
        "cui_input_mouse_leave cui_input_scroll cui_mouse_pos cui_mouse_down "
        "cui_mouse_clicked CUI_MOUSE_LEFT CUI_INPUT_MOUSE_MOVE CUI_INPUT_SCROLL "
        "CUI_INPUT_MOUSE_BUTTON CUI_INPUT_MOUSE_LEAVE cui_input_event.kind "
@@ -143,7 +146,8 @@ static void slider(CuiEngine *e) {
     zx_cui_engine_end(e);
     assert(track && cui_get_rect(ui, track).w == 200);
   }
-  puts("steps cui_slider_ex cui_slider_opts.step cui_slider_opts.width cui_last_id "
+  puts("steps cui_slider_opts cui_slider_ex cui_slider_opts.step cui_slider_opts.width "
+       "cui_last_id "
        "cui_last_rect cui_get_rect cui_focus_id cui_focused_id cui_input_key "
        "cui_key_down cui_key_action_down cui_key_pressed cui_key_mods CUI_MOD_SHIFT "
        "CUI_KEY_RIGHT CUI_KEY_LEFT CUI_KEY_UP CUI_KEY_DOWN CUI_KEY_HOME CUI_KEY_END");
@@ -202,7 +206,8 @@ static void controls(CuiEngine *e) {
       zx_cui_engine_end(e);
     }
   }
-  puts("controls cui_button cui_button_ex cui_button_opts.loading cui_checkbox "
+  puts("controls cui_check_opts cui_button cui_button_ex cui_button_opts.loading "
+       "cui_checkbox "
        "cui_checkbox_ex cui_switch cui_switch_ex cui_radio cui_radio_ex "
        "cui_check_opts.disabled cui_push_disabled cui_pop_disabled cui_is_disabled "
        "cui_push_click_on_press cui_pop_click_on_press cui_is_click_on_press");
@@ -234,6 +239,7 @@ void photograph(void);
 void diagrammer(void);
 void workspaces(void);
 void formfields(void);
+void appearance(void);
 
 int main(void) {
   tools();
@@ -246,6 +252,7 @@ int main(void) {
   diagrammer();
   workspaces();
   formfields();
+  appearance();
   drawing();
   renderer();
   voice();

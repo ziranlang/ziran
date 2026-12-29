@@ -12,3 +12,10 @@ void bundle_fatal(const char *format, ...) {
   fputc('\n', stderr);
   abort();
 }
+
+/* The scenes here have no element tree. */
+struct Node;
+const char *ui_node_id(const struct Node *node) {
+  (void)node;
+  return "";
+}

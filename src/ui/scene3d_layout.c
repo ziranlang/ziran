@@ -6,6 +6,7 @@
 #include "scene3d_math.h"
 
 #include "../bundle_internal.h"
+#include "tree.h"
 
 #include <float.h>
 #include <limits.h>
@@ -652,6 +653,15 @@ static void default_camera(Layout *layout) {
   layout->camera_zoom = settings->has_zoom ? settings->zoom : 1;
 }
 
+static uint64_t canvas_id(const Node *node) {
+  const char *id = ui_node_id(node);
+  uint64_t hash = 14695981039346656037ull;
+  for (const char *c = id; *c; c++) {
+    hash = (hash ^ (unsigned char)*c) * 1099511628211ull;
+  }
+  return *id ? hash : 0;
+}
+
 static void compute_scene(Bundle *b, int index, int x, int y, int width, int height) {
   Node *root_node = &b->node[index];
   Scene3dNode *root = root_node->scene3d;
@@ -661,6 +671,7 @@ static void compute_scene(Bundle *b, int index, int x, int y, int width, int hei
 
   Scene3d *scene = &root->scene;
   scene->hashed = NULL;
+  scene->canvas = canvas_id(root_node);
   scene->draw_count = 0;
   scene->light_count = 0;
   scene->has_background = 0;

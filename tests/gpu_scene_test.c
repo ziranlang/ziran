@@ -282,6 +282,36 @@ static void neighbour_test(Scene3d still) {
   gpu_three_cache_destroy(cache);
 }
 
+/* In a carousel the canvases change places. Each goes on with its own frame. */
+static void shown_test(const Scene3d *original) {
+  GpuThreeCache *cache = gpu_three_cache_create(decode);
+  GpuThreeFrame *frame = gpu_three_frame(cache, original);
+  GpuThreeShown shown = {0};
+  const uint64_t swipes[][3] = {{1, 2, 3}, {2, 3, 4}, {1, 2, 3}, {0, 0, 2}};
+  for (int turn = 0; turn < 4; turn++) {
+    for (int i = 0; i < 3; i++) {
+      GpuThreeFrame **canvas = gpu_three_shown_next(&shown, swipes[turn][i]);
+      int kept = turn && i != (turn == 1 ? 2 : 0) && !(turn == 3 && i == 1);
+      assert(canvas && !!*canvas == kept);
+      if (!*canvas) {
+        *canvas = gpu_three_frame_retain(frame);
+      }
+    }
+    gpu_three_shown_end(&shown);
+    assert(shown.count == 3);
+  }
+  /* Without an id the order counts. */
+  assert(*gpu_three_shown_next(&shown, 0) && *gpu_three_shown_next(&shown, 0));
+  assert(!*gpu_three_shown_next(&shown, 0));
+  shown.next = 0;
+  gpu_three_shown_end(&shown);
+  assert(!shown.count);
+  free(shown.frames);
+  free(shown.ids);
+  gpu_three_frame_release(frame);
+  gpu_three_cache_destroy(cache);
+}
+
 static int large_decodes;
 
 static unsigned char *decode_large(const AppImage *image, int *w, int *h) {
@@ -406,6 +436,7 @@ static void snapshot_test(void) {
   gpu_three_frame_release(frame);
   picture_test(&original);
   neighbour_test(original);
+  shown_test(&original);
   idle_pictures_test(original);
   cache = gpu_three_cache_create(decode);
   /* A canvas is straight RGBA, including translucent lettering. It must

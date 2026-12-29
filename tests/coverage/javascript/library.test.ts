@@ -1998,3 +1998,45 @@ test("image track selection is observed after decoding metadata", () => {
     /await decoder.tracks.ready.*tracks.selectedIndex.*track.selected=false.*tracks.selectedIndex/s
   );
 });
+
+test("WebCodecs decoders consume encoder output and close each decoded frame", () => {
+  for (const kind of ["Audio", "Video"]) {
+    const [p] = checkBrowserSelection([kind + "Decoder.decode"]);
+    assert.equal(p.secureContext, true);
+    assert.match(
+      p.source,
+      /encoder.configure.*encoder.encode.*await encoder.flush.*frame.close.*decoder.configure\(meta\[0\].decoderConfig.*decoder.decode\(chunks\[0\]\).*await decoder.flush.*frames\[0\].*decoder.close.*input.close.*encoder.close/s
+    );
+  }
+});
+test("codec dequeue cases wait for browser events and inspect queue sizes", () => {
+  for (const name of ["AudioDecoder", "AudioEncoder", "VideoDecoder", "VideoEncoder"]) {
+    const [p] = checkBrowserSelection([name + ".removeEventListener"]);
+    assert.equal(p.secureContext, true);
+    assert.match(
+      p.source,
+      /removeEventListener\('dequeue'.*addEventListener\('dequeue'.*flush\(\).*await ready.*QueueSize.*print\(calls\)/s
+    );
+  }
+});
+test("temporal layers are read from two separate VP8 outputs", () => {
+  const [p] = checkBrowserSelection(["SvcOutputMetadata.temporalLayerId"]);
+  assert.match(
+    p.source,
+    /L1T2.*encoder.encode\(input.*encoder.encode\(second.*meta\[0\].svc.*meta\[1\].svc.*second.close/s
+  );
+});
+
+test("codec support probes inspect returned configurations for codec-specific options", () => {
+  for (const key of [
+    "OpusEncoderConfig.frameDuration",
+    "VideoEncoderConfig.displayWidth",
+    "VideoDecoderConfig.colorSpace",
+    "AudioDecoderConfig.description"
+  ]) {
+    const [p] = checkBrowserSelection([key]);
+    assert.equal(p.secureContext, true);
+    assert.match(p.source, /isConfigSupported\(config\).*\.config!/s);
+    assert.ok(p.source.includes("." + key.split(".")[1]));
+  }
+});

@@ -112,8 +112,9 @@ import { privateFiles } from "./private-files.ts";
 import { cacheStorage } from "./cache-storage.ts";
 import { legacyFiles } from "./legacy-files.ts";
 import { cookieStore } from "./cookie-store.ts";
-
 import { imageDecoding } from "./image-decoding.ts";
+import { codecPipeline } from "./codec-pipeline.ts";
+import { codecConfig } from "./codec-config.ts";
 
 // These fixtures are TypeScript source. Each frontend runs its own compilation
 // and backend comparisons against the independently emitted reference.
@@ -243,4 +244,6 @@ export function registerLibrary(probes: Probes) {
   legacyFiles(secure);
   cookieStore(secure);
   imageDecoding(secure);
+  codecPipeline(secure);
+  codecConfig(secure);
 }

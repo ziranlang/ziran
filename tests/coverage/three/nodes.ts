@@ -421,6 +421,90 @@ export function nodes() {
     pool.unusedVertexCount,
     pool.unusedIndexCount
   ];
+  const resized: any = new THREE.BatchedMesh(4, 20, 30, mat);
+  const block = resized.addGeometry(tile, 5, 6);
+  const low = resized.addInstance(block),
+    high = resized.addInstance(block);
+  resized.setMatrixAt(high, move);
+  resized.deleteInstance(low);
+  let shrinkRejected = false;
+  try {
+    resized.setInstanceCount(1);
+  } catch {
+    shrinkRejected = true;
+  }
+  const grown = resized.setInstanceCount(6);
+  const reused = resized.addInstance(block);
+  const retained = new THREE.Matrix4();
+  resized.getMatrixAt(high, retained);
+  resized.deleteInstance(high);
+  resized.setInstanceCount(1);
+  result["BatchedMesh.prototype.setInstanceCount"] = [
+    shrinkRejected,
+    grown === undefined,
+    reused,
+    retained.elements,
+    resized.maxInstanceCount,
+    resized.instanceCount
+  ];
+  let badVertex = false,
+    badIndex = false,
+    disposedBatches = 0;
+  resized.geometry.addEventListener("dispose", () => {
+    disposedBatches++;
+  });
+  try {
+    resized.setGeometrySize(4, 10);
+  } catch {
+    badVertex = true;
+  }
+  try {
+    resized.setGeometrySize(10, 5);
+  } catch {
+    badIndex = true;
+  }
+  const resizedResult = resized.setGeometrySize(9, 10);
+  result["BatchedMesh.prototype.setGeometrySize"] = [
+    badVertex,
+    badIndex,
+    disposedBatches,
+    resizedResult === undefined,
+    resized.unusedVertexCount,
+    resized.unusedIndexCount,
+    resized.getGeometryRangeAt(block)
+  ];
+  const defaultCull = resized.perObjectFrustumCulled,
+    defaultSort = resized.sortObjects;
+  resized.perObjectFrustumCulled = false;
+  resized.sortObjects = false;
+  resized.computeBoundingBox();
+  const duplicate: any = new THREE.BatchedMesh(2, 12, 15, mat);
+  const copiedBatch = duplicate.copy(resized);
+  duplicate.setVisibleAt(reused, false);
+  duplicate.boundingBox.min.x = -8;
+  result["BatchedMesh.prototype.copy"] = [
+    copiedBatch === duplicate,
+    duplicate.geometry !== resized.geometry,
+    duplicate.maxInstanceCount,
+    duplicate.unusedVertexCount,
+    duplicate.getGeometryRangeAt(block),
+    resized.getVisibleAt(reused),
+    duplicate.getVisibleAt(reused),
+    resized.boundingBox.min.x
+  ];
+  result["BatchedMesh.instance.perObjectFrustumCulled"] = [
+    defaultCull,
+    duplicate.perObjectFrustumCulled
+  ];
+  result["BatchedMesh.instance.sortObjects"] = [defaultSort, duplicate.sortObjects];
+  duplicate.geometry.addEventListener("dispose", () => {
+    disposedBatches++;
+  });
+  result["BatchedMesh.prototype.dispose"] = [
+    duplicate.dispose() === undefined,
+    disposedBatches,
+    resized.getVisibleAt(reused)
+  ];
   const weights = new THREE.Float32BufferAttribute([2, 1, 1, 0, 0, 0, 0, 0], 4);
   const skin = new THREE.SkinnedMesh(
     new THREE.BufferGeometry().setAttribute("skinWeight", weights),

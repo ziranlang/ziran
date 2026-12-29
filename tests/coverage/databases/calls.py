@@ -57,6 +57,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
+    subprocess.run([ROOT / 'ziran', 'run', DATA / 'example.c'], cwd=ROOT, env=ENV, check=True, timeout=90)
     clients = json.loads((DATA / 'client.json').read_bytes())
     output = DATA / 'calls.json'
     records = {}

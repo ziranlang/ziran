@@ -15,6 +15,13 @@ Run `python3 tests/coverage/databases/client.py` after updating an inventory or 
 
 These inventories do not establish server, protocol, SQL dialect or binary compatibility. Ziran's Linux SQLite probes test its native adapter through ZX values. Using SQLite internally does not expose the SQLite C API to a ZX application.
 
+## Run all four clients together
+
+Run `./ziran run tests/coverage/databases/example.c` at the SDK root. The example
+encodes a binary payload with MySQL, decodes it with libpq, binds it to a SQLite
+query and checks a DuckDB blob after SQLite closes. It needs no database server.
+This integration check does not add extra hits to the individual API reports.
+
 ## Calls executed on ZX
 
 The Database client calls report keeps one row for every function in all four inventories. Each test client includes the SDK header before enabling call recording. A function-like macro marks each directly executed call and then invokes the actual function with its original arguments. A control checks that a call in a dead branch remains unrecorded. The runner rejects malformed traces, timeouts, failed assertions and nonzero exit codes. It writes a new snapshot only after every client succeeds. `python3 -B tests/coverage/databases/calls.py --check` repeats the executions and compares their results with the saved snapshot.

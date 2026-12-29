@@ -453,6 +453,7 @@ static void figures(cui_ctx *ui) {
   SHOW(cui_funnel_opts.field, cui_funnel_opts o = {0}; if (alt) o.field = v;           \
        cui_funnel(ui, "flow", data, 3, .field = o.field))
   V_FUNNEL(width, CUI_PX(500));
+  V_FUNNEL(height, 64);
 
   V_FUNNEL(color, red);
   puts("render-funnel cui_funnel cui_funnel_ex cui_funnel_opts");

@@ -78,6 +78,7 @@ static void projects(cui_ctx *ui) {
        cui_gantt_ex(ui, "jobs", &first, 1, monday, 20, &o))
   GRID(day_width, 48);
   GRID(row_height, 60);
+  GRID(height, CUI_PX(68));
   GRID(today, 3);
   GRID(plain, true);
   puts("task-bars cui_gantt_task cui_gantt_opts cui_gantt cui_gantt_ex");
@@ -109,6 +110,7 @@ static void projects(cui_ctx *ui) {
 }
 
 static void gestures(cui_ctx *ui);
+static void constrained_charts(cui_ctx *ui);
 
 void planning(void) {
   assert(zx_cui_engine_init(&engine));
@@ -120,6 +122,7 @@ void planning(void) {
 }
 
 static void gestures(cui_ctx *ui) {
+  constrained_charts(ui);
   cui_date monday = {2024, 1, 1}, selected = monday;
   cui_month_event ev = {.title = "Visit", .start = monday, .time = 11};
   for (int f = 0; f < 9; f++) {
@@ -170,4 +173,36 @@ static void gestures(cui_ctx *ui) {
     assert(talk.day == (locked ? 1 : 2) && talk.start == 8 && talk.end == 10);
   }
   puts("protected-drag cui_week_opts.read_only cui_gantt_opts.read_only");
+}
+
+static void constrained_charts(cui_ctx *ui) {
+  cui_viz_item stages[] = {{"Visit", 100}, {"Basket", 60}, {"Order", 20}};
+  cui_gantt_task tasks[4];
+  for (int i = 0; i < 4; i++) {
+    tasks[i] =
+        (cui_gantt_task){.name = "Build", .start = 1, .end = 5, .depends_on = -1};
+  }
+  cui_date origin = {2024, 1, 1};
+  for (int gantt = 0; gantt <= 1; gantt++) {
+    for (int frame = 0; frame < 15; frame++) {
+      cui_input_mouse_move(ui, 310, gantt ? 72 : 30);
+      if (frame == 4) {
+        cui_input_scroll(ui, 0, -12);
+      }
+      if (frame == 2 || frame == 3 || frame == 13 || frame == 14) {
+        cui_input_mouse_button(ui, CUI_MOUSE_LEFT, frame == 2 || frame == 13);
+      }
+      begin(8400 + gantt);
+      int got =
+          gantt ? cui_gantt(ui, "limited", tasks, 4, origin, 20, .height = CUI_PX(94))
+                : cui_funnel(ui, "limited", stages, 3, .height = 54);
+      finish();
+      if (frame == 3) {
+        assert(got == 0);
+      }
+      if (frame == 14) {
+        assert(got == (gantt ? 3 : 2));
+      }
+    }
+  }
 }

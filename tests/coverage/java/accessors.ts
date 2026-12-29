@@ -21,6 +21,40 @@ const map =
 for (const method of ["getKey", "getValue"]) {
   add(`java.util.Map.Entry.${method}()`, map, `e.${method}()`);
 }
+const entry = "java.util.Map.Entry";
+const pair = `${entry}<String,String> a=new java.util.AbstractMap.SimpleEntry<String,String>("az","pear");`;
+add(`${entry}.setValue(java.lang.Object)`, pair, 'a.setValue("kiwi")+"/"+a.getValue()');
+add(
+  `${entry}.hashCode()`,
+  pair + 'int before=a.hashCode();a.setValue("plum");',
+  'before+"/"+a.hashCode()'
+);
+add(
+  `${entry}.equals(java.lang.Object)`,
+  pair,
+  'a.equals(java.util.Map.entry("az","pear"))+"/"+a.equals(java.util.Map.entry("az","fig"))'
+);
+add(
+  `${entry}.copyOf(${entry})`,
+  pair +
+    `var b=${entry}.copyOf(a);a.setValue("other");boolean rejected=false;try{b.setValue("wrong");}catch(UnsupportedOperationException e){rejected=true;}`,
+  'b.getKey()+"/"+b.getValue()+"/"+rejected'
+);
+for (const field of ["Key", "Value"]) {
+  for (const custom of [false, true]) {
+    const method = "comparingBy" + field;
+    add(
+      `${entry}.${method}(${custom ? "java.util.Comparator" : ""})`,
+      pair +
+        'var b=java.util.Map.entry("aaaa","z");' +
+        (custom
+          ? "java.util.Comparator<String> lengths=(x,y)->x.length()-y.length();"
+          : "") +
+        `java.util.Comparator cmp=${entry}.${method}(${custom ? "lengths" : ""});`,
+      'cmp.compare(a,b)+"/"+cmp.compare(b,a)+"/"+cmp.compare(a,a)'
+    );
+  }
+}
 const vector = 'var v=new java.util.Vector<String>();v.add("one");v.add("two");';
 add(
   "java.util.Enumeration.nextElement()",

@@ -317,3 +317,13 @@ cc -std=c11 -D_DEFAULT_SOURCE -DZX_PORTABLE -Izx-runtime/src -Ispec/zx-spec/src 
 ```
 
 `edges.json` repeats the seven-round `scale.json` procedure on CPU 9 with automatic native compilation disabled. All four output digests match the earlier run. The portable median for 2,048 calls was 1,008.9 ms versus 34.3 ms for native Ziran and 27.0 ms for FTLC. Hello and the 512-call workload slowed down, while metadata and 2,048 calls improved. The machine load and host binaries changed between runs. The measurements do not establish a general speedup.
+
+## Register analysis for repeated functions
+
+`11f299a` tracks the most recent assignment to each register. A use of a copy checks whether the original has changed, replacing a scan through all registers after every write. Typed memory operations now read the three recorded operands and retain their effects even with an unused result. The runtime test exercises a fill after both source replacement and a clear, plus an out-of-bounds trap.
+
+`c46b46c` repeats the reverse liveness walk only when new inputs reach backward branch targets. Functions with only forward branches can remove dead writes immediately during the final analysis. A temporary differential check compared each resulting opcode, operand count and operand against the exhaustive walk. All 5,841 optimized functions in the compiler and 4,100 in the 2,048-call image matched. Each image also had one function left unchanged by both paths.
+
+`memory-shape.json` isolates just the memory operand change with the same alternating ten-pair procedure as `scale-paired.json`. Prior and current median build times in ms were 188.0 and 217.5 for the probe, 536.5 and 539.8 for Hello, 307.4 and 305.4 for metadata, 369.6 and 362.2 for 512 calls, and 868.2 and 832.0 for 2,048 calls. The largest case improved by 4.2% while the smallest regressed. The diagnostic switch was removed before building the production runner.
+
+`facts.json` repeats the seven rotating rounds of `edges.json` after both changes. The runner digest changed during an earlier attempt, which was discarded. The accepted run kept stable binaries and the same guest and output digests. Portable Ziran took 857.2 ms on 2,048 calls versus 17.9 ms for native Ziran and 10.6 ms for FTLC. The portable wall medians all fell, but FTLC also became much faster. These separate runs cannot isolate the optimizer changes.

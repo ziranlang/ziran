@@ -49,7 +49,10 @@ def chart(kind, group_labels=False):
             body += '<smooth val="1"/>'
         return f'<ser>{body}</ser>'
 
-    body = prefix + ''.join(series(i) for i in range(3 if kind == 'stock' else 1))
+    # Removing the first series must leave a usable plot. Stock needs three
+    # remaining price series and a surface needs two rows of values.
+    count = 4 if family == 'stock' else 3 if surface else 1
+    body = prefix + ''.join(series(i) for i in range(count))
     if group_labels and not surface:
         body += labels
     if family in ('bar', 'ofPie'):

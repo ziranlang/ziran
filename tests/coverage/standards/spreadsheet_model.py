@@ -86,8 +86,14 @@ def difference(left, right):
     kind = left[start:start + 12].split(b' ', 1)[0].split(b'\n', 1)[0]
     if kind.startswith(b'<'):
         kind = b'workbook XML'
+    # A filter may contain multiple conditions. Compare the full expression
+    # when removing its range, including the column, operators and operands.
+    end = i + 36
+    if kind == b'sheet' and left.startswith(b'Filters><gnm:Filter ', i):
+        closing = b'</gnm:Filters>'
+        end = left.index(closing, i) + len(closing)
     return [s.decode('utf-8', 'replace') for s in
-            (kind, left[max(start, i - 30):i], left[i:i + 36], right[i:i + 36])]
+            (kind, left[max(start, i - 30):i], left[i:end], right[i:i + 36])]
 
 
 def observe(program, path, data):

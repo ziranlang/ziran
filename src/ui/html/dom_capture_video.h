@@ -103,7 +103,26 @@ static ZxValue present_capture(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   put(r, media, "networkState", zx_number(1));
   put(r, media, "duration", zx_number(INFINITY));
   media_advance(r, node, (now - field(r, media, "epoch").number) / 1000);
+  if (ordinal == 1) {
+    const char *events[] = {"durationchange", "resize", "loadedmetadata", "loadeddata",
+                            "canplay"};
+    for (size_t i = 0; i < sizeof events / sizeof *events; i++) {
+      dispatch_event(r, node->self, new_event(r, "Event", events[i]));
+      if (!zx_same_value(data, field(r, media, "capture"))) {
+        return zx_void();
+      }
+    }
+  }
+  if (field(r, media, "playPromises").type == ZX_ARRAY) {
+    dispatch_event(r, node->self, new_event(r, "Event", "playing"));
+    if (!zx_same_value(data, field(r, media, "capture"))) {
+      return zx_void();
+    }
+  }
   settle_play(r, node, NULL);
+  if (ordinal == 1) {
+    queue_event(r, node->self, new_event(r, "Event", "canplaythrough"));
+  }
   ZxValue callbacks = field(r, media, "callbacks");
   if (callbacks.type != ZX_ARRAY || !callbacks.heap->length) {
     return zx_void();
@@ -184,6 +203,10 @@ static ZxValue play_capture(ZxRuntime *r, Node *node) {
     return promise;
   }
   put(r, media, "paused", zx_boolean(0));
+  queue_event(r, node->self, new_event(r, "Event", "play"));
+  if (field(r, media, "readyState").number < 3) {
+    queue_event(r, node->self, new_event(r, "Event", "waiting"));
+  }
   ZxValue stream = field(r, media, "srcObject");
   if (stream.type == ZX_OBJECT && element_in(node, "video")) {
     ZxValue tracks =
@@ -230,7 +253,12 @@ static ZxValue video_operation(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return play_capture(r, node);
   }
   if (!strcmp(name, "pause")) {
+    int playing = !zx_truth(field(r, media, "paused"));
     pause_capture(r, node);
+    if (playing) {
+      queue_event(r, node->self, new_event(r, "Event", "timeupdate"));
+      queue_event(r, node->self, new_event(r, "Event", "pause"));
+    }
     return zx_void();
   }
   if (!strcmp(name, "getVideoPlaybackQuality")) {

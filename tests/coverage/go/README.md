@@ -65,7 +65,7 @@ builds and runs saved ZX images. The full suite also compares portable and
 native stdout. Stream examples use the same input fixtures on each runner.
 Exit and fatal logging examples also compare the child process exit status. `calls.go` parses direct calls and omits the `fmt.Println`
 output harness outside the formatting examples. Every associated program
-must pass for a function to earn credit. The current 561 checks cover 528
+must pass for a function to earn credit. The current 579 checks cover 542
 distinct functions. The grammar score stays independent.
 
 Before the expansion, the Go frontend at `1742fa1` accepted four example
@@ -93,3 +93,10 @@ scheduler. They cover forced collections, live heap bytes, nested thread
 bindings, the configured GOROOT and the ZX frontend's Go language version.
 They do not measure parallel execution, cgo interoperability or the full
 MemStats structure. The portable Node worker uses `--expose-gc`.
+
+Profiling samples CPU activity at Go statement boundaries and tracks slice
+backing arrays for memory profiles. Traces contain clock, scheduler and heap
+measurements in Go trace v2 format. The cleanup example exercises registration,
+cancellation, invalid arguments and live objects, without assuming a deadline
+for asynchronous callbacks. The Linux breakpoint test uses a parent debugger
+for each executable and checks that one SIGTRAP occurs before normal exit.

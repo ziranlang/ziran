@@ -28,6 +28,17 @@ export function goStdlib(root: string, scratch: string, env: NodeJS.ProcessEnv) 
       fs.writeFileSync(file, input);
       const fixture = path.join(dir, "programs", `${id}.stdin`);
       const stdin = fs.existsSync(fixture) ? fs.readFileSync(fixture, "utf8") : "";
+      if (rules.includes("runtime.Breakpoint")) {
+        const binary = path.join(out, id + "-reference");
+        run("build", "-o", binary, file);
+        const expected = execFileSync("python3", [path.join(dir, "trap.py"), binary], {
+          env,
+          cwd: root,
+          encoding: "utf8",
+          timeout: 30000
+        });
+        return { id, input, rules, stdin, expected };
+      }
       if (rules.some((key) => key === "os.Exit" || key.startsWith("log.Fatal"))) {
         const binary = path.join(out, id + "-reference");
         run("build", "-o", binary, file);

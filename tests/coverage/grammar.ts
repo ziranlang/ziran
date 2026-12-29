@@ -47,7 +47,14 @@ export function grammar(
       function executeProgram(file: string, args: string[]) {
         let output: string;
         try {
-          output = run(file, args, stdin);
+          output =
+            suite === "go-stdlib" && rules.includes("runtime.Breakpoint")
+              ? run(
+                  "python3",
+                  [path.join(root, "tests/coverage/go-stdlib/trap.py"), file, ...args],
+                  stdin
+                )
+              : run(file, args, stdin);
         } catch (error) {
           const failure = error as {
             status?: number;

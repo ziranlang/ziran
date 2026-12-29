@@ -17,7 +17,11 @@ with tempfile.TemporaryDirectory() as tmp:
         fixture = file.with_suffix('.stdin')
         stdin = fixture.read_bytes() if fixture.exists() else b''
         status = 0
-        if any(key == 'os.Exit' or key.startswith('log.Fatal') for key in ids):
+        if 'runtime.Breakpoint' in ids:
+            binary = Path(tmp) / 'reference'
+            subprocess.run(['go', 'build', '-o', binary, file], cwd=root, check=True, timeout=60)
+            expected = subprocess.check_output(['python3', here / 'trap.py', binary], cwd=root, timeout=30)
+        elif any(key == 'os.Exit' or key.startswith('log.Fatal') for key in ids):
             binary = Path(tmp) / 'reference'
             subprocess.run(['go', 'build', '-o', binary, file], cwd=root, check=True, timeout=60)
             ref = subprocess.run([binary], input=stdin, cwd=root, capture_output=True, timeout=60)
@@ -31,7 +35,12 @@ with tempfile.TemporaryDirectory() as tmp:
             print(file.name, build.stderr.decode()[:180])
             failed.update(ids)
             continue
-        result = subprocess.run(['./ziran', 'run', image], input=stdin, cwd=root, capture_output=True, timeout=30)
+        command = ['./ziran', 'run', image]
+        if 'runtime.Breakpoint' in ids:
+            runner = Path(os.environ.get('BUILD_DIR', 'build')) / 'ziran-run'
+            subprocess.run(['make', '-s', runner, runner.parent / 'zx-process.so'], cwd=root, check=True, timeout=120)
+            command = ['python3', here / 'trap.py', runner, image]
+        result = subprocess.run(command, input=stdin, cwd=root, capture_output=True, timeout=30)
         if result.returncode != status or result.stdout != expected or (status and result.stderr):
             print(file.name, 'expected', expected, 'got', result.stdout[:250], result.stderr[:180])
             failed.update(ids)

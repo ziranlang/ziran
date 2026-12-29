@@ -1343,7 +1343,28 @@ export const cases: Probe[] = [
     };
     return tipProbe(chart, "contract-skip", `${chart}.skipAnimation`, data[chart], {
       steps: ["#next", "#next"],
-      read: drawing
+      // Compare every control point at d3-path's native three decimal places.
+      // Coarser rounding can split two representations of the same midpoint.
+      read:
+        chart === "LineChart"
+          ? (node) => {
+              const line = node.querySelector(".MuiLineChart-line")!;
+              const path = line.getAttribute("d");
+              if (!path) {
+                throw new Error("Missing updated line");
+              }
+              return [
+                line.getAttribute("stroke"),
+                line.getAttribute("stroke-width"),
+                ...(path.match(/[a-zA-Z]|-?\d*\.?\d+(?:e[-+]?\d+)?/gi) ?? []).map(
+                  (token) =>
+                    Number.isFinite(Number(token))
+                      ? Math.round(Number(token) * 1000) / 1000
+                      : token
+                )
+              ].join(" ");
+            }
+          : drawing
     });
   }),
   // Compare what the palette callback actually receives when the chart prop

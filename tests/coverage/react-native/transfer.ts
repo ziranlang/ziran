@@ -1,0 +1,91 @@
+import type { Case } from "./case.ts";
+import { controlTree } from "./accessibility.ts";
+
+// The inner responder takes the start. The outer responder wants the move.
+// Exercise refusal and acceptance on separate surfaces to isolate responder state.
+const children = [
+  "View",
+  "Image",
+  "ImageBackground",
+  "ActivityIndicator",
+  "ProgressBarAndroid",
+  "DrawerLayoutAndroid",
+  "KeyboardAvoidingView"
+];
+const parents = [
+  "View",
+  "ImageBackground",
+  "KeyboardAvoidingView",
+  "DrawerLayoutAndroid"
+];
+export const transfers = [
+  ...children.map((child) => ({
+    child,
+    parent: "View",
+    name: child,
+    key: "onResponderTerminationRequest"
+  })),
+  ...parents.map((parent) => ({
+    child: "View",
+    parent,
+    name: parent,
+    key: "onResponderReject"
+  }))
+].flatMap((pair, i) =>
+  [false, true].map((allow) => ({
+    ...pair,
+    allow,
+    tag: 18001 + i * 20 + (allow ? 10 : 0)
+  }))
+);
+export type Transfer = (typeof transfers)[number];
+export function transferTree(R: any, create: any, test: Transfer, log: any[]) {
+  const listener =
+    (role: string, action: string, answer = false) =>
+    (event: any) => {
+      log.push([
+        role,
+        action,
+        event.nativeEvent.pageX,
+        event.nativeEvent.touches.length
+      ]);
+      return answer;
+    };
+  const handlers = (role: string) => ({
+    nativeID: `${role}-${test.tag}`,
+    onResponderGrant: listener(role, "grant"),
+    onResponderTerminate: listener(role, "terminate"),
+    onResponderMove: listener(role, "move"),
+    onResponderRelease: listener(role, "release")
+  });
+  const inner = controlTree(R, create, test.child, {
+    ...handlers("inner"),
+    onStartShouldSetResponder: listener("inner", "start", true),
+    onResponderTerminationRequest: listener("inner", "request", test.allow)
+  });
+  return controlTree(R, create, test.parent, {
+    ...handlers("outer"),
+    onMoveShouldSetResponder: listener("outer", "claim", true),
+    onResponderReject: listener("outer", "reject"),
+    children: inner
+  });
+}
+export function transferCases(run: (test: Transfer) => any[]): Case[] {
+  return transfers.map((test) => ({
+    id: `${test.name} ${test.key} ${test.allow ? "accepted" : "refused"}`,
+    covers: [`${test.name}Props.${test.key}`],
+    run: () => {
+      const log = run(test);
+      if (
+        !log.some((row) => row[1] === "request") ||
+        !log.some((row) => row[1] === (test.allow ? "terminate" : "reject")) ||
+        !log.some(
+          (row) => row[0] === (test.allow ? "outer" : "inner") && row[1] === "release"
+        )
+      ) {
+        throw Error(`Incomplete handoff ${JSON.stringify(log)}`);
+      }
+      return log;
+    }
+  }));
+}

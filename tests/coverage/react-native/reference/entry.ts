@@ -1,3 +1,4 @@
+import { pictureCases, pictureItems, pictureTree } from "../pictures.ts";
 import { cascade, styleControls, styleTag, styledTree } from "../style-cascade.ts";
 import { presses, pressTree, pressControls, pressTag, pressID } from "../presses.ts";
 import {
@@ -107,6 +108,14 @@ for (const name of readers) {
     });
   }
 }
+for (const item of pictureItems) {
+  renderElement({
+    element: pictureTree(native, createElement, item),
+    rootTag: item.tag,
+    useFabric: true,
+    useConcurrentRoot: true
+  });
+}
 for (const name of styleControls) {
   renderElement({
     element: styledTree(native, createElement, name),
@@ -171,6 +180,9 @@ measure(
       }
       return [hits, log];
     }),
+    ...pictureCases(({ tag, id }) =>
+      (globalThis as any).readInteraction(tag, id, false)
+    ),
     ...cascade((name, key, id) =>
       (globalThis as any).readCascade(styleTag(name), key, id)
     ),

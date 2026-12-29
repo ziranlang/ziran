@@ -1,3 +1,4 @@
+import { pictureCases } from "./pictures.ts";
 import { cascade } from "./style-cascade.ts";
 import { presses } from "./presses.ts";
 import { interaction } from "./interaction.ts";
@@ -189,6 +190,7 @@ export async function reactNative(
     ...hooks({}, []),
     ...elements(() => ({}), {}),
     ...pictures(() => []),
+    ...pictureCases(() => ({})),
     ...cascade(() => undefined),
     ...presses(() => {
       throw Error("No host");

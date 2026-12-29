@@ -1,3 +1,5 @@
+import { pictureCases } from "./pictures.ts";
+import { pictureHost } from "./picture-host.ts";
 import { cascade } from "./style-cascade.ts";
 import { cascadeHost } from "./cascade-host.ts";
 import { presses } from "./presses.ts";
@@ -232,6 +234,7 @@ const Main = component(() => {
         }
         throw Error(`Incomplete image events for ${name}`);
       }),
+      ...pictureCases(pictureHost(native, createElement, renderApplication)),
       ...cascade(cascadeHost(native, createElement, renderApplication)),
       ...presses(pressHost(native, createElement, renderApplication)),
       ...interaction(interactionHost(native, createElement, renderApplication)),

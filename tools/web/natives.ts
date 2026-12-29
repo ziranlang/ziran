@@ -623,7 +623,8 @@ export function buildNatives(
     }
     cache.save(
       nativeArtifacts.filter((name) => name !== "native.js"),
-      dependencies
+      dependencies,
+      sources
     );
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });

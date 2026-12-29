@@ -1,0 +1,236 @@
+{
+  "method": "Linux x86-64 CPU 20, ZIRAN_HOT_CODE=0. Times are [elapsed_ms, cpu_ms]. Compare within each complete pair only. Each portable compiler pair used the same bootstrap host and differed only in frontends/c99/lexer.c. Full builds used all 67 current sources and matched the independently validated native output byte for byte with input digests checked. Only stable runs included. Shared machine load varied.",
+  "runner": "6f5f3bea92d42fdea2f9310012cde595b77b42f26c1c94fd11d6b33aad4d553e",
+  "focused": "Both portable compilers produced byte-identical outputs matching native Ziran, accepted by the independent reader and run against Clang -std=c99 -O2 stdout. For branches use cleanup_branches.source(). Four alternating pairs and a separate dispatch profile. Lexing includes c99_lex, logical_lines, word_hash and word_slot. Calls count direct calls to word_slot. Lines counts dispatches in logical_lines.",
+  "identifier": {
+    "compiler": "9e1879108f6fa1339970e20d5c707cc1da3e2bc2",
+    "images": {
+      "old": "02a3630e9bb4cec3106f7954da15f578e207d2b1354a739f13f43bc3b4a11f9a",
+      "new": "7800b20acbc48d9264e6643c351d13008887aad13747b6cc65bb87c6ce029236"
+    },
+    "cases": {
+      "index-bounds": {
+        "source": "9a3169684a01d694d078f60081d6de44b20d102549b215426b725ecc6ca4f55b",
+        "image": "99c8eca0d4bcd0adad4f3a379d081b1a36a7edef38aab46fbcf8a05af8b246c7",
+        "output": "2538058629\n"
+      },
+      "grouped-switch": {
+        "source": "85d86f1bb0552db41b5b6cd29d216ee55f9aa012aebb918410114b6657b10439",
+        "image": "aed0cbbf565f533e786a1f2a136649a41656542d48981ba847f00ae8d24657a4",
+        "output": ""
+      },
+      "address-load": {
+        "source": "f2a8f4dde07a5a161038da47e75d89a66aabe6d3cd5c7d1b52bd7026b2923b55",
+        "image": "ec286cb68a135f2238ef299eff60d941e20f5654e22494127bef5cfce5da8b9e",
+        "output": "2058640932\n"
+      },
+      "wide": {
+        "source": "e855b067abb6e9a9e5e67df2ebe3c11279a7ebcb0a24264700c6edd55cbb87f1",
+        "image": "5a367f98db8521be5070c015717d8717e8c5deb56672522df8241c73044376b0",
+        "output": "2731309981 1109019232\n"
+      },
+      "jump-loop": {
+        "source": "1bd1a18d3bae57f1e472731196a2c0446c84c4a3cd78383b01918ceb9f10bde4",
+        "image": "f572e663b4e25983236fd7a808014b0f556419b57a6460b026a0cc1b7f326fb9",
+        "output": "627471616\n"
+      },
+      "entry-constants": {
+        "source": "561add2c3e069a0bae35f90c61ad8beeeaa5299301cc234c90b7079d2ed957b7",
+        "image": "d7094e202b4feedcf8b57206ba3ec5d4841745f9d7d492315ff5927bc896b977",
+        "output": "2531519158\n"
+      },
+      "branches": {
+        "source": "824828ee06db6b5e3aa7f6e121c2b6aa89180cd66a5a8c74f22aab8a60ad5928",
+        "image": "3b73c95fc6d4c0c4443e583523f61ff1ad3f602c7bde100d6ed7d1fd45f90fb5",
+        "output": "734320795\n",
+        "rows": [
+          {
+            "old": [
+              515.993,
+              511.631
+            ],
+            "new": [
+              598.154,
+              595.064
+            ]
+          },
+          {
+            "new": [
+              512.399,
+              505.159
+            ],
+            "old": [
+              556.239,
+              552.893
+            ]
+          },
+          {
+            "old": [
+              487.878,
+              487.22
+            ],
+            "new": [
+              514.763,
+              512.764
+            ]
+          },
+          {
+            "new": [
+              552.959,
+              549.659
+            ],
+            "old": [
+              692.097,
+              637.238
+            ]
+          }
+        ],
+        "profiles": {
+          "old": {
+            "total": 103048555,
+            "lexing": 9043810,
+            "calls": 36517
+          },
+          "new": {
+            "total": 102314003,
+            "lexing": 8309258,
+            "calls": 36517
+          }
+        }
+      }
+    },
+    "builds": [
+      {
+        "host": "3a01c3328d1551d6b48b3545c8f389d77fe34e53e663597cd1ceabb74bcfad92",
+        "image": "a8ec79cf066f59785dc340f9bf711db050a74e2dae026949af11703c5da2a77c",
+        "trial": [
+          20374.824,
+          20291.435
+        ]
+      }
+    ]
+  },
+  "continuations": {
+    "compiler": "4e808e5bf1621f6bf9d052c0d1e0b4633b3bafbe",
+    "images": {
+      "old": "8d6f7a0ba45ad22c5b39acf8edb85f25e698acafbabe33ea3f7d18ddd2067f0a",
+      "new": "7db2644498e38dbe952e2a57c716e456e503a184528ed3931e12dad226263504"
+    },
+    "cases": {
+      "branches": {
+        "source": "b90bb1c942ec2ea7146fd7246bbcb97437955eb42f94053f22ae18f364cb9f36",
+        "image": "28d79c0c98d1f0eb8908ea47eebc457a28dd60291936c99e2b1d7690a3519288",
+        "output": "734320795\n",
+        "rows": [
+          {
+            "old": [
+              377.023,
+              355.262
+            ],
+            "new": [
+              375.219,
+              365.669
+            ]
+          },
+          {
+            "new": [
+              348.269,
+              348.112
+            ],
+            "old": [
+              366.86,
+              366.719
+            ]
+          },
+          {
+            "old": [
+              354.544,
+              354.408
+            ],
+            "new": [
+              391.208,
+              390.737
+            ]
+          },
+          {
+            "new": [
+              474.254,
+              472.786
+            ],
+            "old": [
+              509.916,
+              490.509
+            ]
+          }
+        ],
+        "profiles": {
+          "old": {
+            "total": 103571493,
+            "lexing": 9565146,
+            "lines": 1872793
+          },
+          "new": {
+            "total": 102217705,
+            "lexing": 8211358,
+            "lines": 519005
+          }
+        }
+      }
+    },
+    "builds": [
+      {
+        "host": "74a5de94d48f71484e83678f5d4b5a4f942982d0f56e7eb9918782ca86675f07",
+        "image": "3511a0826f8e3c2b1f72f0c19ffe4ddc1fa31f06a6240f75ee978c98aadfc260",
+        "trial": [
+          19489.308,
+          19468.835
+        ],
+        "base": [
+          19064.027,
+          19065.659
+        ]
+      },
+      {
+        "host": "533e772e5e5d7a54dba984a8f5326db061e02157596c7632a7f55a18887eae62",
+        "image": "395d98b65d58b2be97fa9ad8375e3b0015eef2fa1d4063ff4112e6e7d93322cd",
+        "base": [
+          18449.505,
+          18446.407
+        ]
+      },
+      {
+        "host": "38208d3fb7a0e8f68c13388a1799d2ef4cd0dddc5346d0e5448dd49a44a99996",
+        "image": "4c750c40ed754539a0f9261ec9b24c3b6723f61d1b048593a203fcacc1e7a17e",
+        "base": [
+          20708.043,
+          20603.241
+        ]
+      }
+    ],
+    "prepend_to_branches": "#define VALUE 1 + \\\r\n2\n",
+    "profile_method": "Separate instrumented full builds. Count at the threaded dispatch in zx_run_steps. Only compare rows with the same image digest. Timings excluded because instrumentation adds overhead.",
+    "profiles": [
+      {
+        "image": "869e36b84943679f218b3a5097da6e8f70d4c4b860b6d69516783b90fefe945e",
+        "trial": {
+          "total": 6646170197,
+          "lines": 57256866,
+          "lexer": 260389679
+        }
+      },
+      {
+        "image": "397e1e70b61c936b19ccbe7790e08db777b09ad64ad28ae44ac36fea366d0b1c",
+        "base": {
+          "total": 6684936041,
+          "lines": 95947542,
+          "lexer": 260400900
+        },
+        "trial": {
+          "total": 6646248878,
+          "lines": 57260512,
+          "lexer": 260400900
+        }
+      }
+    ]
+  }
+}

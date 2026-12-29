@@ -996,3 +996,18 @@ The new compiler replaced 61,597 calls to `zx_image_word` on 2,048 calls. Total 
 The 2,048-call median rose 10.1% and CPU time also rose. Portable Ziran took 15.8× as long as FTLC on that input. Hello and Metadata improved in 7 of 11 pairs each, while both call tests had higher medians. The shared machine's one-minute load average started at 18.13. Fewer calls did not translate into a consistent speedup.
 
 The 24-round repeat (`word-inline-repeat.json`) alternated which guest launched first and checked the runner between rounds. The previous rotation put the new guest first in most rounds. Both builds used the same two portable images as before, with a freshly built host and runner. The one-minute load average started at 51.94. On 2,048 calls the new guest won 9 of 24 pairs. Wall medians were 847.32 and 873.56 ms, CPU medians 838.12 and 856.13 ms. The median within-pair increase was 36.43 ms. Native Ziran took 96.42 ms and FTLC took 132.61 ms. The independent reader and execution checks passed throughout. Rebuilds that changed the runner invalidated earlier attempts and are excluded.
+
+`word-inline-phases.json` records one execution profile and 16 alternating profile pairs on 2,048 calls, separate from the launch tests. The guest images differed only in C lowering among tracked bootstrap inputs. Encoding self time fell from 154.21 to 146.71 ms and won 10 pairs. Median time inside the compiler was nearly flat at 406.45 and 407.87 ms. The measured encoding improvement and smaller Metadata image do not establish a faster overall launch.
+
+### Nested C pointer reads (`151bccb`)
+
+`chain-inline-launch.json` used `paired.py --additional --all-hosts --rounds 10` with both guests on Omega CPU 9, hot code disabled and alternating guest order. The host binary stayed open by descriptor while another build replaced its path. The runner hash stayed the same. All ZX outputs from both guests matched native Ziran and passed the independent reader. Every output ran correctly. The starting and ending one-minute load averages were 48.19 and 34.25. These builds also differed in four TypeScript and type-checking files listed in `chain-inline-entries.json`, so time differences cannot be attributed solely to the C change.
+
+| Case | Prior ZX | New ZX | Host | FTLC | TCC | Clang | GCC | Wins | CPU before / after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hello | 258.82 | 305.40 | 10.48 | 16.53 | 3.11 | 79.39 | 40.22 | 3/10 | 257.94 / 303.46 |
+| Metadata | 399.11 | 362.29 | 20.93 | 34.99 | 4.59 | 104.01 | 73.34 | 5/10 | 398.07 / 356.65 |
+| 512 calls | 405.42 | 435.06 | 15.97 | 26.64 | 3.75 | 120.18 | 170.62 | 4/10 | 401.36 / 431.27 |
+| 2,048 calls | 636.93 | 768.69 | 36.65 | 43.78 | 5.28 | 226.78 | 407.23 | 2/10 | 627.52 / 763.40 |
+
+On 2,048 calls, `function_pointer` went from 45,153 interpreted calls to zero. Total entries fell from 3,268,781 to 3,215,395. Hello rose by 28 entries. Metadata was the only launch median to improve. On the largest case the new guest took 17.6× as long as FTLC and won two pairs. `chain-inline-phases.json` records a separate execution profile and 16 alternating profile pairs. Median C lowering time rose from 70.90 to 78.78 ms and won 7 of 16 pairs. Overall compiler time excluding launch rose from 472.73 to 480.84 ms. The median within-pair change was −4.00 ms. These results show no reliable compiler speedup.

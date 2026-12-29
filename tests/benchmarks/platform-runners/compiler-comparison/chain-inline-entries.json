@@ -1,0 +1,125 @@
+{
+  "changed": [
+    "src/compiler/frontends/c99/lower.c",
+    "src/compiler/frontends/typescript/parse_class.h",
+    "src/compiler/frontends/typescript/parse_jsdoc.h",
+    "src/compiler/frontends/typescript/parser.c",
+    "src/compiler/semantics/types/types.c"
+  ],
+  "host": "754020aada1e41efb105dc7d36063d77e504e0cfcbcfcb7c6dcc896c3ffc8ad7",
+  "runner": "a19cc4d76b5337ec6c68e6f51afcd55883c687ffa2a0f4244f21300683ebeb65",
+  "guests": [
+    "9a4714e92527fd23c0e39dd2ab6d5a23e7e4cdcdc1878601f27e884b3484d1f1",
+    "32f89726291e939ec73cb2eaef323819e1284eca27c57037628f52e1254c8767"
+  ],
+  "cases": {
+    "hello": {
+      "source": "51e660a4fe78425c24ebd434fc0ea5a3932f2e0126e0472868f3507ee5a7fc58",
+      "results": [
+        {
+          "image": "58cbd3746827b3ad9a1fa36882167f96f763875a187415bc04db7509a1e5289b",
+          "bytes": 188,
+          "interpreted": 390967,
+          "function_pointer": 0,
+          "linear_dynamic": 0,
+          "linear_address_type": 0,
+          "__c_static": 42006
+        },
+        {
+          "image": "58cbd3746827b3ad9a1fa36882167f96f763875a187415bc04db7509a1e5289b",
+          "bytes": 188,
+          "interpreted": 390995,
+          "function_pointer": 0,
+          "linear_dynamic": 0,
+          "linear_address_type": 0,
+          "__c_static": 42014
+        },
+        {
+          "image": "58cbd3746827b3ad9a1fa36882167f96f763875a187415bc04db7509a1e5289b",
+          "bytes": 188
+        }
+      ]
+    },
+    "metadata": {
+      "source": "264ead1b9d4a46d739359638f5a449c9c5ce251696f21ad45085ce53cf24d2e7",
+      "results": [
+        {
+          "image": "6ee66817df360fe56e771185d196bea9edab255c98e84b65bc2743c6f6f125e5",
+          "bytes": 11696,
+          "interpreted": 680649,
+          "function_pointer": 2293,
+          "linear_dynamic": 1993,
+          "linear_address_type": 1760,
+          "__c_static": 54546
+        },
+        {
+          "image": "6ee66817df360fe56e771185d196bea9edab255c98e84b65bc2743c6f6f125e5",
+          "bytes": 11696,
+          "interpreted": 677516,
+          "function_pointer": 0,
+          "linear_dynamic": 1993,
+          "linear_address_type": 1760,
+          "__c_static": 54546
+        },
+        {
+          "image": "6ee66817df360fe56e771185d196bea9edab255c98e84b65bc2743c6f6f125e5",
+          "bytes": 11696
+        }
+      ]
+    },
+    "calls-512": {
+      "source": "69521a09c7be85c603f6ddad6a4d4f8223797cdac44c8ad1745c8d4320e34ff2",
+      "results": [
+        {
+          "image": "4ddc10248815bc2a6a6f3cd10bc7dcc0a5f1eed993b7ab71067e960fa4188e5e",
+          "bytes": 82648,
+          "interpreted": 1112319,
+          "function_pointer": 11361,
+          "linear_dynamic": 11361,
+          "linear_address_type": 10840,
+          "__c_static": 105874
+        },
+        {
+          "image": "4ddc10248815bc2a6a6f3cd10bc7dcc0a5f1eed993b7ab71067e960fa4188e5e",
+          "bytes": 82648,
+          "interpreted": 1098869,
+          "function_pointer": 0,
+          "linear_dynamic": 11361,
+          "linear_address_type": 10840,
+          "__c_static": 105874
+        },
+        {
+          "image": "4ddc10248815bc2a6a6f3cd10bc7dcc0a5f1eed993b7ab71067e960fa4188e5e",
+          "bytes": 82648
+        }
+      ]
+    },
+    "calls-2048": {
+      "source": "e46d7e8f4b864e35a8da0f899605efa7ed13d43518430cf56fb2d562671487e8",
+      "results": [
+        {
+          "image": "5241c3cf7f2e3cad11eed219a573bee911070ff110d061e97e56ceb9492bd1b2",
+          "bytes": 338744,
+          "interpreted": 3268781,
+          "function_pointer": 45153,
+          "linear_dynamic": 45153,
+          "linear_address_type": 43096,
+          "__c_static": 301430
+        },
+        {
+          "image": "5241c3cf7f2e3cad11eed219a573bee911070ff110d061e97e56ceb9492bd1b2",
+          "bytes": 338744,
+          "interpreted": 3215395,
+          "function_pointer": 0,
+          "linear_dynamic": 45153,
+          "linear_address_type": 43096,
+          "__c_static": 301430
+        },
+        {
+          "image": "5241c3cf7f2e3cad11eed219a573bee911070ff110d061e97e56ceb9492bd1b2",
+          "bytes": 338744
+        }
+      ]
+    }
+  }
+}

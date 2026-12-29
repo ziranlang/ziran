@@ -224,8 +224,10 @@ void pickers(void);
 void renderer(void);
 void voice(void);
 void typography(void);
+void tools(void);
 
 int main(void) {
+  tools();
   drawing();
   renderer();
   voice();

@@ -736,6 +736,37 @@ class CoverageEvidenceTest(unittest.TestCase):
                         updated + b'\nCC = $(ANDROID_PROFILE_CC)\n'):
             self.assertNotEqual(evidence.python_build_rules(original), evidence.python_build_rules(altered))
 
+    def test_script_archive_verifies_frozen_css_and_window_prerequisites(self):
+        def snapshot(revision):
+            rows = []
+            for path in ('Makefile', 'src/ui/css/color.c', 'src/ui/scene3d_color.c',
+                         'src/platform/x11/clipboard.h', 'tests/coverage/freeze.ts', 'scripts/site_coverage.py',
+                         'tools/native-env', 'tools/runner/register.c'):
+                data = (site.git('show', revision + ':' + path) + '\n').encode()
+                rows.append(dict(path=path, tracked=True, modified=False, sha256=hashlib.sha256(data).hexdigest()))
+            return dict(suite='typescript', commit=revision, inputs=rows)
+        baseline = snapshot('a91036a159d06915cef3095516949af42749891d')
+        current = snapshot('d9840f0f7226a5eb65d8e7165c39a088d3949b1d')
+        keys = ('compiler', 'runner', 'worker', 'reference', 'native_runtime', 'native_headers',
+                'zx-html.so', 'zx-modules.so', 'web_worker', 'web_module', 'web_wasm')
+        def verified():
+            digest = hashlib.sha256(json.dumps(baseline, separators=(',', ':')).encode()).hexdigest()
+            measurement = dict(capture=baseline, capture_sha256=digest, imports_stable=True, artifacts_stable=True,
+                               validated_before_and_after_freeze=True, artifacts={key: 'c' * 64 for key in keys})
+            return evidence.archived_toolchain(dict(name='typescript', measurement=measurement), baseline, current)
+        self.assertTrue(verified())
+        self.assertTrue(evidence.native_source_matches(current['commit'], current['inputs'][3]))
+        for snapshot in (baseline, current):
+            for row in snapshot['inputs'][:3]:
+                for key, value in [('tracked', False), ('modified', True), ('sha256', '0' * 64)]:
+                    old, row[key] = row[key], value
+                    self.assertFalse(verified(), row['path'])
+                    row[key] = old
+        data = (site.git('show', current['commit'] + ':Makefile') + '\n').encode()
+        for suffix in (b'CC = false\n', b'HDRS += $(shell false)\n', b'\tHDRS += modules/new/name.h\n',
+                       b'ZX_HTML_SRCS += $(HDRS)\n', b'ZX_HEADERS += modules/new/name.h\n'):
+            self.assertNotEqual(evidence.script_build_rules(data), evidence.script_build_rules(data + suffix))
+
     def test_language_archive_keeps_web_inputs_and_proves_harness(self):
         revision = site.git('rev-parse', 'HEAD')
         paths = ['tests/coverage/freeze.ts', 'scripts/site_coverage.py']

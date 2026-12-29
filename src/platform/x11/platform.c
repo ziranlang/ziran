@@ -541,6 +541,18 @@ static int window_opacity(const char *percent) {
   return 1;
 }
 
+/* Resize the window where it is. A move would also count its frame. */
+static int window_size(const char *size) {
+  int width, height, end = 0;
+  if (sscanf(size, "%5d %5d%n", &width, &height, &end) != 2 || size[end] || width < 1 ||
+      height < 1) {
+    return 0;
+  }
+  XResizeWindow(x11.d, x11.win, (unsigned)dpi_pixels(width, x11.dpi),
+                (unsigned)dpi_pixels(height, x11.dpi));
+  return 1;
+}
+
 static void window_frame(int decorated) {
   unsigned long hints[5] = {2, 0, decorated ? 1 : 0, 0, 0};
   Atom motif = XInternAtom(x11.d, "_MOTIF_WM_HINTS", False);
@@ -702,6 +714,8 @@ static void control_window(void *payload) {
     request->accepted = 1;
   } else if (!strncmp(action, "opacity ", 8)) {
     request->accepted = window_opacity(action + 8);
+  } else if (!strncmp(action, "size ", 5)) {
+    request->accepted = window_size(action + 5);
   } else if (!strcmp(action, "bell")) {
     request->accepted = XBell(x11.d, 0);
   } else if (!strcmp(action, "urgent")) {

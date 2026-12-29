@@ -1,0 +1,206 @@
+{
+  "suite": "sparse_objects",
+  "profile": "android-37.0-source",
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "java": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "verified": 41,
+  "source_sha256": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+  "sdk_sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "probes": {
+    "CheckSparseArray": {
+      "ids": [
+        "android/util/SparseArray#<init>()V",
+        "android/util/SparseArray#<init>(I)V",
+        "android/util/SparseArray#put(ILjava/lang/Object;)V",
+        "android/util/SparseArray#get(I)Ljava/lang/Object;",
+        "android/util/SparseArray#get(ILjava/lang/Object;)Ljava/lang/Object;",
+        "android/util/SparseArray#append(ILjava/lang/Object;)V",
+        "android/util/SparseArray#keyAt(I)I",
+        "android/util/SparseArray#valueAt(I)Ljava/lang/Object;",
+        "android/util/SparseArray#indexOfKey(I)I",
+        "android/util/SparseArray#indexOfValue(Ljava/lang/Object;)I",
+        "android/util/SparseArray#contains(I)Z",
+        "android/util/SparseArray#set(ILjava/lang/Object;)V",
+        "android/util/SparseArray#contentEquals(Landroid/util/SparseArray;)Z",
+        "android/util/SparseArray#contentHashCode()I",
+        "android/util/SparseArray#delete(I)V",
+        "android/util/SparseArray#clone()Landroid/util/SparseArray;",
+        "android/util/SparseArray#removeAt(I)V",
+        "android/util/SparseArray#remove(I)V",
+        "android/util/SparseArray#size()I",
+        "android/util/SparseArray#setValueAt(ILjava/lang/Object;)V",
+        "android/util/SparseArray#removeAtRange(II)V",
+        "android/util/SparseArray#toString()Ljava/lang/String;",
+        "android/util/SparseArray#clear()V"
+      ],
+      "output": "{}/capacity/remove/key/value/set/x\n0/10933\n{0=null, 7=seven}\nseven/null\nnull/absent\n{-2147483648=first, -3=repeat, 0=null, 3=repeat, 7=seven, 2147483647=last}\n-2147483648/2147483647\nfirst/null/last\n4/-4/-6\n0/-1/2/1\ntrue/false\nnew\ntrue/false/false\n-1860879722/-2142768777\ndeleted/repeat\ndeleted/restored\ngone/new\nremoved/new\n3/6\nchanged/null\n{-2147483648=first, 7=new, 2147483647=last}\n{5=(this Map)}/{-2147483648=first, 0=changed, 2147483647=last}\n{-1=reused}/1/3\n"
+    },
+    "CheckLongSparseArray": {
+      "ids": [
+        "android/util/LongSparseArray#<init>()V",
+        "android/util/LongSparseArray#<init>(I)V",
+        "android/util/LongSparseArray#put(JLjava/lang/Object;)V",
+        "android/util/LongSparseArray#get(J)Ljava/lang/Object;",
+        "android/util/LongSparseArray#get(JLjava/lang/Object;)Ljava/lang/Object;",
+        "android/util/LongSparseArray#append(JLjava/lang/Object;)V",
+        "android/util/LongSparseArray#keyAt(I)J",
+        "android/util/LongSparseArray#valueAt(I)Ljava/lang/Object;",
+        "android/util/LongSparseArray#indexOfKey(J)I",
+        "android/util/LongSparseArray#indexOfValue(Ljava/lang/Object;)I",
+        "android/util/LongSparseArray#delete(J)V",
+        "android/util/LongSparseArray#clone()Landroid/util/LongSparseArray;",
+        "android/util/LongSparseArray#removeAt(I)V",
+        "android/util/LongSparseArray#remove(J)V",
+        "android/util/LongSparseArray#size()I",
+        "android/util/LongSparseArray#setValueAt(ILjava/lang/Object;)V",
+        "android/util/LongSparseArray#toString()Ljava/lang/String;",
+        "android/util/LongSparseArray#clear()V"
+      ],
+      "output": "{}/capacity/remove/key/value/set/x\n0/10933\n{0=null, 7=seven}\nseven/null\nnull/absent\n{-4294967301=first, -3=repeat, 0=null, 3=repeat, 7=seven, 4294967303=last}\n-4294967301/4294967303\nfirst/null/last\n4/-4/-6\n0/-1/2/1\ndeleted/repeat\ndeleted/restored\ngone/seven\nremoved/seven\n3/6\nchanged/null\n{5=(this Map)}/{-4294967301=first, 0=changed, 4294967303=last}\n{-1=reused}/1/6\n"
+    }
+  },
+  "frozen_imports_sha256": "acecb5eb7da98a3aec5f54e8acb65beabfe18b47d88886890fa48baaf120c2d7",
+  "capture_sha256": "5dbedb700b72255143455c8b6bd26ece0d7e85cdb550f63765b5358d7cbc81b3",
+  "artifacts": {
+    "compiler": "920ff5c0ee76726c6ef01ec7b03be769bcc31743dc021e64732efbad11304c7a",
+    "runner": "2f2aee91ab55e6e29663bfcc826a11aa15a223e9b149f052a8894a8dbf21a088",
+    "worker": "1e7a3ee842d866ba8b6286227a2a97aa3a7cef4a18069b6e088d7923405989dc",
+    "native_runtime": "e529282c2689a5c63a87ea0792024a9eeb835de058b114404c9f5c20521efdb4",
+    "native_headers": "d6e445d79bd00a595d7ed729ea0718df80a998925d1bbac0987fa990d0a0e7a8",
+    "aosp/measure.ts": "c489f98b2c3aae505f405f64b7b9ec0ac6c8177c9b5891ac4ad9f8b5c6a3670e",
+    "aosp/reference.py": "a483d5973710e7a2250d365dd41b0e26039661ec21d31cb7ad30b0f297b0edfe",
+    "run.py": "d1c63e8c87e89ee44630c48d9b8ef23372607b6574c68e7d193ab89ed7c4ca8e",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "sleep-host/linkage.py": "d1a5d69c057593f63046fa738da82505c740caf4a1875aac05f7b388f4f466a0",
+    "aosp/sparse_objects.py": "6fe5856d956932e2d99913ad752a5b1fd26fe6c4fa099625e9c316cbddb99e78",
+    "aosp/value_classes.py": "36f9dd16099816ca5e846e3c4d47d840be13af97a29932ec5a072e4e42dde479",
+    "classes/CheckLongSparseArray.class": "8c30cf4813b12411237fc6c9edf2bab75d8876d8d68d2b541a3a23c8aa349662",
+    "classes/CheckSparseArray.class": "4e3fcdc18653171f5b74c23e89f2f0ae987deba9411dad400b5a336a3837c1c3",
+    "classes/android/util/ContainerHelpers.class": "6760172b0452191a9ff4efc7b632a424f4671954a5bef2c2054041d6f8fef6a9",
+    "classes/android/util/EmptyArray.class": "5d5fd7d1c68ccec74daa891eba3c82669de77d1c43b8a3ffb790fd4d9ef800b7",
+    "classes/android/util/LongSparseArray.class": "8a0bd558c6e69880310d84eb407ae6fcc4f5aa54ac713103ef02894ac2063e92",
+    "classes/android/util/SparseArray.class": "e93501a0c4008a57241fc0558e4f8f00bcc80f822171e9d77f061f9ac8fdefaf",
+    "classes/android/util/UtilConfig.class": "b11d28132940c0adfc0bef92e6e520fe932a275999305cf451db9277ff63cf08",
+    "classes/com/android/internal/util/ArrayUtils.class": "a49655da324dcad0520f37d0eee57b21959c9f0e890f2093e95961b5f8e9f723",
+    "classes/com/android/internal/util/GrowingArrayUtils.class": "95e36b4dfd852ac7a90f85b9200487c284ebaef6fa305d1e58f9e9b9e4b539b3",
+    "CheckSparseArray.zx": "e47a0958848f1d5e8290f2791a3641afbd054472e6a58136e5c9abbf716be5ee",
+    "CheckSparseArray.native": "65005e69d7cef87b22a4f8bf801ce2f6ad86f16790f67d1e00a02b5486e5dc7d",
+    "CheckSparseArray.java": "2be85680565c13be551b8c23b7cef2743fa852c6771065554b1184d5a21b1c1c",
+    "CheckLongSparseArray.zx": "b2622336b9881a945e0b91c8e4df358590c91ce6aee6f844d653cb1f19d82006",
+    "CheckLongSparseArray.native": "c575e9917b5668cc06e98a3102aa2258723b9c28bd29091c0964346b3041af2e",
+    "CheckLongSparseArray.java": "a71ade4440f8b7d38460903d732fb39ff3fe49ef18fc32cac69c2ae8b27ffa0f",
+    "reference": "b034d4e691aba55026d695ae374063ed03f34c5b3947a451733e22463ae815c2"
+  },
+  "validated_before_and_after_freeze": true,
+  "artifacts_stable": true,
+  "imports_stable": true,
+  "warmups": 1,
+  "samples_ns": {
+    "CheckSparseArray": {
+      "zx": [
+        6744455,
+        6311903,
+        6063122,
+        6767794,
+        5754612,
+        6185504,
+        6980794,
+        7025435,
+        8233129
+      ],
+      "portable": [
+        233204261,
+        215372013,
+        201126794,
+        216980845,
+        238692272,
+        215586773,
+        244140104,
+        214644931,
+        218942829
+      ],
+      "native": [
+        5683901,
+        5753593,
+        4609099,
+        5619773,
+        5227640,
+        5437212,
+        4614989,
+        5856572,
+        5173451
+      ],
+      "reference": [
+        23273069,
+        23154959,
+        19542562,
+        18605509,
+        17214487,
+        20457073,
+        19323001,
+        23538329,
+        19245881
+      ]
+    },
+    "CheckLongSparseArray": {
+      "zx": [
+        6350543,
+        5622903,
+        5739003,
+        5493502,
+        6187683,
+        6025662,
+        6016492,
+        6178093,
+        6268193
+      ],
+      "portable": [
+        222026758,
+        219051991,
+        211205394,
+        206372324,
+        205064361,
+        340713547,
+        217137997,
+        197887266,
+        228070360
+      ],
+      "native": [
+        5297900,
+        4996071,
+        4119829,
+        5655371,
+        7547846,
+        5336821,
+        4917650,
+        5602712,
+        4771070
+      ],
+      "reference": [
+        18792840,
+        17373245,
+        17591846,
+        17115606,
+        174633328,
+        19740842,
+        18695179,
+        18266329,
+        19954272
+      ]
+    }
+  },
+  "median_ns": {
+    "CheckSparseArray": {
+      "zx": 6744455,
+      "portable": 216980845,
+      "native": 5437212,
+      "reference": 19542562
+    },
+    "CheckLongSparseArray": {
+      "zx": 6025662,
+      "portable": 217137997,
+      "native": 5297900,
+      "reference": 18695179
+    }
+  }
+}

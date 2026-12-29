@@ -283,6 +283,7 @@ CAPTURES = {
     'splitter': 'Reusable text delimiter iterator',
     'spans': 'Spanned strings and text selection',
     'sparse_arrays': 'Primitive sparse arrays, ordered lookup and cloning',
+    'sparse_objects': 'Object sparse arrays, deferred removal and content comparison',
     'health_units': 'Health Connect unit factories and value methods',
     'print_attributes': 'Print media sizes, margins and resolutions',
     'rs_vectors': 'RenderScript vector constructors and mutable components',

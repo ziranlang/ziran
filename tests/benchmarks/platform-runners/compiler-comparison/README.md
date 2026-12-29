@@ -1011,3 +1011,16 @@ The 24-round repeat (`word-inline-repeat.json`) alternated which guest launched 
 | 2,048 calls | 636.93 | 768.69 | 36.65 | 43.78 | 5.28 | 226.78 | 407.23 | 2/10 | 627.52 / 763.40 |
 
 On 2,048 calls, `function_pointer` went from 45,153 interpreted calls to zero. Total entries fell from 3,268,781 to 3,215,395. Hello rose by 28 entries. Metadata was the only launch median to improve. On the largest case the new guest took 17.6× as long as FTLC and won two pairs. `chain-inline-phases.json` records a separate execution profile and 16 alternating profile pairs. Median C lowering time rose from 70.90 to 78.78 ms and won 7 of 16 pairs. Overall compiler time excluding launch rose from 472.73 to 480.84 ms. The median within-pair change was −4.00 ms. These results show no reliable compiler speedup.
+
+### Restricting inlining to nested field comparisons (`eca2718`)
+
+`member_reads.py PRIOR BROAD SELECTED member-reads.json` builds four million-iteration programs with three portable compilers and native Ziran. Each program checks its sum. Every image passed the independent reader and execution. The selected compiler produced the exact prior bytes on plain reads and guards, and the exact broadly inlined bytes on both comparisons. Native Ziran agreed in all four cases. The benchmark ran the two distinct images for each workload in 12 alternating pairs with hot code disabled on CPU 9. Times measure program execution including launch, separate from compiler speed.
+
+| One million iterations | Prior (ms) | Broad inlining (ms) | Selected output (ms) |
+| --- | ---: | ---: | ---: |
+| Plain read | 41.21 | 49.12 | 41.21 |
+| Null guards followed by a read | 44.14 | 62.32 | 44.14 |
+| Field compared with a constant | 35.37 | 20.89 | 20.89 |
+| Type check with a nested comparison | 45.12 | 36.64 | 36.64 |
+
+The selected rule avoids the two slowdowns while retaining the faster comparisons. A separate run in which the runner changed was rejected.

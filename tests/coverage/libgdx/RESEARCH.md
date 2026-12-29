@@ -1186,3 +1186,9 @@ ZX receives the same transitions through the game host. Both run their own
 modifier logic, selection changes, event cancellation and validation against
 a live array. `UIUtils` needs `gdx-jnigen-loader` 2.5.2 from the upstream POM.
 The loader is checksum-pinned and excluded from the core inventory.
+
+Button behavior follows the 1.14.2 Scene2D `Button` source (Apache-2.0).
+The C implementation reuses Table measurement, ClickListener hit testing and
+shared ChangeEvent dispatch. The JVM and ZX traces exercise both programmatic
+changes and actual pointer down/up pairs, including cancellation, release
+outside the actor, disabled state and preferred sizes after a drawable edit.

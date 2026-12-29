@@ -99,6 +99,7 @@ import profile_cases
 import panel_cases
 import selection_cases
 import array_selection_cases
+import button_cases
 import sprite_cases
 import spatial_cases
 import heap_cases
@@ -289,7 +290,7 @@ def probe_blocks():
         (vector_rectangle_cases, arrays_cases, vector3_cases, gl_cases, geometry_cases,
          polygon_cases, math_cases, interpolation_cases, counter_cases, distribution_cases,
          contracts_cases, collections_cases, array_extra_cases, color_cases),
-        (scene_type_cases, array_selection_cases),
+        (scene_type_cases, array_selection_cases, button_cases),
         (records_cases, scene_cases, action_cases, layout_cases, asset_cases, light_cases,
          listener_cases, xml_cases, dispatch_cases, input_cases),
         (material_cases, surface_cases, bundle_cases, mesh_cases, tree_cases, instance_cases, camera_cases,
@@ -663,7 +664,7 @@ def client_sources(directory, probes):
     view_java, view_ts = viewport_cases.imports(directory)
     imports += view_java + ''.join(f'import {name};\n' for name in viewport_cases.GAME)
     keys_java, keys_ts = array_selection_cases.imports(directory)
-    imports += keys_java
+    imports += keys_java + f"import {button_cases.OWNER};\n"
     imports += selection_cases.java_import(Path(directory))
     imports += heap_cases.java_import(Path(directory))
     imports += ''.join(f'import {name};\n' for name, _ in panel_cases.IMPORTS if name.split('.')[-1] in ['Image', 'SplitPane'])
@@ -716,7 +717,7 @@ def client_sources(directory, probes):
                       + f'import {{Pool, Poolable, PoolSupplier, DefaultPool, ReflectionPool, PoolManager, ArrayMap, Keys as ArrayMapKeys, Entries, Values, PooledLinkedList, OrderedSet, OrderedSetIterator, OrderedMap, OrderedMapKeys, OrderedMapValues, OrderedMapEntries, ObjectSet, ObjectSetIterator, IntSet, IntSetIterator, LongSet, LongSetIterator, SnapshotArray, DelayedRemovalArray, LongMap, ObjectLongMap, LongQueue, SortedIntList, Node as SortedListNode, Bits, Sort, Select, QuickSelect, Collections, ArrayIterator, ArrayIterable, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
                       + f'import {{ Color }} from "{ROOT}/modules/gdx/color.c";\n'
                       + f'import {{ JsonValue, {records_cases.exports()} }} from "{ROOT}/modules/gdx/records.c";\n'
-                      + f'import {{ Actor, Group, Event, InputEvent, FocusEvent, Type, {", ".join(listener_cases.CLASSES)}, Value, Fixed, Cell as LayoutCell, Table, ScrollPane, Widget, WidgetGroup, Container, HorizontalGroup, VerticalGroup, {", ".join(action_cases.CLASSES)}, Actions }} from "{ROOT}/modules/gdx/scene.c";\n'
+                      + f'import {{ Actor, Group, Event, InputEvent, FocusEvent, Type, {", ".join(listener_cases.CLASSES)}, Value, Fixed, Cell as LayoutCell, Table, Button, ScrollPane, Widget, WidgetGroup, Container, HorizontalGroup, VerticalGroup, {", ".join(action_cases.CLASSES)}, Actions }} from "{ROOT}/modules/gdx/scene.c";\n'
                       + f'import {{ {", ".join(asset_cases.OWNERS)} }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ {", ".join(light_cases.CLASSES)} }} from "{ROOT}/modules/gdx/vector3.c";\n'
                       + f'import {{ {", ".join(particle_cases.CLASSES)} }} from "{ROOT}/modules/gdx/records.c";\n'

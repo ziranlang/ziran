@@ -2,19 +2,22 @@
 
 The inventory includes every entry in the pinned upstream conformance directory.
 `conformance.py` verifies the archive digest from `../conformance/sources.json`.
-It runs standalone `.ts` scripts regardless of size or compiler-option comments.
-Declaration files, other source kinds, virtual projects, references, dependency
-imports and suppression directives remain visible as untested. The filter is
-conservative. After screening directives it ignores `//` comments on lines
-with no earlier quote, backtick or slash. Mentions in other comments can still
-exclude a file. Both compilers receive the original source.
+Standalone `.ts` scripts reuse one project with a fresh snapshot for each file.
+Source-only fixtures with imports, suppression directives or `@filename` sections
+run in separate directories. Each section keeps its relative path, with a leading
+slash rooted in the fixture. Projects requiring references, links, configuration
+files, other extensions or ambiguous paths remain visible as untested.
 
-For each selected script, `conformance.ts` compares acceptance or the first error
-code with TypeScript 7.0.2. Both checkers see one file at a time with strict
-checking, ESNext target and library, ES modules, bundler resolution and no
-ambient packages. The profile stays fixed even when upstream comments specify
-other targets or strictness. These checks do not run the upstream option matrix,
-compare later diagnostics, verify emitted code or establish runtime API support.
+`conformance.ts` compares acceptance or the first error code for every root with
+TypeScript 7.0.2. The reference checks the roots together. Ziran checks each root
+as an entry point with its sibling files present. A fixture passes only if every
+root agrees. An error in a dependency cannot match an error on the entry point.
+The reference uses strict checking, ESNext target and library, ES modules,
+bundler resolution and no ambient packages. For source projects it checks `.js`
+and `.d.ts` files and preserves JSX in `.tsx` files. The profile stays fixed even
+when upstream comments specify other targets or strictness. These checks do not
+run the upstream option matrix, compare later diagnostics, verify emitted code or
+establish runtime API support.
 
 A compiler crash, timeout, unexpected acceptance or different first error fails
 the file. A broken reference project or inventory mismatch stops measurement.

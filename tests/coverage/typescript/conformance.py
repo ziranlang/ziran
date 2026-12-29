@@ -1,4 +1,4 @@
-"""Stream pinned, standalone TypeScript fixtures to the strict diagnostic runner."""
+"""Stream pinned TypeScript fixtures to the strict diagnostic runner."""
 import json
 from pathlib import Path
 import re
@@ -25,10 +25,35 @@ def standalone(name, source):
     return not re.search(r'\b(?:import|require)\b|\bfrom\s*[\'\"]', body)
 
 
+FILENAME = re.compile(r'^[ \t]*//[ \t]*@filename[ \t]*:[ \t]*([^\r\n]*)(?:\r?\n|$)', re.I | re.M)
+
+
+def project_files(name, source):
+    # Materialize source-only fixtures. A leading slash denotes the virtual
+    # project root. Never reinterpret an external reference as a missing file.
+    if re.search(r'<reference\b|^\s*//\s*@(link|symlink)\s*:', source, re.I | re.M):
+        return None
+    markers = list(FILENAME.finditer(source))
+    if not markers:
+        return {Path(name).name: source} if name.endswith(('.ts', '.tsx', '.js')) else None
+    if re.sub(r'//[^\r\n]*', '', source[:markers[0].start()]).strip():
+        return None
+    files = {}
+    for index, marker in enumerate(markers):
+        path = marker[1].strip().removeprefix('/')
+        if (not re.fullmatch(r'[\w@./-]+\.(?:ts|tsx|js)', path)
+                or any(part in ('', '.', '..') for part in path.split('/')) or path in files):
+            return None
+        end = markers[index + 1].start() if index + 1 < len(markers) else len(source)
+        files[path] = source[marker.end():end]
+    return files
+
+
 def profile():
     pin = SOURCES['typescript']
     url = f"https://codeload.github.com/{pin['repo']}/tar.gz/{pin['revision']}"
     cases = []
+    projects = []
     excluded = 0
     with tarfile.open(fetch(url, pin['archive']), 'r|gz') as archive:
         for entry in archive:
@@ -42,9 +67,11 @@ def profile():
                 continue
             if standalone(name, source):
                 cases.append({'id': name, 'source': source})
+            elif files := project_files(name, source):
+                projects.append({'id': name, 'files': files})
             else:
                 excluded += 1
-    return {'archive': pin['archive'], 'cases': cases, 'excluded': excluded}
+    return {'archive': pin['archive'], 'cases': cases, 'projects': projects, 'excluded': excluded}
 
 
 if __name__ == '__main__':

@@ -3,8 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 
-// Use one configured project with exactly one source at a time. A new snapshot
-// replaces the previous script, so declarations never leak between fixtures.
+type Script = { id: string; source: string };
+type Fixture = { id: string; files: Record<string, string> };
+
 export function conformance(
   directory: string,
   compiler: string,
@@ -21,48 +22,58 @@ export function conformance(
   ]);
   const profile: {
     archive: string;
-    cases: { id: string; source: string }[];
+    cases: Script[];
+    projects: Fixture[];
     excluded: number;
   } = JSON.parse(fs.readFileSync(data, "utf8"));
-  const selected = new Set(profile.cases.map((test) => test.id));
+  const tests = [...profile.cases, ...profile.projects];
+  const selected = new Set(tests.map((test) => test.id));
   if (
     profile.archive !== archive ||
-    selected.size !== profile.cases.length ||
+    selected.size !== tests.length ||
     selected.size + profile.excluded !== ids.size ||
     [...selected].some((id) => !ids.has(id))
   ) {
     throw Error("TypeScript conformance inventory drift");
   }
-  const file = path.join(cwd, "case.ts");
-  const config = path.join(cwd, "tsconfig.json");
-  fs.writeFileSync(
-    config,
-    JSON.stringify({
-      compilerOptions: {
-        target: "ESNext",
-        module: "ESNext",
-        moduleResolution: "bundler",
-        noEmit: true,
-        strict: true,
-        types: [],
-        lib: ["ESNext"],
-        skipLibCheck: true
-      },
-      files: ["case.ts"]
-    })
-  );
+  return compareFixtures(cwd, compiler, profile.cases, profile.projects);
+}
+
+export function compareFixtures(
+  cwd: string,
+  compiler: string,
+  cases: Script[],
+  projects: Fixture[]
+) {
+  const options = {
+    target: "ESNext",
+    module: "ESNext",
+    moduleResolution: "bundler",
+    noEmit: true,
+    strict: true,
+    types: [],
+    lib: ["ESNext"]
+  };
   const api = new API({ cwd });
-  let opened = false;
-  function reference(source: string) {
-    fs.writeFileSync(file, source);
+  let previous: string | undefined;
+  function reference(config: string, files: string[]) {
+    // Reuse the standalone project. Switch projects atomically for fixtures
+    // with their own file names so module resolution cannot reuse stale files.
     const snapshot = api.updateSnapshot(
-      opened ? { fileChanges: { changed: [file] } } : { openProjects: [config] }
+      previous === config
+        ? { fileChanges: { changed: files } }
+        : { openProjects: [config], closeProjects: previous ? [previous] : [] }
     );
-    opened = true;
+    previous = config;
     try {
       const project = snapshot.getProject(config);
-      if (!project || project.rootFiles.length !== 1 || project.rootFiles[0] !== file) {
-        throw Error("Invalid TypeScript conformance project");
+      const roots = new Set(project?.rootFiles);
+      if (
+        !project ||
+        roots.size !== files.length ||
+        files.some((file) => !roots.has(file))
+      ) {
+        throw Error(`Invalid TypeScript conformance roots: ${config}`);
       }
       const program = project.program;
       const errors = [
@@ -73,63 +84,125 @@ export function conformance(
       if (errors.length) {
         throw Error(`Invalid TypeScript checker configuration: ${errors[0].text}`);
       }
-      const parse = program.getSyntacticDiagnostics(file);
-      const diagnostics = parse.length ? parse : program.getSemanticDiagnostics(file);
-      const first = diagnostics.find((d) => d.category === DiagnosticCategory.Error);
-      return first ? `TS${first.code}` : "accept";
+      return files.map((file) => {
+        const parse = program.getSyntacticDiagnostics(file);
+        const diagnostics = parse.length ? parse : program.getSemanticDiagnostics(file);
+        const first = diagnostics.find((d) => d.category === DiagnosticCategory.Error);
+        return first ? `TS${first.code}` : "accept";
+      });
     } finally {
       snapshot.dispose();
     }
   }
+  function check(directory: string, file: string) {
+    const result = spawnSync(compiler, ["check", file], {
+      cwd: directory,
+      encoding: "utf8",
+      timeout: 10000,
+      env: {
+        ...process.env,
+        ZIRAN_ROOT: path.resolve(import.meta.dirname, "../../..")
+      }
+    });
+    if (result.error && (result.error as NodeJS.ErrnoException).code !== "ETIMEDOUT") {
+      throw result.error;
+    }
+    const output = (result.stderr || result.stdout || "")
+      .replaceAll(directory + path.sep, "")
+      .trim();
+    // A diagnostic from an imported file cannot satisfy a root's own error.
+    const diagnostic = /^(.+?):\d+:\d+: (TS\d+):/.exec(output);
+    const observed =
+      result.signal ??
+      (result.status === 0
+        ? "accept"
+        : !diagnostic
+          ? "unclassified rejection"
+          : diagnostic[1] === path.relative(directory, file)
+            ? diagnostic[2]
+            : `${diagnostic[1]} ${diagnostic[2]}`);
+    return { observed, output };
+  }
+  function compare(id: string, directory: string, files: string[], codes: string[]) {
+    const checks = files.map((file) => check(directory, file));
+    const mismatch = checks.findIndex((result, i) => result.observed !== codes[i]);
+    const pass = mismatch === -1;
+    const state = codes.every((code) => code === "accept") ? "pass" : "reject";
+    const summary = (values: string[]) =>
+      files.length === 1
+        ? values[0]
+        : files
+            .map((file, i) => `${path.relative(directory, file)}: ${values[i]}`)
+            .join(", ");
+    return {
+      id: `conformance/${id.slice("tests/cases/conformance/".length)}`,
+      feature: id,
+      status: pass ? ("pass" as const) : ("fail" as const),
+      expected: summary(codes),
+      observed: summary(checks.map((result) => result.observed)),
+      backends: { reference: state, ziran: pass ? state : "fail" },
+      ...(!pass
+        ? {
+            detail: `${path.relative(directory, files[mismatch])}: expected ${codes[mismatch]}, observed ${checks[mismatch].observed}. ${checks[mismatch].output.slice(0, 500)}`
+          }
+        : {})
+    };
+  }
+  const file = path.join(cwd, "case.ts");
+  const config = path.join(cwd, "tsconfig.json");
+  fs.writeFileSync(
+    config,
+    JSON.stringify({
+      compilerOptions: { ...options, skipLibCheck: true },
+      files: ["case.ts"]
+    })
+  );
+  function standalone(source: string) {
+    fs.writeFileSync(file, source);
+    return reference(config, [file])[0];
+  }
   try {
     if (
-      reference('let v: number = "wrong";') !== "TS2322" ||
-      reference("let v: number = 1;") !== "accept" ||
-      reference("let v = ;") !== "TS1109"
+      standalone('let v: number = "wrong";') !== "TS2322" ||
+      standalone("let v: number = 1;") !== "accept" ||
+      standalone("let v = ;") !== "TS1109"
     ) {
       throw Error("TypeScript reference controls failed");
     }
-    return profile.cases.map(({ id, source }) => {
-      const expected = reference(source);
-      const result = spawnSync(compiler, ["check", file], {
-        cwd,
-        encoding: "utf8",
-        timeout: 10000,
-        env: {
-          ...process.env,
-          ZIRAN_ROOT: path.resolve(import.meta.dirname, "../../..")
-        }
-      });
-      if (
-        result.error &&
-        (result.error as NodeJS.ErrnoException).code !== "ETIMEDOUT"
-      ) {
-        throw result.error;
+    const results = cases.map(({ id, source }) =>
+      compare(id, cwd, [file], [standalone(source)])
+    );
+    for (const { id, files } of projects) {
+      const directory = fs.mkdtempSync(path.join(cwd, "project-"));
+      try {
+        const roots = Object.entries(files).map(([name, source]) => {
+          const root = path.join(directory, name);
+          fs.mkdirSync(path.dirname(root), { recursive: true });
+          fs.writeFileSync(root, source);
+          return root;
+        });
+        const project = path.join(directory, "tsconfig.json");
+        fs.writeFileSync(
+          project,
+          JSON.stringify({
+            compilerOptions: {
+              ...options,
+              allowJs: true,
+              checkJs: true,
+              jsx: "preserve",
+              skipLibCheck: false
+            },
+            files: Object.keys(files)
+          })
+        );
+        results.push(compare(id, directory, roots, reference(project, roots)));
+      } catch (error) {
+        throw Error(`Cannot compare ${id}`, { cause: error });
+      } finally {
+        fs.rmSync(directory, { recursive: true });
       }
-      const output = (result.stderr || result.stdout || "")
-        .replaceAll(cwd + path.sep, "")
-        .trim();
-      const observed =
-        result.signal ??
-        (result.status === 0
-          ? "accept"
-          : (/\b(TS\d+):/.exec(output)?.[1] ?? "unclassified rejection"));
-      const pass = observed === expected;
-      const state = expected === "accept" ? "pass" : "reject";
-      return {
-        id: `conformance/${id.slice("tests/cases/conformance/".length)}`,
-        feature: id,
-        status: pass ? ("pass" as const) : ("fail" as const),
-        expected,
-        observed,
-        backends: { reference: state, ziran: pass ? state : "fail" },
-        ...(!pass
-          ? {
-              detail: `Expected ${expected}, observed ${observed}. ${output.slice(0, 500)}`
-            }
-          : {})
-      };
-    });
+    }
+    return results;
   } finally {
     api.close();
   }

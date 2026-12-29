@@ -247,6 +247,11 @@ def reference_tag_anchor(name, href, version):
             f'{escape(tag)}<span class="tag-arrow" aria-hidden="true">↗</span></a>')
 
 
+C_CLIENT_EXAMPLES = {
+    'sqlite-c': 'https://git.waozi.xyz/ziran/sqlite/src/branch/master/tests/statement.c',
+    'database-calls': 'https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/databases/example.c',
+}
+
 CORE_EXAMPLES = {
     **dict.fromkeys(site_assembly.MODES, '/core/asm'),
     **{name: f'https://git.waozi.xyz/ziran/ziran/src/branch/master/examples/module-libraries/entries/{module}_{module}'
@@ -269,6 +274,8 @@ CORE_EXAMPLES = {
 def examples_link(name):
     """Runnable six-language examples: the core catalog first, then the
     live galleries, then the multi-language SDK examples."""
+    if name in C_CLIENT_EXAMPLES:
+        return C_CLIENT_EXAMPLES[name]
     if name in CORE_EXAMPLES:
         return CORE_EXAMPLES[name]
     consumers = [pkg for pkg, suite in site_core_links.REPORTS.items() if suite == name]
@@ -1582,9 +1589,11 @@ def catalog_card(name, title, counts, *, tag_anchor, category, scope='', url=Non
         actions += (f'<button id="{name}" class="{details_class}" popovertarget="{name}-names" '
                     f'aria-label="{escape(title)} export details">Details</button>')
     if examples:
+        scope_label = 'C99 example' if name in C_CLIENT_EXAMPLES else 'examples in six languages'
+        label = 'Example' if name in C_CLIENT_EXAMPLES else 'Examples'
         actions += (f'<a class="card-link" href="{escape(examples)}" '
-                    f'title="Runnable examples in six languages" '
-                    f'aria-label="{escape(title)} examples in six languages">Examples</a>')
+                    f'title="Runnable {scope_label}" '
+                    f'aria-label="{escape(title)} {scope_label}">{label}</a>')
     return (f'<article id="{name}-card" class="standard-card catalog-card" '
             f'data-category="{escape(category)}" '
             f'data-tags="{escape(REFERENCE_TAGS[name])}" '

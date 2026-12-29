@@ -76,6 +76,20 @@ class CoverageCatalog(unittest.TestCase):
                 self.assertEqual({name: row['status'] for name, row in rows.items()},
                                  {name: case['status'] for name, case in clients[key]['functions'].items()})
 
+    def test_database_examples(self):
+        cards = site.saved_cards()
+        for key in site.site_databases.TAGS:
+            with self.subTest(database=key):
+                link = site.examples_link(key)
+                self.assertTrue(link)
+                self.assertIn(f'href="{link}"', cards[key])
+                if key in site.C_CLIENT_EXAMPLES:
+                    self.assertIn('Runnable C99 example', cards[key])
+                    self.assertNotIn('in six languages', cards[key])
+                    repo, path = link.split('/ziran/', 1)[1].split('/src/branch/master/')
+                    root = site.ROOT if repo == 'ziran' else site.ROOT / 'modules' / repo
+                    self.assertTrue((root / path).is_file())
+
     def test_database_calls_require_runtime_evidence(self):
         db = site.site_databases
         inventory = json.loads((db.DATA / 'inventory.json').read_bytes())

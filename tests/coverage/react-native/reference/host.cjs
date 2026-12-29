@@ -185,3 +185,5 @@ globalThis.readDestination = (root, id, key) => {
   return find(require("./fabric.cjs").roots.get(root).node);
 };
 globalThis.readAccess = require("./accessibility.cjs");
+
+globalThis.sendEditing = require("./editing.cjs");

@@ -1,3 +1,5 @@
+import { editing } from "./editing.ts";
+import { editingHost } from "./editing-host.ts";
 import { navigation } from "./navigation.ts";
 import { navigationHost } from "./navigation-host.ts";
 import { accessibility } from "./accessibility.ts";
@@ -224,6 +226,7 @@ const Main = component(() => {
         }
         throw Error(`Incomplete image events for ${name}`);
       }),
+      ...editing(editingHost(native, createElement, renderApplication)),
       ...navigation(navigationHost(native, createElement, renderApplication)),
       ...accessibility(readerHost(native, createElement, renderApplication)),
       ...events(eventHost(native, createElement, renderApplication)),

@@ -1,3 +1,4 @@
+import { editing, editingID, editingTag, editor, editors } from "../editing.ts";
 import { navigation, navigationTree, navigationID } from "../navigation.ts";
 import { accessibility, readerTree, readers, readerID } from "../accessibility.ts";
 import { keyboard, keyboardView } from "../keyboard.ts";
@@ -86,6 +87,15 @@ renderElement({
   useFabric: true,
   useConcurrentRoot: true
 });
+const changes: any[] = [];
+for (const name of editors) {
+  renderElement({
+    element: editor(native, createElement, name, changes),
+    rootTag: editingTag(name),
+    useFabric: true,
+    useConcurrentRoot: true
+  });
+}
 const eventLog: any[] = [];
 controls.forEach((component, index) => {
   renderElement({
@@ -117,6 +127,11 @@ measure(
         throw Error(`Incomplete image events for ${name}`);
       }
       return [hits, log];
+    }),
+    ...editing((name) => {
+      changes.length = 0;
+      (globalThis as any).sendEditing(editingTag(name), editingID(name), name);
+      return changes.slice();
     }),
     ...navigation((name, direction) => {
       const tag = (globalThis as any).readDestination(

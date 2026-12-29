@@ -1,3 +1,4 @@
+import { editing } from "./editing.ts";
 import { navigation } from "./navigation.ts";
 import { accessibility } from "./accessibility.ts";
 import { keyboard } from "./keyboard.ts";
@@ -185,6 +186,7 @@ export async function reactNative(
     ...hooks({}, []),
     ...elements(() => ({}), {}),
     ...pictures(() => []),
+    ...editing(() => []),
     ...navigation(() => -1),
     ...accessibility(() => ({})),
     ...events(() => []),

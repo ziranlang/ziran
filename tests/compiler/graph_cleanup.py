@@ -48,8 +48,10 @@ def run(*args):
 
 def main():
     inspect_boundaries()
+    run('make', '-s', '-j1', '-C', 'zx-runtime', 'SPEC=../spec/zx-spec', 'build/libzx.a')
     run(os.environ.get('CC', 'cc'), '-std=gnu11', '-O1', '-ffunction-sections',
         '-fdata-sections', '-Isrc', 'tests/compiler/graph_cleanup.c',
+        '-DZX_PORTABLE', 'src/zx/context.c', 'zx-runtime/build/libzx.a',
         '-Wl,--gc-sections', '-lm', '-o', 'build/graph-cleanup')
     print(run('build/graph-cleanup').strip())
     for suffix, source in [('ts', 'graph_cleanup.ts'), ('c', 'graph_cleanup_guest.c'),

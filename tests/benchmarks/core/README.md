@@ -46,6 +46,25 @@ Review output, resource changes, module revisions and the graph before replacing
 when a workload changes. Run `npm run site:core` to refresh the pages and sitemap.
 Keep consumer links in sync with the [coverage generator](../../../scripts/site_coverage.py).
 
+## Inverse error and Gaussian functions
+
+Compile `tests/benchmarks/core/inverse-normal.c` with `cc -O2 -std=c99` and
+link with `-lm`. Each process times 65,536 equally spaced interval midpoints
+per function, then checks each result through the forward function. The table
+shows median process CPU nanoseconds per call across five runs on Omega.
+Baseline revisions were math `d4fdc06` and statistics `a418f99`. The new
+revisions are math `be04f3b` and statistics `2aa0a73`.
+
+| Function | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Inverse erf | 386.32 | 6.62 | 58.4× |
+| Inverse erfc | 379.65 | 5.66 | 67.1× |
+| Gaussian quantile | 777.34 | 6.36 | 122.2× |
+
+The largest absolute round-trip error rose from 1.11e-16 to 2.78e-16.
+The sums of squares matched at 12 significant digits. These measurements
+cover the C99 kernels only, excluding frontend and application overhead.
+
 ## Check the current SDK
 
 `npm run check:core` checks each package role and the six example source paths for

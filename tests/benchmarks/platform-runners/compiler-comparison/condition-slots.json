@@ -1,0 +1,204 @@
+{
+  "baseline": "a599d5dca6aaa71cf3f6c2709348ce5266c2dd42",
+  "candidate": "688736e73652bc5d8bb62c80745b09d795e3baab",
+  "method": "Linux x86-64, logical CPU 24. Each pair compiles compare.py call_chain using the same compiler.zx and process/time providers in fresh processes, alternating order. ZIRAN_HOT_CODE=0 and ZIRAN_COMPILER_PROFILE=0. Baseline was linked with symbols retained and verified to have identical .text to the original runner. Each output matched native Ziran, passed the reader and printed the expected result. Each timing is [elapsed ms, CPU ms]. Shared machine under variable load. These inputs do not measure the full self-build.",
+  "sha256": {
+    "base": "3d0151d95f89945fc6ae4f2441dd646c4be49e879fa5f40a84537310c63cce55",
+    "trial": "a19cc4d76b5337ec6c68e6f51afcd55883c687ffa2a0f4244f21300683ebeb65",
+    "guest": "a976fc4dff22acd5910d85a1c6303bbe8ca38d1a832e3fc5cffe8a9d51f221e9"
+  },
+  "cases": {
+    "2048": {
+      "rows": [
+        {
+          "base": [
+            562.522,
+            556.129
+          ],
+          "trial": [
+            570.652,
+            569.803
+          ]
+        },
+        {
+          "trial": [
+            595.576,
+            594.112
+          ],
+          "base": [
+            668.334,
+            654.558
+          ]
+        },
+        {
+          "base": [
+            543.966,
+            542.727
+          ],
+          "trial": [
+            526.083,
+            520.083
+          ]
+        },
+        {
+          "trial": [
+            474.001,
+            473.003
+          ],
+          "base": [
+            423.19,
+            422.857
+          ]
+        },
+        {
+          "base": [
+            557.547,
+            556.839
+          ],
+          "trial": [
+            582.247,
+            575.597
+          ]
+        },
+        {
+          "trial": [
+            536.223,
+            533.675
+          ],
+          "base": [
+            542.004,
+            533.956
+          ]
+        },
+        {
+          "base": [
+            584.994,
+            582.779
+          ],
+          "trial": [
+            683.274,
+            677.151
+          ]
+        },
+        {
+          "trial": [
+            667.684,
+            650.959
+          ],
+          "base": [
+            657.49,
+            656.419
+          ]
+        }
+      ],
+      "output": "a1d7e8840766afe3ee39f92047e08bb6d90c15487f6be35ba1435903772d02c1",
+      "source_sha256": "e46d7e8f4b864e35a8da0f899605efa7ed13d43518430cf56fb2d562671487e8",
+      "median_ms": {
+        "base": [
+          560.0345,
+          556.484
+        ],
+        "trial": [
+          576.4495,
+          572.7
+        ]
+      }
+    },
+    "8192": {
+      "rows": [
+        {
+          "base": [
+            1681.286,
+            1680.433
+          ],
+          "trial": [
+            1553.005,
+            1552.511
+          ]
+        },
+        {
+          "trial": [
+            1637.74,
+            1622.209
+          ],
+          "base": [
+            1691.726,
+            1668.641
+          ]
+        },
+        {
+          "base": [
+            1621.001,
+            1609.293
+          ],
+          "trial": [
+            1330.132,
+            1329.984
+          ]
+        },
+        {
+          "trial": [
+            2215.409,
+            2113.872
+          ],
+          "base": [
+            2526.787,
+            2411.306
+          ]
+        },
+        {
+          "base": [
+            2718.098,
+            2435.582
+          ],
+          "trial": [
+            2768.887,
+            2447.404
+          ]
+        },
+        {
+          "trial": [
+            2602.062,
+            2476.914
+          ],
+          "base": [
+            3037.486,
+            2432.344
+          ]
+        },
+        {
+          "base": [
+            3203.991,
+            2616.97
+          ],
+          "trial": [
+            3685.727,
+            2718.63
+          ]
+        },
+        {
+          "trial": [
+            3452.354,
+            2793.549
+          ],
+          "base": [
+            3478.213,
+            2673.109
+          ]
+        }
+      ],
+      "output": "88bb84cbd1dab4e91fcab3d7b5e6525b55e46a7718357d41825ad80696bcdded",
+      "source_sha256": "9fbc7441e55b95f322e8a4703fe36a0c4ecbb8a63e086d444730fa2707fefbc6",
+      "median_ms": {
+        "base": [
+          2622.4425,
+          2421.825
+        ],
+        "trial": [
+          2408.7355,
+          2280.638
+        ]
+      }
+    }
+  }
+}

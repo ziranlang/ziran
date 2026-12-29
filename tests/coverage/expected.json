@@ -20,7 +20,7 @@
   "java": {"passes": 12591, "backends": {"compile": 12591, "native": 12591, "portable": 12591, "zx": 12591}, "known": []},
   "pascalscript": {"passes": 162, "backends": {"compile": 162, "source": 162, "zx": 162}, "known": []},
   "go": {"passes": 184, "backends": {"compile": 184, "native": 184, "portable": 184, "zx": 184}, "known": []},
-  "go-stdlib": {"passes": 325, "backends": {"compile": 325, "native": 325, "portable": 325, "zx": 325}, "known": []},
+  "go-stdlib": {"passes": 358, "backends": {"compile": 358, "native": 358, "portable": 358, "zx": 358}, "known": []},
   "kotlin": {"passes": 176, "backends": {"compile": 176, "native": 176, "portable": 176, "zx": 176}, "known": []},
   "javascript": {"passes": 6633, "backends": {"native": 6633, "portable": 6633, "zx": 6633}, "known": []},
   "tcpip": {"passes": 18, "backends": {"typescript/zx": 18}, "known": []},

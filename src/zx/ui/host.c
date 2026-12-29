@@ -437,10 +437,27 @@ static ZxValue detach_popover(ZxRuntime *r, ZxValue self, const ZxValue *args,
 #endif
 }
 
+static ZxValue window_position(ZxRuntime *r, ZxValue self, const ZxValue *args,
+                               size_t n) {
+  (void)self;
+  (void)args;
+  (void)n;
+#if defined(__linux__) && !defined(__ANDROID__) && !defined(ZX_EMBEDDED_VIEW)
+  int x, y;
+  if (platform_window_position(&x, &y)) {
+    ZxValue keys[] = {zx_utf8(r, "x"), zx_utf8(r, "y")};
+    ZxValue values[] = {zx_number(x), zx_number(y)};
+    return zx_object(r, keys, values, 2);
+  }
+#endif
+  (void)r;
+  return zx_void();
+}
+
 static ZxValue window_control(ZxRuntime *r, ZxValue self, const ZxValue *args,
                               size_t n) {
   (void)self;
-  if (n != 1 || args[0].type != ZX_STRING || args[0].heap->length > 32) {
+  if (n != 1 || args[0].type != ZX_STRING || args[0].heap->length > 1024) {
     zx_error("window.control requires an action name");
   }
 #if defined(__linux__) && !defined(__ANDROID__) && !defined(ZX_EMBEDDED_VIEW)
@@ -495,6 +512,7 @@ void zx_ui_prepare(ZxRuntime *r) {
   prepare_binding(r, "window.textSize", text_size);
   prepare_binding(r, "window.detachPopover", detach_popover);
   prepare_binding(r, "window.control", window_control);
+  prepare_binding(r, "window.position", window_position);
   r->viewport = ui_viewport;
   r->monitor_bounds = ui_monitor_bounds;
 #ifndef __EMSCRIPTEN__

@@ -390,7 +390,8 @@ static int monitor_bounds(int *x, int *y, int *width, int *height) {
     monitors = XRRGetMonitors(display, DefaultRootWindow(display), True, &count);
   }
   int point_x = 0, point_y = 0, located;
-  if (x11.d && x11.win) {
+  /* A hidden window opens where the user points. */
+  if (x11.d && x11.win && !x11.unmapped) {
     Window child;
     located = XTranslateCoordinates(display, x11.win, DefaultRootWindow(display),
                                     x11.pixel_w / 2, x11.pixel_h / 2, &point_x,
@@ -491,6 +492,51 @@ int platform_window_bounds(int x, int y, int width, int height) {
   }
   *bounds = (Bounds){x, y, width, height};
   post(move_window, bounds);
+  return 1;
+}
+
+typedef struct {
+  int x, y, known;
+} Position;
+
+static void find_position(void *payload) {
+  Position *position = payload;
+  Window child;
+  if (!x11.d || !x11.win || x11.unmapped ||
+      !XTranslateCoordinates(x11.d, x11.win, DefaultRootWindow(x11.d), 0, 0,
+                             &position->x, &position->y, &child)) {
+    return;
+  }
+  position->x = dpi_place_units(position->x, x11.dpi);
+  position->y = dpi_place_units(position->y, x11.dpi);
+  position->known = 1;
+}
+
+int platform_window_position(int *x, int *y) {
+  Position position = {0};
+  if (app.opened) {
+    x11_call(find_position, &position);
+  }
+  *x = position.x;
+  *y = position.y;
+  return position.known;
+}
+
+/* Compositing window managers read the opacity from the client window. */
+static int window_opacity(const char *percent) {
+  char *end;
+  unsigned long value = strtoul(percent, &end, 10);
+  if (!g_ascii_isdigit(*percent) || *end || value > 100) {
+    return 0;
+  }
+  Atom opacity = XInternAtom(x11.d, "_NET_WM_WINDOW_OPACITY", False);
+  if (value == 100) {
+    XDeleteProperty(x11.d, x11.win, opacity);
+    return 1;
+  }
+  value = (unsigned long)((double)value / 100 * 0xffffffff);
+  XChangeProperty(x11.d, x11.win, opacity, XA_CARDINAL, 32, PropModeReplace,
+                  (unsigned char *)&value, 1);
   return 1;
 }
 
@@ -627,6 +673,11 @@ static void control_window(void *payload) {
     request->accepted = XIconifyWindow(x11.d, x11.win, DefaultScreen(x11.d));
   } else if (!strcmp(action, "show") || !strcmp(action, "hide")) {
     request->accepted = show_or_hide(!strcmp(action, "show"));
+  } else if (!strncmp(action, "show ", 5)) {
+    request->accepted = show_or_hide(1);
+    finish_startup(action + 5);
+  } else if (!strncmp(action, "opacity ", 8)) {
+    request->accepted = window_opacity(action + 8);
   } else if (!strcmp(action, "clientFrame") || !strcmp(action, "systemFrame")) {
     window_frame(!strcmp(action, "systemFrame"));
     request->accepted = 1;

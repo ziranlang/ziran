@@ -235,7 +235,12 @@ bottom-right resize. `minimize` and `toggleMaximize` ask the window manager to
 change state. Check `fullscreenAvailable` before offering `toggleFullscreen`.
 `keepAbove` and `keepNormal` change the stacking layer. `hide` withdraws the
 window while the app keeps running. `show` returns it with the same state,
-raises it and asks for the focus. Read the resulting state from `viewport()`.
+raises it and asks for the focus. `show ID` also completes the startup
+notification of another launch that asked for this window. `opacity N` sets a
+percentage for compositing window managers. Read the resulting state from
+`viewport()`. `native("window.position")` returns the client area's `{x, y}` on
+the desktop, or `undefined` while the window is hidden. `monitorBounds()` then
+returns the monitor with the pointer.
 Embedded windows and unsupported hosts return false.
 
 `<window>` takes the initial state of an X11 window: `minimized`, `maximized`,

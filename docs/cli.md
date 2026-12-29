@@ -31,6 +31,10 @@ pkg=src/compiler/frontends/go/tests/package
 
 Specify all files explicitly. The compiler does not resolve Go modules.
 See [Go coverage](../tests/coverage/go/README.md) for the tested subset.
+For a sorting and binary search example, run
+`./ziran run tests/coverage/go-stdlib/programs/slices.go`.
+The [library report](../site/coverage/go-stdlib.html) lists tested and
+untested functions separately from grammar rules.
 
 ## Build and inspect an image
 

@@ -53,6 +53,7 @@ import array_extra_cases
 import color_cases
 import records_cases
 import scene_cases
+import scene_type_cases
 import action_cases
 import layout_cases
 import asset_cases
@@ -286,6 +287,7 @@ def probe_blocks():
         (vector_rectangle_cases, arrays_cases, vector3_cases, gl_cases, geometry_cases,
          polygon_cases, math_cases, interpolation_cases, counter_cases, distribution_cases,
          contracts_cases, collections_cases, array_extra_cases, color_cases),
+        (scene_type_cases,),
         (records_cases, scene_cases, action_cases, layout_cases, asset_cases, light_cases,
          listener_cases, xml_cases, dispatch_cases, input_cases),
         (material_cases, surface_cases, bundle_cases, mesh_cases, tree_cases, instance_cases, camera_cases,
@@ -787,7 +789,7 @@ def probe_key(owner, method):
 def inventory_probes(api):
     """Resolve each executable probe to a pinned public member before building."""
     type_checks = {(owner, expr) for owner, method, expr in type_cases.cases() if method == type_cases.TYPE}
-    for group in (collection_type_cases, math_type_cases, clip_cases, pool_cases, point_set_cases, tiled_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
+    for group in (scene_type_cases, collection_type_cases, math_type_cases, clip_cases, pool_cases, point_set_cases, tiled_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
         type_checks.update((owner, expr) for owner, _, expr in group.type_checks())
     for name, method, expr in cases():
         owner = name if '.' in name else PACKAGE + name

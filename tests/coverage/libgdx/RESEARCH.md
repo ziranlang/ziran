@@ -1153,3 +1153,8 @@ with the existing headless GL recorder, replace its region and check that
 transparency stays cached. Tile tests observe raw UVs, source isolation,
 superclass filtering, typed interface calls and mutation through aliases.
 Rendering and file loading remain unmeasured.
+
+Scene2D action checks follow the Apache-2.0 libGDX 1.14.2 `scene2d/actions`
+hierarchy. Direct constructors and pooled factories share `scene_action_new`,
+so the adapter attaches the existing C99 class registry markers there. Probes
+reject another action class and change the target through a widened alias.

@@ -694,7 +694,7 @@ static ZxValue sheet_of(ZxRuntime *r, Node *node) {
   const char *type = attribute(node, "type");
   int linked = element_in(node, "link");
   int has = in_page(node) && (!type || !*type || !strcasecmp(type, "text/css")) &&
-            (linked ? node->linked_css.type == ZX_STRING : element_in(node, "style"));
+            (linked ? node->linked_css.type == ZX_STRING : style_element(node));
   ZxValue source = !has ? zx_null() : linked ? node->linked_css : text_content(r, node);
   if (node->sheet.type == ZX_USERDATA) {
     ZxValue *state = list_state(node->sheet);
@@ -720,7 +720,8 @@ static Node *sheet_owner(ZxRuntime *r, ZxValue sheet) {
 static ZxValue tree_sheets(ZxRuntime *r, Node *root) {
   ZxValue sheets = zx_array(r, NULL, 0);
   for (Node *n = first(root); n; n = following(root, n)) {
-    ZxValue sheet = element_in(n, "style link") ? sheet_of(r, n) : zx_null();
+    ZxValue sheet =
+        (style_element(n) || element_in(n, "link")) ? sheet_of(r, n) : zx_null();
     if (sheet.type == ZX_USERDATA) {
       push(r, sheets, sheet);
     }

@@ -399,7 +399,7 @@ static char *sheet_text(ZxRuntime *r, Node *node, Node *root) {
     return sheet.type == ZX_USERDATA ? sheet_css(r, sheet, root) : NULL;
   }
   const char *type = attribute(node, "type");
-  if ((!element_in(node, "style") && node->linked_css.type != ZX_STRING) ||
+  if ((!style_element(node) && node->linked_css.type != ZX_STRING) ||
       node->sheet_disabled || !media_matches(r, root, attribute(node, "media")) ||
       (type && *type && strcasecmp(type, "text/css"))) {
     return NULL;

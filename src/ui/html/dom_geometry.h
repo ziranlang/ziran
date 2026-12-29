@@ -1888,8 +1888,19 @@ static ZxValue svg_value_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_void();
 }
 
+static Node *svg_viewport(Node *);
+
 static ZxValue svg_attribute_value(ZxRuntime *r, Node *node, const char *key) {
   const char *tag = node->html.name;
+  if (token_in("ownerSVGElement viewportElement", key)) {
+    return handle(svg_viewport(node));
+  }
+  if (!strcmp(key, "crossOrigin") && token_in("image feImage script", tag)) {
+    const char *mode = attribute(node, "crossorigin");
+    return !mode ? zx_null()
+                 : zx_utf8(r, !strcasecmp(mode, "use-credentials") ? "use-credentials"
+                                                                   : "anonymous");
+  }
   int axis = 0, initial = 0;
   const char *attr = key;
   int kind = svg_scalar_type(tag, key, &attr, &axis, &initial);
@@ -2024,8 +2035,510 @@ static ZxValue svg_element_setter(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_void();
 }
 
+/* Use the same Cairo paths for bounding boxes, point containment and distance
+ * measurements. Geometry queries do not require painting a visible surface. */
+static int canvas_svg_path(cairo_t *, const char *);
+static const char svg_shapes[] = "rect circle ellipse line polyline polygon path";
+
+static Node *svg_viewport(Node *node) {
+  for (Node *p = parent(node); p; p = parent(p)) {
+    if (svg_tag(p, "svg")) {
+      return p;
+    }
+  }
+  return NULL;
+}
+
+static double svg_distance(ZxRuntime *r, Node *node, const char *name) {
+  const char *text = attribute(node, name);
+  if (!text) {
+    return 0;
+  }
+  ZxValue data[SV_SLOTS] = {[SV_KIND] = zx_number(SV_LENGTH),
+                            [SV_OWNER] = node->self,
+                            [SV_ATTR] = zx_utf8(r, name)};
+  return svg_parse_value(data, text) ? svg_user_value(r, data) : 0;
+}
+
+static cairo_t *svg_outline(ZxRuntime *r, Node *node) {
+  dom_raster_backend();
+  cairo_surface_t *surface = raster.image_surface_create(CAIRO_FORMAT_A8, 1, 1);
+  cairo_t *cr = raster.create(surface);
+  raster.surface_destroy(surface);
+  const char *tag = node->html.name;
+  if (!strcmp(tag, "rect") || !strcmp(tag, "image") || !strcmp(tag, "foreignObject")) {
+    double x = svg_distance(r, node, "x"), y = svg_distance(r, node, "y"),
+           w = svg_distance(r, node, "width"), h = svg_distance(r, node, "height");
+    if (w > 0 && h > 0) {
+      double rx = svg_distance(r, node, "rx"), ry = svg_distance(r, node, "ry");
+      if (!attribute(node, "rx")) {
+        rx = ry;
+      }
+      if (!attribute(node, "ry")) {
+        ry = rx;
+      }
+      rx = fmin(rx, w / 2);
+      ry = fmin(ry, h / 2);
+      if (rx > 0 && ry > 0) {
+        double half = acos(-1) / 2;
+        raster.save(cr);
+        raster.translate(cr, x, y);
+        raster.scale(cr, rx, ry);
+        raster.arc(cr, w / rx - 1, 1, 1, -half, 0);
+        raster.arc(cr, w / rx - 1, h / ry - 1, 1, 0, half);
+        raster.arc(cr, 1, h / ry - 1, 1, half, 2 * half);
+        raster.arc(cr, 1, 1, 1, 2 * half, 3 * half);
+        raster.close_path(cr);
+        raster.restore(cr);
+      } else {
+        raster.rectangle(cr, x, y, w, h);
+      }
+    }
+  } else if (token_in("circle ellipse", tag)) {
+    double rx = svg_distance(r, node, !strcmp(tag, "circle") ? "r" : "rx"),
+           ry = !strcmp(tag, "circle") ? rx : svg_distance(r, node, "ry");
+    if (rx > 0 && ry > 0) {
+      raster.save(cr);
+      raster.translate(cr, svg_distance(r, node, "cx"), svg_distance(r, node, "cy"));
+      raster.scale(cr, rx, ry);
+      raster.arc(cr, 0, 0, 1, 0, 2 * acos(-1));
+      raster.close_path(cr);
+      raster.restore(cr);
+    }
+  } else if (!strcmp(tag, "line")) {
+    raster.move_to(cr, svg_distance(r, node, "x1"), svg_distance(r, node, "y1"));
+    raster.line_to(cr, svg_distance(r, node, "x2"), svg_distance(r, node, "y2"));
+  } else if (!strcmp(tag, "path")) {
+    const char *d = attribute(node, "d");
+    if (d) {
+      canvas_svg_path(cr, d);
+    }
+  } else if (token_in("polygon polyline", tag)) {
+    const char *p = attribute(node, "points");
+    ZxValue xy[2];
+    while (p && svg_numbers(&p, xy, 2) == 2) {
+      if (raster.has_current_point(cr)) {
+        raster.line_to(cr, xy[0].number, xy[1].number);
+      } else {
+        raster.move_to(cr, xy[0].number, xy[1].number);
+      }
+      p += strspn(p, " \t\r\n,");
+    }
+    if (!strcmp(tag, "polygon")) {
+      raster.close_path(cr);
+    }
+  }
+  if (attribute(node, "fill-rule") &&
+      !strcmp(attribute(node, "fill-rule"), "evenodd")) {
+    raster.set_fill_rule(cr, CAIRO_FILL_RULE_EVEN_ODD);
+  }
+  raster.set_line_width(cr, attribute(node, "stroke-width")
+                                ? fmax(0, svg_distance(r, node, "stroke-width"))
+                                : 1);
+  return cr;
+}
+
+static double svg_along(cairo_t *cr, double at, double *pt) {
+  raster.set_tolerance(cr, 0.005);
+  cairo_path_t *path = raster.copy_path_flat(cr);
+  double start_x = 0, start_y = 0, x = 0, y = 0, length = 0;
+  for (int i = 0; i < path->num_data;) {
+    cairo_path_data_t *data = path->data + i;
+    i += data->header.length;
+    if (data->header.type == CAIRO_PATH_MOVE_TO) {
+      x = start_x = data[1].point.x;
+      y = start_y = data[1].point.y;
+      continue;
+    }
+    double nx = data->header.type == CAIRO_PATH_CLOSE_PATH ? start_x : data[1].point.x;
+    double ny = data->header.type == CAIRO_PATH_CLOSE_PATH ? start_y : data[1].point.y;
+    double segment = hypot(nx - x, ny - y);
+    if (pt && segment > 0 && at <= length + segment) {
+      double f = fmax(0, (at - length) / segment);
+      x += f * (nx - x);
+      y += f * (ny - y);
+      break;
+    }
+    length += segment;
+    x = nx;
+    y = ny;
+  }
+  if (pt) {
+    pt[0] = x;
+    pt[1] = y;
+  }
+  raster.path_destroy(path);
+  return length;
+}
+
+static ZxValue svg_local_state(ZxRuntime *r, Node *node) {
+  if (node->svg_values.type == ZX_VOID) {
+    node->svg_values = own_fields(r);
+  }
+  return node->svg_values;
+}
+
+static void svg_set_scale(ZxRuntime *r, Node *node, ZxValue value) {
+  double scale = svg_float(r, value);
+  if (!svg_viewport(node)) {
+    put(r, svg_local_state(r, node), "currentScale", zx_number(scale));
+  }
+}
+
+static void svg_local_matrix(ZxRuntime *r, Node *node, double *m) {
+  geo_identity(m);
+  if (attribute(node, "transform")) {
+    ZxValue pair = svg_attribute_value(r, node, "transform");
+    if (pair.type != ZX_VOID) {
+      ZxValue base = svg_slots(r, pair, SV_ANIM_TRANSFORM_LIST)[SV_UNIT];
+      ZxValue items = svg_slots(r, base, SV_TRANSFORM_LIST)[SV_UNIT];
+      for (size_t i = 0; i < items.heap->length; i++) {
+        ZxValue *data =
+            geo_state(r, items.heap->items[i].heap->items[SV_MATRIX], GEO_SVG_MATRIX);
+        double t[16];
+        for (int j = 0; j < 16; j++) {
+          t[j] = data[GEO_DATA + j].number;
+        }
+        geo_product(m, m, t);
+      }
+    }
+  }
+  if (!svg_tag(node, "svg")) {
+    return;
+  }
+  double w = number_attr(node, "width", 300), h = number_attr(node, "height", 150);
+  if (svg_viewport(node)) {
+    geo_translate(m, svg_distance(r, node, "x"), svg_distance(r, node, "y"), 0);
+  } else {
+    ZxValue fields = svg_local_state(r, node), zoom = field(r, fields, "currentScale"),
+            point = field(r, fields, "currentTranslate");
+    if (point.type != ZX_VOID) {
+      ZxValue *p = geo_state(r, point, GEO_SVG_POINT) + GEO_DATA;
+      geo_translate(m, p[0].number, p[1].number, 0);
+    }
+    if (zoom.type == ZX_NUMBER) {
+      double z[16];
+      geo_identity(z);
+      z[0] = z[5] = zoom.number;
+      geo_product(m, m, z);
+    }
+  }
+  const char *box = attribute(node, "viewBox");
+  ZxValue v[4];
+  if (box && svg_numbers(&box, v, 4) == 4 && v[2].number > 0 && v[3].number > 0) {
+    double sx = w / v[2].number, sy = h / v[3].number;
+    const char *ratio = attribute(node, "preserveAspectRatio");
+    ZxValue s[SV_SLOTS] = {[SV_KIND] = zx_number(SV_RATIO),
+                           [SV_UNIT] = zx_number(6),
+                           [SV_VALUE] = zx_number(1)};
+    if (ratio) {
+      svg_parse_value(s, ratio);
+    }
+    int align = (int)s[SV_UNIT].number;
+    if (align != 1) {
+      sx = sy = s[SV_VALUE].number == 2 ? fmax(sx, sy) : fmin(sx, sy);
+      geo_translate(m, (w - v[2].number * sx) * ((align - 2) % 3) / 2,
+                    (h - v[3].number * sy) * ((align - 2) / 3) / 2, 0);
+    }
+    double scale[16];
+    geo_identity(scale);
+    scale[0] = sx;
+    scale[5] = sy;
+    geo_product(m, m, scale);
+    geo_translate(m, -v[0].number, -v[1].number, 0);
+  }
+}
+
+static void svg_coordinates(ZxRuntime *r, Node *node, Node *stop, int screen,
+                            double *m) {
+  geo_identity(m);
+  for (Node *p = node; p && p != stop && p->html.ns == HTML_NS_SVG; p = parent(p)) {
+    double local[16];
+    svg_local_matrix(r, p, local);
+    geo_product(m, local, m);
+    if (svg_tag(p, "svg")) {
+      if (!screen && !stop && (p != node || !svg_viewport(p))) {
+        break;
+      }
+      if (screen && !svg_viewport(p)) {
+        double x = 0, y = 0;
+        element_place(r, p, &x, &y);
+        m[12] += x;
+        m[13] += y;
+      }
+    }
+  }
+}
+
+static int svg_extent(ZxRuntime *r, Node *node, Node *space, double *bounds) {
+  cairo_t *cr = svg_outline(r, node);
+  double x, y, x2, y2;
+  raster.path_extents(cr, &x, &y, &x2, &y2);
+  const char *stroke = attribute(node, "stroke");
+  if (space && stroke && strcmp(stroke, "none")) {
+    double l, t, b, a;
+    raster.stroke_extents(cr, &l, &t, &a, &b);
+    x = fmin(x, l);
+    y = fmin(y, t);
+    x2 = fmax(x2, a);
+    y2 = fmax(y2, b);
+  }
+  raster.destroy(cr);
+  if (x == x2 && y == y2) {
+    return 0;
+  }
+  if (!space) {
+    bounds[0] = x;
+    bounds[1] = y;
+    bounds[2] = x2;
+    bounds[3] = y2;
+    return 1;
+  }
+  double m[16];
+  svg_coordinates(r, node, space, 0, m);
+  for (int corner = 0; corner < 4; corner++) {
+    double u = corner & 1 ? x2 : x, v = corner & 2 ? y2 : y;
+    double a = m[0] * u + m[4] * v + m[12], b = m[1] * u + m[5] * v + m[13];
+    bounds[0] = corner ? fmin(bounds[0], a) : a;
+    bounds[1] = corner ? fmin(bounds[1], b) : b;
+    bounds[2] = corner ? fmax(bounds[2], a) : a;
+    bounds[3] = corner ? fmax(bounds[3], b) : b;
+  }
+  return 1;
+}
+
+static ZxValue svg_box(ZxRuntime *r, Node *node) {
+  double box[4] = {0};
+  int found = svg_extent(r, node, NULL, box);
+  for (Node *p = first(node); p; p = following(node, p)) {
+    if (!svg_tag(p, svg_shapes)) {
+      continue;
+    }
+    double b[4];
+    if (!svg_extent(r, p, node, b)) {
+      continue;
+    }
+    for (int i = 0; i < 4; i++) {
+      box[i] = !found ? b[i] : i < 2 ? fmin(box[i], b[i]) : fmax(box[i], b[i]);
+    }
+    found = 1;
+  }
+  box[2] -= box[0];
+  box[3] -= box[1];
+  return geo_make(r, svg_document(r, node->self), GEO_SVG_RECT, box, 1, NULL);
+}
+
+static int svg_region_contains(ZxRuntime *r, Node *root, Node *node, double *area,
+                               int all) {
+  double box[4];
+  if (!svg_extent(r, node, root, box)) {
+    return 0;
+  }
+  if (all) {
+    return box[0] >= area[0] && box[1] >= area[1] && box[2] <= area[2] &&
+           box[3] <= area[3];
+  }
+  return box[2] > area[0] && box[3] > area[1] && box[0] < area[2] && box[1] < area[3];
+}
+
+enum {
+  SG_LENGTH,
+  SG_AT,
+  SG_FILL,
+  SG_STROKE,
+  SG_BOX,
+  SG_CTM,
+  SG_SCREEN,
+  SG_CHECK_ENCLOSE,
+  SG_CHECK_INTERSECT,
+  SG_LIST_ENCLOSE,
+  SG_LIST_INTERSECT,
+  SG_FIND,
+  SG_REDRAW,
+  SG_SUSPEND,
+  SG_RESUME,
+  SG_ALL,
+  SG_SCALE,
+  SG_TRANSLATE
+};
+
+static ZxValue svg_graphics_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                 size_t count) {
+  (void)fn;
+  (void)count;
+  int code = (int)args[0].number, op = abs(code);
+  ZxValue *call = args[1].heap->items;
+  size_t n = args[1].heap->length - 1;
+  Node *node = zx_userdata_data(call[0], &node_class);
+  if (!node || node->html.type != HTML_ELEMENT || node->html.ns != HTML_NS_SVG ||
+      (op <= SG_STROKE && !svg_tag(node, svg_shapes)) ||
+      (op >= SG_CHECK_ENCLOSE && !svg_tag(node, "svg"))) {
+    dom_exception(r, "TypeError", "Illegal invocation");
+  }
+  Node *doc = svg_document(r, node->self);
+  if (op <= SG_STROKE) {
+    double pt[4] = {0}, at = 0;
+    if (op == SG_AT) {
+      if (!n) {
+        dom_exception(r, "TypeError", "Expected a distance");
+      }
+      at = svg_float(r, call[1]);
+    }
+    if (op == SG_FILL || op == SG_STROKE) {
+      geo_point_init(r, n ? call[1] : zx_void(), pt);
+    }
+    cairo_t *cr = svg_outline(r, node);
+    if (op == SG_FILL || op == SG_STROKE) {
+      int hit = op == SG_FILL ? raster.in_fill(cr, pt[0], pt[1])
+                              : raster.in_stroke(cr, pt[0], pt[1]);
+      raster.destroy(cr);
+      return zx_boolean(hit);
+    }
+    int empty = !raster.has_current_point(cr);
+    double distance = svg_along(cr, at, op == SG_AT ? pt : NULL);
+    raster.destroy(cr);
+    if (op == SG_AT && empty) {
+      throw_dom_exception(r, "InvalidStateError", "The path is empty");
+    }
+    return op == SG_AT ? geo_make(r, doc, GEO_SVG_POINT, pt, 1, NULL)
+                       : zx_number((float)distance);
+  }
+  if (op == SG_BOX) {
+    return svg_box(r, node);
+  }
+  if (op == SG_CTM || op == SG_SCREEN) {
+    double m[16];
+    svg_coordinates(r, node, NULL, op == SG_SCREEN, m);
+    return geo_make(r, doc, GEO_SVG_MATRIX, m, 1, NULL);
+  }
+  if (op <= SG_LIST_INTERSECT) {
+    int list = op >= SG_LIST_ENCLOSE,
+        all = op == SG_CHECK_ENCLOSE || op == SG_LIST_ENCLOSE;
+    if (n < 2) {
+      dom_exception(r, "TypeError", "Expected a rectangle and an element");
+    }
+    ZxValue element = call[list ? 2 : 1], rect = call[list ? 1 : 2];
+    Node *target =
+        element.type == ZX_NULL && list ? node : zx_userdata_data(element, &node_class);
+    if (!target || target->html.type != HTML_ELEMENT ||
+        target->html.ns != HTML_NS_SVG) {
+      dom_exception(r, "TypeError", "Expected an SVGElement");
+    }
+    ZxValue *s = geo_state(r, rect, GEO_SVG_RECT);
+    svg_rect_read(webidl_state(r, rect, HOST_GEOMETRY_KEY));
+    double area[4];
+    for (int i = 0; i < 4; i++) {
+      area[i] = s[GEO_DATA + i].number;
+    }
+    area[2] += area[0];
+    area[3] += area[1];
+    if (!list) {
+      return zx_boolean(svg_region_contains(r, node, target, area, all));
+    }
+    ZxValue matches = zx_array(r, NULL, 0);
+    ZxRoots roots = {r->roots, &matches, 1};
+    r->roots = &roots;
+    for (Node *p = first(target); p; p = following(target, p)) {
+      if (svg_tag(p, svg_shapes) && svg_region_contains(r, node, p, area, all)) {
+        push(r, matches, p->self);
+      }
+    }
+    ZxValue result = list_new(r, NODE_LIST, node, FOUND, zx_void(), zx_void(), matches);
+    r->roots = roots.parent;
+    return result;
+  }
+  if (op == SG_FIND) {
+    if (!n) {
+      dom_exception(r, "TypeError", "Expected an element ID");
+    }
+    char *id = zx_to_utf8(r, zx_text(r, call[1]));
+    ZxValue found = find_element(node, id, 1);
+    free(id);
+    return found;
+  }
+  ZxValue state = svg_local_state(r, node);
+  if (op == SG_SCALE) {
+    if (code < 0) {
+      if (!n) {
+        dom_exception(r, "TypeError", "Expected scale");
+      }
+      svg_set_scale(r, node, call[1]);
+      return zx_void();
+    }
+    ZxValue scale = field(r, state, "currentScale");
+    return scale.type == ZX_NUMBER ? scale : zx_number(1);
+  }
+  if (op == SG_TRANSLATE) {
+    ZxValue point = field(r, state, "currentTranslate");
+    if (point.type == ZX_VOID) {
+      double p[4] = {0};
+      point = geo_make(r, doc, GEO_SVG_POINT, p, 1, NULL);
+      put(r, state, "currentTranslate", point);
+    }
+    return point;
+  }
+  /* Redraw suspension is deprecated. Layout is computed on demand. */
+  if (op == SG_SUSPEND || op == SG_RESUME) {
+    if (!n) {
+      dom_exception(r, "TypeError", "Expected an unsigned integer");
+    }
+    webidl_uint32(r, call[1]);
+  }
+  return op == SG_SUSPEND ? zx_number(1) : zx_void();
+}
+
+static void svg_graphics_members(ZxRuntime *r, ZxValue proto, const char *name) {
+  static const char *names[] = {"getTotalLength",
+                                "getPointAtLength",
+                                "isPointInFill",
+                                "isPointInStroke",
+                                "getBBox",
+                                "getCTM",
+                                "getScreenCTM",
+                                "checkEnclosure",
+                                "checkIntersection",
+                                "getEnclosureList",
+                                "getIntersectionList",
+                                "getElementById",
+                                "forceRedraw",
+                                "suspendRedraw",
+                                "unsuspendRedraw",
+                                "unsuspendRedrawAll"};
+  static const int arities[] = {0, 1, 0, 0, 0, 0, 0, 2, 2, 2, 2, 1, 0, 1, 1, 0};
+  int first, last;
+  if (!strcmp(name, "SVGGeometryElement")) {
+    first = SG_LENGTH;
+    last = SG_STROKE;
+  } else if (!strcmp(name, "SVGGraphicsElement")) {
+    first = SG_BOX;
+    last = SG_SCREEN;
+  } else if (!strcmp(name, "SVGSVGElement")) {
+    first = SG_CHECK_ENCLOSE;
+    last = SG_ALL;
+    ZxValue desc = own_fields(r);
+    put(r, desc, "get",
+        receiver_function(r, svg_graphics_call, zx_number(SG_SCALE), "get currentScale",
+                          0));
+    put(r, desc, "set",
+        receiver_function(r, svg_graphics_call, zx_number(-SG_SCALE),
+                          "set currentScale", 1));
+    put(r, desc, "configurable", zx_boolean(1));
+    put(r, desc, "enumerable", zx_boolean(1));
+    define_with(r, proto, zx_utf8(r, "currentScale"), desc);
+    webidl_getter(r, proto, "currentTranslate", svg_graphics_call, SG_TRANSLATE);
+  } else {
+    return;
+  }
+  for (int op = first; op <= last; op++) {
+    ZxValue method =
+        receiver_function(r, svg_graphics_call, zx_number(op), names[op], arities[op]);
+    define_with(r, proto, zx_utf8(r, names[op]), property_of(r, method, 1, 1));
+  }
+}
+
 static void svg_element_members(ZxRuntime *r, ZxValue type, ZxValue proto,
                                 const char *name) {
+  svg_graphics_members(r, proto, name);
   for (size_t i = 0; i < sizeof svg_enums / sizeof *svg_enums; i++) {
     const SvgEnumeration *entry = svg_enums + i;
     if (!entry->interface || strcmp(entry->interface, name)) {

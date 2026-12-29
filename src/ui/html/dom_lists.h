@@ -552,7 +552,9 @@ static const struct {
 static int token_list_named(Node *node, const char *name) {
   for (size_t i = 0; i < sizeof token_lists / sizeof *token_lists; i++) {
     if (!strcmp(name, token_lists[i].property) &&
-        (!token_lists[i].tags || element_in(node, token_lists[i].tags))) {
+        (!token_lists[i].tags || element_in(node, token_lists[i].tags) ||
+         (svg_tag(node, "a") && !strcmp(name, "relList") &&
+          token_in(token_lists[i].tags, "a")))) {
       return (int)i;
     }
   }

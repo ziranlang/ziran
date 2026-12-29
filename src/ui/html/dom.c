@@ -1286,10 +1286,10 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       /* The headless host assigns no keyboard shortcuts. */
       return zx_utf8(r, "");
     }
-    if (!strcmp(name, "disabled") && element_in(node, "style")) {
+    if (!strcmp(name, "disabled") && style_element(node)) {
       return zx_boolean(node->sheet_disabled);
     }
-    if (!strcmp(name, "sheet") && element_in(node, "style link")) {
+    if (!strcmp(name, "sheet") && (style_element(node) || element_in(node, "link"))) {
       return sheet_of(r, node);
     }
     ZxValue place = read_place(r, node, name);
@@ -1449,6 +1449,11 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (count == 2) {
     result = read_node(r, node, name, args[1]);
+  } else if (svg_tag(node, "svg") && !strcmp(name, "currentScale")) {
+    svg_set_scale(r, node, args[2]);
+  } else if (svg_tag(node, "image feImage script") && !strcmp(name, "crossOrigin")) {
+    write_attribute(r, node, "crossorigin", args[2],
+                    args[2].type == ZX_NULL || args[2].type == ZX_VOID);
   } else if (element_in(node, "table") && token_in("caption tHead tFoot", name)) {
     set_table_part(r, node, name, args[2]);
   } else if (element_in(node, "a area") && token_in("username password", name)) {
@@ -1483,7 +1488,7 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (!strcmp(name, "adoptedStyleSheets") &&
              (node->html.type == HTML_DOCUMENT || node->shadow_host.type != ZX_VOID)) {
     adopt_sheets(r, node, args[2]);
-  } else if (!strcmp(name, "disabled") && element_in(node, "style")) {
+  } else if (!strcmp(name, "disabled") && style_element(node)) {
     node->sheet_disabled = zx_truth(args[2]);
   } else if (element_in(node, "iframe") && token_in("sandbox srcdoc", name)) {
     write_attribute(r, node, name, args[2], 0);

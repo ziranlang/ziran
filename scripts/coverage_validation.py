@@ -236,14 +236,41 @@ def validate_ui_result(name, row):
             raise ValueError(f"{name}: inconsistent reference comparison for {row['id']}")
 
 
+def ts_project_diagnostics(summary, *, reference):
+    # The checker serializes each virtual root in fixture order. Diagnostics
+    # from imports and abnormal exits are observations only, never a match
+    # for a diagnostic expected on the root itself.
+    entries = {}
+    for item in summary.split(', '):
+        path, _, code = item.partition(': ')
+        if (not re.fullmatch(r'[\w@./-]+\.(?:ts|tsx|mts|cts|js)', path)
+                or any(part in ('', '.', '..') for part in path.split('/')) or path in entries):
+            raise ValueError('Invalid TypeScript conformance project root')
+        if not re.fullmatch(r'accept|TS[0-9]+', code) and (
+                reference or not re.fullmatch(r'unclassified rejection|SIG[A-Z]+|[\w@./-]+ TS[0-9]+', code)):
+            raise ValueError('Invalid TypeScript conformance project diagnostic')
+        entries[path] = code
+    if len(entries) < 2:
+        raise ValueError('Incomplete TypeScript conformance project')
+    return entries
+
+
 def validate_ts_conformance(row):
     expected, observed = row.get('expected'), row.get('observed')
-    if (not isinstance(expected, str) or not re.fullmatch(r'accept|TS[0-9]+', expected)
-            or not isinstance(observed, str) or not observed
+    if (not isinstance(expected, str) or not isinstance(observed, str) or not observed
             or row['feature'] != 'tests/cases/' + row['id']):
         raise ValueError(f"Invalid TypeScript conformance evidence for {row['id']}")
+    if ': ' in expected:
+        roots = ts_project_diagnostics(expected, reference=True)
+        actual = ts_project_diagnostics(observed, reference=False)
+        if list(roots) != list(actual):
+            raise ValueError(f"Mismatched TypeScript conformance roots for {row['id']}")
+        state = 'pass' if all(code == 'accept' for code in roots.values()) else 'reject'
+    elif re.fullmatch(r'accept|TS[0-9]+', expected):
+        state = 'pass' if expected == 'accept' else 'reject'
+    else:
+        raise ValueError(f"Invalid TypeScript conformance evidence for {row['id']}")
     passed = expected == observed
-    state = 'pass' if expected == 'accept' else 'reject'
     if (row['status'] != ('pass' if passed else 'fail') or
             row.get('backends') != {'reference': state, 'ziran': state if passed else 'fail'}):
         raise ValueError(f"Inconsistent TypeScript conformance result for {row['id']}")

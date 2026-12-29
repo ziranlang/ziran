@@ -1,0 +1,347 @@
+{
+  "cases": {
+    "probe": {
+      "source": "86004d65c4f387c95467c6cee92bc1f1f8cb04d6650be09fbd1e359834a56766",
+      "results": {
+        "prior": [
+          {
+            "ms": 133.9905,
+            "cpu_ms": 133.8,
+            "rss_kib": 62992
+          },
+          {
+            "ms": 148.8481,
+            "cpu_ms": 148.623,
+            "rss_kib": 61672
+          },
+          {
+            "ms": 129.5995,
+            "cpu_ms": 129.417,
+            "rss_kib": 64560
+          },
+          {
+            "ms": 142.4227,
+            "cpu_ms": 142.111,
+            "rss_kib": 61656
+          },
+          {
+            "ms": 152.936,
+            "cpu_ms": 152.532,
+            "rss_kib": 64312
+          }
+        ],
+        "current": [
+          {
+            "ms": 259.4186,
+            "cpu_ms": 259.271,
+            "rss_kib": 61608
+          },
+          {
+            "ms": 233.4448,
+            "cpu_ms": 233.292,
+            "rss_kib": 64484
+          },
+          {
+            "ms": 120.4837,
+            "cpu_ms": 120.332,
+            "rss_kib": 61664
+          },
+          {
+            "ms": 133.8242,
+            "cpu_ms": 132.875,
+            "rss_kib": 67372
+          },
+          {
+            "ms": 173.01,
+            "cpu_ms": 172.484,
+            "rss_kib": 61620
+          }
+        ]
+      },
+      "image": "ac49f4cfbb7349ef5ee911c7d7d2cb9783ce4bb4da18f5470b3f1ec6d421e965",
+      "sha256": {
+        "host": "47c53da61a2f75fb9794c0216b870fd7bbc19165fd54f6f89f15991236db5d61",
+        "guest": "e56b921c0cffb656fafe5b6be63b01639776af59c3401760c9e0b2dffa5efa0a",
+        "runner": "22e2679e03bde8fc7fb04ba93501e9debc8e64406ea0d71255e196c1071153a8"
+      },
+      "cpu": [
+        9
+      ]
+    },
+    "hello": {
+      "source": "51e660a4fe78425c24ebd434fc0ea5a3932f2e0126e0472868f3507ee5a7fc58",
+      "results": {
+        "prior": [
+          {
+            "ms": 378.4855,
+            "cpu_ms": 378.305,
+            "rss_kib": 91080
+          },
+          {
+            "ms": 370.2717,
+            "cpu_ms": 370.031,
+            "rss_kib": 94232
+          },
+          {
+            "ms": 357.3962,
+            "cpu_ms": 357.294,
+            "rss_kib": 91292
+          },
+          {
+            "ms": 358.6981,
+            "cpu_ms": 358.603,
+            "rss_kib": 92188
+          },
+          {
+            "ms": 355.2647,
+            "cpu_ms": 355.102,
+            "rss_kib": 92216
+          }
+        ],
+        "current": [
+          {
+            "ms": 373.8777,
+            "cpu_ms": 373.72,
+            "rss_kib": 91864
+          },
+          {
+            "ms": 394.6648,
+            "cpu_ms": 394.469,
+            "rss_kib": 96616
+          },
+          {
+            "ms": 381.7344,
+            "cpu_ms": 381.594,
+            "rss_kib": 97908
+          },
+          {
+            "ms": 349.9304,
+            "cpu_ms": 349.806,
+            "rss_kib": 101776
+          },
+          {
+            "ms": 369.1328,
+            "cpu_ms": 368.967,
+            "rss_kib": 92208
+          }
+        ]
+      },
+      "image": "58cbd3746827b3ad9a1fa36882167f96f763875a187415bc04db7509a1e5289b",
+      "sha256": {
+        "host": "072bc8d4c024cf0d5f0e5145d3f795e0f40c9abd90a215cbbf3afcac7ad15bc4",
+        "guest": "e56b921c0cffb656fafe5b6be63b01639776af59c3401760c9e0b2dffa5efa0a",
+        "runner": "22e2679e03bde8fc7fb04ba93501e9debc8e64406ea0d71255e196c1071153a8"
+      },
+      "cpu": [
+        9
+      ]
+    },
+    "metadata": {
+      "source": "72d5222f41cca30e0070c30bd19f5eca1282df5ed0be1f3e0f092434e716b6d2",
+      "results": {
+        "prior": [
+          {
+            "ms": 235.9586,
+            "cpu_ms": 235.793,
+            "rss_kib": 75736
+          },
+          {
+            "ms": 242.8477,
+            "cpu_ms": 242.66,
+            "rss_kib": 75972
+          },
+          {
+            "ms": 233.394,
+            "cpu_ms": 233.249,
+            "rss_kib": 75984
+          },
+          {
+            "ms": 235.7208,
+            "cpu_ms": 235.592,
+            "rss_kib": 77392
+          },
+          {
+            "ms": 239.767,
+            "cpu_ms": 239.573,
+            "rss_kib": 75780
+          }
+        ],
+        "current": [
+          {
+            "ms": 250.1954,
+            "cpu_ms": 249.935,
+            "rss_kib": 75652
+          },
+          {
+            "ms": 233.7951,
+            "cpu_ms": 233.637,
+            "rss_kib": 78560
+          },
+          {
+            "ms": 236.2345,
+            "cpu_ms": 236.104,
+            "rss_kib": 75988
+          },
+          {
+            "ms": 233.2399,
+            "cpu_ms": 233.039,
+            "rss_kib": 75880
+          },
+          {
+            "ms": 238.8014,
+            "cpu_ms": 238.677,
+            "rss_kib": 75956
+          }
+        ]
+      },
+      "image": "2be826659b37c64ad51a0563aabb3bffbc939c53d2cb7f04e4573d6fcd89271c",
+      "sha256": {
+        "host": "072bc8d4c024cf0d5f0e5145d3f795e0f40c9abd90a215cbbf3afcac7ad15bc4",
+        "guest": "e56b921c0cffb656fafe5b6be63b01639776af59c3401760c9e0b2dffa5efa0a",
+        "runner": "22e2679e03bde8fc7fb04ba93501e9debc8e64406ea0d71255e196c1071153a8"
+      },
+      "cpu": [
+        9
+      ]
+    },
+    "calls-512": {
+      "source": "69521a09c7be85c603f6ddad6a4d4f8223797cdac44c8ad1745c8d4320e34ff2",
+      "results": {
+        "prior": [
+          {
+            "ms": 360.3252,
+            "cpu_ms": 359.691,
+            "rss_kib": 85288
+          },
+          {
+            "ms": 394.8439,
+            "cpu_ms": 394.194,
+            "rss_kib": 87712
+          },
+          {
+            "ms": 405.6551,
+            "cpu_ms": 404.748,
+            "rss_kib": 78836
+          },
+          {
+            "ms": 384.5227,
+            "cpu_ms": 383.78,
+            "rss_kib": 79124
+          },
+          {
+            "ms": 475.1186,
+            "cpu_ms": 474.177,
+            "rss_kib": 79680
+          }
+        ],
+        "current": [
+          {
+            "ms": 387.733,
+            "cpu_ms": 386.843,
+            "rss_kib": 86436
+          },
+          {
+            "ms": 364.6262,
+            "cpu_ms": 363.91,
+            "rss_kib": 78504
+          },
+          {
+            "ms": 436.5855,
+            "cpu_ms": 435.7,
+            "rss_kib": 80564
+          },
+          {
+            "ms": 422.1838,
+            "cpu_ms": 418.81,
+            "rss_kib": 80448
+          },
+          {
+            "ms": 364.2176,
+            "cpu_ms": 363.499,
+            "rss_kib": 78556
+          }
+        ]
+      },
+      "image": "4ddc10248815bc2a6a6f3cd10bc7dcc0a5f1eed993b7ab71067e960fa4188e5e",
+      "sha256": {
+        "host": "072bc8d4c024cf0d5f0e5145d3f795e0f40c9abd90a215cbbf3afcac7ad15bc4",
+        "guest": "e56b921c0cffb656fafe5b6be63b01639776af59c3401760c9e0b2dffa5efa0a",
+        "runner": "22e2679e03bde8fc7fb04ba93501e9debc8e64406ea0d71255e196c1071153a8"
+      },
+      "cpu": [
+        9
+      ]
+    },
+    "calls-2048": {
+      "source": "e46d7e8f4b864e35a8da0f899605efa7ed13d43518430cf56fb2d562671487e8",
+      "results": {
+        "prior": [
+          {
+            "ms": 847.9862,
+            "cpu_ms": 847.814,
+            "rss_kib": 109956
+          },
+          {
+            "ms": 842.5414,
+            "cpu_ms": 842.434,
+            "rss_kib": 104076
+          },
+          {
+            "ms": 1030.0874,
+            "cpu_ms": 1009.499,
+            "rss_kib": 95536
+          },
+          {
+            "ms": 807.483,
+            "cpu_ms": 807.018,
+            "rss_kib": 108280
+          },
+          {
+            "ms": 791.7519,
+            "cpu_ms": 791.696,
+            "rss_kib": 109248
+          }
+        ],
+        "current": [
+          {
+            "ms": 816.5105,
+            "cpu_ms": 816.338,
+            "rss_kib": 104404
+          },
+          {
+            "ms": 806.5389,
+            "cpu_ms": 806.445,
+            "rss_kib": 97396
+          },
+          {
+            "ms": 824.5475,
+            "cpu_ms": 824.346,
+            "rss_kib": 108984
+          },
+          {
+            "ms": 780.5328,
+            "cpu_ms": 780.474,
+            "rss_kib": 117460
+          },
+          {
+            "ms": 775.1044,
+            "cpu_ms": 775.024,
+            "rss_kib": 116920
+          }
+        ]
+      },
+      "image": "5241c3cf7f2e3cad11eed219a573bee911070ff110d061e97e56ceb9492bd1b2",
+      "sha256": {
+        "host": "072bc8d4c024cf0d5f0e5145d3f795e0f40c9abd90a215cbbf3afcac7ad15bc4",
+        "guest": "e56b921c0cffb656fafe5b6be63b01639776af59c3401760c9e0b2dffa5efa0a",
+        "runner": "22e2679e03bde8fc7fb04ba93501e9debc8e64406ea0d71255e196c1071153a8"
+      },
+      "cpu": [
+        9
+      ]
+    }
+  },
+  "sha256": {
+    "guest": "e56b921c0cffb656fafe5b6be63b01639776af59c3401760c9e0b2dffa5efa0a"
+  }
+}

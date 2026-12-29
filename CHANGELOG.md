@@ -1,6 +1,7 @@
 # Changelog
 ## [Unreleased]
 - Native C and Go programs run up to 50 times faster when they call library code or pass small structs around.
+- Apps can load native SQLite extensions when `ziran.toml` sets `native_extensions = "sqlite"`.
 - Native programs no longer stop with "stack overflow" in a function that begins with a loop.
 - TypeScript that tests a generic value for `undefined` more than once compiles, as it does in `tsc`.
 ## [0.13.1] - 2026-12-29

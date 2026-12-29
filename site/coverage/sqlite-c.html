@@ -162,7 +162,7 @@
         <div class="suite-overview">
           <div>
             <h1>SQLite C API</h1>
-            <p><strong>338 / 349 passed</strong> · C API build checks · 2026-12-29</p>
+            <p><strong>340 / 349 passed</strong> · C API build checks · 2026-12-29</p>
             <p>
               This report checks whether a ZX application can include &lt;sqlite3.h&gt;
               and link each function from SQLite 3.50.4. It does not execute calls or
@@ -174,7 +174,7 @@
                 >SQLite 3.50.4 reference</a
               ><a
                 href="/coverage/database-calls?category=SQLite+C+API#database-calls-features"
-                >338 of 349 called on ZX</a
+                >340 of 349 called on ZX</a
               ><a href="/coverage/sqlite">Standard SQL checks</a
               ><a href="/coverage/sqlite-extensions">Extended SQL checks</a>
             </nav>
@@ -186,7 +186,7 @@
             aria-labelledby="sqlite-c-diagram-title"
           >
             <title id="sqlite-c-diagram-title">
-              SQLite C API · 338 passed, 0 failing, 11 untested
+              SQLite C API · 340 passed, 0 failing, 9 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -194,7 +194,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="267.74651 276.46015"
+              stroke-dasharray="269.33081 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -203,10 +203,10 @@
               cy="60"
               r="44"
               stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-267.74651"
+              stroke-dashoffset="-269.33081"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">96.8%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">97.4%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -248,16 +248,11 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/sqlite-c?state=pass&amp;category=Extensions#sqlite-c-features"
-                    >52</a
+                    >54</a
                   >
                 </td>
                 <td data-label="Failing">0</td>
-                <td data-label="Untested">
-                  <a
-                    href="/coverage/sqlite-c?state=untested&amp;category=Extensions#sqlite-c-features"
-                    >2</a
-                  >
-                </td>
+                <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">General utilities</th>
@@ -437,7 +432,7 @@
             <label
               >Case coverage<select id="sqlite-c-depth">
                 <option value="all">All cases</option>
-                <option value="single">With one registered case (338)</option>
+                <option value="single">With one registered case (340)</option>
               </select></label
             >
             <label
@@ -520,18 +515,6 @@
                   Deprecated. SQLite keeps the name but the function does nothing.
                 </td>
               </tr>
-              <tr>
-                <th scope="row">SQLite C API</th>
-                <td data-label="Functions">
-                  <code>sqlite3_load_extension</code>,
-                  <code>sqlite3_enable_load_extension</code>
-                </td>
-                <td data-label="Reason">
-                  Loads native machine code into the host process. ZX programs may not
-                  do that, so the provider refuses it. Extensions written in C99
-                  register with sqlite3_auto_extension.
-                </td>
-              </tr>
             </tbody>
           </table>
         </div>
@@ -576,9 +559,9 @@ python3 -B scripts/site_databases.py</code></pre>
           },
           "shards": {
             "features": [
-              "/assets/coverage/sqlite-c/features-0.json?v=b893c29728e07f05"
+              "/assets/coverage/sqlite-c/features-0.json?v=ce0afe05d57637ae"
             ],
-            "results": ["/assets/coverage/sqlite-c/results-0.json?v=bd25c638dc640846"]
+            "results": ["/assets/coverage/sqlite-c/results-0.json?v=72e3a1c524fe3283"]
           }
         },
         "groups": {}

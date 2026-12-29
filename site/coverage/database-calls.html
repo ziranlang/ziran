@@ -163,7 +163,7 @@
           <div>
             <h1>Database client calls</h1>
             <p>
-              <strong>1,085 / 1,099 passed</strong> · C functions exercised on ZX ·
+              <strong>1,087 / 1,099 passed</strong> · C functions exercised on ZX ·
               2026-12-29
             </p>
             <p>
@@ -196,7 +196,7 @@
             aria-labelledby="database-calls-diagram-title"
           >
             <title id="database-calls-diagram-title">
-              Database client calls · 1,085 passed, 0 failing, 14 untested
+              Database client calls · 1,087 passed, 0 failing, 12 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -204,7 +204,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="272.93837 276.46015"
+              stroke-dasharray="273.44148 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -213,10 +213,10 @@
               cy="60"
               r="44"
               stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-272.93837"
+              stroke-dashoffset="-273.44148"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">98.7%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">98.9%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -279,14 +279,14 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/database-calls?state=pass&amp;category=SQLite+C+API#database-calls-features"
-                    >338</a
+                    >340</a
                   >
                 </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">
                   <a
                     href="/coverage/database-calls?state=untested&amp;category=SQLite+C+API#database-calls-features"
-                    >11</a
+                    >9</a
                   >
                 </td>
               </tr>
@@ -410,18 +410,6 @@
                 </td>
               </tr>
               <tr>
-                <th scope="row">SQLite C API</th>
-                <td data-label="Functions">
-                  <code>sqlite3_load_extension</code>,
-                  <code>sqlite3_enable_load_extension</code>
-                </td>
-                <td data-label="Reason">
-                  Loads native machine code into the host process. ZX programs may not
-                  do that, so the provider refuses it. Extensions written in C99
-                  register with sqlite3_auto_extension.
-                </td>
-              </tr>
-              <tr>
                 <th scope="row">PostgreSQL</th>
                 <td data-label="Functions"><code>pgresStatus</code></td>
                 <td data-label="Reason">
@@ -470,10 +458,10 @@ python3 -B scripts/site_databases.py</code></pre>
           },
           "shards": {
             "features": [
-              "/assets/coverage/database-calls/features-0.json?v=755aaeebec2193d2"
+              "/assets/coverage/database-calls/features-0.json?v=075b8fef0f4bde4c"
             ],
             "results": [
-              "/assets/coverage/database-calls/results-0.json?v=bede6872ffe3a3ed"
+              "/assets/coverage/database-calls/results-0.json?v=c05337051fa54e18"
             ]
           }
         },

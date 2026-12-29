@@ -114,8 +114,20 @@ int main(int argc, char **argv) {
   assert(!strcmp(sqlite3_libversion(), "3.50.4"));
   zx_sqlite_register(r, NULL);
   const char *test = argv[2];
-  ZxValue key = text("create"), yes = zx_boolean(1);
-  ZxValue args[] = {text(argv[1]), text("test.db"), zx_object(r, &key, &yes, 1)};
+  /* The image of an app that allows native extensions holds this resource. */
+  static ZxResource setting = {.mime = "application/vnd.ziran.native-extensions",
+                               .bytes = (unsigned char *)"sqlite",
+                               .length = 6};
+  int extension = !strcmp(test, "extension");
+  if (extension) {
+    r->program.resources = &setting;
+    r->program.resource_count = 1;
+    test = "sql";
+  }
+  ZxValue keys[] = {text("create"), text("nativeExtensions")};
+  ZxValue on[] = {zx_boolean(1), zx_boolean(1)};
+  ZxValue args[] = {text(argv[1]), text("test.db"),
+                    zx_object(r, keys, on, extension ? 2 : 1)};
   if (!strcmp(test, "statement")) {
     check_statement();
   } else if (!strcmp(test, "engine")) {
@@ -187,6 +199,10 @@ int main(int argc, char **argv) {
       }
       check("SELECT count(*) AS n FROM t", "n", "2", NULL);
     }
+  }
+  if (extension) {
+    r->program.resources = NULL;
+    r->program.resource_count = 0;
   }
   zx_dispose(r);
   return 0;

@@ -36,8 +36,11 @@ NATIVE = {
 ZX_ONLY = {('duckdb', 'result_errors'), ('postgresql', 'client'), ('postgresql', 'results')}
 # Modules with a tests/server.py that starts a private server for their clients.
 SERVERS = {'postgresql': 'libpq', 'mysql': 'mysql'}
-# Clients that run in the private network of a script.
-WRAPPERS = {'modules/mysql/tests/service.c': 'modules/mysql/tests/service.py'}
+# Clients that run in the private network of a script or with files that it builds.
+WRAPPERS = {'modules/mysql/tests/service.c': 'modules/mysql/tests/service.py',
+            'modules/sqlite/tests/extension.c': 'modules/sqlite/tests/extension.py'}
+# The ziran.toml of a client that needs a setting of its app.
+SETTINGS = {'modules/sqlite/tests/extension.c': '[app]\nnative_extensions = "sqlite"\n'}
 TRACE = b'\nZX-CALLS '
 
 
@@ -97,6 +100,8 @@ def run(work, key, names, source, env):
     if not names or any(not re.fullmatch(r'[A-Za-z_]\w*', name) for name in names):
         raise ValueError('Invalid API names')
     work.mkdir()
+    if setting := SETTINGS.get(os.path.relpath(source, ROOT)):
+        (work / 'ziran.toml').write_text(setting)
     # Record calls after public headers so implementation helpers earn no hits.
     wrapper = work / 'instrument.c'
     defines = '\n'.join(f'#define {name}(...) (zx_coverage_hit({i}), {name}(__VA_ARGS__))'

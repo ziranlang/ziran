@@ -34,7 +34,7 @@ def feature(group, name, page, case=None, method='sql'):
         return
     setup, query, column, expected = case
     detail = ('; '.join(filter(None, [setup, query])) + f' → {column} = {expected}'
-              if method == 'sql' else query)
+              if method in ('sql', 'extension') else query)
     with tempfile.TemporaryDirectory(dir=work) as root:
         proc = subprocess.run([binary, root, method, setup, query, column, expected],
                               env={**os.environ, 'XDG_DATA_HOME': root},
@@ -110,7 +110,7 @@ def inventory(extended):
             name, link = name.split(':')
         else:
             link = page
-        feature(group, name, link, case)
+        feature(group, name, link, case, 'extension' if name == 'load_extension' else 'sql')
     assert len(features) == len(results), 'Missing behavioral probe'
     audit_catalog()
 

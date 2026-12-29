@@ -95,7 +95,51 @@
       ]
     }
   ],
-  "profiles": {},
+  "profiles": {
+    "countbase": {
+      "dispatches": 7720311259,
+      "functions": {
+        "scope_var": {
+          "dispatches": 200459674,
+          "direct_calls": 5282104
+        },
+        "name_hash": {
+          "dispatches": 172502474,
+          "direct_calls": 1865954
+        },
+        "lookup": {
+          "dispatches": 25591563,
+          "direct_calls": 1678429
+        },
+        "scope_index": {
+          "dispatches": 13688548,
+          "direct_calls": 471969
+        }
+      }
+    },
+    "counttrial": {
+      "dispatches": 7576691155,
+      "functions": {
+        "scope_var": {
+          "dispatches": 188750916,
+          "direct_calls": 5282104
+        },
+        "name_hash": {
+          "dispatches": 42628282,
+          "direct_calls": 1630490
+        },
+        "lookup": {
+          "dispatches": 25591563,
+          "direct_calls": 1678429
+        },
+        "scope_index": {
+          "dispatches": 11765747,
+          "direct_calls": 471969
+        }
+      }
+    }
+  },
+  "profile_image": "dc2a238415f454dbd22165bb2d71cff99cd2fcc9d0e47e97a1b9fe6a5ff414cd",
   "mean_elapsed_ms": {
     "base": 21671.829,
     "trial": 20879.834

@@ -668,8 +668,9 @@ def compare(document, read, check):
              lambda wp: gray_strip(calgray(wp)), [neutral, neutral, blank, blank])
     variants('CalGrayDict/Gamma', ['1', '2', '0'],
              lambda g: gray_strip(calgray(options='/Gamma ' + g)), [neutral, squared, blank])
-    check('CalRGBColorSpace/0', [rgb_strip(calrgb()), rgb_strip('/DeviceRGB')],
-          [linear, ['4080c0', '808080', 'c06040', '204080']])
+    check('CalRGBColorSpace/0', [rgb_strip(calrgb()), rgb_strip('/DeviceRGB'),
+                                  strip(f'[/Indexed {calrgb()} 3 <4080c0808080c06040204080>]')],
+          [linear, ['4080c0', '808080', 'c06040', '204080'], linear])
     check('CalRGBColorSpace/1',
           [strip('/Photo', rgb_data, 8, names=f' /ColorSpace << /Photo {calrgb()} >>'),
            rgb_strip('[/CalRGB << /Gamma [1 1 1] >>]'), rgb_strip(calrgb(options='/BlackPoint [.1 0 0]')),

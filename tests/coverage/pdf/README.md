@@ -52,6 +52,12 @@ blend mode. These probes do not test interactive actions, attachment playback,
 3D model decoding, printing or an entire subtype's conformance. The ZX client
 also checks multiple annotations, Unicode text, border styles and empty pages.
 
+`python3 tests/coverage/pdf/test_marked.py` checks inline plain, Unicode and
+empty replacement strings with Poppler. The reader suite compares original
+and tagged page pixels, exercises parent-tree lookup across pages and forms,
+and checks that wrong IDs, streams or generations cannot replace the text.
+The ZX client also checks hidden and visible replacement strings.
+
 `python3 tests/coverage/pdf/test_labels.py` checks twelve expected page labels
 against pypdf. The reader suite also checks number-tree boundaries, Unicode
 prefixes, missing styles, cycles, malformed ranges and oversized counters.

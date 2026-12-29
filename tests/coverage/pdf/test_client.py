@@ -47,7 +47,7 @@ def main():
         notes.append(stream('/Type /XObject /Subtype /Form /BBox [0 0 4 4] /AF [12 0 R]', '0 0 4 4 re f'))
         catalog = ('/Version /2.0 /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
-        marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td (First) Tj /OC /Editor BDC (Edit) Tj EMC ET'
+        marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td /Span << /ActualText (First) >> BDC (1st) Tj EMC /OC /Editor BDC /Span << /ActualText (Edit) >> BDC (E) Tj EMC EMC ET'
         (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/XObject << /Stamp 14 0 R >> /Properties << /Editor 10 0 R >>',
                                                  attributes='/Annots [8 0 R 9 0 R 11 0 R]', extra=notes, catalog=catalog))
         entry, image = tmp / 'main.ts', tmp / 'main.zx'

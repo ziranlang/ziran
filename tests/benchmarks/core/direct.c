@@ -81,8 +81,41 @@ static void gaussian_quantiles(void) {
   }
 }
 
+static void kernel_quantiles(void) {
+  /* 90-digit reference inversion at the smallest positive upper-tail distance
+   * below 1. Polynomial kernels use the regularized incomplete beta integral. */
+  const double lower[] = {-0x1.ffffffffffffep-1, -0x1.ffffff8000000p-1,
+                          -0x1.ffffff977d0a4p-1, -0x1.ffff6a4a459ebp-1,
+                          -0x1.fff4efc89af87p-1, -0x1.ffffff8cc26f6p-1};
+  for (int kind = ZIRAN_KERNEL_RECTANGULAR; kind <= ZIRAN_KERNEL_COSINE; ++kind) {
+    double q = ziran_kernel_quantile(kind, 0x1p-53);
+    assert(fabs(q - lower[kind - ZIRAN_KERNEL_RECTANGULAR]) < 4e-16);
+    assert(ziran_kernel_quantile(kind, 1 - 0x1p-53) == -q);
+    assert(ziran_kernel_quantile(kind, 0x1p-1074) == -1);
+    assert(ziran_kernel_quantile(kind, .5) == 0);
+    assert(ziran_kernel_value(kind, 0, 1) == .5);
+    double previous = -1;
+    for (int i = 1; i <= 4096; ++i) {
+      double p = i / 8192.;
+      double x = ziran_kernel_quantile(kind, p);
+      assert(x > previous && x == -ziran_kernel_quantile(kind, 1 - p));
+      assert(fabs(ziran_kernel_value(kind, x, 1) - p) < 1e-15);
+      previous = x;
+    }
+    for (int i = 53; i >= 2; --i) {
+      double x = ziran_kernel_quantile(kind, .5 - ldexp(1, -i));
+      assert(x < previous);
+      previous = x;
+    }
+  }
+  double q = ziran_kernel_quantile(ZIRAN_KERNEL_SIGMOID, 0x1p-53);
+  assert(q == -ziran_kernel_quantile(ZIRAN_KERNEL_SIGMOID, 1 - 0x1p-53));
+  assert(fabs(q + 36.285217864387646) < 1e-13);
+}
+
 int main(void) {
   gaussian_quantiles();
+  kernel_quantiles();
   binary16();
   calendar();
   colors();

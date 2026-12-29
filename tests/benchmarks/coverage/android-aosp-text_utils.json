@@ -1,0 +1,123 @@
+{
+  "suite": "text_utils",
+  "profile": "android-37.0-source",
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "java": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "verified": 20,
+  "source_sha256": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+  "sdk_sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "probes": {
+    "TextOperations": {
+      "ids": [
+        "android/text/TextUtils#equals(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z",
+        "android/text/TextUtils#getChars(Ljava/lang/CharSequence;II[CI)V",
+        "android/text/TextUtils#getTrimmedLength(Ljava/lang/CharSequence;)I",
+        "android/text/TextUtils#htmlEncode(Ljava/lang/String;)Ljava/lang/String;",
+        "android/text/TextUtils#indexOf(Ljava/lang/CharSequence;C)I",
+        "android/text/TextUtils#indexOf(Ljava/lang/CharSequence;CI)I",
+        "android/text/TextUtils#indexOf(Ljava/lang/CharSequence;CII)I",
+        "android/text/TextUtils#indexOf(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)I",
+        "android/text/TextUtils#indexOf(Ljava/lang/CharSequence;Ljava/lang/CharSequence;I)I",
+        "android/text/TextUtils#indexOf(Ljava/lang/CharSequence;Ljava/lang/CharSequence;II)I",
+        "android/text/TextUtils#isEmpty(Ljava/lang/CharSequence;)Z",
+        "android/text/TextUtils#join(Ljava/lang/CharSequence;Ljava/lang/Iterable;)Ljava/lang/String;",
+        "android/text/TextUtils#join(Ljava/lang/CharSequence;[Ljava/lang/Object;)Ljava/lang/String;",
+        "android/text/TextUtils#lastIndexOf(Ljava/lang/CharSequence;C)I",
+        "android/text/TextUtils#lastIndexOf(Ljava/lang/CharSequence;CI)I",
+        "android/text/TextUtils#lastIndexOf(Ljava/lang/CharSequence;CII)I",
+        "android/text/TextUtils#regionMatches(Ljava/lang/CharSequence;ILjava/lang/CharSequence;II)Z",
+        "android/text/TextUtils#split(Ljava/lang/String;Ljava/lang/String;)[Ljava/lang/String;",
+        "android/text/TextUtils#split(Ljava/lang/String;Ljava/util/regex/Pattern;)[Ljava/lang/String;",
+        "android/text/TextUtils#substring(Ljava/lang/CharSequence;II)Ljava/lang/String;"
+      ],
+      "output": "true\ntrue\nfalse\ntrue\nfalse\ntrue\nfalse\n3\n3\n0\na&lt;&amp;&gt;&#39;&quot;é\n123\naYZd\n1\n3\n-1\n2\n0\n2\n-1\n9\n4\n3\n-1\n1\n-1\n4\ntrue\nfalse\n501\n500\n499\n\né·null·東京·42\nαnullβ\nx🚀\n\n雪 → null → é\n0\n5[][é][][雪][]\n4[a][b][][]\n3[α][β][]\n1[abc]\n0\n4[][α][東京][]\n3[a][b][]\n"
+    }
+  },
+  "frozen_imports_sha256": "25d946961188aca4cd3eb3f11b905fad734352eb0cd173ec5dd2ca9a32e49aec",
+  "capture_sha256": "702302a4f7bfa4c65cfb4f137a2606144bfc06d1c19b044c5b39d73374370ba2",
+  "artifacts": {
+    "compiler": "769db7d7cf6965f0987fb2bff0bc7fac27580fe665577a5724dc502b56cd5dd4",
+    "runner": "1109ade899d3a28a0bdbe4c93455224160e3274b49cc171e4f3304517a3a4db4",
+    "worker": "3d6015f17a2361402c0a7e387084adb4838ba6306feedae794e28c4d0ba4e547",
+    "native_runtime": "b28db00335edd41a465fee78373aac14d5a4791ed35c23f6ac5c9601224f5490",
+    "native_headers": "3557083495c8d624c8271019b02dc19c27f8536ef112e426d72a7ebcfccbef4f",
+    "aosp/measure.ts": "8283723af47bf18448b883abaeea91715fe5fa269754467a9125a834bfb49bc0",
+    "aosp/reference.py": "a483d5973710e7a2250d365dd41b0e26039661ec21d31cb7ad30b0f297b0edfe",
+    "run.py": "d1c63e8c87e89ee44630c48d9b8ef23372607b6574c68e7d193ab89ed7c4ca8e",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "sleep-host/linkage.py": "d1a5d69c057593f63046fa738da82505c740caf4a1875aac05f7b388f4f466a0",
+    "aosp/text_utils.py": "e9afc8acb8408242c49446da83707dd25d21ee7f09d3bd06619489bbcdce23a0",
+    "aosp/TextOperations.java": "40b20ba75669454f3a54c91be6f6f884ca7cfda29bbf070f21dd5d7bf201a5c8",
+    "classes/TextOperations.class": "0d78dfd96ee8f5ca0f588f34f3e7d042a456811d970737dafd41388adcbbbc16",
+    "classes/android/text/GetChars.class": "1157f839008676f863d331b06c6b328a27e4173aeac4aaefe461d417f9f09377",
+    "classes/android/text/RunText.class": "c7a9929ffad65266690aacfdbb685978debcd542e1c294a8eae521f053de3d73",
+    "classes/android/text/TextUtils.class": "83357e57db8a68a8c1276c45a11a98e356299dfb806724a2cdd4367bfbc40bba",
+    "classes/com/android/internal/util/ArrayUtils.class": "31d83b4721daa38dccc5daa0a6458d6c553d329533f00b3be4511269398a1b37",
+    "classes/dalvik/system/VMRuntime.class": "a20ab88cfdadd16ce1a1fcb9f51627103d9bf117b14911af7b9fb9c5d786eb74",
+    "classes/libcore/util/EmptyArray.class": "ca8d57e1695da7634b9feef9fefc82614c74f845802f17b6ce47a601eb4a526c",
+    "TextOperations.zx": "bdbff0370eb5a6b24611a1941edff9f866f14e30f8099071f4e61247ba9cc94b",
+    "TextOperations.native": "4922ef52cb38fde69f10a69d3169746d3fc3b4378589a44bc9c010b9fc5609fa",
+    "TextOperations.java": "40b20ba75669454f3a54c91be6f6f884ca7cfda29bbf070f21dd5d7bf201a5c8",
+    "reference": "69b8c90afe3a4714001b261416cbc0a88b28b7ff5e24df4ad9a26ee5c0d4e687"
+  },
+  "validated_before_and_after_freeze": true,
+  "artifacts_stable": true,
+  "imports_stable": true,
+  "warmups": 1,
+  "samples_ns": {
+    "TextOperations": {
+      "zx": [
+        12051393,
+        14599539,
+        13163957,
+        16675786,
+        21069808,
+        19423373,
+        17231067,
+        12351773,
+        16367515
+      ],
+      "portable": [
+        350245997,
+        307512941,
+        383719417,
+        468120869,
+        370043350,
+        610998179,
+        498232821,
+        384870782,
+        448707646
+      ],
+      "native": [
+        12661465,
+        16020623,
+        13640076,
+        19273003,
+        17762769,
+        21860129,
+        16688966,
+        14707480,
+        17020577
+      ],
+      "reference": [
+        128632951,
+        82335625,
+        59487093,
+        61067396,
+        95051900,
+        105766329,
+        84068830,
+        68993429,
+        111954145
+      ]
+    }
+  },
+  "median_ns": {
+    "TextOperations": {
+      "zx": 16367515,
+      "portable": 384870782,
+      "native": 16688966,
+      "reference": 84068830
+    }
+  }
+}

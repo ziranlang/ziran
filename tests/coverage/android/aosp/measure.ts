@@ -13,6 +13,7 @@ if (
     "framework",
     "camera",
     "versions",
+    "text_utils",
     "framework_dispatch",
     "dispatch",
     "boot_dispatch",
@@ -35,13 +36,14 @@ if (
   !output
 ) {
   throw Error(
-    "Usage: node tests/coverage/android/aosp/measure.ts framework|camera|versions|framework_dispatch|dispatch|boot_dispatch|xml_dispatch|libcore|libraries|utilities|streams|archives|data|arithmetic|boxed|heap_buffers|blocks|exceptions|collections|types|fields FILE"
+    "Usage: node tests/coverage/android/aosp/measure.ts framework|camera|versions|text_utils|framework_dispatch|dispatch|boot_dispatch|xml_dispatch|libcore|libraries|utilities|streams|archives|data|arithmetic|boxed|heap_buffers|blocks|exceptions|collections|types|fields FILE"
   );
 }
 const relocated = ["arithmetic", "boxed", "heap_buffers"].includes(suite);
 const sdkDispatch = suite === "dispatch";
 const jarClasspath = suite === "camera" || suite === "framework_dispatch";
-const sourceClasses = jarClasspath || suite === "versions";
+const textUtils = suite === "text_utils";
+const sourceClasses = jarClasspath || suite === "versions" || textUtils;
 const profile =
   suite !== "framework" && !sdkDispatch ? "android-37.0-source" : "android-37.0";
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), "android-reference-"));
@@ -74,6 +76,7 @@ try {
     blocks: "blocks.py",
     camera: "camera_keys.py",
     versions: "versions.py",
+    text_utils: "text_utils.py",
     framework_dispatch: "framework_dispatch.py",
     dispatch: "../callbacks/dispatch_reference.py",
     boot_dispatch: "boot_dispatch.py",
@@ -118,6 +121,9 @@ try {
   }
   if (suite === "types") {
     inputs.push("java-types/java_types.py", "java-types/bootstrap.py");
+  }
+  if (textUtils) {
+    inputs.push("aosp/TextOperations.java");
   }
   if (!patched) {
     inputs.push("PackedColor.java", "ViewSizing.java", "BleConfiguration.java");
@@ -260,7 +266,10 @@ try {
   frozen.verifyInputs();
   console.log("Build inputs verified. Linking frozen batches.");
   const batches = Object.entries(probes).map(([name, probe]) => {
-    const source = path.join(patched ? directory : android, `${name}.java`);
+    const source = path.join(
+      textUtils ? here : patched ? directory : android,
+      `${name}.java`
+    );
     const image = path.join(directory, `${name}.zx`);
     run(frozen.compiler, ["source", source, "-o", image]);
     // The shared linker reuses its output path for each batch.
@@ -282,7 +291,13 @@ try {
     });
     const javaArgs = sdkDispatch
       ? commands[name]
-      : [...referenceArgs(name), "-cp", classpath, name];
+      : [
+          ...referenceArgs(name),
+          "-cp",
+          classpath,
+          ...(textUtils ? ["android.text.RunText"] : []),
+          name
+        ];
     const targets = Object.entries({
       reference: () => run("java", javaArgs),
       zx: () => run(frozen.runner, [image]),
@@ -303,7 +318,7 @@ try {
           const lines = actual.split("\n");
           const line = probe.output.split("\n").findIndex((s, i) => lines[i] !== s);
           throw Error(
-            `${name} ${backend} differs at line ${line + 1} ${patched ? probe.ids[line] : ""}`
+            `${name} ${backend} differs at line ${line + 1} ${patched && !textUtils ? probe.ids[line] : ""}`
           );
         }
         if (round) {

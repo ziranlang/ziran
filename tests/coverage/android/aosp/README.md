@@ -95,6 +95,7 @@ node tests/coverage/android/aosp/measure.ts dispatch tests/benchmarks/coverage/a
 node tests/coverage/android/aosp/measure.ts boot_dispatch tests/benchmarks/coverage/android-aosp-boot_dispatch.json
 node tests/coverage/android/aosp/measure.ts xml_dispatch tests/benchmarks/coverage/android-aosp-xml_dispatch.json
 node tests/coverage/android/aosp/measure.ts framework_dispatch tests/benchmarks/coverage/android-aosp-framework_dispatch.json
+node tests/coverage/android/aosp/measure.ts text_utils tests/benchmarks/coverage/android-aosp-text_utils.json
 node tests/coverage/android/aosp/measure.ts versions tests/benchmarks/coverage/android-aosp-versions.json
 node tests/coverage/android/aosp/measure.ts camera tests/benchmarks/coverage/android-aosp-camera.json
 node tests/coverage/android/aosp/measure.ts framework tests/benchmarks/coverage/android-aosp-framework.json
@@ -225,12 +226,27 @@ check compares both accessors and the nested message on each runtime. The separa
 `android-37.0` profile continues to model the SDK jar's field order.
 
 `python3 -B -m unittest discover -s tests/coverage/android/aosp -p test_text_utils.py`
-compares 16 `TextUtils` methods under both Android profiles with API 37 source
-on the host JVM. The main fixture has 32 observations. Separate cases exercise
-imports, UTF-16 offsets, invalid ranges and Android's 500-character search
-blocks. Each JVM primes the platform buffer through `TextUtils.recycle`.
+compares 20 `TextUtils` methods under both Android profiles with API 37 source
+on the host JVM. The main fixture has 46 observations. These include array and
+iterable joins, null elements and delimiters, regex strings and compiled
+patterns, empty input, non-ASCII fields and trailing delimiters. Regex matching
+uses the host JDK for the reference. This check covers the selected patterns
+and current zero-width behavior. It does not cover older Android targets or
+all ICU extensions. Separate cases exercise imports, UTF-16 offsets, invalid
+ranges and Android's 500-character search blocks. Each JVM primes the platform buffer through `TextUtils.recycle`.
 A native allocation or unexpected class origin fails the reference check.
-These checks alone do not update the combined coverage inventory.
+The timed suite accepts only direct calls in a straight-line `main` with a
+matching observation count. The validator binds the caller, descriptors and
+output together and requires all four executors. Only the 20 distinct methods
+in that capture can count. Auxiliary negative tests add no credit.
+
+Before compiler `6c72ff1`, the extended caller failed to compile. The original
+16 methods had only focused checks. In the [four-executor run](../../../benchmarks/coverage/android-aosp-text_utils.json),
+all 46 outputs matched on each launch. With the same other captures, the
+combined SDK count rose from 45,135 to 45,155 of 99,518. Median launch times
+were 84.07 ms for the JVM, 16.37 ms for ZX, 384.87 ms for portable execution
+and 16.69 ms for native execution. These measure the full caller, including
+startup. There is no before timing for the previously uncompilable caller.
 
 Run `python3 -B tests/benchmarks/coverage/android_text_search.py` to measure
 48 alternating late hits and misses in an 8,192-character string. An optional

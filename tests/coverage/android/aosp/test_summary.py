@@ -1,6 +1,7 @@
 """Check that a damaged timing receipt cannot silently contribute IDs."""
 from hashlib import sha256
 import json
+from pathlib import Path
 from zipfile import ZipFile
 import unittest
 
@@ -37,6 +38,30 @@ class TimingEvidence(unittest.TestCase):
             first['output'] += 'changed'
             with self.assertRaisesRegex(ValueError, 'source fixture'):
                 summary.check_source_fixtures(suite, fixtures, artifacts)
+
+    def test_text_utils_evidence(self):
+        file = summary.site_android.BENCHMARK.with_name('android-aosp-text_utils.json')
+        saved = json.loads(file.read_text())
+        name = 'TextOperations'
+        keys = set(saved['probes'][name]['ids'])
+        self.assertEqual(len(keys), 20)
+        self.assertEqual(summary.check(saved, keys, 'text_utils'), keys)
+        caller = Path(__file__).with_name(name + '.java')
+        self.assertEqual(saved['artifacts'][caller.name], sha256(caller.read_bytes()).hexdigest())
+        for remove in ('classes/android/text/RunText.class', 'classes/libcore/util/EmptyArray.class',
+                       'aosp/TextOperations.java', 'TextOperations.native'):
+            changed = json.loads(file.read_text())
+            del changed['artifacts'][remove]
+            with self.assertRaises(ValueError):
+                summary.check(changed, keys, 'text_utils')
+        changed = json.loads(file.read_text())
+        changed['probes'][name]['ids'].pop()
+        changed['verified'] -= 1
+        with self.assertRaisesRegex(ValueError, 'source fixture'):
+            summary.check(changed, keys, 'text_utils')
+        saved['samples_ns'][name]['native'].pop()
+        with self.assertRaisesRegex(ValueError, 'timing samples'):
+            summary.check(saved, keys, 'text_utils')
 
     def test_framework(self):
         self.assertEqual(len(self.check_report()), 18)

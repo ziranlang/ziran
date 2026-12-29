@@ -11,11 +11,13 @@ class TextOperations(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             ids, expected = text.reference(root)
-            self.assertEqual(len(ids), 16)
+            self.assertEqual(len(ids), 20)
             self.assertEqual(expected.decode().splitlines(), [
                 'true', 'true', 'false', 'true', 'false', 'true', 'false', '3', '3', '0',
                 'a&lt;&amp;&gt;&#39;&quot;é', '123', 'aYZd', '1', '3', '-1', '2', '0', '2', '-1', '9',
-                '4', '3', '-1', '1', '-1', '4', 'true', 'false', '501', '500', '499'])
+                '4', '3', '-1', '1', '-1', '4', 'true', 'false', '501', '500', '499',
+                '', 'é·null·東京·42', 'αnullβ', 'x🚀', '', '雪 → null → é', '0', '5[][é][][雪][]',
+                '4[a][b][][]', '3[α][β][]', '1[abc]', '0', '4[][α][東京][]', '3[a][b][]'])
             caller = text.HERE / 'TextOperations.java'
             for profile in ('android-37.0-source', 'android-37.0'):
                 with self.subTest(profile=profile):
@@ -81,3 +83,44 @@ public class ReverseBounds {
             _, expected = text.reference(root, caller)
             self.assertEqual(expected, b'invalid start\n')
             self.assertEqual(text.run_image(text.compile_image(root, caller)), expected)
+
+    def test_null_and_empty_order(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            caller = root / 'TextNulls.java'
+            caller.write_text('''import android.text.TextUtils;
+import java.util.regex.Pattern;
+public class TextNulls {
+    public static void main(String[] args) {
+        Pattern missing = null;
+        String expression = null;
+        Object[] tokens = null;
+        System.out.println(TextUtils.split("", missing).length);
+        System.out.println(TextUtils.split("", expression).length);
+        System.out.println(TextUtils.split("", "[").length);
+        try {
+            System.out.println(TextUtils.split("a", missing).length);
+        } catch (NullPointerException e) {
+            System.out.println("null pattern");
+        }
+        try {
+            System.out.println(TextUtils.join(",", tokens));
+        } catch (NullPointerException e) {
+            System.out.println("null tokens");
+        }
+    }
+}''')
+            _, expected = text.reference(root, caller)
+            self.assertEqual(expected, b'0\n0\n0\nnull pattern\nnull tokens\n')
+            self.assertEqual(text.run_image(text.compile_image(root, caller)), expected)
+
+    def test_dead_reference_is_not_coverage(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            caller = root / 'TextOperations.java'
+            source = (text.HERE / caller.name).read_text()
+            call = 'System.out.println(TextUtils.htmlEncode('
+            line, = [line for line in source.splitlines() if call in line]
+            caller.write_text(source.replace(line, '').rstrip()[:-1] + 'static void unused() {\n' + line + '\n}}')
+            with self.assertRaisesRegex(ValueError, 'Unexecuted'):
+                text.reference(root, caller)

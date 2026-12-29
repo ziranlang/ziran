@@ -1,0 +1,23 @@
+{
+  "bootstrap": {
+    "ms": 2792.0025,
+    "cpu_ms": 2777.701,
+    "rss_kib": 1009732,
+    "files": 67,
+    "bytes": 16924344,
+    "sha256": "d8b2f0748a7baecbffe36c0085ec2485e45b8bbcf5ae9c23797605219c6fcfa6",
+    "host": "daf6dd9cc9900102636ee7136c4504623fe70868f0736ef95b301347eb3d1ee2"
+  },
+  "rebuild": {
+    "ms": 58185.2865,
+    "cpu_ms": 58147.913,
+    "rss_kib": 1314520,
+    "files": 67,
+    "bytes": 16924344,
+    "sha256": "d8b2f0748a7baecbffe36c0085ec2485e45b8bbcf5ae9c23797605219c6fcfa6",
+    "host": "daf6dd9cc9900102636ee7136c4504623fe70868f0736ef95b301347eb3d1ee2"
+  },
+  "runtime": "9832f75a771a6b14ff125f2f5300695fd67d09b0",
+  "runner": "b5da2d84c91e386e1538eecbf5ba73bc3e365eb3a88273da9874af5f51034cc7",
+  "method": "Omega Linux x86-64 CPU 20, 2026-12-29. One compare.py bootstrap and rebuild with ZIRAN_HOT_CODE=0 and ZIRAN_COMPILER_PROFILE=0. bootstrap.py input_digests stayed stable across both builds. Runner and host hashes were unchanged. Both images passed the independent reader and matched byte for byte. Historical builds used different compiler revisions. See word-conditions.json for a paired comparison with a fixed guest."
+}

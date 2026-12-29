@@ -18,6 +18,19 @@ def additional_inputs(work):
         yield f'calls-{count}', *call_chain(work / f'calls-{count}.c', count)
 
 
+def switch_inputs(work):
+    # An odd stride permutes each power-of-two range. Exercise every label and
+    # the default, with a distinct return value for every successful lookup.
+    for count in (32, 128, 512):
+        source = work / f'switch-{count}.c'
+        order = [(i * 73) % count for i in range(count)]
+        cases = ''.join(f'case {3*i}: return {i ^ 57};\n' for i in order)
+        source.write_text('static int pick(int n){switch(n){\n' + cases +
+                          'default:return -1;}}\nint main(void){for(int i=0;i<' + str(count) +
+                          ';i++)if(pick(i*3)!=(i^57)||pick(i*3+1)!=-1)return 1;return 0;}\n')
+        yield f'switch-{count}', source, b''
+
+
 def literal_inputs(work):
     # Equal-length strings with an embedded NUL exercise byte-based interning.
     # Each executable checks every row, including the bytes following the NUL.
@@ -63,6 +76,7 @@ def main():
     parser.add_argument('--host', type=Path, default=HOST)
     suite = parser.add_mutually_exclusive_group()
     suite.add_argument('--additional', action='store_const', dest='cases', const=additional_inputs)
+    suite.add_argument('--switches', action='store_const', dest='cases', const=switch_inputs)
     suite.add_argument('--literals', action='store_const', dest='cases', const=literal_inputs)
     suite.add_argument('--statics', action='store_const', dest='cases', const=static_inputs)
     suite.add_argument('--signed', action='store_const', dest='cases', const=signed_inputs)

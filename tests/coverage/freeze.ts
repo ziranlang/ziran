@@ -324,13 +324,14 @@ export function webArguments(
   return [engine.worker, image, module];
 }
 
-// The native DOM host executes inside the compiler. Freeze only the artifact
-// actually exercised by those comparisons, rather than claiming other runners.
+// Snapshot the programs actually used by each comparison. HTML also runs
+// isolated C probes and executes compiled images with the DOM provider.
 export function freezeCompiler(
-  suite: "xml" | "x-charts",
+  suite: "xml" | "x-charts" | "html",
   root: string,
   dir: string,
-  run: Run
+  run: Run,
+  probes?: () => Record<string, string>
 ) {
   function capture() {
     const file = path.join(dir, "inputs.json");
@@ -339,20 +340,39 @@ export function freezeCompiler(
   }
   const before = capture();
   const build = path.resolve(root, process.env.BUILD_DIR ?? "build");
-  run("make", ["-s", "-j1", `BUILD_DIR=${build}`, path.join(build, "ziran-compile")]);
-  const compiler = path.join(dir, "ziran-compile");
-  fs.copyFileSync(path.join(build, "ziran-compile"), compiler);
+  const targets: Record<string, string> = { compiler: "ziran-compile" };
+  if (suite === "html") {
+    targets.runner = "ziran-run";
+    for (const provider of ["zx-html.so", "zx-modules.so"]) {
+      targets[provider] = provider;
+    }
+  }
+  run("make", [
+    "-s",
+    "-j1",
+    `BUILD_DIR=${build}`,
+    ...Object.values(targets).map((name) => path.join(build, name))
+  ]);
+  const files: Record<string, string> = probes?.() ?? {};
+  for (const [key, name] of Object.entries(targets)) {
+    const file = path.join(dir, name);
+    fs.copyFileSync(path.join(build, name), file);
+    files[key] = file;
+  }
   if (!isDeepStrictEqual(before.inputs, capture().inputs)) {
     throw Error(
       `${suite} inputs changed while freezing the compiler. Rerun measurement.`
     );
   }
-  const compilerHash = digest(compiler);
+  const fingerprint = () =>
+    Object.fromEntries(Object.entries(files).map(([key, file]) => [key, digest(file)]));
+  const artifacts = fingerprint();
   return {
-    compiler,
+    compiler: files.compiler,
+    files,
     finish(reference: string[]) {
-      if (digest(compiler) !== compilerHash) {
-        throw Error(`${suite} compiler changed during measurement`);
+      if (!isDeepStrictEqual(artifacts, fingerprint())) {
+        throw Error(`${suite} execution artifacts changed during measurement`);
       }
       verifyHashes(
         liveInputs(suite, before),
@@ -363,7 +383,7 @@ export function freezeCompiler(
         capture: before,
         capture_sha256: hash(JSON.stringify(before)),
         artifacts: {
-          compiler: compilerHash,
+          ...artifacts,
           reference: hash(JSON.stringify(reference))
         },
         validated_before_and_after_freeze: true,

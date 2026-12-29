@@ -7,7 +7,6 @@ import { isDeepStrictEqual } from "node:util";
 import { once } from "node:events";
 import { Worker } from "node:worker_threads";
 import { buildSync } from "esbuild";
-import { buildCompiler, compilerBuild } from "./compiler.ts";
 import { decode } from "../../src/zx/format.ts";
 import type { prepareNatives } from "../../src/platform/web/native.ts";
 import { Runtime } from "../../src/platform/web/runtime.ts";
@@ -19,7 +18,7 @@ import { programs as htmlPrograms } from "./html/platform.ts";
 import { suite as tsSuite } from "./typescript/suite.ts";
 import { referenceEngine } from "./conformance/adapter.ts";
 import { oracle as tsOracle } from "./typescript/oracle.ts";
-import { freeze, freezeWebEngine } from "./freeze.ts";
+import { freeze, freezeCompiler, freezeWebEngine } from "./freeze.ts";
 import { cases as luaCases } from "./lua/cases.ts";
 import { luaMeasurement } from "./lua/measurement.ts";
 import { luaOracle } from "./lua/oracle.ts";
@@ -343,7 +342,7 @@ function inventory(suite: string, generated?: Inventory): Inventory {
 }
 
 function nativeProbe(suite: string, source: string, dependencies: string[]) {
-  const output = path.join(scratch, suite);
+  const output = path.join(scratch, `${suite}-${source}.probe`);
   requireCommand(process.env.CC ?? "cc", [
     "-std=gnu11",
     "-O2",
@@ -659,16 +658,37 @@ function css(): Result[] {
 }
 
 async function html(): Promise<Result[]> {
-  const probe = nativeProbe("html", "input.c", [
-    "src/ui/text_input.c",
-    "src/ui/range_values.c",
-    "src/ui/gauge.c",
-    "src/ui/tree.c",
-    // Retain only the tree operations used by the headless input probe.
-    // The paint commands depend on the graphical host's error handler.
-    "-ffunction-sections",
-    "-Wl,--gc-sections"
-  ]);
+  const frozen = freezeCompiler(
+    "html",
+    root,
+    scratch,
+    (name, args) => requireCommand(name, args, root, 180000),
+    () => ({
+      input_probe: nativeProbe("html", "input.c", [
+        "src/ui/text_input.c",
+        "src/ui/range_values.c",
+        "src/ui/gauge.c",
+        "src/ui/tree.c",
+        // Retain only the tree operations used by the headless input probe.
+        // The paint commands depend on the graphical host's error handler.
+        "-ffunction-sections",
+        "-Wl,--gc-sections"
+      ]),
+      markup_probe: nativeProbe("html", "markup.c", [
+        "src/ui/html/document.c",
+        "src/ui/html/reflection.c",
+        "src/ui/html/storage.c",
+        "src/ui/html/tokenizer.c",
+        "src/ui/html/references.c"
+      ])
+    })
+  );
+  const {
+    compiler,
+    runner,
+    input_probe: probe,
+    markup_probe: markupProbe
+  } = frozen.files;
   const results: Result[] = htmlCases.map(({ id, feature }) => {
     const result = command(probe, [id]);
     const pass = result.ok && result.stdout.trim() === "true";
@@ -680,8 +700,6 @@ async function html(): Promise<Result[]> {
       backends: { native: pass ? "pass" : "fail" }
     };
   });
-  buildCompiler();
-  const compiler = path.join(compilerBuild, "ziran-compile");
   for (const { id, feature, input, expected } of htmlDocuments) {
     let pass = false;
     let detail = "";
@@ -705,13 +723,6 @@ async function html(): Promise<Result[]> {
       backends: { native: pass ? "pass" : "fail" }
     });
   }
-  const markupProbe = nativeProbe("html", "markup.c", [
-    "src/ui/html/document.c",
-    "src/ui/html/reflection.c",
-    "src/ui/html/storage.c",
-    "src/ui/html/tokenizer.c",
-    "src/ui/html/references.c"
-  ]);
   for (const {
     id,
     feature,
@@ -758,8 +769,14 @@ async function html(): Promise<Result[]> {
       source,
       `import { print } from "ziran";\nexport function main() {\n${body}\n}\n`
     );
+  const image = path.join(scratch, "html-api.zx");
+  function execute() {
+    const compiled = command(compiler, ["source", source, "-o", image]);
+    return compiled.ok ? command(runner, [image]) : compiled;
+  }
   writeProgram('print("html-api-ready");');
-  if (requireCommand(compiler, ["run", source]).trim() !== "html-api-ready") {
+  const ready = execute();
+  if (!ready.ok || ready.stdout.trim() !== "html-api-ready") {
     throw Error("Cannot run HTML API probes through the native Ziran runtime");
   }
   const server = new Worker(new URL("./html/responses.ts", import.meta.url));
@@ -767,7 +784,7 @@ async function html(): Promise<Result[]> {
     const [origin] = await once(server, "message");
     for (const { features, body, expected } of htmlPrograms) {
       writeProgram(body.replaceAll("http://127.0.0.1:0", origin));
-      const observed = command(compiler, ["run", source]);
+      const observed = execute();
       const actual = observed.stdout.replace(/\r?\n$/, "");
       const pass = observed.ok && actual === expected;
       const diagnostic = observed.stderr.replaceAll(source, "<html-api.ts>").trim();
@@ -788,7 +805,14 @@ async function html(): Promise<Result[]> {
   } finally {
     await server.terminate();
   }
-  return results;
+  return Object.assign(results, {
+    measurement: frozen.finish([
+      ...htmlCases.map(({ id }) => JSON.stringify([id, true])),
+      ...[...htmlDocuments, ...htmlMarkup, ...htmlPrograms].map((row) =>
+        JSON.stringify(row.expected)
+      )
+    ])
+  });
 }
 
 async function typescript(reference: Inventory): Promise<Result[]> {

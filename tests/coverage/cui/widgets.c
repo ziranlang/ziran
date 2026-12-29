@@ -184,6 +184,8 @@ static void buttons(CuiEngine *e) {
        "cui_theme.control_md cui_theme.control_lg");
 }
 
+static void feedback(CuiEngine *e);
+
 void widgets(void) {
   CuiEngine e = {0};
   assert(zx_cui_engine_init(&e));
@@ -192,5 +194,80 @@ void widgets(void) {
   selection(&e);
   range(&e);
   buttons(&e);
+  feedback(&e);
   zx_cui_engine_close(&e);
+}
+
+static void feedback(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  cui_theme *theme = cui_theme_get(ui);
+  /* Distinguishable, opaque test colors. A neutral badge follows foreground,
+     whereas a neutral progress bar follows the filled-control color. */
+  const cui_tone tones[] = {CUI_TONE_NEUTRAL, CUI_TONE_INFO,   CUI_TONE_SUCCESS,
+                            CUI_TONE_WARNING, CUI_TONE_DANGER, CUI_TONE_ACCENT,
+                            CUI_TONE_TEAL,    CUI_TONE_ROSE,   CUI_TONE_VIOLET};
+  cui_color *slots[] = {&theme->colors[CUI_TOKEN_CONTROL_ON],
+                        &theme->tone_sky,
+                        &theme->colors[CUI_TOKEN_SUCCESS],
+                        &theme->colors[CUI_TOKEN_WARNING],
+                        &theme->colors[CUI_TOKEN_DANGER],
+                        &theme->colors[CUI_TOKEN_ACCENT],
+                        &theme->tone_teal,
+                        &theme->tone_orchid,
+                        &theme->tone_violet};
+  theme->colors[CUI_TOKEN_FOREGROUND] = CUI_RGB(0x112233);
+  theme->colors[CUI_TOKEN_CONTROL_TRACK] = CUI_RGB(0xabcdee);
+  for (int i = 0; i < 9; i++) {
+    *slots[i] = (cui_color){20 + 20 * i, 40, 80, 255};
+  }
+  for (int i = 0; i < 9; i++) {
+    begin(e);
+    cui_progress(ui, .25f, .tone = tones[i], .width = CUI_PX(200), .height = 12);
+    end(e);
+    for (int x = 6; x < 194; x++) {
+      unsigned char *p = pixels[6][x];
+      if (x < 48) {
+        assert(p[0] == 20 + 20 * i && p[1] == 40 && p[2] == 80);
+      }
+      if (x > 51) {
+        assert(p[0] == 0xab && p[1] == 0xcd && p[2] == 0xee);
+      }
+    }
+    assert(pixels[12][20][1] == 255 && pixels[6][201][1] == 255);
+    begin(e);
+    cui_badge(ui, "Test", .tone = tones[i], .solid = true, .size = CUI_SIZE_LG,
+              .dot = true);
+    end(e);
+    assert(pixels[13][4][0] == (i ? 20 + 20 * i : 0x11));
+    assert(pixels[13][11][1] == 255 && pixels[13][16][1] < 100);
+    assert(pixels[25][12][1] < 100 && pixels[26][12][1] == 255);
+  }
+  puts("tones cui_progress cui_progress_ex cui_progress_opts.tone "
+       "cui_progress_opts.height cui_progress_opts.width CUI_TOKEN_CONTROL_TRACK "
+       "CUI_TOKEN_CONTROL_ON cui_badge cui_badge_ex cui_badge_opts.tone "
+       "cui_badge_opts.size cui_badge_opts.dot cui_badge_opts.solid CUI_TONE_NEUTRAL "
+       "CUI_TONE_INFO CUI_TONE_SUCCESS CUI_TONE_WARNING CUI_TONE_DANGER "
+       "CUI_TONE_ACCENT CUI_TONE_TEAL CUI_TONE_ROSE CUI_TONE_VIOLET cui_theme.tone_sky "
+       "cui_theme.tone_teal cui_theme.tone_orchid cui_theme.tone_violet");
+  for (int f = 0; f < 3; f++) {
+    begin(e);
+    cui_progress(ui, .5f, .width = CUI_PX(200), .label = f == 1 ? NULL : "Transfer",
+                 .show_value = f > 0);
+    end(e);
+    assert((ink(0, 0, 70, 20) > 5) == (f != 1));
+    assert((ink(140, 0, 200, 20) > 5) == (f > 0));
+  }
+  for (int f = 0; f < 2; f++) {
+    begin(e);
+    cui_progress(ui, 0, .width = CUI_PX(200), .height = 16, .tone = CUI_TONE_SUCCESS,
+                 .dither = true, .indeterminate = true);
+    end(e);
+    assert(!ink(0, 0, 20, 16) && !ink(180, 0, 200, 16));
+    assert(ink(90, 0, 110, 16) > 200);
+    int edge = ink(50, 0, 70, 16);
+    assert(edge > 0 && edge < 200);
+    assert(!cui_needs_redraw(ui));
+  }
+  puts("progress cui_progress_opts.label cui_progress_opts.show_value "
+       "cui_progress_opts.dither cui_progress_opts.indeterminate");
 }

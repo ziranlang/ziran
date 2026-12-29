@@ -128,8 +128,8 @@ static ZxValue webgl_context(ZxRuntime *r, Canvas *c, ZxValue surface, int mode,
   ZxValue realm = doc && doc->window.type == ZX_USERDATA
                       ? doc->window.heap->items[0]
                       : zx_array(r, empty, WINDOW_CAPTURE_COUNT);
-  ZxValue entries[] = {surface, realm};
-  ZxValue state = zx_array(r, entries, 2);
+  ZxValue entries[] = {surface, realm, zx_void()};
+  ZxValue state = zx_array(r, entries, 3);
   ZxRoots roots = {r->roots, &state, 1};
   r->roots = &roots;
   ZxValue value =
@@ -452,6 +452,9 @@ enum {
   W_WIDTH,
   W_HEIGHT,
   W_COLOR_SPACE,
+  W_UNPACK_SPACE,
+  W_EXTENSIONS,
+  W_EXTENSION,
   W_ATTRIBUTES,
   W_LOST,
   W_ERROR,
@@ -491,7 +494,8 @@ enum {
   W_STENCIL_OP,
   W_STENCIL_OP_SEPARATE,
   W_PRECISION,
-  W_SET_COLOR_SPACE
+  W_SET_COLOR_SPACE,
+  W_SET_UNPACK_SPACE
 };
 
 /* i is an IDL integer, f a float, b a boolean, v an ArrayBufferView. */
@@ -500,6 +504,9 @@ static const struct {
 } webgl_members[] = {[W_CANVAS] = {"canvas", NULL},
                      [W_WIDTH] = {"drawingBufferWidth", NULL},
                      [W_HEIGHT] = {"drawingBufferHeight", NULL},
+                     [W_UNPACK_SPACE] = {"unpackColorSpace", NULL},
+                     [W_EXTENSIONS] = {"getSupportedExtensions", ""},
+                     [W_EXTENSION] = {"getExtension", "v"},
                      [W_COLOR_SPACE] = {"drawingBufferColorSpace", NULL},
                      [W_ATTRIBUTES] = {"getContextAttributes", ""},
                      [W_LOST] = {"isContextLost", ""},
@@ -557,6 +564,72 @@ static void webgl_stencil_mask(WebGLDevice *d, GLenum face, GLuint masks[2],
   }
 }
 
+/* Explicit context loss keeps the DOM context object but retires all of
+ * its resources. Restoration initializes a fresh drawing buffer and state. */
+static ZxValue webgl_lose(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue state = args[0];
+  if (!zx_same_value(args[1].heap->items[0], state.heap->items[2])) {
+    dom_exception(r, "TypeError", "Illegal invocation");
+  }
+  Canvas *c = zx_userdata_data(state.heap->items[0], &canvas_class);
+  WebGLDevice *d = c->gl;
+  if (d->lost) {
+    webgl_error(d, GL_INVALID_OPERATION);
+  } else {
+    d->lost = 1;
+    d->error = 0x9242;
+    while (state.heap->length > 3) {
+      remove_index(state, state.heap->length - 1);
+    }
+  }
+  return zx_void();
+}
+
+static ZxValue webgl_restore(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue state = args[0];
+  if (!zx_same_value(args[1].heap->items[0], state.heap->items[2])) {
+    dom_exception(r, "TypeError", "Illegal invocation");
+  }
+  Canvas *c = zx_userdata_data(state.heap->items[0], &canvas_class);
+  WebGLDevice *d = c->gl;
+  if (!d->lost) {
+    webgl_error(d, GL_INVALID_OPERATION);
+  } else {
+    WebGLDevice *fresh =
+        webgl_create(d->second ? 3 : 2, d->options, c->width, c->height);
+    if (fresh) {
+      WebGLDevice old = *d;
+      *d = *fresh;
+      *fresh = old;
+      webgl_destroy(fresh);
+    }
+  }
+  return zx_void();
+}
+
+static ZxValue webgl_extension(ZxRuntime *r, ZxValue state, ZxValue key) {
+  char name[64];
+  member_name(zx_text(r, key), name);
+  if (strcasecmp(name, "WEBGL_lose_context")) {
+    return zx_null();
+  }
+  ZxValue ext = state.heap->items[2];
+  if (ext.type == ZX_VOID) {
+    ext = zx_object(r, NULL, NULL, 0);
+    state.heap->items[2] = ext;
+    put(r, ext, "loseContext",
+        receiver_function(r, webgl_lose, state, "loseContext", 0));
+    put(r, ext, "restoreContext",
+        receiver_function(r, webgl_restore, state, "restoreContext", 0));
+  }
+  return ext;
+}
+
 static ZxValue webgl_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   (void)fn;
   (void)count;
@@ -574,14 +647,33 @@ static ZxValue webgl_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     return zx_number(d->lost ? 0 : d->width);
   case W_HEIGHT:
     return zx_number(d->lost ? 0 : d->height);
+  case W_EXTENSIONS: {
+    if (d->lost) {
+      return zx_null();
+    }
+    ZxValue name = zx_utf8(r, "WEBGL_lose_context");
+    return zx_array(r, &name, 1);
+  }
+  case W_EXTENSION:
+    need_arguments(r, second ? "WebGL2RenderingContext" : "WebGLRenderingContext",
+                   "getExtension", n, 1);
+    return d->lost ? zx_null() : webgl_extension(r, state, call[1]);
+  case W_UNPACK_SPACE:
+    return zx_utf8(r, d->unpack_p3 ? "display-p3" : "srgb");
   case W_COLOR_SPACE:
     return zx_utf8(r, d->p3 ? "display-p3" : "srgb");
+  case W_SET_UNPACK_SPACE:
   case W_SET_COLOR_SPACE: {
     ZxValue value = zx_text(r, n ? call[1] : zx_void());
     if (zx_same_value(value, zx_utf8(r, "srgb")) ||
         zx_same_value(value, zx_utf8(r, "display-p3"))) {
-      d->p3 = zx_same_value(value, zx_utf8(r, "display-p3"));
-      d->dirty = 1;
+      int p3 = zx_same_value(value, zx_utf8(r, "display-p3"));
+      if (op == W_SET_UNPACK_SPACE) {
+        d->unpack_p3 = p3;
+      } else {
+        d->p3 = p3;
+        d->dirty = 1;
+      }
     }
     return zx_void();
   }
@@ -797,18 +889,21 @@ static void webgl_prototype(ZxRuntime *r, ZxValue proto, int second) {
     if (sig) {
       put(r, proto, name,
           receiver_function(r, webgl_call, zx_number(slot), name, strlen(sig)));
-    } else if (i == W_COLOR_SPACE) {
+    } else if (i == W_COLOR_SPACE || i == W_UNPACK_SPACE) {
+      int setter = i == W_COLOR_SPACE ? W_SET_COLOR_SPACE : W_SET_UNPACK_SPACE;
       ZxValue desc = zx_object(r, NULL, NULL, 0);
       ZxRoots roots = {r->roots, &desc, 1};
       r->roots = &roots;
       put(r, desc, "get",
           receiver_function(r, webgl_call, zx_number(slot),
-                            "get drawingBufferColorSpace", 0));
+                            i == W_COLOR_SPACE ? "get drawingBufferColorSpace"
+                                               : "get unpackColorSpace",
+                            0));
       put(r, desc, "set",
-          receiver_function(
-              r, webgl_call,
-              zx_number(second ? -1 - W_SET_COLOR_SPACE : W_SET_COLOR_SPACE),
-              "set drawingBufferColorSpace", 1));
+          receiver_function(r, webgl_call, zx_number(second ? -1 - setter : setter),
+                            i == W_COLOR_SPACE ? "set drawingBufferColorSpace"
+                                               : "set unpackColorSpace",
+                            1));
       put(r, desc, "enumerable", zx_boolean(1));
       put(r, desc, "configurable", zx_boolean(1));
       define_with(r, proto, zx_utf8(r, name), desc);

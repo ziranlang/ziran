@@ -134,7 +134,7 @@ typedef struct {
   EGLSurface surface;
   WebGLOptions options;
   int second;
-  int width, height, lost, dirty, p3;
+  int width, height, lost, dirty, p3, unpack_p3;
   GLint attribute_count;
   int *attribute_kinds;
   /* GLES integer queries can clamp unsigned masks at INT_MAX. Keep the

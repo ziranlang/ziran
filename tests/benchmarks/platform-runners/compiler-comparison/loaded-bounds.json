@@ -1,0 +1,237 @@
+{
+  "hashes": {
+    "base": "e73588b1f17fd2ba153ba79d5fb69f9dd8384c3aa3c20855fc6a539ce37ea955",
+    "trial": "2dc65e7f858b39ea28fc5676596c85039553d8a23d3c3f0d8f229ba6b837f8bf",
+    "guest": "63d6401412150574505a134a2577bae5e42a0b1fefdde39c80fd4615a039fdcc",
+    "host": "ac1e8f8bd21d7ec17b82466617758c755a11872362579ce0122b52266b9f07ba",
+    "reader": "a21c44ef5fc782c943c52ecd379e1fefd924c6a3c88e604a3e1c719764e37f6f",
+    "time": "20d1927bedac6ea7a1fa7063af8944bba22624eeb5400ea65ebfd60623ec66c5",
+    "process": "3e805ce8a3fcbe01cbec08c5991b02c18e135b5c845616cce624f5c7dcceeb7d"
+  },
+  "cpu": [
+    20
+  ],
+  "method": "Alternating pairs, elapsed and process CPU milliseconds. Hot code disabled. Each fresh output matched native Ziran, passed the reader and ran correctly.",
+  "2048": {
+    "rows": [
+      {
+        "base": [
+          359.903,
+          359.679
+        ],
+        "trial": [
+          369.063,
+          368.432
+        ]
+      },
+      {
+        "trial": [
+          347.767,
+          345.431
+        ],
+        "base": [
+          450.782,
+          447.375
+        ]
+      },
+      {
+        "base": [
+          394.47,
+          392.006
+        ],
+        "trial": [
+          349.016,
+          348.832
+        ]
+      },
+      {
+        "trial": [
+          325.83,
+          325.678
+        ],
+        "base": [
+          347.223,
+          346.978
+        ]
+      },
+      {
+        "base": [
+          329.641,
+          329.39
+        ],
+        "trial": [
+          328.012,
+          327.629
+        ]
+      },
+      {
+        "trial": [
+          340.107,
+          339.897
+        ],
+        "base": [
+          371.837,
+          371.575
+        ]
+      },
+      {
+        "base": [
+          368.538,
+          368.227
+        ],
+        "trial": [
+          380.918,
+          378.061
+        ]
+      },
+      {
+        "trial": [
+          459.961,
+          441.704
+        ],
+        "base": [
+          409.386,
+          396.412
+        ]
+      },
+      {
+        "base": [
+          384.432,
+          374.839
+        ],
+        "trial": [
+          387.208,
+          381.502
+        ]
+      }
+    ],
+    "output": "a1d7e8840766afe3ee39f92047e08bb6d90c15487f6be35ba1435903772d02c1",
+    "source": "e46d7e8f4b864e35a8da0f899605efa7ed13d43518430cf56fb2d562671487e8",
+    "median_ms": {
+      "base": [
+        371.837,
+        371.575
+      ],
+      "trial": [
+        349.016,
+        348.832
+      ]
+    }
+  },
+  "8192": {
+    "rows": [
+      {
+        "base": [
+          1270.464,
+          1243.024
+        ],
+        "trial": [
+          1141.752,
+          1127.882
+        ]
+      },
+      {
+        "trial": [
+          1124.484,
+          1113.084
+        ],
+        "base": [
+          1116.599,
+          1116.311
+        ]
+      },
+      {
+        "base": [
+          1037.667,
+          1037.392
+        ],
+        "trial": [
+          1017.002,
+          1016.682
+        ]
+      },
+      {
+        "trial": [
+          983.515,
+          982.969
+        ],
+        "base": [
+          1024.264,
+          1023.671
+        ]
+      },
+      {
+        "base": [
+          947.407,
+          947.242
+        ],
+        "trial": [
+          922.122,
+          922.007
+        ]
+      },
+      {
+        "trial": [
+          988.035,
+          980.402
+        ],
+        "base": [
+          991.064,
+          990.934
+        ]
+      },
+      {
+        "base": [
+          969.158,
+          967.907
+        ],
+        "trial": [
+          943.513,
+          943.183
+        ]
+      },
+      {
+        "trial": [
+          1026.537,
+          1026.27
+        ],
+        "base": [
+          1127.414,
+          1127.086
+        ]
+      },
+      {
+        "base": [
+          1013.298,
+          1012.98
+        ],
+        "trial": [
+          1026.601,
+          1022.778
+        ]
+      }
+    ],
+    "output": "88bb84cbd1dab4e91fcab3d7b5e6525b55e46a7718357d41825ad80696bcdded",
+    "source": "9fbc7441e55b95f322e8a4703fe36a0c4ecbb8a63e086d444730fa2707fefbc6",
+    "median_ms": {
+      "base": [
+        1024.264,
+        1023.671
+      ],
+      "trial": [
+        1017.002,
+        1016.682
+      ]
+    }
+  },
+  "base_runtime": "4b038cab65c1a1b13a37b9da34baefbf6894a3e3",
+  "trial_runtime": "35e3c8193eaad16c7b0efa2b369fa2aaa446d054",
+  "platform": "Omega Linux x86-64, 2026-12-29, runner_pairs.py --rounds 9. Native reference executable held open via /proc during the run to keep the same inode across concurrent builds.",
+  "profile": {
+    "workload": 8192,
+    "step_dispatches": 319239673,
+    "loaded_bound_branches": 5621706,
+    "method": "Separate instrumented run on the same guest. Incremented a counter at direct dispatch and on each STEP_WORD_BOUND inside the word loop. Output matched the uninstrumented runner."
+  },
+  "note": "Shared machine with substantial timing noise. Median CPU improvement on the larger workload was under 1%."
+}

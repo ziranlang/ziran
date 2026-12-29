@@ -107,6 +107,65 @@ export function views() {
   controller.connect(source);
   grip.visible = true;
   controller.disconnect(source);
+  const tracker: any = new THREE.WebXRController();
+  const aim = tracker.getTargetRaySpace(),
+    held = tracker.getGripSpace(),
+    handSpace = tracker.getHandSpace();
+  const poseEvents: any[] = [];
+  aim.addEventListener("move", () => poseEvents.push("move"));
+  handSpace.addEventListener("pinchstart", (e: any) =>
+    poseEvents.push(e.type, e.handedness)
+  );
+  handSpace.addEventListener("pinchend", (e: any) =>
+    poseEvents.push(e.type, e.handedness)
+  );
+  const origin = {};
+  const device: any = { gripSpace: {}, targetRaySpace: {}, handedness: "left" };
+  let span = 0.01;
+  const poseAt = (x: number) => ({
+    transform: { matrix: new THREE.Matrix4().makeTranslation(x, 2, 3).toArray() },
+    radius: 0.004
+  });
+  const frame = {
+    session: { visibilityState: "visible" },
+    getPose: (space: any, ref: any) =>
+      space === device.gripSpace && ref === origin
+        ? { ...poseAt(4), linearVelocity: { x: 1, y: 2, z: 3 } }
+        : null,
+    getJointPose: (space: any) => poseAt(space.jointName === "thumb-tip" ? 0 : span)
+  };
+  const tracked: any[] = [
+    tracker.update(device, frame, origin) === tracker,
+    aim.position.toArray(),
+    held.visible,
+    aim.visible,
+    aim.hasLinearVelocity,
+    held.linearVelocity.toArray(),
+    held.hasAngularVelocity
+  ];
+  device.hand = {
+    values: () => [{ jointName: "index-finger-tip" }, { jointName: "thumb-tip" }]
+  };
+  for (const gap of [0.01, 0.02, 0.03]) {
+    span = gap;
+    tracker.update(device, frame, origin);
+    tracked.push(
+      handSpace.visible,
+      handSpace.inputState.pinching,
+      handSpace.children.length,
+      held.visible,
+      handSpace.joints["thumb-tip"].jointRadius
+    );
+  }
+  frame.session.visibilityState = "visible-blurred";
+  tracker.update(device, frame, origin);
+  result["WebXRController.prototype.update"] = [
+    tracked,
+    poseEvents,
+    aim.visible,
+    held.visible,
+    handSpace.visible
+  ];
   result.WebXRController = [
     connected,
     grip.visible,

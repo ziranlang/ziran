@@ -450,6 +450,11 @@ test("api-love-audio-getrecordingdevices", "love.audio.getRecordingDevices", fun
     device = devices[1]
     assert(device and #devices > 0)
 end)
+test("object-RecordingDevice", "RecordingDevice", function()
+    assert(device:type() == "RecordingDevice" and device:typeOf("RecordingDevice"))
+    assert(device:typeOf("Object") and not device:typeOf("Source"))
+    assert(device == a.getRecordingDevices()[1] and #device:getName() > 0)
+end)
 test("api-recordingdevice-getname", "RecordingDevice:getName", function()
     assert(#device:getName() > 0)
 end)

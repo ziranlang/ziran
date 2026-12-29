@@ -251,6 +251,10 @@ local function dialog(kind)
                             {"First", "Second", escapebutton = 2}, kind) == 2)
 end
 
+test("domain-MessageBoxType", "MessageBoxType", function()
+    for _, kind in ipairs({"info", "warning", "error"}) do dialog(kind) end
+    assert(not pcall(w.showMessageBox, "Title", "Message", {"Close"}, "notice"))
+end)
 test("platform-show-dialog", "love.window.showMessageBox", function()
     assert(not pcall(w.showMessageBox, "Title", "Message", {}))
     assert(not pcall(w.showMessageBox, "Title", "Message", "invalid"))

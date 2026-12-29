@@ -73,11 +73,21 @@ test("api-filetype-other", "FileType/other", function()
     assert(fs.getInfo("assets/colors.ogv", "other") == nil)
     assert(not pcall(fs.getInfo,"assets/colors.ogv","bad-filter"))
 end)
+-- In 11.5 the old decoder parameter is ignored, even for invalid input.
+test("domain-FileDecoder", "FileDecoder", function()
+    local payload = "YQ==" .. string.char(0) .. "!"
+    for _, name in ipairs({"file", "base64", "unknown"}) do
+        local value = fs.newFileData(payload, "opaque.bin", name)
+        assert(value:getFilename() == "opaque.bin" and value:getString() == payload)
+    end
+end)
 test("api-filedecoder-file", "FileDecoder/file", function()
     assert(fs.newFileData("YQ==","a.txt","file"):getString() == "YQ==")
 end)
 test("api-filedecoder-base64", "FileDecoder/base64", function()
-    assert(fs.newFileData("YQ==","a.txt","base64"):getString() == "a")
+    assert(fs.newFileData("YQ==","a.txt","base64"):getString() == "YQ==")
+    local decoded = love.data.decode("string", "base64", "YQ==")
+    assert(fs.newFileData(decoded, "a.txt"):getString() == "a")
 end)
 test("api-love-filesystem-mount", "love.filesystem.mount", function()
     local data = love.data.decode("data", "hex", "504b03041400000008005cb68b5d2fa157280b000000090000000d0000007375622f656e7472792e6c75612b4a2d292dca5330b60400504b010214031400000008005cb68b5d2fa157280b000000090000000d00000000000000000000008001000000007375622f656e7472792e6c7561504b050600000000010001003b000000360000000000")

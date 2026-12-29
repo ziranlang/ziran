@@ -32,6 +32,17 @@ local function controller(fn)
     love.event.clear()
     assert(ok,err)
 end
+test("object-Joystick", "Joystick", function()
+    controller(function(j)
+        assert(j:type() == "Joystick" and j:typeOf("Joystick"))
+        assert(j:typeOf("Object") and not j:typeOf("Source"))
+        local found = false
+        for _, value in ipairs(pad.getJoysticks()) do
+            if value == j then found = true end
+        end
+        assert(found and j:isConnected())
+    end)
+end)
 test("api-love-joystick-getjoystickcount", "love.joystick.getJoystickCount", function()
     controller(function(j,feedback,before)
         assert(pad.getJoystickCount()==before+1)

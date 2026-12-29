@@ -12,6 +12,7 @@ module.exports = (tag, id, resolvesTab) => {
   const slop = props.hitSlop;
   return {
     ...props,
+    id: props.nativeID,
     importantForAccessibility:
       props.importantForAccessibility == null
         ? undefined

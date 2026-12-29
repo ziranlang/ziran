@@ -4,6 +4,13 @@ import type { Case } from "./case.ts";
 // The Android View wrapper resolves tabIndex before creating the Fabric node.
 // Image and scroll hosts receive the numeric index directly.
 export const resolvesTab = ["View", "KeyboardAvoidingView", "TextInput", "Pressable"];
+const resolvesID = [
+  ...resolvesTab,
+  "Text",
+  "TouchableOpacity",
+  "TouchableHighlight",
+  "TouchableNativeFeedback"
+];
 const hidden = [
   "View",
   "Image",
@@ -14,7 +21,7 @@ const hidden = [
   "Text"
 ];
 export const interactionTag = (name: string, variant: number) =>
-  9001 + readers.indexOf(name) * 80 + variant * 10;
+  9001 + readers.indexOf(name) * 100 + variant * 10;
 export const interactionID = (name: string, variant: number) =>
   `interaction-${name}-${variant}`;
 export const variants = (name: string) => [
@@ -22,12 +29,20 @@ export const variants = (name: string) => [
   1,
   ...(name === "Text" || name.startsWith("Touchable") ? [] : [2, 3]),
   ...(name === "TextInput" ? [] : [4, 5]),
-  ...(name.startsWith("Touchable") ? [] : [6, 7])
+  ...(name.startsWith("Touchable") ? [] : [6, 7]),
+  ...(resolvesID.includes(name) ? [8, 9] : [])
 ];
 
 export function interactionTree(R: any, create: any, name: string, variant: number) {
   const active = variant % 2 === 0;
   const props: any = { testID: interactionID(name, variant), accessible: active };
+  if (variant >= 8) {
+    props.nativeID = `original-${name}`;
+    if (active) {
+      props.id = `chosen-${name}`;
+    }
+    return controlTree(R, create, name, props);
+  }
   if (variant >= 4) {
     props.accessible = false;
     if (variant < 6) {
@@ -62,6 +77,9 @@ export function interactionTree(R: any, create: any, name: string, variant: numb
 export function interaction(read: (name: string, variant: number) => any): Case[] {
   return readers.flatMap((name) => {
     const keys = ["testID", "accessible"];
+    if (resolvesID.includes(name)) {
+      keys.push("id");
+    }
     // Android TextInput derives this entirely from aria-hidden.
     if (name !== "TextInput") {
       keys.push("importantForAccessibility");
@@ -107,13 +125,15 @@ export function interaction(read: (name: string, variant: number) => any): Case[
         covers,
         run: () => {
           const pair =
-            key === "screenReaderFocusable"
-              ? [6, 7]
-              : key === "importantForAccessibility"
-                ? [4, 5]
-                : key === "tabIndex"
-                  ? [2, 3]
-                  : [0, 1];
+            key === "id"
+              ? [8, 9]
+              : key === "screenReaderFocusable"
+                ? [6, 7]
+                : key === "importantForAccessibility"
+                  ? [4, 5]
+                  : key === "tabIndex"
+                    ? [2, 3]
+                    : [0, 1];
           const values = pair.map((i) => {
             if (!results[i]) {
               results[i] = read(name, i);

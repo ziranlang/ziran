@@ -12,12 +12,15 @@ export function interactionHost(R: any, create: any, render: any) {
     );
     registry.runApplication(id, { rootTag });
     try {
-      const props = resolve(render(rootTag), id);
+      const expected =
+        variant === 8 ? `chosen-${name}` : variant === 9 ? `original-${name}` : id;
+      const props = resolve(render(rootTag), expected);
       if (!props) {
-        throw Error(`Missing testID on ${name}`);
+        throw Error(`Missing ${expected} on ${name}`);
       }
       const classes = (props.className ?? "").split(" ");
       return {
+        id: props.id,
         testID: props.id,
         importantForAccessibility: props["aria-hidden"] === true,
         screenReaderFocusable: props.accessible === true,

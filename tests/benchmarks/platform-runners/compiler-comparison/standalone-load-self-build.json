@@ -1,0 +1,273 @@
+{
+  "method": "Omega Linux x86-64, CPU 20. Same 67 sources and portable compiler on both interpreters within each pair. ZIRAN_HOT_CODE=0. Time and process providers warmed. Times are [elapsed_ms, cpu_ms]. Input hashes checked before and after. Both outputs matched native Ziran byte for byte and passed the independent reader. Six separate programs matched Clang -std=c99 -O2 on both runners.",
+  "baseline": "7c8b17c6a8efc19749078bfdfbf480aae7590dbc",
+  "trial": "rejected",
+  "mean_ms": {
+    "base": 20876.168,
+    "trial": 23838.819
+  },
+  "self_build": [
+    {
+      "host": "8972eca50c612041d8942fc1abc249eb3eddc30a223bde158b52236303b4fece",
+      "runner": "069a41e831ea14698dce0edc3235e0d9a1ebdcef83275a6c9d83e664f1813c4a",
+      "files": 67,
+      "image": "603e0a03e77925b9ad80523882dee02defe1639884e646e0d043b3e0bc8e5a85",
+      "bytes": 16987508,
+      "baseline_image": "603e0a03e77925b9ad80523882dee02defe1639884e646e0d043b3e0bc8e5a85",
+      "trial_runner": "772e68736a21d853a402cfa77308e59254fb0a023554489491ba234f322c7048",
+      "native": {
+        "ms": 1556.0946,
+        "cpu_ms": 1524.957,
+        "rss_kib": 968032,
+        "files": 67,
+        "bytes": 16987508,
+        "sha256": "603e0a03e77925b9ad80523882dee02defe1639884e646e0d043b3e0bc8e5a85",
+        "host": "8972eca50c612041d8942fc1abc249eb3eddc30a223bde158b52236303b4fece"
+      },
+      "trial_image": "603e0a03e77925b9ad80523882dee02defe1639884e646e0d043b3e0bc8e5a85",
+      "base": [
+        20197.658,
+        20192.458
+      ],
+      "trial": [
+        23327.724,
+        23301.072
+      ],
+      "order": [
+        "base",
+        "trial"
+      ]
+    },
+    {
+      "host": "8972eca50c612041d8942fc1abc249eb3eddc30a223bde158b52236303b4fece",
+      "runner": "069a41e831ea14698dce0edc3235e0d9a1ebdcef83275a6c9d83e664f1813c4a",
+      "files": 67,
+      "image": "603e0a03e77925b9ad80523882dee02defe1639884e646e0d043b3e0bc8e5a85",
+      "bytes": 16987508,
+      "baseline_image": "603e0a03e77925b9ad80523882dee02defe1639884e646e0d043b3e0bc8e5a85",
+      "trial_runner": "772e68736a21d853a402cfa77308e59254fb0a023554489491ba234f322c7048",
+      "native": {
+        "ms": 1905.7364,
+        "cpu_ms": 1893.148,
+        "rss_kib": 967644,
+        "files": 67,
+        "bytes": 16987508,
+        "sha256": "603e0a03e77925b9ad80523882dee02defe1639884e646e0d043b3e0bc8e5a85",
+        "host": "8972eca50c612041d8942fc1abc249eb3eddc30a223bde158b52236303b4fece"
+      },
+      "trial_image": "603e0a03e77925b9ad80523882dee02defe1639884e646e0d043b3e0bc8e5a85",
+      "trial": [
+        24349.915,
+        23897.509
+      ],
+      "base": [
+        21554.679,
+        21541.209
+      ],
+      "order": [
+        "trial",
+        "base"
+      ]
+    }
+  ],
+  "cases": {
+    "entry-constants": {
+      "source": "561add2c3e069a0bae35f90c61ad8beeeaa5299301cc234c90b7079d2ed957b7",
+      "image": "93bbd753ebe3051af9d97e0a26f25c3e1f325b1fa5798889daeff559544f26d9",
+      "output": "2531519158\n"
+    },
+    "index-bounds": {
+      "source": "9a3169684a01d694d078f60081d6de44b20d102549b215426b725ecc6ca4f55b",
+      "image": "cf9d3301778a0f7049f8a00415a4b8dc9a754e83fd4eae9a74a5e8e2c98471c1",
+      "output": "2538058629\n"
+    },
+    "grouped-switch": {
+      "source": "85d86f1bb0552db41b5b6cd29d216ee55f9aa012aebb918410114b6657b10439",
+      "image": "aed0cbbf565f533e786a1f2a136649a41656542d48981ba847f00ae8d24657a4",
+      "output": ""
+    },
+    "address-load": {
+      "source": "f2a8f4dde07a5a161038da47e75d89a66aabe6d3cd5c7d1b52bd7026b2923b55",
+      "image": "d54cee386308c5042cdb1bf85ebd8dde87b84d8db2330ef5b597fe6283d473f5",
+      "output": "2058640932\n"
+    },
+    "wide": {
+      "source": "e855b067abb6e9a9e5e67df2ebe3c11279a7ebcb0a24264700c6edd55cbb87f1",
+      "image": "204be1175f5263f0b9ea8aad51f3515a579448cde87766c9cf7e8d3f1636378f",
+      "output": "2731309981 1109019232\n"
+    },
+    "jump-loop": {
+      "source": "1bd1a18d3bae57f1e472731196a2c0446c84c4a3cd78383b01918ceb9f10bde4",
+      "image": "3b7103aecf7134bb1368e84376b56355d52a6cf840a4cd4b96fc363b98846970",
+      "output": "627471616\n"
+    }
+  },
+  "decision": "Rejected. Binding a separate x86-64 handler for standalone word loads sped up generated chains but slowed both full self-builds.",
+  "generated_functions": {
+    "hashes": {
+      "base": "069a41e831ea14698dce0edc3235e0d9a1ebdcef83275a6c9d83e664f1813c4a",
+      "trial": "772e68736a21d853a402cfa77308e59254fb0a023554489491ba234f322c7048",
+      "guest": "ec0ca6e2424555b30ef9ca3475c40fbb0da78a9224407e175faee6501b295ed9",
+      "host": "8972eca50c612041d8942fc1abc249eb3eddc30a223bde158b52236303b4fece",
+      "reader": "f1ddac654099dedd3fdf9be457d95b0a59ac71617713818c1b5e366bf1ff604c",
+      "time": "0f221f19d12d2d6cef0b77de03e0466342995e4e48d67d78cb47561c871bd5b1",
+      "process": "378df6eb9e88c9baebb13e5dba81fa1b0ff525e11a01adde3f5e63b24186a304"
+    },
+    "cpu": [
+      20
+    ],
+    "method": "Alternating pairs, elapsed and process CPU milliseconds. Hot code disabled. Each fresh output matched native Ziran, passed the reader and ran correctly.",
+    "2048": {
+      "rows": [
+        {
+          "base": [
+            263.142,
+            261.794
+          ],
+          "trial": [
+            261.011,
+            252.3
+          ]
+        },
+        {
+          "trial": [
+            272.907,
+            272.275
+          ],
+          "base": [
+            273.348,
+            272.991
+          ]
+        },
+        {
+          "base": [
+            255.553,
+            255.378
+          ],
+          "trial": [
+            258.899,
+            258.785
+          ]
+        },
+        {
+          "trial": [
+            278.508,
+            277.867
+          ],
+          "base": [
+            329.843,
+            329.641
+          ]
+        },
+        {
+          "base": [
+            276.226,
+            275.881
+          ],
+          "trial": [
+            279.005,
+            278.831
+          ]
+        },
+        {
+          "trial": [
+            267.703,
+            267.544
+          ],
+          "base": [
+            272.211,
+            271.977
+          ]
+        }
+      ],
+      "output": "a1d7e8840766afe3ee39f92047e08bb6d90c15487f6be35ba1435903772d02c1",
+      "source": "e46d7e8f4b864e35a8da0f899605efa7ed13d43518430cf56fb2d562671487e8",
+      "median_ms": {
+        "base": [
+          272.7795,
+          272.484
+        ],
+        "trial": [
+          270.305,
+          269.9095
+        ]
+      }
+    },
+    "8192": {
+      "rows": [
+        {
+          "base": [
+            797.783,
+            796.172
+          ],
+          "trial": [
+            765.9,
+            765.814
+          ]
+        },
+        {
+          "trial": [
+            717.57,
+            717.478
+          ],
+          "base": [
+            761.594,
+            761.442
+          ]
+        },
+        {
+          "base": [
+            725.819,
+            725.7
+          ],
+          "trial": [
+            743.435,
+            743.25
+          ]
+        },
+        {
+          "trial": [
+            749.451,
+            749.321
+          ],
+          "base": [
+            852.526,
+            852.37
+          ]
+        },
+        {
+          "base": [
+            769.271,
+            769.085
+          ],
+          "trial": [
+            732.645,
+            732.418
+          ]
+        },
+        {
+          "trial": [
+            715.477,
+            715.416
+          ],
+          "base": [
+            728.852,
+            728.725
+          ]
+        }
+      ],
+      "output": "88bb84cbd1dab4e91fcab3d7b5e6525b55e46a7718357d41825ad80696bcdded",
+      "source": "9fbc7441e55b95f322e8a4703fe36a0c4ecbb8a63e086d444730fa2707fefbc6",
+      "median_ms": {
+        "base": [
+          765.4325,
+          765.2635
+        ],
+        "trial": [
+          738.04,
+          737.834
+        ]
+      }
+    }
+  }
+}

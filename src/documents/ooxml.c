@@ -32,12 +32,8 @@ static const XmlSpace spaces[] = {{TRANS "package/2006/relationships", "rel", PA
 typedef const ZiranZipEntry *Part;
 
 static Part find_part(const ZiranZipArchive *zip, const char *name) {
-  for (size_t i = 0; i < zip->count; i++) {
-    if (!zip->entries[i].directory && !strcmp(zip->entries[i].name, name)) {
-      return &zip->entries[i];
-    }
-  }
-  return NULL;
+  size_t i = ziran_zip_find(zip, name);
+  return i < zip->count && !zip->entries[i].directory ? &zip->entries[i] : NULL;
 }
 
 /* Resolve against the source part, never against the .rels file. */

@@ -274,11 +274,19 @@ def package(name, key, strict, declaration=False):
             xml = xml.replace(' id="256"', '')
         elif key == 'missing-list':
             xml = xml.replace('s:sldIdLst', 's:extLst')
+    defaults = ''
+    if key == 'target':
+        # Write the main part after its neighbors so archive order differs from name order.
+        defaults = '<Default Extension="xml" ContentType="application/xml"/>'
+        for index in range(128):
+            parts[f'{folder}/content{index}.xml'] = '<other/>'
+            parts[f'{folder}/content-{index}.xml'] = '<other/>'
     if key != 'missing':
         parts[main] = xml[:-1] if key == 'malformed' else xml
     parts['[Content_Types].xml'] = (
         f'<Types xmlns="{PACKAGE}content-types">'
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        + defaults
         + ''.join(f'<Override PartName="/{path}" ContentType="application/vnd.openxmlformats-officedocument.{kind}+xml"/>'
                   for path, kind in types.items()) + '</Types>')
     stream = io.BytesIO()

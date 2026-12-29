@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Compare the explicit portable JSON adapter with Node on native and web ZX."""
+import os
 from pathlib import Path
 import subprocess
 
@@ -7,6 +8,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def run(*args, **kwargs):
+    # A program in the checkout imports SDK packages without a manifest of its own.
+    kwargs.setdefault('env', {**os.environ, 'ZIRAN_ROOT': str(ROOT)})
     result = subprocess.run(args, cwd=ROOT, text=True, capture_output=True, **kwargs)
     if result.returncode:
         error = '\n'.join(line[:400] for line in result.stderr.splitlines())

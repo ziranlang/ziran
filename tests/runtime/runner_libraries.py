@@ -17,7 +17,8 @@ assert libraries, f'no runner libraries in {BUILD}'
 failed = 0
 for library in libraries:
     # The runner loads the view first for libraries that call it.
-    calls_view = b'zx_ui_' in library.read_bytes() and library.name != 'zx-view.so'
+    calls_view = library.name != 'zx-view.so' and any(
+        name in library.read_bytes() for name in (b'zx_ui_', b'platform_window_'))
     before = [BUILD / 'zx-view.so'] if calls_view else []
     result = subprocess.run(
         [BUILD / 'ziran-run', '--help'], capture_output=True, text=True,

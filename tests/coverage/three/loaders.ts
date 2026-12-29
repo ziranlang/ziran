@@ -409,5 +409,120 @@ export function loaders() {
     cache.get("disabled") === undefined,
     Object.keys(cache.files).length
   ];
+  function cancellation(owner: any, key: string) {
+    const original = owner[key];
+    const events: string[] = [];
+    const clean = original.signal.aborted;
+    original.signal.addEventListener("abort", (event: any) => {
+      events.push(event.type);
+    });
+    const self = owner.abort() === owner;
+    original.abort();
+    return [
+      clean,
+      self,
+      original.signal.aborted,
+      original.signal.reason.name,
+      events,
+      owner[key] !== original,
+      owner[key].signal.aborted
+    ];
+  }
+  function managerAbort(owner: any, prefix: string) {
+    const controller = owner.abortController;
+    controller.abort("cancel import");
+    result[prefix + "abortController"] = [
+      controller.signal.aborted,
+      controller.signal.reason
+    ];
+    owner.abort();
+    result[prefix + "abort"] = cancellation(owner, "abortController");
+  }
+  managerAbort(manager, "LoadingManager.instance.");
+  managerAbort(defaults, "DefaultLoadingManager.");
+  result["FileLoader.prototype.abort"] = cancellation(file, "_abortController");
+  result["ImageBitmapLoader.prototype.abort"] = cancellation(
+    bitmap,
+    "_abortController"
+  );
+  const baseLoader: any = loader;
+  let calls = 0;
+  result["Loader.prototype.load"] = [
+    baseLoader.load("unused", () => {
+      calls++;
+    }) === undefined,
+    calls
+  ];
+  result["Loader.prototype.parse"] = baseLoader.parse({ id: 2 }) === undefined;
+  result["Loader.prototype.abort"] = [
+    baseLoader.abort() === loader,
+    baseLoader.manager === defaults
+  ];
+  const importer: any = reader;
+  const profile: any = new THREE.Shape();
+  profile.moveTo(2, 1);
+  profile.lineTo(3, 5);
+  profile.lineTo(-1, 2);
+  profile.closePath();
+  const paths = importer.parseShapes([profile.toJSON()]);
+  result["ObjectLoader.prototype.parseShapes"] = [
+    Object.keys(paths).length,
+    paths[profile.uuid] !== profile,
+    paths[profile.uuid].getPoints().map((p: any) => p.toArray())
+  ];
+  const rootRig = new THREE.Group(),
+    joint: any = new THREE.Bone(),
+    tip: any = new THREE.Bone();
+  rootRig.add(joint);
+  joint.add(tip);
+  const rigData = {
+    uuid: "rig",
+    bones: [tip.uuid, joint.uuid],
+    boneInverses: [
+      new THREE.Matrix4().makeTranslation(4, 2, 1).toArray(),
+      new THREE.Matrix4().makeScale(1, 2, 3).toArray()
+    ]
+  };
+  const boneMap: any = {};
+  boneMap[tip.uuid] = tip;
+  boneMap[joint.uuid] = joint;
+  const restoredRig: any = new THREE.Skeleton();
+  result["Skeleton.prototype.fromJSON"] = [
+    restoredRig.fromJSON(rigData, boneMap) === restoredRig,
+    restoredRig.uuid,
+    restoredRig.bones[0] === tip,
+    restoredRig.boneInverses[1].toArray(),
+    restoredRig.boneMatrices.length
+  ];
+  const rigs = importer.parseSkeletons([rigData], rootRig);
+  result["ObjectLoader.prototype.parseSkeletons"] = [
+    Object.keys(rigs),
+    rigs.rig.bones[1] === joint,
+    rigs.rig.bones[0] === tip,
+    rigs.rig.boneInverses[0].toArray()
+  ];
+  const skin: any = new THREE.SkinnedMesh(
+    new THREE.BufferGeometry(),
+    new THREE.MeshBasicMaterial()
+  );
+  skin.skeleton = "rig";
+  skin.bindMatrix.makeTranslation(3, 2, 1);
+  rootRig.add(skin);
+  importer.bindSkeletons(rootRig, rigs);
+  result["ObjectLoader.prototype.bindSkeletons"] = [
+    skin.skeleton === rigs.rig,
+    skin.bindMatrixInverse.toArray().map((n: number) => n + 0)
+  ];
+  const spotTarget: any = new THREE.SpotLight(),
+    sunTarget: any = new THREE.DirectionalLight();
+  spotTarget.target = tip.uuid;
+  sunTarget.target = "absent";
+  rootRig.add(spotTarget, sunTarget);
+  importer.bindLightTargets(rootRig);
+  result["ObjectLoader.prototype.bindLightTargets"] = [
+    spotTarget.target === tip,
+    sunTarget.target.isObject3D,
+    sunTarget.target.parent === null
+  ];
   return result;
 }

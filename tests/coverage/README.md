@@ -590,6 +590,10 @@ hashes, which must remain unchanged until the last case completes. The API
 programs run from a frozen worker too. Once every Test262 worker has returned a
 result, the run opens only frozen files, installed reference packages, system
 headers and `conformance/collector.c`, so other checkout edits no longer stop it.
+A program that reaches its time limit runs once more from the start with six times the
+limit, because a busy machine also slows a correct program. It fails if it reaches that
+limit too.
+
 If the measured sources changed meanwhile, publish with `--archive` and a
 `--runtime-revision` for the compiler and JavaScript module. The updater then
 proves each measured file against the recorded Git revision. The updater

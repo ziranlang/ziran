@@ -1286,7 +1286,7 @@ same Batch recorder as Label.
 SelectBox uses a separate List inside a ScrollPane. Compare width modes,
 item synchronization, label placement and color against 1.14.2. Attach the
 popup to a Stage to check positioning, scroll focus restoration, Escape,
-actor removal and fade actions. Popup drawing is a separate ScrollPane gap.
+actor removal and fade actions.
 
 TextField editing compares the pinned JVM with ZX using the same bitmap font
 and a per-case Clipboard recorder. Install it during construction and restore
@@ -1302,3 +1302,37 @@ TextField drawing uses GlyphLayout advances, bitmap vertex data, and actual
 TextureRegionDrawable cursor and selection submissions. Check clipped text,
 alignment, placeholder and disabled colors, password glyphs and original text.
 Blink timing is not asserted by these single-frame measurements.
+
+Container drawing logs every batch call in order: transform matrices, flushes,
+tints and region bounds, followed by the scissor calls. Compare nested groups
+with and without transforms, culling edges, empty and offscreen clips, button
+offsets, bar rounding and scroll bar fades. ZX hosts draw continuously, so
+Button does not request a frame. `drawDebug` still needs ShapeRenderer.
+
+Tree nodes keep the hierarchy, while the actor list holds only visible rows.
+Tree.Node is abstract, so both clients build a concrete TreeItem. Compare row
+order after inserting, moving and removing nodes in open and closed branches,
+row positions, hover rows and Shift or Control ranges across nested nodes.
+`findExpandedValues` returns every expanded node in 1.14.2, not only leaves.
+
+Window probes press every edge and corner, then drag far enough to reach the
+minimum size and the stage border. Orthographic and perspective cameras keep a
+window in view differently, so use both. Dialog.result is protected, so both
+clients record it in a ResultDialog. Compare the focus restored after hiding,
+the results from nested buttons, `cancel` and actions that finish later.
+Stage.act reads Gdx.app, so probes that advance time need the desktop fixture.
+
+Run Application and Timer probes on the pinned headless backend and on a real
+ZX host. One script drives both, from create to dispose. The headless backend
+calls no `resize`, so leave it out of the log. Keep timer deadlines at least 20
+milliseconds apart and compare their order, not their exact time. The backend
+never pauses, so there is no reference yet for `LifecycleListener.resume`.
+
+Tooltip probes hold an application that no longer renders. Delayed work then
+stays queued, and `instant` or `setInstant` shows a tooltip without waiting.
+
+Gesture probes set the event time themselves, so velocities are exact. Only the
+long press waits on a real timer. Drag probes enter through Stage input and
+record every source and target callback with its local coordinates. Set the drag
+time to zero or far in the future, because it is compared with the wall clock.
+Edge scrolling uses equal speeds and compares where the pane stops.

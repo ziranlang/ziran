@@ -194,7 +194,7 @@ async function main(tries: Try[]) {
           result = "call";
         } else if (JSON.stringify([value]).includes("null")) {
           const held = /^(onLongPress|onPressOut|onHideUnderlay)$/.test(property);
-          if (name === "ScrollView" && property.startsWith("onKeyboard")) {
+          if (/ScrollView|List$/.test(name) && property.startsWith("onKeyboard")) {
             const type = "keyboard" + property.slice("onKeyboard".length);
             native.DeviceEventEmitter.emit(type, {
               duration: 120,

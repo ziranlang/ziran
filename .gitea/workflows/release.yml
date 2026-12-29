@@ -1,10 +1,11 @@
+# A release has its own branch, release/<version>, so master never waits for it.
+# `work release`, `work push` and `work land` make, publish and merge that branch.
+# Its newest commit is tested and tagged once VERSION names the branch's version.
 name: release
 
 on:
   push:
-    branches: [master]
-    # A workflow repair can finish an unpublished version without another bump.
-    paths: [VERSION, .gitea/workflows/release.yml]
+    branches: ['release/**']
 
 concurrency:
   group: release-${{ github.ref }}
@@ -21,13 +22,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: scripts
-      - name: Load the commit that changed VERSION and its build inputs
+      - name: Load the release commit and its build inputs
         id: source
         env:
           ZIRAN_RELEASE_TOKEN: ${{ github.token }}
         run: |
           set -eu
           python3 scripts/release_gitea.py --prepare
+          if [ ! -e release-ready ]; then exit 0; fi
           git sparse-checkout set scripts src tools modules spec examples/gdx
           echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           engines=$(python3 scripts/check_web_engines.py --modules)
@@ -36,20 +38,24 @@ jobs:
             modules/crypto modules/gdx modules/host modules/ip modules/javascript \
             modules/lua modules/math modules/time modules/ui modules/zip
       - name: Verify version and ZX instruction definitions
+        if: steps.source.outputs.revision
         run: |
           set -eu
           ./update_version.sh
           git diff --exit-code -- VERSION
           python3 tools/zx-opcodes.py --check
       - name: Refuse outdated or unpublished web engines
+        if: steps.source.outputs.revision
         run: |
           set -eu
           python3 scripts/check_web_engines.py
       - name: Build the compiler and ZX interpreter
+        if: steps.source.outputs.revision
         run: |
           set -eu
           make -j1 FTLC=0 CC=clang-18 build/ziran-compile build/ziran-run
       - name: Compile Java with the shared libGDX bindings and run the ZX image
+        if: steps.source.outputs.revision
         env:
           ZIRAN_CLANG: clang-18
         run: |
@@ -63,6 +69,7 @@ jobs:
 
   release:
     needs: check
+    if: needs.check.outputs.revision
     runs-on: build-native
     permissions:
       contents: write

@@ -143,6 +143,15 @@ jobs:
       - name: Install the core TypeScript toolchain
         run: npm ci
 
+      - name: Prepare pinned portable liboqs source
+        if: env.PACKAGE_GROUP == 'cohort'
+        run: sh modules/oqs/prepare.sh
+
+      # This takes a minute and is the most common failure, so it runs before the longer tests.
+      - name: Link every package image into one program
+        if: env.PACKAGE_GROUP == 'cohort'
+        run: npm run check:package-images
+
       - name: Run the package tooling contract fixtures
         run: python3 tools/packages/tests/e2e.py
 
@@ -172,14 +181,6 @@ jobs:
           done
           python3 tools/packages/zxpm.py publish-group --dry-run "$@"
           python3 tools/packages/zxpm.py publish-group "$@"
-
-      - name: Prepare pinned portable liboqs source
-        if: env.PACKAGE_GROUP == 'cohort'
-        run: sh modules/oqs/prepare.sh
-
-      - name: Link every package image into one program
-        if: env.PACKAGE_GROUP == 'cohort'
-        run: npm run check:package-images
 
       - name: Build the whole module cohort (staging only, no publish)
         if: env.PACKAGE_GROUP == 'cohort'

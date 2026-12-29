@@ -177,7 +177,7 @@ export class ShaderTrace {
         }
     }
     prepare(failure:number){
-        if(Gdx.app==null) Gdx.app={error(tag:string,message:string){throw new Error(message);}};
+        if(Gdx.app==null) Gdx.app={error(tag:string,message:string){throw new Error(message);}} as any;
         ShaderProgram.clearAllShaderPrograms(Gdx.app);
         ShaderProgram.pedantic=true;
         ShaderProgram.prependVertexCode="";

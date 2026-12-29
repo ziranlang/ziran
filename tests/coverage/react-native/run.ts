@@ -4,6 +4,10 @@ import { panCases } from "./pan.ts";
 import { inherited } from "./bases.ts";
 import { cascade } from "./style-cascade.ts";
 import { presses } from "./presses.ts";
+import { listCases } from "./lists.ts";
+import { modalCases } from "./modal.ts";
+import { replacedCases } from "./replaced.ts";
+import { retention } from "./retention.ts";
 import { interaction } from "./interaction.ts";
 import { editing } from "./editing.ts";
 import { navigation } from "./navigation.ts";
@@ -202,6 +206,30 @@ export async function reactNative(
     ...presses(() => {
       throw Error("No host");
     }),
+    ...retention(() => {
+      throw Error("No host");
+    }),
+    ...listCases(
+      {},
+      () => null,
+      () => {
+        throw Error("No host");
+      }
+    ),
+    ...modalCases(
+      {},
+      () => null,
+      () => {
+        throw Error("No host");
+      }
+    ),
+    ...replacedCases(
+      {},
+      () => null,
+      () => {
+        throw Error("No host");
+      }
+    ),
     ...interaction(() => ({})),
     ...editing(() => []),
     ...navigation(() => -1),

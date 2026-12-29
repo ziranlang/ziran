@@ -151,14 +151,29 @@ import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.backends.headless.mock.graphics.MockGraphics;
 public class TextureTrace {
     public String log="";
+    /** Ordered batch calls, including state changes around container children. */
+    public String events="";
     public Texture drawn;
     public com.badlogic.gdx.graphics.g2d.TextureRegion region;
     public float[] values;
     public float[] vertices;
     public int offset, count;
+    void event(String name, float... numbers) {
+        events+=name; for(float number:numbers) events+=","+Math.round((double)number*1000);
+    }
+    void matrix(String name, com.badlogic.gdx.math.Matrix4 m) {
+        event(name,m.val[0],m.val[1],m.val[4],m.val[5],m.val[12],m.val[13]);
+    }
     public Batch batch(Color tint) {
+        var transform=new com.badlogic.gdx.math.Matrix4();
         return (Batch)java.lang.reflect.Proxy.newProxyInstance(Batch.class.getClassLoader(),new Class<?>[]{Batch.class},(p,m,a)->{
-            if(m.getName().equals("getTransformMatrix")) return new com.badlogic.gdx.math.Matrix4();
+            switch(m.getName()) {
+            case "getTransformMatrix": return transform;
+            case "setTransformMatrix": transform.set((com.badlogic.gdx.math.Matrix4)a[0]); matrix("M",transform); return null;
+            case "setProjectionMatrix": matrix("P",(com.badlogic.gdx.math.Matrix4)a[0]); return null;
+            case "flush": case "begin": case "end": event("/"+m.getName()); return null;
+            default: break;
+            }
             if(m.getName().equals("getColor")) return tint;
             if(m.getName().equals("getPackedColor")) return tint.toFloatBits();
             if(m.getName().equals("setPackedColor")) { Color.abgr8888ToColor(tint,(Float)a[0]); return null; }
@@ -171,6 +186,7 @@ public class TextureTrace {
                 region=(com.badlogic.gdx.graphics.g2d.TextureRegion)a[0];
                 values=new float[a.length-1];
                 for(int i=1;i<a.length;i++) values[i-1]=(Float)a[i];
+                event("D"+region.getRegionWidth()+":"+tint,values);
                 return null;
             }
             if(a.length==9) {
@@ -181,6 +197,7 @@ public class TextureTrace {
             }
             if(a.length!=4) throw new AssertionError(m);
             drawn=(Texture)a[0]; vertices=((float[])a[1]).clone(); offset=(Integer)a[2]; count=(Integer)a[3];
+            event("V"+count,vertices[0],vertices[1]);
             return null;
         });
     }
@@ -202,16 +219,29 @@ public class TextureTrace {
     (directory/'textures.ts').write_text(f'import {{Color,NumberUtils}} from "{ROOT}/modules/gdx/color.c";\nimport {{Matrix4}} from "{ROOT}/modules/gdx/math.c";\nimport {{Gdx}} from "{ROOT}/modules/gdx/game.c";\n'+'''
 export class TextureTrace {
     log="";
+    events="";
     drawn:unknown=null;
     vertices:number[]=[];
     region:unknown=null;
     values:number[]=[];
     offset=-1;
     count=-1;
+    event(name:string,numbers:number[]=[]){
+        this.events+=name; for(const n of numbers)this.events+=","+Math.round(n*1000);
+    }
+    matrix(name:string,m:Matrix4){
+        this.event(name,[m.val[0]!,m.val[1]!,m.val[4]!,m.val[5]!,m.val[12]!,m.val[13]!]);
+    }
     batch(tint:any){
         const trace=this;
+        const transform=new Matrix4();
         return {
-            getTransformMatrix(){return new Matrix4();},
+            getTransformMatrix(){return transform;},
+            setTransformMatrix(m:Matrix4){transform.set(m);trace.matrix("M",transform);},
+            setProjectionMatrix(m:Matrix4){trace.matrix("P",m);},
+            flush(){trace.event("/flush");},
+            begin(){trace.event("/begin");},
+            end(){trace.event("/end");},
             getColor(){return tint;},
             getPackedColor(){return tint.toFloatBits();},
             setPackedColor(bits:number){Color.abgr8888ToColor(tint,NumberUtils.floatToIntColor(bits));},
@@ -223,8 +253,10 @@ export class TextureTrace {
                     for(const value of args)trace.log+=","+Math.round(value*10000);
                 }else if(args.length==3){
                     trace.drawn=texture;trace.vertices=args[0].slice();trace.offset=args[1];trace.count=args[2];
+                    trace.event("V"+trace.count,[trace.vertices[0]!,trace.vertices[1]!]);
                 }else{
                     trace.region=texture;trace.values=args;
+                    trace.event("D"+(texture as any).getRegionWidth()+":"+tint.toString(),args);
                 }
             }
         };

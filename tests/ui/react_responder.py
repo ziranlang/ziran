@@ -41,7 +41,8 @@ WANTED = [
     (160, 'drag', ['pan grant', 'pan release true']),
     (160, 'click', ['row press 1']),
     (195, 'click', ['held in', 'held press', 'held out']),
-    (195, 'drag', ['held in', 'held out', 'pan grant', 'pan release true']),
+    # The new responder gets the contact before the old one loses it.
+    (195, 'drag', ['held in', 'pan grant', 'held out', 'pan release true']),
     # A view that takes the contact on the way in leaves no press.
     (230, 'click', ['first']),
 ]

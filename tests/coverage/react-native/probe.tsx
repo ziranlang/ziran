@@ -8,6 +8,12 @@ import { cascade } from "./style-cascade.ts";
 import { cascadeHost } from "./cascade-host.ts";
 import { presses } from "./presses.ts";
 import { pressHost } from "./press-host.ts";
+import { listCases } from "./lists.ts";
+import { dialogHost, listHost, shapeHost } from "./lists-host.ts";
+import { modalCases } from "./modal.ts";
+import { replacedCases } from "./replaced.ts";
+import { retention } from "./retention.ts";
+import { retentionHost } from "./retention-host.ts";
 import { interaction } from "./interaction.ts";
 import { interactionHost } from "./interaction-host.ts";
 import { editing } from "./editing.ts";
@@ -59,7 +65,11 @@ import {
   Keyboard,
   LayoutAnimation,
   Linking,
+  FlatList,
   LogBox,
+  Modal,
+  SectionList,
+  VirtualizedList,
   NativeAppEventEmitter,
   NativeComponentRegistry,
   NativeEventEmitter,
@@ -144,7 +154,11 @@ const native: any = {
   Keyboard,
   LayoutAnimation,
   Linking,
+  FlatList,
   LogBox,
+  Modal,
+  SectionList,
+  VirtualizedList,
   NativeAppEventEmitter,
   NativeComponentRegistry,
   NativeEventEmitter,
@@ -243,6 +257,18 @@ const Main = component(() => {
       ...panCases(panHost(native, createElement, renderApplication)),
       ...cascade(cascadeHost(native, createElement, renderApplication)),
       ...presses(pressHost(native, createElement, renderApplication)),
+      ...retention(retentionHost(native, createElement, renderApplication)),
+      ...listCases(
+        native,
+        createElement,
+        listHost(native, createElement, renderApplication, useState)
+      ),
+      ...modalCases(
+        native,
+        createElement,
+        dialogHost(native, createElement, renderApplication, useState)
+      ),
+      ...replacedCases(native, createElement, shapeHost(native, renderApplication)),
       ...interaction(interactionHost(native, createElement, renderApplication)),
       ...editing(editingHost(native, createElement, renderApplication)),
       ...navigation(navigationHost(native, createElement, renderApplication)),

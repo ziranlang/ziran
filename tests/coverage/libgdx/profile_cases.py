@@ -110,7 +110,7 @@ def graphics_fixture(java):
                 yield f'public boolean isGL{level}Available(){{return slot{level}!=null;}}\n'
         yield '}\n'
     else:
-        yield 'log=""; prepare(){const trace=this; Gdx.app={error(tag:string,msg:string){ trace.log=tag+"/"+msg; }};}\n'
+        yield 'log=""; prepare(){const trace=this; Gdx.app={error(tag:string,msg:string){ trace.log=tag+"/"+msg; }} as any;}\n'
 
 
 def installed_calls(java):

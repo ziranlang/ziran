@@ -6,6 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import { Worker } from "node:worker_threads";
 import { freezeApiWorker } from "./api-worker.ts";
+import { commands } from "./commands.ts";
 import { checkTest262Inputs, lateInput, liveInput, test262Log } from "./progress.ts";
 
 test("interrupted Test262 diagnostics retain case identity and frozen inputs", () => {
@@ -142,5 +143,22 @@ test("post-freeze checks distinguish built providers from live case inputs", () 
     "tools/native-env"
   ]) {
     assert.equal(liveInput(source), true, source);
+  }
+});
+
+test("a program that reaches its time limit is repeated once with a longer one", () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "test262-limit-"));
+  const started = path.join(directory, "started");
+  const { command } = commands(directory, process.env);
+  try {
+    const slow = `[ -e "${started}" ] || { : > "${started}"; exec sleep 9; }; echo done`;
+    const result = command("sh", ["-c", slow], undefined, 1000);
+    assert.equal(result.stdout.toString(), "done\n");
+    assert.throws(
+      () => command("sleep", ["9"], undefined, 200),
+      (error: NodeJS.ErrnoException) => error.code === "ETIMEDOUT"
+    );
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
   }
 });

@@ -400,6 +400,22 @@ ZxValue zx_ui_pointer_packet(int x, int y, int button, const char *type) {
   return packet;
 }
 
+/* Where NODE is on the page. A press ends outside a region around the box that took
+ * it, and only the renderer knows that box. */
+ZxValue zx_ui_node_box(const Node *node, int x, int y) {
+  ZxRuntime *r = zx_ui.runtime;
+  int left, top;
+  if (!ui_node_local_point(zx_ui.bundle, (int)(node - zx_ui.bundle->node), x, y, &left,
+                           &top)) {
+    return zx_void();
+  }
+  ZxValue keys[] = {zx_utf8(r, "x"), zx_utf8(r, "y"), zx_utf8(r, "width"),
+                    zx_utf8(r, "height")};
+  ZxValue values[] = {zx_number(x - (left - node->x)), zx_number(y - (top - node->y)),
+                      zx_number(node->w), zx_number(node->h)};
+  return zx_object(r, keys, values, 4);
+}
+
 static int pointer_event_result(Node *node, int kind, int x, int y, ZxValue *targets) {
   if (!node || node->pointer_event[kind] == 0xffff ||
       zx_ui_node_flag(node, SEM_DISABLED) || zx_ui_node_flag(node, SEM_ARIA_DISABLED)) {
@@ -407,6 +423,10 @@ static int pointer_event_result(Node *node, int kind, int x, int y, ZxValue *tar
   }
   ZxValue handler = zx_ui.events.heap->items[node->pointer_event[kind]];
   ZxValue packet = zx_ui_pointer_packet(x, y, zx_ui.pointer_button, zx_ui.pointer_type);
+  if (!kind) {
+    zx_set(zx_ui.runtime, packet, zx_utf8(zx_ui.runtime, "box"),
+           zx_ui_node_box(node, x, y));
+  }
   ZxValue result = zx_event_call(zx_ui.runtime, handler, packet);
   if (targets && result.type == ZX_OBJECT) {
     *targets = zx_ui_get(result, "refreshBindings");

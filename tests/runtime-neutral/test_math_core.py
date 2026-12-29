@@ -60,8 +60,8 @@ static void scaled_check(const char *digits, size_t n, int exponent) {
   snprintf(text, sizeof text, "0x%.*sp%d", (int)n, digits, exponent);
   double expected = strtod(text, NULL), actual = ziran_radix_scaled(digits, n, 4, exponent);
   if (memcmp(&expected, &actual, sizeof actual)) {
-    fprintf(stderr, "radix mismatch %s: %a != %a\n", text, actual, expected);
-    exit(1);
+    /* C libraries before glibc 2.41 misround some subnormals. The caller decides exactly. */
+    printf("RADIX %s %a %a\n", text, actual, expected);
   }
 }
 static void scaled_test(void) {
@@ -165,6 +165,25 @@ int main(void) {
 """
 
 
+def check_radix(output):
+    """Settle every difference from the C library's strtod with Python's exact conversion."""
+    differences = 0
+    for line in output.splitlines():
+        if not line.startswith("RADIX "):
+            print(line)
+            continue
+        _, text, actual, library = line.split()
+        try:
+            exact = float.fromhex(text)
+        except OverflowError:
+            exact = float("inf")
+        if float.fromhex(actual).hex() != exact.hex():
+            raise SystemExit(f"radix mismatch {text}: {actual}, exact {exact.hex()}, strtod {library}")
+        differences += 1
+    if differences:
+        print(f"The C library misrounded {differences} hexadecimal inputs that Ziran converts exactly")
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="ziran-math-core-test-") as temporary:
         directory = Path(temporary)
@@ -172,7 +191,8 @@ def main():
         source.write_text(SOURCE)
         command = [str(ROOT / "tests/standalone-cc")]
         subprocess.run(command + ["-std=c99", "-pedantic", "-Wall", "-Wextra", "-Werror", "-I", str(ROOT / "modules/math"), str(source), str(ROOT / "modules/math/numeric.c"), "-lm", "-o", str(binary)], check=True)
-        subprocess.run([str(binary)], check=True)
+        output = subprocess.run([str(binary)], check=True, stdout=subprocess.PIPE, text=True).stdout
+        check_radix(output)
         # Compile the scalar kernels independently of all value adapters.
         for test in ("quaternion", "rotation3", "special"):
             target = directory / test

@@ -1,4 +1,5 @@
 import { directions, navigators } from "./navigation.ts";
+import { references, replaced } from "./replaced.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
@@ -121,6 +122,20 @@ const press = [
 ];
 /* What React Native's own component does not pass on, or replaces by its own. */
 const unread: [string[], (property: string) => boolean][] = [
+  // replaced.ts compares these with React Native's own components.
+  ...Object.entries(replaced).map(
+    ([name, rows]): [string[], (property: string) => boolean] => [
+      [name],
+      (property) => rows.some(([known]) => known === property)
+    ]
+  ),
+  ...Object.entries(references).map(
+    ([name, known]): [string[], (property: string) => boolean] => [
+      name === "ScrollView" ? [name, ...lists] : [name],
+      (property) => property === known
+    ]
+  ),
+  [lists, (property) => property === "experimental_endDraggingSensitivityMultiplier"],
   [["Pressable", "TextInput"], (property) => press.includes(property)],
   [
     ["ScrollView", ...lists],
@@ -147,6 +162,17 @@ const elsewhere: [string[], string[]][] = [
   [navigators, directions.map((direction) => `nextFocus${direction}`)],
   // presses.ts samples the press both before and after the configured delay.
   [["Pressable"], ["unstable_pressDelay"]],
+  // retention.ts moves a finger out of the control and back.
+  [
+    [
+      "Text",
+      "TouchableHighlight",
+      "TouchableNativeFeedback",
+      "TouchableOpacity",
+      "TouchableWithoutFeedback"
+    ],
+    ["pressRetentionOffset"]
+  ],
   // Android ripple drawing needs a native window.
   [["Pressable"], ["android_ripple"]],
   // Android field styling is checked by modules/react/tests/underline.py.
@@ -176,18 +202,15 @@ const elsewhere: [string[], string[]][] = [
       "keyExtractor",
       "onEndReached",
       "onEndReachedThreshold",
-      "onRefresh",
       "onScrollToIndexFailed",
       "onStartReached",
       "onStartReachedThreshold",
       "onViewableItemsChanged",
-      "refreshControl",
-      "refreshing",
       "viewabilityConfig",
       "viewabilityConfigCallbackPairs"
     ]
   ],
-  [["SectionList"], ["ItemSeparatorComponent", "stickyHeaderIndices"]],
+  [["SectionList"], ["stickyHeaderIndices"]],
   [["ScrollView"], ["invertStickyHeaders"]],
   [["RefreshControl"], ["onRefresh"]],
   [

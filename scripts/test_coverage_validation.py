@@ -95,6 +95,15 @@ class CoverageEvidenceTest(unittest.TestCase):
                         {'compile': 'pass', 'native': 'fail'}]:
             evidence.validate_ui_result('react', dict(row, status='fail', backends=targets))
 
+    def test_chart_pass_requires_matching_browser_observations(self):
+        suite = site.read_snapshot('x-charts')['x-charts']
+        row, *rest = suite['results']
+        for changes, reason in [({'backends': {'compile': 'pass'}}, 'targets'),
+                                ({'backends': {'compile': 'pass', 'native': 'pass'}}, 'targets'),
+                                ({'actual': row['actual'] + ['unexpected']}, 'reference comparison')]:
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, reason):
+                evidence.validate_scores(dict(suite, results=[{**row, **changes}, *rest]))
+
     def test_partial_document_report(self):
         from unittest.mock import Mock, patch
         report = Mock()

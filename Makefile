@@ -147,6 +147,12 @@ FRONTEND_DEPENDENCY_FILES := $(JAVA_FRONTEND_DEPENDENCIES) $(C99_FRONTEND_DEPEND
 FRONTEND_ARCHIVES := $(JAVA_FRONTEND_ARCHIVE) $(C99_FRONTEND_ARCHIVE) $(LUA_FRONTEND_ARCHIVE) $(PYTHON_FRONTEND_ARCHIVE) $(TYPESCRIPT_FRONTEND_ARCHIVE)
 FRONTEND_HOST_SRCS := src/compiler/frontends/java/parser.c $(C99_FRONTEND_SOURCES) $(LUA_FRONTEND_SOURCES) $(PYTHON_FRONTEND_SOURCES) $(TYPESCRIPT_FRONTEND_SOURCES)
 CLI_COMPILER_SRCS := $(filter-out $(FRONTEND_HOST_SRCS),$(COMPILER_SRCS))
+ASSEMBLER_SOURCES := tools/assemble.c modules/asm/ziran_asm.c modules/elf/ziran_elf.c modules/cpp/cpp.c
+ASSEMBLER_HEADERS := modules/bytes/ieee754.h $(wildcard modules/asm/*.h modules/asm/*.inc modules/elf/*.h modules/cpp/*.h)
+$(BUILD_DIR)/ziran-asm: $(ASSEMBLER_SOURCES) $(ASSEMBLER_HEADERS) Makefile
+	@mkdir -p $(BUILD_DIR)
+	$(CC) -std=c99 -O2 -Wall -Wextra -o $@ $(ASSEMBLER_SOURCES) -lm
+
 $(BUILD_DIR)/ziran-icons: src/compiler/tools/icons.c
 	@mkdir -p $(BUILD_DIR)
 	$(CC) -std=c99 -O2 -Wall -Wextra $(shell pkg-config --cflags libpng) -o $@ $< $(shell pkg-config --libs libpng)

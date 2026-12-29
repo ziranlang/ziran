@@ -111,8 +111,10 @@ static int run(const char *first, const char *second, unsigned char *input,
     return 2;
   }
   PdfView view = {language, name, title, organization};
-  int ok = with_view ? pdf_read_page_view(input, length, 0, 120, &view, &page)
-                     : pdf_read_page(input, length, atoi(first), atoi(second), &page);
+  int label = !strcmp(first, "--label");
+  int ok = label       ? pdf_read_page(input, length, atoi(second), 120, &page)
+           : with_view ? pdf_read_page_view(input, length, 0, 120, &view, &page)
+                       : pdf_read_page(input, length, atoi(first), atoi(second), &page);
   if (!ok) {
     fputs("rejected", stdout);
     return 0;
@@ -124,7 +126,14 @@ static int run(const char *first, const char *second, unsigned char *input,
   unsigned char *data = cairo_image_surface_get_data(page.surface);
   printf("%d %.0f %.0f %d %d %zu\n%s", page.count, page.width, page.height, width,
          height, strlen(page.text), page.text);
-  if (!strcmp(first, "--files")) {
+  if (label) {
+    if (page.label) {
+      quoted(page.label);
+    } else {
+      fputs("null", stdout);
+    }
+    putchar('\n');
+  } else if (!strcmp(first, "--files")) {
     files(&page);
   } else {
     metadata(&page);

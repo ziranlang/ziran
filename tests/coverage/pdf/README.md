@@ -52,6 +52,11 @@ blend mode. These probes do not test interactive actions, attachment playback,
 3D model decoding, printing or an entire subtype's conformance. The ZX client
 also checks multiple annotations, Unicode text, border styles and empty pages.
 
+`python3 tests/coverage/pdf/test_labels.py` checks twelve expected page labels
+against pypdf. The reader suite also checks number-tree boundaries, Unicode
+prefixes, missing styles, cycles, malformed ranges and oversized counters.
+The ZX client verifies that page labels change across a numbering restart.
+
 `python3 tests/coverage/pdf/test_files.py` independently checks the Unicode
 filenames of embedded files in both a nested name tree and a file attachment
 using Poppler `pdfdetach -list`. The reader suite varies file specification,

@@ -45,7 +45,7 @@ def main():
         notes.append(stream('/Type /EmbeddedFile /Subtype /text#2Fplain /Params << /Size 5 '
                             '/ModDate (D:20240102030405Z) >>', 'hello'))
         notes.append(stream('/Type /XObject /Subtype /Form /BBox [0 0 4 4] /AF [12 0 R]', '0 0 4 4 re f'))
-        catalog = ('/Version /2.0 /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
+        catalog = ('/Version /2.0 /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
         marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td (First) Tj /OC /Editor BDC (Edit) Tj EMC ET'
         (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/XObject << /Stamp 14 0 R >> /Properties << /Editor 10 0 R >>',
@@ -87,6 +87,8 @@ def main():
         assert first['image']['__ziranImage'] != second['image']['__ziranImage'], output
         assert first['annotationsComplete'] and second['annotationsComplete'], output
         assert second['annotations'] == [], output
+        assert first['labelComplete'] and second['labelComplete']
+        assert [first['label'], second['label']] == ['iv', 'A-1']
         assert first['filesComplete'] and second['filesComplete']
         entry = dict(source='nameTree', annotation=-1, key='review', objectNumber=12, generation=0,
                      filename='Cafe.txt', unicodeName='Café.txt', description='Notes', relationship='Data',

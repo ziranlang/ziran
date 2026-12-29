@@ -216,11 +216,35 @@ export function main(): void {
     print('PASS C module initialization with shared allocation state and record parents')
 
 
+def check_console_input(src, image):
+    # FILE state is observable through pushback or an escaped function.
+    for name, setup, read in [('direct', '', 'getchar()'),
+                              ('pushback', 'if (ungetc(42, stdin) != 42 || getchar() != 42) return 1;', 'getchar()'),
+                              ('indirect', 'int (*read_byte)(void) = getchar;', 'read_byte()')]:
+        src.write_text(f"""#include <stdio.h>
+int main(void) {{
+  {setup}
+  if ({read} != 255 || {read} != 0 || {read} != EOF || {read} != EOF) return 2;
+  puts("done");
+  return 0;
+}}
+""")
+        run(COMPILER, 'encode', src, '-o', image)
+        run(ROOT / 'spec/zx-spec/build/zx01-check', image)
+        output = subprocess.check_output([ROOT / 'build/zx-core', image], input=bytes([255, 0]), timeout=10)
+        assert output == b'done\n', name
+        graph = json.loads(run(COMPILER, 'inspect', image, '--graph'))['graph']
+        symbols = {f['name'] for f in graph['functions']}
+        assert ('__c_read_byte' in symbols) == (name != 'direct'), (name, symbols)
+        print(f'PASS console input {name}')
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         check_parent_initialization(Path(tmp))
         src = Path(tmp) / 'program.c'
         image, native = src.with_suffix('.zx'), src.with_suffix('.native')
+        check_console_input(src, image)
         # The smallest console output each program can use.
         for name, code, output in [('branches', BRANCHES, None),
                                    ('plain', PLAIN, '__c_printf_direct'),

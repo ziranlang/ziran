@@ -1024,3 +1024,11 @@ On 2,048 calls, `function_pointer` went from 45,153 interpreted calls to zero. T
 | Type check with a nested comparison | 45.12 | 36.64 | 36.64 |
 
 The selected rule avoids the two slowdowns while retaining the faster comparisons. A separate run in which the runner changed was rejected.
+
+`member-compare-launch.json` compares the selected rule with the compiler before nested inlining on 2,048 calls. It uses `paired.py --additional --case calls-2048 --all-hosts --rounds 12` on CPU 9, hot code disabled. The portable builds differed in 35 tracked bootstrap inputs including other frontend and HTML changes. Both portable compilers matched the native ZX bytes. All outputs passed execution and the ZX images passed independent validation. The shared machine’s load average started at 36.36.
+
+| Prior ZX | Selected ZX | Native Ziran | FTLC | TCC | Clang | GCC |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 621.89 | 613.72 | 48.92 | 106.72 | 5.84 | 211.07 | 499.03 |
+
+These are median build milliseconds including startup. The selected compiler took 5.75× as long as FTLC. It won 5 of 12 pairs. CPU medians were 607.98 and 613.11 ms, and the median within-pair wall time increased by 49.24 ms. The lower wall median alone does not establish a sustained improvement.

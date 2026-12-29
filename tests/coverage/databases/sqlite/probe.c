@@ -14,6 +14,30 @@ static ZxValue native_call(const char *name, ZxValue *args, int n) {
   return zx_call(r, zx_native(r, text(name)), args, n);
 }
 
+static ZxValue statement(int op, ZxValue handle, int index, ZxValue data) {
+  ZxValue args[] = {zx_number(op), handle, zx_number(index), data};
+  return native_call("sqlite.statement", args, 4);
+}
+
+static void check_statement(void) {
+  ZxValue none = zx_void();
+  ZxValue connection =
+      statement(ZSQL_OPEN, none, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE,
+                zx_byte_string(r, ":memory:", 8));
+  const char *sql = "SELECT ?1 * 2";
+  ZxValue reply =
+      statement(ZSQL_PREPARE, connection, 0, zx_byte_string(r, sql, strlen(sql)));
+  ZxValue rc = zx_get(r, reply, zx_number(0));
+  assert(rc.type == ZX_NUMBER && rc.number == SQLITE_OK);
+  ZxValue stmt = zx_get(r, reply, zx_number(1));
+  assert(statement(ZSQL_DOUBLE, stmt, 1, zx_number(21.25)).number == SQLITE_OK);
+  assert(statement(ZSQL_STEP, stmt, 0, none).number == SQLITE_ROW);
+  assert(statement(ZSQL_GET_DOUBLE, stmt, 0, none).number == 42.5);
+  assert(statement(ZSQL_STEP, stmt, 0, none).number == SQLITE_DONE);
+  assert(statement(ZSQL_FINALIZE, stmt, 0, none).number == SQLITE_OK);
+  assert(statement(ZSQL_CLOSE, connection, 0, none).number == SQLITE_OK);
+}
+
 static ZxValue method(const char *name) {
   return zx_method(r, db, text(name), NULL, 0);
 }
@@ -67,7 +91,9 @@ int main(int argc, char **argv) {
   const char *test = argv[2];
   ZxValue key = text("create"), yes = zx_boolean(1);
   ZxValue args[] = {text(argv[1]), text("test.db"), zx_object(r, &key, &yes, 1)};
-  if (!strcmp(test, "error")) {
+  if (!strcmp(test, "statement")) {
+    check_statement();
+  } else if (!strcmp(test, "error")) {
     db = native_call("sqlite.openAt", args, 2);
     char *error = zx_to_utf8(r, method("error"));
     assert(!method("ready").number && *error);

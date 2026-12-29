@@ -163,7 +163,7 @@
           <div>
             <h1>x86 · 64-bit</h1>
             <p>
-              <strong>1,493 / 4,690 passed</strong> · Instruction forms · 2026-12-29
+              <strong>2,887 / 4,690 passed</strong> · Instruction forms · 2026-12-29
             </p>
             <p>
               Each entry counts one instruction form defined for this mode by iced-x86
@@ -188,7 +188,7 @@
             aria-labelledby="x86-64-diagram-title"
           >
             <title id="x86-64-diagram-title">
-              x86 · 64-bit · 1,493 passed, 3,197 failing, 0 untested
+              x86 · 64-bit · 2,887 passed, 1,803 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -196,7 +196,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="88.00746 276.46015"
+              stroke-dasharray="170.17920 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -204,11 +204,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="188.45269 276.46015"
-              stroke-dashoffset="-88.00746"
+              stroke-dasharray="106.28095 276.46015"
+              stroke-dashoffset="-170.17920"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">31.8%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">61.6%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -236,11 +236,16 @@
               </tr>
               <tr>
                 <th scope="row">EVEX</th>
-                <td data-label="Passed">0</td>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/x86-64?state=pass&amp;category=EVEX#x86-64-features"
+                    >1,177</a
+                  >
+                </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/x86-64?state=fail&amp;category=EVEX#x86-64-features"
-                    >1,733</a
+                    >556</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -250,13 +255,13 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/x86-64?state=pass&amp;category=LEGACY#x86-64-features"
-                    >866</a
+                    >1,020</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/x86-64?state=fail&amp;category=LEGACY#x86-64-features"
-                    >761</a
+                    >607</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -276,12 +281,12 @@
                 <th scope="row">VEX</th>
                 <td data-label="Passed">
                   <a href="/coverage/x86-64?state=pass&amp;category=VEX#x86-64-features"
-                    >627</a
+                    >690</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a href="/coverage/x86-64?state=fail&amp;category=VEX#x86-64-features"
-                    >369</a
+                    >306</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -377,8 +382,8 @@
           "vectors": "9cb6d6735366af9ca8c8ba4743ec511841db4e31a1252644e3293416a7042179",
           "utc": "2026-12-29",
           "shards": {
-            "features": ["/assets/coverage/x86-64/features-0.json?v=2782e18d4953def2"],
-            "results": ["/assets/coverage/x86-64/results-0.json?v=4b03be61bd2f7bc6"]
+            "features": ["/assets/coverage/x86-64/features-0.json?v=558e92b742330dc1"],
+            "results": ["/assets/coverage/x86-64/results-0.json?v=6fc1509f98451993"]
           }
         },
         "groups": {}

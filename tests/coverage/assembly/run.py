@@ -44,6 +44,7 @@ def vectors(bits):
     url = f'https://raw.githubusercontent.com/icedland/iced/v1.21.0/src/UnitTests/Intel/Decoder/DecoderTest{bits}.txt'
     digest = sha256()
     selected = {}
+    ranks = {}
     with urlopen(url, timeout=30) as stream:
         for line in stream:
             digest.update(line)
@@ -59,11 +60,14 @@ def vectors(bits):
                 continue
             # Prefer the standard decoder. Optional instruction sets such as
             # KNC and MPX reinterpret byte sequences used by other extensions.
-            if ins.code in selected:
-                old_data, old_flags = selected[ins.code]
-                if (bool(flags), len(data)) >= (bool(old_flags), len(old_data)):
-                    continue
-            selected[ins.code] = data, flags
+            # Using only registers can make opposite ModRM directions spell
+            # the same source instruction. Prefer a memory operand that forces
+            # the direction, then the shortest available example.
+            memory = any(ins.op_kind(i) == x86.OpKind.MEMORY for i in range(ins.op_count))
+            rank = (bool(flags), not memory, len(data))
+            if ins.code not in ranks or rank < ranks[ins.code]:
+                selected[ins.code] = data, flags
+                ranks[ins.code] = rank
     if digest.hexdigest() != VECTORS[bits]:
         raise ValueError(f'Changed upstream vectors for {bits}-bit mode')
     return selected

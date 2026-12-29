@@ -45,36 +45,36 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_backup_step"
       },
       "sqlite3_bind_blob": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_bind_blob"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_bind_blob64": {
         "status": "fail",
         "reason": "client.c:2: use of undeclared identifier sqlite3_bind_blob64"
       },
       "sqlite3_bind_double": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_bind_double"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_bind_int": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_bind_int"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_bind_int64": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_bind_int64"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_bind_null": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_bind_null"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_bind_parameter_count": {
         "status": "fail",
         "reason": "client.c:2: use of undeclared identifier sqlite3_bind_parameter_count"
       },
       "sqlite3_bind_parameter_index": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_bind_parameter_index"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_bind_parameter_name": {
         "status": "fail",
@@ -85,8 +85,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_bind_pointer"
       },
       "sqlite3_bind_text": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_bind_text"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_bind_text16": {
         "status": "fail",
@@ -137,8 +137,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_busy_handler"
       },
       "sqlite3_busy_timeout": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_busy_timeout"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_cancel_auto_extension": {
         "status": "fail",
@@ -153,12 +153,12 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_changes64"
       },
       "sqlite3_clear_bindings": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_clear_bindings"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_close": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_close"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_close_v2": {
         "status": "fail",
@@ -173,20 +173,20 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_collation_needed16"
       },
       "sqlite3_column_blob": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_blob"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_bytes": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_bytes"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_bytes16": {
         "status": "fail",
         "reason": "client.c:2: use of undeclared identifier sqlite3_column_bytes16"
       },
       "sqlite3_column_count": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_count"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_database_name": {
         "status": "fail",
@@ -205,20 +205,20 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_column_decltype16"
       },
       "sqlite3_column_double": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_double"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_int": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_int"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_int64": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_int64"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_name": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_name"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_name16": {
         "status": "fail",
@@ -241,16 +241,16 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_column_table_name16"
       },
       "sqlite3_column_text": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_text"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_text16": {
         "status": "fail",
         "reason": "client.c:2: use of undeclared identifier sqlite3_column_text16"
       },
       "sqlite3_column_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_type"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_value": {
         "status": "fail",
@@ -389,12 +389,12 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_enable_shared_cache"
       },
       "sqlite3_errcode": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_errcode"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_errmsg": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_errmsg"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_errmsg16": {
         "status": "fail",
@@ -405,12 +405,12 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_error_offset"
       },
       "sqlite3_errstr": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_errstr"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_exec": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_exec"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_expanded_sql": {
         "status": "fail",
@@ -445,12 +445,12 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_filename_wal"
       },
       "sqlite3_finalize": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_finalize"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_free": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_free"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_free_filename": {
         "status": "fail",
@@ -521,8 +521,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_libversion_number"
       },
       "sqlite3_limit": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_limit"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_load_extension": {
         "status": "fail",
@@ -597,16 +597,16 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_normalized_sql"
       },
       "sqlite3_open": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_open"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_open16": {
         "status": "fail",
         "reason": "client.c:2: use of undeclared identifier sqlite3_open16"
       },
       "sqlite3_open_v2": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_open_v2"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_os_end": {
         "status": "fail",
@@ -637,8 +637,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_prepare16_v3"
       },
       "sqlite3_prepare_v2": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_prepare_v2"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_prepare_v3": {
         "status": "fail",
@@ -693,8 +693,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_release_memory"
       },
       "sqlite3_reset": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_reset"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_reset_auto_extension": {
         "status": "fail",
@@ -825,8 +825,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_shutdown"
       },
       "sqlite3_sleep": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_sleep"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_snapshot_cmp": {
         "status": "fail",
@@ -877,8 +877,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_status64"
       },
       "sqlite3_step": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_step"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_stmt_busy": {
         "status": "fail",
@@ -913,48 +913,48 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_stmt_status"
       },
       "sqlite3_str_append": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_str_append"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_str_appendall": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_str_appendall"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_str_appendchar": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_str_appendchar"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_str_appendf": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_str_appendf"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_str_errcode": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_str_errcode"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_str_finish": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_str_finish"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_str_length": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_str_length"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_str_new": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_str_new"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_str_reset": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_str_reset"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_str_value": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_str_value"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_str_vappendf": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_str_vappendf"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_strglob": {
         "status": "pass",

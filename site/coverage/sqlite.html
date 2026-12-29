@@ -163,14 +163,14 @@
           <div>
             <h1>SQLite</h1>
             <p>
-              <strong>307 / 332 passed</strong> · Linux ZX adapter and SQL ·
-              2026-12-29T11:26:45Z
+              <strong>308 / 333 passed</strong> · Linux ZX adapter and SQL ·
+              2026-12-29T11:49:56Z
             </p>
             <p>
-              Each row measures a Ziran database method, a SQL statement or expression,
-              a named function, a pragma or a selected virtual table. Overloads share a
-              row. An unavailable optional extension can fail a query. Results apply to
-              this Linux build.
+              Each row measures a Ziran database method, the C statement provider, a SQL
+              statement or expression, a named function, a pragma or a selected virtual
+              table. Overloads share a row. An unavailable optional extension can fail a
+              query. Results apply to this Linux build.
             </p>
             <nav class="report-links">
               <a href="/coverage?category=Databases">Databases</a>
@@ -186,7 +186,7 @@
             aria-labelledby="sqlite-diagram-title"
           >
             <title id="sqlite-diagram-title">
-              SQLite · 307 passed, 25 failing, 0 untested
+              SQLite · 308 passed, 25 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -194,7 +194,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="255.64237 276.46015"
+              stroke-dasharray="255.70489 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -202,8 +202,8 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="20.81778 276.46015"
-              stroke-dashoffset="-255.64237"
+              stroke-dasharray="20.75527 276.46015"
+              stroke-dashoffset="-255.70489"
               transform="rotate(-90 60 60)"
             />
             <text class="ring-value" x="60" y="58" text-anchor="middle">92.5%</text>
@@ -227,6 +227,17 @@
                   <a
                     href="/coverage/sqlite?state=pass&amp;category=Aggregate+functions#sqlite-features"
                     >8</a
+                  >
+                </td>
+                <td data-label="Failing">0</td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">C statement provider</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite?state=pass&amp;category=C+statement+provider#sqlite-features"
+                    >1</a
                   >
                 </td>
                 <td data-label="Failing">0</td>
@@ -393,7 +404,7 @@
           </table>
         </div>
         <details id="sqlite-features" class="feature-explorer" data-suite="sqlite">
-          <summary>Explore all 332 SQLite entries</summary>
+          <summary>Explore all 333 SQLite entries</summary>
           <div class="toolbar">
             <label
               >Find a feature<input
@@ -405,6 +416,7 @@
               >Category<select id="sqlite-category">
                 <option value="all">All categories</option>
                 <option>Aggregate functions</option>
+                <option>C statement provider</option>
                 <option>Clauses</option>
                 <option>Core functions</option>
                 <option>Date and time</option>
@@ -430,7 +442,7 @@
             <label
               >Case coverage<select id="sqlite-depth">
                 <option value="all">All cases</option>
-                <option value="single">With one registered case (332)</option>
+                <option value="single">With one registered case (333)</option>
               </select></label
             >
             <label
@@ -479,23 +491,26 @@ python3 -B scripts/site_databases.py</code></pre>
           "reference": "SQLite 3.50.4",
           "url": "https://sqlite.org/releaselog/3_50_4.html",
           "scope": "Linux ZX native adapter • public callables, SQL statements and clauses, functions by name and family, pragmas and virtual tables",
-          "utc": "2026-12-29T11:26:45Z",
+          "utc": "2026-12-29T11:49:56Z",
           "inputs": {
-            "tests/coverage/databases/sqlite/probe.c": "23159c4731f68d38fe5d28c10d33454c2c29315a80f8333ebdaff020298a5ea6",
+            "tests/coverage/databases/sqlite/probe.c": "28cc51ac41e039de1b788e324c70381b0d1b410472bde55fed8bff64303d4033",
             "tests/coverage/databases/sqlite/extension.c": "daddd7c11945d619295886d70088a214f804849f6412ddb59dee871875191172",
-            "tests/coverage/databases/sqlite/run.py": "4a7fb05d2d6f65d44d7a0800329e4a77d7e1e0b1a87e984b2ccd58b824d2690f",
+            "tests/coverage/databases/sqlite/run.py": "26d32bb4b13415d90672d2a74dfe865d92d4b78dc21e1ee9b10b159e077b2742",
             "tests/coverage/databases/sqlite/cases.txt": "7a9db24b0603381b21949ddc23836e9b424c621569256236e05cb5a1c6ffbef9",
             "modules/sqlite/sqlite.ts": "e1f5ad34e4f8008d6ca8ee2b44c7d2f7eb4a49c54a3e1eb9148aae37825d9708",
-            "modules/sqlite/database.c": "2331cdd22c600f79c9ad6f0d3df02b0c02ad916db8eb93c6d5d37222757bb0f8",
+            "modules/sqlite/database.c": "52d0a996b7e9d7daeadb61a53e25c6d2fb77ba5d494cfd4f5df68feec4329cd0",
             "modules/sqlite/database.h": "89b8fd2efea66595cfb6ce923408661cad51bc2d97afa7beeb54950f9bce4766",
             "modules/sqlite/file.c": "fc76184705724996d6fecc55a073e4d68de96d9917ccfdb0f5feaa63d187a3b2",
             "modules/sqlite/posix.c": "15e73f905461148bbbde6d6cf8076e53c74ee708ec455df97741ada52d05378e",
             "modules/sqlite/native.json": "e03054b212f48742c36fd550032b63febf29b616ba740610bc0e6b874e071894",
+            "modules/sqlite/statement_ops.h": "eb51acf2972b5a1364b022222855a60108cd6bb5b401a5624d5d26e72860f5a5",
+            "modules/sqlite/statement_provider.h": "6d89993cd20db5c76502463b77de7dd03ad4e13a2c145a371481bdb48897296d",
             "src/zx/context.c": "5942d45a8adb5470845d0cabc38f35b4bae46c1507a7a446c956f51a20b7ecff",
             "src/zx/runtime.h": "c70df563469823f53401135b6a09c4cc51fa79ed44dd3e4badc0e091511cc543"
           },
           "categories": [
             "Aggregate functions",
+            "C statement provider",
             "Clauses",
             "Core functions",
             "Date and time",
@@ -510,11 +525,11 @@ python3 -B scripts/site_databases.py</code></pre>
             "Ziran API"
           ],
           "summary": {
-            "features": 332
+            "features": 333
           },
           "shards": {
-            "features": ["/assets/coverage/sqlite/features-0.json?v=95ae5e0151f3aa82"],
-            "results": ["/assets/coverage/sqlite/results-0.json?v=9d005ebd5880bd4e"]
+            "features": ["/assets/coverage/sqlite/features-0.json?v=9912aca94f6ef652"],
+            "results": ["/assets/coverage/sqlite/results-0.json?v=2ef98ac2229e13ac"]
           }
         },
         "groups": {}

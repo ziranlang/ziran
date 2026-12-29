@@ -56,7 +56,7 @@ def refresh(site, catalog):
         raise ValueError('Database inventory mismatch')
     suite = sqlite()
     site_assembly.report(site, catalog, 'sqlite', suite, 'Databases', 'SQLite', 'Linux ZX adapter and SQL', suite['url'],
-        'Each row measures a Ziran database method, a SQL statement or expression, a named function, a pragma or a selected virtual table. '
+        'Each row measures a Ziran database method, the C statement provider, a SQL statement or expression, a named function, a pragma or a selected virtual table. '
         'Overloads share a row. An unavailable optional extension can fail a query. Results apply to this Linux build.',
         'python3 tests/coverage/databases/sqlite/run.py\npython3 -B scripts/site_databases.py')
     for key, (title, release, path, digest) in inventory.SOURCES.items():

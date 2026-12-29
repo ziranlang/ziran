@@ -72,9 +72,13 @@ def api():
                   run='Bind an update and verify two changes and their sum',
                   exec='Create and populate a table in one call, then count rows')
     adapter = (MODULE / 'database.c').read_text()
-    assert set(exports) == set(re.findall(r'zx_register_native\(r, "sqlite\.(\w+)"', adapter))
+    assert set(exports) | {'statement'} == set(re.findall(r'zx_register_native\(r, "sqlite\.(\w+)"', adapter))
     assert set(methods) == set(re.findall(r'bind\(r, methods, "(\w+)"', adapter))
     assert set(checks) <= set(exports + methods)
+    feature('C statement provider', 'sqlite.statement',
+            'https://git.waozi.xyz/ziran/sqlite/src/branch/master/statement_provider.h',
+            ('', 'Open memory database, prepare SELECT ?1 * 2, bind 21.25, read 42.5, finalize and close', '', ''),
+            'statement')
     for name in exports + methods:
         label = ('Database.' if name in methods else '') + name + '()'
         feature('Ziran API', label, 'https://git.waozi.xyz/ziran/sqlite/src/branch/master/sqlite.ts',
@@ -135,6 +139,7 @@ if __name__ == '__main__':
         inventory()
     paths = [HERE / name for name in ('probe.c', 'extension.c', 'run.py', 'cases.txt')]
     paths += [MODULE / name for name in ('sqlite.ts', 'database.c', 'database.h', 'file.c', 'posix.c', 'native.json')]
+    paths += [MODULE / name for name in ('statement_ops.h', 'statement_provider.h')]
     paths += [ROOT / 'src/zx/context.c', ROOT / 'src/zx/runtime.h']
     report = dict(title='SQLite', reference='SQLite ' + VERSION,
                   url=BASE + 'releaselog/3_50_4.html',

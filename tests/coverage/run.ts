@@ -30,6 +30,7 @@ import { python } from "./python/run.ts";
 import { runPyLibSuite } from "./pylibs/run.ts";
 import { java } from "./java/run.ts";
 import { kotlin } from "./kotlin/run.ts";
+import { pascalscript } from "./pascalscript/run.ts";
 import { c } from "./c/run.ts";
 import { direct2d } from "./direct2d/run.ts";
 import { raylib } from "./raylib/run.ts";
@@ -159,6 +160,7 @@ const suiteNames = [
   "c",
   "java",
   "kotlin",
+  "pascalscript",
   "python",
   "love",
   "libgdx",
@@ -192,6 +194,7 @@ for (let i = 0; i < args.length; i++) {
   } else if (
     args[i] === "--inventory-only" &&
     (formatSuites.includes(selected) ||
+      selected === "pascalscript" ||
       selected === "formats" ||
       selected === "documents")
   ) {
@@ -1251,6 +1254,7 @@ try {
     python: () => python(root, scratch, env, only),
     java: () => java(root, scratch, env),
     kotlin: () => kotlin(root, scratch, env),
+    pascalscript: () => pascalscript(root, scratch, env, only),
     raylib: () => raylib(root, scratch, env),
     raygui: () => raylib(root, scratch, env, "raygui"),
     direct2d: () => direct2d(root, scratch, env),

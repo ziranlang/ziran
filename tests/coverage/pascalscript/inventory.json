@@ -1,0 +1,586 @@
+{
+  "$schema": "../inventory.schema.json",
+  "suite": "pascalscript",
+  "sources": [
+    {
+      "name": "RemObjects Pascal Script TPSPasToken",
+      "version": "20c4c18f8b73f9b27cd912751ee3e01070158101",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas",
+      "sha256": "f334450e2336302d514ec78bae5498fc9a7f17c7c664d13edf81660d38a9ee92",
+      "license": "RemObjects Pascal Script, token identifiers only"
+    }
+  ],
+  "features": [
+    {
+      "id": "comment",
+      "name": "Comment",
+      "category": "Trivia",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L481"
+    },
+    {
+      "id": "whitespace",
+      "name": "WhiteSpace",
+      "category": "Trivia",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L482"
+    },
+    {
+      "id": "identifier",
+      "name": "Identifier",
+      "category": "Identifiers and literals",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L484"
+    },
+    {
+      "id": "semicolon",
+      "name": "SemiColon",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L485"
+    },
+    {
+      "id": "comma",
+      "name": "Comma",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L486"
+    },
+    {
+      "id": "period",
+      "name": "Period",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L487"
+    },
+    {
+      "id": "colon",
+      "name": "Colon",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L488"
+    },
+    {
+      "id": "openround",
+      "name": "OpenRound",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L489"
+    },
+    {
+      "id": "closeround",
+      "name": "CloseRound",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L490"
+    },
+    {
+      "id": "openblock",
+      "name": "OpenBlock",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L491"
+    },
+    {
+      "id": "closeblock",
+      "name": "CloseBlock",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L492"
+    },
+    {
+      "id": "assignment",
+      "name": "Assignment",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L493"
+    },
+    {
+      "id": "equal",
+      "name": "Equal",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L494"
+    },
+    {
+      "id": "notequal",
+      "name": "NotEqual",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L495"
+    },
+    {
+      "id": "greater",
+      "name": "Greater",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L496"
+    },
+    {
+      "id": "greaterequal",
+      "name": "GreaterEqual",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L497"
+    },
+    {
+      "id": "less",
+      "name": "Less",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L498"
+    },
+    {
+      "id": "lessequal",
+      "name": "LessEqual",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L499"
+    },
+    {
+      "id": "plus",
+      "name": "Plus",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L500"
+    },
+    {
+      "id": "minus",
+      "name": "Minus",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L501"
+    },
+    {
+      "id": "divide",
+      "name": "Divide",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L502"
+    },
+    {
+      "id": "multiply",
+      "name": "Multiply",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L503"
+    },
+    {
+      "id": "integer",
+      "name": "Integer",
+      "category": "Identifiers and literals",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L504"
+    },
+    {
+      "id": "real",
+      "name": "Real",
+      "category": "Identifiers and literals",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L505"
+    },
+    {
+      "id": "string",
+      "name": "String",
+      "category": "Identifiers and literals",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L506"
+    },
+    {
+      "id": "char",
+      "name": "Char",
+      "category": "Identifiers and literals",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L507"
+    },
+    {
+      "id": "hexint",
+      "name": "HexInt",
+      "category": "Identifiers and literals",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L508"
+    },
+    {
+      "id": "addressof",
+      "name": "AddressOf",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L509"
+    },
+    {
+      "id": "dereference",
+      "name": "Dereference",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L510"
+    },
+    {
+      "id": "twodots",
+      "name": "TwoDots",
+      "category": "Symbols",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L511"
+    },
+    {
+      "id": "and",
+      "name": "and",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L513"
+    },
+    {
+      "id": "array",
+      "name": "array",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L514"
+    },
+    {
+      "id": "begin",
+      "name": "begin",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L515"
+    },
+    {
+      "id": "case",
+      "name": "case",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L516"
+    },
+    {
+      "id": "const",
+      "name": "const",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L517"
+    },
+    {
+      "id": "div",
+      "name": "div",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L518"
+    },
+    {
+      "id": "do",
+      "name": "do",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L519"
+    },
+    {
+      "id": "downto",
+      "name": "downto",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L520"
+    },
+    {
+      "id": "else",
+      "name": "else",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L521"
+    },
+    {
+      "id": "end",
+      "name": "end",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L522"
+    },
+    {
+      "id": "for",
+      "name": "for",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L523"
+    },
+    {
+      "id": "function",
+      "name": "function",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L524"
+    },
+    {
+      "id": "if",
+      "name": "if",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L525"
+    },
+    {
+      "id": "in",
+      "name": "in",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L526"
+    },
+    {
+      "id": "mod",
+      "name": "mod",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L527"
+    },
+    {
+      "id": "not",
+      "name": "not",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L528"
+    },
+    {
+      "id": "of",
+      "name": "of",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L529"
+    },
+    {
+      "id": "or",
+      "name": "or",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L530"
+    },
+    {
+      "id": "procedure",
+      "name": "procedure",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L531"
+    },
+    {
+      "id": "program",
+      "name": "program",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L532"
+    },
+    {
+      "id": "repeat",
+      "name": "repeat",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L533"
+    },
+    {
+      "id": "record",
+      "name": "record",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L534"
+    },
+    {
+      "id": "set",
+      "name": "set",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L535"
+    },
+    {
+      "id": "shl",
+      "name": "shl",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L536"
+    },
+    {
+      "id": "shr",
+      "name": "shr",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L537"
+    },
+    {
+      "id": "then",
+      "name": "then",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L538"
+    },
+    {
+      "id": "to",
+      "name": "to",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L539"
+    },
+    {
+      "id": "type",
+      "name": "type",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L540"
+    },
+    {
+      "id": "until",
+      "name": "until",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L541"
+    },
+    {
+      "id": "uses",
+      "name": "uses",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L542"
+    },
+    {
+      "id": "var",
+      "name": "var",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L543"
+    },
+    {
+      "id": "while",
+      "name": "while",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L544"
+    },
+    {
+      "id": "with",
+      "name": "with",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L545"
+    },
+    {
+      "id": "xor",
+      "name": "xor",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L546"
+    },
+    {
+      "id": "exit",
+      "name": "exit",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L547"
+    },
+    {
+      "id": "class",
+      "name": "class",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L548"
+    },
+    {
+      "id": "constructor",
+      "name": "constructor",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L549"
+    },
+    {
+      "id": "destructor",
+      "name": "destructor",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L550"
+    },
+    {
+      "id": "inherited",
+      "name": "inherited",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L551"
+    },
+    {
+      "id": "private",
+      "name": "private",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L552"
+    },
+    {
+      "id": "public",
+      "name": "public",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L553"
+    },
+    {
+      "id": "published",
+      "name": "published",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L554"
+    },
+    {
+      "id": "protected",
+      "name": "protected",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L555"
+    },
+    {
+      "id": "property",
+      "name": "property",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L556"
+    },
+    {
+      "id": "virtual",
+      "name": "virtual",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L557"
+    },
+    {
+      "id": "override",
+      "name": "override",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L558"
+    },
+    {
+      "id": "as",
+      "name": "As",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L560"
+    },
+    {
+      "id": "is",
+      "name": "Is",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L561"
+    },
+    {
+      "id": "unit",
+      "name": "Unit",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L562"
+    },
+    {
+      "id": "try",
+      "name": "Try",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L563"
+    },
+    {
+      "id": "except",
+      "name": "Except",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L564"
+    },
+    {
+      "id": "finally",
+      "name": "Finally",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L565"
+    },
+    {
+      "id": "external",
+      "name": "External",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L566"
+    },
+    {
+      "id": "forward",
+      "name": "Forward",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L567"
+    },
+    {
+      "id": "export",
+      "name": "Export",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L568"
+    },
+    {
+      "id": "label",
+      "name": "Label",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L569"
+    },
+    {
+      "id": "goto",
+      "name": "Goto",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L570"
+    },
+    {
+      "id": "chr",
+      "name": "Chr",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L571"
+    },
+    {
+      "id": "ord",
+      "name": "Ord",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L572"
+    },
+    {
+      "id": "interface",
+      "name": "Interface",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L573"
+    },
+    {
+      "id": "implementation",
+      "name": "Implementation",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L574"
+    },
+    {
+      "id": "initialization",
+      "name": "initialization",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L575"
+    },
+    {
+      "id": "finalization",
+      "name": "finalization",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L576"
+    },
+    {
+      "id": "out",
+      "name": "out",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L577"
+    },
+    {
+      "id": "nil",
+      "name": "nil",
+      "category": "Keywords",
+      "url": "https://github.com/remobjects/pascalscript/blob/20c4c18f8b73f9b27cd912751ee3e01070158101/Source/uPSUtils.pas#L578"
+    }
+  ],
+  "excluded": []
+}

@@ -8,42 +8,44 @@ const here = import.meta.dirname;
 const android = path.dirname(here);
 const root = path.resolve(android, "../../..");
 const [suite, output] = process.argv.slice(2);
-if (
-  ![
-    "framework",
-    "camera",
-    "versions",
-    "text_utils",
-    "framework_dispatch",
-    "dispatch",
-    "boot_dispatch",
-    "xml_dispatch",
-    "libcore",
-    "libraries",
-    "utilities",
-    "streams",
-    "archives",
-    "data",
-    "arithmetic",
-    "boxed",
-    "heap_buffers",
-    "blocks",
-    "exceptions",
-    "collections",
-    "types",
-    "fields"
-  ].includes(suite) ||
-  !output
-) {
+const textCallers: Record<string, string> = {
+  text_utils: "TextOperations",
+  text_classification: "TextClassification"
+};
+const suites = [
+  "framework",
+  "camera",
+  "versions",
+  ...Object.keys(textCallers),
+  "framework_dispatch",
+  "dispatch",
+  "boot_dispatch",
+  "xml_dispatch",
+  "libcore",
+  "libraries",
+  "utilities",
+  "streams",
+  "archives",
+  "data",
+  "arithmetic",
+  "boxed",
+  "heap_buffers",
+  "blocks",
+  "exceptions",
+  "collections",
+  "types",
+  "fields"
+];
+if (!suites.includes(suite) || !output) {
   throw Error(
-    "Usage: node tests/coverage/android/aosp/measure.ts framework|camera|versions|text_utils|framework_dispatch|dispatch|boot_dispatch|xml_dispatch|libcore|libraries|utilities|streams|archives|data|arithmetic|boxed|heap_buffers|blocks|exceptions|collections|types|fields FILE"
+    `Usage: node tests/coverage/android/aosp/measure.ts ${suites.join("|")} FILE`
   );
 }
 const relocated = ["arithmetic", "boxed", "heap_buffers"].includes(suite);
 const sdkDispatch = suite === "dispatch";
 const jarClasspath = suite === "camera" || suite === "framework_dispatch";
-const textUtils = suite === "text_utils";
-const sourceClasses = jarClasspath || suite === "versions" || textUtils;
+const textCaller = textCallers[suite];
+const sourceClasses = jarClasspath || suite === "versions" || !!textCaller;
 const profile =
   suite !== "framework" && !sdkDispatch ? "android-37.0-source" : "android-37.0";
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), "android-reference-"));
@@ -76,15 +78,14 @@ try {
     blocks: "blocks.py",
     camera: "camera_keys.py",
     versions: "versions.py",
-    text_utils: "text_utils.py",
     framework_dispatch: "framework_dispatch.py",
     dispatch: "../callbacks/dispatch_reference.py",
     boot_dispatch: "boot_dispatch.py",
     xml_dispatch: "xml_dispatch.py",
     framework: "reference.py"
   };
-  const libcore = !Object.hasOwn(builders, suite);
-  const builder = libcore ? "libcore.py" : builders[suite];
+  const builder = textCaller ? "text_utils.py" : (builders[suite] ?? "libcore.py");
+  const libcore = builder === "libcore.py";
   const inputs = [
     "aosp/measure.ts",
     "aosp/reference.py",
@@ -122,8 +123,8 @@ try {
   if (suite === "types") {
     inputs.push("java-types/java_types.py", "java-types/bootstrap.py");
   }
-  if (textUtils) {
-    inputs.push("aosp/TextOperations.java");
+  if (textCaller) {
+    inputs.push(`aosp/${textCaller}.java`);
   }
   if (!patched) {
     inputs.push("PackedColor.java", "ViewSizing.java", "BleConfiguration.java");
@@ -178,7 +179,7 @@ try {
         path.join(here, builder),
         ...(sdkDispatch ? ["--prepare"] : []),
         directory,
-        ...(libcore ? [suite] : [])
+        ...(libcore || textCaller ? [suite] : [])
       ],
       suite === "data"
         ? JSON.stringify([
@@ -267,7 +268,7 @@ try {
   console.log("Build inputs verified. Linking frozen batches.");
   const batches = Object.entries(probes).map(([name, probe]) => {
     const source = path.join(
-      textUtils ? here : patched ? directory : android,
+      textCaller ? here : patched ? directory : android,
       `${name}.java`
     );
     const image = path.join(directory, `${name}.zx`);
@@ -295,7 +296,7 @@ try {
           ...referenceArgs(name),
           "-cp",
           classpath,
-          ...(textUtils ? ["android.text.RunText"] : []),
+          ...(suite === "text_utils" ? ["android.text.RunText"] : []),
           name
         ];
     const targets = Object.entries({
@@ -318,7 +319,7 @@ try {
           const lines = actual.split("\n");
           const line = probe.output.split("\n").findIndex((s, i) => lines[i] !== s);
           throw Error(
-            `${name} ${backend} differs at line ${line + 1} ${patched && !textUtils ? probe.ids[line] : ""}`
+            `${name} ${backend} differs at line ${line + 1} ${patched && !textCaller ? probe.ids[line] : ""}`
           );
         }
         if (round) {

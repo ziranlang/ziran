@@ -276,6 +276,7 @@ CAPTURES = {
     'framework': 'Colors, view sizes and Bluetooth values', 'libcore': 'Java core libraries',
     'heap_buffers': 'Heap buffers and byte order',
     'libraries': 'SQL, JavaBeans and XML', 'streams': 'Streams',
+    'text_classification': 'TextUtils graphic characters, digits and capitalization',
     'text_utils': 'TextUtils search, copying, joining and splitting',
     'types': 'Bootstrap types', 'utilities': 'Java utilities', 'versions': 'ICU version values',
     'xml_dispatch': 'Abstract XML calls',

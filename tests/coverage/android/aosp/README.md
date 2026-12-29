@@ -95,6 +95,7 @@ node tests/coverage/android/aosp/measure.ts dispatch tests/benchmarks/coverage/a
 node tests/coverage/android/aosp/measure.ts boot_dispatch tests/benchmarks/coverage/android-aosp-boot_dispatch.json
 node tests/coverage/android/aosp/measure.ts xml_dispatch tests/benchmarks/coverage/android-aosp-xml_dispatch.json
 node tests/coverage/android/aosp/measure.ts framework_dispatch tests/benchmarks/coverage/android-aosp-framework_dispatch.json
+node tests/coverage/android/aosp/measure.ts text_classification tests/benchmarks/coverage/android-aosp-text_classification.json
 node tests/coverage/android/aosp/measure.ts text_utils tests/benchmarks/coverage/android-aosp-text_utils.json
 node tests/coverage/android/aosp/measure.ts versions tests/benchmarks/coverage/android-aosp-versions.json
 node tests/coverage/android/aosp/measure.ts camera tests/benchmarks/coverage/android-aosp-camera.json
@@ -226,14 +227,15 @@ check compares both accessors and the nested message on each runtime. The separa
 `android-37.0` profile continues to model the SDK jar's field order.
 
 `python3 -B -m unittest discover -s tests/coverage/android/aosp -p test_text_utils.py`
-compares 20 `TextUtils` methods under both Android profiles with API 37 source
-on the host JVM. The main fixture has 46 observations. These include array and
+compares 24 `TextUtils` methods under both Android profiles with API 37 source
+on the host JVM. `TextOperations.java` has 46 observations. These include array and
 iterable joins, null elements and delimiters, regex strings and compiled
 patterns, empty input, non-ASCII fields and trailing delimiters. Regex matching
 uses the host JDK for the reference. This check covers the selected patterns
 and current zero-width behavior. It does not cover older Android targets or
 all ICU extensions. Separate cases exercise imports, UTF-16 offsets, invalid
-ranges and Android's 500-character search blocks. Each JVM primes the platform buffer through `TextUtils.recycle`.
+ranges and Android's 500-character search blocks. This fixture primes the JVM buffer
+through `TextUtils.recycle`.
 A native allocation or unexpected class origin fails the reference check.
 The timed suite accepts only direct calls in a straight-line `main` with a
 matching observation count. The validator binds the caller, descriptors and
@@ -257,3 +259,30 @@ used `4ff35d6`. Compare `median_ns.sdk` across files for the change to
 `TextUtils.indexOf`. Within each file `scalar_over_sdk` compares an explicit
 Java loop against the SDK call. Each launch must match the pinned Android
 result. The timings include ZX process startup and exclude compilation.
+
+`TextClassification.java` exercises both `isGraphic` overloads, `isDigitsOnly`
+and `getCapsMode` in 30 calls. It checks mixed-script decimal digits, a
+supplementary digit, graphic and invisible characters, quotes, paragraph
+boundaries and dotted abbreviations. The reference compiles these four methods
+and the capital flags from the pinned API 37 sources. Character categories
+come from the host JDK 21. This comparison cannot establish parity with
+other Unicode versions or device ICU data. Only the four invoked methods
+receive credit. Inlined constants and the additional regression cases do not.
+
+The [classification measurement](../../../benchmarks/coverage/android-aosp-text_classification.json)
+matched all 30 outputs on every launch. Median times including startup were
+21.88 ms on the JVM, 4.07 ms on ZX, 102.44 ms on the portable runner and
+4.72 ms on native. Holding the other captures fixed, the SDK count rose from
+45,155 to 45,159 of 99,518, with 54,359 untested and zero failures. For
+`TextUtils`, 16 methods and the `CHAR_SEQUENCE_CREATOR` field remain untested.
+
+Run `python3 -B tests/benchmarks/coverage/android_text_digits.py` with an optional
+new result path to time 16 scans of 512 ASCII characters, alternating valid
+strings with a non-digit at the final position. Each ZX launch must produce
+the checksum from the Android source implementation. The measurements include
+startup, exclude compilation and use nine timed launches after one warmup.
+[Before](../../../benchmarks/coverage/android-text-digits-before.json) compiler
+`5e962b3` looked up every character in the Unicode table. [After](../../../benchmarks/coverage/android-text-digits.json)
+compiler `f11acdb` checks ASCII directly. The caller and runner hashes match.
+Medians were 59.74 ms and 6.82 ms (8.75×). Shared host load varied across
+runs. The ratio applies only to this ASCII workload.

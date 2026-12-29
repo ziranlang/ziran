@@ -63,12 +63,17 @@ def check_dispatch(report, suite, required):
 # Ordered caller IDs, source hash and expected output extracted from the pinned
 # SDK and source archive. The site builder has neither archive installed.
 SOURCE_FIXTURES = {
+    'text_classification': 'ed32095be82125efea7b864a9e3dec0dd5fab74af357416c210140acf30968b1',
     'text_utils': '15f472766e5e961c91d4aed503dd8372e7299d0d3b4c220634fa1deebc23f46d',
     'camera': 'cd6e8d45fe3bd60f669da99d6c8b663bb0417e210bdcb2325af4ce6ee2d96e00',
     'versions': '926b2fd3db8d32d2b75e2e585145140f312f549ff48bbbad39d340e359d77ac4',
 }
 RELOCATED = {'boxed': boxed, 'heap_buffers': heap_buffers, 'arithmetic': arithmetic}
-ANDROID_CLASSES = ('framework', 'camera', 'versions', 'text_utils', 'framework_dispatch')
+TEXT_FIXTURES = {
+    'text_utils': ('TextOperations', 20, 46, ('GetChars', 'RunText', 'TextUtils')),
+    'text_classification': ('TextClassification', 4, 30, ('InputType', 'TextUtils')),
+}
+ANDROID_CLASSES = ('framework', 'camera', 'versions', *TEXT_FIXTURES, 'framework_dispatch')
 
 
 def check_source_fixtures(suite, probes, artifacts):
@@ -77,9 +82,10 @@ def check_source_fixtures(suite, probes, artifacts):
     if sha256(encode(rows)).hexdigest() != SOURCE_FIXTURES[suite]:
         raise ValueError('Unexpected Android source fixture for ' + suite)
     classes = {key for key in artifacts if key.startswith(('classes/android/', 'patch/'))}
-    if suite == 'text_utils':
-        expected = {'classes/android/text/' + name + '.class' for name in ('GetChars', 'RunText', 'TextUtils')}
-        if classes != expected or artifacts.get('aosp/TextOperations.java') != artifacts['TextOperations.java']:
+    if suite in TEXT_FIXTURES:
+        caller, _, _, dependencies = TEXT_FIXTURES[suite]
+        expected = {'classes/android/text/' + name + '.class' for name in dependencies}
+        if classes != expected or artifacts.get(f'aosp/{caller}.java') != artifacts[caller + '.java']:
             raise ValueError('Unexpected Android TextUtils dependencies or caller')
     if suite == 'versions' and classes != {'classes/' + versions.OWNER + '.class'}:
         raise ValueError('Unexpected Android ICU version dependencies')
@@ -94,8 +100,8 @@ def check(report, inventory, suite):
                 'data': 'android-37.0-source', 'archives': 'android-37.0-source', 'fields': 'android-37.0-source',
                 'arithmetic': 'android-37.0-source', 'streams': 'android-37.0-source', 'blocks': 'android-37.0-source'}
     profiles.update(dispatch='android-37.0', boot_dispatch='android-37.0-source', xml_dispatch='android-37.0-source')
-    profiles.update(framework_dispatch='android-37.0-source', versions='android-37.0-source',
-                    text_utils='android-37.0-source')
+    profiles.update(framework_dispatch='android-37.0-source', versions='android-37.0-source')
+    profiles.update(dict.fromkeys(TEXT_FIXTURES, 'android-37.0-source'))
     profiles.update({key: 'android-37.0-source' for key in RELOCATED})
     source = None if suite == 'dispatch' else reference.SHA256
     if (report['suite'] != suite or report['profile'] != profiles[suite] or
@@ -170,12 +176,16 @@ def check(report, inventory, suite):
         if artifacts.get('android.jar') != report['sdk_sha256']:
             raise ValueError('Camera SDK pin mismatch')
         check_source_fixtures(suite, probes, artifacts)
-    elif suite in ('versions', 'text_utils'):
-        required.add(f'aosp/{suite}.py')
+    elif suite in TEXT_FIXTURES:
+        caller, _, _, dependencies = TEXT_FIXTURES[suite]
+        required.update(('aosp/text_utils.py', f'aosp/{caller}.java'))
+        required.update(f'classes/android/text/{name}.class' for name in dependencies)
         if suite == 'text_utils':
-            required.update(('aosp/TextOperations.java', 'classes/android/text/GetChars.class',
-                             'classes/android/text/RunText.class', 'classes/libcore/util/EmptyArray.class',
-                             'classes/com/android/internal/util/ArrayUtils.class', 'classes/dalvik/system/VMRuntime.class'))
+            required.update(('classes/libcore/util/EmptyArray.class', 'classes/com/android/internal/util/ArrayUtils.class',
+                             'classes/dalvik/system/VMRuntime.class'))
+        check_source_fixtures(suite, probes, artifacts)
+    elif suite == 'versions':
+        required.add('aosp/versions.py')
         check_source_fixtures(suite, probes, artifacts)
     elif suite == 'blocks':
         required.update(('aosp/blocks.py', 'patch/' + blocks.SUBSET + '.class',
@@ -215,8 +225,8 @@ def check(report, inventory, suite):
     for name, probe in probes.items():
         keys = probe['ids']
         count, lines = reference.PROBES[name] if suite == 'framework' else (len(keys), len(keys))
-        if suite == 'text_utils':
-            count, lines = 20, 46
+        if suite in TEXT_FIXTURES:
+            _, count, lines, _ = TEXT_FIXTURES[suite]
         if not keys or len(keys) != count or len(probe['output'].splitlines()) != lines:
             raise ValueError(f'Invalid output count for {name}')
         required.update((name + '.java', name + '.zx', name + '.native', 'classes/' + name + '.class'))

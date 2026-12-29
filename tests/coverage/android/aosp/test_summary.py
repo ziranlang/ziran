@@ -63,6 +63,25 @@ class TimingEvidence(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'timing samples'):
             summary.check(saved, keys, 'text_utils')
 
+    def test_text_classification_evidence(self):
+        file = summary.site_android.BENCHMARK.with_name('android-aosp-text_classification.json')
+        saved = json.loads(file.read_text())
+        name = 'TextClassification'
+        keys = set(saved['probes'][name]['ids'])
+        self.assertEqual(len(keys), 4)
+        self.assertEqual(summary.check(saved, keys, 'text_classification'), keys)
+        caller = Path(__file__).with_name(name + '.java')
+        self.assertEqual(saved['artifacts'][caller.name], sha256(caller.read_bytes()).hexdigest())
+        for remove in ('classes/android/text/InputType.class', 'aosp/text_utils.py',
+                       'aosp/TextClassification.java', 'TextClassification.zx'):
+            changed = json.loads(file.read_text())
+            del changed['artifacts'][remove]
+            with self.assertRaises(ValueError):
+                summary.check(changed, keys, 'text_classification')
+        saved['probes'][name]['output'] = saved['probes'][name]['output'].replace('false', 'true', 1)
+        with self.assertRaisesRegex(ValueError, 'source fixture'):
+            summary.check(saved, keys, 'text_classification')
+
     def test_framework(self):
         self.assertEqual(len(self.check_report()), 18)
 

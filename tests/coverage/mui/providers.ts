@@ -39,3 +39,24 @@ export const providers: Probe[] = [
     }
   )
 ];
+providers.push({
+  feature: "getInitColorSchemeScript",
+  id: "mui-init-script-storage",
+  source: `function App(){const script=getInitColorSchemeScript({attribute:".app-%s",defaultMode:"dark",defaultDarkColorScheme:"night",modeStorageKey:"probe-mode",colorSchemeStorageKey:"probe-theme"});return <span id="probe">{script.props.dangerouslySetInnerHTML.__html}</span>}`,
+  read: (node) => {
+    const doc = document.implementation.createHTMLDocument();
+    const apply = new Function("document", node.textContent!);
+    try {
+      apply(doc);
+      const dark = doc.documentElement.className;
+      localStorage.setItem("probe-mode", "light");
+      localStorage.setItem("probe-theme-light", "day");
+      apply(doc);
+      return [dark, doc.documentElement.className].join("/");
+    } finally {
+      localStorage.removeItem("probe-mode");
+      localStorage.removeItem("probe-theme-light");
+    }
+  },
+  expected: ["app-night/app-day"]
+});

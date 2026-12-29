@@ -1,0 +1,107 @@
+{
+  "runtime": "2706e5d552426910257e69fd36d32158dd0b6c2a",
+  "baseline": "35e19362f2a5af619ac9cefdcb372a743573ef8c",
+  "method": "Linux x86-64 CPU 20, ZIRAN_HOT_CODE=0. Both portable compiler manifests differed only in src/zx/read01.h. Timings are [elapsed_ms, cpu_ms] under heavy load.",
+  "compiler_images": {
+    "old": "193064f83bebc998b63104d350cc365df7f7bb4a7576c5ce363bc40a529ad1eb",
+    "new": "118f7d3368e56eef61b585482f202f8345b259a775e8aa096359fe0bde32e818"
+  },
+  "inputs": {
+    "old": "4905a99552b3cb615d86f8ed0de86bf0ecf95cdf0c90af29c1198986f1c49729",
+    "new": "25016925c0a2e91e6688e3bf2dc710a32a805868447fd007260abbe0d8c184b4"
+  },
+  "focused_method": "Both compilers produced byte-identical images matching native Ziran. All passed the independent reader and matched Clang -std=c99 -O2 stdout. Generate branches.c using cleanup_branches.py. Four alternating pairs, then a separate instrumented run counting threaded dispatches by function. Decode includes instruction01, decode_op01, zx01_operands and zx01_decode_instruction.",
+  "cases": {
+    "index-bounds": {
+      "source": "9a3169684a01d694d078f60081d6de44b20d102549b215426b725ecc6ca4f55b",
+      "image": "01eb5006af563d0021d886f3c30f6fe062ee4c5314eeb74586f150ed2d08b22f",
+      "output": "2538058629\n"
+    },
+    "grouped-switch": {
+      "source": "85d86f1bb0552db41b5b6cd29d216ee55f9aa012aebb918410114b6657b10439",
+      "image": "aed0cbbf565f533e786a1f2a136649a41656542d48981ba847f00ae8d24657a4",
+      "output": ""
+    },
+    "address-load": {
+      "source": "f2a8f4dde07a5a161038da47e75d89a66aabe6d3cd5c7d1b52bd7026b2923b55",
+      "image": "e14911149d189205af835d78e118bb88c184ad37123c16c08a6cd9a8ca349884",
+      "output": "2058640932\n"
+    },
+    "wide": {
+      "source": "e855b067abb6e9a9e5e67df2ebe3c11279a7ebcb0a24264700c6edd55cbb87f1",
+      "image": "c0fd409bdebe69551a79c2030f0903f6f7e2d245a14853c78ab4958ad1dfcfdc",
+      "output": "2731309981 1109019232\n"
+    },
+    "jump-loop": {
+      "source": "1bd1a18d3bae57f1e472731196a2c0446c84c4a3cd78383b01918ceb9f10bde4",
+      "image": "41523c0b0efcf20bc06b4ec898875993ae3874a4e50cd30d5db07f3436e9915b",
+      "output": "627471616\n"
+    },
+    "entry-constants": {
+      "source": "561add2c3e069a0bae35f90c61ad8beeeaa5299301cc234c90b7079d2ed957b7",
+      "image": "164249f236a4814ea3a63bc9ef57735d957ddbf57d902ff8930178a613e9c0fd",
+      "output": "2531519158\n"
+    },
+    "branches": {
+      "source": "824828ee06db6b5e3aa7f6e121c2b6aa89180cd66a5a8c74f22aab8a60ad5928",
+      "image": "f90f1204833ec720770f966dbbc74a8208f49d6a869b41ee161964ac246c9b2f",
+      "output": "734320795\n",
+      "rows": [
+        {
+          "old": [
+            820.491,
+            736.828
+          ],
+          "new": [
+            2335.48,
+            619.374
+          ]
+        },
+        {
+          "new": [
+            650.855,
+            579.734
+          ],
+          "old": [
+            645.942,
+            625.166
+          ]
+        },
+        {
+          "old": [
+            1295.528,
+            637.536
+          ],
+          "new": [
+            617.723,
+            612.445
+          ]
+        },
+        {
+          "new": [
+            906.997,
+            654.544
+          ],
+          "old": [
+            870.246,
+            639.367
+          ]
+        }
+      ],
+      "profiles": {
+        "old": {
+          "total": 109918027,
+          "decode": 9127554
+        },
+        "new": {
+          "total": 107953489,
+          "decode": 7163016
+        }
+      },
+      "median_cpu_ms": {
+        "old": 638.451,
+        "new": 615.909
+      }
+    }
+  }
+}

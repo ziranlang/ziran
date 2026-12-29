@@ -1,3 +1,4 @@
+import { helpers } from "./helpers.ts";
 import { classes } from "./classes.ts";
 import { variants } from "./variants.ts";
 import { formStates } from "./form-states.ts";
@@ -12,6 +13,7 @@ import type { Probe } from "../components/run.ts";
 
 export const cases: Probe[] = [
   ...classes,
+  ...helpers,
   ...surfaces,
   ...forms,
   ...navigation,

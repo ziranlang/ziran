@@ -22,6 +22,18 @@ export function liveInput(file: string, frozenInput?: (file: string) => boolean)
   );
 }
 
+// Every worker has loaded its modules once it returns a result. From then on
+// the run opens only frozen copies, the installed reference packages, system
+// headers and the collector that some cases import by path. Other checkout
+// files can change without affecting it. Their measured bytes are in the capture.
+export function lateInput(file: string) {
+  return (
+    path.isAbsolute(file) ||
+    file.startsWith("node_modules/") ||
+    file === "tests/coverage/conformance/collector.c"
+  );
+}
+
 // Check known paths at progress boundaries without running the preprocessor
 // alongside timed cases. The final capture also detects newly added inputs.
 export function checkTest262Inputs(

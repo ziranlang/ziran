@@ -6,7 +6,8 @@ import { Worker } from "node:worker_threads";
 import { availableParallelism } from "node:os";
 import { consoleCases } from "../console.ts";
 import { libraryProbes, prepareLibrary, runLibrary } from "./library.ts";
-import { checkTest262Inputs, liveInput, test262Log } from "./progress.ts";
+import { freezeApiWorker } from "./api-worker.ts";
+import { checkTest262Inputs, lateInput, liveInput, test262Log } from "./progress.ts";
 import { timeProvider, zoneFingerprint } from "./time-provider.ts";
 import { commands } from "./commands.ts";
 import {
@@ -232,6 +233,7 @@ export async function javascript(
     libraryWorker,
     true
   );
+  const apiWorker = freezeApiWorker(root, scratch);
   const time = timeProvider(root, requireCommand);
   const zones = zoneFingerprint();
   if (env.TZDIR && zoneFingerprint(env.TZDIR) !== zones) {
@@ -298,6 +300,7 @@ export async function javascript(
     "zx-modules.so": modules,
     worker,
     library_worker: libraryWorker,
+    api_worker: apiWorker,
     reference: builtins,
     engine262,
     image_reader: reader,
@@ -351,6 +354,21 @@ export async function javascript(
   const count = Math.min(jobs, corpus.cases.length);
   const workers: Worker[] = [];
   const captureHash = hash(JSON.stringify(captured));
+  let loaded = false;
+  // The first result of the last worker proves that every module was loaded.
+  // Check all live inputs once more there, then only those still read later.
+  function checkInputs() {
+    checkTest262Inputs(
+      root,
+      captured.inputs,
+      (file) => (loaded && !lateInput(file)) || frozenInput(file)
+    );
+  }
+  const started = new Set<number>();
+  if (!count) {
+    checkInputs();
+    loaded = true;
+  }
   const log = test262Log(env.ZIRAN_TEST262_LOG, {
     seed,
     selected: results.length,
@@ -394,7 +412,11 @@ export async function javascript(
           try {
             log?.record(next, result);
             if (checkpoint) {
-              checkTest262Inputs(root, captured.inputs, frozenInput);
+              checkInputs();
+            }
+            if (!loaded && started.add(index).size === count) {
+              checkInputs();
+              loaded = true;
             }
           } catch (error) {
             reject(error);
@@ -435,6 +457,7 @@ export async function javascript(
         {
           root,
           directory: scratch,
+          program: apiWorker,
           compiler,
           runner,
           reader,
@@ -460,7 +483,12 @@ export async function javascript(
     throw Error("Frozen JavaScript artifacts changed during measurement");
   }
   imports.verify();
-  verifyInputs("javascript-inputs-final.json", "during measurement", true);
+  if (zoneFingerprint() !== zones) {
+    throw Error(
+      "JavaScript time zone data changed during measurement. Rerun measurement."
+    );
+  }
+  checkInputs();
   return Object.assign(results, {
     measurement: {
       frozen_imports_sha256: imports.sha256,

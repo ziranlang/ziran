@@ -2401,6 +2401,8 @@ def validated_capture(suite):
             expected_artifacts.add("zx-modules.so")
         if "modules/javascript/temporal.c" in inputs:
             expected_artifacts.add("library_worker")
+        if "tests/coverage/javascript/api-worker.ts" in inputs:
+            expected_artifacts.add("api_worker")
         if any(row["id"].startswith("api/") for row in suite["results"]):
             expected_artifacts.update({"library_worker", "library_programs"})
             required = {"tests/coverage/javascript/library.ts", "tests/coverage/typescript/programs.ts",

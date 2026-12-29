@@ -1190,3 +1190,9 @@ The runner keeps the machine code of large images in the compiler cache, so the 
 The geometric mean of the medians is 64.5 ms. For the other compilers it is 6.8 (Ziran), 8.8 (FTLC), 2.3 (TCC), 46.9 (Clang) and 41.8 (GCC). 198 of the 200 portable builds took less than 200 ms. The other two, 1,074 and 1,661 ms, came first in each series and filled the empty cache. The inputs repeat, so nearly all functions that a round needs were kept by an earlier round.
 
 `fixture.c` is a fixed copy of the C99 test from before it gained braced scalars, which one of the compared compilers rejects. It is the same file that the earlier results used.
+
+The next change keeps the code of module initializers too. The portable compiler has 67 of them with 84,015 instructions, mostly string and pointer data, and decoded them all at each launch. Generic steps carry their instruction, so they no longer need the decoded function. The runner also takes memory in larger steps.
+
+30 counted rounds per input alternated the runners before and after on logical CPU 9 with the image open and no launcher. Both wrote identical files. Median CPU time fell from 41.3 to 34.3 ms for `hello`, 51.2 to 44.0 for `fixture`, 93.9 to 87.5 for `checker` and 73.2 to 68.1 for `calls-2048`. Two more rounds before them filled the caches.
+
+`kept-initializers.json` and `kept-initializers-additional.json` repeat the full comparison with a new compiler image. The geometric mean for the portable compiler was 61.9 ms and 198 of 200 builds took less than 200 ms. Other work slowed the machine more than in the series above: Clang went from 46.9 to 60.6 ms and GCC from 41.8 to 50.0. Do not compare the two series directly.

@@ -1,4 +1,7 @@
 import { pictureCases } from "./pictures.ts";
+import { transferCases } from "./transfer.ts";
+import { panCases } from "./pan.ts";
+import { inherited } from "./bases.ts";
 import { cascade } from "./style-cascade.ts";
 import { presses } from "./presses.ts";
 import { interaction } from "./interaction.ts";
@@ -191,6 +194,10 @@ export async function reactNative(
     ...elements(() => ({}), {}),
     ...pictures(() => []),
     ...pictureCases(() => ({})),
+    ...transferCases(() => []),
+    ...panCases(() => {
+      throw Error("No host");
+    }),
     ...cascade(() => undefined),
     ...presses(() => {
       throw Error("No host");
@@ -246,5 +253,6 @@ export async function reactNative(
     })
   );
   results.push(...ignored(reference.features, results));
+  results.push(...inherited(reference.features, results));
   return [...results, ...namespaces(reference.features, results)];
 }

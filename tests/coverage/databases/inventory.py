@@ -21,11 +21,14 @@ SOURCES = {
 
 HEADERS = {'sqlite-c': 'sqlite3.h', 'postgresql': 'libpq-fe.h',
            'mysql': 'mysql.h', 'duckdb': 'duckdb.h'}
+# Further headers that declare functions of a library.
+MORE_HEADERS = {'mysql': ('mysql/client_plugin.h', 'my_getopt.h', 'my_default.h')}
 FIXTURES = {
     'sqlite-c': ('sqlite', ['portable', 'str', 'statement', 'functions', 'hooks', 'engine', 'vfs', 'vtab', 'session']),
     'postgresql': ('libpq', ['client', 'results', 'conninfo', 'encoding', 'print', 'connection', 'queries', 'streams',
                              'objects']),
-    'mysql': ('mysql', ['client', 'options', 'trace', 'statements', 'results']),
+    'mysql': ('mysql', ['client', 'options', 'trace', 'statements', 'results', 'connection', 'queries',
+                        'prepared', 'plugins', 'files', 'arguments', 'service']),
     'duckdb': ('duckdb', ['values', 'result_errors', 'database', 'append', 'callbacks', 'tables', 'arrow']),
 }
 # Sources of the Linux providers. Their quoted includes follow.
@@ -33,6 +36,7 @@ PROVIDERS = {
     'sqlite': ('database.c', 'posix.c', 'file.c', 'build-linux.py'),
     'duckdb': ('engine.c', 'build-linux.py'),
     'libpq': ('engine.c', 'build-linux.py', 'tests/server.py'),
+    'mysql': ('engine.c', 'build-linux.py', 'tests/server.py', 'tests/service.py'),
 }
 
 WINDOWS = 'Windows only. The pinned Linux library does not contain it.'
@@ -56,7 +60,16 @@ NOT_APPLICABLE = {
         'sqlite3_enable_load_extension': EXTENSION,
     },
     'postgresql': {'pgresStatus': 'A table of texts, not a function. PQresStatus reads it.'},
+    'mysql': {
+        'mysql_debug': 'Writes a trace only in debug builds of the library. The pinned release library does nothing.',
+        'mysql_stmt_param_metadata': 'Never written upstream. The library always returns NULL.',
+    },
 }
+
+
+def headers(key):
+    """All headers of a client, its main header first."""
+    return HEADERS[key], *MORE_HEADERS.get(key, ())
 
 
 def call_inputs(root):
@@ -65,7 +78,7 @@ def call_inputs(root):
     include = root / 'src/compiler/frontends/c99/include'
     directory = root / 'tests/coverage/databases'
     files = [directory / name for name in ('calls.py', 'inventory.py', 'example.c')]
-    files.extend(include / header for header in HEADERS.values())
+    files.extend(include / header for key in HEADERS for header in headers(key))
     files.extend(modules / module / name for module, names in PROVIDERS.items() for name in names)
     for module, fixtures in FIXTURES.values():
         files.extend(modules / module / 'tests' / (name + '.c') for name in fixtures)

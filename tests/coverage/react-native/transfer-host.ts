@@ -1,5 +1,25 @@
 import { transferTree, type Transfer } from "./transfer.ts";
 import { resolve } from "./event-host.ts";
+
+/** Tell every view of PATH, the outermost first, of one phase of a contact. */
+export function contact(path: any[], phase: string, shift: number) {
+  const ranks = path.map((_, i) => i);
+  for (const capture of [true, false]) {
+    for (const rank of capture ? ranks : ranks.slice().reverse()) {
+      path[rank].onResponder({
+        phase,
+        rank,
+        capture,
+        pointerType: "touch",
+        clientX: 6 + shift,
+        clientY: 9 + shift,
+        offsetX: 2 + shift,
+        offsetY: 3 + shift
+      });
+    }
+  }
+}
+
 export function transferHost(R: any, create: any, render: any) {
   return (test: Transfer) => {
     const rootTag = test.tag,
@@ -13,21 +33,7 @@ export function transferHost(R: any, create: any, render: any) {
         resolve(root, `${role}-${rootTag}`)
       );
       for (const phase of ["start", "move", "end", "over"]) {
-        const shift = phase === "start" ? 0 : 4;
-        for (const capture of [true, false]) {
-          for (const rank of capture ? [0, 1] : [1, 0]) {
-            path[rank].onResponder({
-              phase,
-              rank,
-              capture,
-              pointerType: "touch",
-              clientX: 6 + shift,
-              clientY: 9 + shift,
-              offsetX: 2 + shift,
-              offsetY: 3 + shift
-            });
-          }
-        }
+        contact(path, phase, phase === "start" ? 0 : 4);
       }
       return log;
     } finally {

@@ -4,7 +4,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { checkTest262Inputs, liveInput, test262Log } from "./progress.ts";
+import { Worker } from "node:worker_threads";
+import { freezeApiWorker } from "./api-worker.ts";
+import { checkTest262Inputs, lateInput, liveInput, test262Log } from "./progress.ts";
 
 test("interrupted Test262 diagnostics retain case identity and frozen inputs", () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "test262-log-"));
@@ -75,6 +77,46 @@ test("Test262 stops on changed live inputs before running the API suite", () => 
     assert.throws(() => checkTest262Inputs(root, inputs), /app\.h, src.*test\.h\)/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a started run ignores loaded sources but still checks files it opens later", () => {
+  for (const source of [
+    "package.json",
+    "tests/coverage/javascript/cases.ts",
+    "tests/coverage/typescript/programs.ts",
+    "src/platform/web/execution.ts",
+    "tools/native-env"
+  ]) {
+    assert.equal(lateInput(source), false, source);
+  }
+  for (const source of [
+    "/usr/include/libxml2/libxml/tree.h",
+    "node_modules/playwright-core/index.js",
+    "tests/coverage/conformance/collector.c"
+  ]) {
+    assert.equal(lateInput(source), true, source);
+  }
+});
+
+test("the frozen API worker starts outside the checkout and reads its given reader", async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "api-worker-"));
+  const reader = path.join(directory, "missing-reader.wasm");
+  try {
+    const file = freezeApiWorker(
+      path.resolve(import.meta.dirname, "../../.."),
+      directory
+    );
+    assert.equal(path.dirname(file), directory);
+    const error = await new Promise<NodeJS.ErrnoException>((resolve, reject) => {
+      const worker = new Worker(file, { workerData: { reader } });
+      worker.once("error", resolve);
+      worker.once("exit", () => reject(Error("Worker ignored its reader")));
+    });
+    assert.equal(error.code, "ENOENT");
+    assert.equal(error.path, reader);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
   }
 });
 

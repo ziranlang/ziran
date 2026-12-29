@@ -16,19 +16,20 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
-from inventory import HEADERS, NOT_APPLICABLE
+from inventory import HEADERS, NOT_APPLICABLE, headers
 
 DATA = Path(__file__).resolve().parent
 ROOT = DATA.parents[2]
 ENV = dict(os.environ, ZIRAN_ROOT=str(ROOT), MAKEFLAGS='-j1')
 
 
-def build(work, header, name=None, declaration=''):
+def build(work, includes, name=None, declaration=''):
     source = work / 'client.c'
     image = work / 'client.zx'
     image.unlink(missing_ok=True)
     expression = f'&{name} == 0' if name else '0'
-    source.write_text(f'#include <{header}>\n{declaration}int main(void) {{ return {expression}; }}\n')
+    lines = ''.join(f'#include <{header}>\n' for header in includes)
+    source.write_text(f'{lines}{declaration}int main(void) {{ return {expression}; }}\n')
     result = subprocess.run([ROOT / 'build/ziran-compile', 'build', source, '--target', 'zx', '-o', image],
                             cwd=ROOT, env=ENV, text=True, capture_output=True, timeout=90)
     if result.returncode == 0:
@@ -42,22 +43,23 @@ def build(work, header, name=None, declaration=''):
 
 
 def controls(work):
-    if error := build(work, 'stdlib.h', 'abs'):
+    if error := build(work, ['stdlib.h'], 'abs'):
         raise RuntimeError(error)
     symbol = 'ziran_missing_database_function'
-    error = build(work, 'stdlib.h', symbol)
+    error = build(work, ['stdlib.h'], symbol)
     if f'undeclared identifier {symbol}' not in error:
         raise RuntimeError(f'Expected undeclared identifier: {error}')
-    error = build(work, 'stdlib.h', symbol, f'extern int {symbol}(void);\n')
+    error = build(work, ['stdlib.h'], symbol, f'extern int {symbol}(void);\n')
     if f"undefined reference to '{symbol}'" not in error:
         raise RuntimeError(f'Expected unresolved ZX reference: {error}')
 
 
-def measure(work, header, inventory, excluded):
+def measure(work, includes, inventory, excluded):
+    header = includes[0]
     names = [name for name, group in inventory['functions']]
     if not names or len(set(names)) != len(names) or any(not re.fullmatch(r'[A-Za-z_]\w*', n) for n in names):
         raise ValueError(f'Invalid function inventory for {header}')
-    diagnostic = build(work, header)
+    diagnostic = build(work, [header])
     if diagnostic and diagnostic != f'client.c:1: cannot find included file {header}':
         raise RuntimeError(diagnostic)
     if not excluded.keys() <= set(names):
@@ -70,13 +72,14 @@ def measure(work, header, inventory, excluded):
             return dict(status='fail', reason='missing-header')
         directory = work / name
         directory.mkdir()
-        error = build(directory, header, name)
+        error = build(directory, includes, name)
         return dict(status='fail' if error else 'pass', reason=error)
 
     with ThreadPoolExecutor(4) as pool:
         functions = dict(zip(names, pool.map(check, names)))
     print(header, len(names), diagnostic or f"{sum(r['status'] == 'pass' for r in functions.values())} passed")
-    return dict(sha256=inventory['sha256'], header=header, diagnostic=diagnostic, functions=functions)
+    return dict(sha256=inventory['sha256'], header=header, headers=list(includes), diagnostic=diagnostic,
+                functions=functions)
 
 
 def main():
@@ -90,8 +93,8 @@ def main():
     with TemporaryDirectory(prefix='ziran-client-') as directory:
         work = Path(directory).resolve()
         controls(work)
-        results = {key: measure(work, header, inventory[key], NOT_APPLICABLE.get(key, {}))
-                   for key, header in HEADERS.items()}
+        results = {key: measure(work, headers(key), inventory[key], NOT_APPLICABLE.get(key, {}))
+                   for key in HEADERS}
     artifact = DATA / 'client.json'
     if args.check:
         saved = json.loads(artifact.read_bytes())

@@ -74,7 +74,9 @@ globalThis.__nativeComponentRegistry__hasComponent = (name) =>
 globalThis.__fbBatchedBridgeConfig = { remoteModuleConfig: [] };
 globalThis.RN$Bridgeless = true;
 globalThis.RN$registerCallableModule = () => {};
-globalThis.nativePerformanceNow = () => performance.now();
+// React Native installs a performance object of its own. Its clock needs a native module.
+const clock = performance.now.bind(performance);
+globalThis.nativePerformanceNow = clock;
 globalThis.nativeFabricUIManager = fabric.manager;
 globalThis.window = globalThis;
 globalThis.ErrorUtils = {
@@ -110,7 +112,7 @@ for (const [name, value] of Object.entries(timers)) {
 console.warn = console.error = () => {};
 
 // Dispatch from the native side into React Native's actual Fabric event plugin.
-globalThis.sendControlEvent = (tag, id, type, layout) => {
+globalThis.sendControlEvent = (tag, id, type, detail) => {
   const find = (node) => {
     if (node.props.nativeID === id) return node.family;
     for (const child of node.children) {
@@ -124,7 +126,7 @@ globalThis.sendControlEvent = (tag, id, type, layout) => {
   if (type === "topLayout") {
     // ActivityIndicator registers onLayout on the wrapper around the progress bar.
     const owner = id === "event-ActivityIndicator" ? target.parent : target;
-    fabric.send(owner, type, { target: owner.tag, layout });
+    fabric.send(owner, type, { target: owner.tag, layout: detail });
     return;
   }
   if (type.startsWith("topPointer")) {
@@ -153,7 +155,7 @@ globalThis.sendControlEvent = (tag, id, type, layout) => {
     return;
   }
   if (type.startsWith("topTouch")) {
-    const shift = type === "topTouchStart" ? 0 : 4;
+    const shift = detail?.shift ?? (type === "topTouchStart" ? 0 : 4);
     const point = {
       target: target.tag,
       identifier: 0,
@@ -161,7 +163,7 @@ globalThis.sendControlEvent = (tag, id, type, layout) => {
       pageY: 9 + shift,
       locationX: 2 + shift,
       locationY: 3 + shift,
-      timestamp: performance.now()
+      timestamp: clock()
     };
     const up = type === "topTouchEnd" || type === "topTouchCancel";
     fabric.send(target, type, {

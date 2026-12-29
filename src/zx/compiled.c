@@ -5,6 +5,7 @@
 #include "native_abi.h"
 #include "opcodes.h"
 #include "typed.h"
+#include <stdarg.h>
 #include <stdlib.h>
 #include <stdio.h>
 #ifdef ZIRAN_GUEST_LLVM
@@ -202,12 +203,49 @@ uint32_t zx_ir_memory(ZxMemory *m, uint32_t op, uint32_t a, uint32_t b, uint32_t
   return zx_memory_operation(m, op, a, b, c);
 }
 
+void zx_ir_memory_copy(ZxMemory *m, uint32_t to, uint32_t from, uint32_t bytes) {
+  zx_memory_copy(m, to, from, bytes);
+}
+
 uint32_t zx_ir_typed_i32(const ZxValue *arguments, uint32_t index) {
   return (uint32_t)zx_i32_argument(arguments[index]).number;
 }
 
 uint64_t zx_ir_typed_i64(const ZxValue *arguments, uint32_t index) {
   return zx_typed_argument(ZX01_I64, arguments[index]).word;
+}
+
+static uint32_t scalar_type(const ZxFunction *f, uint32_t i) {
+  if (f->signature) {
+    return f->signature[i];
+  }
+  unsigned char tag = i < f->arity ? f->parameters[i] : f->result;
+  return tag == (unsigned char)ZX_NUMBER    ? ZX01_F64
+         : tag == (unsigned char)ZX_BOOLEAN ? ZX01_BOOL
+                                            : ZX01_VOID;
+}
+
+/* A typed body calls a function that has none. Arguments and result are the 64-bit
+   words of its portable types. The caller gets a frame for as long as this takes, so
+   errors name it and its line. */
+uint64_t zx_ir_typed_call(ZxMemory *memory, uint32_t id, uint32_t caller, uint32_t line,
+                          ...) {
+  ZxRuntime *r = (ZxRuntime *)(void *)((char *)memory - offsetof(ZxRuntime, memory));
+  const ZxFunction *f = &r->program.functions[id];
+  ZxValue arguments[64];
+  va_list words;
+  va_start(words, line);
+  for (uint32_t i = 0; i < f->arity; i++) {
+    arguments[i] = zx_typed_value(scalar_type(f, i), va_arg(words, uint64_t));
+  }
+  va_end(words);
+  ZxFrame frame = {
+      .parent = r->frame, .closure = zx_direct_closure(r, caller), .line = line};
+  r->frame = &frame;
+  ZxValue value = zx_call_direct(r, id, arguments, f->arity);
+  r->frame = frame.parent;
+  uint32_t type = scalar_type(f, f->arity);
+  return type == ZX01_VOID ? 0 : zx_typed_bits(type, value);
 }
 
 /* The same errors as the executor's typed operations, reported at the
@@ -806,9 +844,11 @@ const ZxGuestSymbol zx_guest_symbols[] = {SYMBOL(zx_ir_scalar_leaf),
                                           SYMBOL(zx_ir_typed_enter),
                                           SYMBOL(zx_ir_call_checked),
                                           SYMBOL(zx_ir_memory),
+                                          SYMBOL(zx_ir_memory_copy),
                                           SYMBOL(zx_ir_typed_i32),
                                           SYMBOL(zx_ir_typed_i64),
                                           SYMBOL(zx_ir_typed_trap),
+                                          SYMBOL(zx_ir_typed_call),
                                           SYMBOL(zx_ir_backedge),
                                           SYMBOL(zx_ir_missing_return),
                                           SYMBOL(zx_ir_result_type),

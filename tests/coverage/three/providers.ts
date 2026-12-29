@@ -130,6 +130,35 @@ export async function providers() {
     }
   }
   result["WebGLRenderer.instance.setAnimationLoop"] = ticks;
+  const tile = new THREE.WebGLRenderTarget(8, 8);
+  const patch = new THREE.PlaneGeometry(1, 1);
+  const overlay = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
+  const panel: any = new THREE.Mesh(
+    patch,
+    new THREE.MeshBasicMaterial({ color: 0xff0000 })
+  );
+  const flat = new THREE.Scene();
+  flat.background = new THREE.Color(0x0000ff);
+  flat.add(panel);
+  const front = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 4);
+  front.position.z = 2;
+  panel.onAfterRender = () => {
+    sorter.renderBufferDirect(front, flat, patch, overlay, panel, {
+      start: 0,
+      count: 3
+    });
+  };
+  renderer.setRenderTarget(tile);
+  renderer.render(flat, front);
+  const directPixels = new Uint8Array(8 * 8 * 4);
+  renderer.readRenderTargetPixels(tile, 0, 0, 8, 8, directPixels);
+  result["WebGLRenderer.instance.renderBufferDirect"] = [
+    renderer.info.render.calls,
+    renderer.info.render.triangles,
+    directPixels.join(",")
+  ];
+  renderer.setRenderTarget(null);
+  tile.dispose();
   const pixels: number[] = [];
   for (let i = 0; i < 64 * 32; i++) {
     pixels.push(0.25);
@@ -226,6 +255,25 @@ export async function providers() {
     radiance.texture.mapping,
     radianceSamples
   ];
+  panel.onAfterRender = () => {};
+  panel.position.z = -2;
+  const lighting: any = pmrem;
+  const baked = lighting.fromScene(flat, 0, 0.1, 10, { size: 16 });
+  const diffuse: number[] = [];
+  for (const y of [8, 24]) {
+    renderer.readRenderTargetPixels(baked, 40, y, 1, 1, sample);
+    for (let j = 0; j < 4; j++) {
+      diffuse.push(sample[j]);
+    }
+  }
+  result["PMREMGenerator.prototype.fromScene"] = [
+    baked.width,
+    baked.height,
+    baked.depthBuffer,
+    diffuse,
+    renderer.getRenderTarget() === null
+  ];
+  baked.dispose();
   radiance.dispose();
   capture.dispose();
   target.dispose();

@@ -1,9 +1,13 @@
 """Check the public website verification without making network requests."""
+from functools import cache
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import call, patch
 from urllib.error import HTTPError
 
+import site_assets as assets
 import site_deploy as deploy
 
 HEAD = 'a' * 40
@@ -15,6 +19,25 @@ STALE = CARD.replace('1 passed', '0 passed').encode()
 
 
 class Publication(unittest.TestCase):
+    def test_asset_hashes_are_shared_only_within_one_build(self):
+        with TemporaryDirectory() as scratch, patch.object(assets, 'SITE', Path(scratch).resolve()):
+            script = assets.SITE / 'sample.js'
+            script.write_text('first')
+            version = cache(assets.asset_version)
+            first = assets.version_urls(assets.SITE / 'index.html', 'src="/sample.js"', version)
+            nested = assets.SITE / 'coverage/page.html'
+            second = assets.version_urls(nested, 'src="../sample.js?v=old#anchor"', version)
+            self.assertEqual(second, f'src="../sample.js?v={assets.asset_version(script)}#anchor"')
+            self.assertEqual(version.cache_info().misses, 1)
+            self.assertEqual(version.cache_info().hits, 1)
+            script.write_text('other')
+            refreshed = assets.version_urls(nested, first, cache(assets.asset_version))
+            self.assertNotEqual(first, refreshed)
+            self.assertIn(deploy.asset_version(script), refreshed)
+            script.unlink()
+            with self.assertRaisesRegex(ValueError, 'Missing local asset'):
+                assets.version_urls(nested, first, version)
+
     def test_rendered_whitespace(self):
         self.assertEqual(deploy.coverage_scores(CARD.replace('1 passed', '1\n  passed')),
                          {'go': 'Go · 1 passed, 0 failing, 0 untested'})

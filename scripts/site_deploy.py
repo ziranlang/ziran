@@ -26,7 +26,7 @@ last verified numbers there instead of blocking the other pages.
     python3 scripts/site_deploy.py           # checks, then deploys
 """
 import argparse
-import hashlib
+from functools import cache
 import json
 import re
 import subprocess
@@ -35,6 +35,7 @@ import time
 import urllib.error
 import urllib.request
 from http.client import HTTPException
+from site_assets import asset_version
 import site_evidence
 import site_network_text
 import site_numerics
@@ -79,26 +80,29 @@ def problems(from_commit=False):
         if not path.exists() or (path.is_dir() and not any(path.iterdir())):
             found.append(f'site/{name} is missing; run python3 scripts/site_assets.py')
     named = set()
+    # Check each link against the final bytes, independently of the build.
+    version_of = cache(asset_version)
     for name in git('ls-files', '--', 'site').splitlines():
-        if name.endswith(('.html', '.js', '.mjs', '.json')):
-            text = (ROOT / name).read_text(errors='replace')
-            named.update((match, name) for match in RUNTIME.findall(text))
-    for runtime, page in sorted(named):
-        if not (SITE / runtime).is_file():
-            found.append(f'{page} names site/{runtime}, which is missing')
-    for name in git('ls-files', '--', 'site').splitlines():
-        if not name.endswith('.html'):
+        if not name.endswith(('.html', '.js', '.mjs', '.json')):
             continue
         page = ROOT / name
-        for path, version in ASSET.findall(page.read_text(errors='replace')):
+        html = name.endswith('.html')
+        text = page.read_text(errors='replace')
+        named.update((match, name) for match in RUNTIME.findall(text))
+        if not html:
+            continue
+        for path, version in ASSET.findall(text):
             if path.startswith(('https://', 'http://', '//')):
                 continue
             asset = SITE / path[1:] if path.startswith('/') else page.parent / path
             if not asset.is_file():
                 continue  # site_links.py names missing files
-            if version != hashlib.sha256(asset.read_bytes()).hexdigest()[:12]:
+            if version != version_of(asset.resolve()):
                 found.append(f'{name} links {path} without its current ?v= hash; '
                              'run python3 scripts/site_assets.py and commit the pages')
+    for runtime, page in sorted(named):
+        if not (SITE / runtime).is_file():
+            found.append(f'{page} names site/{runtime}, which is missing')
     links = subprocess.run([sys.executable, str(ROOT / 'scripts/site_links.py')],
                            capture_output=True, text=True)
     if links.returncode:

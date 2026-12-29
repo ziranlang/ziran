@@ -41,6 +41,30 @@ for (const name of tasks) {
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM ?? "/usr/bin/chromium"
 });
+
+async function checkLandscape(page) {
+  const terrain = page.getByRole("slider", { name: "Terrain height" });
+  const ridge = page.locator("#ridges > path").first();
+  const initial = await ridge.getAttribute("d");
+  assert.ok(initial);
+  await terrain.press("ArrowRight");
+  assert.notEqual(await ridge.getAttribute("d"), initial);
+  await terrain.press("ArrowLeft");
+  assert.equal(await ridge.getAttribute("d"), initial);
+
+  const motion = () =>
+    page
+      .locator(".print .sun, .print .birds")
+      .evaluateAll((nodes) =>
+        nodes.map((node) => getComputedStyle(node).animationName)
+      );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.deepEqual(await motion(), ["none", "none"]);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  assert.deepEqual(await motion(), ["rise", "flight"]);
+  assert.equal(await page.locator(".demo iframe").count(), 0);
+}
+
 try {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -54,7 +78,9 @@ try {
     for (const route of ["index", "get-started", "examples"]) {
       await page.goto(`${base}/${route}.html`);
       const picker = page.locator(".sampler");
-      if (route !== "index") {
+      if (route === "index") {
+        await checkLandscape(page);
+      } else {
         assert.equal(await picker.locator("input:checked").inputValue(), "java");
         assert.equal(await picker.locator("#sample-task").inputValue(), "csv");
       }

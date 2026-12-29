@@ -234,6 +234,28 @@ def compare(document, read, check):
     variants('ShadingType3/Coords', [None, '40.5 40.5 24 40.5 40.5 8'],
              lambda coords: gradient(3, coords=coords), [ramp_rgb, ramp_rgb[::-1]])
 
+    # The three outputs have independent intervals, knots and exponents.
+    up = '<< /FunctionType 2 /Domain [0 1] /N 1 >>'
+    down = '<< /FunctionType 2 /Domain [0 1] /N 1 /C0 [1] /C1 [0] >>'
+    off, on = solid('0'), solid('1')
+    step = stitching(f'{off} {on}', '.25', '0 1 0 1')
+    later = step.replace('.25', '.75')
+    table = stream('/FunctionType 0 /Domain [0 1] /Range [0 1] /Size [5] /BitsPerSample 8',
+                   '\0\x80\xff\x20\0')
+    scalar = [gradient(2, fn=f'[{down} {off} {up}]'),
+              gradient(3, fn='8 0 R', extra=[f'[{step} 9 0 R {later}]'.encode(), table]),
+              gradient(2, fn=f'[{step} {later} {off}]', domain='1 0'),
+              gradient(3, fn=f'[{up}]', space='/DeviceGray'),
+              gradient(2, fn=f'[{off} {on} {on} {up}]', space='/DeviceCMYK'),
+              gradient(2, fn=f'[{up} {up.replace("/N 1", "/N 2")} {down}]')]
+    invalid = ['[]', f'[{up} {off}]', f'[{off} {off} {off} {off}]',
+               f'[{on} null {up}]', f'[{on} {off} {solid("0 0 1")}]', f'[{up} 99 0 R {down}]']
+    check('ArrayOfFunctions/*', scalar + [gradient(2, fn=f) for f in invalid],
+          [ramp_rgb, [black, 'ff8000', 'ff20ff', 'ff00ff'],
+           ['ffff00', 'ffff00', red, black], [black, '404040', 'bfbfbf', white],
+           [red, 'bf0000', '400000', black], [blue, '4010bf', 'bf8f40', 'ffff00']]
+          + [[white]*4]*len(invalid))
+
     # Type 0 samples form one continuous, big-endian bit stream. The
     # gradient probes interpolate at 0, 1/4, 3/4 and 1 of the table.
     def sampled(data=b'\0\xff', size=2, bits=8, domain='0 1', limits='0 1', options='',

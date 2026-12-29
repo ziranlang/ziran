@@ -346,3 +346,19 @@ median batch times of 33.502 ms before and 0.144 ms after reducing each
 solid interval from 65 stops to its two endpoints. Including pixel checks,
 times were 33.714 ms and 0.361 ms. These results apply to discrete bands.
 Sampled functions and varying ramps still need interior stops.
+
+### Component function arrays
+
+`ArrayOfFunctions/*` covers individual gray, RGB and CMYK functions in
+axial and radial shadings. The probes include indirect arrays, sampled
+values, separate stitching boundaries, descending domains and invalid
+counts, references and output dimensions. The four fixed entries under
+`ArrayOf4Functions` belong to graphics-state transfer functions.
+
+`python3 tests/coverage/pdf/test_components.py` compares two 256 × 256
+pages with Poppler. The red channel is quadratic, green has a sampled
+plateau with knots at thirds and blue falls linearly. Both renderers must
+agree with the formula within one byte level per channel at their sampling
+positions. Splash uses integer coordinates and Cairo uses pixel centers.
+The largest observed direct differences were 2 levels for the axial page
+and 5 for the radial page.

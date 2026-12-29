@@ -61,7 +61,8 @@ jobs:
           # A mirror can be some minutes behind a module pinned here. Gitea has it at once.
           git submodule update --init --depth 1 --jobs 4 --recursive -- "$@" || {
             git config --global --unset-all url."https://github.com/ziranlang/".insteadOf
-            git submodule update --init --depth 1 --jobs 4 --recursive -- "$@"
+            # Without --force, a module that was cloned but not checked out yet stays empty.
+            git submodule update --init --force --depth 1 --jobs 4 --recursive -- "$@"
           }
       - name: Check the pinned ZX01 specification independently
         run: make -C spec/zx-spec -j1 check

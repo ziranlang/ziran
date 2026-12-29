@@ -582,7 +582,129 @@ function visibilityClick(
   };
 }
 
+// MUI keeps collapsed bars and transparent paths in the SVG during a toggle.
+// Read both layout and effective paint alpha at every step, including restore.
+const stackVisibility: Probe["read"] = (node) => {
+  const output = [
+    node.querySelector("#log")!.textContent,
+    ...[...node.querySelectorAll("li button")].map(
+      (el) => el.textContent + "/" + el.classList.contains("MuiChartsLegend-hidden")
+    )
+  ];
+  for (const el of node.querySelectorAll(
+    ".MuiBarChart-element,.MuiBarChart-label,.MuiLineChart-line,.MuiLineChart-mark,.MuiLineChart-area"
+  )) {
+    const attr = (key: string) => el.getAttribute(key);
+    const paint = el.classList.contains("MuiLineChart-line")
+      ? "stroke-opacity"
+      : "fill-opacity";
+    output.push(
+      [
+        el.localName,
+        el.textContent,
+        Number(attr("opacity") ?? 1) * Number(attr(paint) ?? 1),
+        ...["x", "y", "width", "height", "cx", "cy"].map((key) =>
+          Math.round(Number(attr(key)) * 100)
+        ),
+        attr("d"),
+        attr("transform")
+      ].join("/")
+    );
+  }
+  return output.join("\n");
+};
+
+function stackVisibilityCases() {
+  return (
+    [
+      ["Bar", bars],
+      ["Line", lines]
+    ] as const
+  ).flatMap(([name, make]) => {
+    const line = name === "Line";
+    const data = (stacked: boolean, extra = "") => {
+      const options =
+        (stacked ? 'stack:"s",' : "") +
+        (line ? 'showMark:true,curve:"linear",shape:"circle",' : 'barLabel:"value",');
+      return `${line ? lineNames : names} series={[{id:"a",label:"First",${options}data:[2,4,3],${extra}},{id:"b",label:"Second",${options}data:[8,2,6]}]}`;
+    };
+    const hide = 'hiddenItems={[{seriesId:"a"}]}';
+    return [
+      make(
+        `${name}Chart.hiddenItems`,
+        `stack-visibility-${name}-all-domain`,
+        `${data(true)} ${hide}`
+      ),
+      make(
+        `${name}Chart.hiddenItems`,
+        `stack-visibility-${name}-visible-domain`,
+        `${data(true)} ${hide} yAxis={[{domainSeries:"visible"}]}`
+      ),
+      make(
+        `${name}Chart.initialHiddenItems`,
+        `stack-visibility-${name}-initial`,
+        `${data(false)} initialHiddenItems={[{type:"${name.toLowerCase()}",seriesId:"b"}]}`
+      ),
+      make(
+        `${name}Series`,
+        `stack-visibility-${name}-expand`,
+        `${data(true, 'stackOffset:"expand"')} ${hide}`
+      ),
+      ...[false, true].map((controlled) => ({
+        ...visibilityClick(
+          `${name}Chart`,
+          data(true),
+          `${name}Chart.onHiddenItemsChange`,
+          controlled
+        ),
+        id: `x-charts-stack-visibility-${name}-toggle-${controlled}`,
+        read: stackVisibility
+      }))
+    ];
+  });
+}
+
 export const cases: Probe[] = [
+  ...["step", "stepBefore", "stepAfter"].flatMap((curve) =>
+    [true, false].map((strict) =>
+      lines(
+        "LineSeries.strictStepCurve",
+        `strict-steps-${curve}-${strict}`,
+        `series={[{area:true,curve:"${curve}",strictStepCurve:${strict},data:[4,2,null,5,1]}]}`
+      )
+    )
+  ),
+  lines(
+    "LineSeries.strictStepCurve",
+    "strict-steps-band",
+    `xAxis={[{scaleType:"band",data:["A","B","C"]}]} series={[{curve:"stepBefore",strictStepCurve:true,data:[2,4,3]}]}`
+  ),
+  bars(
+    "BarChart.hiddenItems",
+    "stack-visibility-ordered",
+    `${names} hiddenItems={[{seriesId:"b"}]} series={[{id:"a",stack:"s",stackOrder:"ascending",data:[4,2,3]},{id:"b",stack:"s",data:[9,8,7]},{id:"c",stack:"s",data:[2,3,3]}]}`
+  ),
+  ...stackVisibilityCases(),
+  bars(
+    "BarChart.hiddenItems",
+    "stack-visibility-horizontal",
+    `layout="horizontal" hiddenItems={[{seriesId:"b"}]} xAxis={[{domainSeries:"visible"}]} series={[{id:"a",stack:"s",data:[4,-2,3]},{id:"b",stack:"s",data:[9,-8,7]},{id:"c",stack:"s",data:[2,-3,3]}]}`
+  ),
+  lines(
+    "LineChart.hiddenItems",
+    "stack-visibility-area",
+    `${lineNames} hiddenItems={[{seriesId:"b"}]} series={[{id:"a",area:true,stack:"s",data:[4,2,3]},{id:"b",area:true,stack:"s",data:[9,8,7]},{id:"c",area:true,stack:"s",data:[2,3,3]}]}`
+  ),
+  lines(
+    "LineSeries",
+    "stack-visibility-unequal",
+    `${lineNames} series={[{data:[2,4,6]},{data:[1,2]},{data:[5],showMark:true}]}`
+  ),
+  bars(
+    "BarSeries",
+    "stack-visibility-unequal-bars",
+    `${names} series={[{data:[2,4,6]},{data:[1,2]},{data:[5]}]}`
+  ),
   ...(
     [
       ["Scatter", scatters, scatterSet],

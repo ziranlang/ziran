@@ -69,6 +69,15 @@ with tempfile.TemporaryDirectory(prefix='zx-windows-') as home:
     finish(start('message', 'order'), 'accepted')
     finish(second, 'tabs ✓')
 
+    # A window can pass a message or a session on to the next one.
+    taker = listen('pass')
+    time.sleep(.05)
+    refuser = listen('pass', 'refuse')
+    finish(start('message', 'pass'), 'accepted')
+    finish(taker, 'tabs ✓')
+    finish(start('alone', 'pass'), 'kept')
+    finish(refuser, 'refused')
+
     # A socket of a crashed window goes away. Each Taiji root is separate.
     crashed = listen('order')
     crashed.kill()

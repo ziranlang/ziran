@@ -276,6 +276,7 @@ CAPTURES = {
     'framework': 'Colors, view sizes and Bluetooth values', 'libcore': 'Java core libraries',
     'heap_buffers': 'Heap buffers and byte order',
     'libraries': 'SQL, JavaBeans and XML', 'streams': 'Streams',
+    'graphics_geometry': 'Points, rectangles and insets',
     'health_units': 'Health Connect unit factories and value methods',
     'print_attributes': 'Print media sizes, margins and resolutions',
     'rs_vectors': 'RenderScript vector constructors and mutable components',

@@ -58,40 +58,19 @@ export async function readCharts(page: Page, batch: Probe[]) {
 
 // Compile once, but initialize only the selected view in each fresh browser
 // context. In particular, focus, hooks and document queries stay page-local.
-function chartProgram(views: Probe[]): Probe {
-  const definitions = views.map(
-    (view, i) => `function View${i}() { ${view.source}\nreturn App(); }`
-  );
-  const choices = views.map(
-    (view, i) => `if (selected === ${JSON.stringify(view.id)}) return View${i}();`
-  );
-  return {
-    ...views[0],
-    imports: views.flatMap((view) => view.imports ?? []),
-    materialImports: views.flatMap((view) => view.materialImports ?? []),
-    source: `import { readData } from "ziran";
-      const selected: string = readData("coverage", "chart", "");
-      ${definitions.join("\n")}
-      function App() {
-        ${choices.join("\n")}
-        throw new Error("Unknown chart: " + selected);
-      }`
-  };
-}
-
-export async function prepareCharts(
+export async function prepareViews(
   browser: Browser,
   probes: Probe[],
   batches: Probe[][],
   scratch: string,
   env: NodeJS.ProcessEnv,
-  compiler: string,
-  program: (probe: Probe, dir: string) => string
+  compiler: string | undefined,
+  program: (views: Probe[], dir: string) => string
 ) {
   const { views } = chartViews(probes, batches);
-  const dir = fs.mkdtempSync(path.join(scratch, "charts-"));
+  const dir = fs.mkdtempSync(path.join(scratch, "views-"));
   const input = path.join(dir, "probe.tsx");
-  fs.writeFileSync(input, program(chartProgram(views), dir));
+  fs.writeFileSync(input, program(views, dir));
   compileWeb(input, dir, env, compiler);
   const files = new Map<string, Buffer>();
   for (const name of fs.readdirSync(dir)) {
@@ -103,9 +82,9 @@ export async function prepareCharts(
   browser.once("disconnected", assets.close);
   async function open(page: Page, id: string) {
     await page.addInitScript((id) => {
-      localStorage.setItem("ziran:coverage:main:chart", JSON.stringify(id));
+      localStorage.setItem("ziran:coverage:main:view", JSON.stringify(id));
     }, id);
-    await page.goto(assets.url + "view.html");
+    await page.goto(assets.url + "view.html", { timeout: 45000 });
   }
   const drawings = new Map<string, string[]>();
   for (const batch of batches) {

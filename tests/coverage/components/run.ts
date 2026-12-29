@@ -18,7 +18,7 @@ import { buildCompiler } from "../compiler.ts";
 import { freezeCompiler } from "../freeze.ts";
 import { cases as react } from "../react/cases.ts";
 import { cases as mui } from "../mui/cases.ts";
-import { chartBatches, chartViews, prepareCharts, readCharts } from "./x-charts.ts";
+import { chartBatches, chartViews, prepareViews, readCharts } from "./x-charts.ts";
 import { cases as charts } from "../x-charts/cases.ts";
 
 type Step =
@@ -156,6 +156,43 @@ function program(probe: Probe, library: Library | undefined, dir: string) {
         <main className="mui">{render()}</main>
       </window>
     );`;
+}
+
+// Compile the library once. Each fresh document initializes only its own view,
+// so child component identities and styled widgets survive subsequent renders.
+function viewProgram(views: Probe[], library: Library, dir: string) {
+  const definitions = views.map(
+    (view, i) => `function View${i}() {
+    ${view.child ? `const Row = component(${view.child});` : ""}
+    ${view.source}
+    return App;
+  }`
+  );
+  const choices = views.map(
+    (view, i) => `if (selected === ${JSON.stringify(view.id)}) return View${i}();`
+  );
+  const imports = views.flatMap((view) => view.imports ?? []);
+  if (views.some((view) => view.child)) {
+    imports.push("component");
+  }
+  return program(
+    {
+      ...views[0],
+      child: undefined,
+      imports,
+      materialImports: views.flatMap((view) => dependencies(view, true).widgets),
+      source: `import { readData } from "ziran";
+      const selected: string = readData("coverage", "view", "");
+      ${definitions.join("\n")}
+      function chooseView() {
+        ${choices.join("\n")}
+        throw new Error("Unknown view: " + selected);
+      }
+      const App = chooseView();`
+    },
+    library,
+    dir
+  );
 }
 
 // Bundle the pinned libraries once. Only the selected case is initialized in
@@ -359,6 +396,7 @@ export async function references(
   const onServer = nodeReferences(probes.filter((probe) => probe.node));
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
+  page.setDefaultNavigationTimeout(45000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   const assets = await serveAssets(files);
@@ -436,24 +474,24 @@ export async function components(
     const probes = (library?.cases ?? react).filter(({ id }) => !only || only.test(id));
     const batches = reference.suite === "x-charts" ? chartBatches(probes) : [];
     const observations = await references(browser, probes, library, batches);
-    const chartRun =
-      frozen && probes.length > 1 && probes.every((p) => !p.run && !p.child)
-        ? await prepareCharts(
+    const viewRun =
+      library && probes.length > 1 && probes.every((p) => !p.run)
+        ? await prepareViews(
             browser,
             probes,
             batches,
             scratch,
             env,
-            frozen.compiler,
-            (probe, dir) => program(probe, library, dir)
+            frozen?.compiler,
+            (views, dir) => viewProgram(views, library, dir)
           )
         : undefined;
     for (const probe of probes) {
       const { id, feature } = probe;
       const expected = observations.get(id)!;
-      const dir = chartRun?.dir ?? fs.mkdtempSync(path.join(scratch, `${id}-`));
+      const dir = viewRun?.dir ?? fs.mkdtempSync(path.join(scratch, `${id}-`));
       const input = path.join(dir, "probe.tsx");
-      if (!chartRun) {
+      if (!viewRun) {
         fs.writeFileSync(input, program(probe, library, dir));
       }
       const errors: string[] = [];
@@ -474,18 +512,18 @@ export async function components(
           });
           continue;
         }
-        const drawing = chartRun?.drawings.get(id);
+        const drawing = viewRun?.drawings.get(id);
         if (drawing) {
           actual.push(...drawing);
         } else {
-          if (!chartRun) {
+          if (!viewRun) {
             compileWeb(input, dir, env, frozen?.compiler);
           }
           page = await browser.newPage();
           page.setDefaultTimeout(5000);
           page.on("pageerror", (e) => errors.push(e.message));
-          if (chartRun) {
-            await chartRun.open(page, id);
+          if (viewRun) {
+            await viewRun.open(page, id);
           } else {
             await openWeb(page, dir);
           }
@@ -523,7 +561,7 @@ export async function components(
           actual,
           status: "fail" as const,
           backends:
-            page || chartRun?.drawings.has(id)
+            page || viewRun?.drawings.has(id)
               ? { compile: "pass", browser: "fail" }
               : actual.length
                 ? { compile: "pass", native: "fail" }

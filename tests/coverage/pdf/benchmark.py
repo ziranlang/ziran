@@ -3,12 +3,14 @@ import argparse
 from pathlib import Path
 import subprocess
 import tempfile
+import zlib
 
 from operators import stream
 from run import HERE, MODULE, document
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--compare', help='PDF commit with matching reader headers for alternating checkerboard runs')
+parser.add_argument('--mixed', action='store_true', help='Run only the mixed indexed page benchmark')
 args = parser.parse_args()
 
 pixels = bytes(range(256)) * 16384
@@ -41,6 +43,34 @@ with tempfile.TemporaryDirectory() as tmp:
             for binary in order:
                 print(batch + 1, 'before' if binary == baseline else 'after', end=' ', flush=True)
                 subprocess.run([binary, mode, 'once'], input=pdf, check=True)
+
+    if args.mixed:
+        # A compressed false-color map with contour bands, a packed legend,
+        # a grayscale panel, a transparency strip and an OCR text layer.
+        def plane(w, h, bits, space, raw, options=''):
+            spec = (f'/Type /XObject /Subtype /Image /Width {w} /Height {h} '
+                    f'/BitsPerComponent {bits} /ColorSpace {space} /Filter /FlateDecode {options}')
+            return stream(spec, zlib.compress(raw).decode('latin1'))
+
+        palette = bytes(v for i in range(256) for v in (i, 255-i, i//2))
+        terrain = bytes((x//8 + y//3) % 256 for y in range(768) for x in range(1024))
+        legend = bytes(i * 17 for i in range(16) for _ in range(16)) * 256
+        gray = bytes(range(256)) * 512
+        layers = [plane(1024, 768, 8, '[/Indexed /DeviceRGB 255 13 0 R]', terrain),
+                  plane(512, 256, 4, '[/Indexed /DeviceGray 15 <00112233445566778899aabbccddeeff>]',
+                        legend, '/Decode [15 0]'),
+                  plane(512, 256, 8, '/DeviceGray', gray),
+                  plane(1, 1, 8, '/DeviceRGB', b'\xff\x00\x00', '/SMask 12 0 R'),
+                  plane(256, 64, 8, '/DeviceGray', bytes(range(256)) * 64),
+                  stream('', palette.decode('latin1'))]
+        page = document('q 1024 0 0 768 0 256 cm /Map Do Q '
+                        'q 512 0 0 256 0 0 cm /Legend Do Q q 512 0 0 256 512 0 cm /Gray Do Q '
+                        '1 g 32 928 256 64 re f q 256 0 0 64 32 928 cm /Scale Do Q '
+                        'BT /F1 12 Tf 3 Tr 16 16 Td (Elevation) Tj ET', media='0 0 1024 1024',
+                        resources='/XObject << /Map 8 0 R /Legend 9 0 R /Gray 10 0 R /Scale 11 0 R >>',
+                        extra=layers)
+        compare('mixed', page)
+        raise SystemExit(0)
 
     subprocess.run([exe], input=data, check=True)
 

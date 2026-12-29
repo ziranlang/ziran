@@ -127,3 +127,28 @@ The color-key improvement was consistent. The explicit mask result varied
 under contention. In separate nonalternating runs even the unchanged gray
 control moved from 1.846 to 24.243 ms. The measurements include rendering
 and allocation and do not establish a general reader speedup.
+
+### Mixed indexed page
+
+`python3 tests/coverage/pdf/benchmark.py --mixed --compare 9275c3e` alternates
+six paired batches on the same generated PDF. Each batch warms up once and
+times nine reads. The 1024-square page includes a Flate-compressed indexed
+map with a stream palette, a 4-bit legend with reversed Decode, a grayscale
+panel, a soft-masked scale over a vector rectangle and a searchable text
+layer. The oracle checks dimensions, page count, text and all 1,048,576 RGB
+pixels from coordinates independently of the palette and renderer.
+
+Linux `cc -O3` medians of batch medians in milliseconds were as follows.
+
+| Measurement | `9275c3e` | `21f432d` |
+| --- | ---: | ---: |
+| Page read, elapsed | 12.794 | 1.892 |
+| Page read, process CPU | 12.791 | 1.891 |
+| Exact checks, elapsed | 0.951 | 0.970 |
+| Read plus checks, elapsed | 13.741 | 2.868 |
+
+The optimized revision won all six pairs, with a 6.76× read speedup and
+4.79× including checks. Combined medians use per-read totals. Timing excludes
+PDF construction, compilation and cleanup. This synthetic workload emphasizes
+large palette images. It does not establish 10× or predict general document
+performance. ICC profiles and calibrated palette bases remain unverified.

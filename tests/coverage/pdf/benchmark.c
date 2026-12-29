@@ -18,11 +18,24 @@ static void insert(double *times, int i, double elapsed) {
   times[i] = elapsed;
 }
 
+static unsigned mixed_pixel(int x, int y) {
+  if (x >= 32 && x < 288 && y >= 32 && y < 96) {
+    return 0xff0000u | (287 - x) * 0x0101u;
+  }
+  if (y < 768) {
+    unsigned level = (x / 8 + y / 3) % 256;
+    return (level << 16) | ((255 - level) << 8) | (level / 2);
+  }
+  unsigned gray = x < 512 ? 255 - (x / 32) * 17 : x % 256;
+  return gray * 0x010101u;
+}
+
 static int measure(const unsigned char *input, size_t length, const char *mode) {
   int soft = !strcmp(mode, "masked");
   int binary = !strcmp(mode, "key") || !strcmp(mode, "explicit");
-  int edge = soft || binary ? 1024 : 2048;
-  double times[9], cpu[9];
+  int mixed = !strcmp(mode, "mixed");
+  int edge = soft || binary || mixed ? 1024 : 2048;
+  double times[9], cpu[9], checks[9], totals[9];
   for (int i = -1; i < 9; i++) {
     PdfPage page = {0};
     double start = milliseconds(CLOCK_MONOTONIC);
@@ -30,8 +43,9 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
     int ok = pdf_read_page(input, length, 0, edge, &page);
     used = milliseconds(CLOCK_PROCESS_CPUTIME_ID) - used;
     double elapsed = milliseconds(CLOCK_MONOTONIC) - start;
-    if (!ok || page.count != 2 || *page.text || page.annotation_count ||
-        page.width != edge || page.height != edge ||
+    double verify = milliseconds(CLOCK_MONOTONIC);
+    if (!ok || page.count != 2 || strcmp(page.text, mixed ? "Elevation" : "") ||
+        page.annotation_count || page.width != edge || page.height != edge ||
         cairo_image_surface_get_width(page.surface) != edge ||
         cairo_image_surface_get_height(page.surface) != edge) {
       return 1;
@@ -48,19 +62,28 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
         if (binary) {
           expected = (x + y) % 2 ? 0xffffffu : 0xff0000u;
         }
+        if (mixed) {
+          expected = mixed_pixel(x, y);
+        }
         if ((row[x] & 0xffffff) != expected) {
+          fprintf(stderr, "Pixel %d,%d expected %06x observed %06x\n", x, y, expected,
+                  row[x] & 0xffffff);
           return 2;
         }
       }
     }
+    double checked = milliseconds(CLOCK_MONOTONIC) - verify;
     pdf_page_clear(&page);
     if (i >= 0) {
       insert(times, i, elapsed);
       insert(cpu, i, used);
+      insert(checks, i, checked);
+      insert(totals, i, elapsed + checked);
     }
   }
-  printf("%s median wall %.3f ms (min %.3f, max %.3f), CPU %.3f ms\n", mode, times[4],
-         times[0], times[8], cpu[4]);
+  printf("%s median wall %.3f ms (min %.3f, max %.3f), CPU %.3f ms, verify %.3f ms, "
+         "combined %.3f ms\n",
+         mode, times[4], times[0], times[8], cpu[4], checks[4], totals[4]);
   return 0;
 }
 

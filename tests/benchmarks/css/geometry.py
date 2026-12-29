@@ -41,6 +41,29 @@ for positioning in ['absolute', 'fixed']:
         cases.append((prefix + value, rect))
 for positioning in ['static','relative']:
     cases.append((base + 'position:' + positioning + ';clip:rect(0,20px,10px,0)', (20,30,120,80)))
+# CSS Transforms 1 §6. The reference box affects the transform, never the
+# painted rectangle itself. Resolve offsets and dimensions independently.
+for sizing, w, h in [('', 120, 80), ('box-sizing:border-box;', 100, 60)]:
+    for box in ['content-box', 'fill-box', 'border-box', 'stroke-box', 'view-box']:
+        inset = 10 if box in ('content-box', 'fill-box') else 0
+        rw, rh = w - 2*inset, h - 2*inset
+        prefix = base + sizing + 'transform-box:' + box + ';'
+        for css, rect in [
+            ('transform:translate(50%,50%)', (20 + rw//2, 30 + rh//2, w, h)),
+            ('transform:scale(2);transform-origin:5px 8px', (15-inset, 22-inset, 2*w, 2*h)),
+            ('transform:scale(2);transform-origin:right bottom', (20-w+inset, 30-h+inset, 2*w, 2*h)),
+            ('transform:translateX(150px) rotate(90deg) translate(50%,50%);transform-origin:0 0',
+             (170 + 2*inset - h - rh//2, 30 + rw//2, h, w)),
+        ]:
+            cases.append((prefix + css, rect))
+for value, x, y in [('content-box', 70, 60), ('content-box;transform-box:padding-box', 70, 60),
+                    ('content-box;transform-box:initial', 80, 70),
+                    ('content-box;transform-box:unset', 80, 70), ('var(--box)', 70, 60)]:
+    cases.append((base + '--box:fill-box;transform-box:' + value + ';transform:translate(50%,50%)',
+                  (x, y, 120, 80)))
+# The asymmetric content center is (88, 66) in scene coordinates.
+cases.append((base + 'padding:4px 0 12px 16px;transform-box:content-box;transform:scale(2)',
+              (-48, -6, 240, 160)))
 rows = subprocess.check_output([sys.argv[1], *(css for css, _ in cases)], text=True).splitlines()
 assert len(rows) == len(cases)
 errors = [(css, want, row) for (css, want), row in zip(cases, rows)

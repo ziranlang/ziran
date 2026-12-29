@@ -1,5 +1,6 @@
 #include "internal.h"
 #include "../tree.h"
+#include "../css/border.h"
 #include <math.h>
 #include <string.h>
 
@@ -137,17 +138,44 @@ void ui_layout_clip_path(Bundle *b, int index, int first_paint, int end_paint,
   ui_shape_propagate(b, index, &n->shape);
 }
 
+/* CSS Transforms 1 §6. For CSS layout boxes fill-box uses the content
+ * edges. Stroke-box and view-box both use the outer border edges. */
+static AppClip reference_box(const Node *n, const Style *style, int box) {
+  AppClip rect = {n->x, n->y, n->w, n->h};
+  if (box == CSS_BOX_CONTENT || box == CSS_BOX_FILL) {
+    int edge[4];
+    for (int i = 0; i < 4; i++) {
+      edge[i] = css_border_width(style, i);
+      if ((style->flags & STYLE_PADDING) && style->padding[i] > 0) {
+        edge[i] += style->padding[i];
+      }
+    }
+    rect.x += edge[3];
+    rect.y += edge[0];
+    rect.w -= edge[3] + edge[1];
+    rect.h -= edge[0] + edge[2];
+    if (rect.w < 0) {
+      rect.w = 0;
+    }
+    if (rect.h < 0) {
+      rect.h = 0;
+    }
+  }
+  return rect;
+}
+
 void ui_layout_transform_at(const Bundle *b, int index, const float transform[6],
                             const float percent[4], float m[6]) {
   const Node *n = &b->node[index];
   const Style *style = &b->style[n->style_id];
+  AppClip ref = reference_box(n, style, style->transform_box);
   memcpy(m, transform, 6 * sizeof *m);
-  m[4] += (percent[0] * n->w + percent[2] * n->h) / 100.0f;
-  m[5] += (percent[1] * n->w + percent[3] * n->h) / 100.0f;
+  m[4] += (percent[0] * ref.w + percent[2] * ref.h) / 100.0f;
+  m[5] += (percent[1] * ref.w + percent[3] * ref.h) / 100.0f;
   /* Paint coordinates are absolute, so the origin joins them in scene
    * space: the origin point maps back onto itself. */
-  double ox = n->x + shape_axis(style->origin_x_mode, style->origin_x, n->w);
-  double oy = n->y + shape_axis(style->origin_y_mode, style->origin_y, n->h);
+  double ox = ref.x + shape_axis(style->origin_x_mode, style->origin_x, ref.w);
+  double oy = ref.y + shape_axis(style->origin_y_mode, style->origin_y, ref.h);
   m[4] = (float)(m[4] + ox - (m[0] * ox + m[2] * oy));
   m[5] = (float)(m[5] + oy - (m[1] * ox + m[3] * oy));
   for (int i = 0; i < 6; i++) {

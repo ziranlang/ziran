@@ -1692,6 +1692,8 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
     memcpy(style->transform, from->transform, sizeof style->transform);
     memcpy(style->translate_percent, from->translate_percent,
            sizeof style->translate_percent);
+  } else if (!strcasecmp(p, "transform-box")) {
+    style->transform_box = from->transform_box;
   } else if (!strcasecmp(p, "transform-origin")) {
     style->origin_x = from->origin_x;
     style->origin_y = from->origin_y;
@@ -1874,6 +1876,10 @@ static int reset_property(const char *p, const char *v, Style *style,
   }
   if (!strcasecmp(p, "transform")) {
     style->transform_set = 0;
+    return 1;
+  }
+  if (!strcasecmp(p, "transform-box")) {
+    style->transform_box = CSS_BOX_VIEW;
     return 1;
   }
   if (!strcasecmp(p, "transform-origin")) {
@@ -3425,7 +3431,8 @@ static Property property_parser(const char *p) {
       return (Property){PROP_GENERAL, "none;<transform>+"};
     }
     if (!strcasecmp(p, "transform-box")) {
-      return (Property){PROP_GENERAL, "<paint-box>"};
+      return (Property){PROP_GENERAL,
+                        "content-box|border-box|fill-box|stroke-box|view-box"};
     }
     if (!strcasecmp(p, "transform-origin")) {
       return (Property){PROP_GENERAL,
@@ -4501,6 +4508,20 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     }
   } else if (!strcasecmp(p, "transform")) {
     if (!transform_parse(style, v)) {
+      goto bad;
+    }
+  } else if (!strcasecmp(p, "transform-box")) {
+    if (!strcasecmp(v, "view-box")) {
+      style->transform_box = CSS_BOX_VIEW;
+    } else if (!strcasecmp(v, "border-box")) {
+      style->transform_box = CSS_BOX_BORDER;
+    } else if (!strcasecmp(v, "stroke-box")) {
+      style->transform_box = CSS_BOX_STROKE;
+    } else if (!strcasecmp(v, "content-box")) {
+      style->transform_box = CSS_BOX_CONTENT;
+    } else if (!strcasecmp(v, "fill-box")) {
+      style->transform_box = CSS_BOX_FILL;
+    } else {
       goto bad;
     }
   } else if (!strcasecmp(p, "transform-origin")) {

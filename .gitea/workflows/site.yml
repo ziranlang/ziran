@@ -121,8 +121,8 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/format-tools"
           "$RUNNER_TEMP/format-tools/bin/pip" install -r tools/format-requirements.txt
           echo "CLANG_FORMAT=$RUNNER_TEMP/format-tools/bin/clang-format" >> "$GITHUB_ENV"
-      - name: Render the core pages
-        run: npm run site:core
+      # site_deploy.py renders core pages from the pins before checking all
+      # links. Coverage and gallery generation only need their stable URLs.
       - name: Render the coverage pages
         # The React DOM export check builds the SDK. Its five frontend
         # archives start empty on every checkout. Keep Make's choice of CC
@@ -151,7 +151,7 @@ jobs:
           export EM_COMPILER_WRAPPER="$PWD/scripts/site_ccache.sh"
           python3 scripts/site_assets.py
           ccache --show-stats
-      - name: Check and publish
+      - name: Render core pages, check and publish
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

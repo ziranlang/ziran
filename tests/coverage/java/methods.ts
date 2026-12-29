@@ -43,6 +43,7 @@ import { temporal } from "./temporal.ts";
 import { trees } from "./trees.ts";
 import { vectors } from "./vectors.ts";
 import { domCss } from "./domCss.ts";
+import { domHtml } from "./domHtml.ts";
 import { xmlDom } from "./xmlDom.ts";
 import { accessibility } from "./accessibility.ts";
 import { swingText } from "./swingText.ts";
@@ -569,6 +570,7 @@ methods.push(
   ...awt,
   ...xmlDom,
   ...domCss,
+  ...domHtml,
   ...listData,
   ...containers,
   ...atomics,

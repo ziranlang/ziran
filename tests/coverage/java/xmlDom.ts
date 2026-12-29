@@ -205,7 +205,11 @@ for (const method of [
 ]) {
   attr(method + "()", `x.${method}()` + (method === "getOwnerElement" ? "==r" : ""));
 }
-attr("setValue(String)", 'r.getAttribute("key")', 'x.setValue("changed");');
+attr(
+  "setValue(String)",
+  'r.getAttribute("key")+"/"+copy.getNodeValue()+"/"+imported.getNodeValue()',
+  'x.setValue("changed");var copy=x.cloneNode(true);copy.setNodeValue("copy");var imported=d.importNode(x,true);imported.setNodeValue("imported");'
+);
 element("setIdAttribute(String,boolean)", "x.isId()", 'r.setIdAttribute("key",true);');
 element(
   "setIdAttributeNode(Attr,boolean)",

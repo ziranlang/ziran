@@ -244,13 +244,68 @@ def inventory(bits, measure):
                 utc=datetime.datetime.now(datetime.UTC).date().isoformat())
 
 
+def check_saved(key, bits):
+    """Audit recorded results without rebuilding, downloading or publishing."""
+    suite = site.read_snapshot(key)[key]
+    site_assembly.validate(suite)
+    if suite['bits'] != bits or suite['vectors'] != VECTORS[bits]:
+        raise ValueError(f'Unexpected mode or decoder vectors for {key}')
+    results = {row['id']: row for row in suite['results']}
+    rows = {row['id']: row for row in suite['features']}
+    expected = inventory(bits, False)['features']
+    if len(expected) != site_assembly.TOTALS[bits] or rows.keys() != {row['id'] for row in expected}:
+        raise ValueError(f'Incorrect instruction inventory for {key}')
+    for item in expected:
+        name = item['id']
+        row = rows[name]
+        if any(row[field] != item[field] for field in ('category', 'name', 'url')):
+            raise ValueError(f'Incorrect instruction metadata for {key}/{name}')
+        cases = [name + '/' + syntax for syntax in ('AT&T', 'Intel')]
+        if row['cases'] != cases or row['status'] != 'pass':
+            raise ValueError(f'Missing successful AT&T and Intel cases for {key}/{name}')
+        code = getattr(x86.Code, name)
+        reference = None
+        for case in cases:
+            source, method, output = results[case]['detail'].split(' · ')
+            if not source or not output.startswith('output '):
+                raise ValueError(f'Missing assembler output for {key}/{case}')
+            if reference is not None and reference != method:
+                raise ValueError(f'Dialects use different samples for {key}/{case}')
+            reference = method
+            mode, data = method.rsplit(' ', 1)
+            data = bytes.fromhex(data)
+            actual = bytes.fromhex(output.removeprefix('output '))
+            if mode == 'encoder':
+                _, generated, _ = encoder_sample(bits, name, x86.OpCodeInfo(code))
+                valid = data == generated == actual
+            else:
+                match = re.fullmatch(r'decoder(?: flags (0x[0-9a-f]+))?', mode)
+                if not match:
+                    raise ValueError(f'Invalid decoder settings for {key}/{case}')
+                flags = int(match[1] or '0', 16)
+                operand = x86.Decoder(bits, data, flags).decode()
+                result = x86.Decoder(bits, actual, flags).decode()
+                valid = (not flags & x86.DecoderOptions.NO_INVALID_CHECK and
+                         operand.code == code and operand.len == len(data) and
+                         result.len == len(actual) and result == operand)
+            if not valid:
+                raise ValueError(f'Incorrect saved encoding for {key}/{case}')
+    print(f'{key}: verified {len(rows)} forms and {len(results)} saved encodings')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--inventory-only', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--inventory-only', action='store_true')
+    mode.add_argument('--check-saved', action='store_true', help='Verify the complete saved inventory offline')
     parser.add_argument('--require-complete', action='store_true')
     args = parser.parse_args()
     if version('iced-x86') != '1.21.0':
         raise ValueError('Expected iced-x86 1.21.0')
+    if args.check_saved:
+        for key, bits in site_assembly.MODES.items():
+            check_saved(key, bits)
+        return
     if not args.inventory_only:
         subprocess.run(['make', '-s', 'build/ziran-asm'], cwd=ROOT, check=True)
         if assemble('.text\nnop\n')[0] != b'\x90':

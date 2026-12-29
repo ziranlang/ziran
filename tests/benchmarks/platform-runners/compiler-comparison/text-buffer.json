@@ -100,5 +100,22 @@
       "old": 687.121,
       "new": 781.3340000000001
     }
+  },
+  "self_build": {
+    "method": "Current SDK compiler and runner. Stable bootstrap input hashes, 67 sources, CPU 20, ZIRAN_HOT_CODE=0, warmed providers. Native and portable outputs matched byte for byte and passed the independent reader. One run under heavy concurrent load. No speedup inferred.",
+    "host": "22d372443ee7332d537ca303a327a7d4b092488e491c3e2efb96948cf1b1036c",
+    "runner": "2df2e1cfaccfddfa0f41b6f55a2320635821254a80f1a2b0656b021e26bcc6ab",
+    "native": {
+      "ms": 7219.3582,
+      "cpu_ms": 6565.634,
+      "rss_kib": 1064956,
+      "files": 67,
+      "bytes": 16854172,
+      "sha256": "4977c250476048bb2164872fe265ca75037eb52b8764a26d1f8f850a64fceaa2",
+      "host": "22d372443ee7332d537ca303a327a7d4b092488e491c3e2efb96948cf1b1036c"
+    },
+    "portable_ms": 36341.627,
+    "portable_cpu_ms": 34848.779,
+    "portable_sha256": "4977c250476048bb2164872fe265ca75037eb52b8764a26d1f8f850a64fceaa2"
   }
 }

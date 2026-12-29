@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Keep pressed web toggle buttons visible and clickable.
 - Use FTLC 0.5.5 for standalone C tests with the same per-machine setting as the compiler.
 - Switch between 3D scenes without decoding their pictures again: up to 48 MB of pictures out of view stay ready. Linux windows open sooner for apps with a large icon.
 - Preprocess `.S` files in `ziran/cpp`, assemble GNU AT&T and Intel x86 code in 16-, 32- and 64-bit modes in `ziran/asm` with EVEX rounding and exception suppression, emit Windows AMD64 COFF with unwind records via `--coff` and write ELF objects with symbols, relocations and COMDAT groups in `ziran/elf`.

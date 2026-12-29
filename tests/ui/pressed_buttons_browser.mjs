@@ -75,6 +75,12 @@ try {
       `data:image/png;base64,${image.toString("base64")}`
     );
     assert.equal(buttons.length, 6);
+    // Canvas pixels can still be correct when the accessible targets are hidden.
+    const pressed = page.getByRole("button", { pressed: true });
+    assert.equal(await pressed.count(), buttons.length);
+    for (const button of await pressed.all()) {
+      await button.click({ trial: true });
+    }
     for (const { id, painted, contrast } of buttons) {
       assert(painted, `${colorScheme} ${id} has no background`);
       assert(contrast >= 3, `${colorScheme} ${id} contrast ${contrast}`);

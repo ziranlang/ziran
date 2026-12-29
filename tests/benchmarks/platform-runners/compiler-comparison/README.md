@@ -1053,3 +1053,11 @@ Compiler 8b30e25 shares the floating-point operations used by narrow and wide fo
 | Metadata | 169.23 | 149.20 | 4.47 | 6.76 |
 | 512 calls | 182.75 | 171.15 | 4.92 | 3.90 |
 | 2,048 calls | 345.57 | 305.01 | 11.18 | 9.13 |
+
+### C parser operands
+
+Compiler 276606d sends ordinary identifiers and literals to the postfix parser and avoids repeated promotions for identical integer types from `int` through `unsigned long long`. The parser keeps its existing checks for `_Alignof`, `offsetof`, narrow types, pointers and mixed arithmetic.
+
+`integer-operands.json` records 13 alternating pairs on CPU 9 with `paired.py --additional --case calls-2048 --rounds 13` and hot code disabled. The reference was the guest from `reader-slots.json`. Launch-to-exit medians were 302.84 ms before and 293.23 ms after, with CPU medians of 302.66 and 293.06 ms. The candidate won 9 pairs, saving 9.01 ms at the median within pairs. All outputs matched the native compiler, passed the independent reader and ran correctly.
+
+`integer-operands-phases.json` records 13 separate alternating profiles. The parser took 40.62 and 36.54 ms at the median, improving in 12 pairs. Profile totals exclude startup. The 2,048-call launch median remained 93.23 ms above 200 ms.

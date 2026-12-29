@@ -1,0 +1,12 @@
+IDWriteFactory_GetGdiInterop 0 1
+IDWriteGdiInterop_ConvertFontToLOGFONT 00000000 0 400 0 1 8 0 0 90 101
+IDWriteGdiInterop_ConvertFontFaceToLOGFONT 00000000 400 0 1 8 0 0 90 101
+IDWriteGdiInterop_CreateBitmapRenderTarget 0 1
+IDWriteBitmapRenderTarget_GetSize 43 29
+IDWriteBitmapRenderTarget_SetPixelsPerDip 80070057 1.5
+IDWriteBitmapRenderTarget_GetPixelsPerDip 1.0
+IDWriteBitmapRenderTarget_SetCurrentTransform 1
+IDWriteBitmapRenderTarget_GetCurrentTransform 1.0 0.0 0.0 1.0 0.0 0.0
+IDWriteBitmapRenderTarget_Resize 64 32 1.5
+IDWriteBitmapRenderTarget_DrawGlyphRun 00000000 6 8 42 24
+IDWriteBitmapRenderTarget_GetMemoryDC 512 192667648

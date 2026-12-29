@@ -4,8 +4,9 @@ The inventory lists every method each Direct2D 1.0 and DirectWrite 1.0 C
 interface declares, plus exported functions, public types, fields and constants, from the MinGW-w64 14.0.0
 headers. The reference is cases.c compiled against system Direct2D on Windows;
 its output is recorded in reference.txt and pinned by SHA-256 in the
-inventory, so measurement does not need Windows. state.c and bitmap.c are separately compiled
-with MinGW -include modules/direct2d/system.h and the same link flags, then run
+inventory, so measurement does not need Windows. The additional probes are separately compiled
+with MinGW -include modules/direct2d/system.h and the same link flags (plus
+-lgdi32 for gdi.c), then run
 on a private display under Wine 10.0. declarations.c uses the exact pinned headers with
 -I INCLUDE and -DULONGLONG_MAX=ULLONG_MAX (MinGW's spelling for the 64-bit
 maximum used by D2D1_INVALID_TAG). The *-wine.txt files hold these results.
@@ -107,11 +108,15 @@ def inventory(include):
             'features': features, 'excluded': []}
 
 
-def verified_reference():
+def verify_fixture():
     # The ZX image carries the same test font used by the standalone probe.
     fixture = (HERE / 'font_fixture.h').read_text().split('{', 1)[1].split('}', 1)[0]
     if bytes(map(int, re.findall(r'\d+', fixture))) != (ROOT / 'tests/windows/fonts/regular.ttf').read_bytes():
         raise ValueError('DirectWrite font fixture differs from regular.ttf')
+
+
+def verified_reference():
+    verify_fixture()
     pinned = json.loads(INVENTORY.read_text())
     recording = next(source for source in pinned['sources']
                      if source['name'] == 'Windows Direct2D observations')
@@ -119,96 +124,6 @@ def verified_reference():
     if digest(data) != recording['sha256']:
         raise ValueError('reference.txt differs from its pinned SHA-256')
     recordings = [recording]
-    probes = [
-        ('state', 'drawing state'),
-        ('bitmap', 'bitmaps'),
-        ('declarations', 'declarations'),
-        ('format', 'format'),
-    ]
-    probes = [
-        ('state', 'drawing state'),
-        ('bitmap', 'bitmaps'),
-        ('declarations', 'declarations'),
-        ('format', 'format'),
-        ('fonts', 'fonts'),
-    ]
-    probes = [
-        ('state', 'drawing state'),
-        ('bitmap', 'bitmaps'),
-        ('declarations', 'declarations'),
-        ('format', 'format'),
-        ('fonts', 'fonts'),
-        ('collection', 'collection'),
-    ]
-    probes = [
-        ('state', 'drawing state'),
-        ('bitmap', 'bitmaps'),
-        ('declarations', 'declarations'),
-        ('format', 'format'),
-        ('fonts', 'fonts'),
-        ('collection', 'collection'),
-        ('layout', 'layout'),
-    ]
-    probes = [
-        ('state', 'drawing state'),
-        ('bitmap', 'bitmaps'),
-        ('declarations', 'declarations'),
-        ('format', 'format'),
-        ('fonts', 'fonts'),
-        ('collection', 'collection'),
-        ('layout', 'layout'),
-        ('paths', 'paths'),
-    ]
-    probes = [
-        ('state', 'drawing state'),
-        ('bitmap', 'bitmaps'),
-        ('declarations', 'declarations'),
-        ('format', 'format'),
-        ('fonts', 'fonts'),
-        ('collection', 'collection'),
-        ('layout', 'layout'),
-        ('paths', 'paths'),
-        ('strokes', 'strokes'),
-    ]
-    probes = [
-        ('state', 'drawing state'),
-        ('bitmap', 'bitmaps'),
-        ('declarations', 'declarations'),
-        ('format', 'format'),
-        ('fonts', 'fonts'),
-        ('collection', 'collection'),
-        ('layout', 'layout'),
-        ('paths', 'paths'),
-        ('strokes', 'strokes'),
-        ('renderer', 'renderer'),
-    ]
-    probes = [
-        ('state', 'drawing state'),
-        ('bitmap', 'bitmaps'),
-        ('declarations', 'declarations'),
-        ('format', 'format'),
-        ('fonts', 'fonts'),
-        ('collection', 'collection'),
-        ('layout', 'layout'),
-        ('paths', 'paths'),
-        ('strokes', 'strokes'),
-        ('renderer', 'renderer'),
-        ('analysis', 'analysis'),
-    ]
-    probes = [
-        ('state', 'drawing state'),
-        ('bitmap', 'bitmaps'),
-        ('declarations', 'declarations'),
-        ('format', 'format'),
-        ('fonts', 'fonts'),
-        ('collection', 'collection'),
-        ('layout', 'layout'),
-        ('paths', 'paths'),
-        ('strokes', 'strokes'),
-        ('renderer', 'renderer'),
-        ('analysis', 'analysis'),
-        ('glyphs', 'glyphs'),
-    ]
     probes = [
         ('state', 'drawing state'),
         ('bitmap', 'bitmaps'),
@@ -223,6 +138,7 @@ def verified_reference():
         ('analysis', 'analysis'),
         ('glyphs', 'glyphs'),
         ('drawtext', 'drawtext'),
+        ('gdi', 'gdi'),
     ]
     for probe, label in probes:
         source = next(item for item in pinned['sources']
@@ -247,10 +163,7 @@ def record(cc):
                         '-lwindowscodecs', '-lole32', '-luuid'], check=True)
         output = subprocess.run([str(program)], check=True, capture_output=True).stdout
     OBSERVED.write_bytes(output.replace(b'\r\n', b'\n'))
-    # The ZX image carries the same test font used by the standalone probe.
-    fixture = (HERE / 'font_fixture.h').read_text().split('{', 1)[1].split('}', 1)[0]
-    if bytes(map(int, re.findall(r'\d+', fixture))) != (ROOT / 'tests/windows/fonts/regular.ttf').read_bytes():
-        raise ValueError('DirectWrite font fixture differs from regular.ttf')
+    verify_fixture()
     pinned = json.loads(INVENTORY.read_text())
     for source in pinned['sources']:
         if source['name'] == 'Windows Direct2D observations':

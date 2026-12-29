@@ -113,6 +113,13 @@
       "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/drawtext-wine.txt",
       "sha256": "97974549a4f70cf2937074df57d35a965271bf4fab01a204ccddec348b23e0b2",
       "license": "BSD-3-Clause"
+    },
+    {
+      "name": "Direct2D gdi (Windows under Wine)",
+      "version": "Wine 10.0",
+      "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/gdi-wine.txt",
+      "sha256": "05a56931757399a10dc9db64c343532e5f4bd98d7854130b2093112bb4a35542",
+      "license": "BSD-3-Clause"
     }
   ],
   "features": [

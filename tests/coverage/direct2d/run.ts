@@ -68,6 +68,7 @@ export function direct2d(root: string, scratch: string, env: NodeJS.ProcessEnv) 
     "tests/coverage/direct2d/analysis.c",
     "tests/coverage/direct2d/glyphs.c",
     "tests/coverage/direct2d/drawtext.c",
+    "tests/coverage/direct2d/gdi.c",
     "tests/coverage/direct2d/bitmap.c"
   ]
     .map((file) => fs.readFileSync(path.join(root, file), "utf8"))

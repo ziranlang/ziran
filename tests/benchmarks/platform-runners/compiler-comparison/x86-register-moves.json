@@ -1,0 +1,74 @@
+{
+  "runner": "ff4c97d69056ea39413effbc90046d3d3840543162a339d3145f3eab28ced495",
+  "8192": {
+    "rows": [
+      {
+        "ms": 1341.9324,
+        "cpu_ms": 1314.614,
+        "rss_kib": 182580
+      },
+      {
+        "ms": 1140.0699,
+        "cpu_ms": 1140.053,
+        "rss_kib": 172844
+      },
+      {
+        "ms": 1145.7736,
+        "cpu_ms": 1145.718,
+        "rss_kib": 171848
+      },
+      {
+        "ms": 1142.4343,
+        "cpu_ms": 1142.41,
+        "rss_kib": 168624
+      },
+      {
+        "ms": 1280.6974,
+        "cpu_ms": 1273.346,
+        "rss_kib": 165348
+      },
+      {
+        "ms": 1326.6355,
+        "cpu_ms": 1306.071,
+        "rss_kib": 165296
+      }
+    ],
+    "digest": "d7cb00657c26d2652fb0b1a67df6c8df427eb5089efdbcc726978f745302c92a"
+  },
+  "2048": {
+    "rows": [
+      {
+        "ms": 473.8278,
+        "cpu_ms": 462.873,
+        "rss_kib": 97488
+      },
+      {
+        "ms": 421.795,
+        "cpu_ms": 421.382,
+        "rss_kib": 116160
+      },
+      {
+        "ms": 561.2785,
+        "cpu_ms": 561.168,
+        "rss_kib": 116684
+      },
+      {
+        "ms": 415.4911,
+        "cpu_ms": 415.369,
+        "rss_kib": 105076
+      },
+      {
+        "ms": 406.0638,
+        "cpu_ms": 405.925,
+        "rss_kib": 97016
+      },
+      {
+        "ms": 396.3027,
+        "cpu_ms": 396.175,
+        "rss_kib": 103868
+      }
+    ],
+    "digest": "5241c3cf7f2e3cad11eed219a573bee911070ff110d061e97e56ceb9492bd1b2"
+  },
+  "method": "Same two call_chain cases, validation and timing method as move-jumps.json. Linux x86-64, runtime a599d5d. Sequential measurements on a shared host. The first self-build produced identical bytes but is excluded because the lexer and host changed during the measurement."
+}

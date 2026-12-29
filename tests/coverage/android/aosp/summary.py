@@ -14,6 +14,7 @@ import camera_keys
 import libcore
 import object_fields
 import reference
+import versions
 from libcore import LIBRARIES, LIBRARY_MODULE, STREAM_OWNERS, STREAM_SUPPORT, UTILITY_OWNERS
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -27,6 +28,7 @@ from coverage_shards import encode
 DISPATCH = {
     'dispatch': ([], 'ead4b17c0136a917f6aec478dbfb9fd234b68baba10a7166adb56f4cde9cb28a'),
     'boot_dispatch': (['java.base'], 'd69d869402d6240279926c22d842f4edf3dbb4019dab132d0b63422021c660b3'),
+    'framework_dispatch': ([], 'f20f196d808bdb131db7b90317bd6a16cb3db22006ab2be1c983fd34a22ba66a'),
     'xml_dispatch': (['java.xml'], '54dda3693e3f9c8a875fd9e89258726d79fb4a062ed2e87c414483c6b2a29cd7'),
 }
 
@@ -36,15 +38,17 @@ def check_dispatch(report, suite, required):
     artifacts = report['artifacts']
     required.update(('callbacks/generate.py', 'callbacks/dispatch_reference.py', 'java-types/bootstrap.py',
                      'java-types/functions.py', 'java-types/java_types.py'))
-    if modules:
+    if suite != 'dispatch':
         required.add('aosp/boot_dispatch.py')
-        if suite == 'xml_dispatch':
+        if suite in ('xml_dispatch', 'framework_dispatch'):
             required.add('aosp/xml_dispatch.py')
+        if suite == 'framework_dispatch':
+            required.add('aosp/framework_dispatch.py')
     else:
         required.update(('SdkProbeLoader.java', 'java-types/JavaTypeLoader.java',
                          'classes/SdkProbeLoader.class', 'classes/JavaTypeLoader.class'))
-        if artifacts.get('android.jar') != report['sdk_sha256']:
-            raise ValueError('Unexpected dispatch jar')
+    if not modules and artifacts.get('android.jar') != report['sdk_sha256']:
+        raise ValueError('Unexpected dispatch jar')
     contract = []
     for name, probe in report['probes'].items():
         if probe['output'] != 'true\n' * len(probe['ids']):
@@ -54,6 +58,27 @@ def check_dispatch(report, suite, required):
         raise ValueError('Incorrect dispatch module, caller or method order')
 
 
+# Ordered caller IDs, source hash and expected output extracted from the pinned
+# SDK and source archive. The site builder has neither archive installed.
+SOURCE_FIXTURES = {
+    'camera': 'cd6e8d45fe3bd60f669da99d6c8b663bb0417e210bdcb2325af4ce6ee2d96e00',
+    'versions': '926b2fd3db8d32d2b75e2e585145140f312f549ff48bbbad39d340e359d77ac4',
+}
+ANDROID_CLASSES = ('framework', 'camera', 'versions', 'framework_dispatch')
+
+
+def check_source_fixtures(suite, probes, artifacts):
+    rows = [[name, probe['ids'], artifacts.get(name + '.java'), probe['output']]
+            for name, probe in probes.items()]
+    if sha256(encode(rows)).hexdigest() != SOURCE_FIXTURES[suite]:
+        raise ValueError('Unexpected Android source fixture for ' + suite)
+    classes = {key for key in artifacts if key.startswith(('classes/android/', 'patch/'))}
+    if suite == 'versions' and classes != {'classes/' + versions.OWNER + '.class'}:
+        raise ValueError('Unexpected Android ICU version dependencies')
+    if suite == 'camera' and any(not key.startswith('classes/' + camera_keys.PACKAGE) for key in classes):
+        raise ValueError('Unexpected Android camera dependency')
+
+
 def check(report, inventory, suite):
     profiles = {'framework': 'android-37.0', 'camera': 'android-37.0-source', 'libcore': 'android-37.0-source',
                 'libraries': 'android-37.0-source', 'utilities': 'android-37.0-source',
@@ -61,6 +86,7 @@ def check(report, inventory, suite):
                 'data': 'android-37.0-source', 'archives': 'android-37.0-source', 'fields': 'android-37.0-source',
                 'arithmetic': 'android-37.0-source', 'streams': 'android-37.0-source', 'blocks': 'android-37.0-source'}
     profiles.update(dispatch='android-37.0', boot_dispatch='android-37.0-source', xml_dispatch='android-37.0-source')
+    profiles.update(framework_dispatch='android-37.0-source', versions='android-37.0-source')
     source = None if suite == 'dispatch' else reference.SHA256
     if (report['suite'] != suite or report['profile'] != profiles[suite] or
             report.get('source_sha256') != source or report['warmups'] != 1 or
@@ -121,14 +147,12 @@ def check(report, inventory, suite):
         required.update('classes/' + owner + '.class' for owner in
                         (camera_keys.NATIVE + '$Key', camera_keys.TYPES, camera_keys.NATIVE))
         required.update('classes/' + camera_keys.PACKAGE + owner + '$Key.class' for owner in camera_keys.KEYS)
-        jar = reference.sdk.resolve_jar(reference.sdk.load_pin())
-        if (artifacts.get('android.jar') != report['sdk_sha256'] or
-                reference.sdk.sha256_of(jar) != report['sdk_sha256'] or
-                reference.sdk.sha256_of(reference.ARCHIVE) != report['source_sha256']):
+        if artifacts.get('android.jar') != report['sdk_sha256']:
             raise ValueError('Camera SDK pin mismatch')
-        with camera_keys.ZipFile(reference.ARCHIVE) as archive, camera_keys.ZipFile(jar) as platform:
-            _, values = camera_keys.extract(archive, platform)
-        camera_keys.check_batches(probes, artifacts, values)
+        check_source_fixtures(suite, probes, artifacts)
+    elif suite == 'versions':
+        required.add('aosp/versions.py')
+        check_source_fixtures(suite, probes, artifacts)
     elif suite == 'blocks':
         required.update(('aosp/blocks.py', 'patch/' + blocks.SUBSET + '.class',
                          'classes/android/icu/lang/UCharacter.class'))
@@ -175,7 +199,7 @@ def check(report, inventory, suite):
         for key in keys:
             owner = key.split('#')[0]
             if key not in inventory or key in ids or (suite not in ('blocks', 'dispatch') and
-                    owner.startswith('android/') != (suite in ('framework', 'camera'))):
+                    owner.startswith('android/') != (suite in ANDROID_CLASSES)):
                 raise ValueError(f'Unexpected or duplicate SDK ID {key}')
             if suite == 'collections' and (owner not in libcore.COLLECTION_OWNERS or '#sort(' in key):
                 raise ValueError(f'Unexpected collection method {key}')
@@ -184,7 +208,7 @@ def check(report, inventory, suite):
             if suite == 'utilities' and owner not in UTILITY_OWNERS:
                 raise ValueError(f'Unexpected Android utility owner {owner}')
             ids.add(key)
-            prefix = 'classes/' if suite in ('framework', 'camera') or owner == blocks.ICU else 'patch/'
+            prefix = 'classes/' if suite in ANDROID_CLASSES or owner == blocks.ICU else 'patch/'
             if suite == 'dispatch':
                 # Android and shared interfaces come directly from the pinned
                 # jar. Java interfaces need individual module patches.

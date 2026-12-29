@@ -12,6 +12,8 @@ if (
   ![
     "framework",
     "camera",
+    "versions",
+    "framework_dispatch",
     "dispatch",
     "boot_dispatch",
     "xml_dispatch",
@@ -31,10 +33,12 @@ if (
   !output
 ) {
   throw Error(
-    "Usage: node tests/coverage/android/aosp/measure.ts framework|camera|dispatch|boot_dispatch|xml_dispatch|libcore|libraries|utilities|streams|archives|data|arithmetic|blocks|exceptions|collections|types|fields FILE"
+    "Usage: node tests/coverage/android/aosp/measure.ts framework|camera|versions|framework_dispatch|dispatch|boot_dispatch|xml_dispatch|libcore|libraries|utilities|streams|archives|data|arithmetic|blocks|exceptions|collections|types|fields FILE"
   );
 }
 const sdkDispatch = suite === "dispatch";
+const jarClasspath = suite === "camera" || suite === "framework_dispatch";
+const sourceClasses = jarClasspath || suite === "versions";
 const profile =
   suite !== "framework" && !sdkDispatch ? "android-37.0-source" : "android-37.0";
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), "android-reference-"));
@@ -64,6 +68,8 @@ try {
     fields: "object_fields.py",
     blocks: "blocks.py",
     camera: "camera_keys.py",
+    versions: "versions.py",
+    framework_dispatch: "framework_dispatch.py",
     dispatch: "../callbacks/dispatch_reference.py",
     boot_dispatch: "boot_dispatch.py",
     xml_dispatch: "xml_dispatch.py",
@@ -89,8 +95,11 @@ try {
       "java-types/bootstrap.py",
       "java-types/functions.py"
     );
-    if (suite === "xml_dispatch") {
+    if (suite === "xml_dispatch" || suite === "framework_dispatch") {
       inputs.push("aosp/boot_dispatch.py");
+    }
+    if (suite === "framework_dispatch") {
+      inputs.push("aosp/xml_dispatch.py");
     }
     if (sdkDispatch) {
       inputs.push("SdkProbeLoader.java", "java-types/JavaTypeLoader.java");
@@ -172,7 +181,7 @@ try {
     )
   );
   function referenceArgs(name: string): string[] {
-    if (!patched || suite === "camera") {
+    if (!patched || sourceClasses) {
       return [];
     }
     const modules = result.modules.flatMap((target: string) => {
@@ -194,12 +203,11 @@ try {
   }
   const probes: Record<string, Probe> = result.probes;
   const folders =
-    patched && suite !== "camera" && !sdkDispatch ? [classes, patch] : [classes];
-  const classpath =
-    suite === "camera" ? [classes, result.jar].join(path.delimiter) : classes;
+    patched && !sourceClasses && !sdkDispatch ? [classes, patch] : [classes];
+  const classpath = jarClasspath ? [classes, result.jar].join(path.delimiter) : classes;
   const commands = result.commands;
   delete result.commands;
-  if (suite === "camera" || sdkDispatch) {
+  if (jarClasspath || sdkDispatch) {
     frozen.addArtifacts({ "android.jar": result.jar });
     delete result.jar;
   }

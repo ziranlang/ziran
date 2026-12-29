@@ -92,6 +92,8 @@ From the SDK checkout, run each command separately on a quiet host.
 node tests/coverage/android/aosp/measure.ts dispatch tests/benchmarks/coverage/android-aosp-dispatch.json
 node tests/coverage/android/aosp/measure.ts boot_dispatch tests/benchmarks/coverage/android-aosp-boot_dispatch.json
 node tests/coverage/android/aosp/measure.ts xml_dispatch tests/benchmarks/coverage/android-aosp-xml_dispatch.json
+node tests/coverage/android/aosp/measure.ts framework_dispatch tests/benchmarks/coverage/android-aosp-framework_dispatch.json
+node tests/coverage/android/aosp/measure.ts versions tests/benchmarks/coverage/android-aosp-versions.json
 node tests/coverage/android/aosp/measure.ts camera tests/benchmarks/coverage/android-aosp-camera.json
 node tests/coverage/android/aosp/measure.ts framework tests/benchmarks/coverage/android-aosp-framework.json
 node tests/coverage/android/aosp/measure.ts libcore tests/benchmarks/coverage/android-aosp-libcore.json

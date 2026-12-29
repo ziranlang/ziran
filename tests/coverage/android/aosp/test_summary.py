@@ -1,5 +1,7 @@
 """Check that a damaged timing receipt cannot silently contribute IDs."""
+from hashlib import sha256
 import json
+from zipfile import ZipFile
 import unittest
 
 import summary
@@ -13,6 +15,28 @@ class TimingEvidence(unittest.TestCase):
 
     def check_report(self):
         return summary.check(self.report, self.inventory, 'framework')
+
+    def test_source_fixtures_match_pinned_archives(self):
+        sdk = summary.reference.sdk
+        pin = sdk.load_pin()
+        jar = sdk.resolve_jar(pin)
+        self.assertEqual(sdk.sha256_of(jar), pin['sha256'])
+        self.assertEqual(sdk.sha256_of(summary.reference.ARCHIVE), summary.reference.SHA256)
+        with ZipFile(summary.reference.ARCHIVE) as archive, ZipFile(jar) as platform:
+            _, values = summary.camera_keys.extract(archive, platform)
+            _, versions, ids = summary.versions.extract(archive, platform)
+        source, probe = summary.versions.fixture(versions, ids)
+        for suite, fixtures in [('camera', summary.camera_keys.batches(values)),
+                                ('versions', {summary.versions.NAME: dict(probe, source=source)})]:
+            artifacts = {name + '.java': sha256(p.pop('source').encode()).hexdigest()
+                         for name, p in fixtures.items()}
+            if suite == 'versions':
+                artifacts['classes/' + summary.versions.OWNER + '.class'] = '0' * 64
+            summary.check_source_fixtures(suite, fixtures, artifacts)
+            first = next(iter(fixtures.values()))
+            first['output'] += 'changed'
+            with self.assertRaisesRegex(ValueError, 'source fixture'):
+                summary.check_source_fixtures(suite, fixtures, artifacts)
 
     def test_framework(self):
         self.assertEqual(len(self.check_report()), 18)

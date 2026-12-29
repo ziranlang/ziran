@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- ZX Runner accelerates array searches, reversal and text conversion. The x86-64 software renderer blends translucent solid spans with SSE2.
 - Web array searches no longer trigger extra `getPrototypeOf` calls on proxy prototypes.
 - Read desktop window maximization with `viewport()` on X11 and Windows and customize X11 icons, title bars and window controls.
 - Speed up Python FIFO queues and bounded deque repetition, inverse error functions and kernel sampling. Improve sampling accuracy near distribution limits. Check queue arguments and deque mutations, and expose module names, frame tracing settings, field descriptors and coroutine state. Control Python coroutines with `send`, `throw` and `close`, and async generators with `asend`, `athrow` and `aclose`.

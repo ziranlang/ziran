@@ -230,14 +230,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *
     ZxValue pair[] = {doc->self, zx_utf8(r, ops[i])};
     put(r, fields, ops[i], zx_native_closure(r, window_action, pair, 2));
   }
-  /* This host has no browser chrome. Each bar has a stable BarProp object. */
-  const char *bars[] = {"locationbar", "menubar",   "personalbar",
-                        "scrollbars",  "statusbar", "toolbar"};
-  for (size_t i = 0; i < sizeof bars / sizeof *bars; i++) {
-    ZxValue bar = zx_object(r, NULL, NULL, 0);
-    put(r, bar, "visible", zx_boolean(0));
-    put(r, fields, bars[i], bar);
-  }
+  display_globals(r, doc, fields);
   put(r, fields, "isSecureContext", zx_boolean(DOM_SECURE_CONTEXT));
   put(r, fields, "crossOriginIsolated", zx_boolean(0));
   put(r, fields, "getSelection", zx_native_closure(r, window_selection, &doc->self, 1));

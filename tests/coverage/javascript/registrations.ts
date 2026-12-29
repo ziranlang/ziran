@@ -54,6 +54,10 @@ import { byteStreams } from "./byte-streams.ts";
 import { writableStreams } from "./writable-streams.ts";
 import { transformStreams } from "./transform-streams.ts";
 import { layoutObservers } from "./layout-observers.ts";
+import { taskScheduling } from "./task-scheduling.ts";
+import { audioContexts } from "./audio-contexts.ts";
+import { documentTransitions } from "./document-transitions.ts";
+import { documentMarkup } from "./document-markup.ts";
 import { navigatorProbes, viewport } from "./viewport.ts";
 import { transfer } from "./transfer.ts";
 import { frameState, realms } from "./realms.ts";
@@ -145,4 +149,8 @@ export function registerLibrary(probes: Probes) {
   writableStreams(browser);
   transformStreams(browser);
   layoutObservers(browser);
+  taskScheduling(browser);
+  audioContexts(browser);
+  documentTransitions(browser);
+  documentMarkup(browser);
 }

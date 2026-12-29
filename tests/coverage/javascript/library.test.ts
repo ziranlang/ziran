@@ -1380,3 +1380,41 @@ test("layout comparisons wait for the observed element's geometry", () => {
   );
   assert.match(size.source, /e\.borderBoxSize\[0\]\.inlineSize/);
 });
+
+test("scheduler probes exercise the bare global, scope and cancellation", () => {
+  const [binding, scope, signal] = checkBrowserSelection([
+    "scheduler",
+    "WindowOrWorkerGlobalScope.scheduler",
+    "SchedulerPostTaskOptions.signal"
+  ]);
+  assert.match(binding.source, /window\.scheduler===scheduler/);
+  assert.match(scope.source, /scope\.scheduler instanceof window\.Scheduler/);
+  assert.match(signal.source, /a\.abort\('stop'\).*await p/);
+});
+test("audio sources use local tracks and close the context", () => {
+  const cases = checkBrowserSelection([
+    "AudioContext.createMediaStreamSource",
+    "MediaStreamAudioDestinationNode.stream",
+    "MediaStreamAudioSourceNode.mediaStream"
+  ]);
+  for (const p of cases) {
+    assert.match(p.source, /c\.createMediaStreamDestination\(\)/);
+    assert.match(p.source, /track\.stop\(\).*await c\.close\(\)/);
+    assert.doesNotMatch(p.source, /getUserMedia/);
+  }
+});
+test("document probes inspect active transitions, ranges and parsed markup", () => {
+  const [css, view, registry, sanitizer] = checkBrowserSelection([
+    "CSSTransition.transitionProperty",
+    "ViewTransition.skipTransition",
+    "HighlightRegistry.forEach",
+    "Sanitizer.removeElement"
+  ]);
+  assert.match(css.source, /el\.getAnimations\(\)/);
+  assert.match(view.source, /t\.skipTransition\(\).*await t\.ready/);
+  assert.match(registry.source, /document\.createRange\(\).*registry\.forEach/);
+  assert.match(
+    sanitizer.source,
+    /el\.setHTMLUnsafe.*s\.removeElement.*el\.setHTMLUnsafe/
+  );
+});

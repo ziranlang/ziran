@@ -115,8 +115,13 @@ def verified_reference():
     if digest(data) != recording['sha256']:
         raise ValueError('reference.txt differs from its pinned SHA-256')
     recordings = [recording]
-    for probe, label in [('state', 'drawing state'), ('bitmap', 'bitmaps'),
-                         ('declarations', 'declarations')]:
+    probes = [
+        ('state', 'drawing state'),
+        ('bitmap', 'bitmaps'),
+        ('declarations', 'declarations'),
+        ('format', 'format'),
+    ]
+    for probe, label in probes:
         source = next(item for item in pinned['sources']
                       if item['name'] == f'Direct2D {label} (Windows under Wine)')
         path = HERE / f'{probe}-wine.txt'

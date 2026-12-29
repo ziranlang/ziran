@@ -58,6 +58,7 @@ export function direct2d(root: string, scratch: string, env: NodeJS.ProcessEnv) 
   const program = [
     source,
     "tests/coverage/direct2d/state.c",
+    "tests/coverage/direct2d/format.c",
     "tests/coverage/direct2d/bitmap.c"
   ]
     .map((file) => fs.readFileSync(path.join(root, file), "utf8"))

@@ -452,6 +452,7 @@ static void text(void) {
 #define D2D_SUITE
 #include "state.c"
 #include "bitmap.c"
+#include "format.c"
 #include "declarations.c"
 #endif
 
@@ -484,6 +485,7 @@ int main(void) {
 #ifndef D2D_WINDOWS_RECORD
   drawing_state(factory, target);
   bitmap_cases(target, bitmap);
+  format_cases();
   declarations();
 #endif
   ID2D1SolidColorBrush_Release(brush);

@@ -1,0 +1,9 @@
+IDWriteFactory_CreateTypography 0 0
+IDWriteTypography_AddFontFeature 0 0 0
+IDWriteTypography_GetFontFeatureCount 3
+IDWriteTypography_GetFontFeature 00000000 1852990827 1 00000000 1885564275 3 00000000 1852990827 0 80070057 1852990827 99
+IDWriteTextFormat_SetTrimming 0 0 0 0 80070057
+IDWriteTextFormat_GetTrimming 0 2 47 2 1
+IDWriteFactory_CreateNumberSubstitution 00000000 1 80070057 0
+IDWriteFactory_CreateRenderingParams 0 2000 0 0 0 0
+IDWriteFactory_CreateMonitorRenderingParams 00000000 1 2000 0

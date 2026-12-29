@@ -15,6 +15,7 @@ class AndroidVersionsTest(unittest.TestCase):
             jar = versions.sdk.resolve_jar(versions.sdk.load_pin())
             with ZipFile(versions.ARCHIVE) as archive, ZipFile(jar) as platform:
                 _, values, ids = versions.extract(archive, platform)
+            self.assertEqual(versions.HEADER.read_text(), versions.version_table(values))
             self.assertEqual((len(values), len(set(values.values())), len(ids)), (40, 38, 53))
             artifacts = {p.relative_to(root).as_posix(): sha256(p.read_bytes()).hexdigest()
                          for p in root.rglob('*') if p.is_file()}

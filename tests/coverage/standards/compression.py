@@ -73,6 +73,8 @@ def fixtures():
         add(fmt, 'truncated', 'Reject every incomplete prefix of a complete stream', 'reject')
     add(RAW, 'stored-empty', 'Decode empty stored blocks before a final block')
     add(RAW, 'codes', 'Reject reserved fixed literal/length symbols 286 and 287', 'reject')
+    add(RAW, 'reserved-distances', '§3.2.6 Reject fixed distance symbols 30 and 31 after valid history', 'reject')
+    add(RAW, 'fixed-alignment', '§3.2.6 Decode all fixed literals across unaligned block boundaries')
     add(RAW, 'incomplete-tree', 'Reject incomplete dynamic Huffman headers', 'reject')
     add(ZLIB, 'cinfo', 'Accept CINFO 0–7 with a short literal payload')
     add(ZLIB, 'bad-methods', 'Reject all unsupported compression methods with valid FCHECK', 'reject')
@@ -121,6 +123,15 @@ def extended(length):
     return bytes([255]) * (length // 255) + bytes([length % 255])
 
 
+def wire_bits(bits):
+    return int(bits[::-1], 2).to_bytes((len(bits) + 7) // 8, 'little')
+
+
+def fixed_literals(data):
+    # Canonical Huffman codes in transmission order, followed by end-of-block.
+    return ''.join(f'{48 + b:08b}' if b < 144 else f'{256 + b:09b}' for b in data) + '0' * 7
+
+
 def extra_vectors(lz4):
     rng = random.Random(1951)
     noisy = rng.randbytes(65537)
@@ -155,6 +166,20 @@ def extra_vectors(lz4):
         yield (fmt, 'truncated'), [(stream[:n], None) for n in range(len(stream))]
     yield (RAW, 'stored-empty'), [(bytes.fromhex('000000ffff') * n + packed(test, -15), test) for n in (1, 4)]
     yield (RAW, 'codes'), [(bytes.fromhex(w), None) for w in ('1b03', '1b07')]
+    # Start with a stored byte, then issue a length-three match. Vary the
+    # remaining input to exercise both full-word and end-of-input decoding.
+    yield (RAW, 'reserved-distances'), [
+        (bytes.fromhex('000100feff41') + wire_bits('110' + '0000001' + f'{d:05b}' + fixed_literals(tail)), None)
+        for d in (30, 31) for tail in (b'', b'x' * 16)]
+    # Each extra nine-bit literal shifts the next block by one bit. Set all
+    # unused high bits of the final byte to catch reads beyond the end code.
+    aligned = []
+    for n in range(8):
+        prefix = b'\xff' * n
+        payload = bytes(range(256)) * 2
+        bits = '010' + fixed_literals(prefix) + '110' + fixed_literals(payload)
+        aligned.append((wire_bits(bits + '1' * (-len(bits) % 8)), prefix + payload))
+    yield (RAW, 'fixed-alignment'), aligned
     yield (RAW, 'incomplete-tree'), [(literal_tree()[:n], None) for n in range(1, 9)]
     def zheader(cmf):
         return bytes([cmf, -256 * cmf % 31]) + packed(b'abc', 15)[2:]
@@ -219,7 +244,7 @@ def vectors(lz4):
     yield (RAW, 'stored'), [(bytes.fromhex('f9ffff0000') + binary[:65535], binary[:65535])]
     # Final fixed block: symbol 285, distance code 29, 13 extra bits, EOB.
     bits = '110' + '11000101' + '11101' + '1' * 13 + '0' * 7
-    tail = int(bits[::-1], 2).to_bytes(5, 'little')
+    tail = wire_bits(bits)
     yield (RAW, 'window'), [(bytes.fromhex('000080ff7f') + binary[:32768] + tail, binary[:33026])]
     for key, wire in [('reserved', '07'), ('length', '0100000000'), ('distance', '030200'),
                       ('end', '000000ffff')]:
@@ -262,7 +287,7 @@ def literal_tree():
     bits += '000000100010' + '000' * 13 + '010'
     # Literal 0 and EOB have length one, 138 + 117 intervening zeros.
     bits += '11' + '0' + '1111111' + '0' + '0101011' + '11' + '10' + '01'
-    return int(bits[::-1], 2).to_bytes((len(bits) + 7) // 8, 'little')
+    return wire_bits(bits)
 
 
 def reference(fmt, wire, size, lz4):

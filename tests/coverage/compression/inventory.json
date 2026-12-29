@@ -7,7 +7,7 @@
       "version": "RFC 1951, 1950, 1952 and LZ4 block v1.10.0",
       "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/standards/compression.py",
       "definitions": "https://www.rfc-editor.org/rfc/rfc1951.txt",
-      "sha256": "ddd2f92fbdd551fd553bbc6fb5e948355d3ffac2e99566719dbd5c2007fbbc35",
+      "sha256": "cef9af87e0a4e0684b27edd9e70ce470b87daa2cdd2122bd3ac09609a9ba045f",
       "license": "See referenced specification and repository licenses"
     },
     {
@@ -751,6 +751,18 @@
     {
       "id": "deflate-codes",
       "name": "Reject reserved fixed literal/length symbols 286 and 287",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-reserved-distances",
+      "name": "§3.2.6 Reject fixed distance symbols 30 and 31 after valid history",
+      "category": "DEFLATE",
+      "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
+    },
+    {
+      "id": "deflate-fixed-alignment",
+      "name": "§3.2.6 Decode all fixed literals across unaligned block boundaries",
       "category": "DEFLATE",
       "url": "https://www.rfc-editor.org/rfc/rfc1951.txt"
     },

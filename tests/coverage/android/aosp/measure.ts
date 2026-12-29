@@ -18,7 +18,8 @@ const valueSuites = [
   "print_attributes",
   "health_units",
   "graphics_geometry",
-  "rfc822"
+  "rfc822",
+  "segments"
 ];
 const suites = [
   "framework",

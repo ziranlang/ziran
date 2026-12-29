@@ -1,0 +1,105 @@
+{
+  "suite": "segments",
+  "profile": "android-37.0-source",
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "java": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "verified": 5,
+  "source_sha256": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+  "sdk_sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "probes": {
+    "Boundaries": {
+      "ids": [
+        "android/text/SegmentFinder$PrescribedSegmentFinder#<init>([I)V",
+        "android/text/SegmentFinder$PrescribedSegmentFinder#previousStartBoundary(I)I",
+        "android/text/SegmentFinder$PrescribedSegmentFinder#previousEndBoundary(I)I",
+        "android/text/SegmentFinder$PrescribedSegmentFinder#nextStartBoundary(I)I",
+        "android/text/SegmentFinder$PrescribedSegmentFinder#nextEndBoundary(I)I"
+      ],
+      "output": "14/15\n-1/-1/-1/2/2/5/5/5/5/11/17/17/17\n-1/-1/-1/-1/-1/5/5/7/7/7/15/15/20\n-1/2/5/5/11/11/11/11/17/17/-1/-1/-1\n-1/5/5/5/7/7/15/15/15/20/20/-1/-1\n"
+    }
+  },
+  "frozen_imports_sha256": "7d994967a9e2ff7ce5887c0ddfffa03f56641ba20a200e66825a77ed7a323e37",
+  "capture_sha256": "bd38702bd118fc4d7a045e6e0924f0e43142f3a060fa762a1ec668af6f032e14",
+  "artifacts": {
+    "compiler": "f0d56f916d2346539acd9f587c2df1f02e6f3e73241511d816104062932ab47b",
+    "runner": "9ca3b239b2de5f4ea622a988f0ee88ef08ecfe0965142ad6774c8df840f292d4",
+    "worker": "4aa96abb1473d5c38660686225069ec7486a9f4fcc95cd27bcc26a29410a2a6d",
+    "native_runtime": "fac4cb27c66ede88c0488fdb368dc601d54ce369158bc9646c558b743b5b8165",
+    "native_headers": "1e6401b8ce402209a9bb6b032e2bb2da5bcea079721d8a9263e4c7ea1812e063",
+    "aosp/measure.ts": "9840b34a2bdf70f4a4fdc4d7309dba72bff37eedb11b3ba6951c7102beaff9d7",
+    "aosp/reference.py": "a483d5973710e7a2250d365dd41b0e26039661ec21d31cb7ad30b0f297b0edfe",
+    "run.py": "d1c63e8c87e89ee44630c48d9b8ef23372607b6574c68e7d193ab89ed7c4ca8e",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "sleep-host/linkage.py": "d1a5d69c057593f63046fa738da82505c740caf4a1875aac05f7b388f4f466a0",
+    "aosp/segments.py": "12cd89b699983196aab190f330875b49918e2eba9f292feeb13ce4ca11d9b34d",
+    "aosp/value_classes.py": "7faa88869c84b53d518a573c05cada9724cad037ac437889a303e7acee405fec",
+    "classes/Boundaries.class": "b57f73b852ce94375c8e5155e952c93ff90c8fd54081a9656fe3f3c97c6a435e",
+    "classes/android/text/SegmentFinder$PrescribedSegmentFinder.class": "93a75c3d67aabff008202cb2e201f6acdf12f378b91f9e422815990cab635bc2",
+    "classes/android/text/SegmentFinder.class": "5cd3548946c9bb7a50625c607a484628df8a43bfd39f24f2de70d34a752e2148",
+    "classes/com/android/internal/util/Preconditions.class": "4b140d54916f28a44840be7ffca3204589440e3fcbe613e1df809a121181f3ff",
+    "Boundaries.zx": "df871ac66e036966b8725313d3de814015dd0f79e76b03afba152068d3d2fd7e",
+    "Boundaries.native": "b05ee4c59ad8f131d4628c46da3d1bbd8424c6aba89bc37e381aefe206e68ea4",
+    "Boundaries.java": "dd55c9005ea3e15874594df068056fe255cae7c6364bc3c279a7e428738e16ac",
+    "reference": "d5d6522d3f449d4c68ccebb9736ddf19ed57e2e969ce25e878066e1865e52fa5"
+  },
+  "validated_before_and_after_freeze": true,
+  "artifacts_stable": true,
+  "imports_stable": true,
+  "warmups": 1,
+  "samples_ns": {
+    "Boundaries": {
+      "zx": [
+        2625317,
+        2980039,
+        2835798,
+        2580507,
+        1778664,
+        2330127,
+        2415206,
+        2739317,
+        2455037
+      ],
+      "portable": [
+        60565206,
+        72908999,
+        67226584,
+        63190244,
+        61984201,
+        67402035,
+        62944903,
+        66970354,
+        66290831
+      ],
+      "native": [
+        2737387,
+        2777767,
+        1744564,
+        2233536,
+        2635267,
+        2894908,
+        1792265,
+        2967138,
+        3503610
+      ],
+      "reference": [
+        22078221,
+        19361993,
+        19648984,
+        19381943,
+        18307680,
+        20969637,
+        20377726,
+        20107365,
+        23469624
+      ]
+    }
+  },
+  "median_ns": {
+    "Boundaries": {
+      "zx": 2580507,
+      "portable": 66290831,
+      "native": 2737387,
+      "reference": 20107365
+    }
+  }
+}

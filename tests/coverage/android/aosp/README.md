@@ -97,6 +97,7 @@ node tests/coverage/android/aosp/measure.ts xml_dispatch tests/benchmarks/covera
 node tests/coverage/android/aosp/measure.ts framework_dispatch tests/benchmarks/coverage/android-aosp-framework_dispatch.json
 node tests/coverage/android/aosp/measure.ts text_classification tests/benchmarks/coverage/android-aosp-text_classification.json
 node tests/coverage/android/aosp/measure.ts text_utils tests/benchmarks/coverage/android-aosp-text_utils.json
+node tests/coverage/android/aosp/measure.ts segments tests/benchmarks/coverage/android-aosp-segments.json
 node tests/coverage/android/aosp/measure.ts rfc822 tests/benchmarks/coverage/android-aosp-rfc822.json
 node tests/coverage/android/aosp/measure.ts graphics_geometry tests/benchmarks/coverage/android-aosp-graphics_geometry.json
 node tests/coverage/android/aosp/measure.ts health_units tests/benchmarks/coverage/android-aosp-health_units.json
@@ -438,3 +439,25 @@ invalid calls. These checks add no member IDs.
 After one warmup, nine timed launches per executor in rotating order gave
 median launch-to-exit times of 27.30 ms on the JVM, 3.32 ms on ZX, 74.79 ms
 on portable and 3.76 ms on native. These figures include startup.
+
+## Prescribed text segments
+
+The [boundary caller](../../../benchmarks/coverage/android-aosp-segments.json)
+checks the `PrescribedSegmentFinder` constructor and all four boundary searches.
+The first observation reads a boundary before and after editing the original
+array. Each search then visits 13 offsets around adjacent and separated ranges.
+`segments.py` compiles the pinned API 37 `SegmentFinder` source and the two
+`Preconditions` methods used for validation. The SDK jar supplies the caller's
+compile-time API. The JVM runs the separately compiled Android sources.
+
+Run `python3 -B -m unittest discover -s tests/coverage/android/aosp -p test_segments.py`
+to compare both Android profiles and check empty ranges, integer limits,
+invalid arguments, exception messages, import resolution and superclass calls.
+Only the five concrete members receive new coverage. The abstract base constructor
+is not directly invoked by the measured caller. Grapheme and word segmentation
+use different implementations and remain outside this measurement.
+
+The median time from launch to exit was 20.11 ms for the Android source on
+the JVM, 2.58 ms for ZX, 66.29 ms for portable and 2.74 ms for native. The
+harness checked identical output on every launch and rotated executor order
+for nine timed rounds after one warmup. These times include process startup.

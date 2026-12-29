@@ -8,6 +8,7 @@ import { providerReference } from "./oracle.ts";
 import { audio } from "./audio.ts";
 import { nodes } from "./nodes.ts";
 import { solids } from "./solids.ts";
+import { asyncLoads } from "./asyncLoads.ts";
 import { loaders } from "./loaders.ts";
 import { motion } from "./motion.ts";
 import { views } from "./views.ts";
@@ -45,15 +46,18 @@ const operations = [
   solids,
   nodes,
   audio,
-  providers
+  providers,
+  asyncLoads
 ];
 
-function sharedSource(operation: () => Record<string, unknown>) {
+function sharedSource(operation: (typeof operations)[number]) {
   const text = fs.readFileSync(
     new URL(`./${operation.name}.ts`, import.meta.url),
     "utf8"
   );
-  const start = text.indexOf(`export function ${operation.name}(`);
+  const start = text.indexOf(
+    `export ${operation === asyncLoads ? "async " : ""}function ${operation.name}(`
+  );
   if (start < 0) {
     throw Error(`Cannot find ${operation.name} probe`);
   }
@@ -63,8 +67,8 @@ function sharedSource(operation: () => Record<string, unknown>) {
 const probe = `import {print} from "ziran";
 import * as THREE from "./build/three.zx";
 ${operations.map(sharedSource).join("\n")}
-export function main() {
- ${operations.map((operation) => `print(JSON.stringify(${operation.name}()));`).join("\n ")}
+export async function main() {
+ ${operations.map((operation) => `print(JSON.stringify(${operation === asyncLoads ? "await " : ""}${operation.name}()));`).join("\n ")}
 ${baseSource}
 }`;
 
@@ -129,7 +133,7 @@ export async function three(
   const expected = base();
   for (const operation of operations) {
     for (const [key, value] of Object.entries(
-      operation === providers ? graphics : operation()
+      operation === providers ? graphics : await operation()
     )) {
       if (Object.hasOwn(expected, key) || value === undefined) {
         throw Error(`Invalid Three.js reference: ${key}`);

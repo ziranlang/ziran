@@ -163,7 +163,7 @@
           <div>
             <h1>x86 · 16-bit</h1>
             <p>
-              <strong>2,723 / 4,169 passed</strong> · Instruction forms · 2026-12-29
+              <strong>2,931 / 4,169 passed</strong> · Instruction forms · 2026-12-29
             </p>
             <p>
               Each entry counts one instruction form defined for this mode by iced-x86
@@ -171,9 +171,11 @@
               reference opcode and operands. For forms without a single decoded
               instruction, the emitted bytes must match the independent encoder. Each
               test samples one operand combination and checks the object without
-              executing the instruction. Every source starts in .code16 mode inside an
-              ELF64 object. A rejected mode directive fails the build before the
-              instruction is reached. This test does not measure ELF32 linking.
+              executing the instruction. A memory operand distinguishes direction when
+              available. EVEX cases specify {evex} explicitly. Every source starts in
+              .code16 mode inside an ELF64 object. A rejected mode directive fails the
+              build before the instruction is reached. This test does not measure ELF32
+              linking.
             </p>
             <nav class="report-links">
               <a href="/coverage?category=Assembly">Assembly</a>
@@ -190,7 +192,7 @@
             aria-labelledby="x86-16-diagram-title"
           >
             <title id="x86-16-diagram-title">
-              x86 · 16-bit · 2,723 passed, 1,446 failing, 0 untested
+              x86 · 16-bit · 2,931 passed, 1,238 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -198,7 +200,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="180.57112 276.46015"
+              stroke-dasharray="194.36429 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -206,11 +208,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="95.88903 276.46015"
-              stroke-dashoffset="-180.57112"
+              stroke-dasharray="82.09587 276.46015"
+              stroke-dashoffset="-194.36429"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">65.3%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">70.3%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -227,13 +229,13 @@
             <tbody>
               <tr>
                 <th scope="row">D3NOW</th>
-                <td data-label="Passed">0</td>
-                <td data-label="Failing">
+                <td data-label="Passed">
                   <a
-                    href="/coverage/x86-16?state=fail&amp;category=D3NOW#x86-16-features"
+                    href="/coverage/x86-16?state=pass&amp;category=D3NOW#x86-16-features"
                     >26</a
                   >
                 </td>
+                <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
@@ -241,13 +243,13 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/x86-16?state=pass&amp;category=EVEX#x86-16-features"
-                    >1,174</a
+                    >1,276</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/x86-16?state=fail&amp;category=EVEX#x86-16-features"
-                    >526</a
+                    >424</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -284,10 +286,14 @@
               </tr>
               <tr>
                 <th scope="row">XOP</th>
-                <td data-label="Passed">0</td>
+                <td data-label="Passed">
+                  <a href="/coverage/x86-16?state=pass&amp;category=XOP#x86-16-features"
+                    >80</a
+                  >
+                </td>
                 <td data-label="Failing">
                   <a href="/coverage/x86-16?state=fail&amp;category=XOP#x86-16-features"
-                    >89</a
+                    >9</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -372,8 +378,8 @@
           "vectors": "5e6a05de45f1b2025cdcc09d94c258b4f216011d8c784035263e1d5204e00551",
           "utc": "2026-12-29",
           "shards": {
-            "features": ["/assets/coverage/x86-16/features-0.json?v=aa215b994134f006"],
-            "results": ["/assets/coverage/x86-16/results-0.json?v=9248b3427dd98667"]
+            "features": ["/assets/coverage/x86-16/features-0.json?v=fd6ae5d3d609a1c4"],
+            "results": ["/assets/coverage/x86-16/results-0.json?v=af17b36e06aba424"]
           }
         },
         "groups": {}

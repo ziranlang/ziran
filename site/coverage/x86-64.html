@@ -163,7 +163,7 @@
           <div>
             <h1>x86 · 64-bit</h1>
             <p>
-              <strong>2,887 / 4,690 passed</strong> · Instruction forms · 2026-12-29
+              <strong>3,098 / 4,690 passed</strong> · Instruction forms · 2026-12-29
             </p>
             <p>
               Each entry counts one instruction form defined for this mode by iced-x86
@@ -171,7 +171,8 @@
               reference opcode and operands. For forms without a single decoded
               instruction, the emitted bytes must match the independent encoder. Each
               test samples one operand combination and checks the object without
-              executing the instruction.
+              executing the instruction. A memory operand distinguishes direction when
+              available. EVEX cases specify {evex} explicitly.
             </p>
             <nav class="report-links">
               <a href="/coverage?category=Assembly">Assembly</a>
@@ -188,7 +189,7 @@
             aria-labelledby="x86-64-diagram-title"
           >
             <title id="x86-64-diagram-title">
-              x86 · 64-bit · 2,887 passed, 1,803 failing, 0 untested
+              x86 · 64-bit · 3,098 passed, 1,592 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -196,7 +197,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="170.17920 276.46015"
+              stroke-dasharray="182.61696 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -204,11 +205,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="106.28095 276.46015"
-              stroke-dashoffset="-170.17920"
+              stroke-dasharray="93.84319 276.46015"
+              stroke-dashoffset="-182.61696"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">61.6%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">66.1%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -225,13 +226,13 @@
             <tbody>
               <tr>
                 <th scope="row">D3NOW</th>
-                <td data-label="Passed">0</td>
-                <td data-label="Failing">
+                <td data-label="Passed">
                   <a
-                    href="/coverage/x86-64?state=fail&amp;category=D3NOW#x86-64-features"
+                    href="/coverage/x86-64?state=pass&amp;category=D3NOW#x86-64-features"
                     >24</a
                   >
                 </td>
+                <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
@@ -239,13 +240,13 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/x86-64?state=pass&amp;category=EVEX#x86-64-features"
-                    >1,177</a
+                    >1,279</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/x86-64?state=fail&amp;category=EVEX#x86-64-features"
-                    >556</a
+                    >454</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -293,10 +294,14 @@
               </tr>
               <tr>
                 <th scope="row">XOP</th>
-                <td data-label="Passed">0</td>
+                <td data-label="Passed">
+                  <a href="/coverage/x86-64?state=pass&amp;category=XOP#x86-64-features"
+                    >85</a
+                  >
+                </td>
                 <td data-label="Failing">
                   <a href="/coverage/x86-64?state=fail&amp;category=XOP#x86-64-features"
-                    >103</a
+                    >18</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -382,8 +387,8 @@
           "vectors": "9cb6d6735366af9ca8c8ba4743ec511841db4e31a1252644e3293416a7042179",
           "utc": "2026-12-29",
           "shards": {
-            "features": ["/assets/coverage/x86-64/features-0.json?v=558e92b742330dc1"],
-            "results": ["/assets/coverage/x86-64/results-0.json?v=6fc1509f98451993"]
+            "features": ["/assets/coverage/x86-64/features-0.json?v=1937a5f1cefa1557"],
+            "results": ["/assets/coverage/x86-64/results-0.json?v=31dbc995325c65c0"]
           }
         },
         "groups": {}

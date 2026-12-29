@@ -120,6 +120,10 @@ def probe(bits, name, reference, syntax):
     fmt.hex_prefix, fmt.hex_suffix = '0x', ''
     fmt.show_branch_size = False
     line = fmt.format(ins)
+    # The same source can denote VEX or EVEX with low registers. Ask for
+    # the exact form under test even when the shorter encoding is valid.
+    if ins.encoding == x86.EncodingKind.EVEX:
+        line = '{evex} ' + line
     mode = f'.code{bits}\n' if bits != 64 else ''
     dialect = '.intel_syntax noprefix\n' if syntax == 'Intel' else ''
     source = f'.text\n{mode}{dialect}{line}\n'

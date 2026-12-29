@@ -162,13 +162,11 @@
         <div class="suite-overview">
           <div>
             <h1>MySQL</h1>
-            <p><strong>0 / 137 passed</strong> · C API build checks · 2026-12-29</p>
+            <p><strong>2 / 137 passed</strong> · C API build checks · 2026-12-29</p>
             <p>
               This report checks whether a ZX application can include &lt;mysql.h&gt;
               and link each function from libmysqlclient 8.4.4. It does not execute
-              calls or verify their signatures. The SDK could not find &lt;mysql.h&gt;.
-              All 137 entries fail this shared prerequisite. Individual symbols remain
-              untested.
+              calls or verify their signatures.
             </p>
             <nav class="report-links">
               <a href="/coverage?category=Databases">Databases</a>
@@ -185,7 +183,7 @@
             aria-labelledby="mysql-diagram-title"
           >
             <title id="mysql-diagram-title">
-              MySQL · 0 passed, 137 failing, 0 untested
+              MySQL · 2 passed, 135 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -193,7 +191,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="0.00000 276.46015"
+              stroke-dasharray="4.03591 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -201,11 +199,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="276.46015 276.46015"
-              stroke-dashoffset="-0.00000"
+              stroke-dasharray="272.42424 276.46015"
+              stroke-dashoffset="-4.03591"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">0%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">1.5%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -222,11 +220,16 @@
             <tbody>
               <tr>
                 <th scope="row">Client API</th>
-                <td data-label="Passed">0</td>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/mysql?state=pass&amp;category=Client+API#mysql-features"
+                    >2</a
+                  >
+                </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/mysql?state=fail&amp;category=Client+API#mysql-features"
-                    >124</a
+                    >122</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -337,8 +340,8 @@ python3 -B scripts/site_databases.py</code></pre>
             "features": 137
           },
           "shards": {
-            "features": ["/assets/coverage/mysql/features-0.json?v=83339fc982762cf5"],
-            "results": ["/assets/coverage/mysql/results-0.json?v=75c72f07641e9105"]
+            "features": ["/assets/coverage/mysql/features-0.json?v=1de3226be9ed2c8b"],
+            "results": ["/assets/coverage/mysql/results-0.json?v=7171a5e26b9f760a"]
           }
         },
         "groups": {}

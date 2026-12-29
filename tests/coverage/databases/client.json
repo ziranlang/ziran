@@ -1406,827 +1406,827 @@
   "postgresql": {
     "sha256": "859f8735a7105202f9aec9c5c394d00ad144f9236245fcf5ff294171626f61ca",
     "header": "libpq-fe.h",
-    "diagnostic": "client.c:1: cannot find included file libpq-fe.h",
+    "diagnostic": "",
     "functions": {
       "PQbackendPID": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQbackendPID"
       },
       "PQbinaryTuples": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQbinaryTuples"
       },
       "PQcancel": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQcancel"
       },
       "PQcancelBlocking": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQcancelBlocking"
       },
       "PQcancelCreate": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQcancelCreate"
       },
       "PQcancelErrorMessage": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQcancelErrorMessage"
       },
       "PQcancelFinish": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQcancelFinish"
       },
       "PQcancelPoll": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQcancelPoll"
       },
       "PQcancelReset": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQcancelReset"
       },
       "PQcancelSocket": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQcancelSocket"
       },
       "PQcancelStart": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQcancelStart"
       },
       "PQcancelStatus": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQcancelStatus"
       },
       "PQchangePassword": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQchangePassword"
       },
       "PQclear": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQclear"
       },
       "PQclientEncoding": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQclientEncoding"
       },
       "PQclosePortal": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQclosePortal"
       },
       "PQclosePrepared": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQclosePrepared"
       },
       "PQcmdStatus": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQcmdStatus"
       },
       "PQcmdTuples": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQcmdTuples"
       },
       "PQconndefaults": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQconndefaults"
       },
       "PQconnectPoll": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQconnectPoll"
       },
       "PQconnectStart": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQconnectStart"
       },
       "PQconnectStartParams": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQconnectStartParams"
       },
       "PQconnectdb": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQconnectdb"
       },
       "PQconnectdbParams": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQconnectdbParams"
       },
       "PQconnectionNeedsPassword": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQconnectionNeedsPassword"
       },
       "PQconnectionUsedGSSAPI": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQconnectionUsedGSSAPI"
       },
       "PQconnectionUsedPassword": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQconnectionUsedPassword"
       },
       "PQconninfo": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQconninfo"
       },
       "PQconninfoFree": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQconninfoFree"
       },
       "PQconninfoParse": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQconninfoParse"
       },
       "PQconsumeInput": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQconsumeInput"
       },
       "PQcopyResult": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQcopyResult"
       },
       "PQdb": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQdb"
       },
       "PQdefaultSSLKeyPassHook_OpenSSL": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQdefaultSSLKeyPassHook_OpenSSL"
       },
       "PQdescribePortal": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQdescribePortal"
       },
       "PQdescribePrepared": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQdescribePrepared"
       },
       "PQdisplayTuples": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQdisplayTuples"
       },
       "PQdsplen": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQdsplen"
       },
       "PQencryptPassword": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQencryptPassword"
       },
       "PQencryptPasswordConn": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQencryptPasswordConn"
       },
       "PQendcopy": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQendcopy"
       },
       "PQenterPipelineMode": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQenterPipelineMode"
       },
       "PQenv2encoding": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQenv2encoding"
       },
       "PQerrorMessage": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQerrorMessage"
       },
       "PQescapeBytea": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "PQescapeByteaConn": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQescapeByteaConn"
       },
       "PQescapeIdentifier": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQescapeIdentifier"
       },
       "PQescapeLiteral": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQescapeLiteral"
       },
       "PQescapeString": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQescapeString"
       },
       "PQescapeStringConn": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQescapeStringConn"
       },
       "PQexec": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQexec"
       },
       "PQexecParams": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQexecParams"
       },
       "PQexecPrepared": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQexecPrepared"
       },
       "PQexitPipelineMode": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQexitPipelineMode"
       },
       "PQfformat": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQfformat"
       },
       "PQfinish": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQfinish"
       },
       "PQfireResultCreateEvents": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQfireResultCreateEvents"
       },
       "PQflush": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQflush"
       },
       "PQfmod": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQfmod"
       },
       "PQfn": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQfn"
       },
       "PQfname": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQfname"
       },
       "PQfnumber": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQfnumber"
       },
       "PQfreeCancel": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQfreeCancel"
       },
       "PQfreeNotify": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQfreeNotify"
       },
       "PQfreemem": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "PQfsize": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQfsize"
       },
       "PQftable": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQftable"
       },
       "PQftablecol": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQftablecol"
       },
       "PQftype": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQftype"
       },
       "PQgetCancel": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQgetCancel"
       },
       "PQgetCopyData": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQgetCopyData"
       },
       "PQgetCurrentTimeUSec": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQgetCurrentTimeUSec"
       },
       "PQgetResult": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQgetResult"
       },
       "PQgetSSLKeyPassHook_OpenSSL": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQgetSSLKeyPassHook_OpenSSL"
       },
       "PQgetgssctx": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQgetgssctx"
       },
       "PQgetisnull": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQgetisnull"
       },
       "PQgetlength": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQgetlength"
       },
       "PQgetline": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQgetline"
       },
       "PQgetlineAsync": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQgetlineAsync"
       },
       "PQgetssl": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQgetssl"
       },
       "PQgetvalue": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQgetvalue"
       },
       "PQgssEncInUse": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQgssEncInUse"
       },
       "PQhost": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQhost"
       },
       "PQhostaddr": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQhostaddr"
       },
       "PQinitOpenSSL": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQinitOpenSSL"
       },
       "PQinitSSL": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQinitSSL"
       },
       "PQinstanceData": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQinstanceData"
       },
       "PQisBusy": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQisBusy"
       },
       "PQisnonblocking": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQisnonblocking"
       },
       "PQisthreadsafe": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQisthreadsafe"
       },
       "PQlibVersion": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQlibVersion"
       },
       "PQmakeEmptyPGresult": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQmakeEmptyPGresult"
       },
       "PQmblen": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "PQmblenBounded": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "PQnfields": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQnfields"
       },
       "PQnotifies": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQnotifies"
       },
       "PQnparams": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQnparams"
       },
       "PQntuples": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQntuples"
       },
       "PQoidStatus": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQoidStatus"
       },
       "PQoidValue": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQoidValue"
       },
       "PQoptions": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQoptions"
       },
       "PQparameterStatus": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQparameterStatus"
       },
       "PQparamtype": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQparamtype"
       },
       "PQpass": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQpass"
       },
       "PQping": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQping"
       },
       "PQpingParams": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQpingParams"
       },
       "PQpipelineStatus": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQpipelineStatus"
       },
       "PQpipelineSync": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQpipelineSync"
       },
       "PQport": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQport"
       },
       "PQprepare": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQprepare"
       },
       "PQprint": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQprint"
       },
       "PQprintTuples": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQprintTuples"
       },
       "PQprotocolVersion": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQprotocolVersion"
       },
       "PQputCopyData": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQputCopyData"
       },
       "PQputCopyEnd": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQputCopyEnd"
       },
       "PQputline": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQputline"
       },
       "PQputnbytes": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQputnbytes"
       },
       "PQregisterEventProc": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQregisterEventProc"
       },
       "PQregisterThreadLock": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQregisterThreadLock"
       },
       "PQrequestCancel": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQrequestCancel"
       },
       "PQresStatus": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQresStatus"
       },
       "PQreset": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQreset"
       },
       "PQresetPoll": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQresetPoll"
       },
       "PQresetStart": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQresetStart"
       },
       "PQresultAlloc": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQresultAlloc"
       },
       "PQresultErrorField": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQresultErrorField"
       },
       "PQresultErrorMessage": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQresultErrorMessage"
       },
       "PQresultInstanceData": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQresultInstanceData"
       },
       "PQresultMemorySize": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQresultMemorySize"
       },
       "PQresultSetInstanceData": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQresultSetInstanceData"
       },
       "PQresultStatus": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQresultStatus"
       },
       "PQresultVerboseErrorMessage": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQresultVerboseErrorMessage"
       },
       "PQsendClosePortal": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsendClosePortal"
       },
       "PQsendClosePrepared": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsendClosePrepared"
       },
       "PQsendDescribePortal": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsendDescribePortal"
       },
       "PQsendDescribePrepared": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsendDescribePrepared"
       },
       "PQsendFlushRequest": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsendFlushRequest"
       },
       "PQsendPipelineSync": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsendPipelineSync"
       },
       "PQsendPrepare": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsendPrepare"
       },
       "PQsendQuery": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsendQuery"
       },
       "PQsendQueryParams": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsendQueryParams"
       },
       "PQsendQueryPrepared": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsendQueryPrepared"
       },
       "PQserverVersion": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQserverVersion"
       },
       "PQsetChunkedRowsMode": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsetChunkedRowsMode"
       },
       "PQsetClientEncoding": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsetClientEncoding"
       },
       "PQsetErrorContextVisibility": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsetErrorContextVisibility"
       },
       "PQsetErrorVerbosity": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsetErrorVerbosity"
       },
       "PQsetInstanceData": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsetInstanceData"
       },
       "PQsetNoticeProcessor": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsetNoticeProcessor"
       },
       "PQsetNoticeReceiver": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsetNoticeReceiver"
       },
       "PQsetResultAttrs": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsetResultAttrs"
       },
       "PQsetSSLKeyPassHook_OpenSSL": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsetSSLKeyPassHook_OpenSSL"
       },
       "PQsetSingleRowMode": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsetSingleRowMode"
       },
       "PQsetTraceFlags": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsetTraceFlags"
       },
       "PQsetdbLogin": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsetdbLogin"
       },
       "PQsetnonblocking": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsetnonblocking"
       },
       "PQsetvalue": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsetvalue"
       },
       "PQsocket": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsocket"
       },
       "PQsocketPoll": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsocketPoll"
       },
       "PQsslAttribute": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsslAttribute"
       },
       "PQsslAttributeNames": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsslAttributeNames"
       },
       "PQsslInUse": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsslInUse"
       },
       "PQsslStruct": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQsslStruct"
       },
       "PQstatus": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQstatus"
       },
       "PQtrace": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQtrace"
       },
       "PQtransactionStatus": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQtransactionStatus"
       },
       "PQtty": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQtty"
       },
       "PQunescapeBytea": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "PQuntrace": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQuntrace"
       },
       "PQuser": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier PQuser"
       },
       "appendBinaryPQExpBuffer": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier appendBinaryPQExpBuffer"
       },
       "appendPQExpBuffer": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier appendPQExpBuffer"
       },
       "appendPQExpBufferChar": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier appendPQExpBufferChar"
       },
       "appendPQExpBufferStr": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier appendPQExpBufferStr"
       },
       "createPQExpBuffer": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier createPQExpBuffer"
       },
       "destroyPQExpBuffer": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier destroyPQExpBuffer"
       },
       "enlargePQExpBuffer": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier enlargePQExpBuffer"
       },
       "initPQExpBuffer": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier initPQExpBuffer"
       },
       "lo_close": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier lo_close"
       },
       "lo_creat": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier lo_creat"
       },
       "lo_create": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier lo_create"
       },
       "lo_export": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier lo_export"
       },
       "lo_import": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier lo_import"
       },
       "lo_import_with_oid": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier lo_import_with_oid"
       },
       "lo_lseek": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier lo_lseek"
       },
       "lo_lseek64": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier lo_lseek64"
       },
       "lo_open": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier lo_open"
       },
       "lo_read": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier lo_read"
       },
       "lo_tell": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier lo_tell"
       },
       "lo_tell64": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier lo_tell64"
       },
       "lo_truncate": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier lo_truncate"
       },
       "lo_truncate64": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier lo_truncate64"
       },
       "lo_unlink": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier lo_unlink"
       },
       "lo_write": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier lo_write"
       },
       "pg_char_to_encoding": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier pg_char_to_encoding"
       },
       "pg_encoding_to_char": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier pg_encoding_to_char"
       },
       "pg_utf_mblen": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier pg_utf_mblen"
       },
       "pg_valid_server_encoding": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier pg_valid_server_encoding"
       },
       "pg_valid_server_encoding_id": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier pg_valid_server_encoding_id"
       },
       "pgresStatus": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier pgresStatus"
       },
       "pqsignal": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier pqsignal"
       },
       "printfPQExpBuffer": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier printfPQExpBuffer"
       },
       "resetPQExpBuffer": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier resetPQExpBuffer"
       },
       "termPQExpBuffer": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier termPQExpBuffer"
       }
     },
     "utc": "2026-12-29"
@@ -2234,555 +2234,555 @@
   "mysql": {
     "sha256": "887bbee56fcbd15b8c825582df079393107aeaeab1ac38b0c7d913e3a709ae33",
     "header": "mysql.h",
-    "diagnostic": "client.c:1: cannot find included file mysql.h",
+    "diagnostic": "",
     "functions": {
       "get_tty_password": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier get_tty_password"
       },
       "handle_options": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier handle_options"
       },
       "my_load_defaults": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier my_load_defaults"
       },
       "my_make_scrambled_password": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier my_make_scrambled_password"
       },
       "mysql_affected_rows": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_affected_rows"
       },
       "mysql_autocommit": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_autocommit"
       },
       "mysql_bind_param": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_bind_param"
       },
       "mysql_binlog_close": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_binlog_close"
       },
       "mysql_binlog_fetch": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_binlog_fetch"
       },
       "mysql_binlog_open": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_binlog_open"
       },
       "mysql_change_user": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_change_user"
       },
       "mysql_character_set_name": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_character_set_name"
       },
       "mysql_client_find_plugin": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_client_find_plugin"
       },
       "mysql_client_register_plugin": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_client_register_plugin"
       },
       "mysql_close": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_close"
       },
       "mysql_commit": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_commit"
       },
       "mysql_data_seek": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_data_seek"
       },
       "mysql_debug": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_debug"
       },
       "mysql_dump_debug_info": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_dump_debug_info"
       },
       "mysql_eof": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_eof"
       },
       "mysql_errno": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_errno"
       },
       "mysql_error": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_error"
       },
       "mysql_escape_string": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_fetch_field": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_fetch_field"
       },
       "mysql_fetch_field_direct": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_fetch_field_direct"
       },
       "mysql_fetch_fields": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_fetch_fields"
       },
       "mysql_fetch_lengths": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_fetch_lengths"
       },
       "mysql_fetch_row": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_fetch_row"
       },
       "mysql_fetch_row_nonblocking": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_fetch_row_nonblocking"
       },
       "mysql_field_count": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_field_count"
       },
       "mysql_field_seek": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_field_seek"
       },
       "mysql_field_tell": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_field_tell"
       },
       "mysql_free_result": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_free_result"
       },
       "mysql_free_result_nonblocking": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_free_result_nonblocking"
       },
       "mysql_free_ssl_session_data": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_free_ssl_session_data"
       },
       "mysql_get_character_set_info": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_get_character_set_info"
       },
       "mysql_get_client_info": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_get_client_info"
       },
       "mysql_get_client_version": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_get_client_version"
       },
       "mysql_get_connect_nonblocking_stage": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_get_connect_nonblocking_stage"
       },
       "mysql_get_host_info": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_get_host_info"
       },
       "mysql_get_option": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_get_option"
       },
       "mysql_get_proto_info": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_get_proto_info"
       },
       "mysql_get_server_info": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_get_server_info"
       },
       "mysql_get_server_version": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_get_server_version"
       },
       "mysql_get_ssl_cipher": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_get_ssl_cipher"
       },
       "mysql_get_ssl_session_data": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_get_ssl_session_data"
       },
       "mysql_get_ssl_session_reused": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_get_ssl_session_reused"
       },
       "mysql_hex_string": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_info": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_info"
       },
       "mysql_init": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_init"
       },
       "mysql_insert_id": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_insert_id"
       },
       "mysql_kill": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_kill"
       },
       "mysql_list_dbs": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_list_dbs"
       },
       "mysql_list_fields": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_list_fields"
       },
       "mysql_list_processes": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_list_processes"
       },
       "mysql_list_tables": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_list_tables"
       },
       "mysql_load_plugin": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_load_plugin"
       },
       "mysql_load_plugin_v": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_load_plugin_v"
       },
       "mysql_more_results": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_more_results"
       },
       "mysql_next_result": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_next_result"
       },
       "mysql_next_result_nonblocking": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_next_result_nonblocking"
       },
       "mysql_num_fields": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_num_fields"
       },
       "mysql_num_rows": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_num_rows"
       },
       "mysql_options": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_options"
       },
       "mysql_options4": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_options4"
       },
       "mysql_ping": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_ping"
       },
       "mysql_plugin_get_option": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_plugin_get_option"
       },
       "mysql_plugin_options": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_plugin_options"
       },
       "mysql_query": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_query"
       },
       "mysql_read_query_result": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_read_query_result"
       },
       "mysql_real_connect": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_real_connect"
       },
       "mysql_real_connect_dns_srv": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_real_connect_dns_srv"
       },
       "mysql_real_connect_nonblocking": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_real_connect_nonblocking"
       },
       "mysql_real_escape_string": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_real_escape_string"
       },
       "mysql_real_escape_string_quote": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_real_escape_string_quote"
       },
       "mysql_real_query": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_real_query"
       },
       "mysql_real_query_nonblocking": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_real_query_nonblocking"
       },
       "mysql_refresh": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_refresh"
       },
       "mysql_reset_connection": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_reset_connection"
       },
       "mysql_reset_connection_nonblocking": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_reset_connection_nonblocking"
       },
       "mysql_reset_server_public_key": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_reset_server_public_key"
       },
       "mysql_result_metadata": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_result_metadata"
       },
       "mysql_rollback": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_rollback"
       },
       "mysql_row_seek": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_row_seek"
       },
       "mysql_row_tell": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_row_tell"
       },
       "mysql_select_db": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_select_db"
       },
       "mysql_send_query": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_send_query"
       },
       "mysql_send_query_nonblocking": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_send_query_nonblocking"
       },
       "mysql_server_end": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_server_end"
       },
       "mysql_server_init": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_server_init"
       },
       "mysql_session_track_get_first": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_session_track_get_first"
       },
       "mysql_session_track_get_next": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_session_track_get_next"
       },
       "mysql_set_character_set": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_set_character_set"
       },
       "mysql_set_local_infile_default": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_set_local_infile_default"
       },
       "mysql_set_local_infile_handler": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_set_local_infile_handler"
       },
       "mysql_set_server_option": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_set_server_option"
       },
       "mysql_shutdown": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_shutdown"
       },
       "mysql_sqlstate": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_sqlstate"
       },
       "mysql_ssl_set": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_ssl_set"
       },
       "mysql_stat": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stat"
       },
       "mysql_stmt_affected_rows": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_affected_rows"
       },
       "mysql_stmt_attr_get": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_attr_get"
       },
       "mysql_stmt_attr_set": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_attr_set"
       },
       "mysql_stmt_bind_named_param": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_bind_named_param"
       },
       "mysql_stmt_bind_param": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_bind_param"
       },
       "mysql_stmt_bind_result": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_bind_result"
       },
       "mysql_stmt_close": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_close"
       },
       "mysql_stmt_data_seek": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_data_seek"
       },
       "mysql_stmt_errno": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_errno"
       },
       "mysql_stmt_error": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_error"
       },
       "mysql_stmt_execute": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_execute"
       },
       "mysql_stmt_fetch": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_fetch"
       },
       "mysql_stmt_fetch_column": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_fetch_column"
       },
       "mysql_stmt_field_count": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_field_count"
       },
       "mysql_stmt_free_result": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_free_result"
       },
       "mysql_stmt_init": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_init"
       },
       "mysql_stmt_insert_id": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_insert_id"
       },
       "mysql_stmt_next_result": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_next_result"
       },
       "mysql_stmt_num_rows": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_num_rows"
       },
       "mysql_stmt_param_count": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_param_count"
       },
       "mysql_stmt_param_metadata": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_param_metadata"
       },
       "mysql_stmt_prepare": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_prepare"
       },
       "mysql_stmt_reset": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_reset"
       },
       "mysql_stmt_result_metadata": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_result_metadata"
       },
       "mysql_stmt_row_seek": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_row_seek"
       },
       "mysql_stmt_row_tell": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_row_tell"
       },
       "mysql_stmt_send_long_data": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_send_long_data"
       },
       "mysql_stmt_sqlstate": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_sqlstate"
       },
       "mysql_stmt_store_result": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_store_result"
       },
       "mysql_store_result": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_store_result"
       },
       "mysql_store_result_nonblocking": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_store_result_nonblocking"
       },
       "mysql_thread_end": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_thread_end"
       },
       "mysql_thread_id": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_thread_id"
       },
       "mysql_thread_init": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_thread_init"
       },
       "mysql_thread_safe": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_thread_safe"
       },
       "mysql_use_result": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_use_result"
       },
       "mysql_warning_count": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier mysql_warning_count"
       }
     },
     "utc": "2026-12-29"
@@ -2790,1639 +2790,1639 @@
   "duckdb": {
     "sha256": "0ee9d5f57be00e0965fa5f0d35a4bb32b8c634a286f3709c33a8cf76100582c2",
     "header": "duckdb.h",
-    "diagnostic": "client.c:1: cannot find included file duckdb.h",
+    "diagnostic": "",
     "functions": {
       "duckdb_add_aggregate_function_to_set": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_add_aggregate_function_to_set"
       },
       "duckdb_add_replacement_scan": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_add_replacement_scan"
       },
       "duckdb_add_scalar_function_to_set": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_add_scalar_function_to_set"
       },
       "duckdb_aggregate_function_add_parameter": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_aggregate_function_add_parameter"
       },
       "duckdb_aggregate_function_get_extra_info": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_aggregate_function_get_extra_info"
       },
       "duckdb_aggregate_function_set_destructor": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_aggregate_function_set_destructor"
       },
       "duckdb_aggregate_function_set_error": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_aggregate_function_set_error"
       },
       "duckdb_aggregate_function_set_extra_info": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_aggregate_function_set_extra_info"
       },
       "duckdb_aggregate_function_set_functions": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_aggregate_function_set_functions"
       },
       "duckdb_aggregate_function_set_name": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_aggregate_function_set_name"
       },
       "duckdb_aggregate_function_set_return_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_aggregate_function_set_return_type"
       },
       "duckdb_aggregate_function_set_special_handling": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_aggregate_function_set_special_handling"
       },
       "duckdb_append_blob": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_blob"
       },
       "duckdb_append_bool": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_bool"
       },
       "duckdb_append_data_chunk": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_data_chunk"
       },
       "duckdb_append_date": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_date"
       },
       "duckdb_append_default": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_default"
       },
       "duckdb_append_default_to_chunk": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_default_to_chunk"
       },
       "duckdb_append_double": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_double"
       },
       "duckdb_append_float": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_float"
       },
       "duckdb_append_hugeint": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_hugeint"
       },
       "duckdb_append_int16": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_int16"
       },
       "duckdb_append_int32": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_int32"
       },
       "duckdb_append_int64": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_int64"
       },
       "duckdb_append_int8": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_int8"
       },
       "duckdb_append_interval": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_interval"
       },
       "duckdb_append_null": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_null"
       },
       "duckdb_append_time": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_time"
       },
       "duckdb_append_timestamp": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_timestamp"
       },
       "duckdb_append_uhugeint": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_uhugeint"
       },
       "duckdb_append_uint16": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_uint16"
       },
       "duckdb_append_uint32": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_uint32"
       },
       "duckdb_append_uint64": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_uint64"
       },
       "duckdb_append_uint8": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_uint8"
       },
       "duckdb_append_value": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_value"
       },
       "duckdb_append_varchar": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_varchar"
       },
       "duckdb_append_varchar_length": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_append_varchar_length"
       },
       "duckdb_appender_add_column": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_appender_add_column"
       },
       "duckdb_appender_begin_row": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_appender_begin_row"
       },
       "duckdb_appender_clear_columns": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_appender_clear_columns"
       },
       "duckdb_appender_close": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_appender_close"
       },
       "duckdb_appender_column_count": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_appender_column_count"
       },
       "duckdb_appender_column_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_appender_column_type"
       },
       "duckdb_appender_create": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_appender_create"
       },
       "duckdb_appender_create_ext": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_appender_create_ext"
       },
       "duckdb_appender_destroy": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_appender_destroy"
       },
       "duckdb_appender_end_row": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_appender_end_row"
       },
       "duckdb_appender_error": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_appender_error"
       },
       "duckdb_appender_flush": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_appender_flush"
       },
       "duckdb_array_type_array_size": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_array_type_array_size"
       },
       "duckdb_array_type_child_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_array_type_child_type"
       },
       "duckdb_array_vector_get_child": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_array_vector_get_child"
       },
       "duckdb_arrow_array_scan": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_arrow_array_scan"
       },
       "duckdb_arrow_column_count": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_arrow_column_count"
       },
       "duckdb_arrow_row_count": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_arrow_row_count"
       },
       "duckdb_arrow_rows_changed": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_arrow_rows_changed"
       },
       "duckdb_arrow_scan": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_arrow_scan"
       },
       "duckdb_bind_add_result_column": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_add_result_column"
       },
       "duckdb_bind_blob": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_blob"
       },
       "duckdb_bind_boolean": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_boolean"
       },
       "duckdb_bind_date": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_date"
       },
       "duckdb_bind_decimal": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_decimal"
       },
       "duckdb_bind_double": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_double"
       },
       "duckdb_bind_float": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_float"
       },
       "duckdb_bind_get_extra_info": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_get_extra_info"
       },
       "duckdb_bind_get_named_parameter": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_get_named_parameter"
       },
       "duckdb_bind_get_parameter": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_get_parameter"
       },
       "duckdb_bind_get_parameter_count": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_get_parameter_count"
       },
       "duckdb_bind_hugeint": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_hugeint"
       },
       "duckdb_bind_int16": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_int16"
       },
       "duckdb_bind_int32": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_int32"
       },
       "duckdb_bind_int64": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_int64"
       },
       "duckdb_bind_int8": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_int8"
       },
       "duckdb_bind_interval": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_interval"
       },
       "duckdb_bind_null": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_null"
       },
       "duckdb_bind_parameter_index": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_parameter_index"
       },
       "duckdb_bind_set_bind_data": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_set_bind_data"
       },
       "duckdb_bind_set_cardinality": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_set_cardinality"
       },
       "duckdb_bind_set_error": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_set_error"
       },
       "duckdb_bind_time": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_time"
       },
       "duckdb_bind_timestamp": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_timestamp"
       },
       "duckdb_bind_timestamp_tz": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_timestamp_tz"
       },
       "duckdb_bind_uhugeint": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_uhugeint"
       },
       "duckdb_bind_uint16": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_uint16"
       },
       "duckdb_bind_uint32": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_uint32"
       },
       "duckdb_bind_uint64": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_uint64"
       },
       "duckdb_bind_uint8": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_uint8"
       },
       "duckdb_bind_value": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_value"
       },
       "duckdb_bind_varchar": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_varchar"
       },
       "duckdb_bind_varchar_length": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_bind_varchar_length"
       },
       "duckdb_cast_function_get_cast_mode": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_cast_function_get_cast_mode"
       },
       "duckdb_cast_function_get_extra_info": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_cast_function_get_extra_info"
       },
       "duckdb_cast_function_set_error": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_cast_function_set_error"
       },
       "duckdb_cast_function_set_extra_info": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_cast_function_set_extra_info"
       },
       "duckdb_cast_function_set_function": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_cast_function_set_function"
       },
       "duckdb_cast_function_set_implicit_cast_cost": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_cast_function_set_implicit_cast_cost"
       },
       "duckdb_cast_function_set_row_error": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_cast_function_set_row_error"
       },
       "duckdb_cast_function_set_source_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_cast_function_set_source_type"
       },
       "duckdb_cast_function_set_target_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_cast_function_set_target_type"
       },
       "duckdb_clear_bindings": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_clear_bindings"
       },
       "duckdb_close": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_close"
       },
       "duckdb_column_count": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_column_count"
       },
       "duckdb_column_data": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_column_data"
       },
       "duckdb_column_has_default": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_column_has_default"
       },
       "duckdb_column_logical_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_column_logical_type"
       },
       "duckdb_column_name": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_column_name"
       },
       "duckdb_column_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_column_type"
       },
       "duckdb_config_count": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_config_count"
       },
       "duckdb_connect": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_connect"
       },
       "duckdb_create_aggregate_function": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_aggregate_function"
       },
       "duckdb_create_aggregate_function_set": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_aggregate_function_set"
       },
       "duckdb_create_array_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_array_type"
       },
       "duckdb_create_array_value": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_array_value"
       },
       "duckdb_create_bit": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_bit"
       },
       "duckdb_create_blob": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_blob"
       },
       "duckdb_create_bool": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_bool"
       },
       "duckdb_create_cast_function": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_cast_function"
       },
       "duckdb_create_config": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_config"
       },
       "duckdb_create_data_chunk": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_data_chunk"
       },
       "duckdb_create_date": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_decimal": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_decimal"
       },
       "duckdb_create_decimal_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_decimal_type"
       },
       "duckdb_create_double": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_double"
       },
       "duckdb_create_enum_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_enum_type"
       },
       "duckdb_create_enum_value": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_enum_value"
       },
       "duckdb_create_float": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_float"
       },
       "duckdb_create_hugeint": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_instance_cache": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_instance_cache"
       },
       "duckdb_create_int16": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_int16"
       },
       "duckdb_create_int32": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_int32"
       },
       "duckdb_create_int64": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_int64"
       },
       "duckdb_create_int8": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_int8"
       },
       "duckdb_create_interval": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_interval"
       },
       "duckdb_create_list_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_list_type"
       },
       "duckdb_create_list_value": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_list_value"
       },
       "duckdb_create_logical_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_logical_type"
       },
       "duckdb_create_map_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_map_type"
       },
       "duckdb_create_null_value": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_scalar_function": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_scalar_function"
       },
       "duckdb_create_scalar_function_set": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_scalar_function_set"
       },
       "duckdb_create_struct_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_struct_type"
       },
       "duckdb_create_struct_value": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_struct_value"
       },
       "duckdb_create_table_function": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_table_function"
       },
       "duckdb_create_task_state": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_task_state"
       },
       "duckdb_create_time": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_time_tz": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_time_tz_value": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_timestamp": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_timestamp_ms": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_timestamp_ns": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_timestamp_s": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_timestamp_tz": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_uhugeint": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_uint16": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_uint16"
       },
       "duckdb_create_uint32": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_uint32"
       },
       "duckdb_create_uint64": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_uint64"
       },
       "duckdb_create_uint8": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_uint8"
       },
       "duckdb_create_union_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_union_type"
       },
       "duckdb_create_uuid": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_uuid"
       },
       "duckdb_create_varchar": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_varchar"
       },
       "duckdb_create_varchar_length": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_varchar_length"
       },
       "duckdb_create_varint": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_create_varint"
       },
       "duckdb_data_chunk_get_column_count": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_data_chunk_get_column_count"
       },
       "duckdb_data_chunk_get_size": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_data_chunk_get_size"
       },
       "duckdb_data_chunk_get_vector": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_data_chunk_get_vector"
       },
       "duckdb_data_chunk_reset": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_data_chunk_reset"
       },
       "duckdb_data_chunk_set_size": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_data_chunk_set_size"
       },
       "duckdb_decimal_internal_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_decimal_internal_type"
       },
       "duckdb_decimal_scale": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_decimal_scale"
       },
       "duckdb_decimal_to_double": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_decimal_to_double"
       },
       "duckdb_decimal_width": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_decimal_width"
       },
       "duckdb_destroy_aggregate_function": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_aggregate_function"
       },
       "duckdb_destroy_aggregate_function_set": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_aggregate_function_set"
       },
       "duckdb_destroy_arrow": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_arrow"
       },
       "duckdb_destroy_arrow_stream": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_arrow_stream"
       },
       "duckdb_destroy_cast_function": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_cast_function"
       },
       "duckdb_destroy_config": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_config"
       },
       "duckdb_destroy_data_chunk": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_data_chunk"
       },
       "duckdb_destroy_extracted": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_extracted"
       },
       "duckdb_destroy_instance_cache": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_instance_cache"
       },
       "duckdb_destroy_logical_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_logical_type"
       },
       "duckdb_destroy_pending": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_pending"
       },
       "duckdb_destroy_prepare": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_prepare"
       },
       "duckdb_destroy_result": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_result"
       },
       "duckdb_destroy_scalar_function": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_scalar_function"
       },
       "duckdb_destroy_scalar_function_set": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_scalar_function_set"
       },
       "duckdb_destroy_table_function": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_table_function"
       },
       "duckdb_destroy_task_state": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_task_state"
       },
       "duckdb_destroy_value": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_disconnect": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_disconnect"
       },
       "duckdb_double_to_decimal": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_double_to_decimal"
       },
       "duckdb_double_to_hugeint": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_double_to_uhugeint": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_enum_dictionary_size": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_enum_dictionary_size"
       },
       "duckdb_enum_dictionary_value": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_enum_dictionary_value"
       },
       "duckdb_enum_internal_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_enum_internal_type"
       },
       "duckdb_execute_n_tasks_state": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_execute_n_tasks_state"
       },
       "duckdb_execute_pending": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_execute_pending"
       },
       "duckdb_execute_prepared": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_execute_prepared"
       },
       "duckdb_execute_prepared_arrow": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_execute_prepared_arrow"
       },
       "duckdb_execute_prepared_streaming": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_execute_prepared_streaming"
       },
       "duckdb_execute_tasks": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_execute_tasks"
       },
       "duckdb_execute_tasks_state": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_execute_tasks_state"
       },
       "duckdb_execution_is_finished": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_execution_is_finished"
       },
       "duckdb_extract_statements": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_extract_statements"
       },
       "duckdb_extract_statements_error": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_extract_statements_error"
       },
       "duckdb_fetch_chunk": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_fetch_chunk"
       },
       "duckdb_finish_execution": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_finish_execution"
       },
       "duckdb_free": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_free"
       },
       "duckdb_from_date": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_from_time": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_from_time_tz": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_from_timestamp": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_function_get_bind_data": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_function_get_bind_data"
       },
       "duckdb_function_get_extra_info": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_function_get_extra_info"
       },
       "duckdb_function_get_init_data": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_function_get_init_data"
       },
       "duckdb_function_get_local_init_data": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_function_get_local_init_data"
       },
       "duckdb_function_set_error": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_function_set_error"
       },
       "duckdb_get_bit": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_bit"
       },
       "duckdb_get_blob": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_blob"
       },
       "duckdb_get_bool": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_bool"
       },
       "duckdb_get_config_flag": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_config_flag"
       },
       "duckdb_get_date": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_get_decimal": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_decimal"
       },
       "duckdb_get_double": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_double"
       },
       "duckdb_get_enum_value": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_enum_value"
       },
       "duckdb_get_float": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_float"
       },
       "duckdb_get_hugeint": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_get_int16": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_int16"
       },
       "duckdb_get_int32": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_int32"
       },
       "duckdb_get_int64": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_int64"
       },
       "duckdb_get_int8": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_int8"
       },
       "duckdb_get_interval": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_interval"
       },
       "duckdb_get_list_child": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_list_child"
       },
       "duckdb_get_list_size": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_list_size"
       },
       "duckdb_get_map_key": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_map_key"
       },
       "duckdb_get_map_size": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_map_size"
       },
       "duckdb_get_map_value": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_map_value"
       },
       "duckdb_get_or_create_from_cache": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_or_create_from_cache"
       },
       "duckdb_get_profiling_info": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_profiling_info"
       },
       "duckdb_get_struct_child": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_struct_child"
       },
       "duckdb_get_time": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_get_time_tz": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_get_timestamp": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_get_timestamp_ms": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_get_timestamp_ns": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_get_timestamp_s": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_get_timestamp_tz": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_get_type_id": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_type_id"
       },
       "duckdb_get_uhugeint": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_get_uint16": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_uint16"
       },
       "duckdb_get_uint32": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_uint32"
       },
       "duckdb_get_uint64": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_uint64"
       },
       "duckdb_get_uint8": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_uint8"
       },
       "duckdb_get_uuid": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_uuid"
       },
       "duckdb_get_value_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_value_type"
       },
       "duckdb_get_varchar": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_varchar"
       },
       "duckdb_get_varint": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_get_varint"
       },
       "duckdb_hugeint_to_double": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_init_get_bind_data": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_init_get_bind_data"
       },
       "duckdb_init_get_column_count": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_init_get_column_count"
       },
       "duckdb_init_get_column_index": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_init_get_column_index"
       },
       "duckdb_init_get_extra_info": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_init_get_extra_info"
       },
       "duckdb_init_set_error": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_init_set_error"
       },
       "duckdb_init_set_init_data": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_init_set_init_data"
       },
       "duckdb_init_set_max_threads": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_init_set_max_threads"
       },
       "duckdb_interrupt": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_interrupt"
       },
       "duckdb_is_finite_date": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_is_finite_timestamp": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_is_finite_timestamp_ms": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_is_finite_timestamp_ns": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_is_finite_timestamp_s": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_is_null_value": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_library_version": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_library_version"
       },
       "duckdb_list_type_child_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_list_type_child_type"
       },
       "duckdb_list_vector_get_child": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_list_vector_get_child"
       },
       "duckdb_list_vector_get_size": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_list_vector_get_size"
       },
       "duckdb_list_vector_reserve": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_list_vector_reserve"
       },
       "duckdb_list_vector_set_size": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_list_vector_set_size"
       },
       "duckdb_logical_type_get_alias": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_logical_type_get_alias"
       },
       "duckdb_logical_type_set_alias": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_logical_type_set_alias"
       },
       "duckdb_malloc": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_malloc"
       },
       "duckdb_map_type_key_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_map_type_key_type"
       },
       "duckdb_map_type_value_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_map_type_value_type"
       },
       "duckdb_nparams": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_nparams"
       },
       "duckdb_nullmask_data": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_nullmask_data"
       },
       "duckdb_open": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_open"
       },
       "duckdb_open_ext": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_open_ext"
       },
       "duckdb_param_logical_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_param_logical_type"
       },
       "duckdb_param_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_param_type"
       },
       "duckdb_parameter_name": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_parameter_name"
       },
       "duckdb_pending_error": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_pending_error"
       },
       "duckdb_pending_execute_check_state": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_pending_execute_check_state"
       },
       "duckdb_pending_execute_task": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_pending_execute_task"
       },
       "duckdb_pending_execution_is_finished": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_pending_execution_is_finished"
       },
       "duckdb_pending_prepared": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_pending_prepared"
       },
       "duckdb_pending_prepared_streaming": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_pending_prepared_streaming"
       },
       "duckdb_prepare": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_prepare"
       },
       "duckdb_prepare_error": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_prepare_error"
       },
       "duckdb_prepare_extracted_statement": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_prepare_extracted_statement"
       },
       "duckdb_prepared_arrow_schema": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_prepared_arrow_schema"
       },
       "duckdb_prepared_statement_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_prepared_statement_type"
       },
       "duckdb_profiling_info_get_child": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_profiling_info_get_child"
       },
       "duckdb_profiling_info_get_child_count": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_profiling_info_get_child_count"
       },
       "duckdb_profiling_info_get_metrics": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_profiling_info_get_metrics"
       },
       "duckdb_profiling_info_get_value": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_profiling_info_get_value"
       },
       "duckdb_query": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_query"
       },
       "duckdb_query_arrow": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_query_arrow"
       },
       "duckdb_query_arrow_array": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_query_arrow_array"
       },
       "duckdb_query_arrow_error": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_query_arrow_error"
       },
       "duckdb_query_arrow_schema": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_query_arrow_schema"
       },
       "duckdb_query_progress": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_query_progress"
       },
       "duckdb_register_aggregate_function": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_register_aggregate_function"
       },
       "duckdb_register_aggregate_function_set": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_register_aggregate_function_set"
       },
       "duckdb_register_cast_function": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_register_cast_function"
       },
       "duckdb_register_logical_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_register_logical_type"
       },
       "duckdb_register_scalar_function": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_register_scalar_function"
       },
       "duckdb_register_scalar_function_set": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_register_scalar_function_set"
       },
       "duckdb_register_table_function": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_register_table_function"
       },
       "duckdb_replacement_scan_add_parameter": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_replacement_scan_add_parameter"
       },
       "duckdb_replacement_scan_set_error": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_replacement_scan_set_error"
       },
       "duckdb_replacement_scan_set_function_name": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_replacement_scan_set_function_name"
       },
       "duckdb_result_arrow_array": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_result_arrow_array"
       },
       "duckdb_result_chunk_count": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_result_chunk_count"
       },
       "duckdb_result_error": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_result_error"
       },
       "duckdb_result_error_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_result_error_type"
       },
       "duckdb_result_get_chunk": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_result_get_chunk"
       },
       "duckdb_result_is_streaming": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_result_is_streaming"
       },
       "duckdb_result_return_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_result_return_type"
       },
       "duckdb_result_statement_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_result_statement_type"
       },
       "duckdb_row_count": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_row_count"
       },
       "duckdb_rows_changed": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_rows_changed"
       },
       "duckdb_scalar_function_add_parameter": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_add_parameter"
       },
       "duckdb_scalar_function_get_extra_info": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_get_extra_info"
       },
       "duckdb_scalar_function_set_error": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_set_error"
       },
       "duckdb_scalar_function_set_extra_info": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_set_extra_info"
       },
       "duckdb_scalar_function_set_function": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_set_function"
       },
       "duckdb_scalar_function_set_name": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_set_name"
       },
       "duckdb_scalar_function_set_return_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_set_return_type"
       },
       "duckdb_scalar_function_set_special_handling": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_set_special_handling"
       },
       "duckdb_scalar_function_set_varargs": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_set_varargs"
       },
       "duckdb_scalar_function_set_volatile": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_set_volatile"
       },
       "duckdb_set_config": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_set_config"
       },
       "duckdb_stream_fetch_chunk": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_stream_fetch_chunk"
       },
       "duckdb_string_is_inlined": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_string_is_inlined"
       },
       "duckdb_string_t_data": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_string_t_data"
       },
       "duckdb_string_t_length": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_string_t_length"
       },
       "duckdb_struct_type_child_count": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_struct_type_child_count"
       },
       "duckdb_struct_type_child_name": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_struct_type_child_name"
       },
       "duckdb_struct_type_child_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_struct_type_child_type"
       },
       "duckdb_struct_vector_get_child": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_struct_vector_get_child"
       },
       "duckdb_table_description_create": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_table_description_create"
       },
       "duckdb_table_description_create_ext": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_table_description_create_ext"
       },
       "duckdb_table_description_destroy": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_table_description_destroy"
       },
       "duckdb_table_description_error": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_table_description_error"
       },
       "duckdb_table_description_get_column_name": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_table_description_get_column_name"
       },
       "duckdb_table_function_add_named_parameter": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_table_function_add_named_parameter"
       },
       "duckdb_table_function_add_parameter": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_table_function_add_parameter"
       },
       "duckdb_table_function_set_bind": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_table_function_set_bind"
       },
       "duckdb_table_function_set_extra_info": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_table_function_set_extra_info"
       },
       "duckdb_table_function_set_function": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_table_function_set_function"
       },
       "duckdb_table_function_set_init": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_table_function_set_init"
       },
       "duckdb_table_function_set_local_init": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_table_function_set_local_init"
       },
       "duckdb_table_function_set_name": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_table_function_set_name"
       },
       "duckdb_table_function_supports_projection_pushdown": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_table_function_supports_projection_pushdown"
       },
       "duckdb_task_state_is_finished": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_task_state_is_finished"
       },
       "duckdb_to_date": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_to_time": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_to_timestamp": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_uhugeint_to_double": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_union_type_member_count": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_union_type_member_count"
       },
       "duckdb_union_type_member_name": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_union_type_member_name"
       },
       "duckdb_union_type_member_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_union_type_member_type"
       },
       "duckdb_validity_row_is_valid": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_validity_set_row_invalid": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_validity_set_row_valid": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_validity_set_row_validity": {
-        "status": "fail",
-        "reason": "missing-header"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_blob": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_blob"
       },
       "duckdb_value_boolean": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_boolean"
       },
       "duckdb_value_date": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_date"
       },
       "duckdb_value_decimal": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_decimal"
       },
       "duckdb_value_double": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_double"
       },
       "duckdb_value_float": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_float"
       },
       "duckdb_value_hugeint": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_hugeint"
       },
       "duckdb_value_int16": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_int16"
       },
       "duckdb_value_int32": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_int32"
       },
       "duckdb_value_int64": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_int64"
       },
       "duckdb_value_int8": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_int8"
       },
       "duckdb_value_interval": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_interval"
       },
       "duckdb_value_is_null": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_is_null"
       },
       "duckdb_value_string": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_string"
       },
       "duckdb_value_string_internal": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_string_internal"
       },
       "duckdb_value_time": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_time"
       },
       "duckdb_value_timestamp": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_timestamp"
       },
       "duckdb_value_uhugeint": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_uhugeint"
       },
       "duckdb_value_uint16": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_uint16"
       },
       "duckdb_value_uint32": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_uint32"
       },
       "duckdb_value_uint64": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_uint64"
       },
       "duckdb_value_uint8": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_uint8"
       },
       "duckdb_value_varchar": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_varchar"
       },
       "duckdb_value_varchar_internal": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_value_varchar_internal"
       },
       "duckdb_vector_assign_string_element": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_vector_assign_string_element"
       },
       "duckdb_vector_assign_string_element_len": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_vector_assign_string_element_len"
       },
       "duckdb_vector_ensure_validity_writable": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_vector_ensure_validity_writable"
       },
       "duckdb_vector_get_column_type": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_vector_get_column_type"
       },
       "duckdb_vector_get_data": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_vector_get_data"
       },
       "duckdb_vector_get_validity": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_vector_get_validity"
       },
       "duckdb_vector_size": {
         "status": "fail",
-        "reason": "missing-header"
+        "reason": "client.c:2: use of undeclared identifier duckdb_vector_size"
       }
     },
     "utc": "2026-12-29"

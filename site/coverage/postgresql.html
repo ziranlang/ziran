@@ -162,13 +162,11 @@
         <div class="suite-overview">
           <div>
             <h1>PostgreSQL</h1>
-            <p><strong>0 / 205 passed</strong> · C API build checks · 2026-12-29</p>
+            <p><strong>5 / 205 passed</strong> · C API build checks · 2026-12-29</p>
             <p>
               This report checks whether a ZX application can include &lt;libpq-fe.h&gt;
               and link each function from libpq 17.4. It does not execute calls or
-              verify their signatures. The SDK could not find &lt;libpq-fe.h&gt;. All
-              205 entries fail this shared prerequisite. Individual symbols remain
-              untested.
+              verify their signatures.
             </p>
             <nav class="report-links">
               <a href="/coverage?category=Databases">Databases</a>
@@ -185,7 +183,7 @@
             aria-labelledby="postgresql-diagram-title"
           >
             <title id="postgresql-diagram-title">
-              PostgreSQL · 0 passed, 205 failing, 0 untested
+              PostgreSQL · 5 passed, 200 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -193,7 +191,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="0.00000 276.46015"
+              stroke-dasharray="6.74293 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -201,11 +199,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="276.46015 276.46015"
-              stroke-dashoffset="-0.00000"
+              stroke-dasharray="269.71722 276.46015"
+              stroke-dashoffset="-6.74293"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">0%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">2.4%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -233,11 +231,16 @@
               </tr>
               <tr>
                 <th scope="row">libpq</th>
-                <td data-label="Passed">0</td>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/postgresql?state=pass&amp;category=libpq#postgresql-features"
+                    >5</a
+                  >
+                </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/postgresql?state=fail&amp;category=libpq#postgresql-features"
-                    >189</a
+                    >184</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -330,9 +333,9 @@ python3 -B scripts/site_databases.py</code></pre>
           },
           "shards": {
             "features": [
-              "/assets/coverage/postgresql/features-0.json?v=a8d4a6632ff46a86"
+              "/assets/coverage/postgresql/features-0.json?v=7e645fd2fbbe5059"
             ],
-            "results": ["/assets/coverage/postgresql/results-0.json?v=a080de1d2a3ab954"]
+            "results": ["/assets/coverage/postgresql/results-0.json?v=7d19dda59d68d6bc"]
           }
         },
         "groups": {}

@@ -162,12 +162,11 @@
         <div class="suite-overview">
           <div>
             <h1>DuckDB</h1>
-            <p><strong>0 / 408 passed</strong> · C API build checks · 2026-12-29</p>
+            <p><strong>44 / 408 passed</strong> · C API build checks · 2026-12-29</p>
             <p>
               This report checks whether a ZX application can include &lt;duckdb.h&gt;
               and link each function from DuckDB 1.2.2. It does not execute calls or
-              verify their signatures. The SDK could not find &lt;duckdb.h&gt;. All 408
-              entries fail this shared prerequisite. Individual symbols remain untested.
+              verify their signatures.
             </p>
             <nav class="report-links">
               <a href="/coverage?category=Databases">Databases</a>
@@ -184,7 +183,7 @@
             aria-labelledby="duckdb-diagram-title"
           >
             <title id="duckdb-diagram-title">
-              DuckDB · 0 passed, 408 failing, 0 untested
+              DuckDB · 44 passed, 364 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -192,7 +191,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="0.00000 276.46015"
+              stroke-dasharray="29.81433 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -200,11 +199,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="276.46015 276.46015"
-              stroke-dashoffset="-0.00000"
+              stroke-dasharray="246.64582 276.46015"
+              stroke-dashoffset="-29.81433"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">0%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">10.8%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -221,11 +220,16 @@
             <tbody>
               <tr>
                 <th scope="row">C API</th>
-                <td data-label="Passed">0</td>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/duckdb?state=pass&amp;category=C+API#duckdb-features"
+                    >44</a
+                  >
+                </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/duckdb?state=fail&amp;category=C+API#duckdb-features"
-                    >408</a
+                    >364</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -312,8 +316,8 @@ python3 -B scripts/site_databases.py</code></pre>
             "features": 408
           },
           "shards": {
-            "features": ["/assets/coverage/duckdb/features-0.json?v=eeb875f10ba9d1ee"],
-            "results": ["/assets/coverage/duckdb/results-0.json?v=41af426e85c82eb5"]
+            "features": ["/assets/coverage/duckdb/features-0.json?v=b4d5e235608cf101"],
+            "results": ["/assets/coverage/duckdb/results-0.json?v=b57e9684eae51156"]
           }
         },
         "groups": {}

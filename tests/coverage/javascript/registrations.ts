@@ -58,6 +58,14 @@ import { taskScheduling } from "./task-scheduling.ts";
 import { audioContexts } from "./audio-contexts.ts";
 import { documentTransitions } from "./document-transitions.ts";
 import { documentMarkup } from "./document-markup.ts";
+import { canvasPaint } from "./canvas-paint.ts";
+import { cssTimelines } from "./css-timelines.ts";
+import { elementRelations } from "./element-relations.ts";
+import { browserPlugins } from "./browser-plugins.ts";
+import { pagePermissions } from "./page-permissions.ts";
+import { trackConstraints } from "./track-constraints.ts";
+import { mediaCapabilityQueries } from "./media-capability-queries.ts";
+import { notificationEvents } from "./notification-events.ts";
 import { navigatorProbes, viewport } from "./viewport.ts";
 import { transfer } from "./transfer.ts";
 import { frameState, realms } from "./realms.ts";
@@ -153,4 +161,12 @@ export function registerLibrary(probes: Probes) {
   audioContexts(browser);
   documentTransitions(browser);
   documentMarkup(browser);
+  canvasPaint(browser);
+  cssTimelines(browser);
+  elementRelations(browser);
+  browserPlugins(browser);
+  pagePermissions(browser);
+  trackConstraints(browser);
+  mediaCapabilityQueries(browser);
+  notificationEvents(browser);
 }

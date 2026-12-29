@@ -1418,3 +1418,80 @@ test("document probes inspect active transitions, ranges and parsed markup", () 
     /el\.setHTMLUnsafe.*s\.removeElement.*el\.setHTMLUnsafe/
   );
 });
+
+test("canvas comparisons sample rendered pixels and encoded image data", () => {
+  const [linear, pattern, blob, quality] = checkBrowserSelection([
+    "CanvasFillStrokeStyles.createLinearGradient",
+    "CanvasPattern.setTransform",
+    "HTMLCanvasElement.toBlob",
+    "ImageEncodeOptions.quality"
+  ]);
+  assert.match(linear.source, /getImageData.*createLinearGradient.*pixel\(1,1\)/);
+  assert.match(pattern.source, /setTransform\(\{e:1\}\).*pixel\(0,1\)/);
+  assert.match(blob.source, /canvas\.toBlob.*arrayBuffer/);
+  assert.match(quality.source, /quality:0\.1.*quality=1.*a\.size<b\.size/);
+});
+test("timeline ranges and element relationships use live document nodes", () => {
+  const [view, range, labels, shadow] = checkBrowserSelection([
+    "ViewTimeline.startOffset",
+    "KeyframeAnimationOptions.rangeStart",
+    "ARIAMixin.ariaLabelledByElements",
+    "GetHTMLOptions.shadowRoots"
+  ]);
+  assert.match(view.source, /requestAnimationFrame.*t\.startOffset/);
+  assert.match(range.source, /subject\.animate.*Reflect\.get\(a,'rangeStart'\)/);
+  assert.match(labels.source, /aria-labelledby.*refs\[0\]===b/);
+  assert.match(shadow.source, /attachShadow.*shadowRoots:\[root\].*getHTML/);
+});
+test("plugin and permission cases query browser objects before use", () => {
+  const [plugin, permission, location] = checkBrowserSelection([
+    "Plugin.item",
+    "Permissions.query",
+    "Geolocation.getCurrentPosition"
+  ]);
+  assert.match(plugin.source, /navigator\.plugins.*p\.item\(0\)/);
+  assert.match(permission.source, /p\.query\(\{name:'geolocation'\}\)/);
+  assert.match(
+    location.source,
+    /s\.state!=='denied'.*throw Error.*g\.getCurrentPosition/
+  );
+});
+test("media constraints exercise live tracks and stop them after use", () => {
+  const cases = checkBrowserSelection([
+    "ConstrainDoubleRange.exact",
+    "MediaTrackConstraintSet.sampleRate",
+    "OverconstrainedError.constraint"
+  ]);
+  for (const p of cases) {
+    assert.match(p.source, /applyConstraints.*finally\{t\.stop\(\)/);
+    assert.doesNotMatch(p.source, /getUserMedia/);
+    assert.equal(p.expected, undefined);
+  }
+  assert.match(cases[1].source, /createMediaStreamDestination.*context\.close/);
+});
+test("media capability queries exercise codecs and dictionary conversion", () => {
+  const [encode, width, keys] = checkBrowserSelection([
+    "MediaCapabilities.encodingInfo",
+    "VideoConfiguration.width",
+    "MediaCapabilitiesKeySystemConfiguration.keySystem"
+  ]);
+  assert.match(encode.source, /encodingInfo.*webrtc.*audio\/opus/);
+  assert.match(width.source, /decodingInfo.*get width\(\).*read=true.*320/);
+  assert.match(keys.source, /decodingInfo.*get keySystem\(\).*org.w3.clearkey/);
+});
+test("notification dispatch stays inside the denied document", () => {
+  const cases = checkBrowserSelection([
+    "Notification.close",
+    "NotificationOptions.data",
+    "Notification.onclick",
+    "NotificationEventMap.error"
+  ]);
+  for (const p of cases) {
+    assert.match(
+      p.source,
+      /permission!=='denied'.*throw Error.*new window.Notification/
+    );
+    assert.doesNotMatch(p.source, /requestPermission/);
+  }
+  assert.match(cases[2].source, /onclick=.*dispatchEvent.*onclick=null.*dispatchEvent/);
+});

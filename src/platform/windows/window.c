@@ -426,7 +426,7 @@ static LRESULT CALLBACK window_procedure(HWND window, unsigned message, WPARAM w
       int maximized = wparam == SIZE_MAXIMIZED && !window_options.fullscreen;
       if (win.maximized != maximized) {
         win.maximized = maximized;
-        emit(PlatformMaximized, maximized, 0, 0, NULL);
+        emit(PlatformWindowState, maximized ? PlatformStateMaximized : 0, 0, 0, NULL);
       }
       measure_window();
     }

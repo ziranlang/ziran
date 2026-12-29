@@ -160,7 +160,13 @@ declare module "ziran" {
     anchor: number;
     caret: number;
   }
-  export function viewport(): { width: number; height: number; maximized: boolean };
+  export function viewport(): {
+    width: number;
+    height: number;
+    maximized: boolean;
+    fullscreen: boolean;
+    focused: boolean;
+  };
   /** Active desktop monitor in screen pixels; undefined on unsupported hosts. */
   export function monitorBounds():
     { x: number; y: number; width: number; height: number } | undefined;
@@ -330,6 +336,15 @@ declare namespace JSX {
     maximized?: boolean;
     fullscreen?: boolean;
     alwaysOnTop?: boolean;
+    minimized?: boolean;
+    /** Start on every workspace, outside the task list and pager. */
+    utility?: boolean;
+    /** Initial X11 WM_WINDOW_ROLE. */
+    windowRole?: string;
+    /** X11 startup notification to complete. The default is DESKTOP_STARTUP_ID. */
+    startupId?: string;
+    /** X11 display to open on, also for the programs that the app starts. */
+    display?: string;
     /** Initial X11 window identity matching the desktop entry’s StartupWMClass. */
     windowClass?: string;
     /** X11 task switcher icon. Omit to restore the packaged icon. */

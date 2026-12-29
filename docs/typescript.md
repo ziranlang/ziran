@@ -289,9 +289,10 @@ On X11, pass a PNG image handle to `windowIcon` on `<window>` to change the
 task switcher icon. Use images up to 1024 pixels per side and 4 MiB encoded.
 Omit the handle to restore the packaged icon.
 
-`viewport()` from `ziran` returns logical `width` and `height` and a `maximized`
-flag. X11 and Windows report maximization after the desktop changes the window.
-Other hosts return false. Native windows reflow on resize. Android uses density-independent
+`viewport()` from `ziran` returns logical `width` and `height` and the flags
+`maximized`, `fullscreen` and `focused`. X11 reports all three after the desktop
+changes the window, and Windows reports `maximized`. Other hosts return false.
+A focus change runs frame handlers but does not refresh the view. Native windows reflow on resize. Android uses density-independent
 coordinates and reflows when the keyboard changes the available height. The
 optional UI host supplies this capability; calling it without that host fails.
 `bounds(id)` from the same module returns an element's `{x,y,width,height}` in

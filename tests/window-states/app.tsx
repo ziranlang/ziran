@@ -1,0 +1,69 @@
+import { native, signal, viewport } from "ziran";
+import type { KeyEvent } from "ziran";
+import { argv, env } from "ziran/process";
+
+const control = native("window.control") as (action: string) => boolean;
+const state = signal("Opening");
+const actions: Record<string, string> = {
+  f: "toggleFullscreen",
+  m: "toggleMaximize",
+  c: "clientFrame",
+  s: "systemFrame",
+  a: "keepAbove",
+  n: "keepNormal",
+  i: "minimize"
+};
+const plain = argv().indexOf("plain") >= 0;
+let shownAt = 0;
+
+function frame(time: number) {
+  const { maximized, fullscreen, focused } = viewport();
+  const text = `State ${Number(maximized)}${Number(fullscreen)}${Number(focused)} ${
+    control("fullscreenAvailable") ? "full" : "none"
+  } ${env("DESKTOP_STARTUP_ID") ?? "clean"} ${env("DISPLAY")}`;
+  // A hidden window has no keyboard focus, so it comes back by itself.
+  if (shownAt && time >= shownAt) {
+    shownAt = 0;
+    control("show");
+  }
+  if (text === state.value) {
+    return { nextFrame: time + 30 };
+  }
+  state.value = text;
+  return true;
+}
+
+let clock = 0;
+
+export default function App() {
+  return (
+    <window
+      title={state.value}
+      w={320}
+      h={200}
+      windowClass="org.ziran.States"
+      windowRole={plain ? undefined : "states-role"}
+      startupId={plain ? undefined : 'test"id_TIME77'}
+      display={plain ? undefined : env("STATES_DISPLAY")}
+      minimized={argv().indexOf("minimized") >= 0}
+      utility={argv().indexOf("utility") >= 0}
+      alwaysOnTop={argv().indexOf("utility") >= 0}
+    >
+      <main
+        onFrame={(time: number) => {
+          clock = time;
+          return frame(time);
+        }}
+        onDocumentKeyDown={(event: KeyEvent) => {
+          if (event.key === "h") {
+            shownAt = clock + 700;
+            return control("hide");
+          }
+          return event.key in actions && control(actions[event.key]);
+        }}
+      >
+        <p>Window states</p>
+      </main>
+    </window>
+  );
+}

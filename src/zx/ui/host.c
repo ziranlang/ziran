@@ -92,7 +92,8 @@ void bundle_run_handler(Bundle *b, int event, int arg) {
 }
 
 static ZxValue ui_viewport(ZxRuntime *r) {
-  ZxValue keys[] = {zx_utf8(r, "width"), zx_utf8(r, "height"), zx_utf8(r, "maximized")};
+  ZxValue keys[] = {zx_utf8(r, "width"), zx_utf8(r, "height"), zx_utf8(r, "maximized"),
+                    zx_utf8(r, "fullscreen"), zx_utf8(r, "focused")};
   int width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT;
   if (zx_ui.viewport_w > 0 && zx_ui.viewport_h > 0) {
     width = zx_ui.viewport_w;
@@ -101,8 +102,12 @@ static ZxValue ui_viewport(ZxRuntime *r) {
     width = zx_ui.bundle->scene.w;
     height = zx_ui.bundle->scene.h;
   }
-  ZxValue values[] = {zx_number(width), zx_number(height), zx_boolean(zx_ui.maximized)};
-  return zx_object(r, keys, values, 3);
+  int state = zx_ui.window_state;
+  ZxValue values[] = {zx_number(width), zx_number(height),
+                      zx_boolean((state & PlatformStateMaximized) != 0),
+                      zx_boolean((state & PlatformStateFullscreen) != 0),
+                      zx_boolean((state & PlatformStateFocused) != 0)};
+  return zx_object(r, keys, values, 5);
 }
 
 static ZxValue ui_monitor_bounds(ZxRuntime *r) {
@@ -1089,9 +1094,13 @@ int zx_ui_run(ZxRuntime *r) {
     if (close_requested()) {
       break;
     }
-    if (event & PlatformMaximized) {
-      zx_ui.maximized = x != 0;
-      zx_ui_update();
+    if (event & PlatformWindowState) {
+      /* Focus alone wakes the frame handlers but changes no layout. */
+      int changed = (zx_ui.window_state ^ x) & ~PlatformStateFocused;
+      zx_ui.window_state = x;
+      if (changed) {
+        zx_ui_update();
+      }
     }
     if (event & PlatformResize) {
       zx_ui_resize(x, y);

@@ -5,6 +5,7 @@
  * here always keeps its last contents, as a buffer of age 1 does there. */
 #include "raster.h"
 #include "internal.h"
+#include <float.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -242,6 +243,38 @@ static float shape_cover(const Pass *p, const Quad *q, int x, int y) {
     cover *= coverage(d[n], hypotf(h1[n] - h0[n], v1[n] - h0[n]));
   }
   return cover;
+}
+
+/* Intersect the fully covered straight portions of upright rounded boxes.
+ * Near a horizontal edge stay between the arc centers. Elsewhere the
+ * vertical edges alone limit the run. Leave a full pixel for filtering. */
+static void clipped_run(const Pass *p, float yc, int *start, int *end) {
+  float left = *start, right = *end;
+  *end = *start;
+  for (int i = 0; i < p->clip_count; i++) {
+    const GpuClip *c = p->clips[i];
+    const float *m = c->inverse, *b = c->box;
+    if (c->kind > 1.5f || m[1] || m[2] || !(m[0] > 0 && m[3] > 0)) {
+      return;
+    }
+    float margin = fmaxf(.001f, fmaxf(m[0] / p->sx, m[3] / p->sy));
+    /* Allow for cancellation when a large translation puts a small box
+     * on screen, including the radius subtraction in box_cover. */
+    margin += 8 * FLT_EPSILON * (fabsf(m[4]) + fabsf(b[0]) + b[2] + c->radius);
+    float y = m[3] * (yc / p->sy) + m[5];
+    float depth = b[3] * .5f - fabsf(y - b[1] - b[3] * .5f);
+    if (depth < margin) {
+      return;
+    }
+    float inset = depth < c->radius ? c->radius + margin : margin;
+    left = fmaxf(left, (b[0] + inset - m[4]) / m[0] * p->sx);
+    right = fminf(right, (b[0] + b[2] - inset - m[4]) / m[0] * p->sx);
+    if (left >= right) {
+      return;
+    }
+  }
+  *start = (int)ceilf(left);
+  *end = (int)floorf(right);
 }
 
 /* Project each clip's gradient into physical pixels, as in fragment_source. */
@@ -560,14 +593,18 @@ static void draw_quad(Pass *p, const GpuVertex *v) {
         r1 = r0;
       }
     }
-    if (q.kind == 0 && !p->clip_count && r1 > r0) {
+    int fill0 = r0, fill1 = r1;
+    if (q.kind == 0 && p->clip_count && r1 > r0) {
+      clipped_run(p, yc, &fill0, &fill1);
+    }
+    if (q.kind == 0 && fill1 > fill0) {
       /* The middle of a solid run: one colour, one coverage. */
       if (opaque && row_cover >= 1) {
-        for (int x = r0; x < r1; x++) {
+        for (int x = fill0; x < fill1; x++) {
           row[x] = solid;
         }
       } else if (row_cover > 0) {
-        for (int x = r0; x < r1; x++) {
+        for (int x = fill0; x < fill1; x++) {
           fragment(p, &q, row + x, row_cover, NULL, NULL);
         }
       }
@@ -586,8 +623,8 @@ static void draw_quad(Pass *p, const GpuVertex *v) {
             ? p->tex + (size_t)ty * p->tw * 4
             : NULL;
     for (int x = x0; x < x1; x++) {
-      if (q.kind == 0 && !clip && x >= r0 && x < r1) {
-        x = r1 - 1;
+      if (q.kind == 0 && x >= fill0 && x < fill1) {
+        x = fill1 - 1;
         continue;
       }
       float xc = x + .5f;

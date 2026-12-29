@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 static Bundle bundle;
 
@@ -59,6 +60,7 @@ static void reference_inheritance(void) {
 
 int main(int argc, char **argv) {
   reference_inheritance();
+  clock_t draw = 0;
   int check_rows = !getenv("CSS_GEOMETRY_TIMING");
   Bundle *b = &bundle;
   char error[256] = {0};
@@ -112,8 +114,23 @@ int main(int argc, char **argv) {
     } else {
       assert(r->x == n->x && r->y == n->y);
     }
+    /* An outer mask on the transform group intersects the local corner mask. */
+    int overlap = corner == -2;
+    if (overlap) {
+      assert(n->transformed);
+      AppPaint *group = &b->scene.paint[0];
+      group->shape_count = n->outer_shape_count = 1;
+      group->shape = n->outer_shape = (AppShape){.kind = APP_SHAPE_ROUND,
+                                                 .x = outer.x + 2,
+                                                 .y = outer.y,
+                                                 .w = outer.w,
+                                                 .h = outer.h,
+                                                 .radius = 18};
+    }
     GpuScene *scene = gpu_scene_capture(&b->scene, NULL, error, sizeof error);
+    clock_t start = clock();
     assert(scene && gpu_raster_draw(raster, scene, 1) == 1);
+    draw += clock() - start;
     int w, h, errors = 0;
     const uint32_t *pixels = gpu_raster_pixels(raster, &w, &h);
     assert(pixels && w == 320 && h == 240);
@@ -163,6 +180,14 @@ int main(int argc, char **argv) {
           double coverage = radius + 0.5 - hypot(dx, dy) * 0.5;
           red = (unsigned)round(255 * fmin(1, fmax(0, coverage)));
         }
+        if (overlap) {
+          double dx =
+              fmax(0, fabs(x + .5 - outer.x - 2 - outer.w * .5) - (outer.w * .5 - 18));
+          double dy =
+              fmax(0, fabs(y + .5 - outer.y - outer.h * .5) - (outer.h * .5 - 18));
+          inside = inside && dx * dx + dy * dy <= 18 * 18;
+          red = (unsigned)fmin(red, round(255 * fmax(0, 18.5 - hypot(dx, dy))));
+        }
         if (check_row) {
           errors += (x >= row_x && x < row_x + row_w) != inside;
         }
@@ -179,6 +204,9 @@ int main(int argc, char **argv) {
     gpu_scene_destroy(scene);
     printf("%d %d %d %d %d\n", bounds.x, bounds.y, bounds.w, bounds.h, errors);
     css_reset();
+  }
+  if (!check_rows) {
+    printf("%.6f\n", 1000.0 * draw / CLOCKS_PER_SEC);
   }
   gpu_raster_destroy(raster);
   return 0;

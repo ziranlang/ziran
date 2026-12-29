@@ -221,20 +221,29 @@ if len(sys.argv) == 3:
     os.environ['CSS_GEOMETRY_TIMING'] = '1'
     for label, scenes in [('controls', cases[:controls]), ('corner cases', cases[controls:])]:
         samples = [[], []]
+        draws = [[], []]
         expected = [' '.join(map(str, want + (0,))) for _, want in scenes]
         for trial in range(5):
             for index in ([1,0] if trial % 2 else [0,1]):
                 start = resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime
                 result = run(sys.argv[index+1], scenes)
                 elapsed = resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime - start
+                draws[index].append(float(result.pop()))
                 if index or label == 'controls':
                     assert result == expected
                 samples[index].append(elapsed * 1000)
         print(len(scenes), label, 'median user CPU ms', *(round(statistics.median(s), 3) for s in samples))
+        print('raster median CPU ms', *(round(statistics.median(s), 3) for s in draws))
     del os.environ['CSS_GEOMETRY_TIMING']
 rows = run(sys.argv[-1], cases)
 assert len(rows) == len(cases)
 errors = [(css, want, row) for (css, want), row in zip(cases, rows)
           if tuple(map(int, row.split())) != (*want, 0)]
 print(len(cases), 'scene bounds and', len(rows)*320*240, 'pixels and hit tests,', len(errors), 'mismatches', errors[:3])
+overlaps = [(css, want) for css, want in cases[controls:] if 'transform:scale(' in css]
+for css, want in overlaps:
+    rounds[css] = want + (-2,)
+results = run(sys.argv[-1], overlaps)
+assert results == [' '.join(map(str, want + (0,))) for _, want in overlaps], results
+print(len(overlaps), 'overlapping curved masks passed')
 sys.exit(bool(errors))

@@ -308,3 +308,23 @@ The native scene intersects up to four rounded clips for a distinct-corner
 shape, plus its rectangular bounds, within the existing 16-clip limit. These
 checks exercise CPU rasterization of the captured scene. They do not cover
 hardware shader output or composition of multiple curved shapes on one paint.
+
+## CPU clipping of solid runs
+
+Use the two-binary geometry command above with the current driver on both
+revisions. Five alternating runs under private Xvfb gave the following medians
+in milliseconds. User CPU includes construction, hits and reference checks.
+Raster CPU sums `clock()` intervals around `gpu_raster_draw` alone.
+
+| Scenes | User before | User after | Raster before | Raster after |
+| --- | ---: | ---: | ---: | ---: |
+| 324 controls | 554.825 | 554.524 | 26.510 | 16.889 |
+| 48 distinct and elliptical corners | 159.227 | 104.787 | 46.651 | 14.182 |
+
+The compositor now intersects fully covered spans of upright box clips and
+fills their common interior in one run. Edge pixels retain the original
+coverage calculation. All 372 scenes passed. A separate untimed check puts an
+offset rounded mask on the transform group of each of the 16 scaled corner
+scenes. It intersects the independent hit regions and takes the lesser of the
+two reference coverages at each pixel. All 16 passed. The separate Mesa
+llvmpipe comparison passed the raster suite's tolerance across 1,556 frames.

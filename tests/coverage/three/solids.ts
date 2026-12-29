@@ -307,5 +307,126 @@ export function solids() {
     THREE.CircleGeometry,
     new THREE.CircleGeometry(3, 5, 0.1, 3)
   );
+  function radial(name: string, ctor: any, src: any) {
+    const data = JSON.parse(JSON.stringify(src.parameters));
+    const restored = ctor.fromJSON(data);
+    result[name + ".fromJSON"] = [
+      restored.type,
+      restored.parameters,
+      ctor.fromJSON({}).parameters
+    ];
+    const dst = new ctor();
+    src.name = "open arc";
+    const same = dst.copy(src) === dst;
+    src.parameters.thetaStart = 9;
+    const state = [same, dst.name, dst.parameters !== src.parameters, dst.parameters];
+    if (name === "ConeGeometry") {
+      result[name + ".fromJSON"].push(state);
+    } else {
+      result[name + ".prototype.copy"] = state;
+    }
+  }
+  radial(
+    "RingGeometry",
+    THREE.RingGeometry,
+    new THREE.RingGeometry(2, 4, 7, 2, 0.25, 4)
+  );
+  radial(
+    "CylinderGeometry",
+    THREE.CylinderGeometry,
+    new THREE.CylinderGeometry(3, 2, 5, 8, 3, true, 0.5, 5)
+  );
+  radial(
+    "ConeGeometry",
+    THREE.ConeGeometry,
+    new THREE.ConeGeometry(3, 4, 6, 2, true, 1, 3)
+  );
+  function contour(x: number) {
+    const path = new THREE.Shape();
+    path.moveTo(x, 0);
+    path.lineTo(x + 2, 0);
+    path.lineTo(x, 3);
+    path.closePath();
+    return path;
+  }
+  const first = contour(-4),
+    second = contour(3);
+  const lookup: any = {};
+  lookup[first.uuid] = first;
+  lookup[second.uuid] = second;
+  function contours(name: string, ctor: any, cfg: any) {
+    const shapes = [second, first];
+    const src = new ctor(shapes, cfg),
+      dst = new ctor(first);
+    const option = name === "ShapeGeometry" ? "curveSegments" : "options";
+    src.name = "islands";
+    result[name + ".instance.type"] = src.type;
+    result[name + ".instance.parameters"] = [
+      src.parameters.shapes === shapes,
+      src.parameters[option],
+      dst.parameters.shapes === first,
+      dst.parameters[option]
+    ];
+    const single = dst.toJSON();
+    const id = dst.uuid;
+    result[name + ".prototype.copy"] = [
+      dst.copy(src) === dst,
+      dst.uuid === id,
+      dst.name,
+      dst.parameters !== src.parameters,
+      dst.parameters.shapes === shapes,
+      dst.parameters[option] === cfg
+    ];
+    // Compare indexed and expanded buffers by the vertices the triangles use.
+    function positions(g: any) {
+      return g.attributes ? g.attributes.position.array : g.children[0].props.array;
+    }
+    function extent(g: any) {
+      const points = positions(g);
+      const indices = g.attributes
+        ? g.index
+          ? g.index.array
+          : null
+        : g.children[3].props.array;
+      let left = Infinity,
+        right = -Infinity,
+        top = -Infinity;
+      const count = indices ? indices.length : points.length / 3;
+      for (let i = 0; i < count; i++) {
+        const offset = 3 * (indices ? indices[i] : i);
+        left = Math.min(left, points[offset]);
+        right = Math.max(right, points[offset]);
+        top = Math.max(top, points[offset + 2]);
+      }
+      return [count, left, right, top];
+    }
+    positions(src)[0] = 100;
+    result[name + ".prototype.copy"].push(extent(dst));
+    const json = dst.toJSON();
+    result[name + ".prototype.toJSON"] = [
+      json.metadata,
+      json.type,
+      json.name,
+      json.uuid === id,
+      json.shapes.length,
+      json.shapes[0] === second.uuid,
+      json.shapes[1] === first.uuid,
+      json[option],
+      single.shapes.length,
+      single.shapes[0] === first.uuid
+    ];
+    const restored = ctor.fromJSON(JSON.parse(JSON.stringify(json)), lookup);
+    result[name + ".fromJSON"] = [
+      restored.type,
+      restored.parameters.shapes.length,
+      restored.parameters.shapes[0] === second,
+      restored.parameters.shapes[1] === first,
+      restored.parameters[option],
+      restored.uuid !== id,
+      extent(restored)
+    ];
+  }
+  contours("ShapeGeometry", THREE.ShapeGeometry, 7);
+  contours("ExtrudeGeometry", THREE.ExtrudeGeometry, { depth: 4, bevelEnabled: false });
   return result;
 }

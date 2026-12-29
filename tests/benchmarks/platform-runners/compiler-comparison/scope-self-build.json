@@ -1,0 +1,23 @@
+{
+  "bootstrap": {
+    "ms": 2426.8445,
+    "cpu_ms": 2396.491,
+    "rss_kib": 1065684,
+    "files": 67,
+    "bytes": 16821872,
+    "sha256": "cc1dcf9ff61ef4a2d697aef8d2db6ba057162e80dd49a8d6fcef8ae475189630",
+    "host": "a69bf9d8b514aceb0bf95d0700edf0d4cef2fe35900ef98f540613be73973be0"
+  },
+  "rebuild": {
+    "ms": 66766.7876,
+    "cpu_ms": 66630.23,
+    "rss_kib": 1312468,
+    "files": 67,
+    "bytes": 16821872,
+    "sha256": "cc1dcf9ff61ef4a2d697aef8d2db6ba057162e80dd49a8d6fcef8ae475189630",
+    "host": "a69bf9d8b514aceb0bf95d0700edf0d4cef2fe35900ef98f540613be73973be0"
+  },
+  "runtime": "50a772c07119df3d77924ff4e220305fbe550b51",
+  "runner": "e1793ddebd4c2224277633a8968b5fd0df14eb5763e239623dc3064b15ee9ffe",
+  "method": "Omega Linux x86-64 CPU 20, 2026-12-29. One compare.py bootstrap and rebuild, ZIRAN_HOT_CODE=0 and ZIRAN_COMPILER_PROFILE=0. Working tree with local frontend edits. bootstrap.py input_digests and runner hash unchanged across both stages. Each image passed the independent reader. Two earlier measurements with header changes excluded. Times in milliseconds. Different compiler inputs from x86-self-build.json, so timings do not isolate the effect of runtime changes."
+}

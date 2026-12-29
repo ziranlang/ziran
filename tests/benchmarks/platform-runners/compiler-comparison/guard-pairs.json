@@ -1,0 +1,13 @@
+{
+  "method": "Alternating order, one discarded warmup pair, CPU 9, automatic native compilation off. Each pair in milliseconds lists ordinary entry then guarded read. A temporary plan switch in the same runner disabled recognition for ordinary entry. Removed before release measurements.",
+  "cross_unit": {
+    "source": ["guard-main.c", "guard-data.c"],
+    "expected_stdout": "3191741088 3000007\n",
+    "ms": [[128.76,82.51],[184.58,110.06],[139.89,103.29],[142.75,90.27],[138.28,83.29],[136.43,84.81],[125.02,77.29]]
+  },
+  "calls-2048": {
+    "guest_sha256": "84d4c94524b1306b632bfa4ad90900aad4e4a9219614f807db5e2e62b621ef22",
+    "check": "Every timed output byte matched the same source compiled with execution profiling.",
+    "ms": [[757.97,709.29],[726.06,721.61],[819.81,845.28],[744.84,845.41],[721.89,701.70],[750.66,739.02],[714.56,704.55],[720.52,713.65],[708.24,712.35],[809.46,733.37],[824.50,970.03],[787.90,824.54]]
+  }
+}

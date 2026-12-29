@@ -58,11 +58,33 @@ static void reference_inheritance(void) {
   css_reset();
 }
 
+static void reference_nested_hits(Bundle *b) {
+  /* Visible overflow extends past the parent. A translated ancestor makes
+   * window coordinates outside the child box land inside it locally. */
+  Node *parent = &b->node[0];
+  *parent = (Node){.parent = -1, .w = 10, .h = 10, .transform = {1, 0, 0, 1, 100, 40}};
+  b->node[1] = (Node){.parent = 0, .style_id = 1, .x = 20, .y = 30, .w = 8, .h = 6};
+  assert(ui_node_box_hit(b, 1, 20, 30));
+  assert(!ui_node_box_hit(b, 1, 28, 30));
+  parent->transformed = 1;
+  assert(!ui_node_box_hit(b, 1, 20, 30));
+  assert(ui_node_box_hit(b, 1, 120, 70));
+  assert(ui_node_box_hit(b, 1, 127, 75));
+  assert(!ui_node_box_hit(b, 1, 128, 75));
+  double x, y;
+  assert(ui_node_hit_point(b, 1, 128, 75, &x, &y) && x == 28.5 && y == 35.5);
+  css_apply_inline("clip-path:inset(0)", &b->style[0]);
+  assert(!ui_node_box_hit(b, 1, 120, 70));
+  css_reset();
+}
+
 int main(int argc, char **argv) {
   reference_inheritance();
-  clock_t draw = 0;
+  clock_t draw = 0, hit_time = 0;
+  static unsigned char hits[240][320];
   int check_rows = !getenv("CSS_GEOMETRY_TIMING");
   Bundle *b = &bundle;
+  reference_nested_hits(b);
   char error[256] = {0};
   GpuRaster *raster = gpu_raster_create(error, sizeof error);
   assert(raster);
@@ -134,6 +156,13 @@ int main(int argc, char **argv) {
     int w, h, errors = 0;
     const uint32_t *pixels = gpu_raster_pixels(raster, &w, &h);
     assert(pixels && w == 320 && h == 240);
+    start = clock();
+    for (int y = 0; y < h; y++) {
+      for (int x = 0; x < w; x++) {
+        hits[y][x] = ui_node_box_hit(b, 0, x, y);
+      }
+    }
+    hit_time += clock() - start;
     for (int y = 0; y < h; y++) {
       int row_x = 0, row_w = 0;
       int check_row = check_rows && corner < 0 && !n->transformed;
@@ -191,7 +220,7 @@ int main(int argc, char **argv) {
         if (check_row) {
           errors += (x >= row_x && x < row_x + row_w) != inside;
         }
-        int hit = ui_node_box_hit(b, 0, x, y);
+        int hit = hits[y][x];
         uint32_t pixel = pixels[y * w + x], want = 0xff000000u | (red << 16);
         if (check_rows && !errors && (hit != inside || pixel != want)) {
           fprintf(stderr, "Scene %d at (%d,%d) hit %d/%d pixel %08x/%08x\n",
@@ -206,7 +235,8 @@ int main(int argc, char **argv) {
     css_reset();
   }
   if (!check_rows) {
-    printf("%.6f\n", 1000.0 * draw / CLOCKS_PER_SEC);
+    printf("%.6f %.6f\n", 1000.0 * draw / CLOCKS_PER_SEC,
+           1000.0 * hit_time / CLOCKS_PER_SEC);
   }
   gpu_raster_destroy(raster);
   return 0;

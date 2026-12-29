@@ -664,7 +664,244 @@ function stackVisibilityCases() {
   });
 }
 
+const pickAxes = `xAxis={[{min:0,max:415}]} yAxis={[{min:0,max:235}]}`;
+const pickSeries = `series={[{id:"a",markerSize:8,data:[{x:100,y:100},{x:300,y:200}]}]}`;
+
+function scatterPick(
+  feature: string,
+  name: string,
+  props: string,
+  points: [number, number][],
+  items: string[]
+): Probe {
+  return {
+    ...pointClick(
+      "ScatterChart",
+      `${pickAxes} ${props}`,
+      points,
+      items.map((item) => (item === "-" ? "ready" : `scatter:${item}`)),
+      `scatter-pick-${name}`
+    ),
+    feature: `ScatterChart.${feature}`
+  };
+}
+
+function scatterChanges(
+  prop: "onHighlightChange" | "onTooltipItemChange",
+  option: string,
+  name: string
+): Probe {
+  return {
+    id: `x-charts-scatter-pick-${prop}-${name}`,
+    feature: `ScatterChart.${prop}`,
+    imports: ["useState"],
+    materialImports: ["ScatterChart"],
+    source: `function App(){const [log,setLog]=useState("ready");return <div id="probe" style={{position:"absolute",left:0,top:0,width:500}}><ScatterChart ${size} hideLegend ${pickAxes} ${pickSeries} ${option} ${prop}={item=>setLog(item?item.type+":"+item.seriesId+":"+item.dataIndex:"clear")}/><button id="outside">Outside</button><span id="log">{log}</span></div>;}`,
+    steps: [
+      { at: [165, 155] },
+      { at: [320, 55] },
+      { at: [365, 55] },
+      { hover: "#outside" }
+    ],
+    read: (node) => node.querySelector("#log")!.textContent!,
+    expected: [
+      "ready",
+      "scatter:a:0",
+      name === "nearest" ? "scatter:a:1" : "clear",
+      "scatter:a:1",
+      "clear"
+    ]
+  };
+}
+
 export const cases: Probe[] = [
+  ...[false, true].map((controlled) => ({
+    id: `x-charts-scatter-pick-highlight-${controlled}`,
+    feature: "ScatterSeries.highlightScope",
+    materialImports: ["ScatterChart"],
+    source: `function App(){return <div id="probe" style={{position:"absolute",left:0,top:0,width:500}}><ScatterChart ${size} hideLegend ${pickAxes} ${controlled ? 'highlightedItem={{type:"scatter",seriesId:"a",dataIndex:1}}' : ""} series={[{id:"a",highlightScope:{highlight:"item",fade:"global"},markerSize:10,data:[{x:100,y:100},{x:300,y:200}]}]}/><button id="outside">Outside</button></div>;}`,
+    steps: [
+      { at: [125, 190] as [number, number] },
+      { at: [310, 75] as [number, number] },
+      { hover: "#outside" }
+    ],
+    read: emphasis,
+    expected: []
+  })),
+  scatterPick(
+    "hitAreaRadius",
+    "grid",
+    `series={[{id:"a",markerSize:4,data:Array.from({length:100},(_,i)=>({x:20+(i%10)*40,y:10+Math.floor(i/10)*22}))}]}`,
+    [
+      [80, 250],
+      [102, 206],
+      [469, 31],
+      [244, 143]
+    ],
+    ["a:0", "a:20", "a:99", "a:54"]
+  ),
+  scatterPick(
+    "hitAreaRadius",
+    "ties",
+    `series={[{id:"a",data:[{x:100,y:100}]},{id:"b",data:[{x:200,y:100}]}]}`,
+    [
+      [215, 155],
+      [216, 155],
+      [214, 155]
+    ],
+    ["a:0", "b:0", "a:0"]
+  ),
+  scatterPick(
+    "hitAreaRadius",
+    "grid-crossing",
+    `series={[{id:"a",markerSize:5,data:Array.from({length:80},(_,i)=>({x:10+(i%10)*40,y:10+Math.floor(i/10)*22}))},{id:"b",markerSize:36,data:[{x:130,y:100}]}]}`,
+    [
+      [155, 155],
+      [170, 155],
+      [161, 120]
+    ],
+    ["a:42", "b:0", "a:62"]
+  ),
+  scatterPick(
+    "disableHitArea",
+    "overlap-direct",
+    `disableHitArea series={[{id:"a",markerSize:30,data:[{x:100,y:100}]},{id:"b",markerSize:40,data:[{x:130,y:100}]}]}`,
+    [
+      [170, 155],
+      [145, 155]
+    ],
+    ["b:0", "a:0"]
+  ),
+  scatterPick(
+    "onItemClick",
+    "default",
+    pickSeries,
+    [
+      [45, 150],
+      [125, 190],
+      [305, 70],
+      [490, 10]
+    ],
+    ["-", "a:0", "a:1", "a:1"]
+  ),
+  scatterPick(
+    "hitAreaRadius",
+    "numeric",
+    `${pickSeries} hitAreaRadius={20}`,
+    [
+      [186, 155],
+      [184, 155],
+      [340, 55],
+      [365, 70]
+    ],
+    ["-", "a:0", "a:0", "a:1"]
+  ),
+  scatterPick(
+    "hitAreaRadius",
+    "item",
+    `${pickSeries} hitAreaRadius="item"`,
+    [
+      [176, 155],
+      [171, 155],
+      [356, 55],
+      [361, 55]
+    ],
+    ["-", "a:0", "a:0", "a:1"]
+  ),
+  scatterPick(
+    "hitAreaRadius",
+    "narrow",
+    `${pickSeries} hitAreaRadius={3}`,
+    [
+      [170, 155],
+      [166, 155],
+      [369, 55],
+      [365, 55]
+    ],
+    ["-", "a:0", "a:0", "a:1"]
+  ),
+  scatterPick(
+    "disableHitArea",
+    "direct",
+    `${pickSeries} disableHitArea hitAreaRadius={80}`,
+    [
+      [182, 155],
+      [165, 155],
+      [385, 55],
+      [365, 55]
+    ],
+    ["-", "a:0", "a:0", "a:1"]
+  ),
+  ...["disableClosestPoint", "disableVoronoi"].map((prop) =>
+    scatterPick(
+      prop,
+      prop,
+      `${pickSeries} ${prop}`,
+      [
+        [115, 180],
+        [310, 75]
+      ],
+      ["a:0", "a:1"]
+    )
+  ),
+  scatterPick(
+    "hitAreaRadius",
+    "edge",
+    `series={[{id:"a",markerSize:5,data:[{x:100,y:100}]},{id:"b",markerSize:40,data:[{x:200,y:100}]}]}`,
+    [
+      [205, 155],
+      [190, 155],
+      [234, 155]
+    ],
+    ["b:0", "a:0", "b:0"]
+  ),
+  scatterPick(
+    "hitAreaRadius",
+    "overlap",
+    `hitAreaRadius="item" series={[{id:"a",markerSize:30,data:[{x:100,y:100}]},{id:"b",markerSize:50,data:[{x:130,y:100}]}]}`,
+    [
+      [170, 155],
+      [190, 155],
+      [150, 155]
+    ],
+    ["a:0", "b:0", "a:0"]
+  ),
+  scatterPick(
+    "hitAreaRadius",
+    "mapped",
+    `hitAreaRadius="item" zAxis={[{sizeMap:{type:"continuous",min:0,max:10,size:[4,30]}}]} series={[{id:"a",data:[{x:100,y:100,sizeValue:0},{x:200,y:100,sizeValue:10}]}]}`,
+    [
+      [175, 155],
+      [245, 155],
+      [165, 155]
+    ],
+    ["-", "a:1", "a:0"]
+  ),
+  scatterPick(
+    "onItemClick",
+    "hidden",
+    `hiddenItems={[{type:"scatter",seriesId:"skip"}]} series={[{id:"skip",data:[{x:100,y:100}]},{id:"keep",data:[{x:-1,y:100},{x:250,y:100}]}]}`,
+    [
+      [67, 155],
+      [165, 155]
+    ],
+    ["keep:1", "keep:1"]
+  ),
+  scatterPick(
+    "onItemClick",
+    "dataset",
+    `dataset={[{v:100,w:100},{v:300,w:200}]} series={[{id:3,datasetKeys:{x:"v",y:"w"}}]}`,
+    [
+      [160, 205],
+      [342, 48]
+    ],
+    ["3:0", "3:1"]
+  ),
+  ...(["onHighlightChange", "onTooltipItemChange"] as const).flatMap((prop) => [
+    scatterChanges(prop, "", "nearest"),
+    scatterChanges(prop, `hitAreaRadius="item"`, "item"),
+    scatterChanges(prop, "disableHitArea", "direct")
+  ]),
   bars(
     "BarSeries.baseline",
     "axis-guide-log-min",

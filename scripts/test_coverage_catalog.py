@@ -90,6 +90,21 @@ class CoverageCatalog(unittest.TestCase):
                     root = site.ROOT if repo == 'ziran' else site.ROOT / 'modules' / repo
                     self.assertTrue((root / path).is_file())
 
+    def test_database_calls_reject_stale_inputs(self):
+        db = site.site_databases
+        inventory = json.loads((db.DATA / 'inventory.json').read_bytes())
+        clients = json.loads((db.DATA / 'client.json').read_bytes())
+        calls = json.loads((db.DATA / 'calls.json').read_bytes())
+        for path in ('modules/duckdb/tests/scalars.h', 'modules/libpq/conninfo.h',
+                     'modules/sqlite/statement_provider.h', 'modules/mysql/mysql_charset.h'):
+            with self.subTest(path=path):
+                self.assertIn(path, calls['inputs'])
+                with patch.dict(calls['inputs'], {path: 'stale'}), self.assertRaisesRegex(ValueError, 'client inputs'):
+                    db.execution_suite(inventory, clients, calls)
+        del calls['clients']['mysql']['modules/mysql/tests/client.c']
+        with self.assertRaisesRegex(ValueError, 'execution fixtures'):
+            db.execution_suite(inventory, clients, calls)
+
     def test_database_calls_require_runtime_evidence(self):
         db = site.site_databases
         inventory = json.loads((db.DATA / 'inventory.json').read_bytes())

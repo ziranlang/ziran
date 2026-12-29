@@ -121,6 +121,8 @@ def client_suite(key, row, client, url):
 
 
 def execution_suite(data, clients, snapshot):
+    if snapshot.get('inputs') != inventory.call_inputs(ROOT):
+        raise ValueError('Rerun database calls.py after changes to client inputs')
     if data.keys() != snapshot['clients'].keys():
         raise ValueError('Missing database execution inventory')
     features, results = [], []
@@ -128,8 +130,10 @@ def execution_suite(data, clients, snapshot):
         title, _, path, _ = inventory.SOURCES[key]
         supported = {name for name, entry in clients[key]['functions'].items() if entry['status'] == 'pass'}
         cases = {name: [] for name, _ in data[key]['functions']}
-        if not tests:
-            raise ValueError(f'No execution probes for {title}')
+        module, fixtures = inventory.FIXTURES[key]
+        expected = {f'modules/{module}/tests/{name}.c' for name in fixtures}
+        if tests.keys() != expected:
+            raise ValueError(f'Unexpected execution fixtures for {title}')
         for fixture, trace in tests.items():
             source = (ROOT / fixture).resolve()
             if (not source.is_relative_to(ROOT / 'modules') or not source.is_file() or

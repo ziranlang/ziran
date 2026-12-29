@@ -1531,7 +1531,24 @@ int css_property_inherits(const char *p) {
 static int inherit_property(const char *p, Style *style, const Style *parent) {
   static const Style initial;
   const Style *from = parent ? parent : &initial;
-  if (!strcasecmp(p, "width") || !strcasecmp(p, "height")) {
+  if (!strcasecmp(p, "flex-direction")) {
+    style->direction = from->direction;
+    inherit_fields(style, from, STYLE_DIRECTION);
+  } else if (!strcasecmp(p, "flex-grow")) {
+    style->grow = from->grow;
+    inherit_fields(style, from, STYLE_GROW);
+  } else if (!strcasecmp(p, "flex-shrink")) {
+    style->shrink = from->shrink;
+    inherit_fields(style, from, STYLE_SHRINK);
+  } else if (!strcasecmp(p, "align-items")) {
+    style->align = from->align;
+    inherit_fields(style, from, STYLE_ALIGN);
+  } else if (!strcasecmp(p, "justify-content")) {
+    style->justify = from->justify;
+    inherit_fields(style, from, STYLE_JUSTIFY);
+  } else if (!strcasecmp(p, "order")) {
+    style->order = from->order;
+  } else if (!strcasecmp(p, "width") || !strcasecmp(p, "height")) {
     if (!strcasecmp(p, "width")) {
       style->width = from->width;
       style->width_mode = from->width_mode;
@@ -1748,23 +1765,15 @@ static int reset_property(const char *p, const char *v, Style *style,
   }
   if (!strcasecmp(p, "display")) {
     style->display = STYLE_DISPLAY_DEFAULT;
-    style->old_box = style->flow_root = 0;
+    style->inline_box = style->old_box = style->flow_root = 0;
     style->flags &= ~(unsigned)STYLE_DISPLAY;
     return 1;
   }
-  if (!strcasecmp(p, "flex-grow") || !strcasecmp(p, "flex-shrink")) {
-    style->grow = 0;
-    style->shrink = 0;
-    style->flags &= ~(unsigned)(STYLE_GROW | STYLE_SHRINK);
-    return 1;
-  }
   if (!strcasecmp(p, "flex-basis") || !strcasecmp(p, "flex") ||
-      !strcasecmp(p, "flex-direction") || !strcasecmp(p, "flex-wrap") ||
-      !strcasecmp(p, "flex-flow")) {
+      !strcasecmp(p, "flex-wrap") || !strcasecmp(p, "flex-flow")) {
     style->wrap = FLEX_WRAP_NOWRAP;
   }
-  if (!strcasecmp(p, "flex-basis") || !strcasecmp(p, "flex") ||
-      !strcasecmp(p, "flex-direction")) {
+  if (!strcasecmp(p, "flex-basis") || !strcasecmp(p, "flex")) {
     style->basis = 0;
     style->basis_mode = STYLE_AUTO;
     style->grow = 0;
@@ -3730,6 +3739,46 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     return 1;
   }
 
+  /* Compat 3.4.4 maps properties, but the old grammar still applies after
+   * variable substitution. Keep the orientation bit for legacy line clamping. */
+  if (*p == '-' && !strncasecmp(p, "-webkit-box-", 12)) {
+    const char *key = p + 12;
+    int wide = wide_keyword(v);
+    if (!strcasecmp(key, "orient")) {
+      if (wide) {
+        style->old_vertical =
+            !strcasecmp(v, "inherit") && parent && parent->old_vertical;
+      } else if (!strcasecmp(v, "vertical") || !strcasecmp(v, "block-axis")) {
+        style->old_vertical = 1;
+        v = "column";
+      } else if (!strcasecmp(v, "horizontal") || !strcasecmp(v, "inline-axis")) {
+        style->old_vertical = 0;
+        v = "row";
+      } else {
+        goto bad;
+      }
+      p = "flex-direction";
+    } else if (!strcasecmp(key, "flex")) {
+      p = "flex-grow";
+    } else if (!strcasecmp(key, "ordinal-group")) {
+      if (!wide && strtol(v, NULL, 10) < 1) {
+        goto bad;
+      }
+      p = "order";
+    } else if (!strcasecmp(key, "align") || !strcasecmp(key, "pack")) {
+      int pack = !strcasecmp(key, "pack");
+      if (!wide && strcasecmp(v, "start") && strcasecmp(v, "end") &&
+          strcasecmp(v, "center")) {
+        if (pack && !strcasecmp(v, "justify")) {
+          v = "space-between";
+        } else if (pack || strcasecmp(v, "stretch")) {
+          goto bad;
+        }
+      }
+      p = pack ? "justify-content" : "align-items";
+    }
+  }
+
   if ((!strcasecmp(v, "inherit") && inherit_property(p, style, parent)) ||
       ((!strcasecmp(v, "initial") || !strcasecmp(v, "unset") ||
         !strcasecmp(v, "revert")) &&
@@ -3747,8 +3796,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     }
     style->contain_size =
         !strcasecmp(v, "inherit") && parent ? parent->contain_size : size;
-  } else if (!strcasecmp(p, "line-clamp") || !strcasecmp(p, "-webkit-line-clamp") ||
-             !strcasecmp(p, "-webkit-box-orient")) {
+  } else if (!strcasecmp(p, "line-clamp") || !strcasecmp(p, "-webkit-line-clamp")) {
     return css_clamp_property(p, v, style, parent);
   } else if (!strcasecmp(p, "object-fit")) {
     if (!strcasecmp(v, "contain")) {
@@ -4027,13 +4075,15 @@ static int apply_prop(const char *prop, const char *value, Style *style,
   } else if (strcasecmp(p, "display") == 0) {
     int old = !strcasecmp(v, "-webkit-box") || !strcasecmp(v, "-webkit-inline-box");
     int root = !strcasecmp(v, "flow-root");
-    if (old || root || !strcasecmp(v, "block") || !strcasecmp(v, "inline-block")) {
+    if (root || !strcasecmp(v, "block") || !strcasecmp(v, "inline-block")) {
       style->display = STYLE_DISPLAY_BLOCK;
     } else if (!strcasecmp(v, "inline")) {
       style->display = STYLE_DISPLAY_INLINE;
     } else if (!strcasecmp(v, "list-item")) {
       style->display = STYLE_DISPLAY_LIST_ITEM;
-    } else if (!strcasecmp(v, "flex") || !strcasecmp(v, "inline-flex")) {
+    } else if (old || !strcasecmp(v, "flex") || !strcasecmp(v, "inline-flex") ||
+               !strcasecmp(v, "-webkit-flex") ||
+               !strcasecmp(v, "-webkit-inline-flex")) {
       style->display = STYLE_DISPLAY_FLEX;
     } else if (strcasecmp(v, "none") == 0) {
       style->display = STYLE_DISPLAY_NONE;
@@ -4054,7 +4104,7 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     } else {
       goto bad;
     }
-    style->inline_box = !strncasecmp(v + (old ? 8 : 0), "inline-", 7);
+    style->inline_box = !strncasecmp(v + (*v == '-' ? 8 : 0), "inline-", 7);
     style->old_box = (unsigned char)old;
     style->flow_root = (unsigned char)root;
     style->flags |= STYLE_DISPLAY;

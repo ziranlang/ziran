@@ -118,3 +118,13 @@ python3 "$bench/geometry.py" "$TMPDIR/geometry"
 The same inputs before and after the fixes gave 27 then zero mismatches in 40
 scene bounds. Separately, 18 of the 31 new computed and support-query cases in
 `tests/coverage/css/aliases.ts` failed before the fixes and all 31 passed after.
+
+## Legacy flexbox
+
+The [compatibility mappings](https://compat.spec.whatwg.org/#css-property-mappings)
+and [2009 keyword tables](https://www.w3.org/TR/2009/WD-css3-flexbox-20090723/)
+provide the expected flex fields for `legacy-box-*` and `legacy-display-*` in
+`tests/coverage/css/aliases.ts`. The focused probe went from 31 failures to zero
+on 34 cases. All 131 earlier alias and eight clamp controls passed. This checks
+computed layout inputs and support queries. It does not emulate the 2009 layout
+algorithm, implement baseline alignment or verify rendered line breaks.

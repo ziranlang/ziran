@@ -21,23 +21,25 @@ from test_layers import compare_layers
 from test_files import compare_files
 from test_labels import compare_labels
 from test_links import compare_links
+from test_pages import compare_pages
 from test_marked import compare_marked
 import object_cases
 from annotations import compare_annotations
 
 
 def document(content, attributes='', compressed=False, *, resources='', extra=(), tree='',
-             kids='4 0 R 3 0 R', media='0 0 120 80', contents='5 0 R', base_font='Helvetica', catalog=''):
+             kids='4 0 R 3 0 R', media='0 0 120 80', contents='5 0 R', base_font='Helvetica', catalog='',
+             page_count=2, parent='2 0 R', page_type='Page', root_type='Pages', pages='2 0 R'):
     def stream(data, encode=False):
         payload = zlib.compress(data) if encode else data
         filters = b' /Filter /FlateDecode' if encode else b''
         return b'<< /Length %d%s >>\nstream\n%s\nendstream' % (len(payload), filters, payload)
 
-    objects = [f'<< /Type /Catalog /Pages 2 0 R {catalog} >>'.encode(),
-               (f'<< /Type /Pages /Count 2 /Kids [{kids}] /MediaBox [{media}] {tree} '
+    objects = [f'<< /Type /Catalog /Pages {pages} {catalog} >>'.encode(),
+               (f'<< /Type /{root_type} /Count {page_count} /Kids [{kids}] /MediaBox [{media}] {tree} '
                 f'/Resources << /Font << /F1 7 0 R >> {resources} >> >>').encode(),
                b'<< /Type /Page /Parent 2 0 R /Contents 6 0 R /MediaBox [0 0 40 60] >>',
-               f'<< /Type /Page /Parent 2 0 R /Contents {contents} {attributes} >>'.encode(),
+               f'<< /Type /{page_type} /Parent {parent} /Contents {contents} {attributes} >>'.encode(),
                stream(content.encode('latin1'), compressed), stream(b'BT /F1 12 Tf 3 20 Td (Two) Tj ET'),
                f'<< /Type /Font /Subtype /Type1 /BaseFont /{base_font} >>'.encode()]
     objects.extend(extra)
@@ -146,7 +148,9 @@ def execute(tmp):
 def measure(invoke):
     results = []
 
-    def read(data, page=0, edge=120, annotations=False, view=None, files=False, label=False, links=False):
+    def read(data, page=0, edge=120, annotations=False, view=None, files=False, label=False, links=False, boxes=False):
+        if boxes:
+            page, edge = '--boxes', page
         if links:
             page = '--links'
         if label:
@@ -166,7 +170,7 @@ def measure(invoke):
         def rgb(x, y):
             offset = 3 * (x + (height - 1 - y) * width)
             return pixels[offset:offset + 3].hex()
-        if annotations or files or label or links:
+        if annotations or files or label or links or boxes:
             return json.loads(metadata), rgb
         return count, (w, h), (width, height), text.decode(), rgb
 
@@ -248,6 +252,7 @@ def measure(invoke):
     compare_files(document, read, check)
     compare_labels(document, read, check)
     compare_links(document, read, check)
+    compare_pages(document, read, check)
     compare_marked(document, read, check)
     results.extend(object_cases.measure(invoke, document))
     return results
@@ -259,7 +264,7 @@ def git(folder, *args):
 
 def inputs():
     items = []
-    for folder, names in [(HERE, ['run.py', 'object_cases.py', 'constraints.json', 'annotations.py', 'operators.py', 'test_layers.py', 'test_files.py', 'test_labels.py', 'test_links.py', 'test_marked.py', 'refresh.py', 'inventory.json', 'probe.c']),
+    for folder, names in [(HERE, ['run.py', 'object_cases.py', 'constraints.json', 'annotations.py', 'operators.py', 'test_layers.py', 'test_files.py', 'test_labels.py', 'test_links.py', 'test_pages.py', 'test_marked.py', 'refresh.py', 'inventory.json', 'probe.c']),
                           (MODULE, ['reader.h', 'reader.c', 'annotations.h', 'files.h', 'labels.h', 'links.h', 'number_tree.h', 'marked.h', 'dictionary.h', 'object_model.inc', 'objects.h', 'generate_model.py', 'pdf_text.h', 'glyphs.inc']), (ROOT / 'scripts', ['coverage_validation.py'])]:
         for name in names:
             path = folder / name

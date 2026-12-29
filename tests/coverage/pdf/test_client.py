@@ -55,7 +55,7 @@ def main():
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
         marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td /Span << /MCID 0 /ActualText (First) >> BDC (1st) Tj EMC /OC /Editor BDC /Span << /ActualText (Edit) >> BDC (E) Tj EMC EMC ET'
         (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/XObject << /Stamp 14 0 R >> /Properties << /Editor 10 0 R >>',
-                                                 attributes='/StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R 20 0 R]', extra=notes, catalog=catalog))
+                                                 attributes='/UserUnit 1.5 /Rotate -90 /ArtBox [4 5 72 60] /StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R 20 0 R]', extra=notes, catalog=catalog))
         entry, image = tmp / 'main.ts', tmp / 'main.zx'
         entry.write_text(CLIENT)
         subprocess.run([compiler, 'source', entry, '-o', image], cwd=ROOT, env=env, check=True)
@@ -87,10 +87,13 @@ def main():
         assert wrong['Pages']['status'] == 'missing' and wrong['Type']['status'] == 'choice'
         assert objects[5:] == [None] * 5, objects[5:]
         assert mime == 'application/pdf' and invalid is None, output
-        for page, width, height, text in [(first, 120, 80, 'First'), (second, 40, 60, 'Two')]:
+        for page, width, height, text in [(first, 120, 180, 'First'), (second, 40, 60, 'Two')]:
             assert page['count'] == 2 and page['width'] == width and page['height'] == height, output
             assert page['text'] == text and page['image']['mime'] == 'image/png', output
         assert first['image']['__ziranImage'] != second['image']['__ziranImage'], output
+        assert first['userUnit'] == 1.5 and first['rotation'] == 270
+        assert first['mediaBox'] == first['cropBox'] == first['bleedBox'] == first['trimBox'] == [0, 0, 120, 80]
+        assert first['artBox'] == [4, 5, 72, 60] and second['artBox'] == [0, 0, 40, 60]
         assert first['annotationsComplete'] and second['annotationsComplete'], output
         assert second['annotations'] == [], output
         assert first['labelComplete'] and second['labelComplete']

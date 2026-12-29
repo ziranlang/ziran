@@ -137,3 +137,15 @@ if __name__ == '__main__':
     assert [a.get_object()['/S'] for a in primary['/Next']] == ['/Named', '/GoTo', '/Named']
     assert primary['/Next'][0].get_object()['/Next']['/URI'] == 'appendix'
     print('pypdf verified the named page and fit. Poppler confirmed the URI with its base.')
+
+
+def linked_index(document, links, pages=1500, ascending=False):
+    # The first page is an index. Follow distinct destinations in reverse order.
+    leaves = [b'<< /Type /Page /Parent 2 0 R >>'] * (pages-2)
+    targets = range(pages+6-links, pages+6)[::1 if ascending else -1]
+    notes = [(f'<< /Type /Annot /Subtype /Link /Rect [{i%24*5} {i//24*5} {i%24*5+5} {i//24*5+5}] '
+              f'/Border [0 0 0] /Dest [{target} 0 R /Fit] >>').encode() for i, target in enumerate(targets)]
+    kids = '4 0 R 3 0 R ' + ' '.join(f'{n} 0 R' for n in range(8, pages+6))
+    refs = ' '.join(f'{pages+6+i} 0 R' for i in range(links))
+    return document('1 0 0 rg 0 0 60 120 re f', attributes=f'/Annots [{refs}]', kids=kids,
+                    page_count=pages, media='0 0 120 120', extra=leaves+notes)

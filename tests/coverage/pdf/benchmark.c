@@ -37,6 +37,10 @@ static unsigned mixed_pixel(int x, int y, int spot) {
 static unsigned char reference[768 * 768 * 3];
 
 static int measure(const unsigned char *input, size_t length, const char *mode) {
+  int ascending = !strcmp(mode, "ascending");
+  int destinations = ascending || !strcmp(mode, "destinations") ? 480
+                     : !strcmp(mode, "single")                  ? 1
+                                                                : 0;
   int soft = !strcmp(mode, "masked");
   int bilevel = !strcmp(mode, "bilevel");
   int binary = !strcmp(mode, "key") || !strcmp(mode, "explicit");
@@ -55,7 +59,8 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int calibrated = !strcmp(mode, "calibrated");
   int lab = !strcmp(mode, "lab");
   int edge =
-      optional || groups || mask || transfer || components || stitching || gradient
+      destinations ? 120
+      : optional || groups || mask || transfer || components || stitching || gradient
           ? 512
       : lab                     ? 302
       : calibrated              ? 768
@@ -71,12 +76,26 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
     used = milliseconds(CLOCK_PROCESS_CPUTIME_ID) - used;
     double elapsed = milliseconds(CLOCK_MONOTONIC) - start;
     double verify = milliseconds(CLOCK_MONOTONIC);
-    if (!ok || page.count != 2 ||
+    if (!ok || page.count != (destinations ? 1500 : 2) ||
         strcmp(page.text, mixed || gradient ? "Elevation" : "") ||
-        page.annotation_count || page.width != width || page.height != edge ||
-        cairo_image_surface_get_width(page.surface) != width ||
+        page.annotation_count != (size_t)destinations || page.width != width ||
+        page.height != edge || cairo_image_surface_get_width(page.surface) != width ||
         cairo_image_surface_get_height(page.surface) != edge) {
       return 1;
+    }
+    if (destinations) {
+      if (!page.links_complete || !page.annotations_complete ||
+          page.link_count != (size_t)destinations) {
+        return 1;
+      }
+      for (int j = 0; j < destinations; j++) {
+        const PdfLink *link = &page.links[j];
+        if (link->annotation != j || link->page != (ascending ? 1020 + j : 1499 - j) ||
+            strcmp(link->fit, "Fit") || strcmp(link->action, "Dest") ||
+            strcmp(page.annotations[j].subtype, "Link")) {
+          return 1;
+        }
+      }
     }
     cairo_surface_flush(page.surface);
     unsigned char *data = cairo_image_surface_get_data(page.surface);
@@ -138,6 +157,9 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
         if (calibrated || lab) {
           const unsigned char *rgb = reference + 3 * (y * width + x);
           expected = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
+        }
+        if (destinations) {
+          expected = x < 60 ? 0xff0000 : 0xffffff;
         }
         if ((row[x] & 0xffffff) != expected) {
           fprintf(stderr, "Pixel %d,%d expected %06x observed %06x\n", x, y, expected,

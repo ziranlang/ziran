@@ -1,0 +1,49 @@
+"""Verify and time navigation on a 1,500-page document with sparse and dense links."""
+import argparse
+from pathlib import Path
+import re
+import statistics
+import subprocess
+import tempfile
+from run import HERE, MODULE, document
+from test_links import linked_index
+
+
+def build(binary, revision=None):
+    flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'zlib'], text=True)
+    command = ['cc', '-std=c99', '-O3', '-Wall', '-Wextra', '-Werror', '-I', MODULE]
+    if revision:
+        # Only these reader files differ. Include matching public types in both
+        # translation units and keep the same benchmark and compiler flags.
+        args = ['git', '-C', MODULE]
+        sources = ['reader.h', 'links.h', 'reader.c']
+        subprocess.run([*args, 'diff', '--exit-code', '--quiet', revision, '--', '*.h', '*.inc',
+                        ':(exclude)reader.h', ':(exclude)links.h', ':(exclude)viewer.h'], check=True)
+        header, links, reader = [subprocess.check_output([*args, 'show', revision+':'+s]) for s in sources]
+        for name, body in [('timer', (HERE/'benchmark.c').read_bytes()), ('reader', links+b'\n'+reader)]:
+            subprocess.run([*command, '-x', 'c', '-', '-c', '-o', binary.with_suffix('.'+name), *flags.split()],
+                           input=(b'#define _POSIX_C_SOURCE 200809L\n'+header+b'\n'+body), check=True)
+        subprocess.run(['cc', binary.with_suffix('.timer'), binary.with_suffix('.reader'), '-o', binary,
+                        *flags.split(), '-lm'], check=True)
+    else:
+        subprocess.run([*command, HERE/'benchmark.c', MODULE/'reader.c', '-o', binary, *flags.split(), '-lm'], check=True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--compare')
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as tmp:
+        current, baseline = Path(tmp)/'current', Path(tmp)/'baseline'
+        build(current)
+        if args.compare:
+            build(baseline, args.compare)
+        for mode, count in [('single', 1), ('destinations', 480), ('ascending', 480)]:
+            pdf = linked_index(document, count, ascending=mode == 'ascending')
+            samples = {baseline: [], current: []} if args.compare else {current: []}
+            for batch in range(6):
+                for binary in list(samples)[::(-1 if batch%2 else 1)]:
+                    line = subprocess.check_output([binary, mode, 'once'], input=pdf).decode()
+                    samples[binary].append(float(re.search(r'median wall ([\d.]+)', line)[1]))
+            for binary, values in samples.items():
+                print(mode, binary.name, values, 'median ms', round(statistics.median(values), 4))

@@ -180,8 +180,9 @@ static int run(const char *first, const char *second, unsigned char *input,
   }
   PdfView view = {language, name, title, organization};
   int label = !strcmp(first, "--label");
-  int ok = label       ? pdf_read_page(input, length, atoi(second), 120, &page)
-           : with_view ? pdf_read_page_view(input, length, 0, 120, &view, &page)
+  int boxes = !strcmp(first, "--boxes");
+  int ok = label || boxes ? pdf_read_page(input, length, atoi(second), 120, &page)
+           : with_view    ? pdf_read_page_view(input, length, 0, 120, &view, &page)
                        : pdf_read_page(input, length, atoi(first), atoi(second), &page);
   if (!ok) {
     fputs("rejected", stdout);
@@ -194,7 +195,18 @@ static int run(const char *first, const char *second, unsigned char *input,
   unsigned char *data = cairo_image_surface_get_data(page.surface);
   printf("%d %.0f %.0f %d %d %zu\n%s", page.count, page.width, page.height, width,
          height, strlen(page.text), page.text);
-  if (label) {
+  if (boxes) {
+    const char *keys[] = {"MediaBox", "CropBox", "BleedBox", "TrimBox", "ArtBox"};
+    double *values[] = {page.media_box, page.crop_box, page.bleed_box, page.trim_box,
+                        page.art_box};
+    printf("{\"UserUnit\":%.17g,\"Rotate\":%d,\"size\":[%.17g,%.17g]", page.user_unit,
+           page.rotation, page.width, page.height);
+    for (int i = 0; i < 5; i++) {
+      printf(",\"%s\":", keys[i]);
+      coordinates(&(PdfCoordinates){values[i], 4});
+    }
+    puts("}");
+  } else if (label) {
     if (page.label) {
       quoted(page.label);
     } else {
@@ -221,7 +233,7 @@ static int run(const char *first, const char *second, unsigned char *input,
 }
 
 int main(int argc, char **argv) {
-  static unsigned char input[65536];
+  static unsigned char input[1024 * 1024];
   if (argc == 2 && !strcmp(argv[1], "--batch")) {
     char line[256], first[32], second[128];
     unsigned length;

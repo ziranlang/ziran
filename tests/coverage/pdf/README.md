@@ -22,6 +22,23 @@ the prepared Android Cairo dependencies and the attached Moto e6 play. Each
 runs the same assertions against `reader.c` and `probe.c`. The Android test
 removes its temporary executable. These runs do not change the Linux score.
 
+Run `python3 tests/coverage/pdf/test_pages.py` with pypdf and PyMuPDF for
+nested page trees, all four rotations and two physical unit sizes. MuPDF
+matched the physical sizes and all 69,120 RGB pixels. pypdf matched the
+five page rectangles, rotation and user unit on each layout and 960 link
+targets in two orders. Production boxes are metadata checks. The regular
+suite also exercises malformed selected branches, sibling isolation,
+zoom-dependent layers and two 6,200-page navigation cases.
+
+`python3 tests/coverage/pdf/benchmark_links.py --compare 295bfae` compares
+optimized Linux page reads against the previous PDF reader. Each of six
+alternating pairs uses one warm-up and nine timed reads per binary. The
+probe verifies all 14,400 pixels, page size, text, annotation count and
+every link target and fit outside the timed interval. For a 1,500-page
+fixture, medians of batch medians in milliseconds were 4.3485 to 0.5520
+for 480 descending links and 4.6605 to 0.5860 for ascending links. One link
+measured 0.2085 to 0.2105. These timings cover the generated index page only.
+
 Every content operator has an observation. The operator checks cover visible
 output and extracted text. For non-painting marked-content points, rendering
 intent, flatness and compatibility sections, the assertion is limited to safe

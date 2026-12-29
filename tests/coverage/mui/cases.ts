@@ -1,3 +1,4 @@
+import { providers } from "./providers.ts";
 import { themeTools } from "./theme-tools.ts";
 import { options } from "./options.ts";
 import { hooks } from "./hooks.ts";
@@ -22,6 +23,7 @@ export const cases: Probe[] = [
   ...helpers,
   ...slots,
   ...themeTools,
+  ...providers,
   ...options,
   ...hooks,
   ...colors,

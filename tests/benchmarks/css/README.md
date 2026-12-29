@@ -207,3 +207,28 @@ With the 40 earlier geometry controls, 14 of 58 cases failed before the change.
 All 58 passed afterward, covering 4,454,400 pixels and as many hit tests.
 These are integer-edge fixtures. Rect offsets use the layout engine's signed
 16-bit CSS pixel length range and round fractional values to whole pixels.
+
+### Computed style storage
+
+Use the fields command and `compare.py` above with `computed.c` from b2d85023c
+and the version that skips zero blocks. Both builds use the same `fields.c`.
+Before timing, the harness checks every byte position in isolation, all-zero and
+dense styles, changes to a pseudo-element's origin, and the native paint colors
+of an input and its placeholder. Five alternating runs gave these CPU medians
+in milliseconds. All eight checksums matched the table above.
+
+| Fields | Total before | Total after | Repeat before | Repeat after | Hits before | Hits after |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 16 | 0.658 | 0.739 | 0.446 | 0.530 | 3024 | 3024 |
+| 128 | 1.911 | 1.788 | 0.759 | 0.496 | 4224 | 4224 |
+| 256 | 4.665 | 3.131 | 2.050 | 1.099 | 8448 | 8448 |
+| 384 | 6.098 | 5.261 | 2.217 | 1.586 | 12672 | 12672 |
+| 512 | 6.542 | 6.244 | 2.270 | 2.625 | 16896 | 16896 |
+| 768 | 9.299 | 9.818 | 3.513 | 3.812 | 25344 | 25344 |
+| 1024 | 124.143 | 12.216 | 113.643 | 5.118 | 0 | 33792 |
+| 1536 | 55.063 | 14.874 | 40.139 | 2.262 | 0 | 13824 |
+
+Skipping empty 32-byte blocks keeps both larger sets inside the 2 MiB entry
+budget. At 1,024 fields this yielded 10.2× overall and 22.2× on repeats. The
+four-pass 1,536-field run gained 3.7× overall and 17.7× on repeats. Unpacking
+can cost extra time when the original cache already held the working set.

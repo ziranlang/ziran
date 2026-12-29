@@ -1,5 +1,6 @@
 /* Use the field painter directly, without a platform editor or a display. */
 #include "ui/layout/controls.c"
+#include "ui/css/internal.h"
 #include <assert.h>
 #include <stdio.h>
 #include <time.h>
@@ -86,6 +87,28 @@ static void changed_origin(void) {
   css_compute(&node, &hint);
   assert(hint.color == 0x123456);
   css_cache_tree(0);
+}
+
+/* Exercise zero, dense and isolated bytes independently of property parsing. */
+static void cache_roundtrip(void) {
+  css_reset();
+  CssNode node = {.tag = "input"};
+  char value[32];
+  node.inline_style = value;
+  for (size_t i = 0; i < sizeof(Style) + 2; i++) {
+    Style input, output;
+    memset(&input, i == sizeof input ? 0xff : 0, sizeof input);
+    if (i < sizeof input) {
+      ((unsigned char *)&input)[i] = 0xa5;
+    }
+    snprintf(value, sizeof value, "width:%zupx", i);
+    assert(!css_cache_get(&node, &output));
+    css_cache_put(&input);
+    memset(&output, 0x55, sizeof output);
+    assert(css_cache_get(&node, &output));
+    assert(!memcmp(&input, &output, sizeof input));
+  }
+  css_reset();
 }
 
 static void field_fill(void) {
@@ -175,6 +198,7 @@ int main(void) {
   wrapping("word-wrap:anywhere;white-space:nowrap", 80, 1);
   changed_origin();
   field_fill();
+  cache_roundtrip();
   fields(16, 64);
   fields(128, 12);
   fields(256, 12);

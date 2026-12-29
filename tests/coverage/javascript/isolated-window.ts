@@ -15,7 +15,28 @@ export async function secureWindow(page: Page) {
 }
 
 async function openLoopback(page: Page, isolate: boolean) {
-  const isolated = createServer((_request, response) => {
+  const isolated = createServer((request, response) => {
+    // Service workers require a same-origin HTTP script, including on update.
+    if (
+      !isolate &&
+      (request.url === "/probe/worker.js" || request.url === "/probe/next.js")
+    ) {
+      response.writeHead(200, {
+        "Content-Type": "text/javascript",
+        "Cache-Control": "no-store"
+      });
+      response.end(`self.addEventListener('message', event => {
+        const port = event.ports[0];
+        if (event.data === 'roundtrip') {
+          port.postMessage(event.data);
+          return;
+        }
+        event.waitUntil(self.clients.matchAll(event.data).then(clients => {
+          port.postMessage(clients.some(client => client.id === event.source.id));
+        }));
+      });`);
+      return;
+    }
     response.writeHead(200, {
       "Content-Type": "text/html",
       ...(isolate
@@ -27,6 +48,7 @@ async function openLoopback(page: Page, isolate: boolean) {
     });
     response.end("<!doctype html><title>Test262</title>");
   });
+  let closeWithPage = false;
   try {
     isolated.listen(0, "127.0.0.1");
     await once(isolated, "listening");
@@ -43,7 +65,16 @@ async function openLoopback(page: Page, isolate: boolean) {
     ) {
       throw Error("Unexpected page security context");
     }
+    if (!isolate) {
+      page.once("close", () => {
+        isolated.close();
+        isolated.closeAllConnections();
+      });
+      closeWithPage = true;
+    }
   } finally {
-    isolated.close();
+    if (!closeWithPage) {
+      isolated.close();
+    }
   }
 }

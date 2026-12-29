@@ -2415,3 +2415,35 @@ test("WebGPU receiver checks run a cross-frame positive control and observe argu
     );
   }
 });
+
+test("secure library workers activate outside the page scope and unregister after each case", () => {
+  for (const name of [
+    "ServiceWorker.postMessage",
+    "ServiceWorkerRegistration.update",
+    "NavigationPreloadManager.enable",
+    "CookieStoreManager.subscribe",
+    "PushManager.getSubscription",
+    "ClientQueryOptions.type"
+  ]) {
+    const [probe] = checkBrowserSelection([name]);
+    assert.equal(probe.secureContext, true);
+    assert.match(
+      probe.source,
+      /host.origin\+'\/probe\/worker.js'.*workers.register.*worker.state==='activated'.*finally\{await reg.unregister/s
+    );
+  }
+});
+test("worker events come from script replacement with the observer following the tested handler", () => {
+  for (const name of [
+    "ServiceWorker.onstatechange",
+    "ServiceWorkerRegistration.removeEventListener",
+    "ServiceWorkerRegistrationEventMap.updatefound"
+  ]) {
+    const [probe] = checkBrowserSelection([name]);
+    assert.match(
+      probe.source,
+      /e.isTrusted.*handler.*const noticed.*workers.register.*next.js.*print\(calls\)/s
+    );
+    assert.doesNotMatch(probe.source, /dispatchEvent/);
+  }
+});

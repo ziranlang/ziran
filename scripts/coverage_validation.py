@@ -485,6 +485,34 @@ def verified_sdk_imports(suite, frozen):
     return imports
 
 
+def archive_compiler_headers(baseline, current, revision):
+    # New headers cannot have been imported from the frozen SDK. Prove both
+    # complete header inventories and every addition before comparing the old
+    # headers byte for byte in historical_runtimes. Never excuse a deletion.
+    repo, subdir = RUNTIME_REPOS['compiler']
+    prefix = repo + '/' + subdir
+    old, new = ({i['path']: i['sha256'] for i in snapshot['inputs'] if i['path'].startswith(prefix)}
+                for snapshot in (baseline, current))
+    if not new.keys() - old.keys():
+        return current
+    if not re.fullmatch('[a-f0-9]{40}', revision):
+        raise ValueError('Invalid compiler revision')
+    git = ['git', '-C', str(ROOT / repo)]
+    pin = subprocess.check_output(['git', 'rev-parse', current['commit'] + ':' + repo], cwd=ROOT, text=True).strip()
+    if not old.keys() < new.keys() or subprocess.run([*git, 'merge-base', '--is-ancestor', revision, pin]).returncode:
+        raise ValueError('Changed compiler header history')
+    for rev, headers in [(revision, old), (pin, new)]:
+        paths = subprocess.check_output([*git, 'ls-tree', '-r', '--name-only', rev, '--', subdir], text=True)
+        if {repo + '/' + path for path in paths.splitlines()} != headers.keys():
+            raise ValueError('Changed compiler header inventory')
+    added = new.keys() - old.keys()
+    for path in added:
+        data = subprocess.check_output([*git, 'cat-file', 'blob', pin + ':' + path[len(repo)+1:]])
+        if sha256(data).hexdigest() != new[path]:
+            raise ValueError('Unverified compiler header addition')
+    return dict(current, inputs=[i for i in current['inputs'] if i['path'] not in added])
+
+
 def historical_runtimes(suite, current, revisions):
     from site_coverage import validated_capture
     frozen = validated_capture(suite)
@@ -626,6 +654,8 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
         return False
     if subprocess.run(['git', 'merge-base', '--is-ancestor', *revisions], cwd=ROOT).returncode:
         return False
+    if suite['name'] in {'typescript', 'javascript'} and runtime_revisions and 'compiler' in runtime_revisions:
+        current = archive_compiler_headers(baseline, current, runtime_revisions['compiler'])
     pinned = historical_runtimes(suite, current, runtime_revisions) if runtime_revisions else {}
     if language or ui:
         # The web engine is frozen by language suites. UI probes freeze the

@@ -1026,6 +1026,31 @@ class CoverageEvidenceTest(unittest.TestCase):
                 site.validated_capture(suite)
             measurement['artifacts'][key] = value
 
+    def test_script_archive_requires_complete_trees_for_added_headers(self):
+        old = 'a2946dcb99f72e5ffcc7777a3418db19f475f08a'
+        sdk = '3d57224e5935fe3e0a7ab636222d4d1a85c2116d'
+        new = site.git('rev-parse', sdk + ':src/compiler')
+        def headers(rev):
+            paths = site.git('-C', 'src/compiler', 'ls-tree', '-r', '--name-only', rev, '--', 'frontends/c99/include/')
+            return [dict(path='src/compiler/' + path, sha256='0' * 64) for path in paths.splitlines()]
+        before = dict(inputs=headers(old))
+        after = dict(commit=sdk, inputs=headers(new))
+        entry = next(i for i in after['inputs'] if i['path'].endswith('/endian.h'))
+        with self.assertRaisesRegex(ValueError, 'addition'):
+            evidence.archive_compiler_headers(before, after, old)
+        source = site.git('-C', 'src/compiler', 'show', new + ':frontends/c99/include/endian.h') + '\n'
+        entry['sha256'] = hashlib.sha256(source.encode()).hexdigest()
+        reduced = evidence.archive_compiler_headers(before, after, old)
+        self.assertEqual(reduced['inputs'], before['inputs'])
+        self.assertIn(entry, after['inputs'])
+        with self.assertRaisesRegex(ValueError, 'inventory'):
+            evidence.archive_compiler_headers(dict(inputs=before['inputs'][1:]), after, old)
+        with self.assertRaisesRegex(ValueError, 'inventory'):
+            evidence.archive_compiler_headers(before, dict(after, inputs=after['inputs'] + [
+                dict(path='src/compiler/frontends/c99/include/extra.h', sha256='0' * 64)]), old)
+        with self.assertRaisesRegex(ValueError, 'history'):
+            evidence.archive_compiler_headers(before, dict(after, inputs=after['inputs'][1:]), old)
+
     def test_script_archive_checks_frozen_headers_against_published_revision(self):
         revision = site.git('-C', 'src/compiler', 'rev-parse', 'origin/master')
         path = 'frontends/c99/include/math.h'

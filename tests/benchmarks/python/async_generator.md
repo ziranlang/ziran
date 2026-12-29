@@ -11,6 +11,49 @@ Both sizes use the same saved ZX image. Times below are fresh-process wall
 milliseconds, including startup and excluding compilation. The harness reverses
 run order each round and discards one warmup per runtime and size.
 
+## Immediately awaited requests
+
+Compiler `e0a56a6` and Python module `222fc92` produced the same checksums and
+cleanup lists as CPython 3.13.5. An immediate `await` of the original `asend`,
+`__anext__` or `aclose` on a Python async generator can call its resume function
+directly. Requests stored for later use still have independent, single-use
+state. The generator also reuses its private iterator methods and clears its
+running flag on both exits from a single protected call.
+
+| Round trips | Runtime | Median (ms) | Seven samples (ms) |
+| ---: | --- | ---: | --- |
+| 1,024 | CPython | 41.635 | 41.635, 43.473, 64.568, 67.533, 38.128, 38.318, 38.107 |
+| 1,024 | ZX | 14.515 | 13.550, 14.386, 14.976, 17.373, 14.016, 15.740, 14.515 |
+| 16,384 | CPython | 41.251 | 40.955, 38.133, 49.327, 93.283, 41.251, 38.558, 49.103 |
+| 16,384 | ZX | 80.972 | 79.011, 79.679, 92.134, 123.733, 78.767, 88.472, 80.972 |
+
+At 16,384 round trips ZX took 1.96 times as long as CPython. The samples include
+host scheduling delays. To compare the two ZX images on the same runner, a
+separate replay interleaved CPython, the previous image from the direct generator
+transitions section and the new image. It alternated order and checked every
+output, with one warmup and seven timed rounds per size.
+
+| Round trips | CPython (ms) | Previous ZX (ms) | New ZX (ms) | ZX time reduction |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,024 | 41.265 | 17.435 | 15.152 | 13.1% |
+| 16,384 | 39.071 | 111.024 | 76.398 | 31.2% |
+
+The initial profile showed one request construction per resume. Replaying with
+`ZIRAN_EXECUTION_PROFILE` and `ZIRAN_HEAP_PROFILE` outside the timed runs left
+only the 512 `athrow` requests. Both images ran entirely in the interpreter.
+
+| 16,384 round trips | Previous ZX | New ZX |
+| --- | ---: | ---: |
+| Calls to `generator_request` | 16,386 | 512 |
+| All interpreted entries | 522,585 | 331,585 |
+| Allocated objects | 549,220 | 340,630 |
+| Accounted bytes | 70,256,344 | 44,072,176 |
+| Collections | 26 | 16 |
+| Peak object count | 28,033 | 27,833 |
+
+The new image SHA-256 was `ec499213376310248620cf2f4b573ae7020dc25bc409ba6b3d2846e50c977f59`.
+The runner SHA-256 was `03f9e871866b2ddf441120bbfb4da4a3e7ca632a9b1289d5f8bedc7f920f49bf`.
+
 ## Direct generator transitions
 
 The compiler now jumps directly between known states inside one protected call.

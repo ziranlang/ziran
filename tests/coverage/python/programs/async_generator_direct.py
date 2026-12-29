@@ -28,6 +28,16 @@ class Alternate:
         return 'custom close'
 
 
+async def outcomes(error):
+    try:
+        yield error
+        await asyncio.sleep(0)
+        raise error
+    finally:
+        await asyncio.sleep(0)
+        print('outcomes cleaned')
+
+
 async def main():
     gen = stream()
     print(await gen.__anext__())
@@ -54,6 +64,15 @@ async def main():
         await pending
     except StopAsyncIteration:
         print('exhausted')
+
+    marker = LookupError('payload')
+    gen = outcomes(marker)
+    try:
+        async for value in gen:
+            print('yielded', value is marker)
+    except LookupError as error:
+        print('raised', error is marker, gen.ag_running, gen.ag_suspended)
+    print(await anext(gen, 'exhausted'))
 
     other = Alternate()
     print(await other.__anext__(), await send_value(other), await other.aclose())

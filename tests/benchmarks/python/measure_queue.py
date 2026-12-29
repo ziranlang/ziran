@@ -15,6 +15,7 @@ ROOT = HERE.parents[2]
 RUNNER = ROOT / 'build/ziran-run'
 ADAPTERS = {
     'async_generator': ROOT / 'modules/python/awaiting.c',
+    'async_stream': ROOT / 'modules/python/awaiting.c',
     'queue_fifo': ROOT / 'modules/python-collections/queue.c',
     'deque_repeat': ROOT / 'src/compiler/frontends/python/collections_module.h',
 }
@@ -29,15 +30,16 @@ def measure(case='queue_fifo'):
     with tempfile.TemporaryDirectory() as scratch:
         image = Path(scratch) / (case + '.zx')
         inputs = (source, ADAPTERS[case], RUNNER)
-        if case == 'async_generator':
+        if case in ('async_generator', 'async_stream'):
             inputs += (ROOT / 'src/compiler/frontends/python/module_support.h',
+                       ROOT / 'src/compiler/frontends/typescript/parse_generator.h',
                        ROOT / 'modules/python/py_coroutine.h')
         hashes = {file.name: digest(file) for file in inputs}
         subprocess.run([ROOT / 'ziran', 'source', source, '-o', image], cwd=ROOT,
                        stdout=subprocess.DEVNULL, check=True, timeout=120)
         commands = {'CPython': [sys.executable, '-I', source], 'ZX': [RUNNER, image]}
         modes = ['']
-        if case == 'async_generator':
+        if case in ('async_generator', 'async_stream'):
             modes = ['1024', '16384']
         elif case == 'deque_repeat':
             modes = [f'{op} {n}' for n in (16384, 65536) for op in ('deque', 'list')]

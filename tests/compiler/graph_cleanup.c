@@ -225,7 +225,17 @@ static void check_analysis_rows(void) {
     word_flow(&l, 2, end);
     assert(l.edge_words == edge && word_input(&l, 2, 1) && !word_input(&l, 2, 0));
     assert(l.entry_types[2 * fn.registers] == ZX01_I32);
-    assert(!l.entry_words[2 * fn.registers] && !l.edge_raw[0]);
+    assert(!l.entry_words && !entry_word(&l, 2, 0) && !l.edge_raw[0]);
+
+    /* Number inputs need distinct signed and unsigned conversions. */
+    uint32_t negative[] = {0, 0, 0xbff00000}, large[] = {1, 0, 0x41e00000};
+    ZxInstruction numbers[] = {
+        {ZX_OP_NUMBER, 3, negative}, {ZX_OP_NUMBER, 3, large}, code[2], code[3]};
+    fn.code = numbers;
+    typed_flow(&l, 2, end, 1);
+    assert(!entry_word(&l, 0, 0) && !entry_word(&l, 1, 0));
+    assert(entry_word(&l, 2, 0) == 3 && entry_word(&l, 2, 1) == 4);
+    fn.code = code;
     memset(link.typed.words, 0xff, link.typed.size * sizeof(uint32_t));
     memset(link.words.words, 0xff, link.words.size * sizeof(uint32_t));
   }

@@ -337,13 +337,13 @@ def validate_scores(suite):
             required = {'compile'}  # Compiler diagnostics.
         if name == 'typescript' and 'reference' in targets:
             required = {'reference', 'ziran'}
-        if name == 'libgdx':
-            if row['id'] != f"{row['feature']}/{len(cases[row['feature']])}":
+        if name in {'libgdx', 'love'}:
+            if name == 'libgdx' and row['id'] != f"{row['feature']}/{len(cases[row['feature']])}":
                 raise ValueError('libgdx: case ID does not match its API and observation number')
-            required = required_gdx
+            required = required_gdx if name == 'libgdx' else {'native Lua/C', 'browser C/Wasm'}
             if (set(targets) != required or not states <= {'pass', 'fail'}
                     or row['status'] != ('fail' if 'fail' in states else 'pass')):
-                raise ValueError('libgdx: inconsistent execution targets')
+                raise ValueError(f'{name}: inconsistent execution targets')
         elif name == 'ip':
             required = {f'{language}/{runtime}' for language in
                         ('typescript', 'javascript', 'lua', 'python', 'java', 'c')
@@ -668,7 +668,7 @@ def validate(report, suite, baseline, current, *, archive=False, runtime_revisio
         raise ValueError(f'{name}: missing frozen artifacts')
     if name in {'javascript', 'typescript'} and suite['measurement'].get('imports_stable') is not True:
         raise ValueError(f'{name}: missing proof of stable imports')
-    if name in FRONTENDS | UI_SUITES | {'direct2d', 'libgdx', 'ip', 'tcpip', 'requests', 're', 'random', 'numpy'}:
+    if name in FRONTENDS | UI_SUITES | {'direct2d', 'libgdx', 'love', 'ip', 'tcpip', 'requests', 're', 'random', 'numpy'}:
         validate_scores(suite)
     elif (ROOT / 'tests/coverage' / name / 'inventory.json').is_file():
         inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())

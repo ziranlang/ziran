@@ -1,0 +1,110 @@
+{
+  "baseline": {
+    "seconds": 2.5712809140022728,
+    "peak_kib": 995444,
+    "host": "ad912ad7016fa79bf8fded8384b363771d089060ca1b26de50c6ba57096a1033",
+    "guest": "a5edfd0bc36e2fd688e49adf389713cb82f9f34bac4bd32f6172c5d2a2d79f81",
+    "bytes": 16572900,
+    "units": 67,
+    "changed_inputs": []
+  },
+  "direct": {
+    "seconds": 2.22680554100225,
+    "peak_kib": 996504,
+    "host": "ad912ad7016fa79bf8fded8384b363771d089060ca1b26de50c6ba57096a1033",
+    "guest": "03f1bb37a1f1043159d13f45105304854328925bfb8c02346f99c24bf76b6151",
+    "bytes": 16573340,
+    "units": 67,
+    "changed_inputs": [
+      "src/compiler/core/source.h",
+      "src/compiler/frontends/c99/lexer.c"
+    ]
+  },
+  "reuse": {
+    "seconds": 2.1910769650057773,
+    "peak_kib": 1051856,
+    "host": "47df55427f2ccb6d79e27272b7ba3a09b5322028f1fc799a9070b2945a178ab2",
+    "guest": "49a85d94cfa3fbc6c2df2f0300f45d65391fa0a8c8ad6b547c243be843b181c2",
+    "bytes": 16573068,
+    "units": 67,
+    "changed_inputs": [
+      "src/compiler/core/source.h",
+      "src/compiler/frontends/c99/lexer.c",
+      "src/compiler/frontends/java/android_gl_matrix.h"
+    ]
+  },
+  "final": {
+    "seconds": 2.6828732440044405,
+    "peak_kib": 999264,
+    "host": "2739c51dbc941c45ac25c5030a9e2ec5082187fdd69aa60ca6faeeb0e9b16ec5",
+    "guest": "dfd5d2791b712183196aa5b3122c9e21a55eccc4899bef30368c6875338f39a4",
+    "bytes": 16773800,
+    "units": 67,
+    "changed_inputs": [
+      "src/compiler/core/source.h",
+      "src/compiler/frontends/c99/lexer.c",
+      "src/compiler/frontends/c99/lower.c",
+      "src/compiler/frontends/java/android_gl_matrix.h"
+    ]
+  },
+  "permanent": {
+    "seconds": 2.0262424609973095,
+    "peak_kib": 1017100,
+    "host": "c51a82b229c497fb2b9c3271aa3b435ad141bc54e1b84bc20372f6f5eaffd543",
+    "guest": "d3e60441f0a20715d983a947b323c7de71d2728c50f23f7129274606d0cf30ad",
+    "bytes": 16774220,
+    "units": 67,
+    "changed_inputs": [
+      "src/compiler/core/source.h",
+      "src/compiler/frontends/c99/lexer.c",
+      "src/compiler/frontends/c99/lower.c",
+      "src/compiler/frontends/java/android_gl_matrix.h",
+      "src/compiler/semantics/checking/check_expression.c"
+    ]
+  },
+  "owners": {
+    "seconds": 1.9683189599963953,
+    "peak_kib": 1062704,
+    "host": "2982feeae14c0146378c1b438deb751edaec91a50578538611799c482fa9219d",
+    "guest": "1a4a78ff48e3290ff60cb3766cea2330ec0ecba2ddea6c60082d5714afba6405",
+    "bytes": 16733380,
+    "units": 67,
+    "changed_inputs": [
+      "src/compiler/core/source.h",
+      "src/compiler/frontends/c99/lexer.c",
+      "src/compiler/frontends/c99/lower.c",
+      "src/compiler/frontends/java/android_gl_matrix.h",
+      "src/compiler/semantics/checking/check_expression.c"
+    ]
+  },
+  "group": {
+    "seconds": 1.9554005739992135,
+    "peak_kib": 1065924,
+    "host": "207b600cbf2811b89b1183c469203fcb5d23998b21637d8064dbb6e763a8d8db",
+    "guest": "82f74cebc4879d8bc833fddd63ccda846026481098f04e3b9ca7386f798e1199",
+    "bytes": 16600220,
+    "units": 67,
+    "changed_inputs": [
+      "src/compiler/core/source.h",
+      "src/compiler/frontends/c99/lexer.c",
+      "src/compiler/frontends/c99/lower.c",
+      "src/compiler/frontends/java/android_gl_matrix.h",
+      "src/compiler/semantics/checking/check_expression.c"
+    ]
+  },
+  "packed": {
+    "seconds": 2.1117219039952033,
+    "peak_kib": 1039056,
+    "host": "0e4b1d36fbd07874460be0d2c1697b74bb33f6411e8a5f85482c7afdf7f97636",
+    "guest": "32fc14840ef94a4a63f41aae4407f2ce7c2a58a2888c22cfb8bdc2e3aa770945",
+    "bytes": 16600172,
+    "units": 67,
+    "changed_inputs": [
+      "src/compiler/core/source.h",
+      "src/compiler/frontends/c99/lexer.c",
+      "src/compiler/frontends/c99/lower.c",
+      "src/compiler/frontends/java/android_gl_matrix.h",
+      "src/compiler/semantics/checking/check_expression.c"
+    ]
+  }
+}

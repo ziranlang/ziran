@@ -690,3 +690,18 @@ Both runners linked the same archive with `execute.c` built separately at `-O2`.
 | 2,048 calls | 551.60 | 533.60 | 13/13 | 18.29 |
 
 `field-launch.json` repeats the 11-round `key-launch.json` protocol with the rebuilt SDK. Median full-command time on 2,048 calls was 570.45 ms for portable Ziran, 16.07 ms for native Ziran, 8.97 ms for FTLC 0.5.0, 3.25 ms for TCC, 115.20 ms for Clang and 269.25 ms for GCC. Portable Ziran took 63.6 times as long as FTLC. The Ziran outputs are ZX images and the other compilers emit Linux executables. The small runner regression on Hello and the unchanged rounded FTLC ratio limit the performance claim to the measured runner workloads.
+
+### C identifier reuse and removable string tables
+
+`word-images.json` records each compiler build and the inputs that differed from the baseline. The frontend now seeds its keyword table once and retains immutable names in the frontend arena. An earlier attempt to inline the entire lookup (`direct`) slowed three cases and was discarded. A separate bug let a shared string keep private strings from a discarded table in the image. The first correction (`final`) separated multiply referenced strings and grew the image to 16,773,800 bytes. The revised compiler (`packed`) groups private and shared byte strings separately, combining only strings with matching initializer and function users. This image was 16,600,172 bytes, still 27,272 bytes above the baseline. A TypeScript input also changed between the two fixes. `tests/compiler/c99_table_literals.py` checks interleaved private, repeated and shared strings, including a string referenced by an independent global.
+
+`word-launch.json` uses `ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B paired.py OUTPUT --additional --reference-guest BASELINE.zx --guest PACKED.zx --all-hosts --rounds 11`. Each output was rebuilt, verified and run. The compiler inputs also differed in Java and TypeScript, so the timings compare complete builds and cannot isolate the lexer. All four updated medians were slower. In a separate 2,048-call profile (`word-entries.json`), interpreted entries fell from 4,385,042 to 4,379,879. That small reduction did not produce a measured end-to-end speedup.
+
+| Input | Earlier ZX ms | Updated ZX ms | Native Ziran ms | FTLC ms | TCC ms | Clang ms | GCC ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hello | 163.73 | 167.63 | 3.40 | 3.10 | 1.69 | 35.46 | 15.91 |
+| Metadata | 206.58 | 208.64 | 6.26 | 4.91 | 2.79 | 44.72 | 33.18 |
+| 512 calls | 268.82 | 269.86 | 6.89 | 6.06 | 2.06 | 54.12 | 77.65 |
+| 2,048 calls | 574.06 | 576.35 | 15.66 | 12.80 | 3.19 | 107.56 | 261.15 |
+
+The 45.0× ratio on 2,048 calls reflects a slower FTLC 0.5.0 measurement than in the previous run. Both Ziran variants produce ZX images. The other tools build Linux executables.

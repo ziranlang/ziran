@@ -216,8 +216,10 @@ void palette(void);
 void actions(void);
 void widgets(void);
 void overlays(void);
+void drawing(void);
 
 int main(void) {
+  drawing();
   overlays();
   widgets();
   actions();

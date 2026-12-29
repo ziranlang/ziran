@@ -1,0 +1,142 @@
+#include "engine.h"
+#include <assert.h>
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+static unsigned char pixels[128][192][4];
+
+static void rgb(int x, int y, unsigned value) {
+  const unsigned char *p = pixels[y][x];
+  unsigned got = (p[0] << 16) | (p[1] << 8) | p[2];
+  if (got != value) {
+    fprintf(stderr, "pixel %d,%d got %06x expected %06x\n", x, y, got, value);
+  }
+  assert(got == value && p[3] == 255);
+}
+
+static void panel(cui_ctx *ui, cui_rect r, void *user) {
+  (void)user;
+  assert(r.w == 96 && r.h == 64);
+  cui_push_clip(ui, (cui_rect){5, 6, 60, 40});
+  cui_draw_rect_border(ui, (cui_rect){8, 10, 40, 24},
+                       (cui_corners){.tl = 1, .tr = 2, .br = 4, .bl = 8},
+                       CUI_RGB(0x184878), CUI_RGB(0x802010), 2);
+  cui_pop_clip(ui);
+}
+
+static void scale(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  cui_set_viewport(ui, 96, 64, 2);
+  cui_begin_frame(ui, .016f);
+  assert(cui_dpi_scale(ui) == 2);
+  cui_canvas(ui, "panel", CUI_PX(96), CUI_PX(64), panel, NULL, 0);
+  zx_cui_engine_end(e);
+  const cui_draw_data *d = cui_get_draw_data(ui);
+  assert(d->width_px == 192 && d->height_px == 128);
+  assert(d->vertex_count == 4 && d->index_count == 6);
+  int covered = 0;
+  for (int i = 0; i < d->command_count; i++) {
+    const cui_draw_cmd *cmd = &d->commands[i];
+    if (!cmd->index_count) {
+      continue;
+    }
+    assert(cmd->index_offset == 0 && cmd->index_count == 6 && !cmd->texture);
+    assert(cmd->clip.x == 10 && cmd->clip.y == 12 && cmd->clip.w == 120 &&
+           cmd->clip.h == 80);
+    for (int j = 0; j < 6; j++) {
+      unsigned idx = d->indices[cmd->index_offset + j];
+      assert(idx < 4);
+      covered |= 1 << idx;
+      const cui_vertex *v = &d->vertices[idx];
+      assert(v->mode == CUI_SHADE_RRECT && v->hw == 40 && v->hh == 24);
+      assert(v->x - v->lx == 56 && v->y - v->ly == 44);
+      assert(fabsf(v->lx) >= 40 && fabsf(v->ly) >= 24);
+      assert(v->r_tl == 2 && v->r_tr == 4 && v->r_br == 8 && v->r_bl == 16);
+      assert(v->border == 4 && v->color.g == 0x48 && v->border_color.b == 0x10);
+    }
+  }
+  assert(covered == 15);
+  zx_cui_engine_render(e, pixels, 192, 128, 768);
+  rgb(56, 44, 0x184878);
+  rgb(17, 44, 0x802010);
+  rgb(21, 44, 0x184878);
+  rgb(17, 66, 0xffffff);
+  cui_sw_render(e->renderer, d, pixels, 192, 128, 768, CUI_SW_BGRA);
+  rgb(56, 44, 0x784818);
+  rgb(17, 44, 0x102080);
+  puts("retina cui_dpi_scale cui_draw_rect_border cui_corners.tl cui_corners.tr "
+       "cui_corners.br cui_corners.bl cui_draw_data.vertices cui_draw_data.commands "
+       "cui_draw_cmd.index_offset cui_draw_cmd.index_count cui_draw_cmd.clip "
+       "cui_draw_cmd.texture cui_vertex.x cui_vertex.y cui_vertex.lx cui_vertex.ly "
+       "cui_vertex.hw cui_vertex.hh cui_vertex.r_tl cui_vertex.r_tr cui_vertex.r_br "
+       "cui_vertex.r_bl cui_vertex.border cui_vertex.color cui_vertex.border_color "
+       "cui_vertex.mode CUI_SHADE_RRECT CUI_SW_BGRA");
+}
+
+static void images(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  unsigned char white[8][8][4];
+  memset(white, 255, sizeof white);
+  cui_texture tex = cui_image_create(ui, 8, 8, white);
+  assert(tex);
+  memset(white, 0, sizeof white);
+  /* The ninth byte is row padding, so neither row starts at the previous
+     row's last pixel. The invalid short stride must leave both rows intact. */
+  unsigned char patch[2][9] = {{255, 0, 0, 255, 0, 255, 0, 255, 99},
+                               {0, 0, 255, 255, 0, 0, 0, 255, 99}};
+  for (int i = 0; i < 5; i++) {
+    zx_cui_engine_begin(e, 192, 128, .016f, false);
+    if (i == 1) {
+      cui_image_update(ui, tex, 3, 2, 2, 2, patch, 9);
+    }
+    if (i == 2) {
+      cui_image_update(ui, tex, 3, 2, 2, 2, white, 7);
+    }
+    cui_image(ui, tex, .width = CUI_PX(80), .height = CUI_PX(80), .radius = 16,
+              .tint = i >= 3 ? CUI_RGB(0x804020) : CUI_RGB(0xffffff));
+    zx_cui_engine_end(e);
+    const cui_draw_data *d = cui_get_draw_data(ui);
+    bool found = false;
+    for (int j = 0; j < d->command_count; j++) {
+      const cui_draw_cmd *cmd = &d->commands[j];
+      if (cmd->texture != tex) {
+        continue;
+      }
+      found = true;
+      assert(cmd->index_count == 6 &&
+             cmd->index_offset + 6 <= (unsigned)d->index_count);
+      for (int k = 0; k < 6; k++) {
+        const cui_vertex *v = &d->vertices[d->indices[cmd->index_offset + k]];
+        assert(v->mode == CUI_SHADE_IMAGE);
+        assert(fabsf(v->u * 80 - v->x) < .001f && fabsf(v->v * 80 - v->y) < .001f);
+      }
+    }
+    assert(found);
+    assert(zx_cui_engine_render(e, pixels, 192, 128, 768) ==
+           (i == 0 || i == 1 || i == 3));
+    rgb(0, 0, 0xffffff);
+    rgb(80, 40, 0xffffff);
+    rgb(40, 80, 0xffffff);
+    rgb(40, 70, i >= 3 ? 0x804020 : 0xffffff);
+    if (i == 1 || i == 2) {
+      /* Sample just inside the patch. Linear filtering can mix adjacent texels. */
+      assert(pixels[25][35][0] > 210 && pixels[25][35][1] < 35);
+      assert(pixels[25][45][1] > 210 && pixels[25][45][0] < 35);
+      assert(pixels[35][35][2] > 210 && pixels[35][35][0] < 35);
+      assert(pixels[35][45][1] < 35 && pixels[35][45][2] < 35);
+    }
+  }
+  cui_image_destroy(ui, tex);
+  puts("textures cui_image_create cui_image_update cui_image cui_image_ex "
+       "cui_image_opts.width cui_image_opts.height cui_image_opts.radius "
+       "cui_image_opts.tint cui_draw_image cui_vertex.u cui_vertex.v CUI_SHADE_IMAGE");
+}
+
+void drawing(void) {
+  CuiEngine e = {0};
+  assert(zx_cui_engine_init(&e));
+  scale(&e);
+  images(&e);
+  zx_cui_engine_close(&e);
+}

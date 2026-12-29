@@ -1259,3 +1259,8 @@ ImageButton uses Button's listener and table, a fit-scaled Image and an actual
 Cell. Probe each constructor and compare cell layout, content ownership, names,
 invalid styles and disabled, checked, hovered, pressed and focused states.
 Drawable selection follows the 1.14.2 Button and ImageButton source.
+
+Slider extends the ProgressBar value and change-event path with an InputListener.
+Compare touch and mouse events fired on horizontal and vertical sliders, pointer
+ownership, button filtering, inverse interpolation, threshold ties, both overloads
+for snap values and Shift bypass using the same KeyTrace as ArraySelection.

@@ -7,7 +7,8 @@ TYPE = INPUT + '$Type'
 V = 'com.badlogic.gdx.math.Vector2'
 COLOR = 'com.badlogic.gdx.graphics.Color'
 TOUCH = PACKAGE + 'Touchable'
-CLASSES = ('Event', 'InputEvent', 'InputEvent.Type', 'Actor', 'Group')
+FOCUS = PACKAGE + 'utils.FocusListener$FocusEvent'
+CLASSES = ('utils.FocusListener.FocusEvent', 'Event', 'InputEvent', 'InputEvent.Type', 'Actor', 'Group')
 IMPORTS = [(PACKAGE + name, 'scene.c') for name in CLASSES]
 IMPORTS.extend([(TOUCH, 'contracts.c'), (COLOR, 'color.c'), (V, 'gdx.c'), ('com.badlogic.gdx.math.Rectangle', 'gdx.c')])
 
@@ -56,6 +57,7 @@ def events():
 
 def fixtures():
     yield from events()
+    yield from focus_events()
     yield from actors()
     yield from groups()
     yield from coordinates()
@@ -206,3 +208,25 @@ def coordinates():
             for field in 'xy':
                 yield owner, sig, setup + f'return {call}.{field};'
             yield owner, sig, setup + f'return {call} == v ? 1 : 0;'
+
+
+def focus_events():
+    enum = FOCUS + '$Type'
+    start = 'var e = new FocusEvent(); '
+    yield FOCUS, '<init>()', start + 'return !e.isFocused() && e.getRelatedActor() == null && e.getType() == null;'
+    for mode, focused in [('keyboard', 'true'), ('scroll', 'false')]:
+        token = 'FocusEvent.Type.' + mode
+        yield enum, mode, f'return {token}.ordinal();'
+        yield enum, 'valueOf(java.lang.String)', f'return FocusEvent.Type.valueOf("{mode}") == {token};'
+        yield enum, 'values()', f'var v = FocusEvent.Type.values(); v[0] = {token}; return FocusEvent.Type.values()[0].name();'
+        setup = start + f'var a = new Actor(); e.setRelatedActor(a); e.setType({token}); e.setFocused({focused}); '
+        yield FOCUS, 'isFocused()', setup + 'return e.isFocused();'
+        yield FOCUS, 'setFocused(boolean)', setup + 'e.setFocused(!e.isFocused()); return e.isFocused();'
+        yield FOCUS, 'getRelatedActor()', setup + 'return e.getRelatedActor() == a;'
+        yield FOCUS, f'setRelatedActor({ACTOR})', setup + 'e.setRelatedActor(null); return e.getRelatedActor() == null;'
+        yield FOCUS, 'getType()', setup + f'return e.getType() == {token};'
+        yield FOCUS, f'setType({enum})', setup + 'e.setType(null); return e.getType() == null;'
+        reset = setup + 'e.setTarget(a); e.cancel(); e.setBubbles(false); e.reset(); '
+        for check in ('e.getRelatedActor() == null', 'e.getTarget() == null', 'e.isFocused()',
+                      'e.getBubbles()', '!e.isCancelled()', f'e.getType() == {token}'):
+            yield FOCUS, 'reset()', reset + 'return ' + check + ';'

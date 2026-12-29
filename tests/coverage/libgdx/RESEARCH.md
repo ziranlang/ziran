@@ -1169,3 +1169,8 @@ actor listener lists, including the capture list. Their reset clears the listene
 and retains capture. `LayoutAction` uses the existing Layout marker and widget
 validation state. Tests check rejected targets, cancellation of validation and
 listener placement on a target distinct from the actor driving the action.
+
+The 1.14.2 `FocusListener.FocusEvent` bytecode calls the base event reset and
+clears the related actor. The adapter reuses the shared event state and enum
+implementation. The comparisons observe retained focus and type along with
+cleared cancellation, target and related actor for both keyboard and scroll.

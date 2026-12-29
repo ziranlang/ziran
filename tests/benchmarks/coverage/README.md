@@ -278,3 +278,18 @@ setup, browser startup and the input driver's X11 drop helper where used.
 They exclude builds of the programs being compared and validation of their
 output. Compare times within a fixture. Different host startup costs make
 these unsuitable as per-frame rates.
+
+## MUI X Charts reference drawings
+
+Run `node --experimental-transform-types tests/benchmarks/coverage/chart-references.mjs`
+from the SDK root. This checks the installed MUI X Charts version and entry
+hash, then compares every eligible fixed-size drawing in the same Chromium
+process, grouped first and individually second. Each read stays inside its own
+chart. Responsive charts, interactions and document-wide queries remain separate.
+
+On Omega with MUI X Charts 9.20.0, one comparison took 6.771 s for 20 grouped
+documents and 89.515 s for 470 individual documents (13.22×). The 470 result
+arrays matched by case ID, with identical ordered SHA-256 digest
+`99fcd332303816b7b53b31fa6a8422776c210795bd2648280dc62c25b6ed3325`.
+This includes bundling and reading the reference. ZX compilation and execution
+are measured separately from this benchmark.

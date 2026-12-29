@@ -256,6 +256,40 @@ def compare(document, read, check):
            [red, 'bf0000', '400000', black], [blue, '4010bf', 'bf8f40', 'ffff00']]
           + [[white]*4]*len(invalid))
 
+    # Transfer applies to the output device, including gray marks on RGB.
+    def transfer(spec, commands='', extra=()):
+        states = f'/ExtGState << /T << {spec} >> /Invert << /TR {down} >> >>'
+        return sample(commands or '.2 .4 .6 rg /T gs 0 0 40 40 re f .2 g 40 0 40 40 re f',
+                      [(20, 20), (60, 20)], resources=states, extra=extra)
+
+    plain = ['336699', '333333']
+    inverse = ['cc9966', 'cccccc']
+    for j, expected in enumerate([['cc6699', 'cc3333'], ['339999', '33cc33'],
+                                  ['336666', '3333cc'], plain]):
+        entries = [up]*4
+        entries[j] = '9 0 R'
+        array = ('[' + ' '.join(entries) + ']').encode()
+        malformed = array.replace(b'9 0 R', solid('0 1 0').encode())
+        check(f'ArrayOf4Functions/{j}',
+              [transfer('/TR 8 0 R', extra=[array, down.encode()]),
+               transfer('/TR2 8 0 R', '/Invert gs /T gs .2 .4 .6 rg 0 0 40 40 re f '
+                        '.2 g 40 0 40 40 re f', [malformed])], [expected, inverse])
+    marks = '.2 .4 .6 rg 0 0 40 40 re f .2 g 40 0 40 40 re f'
+    saved = '.2 .4 .6 rg q /T gs 0 0 40 40 re f Q 40 0 40 40 re f'
+    check('GraphicsStateParameter/TR',
+          [transfer(f'/TR {down}'), transfer(f'/TR {down}', saved),
+           transfer('/TR /Identity', '/Invert gs /T gs ' + marks),
+           transfer(f'/TR [{up} {up} {up}]', '/Invert gs /T gs ' + marks),
+           transfer(f'/TR {down}', '/T gs .2 .4 .6 RG 8 w 0 20 m 80 20 l S')],
+          [inverse, ['cc9966', '336699'], plain, inverse, ['cc9966']*2])
+    check('GraphicsStateParameter/TR2',
+          [transfer(f'/TR {down} /TR2 /Default'), transfer(f'/TR2 {down} /TR /Identity'),
+           transfer('/TR2 /Identity', '/Invert gs /T gs ' + marks),
+           transfer('/TR2 8 0 R', extra=[stream('/FunctionType 0 /Domain [0 1] /Range [0 1] '
+                                              '/Size [2] /BitsPerSample 8', '\xff\0')]),
+           transfer('/TR2 /Default', '/Invert gs /T gs ' + marks)],
+          [plain, inverse, plain, inverse, plain])
+
     # Type 0 samples form one continuous, big-endian bit stream. The
     # gradient probes interpolate at 0, 1/4, 3/4 and 1 of the table.
     def sampled(data=b'\0\xff', size=2, bits=8, domain='0 1', limits='0 1', options='',

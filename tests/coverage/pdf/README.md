@@ -371,3 +371,18 @@ reads after warmup gave median batch times of 2.7935 ms and 0.091 ms
 0.4065 ms (7.6×). Matching 8-bit tables share one sorted grid. Only knots
 inside a run that is flat in every component can be skipped. The component
 test checks isolated red, green and blue spikes in both directions.
+
+### Graphics-state transfer
+
+`python3 tests/coverage/pdf/test_transfer.py` compares four independent
+transfer arrays with Poppler. All 2,048 RGB swatch pixels agree. Splash's
+separate gray output uses the fourth function. The reader outputs RGB and
+checks that changing that entry leaves RGB unchanged. Each entry is also
+replaced with a multi-output function to verify atomic rejection.
+
+The image and cached shading fixtures check every byte against an integer
+square, inversion and identity. Both image ramps differ from Splash by at
+most two levels after squaring. Splash's untransferred image differs by at
+most one level, and the transfer on its own input agrees within one level.
+The focused suite covers `TR2` precedence, `Default`, `Identity`, sampled
+streams, malformed arrays, strokes and graphics-state save and restore.

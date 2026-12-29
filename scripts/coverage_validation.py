@@ -76,6 +76,10 @@ def validate_inventory(suite, inventory):
             raise ValueError(f'{name}: inconsistent feature {feature["id"]}')
 
 
+class RetiredInventoryEntries(ValueError):
+    """A saved run contains IDs no longer present in this version's inventory."""
+
+
 def expand_inventory(suite):
     """Carry saved observations forward only across additive, same-version changes."""
     path = ROOT / 'tests/coverage' / suite['name'] / 'inventory.json'
@@ -96,7 +100,7 @@ def expand_inventory(suite):
                      summary=dict(cases=0, passed=0, failed=0, backends={}, case_pass_percent=0))
         old = {}
     if not old.keys() <= ids:
-        raise ValueError(f"{suite['name']}: removed inventory entries require a new measurement")
+        raise RetiredInventoryEntries(f"{suite['name']}: removed inventory entries require a new measurement")
     if len(old) == len(current):
         validate_inventory(suite, inventory)
         # A runner can now exercise every pinned entry without adding rows here.

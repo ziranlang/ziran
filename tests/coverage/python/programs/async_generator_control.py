@@ -1,0 +1,83 @@
+# Covers: stdlib.types.AsyncGeneratorType
+# Calls: stdlib.types.AsyncGeneratorType.asend stdlib.types.AsyncGeneratorType.athrow stdlib.types.AsyncGeneratorType.aclose
+import asyncio
+import types
+import warnings
+
+
+async def exchange():
+    print('entered')
+    try:
+        value = yield 'ready'
+        try:
+            yield value * 2
+        except KeyError as error:
+            print('caught', str(error))
+            yield 'retry'
+    finally:
+        await asyncio.sleep(0)
+        print('cleaned')
+
+
+async def show(action):
+    try:
+        print('result', await action)
+    except BaseException as error:
+        print(type(error).__name__, str(error))
+
+
+async def main():
+    gen = exchange()
+    for call, args in ((gen.asend, ()), (gen.asend, (1, 2)), (gen.aclose, (1,))):
+        try:
+            call(*args)
+        except TypeError as error:
+            print(str(error))
+    for call in (gen.asend, gen.aclose, gen.athrow, gen.__aiter__, gen.__anext__):
+        try:
+            call(value=1)
+        except TypeError as error:
+            print(str(error))
+    try:
+        gen.athrow(value=1)
+    except TypeError as error:
+        print(str(error))
+    first = gen.asend(None)
+    print(isinstance(gen, types.AsyncGeneratorType), aiter(gen) is gen)
+    await show(gen.asend(4))
+    await show(first)
+    await show(first)
+    await show(gen.athrow(42))
+    await show(gen.asend(7))
+    retry = gen.athrow(KeyError('missing'))
+    await show(retry)
+    await show(retry)
+    await show(gen.asend(None))
+    await show(gen.athrow(ValueError('late')))
+    await show(gen.aclose())
+    print(await anext(gen, 'done'))
+    with warnings.catch_warnings(record=True) as seen:
+        warnings.simplefilter('always')
+        gen = exchange()
+        print(await gen.asend(None))
+        await show(gen.athrow(ValueError, 'bad', False))
+        await show(gen.athrow(ValueError('first'), 'second'))
+        await show(gen.athrow(ValueError, 'legacy'))
+        print([str(item.message) for item in seen])
+    for mode in ('fresh', 'started'):
+        gen = exchange()
+        if mode == 'started':
+            print(await anext(gen))
+        await show(gen.athrow(ValueError(mode)))
+        await show(gen.asend(None))
+        gen = exchange()
+        if mode == 'started':
+            print(await gen.__anext__())
+        close = gen.aclose()
+        await show(close)
+        await show(close)
+        await show(gen.aclose())
+        await show(gen.asend(None))
+
+
+asyncio.run(main())

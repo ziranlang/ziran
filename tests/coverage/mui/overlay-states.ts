@@ -46,7 +46,9 @@ export const overlayStates = [
     "DialogActions",
     "dialog-actions-without-spacing",
     `<DialogActions id="probe" disableSpacing><button>Cancel</button><button>Confirm</button></DialogActions>`,
-    (node) => ((globalThis as any).ziranStyle ?? getComputedStyle)(node.lastElementChild!).marginLeft,
+    (node) =>
+      ((globalThis as any).ziranStyle ?? getComputedStyle)(node.lastElementChild!)
+        .marginLeft,
     "0px"
   ),
   view(
@@ -54,9 +56,10 @@ export const overlayStates = [
     "dialog-content-scroll-without-dividers",
     `<DialogContent id="probe">Details</DialogContent>`,
     (node) =>
-      [((globalThis as any).ziranStyle ?? getComputedStyle)(node).overflowY, ((globalThis as any).ziranStyle ?? getComputedStyle)(node).borderTopWidth].join(
-        "/"
-      ),
+      [
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).overflowY,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).borderTopWidth
+      ].join("/"),
     "auto/0px"
   ),
   ...["DialogContentText", "DialogTitle"].map((feature) =>
@@ -108,7 +111,11 @@ export const overlayStates = [
     "Modal",
     "closed-modal-keeps-hidden-content",
     `<Modal open={false} keepMounted><div id="probe">Draft</div></Modal>`,
-    (node) => [node.textContent, ((globalThis as any).ziranStyle ?? getComputedStyle)(node).visibility].join("/"),
+    (node) =>
+      [
+        node.textContent,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).visibility
+      ].join("/"),
     "Draft/hidden"
   ),
   view(
@@ -135,7 +142,11 @@ export const overlayStates = [
     "Popper",
     "popper-closed-keep-mounted",
     `<Popper open={false} keepMounted id="probe"><span>Draft</span></Popper>`,
-    (node) => [((globalThis as any).ziranStyle ?? getComputedStyle)(node).display, node.textContent].join("/"),
+    (node) =>
+      [
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).display,
+        node.textContent
+      ].join("/"),
     "none/Draft"
   ),
   view(
@@ -173,7 +184,11 @@ export const overlayStates = [
     "SwipeableDrawer",
     "closed-drawer-keeps-hidden-panel",
     `<SwipeableDrawer open={false} onOpen={() => {}} onClose={() => {}}><button id="probe">Inbox</button></SwipeableDrawer>`,
-    (node) => [node.textContent, ((globalThis as any).ziranStyle ?? getComputedStyle)(node).visibility].join("/"),
+    (node) =>
+      [
+        node.textContent,
+        ((globalThis as any).ziranStyle ?? getComputedStyle)(node).visibility
+      ].join("/"),
     "Inbox/hidden"
   ),
   view(
@@ -191,3 +206,19 @@ export const overlayStates = [
     { ready: ['[role="tooltip"]'] }
   )
 ];
+overlayStates.push({
+  feature: "Unstable_TrapFocus",
+  id: "mui-trap-wrap",
+  source: `function App(){return <div id="probe"><button id="outside">Outside</button><Unstable_TrapFocus open><div id="scope" tabIndex={-1}><button id="first">One</button><button disabled>Skip</button><button id="last">Last</button></div></Unstable_TrapFocus></div>}`,
+  steps: [{ key: "Tab" }, { key: "Tab" }, { key: "Tab" }, { key: "Shift+Tab" }],
+  read: () => document.activeElement?.id ?? "",
+  expected: ["scope", "first", "last", "first", "last"]
+});
+overlayStates.push({
+  feature: "ModalManager",
+  id: "mui-modal-stack",
+  imports: ["useState"],
+  source: `function App(){const [trace,set]=useState("start");return <div><div id="host"><span id="page">Page</span><div id="dialog1"/><div id="dialog2"/></div><button id="probe" onClick={()=>{const m=new ModalManager();const host=document.getElementById("host")!;const a={mount:host,modalRef:document.getElementById("dialog1")};const b={mount:host,modalRef:document.getElementById("dialog2")};const page=document.getElementById("page")!;const first=m.add(a,host);m.mount(a,{disableScrollLock:true});const values=[first,m.add(a,host),m.add(b,host),m.isTopModal(b),page.getAttribute("aria-hidden"),a.modalRef?.getAttribute("aria-hidden"),m.remove(b),m.isTopModal(a),m.remove(a),page.getAttribute("aria-hidden"),m.remove(a)];set(values.join("/"));}}>{trace}</button></div>}`,
+  steps: ["#probe"],
+  expected: ["start", "0/0/1/true/true/true/1/true/0//-1"]
+});

@@ -62,3 +62,32 @@ helpers.push(
     expected: ["img/0 0 16 16//Tick/M0 0 L8 8|/0 0 24 24/true//M0 0 L8 8"]
   }
 );
+helpers.push(
+  {
+    feature: "ownerDocument",
+    id: "mui-owner-document",
+    imports: ["useState"],
+    source: `function App(){const [result,set]=useState("start");return <button id="probe" onClick={(e:any)=>{const doc=ownerDocument(e.currentTarget);set([doc===ownerDocument(null),doc.getElementById("probe").id,typeof doc.querySelector].join("/"));}}>{result}</button>}`,
+    steps: ["#probe"],
+    expected: ["start", "true/probe/function"]
+  },
+  {
+    feature: "ownerWindow",
+    id: "mui-owner-window",
+    imports: ["useState"],
+    materialImports: ["ownerDocument"],
+    source: `function App(){const [result,set]=useState("start");return <button id="probe" onClick={(e:any)=>{const win=ownerWindow(e.currentTarget);const same=win===ownerDocument(null).defaultView;win.setTimeout(()=>set([same,win===win.self,win===win.window].join("/")),5);}}>{result}{result!=="start"&&<span id="done"/>}</button>}`,
+    steps: ["#probe"],
+    ready: ["#probe", "#done"],
+    expected: ["start", "true/true/true"]
+  },
+  {
+    feature: "getActiveElement",
+    id: "mui-active-element",
+    imports: ["useState"],
+    materialImports: ["ownerDocument"],
+    source: `function App(){const [result,set]=useState("start");function read(e:any){set(getActiveElement(ownerDocument(e.currentTarget))?.id??"none");}return <div><button id="one" onClick={read}>First</button><button id="two" onClick={read}>Second</button><span id="probe">{result}</span></div>}`,
+    steps: ["#one", "#two"],
+    expected: ["start", "one", "two"]
+  }
+);

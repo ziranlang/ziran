@@ -21,3 +21,10 @@ export const options: Probe[] = [
     ]
   }
 ];
+options.push({
+  feature: "useAutocomplete",
+  id: "mui-autocomplete-hook",
+  source: `function App(){const a=useAutocomplete({id:"city",defaultValue:"Oslo",options:["Oslo","Oxford","Paris"],groupBy:(v:string)=>v[0]});const input=a.getInputProps();const option=a.getOptionProps({option:"Oslo",index:0});return <div><button id="toggle" onClick={a.getPopupIndicatorProps().onClick}>Toggle</button><button id="clear" onClick={a.getClearProps().onClick}>Clear</button><span id="probe">{[a.inputValue,a.dirty,a.popupOpen,input["aria-expanded"],option["aria-selected"],JSON.stringify(a.groupedOptions)].join("/")}</span></div>}`,
+  steps: ["#toggle", "#clear", "#toggle"],
+  expected: []
+});

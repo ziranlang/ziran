@@ -60,3 +60,35 @@ providers.push({
   },
   expected: ["app-night/app-day"]
 });
+providers.push(
+  {
+    feature: "styled",
+    id: "mui-styled-theme",
+    imports: ["useState"],
+    materialImports: ["createTheme", "ThemeProvider"],
+    source: `const Chip=styled("button",{shouldForwardProp:(k:string)=>k!=="big"})(({theme,big}:any)=>({paddingLeft:theme.spacing(big?3:1),fontSize:big?20:14}));function App(){const [big,set]=useState(false);return <ThemeProvider theme={createTheme({spacing:5})}><Chip id="probe" big={big} onClick={()=>set(!big)}>Grow</Chip></ThemeProvider>}`,
+    read: (node) => {
+      const s = ((globalThis as any).ziranStyle ?? getComputedStyle)(node);
+      return [node.tagName, s.paddingLeft, s.fontSize, node.hasAttribute("big")].join(
+        "/"
+      );
+    },
+    steps: ["#probe"],
+    expected: ["BUTTON/5px/14px/false", "BUTTON/15px/20px/false"]
+  },
+  {
+    feature: "StyledEngineProvider",
+    id: "mui-styled-layer",
+    materialImports: ["styled"],
+    source: `const Label=styled("span")({paddingLeft:7});function App(){return <div id="probe"><Label>A</Label><StyledEngineProvider enableCssLayer><Label>B</Label></StyledEngineProvider><Label>C</Label></div>}`,
+    read: (node) =>
+      Array.from(node.querySelectorAll(":scope > span"), (c) =>
+        [
+          c.className.split("-")[0],
+          ((globalThis as any).ziranStyle ?? getComputedStyle)(c).paddingLeft,
+          c.textContent
+        ].join("/")
+      ).join("|"),
+    expected: ["css/7px/A|mui/7px/B|css/7px/C"]
+  }
+);

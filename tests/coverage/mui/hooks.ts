@@ -132,3 +132,23 @@ hooks.push({
   ready: ["#probe", "#done"],
   expected: ["start", "keep2"]
 });
+hooks.push(
+  {
+    feature: "useMediaQuery",
+    id: "mui-media-breakpoints",
+    materialImports: ["createTheme", "ThemeProvider"],
+    imports: ["useState"],
+    child: `()=>{const [wide,set]=useState(false);const active=useMediaQuery((theme:any)=>theme.breakpoints.up(wide?"xl":"md"));const landscape=useMediaQuery("screen and (orientation: landscape) and (min-height: 30em)");const small=useMediaQuery("(max-width: 480px)");return <button id="probe" onClick={()=>set(!wide)}>{[active,landscape,small].join("/")}</button>}`,
+    source: `function App(){return <ThemeProvider theme={createTheme()}><Row/></ThemeProvider>}`,
+    steps: ["#probe"],
+    expected: ["true/true/false", "false/true/false"]
+  },
+  {
+    feature: "useScrollTrigger",
+    id: "mui-scroll-threshold",
+    imports: ["useState", "useEffect"],
+    source: `function App(){const [target,set]=useState<any>(null);useEffect(()=>{set(document.getElementById("scroller"));},[]);const a=useScrollTrigger({target,threshold:40});const b=useScrollTrigger({target,threshold:40,disableHysteresis:true});return <div><div id="scroller" style={{height:50,overflow:"auto"}}><div style={{height:500}}>Content</div></div><button id="down" onClick={()=>target.scrollTop=150}>Down</button><button id="up" onClick={()=>target.scrollTop=80}>Up</button><span id="probe">{String(a)}/{String(b)}</span></div>}`,
+    steps: ["#down", "#up"],
+    expected: ["false/false", "true/true", "false/true"]
+  }
+);

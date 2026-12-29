@@ -947,3 +947,35 @@ Compiler `2f164d1` advances a pointer through the expanded token list. The prepr
 | 2,048 calls | 597.80 | 588.46 | 42.35 | 66.79 | 4.68 | 181.79 | 472.95 | 7/11 | 596.58 / 585.25 | 101.983 / 97.006 |
 
 The largest case took 8.8 times as long as FTLC. Parsing improved in 8 of 11 pairs on this case. The 512-call launch median regressed despite faster parsing in the separate profile. Metadata parsing also regressed. The load average started at 18.73, and FTLC itself varied from 8.82 ms in the earlier prefix run to 66.79 ms here on 2,048 calls. These samples show mixed results and cannot establish a sustained overall speedup.
+
+### Decimal scanning and C call operands
+
+Compiler `d74cd97` reads decimal integers of up to nine digits with an optional unsigned suffix in one pass. It shares storage for their spellings and reads single punctuation marks from the shared table. Compiler `fac90d0` reuses the current output function and sizes each call's operands once, keeping up to eight words on the stack. The first pair of 67-unit manifests differs only in `lexer.c` and `core/punctuation.h`. The second differs only in `frontends/c99/lower.c`. Both pairs include the same local Java edits.
+
+Each `*-launch.json` uses `paired.py --additional --all-hosts --rounds 11` with `--guest` and `--reference-guest` on Omega CPU 9 with `ZIRAN_HOT_CODE=0`. Medians in milliseconds include process startup and fresh output. Wins count lower wall times in paired rounds. The standalone reader checked every ZX image. Both portable compilers and the Ziran host emitted identical bytes for each case. The other tools produced Linux executables. All outputs ran with expected results.
+
+Each `*-pairs.json` records a separate run on the same CPU. One execution profile per image counts interpreted function entries. Eleven further compiler profiles alternate the first guest by round. Each output matched its launch digest and passed the reader and execution. Phase times are median self milliseconds, excluding startup. Lexing covers the source file. Header lexing is part of preprocessing. Each comparison has its own baseline because host load varied.
+
+#### C decimal literals and punctuation (`decimal-scan`)
+
+| Case | Prior ZX | New ZX | Host | FTLC | TCC | Clang | GCC | Wins | CPU before / after | c99.lex before / after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hello | 206.23 | 186.01 | 5.56 | 10.64 | 2.31 | 46.58 | 19.49 | 6/11 | 203.27 / 185.76 | 0.655 / 0.641 |
+| Metadata | 227.30 | 213.53 | 7.94 | 9.63 | 3.37 | 49.33 | 35.28 | 9/11 | 217.38 / 213.34 | 1.326 / 1.336 |
+| 512 calls | 307.16 | 314.28 | 9.04 | 17.02 | 2.58 | 86.16 | 130.94 | 6/11 | 307.00 / 313.99 | 6.451 / 5.956 |
+| 2,048 calls | 513.89 | 499.79 | 30.40 | 61.29 | 4.42 | 187.13 | 454.82 | 7/11 | 513.63 / 476.11 | 24.394 / 21.489 |
+
+On 2,048 calls the portable compiler made 160,391 fewer interpreted calls. It took 8.2× the FTLC median. Slower launch medians on 512 calls.
+
+#### C call operands (`call-storage`)
+
+| Case | Prior ZX | New ZX | Host | FTLC | TCC | Clang | GCC | Wins | CPU before / after | c99.lower before / after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hello | 192.25 | 195.06 | 4.33 | 8.68 | 2.07 | 46.20 | 20.61 | 7/11 | 192.07 / 194.88 | unreported |
+| Metadata | 251.31 | 248.70 | 11.84 | 11.34 | 3.60 | 55.71 | 38.68 | 5/11 | 250.96 / 248.46 | 10.728 / 11.758 |
+| 512 calls | 310.02 | 307.81 | 13.28 | 24.39 | 2.54 | 88.90 | 131.53 | 5/11 | 309.62 / 305.25 | 19.300 / 20.748 |
+| 2,048 calls | 637.41 | 633.70 | 50.43 | 44.63 | 5.13 | 221.80 | 442.65 | 5/11 | 623.26 / 629.01 | 56.645 / 56.947 |
+
+On 2,048 calls the portable compiler made 65,710 fewer interpreted calls. It took 14.2× the FTLC median. Slower launch medians on Hello.
+
+Across both changes the 2,048-call build went from 3,556,478 interpreted entries to 3,330,377 (6.4% fewer). The lexer cut `str_digit` calls from 50,200 to 1,567. The operand change removed 51,351 lookups of the current function in the C emitter. On that input the second change took more CPU time and won only five launch pairs. All three reported C lowering medians rose. There is no consistent end-to-end win for the operand change in this run.

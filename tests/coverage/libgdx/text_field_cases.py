@@ -23,6 +23,30 @@ STAGED=SETUP+('var field=new TextField("ABBA",style); var other=new TextField("A
               'stage.addActor(third); stage.setKeyboardFocus(field); ')
 
 
+def pointer_cases():
+    event=UI[:-3]+'InputEvent'
+    base=STAGED+('stage.setKeyboardFocus(other); field.setOnscreenKeyboard(clip); field.setSize(56,25); '
+                 'var e=new InputEvent(); e.setListenerActor(field); var listener=(ClickListener)field.getDefaultInputListener(); ')
+    for x,button,edit in [(-2,0,''),(9,0,''),(20,0,''),(61,0,''),(14,1,''),(9,0,'field.setDisabled(true);'),
+                          (30,0,'field.setAlignment(16); field.draw(batch,1);')]:
+        run=base+edit+f'var accepted=listener.touchDown(e,{x},6,0,{button}); '
+        for expr in ('accepted','field.getCursorPosition()','stage.getKeyboardFocus()==field','listener.isPressed()'):
+            yield CLICK,f'touchDown({event},float,float,int,int)',run+'return '+expr+';'
+        yield KEYBOARD,f'show({OWNER})',run+'return clip.shown==field;'
+    for x,y in [(2,17),(24,3),(9,9),(15,73)]:
+        run=base+f'listener.touchDown(e,{x},6,0,0); listener.touchDragged(e,{y},6,0); '
+        for expr in ('field.getSelection()','field.getCursorPosition()','field.getSelectionStart()'):
+            yield CLICK,f'touchDragged({event},float,float,int)',run+'return '+expr+';'
+        run+=f'listener.touchUp(e,{y},6,0,0); '
+        for expr in ('field.getSelection()','listener.isPressed()','listener.getTapCount()'):
+            yield CLICK,f'touchUp({event},float,float,int,int)',run+'return '+expr+';'
+    for count in (1,2,3,4,6):
+        for x in (2,16,30,67):
+            run=base+f'field.setOnlyFontChars(false); field.setText("AB BA"); field.setSelection(1,3); listener.setTapCount({count}); listener.clicked(e,{x},6); '
+            yield CLICK,f'clicked({event},float,float)',run+'return field.getSelection();'
+    yield KEYBOARD,'close()',STAGED+"other.setDisabled(true); third.setDisabled(true); field.setOnscreenKeyboard(clip); stage.keyTyped('\\t'); return clip.closed;"
+
+
 def input_cases():
     yield OWNER,'next(boolean)',START+'return field.next(false)==null;'
     for reverse in ('true','false'):
@@ -71,6 +95,7 @@ def draw_cases():
 
 
 def fixtures():
+    yield from pointer_cases()
     yield from draw_cases()
     yield from input_cases()
     for value in ('null','""','"A?B"','"A\\r\\nBA"','"ABA"'):
@@ -156,13 +181,17 @@ def helpers(language):
         if language=='java':
             yield f'static Object fieldCase{i}() {{ {body} }}\n'
         else:
-            text=ts(body).replace('for(int ','for(let ').replace('new CancelChanges()', '{handle: (e: Event) => { e.cancel(); return true; }}')
+            text=ts(body).replace('(ClickListener)field.getDefaultInputListener()','(field.getDefaultInputListener() as ClickListener)').replace('for(int ','for(let ').replace('new CancelChanges()', '{handle: (e: Event) => { e.cancel(); return true; }}')
             yield f'function fieldCase{i}() {{ {text} }}\n'
 
 
 def imports(directory):
     (directory/'fixture/ClipTrace.java').write_text('''package probes;
-public class ClipTrace implements com.badlogic.gdx.utils.Clipboard, com.badlogic.gdx.scenes.scene2d.ui.TextField.TextFieldListener {
+public class ClipTrace implements com.badlogic.gdx.utils.Clipboard, com.badlogic.gdx.scenes.scene2d.ui.TextField.OnscreenKeyboard, com.badlogic.gdx.scenes.scene2d.ui.TextField.TextFieldListener {
+    public com.badlogic.gdx.scenes.scene2d.ui.TextField shown;
+    public boolean closed;
+    public void show(com.badlogic.gdx.scenes.scene2d.ui.TextField field){shown=field;}
+    public void close(){closed=true;}
     public int last=-1;
     public String after="";
     public void keyTyped(com.badlogic.gdx.scenes.scene2d.ui.TextField field,char ch){last=ch; after=field.getText();}
@@ -184,6 +213,10 @@ public class ClipTrace implements com.badlogic.gdx.utils.Clipboard, com.badlogic
 ''')
     (directory/'clip.ts').write_text(f'import {{Gdx}} from "{ROOT}/modules/gdx/game.c";\n'+'''
 export class ClipTrace {
+    shown:any=null;
+    closed=false;
+    show(field:any){this.shown=field;}
+    close(){this.closed=true;}
     last=-1;
     after="";
     keyTyped(field:{getText():string},ch:number){this.last=ch;this.after=field.getText();}

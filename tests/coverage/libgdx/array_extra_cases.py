@@ -146,6 +146,39 @@ def fixtures():
                 if source=='cursor':
                     yield owner,sig,init+setup+f'{call}; return cursor.hasNext();'
     yield owner,'appendAll(java.lang.Object[])',base+'return a.appendAll("tea",null,"hot").toString();'
+    yield from character_inputs(owner)
+
+
+def character_inputs(owner):
+    # The JVM selects these overloads from the declared input types. Observe
+    # every unit, even when a range ends between two halves of an emoji.
+    for text in ('', 'xy', 'A😀é!'):
+        init = f'CharArray a=new CharArray("{text}"); '
+        for source in ('a', f'new CharArray("{text}")', 'new CharArray("different")',
+                       f'"{text}"', 'null'):
+            yield owner, 'equals(java.lang.Object)', init + f'Object value={source}; return a.equals(value);'
+        for source in ('null', 'new FixtureSequence("α😀")', 'new CharArray("one")'):
+            setup = init + f'Object value={source}; '
+            for op in ('append', 'appendln', 'insert'):
+                prefix, index = ('int,', '0,') if op == 'insert' else ('', '')
+                yield owner, f'{op}({prefix}java.lang.Object)', setup + (
+                    f'a.{op}({index}value); return utf16Units(a.toString());')
+        for kind in ('StringBuilder', 'StringBuffer'):
+            setup = init + f'var input=new {kind}("{text}"); '
+            if kind == 'StringBuilder':
+                yield owner, '<init>(java.lang.StringBuilder)', setup + (
+                    'var b=new CharArray(input); return b.capacity()+":"+utf16Units(b.toString());')
+            for op in ('append', 'appendln'):
+                yield owner, f'{op}(java.lang.{kind})', setup + (
+                    f'return utf16Units(a.{op}(input).toString());')
+                for start, end in ((0, 0), (0, 2), (1, 3), (2, 4), (2, 1), (-1, 1)):
+                    yield owner, f'{op}(java.lang.{kind},int,int)', setup + (
+                        f'try {{return utf16Units(a.{op}(input,{start},{end}).toString());}} '
+                        'catch(Exception e) {return "error:"+utf16Units(a.toString());}')
+    for sep in ('""', '"😀"', '"::"', 'null'):
+        yield owner, 'toString(java.lang.String)', (
+            'CharArray a=CharArray.wrap(new char[]{0,55357,56832,65535,55296}); '
+            f'return utf16Units(a.toString({sep}));')
 
 
 def cases():
@@ -163,6 +196,9 @@ def helpers(language):
     for index,(_,_,body) in enumerate(fixtures()):
         if language=='java':out.append(f'static Object arrayExtraCase{index}() {{ {body} }}')
         else:
+            # TS accepts a structural CharSequence where Java uses its own builders.
+            body = re.sub(r'new String(?:Builder|Buffer)\(', 'new FixtureSequence(', body)
+            body = body.replace('Object value=', 'const value: unknown=').replace('var input=', 'const input=').replace('var b=', 'const b=')
             body=re.sub(r'(?<=\d)L\b','',body).replace('new Array<String>(', 'new GdxArray(')
             body=body.replace('new Queue<String>()','new Queue<string|null>()').replace('var values=', 'const values:(string|null)[]=').replace('var ', 'const ')
             body=re.sub(r'\((?:char|int|String|CharSequence)\)','',body)

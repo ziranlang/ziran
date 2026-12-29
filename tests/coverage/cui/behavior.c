@@ -225,9 +225,11 @@ void renderer(void);
 void voice(void);
 void typography(void);
 void tools(void);
+void panels(void);
 
 int main(void) {
   tools();
+  panels();
   drawing();
   renderer();
   voice();

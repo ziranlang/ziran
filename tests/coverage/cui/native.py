@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory(prefix='cui-native-') as scratch:
             raise ValueError('Expected a diagnostic for the wrong cui_textf argument')
     print('format-diagnostic CUI_PRINTF')
 
-    units = [here / name for name in ('behavior.c', 'tools.c', 'editing.c', 'interaction.c', 'layout.c',
+    units = [here / name for name in ('behavior.c', 'tools.c', 'panels.c', 'editing.c', 'interaction.c', 'layout.c',
              'lifecycle.c', 'palette.c', 'actions.c', 'widgets.c', 'overlays.c', 'drawing.c',
              'calendar.c', 'pickers.c', 'icons.c', 'renderer.c', 'voice.c', 'typography.c')]
     probe_count = len(units)

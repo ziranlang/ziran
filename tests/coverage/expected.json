@@ -53,5 +53,5 @@
   "yaml": {"passes": 49, "backends": {"typescript/zx": 49}, "known": []},
   "xml": {"passes": 120, "backends": {"c/native-dom": 120, "java/native-dom": 120, "javascript/native-dom": 120, "lua/native-dom": 120, "python/native-dom": 120, "typescript/native-dom": 120}, "known": []},
   "xterm": {"passes": 773, "backends": {"c": 773, "lua": 773, "ts": 773}, "known": []},
-  "x-charts": {"passes": 600, "backends": {"browser": 600, "compile": 600}, "known": []}
+  "x-charts": {"passes": 767, "backends": {"browser": 767, "compile": 767}, "known": []}
 }

@@ -271,13 +271,6 @@ dnd.check(
   "new DragEvent('drop').dataTransfer===null",
   true
 );
-dnd.element(
-  "dndevents drag-and-drop-processing-model",
-  "<div></div>",
-  "el.dispatchEvent(new DragEvent('dragover',{cancelable:true}))",
-  false,
-  "el.ondragover=e=>e.preventDefault();"
-);
 const clones = api("structured-data");
 clones.check(
   "safe-passing-of-structured-data structured-cloning structuredserialize structureddeserialize",

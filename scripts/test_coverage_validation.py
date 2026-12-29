@@ -396,6 +396,18 @@ class CoverageEvidenceTest(unittest.TestCase):
         case = dict(status='pass', backends={'reference': 'pass', 'ziran': 'pass'})
         self.assertEqual(evidence.feature_status('typescript', 'library/console.log', [case]), 'untested')
 
+    def test_backend_counts_preserve_sparse_outcomes(self):
+        suite = {'results': [
+            {'backends': {'zx': 'pass', 'native': 'reject'}},
+            {'backends': {'zx': 'pass', 'native': 'unknown'}},
+            {'backends': {'zx': 'fail', 'native': 'unresolved'}},
+            {},
+        ]}
+        self.assertEqual(evidence.backends(suite), {
+            'zx': {'passed': 2, 'failed': 1},
+            'native': {'passed': 0, 'failed': 0, 'rejected': 1, 'unresolved': 2},
+        })
+
     def test_rejection_credit(self):
         suite = site.read_snapshot('typescript')['typescript']
         observations = [r['backends']['ziran'] for r in suite['results'] if 'ziran' in r['backends']]

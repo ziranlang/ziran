@@ -19,13 +19,14 @@ OUTCOMES = (('pass', 'passed'), ('fail', 'failed'), ('reject', 'rejected'),
 
 def backends(suite):
     # Older snapshots counted every non-failure, including rejection, as passed.
-    totals = {}
+    totals = defaultdict(lambda: {'passed': 0, 'failed': 0})
     fields = dict(OUTCOMES)
     for result in suite['results']:
         for key, state in result.get('backends', {}).items():
-            counts = totals.setdefault(key, Counter(passed=0, failed=0))
-            counts[fields.get(state, 'unresolved')] += 1
-    return {key: dict(value) for key, value in totals.items()}
+            counts = totals[key]
+            field = fields.get(state, 'unresolved')
+            counts[field] = counts.get(field, 0) + 1
+    return dict(totals)
 
 
 def backend_table(suite, names, heading, label, count):

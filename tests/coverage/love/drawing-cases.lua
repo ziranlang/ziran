@@ -164,6 +164,33 @@ test("image-patch", "Image:replacePixels", function()
     assert(not pcall(texture.replacePixels, texture, patch, 1, 1, 3, 0))
     assert(not pcall(texture.replacePixels, texture, patch, 1, 2))
 end)
+test("rgba16-low-bits", "Image:replacePixels", function()
+    local pixels = love.image.newImageData(2, 1, "rgba16")
+    for x = 0, 1 do
+        pixels:setPixel(x, 0, 32767/65535, 32768/65535, 32769/65535, 1)
+    end
+    local texture = g.newImage(pixels, {mipmaps = true})
+    texture:setFilter("nearest", "nearest")
+    local patch = love.image.newImageData(1, 1, "rgba16")
+    patch:setPixel(0, 0, 32769/65535, 32768/65535, 32767/65535, 1)
+    -- Make adjacent 16-bit values distinguishable in an 8-bit readback.
+    local shader = g.newShader([[
+        vec4 effect(vec4 color, Image tex, vec2 uv, vec2 screen) {
+            vec3 channels = floor(Texel(tex, uv).rgb * 65535.0 + 0.5);
+            return vec4((channels - 32767.0) * 0.5, 1.0);
+        }
+    ]])
+    local data = draw(function()
+        g.setShader(shader)
+        g.draw(texture, 0, 0)
+        texture:replacePixels(patch, 1, 1, 1, 0)
+        g.draw(texture, 0, 2)
+        g.setShader()
+    end)
+    sample(data, 1, 0, 0, 0.5, 1, 1)
+    sample(data, 0, 2, 0, 0.5, 1, 1)
+    sample(data, 1, 2, 1, 0.5, 0, 1)
+end)
 test("image-object-type", "Object:type", function()
     assert(image():type() == "Image" and love.image.newImageData(1, 1):type() == "ImageData")
 end)

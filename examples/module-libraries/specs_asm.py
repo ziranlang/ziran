@@ -24,5 +24,5 @@ CASES = {
 }
 FIXTURES = {'asm/asm': ['modules/asm/' + path for path in (
     'encoding.h', 'encoding.inc', 'vector.inc', 'x87.inc', 'evex.inc', 'expand.inc',
-    'coff.inc', 'seh.inc', 'vsib.inc', 'mvex.inc', 'xop.inc', 'ziran_asm.h', 'ziran_asm.c')]
+    'coff.inc', 'seh.inc', 'branch.inc', 'system.inc', 'vsib.inc', 'mvex.inc', 'xop.inc', 'ziran_asm.h', 'ziran_asm.c')]
     + ['modules/elf/ziran_elf.c', 'modules/elf/ziran_elf.h', 'modules/bytes/ieee754.h']}

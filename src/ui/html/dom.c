@@ -31,9 +31,9 @@ struct Node {
   FormNames *past_names;
   ZxValue policy, fullscreen, window_listeners;
   ZxValue mutations, selection;
-  ZxValue timeline, animations;
+  ZxValue timeline, animations, css_animation;
   double animation_time;
-  int animation_queued;
+  int animation_queued, style_observed;
   double xpath_version;
   int printing, print_pending, mutation_pending, scroll_pending, selection_pending;
   unsigned char transient_activation, sticky_activation, load_phase;
@@ -103,6 +103,7 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->selection);
   mark(node->timeline);
   mark(node->animations);
+  mark(node->css_animation);
   mark(node->cookies);
   mark(node->top_layer);
   mark(node->previous_focus);

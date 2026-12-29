@@ -318,6 +318,8 @@ static ZxValue object_parent(ZxRuntime *r, ZxValue object) {
              : node_prototype(r, active_document(r), node_class_of(node));
 }
 
+static ZxValue class_descriptor(ZxRuntime *, ZxValue, ZxValue, ZxValue);
+
 static int host_object_method(ZxRuntime *r, int operation, const ZxValue *args,
                               size_t count, ZxValue *result) {
   if (operation == ZX_OPERATION_CONSTRUCT && args[0].type == ZX_FUNCTION) {
@@ -391,6 +393,17 @@ static int host_object_method(ZxRuntime *r, int operation, const ZxValue *args,
       return result->type != ZX_VOID;
     }
     Node *node = zx_userdata_data(args[0], &node_class);
+    /* The document has a host accessor for expandos. Reflect.set must still
+     * respect inherited getter-only IDL attributes before creating one. */
+    if (node && node->html.type == HTML_DOCUMENT && operation == ZX_OPERATION_SET &&
+        count >= 3) {
+      ZxValue desc = class_descriptor(r, object_parent(r, args[0]), zx_null(), args[1]);
+      if (desc.type == ZX_OBJECT && field(r, desc, "get").type == ZX_FUNCTION &&
+          field(r, desc, "set").type == ZX_VOID) {
+        *result = zx_boolean(0);
+        return 1;
+      }
+    }
     if (element_in(node, "form")) {
       return form_operation(r, node, operation, args, count, result);
     }

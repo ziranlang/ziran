@@ -885,12 +885,13 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (token_in("attachInternals attachShadow moveBefore createElement", method)) {
     return custom_method(r, node, method, args, count);
   }
-  if (token_in("streamHTML streamHTMLUnsafe", method)) {
-    return html_stream(r, node, !strcmp(method, "streamHTML"),
-                       count ? args[0] : zx_void());
-  }
-  if (token_in("setHTML setHTMLUnsafe", method)) {
-    set_html(r, node, args, count, !strcmp(method, "setHTML"));
+  if (token_in(HTML_CONTENT_METHODS " " HTML_SIBLING_METHODS, method)) {
+    enum HtmlPlacement where = html_placement(method);
+    int safe = !strstr(method, "Unsafe");
+    if (!strncmp(method, "stream", 6)) {
+      return html_stream(r, node, safe, count ? args[0] : zx_void(), where);
+    }
+    set_html(r, node, args, count, safe, where);
     return zx_void();
   }
   if (!strcmp(method, "createDocumentFragment")) {
@@ -1003,8 +1004,8 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     return !node->shadow_closed && node->shadow.type == ZX_USERDATA ? node->shadow
                                                                     : zx_null();
   }
-  if (node->shadow_host.type == ZX_USERDATA &&
-      token_in("setHTML setHTMLUnsafe", name)) {
+  if ((node->shadow_host.type == ZX_USERDATA && token_in(HTML_CONTENT_METHODS, name)) ||
+      (has_data(node) && token_in(HTML_SIBLING_METHODS, name))) {
     return method(r, node, key);
   }
   if (slottable(node) && !strcmp(name, "assignedSlot")) {
@@ -1306,7 +1307,7 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     if (overlay.type != ZX_VOID) {
       return overlay;
     }
-    if (token_in("setHTML setHTMLUnsafe streamHTML streamHTMLUnsafe", name)) {
+    if (token_in(HTML_CONTENT_METHODS " " HTML_SIBLING_METHODS, name)) {
       return method(r, node, key);
     }
     if (element_in(node, "form") && !strcmp(name, "requestSubmit")) {

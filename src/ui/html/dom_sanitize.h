@@ -390,29 +390,97 @@ static ZxValue parse_html_safe(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return parse_document_html(r, args, count, 1);
 }
 
+enum HtmlPlacement {
+  HTML_SET,
+  HTML_APPEND,
+  HTML_PREPEND,
+  HTML_BEFORE,
+  HTML_AFTER,
+  HTML_REPLACE
+};
+
+static enum HtmlPlacement html_placement(const char *method) {
+  if (!strncmp(method, "stream", 6)) {
+    method += 6;
+  }
+  if (!strncasecmp(method, "append", 6)) {
+    return HTML_APPEND;
+  }
+  if (!strncasecmp(method, "prepend", 7)) {
+    return HTML_PREPEND;
+  }
+  if (!strncasecmp(method, "before", 6)) {
+    return HTML_BEFORE;
+  }
+  if (!strncasecmp(method, "after", 5)) {
+    return HTML_AFTER;
+  }
+  if (!strncasecmp(method, "replaceWith", 11)) {
+    return HTML_REPLACE;
+  }
+  return HTML_SET;
+}
+
 static void set_html(ZxRuntime *r, Node *node, const ZxValue *args, size_t count,
-                     int safe) {
+                     int safe, enum HtmlPlacement where) {
   if (!count) {
     dom_exception(r, "TypeError", "markup required");
   }
+  Node *owner = where >= HTML_BEFORE ? parent(node) : node;
+  if (!owner) {
+    return;
+  }
+  if (owner->html.type == HTML_DOCUMENT) {
+    dom_exception(r, "NoModificationAllowedError",
+                  "document cannot be an insertion parent");
+  }
   ZxValue config = sanitizer_options(r, count > 1 ? args[1] : zx_void(), &safe);
-  if (config.type == ZX_VOID) {
+  if (config.type == ZX_VOID && where == HTML_SET) {
     replace_content(r, node, args[0], 1);
     return;
   }
-  ZxRoots keep = {r->roots, &config, 1};
+  ZxValue held[] = {config, owner->self, zx_void()};
+  ZxRoots keep = {r->roots, held, 3};
   r->roots = &keep;
   Node *context =
-      node->shadow_host.type == ZX_USERDATA ? unwrap(node->shadow_host) : node;
+      owner->shadow_host.type == ZX_USERDATA ? unwrap(owner->shadow_host) : owner;
+  if (context->html.type != HTML_ELEMENT) {
+    context = create_element(r, zx_utf8(r, "body"));
+  }
   size_t length;
   char *bytes = zx_to_utf8_bytes(r, args[0], &length);
-  HtmlDocument *parsed = html_fragment_parse(&context->html, bytes, length);
+  HtmlDocument *parsed = config.type == ZX_VOID
+                             ? html_parse_markup(&context->html, bytes, length, 1)
+                             : html_fragment_parse(&context->html, bytes, length);
   free(bytes);
   Node *fragment = idle_scripts(import_tree(r, parsed));
-  sanitize_children(r, fragment, config, safe);
-  if (node->html.template_content) {
-    node = unwrap(node->content);
+  held[2] = fragment->self;
+  if (config.type != ZX_VOID) {
+    sanitize_children(r, fragment, config, safe);
   }
-  replace_children(r, node, fragment);
+  if (where < HTML_BEFORE && owner->html.template_content) {
+    owner = unwrap(owner->content);
+  }
+  if (where == HTML_SET) {
+    replace_children(r, owner, fragment);
+  } else {
+    if (where >= HTML_BEFORE && parent(node) != owner) {
+      dom_exception(r, "NotFoundError", "insertion reference was moved");
+    }
+    Node *before = where == HTML_APPEND    ? NULL
+                   : where == HTML_PREPEND ? first(owner)
+                   : where == HTML_AFTER   ? next(node)
+                                           : node;
+    changes_begin(r, owner);
+    insert_fragment(r, owner, before, fragment);
+    if (where == HTML_REPLACE) {
+      detach(r, node);
+    }
+    changes_end(r);
+    if (where == HTML_REPLACE) {
+      custom_tree(r, node, 0);
+    }
+  }
+  custom_tree(r, owner, 0);
   r->roots = keep.parent;
 }

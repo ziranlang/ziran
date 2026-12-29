@@ -98,6 +98,8 @@ for (const map of [
   "RemotePlaybackEventMap",
   "MediaDevicesEventMap",
   "MediaKeySessionEventMap",
+  "GPUDeviceEventMap",
+  "PaymentResponseEventMap",
   "PictureInPictureWindowEventMap",
   "FileReaderEventMap",
   "FontFaceSetEventMap",
@@ -146,6 +148,7 @@ for (const map of [
 }
 for (const name of [
   "Touch",
+  "GPUError",
   "BlobEvent",
   "StorageEvent",
   "PopStateEvent",
@@ -178,6 +181,10 @@ for (const name of [
   "AudioDataInit",
   "MediaStreamAudioSourceOptions",
   "MediaKeySystemConfiguration",
+  "PaymentDetailsUpdate",
+  "PaymentDetailsModifier",
+  "PaymentItem",
+  "PaymentShippingOption",
   "EncodedAudioChunkInit",
   "EncodedVideoChunkInit",
   "VideoFrameBufferInit",

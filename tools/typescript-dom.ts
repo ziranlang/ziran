@@ -143,6 +143,7 @@ for (const name of [
   "PageSwapEvent",
   "PageRevealEvent",
   "PromiseRejectionEvent",
+  "DOMException",
   "DOMPointReadOnly",
   "DOMPoint",
   "DOMMatrixReadOnly",
@@ -174,7 +175,7 @@ for (const [name, event] of events) {
       const value =
         render(type) ??
         checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation);
-      return `${readonly ? "readonly " : ""}${member.name}: ${value};`;
+      return `${readonly ? "readonly " : ""}${member.name}${member.flags & ts.SymbolFlags.Optional ? "?" : ""}: ${value};`;
     })
   );
 }

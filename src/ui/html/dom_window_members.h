@@ -1771,39 +1771,47 @@ enum { VT_WAITING, VT_SKIPPED, VT_SHOWING, VT_DONE };
 
 /* A deletion before the cursor shifts its index back. A clear retains the
  * current index, so a new list resumes at the same position. */
-enum { VT_SET, VT_POSITION, VT_LAST, VT_GENERATION, VT_PAIRS, VT_CURSOR_SIZE };
+enum {
+  ORDERED_SET,
+  ORDERED_POSITION,
+  ORDERED_LAST,
+  ORDERED_GENERATION,
+  ORDERED_PAIRS,
+  ORDERED_CURSOR_SIZE
+};
 
-static ZxValue vt_advance(ZxRuntime *r, ZxValue *cursor) {
-  if (cursor[VT_SET].type == ZX_VOID) {
+static ZxValue ordered_advance(ZxRuntime *r, ZxValue *cursor) {
+  if (cursor[ORDERED_SET].type == ZX_VOID) {
     return zx_void();
   }
-  ZxValue *data = cursor[VT_SET].heap->items, order = data[1];
-  size_t at = (size_t)cursor[VT_POSITION].number;
-  if (cursor[VT_GENERATION].number == data[3].number) {
+  ZxValue *data = cursor[ORDERED_SET].heap->items, order = data[1];
+  size_t at = (size_t)cursor[ORDERED_POSITION].number;
+  if (cursor[ORDERED_GENERATION].number == data[3].number) {
     while (at && (at > order.heap->length ||
-                  order.heap->items[at - 1].number > cursor[VT_LAST].number)) {
+                  order.heap->items[at - 1].number > cursor[ORDERED_LAST].number)) {
       at--;
     }
   }
   if (at >= order.heap->length) {
-    cursor[VT_SET] = zx_void();
+    cursor[ORDERED_SET] = zx_void();
     return zx_void();
   }
-  cursor[VT_POSITION] = zx_number((double)at + 1);
-  cursor[VT_LAST] = order.heap->items[at];
-  cursor[VT_GENERATION] = data[3];
+  cursor[ORDERED_POSITION] = zx_number((double)at + 1);
+  cursor[ORDERED_LAST] = order.heap->items[at];
+  cursor[ORDERED_GENERATION] = data[3];
   ZxValue item = data[0].heap->items[at];
-  if (zx_truth(cursor[VT_PAIRS])) {
+  if (zx_truth(cursor[ORDERED_PAIRS])) {
     ZxValue pair[] = {item, item};
     return zx_array(r, pair, 2);
   }
   return item;
 }
 
-static ZxValue vt_next(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+static ZxValue ordered_next(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
   (void)args;
   (void)count;
-  ZxValue item = vt_advance(r, fn.heap->items);
+  ZxValue item = ordered_advance(r, fn.heap->items);
   ZxRoots keep = {r->roots, &item, 1};
   r->roots = &keep;
   ZxValue result = zx_object(r, NULL, NULL, 0);
@@ -1813,21 +1821,18 @@ static ZxValue vt_next(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t cou
   return result;
 }
 
-static ZxValue vt_iter_self(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                            size_t count) {
+static ZxValue ordered_iter_self(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                 size_t count) {
   (void)r;
   (void)args;
   (void)count;
   return fn.heap->items[0];
 }
 
-static ZxValue vt_set_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                             size_t count) {
-  (void)fn;
-  (void)count;
+static ZxValue ordered_set_member(ZxRuntime *r, const ZxValue *args, ZxValue set,
+                                  int faces) {
   ZxValue *a = args[1].heap->items;
   size_t n = args[1].heap->length - 1;
-  ZxValue set = webidl_state(r, a[0], HOST_TRANSITION_TYPES_KEY);
   char op[64];
   member_name(args[0], op);
   if (!strcmp(op, "size")) {
@@ -1837,15 +1842,15 @@ static ZxValue vt_set_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     set.heap->items[3].number++;
   }
   if (token_in("keys values entries forEach", op)) {
-    ZxValue cursor[VT_CURSOR_SIZE] = {set, zx_number(0), zx_number(0),
-                                      set.heap->items[3],
-                                      zx_boolean(!strcmp(op, "entries"))};
+    ZxValue cursor[ORDERED_CURSOR_SIZE] = {set, zx_number(0), zx_number(0),
+                                           set.heap->items[3],
+                                           zx_boolean(!strcmp(op, "entries"))};
     if (!strcmp(op, "forEach")) {
       if (!n || a[1].type != ZX_FUNCTION) {
         dom_exception(r, "TypeError", "Expected a callback");
       }
       for (;;) {
-        ZxValue item = vt_advance(r, cursor);
+        ZxValue item = ordered_advance(r, cursor);
         if (item.type == ZX_VOID) {
           return zx_void();
         }
@@ -1854,15 +1859,26 @@ static ZxValue vt_set_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       }
     }
     ZxValue iterator = zx_object(r, NULL, NULL, 0);
-    put(r, iterator, "next", zx_native_closure(r, vt_next, cursor, VT_CURSOR_SIZE));
+    put(r, iterator, "next",
+        zx_native_closure(r, ordered_next, cursor, ORDERED_CURSOR_SIZE));
     zx_set(r, iterator, well_known(r, "iterator"),
-           zx_native_closure(r, vt_iter_self, &iterator, 1));
+           zx_native_closure(r, ordered_iter_self, &iterator, 1));
     return iterator;
   }
-  if (n && zx_is_symbol(a[1]) && token_in("add delete has", op)) {
+  if (faces && n && token_in("add delete has", op)) {
+    webidl_state(r, a[1], HOST_FONT_FACE_KEY);
+  } else if (n && zx_is_symbol(a[1]) && token_in("add delete has", op)) {
     dom_exception(r, "TypeError", "Expected a transition type");
   }
-  return string_set_method(r, set.heap->items, a[0], op, a + 1, n);
+  return ordered_set_method(r, set.heap->items, a[0], op, a + 1, n, faces);
+}
+
+static ZxValue vt_set_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)fn;
+  (void)count;
+  return ordered_set_member(
+      r, args, webidl_state(r, args[1].heap->items[0], HOST_TRANSITION_TYPES_KEY), 0);
 }
 
 static ZxValue *vt_state(ZxRuntime *r, ZxValue self) {
@@ -2037,6 +2053,15 @@ static ZxValue vt_document(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return live[3];
 }
 
+static void ordered_set_prototype(ZxRuntime *r, ZxValue set, ZxNative entry) {
+  webidl_accessor(r, set, "size", entry, zx_utf8(r, "size"));
+  const char *methods[] = {"add", "delete", "has", "clear"};
+  for (int i = 0; i < 4; i++) {
+    om_method(r, set, methods[i], entry, zx_utf8(r, methods[i]), i != 3);
+  }
+  om_iterable(r, set, entry, 0);
+}
+
 static void vt_globals(ZxRuntime *r, ZxValue fields, ZxValue document) {
   ZxValue proto = webidl_interface(r, fields, "ViewTransition"),
           set = webidl_interface(r, fields, "ViewTransitionTypeSet");
@@ -2045,14 +2070,629 @@ static void vt_globals(ZxRuntime *r, ZxValue fields, ZxValue document) {
     webidl_getter(r, proto, props[i - VT_TYPES], vt_member, i);
   }
   om_method(r, proto, "skipTransition", vt_member, zx_void(), 0);
-  webidl_accessor(r, set, "size", vt_set_member, zx_utf8(r, "size"));
-  const char *methods[] = {"add", "delete", "has", "clear"};
-  for (int i = 0; i < 4; i++) {
-    om_method(r, set, methods[i], vt_set_member, zx_utf8(r, methods[i]), i != 3);
-  }
-  om_iterable(r, set, vt_set_member, 0);
+  ordered_set_prototype(r, set, vt_set_member);
   webidl_getter(r, document, "activeViewTransition", vt_document, 0);
   om_method(r, document, "startViewTransition", vt_document, zx_boolean(1), 0);
+}
+
+/* The CSS Font Loading interfaces share the descriptor grammar used by
+ * @font-face. Only a decoded face can be selected by the text shaper. */
+enum {
+  FF_FAMILY,
+  FF_STYLE,
+  FF_WEIGHT,
+  FF_STRETCH,
+  FF_UNICODE,
+  FF_FEATURE,
+  FF_VARIATION,
+  FF_DISPLAY,
+  FF_ASCENT,
+  FF_DESCENT,
+  FF_GAP,
+  FF_STATUS,
+  FF_LOADED,
+  FF_DOCUMENT,
+  FF_SOURCE,
+  FF_DATA,
+  FF_COUNT
+};
+
+static const char *const font_properties[] = {"family",
+                                              "style",
+                                              "weight",
+                                              "stretch",
+                                              "unicodeRange",
+                                              "featureSettings",
+                                              "variationSettings",
+                                              "display",
+                                              "ascentOverride",
+                                              "descentOverride",
+                                              "lineGapOverride",
+                                              "status",
+                                              "loaded"};
+static const char *const font_descriptors[] = {"font-family",
+                                               "font-style",
+                                               "font-weight",
+                                               "font-width",
+                                               "unicode-range",
+                                               "font-feature-settings",
+                                               "font-variation-settings",
+                                               "font-display",
+                                               "ascent-override",
+                                               "descent-override",
+                                               "line-gap-override"};
+static const char *const font_handlers[] = {"onloading", "onloadingdone",
+                                            "onloadingerror"};
+
+/* The first four slots are the ordered set's values, insertion numbers,
+ * serial and generation. Each loading cycle owns its own ready promise. */
+enum {
+  FS_READY = 4,
+  FS_PENDING,
+  FS_SUCCESS,
+  FS_FAILED,
+  FS_HANDLERS,
+  FS_COUNT = FS_HANDLERS + 3
+};
+
+static ZxValue font_set_data(ZxRuntime *r, ZxValue self) {
+  return webidl_state(r, hidden_state(r, self), HOST_FONT_SET_KEY);
+}
+
+static ZxValue *face_data(ZxRuntime *r, ZxValue self) {
+  return webidl_state(r, self, HOST_FONT_FACE_KEY).heap->items;
+}
+
+static int face_named(ZxRuntime *r, ZxValue *face, const char *family) {
+  char names[BUNDLE_MAX_FONTFAM][BUNDLE_FONTNAME];
+  char *name = zx_to_utf8(r, face[FF_FAMILY]);
+  int match = css_font_families(name, names) == 1 && !strcasecmp(names[0], family);
+  free(name);
+  return match;
+}
+
+static ZxValue font_load(ZxRuntime *, ZxValue, ZxValue *);
+
+static cairo_font_face_t *document_font(ZxRuntime *r, Node *node, const char *family) {
+  ZxValue set = tree_root(node)->fonts;
+  if (set.type == ZX_VOID) {
+    return NULL;
+  }
+  ZxValue faces = font_set_data(r, set).heap->items[0];
+  for (size_t i = faces.heap->length; i; i--) {
+    ZxValue *face = face_data(r, faces.heap->items[i - 1]);
+    if (!face_named(r, face, family)) {
+      continue;
+    }
+    if (face[FF_DATA].type != ZX_USERDATA) {
+      font_load(r, faces.heap->items[i - 1], face);
+    }
+    if (face[FF_DATA].type == ZX_USERDATA) {
+      return zx_userdata_data(face[FF_DATA], &loaded_face_class);
+    }
+  }
+  return NULL;
+}
+
+/* Read one validated unicode-range, expanding wildcards for both
+ * serialization and character matching. */
+static const char *font_range(const char *text, unsigned *first, unsigned *last) {
+  const char *space = " \n\t\r\f";
+  text += strspn(text, space);
+  if (strncasecmp(text, "U+", 2)) {
+    return NULL;
+  }
+  char *end;
+  *first = *last = (unsigned)strtoul(text + 2, &end, 16);
+  if (*end == '-') {
+    *last = (unsigned)strtoul(end + 1, &end, 16);
+  } else {
+    while (*end == '?') {
+      *first <<= 4;
+      *last = (*last << 4) | 15;
+      end++;
+    }
+  }
+  end += strspn(end, space);
+  return *end == ',' ? end + 1 : end;
+}
+
+static int font_includes(ZxRuntime *r, ZxValue ranges, ZxValue text) {
+  char *raw = zx_to_utf8(r, ranges);
+  const char *p = raw;
+  int match = 0;
+  while (p && *p && !match) {
+    unsigned start, end;
+    p = font_range(p, &start, &end);
+    if (!p) {
+      break;
+    }
+    for (size_t i = 0; i < text.heap->length;) {
+      unsigned c = text_scalar(text.heap->text, text.heap->length, &i);
+      if (c >= start && c <= end) {
+        match = 1;
+        break;
+      }
+    }
+  }
+  free(raw);
+  return match;
+}
+
+static ZxValue font_descriptor(ZxRuntime *r, int slot, ZxValue value) {
+  value = zx_text(r, value);
+  char *raw = zx_to_utf8(r, value);
+  if (!css_descriptor_matches("font-face", font_descriptors[slot], raw)) {
+    value = zx_void();
+  } else if (slot == FF_UNICODE) {
+    RenderedText output = {0};
+    const char *p = raw;
+    while (p && *p) {
+      unsigned start, end;
+      p = font_range(p, &start, &end);
+      if (!p) {
+        break;
+      }
+      char range[32];
+      if (start == end) {
+        snprintf(range, sizeof range, "U+%X", start);
+      } else {
+        snprintf(range, sizeof range, "U+%X-%X", start, end);
+      }
+      if (output.length) {
+        text_put(&output, ", ");
+      }
+      text_put(&output, range);
+    }
+    value = text_done(r, &output);
+    if (!p) {
+      value = zx_void();
+    }
+  }
+  free(raw);
+  return value;
+}
+
+static ZxValue font_url(ZxRuntime *r, const char *url) {
+  if (!strncasecmp(url, "blob:", 5)) {
+    BlobData *blob = zx_userdata_data(lookup_blob(r, url), &blob_class);
+    return blob ? font_memory(r, blob->bytes, blob->size) : zx_void();
+  }
+  const char *comma = strchr(url, ',');
+  if (strncasecmp(url, "data:", 5) || !comma) {
+    return zx_void();
+  }
+  char *bytes = strndup(comma + 1, strcspn(comma + 1, "#"));
+  if (!bytes) {
+    zx_error("out of memory");
+  }
+  size_t length = decode_percent(bytes);
+  ZxValue face;
+  if (comma - url >= 7 && !strncasecmp(comma - 7, ";base64", 7)) {
+    image_backend();
+    unsigned char *decoded = decoder.base64(bytes, &length);
+    face = font_memory(r, decoded, length);
+    if (decoded) {
+      decoder.release(decoded);
+    }
+  } else {
+    face = font_memory(r, bytes, length);
+  }
+  free(bytes);
+  return face;
+}
+
+/* A CSS token keeps a short decoded name. Validate long resources using their
+ * token kind, and retain the complete original URL for the font decoder. */
+static int valid_font_source(const char *source) {
+  RenderedText syntax = {0};
+  const char *at = source;
+  for (;;) {
+    CssLexeme token;
+    css_token_next(&at, &token);
+    if (!token.kind) {
+      break;
+    }
+    if (token.truncated && token.kind == CSS_TOKEN_URL) {
+      text_put(&syntax, "url(x)");
+    } else if (token.truncated && token.kind == CSS_TOKEN_STRING) {
+      text_put(&syntax, "\"x\"");
+    } else {
+      text_token(&syntax, &token);
+    }
+  }
+  rendered_byte(&syntax, 0);
+  int valid = css_descriptor_matches("font-face", "src", syntax.bytes);
+  free(syntax.bytes);
+  return valid;
+}
+
+static ZxValue load_font_source(ZxRuntime *r, ZxValue source, int local_only) {
+  char *raw = zx_to_utf8(r, source);
+  const char *p = raw;
+  ZxValue face = zx_void();
+  while (*p && face.type == ZX_VOID) {
+    CssLexeme token;
+    next_word(&p, &token);
+    int local = token.kind == CSS_TOKEN_FUNCTION && !strcasecmp(token.text, "local");
+    if (!local && local_only) {
+      break;
+    }
+    if (token.kind == CSS_TOKEN_URL && !token.truncated) {
+      face = font_url(r, token.text);
+    } else {
+      const char *begin = p, *end;
+      if (token.kind == CSS_TOKEN_URL) {
+        begin = memchr(token.start, '(', token.length);
+        if (!begin) {
+          break;
+        }
+        begin++;
+        end = p - (p[-1] == ')');
+      } else {
+        do {
+          css_token_next(&p, &token);
+        } while (token.kind && token.kind != ')');
+        end = token.start;
+      }
+      while (begin < end && isspace((unsigned char)*begin)) {
+        begin++;
+      }
+      while (end > begin && isspace((unsigned char)end[-1])) {
+        end--;
+      }
+      if (end - begin >= 2 && (*begin == '"' || *begin == '\'') && end[-1] == *begin) {
+        begin++;
+        end--;
+      }
+      char *name = strndup(begin, (size_t)(end - begin));
+      if (!name) {
+        zx_error("out of memory");
+      }
+      face = local ? font_local(r, name) : font_url(r, name);
+      free(name);
+    }
+    do {
+      css_token_next(&p, &token);
+    } while (token.kind && token.kind != ',');
+  }
+  free(raw);
+  return face;
+}
+
+static void font_event(ZxRuntime *r, ZxValue set, const char *type, ZxValue faces) {
+  ZxValue init = own_fields(r);
+  if (faces.type == ZX_ARRAY) {
+    put(r, init, "fontfaces", faces);
+  }
+  dispatch_event(r, set,
+                 make_event(r, event_class_named("FontFaceSetLoadEvent"),
+                            zx_utf8(r, type), init, 1));
+}
+
+static ZxValue font_loading(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  (void)args;
+  (void)count;
+  font_event(r, fn.heap->items[0], "loading", zx_void());
+  return zx_void();
+}
+
+static ZxValue font_completion(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t count) {
+  (void)args;
+  (void)count;
+  ZxValue set = fn.heap->items[0], *s = font_set_data(r, set).heap->items;
+  if (s[FS_PENDING].number || s[FS_SUCCESS].type != ZX_ARRAY) {
+    return zx_void();
+  }
+  ZxValue live[] = {s[FS_SUCCESS], s[FS_FAILED]};
+  ZxRoots keep = {r->roots, live, 2};
+  r->roots = &keep;
+  s[FS_SUCCESS] = s[FS_FAILED] = zx_void();
+  zx_promise_resolve(r, s[FS_READY], set);
+  font_event(r, set, "loadingdone", live[0]);
+  if (live[1].heap->length) {
+    font_event(r, set, "loadingerror", live[1]);
+  }
+  r->roots = keep.parent;
+  return zx_void();
+}
+
+static void font_settle(ZxRuntime *r, ZxValue self, ZxValue *f, const char *error) {
+  if (error) {
+    f[FF_STATUS] = zx_utf8(r, "error");
+    zx_promise_reject(r, f[FF_LOADED], dom_error(r, error, "Could not load the font"));
+  } else {
+    f[FF_STATUS] = zx_utf8(r, "loaded");
+    zx_promise_resolve(r, f[FF_LOADED], self);
+  }
+}
+
+static ZxValue font_finish(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  (void)args;
+  (void)count;
+  ZxValue self = fn.heap->items[0], set = fn.heap->items[1], *f = face_data(r, self);
+  if (f[FF_DATA].type != ZX_USERDATA) {
+    f[FF_DATA] = load_font_source(r, f[FF_SOURCE], 0);
+  }
+  int ok = f[FF_DATA].type == ZX_USERDATA;
+  font_settle(r, self, f, ok ? NULL : "NetworkError");
+  if (set.type != ZX_VOID) {
+    ZxValue *s = font_set_data(r, set).heap->items;
+    push(r, s[ok ? FS_SUCCESS : FS_FAILED], self);
+    if (!--s[FS_PENDING].number) {
+      document_task(r, f[FF_DOCUMENT], zx_native_closure(r, font_completion, &set, 1),
+                    zx_array(r, NULL, 0), 0, 0, 0);
+    }
+  }
+  return zx_void();
+}
+
+static ZxValue font_load(ZxRuntime *r, ZxValue self, ZxValue *f) {
+  if (zx_same_value(f[FF_STATUS], zx_utf8(r, "unloaded"))) {
+    f[FF_STATUS] = zx_utf8(r, "loading");
+    ZxValue set = unwrap(f[FF_DOCUMENT])->fonts, *s = font_set_data(r, set).heap->items,
+            faces = s[0];
+    ZxValue captures[] = {self, zx_void()};
+    for (size_t i = 0; i < faces.heap->length; i++) {
+      if (!zx_same_value(faces.heap->items[i], self)) {
+        continue;
+      }
+      captures[1] = set;
+      s[FS_PENDING].number++;
+      if (s[FS_SUCCESS].type != ZX_ARRAY) {
+        s[FS_READY] = zx_promise_new(r);
+        s[FS_SUCCESS] = zx_array(r, NULL, 0);
+        s[FS_FAILED] = zx_array(r, NULL, 0);
+        document_task(r, f[FF_DOCUMENT], zx_native_closure(r, font_loading, &set, 1),
+                      zx_array(r, NULL, 0), 0, 0, 0);
+      }
+      break;
+    }
+    ZxValue finish = zx_native_closure(r, font_finish, captures, 2);
+    ZxRoots keep = {r->roots, &finish, 1};
+    r->roots = &keep;
+    f[FF_DATA] = load_font_source(r, f[FF_SOURCE], 1);
+    if (f[FF_DATA].type == ZX_USERDATA) {
+      zx_call(r, finish, NULL, 0);
+    } else {
+      document_task(r, f[FF_DOCUMENT], finish, zx_array(r, NULL, 0), 0, 0, 0);
+    }
+    r->roots = keep.parent;
+  }
+  return f[FF_LOADED];
+}
+
+static ZxValue font_ctor(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)fn;
+  (void)args;
+  (void)count;
+  dom_exception(r, "TypeError", "FontFace requires new");
+}
+
+static ZxValue construct_font(ZxRuntime *r, ZxValue ctor, ZxValue args) {
+  size_t n = args.heap->length;
+  ZxValue *a = args.heap->items;
+  if (n < 2 ||
+      (n > 2 && a[2].type != ZX_VOID && a[2].type != ZX_NULL && !webidl_object(a[2]))) {
+    dom_exception(r, "TypeError", "Invalid FontFace arguments");
+  }
+  ZxValue live[] = {zx_array(r, NULL, FF_COUNT), zx_void()};
+  ZxRoots keep = {r->roots, live, 2};
+  r->roots = &keep;
+  ZxValue *f = live[0].heap->items;
+  f[FF_DOCUMENT] = ctor.heap->items[0];
+  f[FF_LOADED] = navigation_promise(r);
+  f[FF_STATUS] = zx_utf8(r, "unloaded");
+  int valid = 1;
+  for (int i = FF_FAMILY; i < FF_STATUS; i++) {
+    ZxValue val = i == FF_FAMILY                 ? a[0]
+                  : n > 2 && webidl_object(a[2]) ? field(r, a[2], font_properties[i])
+                                                 : zx_void();
+    if (val.type != ZX_VOID || i == FF_FAMILY) {
+      f[i] = font_descriptor(r, i, val);
+      if (f[i].type != ZX_VOID) {
+        continue;
+      }
+      valid = 0;
+    }
+    f[i] = zx_utf8(r, i == FF_FAMILY    ? ""
+                      : i == FF_DISPLAY ? "auto"
+                      : i == FF_UNICODE ? "U+0-10FFFF"
+                                        : "normal");
+  }
+  live[1] = webidl_instance(r, HOST_FONT_FACE_KEY, "FontFace", live[0],
+                            field(r, ctor, "prototype"));
+  if (valid && a[1].type == ZX_USERDATA &&
+      token_in("ArrayBuffer TypedArray DataView", a[1].heap->userdata_class->name)) {
+    BlobData data = {0};
+    blob_part(r, &data, a[1], 0);
+    f[FF_DATA] = font_memory(r, data.bytes, data.size);
+    free(data.bytes);
+    valid = f[FF_DATA].type == ZX_USERDATA;
+    if (valid) {
+      font_settle(r, live[1], f, NULL);
+    }
+  } else if (valid) {
+    f[FF_SOURCE] = zx_text(r, a[1]);
+    char *raw = zx_to_utf8(r, f[FF_SOURCE]);
+    valid = valid_font_source(raw);
+    free(raw);
+  }
+  if (!valid) {
+    font_settle(r, live[1], f, "SyntaxError");
+  }
+  r->roots = keep.parent;
+  return live[1];
+}
+
+static ZxValue font_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *a = args[1].heap->items, *f = face_data(r, a[0]);
+  if (args[0].type == ZX_VOID) {
+    return font_load(r, a[0], f);
+  }
+  int slot = (int)args[0].number;
+  if (slot < FF_STATUS && args[1].heap->length > 1) {
+    ZxValue next = font_descriptor(r, slot, a[1]);
+    if (next.type == ZX_VOID) {
+      throw_dom_exception(r, "SyntaxError", "Invalid font descriptor");
+    }
+    f[slot] = next;
+    return zx_void();
+  }
+  return f[slot];
+}
+
+/* A load request retains its own ordered match list even if the set changes
+ * while a source is being decoded. */
+static ZxValue font_request_update(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                   size_t count) {
+  (void)count;
+  ZxValue *request = args[0].heap->items;
+  if (zx_truth(fn.heap->items[0])) {
+    zx_promise_reject(r, request[0], args[1]);
+  } else if (!--request[2].number) {
+    zx_promise_resolve(r, request[0], request[1]);
+  }
+  return zx_void();
+}
+
+static ZxValue font_request(ZxRuntime *r, ZxValue faces, const ZxValue *a, size_t n,
+                            int load) {
+  if (!n) {
+    dom_exception(r, "TypeError", "Expected a font shorthand");
+  }
+  ZxValue live[] = {zx_text(r, a[0]), zx_void(), zx_void(),
+                    zx_void(),        zx_void(), zx_void()};
+  ZxRoots keep = {r->roots, live, 6};
+  r->roots = &keep;
+  live[1] = n > 1 && a[1].type != ZX_VOID ? zx_text(r, a[1]) : zx_utf8(r, " ");
+  char *raw = zx_to_utf8(r, live[0]), names[BUNDLE_MAX_FONTFAM][BUNDLE_FONTNAME];
+  Declarations list = {0};
+  declare(&list, "font", raw, 0);
+  free(raw);
+  Declaration *families = declaration_named(&list, "font-family");
+  int total = families ? css_font_families(families->value, names) : 0;
+  declarations_free(&list);
+  live[2] = load ? zx_promise_new(r) : zx_boolean(1);
+  if (!total) {
+    if (!load) {
+      throw_dom_exception(r, "SyntaxError", "Invalid font shorthand");
+    }
+    zx_promise_reject(r, live[2],
+                      dom_error(r, "SyntaxError", "Invalid font shorthand"));
+  } else {
+    live[3] = zx_array(r, NULL, 0);
+    for (int j = 0; j < total; j++) {
+      for (size_t i = 0; i < faces.heap->length; i++) {
+        ZxValue face = faces.heap->items[i], *f = face_data(r, face);
+        if (!face_named(r, f, names[j]) || !font_includes(r, f[FF_UNICODE], live[1])) {
+          continue;
+        }
+        if (load) {
+          push(r, live[3], face);
+        } else if (f[FF_DATA].type != ZX_USERDATA) {
+          live[2] = zx_boolean(0);
+        }
+      }
+    }
+    if (load) {
+      size_t length = live[3].heap->length;
+      if (!length) {
+        zx_promise_resolve(r, live[2], live[3]);
+      } else {
+        ZxValue request[] = {live[2], live[3], zx_number((double)length)};
+        live[4] = zx_array(r, request, 3);
+        ZxValue ok = zx_boolean(0), fail = zx_boolean(1);
+        live[5] = zx_native_closure(r, font_request_update, &ok, 1);
+        live[0] = zx_native_closure(r, font_request_update, &fail, 1);
+        for (size_t i = 0; i < length; i++) {
+          ZxValue face = live[3].heap->items[i];
+          zx_awaitable_react(r, font_load(r, face, face_data(r, face)), live[5],
+                             live[0], live[4]);
+        }
+      }
+    }
+  }
+  r->roots = keep.parent;
+  return live[2];
+}
+
+static ZxValue font_set_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *a = args[1].heap->items;
+  size_t n = args[1].heap->length - 1;
+  if (args[0].type == ZX_VOID) {
+    Node *doc = zx_userdata_data(a[0], &node_class);
+    if (!doc || doc->html.type != HTML_DOCUMENT) {
+      dom_exception(r, "TypeError", "Expected a Document");
+    }
+    return doc->fonts;
+  }
+  ZxValue data = font_set_data(r, a[0]), *s = data.heap->items;
+  if (args[0].type == ZX_NUMBER) {
+    int slot = (int)args[0].number;
+    if (slot == FS_PENDING) {
+      return zx_utf8(r, s[FS_SUCCESS].type == ZX_ARRAY ? "loading" : "loaded");
+    }
+    if (slot >= FS_HANDLERS && n) {
+      s[slot] = handler_value(a[1]);
+      place_handler(r, hidden_state(r, a[0]),
+                    zx_utf8(r, font_handlers[slot - FS_HANDLERS] + 2),
+                    s[slot].type != ZX_NULL, 0);
+      return zx_void();
+    }
+    return s[slot];
+  }
+  char op[64];
+  member_name(args[0], op);
+  if (token_in("check load", op)) {
+    return font_request(r, s[0], a + 1, n, !strcmp(op, "load"));
+  }
+  return ordered_set_member(r, args, data, 1);
+}
+
+static void font_globals(ZxRuntime *r, Node *doc, ZxValue fields, ZxValue document) {
+  ZxValue ctor = zx_native_closure(r, font_ctor, &doc->self, 1);
+  put(r, fields, "FontFace", ctor);
+  give_prototype(r, ctor, zx_utf8(r, "FontFace"));
+  ZxValue proto = field(r, ctor, "prototype");
+  for (int i = 0; i <= FF_LOADED; i++) {
+    om_accessor(r, proto, font_properties[i], font_member, i, i < FF_STATUS);
+  }
+  om_method(r, proto, "load", font_member, zx_void(), 0);
+  ZxValue set = webidl_interface(r, fields, "FontFaceSet");
+  link_parent(r, set, class_prototype(r, fields, "EventTarget"));
+  ordered_set_prototype(r, set, font_set_member);
+  webidl_getter(r, set, "ready", font_set_member, FS_READY);
+  webidl_getter(r, set, "status", font_set_member, FS_PENDING);
+  om_method(r, set, "load", font_set_member, zx_utf8(r, "load"), 1);
+  om_method(r, set, "check", font_set_member, zx_utf8(r, "check"), 1);
+  for (int i = 0; i < 3; i++) {
+    om_accessor(r, set, font_handlers[i], font_set_member, FS_HANDLERS + i, 1);
+  }
+  ZxValue listeners = own_fields(r), state = zx_array(r, NULL, FS_COUNT),
+          *s = state.heap->items;
+  s[0] = zx_array(r, NULL, 0);
+  s[1] = zx_array(r, NULL, 0);
+  s[2] = s[3] = s[FS_PENDING] = zx_number(0);
+  s[FS_READY] = zx_promise_new(r);
+  for (int i = 0; i < 3; i++) {
+    s[FS_HANDLERS + i] = zx_null();
+  }
+  ZxValue keys[] = {listeners, host_state(r).heap->items[HOST_FONT_SET_KEY],
+                    zx_utf8(r, "Object"), state};
+  zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_SET), keys, 4);
+  doc->fonts = with_state(r, "FontFaceSet", listeners, set);
+  zx_promise_resolve(r, s[FS_READY], doc->fonts);
+  webidl_accessor(r, document, "fonts", font_set_member, zx_void());
 }
 
 static void animation_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
@@ -2115,6 +2755,7 @@ static void animation_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
   om_accessor(r, proto[WA_TIMELINE], "currentTime", wa_clock_get, 0, 0);
   om_accessor(r, document, "timeline", wa_clock_get, 1, 0);
   vt_globals(r, fields, document);
+  font_globals(r, doc, fields, document);
   om_method(r, element, "animate", wa_element, zx_boolean(1), 1);
   om_method(r, element, "getAnimations", wa_element, zx_boolean(0), 0);
   om_method(r, document, "getAnimations", wa_element, zx_boolean(0), 0);

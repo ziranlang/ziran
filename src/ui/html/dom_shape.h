@@ -133,3 +133,144 @@ static double shape_word(hb_font_t *font, const uint16_t *units, size_t start,
   shaper.buffer_destroy(buffer);
   return width;
 }
+
+/* A memory face must outlive every scaled font Cairo cached from it. Attach
+ * the owned bytes and the FreeType handles to the Cairo face itself. */
+#include <fontconfig/fontconfig.h>
+
+typedef struct {
+  void *library, *face;
+  unsigned char *bytes;
+  int (*done_face)(void *);
+  int (*done_library)(void *);
+} DomFontSource;
+
+static void font_source_free(void *raw) {
+  DomFontSource *f = raw;
+  if (f->face) {
+    f->done_face(f->face);
+  }
+  if (f->library) {
+    f->done_library(f->library);
+  }
+  free(f->bytes);
+  free(f);
+}
+
+static void font_face_free(void *raw) {
+  raster.font_face_destroy(raw);
+}
+
+static const ZxClass loaded_face_class = {"FontFaceData", font_face_free, NULL};
+
+static ZxValue font_memory(ZxRuntime *r, const void *bytes, size_t size) {
+  if (!bytes || !size || size > LONG_MAX) {
+    return zx_void();
+  }
+  dom_raster_backend();
+  static cairo_user_data_key_t key;
+  static _Thread_local void *lib;
+  if (!lib) {
+    lib = dlopen("libfreetype.so.6", RTLD_NOW | RTLD_LOCAL);
+  }
+  if (!lib) {
+    zx_error("DOM fonts require FreeType");
+  }
+  int (*init)(void **) = dlsym(lib, "FT_Init_FreeType");
+  int (*open)(void *, const unsigned char *, long, long, void **) =
+      dlsym(lib, "FT_New_Memory_Face");
+  cairo_font_face_t *(*create)(void *, int) =
+      dlsym(raster.library, "cairo_ft_font_face_create_for_ft_face");
+  DomFontSource *f = calloc(1, sizeof *f);
+  if (!f) {
+    zx_error("out of memory");
+  }
+  f->done_face = dlsym(lib, "FT_Done_Face");
+  f->done_library = dlsym(lib, "FT_Done_FreeType");
+  if (!init || !open || !create || !f->done_face || !f->done_library) {
+    free(f);
+    zx_error("Missing FreeType font loader");
+  }
+  f->bytes = malloc(size);
+  if (!f->bytes) {
+    free(f);
+    zx_error("out of memory");
+  }
+  memcpy(f->bytes, bytes, size);
+  if (init(&f->library) || open(f->library, f->bytes, (long)size, 0, &f->face)) {
+    font_source_free(f);
+    return zx_void();
+  }
+  cairo_font_face_t *face = create(f->face, 0);
+  if (raster.font_face_status(face) != CAIRO_STATUS_SUCCESS ||
+      raster.font_face_set_user_data(face, &key, f, font_source_free) !=
+          CAIRO_STATUS_SUCCESS) {
+    raster.font_face_destroy(face);
+    font_source_free(f);
+    return zx_void();
+  }
+  return zx_userdata(r, &loaded_face_class, face, zx_void());
+}
+
+/* local() requires a real matching face. Never accept a substitution picked
+ * by the system for a missing name. */
+static ZxValue font_local(ZxRuntime *r, const char *name) {
+  dom_raster_backend();
+  static _Thread_local void *lib;
+  if (!lib) {
+    lib = dlopen("libfontconfig.so.1", RTLD_NOW | RTLD_LOCAL);
+  }
+  if (!lib) {
+    zx_error("DOM local fonts require Fontconfig");
+  }
+#define FONT_SYMBOL(fn)                                                                \
+  __typeof__(fn) *use_##fn = dlsym(lib, #fn);                                          \
+  if (!use_##fn) {                                                                     \
+    zx_error("Missing Fontconfig function " #fn);                                      \
+  }
+  FONT_SYMBOL(FcPatternCreate)
+  FONT_SYMBOL(FcPatternDestroy)
+  FONT_SYMBOL(FcPatternGetString)
+  FONT_SYMBOL(FcObjectSetBuild)
+  FONT_SYMBOL(FcObjectSetDestroy)
+  FONT_SYMBOL(FcFontList)
+  FONT_SYMBOL(FcFontSetDestroy)
+#undef FONT_SYMBOL
+  cairo_font_face_t *(*create)(FcPattern *) =
+      dlsym(raster.library, "cairo_ft_font_face_create_for_pattern");
+  if (!create) {
+    zx_error("Missing Cairo Fontconfig integration");
+  }
+  FcPattern *pattern = use_FcPatternCreate();
+  FcObjectSet *keys =
+      use_FcObjectSetBuild(FC_FULLNAME, FC_POSTSCRIPT_NAME, FC_FILE, FC_INDEX, NULL);
+  FcFontSet *fonts = use_FcFontList(NULL, pattern, keys);
+  cairo_font_face_t *face = NULL;
+  const char *fields[] = {FC_FULLNAME, FC_POSTSCRIPT_NAME};
+  for (int i = 0; fonts && i < fonts->nfont && !face; i++) {
+    for (int k = 0; k < 2 && !face; k++) {
+      FcChar8 *value;
+      for (int j = 0; use_FcPatternGetString(fonts->fonts[i], fields[k], j, &value) ==
+                      FcResultMatch;
+           j++) {
+        if (!strcasecmp(name, (const char *)value)) {
+          face = create(fonts->fonts[i]);
+          break;
+        }
+      }
+    }
+  }
+  if (fonts) {
+    use_FcFontSetDestroy(fonts);
+  }
+  use_FcObjectSetDestroy(keys);
+  use_FcPatternDestroy(pattern);
+  if (!face) {
+    return zx_void();
+  }
+  if (raster.font_face_status(face) != CAIRO_STATUS_SUCCESS) {
+    raster.font_face_destroy(face);
+    return zx_void();
+  }
+  return zx_userdata(r, &loaded_face_class, face, zx_void());
+}

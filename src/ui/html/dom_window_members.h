@@ -1777,6 +1777,7 @@ enum {
   ORDERED_LAST,
   ORDERED_GENERATION,
   ORDERED_PAIRS,
+  ORDERED_VALUES,
   ORDERED_CURSOR_SIZE
 };
 
@@ -1801,10 +1802,12 @@ static ZxValue ordered_advance(ZxRuntime *r, ZxValue *cursor) {
   cursor[ORDERED_GENERATION] = data[3];
   ZxValue item = data[0].heap->items[at];
   if (zx_truth(cursor[ORDERED_PAIRS])) {
-    ZxValue pair[] = {item, item};
+    ZxValue values = cursor[ORDERED_VALUES];
+    ZxValue pair[] = {item, values.type == ZX_ARRAY ? values.heap->items[at] : item};
     return zx_array(r, pair, 2);
   }
-  return item;
+  ZxValue values = cursor[ORDERED_VALUES];
+  return values.type == ZX_ARRAY ? values.heap->items[at] : item;
 }
 
 static ZxValue ordered_next(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -1829,8 +1832,10 @@ static ZxValue ordered_iter_self(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return fn.heap->items[0];
 }
 
-static ZxValue ordered_set_member(ZxRuntime *r, const ZxValue *args, ZxValue set,
-                                  int faces) {
+/* Set iterators use their keys as values. A map keeps a parallel value list,
+ * so replacing a value does not invalidate a live iterator or reorder keys. */
+static ZxValue ordered_iteration(ZxRuntime *r, const ZxValue *args, ZxValue set,
+                                 ZxValue values) {
   ZxValue *a = args[1].heap->items;
   size_t n = args[1].heap->length - 1;
   char op[64];
@@ -1838,39 +1843,59 @@ static ZxValue ordered_set_member(ZxRuntime *r, const ZxValue *args, ZxValue set
   if (!strcmp(op, "size")) {
     return zx_number((double)set.heap->items[0].heap->length);
   }
+  ZxValue cursor[ORDERED_CURSOR_SIZE] = {
+      set,
+      zx_number(0),
+      zx_number(0),
+      set.heap->items[3],
+      zx_boolean(!strcmp(op, "entries")),
+      !strcmp(op, "keys") || !strcmp(op, "forEach") ? zx_void() : values};
+  if (!strcmp(op, "forEach")) {
+    if (!n || a[1].type != ZX_FUNCTION) {
+      dom_exception(r, "TypeError", "Expected a callback");
+    }
+    for (;;) {
+      ZxValue item = ordered_advance(r, cursor);
+      if (item.type == ZX_VOID) {
+        return zx_void();
+      }
+      size_t at = (size_t)cursor[ORDERED_POSITION].number - 1;
+      ZxValue value = values.type == ZX_ARRAY ? values.heap->items[at] : item;
+      ZxValue call[] = {value, item, a[0]};
+      zx_call_this(r, a[1], n > 1 ? a[2] : zx_void(), call, 3);
+    }
+  }
+  ZxValue iterator = zx_object(r, NULL, NULL, 0);
+  put(r, iterator, "next",
+      zx_native_closure(r, ordered_next, cursor, ORDERED_CURSOR_SIZE));
+  zx_set(r, iterator, well_known(r, "iterator"),
+         zx_native_closure(r, ordered_iter_self, &iterator, 1));
+  return iterator;
+}
+
+static ZxValue ordered_set_member(ZxRuntime *r, const ZxValue *args, ZxValue set,
+                                  int key) {
+  ZxValue *a = args[1].heap->items;
+  size_t n = args[1].heap->length - 1;
+  char op[64];
+  member_name(args[0], op);
+  if (token_in("size keys values entries forEach", op)) {
+    return ordered_iteration(r, args, set, zx_void());
+  }
   if (!strcmp(op, "clear")) {
     set.heap->items[3].number++;
   }
-  if (token_in("keys values entries forEach", op)) {
-    ZxValue cursor[ORDERED_CURSOR_SIZE] = {set, zx_number(0), zx_number(0),
-                                           set.heap->items[3],
-                                           zx_boolean(!strcmp(op, "entries"))};
-    if (!strcmp(op, "forEach")) {
-      if (!n || a[1].type != ZX_FUNCTION) {
-        dom_exception(r, "TypeError", "Expected a callback");
-      }
-      for (;;) {
-        ZxValue item = ordered_advance(r, cursor);
-        if (item.type == ZX_VOID) {
-          return zx_void();
-        }
-        ZxValue call[] = {item, item, a[0]};
-        zx_call_this(r, a[1], n > 1 ? a[2] : zx_void(), call, 3);
-      }
-    }
-    ZxValue iterator = zx_object(r, NULL, NULL, 0);
-    put(r, iterator, "next",
-        zx_native_closure(r, ordered_next, cursor, ORDERED_CURSOR_SIZE));
-    zx_set(r, iterator, well_known(r, "iterator"),
-           zx_native_closure(r, ordered_iter_self, &iterator, 1));
-    return iterator;
-  }
-  if (faces && n && token_in("add delete has", op)) {
+  if (key == HOST_FONT_SET_KEY && n && token_in("add delete has", op)) {
     webidl_state(r, a[1], HOST_FONT_FACE_KEY);
+  } else if (key == HOST_HIGHLIGHT_KEY && n && strcmp(op, "clear")) {
+    if (list_class(a[1]) != DOM_RANGE && list_class(a[1]) != STATIC_RANGE) {
+      dom_exception(r, "TypeError", "Expected an AbstractRange");
+    }
   } else if (n && zx_is_symbol(a[1]) && token_in("add delete has", op)) {
     dom_exception(r, "TypeError", "Expected a transition type");
   }
-  return ordered_set_method(r, set.heap->items, a[0], op, a + 1, n, faces);
+  return ordered_set_method(r, set.heap->items, a[0], op, a + 1, n,
+                            key != HOST_TRANSITION_TYPES_KEY);
 }
 
 static ZxValue vt_set_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -1878,7 +1903,8 @@ static ZxValue vt_set_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   (void)fn;
   (void)count;
   return ordered_set_member(
-      r, args, webidl_state(r, args[1].heap->items[0], HOST_TRANSITION_TYPES_KEY), 0);
+      r, args, webidl_state(r, args[1].heap->items[0], HOST_TRANSITION_TYPES_KEY),
+      HOST_TRANSITION_TYPES_KEY);
 }
 
 static ZxValue *vt_state(ZxRuntime *r, ZxValue self) {
@@ -2656,7 +2682,7 @@ static ZxValue font_set_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (token_in("check load", op)) {
     return font_request(r, s[0], a + 1, n, !strcmp(op, "load"));
   }
-  return ordered_set_member(r, args, data, 1);
+  return ordered_set_member(r, args, data, HOST_FONT_SET_KEY);
 }
 
 static void font_globals(ZxRuntime *r, Node *doc, ZxValue fields, ZxValue document) {

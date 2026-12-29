@@ -742,6 +742,7 @@ static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_selection.h"
 #include "dom_document.h"
 #include "dom_window_members.h"
+#include "dom_highlight.h"
 #include "dom_window.h"
 
 /* A clone copies the content attribute state, not live control state. Text
@@ -1727,6 +1728,7 @@ static int html_constructor(ZxNative entry) {
                                           typed_style_ctor,
                                           animation_ctor,
                                           font_ctor,
+                                          highlight_ctor,
                                           timing_observer_ctor,
                                           event_source,
                                           xml_serializer,
@@ -1814,6 +1816,8 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_TRANSITION_TYPES_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_FONT_FACE_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_FONT_SET_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_HIGHLIGHT_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_HIGHLIGHT_REGISTRY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_SANITIZER_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_TYPED_STYLE_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_SVG_KEY] = zx_object(r, NULL, NULL, 0),

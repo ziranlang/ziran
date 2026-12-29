@@ -284,6 +284,8 @@ static ZxValue node_prototype(ZxRuntime *, Node *, int);
 static ZxValue exception_constructor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue construct_exception(ZxRuntime *, ZxValue);
 static ZxValue rtc_value_ctor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue highlight_ctor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+static ZxValue construct_highlight(ZxRuntime *, ZxValue, ZxValue);
 static ZxValue font_ctor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
 static ZxValue construct_font(ZxRuntime *, ZxValue, ZxValue);
 static ZxValue animation_ctor(ZxRuntime *, ZxValue, const ZxValue *, size_t);
@@ -325,6 +327,10 @@ static ZxValue class_descriptor(ZxRuntime *, ZxValue, ZxValue, ZxValue);
 static int host_object_method(ZxRuntime *r, int operation, const ZxValue *args,
                               size_t count, ZxValue *result) {
   if (operation == ZX_OPERATION_CONSTRUCT && args[0].type == ZX_FUNCTION) {
+    if (r->natives[args[0].heap->function].function == highlight_ctor) {
+      *result = construct_highlight(r, args[0], args[1]);
+      return 1;
+    }
     if (r->natives[args[0].heap->function].function == font_ctor) {
       *result = construct_font(r, args[0], args[1]);
       return 1;

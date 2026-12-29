@@ -90,6 +90,22 @@ static inline int app_shape_contains(const AppShape *shape, float px, float py) 
     float rx = shape->w * 0.5f, ry = shape->h * 0.5f;
     return dx * dx / (rx * rx) + dy * dy / (ry * ry) <= 1.0f;
   }
+  if (shape->kind == APP_SHAPE_CORNERS) {
+    float x = px - shape->x, y = py - shape->y;
+    for (int i = 0; i < 4; i++) {
+      float rx = shape->corners[2 * i], ry = shape->corners[2 * i + 1];
+      float dx = rx - (i == 0 || i == 3 ? x : shape->w - x);
+      float dy = ry - (i < 2 ? y : shape->h - y);
+      if (dx > 0 && dy > 0) {
+        dx /= rx;
+        dy /= ry;
+        if (dx * dx + dy * dy > 1) {
+          return 0;
+        }
+      }
+    }
+    return 1;
+  }
   int r = shape->radius;
   if (2 * r > shape->w) {
     r = shape->w / 2;

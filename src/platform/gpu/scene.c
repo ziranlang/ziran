@@ -1326,11 +1326,53 @@ void gpu_builder_pop(GpuBuilder *b) {
   }
 }
 
+/* Intersect one rounded box per curved corner. Extend the two opposite
+ * sides past the shape so only the selected arc can cut into its bounds.
+ * Scaling the inverse maps an elliptical arc to the circular box primitive
+ * shared by the CPU rasterizer and GPU shaders. */
+static int corner_clips(GpuBuilder *b, const AppShape *s) {
+  for (int i = 0; i < 4; i++) {
+    float rx = s->corners[2 * i], ry = s->corners[2 * i + 1];
+    if (rx <= 0 || ry <= 0) {
+      continue;
+    }
+    int right = i == 1 || i == 2, bottom = i >= 2;
+    float x = s->x - (right ? rx : 0), y = s->y - (bottom ? ry : 0);
+    if (!clip(b, x, y, s->w + rx, s->h + ry, fminf(rx, ry), 1)) {
+      return 0;
+    }
+    if (rx == ry) {
+      continue;
+    }
+    GpuClip *c = &b->state.clips[b->state.clip_count - 1];
+    /* Cross-multiply the axes with a shared power-of-two divisor. This
+     * keeps integer tangents exact even for ratios such as 9/20. */
+    int exponent;
+    frexpf(fmaxf(rx, ry), &exponent);
+    float factors[2] = {ldexpf(ry, 1 - exponent), ldexpf(rx, 1 - exponent)};
+    c->radius = rx * factors[0];
+    for (int axis = 0; axis < 2; axis++) {
+      float scale = factors[axis];
+      if (scale != 1) {
+        for (int j = axis; j < 6; j += 2) {
+          c->inverse[j] *= scale;
+        }
+        c->box[axis] *= scale;
+        c->box[axis + 2] *= scale;
+      }
+    }
+  }
+  return 1;
+}
+
 static int command_clip(GpuBuilder *b, const AppPaint *p) {
   if (p->clipped && !clip(b, p->clip.x, p->clip.y, p->clip.w, p->clip.h, 0, 0)) {
     return 0;
   }
   const AppShape *s = &p->shape;
+  if (p->shape_count && s->kind == APP_SHAPE_CORNERS) {
+    return corner_clips(b, s);
+  }
   return !p->shape_count || clip(b, s->x, s->y, s->w, s->h, s->radius,
                                  s->kind == APP_SHAPE_CIRCLE ? 2 : 1);
 }

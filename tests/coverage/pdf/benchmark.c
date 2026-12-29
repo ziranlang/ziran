@@ -40,6 +40,9 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int soft = !strcmp(mode, "masked");
   int bilevel = !strcmp(mode, "bilevel");
   int binary = !strcmp(mode, "key") || !strcmp(mode, "explicit");
+  int optional = !strcmp(mode, "optional")         ? 64
+                 : !strcmp(mode, "optional-dense") ? 32
+                                                   : 0;
   int knockout = !strcmp(mode, "knockout");
   int groups = knockout || !strcmp(mode, "layers");
   int mask = !strcmp(mode, "Alpha") || !strcmp(mode, "Luminosity");
@@ -51,11 +54,13 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int mixed = spot || !strcmp(mode, "mixed");
   int calibrated = !strcmp(mode, "calibrated");
   int lab = !strcmp(mode, "lab");
-  int edge = groups || mask || transfer || components || stitching || gradient ? 512
-             : lab                                                             ? 302
-             : calibrated                                                      ? 768
-             : soft || binary || mixed                                         ? 1024
-                                                                               : 2048;
+  int edge =
+      optional || groups || mask || transfer || components || stitching || gradient
+          ? 512
+      : lab                     ? 302
+      : calibrated              ? 768
+      : soft || binary || mixed ? 1024
+                                : 2048;
   int width = lab ? 298 : edge;
   double times[9], cpu[9], checks[9], totals[9];
   for (int i = -1; i < 9; i++) {
@@ -90,6 +95,9 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
         }
         if (mixed) {
           expected = mixed_pixel(x, y, spot);
+        }
+        if (optional) {
+          expected = (511 - y) % 32 < 14 && x % optional < optional - 2 ? 0 : 0xffffff;
         }
         if (groups) {
           int first = x % 8 < 5 && 511 - y < 80 + (x / 8) * 53 % 420;

@@ -14,6 +14,8 @@ modes = parser.add_mutually_exclusive_group()
 modes.add_argument('--lab', type=Path, help='PDF.js issue2761.pdf for a direct Lab image benchmark')
 modes.add_argument('--calibrated', type=Path, help='768x512 RGB photograph for calibrated color checks')
 modes.add_argument('--bilevel', action='store_true', help='Flate-compressed one-bit TIFF-predicted scan')
+modes.add_argument('--optional-dense', action='store_true', help='512-tile layer work-limit regression')
+modes.add_argument('--optional', action='store_true', help='Layer membership checks on a tiled plan')
 modes.add_argument('--groups', action='store_true', help='Layered chart and isolated knockout control')
 modes.add_argument('--soft-mask', action='store_true', help='Chart under alpha and luminosity masks')
 modes.add_argument('--transfer', action='store_true', help='RGB image with per-channel transfer curves')
@@ -74,6 +76,23 @@ with tempfile.TemporaryDirectory() as tmp:
         page = document('2048 0 0 2048 0 0 cm /Scan Do', media='0 0 2048 2048',
                         resources='/XObject << /Scan 8 0 R >>', extra=[image])
         compare('bilevel', page)
+        raise SystemExit(0)
+
+    if args.optional or args.optional_dense:
+        # Each floor has a 16-layer composite. Leave one layer disabled on
+        # alternating floors, and reuse each composite across the row.
+        groups = [f'<< /Type /OCG /Name (Layer {i}) >>'.encode() for i in range(512)]
+        refs = [f'{i+8} 0 R' for i in range(512)]
+        off = ' '.join(refs[31::32])
+        catalog = '/OCProperties << /OCGs [' + ' '.join(refs) + f'] /D << /OFF [{off}] >> >>'
+        memberships = [('/F%d << /Type /OCMD /P /AllOn /OCGs [' % i +
+                        ' '.join(refs[i*16:i*16+16]) + '] >>') for i in range(32)]
+        step = 32 if args.optional_dense else 64
+        marks = [f'/OC /F{y} BDC {x} {16*y} {step-2} 14 re f EMC'
+                 for y in range(32) for x in range(0, 512, step)]
+        page = document(' '.join(marks), media='0 0 512 512', catalog=catalog, extra=groups,
+                        resources='/Properties << ' + ' '.join(memberships) + ' >>')
+        compare('optional-dense' if args.optional_dense else 'optional', page)
         raise SystemExit(0)
 
     if args.groups:

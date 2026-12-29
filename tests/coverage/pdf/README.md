@@ -454,3 +454,12 @@ OFF overrides, membership policies, visibility expressions, resource names,
 nested marked content, forms, images, stencils and annotation appearances.
 A text control also checks that hidden glyphs advance the text position
 without painting or leaking into extracted text.
+
+`python3 tests/coverage/pdf/benchmark.py --optional --compare c3be9d6`
+checks 256 plan tiles in 32 rows with 16 layers per row. Every second row
+has one disabled group. Six alternating pairs of nine reads after warmup
+gave median batch times of 2.2465 ms before indexing and 0.1915 ms after
+(11.7×). Including pixel verification, medians were 2.697 ms and 0.6245 ms.
+`--optional-dense` doubles the tiles to 512. The linear scans exceeded the
+reader work limit on that page. Indexed reads passed at 0.271 ms with the
+same limit and all 262,144 pixels checked.

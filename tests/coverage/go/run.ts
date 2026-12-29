@@ -12,6 +12,22 @@ function fixture(name: string) {
 
 const cases = [
   {
+    id: "results",
+    rules: "Result ReturnStmt ExpressionList IdentifierList Assignment ShortVarDecl",
+    input: fixture("results")
+  },
+  {
+    id: "collections",
+    rules:
+      "Slice Index RangeClause MapType ArrayType SliceType ShortVarDecl Assignment",
+    input: fixture("collections")
+  },
+  {
+    id: "division",
+    rules: "mul_op assign_op Conversion Expression",
+    input: fixture("division")
+  },
+  {
     id: "flow",
     rules:
       "TypeAssertion LabeledStmt Label TypeSwitchStmt TypeSwitchGuard TypeCaseClause TypeSwitchCase GotoStmt DeferStmt",

@@ -19,14 +19,20 @@ The frontend accepts one or more explicit `package main` files. See the
 under `src/compiler/frontends/go/tests/` with `./ziran run path/to/file.go`.
 Only the reference checks and inventory refresh require the Go toolchain.
 
-The suite groups the 166 productions into nine programs. It tests selected
+The suite checks 166 productions with 184 rule examples across 12 programs. It tests selected
 uses of `fmt.Println`, integer constraints, pointers, closures, method
 expressions, type switches and backward jumps. The channel example exercises
 a queued sender, buffered integer messages and a receive with a default case.
 It does not establish general scheduling, blocking or unbuffered rendezvous.
-Numbers use ZX numeric values. Large integers, floating division, arbitrary
-byte strings, slice sharing, map semantics, general interfaces and Go's
-complete static type checks are outside the verified behavior. Selected `strings`, `strconv` and `math` operations are available alongside
+
+Additional examples compare integer and floating division, multiple return
+values, parallel assignment, slice sharing, capacity limits, overlapping
+copies, zero values, map updates and comma-ok lookups. Collection tests use
+scalar elements. Numbers use ZX numeric values. Large integers, arbitrary
+byte strings, array value copies, general interfaces and complete static type
+checking remain outside the verified behavior.
+
+Selected `strings`, `strconv` and `math` operations are available alongside
 `fmt.Println`. The compiler does not implement the full standard library.
 
 Run `python3 src/compiler/frontends/go/tests/check.py` for additional comparisons

@@ -1,8 +1,9 @@
-"""Time full page reads of a 2048-square uncompressed DeviceGray scan."""
+"""Time native-resolution grayscale and soft-masked RGB page reads."""
 from pathlib import Path
 import subprocess
 import tempfile
 
+from operators import stream
 from run import HERE, MODULE, document
 
 pixels = bytes(range(256)) * 16384
@@ -17,6 +18,15 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(['cc', '-std=c99', '-O3', '-I', MODULE, HERE / 'benchmark.c', MODULE / 'reader.c',
                     '-o', exe, *flags.split(), '-lm'], check=True)
     subprocess.run([exe], input=data, check=True)
+
+    spec = '/Type /XObject /Subtype /Image /Width 1024 /Height 1024 /BitsPerComponent 8 '
+    red = stream(spec + '/ColorSpace /DeviceRGB /SMask 9 0 R', '\xff\x00\x00' * 1048576)
+    ramp = bytes(range(256)) * 5
+    samples = b''.join(ramp[y % 256:y % 256 + 1024] for y in range(1024))
+    mask = stream(spec + '/ColorSpace /DeviceGray', samples.decode('latin1'))
+    masked = document('1024 0 0 1024 0 0 cm /Scan Do', media='0 0 1024 1024',
+                      resources='/XObject << /Scan 8 0 R >>', extra=[red, mask])
+    subprocess.run([exe, 'masked'], input=masked, check=True)
 
     # At native resolution compare every pixel with an independent composite.
     # In particular, the clip with a hole has the same bounds as the page.

@@ -86,3 +86,18 @@ On `c1290c3` the three run medians were 2.857, 28.799 and 14.171 ms.
 The middle of those medians gives 4.52× versus baseline. The spread does
 not establish a repeatable 10× gain. Separate full-raster checks vary both
 axes and verify Multiply, zero opacity and an even-odd clip with a hole.
+
+The same command also times a 1024 × 1024 red RGB image with a separate
+8-bit diagonal opacity ramp over white. Every output pixel is checked for
+red 255 and green and blue equal to 255 minus the input opacity. Each of
+three batches has a warm-up and nine timed reads. Process CPU time separates
+reader work from time waiting to be scheduled.
+
+| PDF revision | Wall medians (ms) | Process CPU medians (ms) |
+| --- | --- | --- |
+| `eb5565e` | 12.618, 12.360, 11.554 | 12.618, 12.360, 11.538 |
+| `4d5da02` | 2.079, 2.203, 2.153 | 2.079, 2.203, 2.152 |
+
+The median wall time improved 5.74× on this input. Both revisions implement
+soft masks. Earlier readers painted the image opaque and cannot supply an
+equivalent baseline.

@@ -27,6 +27,7 @@ Follow [Adding a Ziran module](modules/compatibility.md). First research existin
 
 ## Coverage and UI
 
+- When the owner requests a full JavaScript coverage update on the website, run the [complete measurement](tests/coverage/README.md#javascript--test262), retry confirmed failures of the measurement process as needed, validate the report and publish it through the normal site workflow without asking again. Check for an existing run or publication before starting one. Honor any explicit limit on the current request and keep failed and untested entries visible.
 - Inventory distinct versioned public APIs reproducibly on `/coverage`. Extend existing suites for related behavior. Verify internals through consumers. Count untested members. Distinguish registered C99 exports, tested behavior, declarations and binary compatibility. React signatures live in C99.
 - Use the standard ring grid. Group related cards, show name, scope and Passed/Failing/Untested only. Card opens the example, Details opens the report. Preserve links and framework actions. Keep explanations in drill-downs.
 - Follow [TSX and CSS](docs/ui-components.md) and examples `react`, `trails`, `account-forms`, `mui`. Check phone and wide layouts on target. Run `npm run coverage:ui` for React, Material or CSS changes.

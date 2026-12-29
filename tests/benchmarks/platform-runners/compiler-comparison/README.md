@@ -327,3 +327,19 @@ cc -std=c11 -D_DEFAULT_SOURCE -DZX_PORTABLE -Izx-runtime/src -Ispec/zx-spec/src 
 `memory-shape.json` isolates just the memory operand change with the same alternating ten-pair procedure as `scale-paired.json`. Prior and current median build times in ms were 188.0 and 217.5 for the probe, 536.5 and 539.8 for Hello, 307.4 and 305.4 for metadata, 369.6 and 362.2 for 512 calls, and 868.2 and 832.0 for 2,048 calls. The largest case improved by 4.2% while the smallest regressed. The diagnostic switch was removed before building the production runner.
 
 `facts.json` repeats the seven rotating rounds of `edges.json` after both changes. The runner digest changed during an earlier attempt, which was discarded. The accepted run kept stable binaries and the same guest and output digests. Portable Ziran took 857.2 ms on 2,048 calls versus 17.9 ms for native Ziran and 10.6 ms for FTLC. The portable wall medians all fell, but FTLC also became much faster. These separate runs cannot isolate the optimizer changes.
+
+## Direct calls and forward branches
+
+In the stored execution profile for the 2,048-call input, all 6,230,133 interpreted calls targeted functions with consecutive argument registers. This counts calls to eligible functions, including cold calls. It does not measure how many actually used the optimized entry. `a6cac30` gathers each input once for eligible direct calls, retains local argument copies and avoids clearing the argument registers first. `5566539` resolves forward jump chains while preserving loop entries and source events. In the fixed compiler image, 83,644 of 136,284 planned conditional steps could bypass a jump on the true path.
+
+`direct-pairs.json` and `jump-pairs.json` each use ten alternating pairs after warm-up as in `scale-paired.json`. The direct-call experiment changed only eligibility for the new entry. The branch experiment enabled both destination shortcuts together, with ordered direct calls enabled for both paths. Both branch paths used the same step layout. Temporary controls were removed before the production build. Alpha independently calculated the median of the within-pair wall time differences and counted pairs where the new path won. Positive differences mean time saved. Separate runs experienced different loads.
+
+| Input | Call savings, ms | Faster pairs | Branch savings, ms | Faster pairs |
+| --- | ---: | ---: | ---: | ---: |
+| Probe | 0.85 | 6/10 | 11.16 | 6/10 |
+| Hello | 2.97 | 6/10 | 58.47 | 6/10 |
+| Metadata | 4.35 | 5/10 | 46.45 | 8/10 |
+| 512 calls | 20.88 | 7/10 | 14.49 | 5/10 |
+| 2,048 calls | 16.18 | 7/10 | −18.98 | 5/10 |
+
+`direct-branches.json` uses seven rotating production rounds on CPU 9 as in `facts.json`, with the same portable compiler and all four output digests unchanged. The 2,048-call median was 1,148.0 ms for portable Ziran, 57.7 ms for native Ziran and 33.6 ms for FTLC. All three slowed down versus the preceding production run. The paired results above are more informative about the individual changes.

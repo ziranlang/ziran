@@ -102,6 +102,11 @@ import {
   performanceObservers,
   performanceProbes
 } from "./performance.ts";
+import { secureBrowser } from "./secure-browser.ts";
+import { indexedSchema } from "./indexed-schema.ts";
+import { indexedRecords } from "./indexed-records.ts";
+import { indexedTransactions } from "./indexed-transactions.ts";
+import { privateFiles } from "./private-files.ts";
 
 // These fixtures are TypeScript source. Each frontend runs its own compilation
 // and backend comparisons against the independently emitted reference.
@@ -221,4 +226,9 @@ export function registerLibrary(probes: Probes) {
   rtcTransports(browser);
   videoPresentation(browser);
   rtcEncodedFrames(browser);
+  const secure = secureBrowser(probes);
+  indexedSchema(secure);
+  indexedRecords(secure);
+  indexedTransactions(secure);
+  privateFiles(secure);
 }

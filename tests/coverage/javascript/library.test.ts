@@ -1928,3 +1928,31 @@ test("WebRTC stream identifiers correspond to negotiated encodings with sent fra
     /sendEncodings.*setRemoteDescription.*getParameters.*sender.getStats.*framesSent>0.*e.rid===sent.*close/s
   );
 });
+
+test("secure library cases use fresh browser origins and reference observations", () => {
+  const secure = libraryProbes(Infinity).programs.filter((p) => p.secureContext);
+  assert.ok(secure.length >= 159);
+  for (const p of secure) {
+    assert.equal(p.browser, true, p.id);
+    assert.equal(p.expected, undefined, p.id);
+  }
+});
+test("IndexedDB transactions verify persisted counts after rollback and commit", () => {
+  for (const key of ["abort", "commit"]) {
+    const [p] = checkBrowserSelection(["IDBTransaction." + key]);
+    assert.equal(p.secureContext, true);
+    assert.match(
+      p.source,
+      /createObjectStore.*readwrite.*await done,await count\(\).*finally.*deleteDatabase/s
+    );
+    assert.ok(p.source.includes(`tx.${key}()`));
+  }
+});
+test("origin private files use actual writable handles and cleanup", () => {
+  const [p] = checkBrowserSelection(["FileSystemWritableFileStream.seek"]);
+  assert.equal(p.secureContext, true);
+  assert.match(
+    p.source,
+    /getDirectory\(\).*getFileHandle.*createWritable.*seek\(.*close\(\).*text\(\).*finally.*removeEntry/s
+  );
+});

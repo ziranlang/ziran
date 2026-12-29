@@ -1,89 +1,249 @@
-/* Sanitize parsed nodes in a detached fragment. Input is never reparsed after
- * filtering, and no node is connected until the entire fragment is ready. */
-static ZxValue sanitizer_config(ZxRuntime *r, ZxValue config) {
-  if (config.type == ZX_VOID) {
-    return zx_object(r, NULL, NULL, 0);
+/* Normalize the configuration once. The public get() result is a deep copy,
+ * so later input mutations cannot change the filter or its list invariants. */
+static const char html_sanitizer_namespace[] = "http://www.w3.org/1999/xhtml";
+static const char *attribute_namespace(Node *, const char *, const char **);
+
+static size_t sanitizer_find(ZxRuntime *r, ZxValue list, ZxValue name, ZxValue ns) {
+  if (list.type == ZX_ARRAY) {
+    for (size_t i = 0; i < list.heap->length; i++) {
+      ZxValue entry = list.heap->items[i];
+      if (zx_same_value(field(r, entry, "name"), name) &&
+          zx_same_value(field(r, entry, "namespace"), ns)) {
+        return i;
+      }
+    }
   }
-  if (config.type != ZX_OBJECT) {
-    dom_exception(r, "TypeError", "invalid sanitizer configuration");
+  return SIZE_MAX;
+}
+
+static int sanitizer_contains(ZxRuntime *r, ZxValue list, ZxValue item) {
+  return sanitizer_find(r, list, field(r, item, "name"), field(r, item, "namespace")) !=
+         SIZE_MAX;
+}
+
+static void sanitizer_attributes(ZxRuntime *, ZxValue, ZxValue, int);
+
+static ZxValue sanitizer_name(ZxRuntime *r, ZxValue item, int element, int options) {
+  ZxValue name = item.type == ZX_STRING ? item : init_field(r, item, "name", zx_void());
+  if (name.type != ZX_STRING) {
+    dom_exception(r, "TypeError", "Expected a sanitizer name");
   }
-  ZxValue normalized = zx_object(r, NULL, NULL, 0);
-  const char *lists[] = {"elements", "removeElements", "attributes",
-                         "removeAttributes"};
-  for (size_t i = 0; i < 4; i++) {
-    ZxValue list = field(r, config, lists[i]);
-    if (list.type == ZX_VOID) {
+  ZxValue entry = zx_object(r, NULL, NULL, 0);
+  ZxRoots keep = {r->roots, &entry, 1};
+  r->roots = &keep;
+  put(r, entry, "name", name);
+  ZxValue ns = init_field(r, item, "namespace", zx_void());
+  if (ns.type == ZX_VOID) {
+    ns = element ? zx_utf8(r, html_sanitizer_namespace) : zx_null();
+  }
+  put(r, entry, "namespace", ns.type == ZX_NULL ? ns : zx_text(r, ns));
+  if (options) {
+    sanitizer_attributes(r, entry, item, 0);
+  }
+  r->roots = keep.parent;
+  return entry;
+}
+
+static ZxValue sanitizer_list(ZxRuntime *r, ZxValue input, int element, int options) {
+  if (input.type != ZX_VOID && input.type != ZX_ARRAY) {
+    dom_exception(r, "TypeError", "Expected a sanitizer list");
+  }
+  ZxValue result = zx_array(r, NULL, 0);
+  ZxRoots keep = {r->roots, &result, 1};
+  r->roots = &keep;
+  for (size_t i = 0; input.type == ZX_ARRAY && i < input.heap->length; i++) {
+    ZxValue item = sanitizer_name(r, input.heap->items[i], element, options);
+    if (sanitizer_contains(r, result, item)) {
+      dom_exception(r, "TypeError", "Duplicate sanitizer entry");
+    }
+    push(r, result, item);
+  }
+  r->roots = keep.parent;
+  return result;
+}
+
+static void sanitizer_attributes(ZxRuntime *r, ZxValue output, ZxValue input,
+                                 int global) {
+  ZxValue allow = init_field(r, input, "attributes", zx_void()),
+          remove = init_field(r, input, "removeAttributes", zx_void());
+  if (allow.type != ZX_VOID && remove.type != ZX_VOID) {
+    dom_exception(r, "TypeError", "Conflicting attribute lists");
+  }
+  if (allow.type != ZX_VOID) {
+    put(r, output, "attributes", sanitizer_list(r, allow, 0, 0));
+  }
+  if (global) {
+    put(r, output, "comments", init_field(r, input, "comments", zx_boolean(1)));
+    ZxValue data = init_field(r, input, "dataAttributes", zx_void());
+    if (data.type != ZX_VOID || allow.type != ZX_VOID) {
+      put(r, output, "dataAttributes",
+          zx_boolean(data.type == ZX_VOID || zx_truth(data)));
+    }
+  }
+  if (allow.type == ZX_VOID) {
+    put(r, output, "removeAttributes", sanitizer_list(r, remove, 0, 0));
+  }
+}
+
+static ZxValue sanitizer_config(ZxRuntime *r, ZxValue input) {
+  if (input.type != ZX_OBJECT && input.type != ZX_VOID && input.type != ZX_NULL) {
+    dom_exception(r, "TypeError", "Invalid sanitizer configuration");
+  }
+  ZxValue config = zx_object(r, NULL, NULL, 0);
+  ZxRoots keep = {r->roots, &config, 1};
+  r->roots = &keep;
+  sanitizer_attributes(r, config, input, 1);
+  ZxValue allow = init_field(r, input, "elements", zx_void()),
+          remove = init_field(r, input, "removeElements", zx_void());
+  if (allow.type != ZX_VOID && remove.type != ZX_VOID) {
+    dom_exception(r, "TypeError", "Conflicting element lists");
+  }
+  int include = allow.type != ZX_VOID;
+  ZxValue items = sanitizer_list(r, include ? allow : remove, 1, include);
+  put(r, config, include ? "elements" : "removeElements", items);
+  put(r, config, "removeProcessingInstructions", zx_array(r, NULL, 0));
+  ZxValue unwrap = init_field(r, input, "replaceWithChildrenElements", zx_void());
+  if (unwrap.type != ZX_VOID) {
+    ZxValue list = sanitizer_list(r, unwrap, 1, 0);
+    put(r, config, "replaceWithChildrenElements", list);
+    for (size_t i = 0; i < list.heap->length; i++) {
+      if (sanitizer_contains(r, items, list.heap->items[i])) {
+        dom_exception(r, "TypeError", "Conflicting element replacement");
+      }
+    }
+  }
+  r->roots = keep.parent;
+  return config;
+}
+
+/* An entry belongs to at most one of the allow, remove and unwrap lists.
+ * With a negative list, allowing a name simply removes its exclusion. */
+static int sanitizer_change(ZxRuntime *r, ZxValue config, ZxValue value, int element,
+                            int action) {
+  const char *names[] = {element ? "elements" : "attributes",
+                         element ? "removeElements" : "removeAttributes",
+                         "replaceWithChildrenElements"};
+  ZxValue item = sanitizer_name(r, value, element, element && action == 0);
+  ZxRoots keep = {r->roots, &item, 1};
+  r->roots = &keep;
+  int changed = 0;
+  for (int i = 0; i < (element ? 3 : 2); i++) {
+    ZxValue list = field(r, config, names[i]);
+    if (i == 2 && action == 2 && list.type == ZX_VOID) {
+      list = zx_array(r, NULL, 0);
+      put(r, config, names[i], list);
+    }
+    if (list.type != ZX_ARRAY) {
       continue;
     }
-    if (list.type != ZX_ARRAY ||
-        (i % 2 && field(r, config, lists[i - 1]).type != ZX_VOID)) {
-      dom_exception(r, "TypeError", "conflicting or invalid sanitizer lists");
+    size_t at =
+        sanitizer_find(r, list, field(r, item, "name"), field(r, item, "namespace"));
+    if (i == action && at == SIZE_MAX) {
+      push(r, list, item);
+      changed = 1;
+    } else if (i != action && at != SIZE_MAX) {
+      remove_index(list, at);
+      changed = 1;
     }
-    ZxValue result = zx_array(r, NULL, 0);
-    for (size_t j = 0; j < list.heap->length; j++) {
-      ZxValue item = list.heap->items[j];
-      ZxValue name =
-          item.type == ZX_STRING ? item : init_field(r, item, "name", zx_void());
-      if (name.type != ZX_STRING) {
-        dom_exception(r, "TypeError", "expected sanitizer name");
-      }
-      ZxValue entry = zx_object(r, NULL, NULL, 0);
-      put(r, entry, "name", name);
-      put(r, entry, "namespace",
-          init_field(r, item, "namespace",
-                     i < 2 ? zx_utf8(r, "http://www.w3.org/1999/xhtml") : zx_null()));
-      push(r, result, entry);
-    }
-    put(r, normalized, lists[i], result);
   }
-  put(r, normalized, "comments", init_field(r, config, "comments", zx_boolean(0)));
-  return normalized;
+  r->roots = keep.parent;
+  return changed;
 }
 
-static ZxValue get_sanitizer_config(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                    size_t count) {
-  (void)args;
+static void sanitizer_remove_unsafe(ZxRuntime *r, ZxValue config) {
+  const char *elements[] = {"script", "iframe", "object", "embed", "frame", "frameset"};
+  for (size_t i = 0; i < sizeof elements / sizeof *elements; i++) {
+    sanitizer_change(r, config, zx_utf8(r, elements[i]), 1, 1);
+  }
+}
+
+static ZxValue sanitizer_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                size_t count) {
+  (void)fn;
   (void)count;
-  return clone_value(r, fn.heap->items[0]);
+  ZxValue *a = args[1].heap->items;
+  ZxValue *s = webidl_state(r, a[0], HOST_SANITIZER_KEY).heap->items;
+  char method[64];
+  member_name(args[0], method);
+  if (!strcmp(method, "get")) {
+    /* Return a fresh Web IDL dictionary in member order after mutations. */
+    const char *names[] = {"attributes",
+                           "comments",
+                           "dataAttributes",
+                           "elements",
+                           "removeAttributes",
+                           "removeElements",
+                           "removeProcessingInstructions",
+                           "replaceWithChildrenElements"};
+    ZxValue result = zx_object(r, NULL, NULL, 0);
+    ZxRoots keep = {r->roots, &result, 1};
+    r->roots = &keep;
+    for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+      ZxValue value = field(r, s[0], names[i]);
+      if (value.type != ZX_VOID) {
+        put(r, result, names[i], clone_value(r, value));
+      }
+    }
+    r->roots = keep.parent;
+    return result;
+  }
+  if (!strcmp(method, "removeUnsafe")) {
+    sanitizer_remove_unsafe(r, s[0]);
+    s[1] = zx_boolean(1);
+    return zx_void();
+  }
+  if (args[1].heap->length < 2) {
+    dom_exception(r, "TypeError", "Missing sanitizer argument");
+  }
+  if (!strncmp(method, "set", 3)) {
+    put(r, s[0], !strcmp(method, "setComments") ? "comments" : "dataAttributes",
+        zx_boolean(zx_truth(a[1])));
+    return zx_void();
+  }
+  int element = strstr(method, "Element") != NULL;
+  int action = !strncmp(method, "allow", 5) ? 0 : !strncmp(method, "remove", 6) ? 1 : 2;
+  return zx_boolean(sanitizer_change(r, s[0], a[1], element, action));
 }
 
-static const ZxClass sanitizer_class = {"Sanitizer", NULL, NULL};
+static int sanitizer_default(ZxRuntime *r, ZxValue value) {
+  return value.type == ZX_VOID || zx_same_value(value, zx_utf8(r, "default"));
+}
 
 static ZxValue sanitizer(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
-  (void)fn;
-  ZxValue config = sanitizer_config(r, count ? args[0] : zx_void());
-  ZxValue methods = zx_object(r, NULL, NULL, 0);
-  put(r, methods, "get", zx_native_closure(r, get_sanitizer_config, &config, 1));
-  return zx_userdata(r, &sanitizer_class, NULL, methods);
+  ZxValue input = count ? args[0] : zx_void();
+  int preset = sanitizer_default(r, input);
+  ZxValue config = sanitizer_config(r, preset ? zx_void() : input);
+  ZxRoots keep = {r->roots, &config, 1};
+  r->roots = &keep;
+  if (preset) {
+    put(r, config, "comments", zx_boolean(0));
+    put(r, config, "dataAttributes", zx_boolean(0));
+    sanitizer_remove_unsafe(r, config);
+  }
+  ZxValue data[] = {config, zx_boolean(preset)};
+  ZxValue result = webidl_instance(r, HOST_SANITIZER_KEY, "Sanitizer",
+                                   zx_array(r, data, 2), field(r, fn, "prototype"));
+  r->roots = keep.parent;
+  return result;
 }
 
-static int sanitizer_listed(ZxRuntime *r, ZxValue list, const char *name, int element) {
-  if (list.type != ZX_ARRAY) {
-    return 0;
+static void sanitizer_globals(ZxRuntime *r, ZxValue fields) {
+  ZxValue ctor = zx_native_closure(r, sanitizer, NULL, 0);
+  put(r, fields, "Sanitizer", ctor);
+  give_prototype(r, ctor, zx_utf8(r, "Sanitizer"));
+  ZxValue proto = field(r, ctor, "prototype");
+  const char *methods[] = {"get",
+                           "removeUnsafe",
+                           "allowElement",
+                           "removeElement",
+                           "allowAttribute",
+                           "removeAttribute",
+                           "replaceElementWithChildren",
+                           "setComments",
+                           "setDataAttributes"};
+  for (size_t i = 0; i < sizeof methods / sizeof *methods; i++) {
+    om_method(r, proto, methods[i], sanitizer_member, zx_utf8(r, methods[i]), i >= 2);
   }
-  ZxValue key = zx_utf8(r, name), html = zx_utf8(r, "http://www.w3.org/1999/xhtml");
-  for (size_t i = 0; i < list.heap->length; i++) {
-    ZxValue item = list.heap->items[i];
-    ZxValue ns = field(r, item, "namespace");
-    if (element ? !zx_same_value(ns, html) : ns.type != ZX_NULL) {
-      continue;
-    }
-    if (zx_same_value(field(r, item, "name"), key)) {
-      return 1;
-    }
-  }
-  return 0;
-}
-
-static int sanitizer_allowed(ZxRuntime *r, ZxValue config, const char *name,
-                             int element) {
-  ZxValue keep = field(r, config, element ? "elements" : "attributes");
-  if (keep.type == ZX_ARRAY) {
-    return sanitizer_listed(r, keep, name, element);
-  }
-  return !sanitizer_listed(
-      r, field(r, config, element ? "removeElements" : "removeAttributes"), name,
-      element);
 }
 
 static int script_url(const char *value) {
@@ -102,34 +262,77 @@ static int script_url(const char *value) {
   return 1;
 }
 
-static void sanitize_children(ZxRuntime *r, Node *fragment, ZxValue config) {
+static int sanitizer_attribute_allowed(ZxRuntime *r, ZxValue config, ZxValue local,
+                                       Node *node, const char *key) {
+  const char *name;
+  const char *uri = attribute_namespace(node, key, &name);
+  ZxValue ns = uri ? zx_utf8(r, uri) : zx_null(), attr = zx_utf8(r, name);
+  ZxValue allow = field(r, config, "attributes"),
+          data = field(r, config, "dataAttributes");
+  int custom = !uri && !strncmp(key, "data-", 5);
+  if (sanitizer_find(r, field(r, config, "removeAttributes"), attr, ns) != SIZE_MAX) {
+    return 0;
+  }
+  int allowed =
+      sanitizer_find(r, allow, attr, ns) != SIZE_MAX || (custom && zx_truth(data));
+  if (local.type == ZX_OBJECT) {
+    if (sanitizer_find(r, field(r, local, "removeAttributes"), attr, ns) != SIZE_MAX) {
+      return 0;
+    }
+    ZxValue own = field(r, local, "attributes");
+    if (own.type == ZX_ARRAY) {
+      return allowed || sanitizer_find(r, own, attr, ns) != SIZE_MAX;
+    }
+  }
+  return allowed || (allow.type != ZX_ARRAY &&
+                     !(custom && data.type != ZX_VOID && !zx_truth(data)));
+}
+
+/* Work in a detached tree. In safe mode a custom configuration can narrow
+ * the filter, but cannot re-enable active content. */
+static void sanitize_children(ZxRuntime *r, Node *fragment, ZxValue config, int safe) {
+  ZxValue allow = field(r, config, "elements"),
+          remove = field(r, config, "removeElements"),
+          replacements = field(r, config, "replaceWithChildrenElements");
   for (Node *node = first(fragment), *after; node; node = after) {
     after = next(node);
-    if (node->html.type == HTML_TEXT) {
+    if (node->html.type == HTML_TEXT ||
+        (node->html.type == HTML_COMMENT && zx_truth(field(r, config, "comments")))) {
       continue;
     }
-    if (node->html.type == HTML_COMMENT && zx_truth(field(r, config, "comments"))) {
-      continue;
-    }
-    if (node->html.type != HTML_ELEMENT || node->html.ns != HTML_NS_HTML ||
-        element_in(node, "script iframe frame frameset object embed base link meta "
-                         "style noscript noembed noframes xmp plaintext") ||
-        !sanitizer_allowed(r, config, node->html.name, 1)) {
+    if (node->html.type != HTML_ELEMENT ||
+        (safe &&
+         (node->html.ns != HTML_NS_HTML ||
+          element_in(node, "script iframe frame frameset object embed base link meta "
+                           "style noscript noembed noframes xmp plaintext")))) {
       detach(r, node);
       continue;
     }
-    /* Iterate the immutable parser list while removals update the live copy. */
+    ZxValue name = zx_utf8(r, node->html.name), ns = zx_utf8(r, dom_namespace(node));
+    size_t index = sanitizer_find(r, allow, name, ns);
+    Node *children = node->html.template_content ? unwrap(node->content) : node;
+    if (sanitizer_find(r, replacements, name, ns) != SIZE_MAX) {
+      sanitize_children(r, children, config, safe);
+      insert_fragment(r, fragment, node, children);
+      detach(r, node);
+      continue;
+    }
+    if ((allow.type == ZX_ARRAY && index == SIZE_MAX) ||
+        sanitizer_find(r, remove, name, ns) != SIZE_MAX) {
+      detach(r, node);
+      continue;
+    }
+    ZxValue local = index == SIZE_MAX ? zx_void() : allow.heap->items[index];
     for (const HtmlAttribute *a = node->html.attributes; a; a = a->next) {
       const char *key = a->name;
-      if (!strncasecmp(key, "on", 2) || token_in("srcdoc style is", key) ||
-          !sanitizer_allowed(r, config, key, 0) ||
-          (token_in("href src action formaction xlink:href", key) &&
-           script_url(a->value))) {
+      if ((safe && (!strncasecmp(key, "on", 2) || token_in("srcdoc style is", key) ||
+                    (token_in("href src action formaction xlink:href", key) &&
+                     script_url(a->value)))) ||
+          !sanitizer_attribute_allowed(r, config, local, node, key)) {
         write_attribute(r, node, key, zx_void(), 1);
       }
     }
-    sanitize_children(r, node->html.template_content ? unwrap(node->content) : node,
-                      config);
+    sanitize_children(r, children, config, safe);
   }
 }
 
@@ -138,25 +341,41 @@ static void set_html(ZxRuntime *r, Node *node, const ZxValue *args, size_t count
   if (!count) {
     dom_exception(r, "TypeError", "markup required");
   }
-  ZxValue option = count > 1 && args[1].type == ZX_OBJECT
-                       ? field(r, args[1], "sanitizer")
-                       : zx_void();
+  ZxValue option =
+      count > 1 ? init_field(r, args[1], "sanitizer", zx_void()) : zx_void();
   if (!safe && option.type == ZX_VOID) {
     replace_content(r, node, args[0], 1);
     return;
   }
-  ZxValue config =
-      option.type == ZX_USERDATA && option.heap->userdata_class == &sanitizer_class
-          ? zx_call(r, field(r, option, "get"), NULL, 0)
-          : sanitizer_config(r, option);
+  ZxValue config;
+  if (sanitizer_default(r, option)) {
+    config = sanitizer_config(r, zx_void());
+    put(r, config, "comments", zx_boolean(0));
+    put(r, config, "dataAttributes", zx_boolean(0));
+    safe = 1;
+  } else {
+    ZxValue keys[] = {option, host_state(r).heap->items[HOST_SANITIZER_KEY]};
+    ZxValue state = zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), keys, 2);
+    if (state.type == ZX_ARRAY) {
+      config = state.heap->items[0];
+      safe |= zx_truth(state.heap->items[1]);
+    } else {
+      config = sanitizer_config(r, option);
+    }
+  }
+  ZxRoots keep = {r->roots, &config, 1};
+  r->roots = &keep;
+  Node *context =
+      node->shadow_host.type == ZX_USERDATA ? unwrap(node->shadow_host) : node;
   size_t length;
   char *bytes = zx_to_utf8_bytes(r, args[0], &length);
-  HtmlDocument *parsed = html_fragment_parse(&node->html, bytes, length);
+  HtmlDocument *parsed = html_fragment_parse(&context->html, bytes, length);
   free(bytes);
-  Node *fragment = import_tree(r, parsed);
-  sanitize_children(r, fragment, config);
+  Node *fragment = idle_scripts(import_tree(r, parsed));
+  sanitize_children(r, fragment, config, safe);
   if (node->html.template_content) {
     node = unwrap(node->content);
   }
   replace_children(r, node, fragment);
+  r->roots = keep.parent;
 }

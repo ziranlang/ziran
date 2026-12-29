@@ -938,6 +938,10 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     return !node->shadow_closed && node->shadow.type == ZX_USERDATA ? node->shadow
                                                                     : zx_null();
   }
+  if (node->shadow_host.type == ZX_USERDATA &&
+      token_in("setHTML setHTMLUnsafe", name)) {
+    return method(r, node, key);
+  }
   if (node->shadow_host.type == ZX_USERDATA && !strcmp(name, "host")) {
     return node->shadow_host;
   }
@@ -1810,6 +1814,7 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_TRANSITION_TYPES_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_FONT_FACE_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_FONT_SET_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_SANITIZER_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_TYPED_STYLE_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_SVG_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_QUERY_KEY] = zx_object(r, NULL, NULL, 0),

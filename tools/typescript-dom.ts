@@ -94,6 +94,9 @@ for (const map of [
   "ScriptProcessorNodeEventMap",
   "TextTrackCueEventMap",
   "TextTrackEventMap",
+  "TextTrackListEventMap",
+  "RemotePlaybackEventMap",
+  "MediaDevicesEventMap",
   "FileReaderEventMap",
   "FontFaceSetEventMap",
   "XMLHttpRequestEventTargetEventMap",
@@ -208,6 +211,7 @@ for (const name of [
   );
 }
 for (const name of [
+  "TimeRanges",
   "ViewTransition",
   "FontFace",
   "URL",
@@ -221,10 +225,34 @@ for (const name of [
     interfaces.get(name)!.members.map((member) => member.getText())
   );
 }
+// lib.dom reopens both lists for their iterators. Retain the original
+// indexed members alongside the iterator declared in the second interface.
+function trackListMembers(name: string) {
+  return statements
+    .filter(
+      (node): node is ts.InterfaceDeclaration =>
+        ts.isInterfaceDeclaration(node) && node.name.text === name
+    )
+    .flatMap((node) => [...node.members]);
+}
+
+// The compiler library stores well-known symbols as canonical property keys.
+function mediaMember(member: ts.TypeElement) {
+  return member.name && ts.isComputedPropertyName(member.name)
+    ? member
+        .getText()
+        .replace(member.name.getText(), JSON.stringify(member.name.getText()))
+    : member.getText();
+}
+
+record("TextTrackCueList", trackListMembers("TextTrackCueList").map(mediaMember));
 // Canvas tracks inherit the ordinary track members. Preserve the inherited
 // properties and narrow the listener callback to each interface's event map.
 for (const name of [
   "NavigationHistoryEntry",
+  "TextTrack",
+  "TextTrackList",
+  "TextTrackCue",
   "MediaStream",
   "MediaStreamTrack",
   "CanvasCaptureMediaStreamTrack",
@@ -232,10 +260,12 @@ for (const name of [
 ]) {
   const base = name === "CanvasCaptureMediaStreamTrack" ? "MediaStreamTrack" : name;
   const members = [...new Set([base, name])].flatMap((owner) =>
-    interfaces
-      .get(owner)!
-      .members.filter((m) => !m.name?.getText().endsWith("EventListener"))
-      .map((m) => m.getText())
+    (owner === "TextTrackList"
+      ? trackListMembers(owner)
+      : interfaces.get(owner)!.members
+    )
+      .filter((m) => !m.name?.getText().endsWith("EventListener"))
+      .map(mediaMember)
   );
   const eventTypes = [
     ...new Set(

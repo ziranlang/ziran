@@ -29,7 +29,9 @@ uv run --offline --no-project --with iced-x86==1.21.0 --with pyelftools==0.32 py
 
 The 64-bit check compares emitted bytes with the iced encoder for all four
 rounding modes on 188 forms and suppression of exceptions alone on 100 forms.
-Both syntaxes must pass all 1,704 comparisons. Four conversions from 32-bit
+Each instruction uses low registers and a second set of high registers, with
+mask register `k7` and zeroing where allowed. The two syntaxes must match on
+all 3,408 comparisons. Four conversions from 32-bit
 integers to double precision are exact. The encoder metadata lists rounding
 for them, but the formatter omits it. The check requires the assembler to reject
 the 32 explicit rounding requests for these conversions. This test leaves the

@@ -265,14 +265,6 @@ def check_decorators():
                         raise ValueError(f'Unexpected rounding on exact conversion: {line}')
                     rejected += 1
             continue
-        ins = x86.Instruction()
-        ins.code = code
-        for i, kind in enumerate(op.op_kinds()):
-            if kind == x86.OpCodeOperandKind.IMM8:
-                ins.set_op_kind(i, x86.OpKind.IMMEDIATE8)
-                ins.immediate8 = 0x93  # Keep explicit predicates instead of comparison aliases.
-            else:
-                ins.set_op_register(i, registers[kinds[kind].split('_')[0]] + i)
         counts[0] += int(op.can_use_rounding_control)
         counts[1] += int(op.can_suppress_all_exceptions)
         controls = [x86.RoundingControl.ROUND_TO_NEAREST, x86.RoundingControl.ROUND_DOWN,
@@ -281,24 +273,39 @@ def check_decorators():
             controls = []
         if op.can_suppress_all_exceptions:
             controls.append(x86.RoundingControl.NONE)
-        for control in controls:
-            ins.rounding_control = control
-            ins.suppress_all_exceptions = control == x86.RoundingControl.NONE
-            encoder = x86.Encoder(64)
-            encoder.encode(ins, 0)
-            data = encoder.take_buffer()
-            decoded = x86.Decoder(64, data).decode()
-            if decoded != ins or decoded.len != len(data):
-                raise ValueError(f'Invalid EVEX reference for {name}: {data.hex()}')
-            for syntax in ('AT&T', 'Intel'):
-                result = probe(64, name, (decoded, data, None), syntax)
-                total += 1
-                if result['status'] != 'pass':
-                    print(result['id'], result['detail'])
-                    failures += 1
+        for high in (False, True):
+            ins = x86.Instruction()
+            ins.code = code
+            for i, kind in enumerate(op.op_kinds()):
+                if kind == x86.OpCodeOperandKind.IMM8:
+                    ins.set_op_kind(i, x86.OpKind.IMMEDIATE8)
+                    ins.immediate8 = 0x93  # Avoid comparison aliases.
+                else:
+                    family = kinds[kind].split('_')[0]
+                    # Exercise R, R', X, B and V' across the register files.
+                    offset = 0 if not high else 5 if family == 'K' else 12 if family.startswith('R') else 27
+                    ins.set_op_register(i, registers[family] + i + offset)
+            if high and op.can_use_op_mask_register:
+                ins.op_mask = x86.Register.K7
+                ins.zeroing_masking = op.can_use_zeroing_masking
+            for control in controls:
+                ins.rounding_control = control
+                ins.suppress_all_exceptions = control == x86.RoundingControl.NONE
+                encoder = x86.Encoder(64)
+                encoder.encode(ins, 0)
+                data = encoder.take_buffer()
+                decoded = x86.Decoder(64, data).decode()
+                if decoded != ins or decoded.len != len(data):
+                    raise ValueError(f'Invalid EVEX reference for {name}: {data.hex()}')
+                for syntax in ('AT&T', 'Intel'):
+                    result = probe(64, name, (decoded, data, None), syntax)
+                    total += 1
+                    if result['status'] != 'pass':
+                        print(result['id'], result['detail'])
+                        failures += 1
     print(f'EVEX 64-bit: {counts[0]} rounding forms, {counts[1]} SAE forms, '
           f'{total - failures}/{total} exact encodings passed, {rejected} invalid controls rejected')
-    if counts != [188, 100] or rejected != 32 or failures:
+    if counts != [188, 100] or total != 3408 or rejected != 32 or failures:
         raise SystemExit('Incomplete EVEX decorator coverage')
 
 

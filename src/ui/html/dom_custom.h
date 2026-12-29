@@ -673,7 +673,9 @@ static ZxValue custom_method(ZxRuntime *r, Node *node, const char *method,
     if (!count) {
       dom_exception(r, "TypeError", "missing local name");
     }
-    Node *child = create_element(r, args[0]);
+    Node *child = element_named(r, args[0], !node->xml);
+    child->xml = node->xml;
+    child->detached_document = node->self;
     canvas_origin(child, node);
     child->registry = node->registry;
     if (count > 1 && args[1].type == ZX_OBJECT) {

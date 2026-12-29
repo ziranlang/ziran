@@ -187,6 +187,8 @@ static const struct {
      "after appendData before deleteData insertData remove replaceData replaceWith "
      "substringData"},
     {"Text", "CharacterData", "", "splitText"},
+    {"CDATASection", "Text", "", ""},
+    {"DOMImplementation", "", "", ""},
     {"Comment", "CharacterData", "", ""},
     {"ProcessingInstruction", "CharacterData", "", ""},
     {"DocumentType", "Node", "", "after before remove replaceWith"},
@@ -323,7 +325,7 @@ static int node_class_of(Node *node) {
     case HTML_ELEMENT:
       return (node->class_number = element_class(node) + 1) - 1;
     case HTML_TEXT:
-      name = "Text";
+      name = node->cdata ? "CDATASection" : "Text";
       break;
     case HTML_COMMENT:
       name = "Comment";
@@ -359,6 +361,7 @@ static ZxValue new_node(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t co
   if (!strcmp(name, "Document")) {
     Node *document = allocate_node(r, HTML_DOCUMENT);
     document->xml = 1;
+    document->class_number = node_class_named("Document") + 1;
     return document->self;
   }
   ZxValue data =
@@ -431,10 +434,10 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
   }
   share_methods(r, proto, node_classes[number].methods);
   if ((!*parent || !strcmp(name, "CSSKeyframesRule")) &&
-      !token_in(
-          "DOMRectReadOnly AbstractRange Selection CaretPosition CSSRule DOMStringMap "
-          "NodeIterator StyleSheet TreeWalker",
-          name)) {
+      !token_in("DOMImplementation DOMRectReadOnly AbstractRange Selection "
+                "CaretPosition CSSRule DOMStringMap "
+                "NodeIterator StyleSheet TreeWalker",
+                name)) {
     /* All lists can be walked, those without a method `values` as well. */
     ZxValue values = own_function(r, proto, zx_utf8(r, "values"));
     ZxValue walk[] = {

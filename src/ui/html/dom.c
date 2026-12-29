@@ -68,7 +68,8 @@ struct Node {
   char *name, *data;
   char *uri, *prefix, *mime;
   char *is; /* The name of a customized element that has no such attribute. */
-  int xml, class_number;
+  int xml, cdata, class_number;
+  ZxValue detached_document;
 };
 
 static Node *first(Node *node) {
@@ -142,6 +143,7 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->focus);
   mark(node->stream);
   mark(node->implementation);
+  mark(node->detached_document);
   mark(handle(parent(node)));
   mark(handle(first(node)));
   mark(handle(next(node)));
@@ -205,6 +207,14 @@ static void changes_end(ZxRuntime *);
 /* Counts the changes of all trees, so that a list knows when to read its own again. */
 static _Thread_local double tree_version;
 
+/* Only detached roots need to remember their document. */
+static ZxValue tree_document(Node *node) {
+  while (parent(node) || node->shadow_host.type == ZX_USERDATA) {
+    node = parent(node) ? parent(node) : unwrap(node->shadow_host);
+  }
+  return node->html.type == HTML_DOCUMENT ? node->self : node->detached_document;
+}
+
 static void detach(ZxRuntime *r, Node *node) {
   Node *owner = parent(node), *after = next(node), *before = node->previous;
   if (!owner) {
@@ -214,6 +224,7 @@ static void detach(ZxRuntime *r, Node *node) {
   while (parent(root)) {
     root = parent(root);
   }
+  node->detached_document = tree_document(root);
   ranges_child(r, node, -1);
   iterators_leave(node);
   options_changed(owner, node);
@@ -269,6 +280,7 @@ static void append(ZxRuntime *r, Node *owner, Node *node) {
     return;
   }
   detach(r, node);
+  node->detached_document = zx_void();
   node->previous = owner->last;
   node->html.parent = &owner->html;
   if (owner->last) {
@@ -729,6 +741,8 @@ static Node *clone_tree(ZxRuntime *r, Node *source, int deep) {
   Node *copy = allocate_node(r, source->html.type);
   copy->storage = source->storage;
   copy->xml = source->xml;
+  copy->cdata = source->cdata;
+  copy->detached_document = tree_document(source);
   copy->uri = source->uri ? strdup(source->uri) : NULL;
   copy->prefix = source->prefix ? strdup(source->prefix) : NULL;
   if ((source->prefix && !copy->prefix) || (source->uri && !copy->uri)) {
@@ -804,6 +818,7 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       dom_exception(r, "TypeError", "createElementNS needs a namespace and name");
     }
     Node *child = element_in_space(r, args[0], args[1]);
+    child->detached_document = node->self;
     canvas_origin(child, node);
     return child->self;
   }
@@ -819,7 +834,9 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return zx_void();
   }
   if (!strcmp(method, "createDocumentFragment")) {
-    return allocate_node(r, HTML_DOCUMENT_FRAGMENT)->self;
+    Node *fragment = allocate_node(r, HTML_DOCUMENT_FRAGMENT);
+    fragment->detached_document = node->self;
+    return fragment->self;
   }
   if (!strcmp(method, "getSelection")) {
     return document_selection(r, node);
@@ -854,8 +871,10 @@ static ZxValue node_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return create_event(r, args[0]);
   } else if (!strcmp(method, "createTextNode")) {
     result = text_node(r, args[0])->self;
+    unwrap(result)->detached_document = node->self;
   } else if (!strcmp(method, "createComment")) {
     result = data_node(r, HTML_COMMENT, zx_text(r, args[0]))->self;
+    unwrap(result)->detached_document = node->self;
   } else {
     char *text = zx_to_utf8(r, args[0]);
     if (!strcmp(method, "matches")) {
@@ -897,11 +916,8 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     if (node->html.type == HTML_DOCUMENT) {
       return zx_null();
     }
-    Node *root = node;
-    while (parent_or_host(root)) {
-      root = parent_or_host(root);
-    }
-    return root->html.type == HTML_DOCUMENT ? root->self : host_state(r).heap->items[0];
+    ZxValue doc = tree_document(node);
+    return doc.type == ZX_USERDATA ? doc : host_state(r).heap->items[0];
   }
   if (!strcmp(name, "shadowRoot")) {
     return !node->shadow_closed && node->shadow.type == ZX_USERDATA ? node->shadow
@@ -1086,8 +1102,7 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
                       !strcmp(name, "children") ? CHILD_ELEMENTS : CHILD_NODES);
   }
   if (!strcmp(name, "nodeType")) {
-    static const int types[] = {9, 10, 1, 3, 8, 7, 11};
-    return zx_number(types[html->type]);
+    return zx_number(node_number(node));
   }
   int text = has_data(node);
   if (!strcmp(name, "nodeValue") || (text && !strcmp(name, "data"))) {
@@ -1103,7 +1118,8 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     return zx_number((double)text_content(r, node).heap->length);
   }
   if (!strcmp(name, "nodeName") && html->type != HTML_ELEMENT) {
-    return zx_utf8(r, html->type == HTML_TEXT                ? "#text"
+    return zx_utf8(r, node->cdata                            ? "#cdata-section"
+                      : html->type == HTML_TEXT              ? "#text"
                       : html->type == HTML_COMMENT           ? "#comment"
                       : html->type == HTML_DOCUMENT          ? "#document"
                       : html->type == HTML_DOCUMENT_FRAGMENT ? "#document-fragment"
@@ -1442,6 +1458,8 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return zx_void();
   } else if (!strcmp(name, "cookie") && node->html.type == HTML_DOCUMENT) {
     document_cookies(r, node, &args[2]);
+  } else if (!strcmp(name, "body") && node->html.type == HTML_DOCUMENT) {
+    set_document_body(r, node, args[2]);
   } else if (!strcmp(name, "title") && node->html.type == HTML_DOCUMENT) {
     set_title(r, node, args[2]);
   } else if (!strcmp(name, "designMode") && node->html.type == HTML_DOCUMENT) {

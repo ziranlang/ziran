@@ -56,6 +56,9 @@ static ZxValue has_feature(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 static ZxValue document_implementation(ZxRuntime *r, Node *document) {
   if (document->implementation.type == ZX_VOID) {
     ZxValue made = zx_object(r, NULL, NULL, 0);
+    link_parent(
+        r, made,
+        node_prototype(r, active_document(r), node_class_named("DOMImplementation")));
     put(r, made, "createHTMLDocument",
         zx_native_closure(r, create_html_document, NULL, 0));
     put(r, made, "createDocument", zx_native_closure(r, create_document, NULL, 0));
@@ -88,9 +91,24 @@ static ZxValue create_instruction(ZxRuntime *r, const ZxValue *args, size_t coun
   return node->self;
 }
 
-/* importNode and adoptNode. A node learns its document from the tree it is in. */
-static ZxValue take_node(ZxRuntime *r, const char *method, const ZxValue *args,
-                         size_t count) {
+static void set_document_body(ZxRuntime *r, Node *doc, ZxValue value) {
+  Node *body = zx_userdata_data(value, &node_class);
+  Node *html = zx_userdata_data(find_element(doc, "html", 0), &node_class);
+  if (!body || !element_in(body, "body frameset") || !html || parent(html) != doc) {
+    dom_exception(r, "HierarchyRequestError", "Invalid document body");
+  }
+  Node *old = first(html);
+  while (old && !element_in(old, "body frameset")) {
+    old = next(old);
+  }
+  if (old != body) {
+    insert_node(r, html, body, old ? next(old) : NULL, old);
+  }
+}
+
+/* importNode and adoptNode */
+static ZxValue take_node(ZxRuntime *r, Node *doc, const char *method,
+                         const ZxValue *args, size_t count) {
   static const char *const type = "Document";
   int adopts = !strcmp(method, "adoptNode");
   need_arguments(r, type, method, count, 1);
@@ -111,9 +129,11 @@ static ZxValue take_node(ZxRuntime *r, const char *method, const ZxValue *args,
   }
   if (adopts) {
     remove_node(r, node);
+    node->detached_document = doc->self;
     return node->self;
   }
   Node *copy = clone_tree(r, node, count > 1 && zx_truth(args[1]));
+  copy->detached_document = doc->self;
   custom_tree(r, copy, 0);
   return copy->self;
 }
@@ -216,9 +236,12 @@ static int call_document(ZxRuntime *r, Node *node, const char *name,
       failed(r, "NotSupportedError", "Document", name,
              "This operation is not supported for HTML documents.");
     }
-    *result = text_node(r, zx_text(r, args[0]))->self;
+    Node *section = text_node(r, zx_text(r, args[0]));
+    section->cdata = 1;
+    section->detached_document = node->self;
+    *result = section->self;
   } else if (token_in("importNode adoptNode", name)) {
-    *result = take_node(r, name, args, count);
+    *result = take_node(r, node, name, args, count);
   } else if (!strcmp(name, "hasFocus")) {
     *result = zx_boolean(node->self.heap == host_state(r).heap->items[0].heap);
   } else if (token_in("queryCommandSupported queryCommandEnabled queryCommandState "

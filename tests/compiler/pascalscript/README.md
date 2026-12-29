@@ -8,6 +8,15 @@ source location with the expected diagnostic and leave no image. These
 fixtures also check a mixed-case `.Script` event-only build and the same host call with and without
 a synthetic provider. They clear `ZIRAN_PS_BINDINGS` for reproducible unbound compilation.
 
+## Independent compiler checks
+
+Run `tests/compiler/pascalscript/check-units.sh` to compile the parser and
+run the lexer, include, event registration and host binding tests. To offload
+these checks, append a runner command that preserves stdin and exit status.
+The script preprocesses the current C sources locally. The runner needs a
+compatible system ABI, `cc` and a POSIX shell. It uses a temporary directory
+for each test. Keep the full CLI audit on the machine with the current SDK.
+
 ## External corpus
 
 ```sh

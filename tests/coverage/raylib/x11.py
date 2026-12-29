@@ -1,6 +1,7 @@
 """Compare Linux-only behavior separately from cross-platform coverage."""
 import contextlib
 import os
+import re
 from pathlib import Path
 import struct
 import subprocess
@@ -49,9 +50,26 @@ def drive(command):
     def xdo(*args):
         return subprocess.check_output(['xdotool', *args], text=True, timeout=12).strip()
 
+    # Read the active output, not the nominal DPI of Xvfb's logical screen.
+    info = subprocess.check_output(['xrandr', '--current'], text=True, env={**os.environ, 'LC_ALL': 'C'})
+    output = re.findall(r' connected (?:primary )?(\d+)x(\d+)\+0\+0 .*?(\d+)mm x (\d+)mm', info)
+    rate = re.findall(r' (\d+\.\d+)\*', info)
+    if len(output) != 1 or len(rate) != 1:
+        raise RuntimeError(f'Expected one active private output: {info}')
+    print('randr', *output[0], int(float(rate[0]) + .5), flush=True)
     with selection('image/png', clipboard_png()), subprocess.Popen(command) as app:
         try:
-            xid = xdo('search', '--sync', '--onlyvisible', '--name', '^Waiting [0-9]+$')
+            deadline = time.monotonic() + 35
+            while time.monotonic() < deadline:
+                if app.poll() is not None:
+                    raise RuntimeError(f'Exited before reporting XID: {app.returncode}')
+                try:
+                    xid = xdo('search', '--onlyvisible', '--name', '^Waiting [0-9]+$')
+                    break
+                except subprocess.CalledProcessError:
+                    time.sleep(.05)
+            else:
+                raise TimeoutError('Window did not report its XID')
             if not xid.isdigit() or xdo('getwindowname', xid) != 'Waiting ' + xid:
                 raise RuntimeError('The borrowed XID differs from the displayed window')
             xdo('windowfocus', '--sync', xid)
@@ -86,6 +104,14 @@ def compare(directory):
             HERE.parents[2] / 'tools/private-display', sys.executable, '-c',
             'import sys, x11; x11.drive(sys.argv[1:])', *command,
         ], cwd=HERE, env=env, timeout=45)
+        randr, monitor, result = result.split(b'\n', 2)
+        actual = monitor.split()[1:]
+        raw = randr.split()[1:]
+        print(name, monitor, randr)
+        # GLFW estimates millimetres from DPI when the output has none.
+        if len(actual) != 5 or any(a != b for i, (a, b) in enumerate(zip(actual, raw))
+                                   if not (name == 'upstream' and i in (2, 3) and b == b'0')):
+            raise RuntimeError(f'{name} disagrees with XRandR: {monitor}, {randr}')
         if name == 'upstream':
             if result != b'GetClipboardImage 2 1 1 73 159 97 249 5 129 253\n':
                 raise RuntimeError(f'Unexpected upstream clipboard pixels: {result!r}')

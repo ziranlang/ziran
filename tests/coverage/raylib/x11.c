@@ -14,14 +14,15 @@ int main(void) {
     return 2;
   }
   unsigned long original = *handle;
-#ifndef RAYLIB_REFERENCE
-  // The private Xvfb output has no physical size or mode clock. Its virtual
-  // monitor rectangle may carry dimensions derived from a nominal DPI.
-  if (GetMonitorPhysicalWidth(0) || GetMonitorPhysicalHeight(0) ||
-      GetMonitorRefreshRate(0)) {
+  printf("monitor %d %d %d %d %d\n", GetMonitorWidth(0), GetMonitorHeight(0),
+         GetMonitorPhysicalWidth(0), GetMonitorPhysicalHeight(0),
+         GetMonitorRefreshRate(0));
+  fflush(stdout);
+  int missing = GetMonitorCount();
+  if (GetMonitorPhysicalWidth(missing) || GetMonitorPhysicalHeight(missing) ||
+      GetMonitorRefreshRate(missing)) {
     return 9;
   }
-#endif
   SetWindowSize(92, 44);
   BeginDrawing();
   ClearBackground(BLUE);

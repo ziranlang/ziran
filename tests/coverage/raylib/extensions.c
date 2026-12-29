@@ -51,6 +51,29 @@ static void text_case(const char *name, Vector2 pos, Vector2 origin, int angle,
   UnloadImage(image);
 }
 
+static void strips(void) {
+  Image dst = GenImageColor(67, 49, (Color){17, 61, 85, 125});
+  Image src = GenImageColor(51, 5, BLANK);
+  for (int i = 0; i < 255; i++) {
+    ImageDrawPixel(&src, i % 51, i / 51, (Color){i, 255 - i, 90, i});
+  }
+  unsigned hash = 0;
+  for (int i = -12; i <= 12; i++) {
+    Vector2 pos = {32.25f + i, 24.75f - i};
+    ImageDrawImageEx(&dst, src, pos, i * 15, 0.5f + (i + 12) % 4 * .5f,
+                     (Color){210, 240, 132, 178});
+    ImageDrawImage(&dst, src, i, i + 12, WHITE);
+    for (int j = 0; j < dst.width * dst.height; j++) {
+      Color pixel = GetImageColor(dst, j % dst.width, j / dst.width);
+      hash = hash * 31u + pixel.r * 256u + pixel.g;
+      hash = hash * 31u + pixel.b * 256u + pixel.a;
+    }
+  }
+  printf("strips %u\n", hash);
+  UnloadImage(src);
+  UnloadImage(dst);
+}
+
 int main(void) {
   SetTraceLogLevel(LOG_NONE);
   SetConfigFlags(FLAG_WINDOW_HIDDEN);
@@ -58,6 +81,12 @@ int main(void) {
   text_case("straight", (Vector2){18, 12}, (Vector2){3, 2}, 0, (Vector2){15, 10});
   text_case("quarter", (Vector2){18, 12}, (Vector2){3, 2}, 90, (Vector2){20, 9});
   text_case("clipped", (Vector2){-2, 8}, (Vector2){4, 3}, -90, (Vector2){-5, 12});
+  // Rotate (4, 0) by 30 degrees and (0, 4) by -45 degrees.
+  text_case("oblique", (Vector2){18, 12}, (Vector2){4, 0}, 30,
+            (Vector2){14.535898f, 10});
+  text_case("reverse", (Vector2){18, 12}, (Vector2){0, 4}, -45,
+            (Vector2){15.171573f, 9.171573f});
+  strips();
   VrDeviceInfo device = {
       2160, 1200, .133f, .074f, .041f, .064f, .065f, {1, .22f, .24f, 0}, {1, 0, 1, 0}};
   VrStereoConfig config = LoadVrStereoConfig(device);

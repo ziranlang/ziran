@@ -455,3 +455,32 @@ trees("obsolete", [
     "<p><b>one<marquee><i>two</i></marquee>three</b></p>"
   ]
 ]);
+
+// WHATWG §16.1.1 lists eight warnings. Invalid legacy attribute values and
+// attributes in other namespaces must not be misclassified as these warnings.
+for (const [id, input, expected] of [
+  [
+    "discouraged",
+    `<img border=0><script src='a.js' charset=UTF-8 language=Javascript type=TEXT/JAVASCRIPT></script><script language=javascript></script><script type=application/x-javascript></script><style type=TEXT/CSS></style><a id=link name=link></a><input type=NUMBER maxlength=4 size=3>`,
+    "img border\nscript charset\nscript language\nscript type\nscript language\nscript type\nstyle type\na name\ninput maxlength\ninput size\n"
+  ],
+  [
+    "clean",
+    `<img alt=a><script src='a.js'></script><style></style><a id=link></a><input type=text maxlength=4 size=3>`,
+    ""
+  ],
+  [
+    "excluded",
+    `<img border=00><script charset=latin1 language=javascript type=module></script><script type='text/javascript; charset=utf-8'></script><style type=text/plain></style><a name=''></a><svg><a name=x></a><style type=text/css></style></svg>`,
+    ""
+  ]
+]) {
+  sections.push({
+    id: `obsolete-warning-${id}`,
+    feature: "sections/obsolete.html#warnings-for-obsolete-but-conforming-features",
+    context: "div",
+    input,
+    expected,
+    warnings: true
+  });
+}

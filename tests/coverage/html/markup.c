@@ -1,4 +1,5 @@
 #include "../../../src/ui/html/document.h"
+#include "../../../modules/text/html/warnings.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -125,6 +126,17 @@ int main(int argc, char **argv) {
     }
     html_document_free(document);
     return pass && !fflush(stdout) ? 0 : 1;
+  }
+  if (!strcmp(argv[1], "warnings")) {
+    for (const HtmlNode *node = root->first_child; node; node = next_node(node, root)) {
+      for (const HtmlAttribute *a = node->attributes; a; a = a->next) {
+        if (html_obsolete_warning(node, a)) {
+          printf("%s %s\n", node->name, a->name);
+        }
+      }
+    }
+    html_document_free(document);
+    return fflush(stdout) || ferror(stdout) ? 1 : 0;
   }
   if (reading) {
     int pass = reflect(root, argv[3]);

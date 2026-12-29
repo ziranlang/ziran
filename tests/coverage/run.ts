@@ -682,6 +682,7 @@ async function html(): Promise<Result[]> {
       markup_probe: nativeProbe("html", "markup.c", [
         "src/ui/html/document.c",
         "src/ui/html/reflection.c",
+        "modules/text/html/warnings.c",
         "src/ui/html/storage.c",
         "src/ui/html/tokenizer.c",
         "src/ui/html/references.c"
@@ -736,17 +737,20 @@ async function html(): Promise<Result[]> {
     context,
     formAncestor,
     document,
+    warnings,
     property
   } of htmlMarkup) {
     const observed = command(
       markupProbe,
-      property
-        ? ["reflect", context, property]
-        : [
-            document ? "document" : "fragment",
-            context,
-            ...(formAncestor ? ["form"] : [])
-          ],
+      warnings
+        ? ["warnings", context]
+        : property
+          ? ["reflect", context, property]
+          : [
+              document ? "document" : "fragment",
+              context,
+              ...(formAncestor ? ["form"] : [])
+            ],
       root,
       60000,
       input

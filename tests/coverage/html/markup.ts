@@ -16,6 +16,7 @@ export type MarkupCase = {
   expected: string;
   formAncestor?: boolean;
   document?: boolean;
+  warnings?: boolean;
   property?: string;
 };
 

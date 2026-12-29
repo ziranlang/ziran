@@ -552,7 +552,8 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
     """Only for historical site snapshots. Never used by registry publication."""
     from site_coverage import validated_capture
     language = suite['name'] in {'typescript', 'javascript', 'python'}
-    if ((not language and suite['name'] not in {'ip', 'requests', 're', 'lua', 'numpy', 'random'})
+    ui = suite['name'] in {'x-charts', 'html'}
+    if ((not language and not ui and suite['name'] not in {'ip', 'requests', 're', 'lua', 'numpy', 'random'})
             or validated_capture(suite) != baseline
             or suite['measurement'].get('imports_stable') is not True
             or current['suite'] != baseline['suite']):
@@ -563,13 +564,15 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
     if subprocess.run(['git', 'merge-base', '--is-ancestor', *revisions], cwd=ROOT).returncode:
         return False
     pinned = historical_runtimes(suite, current, runtime_revisions) if runtime_revisions else {}
-    if language:
-        # Only a complete, frozen web/runtime build can outlive its compiler.
-        # The harness and publisher must be reproducible at the measured commit.
+    if language or ui:
+        # The web engine is frozen by language suites. UI probes freeze the
+        # compiler but still require the live web and native sources to match.
         artifacts = suite['measurement']['artifacts']
-        if not {'web_worker', 'web_module', 'web_wasm'} <= artifacts.keys():
+        if language and not {'web_worker', 'web_module', 'web_wasm'} <= artifacts.keys():
             return False
         harness = ['tests/coverage/freeze.ts', 'scripts/site_coverage.py']
+        if ui:
+            harness.append('tests/coverage/run.ts')
         # The Python workers invoke the frozen compiler and runner directly.
         # The checkout launcher is build tooling. Retain its exact Git hash
         # alongside the harness, never the hash of an uncommitted launcher.
@@ -594,10 +597,10 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
                              and path.endswith('.h') and any(i['path'] == path for i in current['inputs']))
             if (Path(path).is_absolute() and not system_header) or '..' in Path(path).parts:
                 raise ValueError('Unsafe archived input path')
-            if language:
+            if language or ui:
                 # Keep drivers, cases, SDK imports, web sources and C99 headers
                 # byte-identical. Android and desktop GPU hosts aren't run here.
-                if path.startswith(('src/platform/android/', 'src/platform/gpu/')):
+                if language and path.startswith(('src/platform/android/', 'src/platform/gpu/')):
                     continue
                 if path.startswith('src/compiler/') and not path.startswith('src/compiler/frontends/c99/include/'):
                     continue
@@ -611,6 +614,8 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
             result[path] = item['sha256']
         return result
     measured, live = checked_inputs(baseline), checked_inputs(current)
+    if ui and any(live.get(path) != digest for path, digest in pinned.items()):
+        return False
     # The TypeScript runner preprocesses the native runtime before measuring
     # and hashes the resulting object, copied headers and providers at both
     # ends. Only accept drift between two independently verifiable Git blobs.

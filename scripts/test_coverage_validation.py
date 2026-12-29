@@ -737,6 +737,38 @@ class CoverageEvidenceTest(unittest.TestCase):
             self.assertFalse(evidence.archived_toolchain(suite, capture, current), item['path'])
             item['sha256'] = old
 
+    def test_ui_archive_only_allows_frozen_compiler_changes(self):
+        revision = site.git('rev-parse', 'HEAD')
+        harness = ['tests/coverage/freeze.ts', 'tests/coverage/run.ts', 'scripts/site_coverage.py']
+        for name in ('x-charts', 'html'):
+            paths = [*harness, 'src/ui/html/dom.c', 'src/zx/execute.c', 'src/platform/web/execution.ts',
+                     'src/compiler/frontends/c99/include/math.h', f'tests/coverage/{name}/cases.ts',
+                     'modules/text/html/document.c', 'src/compiler/frontends/java/parser.c']
+            def digest(path):
+                source = site.git('show', revision + ':' + path) + '\n'
+                return hashlib.sha256(source.encode()).hexdigest()
+            inputs = [dict(path=path, sha256=digest(path) if path in harness else 'a' * 64) for path in paths]
+            captured = dict(suite=name, commit=revision, inputs=inputs)
+            keys = ['compiler', 'reference']
+            if name == 'html':
+                keys.extend(['runner', 'zx-html.so', 'zx-modules.so', 'input_probe', 'markup_probe'])
+            digest = hashlib.sha256(json.dumps(captured, separators=(',', ':')).encode()).hexdigest()
+            measurement = dict(capture=captured, capture_sha256=digest, imports_stable=True, artifacts_stable=True,
+                               validated_before_and_after_freeze=True, artifacts={k: 'b' * 64 for k in keys})
+            suite = dict(name=name, measurement=measurement)
+            live = dict(captured, inputs=[dict(row) for row in inputs])
+            live['inputs'][-1]['sha256'] = 'c' * 64
+            self.assertTrue(evidence.archived_toolchain(suite, captured, live))
+            self.assertFalse(evidence.same_frozen_inputs(suite, captured, live))
+            for row in live['inputs'][:-1]:
+                prior = row['sha256']
+                row['sha256'] = 'd' * 64
+                self.assertFalse(evidence.archived_toolchain(suite, captured, live), row['path'])
+                row['sha256'] = prior
+            del measurement['artifacts'][keys[-1]]
+            with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
+                evidence.archived_toolchain(suite, captured, live)
+
     def test_typescript_archive_requires_pinned_dom_and_runtime_sources(self):
         def snapshot(rev):
             paths = ['tests/coverage/freeze.ts', 'scripts/site_coverage.py', 'tools/native-env',

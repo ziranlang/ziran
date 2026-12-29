@@ -731,6 +731,13 @@ def capture(name):
     if name in {"c", "java", "go", "go-stdlib", "kotlin", "python", "raylib", "raygui", "direct2d", "typescript", "javascript", "html"}:
         paths.add("tools/compiler-cache.py")
         paths.update(f"modules/host/{file}" for file in ("services.c", "services.h", "c_service.c", "c_service.h"))
+    if name == "html":
+        paths.update({"tests/coverage/freeze.ts", "tests/coverage/native.ts", "modules/ip/ip.h",
+                      "tools/runner/register.c", "tools/runner/sources.py"})
+        # Temporal uses the shared native module provider beside the HTML host.
+        for module in ("math", "json", "host", "lua", "time"):
+            paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "modules" / module).iterdir()
+                         if p.suffix in {".c", ".h"} or p.name == "native.json")
     if name in {"html", "css"}:
         paths.add("tests/coverage/refresh.py")
     if name == "css":
@@ -2332,6 +2339,7 @@ def validated_capture(suite):
         "json": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-modules.so", "lua_worker", "lua_module", "lua_wasm"},
         "xml": {"compiler", "reference"},
         "x-charts": {"compiler", "reference"},
+        "html": {"compiler", "runner", "zx-html.so", "zx-modules.so", "input_probe", "markup_probe", "reference"},
         "javascript": {"compiler", "runner", "worker", "reference", "engine262", "native_runtime",
                        "native_headers", "zx-html.so", "web_worker", "web_module", "web_wasm"},
         "python": {"compiler", "runner", "worker", "reference", "native_runtime", "native_headers", "zx-http.so"},

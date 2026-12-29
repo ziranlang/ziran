@@ -1197,3 +1197,8 @@ The `ButtonGroup` probes check the constructor's temporary zero minimum,
 changes to live libGDX arrays, removal versus clearing, and the ordering of
 checked buttons under minimum, maximum and replacement rules. ZX uses the
 existing C99 Array module and routes group changes through Button.setChecked.
+
+Touchpad uses the same Widget validation, InputListener dispatch and change
+event path. The 1.14.2 Touchpad source defines separate touch, dead-zone and
+knob circles. The JVM and ZX receive stage coordinates via Actor.fire and
+render real TextureRegionDrawables into the existing recording Batch.

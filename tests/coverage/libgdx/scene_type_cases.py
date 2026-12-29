@@ -25,6 +25,7 @@ def identities():
     actors = {
         'Actor': '', 'Group': '', 'Widget': '', 'WidgetGroup': '', 'Stack': '',
         'HorizontalGroup': '', 'VerticalGroup': '', 'Container': '', 'Table': '', 'Button': '',
+        'Touchpad': '0, new TouchpadStyle()',
         'Image': '', 'ScrollPane': 'new Actor()',
         'SplitPane': 'new Actor(), new Actor(), false, new SplitPaneStyle(new BaseDrawable())',
         'ProgressBar': '0, 10, 1, false, new ProgressBarStyle(new BaseDrawable(), new BaseDrawable())',

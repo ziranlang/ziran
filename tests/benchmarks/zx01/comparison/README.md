@@ -214,3 +214,26 @@ wraparound, batch boundaries, varying divisors and rounding-sensitive sums.
 It also varies which branch runs on the last iteration, skips selected
 updates and checks masks and accumulators that depend on earlier results.
 The six longer cases measure individual workloads, not overall app latency.
+
+## Paired Linux comparison with LuaJIT
+
+Choose an available CPU and a new output path. Run from the SDK root with
+LuaJIT development files available through `pkg-config`.
+
+```sh
+make -j1 runner-core build/ziran-compile
+python3 -B tests/benchmarks/zx01/comparison/linux_luajit.py --pairs 96 --cpu 7 --output tests/benchmarks/suites/zx01-linux-luajit-local.json
+```
+
+The runner times fresh processes from fork through wait4, alternating which
+runtime goes first. It checks each result against Python and native C. The
+LuaJIT side uses `luajit-host.c` and the installed library. On x86-64 GNU/Linux
+the headless ZX core uses static PIE to reduce startup time. This increases
+executable size, and dynamically loading ICU requires matching glibc libraries.
+
+The `zx01-linux-luajit.json` and `zx01-linux-luajit-repeat.json` captures in
+`tests/benchmarks/suites/` preserve individual nanosecond samples on CPUs 7
+and 18. The compiler changed between runs, but all ten ZX images, Lua sources,
+ZX core, LuaJIT host and timer had identical hashes across runs. Compare
+medians within each capture because background load varied. These focused
+runs leave the historical multi-runtime results intact.

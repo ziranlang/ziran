@@ -13,7 +13,8 @@ import time
 ROOT = Path(__file__).resolve().parents[4]
 HOST = ROOT / 'build/ziran-compile'
 READER = ROOT / 'spec/zx-spec/build/zx01-check'
-FIXTURE = ROOT / 'src/compiler/frontends/c99/tests/main.c'
+# One earlier state of the C99 test. All compilers accept it.
+FIXTURE = ROOT / 'tests/benchmarks/platform-runners/compiler-comparison/fixture.c'
 CHECKER = ROOT / 'spec/zx-spec/tests/wire-framing.c'
 TOOLS = ['Ziran', 'TCC', 'FTLC', 'Clang', 'GCC', 'Ziran ZX', 'Clang O2', 'GCC O2', 'FTLC O2']
 

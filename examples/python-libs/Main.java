@@ -92,6 +92,9 @@ import examples.Module9;
 import examples.Module90;
 import examples.Module91;
 import examples.Module92;
+import examples.Module93;
+import examples.Module94;
+import examples.Module95;
 import examples.Tk;
 import examples.Values;
 interface ExampleCallback1 {
@@ -688,15 +691,81 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Values.get(Module36.unhexlify("5a58"), 0), 90))) {
-                throw new RuntimeException("Module36.unhexlify(\"5a58\")[0]");
+            var stream = Module36.open("sdk-example.txt", "w+");
+            if (!(Values.equal(stream.write("ZX shared file example\n"), 23))) {
+                throw new RuntimeException(("stream.write(\"ZX shared file "
+                    + "example\\n\")"));
+            };
+            if (!(Values.equal(stream.seek(0), 0))) {
+                throw new RuntimeException("stream.seek(0)");
+            };
+            if (!(Values.equal(stream.read(), "ZX shared file example\n"))) {
+                throw new RuntimeException("stream.read()");
+            };
+            stream.close();
+            System.out.println(("PASS _archive_fs -> modules/py"
+                + "thon/builtin_io.c"));
+        }
+
+        {
+            var blob = Module37.pack(Values.bytes(Values.array(90, 88, 33)), 1);
+            if (!(Values.equal(Values.get(blob, 0), 66))) {
+                throw new RuntimeException("blob[0]");
+            };
+            if (!(Values.equal(Values.get(blob, 1), 90))) {
+                throw new RuntimeException("blob[1]");
+            };
+            var plain = Values.get(Module37.unpack(blob), 0);
+            if (!(Values.equal(Values.get(plain, 0), 90))) {
+                throw new RuntimeException("plain[0]");
+            };
+            if (!(Values.equal(Values.get(plain, 1), 88))) {
+                throw new RuntimeException("plain[1]");
+            };
+            if (!(Values.equal(Values.get(plain, 2), 33))) {
+                throw new RuntimeException("plain[2]");
+            };
+            System.out.println(("PASS _bz_core -> modules/pytho"
+                + "n-compression/bzip.c"));
+        }
+
+        {
+            var options = Values.array(4096, 3, 0, 2, 0, 0, 0, 0, 0);
+            var blob = Module38.encode(
+                Values.bytes(Values.array(90, 88, 33)), 1, options, 1, 0);
+            if (!(Values.equal(Values.get(blob, 0), 253))) {
+                throw new RuntimeException("blob[0]");
+            };
+            if (!(Values.equal(Values.get(blob, 1), 55))) {
+                throw new RuntimeException("blob[1]");
+            };
+            var decoded = Module38.decode(blob, 1, options, 32, 1048576, 0);
+            if (!(Values.equal(Values.get(decoded, 2), 0))) {
+                throw new RuntimeException("decoded[2]");
+            };
+            if (!(Values.equal(Values.get(Values.get(decoded, 0), 0), 90))) {
+                throw new RuntimeException("decoded[0][0]");
+            };
+            if (!(Values.equal(Values.get(Values.get(decoded, 0), 1), 88))) {
+                throw new RuntimeException("decoded[0][1]");
+            };
+            if (!(Values.equal(Values.get(Values.get(decoded, 0), 2), 33))) {
+                throw new RuntimeException("decoded[0][2]");
+            };
+            System.out.println(("PASS _lz_core -> modules/pytho"
+                + "n-compression/lzma.c"));
+        }
+
+        {
+            if (!(Values.equal(Values.get(Module39.unhexlify("5a58"), 0), 90))) {
+                throw new RuntimeException("Module39.unhexlify(\"5a58\")[0]");
             };
             System.out.println(("PASS binascii -> modules/pytho"
                 + "n-binascii/binascii.c"));
         }
 
         {
-            var im = Module37.Image.create("L", Values.array(2, 2), 17);
+            var im = Module40.Image.create("L", Values.array(2, 2), 17);
             im.putpixel(Values.array(1, 1), 42);
             if (!(Values.equal(im.getpixel(Values.array(1, 1)), 42))) {
                 throw new RuntimeException("im.getpixel([1, 1])");
@@ -707,8 +776,8 @@ public class Main {
 
         {
             if (!(Values.equal(
-                    Values.get(Module38.safe_load("count: 42\n"), "count"), 42))) {
-                throw new RuntimeException(("Module38.safe_load(\"count: 42\\n\")["
+                    Values.get(Module41.safe_load("count: 42\n"), "count"), 42))) {
+                throw new RuntimeException(("Module41.safe_load(\"count: 42\\n\")["
                     + "\"count\"]"));
             };
             System.out.println(("PASS yaml -> modules/pyyaml/ya"
@@ -717,9 +786,9 @@ public class Main {
 
         {
             if (!(Values.equal(
-                    Values.get(Module39.findall("[0-9]+", "ports 8080 443"), 1),
+                    Values.get(Module42.findall("[0-9]+", "ports 8080 443"), 1),
                     "443"))) {
-                throw new RuntimeException(("Module39.findall(\"[0-9]+\", \"ports "
+                throw new RuntimeException(("Module42.findall(\"[0-9]+\", \"ports "
                     + "8080 443\")[1]"));
             };
             System.out.println(("PASS re -> modules/python-re/r"
@@ -728,8 +797,8 @@ public class Main {
 
         {
             if (!(Values.equal(
-                    Module40.Path("/var/log").joinpath("server.log").stem, "server"))) {
-                throw new RuntimeException(("Module40.Path(\"/var/log\").joinpath("
+                    Module43.Path("/var/log").joinpath("server.log").stem, "server"))) {
+                throw new RuntimeException(("Module43.Path(\"/var/log\").joinpath("
                     + "\"server.log\").stem"));
             };
             System.out.println(("PASS pathlib -> modules/python"
@@ -737,8 +806,8 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module41.normpath("/var/./log/../lib"), "/var/lib"))) {
-                throw new RuntimeException(("Module41.normpath(\"/var/./log/../lib"
+            if (!(Values.equal(Module44.normpath("/var/./log/../lib"), "/var/lib"))) {
+                throw new RuntimeException(("Module44.normpath(\"/var/./log/../lib"
                     + "\")"));
             };
             System.out.println(("PASS os.path -> modules/python"
@@ -746,8 +815,8 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module42.normpath("/var/./log/../lib"), "/var/lib"))) {
-                throw new RuntimeException(("Module42.normpath(\"/var/./log/../lib"
+            if (!(Values.equal(Module45.normpath("/var/./log/../lib"), "/var/lib"))) {
+                throw new RuntimeException(("Module45.normpath(\"/var/./log/../lib"
                     + "\")"));
             };
             System.out.println(("PASS posixpath -> modules/pyth"
@@ -756,24 +825,24 @@ public class Main {
 
         {
             var h = Values.array(4, 1, 3);
-            Module43.heapify(h);
-            if (!(Values.equal(Module43.heappop(h), 1))) {
-                throw new RuntimeException("Module43.heappop(h)");
+            Module46.heapify(h);
+            if (!(Values.equal(Module46.heappop(h), 1))) {
+                throw new RuntimeException("Module46.heappop(h)");
             };
-            if (!(Values.equal(Module43.heappop(h), 3))) {
-                throw new RuntimeException("Module43.heappop(h)");
+            if (!(Values.equal(Module46.heappop(h), 3))) {
+                throw new RuntimeException("Module46.heappop(h)");
             };
             System.out.println(("PASS heapq -> modules/python-c"
                 + "ollections/heapq.c"));
         }
 
         {
-            if (!(Values.equal(Module44.bisect_left(Values.array(1, 3, 3, 7), 3), 1))) {
-                throw new RuntimeException("Module44.bisect_left([1, 3, 3, 7], 3)");
+            if (!(Values.equal(Module47.bisect_left(Values.array(1, 3, 3, 7), 3), 1))) {
+                throw new RuntimeException("Module47.bisect_left([1, 3, 3, 7], 3)");
             };
             if (!(Values.equal(
-                    Module44.bisect_right(Values.array(1, 3, 3, 7), 3), 3))) {
-                throw new RuntimeException(("Module44.bisect_right([1, 3, 3, 7], 3"
+                    Module47.bisect_right(Values.array(1, 3, 3, 7), 3), 3))) {
+                throw new RuntimeException(("Module47.bisect_right([1, 3, 3, 7], 3"
                     + ")"));
             };
             System.out.println(("PASS bisect -> modules/python-"
@@ -781,9 +850,9 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module45.datetime(2026, 12, 14, 15, 0, 0).isoformat(),
+            if (!(Values.equal(Module48.datetime(2026, 12, 14, 15, 0, 0).isoformat(),
                     "2026-12-14T15:00:00"))) {
-                throw new RuntimeException(("Module45.datetime(2026, 12, 14, 15, 0"
+                throw new RuntimeException(("Module48.datetime(2026, 12, 14, 15, 0"
                     + ", 0).isoformat()"));
             };
             System.out.println(("PASS datetime -> modules/pytho"
@@ -792,10 +861,10 @@ public class Main {
 
         {
             if (!(Values.equal(
-                    Module46._dateutil.parser.isoparse("2024-02-29T23:45:00Z")
+                    Module49._dateutil.parser.isoparse("2024-02-29T23:45:00Z")
                         .isoformat(),
                     "2024-02-29T23:45:00+00:00"))) {
-                throw new RuntimeException(("Module46._dateutil.parser.isoparse(\""
+                throw new RuntimeException(("Module49._dateutil.parser.isoparse(\""
                     + "2024-02-29T23:45:00Z\").isofor"
                     + "mat()"));
             };
@@ -804,8 +873,8 @@ public class Main {
         }
 
         {
-            var start = Module47.date(2024, 1, 31);
-            var delta = Module47._dateutil.relativedelta.relativedelta(
+            var start = Module50.date(2024, 1, 31);
+            var delta = Module50._dateutil.relativedelta.relativedelta(
                 Values.record("$keywords", Values.record("months", 1)));
             if (!(Values.equal(start.__add__(delta).isoformat(), "2024-02-29"))) {
                 throw new RuntimeException(("start.__add__(delta).isoformat"
@@ -818,15 +887,15 @@ public class Main {
 
         {
             if (!(Values.equal(
-                    Module48._dateutil.parser.parse("2000-02-29").weekday(), 1))) {
-                throw new RuntimeException(("Module48._dateutil.parser.parse(\"200"
+                    Module51._dateutil.parser.parse("2000-02-29").weekday(), 1))) {
+                throw new RuntimeException(("Module51._dateutil.parser.parse(\"200"
                     + "0-02-29\").weekday()"));
             };
             if (!(Values.equal(
-                    Module48._dateutil.parser.isoparse("2024-01-01T00:00:00+05:30")
+                    Module51._dateutil.parser.isoparse("2024-01-01T00:00:00+05:30")
                         .isoformat(),
                     "2024-01-01T00:00:00+05:30"))) {
-                throw new RuntimeException(("Module48._dateutil.parser.isoparse(\""
+                throw new RuntimeException(("Module51._dateutil.parser.isoparse(\""
                     + "2024-01-01T00:00:00+05:30\").i"
                     + "soformat()"));
             };
@@ -835,18 +904,18 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module49._dateutil.easter.easter(2024).isoformat(),
+            if (!(Values.equal(Module52._dateutil.easter.easter(2024).isoformat(),
                     "2024-03-31"))) {
-                throw new RuntimeException(("Module49._dateutil.easter.easter(2024"
+                throw new RuntimeException(("Module52._dateutil.easter.easter(2024"
                     + ").isoformat()"));
             };
             if (!(Values.equal(
-                    Module49._dateutil.easter
-                        .easter(2024, Module49._dateutil.easter.EASTER_ORTHODOX)
+                    Module52._dateutil.easter
+                        .easter(2024, Module52._dateutil.easter.EASTER_ORTHODOX)
                         .isoformat(),
                     "2024-05-05"))) {
-                throw new RuntimeException(("Module49._dateutil.easter.easter(2024"
-                    + ", Module49._dateutil.easter.EASTER_OR"
+                throw new RuntimeException(("Module52._dateutil.easter.easter(2024"
+                    + ", Module52._dateutil.easter.EASTER_OR"
                     + "THODOX).isoformat()"));
             };
             System.out.println(("PASS dateutil.easter -> module"
@@ -854,16 +923,16 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module50._dateutil.tz.tzoffset("NPT", 20700)
+            if (!(Values.equal(Module53._dateutil.tz.tzoffset("NPT", 20700)
                                    .utcoffset(null)
                                    .total_seconds(),
                     20700))) {
-                throw new RuntimeException(("Module50._dateutil.tz.tzoffset(\"NPT"
+                throw new RuntimeException(("Module53._dateutil.tz.tzoffset(\"NPT"
                     + "\", 20700).utcoffset(None).tot"
                     + "al_seconds()"));
             };
-            if (!(Values.equal(Module50._dateutil.tz.tzutc().tzname(null), "UTC"))) {
-                throw new RuntimeException(("Module50._dateutil.tz.tzutc().tzname("
+            if (!(Values.equal(Module53._dateutil.tz.tzutc().tzname(null), "UTC"))) {
+                throw new RuntimeException(("Module53._dateutil.tz.tzutc().tzname("
                     + "None)"));
             };
             System.out.println(("PASS dateutil.tz -> modules/py"
@@ -871,11 +940,11 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module51._dateutil.rrule.DAILY, 3))) {
-                throw new RuntimeException("Module51._dateutil.rrule.DAILY");
+            if (!(Values.equal(Module54._dateutil.rrule.DAILY, 3))) {
+                throw new RuntimeException("Module54._dateutil.rrule.DAILY");
             };
-            if (!(Values.equal(Module51._dateutil.rrule.FR(-1).weekday, 4))) {
-                throw new RuntimeException(("Module51._dateutil.rrule.FR(-1).weekd"
+            if (!(Values.equal(Module54._dateutil.rrule.FR(-1).weekday, 4))) {
+                throw new RuntimeException(("Module54._dateutil.rrule.FR(-1).weekd"
                     + "ay"));
             };
             System.out.println(("PASS dateutil.rrule -> modules"
@@ -883,11 +952,11 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module52._dateutil.utils.today().hour, 0))) {
-                throw new RuntimeException("Module52._dateutil.utils.today().hour");
+            if (!(Values.equal(Module55._dateutil.utils.today().hour, 0))) {
+                throw new RuntimeException("Module55._dateutil.utils.today().hour");
             };
-            if (!(Values.equal(Module52._dateutil.utils.today().microsecond, 0))) {
-                throw new RuntimeException(("Module52._dateutil.utils.today().micr"
+            if (!(Values.equal(Module55._dateutil.utils.today().microsecond, 0))) {
+                throw new RuntimeException(("Module55._dateutil.utils.today().micr"
                     + "osecond"));
             };
             System.out.println(("PASS dateutil.utils -> modules"
@@ -895,17 +964,17 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module53._dateutil.zoneinfo.get_zonefile_instance().get(
+            if (!(Values.equal(Module56._dateutil.zoneinfo.get_zonefile_instance().get(
                                    "Unknown/Zone", "missing"),
                     "missing"))) {
-                throw new RuntimeException(("Module53._dateutil.zoneinfo.get_zonef"
+                throw new RuntimeException(("Module56._dateutil.zoneinfo.get_zonef"
                     + "ile_instance().get(\"Unknown/Z"
                     + "one\", \"missing\")"));
             };
-            if (!(Values.equal(Module53._dateutil.zoneinfo.get_zonefile_instance().get(
+            if (!(Values.equal(Module56._dateutil.zoneinfo.get_zonefile_instance().get(
                                    "Unknown/Other", 7),
                     7))) {
-                throw new RuntimeException(("Module53._dateutil.zoneinfo.get_zonef"
+                throw new RuntimeException(("Module56._dateutil.zoneinfo.get_zonef"
                     + "ile_instance().get(\"Unknown/O"
                     + "ther\", 7)"));
             };
@@ -915,16 +984,16 @@ public class Main {
 
         {
             if (!(Values.equal(
-                    Module54._pendulum.date(2024, 1, 31).add(0, 1).to_date_string(),
+                    Module57._pendulum.date(2024, 1, 31).add(0, 1).to_date_string(),
                     "2024-02-29"))) {
-                throw new RuntimeException(("Module54._pendulum.date(2024, 1, 31)."
+                throw new RuntimeException(("Module57._pendulum.date(2024, 1, 31)."
                     + "add(0, 1).to_date_string()"));
             };
-            if (!(Values.equal(Module54._pendulum.date(2100, 2, 1)
+            if (!(Values.equal(Module57._pendulum.date(2100, 2, 1)
                                    .end_of("month")
                                    .format("YYYYMMDD"),
                     "21000228"))) {
-                throw new RuntimeException(("Module54._pendulum.date(2100, 2, 1).e"
+                throw new RuntimeException(("Module57._pendulum.date(2100, 2, 1).e"
                     + "nd_of(\"month\").format(\"YYYY"
                     + "MMDD\")"));
             };
@@ -934,12 +1003,12 @@ public class Main {
 
         {
             if (!(Values.equal(
-                    Module55.ZoneInfo("Asia/Kathmandu").key, "Asia/Kathmandu"))) {
-                throw new RuntimeException(("Module55.ZoneInfo(\"Asia/Kathmandu\")"
+                    Module58.ZoneInfo("Asia/Kathmandu").key, "Asia/Kathmandu"))) {
+                throw new RuntimeException(("Module58.ZoneInfo(\"Asia/Kathmandu\")"
                     + ".key"));
             };
-            if (!(Values.equal(Module55.ZoneInfo("UTC").key, "UTC"))) {
-                throw new RuntimeException("Module55.ZoneInfo(\"UTC\").key");
+            if (!(Values.equal(Module58.ZoneInfo("UTC").key, "UTC"))) {
+                throw new RuntimeException("Module58.ZoneInfo(\"UTC\").key");
             };
             System.out.println(("PASS zoneinfo -> modules/pytho"
                 + "n-datetime/zoneinfo.c"));
@@ -947,36 +1016,36 @@ public class Main {
 
         {
             if (!(Values.equal(
-                    Module56.ZoneInfo("Asia/Kathmandu").key, "Asia/Kathmandu"))) {
-                throw new RuntimeException(("Module56.ZoneInfo(\"Asia/Kathmandu\")"
+                    Module59.ZoneInfo("Asia/Kathmandu").key, "Asia/Kathmandu"))) {
+                throw new RuntimeException(("Module59.ZoneInfo(\"Asia/Kathmandu\")"
                     + ".key"));
             };
-            if (!(Values.equal(Module56.ZoneInfo("UTC").key, "UTC"))) {
-                throw new RuntimeException("Module56.ZoneInfo(\"UTC\").key");
+            if (!(Values.equal(Module59.ZoneInfo("UTC").key, "UTC"))) {
+                throw new RuntimeException("Module59.ZoneInfo(\"UTC\").key");
             };
             System.out.println(("PASS _zoneinfo -> modules/pyth"
                 + "on-datetime/zoneinfo.c"));
         }
 
         {
-            var blob = Module57.pack(">HI", 7, 1024);
-            if (!(Values.equal(Values.get(Module57.unpack(">HI", blob), 1), 1024))) {
-                throw new RuntimeException("Module57.unpack(\">HI\", blob)[1]");
+            var blob = Module60.pack(">HI", 7, 1024);
+            if (!(Values.equal(Values.get(Module60.unpack(">HI", blob), 1), 1024))) {
+                throw new RuntimeException("Module60.unpack(\">HI\", blob)[1]");
             };
-            if (!(Values.equal(Module57.calcsize(">HI"), 6))) {
-                throw new RuntimeException("Module57.calcsize(\">HI\")");
+            if (!(Values.equal(Module60.calcsize(">HI"), 6))) {
+                throw new RuntimeException("Module60.calcsize(\">HI\")");
             };
             System.out.println(("PASS struct -> modules/python-"
                 + "struct/struct.c"));
         }
 
         {
-            if (!(Values.equal(Values.get(Module58.b64decode(Module58.b64encode(
+            if (!(Values.equal(Values.get(Module61.b64decode(Module61.b64encode(
                                               Values.bytes(Values.array(90, 88)))),
                                    1),
                     88))) {
                 throw new RuntimeException(
-                    ("Module58.b64decode(Module58.b64encode(raw([9"
+                    ("Module61.b64decode(Module61.b64encode(raw([9"
                         + "0, 88])))[1]"));
             };
             System.out.println(("PASS base64 -> modules/python-"
@@ -984,7 +1053,7 @@ public class Main {
         }
 
         {
-            var r = Module59.Random(42);
+            var r = Module62.Random(42);
             if (!(Values.equal(r.random(), 0.6394267984578837))) {
                 throw new RuntimeException("r.random()");
             };
@@ -999,35 +1068,34 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module60.mean(Values.array(2, 4, 6, 8)), 5))) {
-                throw new RuntimeException("Module60.mean([2, 4, 6, 8])");
+            if (!(Values.equal(Module63.mean(Values.array(2, 4, 6, 8)), 5))) {
+                throw new RuntimeException("Module63.mean([2, 4, 6, 8])");
             };
             System.out.println(("PASS statistics -> modules/pyt"
                 + "hon-statistics/statistics.c"));
         }
 
         {
-            var prepared =
-                Module61.Request("GET", "https://ziran-lang.org/api").prepare();
+            var prepared = Module64.Request("GET", "https://ziran.run/api").prepare();
             if (!(Values.equal(prepared.method, "GET"))) {
                 throw new RuntimeException("prepared.method");
             };
-            if (!(Values.equal(prepared.url, "https://ziran-lang.org/api"))) {
+            if (!(Values.equal(prepared.url, "https://ziran.run/api"))) {
                 throw new RuntimeException("prepared.url");
             };
-            if (!(Values.equal(Module61.codes.ok, 200))) {
-                throw new RuntimeException("Module61.codes.ok");
+            if (!(Values.equal(Module64.codes.ok, 200))) {
+                throw new RuntimeException("Module64.codes.ok");
             };
-            if (!(Values.equal(Module61.codes.not_found, 404))) {
-                throw new RuntimeException("Module61.codes.not_found");
+            if (!(Values.equal(Module64.codes.not_found, 404))) {
+                throw new RuntimeException("Module64.codes.not_found");
             };
             System.out.println(("PASS requests -> modules/reque"
                 + "sts/requests.c"));
         }
 
         {
-            if (!(Values.equal(Module62.quote("c99 rocks", ""), "c99%20rocks"))) {
-                throw new RuntimeException("Module62.quote(\"c99 rocks\", \"\")");
+            if (!(Values.equal(Module65.quote("c99 rocks", ""), "c99%20rocks"))) {
+                throw new RuntimeException("Module65.quote(\"c99 rocks\", \"\")");
             };
             System.out.println(("PASS urllib.parse -> modules/p"
                 + "ython-urllib/urllib_parse.c"));
@@ -1037,18 +1105,18 @@ public class Main {
             if (!(Values.equal(
                     Values.get(
                         Values.get(
-                            Module63
-                                .matmul(Module63.array(Values.array(
+                            Module66
+                                .matmul(Module66.array(Values.array(
                                             Values.array(1, 2), Values.array(3, 4))),
-                                    Module63.array(Values.array(
+                                    Module66.array(Values.array(
                                         Values.array(2, 0), Values.array(1, 2))))
                                 .tolist(),
                             1),
                         0),
                     10))) {
                 throw new RuntimeException(
-                    ("Module63.matmul(Module63.array([[1, 2], [3, "
-                        + "4]]), Module63.array([[2, 0], [1, 2]]"
+                    ("Module66.matmul(Module66.array([[1, 2], [3, "
+                        + "4]]), Module66.array([[2, 0], [1, 2]]"
                         + ")).tolist()[1][0]"));
             };
             System.out.println(("PASS numpy -> modules/numpy/nu"
@@ -1057,7 +1125,7 @@ public class Main {
 
         {
             if (!(Math.abs(
-                      Module64.det(Values.array(Values.array(1, 2), Values.array(3, 4)))
+                      Module67.det(Values.array(Values.array(1, 2), Values.array(3, 4)))
                       - (-2))
                     < 1e-9)) {
                 throw new RuntimeException("determinant");
@@ -1069,10 +1137,10 @@ public class Main {
         {
             if (!(Values.equal(
                     Values.get(
-                        Values.get(Module65.combinations(Values.array(1, 2, 3), 2), 2),
+                        Values.get(Module68.combinations(Values.array(1, 2, 3), 2), 2),
                         1),
                     3))) {
-                throw new RuntimeException(("Module65.combinations([1, 2, 3], 2)[2"
+                throw new RuntimeException(("Module68.combinations([1, 2, 3], 2)[2"
                     + "][1]"));
             };
             System.out.println(("PASS itertools -> modules/pyth"
@@ -1080,7 +1148,7 @@ public class Main {
         }
 
         {
-            var f = Module66.partial(Values.add, 7);
+            var f = Module69.partial(Values.add, 7);
             if (!(Values.equal(f(5), 12))) {
                 throw new RuntimeException("f(5)");
             };
@@ -1089,7 +1157,7 @@ public class Main {
         }
 
         {
-            var p = Module67.ArgumentParser("demo");
+            var p = Module70.ArgumentParser("demo");
             p.add_argument("target");
             if (!(Values.equal(p.parse_args(Values.array("build")).target, "build"))) {
                 throw new RuntimeException(("p.parse_args([\"build\"]).targ"
@@ -1100,7 +1168,7 @@ public class Main {
         }
 
         {
-            var root = Module68.Tk();
+            var root = Module71.Tk();
             root.title("Ziran example");
             root.update_idletasks();
             if (!(Values.equal(root.title(), "Ziran example"))) {
@@ -1113,7 +1181,7 @@ public class Main {
 
         {
             var root = Tk.Tk();
-            var b = Module69.Button(root, Values.record("text", "Build"));
+            var b = Module72.Button(root, Values.record("text", "Build"));
             b.pack();
             root.update_idletasks();
             if (!(Values.equal(b.cget("text"), "Build"))) {
@@ -1125,21 +1193,21 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module70.OK, "ok"))) {
-                throw new RuntimeException("Module70.OK");
+            if (!(Values.equal(Module73.OK, "ok"))) {
+                throw new RuntimeException("Module73.OK");
             };
-            if (!(Values.equal(Module70.CANCEL, "cancel"))) {
-                throw new RuntimeException("Module70.CANCEL");
+            if (!(Values.equal(Module73.CANCEL, "cancel"))) {
+                throw new RuntimeException("Module73.CANCEL");
             };
             if (!(Values.equal(
-                    Module70.askquestion("ZX question", "Choose No to continue."),
+                    Module73.askquestion("ZX question", "Choose No to continue."),
                     "no"))) {
-                throw new RuntimeException("Module70.askquestion");
+                throw new RuntimeException("Module73.askquestion");
             };
             if (!(Values.equal(
-                    Module70.askokcancel("ZX confirmation", "Choose Cancel to finish."),
+                    Module73.askokcancel("ZX confirmation", "Choose Cancel to finish."),
                     false))) {
-                throw new RuntimeException("Module70.askokcancel");
+                throw new RuntimeException("Module73.askokcancel");
             };
             System.out.println(("PASS tkinter.messagebox -> mod"
                 + "ules/tkinter/tkinter_messagebo"
@@ -1147,7 +1215,7 @@ public class Main {
         }
 
         {
-            var s = Module71.sha256(Values.bytes(Values.array(97)));
+            var s = Module74.sha256(Values.bytes(Values.array(97)));
             s.update(Values.bytes(Values.array(98, 99)));
             if (!(Values.equal(s.hexdigest(),
                     ("ba7816bf8f01cfea414140de5dae22"
@@ -1160,7 +1228,7 @@ public class Main {
         }
 
         {
-            var s = Module72.sha3_256(Values.bytes(Values.array(97)));
+            var s = Module75.sha3_256(Values.bytes(Values.array(97)));
             s.update(Values.bytes(Values.array(98, 99)));
             if (!(Values.equal(s.hexdigest(),
                     ("3a985da74fe225b2045c172d6bd390"
@@ -1176,7 +1244,7 @@ public class Main {
                         + "1532")))) {
                 throw new RuntimeException("s.hexdigest()");
             };
-            var x = Module72.shake_128(Values.bytes(Values.array(97, 98, 99)));
+            var x = Module75.shake_128(Values.bytes(Values.array(97, 98, 99)));
             if (!(Values.equal(x.hexdigest(32),
                     ("5881092dd818bf5cf8a3ddb793fbcb"
                         + "a74097d5c526a6d35f97b83351940f"
@@ -1191,33 +1259,33 @@ public class Main {
         }
 
         {
-            var db = Module73.MimeTypes();
-            var other = Module73.MimeTypes();
+            var db = Module76.MimeTypes();
+            var other = Module76.MimeTypes();
             if (!(Values.equal(
-                    Values.get(Module73.guess_type(("https://ziran-lang.org/files/B"
-                                   + "OOK.TGZ?x=1#part")),
+                    Values.get(Module76.guess_type(("https://ziran.run/files/BOOK.T"
+                                   + "GZ?x=1#part")),
                         0),
                     "application/x-tar"))) {
-                throw new RuntimeException(("Module73.guess_type(\"https://ziran-l"
-                    + "ang.org/files/BOOK.TGZ?x=1#par"
-                    + "t\")[0]"));
+                throw new RuntimeException(("Module76.guess_type(\"https://ziran.r"
+                    + "un/files/BOOK.TGZ?x=1#part\")["
+                    + "0]"));
             };
             if (!(Values.equal(
-                    Values.get(Module73.guess_file_type("BOOK.TGZ"), 1), "gzip"))) {
-                throw new RuntimeException(("Module73.guess_file_type(\"BOOK.TGZ\""
+                    Values.get(Module76.guess_file_type("BOOK.TGZ"), 1), "gzip"))) {
+                throw new RuntimeException(("Module76.guess_file_type(\"BOOK.TGZ\""
                     + ")[1]"));
             };
             if (!(Values.equal(
-                    Values.get(Module73.guess_type(("data:text/café😀;charset=utf-8,"
+                    Values.get(Module76.guess_type(("data:text/café😀;charset=utf-8,"
                                    + "body")),
                         0),
                     "text/café😀"))) {
-                throw new RuntimeException(("Module73.guess_type(\"data:text/café😀"
+                throw new RuntimeException(("Module76.guess_type(\"data:text/café😀"
                     + ";charset=utf-8,body\")[0]"));
             };
             if (!(Values.equal(
-                    Values.get(Module73.guess_type("data:,hello"), 0), "text/plain"))) {
-                throw new RuntimeException(("Module73.guess_type(\"data:,hello\")["
+                    Values.get(Module76.guess_type("data:,hello"), 0), "text/plain"))) {
+                throw new RuntimeException(("Module76.guess_type(\"data:,hello\")["
                     + "0]"));
             };
             if (!(Values.equal(
@@ -1275,8 +1343,8 @@ public class Main {
                     + "\")[0]"));
             };
             if (!(Values.equal(
-                    Values.get(Module73.guess_file_type("a.TXT"), 0), "text/plain"))) {
-                throw new RuntimeException(("Module73.guess_file_type(\"a.TXT\")[0"
+                    Values.get(Module76.guess_file_type("a.TXT"), 0), "text/plain"))) {
+                throw new RuntimeException(("Module76.guess_file_type(\"a.TXT\")[0"
                     + "]"));
             };
             System.out.println(("PASS mimetypes -> modules/pyth"
@@ -1284,13 +1352,13 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module74.BLAKE2B_MAX_DIGEST_SIZE, 64))) {
-                throw new RuntimeException("Module74.BLAKE2B_MAX_DIGEST_SIZE");
+            if (!(Values.equal(Module77.BLAKE2B_MAX_DIGEST_SIZE, 64))) {
+                throw new RuntimeException("Module77.BLAKE2B_MAX_DIGEST_SIZE");
             };
-            if (!(Values.equal(Module74.BLAKE2S_SALT_SIZE, 8))) {
-                throw new RuntimeException("Module74.BLAKE2S_SALT_SIZE");
+            if (!(Values.equal(Module77.BLAKE2S_SALT_SIZE, 8))) {
+                throw new RuntimeException("Module77.BLAKE2S_SALT_SIZE");
             };
-            var s = Module74.blake2b(Values.bytes(Values.array(97)));
+            var s = Module77.blake2b(Values.bytes(Values.array(97)));
             s.update(Values.bytes(Values.array(98, 99)));
             if (!(Values.equal(s.hexdigest(),
                     ("ba80a53f981c4d0d6a2797b69f12f6"
@@ -1308,7 +1376,7 @@ public class Main {
             if (!(Values.equal(fork.digest_size, 64))) {
                 throw new RuntimeException("fork.digest_size");
             };
-            var x = Module74.blake2s(Values.bytes(Values.array(97, 98, 99)));
+            var x = Module77.blake2s(Values.bytes(Values.array(97, 98, 99)));
             if (!(Values.equal(x.hexdigest(),
                     ("508c5e8c327c14e2e1a72ba34eeb45"
                         + "2f37458b209ed63a294d999b4c8667"
@@ -1321,14 +1389,14 @@ public class Main {
             if (!(Values.equal(x.digest_size, 32))) {
                 throw new RuntimeException("x.digest_size");
             };
-            if (!(Values.equal(Module74
+            if (!(Values.equal(Module77
                                    .blake2s(Values.bytes(Values.array(
                                        99, 97, 102, 195, 169, 32, 240, 159, 152, 128)))
                                    .hexdigest(),
                     ("91ca88188db963cfc6ada35381bbcd"
                         + "242c8b131d1fb882edf0e839c791bd"
                         + "fca7")))) {
-                throw new RuntimeException(("Module74.blake2s(raw([99, 97, 102, 19"
+                throw new RuntimeException(("Module77.blake2s(raw([99, 97, 102, 19"
                     + "5, 169, 32, 240, 159, 152, 128"
                     + "])).hexdigest()"));
             };
@@ -1337,14 +1405,14 @@ public class Main {
         }
 
         {
-            var mac = Module75.HMAC(Values.bytes(Values.array(107, 101, 121)),
+            var mac = Module78.HMAC(Values.bytes(Values.array(107, 101, 121)),
                 Values.bytes(Values.array(97, 98, 99)), "sha256");
-            if (!(Values.equal(Module75.compare_digest(mac.hexdigest(),
+            if (!(Values.equal(Module78.compare_digest(mac.hexdigest(),
                                    ("9c196e32dc0175f86f4b1cb89289d6"
                                        + "619de6bee699e4c378e68309ed97a1"
                                        + "a6ab")),
                     true))) {
-                throw new RuntimeException(("Module75.compare_digest(mac.hexdigest"
+                throw new RuntimeException(("Module78.compare_digest(mac.hexdigest"
                     + "(), \"9c196e32dc0175f86f4b1cb8"
                     + "9289d6619de6bee699e4c378e68309"
                     + "ed97a1a6ab\")"));
@@ -1354,50 +1422,50 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module76.randbelow(1), 0))) {
-                throw new RuntimeException("Module76.randbelow(1)");
+            if (!(Values.equal(Module79.randbelow(1), 0))) {
+                throw new RuntimeException("Module79.randbelow(1)");
             };
-            if (!(Values.equal(Module76.choice(Values.array(7)), 7))) {
-                throw new RuntimeException("Module76.choice([7])");
+            if (!(Values.equal(Module79.choice(Values.array(7)), 7))) {
+                throw new RuntimeException("Module79.choice([7])");
             };
-            var token = Module76.token_urlsafe(24);
-            if (!(Values.equal(Module76.compare_digest(token, token), true))) {
-                throw new RuntimeException("Module76.compare_digest(token, token)");
+            var token = Module79.token_urlsafe(24);
+            if (!(Values.equal(Module79.compare_digest(token, token), true))) {
+                throw new RuntimeException("Module79.compare_digest(token, token)");
             };
-            if (!(Values.equal(Module76.compare_digest(token, ""), false))) {
-                throw new RuntimeException("Module76.compare_digest(token, \"\")");
+            if (!(Values.equal(Module79.compare_digest(token, ""), false))) {
+                throw new RuntimeException("Module79.compare_digest(token, \"\")");
             };
-            if (!(Values.equal(Module76.token_hex(0), ""))) {
-                throw new RuntimeException("Module76.token_hex(0)");
+            if (!(Values.equal(Module79.token_hex(0), ""))) {
+                throw new RuntimeException("Module79.token_hex(0)");
             };
             System.out.println(("PASS secrets -> modules/python"
                 + "-random/secrets.c"));
         }
 
         {
-            if (!(Values.equal(Module77.WIFEXITED(1792), true))) {
-                throw new RuntimeException("Module77.WIFEXITED(1792)");
+            if (!(Values.equal(Module80.WIFEXITED(1792), true))) {
+                throw new RuntimeException("Module80.WIFEXITED(1792)");
             };
-            if (!(Values.equal(Module77.WEXITSTATUS(1792), 7))) {
-                throw new RuntimeException("Module77.WEXITSTATUS(1792)");
+            if (!(Values.equal(Module80.WEXITSTATUS(1792), 7))) {
+                throw new RuntimeException("Module80.WEXITSTATUS(1792)");
             };
-            if (!(Values.equal(Module77.waitstatus_to_exitcode(9), -9))) {
-                throw new RuntimeException("Module77.waitstatus_to_exitcode(9)");
+            if (!(Values.equal(Module80.waitstatus_to_exitcode(9), -9))) {
+                throw new RuntimeException("Module80.waitstatus_to_exitcode(9)");
             };
-            if (!(Values.equal(Module77.fspath("dir/data"), "dir/data"))) {
-                throw new RuntimeException("Module77.fspath(\"dir/data\")");
+            if (!(Values.equal(Module80.fspath("dir/data"), "dir/data"))) {
+                throw new RuntimeException("Module80.fspath(\"dir/data\")");
             };
-            if (!(Values.equal(Module77.O_RDWR, 2))) {
-                throw new RuntimeException("Module77.O_RDWR");
+            if (!(Values.equal(Module80.O_RDWR, 2))) {
+                throw new RuntimeException("Module80.O_RDWR");
             };
             System.out.println("PASS os -> modules/python/os.c");
         }
 
         {
-            if (!(Values.equal(Module78.Counter("banana").total(), 6))) {
-                throw new RuntimeException("Module78.Counter(\"banana\").total()");
+            if (!(Values.equal(Module81.Counter("banana").total(), 6))) {
+                throw new RuntimeException("Module81.Counter(\"banana\").total()");
             };
-            var q = Module78.deque(Values.array(1, 2), 2);
+            var q = Module81.deque(Values.array(1, 2), 2);
             q.append(3);
             if (!(Values.equal(q.popleft(), 2))) {
                 throw new RuntimeException("q.popleft()");
@@ -1407,10 +1475,10 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module79.Counter("banana").total(), 6))) {
-                throw new RuntimeException("Module79.Counter(\"banana\").total()");
+            if (!(Values.equal(Module82.Counter("banana").total(), 6))) {
+                throw new RuntimeException("Module82.Counter(\"banana\").total()");
             };
-            var q = Module79.deque(Values.array(1, 2), 2);
+            var q = Module82.deque(Values.array(1, 2), 2);
             q.append(3);
             if (!(Values.equal(q.popleft(), 2))) {
                 throw new RuntimeException("q.popleft()");
@@ -1421,22 +1489,22 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module80.mul(6, 7), 42))) {
-                throw new RuntimeException("Module80.mul(6, 7)");
+            if (!(Values.equal(Module83.mul(6, 7), 42))) {
+                throw new RuntimeException("Module83.mul(6, 7)");
             };
-            if (!(Values.equal(Module80.itemgetter(1)(Values.array(3, 7)), 7))) {
-                throw new RuntimeException("Module80.itemgetter(1)([3, 7])");
+            if (!(Values.equal(Module83.itemgetter(1)(Values.array(3, 7)), 7))) {
+                throw new RuntimeException("Module83.itemgetter(1)([3, 7])");
             };
             System.out.println(("PASS operator -> modules/pytho"
                 + "n-itertools/operator.c"));
         }
 
         {
-            if (!(Values.equal(Module81.mul(6, 7), 42))) {
-                throw new RuntimeException("Module81.mul(6, 7)");
+            if (!(Values.equal(Module84.mul(6, 7), 42))) {
+                throw new RuntimeException("Module84.mul(6, 7)");
             };
-            if (!(Values.equal(Module81.itemgetter(1)(Values.array(3, 7)), 7))) {
-                throw new RuntimeException("Module81.itemgetter(1)([3, 7])");
+            if (!(Values.equal(Module84.itemgetter(1)(Values.array(3, 7)), 7))) {
+                throw new RuntimeException("Module84.itemgetter(1)([3, 7])");
             };
             System.out.println(("PASS _operator -> modules/pyth"
                 + "on-itertools/operator.c"));
@@ -1444,8 +1512,8 @@ public class Main {
 
         {
             if (!(Values.equal(
-                    Module82.SequenceMatcher(null, "abcd", "abXY").ratio(), 0.5))) {
-                throw new RuntimeException(("Module82.SequenceMatcher(None, \"abcd"
+                    Module85.SequenceMatcher(null, "abcd", "abXY").ratio(), 0.5))) {
+                throw new RuntimeException(("Module85.SequenceMatcher(None, \"abcd"
                     + "\", \"abXY\").ratio()"));
             };
             System.out.println(("PASS difflib -> modules/python"
@@ -1453,9 +1521,9 @@ public class Main {
         }
 
         {
-            var buffer = Module83.bytearray(Values.array(65));
+            var buffer = Module86.bytearray(Values.array(65));
             buffer.append(66);
-            var view = Module83.memoryview(buffer);
+            var view = Module86.memoryview(buffer);
             if (!(Values.equal(view.__getitem__(1), 66))) {
                 throw new RuntimeException("view.__getitem__(1)");
             };
@@ -1465,7 +1533,7 @@ public class Main {
         }
 
         {
-            var stream = Module84.open("sdk-example.txt", "w+");
+            var stream = Module87.open("sdk-example.txt", "w+");
             if (!(Values.equal(stream.write("ZX shared file example\n"), 23))) {
                 throw new RuntimeException(("stream.write(\"ZX shared file "
                     + "example\\n\")"));
@@ -1482,9 +1550,9 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Values.get(Module85.types.ValueError("example").args, 0),
+            if (!(Values.equal(Values.get(Module88.types.ValueError("example").args, 0),
                     "example"))) {
-                throw new RuntimeException(("Module85.types.ValueError(\"example\""
+                throw new RuntimeException(("Module88.types.ValueError(\"example\""
                     + ").args[0]"));
             };
             System.out.println(("PASS builtins.exceptions -> mo"
@@ -1492,7 +1560,7 @@ public class Main {
         }
 
         {
-            var s = Module86.slice(1, 7, 2);
+            var s = Module89.slice(1, 7, 2);
             if (!(Values.equal(s.start, 1))) {
                 throw new RuntimeException("s.start");
             };
@@ -1508,26 +1576,26 @@ public class Main {
             if (!(Values.equal(Values.get(s.indices(4), 1), 4))) {
                 throw new RuntimeException("s.indices(4)[1]");
             };
-            if (!(Values.equal(Values.equal(Module86.slice(5).start, null), true))) {
-                throw new RuntimeException("Module86.slice(5).start is None");
+            if (!(Values.equal(Values.equal(Module89.slice(5).start, null), true))) {
+                throw new RuntimeException("Module89.slice(5).start is None");
             };
-            if (!(Values.equal(Module86.slice(5).stop, 5))) {
-                throw new RuntimeException("Module86.slice(5).stop");
+            if (!(Values.equal(Module89.slice(5).stop, 5))) {
+                throw new RuntimeException("Module89.slice(5).stop");
             };
             if (!(Values.equal(
-                    Values.get(Module86.slice(null, null, -1).indices(5), 0), 4))) {
-                throw new RuntimeException(("Module86.slice(None, None, -1).indice"
+                    Values.get(Module89.slice(null, null, -1).indices(5), 0), 4))) {
+                throw new RuntimeException(("Module89.slice(None, None, -1).indice"
                     + "s(5)[0]"));
             };
-            if (!(Values.equal(Module86.slice("café 😀").stop, "café 😀"))) {
-                throw new RuntimeException("Module86.slice(\"café 😀\").stop");
+            if (!(Values.equal(Module89.slice("café 😀").stop, "café 😀"))) {
+                throw new RuntimeException("Module89.slice(\"café 😀\").stop");
             };
             System.out.println(("PASS builtins.slices -> module"
                 + "s/python/slices.c"));
         }
 
         {
-            var p = Module87.property(Values.add);
+            var p = Module90.property(Values.add);
             if (!(Values.equal(p.fget(6, 7), 13))) {
                 throw new RuntimeException("p.fget(6, 7)");
             };
@@ -1538,12 +1606,12 @@ public class Main {
             if (!(Values.equal(Values.equal(p.fset, null), true))) {
                 throw new RuntimeException("p.fset is None");
             };
-            if (!(Values.equal(Module87.staticmethod(Values.add).__func__(3, 4), 7))) {
-                throw new RuntimeException(("Module87.staticmethod(add).__func__(3"
+            if (!(Values.equal(Module90.staticmethod(Values.add).__func__(3, 4), 7))) {
+                throw new RuntimeException(("Module90.staticmethod(add).__func__(3"
                     + ", 4)"));
             };
-            if (!(Values.equal(Module87.classmethod(Values.add).__func__(4, 5), 9))) {
-                throw new RuntimeException(("Module87.classmethod(add).__func__(4,"
+            if (!(Values.equal(Module90.classmethod(Values.add).__func__(4, 5), 9))) {
+                throw new RuntimeException(("Module90.classmethod(add).__func__(4,"
                     + " 5)"));
             };
             System.out.println(("PASS builtins.descriptors -> m"
@@ -1551,36 +1619,36 @@ public class Main {
         }
 
         {
-            ExampleCallback1 _callback_88_0 = (key) -> {
+            ExampleCallback1 _callback_91_0 = (key) -> {
                 return key;
             };
 
-            ExampleCallback2 _callback_88_1 = (stored, query) -> {
+            ExampleCallback2 _callback_91_1 = (stored, query) -> {
                 return Values.equal(stored, query);
             };
 
-            ExampleCallback1 _callback_88_2 = (value) -> {
+            ExampleCallback1 _callback_91_2 = (value) -> {
                 return "value";
             };
 
-            ExampleCallback1 _callback_88_3 = (value) -> {
+            ExampleCallback1 _callback_91_3 = (value) -> {
                 return value;
             };
 
-            ExampleCallback1 _callback_88_4 = (source) -> {
+            ExampleCallback1 _callback_91_4 = (source) -> {
                 return source;
             };
 
-            ExampleCallback2 _callback_88_5 = (source, key) -> {
+            ExampleCallback2 _callback_91_5 = (source, key) -> {
                 return Values.get(source, key);
             };
 
-            var d = Module88.create(Values.get(_callback_88_0, "apply"),
-                Values.get(_callback_88_1, "apply"), null,
-                Values.get(_callback_88_2, "apply"),
-                Values.get(_callback_88_3, "apply"), null,
-                Values.get(_callback_88_4, "apply"),
-                Values.get(_callback_88_5, "apply"));
+            var d = Module91.create(Values.get(_callback_91_0, "apply"),
+                Values.get(_callback_91_1, "apply"), null,
+                Values.get(_callback_91_2, "apply"),
+                Values.get(_callback_91_3, "apply"), null,
+                Values.get(_callback_91_4, "apply"),
+                Values.get(_callback_91_5, "apply"));
             d.__setitem__(7, null);
             if (!(Values.equal(d.__len__(), 1))) {
                 throw new RuntimeException("d.__len__()");
@@ -1605,14 +1673,14 @@ public class Main {
             if (!(Values.equal(Values.equal(copy.get(7), null), true))) {
                 throw new RuntimeException("copy.get(7) is None");
             };
-            var mapping = Module88.mapping(d);
+            var mapping = Module91.mapping(d);
             var alias =
-                Module88.adopt(Module88.create(Values.get(_callback_88_0, "apply"),
-                                   Values.get(_callback_88_1, "apply"), null,
-                                   Values.get(_callback_88_2, "apply"),
-                                   Values.get(_callback_88_3, "apply"), null,
-                                   Values.get(_callback_88_4, "apply"),
-                                   Values.get(_callback_88_5, "apply")),
+                Module91.adopt(Module91.create(Values.get(_callback_91_0, "apply"),
+                                   Values.get(_callback_91_1, "apply"), null,
+                                   Values.get(_callback_91_2, "apply"),
+                                   Values.get(_callback_91_3, "apply"), null,
+                                   Values.get(_callback_91_4, "apply"),
+                                   Values.get(_callback_91_5, "apply")),
                     mapping);
             alias.__setitem__(7, 41);
             if (!(Values.equal(d.get(7), 41))) {
@@ -1633,24 +1701,24 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module89.repr(0.1), "0.1"))) {
-                throw new RuntimeException("Module89.repr(0.1)");
+            if (!(Values.equal(Module92.repr(0.1), "0.1"))) {
+                throw new RuntimeException("Module92.repr(0.1)");
             };
-            if (!(Values.equal(Module89.repr(123.0), "123.0"))) {
-                throw new RuntimeException("Module89.repr(123.0)");
+            if (!(Values.equal(Module92.repr(123.0), "123.0"))) {
+                throw new RuntimeException("Module92.repr(123.0)");
             };
-            if (!(Values.equal(Module89.repr(1e+16), "1e+16"))) {
-                throw new RuntimeException("Module89.repr(1e16)");
+            if (!(Values.equal(Module92.repr(1e+16), "1e+16"))) {
+                throw new RuntimeException("Module92.repr(1e16)");
             };
-            if (!(Values.equal(Module89.repr(1.5e-05), "1.5e-05"))) {
-                throw new RuntimeException("Module89.repr(1.5e-05)");
+            if (!(Values.equal(Module92.repr(1.5e-05), "1.5e-05"))) {
+                throw new RuntimeException("Module92.repr(1.5e-05)");
             };
-            if (!(Values.equal(Module89.repr(-0.0), "-0.0"))) {
-                throw new RuntimeException("Module89.repr(-0.0)");
+            if (!(Values.equal(Module92.repr(-0.0), "-0.0"))) {
+                throw new RuntimeException("Module92.repr(-0.0)");
             };
-            if (!(Values.equal(Module89.repr(2.2250738585072014e-308),
+            if (!(Values.equal(Module92.repr(2.2250738585072014e-308),
                     "2.2250738585072014e-308"))) {
-                throw new RuntimeException(("Module89.repr(2.2250738585072014e-308"
+                throw new RuntimeException(("Module92.repr(2.2250738585072014e-308"
                     + ")"));
             };
             System.out.println(("PASS builtins.floats -> module"
@@ -1658,42 +1726,42 @@ public class Main {
         }
 
         {
-            if (!(Values.equal(Module90.write_error(""), 0))) {
-                throw new RuntimeException("Module90.write_error(\"\")");
+            if (!(Values.equal(Module93.write_error(""), 0))) {
+                throw new RuntimeException("Module93.write_error(\"\")");
             };
-            if (!(Values.equal(Module90.write_error("café\n"), 5))) {
-                throw new RuntimeException("Module90.write_error(\"café\\n\")");
+            if (!(Values.equal(Module93.write_error("café\n"), 5))) {
+                throw new RuntimeException("Module93.write_error(\"café\\n\")");
             };
             System.out.println(("PASS builtins.system -> module"
                 + "s/python/system.c"));
         }
 
         {
-            var high = Module91.character(55296);
-            var low = Module91.character(56320);
-            if (!(Values.equal(Module91.ordinal(high), 55296))) {
-                throw new RuntimeException("Module91.ordinal(high)");
+            var high = Module94.character(55296);
+            var low = Module94.character(56320);
+            if (!(Values.equal(Module94.ordinal(high), 55296))) {
+                throw new RuntimeException("Module94.ordinal(high)");
             };
-            if (!(Values.equal(Module91.ordinal(low), 56320))) {
-                throw new RuntimeException("Module91.ordinal(low)");
+            if (!(Values.equal(Module94.ordinal(low), 56320))) {
+                throw new RuntimeException("Module94.ordinal(low)");
             };
-            if (!(Values.equal(Module91.ordinal(Module91.character(65536)), 65536))) {
+            if (!(Values.equal(Module94.ordinal(Module94.character(65536)), 65536))) {
                 throw new RuntimeException(
-                    "Module91.ordinal(Module91.character(65536))");
+                    "Module94.ordinal(Module94.character(65536))");
             };
             if (!(Values.equal(
-                    Module91.compare(high, Module91.character(65536)), -1))) {
+                    Module94.compare(high, Module94.character(65536)), -1))) {
                 throw new RuntimeException(
-                    ("Module91.compare(high, Module91.character(65"
+                    ("Module94.compare(high, Module94.character(65"
                         + "536))"));
             };
-            if (!(Values.equal(Module91.scalarLength("😀a"), 2))) {
-                throw new RuntimeException("Module91.scalarLength(\"😀a\")");
+            if (!(Values.equal(Module94.scalarLength("😀a"), 2))) {
+                throw new RuntimeException("Module94.scalarLength(\"😀a\")");
             };
-            if (!(Values.equal(Module91.compare("😀", "Ａ"), 1))) {
-                throw new RuntimeException("Module91.compare(\"😀\", \"Ａ\")");
+            if (!(Values.equal(Module94.compare("😀", "Ａ"), 1))) {
+                throw new RuntimeException("Module94.compare(\"😀\", \"Ａ\")");
             };
-            var points = Module91.characters("😀b");
+            var points = Module94.characters("😀b");
             if (!(Values.equal(Values.get(points, 0), "😀"))) {
                 throw new RuntimeException("points[0]");
             };
@@ -1701,11 +1769,11 @@ public class Main {
                 throw new RuntimeException("points[1]");
             };
             if (!(Values.equal(
-                    Module91.method(" \u001ca  ", "strip", Values.array()), "a"))) {
-                throw new RuntimeException(("Module91.method(\" \\u001ca\\u2000 \""
+                    Module94.method(" \u001ca  ", "strip", Values.array()), "a"))) {
+                throw new RuntimeException(("Module94.method(\" \\u001ca\\u2000 \""
                     + ", \"strip\", [])"));
             };
-            var parts = Module91.method(" a  b c ", "split", Values.array(null, 1));
+            var parts = Module94.method(" a  b c ", "split", Values.array(null, 1));
             if (!(Values.equal(Values.get(parts, 0), "a"))) {
                 throw new RuntimeException("parts[0]");
             };
@@ -1713,19 +1781,19 @@ public class Main {
                 throw new RuntimeException("parts[1]");
             };
             if (!(Values.equal(
-                    Module91.method("😀abc", "find", Values.array("b", 1)), 2))) {
-                throw new RuntimeException(("Module91.method(\"😀abc\", \"find\", ["
+                    Module94.method("😀abc", "find", Values.array("b", 1)), 2))) {
+                throw new RuntimeException(("Module94.method(\"😀abc\", \"find\", ["
                     + "\"b\", 1])"));
             };
             if (!(Values.equal(
-                    Module91.method("😀abc", "startswith", Values.array("a", 1)),
+                    Module94.method("😀abc", "startswith", Values.array("a", 1)),
                     true))) {
-                throw new RuntimeException(("Module91.method(\"😀abc\", \"startswit"
+                throw new RuntimeException(("Module94.method(\"😀abc\", \"startswit"
                     + "h\", [\"a\", 1])"));
             };
             if (!(Values.equal(
-                    Module91.method("😀abc", "endswith", Values.array("bc")), true))) {
-                throw new RuntimeException(("Module91.method(\"😀abc\", \"endswith"
+                    Module94.method("😀abc", "endswith", Values.array("bc")), true))) {
+                throw new RuntimeException(("Module94.method(\"😀abc\", \"endswith"
                     + "\", [\"bc\"])"));
             };
             System.out.println(("PASS builtins.string_methods -"
@@ -1735,22 +1803,22 @@ public class Main {
 
         {
             if (!(Values.equal(
-                    Module92.fma(134217729.0, 134217727.0, -1.8014398509481984e+16),
+                    Module95.fma(134217729.0, 134217727.0, -1.8014398509481984e+16),
                     -1.0))) {
-                throw new RuntimeException(("Module92.fma(134217729.0, 134217727.0"
+                throw new RuntimeException(("Module95.fma(134217729.0, 134217727.0"
                     + ", -18014398509481984.0)"));
             };
-            if (!(Values.equal(Module92.gamma(6.0), 120.0))) {
-                throw new RuntimeException("Module92.gamma(6.0)");
+            if (!(Values.equal(Module95.gamma(6.0), 120.0))) {
+                throw new RuntimeException("Module95.gamma(6.0)");
             };
-            if (!(Values.equal(Module92.lgamma(1.0), 0.0))) {
-                throw new RuntimeException("Module92.lgamma(1.0)");
+            if (!(Values.equal(Module95.lgamma(1.0), 0.0))) {
+                throw new RuntimeException("Module95.lgamma(1.0)");
             };
-            if (!(Values.equal(Module92.erf(0.0), 0.0))) {
-                throw new RuntimeException("Module92.erf(0.0)");
+            if (!(Values.equal(Module95.erf(0.0), 0.0))) {
+                throw new RuntimeException("Module95.erf(0.0)");
             };
-            if (!(Values.equal(Module92.erfc(0.0), 1.0))) {
-                throw new RuntimeException("Module92.erfc(0.0)");
+            if (!(Values.equal(Module95.erfc(0.0), 1.0))) {
+                throw new RuntimeException("Module95.erfc(0.0)");
             };
             System.out.println(("PASS math -> modules/python/sp"
                 + "ecial_math.c"));

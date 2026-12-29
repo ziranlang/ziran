@@ -101,7 +101,7 @@ class Gallery:
                     f'· Ziran {self.product}</title>' in old.read_text()):
                 old.unlink()
         sitemap = SITE / 'sitemap.xml'
-        base = '  <url><loc>https://ziran-lang.org/'
+        base = '  <url><loc>https://ziran.run/'
         text = sitemap.read_text()
         section = re.compile('(?:' + re.escape(base + self.library) + r'(?:/[^<]*)?</loc></url>\n)+')
         entries = ''.join(f'{base}{path[1:]}</loc></url>\n' for path in sorted(self.paths))

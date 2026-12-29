@@ -4,21 +4,28 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
-        if (!(Values.equal(Library.eventUrl("https://ziran-lang.org"),
-                "wss://ziran-lang.org/api/v1/sync/ws"))) {
-            throw new RuntimeException("Library.eventUrl(\"https://ziran-lang.org\")");
+        if (!(Values.equal(Library.eventUrl("https://ziran.run"),
+                "wss://ziran.run/api/v1/sync/ws"))) {
+            throw new RuntimeException(("m.eventUrl(\"https://ziran.run"
+                + "\")"));
         };
-        var event =
-            Library.parseRemoteEvent("{\"type\": \"sync_changed\", \"user_id_hash\": "
-                    + "\"00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a"
-                    + "8c00629b16a9415f07f\", \"server_version\": 7}",
-                "00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f");
+        var event = Library.parseRemoteEvent((("{\"type\": \"sync_changed\", "
+                                                  + "\"user_id_")
+                                                 + ("hash\": \"00c890ef20309f03a932"
+                                                     + "e6120d5a8")
+                                                 + ("d2a1508adbf9a39a8c00629b16a941"
+                                                     + "5f07f\", ")
+                                                 + "\"server_version\": 7}"),
+            (("00c890ef20309f03a932e6120d5a8d"
+                 + "2a1508adb")
+                + "f9a39a8c00629b16a9415f07f"));
         if (!(Values.equal(event.kind, "changed"))) {
             throw new RuntimeException("event.kind");
         };
         if (!(Values.equal(event.serverVersion, 7))) {
             throw new RuntimeException("event.serverVersion");
         };
-        System.out.println("PASS mesh/events -> modules/mesh/events.ts");
+        System.out.println(("PASS mesh/events -> modules/me"
+            + "sh/events.ts"));
     }
 }

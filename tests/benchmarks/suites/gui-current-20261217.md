@@ -5,7 +5,7 @@ flock /tmp/zx04-perf.aI5Mzl3l/bench.lock — all heavy benchmark work serialized
 measurement concurrent). Numbers from `build/gui/report.json` (copied verbatim to
 `gui-current-20261217.json` in this folder); generated site data:
 `site/assets/gui-benchmarks.json`, rendered by `site/assets/benchmarks.js` on
-ziran-lang.org/benchmarks#gui-benchmarks.
+ziran.run/benchmarks#gui-benchmarks.
 
 ## What was measured
 

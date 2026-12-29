@@ -8,7 +8,7 @@ static int parse_edits(int incremental) {
   Value before = zx("# Journal\n\n"), after = zx("");
   for (int i = 0; i < 12; i++) {
     before = zx_join(before, "Part ", i,
-                     " has **bold** text and [a link](https://ziran-lang.org/).\n\n");
+                     " has **bold** text and [a link](https://ziran.run/).\n\n");
     after = zx_join(after, "Section ", i, " has `code`, *emphasis* and 界.\n\n");
   }
   Value first = zx_join(before, "The **old** paragraph.\n\n", after);
@@ -56,8 +56,7 @@ static int parse_document(void) {
     source = zx_join(source, "[ref", i, "]: https://example.org/ref", i, " \"Title ", i,
                      "\"\n");
   }
-  double bytes =
-      zx_number(zx_call(zx_import("ziran/text/utf8", "byteLength"), source));
+  double bytes = zx_number(zx_call(zx_import("ziran/text/utf8", "byteLength"), source));
   Value html = zx_undefined();
   for (int sample = -WARMUP; sample < SAMPLES; sample++) {
     int count = 0;

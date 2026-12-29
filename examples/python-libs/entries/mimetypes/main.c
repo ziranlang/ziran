@@ -11,7 +11,7 @@ int main(void) {
   Value db = zx_call(zx_import("ziran/python/mimetypes", "MimeTypes"));
   Value other = zx_call(zx_import("ziran/python/mimetypes", "MimeTypes"));
   if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/mimetypes", "guess_type"),
-                               "https://ziran-lang.org/files/BOOK.TGZ?x=1#part"),
+                               "https://ziran.run/files/BOOK.TGZ?x=1#part"),
                        0),
                 "application/x-tar")) {
     zxv_print(zx("FAIL mimetypes: assertion"));

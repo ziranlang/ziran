@@ -4,7 +4,7 @@ local values = require("../../values.c")
 local function add(a, b) return a + b end
 local db = m.MimeTypes()
 local other = m.MimeTypes()
-assert(values.get(m.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part"), 0) == "application/x-tar", "m.guess_type(\"https://ziran-lang.org/files/BOOK.TGZ?x=1#part\")[0]")
+assert(values.get(m.guess_type("https://ziran.run/files/BOOK.TGZ?x=1#part"), 0) == "application/x-tar", "m.guess_type(\"https://ziran.run/files/BOOK.TGZ?x=1#part\")[0]")
 assert(values.get(m.guess_file_type("BOOK.TGZ"), 1) == "gzip", "m.guess_file_type(\"BOOK.TGZ\")[1]")
 assert(values.get(m.guess_type("data:text/café😀;charset=utf-8,body"), 0) == "text/café😀", "m.guess_type(\"data:text/café😀;charset=utf-8,body\")[0]")
 assert(values.get(m.guess_type("data:,hello"), 0) == "text/plain", "m.guess_type(\"data:,hello\")[0]")

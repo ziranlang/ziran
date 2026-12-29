@@ -158,7 +158,7 @@ def execution_suite(data, clients, snapshot):
                     detail += ' The same program printed the same text with the native C library.'
                 if fixture == 'modules/duckdb/tests/result_errors.c':
                     detail = (f'{fixture} checked {name}() on ZX for rejected, interrupted or destroyed results. '
-                              'Successful queries require the native DuckDB provider and are tested separately.')
+                              'The other DuckDB programs read successful queries.')
                 results.append(dict(id=case, status='pass', detail=detail))
         owner, repo, rest = path.split('/', 2)
         url = f'https://github.com/{owner}/{repo}/blob/{rest}'
@@ -243,18 +243,21 @@ def refresh(site, catalog):
                             ('Extended SQL checks', '/coverage/sqlite-extensions')])
         site_assembly.report(site, catalog, key, suite, 'Databases', title, 'C API build checks', url, note,
             'python3 tests/coverage/databases/inventory.py\npython3 tests/coverage/databases/client.py\n'
-            'python3 -B modules/sqlite/build-linux.py\npython3 -B tests/coverage/databases/calls.py\n'
+            'python3 -B modules/sqlite/build-linux.py\npython3 -B modules/duckdb/build-linux.py\n'
+            'python3 -B modules/libpq/build-linux.py --server\npython3 -B tests/coverage/databases/calls.py\n'
             'python3 -B scripts/site_databases.py', related=related, details=exclusions([key]))
 
     site_assembly.report(site, catalog, 'database-calls', execution, 'Databases', 'Database client calls',
         'C functions exercised on ZX', 'https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/databases',
         'SQLite calls use the extended Linux build with column metadata. '
         'DuckDB result readers on ZX cover error handling and cleanup. Successful SQL queries use the native provider. '
+        'PostgreSQL programs use a private server with TLS and Kerberos. '
         'A pass means a test client directly called this function and exited successfully. '
         'Functions without a recorded call are untested here, including unavailable functions. '
         'The table below names the functions that cannot apply to this library or to ZX, with the reason. '
         'See each database’s build report for missing symbols. These tests do not establish full API or server compatibility.',
-        'python3 -B modules/sqlite/build-linux.py\n'
+        'python3 -B modules/sqlite/build-linux.py\npython3 -B modules/duckdb/build-linux.py\n'
+        'python3 -B modules/libpq/build-linux.py --server\n'
         'python3 -B tests/coverage/databases/client.py\npython3 -B tests/coverage/databases/calls.py\n'
         'python3 -B scripts/site_databases.py', related=builds, details=exclusions(inventory.SOURCES))
 

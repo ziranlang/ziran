@@ -4,14 +4,16 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
-        if (!(Values.equal(Library.nodeOrigin("https://ziran-lang.org"),
-                "https://ziran-lang.org"))) {
-            throw new RuntimeException(
-                "Library.nodeOrigin(\"https://ziran-lang.org\")");
+        if (!(Values.equal(
+                Library.nodeOrigin("https://ziran.run"), "https://ziran.run"))) {
+            throw new RuntimeException(("m.nodeOrigin(\"https://ziran.r"
+                + "un\")"));
         };
-        if (!(Values.equal(Library.nodeOrigin("http://ziran-lang.org"), ""))) {
-            throw new RuntimeException("Library.nodeOrigin(\"http://ziran-lang.org\")");
+        if (!(Values.equal(Library.nodeOrigin("http://ziran.run"), ""))) {
+            throw new RuntimeException(("m.nodeOrigin(\"http://ziran.ru"
+                + "n\")"));
         };
-        System.out.println("PASS mesh/origin -> modules/mesh/origin.ts");
+        System.out.println(("PASS mesh/origin -> modules/me"
+            + "sh/origin.ts"));
     }
 }

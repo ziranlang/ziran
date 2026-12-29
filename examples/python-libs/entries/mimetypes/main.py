@@ -6,7 +6,7 @@ def add(a, b):
 
 db = m.MimeTypes()
 other = m.MimeTypes()
-assert m.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part")[0] == "application/x-tar", "m.guess_type(\"https://ziran-lang.org/files/BOOK.TGZ?x=1#part\")[0]"
+assert m.guess_type("https://ziran.run/files/BOOK.TGZ?x=1#part")[0] == "application/x-tar", "m.guess_type(\"https://ziran.run/files/BOOK.TGZ?x=1#part\")[0]"
 assert m.guess_file_type("BOOK.TGZ")[1] == "gzip", "m.guess_file_type(\"BOOK.TGZ\")[1]"
 assert m.guess_type("data:text/café😀;charset=utf-8,body")[0] == "text/café😀", "m.guess_type(\"data:text/café😀;charset=utf-8,body\")[0]"
 assert m.guess_type("data:,hello")[0] == "text/plain", "m.guess_type(\"data:,hello\")[0]"

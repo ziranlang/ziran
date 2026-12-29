@@ -196,12 +196,12 @@ create runtime layers or handle the full module resolution and reflection APIs.
   Fully qualified and package wildcard access are supported too. The C99
   language support retains their declared Java types and needs no Android runtime.
   Android objects, methods, constructors and other fields remain unsupported.
-  The [Android API report](https://ziran-lang.org/coverage/android) measures
+  The [Android API report](https://ziran.run/coverage/android) measures
   constant access separately from Java language compatibility.
 
 ## Measure compatibility
 
-The [Java language report](https://ziran-lang.org/coverage/java) lists the Java
+The [Java language report](https://ziran.run/coverage/java) lists the Java
 SE 21 specification sections with passing, failing and untested examples. Run
 `npm run coverage:java` to compare the same source on a reference JDK, the ZX
 interpreter, the portable JavaScript interpreter and a native executable. Each
@@ -218,7 +218,7 @@ and passes the new instance to the original client. The JDK uses the retained
 across a separately compiled interface. It does not imply support for reading
 JVM class files or replacing arbitrary linked code at runtime.
 
-The [libGDX API report](https://ziran-lang.org/coverage/libgdx) compares Java and
+The [libGDX API report](https://ziran.run/coverage/libgdx) compares Java and
 TypeScript callers with upstream libGDX. Run `npm run coverage:libgdx` for that
 comparison. Both measurements use a JDK for reference results. Applications
 compiled to ZX have no JVM dependency.

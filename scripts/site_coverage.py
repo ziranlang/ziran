@@ -518,16 +518,16 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
                    'How to read and reproduce Ziran coverage measurements and verify source hashes.',
                    Path(__file__).with_name('coverage_method.html').read_text())
         sitemap = SITE / 'sitemap.xml'
-        text = re.sub(r'  <url><loc>https://ziran-lang.org/coverage/[^<]+</loc></url>\n', '', sitemap.read_text())
-        marker = '  <url><loc>https://ziran-lang.org/coverage</loc></url>\n'
-        entries = ''.join(f'  <url><loc>https://ziran-lang.org/coverage/{name}</loc></url>\n'
+        text = re.sub(r'  <url><loc>https://ziran.run/coverage/[^<]+</loc></url>\n', '', sitemap.read_text())
+        marker = '  <url><loc>https://ziran.run/coverage</loc></url>\n'
+        entries = ''.join(f'  <url><loc>https://ziran.run/coverage/{name}</loc></url>\n'
                           for name in sorted(REPORTS.keys() | site_network_text.INFO.keys() |
                                              site_numerics.INFO.keys() | site_dates.INFO.keys() | site_assembly.MODES.keys() | site_databases.TAGS.keys() |
                                              {'android-ndk', 'windows'}))
         text = text.replace(marker, marker + entries)
-        text = re.sub(r'  <url><loc>https://ziran-lang.org/examples/[^<]+</loc></url>\n', '', text)
-        marker = '  <url><loc>https://ziran-lang.org/examples</loc></url>\n'
-        entries = ''.join(f'  <url><loc>https://ziran-lang.org/examples/{name}</loc></url>\n' for name in DEMOS)
+        text = re.sub(r'  <url><loc>https://ziran.run/examples/[^<]+</loc></url>\n', '', text)
+        marker = '  <url><loc>https://ziran.run/examples</loc></url>\n'
+        entries = ''.join(f'  <url><loc>https://ziran.run/examples/{name}</loc></url>\n' for name in DEMOS)
         sitemap.write_text(text.replace(marker, marker + entries))
 
 

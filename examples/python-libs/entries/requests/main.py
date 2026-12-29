@@ -4,9 +4,9 @@ import requests as m
 def add(a, b):
     return a + b
 
-prepared = m.Request("GET", "https://ziran-lang.org/api").prepare()
+prepared = m.Request("GET", "https://ziran.run/api").prepare()
 assert prepared.method == "GET", "prepared.method"
-assert prepared.url == "https://ziran-lang.org/api", "prepared.url"
+assert prepared.url == "https://ziran.run/api", "prepared.url"
 assert m.codes.ok == 200, "m.codes.ok"
 assert m.codes.not_found == 404, "m.codes.not_found"
 print("PASS requests -> modules/requests/requests.c")

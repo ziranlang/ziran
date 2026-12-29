@@ -5,11 +5,11 @@ import * as m from "ziran/mesh/origin";
 const add = (a, b) => a + b;
 
 export function main() {
-  if (!(m.nodeOrigin("https://ziran-lang.org") == "https://ziran-lang.org")) {
-    throw new Error('m.nodeOrigin("https://ziran-lang.org")');
+  if (!(m.nodeOrigin("https://ziran.run") == "https://ziran.run")) {
+    throw new Error('m.nodeOrigin("https://ziran.run")');
   }
-  if (!(m.nodeOrigin("http://ziran-lang.org") == "")) {
-    throw new Error('m.nodeOrigin("http://ziran-lang.org")');
+  if (!(m.nodeOrigin("http://ziran.run") == "")) {
+    throw new Error('m.nodeOrigin("http://ziran.run")');
   }
   print("PASS mesh/origin -> modules/mesh/origin.ts");
 }

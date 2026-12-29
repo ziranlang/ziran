@@ -273,7 +273,7 @@ PAGE = Template('''<!doctype html>
     <meta name="theme-color" content="#ffffff" />
     <meta name="description" content="$description" />
     <title>Ziran UI frameworks</title>
-    <link rel="canonical" href="https://ziran-lang.org/ui" />
+    <link rel="canonical" href="https://ziran.run/ui" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
     <script src="assets/header.js"></script>
     <link rel="stylesheet" href="assets/header.css" />

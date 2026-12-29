@@ -480,8 +480,8 @@ recursive `**` patterns and optional hidden files. `glob.translate()` converts
 a pathname pattern into a regular expression. Directory descriptors (`dir_fd`)
 are unsupported.
 
-Pass an explicit list of arguments to [`argparse`](https://ziran-lang.org/coverage/argparse).
-[`Path` and `os.path`](https://ziran-lang.org/coverage/pathlib) share the in-memory
+Pass an explicit list of arguments to [`argparse`](https://ziran.run/coverage/argparse).
+[`Path` and `os.path`](https://ziran.run/coverage/pathlib) share the in-memory
 filesystem with `open()`. This example writes two characters. The file takes
 three bytes because UTF-8 encodes `π` in two bytes.
 
@@ -654,7 +654,7 @@ For repeated launches, build once with `./ziran build counter.py -o build/counte
 
 The Linux Python adapter compiles to ZX and calls the system Tcl/Tk 8.6 libraries. Widget calls pass Tcl object arguments, including lists and Unicode text. Python callbacks execute in ZX. Programs can also use `root.tk.call` and `root.tk.eval`.
 
-The [Tkinter report](https://ziran-lang.org/coverage/tkinter) compares [the same Python program](../tests/coverage/tkinter/behavior.py) on CPython, the ZX interpreter and a native Linux executable. It exercises public exports of `tkinter`, `tkinter.ttk` and `tkinter.messagebox`, plus the public methods of 14 selected classes. Inherited methods run on each listed class. Dialog cases invoke real Tk buttons on a private display. The smaller cross-language examples exercise the portable C99 modules separately.
+The [Tkinter report](https://ziran.run/coverage/tkinter) compares [the same Python program](../tests/coverage/tkinter/behavior.py) on CPython, the ZX interpreter and a native Linux executable. It exercises public exports of `tkinter`, `tkinter.ttk` and `tkinter.messagebox`, plus the public methods of 14 selected classes. Inherited methods run on each listed class. Dialog cases invoke real Tk buttons on a private display. The smaller cross-language examples exercise the portable C99 modules separately.
 
 A passing case covers its inputs. Other Tk submodules, option combinations and platform behavior can differ. `readprofile` loads Tcl profiles and reports an error for dynamic Python profiles. `report_callback_exception` writes the exception name and message without a Python traceback.
 
@@ -666,7 +666,7 @@ Build the Linux compiler and runner, then compare the [six programs](../tests/be
 python3 tests/benchmarks/python/run.py --jit --runs 9 --output /tmp/python-benchmarks.json
 ```
 
-The [results](https://ziran-lang.org/coverage/python#python-benchmark) measure fresh processes from launch to exit. **ZX01 first** times `./ziran run file.py` with an empty compiler cache. **ZX01 repeat** runs the same command with the verified image cached. Both include launcher checks. The first run also includes compilation and linking. The **ZX01** and **ZX01 AOT** columns time prebuilt programs and exclude compilation and packaging.
+The [results](https://ziran.run/coverage/python#python-benchmark) measure fresh processes from launch to exit. **ZX01 first** times `./ziran run file.py` with an empty compiler cache. **ZX01 repeat** runs the same command with the verified image cached. Both include launcher checks. The first run also includes compilation and linking. The **ZX01** and **ZX01 AOT** columns time prebuilt programs and exclude compilation and packaging.
 
 On Linux x86-64 with SSE4.1, use `ZIRAN_ZX01_JIT=1 ./ziran run file.py` to enable native compilation of hot numeric loops. Use `ZIRAN_ZX01_JIT=profile` to see compiled loops, compilation time and native iteration counts on standard error. The **ZX01 JIT first** and **ZX01 JIT repeat** columns include the same launcher and cache checks as the direct source runs. In the prebuilt table, **ZX01 JIT** opens the same saved image as **ZX01**. Every JIT measurement includes compiling loops in the fresh process. A zero native iteration count means no iterations ran through the JIT. Omit `--jit` to run the other comparisons on a Linux host without JIT support.
 
@@ -680,11 +680,11 @@ Run the [benchmark](../tests/benchmarks/tk) on Linux with CPython 3.13, Cython, 
 python3 tests/benchmarks/tk/run.py --output /tmp/tk-benchmarks.json
 ```
 
-The harness runs the same source with CPython, an executable compiled by Cython with embedded CPython, the ZX interpreter reading a saved ZX image, and a native package built from that same image. It creates a private X display and verifies identical widget state and RGB pixels before timing. It rotates launch order over nine repetitions per runtime. The [results](https://ziran-lang.org/coverage/python#tk-benchmark) separate time to first window, 120 button callbacks with 2,400 rectangle updates, and complete process time. Compilation is excluded.
+The harness runs the same source with CPython, an executable compiled by Cython with embedded CPython, the ZX interpreter reading a saved ZX image, and a native package built from that same image. It creates a private X display and verifies identical widget state and RGB pixels before timing. It rotates launch order over nine repetitions per runtime. The [results](https://ziran.run/coverage/python#tk-benchmark) separate time to first window, 120 button callbacks with 2,400 rectangle updates, and complete process time. Compilation is excluded.
 
 ## Scope and limits
 
-The [coverage report](https://ziran-lang.org/coverage/python) includes all 92 syntax alternatives in the pinned Python 3.13 abstract grammar, public builtins, standard library module names, Tkinter and ttk exports, and four selected packages. One passing [example](../tests/coverage/python/programs) demonstrates only the behavior exercised. The score gives equal weight to each entry, including individual constants and entire module names. Inspect the category breakdown for a more useful view of support.
+The [coverage report](https://ziran.run/coverage/python) includes all 92 syntax alternatives in the pinned Python 3.13 abstract grammar, public builtins, standard library module names, Tkinter and ttk exports, and four selected packages. One passing [example](../tests/coverage/python/programs) demonstrates only the behavior exercised. The score gives equal weight to each entry, including individual constants and entire module names. Inspect the category breakdown for a more useful view of support.
 
 - The import system resolves sibling modules, explicit Ziran package entries and selected library operations. A local CPython installation does not make arbitrary Python packages or extension modules available in ZX. Dynamic imports remain unsupported.
 - Classes support bound methods, single inheritance, class decorators and zero-argument `super()` in derived methods. `abc.ABCMeta` supports abstract methods and virtual subclass registration. Multiple inheritance, user-defined metaclasses and the complete descriptor protocol remain unsupported.

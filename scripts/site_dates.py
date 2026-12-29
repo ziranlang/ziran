@@ -495,12 +495,12 @@ def refresh():
     site.write_catalog(catalog)
     p = SITE / "sitemap.xml"
     text = p.read_text()
-    marker = "  <url><loc>https://ziran-lang.org/coverage</loc></url>\n"
+    marker = "  <url><loc>https://ziran.run/coverage</loc></url>\n"
     links = set(
-        re.findall(r"  <url><loc>https://ziran-lang.org/coverage/[^<]+</loc></url>\n", text)
+        re.findall(r"  <url><loc>https://ziran.run/coverage/[^<]+</loc></url>\n", text)
     )
-    text = re.sub(r"  <url><loc>https://ziran-lang.org/coverage/[^<]+</loc></url>\n", "", text)
-    links.update(f"  <url><loc>https://ziran-lang.org/coverage/{key}</loc></url>\n" for key in INFO)
+    text = re.sub(r"  <url><loc>https://ziran.run/coverage/[^<]+</loc></url>\n", "", text)
+    links.update(f"  <url><loc>https://ziran.run/coverage/{key}</loc></url>\n" for key in INFO)
     p.write_text(text.replace(marker, marker + "".join(sorted(links))))
     subprocess.run(
         [

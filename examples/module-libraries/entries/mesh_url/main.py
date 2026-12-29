@@ -4,9 +4,9 @@ from binding import _record
 def add(a, b):
     return a + b
 
-assert m.urlValid("https://ziran-lang.org") == True, "m.urlValid(\"https://ziran-lang.org\")"
-assert m.urlValid("http://ziran-lang.org") == False, "m.urlValid(\"http://ziran-lang.org\")"
+assert m.urlValid("https://ziran.run") == True, "m.urlValid(\"https://ziran.run\")"
+assert m.urlValid("http://ziran.run") == False, "m.urlValid(\"http://ziran.run\")"
 assert m.normalizeUrl("localhost:8080") == "http://localhost:8080", "m.normalizeUrl(\"localhost:8080\")"
-assert m.joinUrl("https://ziran-lang.org", "/api") == "https://ziran-lang.org/api", "m.joinUrl(\"https://ziran-lang.org\", \"/api\")"
-assert m.joinWebSocketUrl("https://ziran-lang.org", "/events") == "wss://ziran-lang.org/events", "m.joinWebSocketUrl(\"https://ziran-lang.org\", \"/events\")"
+assert m.joinUrl("https://ziran.run", "/api") == "https://ziran.run/api", "m.joinUrl(\"https://ziran.run\", \"/api\")"
+assert m.joinWebSocketUrl("https://ziran.run", "/events") == "wss://ziran.run/events", "m.joinWebSocketUrl(\"https://ziran.run\", \"/events\")"
 print("PASS mesh/url -> modules/mesh/url.ts")

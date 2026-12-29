@@ -87,7 +87,7 @@ The default check serves the two verified JSON files on localhost. Set
 Both modes leave the site unchanged and record `published: false`.
 
 After deployment, run the same check with `SHOVEY_LIVE=1`. Chromium opens
-[the public comparison](https://ziran-lang.org/benchmarks?platform=linux&kind=applications&compare=shovey)
+[the public comparison](https://ziran.run/benchmarks?platform=linux&kind=applications&compare=shovey)
 and verifies both downloads against the supplied evidence. Only a successful
 live check records `published: true`. The three modes write `browser-staged.json`,
 `browser-canonical.json` or `browser-live.json` beside the capture, with the

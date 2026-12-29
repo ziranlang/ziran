@@ -6,14 +6,14 @@ static Value add(double a, double b) {
   return zx(a + b);
 }
 
-static Value _callback_88_0(Value context, Value arguments) {
+static Value _callback_91_0(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value key = zx_get(arguments, 0);
   return key;
 }
 
-static Value _callback_88_1(Value context, Value arguments) {
+static Value _callback_91_1(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value stored = zx_get(arguments, 0);
@@ -21,28 +21,28 @@ static Value _callback_88_1(Value context, Value arguments) {
   return zx_bool(zx_equal(stored, query));
 }
 
-static Value _callback_88_2(Value context, Value arguments) {
+static Value _callback_91_2(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value value = zx_get(arguments, 0);
   return zx("value");
 }
 
-static Value _callback_88_3(Value context, Value arguments) {
+static Value _callback_91_3(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value value = zx_get(arguments, 0);
   return value;
 }
 
-static Value _callback_88_4(Value context, Value arguments) {
+static Value _callback_91_4(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value source = zx_get(arguments, 0);
   return source;
 }
 
-static Value _callback_88_5(Value context, Value arguments) {
+static Value _callback_91_5(Value context, Value arguments) {
   (void)context;
   (void)arguments;
   Value source = zx_get(arguments, 0);
@@ -812,6 +812,86 @@ int main(void) {
   }
 
   {
+    Value stream =
+        zx_call(zx_import("ziran/python/builtin_io", "open"), "sdk-example.txt", "w+");
+    if (!zx_equal(zx_method(stream, "write", "ZX shared file example\n"), 23)) {
+      zxv_print(zx("FAIL _archive_fs: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_method(stream, "seek", 0), 0)) {
+      zxv_print(zx("FAIL _archive_fs: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_method(stream, "read"), "ZX shared file example\n")) {
+      zxv_print(zx("FAIL _archive_fs: assertion"));
+      return 1;
+    };
+    zx_method(stream, "close");
+    zxv_print(zx("PASS _archive_fs -> modules/python/builtin_io.c"));
+  }
+
+  {
+    Value blob = zx_call(zx_import("ziran/python-compression/bzip", "pack"),
+                         zxv_new_bytes(zx_list(90, 88, 33)), 1);
+    if (!zx_equal(zx_get(blob, 0), 66)) {
+      zxv_print(zx("FAIL _bz_core: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(blob, 1), 90)) {
+      zxv_print(zx("FAIL _bz_core: assertion"));
+      return 1;
+    };
+    Value plain =
+        zx_get(zx_call(zx_import("ziran/python-compression/bzip", "unpack"), blob), 0);
+    if (!zx_equal(zx_get(plain, 0), 90)) {
+      zxv_print(zx("FAIL _bz_core: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(plain, 1), 88)) {
+      zxv_print(zx("FAIL _bz_core: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(plain, 2), 33)) {
+      zxv_print(zx("FAIL _bz_core: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS _bz_core -> modules/python-compression/bzip.c"));
+  }
+
+  {
+    Value options = zx_list(4096, 3, 0, 2, 0, 0, 0, 0, 0);
+    Value blob = zx_call(zx_import("ziran/python-compression/lzma", "encode"),
+                         zxv_new_bytes(zx_list(90, 88, 33)), 1, options, 1, 0);
+    if (!zx_equal(zx_get(blob, 0), 253)) {
+      zxv_print(zx("FAIL _lz_core: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(blob, 1), 55)) {
+      zxv_print(zx("FAIL _lz_core: assertion"));
+      return 1;
+    };
+    Value decoded = zx_call(zx_import("ziran/python-compression/lzma", "decode"), blob,
+                            1, options, 32, 1048576, 0);
+    if (!zx_equal(zx_get(decoded, 2), 0)) {
+      zxv_print(zx("FAIL _lz_core: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_get(decoded, 0), 0), 90)) {
+      zxv_print(zx("FAIL _lz_core: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_get(decoded, 0), 1), 88)) {
+      zxv_print(zx("FAIL _lz_core: assertion"));
+      return 1;
+    };
+    if (!zx_equal(zx_get(zx_get(decoded, 0), 2), 33)) {
+      zxv_print(zx("FAIL _lz_core: assertion"));
+      return 1;
+    };
+    zxv_print(zx("PASS _lz_core -> modules/python-compression/lzma.c"));
+  }
+
+  {
     if (!zx_equal(
             zx_get(zx_call(zx_import("ziran/python-binascii/binascii", "unhexlify"),
                            "5a58"),
@@ -1225,13 +1305,13 @@ int main(void) {
 
   {
     Value prepared = zx_method(zx_call(zx_import("ziran/requests/requests", "Request"),
-                                       "GET", "https://ziran-lang.org/api"),
+                                       "GET", "https://ziran.run/api"),
                                "prepare");
     if (!zx_equal(zx_get(prepared, "method"), "GET")) {
       zxv_print(zx("FAIL requests: assertion"));
       return 1;
     };
-    if (!zx_equal(zx_get(prepared, "url"), "https://ziran-lang.org/api")) {
+    if (!zx_equal(zx_get(prepared, "url"), "https://ziran.run/api")) {
       zxv_print(zx("FAIL requests: assertion"));
       return 1;
     };
@@ -1415,7 +1495,7 @@ int main(void) {
     Value db = zx_call(zx_import("ziran/python/mimetypes", "MimeTypes"));
     Value other = zx_call(zx_import("ziran/python/mimetypes", "MimeTypes"));
     if (!zx_equal(zx_get(zx_call(zx_import("ziran/python/mimetypes", "guess_type"),
-                                 "https://ziran-lang.org/files/BOOK.TGZ?x=1#part"),
+                                 "https://ziran.run/files/BOOK.TGZ?x=1#part"),
                          0),
                   "application/x-tar")) {
       zxv_print(zx("FAIL mimetypes: assertion"));
@@ -1856,10 +1936,10 @@ int main(void) {
   {
     Value d = zx_call(
         zx_import("ziran/python/dictionary", "create"),
-        zxv_bind(_callback_88_0, zx_object()), zxv_bind(_callback_88_1, zx_object()),
-        zx_null(), zxv_bind(_callback_88_2, zx_object()),
-        zxv_bind(_callback_88_3, zx_object()), zx_null(),
-        zxv_bind(_callback_88_4, zx_object()), zxv_bind(_callback_88_5, zx_object()));
+        zxv_bind(_callback_91_0, zx_object()), zxv_bind(_callback_91_1, zx_object()),
+        zx_null(), zxv_bind(_callback_91_2, zx_object()),
+        zxv_bind(_callback_91_3, zx_object()), zx_null(),
+        zxv_bind(_callback_91_4, zx_object()), zxv_bind(_callback_91_5, zx_object()));
     zx_method(d, "__setitem__", 7, zx_null());
     if (!zx_equal(zx_method(d, "__len__"), 1)) {
       zxv_print(zx("FAIL builtins.dictionary: assertion"));
@@ -1894,12 +1974,12 @@ int main(void) {
     Value mapping = zx_call(zx_import("ziran/python/dictionary", "mapping"), d);
     Value alias = zx_call(zx_import("ziran/python/dictionary", "adopt"),
                           zx_call(zx_import("ziran/python/dictionary", "create"),
-                                  zxv_bind(_callback_88_0, zx_object()),
-                                  zxv_bind(_callback_88_1, zx_object()), zx_null(),
-                                  zxv_bind(_callback_88_2, zx_object()),
-                                  zxv_bind(_callback_88_3, zx_object()), zx_null(),
-                                  zxv_bind(_callback_88_4, zx_object()),
-                                  zxv_bind(_callback_88_5, zx_object())),
+                                  zxv_bind(_callback_91_0, zx_object()),
+                                  zxv_bind(_callback_91_1, zx_object()), zx_null(),
+                                  zxv_bind(_callback_91_2, zx_object()),
+                                  zxv_bind(_callback_91_3, zx_object()), zx_null(),
+                                  zxv_bind(_callback_91_4, zx_object()),
+                                  zxv_bind(_callback_91_5, zx_object())),
                           mapping);
     zx_method(alias, "__setitem__", 7, 41);
     if (!zx_equal(zx_method(d, "get", 7), 41)) {

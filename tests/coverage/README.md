@@ -586,7 +586,13 @@ the compiler, runner and native headers into scratch, builds the portable and
 reference workers and native runtime once, then requires the source hashes to
 match a second capture. Per-case native compilation uses the frozen headers.
 The report embeds this validated capture, its SHA-256 and the frozen artifact
-hashes, which must remain unchanged until the last case completes. The updater
+hashes, which must remain unchanged until the last case completes. The API
+programs run from a frozen worker too. Once every Test262 worker has returned a
+result, the run opens only frozen files, installed reference packages, system
+headers and `conformance/collector.c`, so other checkout edits no longer stop it.
+If the measured sources changed meanwhile, publish with `--archive` and a
+`--runtime-revision` for the compiler and JavaScript module. The updater then
+proves each measured file against the recorded Git revision. The updater
 verifies this evidence even when unrelated checkout edits follow the freeze.
 Reports without validated freeze evidence still require `--inputs` and exact
 current source hashes. Other saved suite measurements are preserved.

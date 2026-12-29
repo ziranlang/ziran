@@ -11,6 +11,8 @@ import { nativeLinker } from "../native.ts";
 import type { Program } from "./probes.ts";
 
 type Artifacts = {
+  // A bundled copy of this module, for suites that start it long after the freeze.
+  program?: string;
   prepareServices?: string;
   javascript?: { sources: string; include: string; browser: boolean };
   root: string;
@@ -64,7 +66,7 @@ export async function runPrograms(
                 tsx,
                 secureContext
               }));
-            const task = new Worker(new URL(import.meta.url), {
+            const task = new Worker(artifacts.program ?? new URL(import.meta.url), {
               // Native programs run in per-worker subdirectories. Dynamic scripts
               // must use the same captured compiler as the initial page image.
               env: { ...env, BUILD_DIR: path.dirname(artifacts.compiler) },

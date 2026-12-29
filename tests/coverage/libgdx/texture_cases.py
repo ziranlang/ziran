@@ -158,6 +158,7 @@ public class TextureTrace {
     public int offset, count;
     public Batch batch(Color tint) {
         return (Batch)java.lang.reflect.Proxy.newProxyInstance(Batch.class.getClassLoader(),new Class<?>[]{Batch.class},(p,m,a)->{
+            if(m.getName().equals("getTransformMatrix")) return new com.badlogic.gdx.math.Matrix4();
             if(m.getName().equals("getColor")) return tint;
             if(m.getName().equals("setColor") && a.length==4) {
                 tint.set((Float)a[0],(Float)a[1],(Float)a[2],(Float)a[3]); return null;
@@ -189,7 +190,7 @@ public class TextureTrace {
     }
 }
 ''')
-    (directory/'textures.ts').write_text(f'import {{Gdx}} from "{ROOT}/modules/gdx/game.c";\n'+'''
+    (directory/'textures.ts').write_text(f'import {{Matrix4}} from "{ROOT}/modules/gdx/math.c";\nimport {{Gdx}} from "{ROOT}/modules/gdx/game.c";\n'+'''
 export class TextureTrace {
     log="";
     drawn:unknown=null;
@@ -201,6 +202,7 @@ export class TextureTrace {
     batch(tint:any){
         const trace=this;
         return {
+            getTransformMatrix(){return new Matrix4();},
             getColor(){return tint;},
             setColor(r:number,g:number,b:number,a:number){tint.set(r,g,b,a);},
             draw(texture:unknown,...args:any[]){

@@ -1215,3 +1215,8 @@ including two simultaneous pointers, releases outside the viewport, selective
 cancellation and focus removal by listener, actor, target, pointer and button.
 Both implementations deliver keyboard and scroll events to focused actors or
 the root. ZX uses the existing SnapshotArray for concurrent focus removal.
+
+Stage.act compares explicit deltas and the 1/30 second cap using the ViewTrace
+clock. A scoped desktop ApplicationType drives hover updates as actors move.
+The batch fixture exposes its identity transform for viewport scissor checks.
+A touchpad nested in the stage distinguishes circular from rectangular hits.

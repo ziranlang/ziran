@@ -187,6 +187,16 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.backends.headless.mock.graphics.MockGraphics;
 public class ViewTrace {
+    private com.badlogic.gdx.Application saved;
+    public void desktop() {
+        saved=Gdx.app;
+        Gdx.app=(com.badlogic.gdx.Application)java.lang.reflect.Proxy.newProxyInstance(
+            getClass().getClassLoader(),new Class<?>[]{com.badlogic.gdx.Application.class},(p,m,a)->{
+                if(m.getName().equals("getType")) return com.badlogic.gdx.Application.ApplicationType.Desktop;
+                throw new AssertionError(m);
+            });
+    }
+    public void restore(){ Gdx.app=saved; }
     public String log="";
     public void prepare() {
         Gdx.graphics=new MockGraphics(){
@@ -204,9 +214,12 @@ public class ViewTrace {
     }
 }
 ''')
-    (directory/'views.ts').write_text(f'import {{Gdx,createApplication,Game}} from "{ROOT}/modules/gdx/game.c";\n'+'''
+    (directory/'views.ts').write_text(f'import {{ApplicationType}} from "{ROOT}/modules/gdx/contracts.c";\nimport {{Gdx,createApplication,Game}} from "{ROOT}/modules/gdx/game.c";\n'+'''
 let started=false;
 export class ViewTrace {
+    saved:any=null;
+    desktop(){this.saved=Gdx.app; Gdx.app={getType(){return ApplicationType.Desktop;}} as any;}
+    restore(){Gdx.app=this.saved;}
     log="";
     prepare(){
         if(!started){

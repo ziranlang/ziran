@@ -54,7 +54,38 @@ def input_fixtures():
                 yield STAGE, method, run + 'return s.' + call + ';'
 
 
+def updates():
+    pad = 'var pad=new Touchpad(3,new TouchpadStyle()); pad.setBounds(10,10,60,60); pad.validate(); s.addActor(pad); '
+    for point in ('11,11','40,40','70,40'):
+        yield 'hit(float,float,boolean)', pad + f'return s.hit({point},true)==pad;'
+    for delta in ('','0.25f','1'):
+        setup = TREE + 'viewTrace.desktop(); a.addAction(Actions.moveBy(30,0,1)); '
+        yield ('act(float)' if delta else 'act()'), setup + f's.act({delta}); viewTrace.restore(); return a.getX();'
+    hover = ('viewTrace.desktop(); var a=new Button(); a.setBounds(40,20,40,40); s.addActor(a); '
+             's.mouseMoved(320,180); s.act(0); ')
+    for edit in ('', 'a.moveBy(60,0);', 's.mouseMoved(85,65);'):
+        yield 'act(float)', hover + edit + 's.act(0); viewTrace.restore(); return a.isOver();'
+    for axis in ('x','y','width','height'):
+        yield f'calculateScissors({view.RECT},{view.RECT})', ('var r=new Rectangle(); '
+            's.calculateScissors(new Rectangle(3,8,11,20),r); return r.'+axis+';')
+    for enabled in ('true','false'):
+        run = f's.setActionsRequestRendering({enabled}); '
+        yield 'getActionsRequestRendering()', run + 'return s.getActionsRequestRendering();'
+        yield 'setActionsRequestRendering(boolean)', run + 'return s.getActionsRequestRendering();'
+        yield 'isDebugAll()', f's.setDebugAll({enabled}); return s.isDebugAll();'
+        for name in ('All','UnderMouse','ParentUnderMouse','TableUnderMouse'):
+            method = 'setDebug'+name
+            yield method+'(boolean)', TREE + f'a.setDebug(true); s.{method}(true); s.{method}({enabled}); return a.getDebug();'
+    for mode in ('cell','none'):
+        yield f'setDebugTableUnderMouse({P}ui.Table$Debug)', TREE + 'a.setDebug(true); s.setDebugTableUnderMouse(Debug.all); ' + f's.setDebugTableUnderMouse(Debug.{mode}); return a.getDebug();'
+    yield 'getDebugColor()', 'return s.getDebugColor().a;'
+    yield 'getDebugColor()', 'var c=s.getDebugColor(); c.r=0.75f; return s.getDebugColor().r;'
+    yield 'dispose()', TREE + 's.setKeyboardFocus(a); s.dispose(); return a.getStage()==null && s.getKeyboardFocus()==null && s.getActors().size==0;'
+
+
 def fixtures():
+    for method, body in updates():
+        yield STAGE, method, body
     yield from input_fixtures()
     ctor = f'<init>({view.VIEW},{BATCH})'
     for expr in ('v.getScreenWidth()', 'v.getScreenHeight()', 's.getRoot().getStage()==s', 'viewTrace.log'):
@@ -122,5 +153,6 @@ def helpers(language):
         if language == 'java':
             yield f'static Object stageCase{i}() {{ {START} {body} }}\n'
         else:
+            body = body.replace('0.25f','0.25').replace('0.75f','0.75')
             body = body.replace('new CancelChanges()', '{handle: (e: Event) => { e.cancel(); return true; }}')
             yield f'function stageCase{i}() {{ {START} {body} }}\n'

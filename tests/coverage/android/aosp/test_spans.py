@@ -49,6 +49,20 @@ public class SpanEdges implements SpanWatcher {
         time.setStringArgument("n", null);
         System.out.println(after.getArgs().getString("n", "absent"));
         System.out.println(after.getArgs().containsKey("n"));
+        before.getArgs().putLong("", 12345678901L);
+        System.out.println(after.getArgs().getLong(""));
+        before.getArgs().putLong("", -7L);
+        System.out.println(after.getArgs().getInt("", 77));
+        time.setIntArgument("", -7);
+        System.out.println(after.getArgs().getLong("", 78L));
+        System.out.println(after.getArgs().getString("", "integer"));
+        System.out.println(after.getArgs().getInt(""));
+        after.getArgs().putString("", "-7");
+        System.out.println(before.getArgs().getInt("", 79));
+        System.out.println(before.getArgs().getString(""));
+        System.out.println(before.getArgs().size());
+        before.getArgs().remove("");
+        System.out.println(after.getArgs().size());
         System.out.println(new TtsSpan.DateBuilder(null, null, 0, null).build().getArgs().size());
         Integer year = Integer.valueOf(2024);
         System.out.println(new TtsSpan.DateBuilder(null, 1, 0, year).build().getArgs().getInt(TtsSpan.ARG_YEAR));
@@ -135,7 +149,27 @@ public class SpanEdges implements SpanWatcher {
         setSelection(s, 3, 6);
         extendSelection(s, 7);
         removeSelection(s);
+        SpanEdges other = new SpanEdges();
+        s.setSpan(other, 2, 6, 131089);
+        s.setSpan(other, 0, 5, 131089);
+        SpannableString watched = new SpannableString(new SpannedString(s).subSequence(1, 6));
+        watched.removeSpan(observer);
+        watched.setSpan("active", 1, 2, 17);
+        watched.removeSpan(other);
+        watched.setSpan("active", 3, 4, 17);
         s.removeSpan(observer);
+        setSelection(s, 1);
+        s.removeSpan(other);
+        removeSelection(s);
+        SpannableString lines = new SpannableString("\n\na𐐀\n");
+        for (int i = 0; i <= lines.length(); i++) {
+            setSelection(lines, i);
+            System.out.println(extendToParagraphStart(lines));
+            range(lines);
+            setSelection(lines, i);
+            System.out.println(extendToParagraphEnd(lines));
+            range(lines);
+        }
         SpannableString empty = new SpannableString("");
         System.out.println(extendToParagraphStart(empty));
         range(empty);
@@ -167,6 +201,7 @@ class AndroidSpans(unittest.TestCase):
             expected = subprocess.check_output(['java', '-XX:ActiveProcessorCount=1', '-cp', classes, caller.stem],
                                                text=True, timeout=20)
             self.assertIn('changed 1/4 to 1/3\nremoved 1/3\n', expected)
+            self.assertIn('12345678901\n77\n78\ninteger\n-7\n79\n-7\n', expected)
             outputs = {root / (key + '.java'): probe['output'] for key, probe in probes.items()}
             for profile in ('android-37.0', 'android-37.0-source'):
                 for path, output in [*outputs.items(), (caller, expected)]:
@@ -222,3 +257,58 @@ class AndroidSpans(unittest.TestCase):
                 baseline, normal, extended = (runs[mode]['frames'] for mode in ('baseline', 'workload', 'extended'))
                 self.assertGreater(normal, baseline)
                 self.assertEqual(extended - baseline, 4 * (normal - baseline))
+
+    def test_paired_launches(self):
+        folder = values.ROOT / 'tests/benchmarks/coverage'
+        report = json.loads((folder / 'android-aosp-spans.json').read_text())
+        pair = json.loads((folder / 'android-span-pair.json').read_text())
+        verified = json.loads((folder / 'android-span-optimized.json').read_text())
+        self.assertEqual(verified['probes'], report['probes'])
+        self.assertEqual(verified['verified'], 242)
+        for key in ('validated_before_and_after_freeze', 'artifacts_stable', 'imports_stable'):
+            self.assertTrue(verified[key])
+        for key in ('sdk_sha256', 'source_sha256'):
+            self.assertEqual(verified[key], report[key])
+        self.assertEqual(verified['artifacts']['worker'], pair['worker'])
+        for name in ('CharacterSpans', 'ParagraphSpans'):
+            self.assertEqual(verified['artifacts'][name + '.zx'], report['artifacts'][name + '.zx'])
+        before, after = pair['before'], pair['after']
+        artifacts = report['artifacts']
+        self.assertEqual(pair['worker'], artifacts['worker'])
+        self.assertEqual(before['inputs']['build/ziran-compile'], artifacts['compiler'])
+        self.assertEqual(before['inputs'].keys(), after['inputs'].keys())
+        changed = {k for k, v in before['inputs'].items() if after['inputs'][k] != v}
+        self.assertEqual(changed, {'build/ziran-compile', 'src/compiler/frontends/java/android_spans.h',
+                                   'src/compiler/frontends/java/android_speech.h'})
+        for script in (folder / 'android_span_pair.py', Path(spans.__file__)):
+            self.assertEqual(before['inputs'][str(script.relative_to(values.ROOT))], values.sdk.sha256_of(script))
+        cases = {'SpanSelection': 64, 'SpeechArguments': 256, 'SpeechNumbers': 256}
+        for batch in (before, after):
+            self.assertEqual(batch['sdk'], report['sdk_sha256'])
+            self.assertEqual(batch['source'], report['source_sha256'])
+            self.assertEqual(set(batch['images']), {f'{name}-{n}' for name, count in cases.items()
+                                                    for n in (0, count, 8 * count)})
+        for name, count in cases.items():
+            normal = before['images'][f'{name}-{count}']
+            self.assertEqual(normal['caller'], artifacts[name + '.java'])
+            self.assertEqual(normal['image'], artifacts[name + '.zx'])
+            optimized = after['images'][f'{name}-{count}']
+            self.assertEqual(optimized['image'], verified['artifacts'][name + '.zx'])
+            self.assertEqual(optimized['caller'], verified['artifacts'][name + '.java'])
+            self.assertEqual(normal['output'], sha256(report['probes'][name]['output'].encode()).hexdigest())
+            for key in ('caller', 'image', 'output'):
+                self.assertEqual(len({before['images'][f'{name}-{n}'][key] for n in (0, count, count * 8)}), 3)
+        for case, old in before['images'].items():
+            with self.subTest(case=case):
+                new = after['images'][case]
+                self.assertEqual(old['caller'], new['caller'])
+                self.assertEqual(old['output'], new['output'])
+                self.assertNotEqual(old['image'], new['image'])
+                self.assertLess(new['frames'], old['frames'])
+                for row in (old, new):
+                    self.assertEqual(len(row['samples_ns']), 12)
+                    self.assertTrue(all(t > 0 for t in row['samples_ns']))
+                    self.assertEqual(median(row['samples_ns']), row['median_ns'])
+                savings = [a - b for a, b in zip(old['samples_ns'], new['samples_ns'])]
+                self.assertEqual(median(savings), new['median_saved_ns'])
+                self.assertEqual(sum(t > 0 for t in savings), new['faster_pairs'])

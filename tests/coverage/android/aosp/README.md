@@ -966,3 +966,50 @@ with the preceding capture, portable selection and character medians rose 21.0%
 and 9.8%, while the paragraph median fell 4.7%. The runner and portable worker
 hashes changed between captures. These shared-host measurements do not isolate
 the cause of the timing changes.
+
+### Paired portable span measurements
+
+The Java frontend indexes spans by tag, skips callback queries when there are
+no watchers and searches the underlying string for paragraph boundaries.
+Speech builders store strings and ints directly and box longs to distinguish
+numeric getter types. The Android reference checks also exercise changes of
+type under one key, copied and removed watchers, adjacent newlines and UTF-16
+boundaries. The [four-executor check](../../../benchmarks/coverage/android-span-optimized.json)
+reproduced the original 242 SDK IDs and outputs. The two unaffected style
+images remained byte-identical.
+
+To reproduce the [paired measurements](../../../benchmarks/coverage/android-span-pair.json),
+run `make -j1 build/ziran-compile` and the first command below before the Java
+changes in compiler commit `a182e63`. Rebuild with those changes and run the
+second command with the same temporary directory and a fresh output path.
+
+```sh
+python3 -B tests/benchmarks/coverage/android_span_pair.py "$TMPDIR/span-before"
+python3 -B tests/benchmarks/coverage/android_span_pair.py "$TMPDIR/span-before" "$TMPDIR/span-pair.json"
+```
+
+Each variant ran against Android 37 source on the JVM. The standard callers
+and before images match the original capture. The after images match the
+four-executor check even though that check rebuilt the compiler with a different
+binary hash. Each pair used the same Java source, expected output and frozen
+portable worker. After two warmup pairs, twelve pairs alternated launch order.
+Times are launch-to-exit medians in milliseconds including stdout. Paired savings
+are the median of the twelve individual differences. Frames were counted separately.
+
+| Caller | Iterations | Before | After | Paired savings | Faster pairs | Frames before → after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| SpanSelection | 0 | 70.36 | 72.59 | −2.53 | 2/12 | 638 → 441 |
+| SpanSelection | 64 | 94.64 | 71.45 | 21.95 | 12/12 | 4,601 → 2,298 |
+| SpanSelection | 512 | 282.20 | 166.48 | 115.32 | 12/12 | 32,377 → 15,290 |
+| SpeechArguments | 0 | 59.94 | 59.96 | 0.35 | 6/12 | 516 → 356 |
+| SpeechArguments | 256 | 95.01 | 75.91 | 16.03 | 11/12 | 5,636 → 3,684 |
+| SpeechArguments | 2,048 | 295.74 | 222.93 | 70.72 | 12/12 | 41,476 → 26,980 |
+| SpeechNumbers | 0 | 60.86 | 60.00 | 0.05 | 7/12 | 407 → 284 |
+| SpeechNumbers | 256 | 81.19 | 78.00 | 3.46 | 9/12 | 4,247 → 2,588 |
+| SpeechNumbers | 2,048 | 250.32 | 185.35 | 64.09 | 12/12 | 31,127 → 18,716 |
+
+Zero iterations still run the setup and functional checks. Selection took
+3.2% longer at that bound. The index adds storage per spanned string. At the
+standard bounds the medians fell 24.5%, 20.1% and 3.9% respectively. At eight
+times the work all 36 pairs improved. These timings cover the combined Java
+changes on one shared host and cannot apportion savings to individual edits.

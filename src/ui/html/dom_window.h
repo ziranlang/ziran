@@ -38,6 +38,12 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (!strcmp(name, "length")) {
     return named_frame(r, doc, NULL, -1);
   }
+  /* Cross-origin callable members must not expose a replacement function
+   * installed by the other document. */
+  if (cross_origin_window(r, doc) && token_in("close focus blur", name)) {
+    ZxValue pair[] = {doc->self, args[1]};
+    return zx_native_closure(r, window_function, pair, 2);
+  }
   if (cross_origin_window(r, doc) && !strcmp(name, "then")) {
     return zx_void();
   }
@@ -168,6 +174,8 @@ static ZxValue document_function(ZxRuntime *r, Node *doc) {
   return zx_native_closure(r, function_constructor, &doc->self, 1);
 }
 
+#include "dom_origin.h"
+
 static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *load) {
   doc->load_phase = 1;
   if (!load->received) {
@@ -239,6 +247,7 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *
   put(r, fields, "getComputedStyle", zx_native_closure(r, computed_style, NULL, 0));
   put(r, fields, "matchMedia", zx_native_closure(r, match_media, &doc->self, 1));
   canvas_globals(r, fields);
+  origin_globals(r, fields);
   worker_globals(r, fields);
   audio_globals(r, fields);
   ZxValue css = zx_object(r, NULL, NULL, 0);

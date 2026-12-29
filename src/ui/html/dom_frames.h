@@ -9,7 +9,12 @@ static int isolated_frame(Node *frame) {
   return sandbox && !token_in(sandbox, "allow-same-origin");
 }
 
+static void frame_removed(ZxRuntime *, Node *);
+
 static void frame_load(ZxRuntime *r, Node *frame, int notify) {
+  if (frame->content.type == ZX_USERDATA && unwrap(frame->content)->unloading) {
+    return;
+  }
   Node *owner = tree_root(frame);
   if (owner->html.type != HTML_DOCUMENT || owner->window.type == ZX_VOID) {
     return;
@@ -58,6 +63,26 @@ static void frame_load(ZxRuntime *r, Node *frame, int notify) {
   }
   child->opaque_origin |= isolated_frame(frame);
   child->isolated |= child->opaque_origin;
+  if (previous.type == ZX_USERDATA) {
+    Node *old = unwrap(previous);
+    if (!old->closed && !old->isolated) {
+      ZxValue live[] = {child->self, previous, load.readings[0], load.readings[1]};
+      ZxRoots roots = {r->roots, live, 4};
+      r->roots = &roots;
+      ZxValue event = new_event(r, "BeforeUnloadEvent", "beforeunload");
+      set_part(r, event, "cancelable", zx_boolean(1));
+      old->unloading = 1;
+      dispatch_event(r, old->window, event);
+      old->unloading = 0;
+      if (frame->content.heap == previous.heap) {
+        frame_removed(r, frame);
+      }
+      r->roots = roots.parent;
+      if (frame->content.type != ZX_VOID || tree_root(frame) != owner) {
+        return;
+      }
+    }
+  }
   frame->content = child->self;
   ZxValue proxy = zx_void();
   if (previous.type == ZX_USERDATA) {
@@ -101,6 +126,8 @@ static void frame_removed(ZxRuntime *r, Node *node) {
   Node *child = unwrap(node->content);
   int visible = !child->closed && !zx_truth(host_state(r).heap->items[HOST_HIDDEN]);
   ZxValue window = child->window;
+  ZxRoots roots = {r->roots, &window, 1};
+  r->roots = &roots;
   node->content = zx_void();
   if (!child->isolated) {
     dispatch_event(r, window, new_event(r, "PageTransitionEvent", "pagehide"));
@@ -111,6 +138,10 @@ static void frame_removed(ZxRuntime *r, Node *node) {
     set_part(r, event, "bubbles", zx_boolean(1));
     dispatch_event(r, child->self, event);
   }
+  if (!child->isolated) {
+    dispatch_event(r, window, new_event(r, "Event", "unload"));
+  }
+  r->roots = roots.parent;
 }
 
 static ZxValue named_frame(ZxRuntime *r, Node *doc, const char *name, double index) {
@@ -187,7 +218,11 @@ static ZxValue window_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   char op[64];
   member_name(fn.heap->items[1], op);
   if (!strcmp(op, "stop")) {
-    doc->stream = zx_void();
+    /* Commit input already consumed by document.write, then stop accepting
+     * further parser input. Discarding the buffer loses the visible tree. */
+    if (doc->stream.type == ZX_STRING) {
+      document_stream(r, doc, "stop", NULL, 0);
+    }
     return zx_void();
   }
   if (token_in("alert confirm prompt", op)) {

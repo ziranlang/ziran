@@ -238,6 +238,7 @@ static void run_parser_scripts(ZxRuntime *r, Node *doc) {
 }
 
 static void finish_stream_load(ZxRuntime *, Node *);
+static void stop_stream_load(ZxRuntime *, Node *);
 
 /* Accumulate writes so character references and tokens can span calls. */
 static ZxValue document_stream(ZxRuntime *r, Node *doc, const char *method,
@@ -251,7 +252,7 @@ static ZxValue document_stream(ZxRuntime *r, Node *doc, const char *method,
   if (doc->writing_script && token_in("open close", method)) {
     return !strcmp(method, "open") ? doc->self : zx_void();
   }
-  if (!strcmp(method, "close")) {
+  if (token_in("close stop", method)) {
     if (doc->stream.type == ZX_STRING) {
       size_t length;
       char *bytes = zx_to_utf8_bytes(r, doc->stream, &length);
@@ -266,6 +267,12 @@ static ZxValue document_stream(ZxRuntime *r, Node *doc, const char *method,
         append(r, doc, first(source));
       }
       doc->stream = zx_void();
+      if (!strcmp(method, "stop")) {
+        doc->load_phase = 0;
+        doc->print_pending = 0;
+        stop_stream_load(r, doc);
+        return zx_void();
+      }
       run_parser_scripts(r, doc);
       finish_stream_load(r, doc);
       if (doc->print_pending) {

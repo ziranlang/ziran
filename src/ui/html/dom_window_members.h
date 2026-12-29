@@ -62,8 +62,19 @@ static ZxValue window_function(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (!strcmp(name, "reportError")) {
     need_arguments(r, "Window", name, count, 1);
     script_error(r, doc, args[0]);
+  } else if (!strcmp(name, "focus") && !doc->closed) {
+    Node *current = zx_userdata_data(doc->focus, &node_class);
+    if (element_in(current, "iframe frame")) {
+      focus_node(r, current, 0);
+    }
+    while (doc->frame.type == ZX_USERDATA) {
+      Node *frame = unwrap(doc->frame);
+      focus_node(r, frame, 1);
+      doc = tree_root(frame);
+    }
   } else if (!strcmp(name, "close") &&
-             field(r, doc->window, "opener").type != ZX_NULL) {
+             field(r, doc->window.heap->items[0].heap->items[1], "opener").type ==
+                 ZX_USERDATA) {
     doc->closed = 1;
   }
   return zx_void(); /* A host without windows of its own moves and focuses none. */

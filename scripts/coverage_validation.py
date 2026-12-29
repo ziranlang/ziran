@@ -585,6 +585,30 @@ def script_build_rules(source):
                     or not index or lines[index - 1].rstrip().endswith(b'\\'))
 
 
+def archived_script_makefile(baseline, current, revisions):
+    if archived_makefile(baseline, current, script_build_rules):
+        return True
+    # The CLI now watches the existing DOM declarations when deciding to
+    # rebuild. Accept only this dependency addition, with both declarations
+    # verified against Git and the actual frozen compiler verified separately.
+    if not revisions or 'compiler' not in revisions:
+        return False
+    path = 'frontends/typescript/dom.inc'
+    pin = subprocess.check_output(['git', 'rev-parse', current['commit'] + ':src/compiler'], cwd=ROOT, text=True).strip()
+    for snap, rev in [(baseline, revisions['compiler']), (current, pin)]:
+        data = subprocess.check_output(['git', 'cat-file', 'blob', rev + ':' + path], cwd=ROOT / 'src/compiler')
+        if [i['sha256'] for i in snap['inputs'] if i['path'] == 'src/compiler/' + path] != [sha256(data).hexdigest()]:
+            return False
+    def rules(source):
+        fixed = [line for line in source.splitlines() if line.startswith(b'COMPILER_FIXED_HEADERS := ')]
+        if len(fixed) != 1 or fixed[0].count(b'src/compiler/frontends/typescript/library.inc ') != 1:
+            return None
+        dom = b' src/compiler/frontends/typescript/dom.inc'
+        anchor = b'src/compiler/frontends/typescript/library.inc'
+        return script_build_rules(source.replace(fixed[0], fixed[0].replace(anchor + dom + b' ', anchor + b' '), 1))
+    return archived_makefile(baseline, current, rules)
+
+
 def archived_python_makefile(baseline, current):
     return archived_makefile(baseline, current, python_build_rules)
 
@@ -717,7 +741,7 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
             return False
         before, after = ({row['path']: row for row in snap['inputs']} for snap in (baseline, current))
         if measured.get('Makefile') != live.get('Makefile'):
-            if not archived_makefile(baseline, current, script_build_rules):
+            if not archived_script_makefile(baseline, current, runtime_revisions):
                 return False
             pinned['Makefile'] = measured['Makefile']
         # CSS is linked into the frozen HTML provider. Window and scene

@@ -569,6 +569,79 @@ static void display(CuiEngine *e) {
        "cui_dot_display_opts.accent cui_dot_display_opts.align");
 }
 
+static void bands(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  float values[] = {3, 3};
+  cui_dot_series series = {.values = values, .accent = true};
+  for (int i = 0; i < 3; i++) {
+    zx_cui_engine_begin(e, 192, 128, .016f, false);
+    cui_theme_get(ui)->colors[CUI_TOKEN_ACCENT] = CUI_RGB(0x0033ff);
+    cui_dot_chart(ui, "bands", &series, 1, 2, .width = CUI_PX(178), .height = 96,
+                  .min = 1, .max = 9, .pitch = 12, .no_axis = true, .no_grid = i != 1);
+    values[0] = values[1] = 0;
+    chart_frame(e);
+    /* Two lit rows out of eight, twelve columns across the 144 point plot. */
+    for (int row = 0; row < 8; row++) {
+      for (int x = 6; x < 144; x += 12) {
+        int y = 90 - row * 12;
+        if (row < 2 && i != 2) {
+          rgb(x, y, 0x0033ff);
+        } else if (i == 1) {
+          assert(pixels[y][x][0] < 250 && pixels[y][x][0] > 180);
+        } else {
+          rgb(x, y, 0xffffff);
+        }
+      }
+    }
+    if (i == 0) {
+      values[0] = values[1] = 3;
+    }
+  }
+  puts(
+      "dot-grid cui_dot_series.accent cui_dot_chart_opts.min cui_dot_chart_opts.max "
+      "cui_dot_chart_opts.pitch cui_dot_chart_opts.no_axis cui_dot_chart_opts.no_grid");
+}
+
+static void readout(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  int small = 0;
+  for (int i = 0; i < 4; i++) {
+    zx_cui_engine_begin(e, 192, 128, .016f, false);
+    cui_theme_get(ui)->colors[CUI_TOKEN_DANGER] = CUI_RGB(0xff0000);
+    cui_theme_get(ui)->colors[CUI_TOKEN_ACCENT] = CUI_RGB(0x0000ff);
+    cui_readout(ui, NULL, "88", .unit = i == 3 ? "kg" : NULL,
+                .detail = i == 3 ? "Net weight" : NULL,
+                .size = i ? CUI_SIZE_LG : CUI_SIZE_SM, .tone = CUI_TONE_DANGER,
+                .accent = i >= 2, .align = i == 2 ? CUI_TEXT_END : CUI_TEXT_START,
+                .width = CUI_PX(158));
+    chart_frame(e);
+    int colored = 0;
+    for (int y = 0; y < 60; y++) {
+      for (int x = 0; x < 192; x++) {
+        unsigned char *p = pixels[y][x];
+        if (p[1] < 100 && (p[0] > 220 || p[2] > 220)) {
+          assert((p[2] > p[0]) == (i >= 2));
+          assert(i == 2 ? x > 100 && x < 158 : x < 58);
+          colored++;
+        }
+      }
+    }
+    if (!i) {
+      assert(colored > 20);
+      small = colored;
+    } else {
+      assert(colored > 3 * small);
+    }
+    if (i != 2) {
+      assert((ink(60, 0, 125, 50) > 10) == (i == 3));
+      assert((ink(0, 55, 160, 88) > 30) == (i == 3));
+    }
+  }
+  puts("figures cui_readout cui_readout_ex cui_readout_opts cui_readout_opts.unit "
+       "cui_readout_opts.detail cui_readout_opts.size cui_readout_opts.tone "
+       "cui_readout_opts.accent cui_readout_opts.align cui_readout_opts.width");
+}
+
 void drawing(void) {
   CuiEngine e = {0};
   assert(zx_cui_engine_init(&e));
@@ -583,5 +656,7 @@ void drawing(void) {
   track(&e);
   axes(&e);
   display(&e);
+  bands(&e);
+  readout(&e);
   zx_cui_engine_close(&e);
 }

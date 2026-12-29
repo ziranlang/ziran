@@ -38,6 +38,7 @@ import { inputEvents } from "./input-events.ts";
 import { eventConstructors, pageEvents } from "./page-events.ts";
 import { cssom } from "./cssom.ts";
 import { media } from "./media.ts";
+import { mediaStreams } from "./media-streams.ts";
 import { navigatorProbes, viewport } from "./viewport.ts";
 import { transfer } from "./transfer.ts";
 import { frameState, realms } from "./realms.ts";
@@ -111,4 +112,5 @@ export function registerLibrary(probes: Probes) {
   animations(probes);
   fonts(probes);
   webglExtensions(probes);
+  mediaStreams(probes);
 }

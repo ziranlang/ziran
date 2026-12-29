@@ -1190,3 +1190,21 @@ test("WebGL extension comparisons use actual context state and compressed upload
   assert.match(programs[2].source, /value,4,4,0,new Uint8Array\(7\)/);
   assert.match(programs[4].source, /getContext\('webgl2'\)/);
 });
+
+test("media streams use canvas tracks and compare lifecycle and constraint behavior", () => {
+  const programs = checkBrowserSelection([
+    "HTMLCanvasElement.captureStream",
+    "MediaStream.clone",
+    "MediaStreamTrack.applyConstraints",
+    "MediaTrackConstraintSet.width",
+    "MediaRecorder.state",
+    "MediaRecorderEventMap.dataavailable"
+  ]);
+  for (const p of programs) {
+    assert.match(p.source, /canvas\.captureStream\(12\)/);
+    assert.doesNotMatch(p.source, /getUserMedia|getDisplayMedia/);
+    assert.equal(p.expected, undefined);
+  }
+  assert.match(programs[2].source, /await t\.applyConstraints/);
+  assert.match(programs[4].source, /r\.pause\(\).*r\.resume\(\).*r\.stop\(\)/);
+});

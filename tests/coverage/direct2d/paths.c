@@ -1,0 +1,279 @@
+#include <d2d1.h>
+#include <wincodec.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+static void paths_check(HRESULT hr) {
+  if (FAILED(hr)) {
+    abort();
+  }
+}
+#if defined(_WIN32)
+#undef ID2D1Geometry_Simplify
+#define ID2D1Geometry_Simplify(g, o, m, t, s) (g)->lpVtbl->Simplify(g, o, m, t, s)
+#endif
+/* Wine lacks these methods. Verify their results locally without emitting
+ * reference observations or adding them to the coverage score. */
+#if !defined(_WIN32) && !defined(D2D_SUITE)
+static void paths_portable(ID2D1Factory *f, ID2D1PathGeometry *p, ID2D1RenderTarget *t,
+                           IWICBitmap *bitmap, ID2D1Mesh *mesh) {
+  ID2D1Geometry *g = (ID2D1Geometry *)p;
+  FLOAT area = 0, length = 0;
+  D2D1_POINT_2F at, tangent;
+  paths_check(ID2D1Geometry_ComputeArea(g, NULL, .1f, &area));
+  paths_check(ID2D1Geometry_ComputeLength(g, NULL, .1f, &length));
+  paths_check(ID2D1Geometry_ComputePointAtLength(g, 15, NULL, .1f, &at, &tangent));
+  if (area != 96 || length != 40 || at.x != 14 || at.y != 6 || tangent.x != 0 ||
+      tangent.y != 1) {
+    abort();
+  }
+  D2D1_RECT_F box = {7, 5, 17, 13};
+  ID2D1RectangleGeometry *rect = NULL;
+  paths_check(ID2D1Factory_CreateRectangleGeometry(f, &box, &rect));
+  ID2D1Geometry *b = (ID2D1Geometry *)rect;
+  D2D1_GEOMETRY_RELATION rel;
+  paths_check(ID2D1Geometry_CompareWithGeometry(g, b, NULL, .1f, &rel));
+  if (rel != D2D1_GEOMETRY_RELATION_OVERLAP) {
+    abort();
+  }
+  const FLOAT expected[] = {134, 42, 92, 54, 96, 96};
+  for (int i = 0; i < 6; i++) {
+    ID2D1PathGeometry *copy = NULL;
+    ID2D1GeometrySink *out = NULL;
+    paths_check(ID2D1Factory_CreatePathGeometry(f, &copy));
+    paths_check(ID2D1PathGeometry_Open(copy, &out));
+    ID2D1SimplifiedGeometrySink *s = (ID2D1SimplifiedGeometrySink *)out;
+    if (i == 5) {
+      paths_check(ID2D1PathGeometry_Stream(p, out));
+    } else if (i == 4) {
+      paths_check(ID2D1Geometry_Outline(g, NULL, .1f, s));
+    } else {
+      paths_check(
+          ID2D1Geometry_CombineWithGeometry(g, b, (D2D1_COMBINE_MODE)i, NULL, .1f, s));
+    }
+    paths_check(ID2D1GeometrySink_Close(out));
+    ID2D1GeometrySink_Release(out);
+    paths_check(ID2D1PathGeometry_ComputeArea(copy, NULL, .1f, &area));
+    if (area != expected[i]) {
+      abort();
+    }
+    ID2D1PathGeometry_Release(copy);
+  }
+  ID2D1RectangleGeometry_Release(rect);
+  ID2D1TessellationSink *ts = NULL;
+  paths_check(ID2D1Mesh_Open(mesh, &ts));
+  paths_check(ID2D1Geometry_Tessellate(g, NULL, .1f, ts));
+  D2D1_TRIANGLE tri = {{24, 20}, {24, 30}, {34, 20}};
+  ID2D1TessellationSink_AddTriangles(ts, &tri, 1);
+  paths_check(ID2D1TessellationSink_Close(ts));
+  ID2D1TessellationSink_Release(ts);
+  ID2D1SolidColorBrush *brush = NULL;
+  D2D1_COLOR_F red = {1, 0, 0, 1};
+  paths_check(ID2D1RenderTarget_CreateSolidColorBrush(t, &red, NULL, &brush));
+  ID2D1RenderTarget_SetAntialiasMode(t, D2D1_ANTIALIAS_MODE_ALIASED);
+  ID2D1RenderTarget_BeginDraw(t);
+  ID2D1RenderTarget_Clear(t, NULL);
+  ID2D1RenderTarget_FillMesh(t, mesh, (ID2D1Brush *)brush);
+  paths_check(ID2D1RenderTarget_EndDraw(t, NULL, NULL));
+  BYTE pixels[64 * 64 * 4];
+  paths_check(IWICBitmap_CopyPixels(bitmap, NULL, 256, sizeof pixels, pixels));
+  if (pixels[(6 * 64 + 8) * 4 + 2] != 255 || pixels[(21 * 64 + 25) * 4 + 2] != 255 ||
+      pixels[(29 * 64 + 33) * 4 + 3]) {
+    abort();
+  }
+  ID2D1SolidColorBrush_Release(brush);
+}
+#endif
+static void paths_cases(void) {
+  ID2D1Factory *f = NULL;
+  ID2D1PathGeometry *p = NULL, *copy = NULL;
+  ID2D1GeometrySink *s = NULL, *out = NULL;
+  paths_check(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, &IID_ID2D1Factory,
+                                NULL, (void **)&f));
+  HRESULT hr = ID2D1Factory_CreatePathGeometry(f, &p);
+  paths_check(hr);
+  printf("ID2D1Factory_CreatePathGeometry %d %d\n", (int)hr, p != NULL);
+  UINT32 n = 0, k = 0;
+  HRESULT early = ID2D1PathGeometry_GetFigureCount(p, &n);
+  paths_check(ID2D1PathGeometry_Open(p, &s));
+  D2D1_POINT_2F a = {2, 3}, b = {14, 3}, edges[] = {{14, 11}, {2, 11}};
+  ID2D1SimplifiedGeometrySink *simple = (ID2D1SimplifiedGeometrySink *)s;
+  ID2D1SimplifiedGeometrySink_SetFillMode(simple, D2D1_FILL_MODE_WINDING);
+  ID2D1SimplifiedGeometrySink_BeginFigure(simple, a, D2D1_FIGURE_BEGIN_FILLED);
+  ID2D1GeometrySink_AddLine(s, b);
+  ID2D1SimplifiedGeometrySink_AddLines(simple, edges, 2);
+  ID2D1SimplifiedGeometrySink_EndFigure(simple, D2D1_FIGURE_END_CLOSED);
+  paths_check(ID2D1SimplifiedGeometrySink_Close(simple));
+  hr = ID2D1SimplifiedGeometrySink_Close(simple);
+  printf("ID2D1SimplifiedGeometrySink_Close %d\n", (int)hr);
+  ID2D1GeometrySink_Release(s);
+  hr = ID2D1PathGeometry_Open(p, &s);
+  printf("ID2D1PathGeometry_Open %d\n", (int)hr);
+  paths_check(ID2D1PathGeometry_GetFigureCount(p, &n));
+  paths_check(ID2D1PathGeometry_GetSegmentCount(p, &k));
+  printf("ID2D1PathGeometry_GetFigureCount %d %u\n", (int)early, n);
+  printf("ID2D1PathGeometry_GetSegmentCount %u\n", k);
+  ID2D1Geometry *g = (ID2D1Geometry *)p;
+  D2D1_MATRIX_3X2_F m = {2, 0, 0, 3, 5, 1};
+  D2D1_RECT_F r = {0};
+  paths_check(ID2D1Geometry_GetBounds(g, &m, &r));
+  printf("ID2D1SimplifiedGeometrySink_BeginFigure %u %d %d\n", n, (int)r.left,
+         (int)r.top);
+  printf("ID2D1SimplifiedGeometrySink_AddLines %d %d\n", (int)r.right, (int)r.bottom);
+  printf("ID2D1SimplifiedGeometrySink_EndFigure %u\n", k);
+  paths_check(ID2D1Factory_CreatePathGeometry(f, &copy));
+  paths_check(ID2D1PathGeometry_Open(copy, &out));
+  hr = ID2D1Geometry_Simplify(g, D2D1_GEOMETRY_SIMPLIFICATION_OPTION_LINES, &m, .1f,
+                              (ID2D1SimplifiedGeometrySink *)out);
+  if (SUCCEEDED(hr)) {
+    paths_check(ID2D1GeometrySink_Close(out));
+    paths_check(ID2D1PathGeometry_GetSegmentCount(copy, &k));
+    paths_check(ID2D1PathGeometry_GetBounds(copy, NULL, &r));
+    printf("ID2D1Geometry_Simplify %u %d %d\n", k, (int)r.left, (int)r.bottom);
+  }
+  ID2D1GeometrySink_Release(out);
+  ID2D1PathGeometry_Release(copy);
+  D2D1_RECT_F box = {7, 5, 17, 13};
+  ID2D1RectangleGeometry *rect = NULL;
+  paths_check(ID2D1Factory_CreateRectangleGeometry(f, &box, &rect));
+  ID2D1Geometry *src[] = {g, (ID2D1Geometry *)rect}, *got[2] = {0};
+  ID2D1GeometryGroup *group = NULL;
+  hr = ID2D1Factory_CreateGeometryGroup(f, D2D1_FILL_MODE_ALTERNATE, src, 2, &group);
+  if (SUCCEEDED(hr)) {
+    printf("ID2D1Factory_CreateGeometryGroup %d %d\n", (int)hr, group != NULL);
+    printf("ID2D1GeometryGroup_GetFillMode %d\n",
+           ID2D1GeometryGroup_GetFillMode(group));
+    printf("ID2D1GeometryGroup_GetSourceGeometryCount %u\n",
+           ID2D1GeometryGroup_GetSourceGeometryCount(group));
+    ID2D1GeometryGroup_GetSourceGeometries(group, got, 2);
+    printf("ID2D1GeometryGroup_GetSourceGeometries %d %d\n", got[0] == src[0],
+           got[1] == src[1]);
+    ID2D1Geometry_Release(got[0]);
+    ID2D1Geometry_Release(got[1]);
+    ID2D1GeometryGroup_Release(group);
+  }
+  ID2D1RectangleGeometry_Release(rect);
+  D2D1_BEZIER_SEGMENT c[] = {
+      {{3, 0}, {5, 0}, {6, 3}}, {{7, 6}, {8, 6}, {9, 3}}, {{10, 0}, {11, 0}, {12, 3}}};
+  D2D1_QUADRATIC_BEZIER_SEGMENT q[] = {
+      {{13, 6}, {14, 3}}, {{15, 0}, {16, 3}}, {{17, 6}, {18, 3}}};
+  D2D1_ARC_SEGMENT arc = {
+      {22, 3}, {2, 2}, 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL};
+  const char *names[] = {"ID2D1GeometrySink_AddLine",
+                         "ID2D1GeometrySink_AddBezier",
+                         "ID2D1SimplifiedGeometrySink_AddBeziers",
+                         "ID2D1GeometrySink_AddQuadraticBezier",
+                         "ID2D1GeometrySink_AddQuadraticBeziers",
+                         "ID2D1GeometrySink_AddArc"};
+  for (int i = 0; i < 6; i++) {
+    paths_check(ID2D1Factory_CreatePathGeometry(f, &copy));
+    paths_check(ID2D1PathGeometry_Open(copy, &s));
+    simple = (ID2D1SimplifiedGeometrySink *)s;
+    ID2D1SimplifiedGeometrySink_BeginFigure(simple, a, D2D1_FIGURE_BEGIN_FILLED);
+    ID2D1SimplifiedGeometrySink_SetSegmentFlags(simple,
+                                                D2D1_PATH_SEGMENT_FORCE_UNSTROKED);
+    switch (i) {
+    case 0:
+      ID2D1GeometrySink_AddLine(s, b);
+      break;
+    case 1:
+      ID2D1GeometrySink_AddBezier(s, c);
+      break;
+    case 2:
+      ID2D1SimplifiedGeometrySink_AddBeziers(simple, c, 3);
+      break;
+    case 3:
+      ID2D1GeometrySink_AddQuadraticBezier(s, q);
+      break;
+    case 4:
+      ID2D1GeometrySink_AddQuadraticBeziers(s, q, 3);
+      break;
+    case 5:
+      ID2D1GeometrySink_AddArc(s, &arc);
+      break;
+    }
+    D2D1_POINT_2F tail = {4, 12};
+    ID2D1GeometrySink_AddLine(s, tail);
+    ID2D1SimplifiedGeometrySink_EndFigure(simple, D2D1_FIGURE_END_OPEN);
+    paths_check(ID2D1SimplifiedGeometrySink_Close(simple));
+    paths_check(ID2D1PathGeometry_GetSegmentCount(copy, &k));
+    paths_check(ID2D1PathGeometry_GetBounds(copy, NULL, &r));
+#if !defined(_WIN32) && !defined(D2D_SUITE)
+    /* Wine ignores FORCE_UNSTROKED on the same edge. */
+    if (i == 0) {
+      BOOL hit = 0, regular = 0;
+      D2D1_POINT_2F test = {8, 3};
+      ID2D1Geometry *flagged = (ID2D1Geometry *)copy;
+      paths_check(flagged->lpVtbl->StrokeContainsPoint(flagged, test, 2, NULL, NULL,
+                                                       .1f, &hit));
+      paths_check(
+          g->lpVtbl->StrokeContainsPoint(g, test, 2, NULL, NULL, .1f, &regular));
+      if (!regular || hit) {
+        abort();
+      }
+    }
+#endif
+    printf("%s %u %d %d\n", names[i], k, (int)r.left, (int)r.right);
+    ID2D1GeometrySink_Release(s);
+    ID2D1PathGeometry_Release(copy);
+  }
+  for (int mode = 0; mode < 2; mode++) {
+    paths_check(ID2D1Factory_CreatePathGeometry(f, &copy));
+    paths_check(ID2D1PathGeometry_Open(copy, &s));
+    simple = (ID2D1SimplifiedGeometrySink *)s;
+    ID2D1SimplifiedGeometrySink_SetFillMode(simple, (D2D1_FILL_MODE)mode);
+    for (int i = 0; i < 2; i++) {
+      D2D1_POINT_2F v = {2 + i * 4, 3},
+                    pts[] = {{14 + i * 4, 3}, {14 + i * 4, 11}, {2 + i * 4, 11}};
+      ID2D1SimplifiedGeometrySink_BeginFigure(simple, v, D2D1_FIGURE_BEGIN_FILLED);
+      ID2D1SimplifiedGeometrySink_AddLines(simple, pts, 3);
+      ID2D1SimplifiedGeometrySink_EndFigure(simple, D2D1_FIGURE_END_CLOSED);
+    }
+    paths_check(ID2D1SimplifiedGeometrySink_Close(simple));
+    BOOL inside = 0;
+    D2D1_POINT_2F mid = {9, 7};
+    ID2D1Geometry *overlap = (ID2D1Geometry *)copy;
+    paths_check(overlap->lpVtbl->FillContainsPoint(overlap, mid, NULL, .1f, &inside));
+    if (!mode) {
+      printf("ID2D1SimplifiedGeometrySink_SetFillMode %d", inside);
+    } else {
+      printf(" %d\n", inside);
+    }
+    ID2D1GeometrySink_Release(s);
+    ID2D1PathGeometry_Release(copy);
+  }
+  IWICImagingFactory *wic = NULL;
+  IWICBitmap *bitmap = NULL;
+  ID2D1RenderTarget *t = NULL;
+  D2D1_RENDER_TARGET_PROPERTIES props = {0};
+  CoInitializeEx(NULL, COINIT_MULTITHREADED);
+  if (FAILED(CoCreateInstance(&CLSID_WICImagingFactory, NULL, CLSCTX_INPROC_SERVER,
+                              &IID_IWICImagingFactory, (void **)&wic)) ||
+      FAILED(IWICImagingFactory_CreateBitmap(wic, 64, 64,
+                                             &GUID_WICPixelFormat32bppPBGRA,
+                                             WICBitmapCacheOnLoad, &bitmap)) ||
+      FAILED(ID2D1Factory_CreateWicBitmapRenderTarget(f, bitmap, &props, &t))) {
+    abort();
+  }
+  ID2D1Mesh *mesh = NULL;
+  hr = ID2D1RenderTarget_CreateMesh(t, &mesh);
+  if (SUCCEEDED(hr)) {
+    printf("ID2D1RenderTarget_CreateMesh %d %d\n", (int)hr, mesh != NULL);
+#if !defined(_WIN32) && !defined(D2D_SUITE)
+    paths_portable(f, p, t, bitmap, mesh);
+#endif
+    ID2D1Mesh_Release(mesh);
+  }
+  ID2D1PathGeometry_Release(p);
+  ID2D1RenderTarget_Release(t);
+  IWICBitmap_Release(bitmap);
+  IWICImagingFactory_Release(wic);
+  ID2D1Factory_Release(f);
+  CoUninitialize();
+}
+#ifndef D2D_SUITE
+int main(void) {
+  paths_cases();
+  return 0;
+}
+#endif

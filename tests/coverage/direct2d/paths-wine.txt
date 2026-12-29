@@ -1,0 +1,21 @@
+ID2D1Factory_CreatePathGeometry 0 1
+ID2D1SimplifiedGeometrySink_Close -2003238911
+ID2D1PathGeometry_Open -2003238911
+ID2D1PathGeometry_GetFigureCount -2003238911 1
+ID2D1PathGeometry_GetSegmentCount 4
+ID2D1SimplifiedGeometrySink_BeginFigure 1 9 10
+ID2D1SimplifiedGeometrySink_AddLines 33 34
+ID2D1SimplifiedGeometrySink_EndFigure 4
+ID2D1Geometry_Simplify 4 9 34
+ID2D1Factory_CreateGeometryGroup 0 1
+ID2D1GeometryGroup_GetFillMode 0
+ID2D1GeometryGroup_GetSourceGeometryCount 2
+ID2D1GeometryGroup_GetSourceGeometries 1 1
+ID2D1GeometrySink_AddLine 2 2 14
+ID2D1GeometrySink_AddBezier 2 2 6
+ID2D1SimplifiedGeometrySink_AddBeziers 4 2 12
+ID2D1GeometrySink_AddQuadraticBezier 2 2 14
+ID2D1GeometrySink_AddQuadraticBeziers 4 2 18
+ID2D1GeometrySink_AddArc 2 2 22
+ID2D1SimplifiedGeometrySink_SetFillMode 0 1
+ID2D1RenderTarget_CreateMesh 0 1

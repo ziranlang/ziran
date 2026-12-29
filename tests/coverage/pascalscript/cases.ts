@@ -235,6 +235,39 @@ end.`,
     "SKY\nclear sky"
   ],
   [
+    "callback-address",
+    "addressof",
+    `type Convert = function(n: Integer): Integer;
+var f: Convert;
+function Double(n: Integer): Integer;
+begin Result := n * 2; end;
+begin f := @Double; WriteLn(f(21)); end.`,
+    "42"
+  ],
+  [
+    "record-scope",
+    "with",
+    `type Pair = record x, y: Integer; end;
+var p: Pair; x: Integer;
+begin
+  x := 10; p.x := 3; p.y := 4;
+  with p do begin x := x + y; y := x * 2; end;
+  WriteLn(x, '/', p.x, '/', p.y);
+end.`,
+    "10/7/14"
+  ],
+  [
+    "handle-error",
+    "except",
+    `var n: Integer;
+begin
+  for n := 0 to 1 do
+    try WriteLn(8 div n); except WriteLn('caught'); end;
+  WriteLn('done');
+end.`,
+    "caught\n8\ndone"
+  ],
+  [
     "cleanup",
     "try finally",
     `begin try WriteLn(1); finally WriteLn(2); end; end.`,

@@ -2324,3 +2324,23 @@ test("clipboard permission checks use a policy-restricted child and dispose it",
     );
   }
 });
+
+test("browser option conversions stop before authentication, worker installation and GPU rendering", () => {
+  const [auth, registration, canvas] = checkBrowserSelection([
+    "AuthenticationExtensionsClientInputs.minPinLength",
+    "RegistrationOptions.updateViaCache",
+    "GPUCanvasConfiguration.device"
+  ]);
+  assert.match(
+    auth.source,
+    /AbortSignal.abort.*get minPinLength.*reads\+\+.*credentials.create.*signal.reason/s
+  );
+  assert.match(
+    registration.source,
+    /get updateViaCache.*reads\+\+.*workers.register.*git.waozi.xyz/s
+  );
+  assert.match(
+    canvas.source,
+    /get device.*reads\+\+.*ctx.configure.*ctx.getConfiguration/s
+  );
+});

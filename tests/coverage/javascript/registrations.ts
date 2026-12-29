@@ -132,6 +132,7 @@ import { secureGlobals } from "./secure-globals.ts";
 import { presentationWindow } from "./presentation-window.ts";
 import { mediaEnumeration } from "./media-enumeration.ts";
 import { platformBoundaries } from "./platform-boundaries.ts";
+import { browserConversion } from "./browser-conversion.ts";
 
 // These fixtures are TypeScript source. Each frontend runs its own compilation
 // and backend comparisons against the independently emitted reference.
@@ -280,4 +281,5 @@ export function registerLibrary(probes: Probes) {
   presentationWindow(secure);
   mediaEnumeration(secure);
   platformBoundaries(secure);
+  browserConversion(secure);
 }

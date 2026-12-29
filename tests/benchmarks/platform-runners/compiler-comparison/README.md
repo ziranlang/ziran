@@ -626,3 +626,16 @@ Runtime `e9ba912` writes shared results into the register reserved across blocks
 | 2,048 calls | 593.830 | 590.002 | 6/11 | 1.725 |
 
 `home-launch.json` repeats the separate full-command comparison from `chain-launch.json` with the final runtime. On 2,048 calls, self-hosted Ziran took 606.48 ms and native Ziran took 18.40 ms. FTLC 0.5.0 took 30.87 ms, ranging from 10.09 to 71.08 ms. The prior FTLC median was 12.41 ms. This variability accounts for most of the change in the ratio between separate experiments. The paired comparison supports only a modest improvement in the large case.
+
+### Direct C token emission
+
+`token-direct.json` compares two portable compilers with `paired.py --additional --all-hosts --rounds 11` on CPU 9 with `ZIRAN_HOT_CODE=0`. Both used the same pinned host during timing. All four output images matched and ran. The inputs to the two compiler builds differed in `frontends/c99/lexer.c` and `semantics/types/generic_types.h`, so timings do not isolate the lexer. The separate profile in `token-direct-entries.json` used a different host build. It recorded 4,475,394 and 4,387,193 interpreted calls on the 2,048-call case. The former included 88,213 calls to `token`. The new lexer fills the destination directly and clears token storage in batches.
+
+| Input | Before ms | After ms | Faster pairs | Median paired saving, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Hello | 174.46 | 177.67 | 5/11 | −3.46 |
+| Metadata | 210.74 | 207.37 | 6/11 | 0.05 |
+| 512 calls | 272.17 | 272.55 | 6/11 | 1.64 |
+| 2,048 calls | 582.45 | 579.37 | 6/11 | 4.11 |
+
+Elapsed times are mixed. On the largest input the portable compiler took 65.2 times as long as FTLC 0.5.0 (8.89 ms). Native Ziran took 19.11 ms. Ziran emitted ZX images and the other compilers emitted native programs.

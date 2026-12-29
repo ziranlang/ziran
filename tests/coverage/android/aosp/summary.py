@@ -63,6 +63,7 @@ def check_dispatch(report, suite, required):
 # Ordered caller IDs, source hash and expected output extracted from the pinned
 # SDK and source archive. The site builder has neither archive installed.
 SOURCE_FIXTURES = {
+    'print_attributes': '5cebfef3829491ff9fcf5e35d0071c1dcf41bafffc4c6735b4875a7902b28844',
     'rs_vectors': '197aac08101c4f66012e9ef0f191bf4542c72809137a78a7fed364de5d004805',
     'measure_units': '7b58f955b3ae9ec34a9091d01fb6fc60f4044819f183d3a5440ce15e49de2923',
     'text_classification': 'ed32095be82125efea7b864a9e3dec0dd5fab74af357416c210140acf30968b1',
@@ -76,6 +77,9 @@ TEXT_FIXTURES = {
     'text_classification': ('TextClassification', 4, 30, ('InputType', 'TextUtils')),
 }
 VALUE_CLASSES = {
+    'print_attributes': {'android/print/PrintAttributes', 'android/print/PrintAttributes$MediaSize',
+                         'android/print/PrintAttributes$Margins', 'android/print/PrintAttributes$Resolution',
+                         'android/text/TextUtils', 'com/android/internal/util/Preconditions'},
     'rs_vectors': {f'android/renderscript/{kind}{width}' for width in (2, 3, 4)
                    for kind in ('Byte', 'Short', 'Int', 'Long', 'Float', 'Double')},
     'measure_units': {'android/icu/' + name for name in (
@@ -97,8 +101,10 @@ def check_source_fixtures(suite, probes, artifacts):
         expected = {'classes/android/text/' + name + '.class' for name in dependencies}
         if classes != expected or artifacts.get(f'aosp/{caller}.java') != artifacts[caller + '.java']:
             raise ValueError('Unexpected Android TextUtils dependencies or caller')
-    if suite in VALUE_CLASSES and classes != {'classes/' + name + '.class' for name in VALUE_CLASSES[suite]}:
-        raise ValueError('Unexpected Android value class dependencies')
+    if suite in VALUE_CLASSES:
+        classes.update(key for key in artifacts if key.startswith('classes/com/'))
+        if classes != {'classes/' + name + '.class' for name in VALUE_CLASSES[suite]}:
+            raise ValueError('Unexpected Android value class dependencies')
     if suite == 'versions' and classes != {'classes/' + versions.OWNER + '.class'}:
         raise ValueError('Unexpected Android ICU version dependencies')
     if suite == 'camera' and any(not key.startswith('classes/' + camera_keys.PACKAGE) for key in classes):

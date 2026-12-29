@@ -97,6 +97,7 @@ node tests/coverage/android/aosp/measure.ts xml_dispatch tests/benchmarks/covera
 node tests/coverage/android/aosp/measure.ts framework_dispatch tests/benchmarks/coverage/android-aosp-framework_dispatch.json
 node tests/coverage/android/aosp/measure.ts text_classification tests/benchmarks/coverage/android-aosp-text_classification.json
 node tests/coverage/android/aosp/measure.ts text_utils tests/benchmarks/coverage/android-aosp-text_utils.json
+node tests/coverage/android/aosp/measure.ts print_attributes tests/benchmarks/coverage/android-aosp-print_attributes.json
 node tests/coverage/android/aosp/measure.ts rs_vectors tests/benchmarks/coverage/android-aosp-rs_vectors.json
 node tests/coverage/android/aosp/measure.ts measure_units tests/benchmarks/coverage/android-aosp-measure_units.json
 node tests/coverage/android/aosp/measure.ts versions tests/benchmarks/coverage/android-aosp-versions.json
@@ -350,3 +351,24 @@ rounds in binary32 and stays exact in binary64. Longs stay in the exact integer
 range of the Java backend. `test_rs_vectors.py` also checks qualified names,
 imports and rejection of invalid arity and components. These extra checks add
 no coverage credit.
+
+## Print geometry
+
+The [four print batches](../../../benchmarks/coverage/android-aosp-print_attributes.json)
+exercise 122 API 37 members. Three batches read 95 standard media sizes and
+check dimensions, IDs, orientation, rotation, hashes and complete string output.
+The fourth checks custom sizes, resolution and margins, including square media,
+negative margins, integer overflow and equality across different labels.
+
+`print_attributes.py` compiles selected `PrintAttributes` constructors and
+value methods with the platform's `Preconditions` and `TextUtils.isEmpty`.
+Build Tools 37.0.0 `aapt2` reads the 95 internal string resource IDs from the
+pinned `android.jar`. The host source omits annotations, the hidden media
+registry and its write, parcel methods and package manager access. Localized
+`MediaSize.getLabel` remains untested. No print service or hardware is used.
+
+Regenerate the compiler table with
+`python3 -B tests/coverage/android/aosp/print_attributes.py --write-header`.
+`test_print_attributes.py` also compares object identity and exception messages
+against the source classes and checks rejection of the hidden constructor.
+Those extra tests add no coverage credit.

@@ -40,7 +40,7 @@ class TimingEvidence(unittest.TestCase):
                 summary.check_source_fixtures(suite, fixtures, artifacts)
 
     def test_value_class_evidence(self):
-        for suite, count in [('measure_units', 166), ('rs_vectors', 90)]:
+        for suite, count in [('measure_units', 166), ('rs_vectors', 90), ('print_attributes', 122)]:
             with self.subTest(suite=suite):
                 path = summary.site_android.BENCHMARK.with_name(f'android-aosp-{suite}.json')
                 report = json.loads(path.read_text())
@@ -48,8 +48,8 @@ class TimingEvidence(unittest.TestCase):
                 self.assertEqual(len(keys), count)
                 self.assertEqual(summary.check(report, keys, suite), keys)
                 name = next(iter(report['probes']))
-                for key in ('aosp/value_classes.py', name + '.native', name + '.java',
-                            'classes/' + min(summary.VALUE_CLASSES[suite]) + '.class'):
+                classes = ['classes/' + owner + '.class' for owner in sorted(summary.VALUE_CLASSES[suite])]
+                for key in ('aosp/value_classes.py', name + '.native', name + '.java', *classes):
                     changed = json.loads(path.read_text())
                     del changed['artifacts'][key]
                     with self.assertRaises(ValueError):

@@ -2,6 +2,41 @@
 #include "syntax.h"
 #include <strings.h>
 
+/* WHATWG Compat legacy name aliases and CSS Gaps legacy grid names.
+ * Canonicalize only listed aliases, never arbitrary prefixed properties. */
+const char *css_property_name(const char *name) {
+  if (*name == '-' && !strncasecmp(name, "-webkit-", 8)) {
+    static const char *const aliases[] = {"align-content",
+                                          "align-items",
+                                          "align-self",
+                                          "justify-content",
+                                          "order",
+                                          "flex",
+                                          "flex-basis",
+                                          "flex-direction",
+                                          "flex-flow",
+                                          "flex-grow",
+                                          "flex-shrink",
+                                          "flex-wrap",
+                                          "box-shadow",
+                                          "border-radius",
+                                          "border-top-left-radius",
+                                          "border-top-right-radius",
+                                          "border-bottom-left-radius",
+                                          "border-bottom-right-radius"};
+    for (size_t i = 0; i < sizeof aliases / sizeof *aliases; i++) {
+      if (!strcasecmp(name + 8, aliases[i])) {
+        return aliases[i];
+      }
+    }
+  } else if ((*name == 'g' || *name == 'G') && !strncasecmp(name, "grid-", 5) &&
+             (!strcasecmp(name + 5, "gap") || !strcasecmp(name + 5, "row-gap") ||
+              !strcasecmp(name + 5, "column-gap"))) {
+    return name + 5;
+  }
+  return name;
+}
+
 /* Split declaration tokens once, independently of their eventual property
  * grammar. Delimiters inside strings/functions are values, not separators. */
 int css_declaration(const char **cursor, CssDeclaration *out) {

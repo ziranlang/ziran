@@ -1,3 +1,4 @@
+import { aliasCases } from "./aliases.ts";
 import { productionCases } from "./productions.ts";
 import { valueQueries } from "./value_queries.ts";
 import { ruleCases } from "./rule_cases.ts";
@@ -8,6 +9,7 @@ import { propertyQueries } from "./property_queries.ts";
 import { cases as mediaCases } from "./media.ts";
 
 export const cases = [
+  ...aliasCases,
   ...productionCases,
   ...mediaCases,
   ...ruleCases,

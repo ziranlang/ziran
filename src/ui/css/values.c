@@ -4849,6 +4849,7 @@ int css_supports_declaration(const char *name, const char *value) {
   if (name[0] == '-' && name[1] == '-' && name[2]) {
     return 1;
   }
+  name = css_property_name(name);
   Style style = {0};
   double saved = em_base;
   em_base = 16;

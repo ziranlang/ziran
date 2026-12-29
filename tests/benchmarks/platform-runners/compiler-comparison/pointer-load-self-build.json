@@ -1,0 +1,209 @@
+{
+  "method": "Omega Linux x86-64, 2026-12-29. Native bootstrap followed by the same portable compiler on both runners, CPU 20, ZIRAN_HOT_CODE=0 and ZIRAN_COMPILER_PROFILE=0. Warm time and process providers via runner_pairs.run. Timings are [elapsed_ms, cpu_ms]. All 67 sources and tracked bootstrap inputs checked for changes within each pair. Independent reader and output digest checked against the native image after each run.",
+  "base_runtime": "1fea6458082853179469b757589026aa7ef1f28d",
+  "trial_runtime": "d33f9c3df31c699297df5372017532045adee56f",
+  "self_build": [
+    {
+      "host": "5569d97f793544ce727a9cb804507bc1b3a577283b7b3dd5a87a6a1e3cfdfdb8",
+      "runner": "b82b350596163fb5f7a2579dc768516ee2f2b822d13cd8c8e9e6c7657f461323",
+      "files": 67,
+      "image": "9cbe086be66b9fa0cf001bd4c8bebf2780f472520a891c9e664524df73c40694",
+      "bytes": 16963380,
+      "baseline_image": "9cbe086be66b9fa0cf001bd4c8bebf2780f472520a891c9e664524df73c40694",
+      "trial_runner": "8c0bcde295f2f61395d1d004143480ce1a44ac1a42ddd0ecf91337e7b1131b45",
+      "native": {
+        "ms": 2101.7447,
+        "cpu_ms": 2100.923,
+        "rss_kib": 1090460,
+        "files": 67,
+        "bytes": 16963380,
+        "sha256": "9cbe086be66b9fa0cf001bd4c8bebf2780f472520a891c9e664524df73c40694",
+        "host": "5569d97f793544ce727a9cb804507bc1b3a577283b7b3dd5a87a6a1e3cfdfdb8"
+      },
+      "base": [
+        27110.577,
+        27104.635
+      ],
+      "trial": [
+        26398.782,
+        26359.08
+      ],
+      "order": [
+        "base",
+        "trial"
+      ]
+    }
+  ],
+  "address_method": "address-load.c on CPU 22. One native Ziran image passed the independent reader. Fifteen alternating pairs checked against Clang -std=c99 -O2 output. Each row includes process launch.",
+  "address": {
+    "median_ms": {
+      "base": [
+        9.081,
+        8.918
+      ],
+      "loadpair": [
+        9.071,
+        8.908
+      ]
+    },
+    "samples_ms": [
+      {
+        "base": [
+          10.88,
+          9.205
+        ],
+        "loadpair": [
+          17.944,
+          12.821
+        ]
+      },
+      {
+        "loadpair": [
+          9.218,
+          8.939
+        ],
+        "base": [
+          9.094,
+          8.918
+        ]
+      },
+      {
+        "base": [
+          8.902,
+          8.74
+        ],
+        "loadpair": [
+          9.071,
+          8.881
+        ]
+      },
+      {
+        "loadpair": [
+          8.811,
+          8.656
+        ],
+        "base": [
+          9.221,
+          9.003
+        ]
+      },
+      {
+        "base": [
+          8.911,
+          8.739
+        ],
+        "loadpair": [
+          9.043,
+          8.884
+        ]
+      },
+      {
+        "loadpair": [
+          8.813,
+          8.659
+        ],
+        "base": [
+          9.017,
+          8.869
+        ]
+      },
+      {
+        "base": [
+          9.081,
+          8.93
+        ],
+        "loadpair": [
+          12.964,
+          12.798
+        ]
+      },
+      {
+        "loadpair": [
+          9.656,
+          9.431
+        ],
+        "base": [
+          9.051,
+          8.883
+        ]
+      },
+      {
+        "base": [
+          8.889,
+          8.735
+        ],
+        "loadpair": [
+          9.032,
+          8.871
+        ]
+      },
+      {
+        "loadpair": [
+          8.959,
+          8.81
+        ],
+        "base": [
+          9.292,
+          9.15
+        ]
+      },
+      {
+        "base": [
+          9.003,
+          8.813
+        ],
+        "loadpair": [
+          9.067,
+          8.898
+        ]
+      },
+      {
+        "loadpair": [
+          9.274,
+          9.091
+        ],
+        "base": [
+          10.573,
+          10.391
+        ]
+      },
+      {
+        "base": [
+          9.488,
+          9.304
+        ],
+        "loadpair": [
+          9.184,
+          8.98
+        ]
+      },
+      {
+        "loadpair": [
+          9.208,
+          9.014
+        ],
+        "base": [
+          9.298,
+          9.095
+        ]
+      },
+      {
+        "base": [
+          8.903,
+          8.739
+        ],
+        "loadpair": [
+          9.063,
+          8.908
+        ]
+      }
+    ],
+    "source": "f2a8f4dde07a5a161038da47e75d89a66aabe6d3cd5c7d1b52bd7026b2923b55",
+    "image": "d54cee386308c5042cdb1bf85ebd8dde87b84d8db2330ef5b597fe6283d473f5",
+    "expected": "2058640932\n",
+    "runners": {
+      "base": "b82b350596163fb5f7a2579dc768516ee2f2b822d13cd8c8e9e6c7657f461323",
+      "loadpair": "8c0bcde295f2f61395d1d004143480ce1a44ac1a42ddd0ecf91337e7b1131b45"
+    }
+  }
+}

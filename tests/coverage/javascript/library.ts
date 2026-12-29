@@ -22,6 +22,8 @@ import { displayGlobals } from "./display-globals.ts";
 import { pageMemory, wasmExceptions, wasmValues } from "./page-memory.ts";
 import { pageGlobals } from "./page-globals.ts";
 import { globalHandlers } from "./global-handlers.ts";
+import { animations } from "./animations.ts";
+import { fonts } from "./fonts.ts";
 import { webgl, webglDrawing } from "./webgl.ts";
 import { typedStyle } from "./typed-style.ts";
 import { browserValues } from "./browser-values.ts";
@@ -54,6 +56,7 @@ import { runPrograms } from "../typescript/programs.ts";
 
 export function libraryProbes(limit: number, selected?: Set<string>) {
   const probes = suite();
+  const sharedCount = probes.programs.length;
   builtins(probes);
   documents(probes);
   attributes(probes);
@@ -111,10 +114,19 @@ export function libraryProbes(limit: number, selected?: Set<string>) {
   navigatorProbes(probes);
   navigationTimingProbes(probes);
   webglDrawing(probes);
+  animations(probes);
+  fonts(probes);
   probes.contracts = [];
   probes.rejections = [];
-  probes.programs = probes.programs.filter(({ feature }) =>
-    feature.startsWith("library/")
+  // Keep the established JavaScript case when the shared suite adds the same
+  // ID for the same API. Distinct cases and conflicts within a suite stay visible.
+  const local = new Map(
+    probes.programs.slice(sharedCount).map(({ id, feature }) => [id, feature])
+  );
+  probes.programs = probes.programs.filter(
+    ({ id, feature }, index) =>
+      feature.startsWith("library/") &&
+      (index >= sharedCount || local.get(id) !== feature)
   );
   if (selected) {
     probes.programs = probes.programs.filter(({ id }) => selected.has(`api/${id}`));

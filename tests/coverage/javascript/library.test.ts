@@ -1126,3 +1126,26 @@ test("WebGL shader precision checks use values returned by the driver", () => {
     assert.match(p.source, /gl\.getShaderPrecisionFormat\(/);
   }
 });
+
+test("animations and font loading compare distinct browser observations", () => {
+  const names = [
+    "Animation.commitStyles",
+    "KeyframeEffect.setKeyframes",
+    "OptionalEffectTiming.direction",
+    "ComputedEffectTiming.progress",
+    "FontFace.loaded",
+    "FontFaceDescriptors.weight",
+    "FontFaceSet.load",
+    "FontFaceSetLoadEventInit.fontfaces"
+  ];
+  const ids = new Set(names.map((name) => `api/run-${name}`));
+  const { programs } = libraryProbes(1, ids);
+  assert.equal(programs.length, ids.size);
+  for (const program of programs) {
+    assert.ok(ids.delete(`api/${program.id}`));
+    assert.equal(program.feature, `library/${program.id.slice(4)}`);
+    assert.ok(program.browser);
+    assert.equal(program.expected, undefined);
+    assert.match(program.source, /print\(/);
+  }
+});

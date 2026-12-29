@@ -47,27 +47,15 @@ static void wave_track(ZxRuntime *r, Node *node, int add) {
   queue_event(r, list, event);
 }
 
-static int load_wave(ZxRuntime *r, Node *node, const char *src) {
-  if (!src || !*src) {
-    return 0;
-  }
-  Node *doc = unwrap(field(r, node->self, "ownerDocument"));
-  ZxValue url = resolve_url(r, zx_utf8(r, src), document_base(r, doc));
-  ZxValue method = zx_utf8(r, "GET");
-  ZxValue blob = acquire_blob_url(r, doc, url, method);
-  FetchResult result = fetch_resource(r, doc, url, method, new_headers(r, zx_void(), 1),
-                                      NULL, 0, 0, blob);
-  if (result.status < 200 || result.status >= 300) {
-    return 0;
-  }
-  BlobData *data = zx_userdata_data(result.body, &blob_class);
-  if (!data || data->size < 12) {
+static int decode_media(ZxRuntime *r, Node *node, ZxValue url, const void *data,
+                        size_t size) {
+  if (size < 12) {
     return 0;
   }
   OfflineContext ctx = {.rate = 48000,
                         .buffer_proto =
                             class_prototype(r, class_fields(r), "AudioBuffer")};
-  ZxValue bytes = zx_numeric_array(r, ZX_TA_U8, data->bytes, data->size);
+  ZxValue bytes = zx_numeric_array(r, ZX_TA_U8, data, size);
   ZxValue buffer = audio_decode_wave(r, &ctx, bytes);
   if (buffer.type == ZX_VOID) {
     return 0;
@@ -89,6 +77,122 @@ static int load_wave(ZxRuntime *r, Node *node, const char *src) {
     start_wave(r, node);
   }
   return 1;
+}
+
+/* Playback resources arrive while the page runs. The element hears of progress at
+ * most every 350 ms and of a connection that brought nothing for three seconds. */
+enum { MEDIA_POLL_MS = 10, MEDIA_PROGRESS_MS = 350, MEDIA_STALL_MS = 3000 };
+
+typedef struct {
+  HttpTransfer transfer;
+  ZxValue node, source, url;
+  double generation, heard, reported;
+  size_t size;
+  int stalled;
+} MediaFetch;
+
+static void media_fetch_free(void *data) {
+  http_stop(&((MediaFetch *)data)->transfer);
+  free(data);
+}
+
+static void media_fetch_trace(void *data, void (*mark)(ZxValue)) {
+  MediaFetch *m = data;
+  mark(m->node);
+  mark(m->source);
+  mark(m->url);
+}
+
+static const ZxClass media_fetch_class = {"MediaFetch", media_fetch_free,
+                                          media_fetch_trace};
+
+static ZxValue media_fetch_turn(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                size_t count) {
+  (void)args;
+  (void)count;
+  MediaFetch *m = zx_userdata_data(fn.heap->items[0], &media_fetch_class);
+  Node *node = unwrap(m->node);
+  if (field(r, node->media, "loadId").number != m->generation) {
+    http_stop(&m->transfer);
+    return zx_void();
+  }
+  int state = http_step(&m->transfer);
+  HttpResponse *reply = &m->transfer.response;
+  if (state > 0) {
+    double now = monotonic_ms();
+    if (reply->body.size > m->size) {
+      m->size = reply->body.size;
+      m->heard = now;
+      m->stalled = 0;
+      if (now - m->reported >= MEDIA_PROGRESS_MS) {
+        m->reported = now;
+        queue_event(r, node->self, new_event(r, "Event", "progress"));
+      }
+    } else if (!m->stalled && now - m->heard >= MEDIA_STALL_MS) {
+      m->stalled = 1;
+      queue_event(r, node->self, new_event(r, "Event", "stalled"));
+    }
+    queue_task(r, fn, zx_array(r, NULL, 0), MEDIA_POLL_MS, 0, 0);
+    return zx_void();
+  }
+  int ok = !state && reply->status < 300 &&
+           decode_media(r, node, m->url, reply->body.data, reply->body.size);
+  http_stop(&m->transfer);
+  if (ok) {
+    return zx_void();
+  }
+  Node *source = zx_userdata_data(m->source, &node_class);
+  if (!source) {
+    media_failed(r, node);
+    return zx_void();
+  }
+  queue_event(r, source->self, new_event(r, "Event", "error"));
+  if (parent(source) == node && next(source)) {
+    media_sources(r, node, next(source));
+  } else {
+    put(r, node->media, "networkState", zx_number(3));
+  }
+  return zx_void();
+}
+
+/* Loads SRC for NODE, or starts to: SOURCE is the element that names it unless that
+ * is NODE itself. 0 means that it cannot be played. */
+static int load_media(ZxRuntime *r, Node *node, Node *source, const char *src) {
+  if (!src || !*src) {
+    return 0;
+  }
+  Node *doc = unwrap(field(r, node->self, "ownerDocument"));
+  ZxValue url = resolve_url(r, zx_utf8(r, src), document_base(r, doc));
+  char *address = zx_to_utf8(r, url);
+  if (!strncasecmp(address, "http://", 7) || !strncasecmp(address, "https://", 8)) {
+    MediaFetch *m = calloc(1, sizeof *m);
+    if (!m) {
+      zx_error("out of memory");
+    }
+    m->node = node->self;
+    m->source = source ? source->self : zx_void();
+    m->url = url;
+    m->generation = field(r, node->media, "loadId").number;
+    m->heard = monotonic_ms();
+    ZxValue fetch = zx_userdata(r, &media_fetch_class, m, zx_void());
+    int started = http_start(&m->transfer, address);
+    free(address);
+    if (started) {
+      put(r, node->media, "networkState", zx_number(2));
+      put(r, node->media, "currentSrc", url);
+      queue_task(r, zx_native_closure(r, media_fetch_turn, &fetch, 1),
+                 zx_array(r, NULL, 0), 0, 0, 0);
+    }
+    return started;
+  }
+  free(address);
+  ZxValue method = zx_utf8(r, "GET"), blob = acquire_blob_url(r, doc, url, method);
+  FetchResult result = fetch_resource(r, doc, url, method, new_headers(r, zx_void(), 1),
+                                      NULL, 0, 0, blob);
+  BlobData *data = result.status >= 200 && result.status < 300
+                       ? zx_userdata_data(result.body, &blob_class)
+                       : NULL;
+  return data && decode_media(r, node, url, data->bytes, data->size);
 }
 
 static ZxValue finish_seek(ZxRuntime *r, ZxValue fn, const ZxValue *args,

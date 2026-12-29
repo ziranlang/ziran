@@ -127,6 +127,10 @@ static void nodes_arrived(ZxRuntime *r, Node *owner, ZxValue added) {
   for (size_t i = 0; i < added.heap->length; i++) {
     Node *node = unwrap(added.heap->items[i]);
     update_images(r, element_in(owner, "picture") ? owner : node);
+    if (element_in(node, "source") && element_in(owner, "audio video") &&
+        !attribute(owner, "src") && read_media(r, owner, "networkState").number == 0) {
+      media_select(r, owner);
+    }
     for (Node *n = node; n; n = following(node, n)) {
       if (element_in(n, "script link iframe")) {
         push(r, live[2], n->self);

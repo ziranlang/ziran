@@ -36,6 +36,32 @@ const server = createServer((req, res) => {
         `<script>const img=new Image(); img.onload=()=>parent.postMessage('loaded','*'); img.onerror=()=>parent.postMessage('blocked','*'); img.src='http://localhost:${req.headers.host!.split(":")[1]}/pixel.svg';</script>`
       );
       break;
+    case "/stalled.wav":
+      // The connection stays open, but nothing follows the first bytes.
+      res.setHeader("Content-Type", "audio/wav");
+      res.setHeader("Content-Length", "100000");
+      res.write("RIFF");
+      break;
+    case "/tone.wav": {
+      // Two parts of 100 ms of silence: mono, 8000 Hz, 16 bits.
+      const wave = Buffer.alloc(1644);
+      wave.write("RIFF");
+      wave.writeUInt32LE(1636, 4);
+      wave.write("WAVEfmt ", 8);
+      wave.writeUInt32LE(16, 16);
+      wave.writeUInt16LE(1, 20);
+      wave.writeUInt16LE(1, 22);
+      wave.writeUInt32LE(8000, 24);
+      wave.writeUInt32LE(16000, 28);
+      wave.writeUInt16LE(2, 32);
+      wave.writeUInt16LE(16, 34);
+      wave.write("data", 36);
+      wave.writeUInt32LE(1600, 40);
+      res.setHeader("Content-Type", "audio/wav");
+      res.write(wave.subarray(0, 800));
+      setTimeout(() => res.end(wave.subarray(800)), 200);
+      break;
+    }
     case "/pixel.svg":
       res.setHeader("Content-Type", "image/svg+xml");
       res.end('<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>');

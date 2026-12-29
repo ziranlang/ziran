@@ -210,7 +210,7 @@ static void track_membership(ZxRuntime *r, Node *owner, Node *child, int added) 
   }
 }
 
-static int load_wave(ZxRuntime *, Node *, const char *);
+static int load_media(ZxRuntime *, Node *, Node *, const char *);
 static void start_wave(ZxRuntime *, Node *);
 static void wave_track(ZxRuntime *, Node *, int);
 static void media_seek(ZxRuntime *, Node *, double);
@@ -225,38 +225,26 @@ static void clear_wave(ZxRuntime *r, Node *node) {
   put(r, node->media, "currentSrc", zx_utf8(r, ""));
 }
 
-static ZxValue media_load(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
-  (void)args;
-  (void)count;
-  Node *node = unwrap(fn.heap->items[0]);
-  if (field(r, node->media, "loadId").number != fn.heap->items[1].number) {
-    return zx_void();
-  }
-  const char *src = attribute(node, "src");
-  if (!src) {
-    int candidates = 0;
-    for (Node *n = first(node); n; n = next(n)) {
-      if (!element_in(n, "source")) {
-        continue;
-      }
-      if (!candidates++) {
-        queue_event(r, node->self, new_event(r, "Event", "loadstart"));
-      }
-      if (load_wave(r, node, attribute(n, "src"))) {
-        return zx_void();
-      }
-      queue_event(r, n->self, new_event(r, "Event", "error"));
+/* Tries SOURCE and the source elements after it until one loads or is on its way. */
+static void media_sources(ZxRuntime *r, Node *node, Node *source) {
+  int candidates = source && source != first(node);
+  for (Node *n = source; n; n = next(n)) {
+    if (!element_in(n, "source")) {
+      continue;
     }
-    put(r, node->media, "networkState", zx_number(candidates ? 3 : 0));
-    return zx_void();
+    if (!candidates++) {
+      put(r, node->media, "networkState", zx_number(2));
+      queue_event(r, node->self, new_event(r, "Event", "loadstart"));
+    }
+    if (load_media(r, node, n, attribute(n, "src"))) {
+      return;
+    }
+    queue_event(r, n->self, new_event(r, "Event", "error"));
   }
-  fire_event(r, node, "onloadstart", 0, 0);
-  if (field(r, node->media, "loadId").number != fn.heap->items[1].number) {
-    return zx_void();
-  }
-  if (load_wave(r, node, attribute(node, "src"))) {
-    return zx_void();
-  }
+  put(r, node->media, "networkState", zx_number(candidates ? 3 : 0));
+}
+
+static void media_failed(ZxRuntime *r, Node *node) {
   settle_play(r, node, "NotSupportedError");
   put(r, node->media, "paused", zx_boolean(1));
   ZxValue error = zx_object(r, NULL, NULL, 0);
@@ -266,6 +254,28 @@ static ZxValue media_load(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   put(r, node->media, "error", error);
   put(r, node->media, "networkState", zx_number(3));
   fire_event(r, node, "onerror", 0, 0);
+}
+
+static ZxValue media_load(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)args;
+  (void)count;
+  Node *node = unwrap(fn.heap->items[0]);
+  if (field(r, node->media, "loadId").number != fn.heap->items[1].number) {
+    return zx_void();
+  }
+  const char *src = attribute(node, "src");
+  if (!src) {
+    media_sources(r, node, first(node));
+    return zx_void();
+  }
+  put(r, node->media, "networkState", zx_number(2));
+  fire_event(r, node, "onloadstart", 0, 0);
+  if (field(r, node->media, "loadId").number != fn.heap->items[1].number) {
+    return zx_void();
+  }
+  if (!load_media(r, node, NULL, attribute(node, "src"))) {
+    media_failed(r, node);
+  }
   return zx_void();
 }
 
@@ -413,4 +423,11 @@ static ZxValue read_media(ZxRuntime *r, Node *node, const char *name) {
     return zx_native_closure(r, media_method, pair, 2);
   }
   return field(r, node->media, name);
+}
+
+/* Runs the resource selection algorithm as load() does. */
+static void media_select(ZxRuntime *r, Node *node) {
+  (void)read_media(r, node, "paused");
+  ZxValue pair[] = {node->self, zx_utf8(r, "load")};
+  media_method(r, zx_native_closure(r, media_method, pair, 2), NULL, 0);
 }

@@ -88,7 +88,53 @@ MATRIX = [
     ('reset()V', 'a.reset();', 'bits(a) + "/" + Float.floatToIntBits(live[4])'),
 ]
 
+GL_MATRIX = [
+    ('<init>()V', 'Matrix token = new Matrix();', 'distinct(token, new Matrix()) + "/" + exercise()'),
+    ('length(FFF)F', '', 'Float.floatToIntBits(Matrix.length(-0.1f, 3, 0.875f))'),
+    ('setIdentityM([FI)V', 'float[] a = seed(); float[] b = seed(); Matrix.setIdentityM(a, 2);', 'bits(a)'),
+    ('scaleM([FIFFF)V', 'Matrix.scaleM(a, 2, -2.1f, 1, 0.5f);', 'bits(a)'),
+    ('scaleM([FI[FIFFF)V', 'Matrix.scaleM(b, 1, a, 2, 0.7f, -3, 2);', 'bits(b)'),
+    ('translateM([FIFFF)V', 'Matrix.translateM(a, 2, 0.1f, -1, 1.25f);', 'bits(a)'),
+    ('translateM([FI[FIFFF)V', 'Matrix.translateM(b, 1, a, 2, 1.1f, 2, 3);', 'bits(b)'),
+    ('setRotateM([FIFFFF)V', 'Matrix.setRotateM(a, 2, 33.75f, 1.25f, -2.5f, 0.1f);', 'bits(a)'),
+    ('rotateM([FIFFFF)V', 'Matrix.rotateM(b, 1, -72, 0, 1, 0);', 'bits(b)'),
+    ('rotateM([FI[FIFFFF)V', 'Matrix.rotateM(a, 3, a, 2, 30, 0, 0, 1);', 'bits(a)'),
+    ('multiplyMM([FI[FI[FI)V', 'Matrix.multiplyMM(b, 2, a, 3, b, 1);', 'bits(b)'),
+    ('multiplyMV([FI[FI[FI)V', 'Matrix.multiplyMV(a, 4, b, 2, a, 3);', 'bits(a)'),
+    ('transposeM([FI[FI)V', 'Matrix.transposeM(a, 2, b, 2);', 'bits(a)'),
+    ('invertM([FI[FI)Z', 'boolean ok = Matrix.invertM(b, 2, b, 2);', 'ok + "/" + bits(b)'),
+    ('setRotateEulerM([FIFFF)V', 'Matrix.setRotateEulerM(a, 2, 13, -31, 46);', 'bits(a)'),
+    ('setRotateEulerM2([FIFFF)V', 'Matrix.setRotateEulerM2(a, 2, 13, -31, 46);', 'bits(a)'),
+    ('setLookAtM([FIFFFFFFFFF)V', 'Matrix.setLookAtM(a, 2, 1.25f, 2, 3, 2, -1, 0, 0.1f, 1, 0);', 'bits(a)'),
+    ('orthoM([FIFFFFFF)V', 'Matrix.orthoM(a, 2, -3, 2, -1, 4, -0.1f, 92);', 'bits(a)'),
+    ('frustumM([FIFFFFFF)V', 'Matrix.frustumM(b, 1, -1, 3, -2, 5, 0.1f, 100);', 'bits(b)'),
+    ('perspectiveM([FIFFFF)V', 'Matrix.perspectiveM(b, 1, 69, 1.25f, 0.1f, 200);', 'bits(b)'),
+]
+
 HELPERS = {
+    'Matrix': '''    static boolean distinct(Matrix a, Matrix b) { return a != b; }
+    static float[] seed() {
+        float[] a = new float[20];
+        for (int k = 0; k < a.length; k++) a[k] = (k - 5) * 0.17f;
+        return a;
+    }
+    static String bits(float[] a) {
+        String s = "";
+        for (int k = 0; k < a.length; k++) s += ":" + Float.floatToIntBits(a[k]);
+        return s;
+    }
+    static int exercise() {
+        float[] a = seed();
+        float[] b = seed();
+        float[] out = seed();
+        int sum = 0;
+        for (int i = 0; i < 256; i++) {
+            Matrix.setRotateM(a, 1, i - 135, 1, 0, 0);
+            Matrix.multiplyMM(out, 3, a, 1, b, 2);
+            sum += (int)(out[4 + i % 3] * 1024);
+        }
+        return sum;
+    }''',
     'ColorMatrix': '''    static String bits(ColorMatrix m) {
         float[] data = m.getArray();
         String result = "";
@@ -149,10 +195,12 @@ def generate(archive, platform):
     sources[fast] = lines[16] + ''.join(lines[24:31] + lines[32:37])
     probes = {}
     for kind, cases, start, end in [('PointF', POINT, 28, 133), ('RectF', RECT, 37, 550),
-                                    ('ColorMatrix', MATRIX, None, None)]:
-        owner = geometry.PACKAGE + kind
+                                    ('ColorMatrix', MATRIX, None, None), ('Matrix', GL_MATRIX, None, None)]:
+        owner = 'android/opengl/Matrix' if kind == 'Matrix' else geometry.PACKAGE + kind
         source = archive.read('src/' + owner + '.java').decode()
-        if start is None:
+        if kind == 'Matrix':
+            sources[owner] = source.replace('import androidx.annotation.NonNull;', '').replace('@NonNull ', '')
+        elif start is None:
             sources[owner] = source
         else:
             lines = source.splitlines(keepends=True)
@@ -164,7 +212,8 @@ def generate(archive, platform):
         if set(ids) != {key for key in api if 'Landroid/os/Parcel' not in key}:
             raise ValueError('Unexpected SDK surface for ' + kind)
         name = 'Graphics' + kind
-        lines = ['import android.graphics.*;', f'public class {name} {{', HELPERS[kind],
+        imported = 'android.opengl.Matrix' if kind == 'Matrix' else 'android.graphics.*'
+        lines = [f'import {imported};', f'public class {name} {{', HELPERS[kind],
                  '    public static void main(String[] args) {']
         for _, setup, expression in cases:
             if setup:

@@ -110,6 +110,28 @@ public class VectorNames { public static void main(String[] args) {
                 self.assertGreater(normal, baseline)
                 self.assertEqual(extended - baseline, 4 * (normal - baseline))
 
+    def test_matrix_rounding_comparison(self):
+        folder = values.ROOT / 'tests/benchmarks/coverage'
+        report = json.loads((folder / 'android-aosp-rs_vectors.json').read_text())
+        pair = json.loads((folder / 'android-matrix-rounding.json').read_text())
+        self.assertEqual((pair['source'], pair['sdk']), (report['source_sha256'], report['sdk_sha256']))
+        before, after = pair['before'], pair['after']
+        changed = {key for key, value in before['inputs'].items() if value != after['inputs'][key]}
+        self.assertEqual(changed, {'build/ziran-compile', 'src/compiler/frontends/java/rs_matrices.h'})
+        script = folder / 'android_matrix_rounding.py'
+        self.assertEqual(after['inputs'][str(script.relative_to(values.ROOT))], sha256(script.read_bytes()).hexdigest())
+        for name in ('RenderMatrix2f', 'RenderMatrix3f', 'RenderMatrix4f'):
+            with self.subTest(name=name):
+                old, new = before['images'][name], after['images'][name]
+                self.assertNotEqual(old['image'], new['image'])
+                self.assertLess(new['java_f32'], old['java_f32'])
+                expected = report['probes'][name]['output'].encode()
+                for row in (old, new):
+                    self.assertEqual(row['caller'], report['artifacts'][name + '.java'])
+                    self.assertEqual(row['output'], sha256(expected).hexdigest())
+                    self.assertEqual(len(row['samples_ns']), 9)
+                    self.assertEqual(median(row['samples_ns']), row['median_ns'])
+
 
 EDGES = '''import android.renderscript.Matrix2f;
 import android.renderscript.Matrix3f;

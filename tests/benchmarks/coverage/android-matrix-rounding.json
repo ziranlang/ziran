@@ -1,0 +1,151 @@
+{
+  "host": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
+  "node": "v22.24.0",
+  "sdk": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "source": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+  "worker": "696046c97b16dd2d43f0b2aa64f9d3121e1d3e376b999f3c8d557145ee6979cc",
+  "counter": "29e55bff7328e2925d27f57638f37aeb02dce56ee17c4685f233f7f4e6976cc5",
+  "metric": "Portable launch to exit with stdout, alternating order, one warmup. Frames counted separately.",
+  "before": {
+    "inputs": {
+      "build/ziran-compile": "9e5b500372a871a10d238b36c5c699f930cc2d460dd32ef63cb72ca75526729f",
+      "tests/benchmarks/coverage/android_matrix_rounding.py": "6acccbe8a13b404eb620e2fcfeb25ac5f2ebfc0bdf4b813a3da8235a8263c844",
+      "tests/coverage/android/aosp/rs_vectors.py": "3adbe06a8af3e514d8bc59f35151e6b16be97708a05351553e38654a326e45d7",
+      "tests/coverage/android/aosp/value_classes.py": "36f9dd16099816ca5e846e3c4d47d840be13af97a29932ec5a072e4e42dde479",
+      "tests/coverage/android/aosp/text_utils.py": "50ade0c36f9286dd59ccc8ad02b69d707034e6d388e5c79e2dae6343a0b4bebb",
+      "src/compiler/frontends/java/parser.c": "1af9fcca5162f168056d66cf1fe357488a4d5968f96faba00e036484f8ee9077",
+      "src/compiler/frontends/java/rs_matrices.h": "8aa4b258567f4aeddf926967483e015049d3632a32b1e6fe653ae560def88dfb",
+      "src/compiler/frontends/java/numeric.c": "01a48c3ef29ee1774f308ce0de18faad46657f18eef335f31613c1e7aac01a6c"
+    },
+    "images": {
+      "RenderMatrix2f": {
+        "image": "8f18d314e45816bd927b79b4f5c8e8c43219f7ebf12daa2f993b212108550ee1",
+        "caller": "8ec0a7a4addfdca7f4fbc4d9d5f8a17f5432da7c77e831eb1c1eb6dde699a4ec",
+        "output": "bb2f5c1e185b305c5e22d6aa0159d89ddc1adc0d89723d785b727ac776af24a1",
+        "frames": 4308,
+        "java_f32": 3020,
+        "samples_ns": [
+          71693255,
+          81346985,
+          74927992,
+          72469217,
+          73088638,
+          70135642,
+          70338352,
+          67018387,
+          77639977
+        ],
+        "median_ns": 72469217
+      },
+      "RenderMatrix3f": {
+        "image": "e13aa4b6906fd7ae40be403f983d716b9d81d6141365ad907e535bcf7d9b484a",
+        "caller": "b9365edd658beb413b022dac003b45b4f77a63687d12c5ffd05481a640a69007",
+        "output": "d516b33dcf9195ba0de944de46c57c66d8c16d1f0a4e87b6be6522817b14df4a",
+        "frames": 11478,
+        "java_f32": 8704,
+        "samples_ns": [
+          101660737,
+          97743859,
+          102204388,
+          99589563,
+          108954591,
+          104600192,
+          106762957,
+          107652069,
+          113928931
+        ],
+        "median_ns": 104600192
+      },
+      "RenderMatrix4f": {
+        "image": "fbcb0f995d3d59d1f98d9ad1bad798914b3dae5d0b2a76c4a285e066321199f6",
+        "caller": "27b13d83042b5fbfecb7f3a5133e27543f8a9eba882bffbf18f7f3e31d77b97d",
+        "output": "4509b929d975b33472af2f3cd009ea7e2d5186032753207672ad938aebb3f3a9",
+        "frames": 29662,
+        "java_f32": 24650,
+        "samples_ns": [
+          151213347,
+          152475250,
+          147112308,
+          149884905,
+          152292329,
+          152793741,
+          161228048,
+          163091342,
+          158878073
+        ],
+        "median_ns": 152475250
+      }
+    }
+  },
+  "after": {
+    "inputs": {
+      "build/ziran-compile": "f03b27448becc5333e2203d98066137c5b844250fd3fc5d863da14e3d02bbe48",
+      "tests/benchmarks/coverage/android_matrix_rounding.py": "6acccbe8a13b404eb620e2fcfeb25ac5f2ebfc0bdf4b813a3da8235a8263c844",
+      "tests/coverage/android/aosp/rs_vectors.py": "3adbe06a8af3e514d8bc59f35151e6b16be97708a05351553e38654a326e45d7",
+      "tests/coverage/android/aosp/value_classes.py": "36f9dd16099816ca5e846e3c4d47d840be13af97a29932ec5a072e4e42dde479",
+      "tests/coverage/android/aosp/text_utils.py": "50ade0c36f9286dd59ccc8ad02b69d707034e6d388e5c79e2dae6343a0b4bebb",
+      "src/compiler/frontends/java/parser.c": "1af9fcca5162f168056d66cf1fe357488a4d5968f96faba00e036484f8ee9077",
+      "src/compiler/frontends/java/rs_matrices.h": "2bfa35aa017ba8b24f23cae8da567dda35e550b885b0717ce330c4974c262751",
+      "src/compiler/frontends/java/numeric.c": "01a48c3ef29ee1774f308ce0de18faad46657f18eef335f31613c1e7aac01a6c"
+    },
+    "images": {
+      "RenderMatrix2f": {
+        "image": "1f683706f386f3034e63ae0e00043879b8474de624eaa3621b432816d86e3de3",
+        "caller": "8ec0a7a4addfdca7f4fbc4d9d5f8a17f5432da7c77e831eb1c1eb6dde699a4ec",
+        "output": "bb2f5c1e185b305c5e22d6aa0159d89ddc1adc0d89723d785b727ac776af24a1",
+        "frames": 2132,
+        "java_f32": 844,
+        "samples_ns": [
+          69397930,
+          70732925,
+          69780381,
+          71959786,
+          70539405,
+          67929308,
+          65715464,
+          68021649,
+          72537297
+        ],
+        "median_ns": 69780381
+      },
+      "RenderMatrix3f": {
+        "image": "19dfd0687a846c378e765898c01a6f30303b447342526a1b8e8c45c374d64de2",
+        "caller": "b9365edd658beb413b022dac003b45b4f77a63687d12c5ffd05481a640a69007",
+        "output": "d516b33dcf9195ba0de944de46c57c66d8c16d1f0a4e87b6be6522817b14df4a",
+        "frames": 3810,
+        "java_f32": 1036,
+        "samples_ns": [
+          86174314,
+          78428709,
+          77426407,
+          85082493,
+          84844883,
+          88661501,
+          92531897,
+          87625389,
+          88105719
+        ],
+        "median_ns": 86174314
+      },
+      "RenderMatrix4f": {
+        "image": "76ae31799c4285dfcbfa779e5097d145049fc849bc66c3e0b1d0907575bb0aeb",
+        "caller": "27b13d83042b5fbfecb7f3a5133e27543f8a9eba882bffbf18f7f3e31d77b97d",
+        "output": "4509b929d975b33472af2f3cd009ea7e2d5186032753207672ad938aebb3f3a9",
+        "frames": 10974,
+        "java_f32": 5962,
+        "samples_ns": [
+          116507007,
+          129610653,
+          136880739,
+          137603829,
+          137238129,
+          112758500,
+          128235120,
+          139960244,
+          114605343
+        ],
+        "median_ns": 129610653
+      }
+    }
+  }
+}

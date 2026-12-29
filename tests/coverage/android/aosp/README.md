@@ -437,6 +437,27 @@ printing. A separate instrumented run counts calls to `java_f32`.
 To repeat the paired run from the repository root, supply a new output path
 with `python3 -B tests/benchmarks/coverage/android_matrix_cost.py OUTPUT.json`.
 
+### RenderScript multiplication cost
+
+The [before and after comparison](../../../benchmarks/coverage/android-matrix-rounding.json)
+uses the same 64-iteration callers as the original four-executor capture above.
+The inner loop now uses ZX's built-in binary32 rounding for each product and
+sum. This removes two `java_f32` calls per multiply-add and keeps the two
+rounding steps. Each launch matched the pinned Android output byte for byte.
+
+| Class | Before (ms) | After (ms) | `java_f32` calls before | Calls after |
+| --- | ---: | ---: | ---: | ---: |
+| Matrix2f | 72.47 | 69.78 | 3,020 | 844 |
+| Matrix3f | 104.60 | 86.17 | 8,704 | 1,036 |
+| Matrix4f | 152.48 | 129.61 | 24,650 | 5,962 |
+
+To compare builds, run `python3 -B tests/benchmarks/coverage/android_matrix_rounding.py DIR`
+with a new temporary directory name before changing the compiler. Rebuild and
+repeat with `DIR OUTPUT.json`. The script alternates both images on one portable
+worker build for one warmup and nine timed launches each, including startup and
+printing. A separate instrumented worker counts calls. The first table and the
+zero/64/256 profile above record the original build.
+
 ## Print attributes, document information and page ranges
 
 The [seven print batches](../../../benchmarks/coverage/android-aosp-print_attributes.json)
@@ -527,8 +548,9 @@ nine timed launches after one warmup. These numbers include process startup.
 
 ## Floating-point graphics geometry
 
-The [three callers](../../../benchmarks/coverage/android-aosp-float_geometry.json)
-check 17 `PointF`, 39 `RectF` and all 16 `ColorMatrix` members against API 37.
+The [four callers](../../../benchmarks/coverage/android-aosp-float_geometry.json)
+check 17 `PointF`, 39 `RectF`, all 16 `ColorMatrix` and all 20
+`android.opengl.Matrix` members against API 37.
 Only `CREATOR`, `writeToParcel` and `readFromParcel` on the point and rectangle
 classes remain untested.
 `float_geometry.py` uses the pinned Android classes and `FastMath.round`
@@ -536,7 +558,8 @@ with the integer geometry sources above. The SDK jar supplies the caller
 signatures. Every counted member has a direct reference in `main` and a
 printed observation. The loops add 256 point translations and distance
 calculations, 256 rectangle transformations and clipping tests, or 256
-rotations distributed across all three color axes.
+rotations distributed across all three color axes. The OpenGL caller performs
+256 rotations and matrix products with a checksum over changing rows.
 
 The JVM executes the complete, unmodified `ColorMatrix.java` from the archive.
 The caller prints the binary32 bits of all 20 coefficients after changes,
@@ -544,6 +567,17 @@ including RGB/YUV conversion, saturation, and multiplication in both orders.
 It checks that copies stay independent, `getArray()` remains live and invalid
 rotations reset the matrix before throwing. A separate test multiplies a
 matrix by itself in place and compares every result with Android.
+
+The OpenGL caller executes the complete Java `Matrix` implementation from
+Android 37 revision 2, omitting only the AndroidX `NonNull` annotation and
+import. This is array arithmetic on the host JVM and needs no GPU or GL context.
+The Java adapter uses ZX's existing float rounding and math operations. Android
+requires offset ranges, partially overlapping inputs, two different Euler
+formulas and a specific order of rounded sums in `invertM`. The shared by-value
+4×4 inverse uses a different determinant expansion. The caller prints all float
+bits including the elements outside the requested range. Extra tests cover
+singular and near-singular matrices, signed zero products, invalid ranges and
+12 further inputs for inversion and overlapping multiplication.
 
 Run `python3 -B -m unittest discover -s tests/coverage/android/aosp -p test_float_geometry.py`
 for both profiles, invalid calls and additional Android comparisons covering
@@ -555,9 +589,10 @@ All outputs matched during one warmup and nine measured rounds in rotating order
 
 | Caller | Android source on JVM | ZX | Portable | Native |
 | --- | ---: | ---: | ---: | ---: |
-| PointF | 24.79 | 3.52 | 72.92 | 3.62 |
-| RectF | 28.95 | 3.94 | 104.32 | 4.51 |
-| ColorMatrix | 19.65 | 3.88 | 106.99 | 4.18 |
+| PointF | 24.08 | 2.93 | 75.89 | 3.36 |
+| RectF | 29.67 | 3.47 | 104.28 | 4.30 |
+| ColorMatrix | 18.85 | 3.74 | 100.84 | 4.17 |
+| OpenGL Matrix | 18.96 | 5.33 | 197.21 | 4.29 |
 
 ### Portable workload cost before sparse array optimization
 

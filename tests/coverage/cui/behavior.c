@@ -214,8 +214,10 @@ void layout(void);
 void lifecycle(void);
 void palette(void);
 void actions(void);
+void widgets(void);
 
 int main(void) {
+  widgets();
   actions();
   lifecycle();
   palette();

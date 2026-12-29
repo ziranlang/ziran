@@ -256,6 +256,11 @@ first paint. The site theme and exported Material UI theme are independent.
   These outputs are ignored by Git. The build requires all eight previews to
   start. It also checks the moving LÖVE scene and terminal prompt in all four
   language tabs before updating the chooser.
+- The publishing runner keeps one compiled bundle per preview beside its gallery
+  ccache. Only clean, pinned checkouts with matching SDK trees, examples,
+  generators and tool versions can reuse those bytes. A miss rebuilds with
+  `./ziran`. Page rendering, asset hashing, inventory checks and browser checks
+  always run. Local builds continue to compile previews directly.
 - `python3 scripts/site_links.py` verifies that every local href/src names a
   file in `site/` and every fragment names an id on its target page.
 - `npm run format:check` covers changed JS/CSS.

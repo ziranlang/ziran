@@ -1,0 +1,23 @@
+{
+  "bootstrap": {
+    "ms": 6455.2616,
+    "cpu_ms": 6357.969,
+    "rss_kib": 1021188,
+    "files": 67,
+    "bytes": 16935744,
+    "sha256": "4029f8245fc687e718192cd25fd3bf85814cd8e3620d0d6529ee4230b4551a53",
+    "host": "c27a897520a37922b19323a71930cf8e0a8b56661c3350c5c9fc4989892997f0"
+  },
+  "rebuild": {
+    "ms": 77308.1903,
+    "cpu_ms": 75926.833,
+    "rss_kib": 1269708,
+    "files": 67,
+    "bytes": 16935744,
+    "sha256": "4029f8245fc687e718192cd25fd3bf85814cd8e3620d0d6529ee4230b4551a53",
+    "host": "c27a897520a37922b19323a71930cf8e0a8b56661c3350c5c9fc4989892997f0"
+  },
+  "runtime": "ac3ce9310f4241ed98f5b215a4fadeee9f048bf8",
+  "runner": "1e2fffce6606c76152e67f34117b10508b2ecd6abff6ce044a8a83b6153e34f2",
+  "method": "Omega Linux x86-64 CPU 20, 2026-12-29. Single compare.py bootstrap and rebuild with ZIRAN_HOT_CODE=0 and ZIRAN_COMPILER_PROFILE=0 under high shared load. bootstrap.py input_digests stayed stable across both builds, and host and runner hashes were unchanged. Both images passed the independent reader and matched byte for byte. Refer to wide-arithmetic.json for alternating pairs with a fixed guest. Load and compiler revisions differ between historical runs."
+}

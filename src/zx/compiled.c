@@ -745,11 +745,7 @@ static ZxValue invoke(Body body, ZxRuntime *r, ZxValue closure, const ZxValue *a
   (void)guest_entry;
 #endif
   ZxFrame *f = &ctx->native.frame;
-  if (zx_untyped_signature(fn)) {
-    zx_enter_untyped(r, f, closure, args, argc, fn->registers, fn->locals, fn->arity);
-  } else {
-    *f = zx_native_frame(r, closure, args, argc, fn->registers);
-  }
+  zx_enter_checked(r, f, closure, args, argc, fn);
 #ifdef ZX_RESUMABLE
   f->stack = stack;
   f->stack_used = used;

@@ -728,6 +728,45 @@ def native_source_matches(revision, item):
         return False
 
 
+def javascript_sdk_blob(revision, item):
+    """Return the exact source of a regular, clean file in the measured SDK."""
+    path = item['path']
+    if (item.get('tracked') is not True or item.get('modified') is not False
+            or not re.fullmatch('[a-f0-9]{40}', revision)
+            or not re.fullmatch(r'[\w./-]+', path) or '..' in Path(path).parts or Path(path).is_absolute()):
+        return None
+    try:
+        entry = subprocess.check_output(['git', 'ls-tree', revision, '--', path], cwd=ROOT)
+        if not entry.startswith(b'100644 blob '):
+            return None
+        data = subprocess.check_output(['git', 'cat-file', 'blob', revision + ':' + path], cwd=ROOT)
+        return data if sha256(data).hexdigest() == item['sha256'] else None
+    except subprocess.CalledProcessError:
+        return None
+
+
+def javascript_driver_matches(baseline, current):
+    sources = []
+    for snapshot in (baseline, current):
+        rows = [i for i in snapshot['inputs'] if i['path'] == 'tests/coverage/run.ts']
+        if len(rows) != 1:
+            return False
+        data = javascript_sdk_blob(snapshot['commit'], rows[0])
+        if data is None:
+            return False
+        sources.append(data.decode())
+    return subprocess.run(['node', 'tests/coverage/javascript/driver.ts'], cwd=ROOT,
+                          input=json.dumps(sources).encode(), stderr=subprocess.PIPE).returncode == 0
+
+
+def javascript_header_digest(snapshot):
+    # Same ordered path/hash pairs as the private header tree in javascript/run.ts.
+    headers = [[row['path'], row['sha256']] for row in snapshot['inputs']
+               if row['path'].startswith(('src/', 'modules/'))
+               and row['path'].endswith(('.h', '.inc', '.def', '.generic'))]
+    return sha256(json.dumps(headers, separators=(',', ':'), ensure_ascii=False).encode()).hexdigest()
+
+
 def javascript_dependency_matches(revision, item):
     """Prove a frozen dependency against the submodule pinned by this SDK."""
     path = item['path']
@@ -830,9 +869,36 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
     # and hash the resulting object, copied headers and providers at both
     # ends. Only accept drift between two independently verifiable Git blobs.
     if suite['name'] in {'javascript', 'typescript'} and {'zx-html.so', 'zx-modules.so'} <= artifacts.keys():
+        before, after = ({row['path']: row for row in snap['inputs']} for snap in (baseline, current))
+        if suite['name'] == 'javascript':
+            driver = 'tests/coverage/run.ts'
+            if measured.get(driver) != live.get(driver):
+                if not javascript_driver_matches(baseline, current):
+                    return False
+                pinned[driver] = measured[driver]
+            # The worker compiles each native entry against the private header
+            # tree. Prove the complete tree, then verify each changed Git blob.
+            headers = [path for path in live if path.startswith('src/')
+                       and path.endswith(('.h', '.inc', '.def', '.generic'))
+                       and not path.startswith(('src/zx/', 'src/compiler/')) and measured.get(path) != live[path]]
+            if headers and javascript_header_digest(baseline) != artifacts['native_headers']:
+                return False
+            for path in headers:
+                if javascript_sdk_blob(revisions[1], after[path]) is None:
+                    return False
+                if path in measured:
+                    if javascript_sdk_blob(revisions[0], before[path]) is None:
+                        return False
+                    pinned[path] = measured[path]
+                else:
+                    # A newly linked DOM header cannot have been read from the
+                    # frozen tree. Reject omissions of pre-existing files.
+                    if (not re.fullmatch(r'src/ui/html/dom\w*\.h', path)
+                            or subprocess.check_output(['git', 'ls-tree', revisions[0], '--', path], cwd=ROOT)):
+                        return False
+                    del live[path]
         if measured.keys() != live.keys():
             return False
-        before, after = ({row['path']: row for row in snap['inputs']} for snap in (baseline, current))
         if measured.get('Makefile') != live.get('Makefile'):
             if not archived_script_makefile(baseline, current, runtime_revisions):
                 return False
@@ -853,7 +919,7 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
         # CSS is linked into the frozen HTML provider. Window and scene
         # sources are captured by the SDK inventory but never run headlessly.
         for path in measured:
-            if measured[path] != live[path] and path.startswith(('src/ui/', 'src/zx/', 'src/platform/x11/')):
+            if path not in pinned and measured[path] != live[path] and path.startswith(('src/ui/', 'src/zx/', 'src/platform/x11/')):
                 if not (native_source_matches(revisions[0], before[path])
                         and native_source_matches(revisions[1], after[path])):
                     return False

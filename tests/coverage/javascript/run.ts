@@ -19,6 +19,11 @@ import { freezeNativeRuntime } from "../native.ts";
 import type { ScriptCase } from "../conformance/scripts.ts";
 import { prepareReference, type Result } from "../conformance/adapter.ts";
 
+// The CLI imports this module before starting a measurement. Retain the
+// driver bytes from module initialization and match them to the first capture.
+const driverPath = "tests/coverage/run.ts";
+const driver = fs.readFileSync(path.join(import.meta.dirname, "../run.ts"), "utf8");
+
 type Inventory = {
   sources: { version: string; sha256: string }[];
   features: { id: string; category: string }[];
@@ -64,6 +69,12 @@ export async function javascript(
     return JSON.parse(fs.readFileSync(file, "utf8"));
   }
   const captured = capture("javascript-inputs-before.json");
+  if (
+    captured.inputs.find((item: { path: string }) => item.path === driverPath)
+      ?.sha256 !== hash(driver)
+  ) {
+    throw Error("Coverage driver changed before JavaScript capture");
+  }
   const imports = freezeSdkImports(root, scratch, captured.inputs, "JavaScript");
   const executionEnv = { ...env, ZIRAN_ROOT: imports.sdk };
   // The PCRE2 wrapper headers keep repo-relative module includes, so the
@@ -81,6 +92,23 @@ export async function javascript(
     if (hash(fs.readFileSync(file)) !== item.sha256) {
       throw Error(`Header changed while freezing: ${item.path}`);
     }
+  }
+  const headerPaths = new Set(headers.map((item: { path: string }) => item.path));
+  let checkedDriver = driver;
+  function frozenInput(file: string) {
+    if (file === driverPath) {
+      const current = fs.readFileSync(path.join(root, file), "utf8");
+      if (current !== checkedDriver) {
+        requireCommand(
+          process.execPath,
+          [path.join(import.meta.dirname, "driver.ts")],
+          JSON.stringify([driver, current])
+        );
+        checkedDriver = current;
+      }
+      return true;
+    }
+    return imports.isImport(file) || headerPaths.has(file);
   }
   // The timers in compiled_main.c include their headers relative to this folder.
   fs.mkdirSync(path.join(frozenRoot, "src/zx/ui"), { recursive: true });
@@ -234,8 +262,7 @@ export async function javascript(
     if (zoneFingerprint() !== zones) {
       throw Error(`JavaScript time zone data changed ${phase}. Rerun measurement.`);
     }
-    const live = ([file]: string[]) =>
-      !afterExecution || liveInput(file, imports.isImport);
+    const live = ([file]: string[]) => !afterExecution || liveInput(file, frozenInput);
     const before = baseline.filter(live);
     const current = hashes(capture(name)).filter(live);
     if (afterExecution) {
@@ -367,7 +394,7 @@ export async function javascript(
           try {
             log?.record(next, result);
             if (checkpoint) {
-              checkTest262Inputs(root, captured.inputs, imports.isImport);
+              checkTest262Inputs(root, captured.inputs, frozenInput);
             }
           } catch (error) {
             reject(error);

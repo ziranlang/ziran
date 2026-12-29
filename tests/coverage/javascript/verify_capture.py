@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, 'scripts')
-from coverage_validation import archived_makefile, script_build_rules
+from coverage_validation import archived_makefile, script_build_rules, javascript_driver_matches
 
 
 def entry(snapshot, path):
@@ -31,6 +31,9 @@ def verify(old, new):
     if entry(old, 'Makefile')['sha256'] != entry(new, 'Makefile')['sha256']:
         if not archived_makefile(old, new, script_build_rules):
             raise ValueError('Changed JavaScript build rules')
+    path = 'tests/coverage/run.ts'
+    if entry(old, path)['sha256'] != entry(new, path)['sha256'] and not javascript_driver_matches(old, new):
+        raise ValueError('Unverified JavaScript coverage driver')
     path = 'scripts/site_coverage.py'
     if entry(old, path)['sha256'] != entry(new, path)['sha256'] and graph(old, path) != graph(new, path):
         raise ValueError('Changed JavaScript input capture')

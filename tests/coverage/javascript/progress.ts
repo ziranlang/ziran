@@ -7,9 +7,9 @@ import type { Result } from "../conformance/adapter.ts";
 // headers and CSS/DOM providers. Build and capture tools are checked again
 // by the site against the recorded Git revision. The before/after capture
 // still compares every live input and the full contents of frozen artifacts.
-export function liveInput(file: string, frozenImport?: (file: string) => boolean) {
+export function liveInput(file: string, frozenInput?: (file: string) => boolean) {
   if (
-    frozenImport?.(file) ||
+    frozenInput?.(file) ||
     file === "Makefile" ||
     file === "scripts/site_coverage.py" ||
     /^src\/(?:ui\/html\/dom\w*|ui\/css\/\w+|zx\/\w+)\.[ch]$/.test(file)
@@ -27,10 +27,10 @@ export function liveInput(file: string, frozenImport?: (file: string) => boolean
 export function checkTest262Inputs(
   root: string,
   inputs: { path: string; sha256: string }[],
-  frozenImport?: (file: string) => boolean
+  frozenInput?: (file: string) => boolean
 ) {
   const changed = inputs.filter(({ path: name, sha256 }) => {
-    if (!liveInput(name, frozenImport)) {
+    if (!liveInput(name, frozenInput)) {
       return false;
     }
     const file = path.resolve(root, name);

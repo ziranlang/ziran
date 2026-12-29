@@ -43,7 +43,14 @@
   X(GetTransformFeedbackVarying) X(GetUniformBlockIndex) X(GetUniformIndices) \
   X(GetUniformLocation) X(LinkProgram) X(PauseTransformFeedback) \
   X(ResumeTransformFeedback) X(ShaderSource) X(TransformFeedbackVaryings) \
-  X(UniformBlockBinding) X(UseProgram) X(ValidateProgram)
+  X(UniformBlockBinding) X(UseProgram) X(ValidateProgram) \
+  X(GetUniformfv) X(GetUniformiv) X(GetUniformuiv) \
+  X(Uniform1fv) X(Uniform1iv) X(Uniform1uiv) X(Uniform2fv) X(Uniform2iv) \
+  X(Uniform2uiv) X(Uniform3fv) X(Uniform3iv) X(Uniform3uiv) X(Uniform4fv) \
+  X(Uniform4iv) X(Uniform4uiv) X(UniformMatrix2fv) X(UniformMatrix3fv) \
+  X(UniformMatrix4fv) X(UniformMatrix2x3fv) X(UniformMatrix2x4fv) \
+  X(UniformMatrix3x2fv) X(UniformMatrix3x4fv) X(UniformMatrix4x2fv) \
+  X(UniformMatrix4x3fv)
 // clang-format on
 
 static struct {

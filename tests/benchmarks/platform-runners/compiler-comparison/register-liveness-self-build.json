@@ -94,5 +94,59 @@
       "image": "3b7103aecf7134bb1368e84376b56355d52a6cf840a4cd4b96fc363b98846970",
       "output": "627471616\n"
     }
+  },
+  "dispatch_method": "Separate instrumented runs of both compilers on the current sources. Counts include threaded dispatches only, excluding internal batch iterations. Analysis rows show [dispatches, direct calls].",
+  "profile_image": "0a6beff234478f98f3df2968d3d55732b1333d46592929facd886a37c185432e",
+  "profiles": {
+    "countbase": {
+      "dispatches": 8584045397,
+      "analysis": {
+        "analyze": [
+          598775798,
+          5931
+        ],
+        "typed_flow": [
+          122594292,
+          5931
+        ],
+        "live_successors": [
+          27008726,
+          1399946
+        ],
+        "word_flow": [
+          16558859,
+          5676
+        ],
+        "live_index": [
+          48924577,
+          5436071
+        ]
+      }
+    },
+    "counttrial": {
+      "dispatches": 8209823804,
+      "analysis": {
+        "analyze": [
+          223974884,
+          5931
+        ],
+        "typed_flow": [
+          122594292,
+          5931
+        ],
+        "live_successors": [
+          27008726,
+          1399946
+        ],
+        "word_flow": [
+          16558859,
+          5676
+        ],
+        "live_index": [
+          49503898,
+          5500440
+        ]
+      }
+    }
   }
 }

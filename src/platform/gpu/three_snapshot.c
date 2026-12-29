@@ -5,6 +5,9 @@
 #include <string.h>
 
 #define CACHE_AGE 16
+/* Decoding and uploading a figure's pictures again takes several frames. Those
+ * out of view stay up to this size, enough for two dressed figures. */
+#define IDLE_PICTURES ((size_t)48 << 20)
 #define RECENT_FRAMES 4
 
 static const char raw_mime[] = "application/x-ziran-owned-rgba";
@@ -13,7 +16,7 @@ static const char skin_mime[] = "application/x-ziran-skin-";
 enum { SharedGeometry, SharedPixels };
 
 typedef struct {
-  int references, kind, resource, edge, width, height, id, lost;
+  int references, kind, resource, edge, width, height, id, lost, encoded;
   uint64_t key;
   const void *source;
   size_t length;
@@ -195,6 +198,18 @@ static const Scene3dGeometry *geometry(Snapshot *s, const Scene3dGeometry *from)
   return e ? e->geometry : NULL;
 }
 
+/* A model that closes leaves its handles and memory to the next one. The ends of
+ * an encoded file, with its size and checksum, tell their pictures apart. */
+static uint64_t fingerprint(const AppImage *image) {
+  uint64_t hash = UINT64_C(14695981039346656037);
+  size_t edge = image->length < 64 ? image->length : 64;
+  for (size_t i = 0; i < edge; i++) {
+    hash = (hash ^ image->bytes[i]) * UINT64_C(1099511628211);
+    hash = (hash ^ image->bytes[image->length - 1 - i]) * UINT64_C(1099511628211);
+  }
+  return hash;
+}
+
 /* Pictures in sRGB and in linear colors become textures of their own. */
 static AppImage image(Snapshot *s, const AppImage *src, int srgb) {
   static int next_id;
@@ -217,15 +232,16 @@ static AppImage image(Snapshot *s, const AppImage *src, int srgb) {
     dst.mime = text(s, loaded.mime);
     return dst;
   }
-  Shared *e = cached(s, SharedPixels, srgb, loaded.bytes, loaded.length, src->resource,
+  int raw = loaded.mime && !strcmp(loaded.mime, "image/x-ziran-rgba");
+  uint64_t key = (raw ? 0 : fingerprint(&loaded) << 1) | (srgb != 0);
+  Shared *e = cached(s, SharedPixels, key, loaded.bytes, loaded.length, src->resource,
                      loaded.decode_edge);
   if (!e && !s->failed) {
     int w = 0, h = 0;
     /* Raster canvas handles already contain straight pixels. Platform image
      * codecs only accept encoded files. */
-    unsigned char *rgba = loaded.mime && !strcmp(loaded.mime, "image/x-ziran-rgba")
-                              ? gpu_decode_rgba(&loaded, &w, &h)
-                              : s->cache->decode(&loaded, &w, &h);
+    unsigned char *rgba =
+        raw ? gpu_decode_rgba(&loaded, &w, &h) : s->cache->decode(&loaded, &w, &h);
     if (!rgba && w < 0) {
       s->pending = 1;
       return dst;
@@ -244,7 +260,8 @@ static AppImage image(Snapshot *s, const AppImage *src, int srgb) {
     }
     *e = (Shared){.references = 1,
                   .kind = SharedPixels,
-                  .key = (uint64_t)srgb,
+                  .key = key,
+                  .encoded = !raw,
                   .resource = src->resource,
                   .edge = loaded.decode_edge,
                   .width = w,
@@ -394,17 +411,38 @@ static const Scene3dMaterial *material(Snapshot *s, const Scene3dMaterial *from)
   return m;
 }
 
+static size_t texture_bytes(const Shared *e) {
+  /* Its smaller copies take another third. */
+  return (size_t)e->width * e->height * 4 / 3 * 4;
+}
+
+static int is_idle(const GpuThreeCache *c, const Shared *e) {
+  return c->serial - e->age > CACHE_AGE;
+}
+
 static void evict(GpuThreeCache *c) {
-  size_t kept = 0;
+  size_t kept = 0, idle = 0;
   for (size_t i = 0; i < c->count; i++) {
     Shared *e = c->entries[i];
-    if (c->serial - e->age > CACHE_AGE || is_lost(e)) {
+    if (is_lost(e) || (is_idle(c, e) && !e->encoded)) {
       shared_release(e);
-    } else {
-      c->entries[kept++] = e;
+      continue;
     }
+    idle += is_idle(c, e) ? texture_bytes(e) : 0;
+    c->entries[kept++] = e;
   }
   c->count = kept;
+  while (idle > IDLE_PICTURES) {
+    size_t oldest = 0;
+    for (size_t i = 1; i < c->count; i++) {
+      if (c->serial - c->entries[i]->age > c->serial - c->entries[oldest]->age) {
+        oldest = i;
+      }
+    }
+    idle -= texture_bytes(c->entries[oldest]);
+    shared_release(c->entries[oldest]);
+    c->entries[oldest] = c->entries[--c->count];
+  }
 }
 
 Scene3d *gpu_three_snapshot(GpuThreeCache *cache, const Scene3d *src) {
@@ -463,11 +501,6 @@ int gpu_three_frame_usable(const GpuThreeFrame *frame) {
     }
   }
   return 1;
-}
-
-static size_t texture_bytes(const Shared *e) {
-  /* Its smaller copies take another third. */
-  return (size_t)e->width * e->height * 4 / 3 * 4;
 }
 
 void gpu_three_cache_trim(GpuThreeCache *c, size_t budget, GpuThreeFrame *const *kept,

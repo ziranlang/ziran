@@ -82,11 +82,26 @@ class CoverageEvidenceTest(unittest.TestCase):
                 with self.subTest(name=name, changes=changes), self.assertRaisesRegex(ValueError, reason):
                     evidence.validate(report, changed, capture, capture)
 
+    def test_ui_comparisons_require_each_execution_target(self):
+        for name in sorted(evidence.UI_COMPARISONS):
+            suite = site.read_snapshot(name)[name]
+            evidence.validate_scores(suite)
+            samples = {tuple(sorted(row['backends'])): row for row in suite['results']}
+            for targets, row in samples.items():
+                for target in targets:
+                    with self.subTest(name=name, case=row['id'], missing=target):
+                        self.assertEqual(set(targets), evidence.ui_targets(name, row['id']))
+                        incomplete = dict(row['backends'])
+                        del incomplete[target]
+                        broken = dict(suite, results=[dict(row, backends=incomplete)])
+                        with self.assertRaisesRegex(ValueError, 'execution targets'):
+                            evidence.validate_scores(broken)
+
     def test_ui_publication_rejects_inflated_pass_count(self):
         from unittest.mock import patch
-        suites = [site.read_snapshot(name)[name] for name in sorted(evidence.UI_SUITES)]
+        suites = [site.read_snapshot(name)[name] for name in sorted(evidence.UI_REPORTS)]
         report = dict(commit=site.git('rev-parse', 'HEAD'), suites=suites)
-        with patch.object(site, 'SUITES', evidence.UI_SUITES):
+        with patch.object(site, 'SUITES', evidence.UI_REPORTS):
             evidence.validate_publication(report)
             for suite in suites:
                 suite['summary']['passed'] += 1

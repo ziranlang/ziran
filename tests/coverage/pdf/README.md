@@ -50,8 +50,8 @@ also checks multiple annotations, Unicode text, border styles and empty pages.
 ## Interpreting the Linux score
 
 `npm run coverage:pdf -- --require-complete --output "$TMPDIR/pdf.json"`
-checks 4,046 distinct entries. The 515 page checks overlap 433 of the 3,964
-structural checks. The other 3,531 entries have evidence for typed object
+checks 4,046 distinct entries. The 525 page checks overlap 443 of the 3,964
+structural checks. The other 3,521 entries have evidence for typed object
 reading only. The report separates `page_behavior_cases` and
 `object_structure_cases`. A full inventory score leaves
 `requirement_inventory_complete` false.
@@ -264,3 +264,10 @@ The shading checks use pixel centers at quarter and three-quarter distances
 and outside both endpoints. They vary the domain, extension flags, function,
 color space and local bounds independently. A pending path drawn after `sh`
 checks that clipping affects only the shading. Radial checks reverse the radii.
+
+Ten Type 0 checks cover one-input linear interpolation, all eight sample
+widths, malformed tables, domain clipping, encoding, decoding, range,
+Flate compression and TIFF prediction. Fixed reference values come from
+rational interpolation. An RGB table crosses byte boundaries at 12 bits,
+and a narrow peak at one third checks that sample positions survive between
+the regular color-conversion stops. Cubic interpolation is unverified.

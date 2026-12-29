@@ -201,6 +201,51 @@ def compare(document, read, check):
     variants('ShadingType3/Coords', [None, '40.5 40.5 24 40.5 40.5 8'],
              lambda coords: gradient(3, coords=coords), [ramp_rgb, ramp_rgb[::-1]])
 
+    # Type 0 samples form one continuous, big-endian bit stream. The
+    # gradient probes interpolate at 0, 1/4, 3/4 and 1 of the table.
+    def sampled(data=b'\0\xff', size=2, bits=8, domain='0 1', limits='0 1', options='',
+                kind=0, filter_name='', radial=False):
+        spec = (f'/FunctionType {kind} /Domain [{domain}] /Range [{limits}] '
+                f'/Size [{size}] /BitsPerSample {bits} {options}')
+        if filter_name:
+            spec += f' /Filter /{filter_name}'
+            data = zlib.compress(data)
+        return gradient(3 if radial else 2, space='/DeviceGray', fn='8 0 R',
+                        extra=[stream(spec, data.decode('latin1'))])
+
+    gray = [black, '404040', 'bfbfbf', white]
+    absent = [white] * 4
+    variants('FunctionType0/FunctionType', [0, 1], lambda k: sampled(kind=k), [gray, absent])
+    variants('FunctionType0/Domain', ['0 1', '.25 .75', '0 0'], lambda d: sampled(domain=d),
+             [gray, [black, black, white, white], absent])
+    variants('FunctionType0/Range', ['0 1', '.2 .8', '1 0'], lambda r: sampled(limits=r),
+             [gray, ['333333', '595959', 'a6a6a6', 'cccccc'], absent])
+    # A narrow peak at 1/3 falls between regular gradient stops.
+    peak = stream('/FunctionType 0 /Domain [0 1] /Range [0 1] /Size [4] /BitsPerSample 8',
+                  bytes([0, 255, 0, 0]).decode('latin1'))
+    check('FunctionType0/Size', [sampled(bytes([0, 200, 0]), size=n) for n in (1, 2, 3, 4)] +
+          [gradient(2, coords='44.5 40.5 68.5 40.5', space='/DeviceGray', fn='8 0 R', extra=[peak])],
+          [[black]*4, [black, '323232', '969696', 'c8c8c8'],
+           [black, '646464', '646464', black], absent, [black, white, black, black]])
+    packed = [(1, '40'), (2, '30'), (4, '0f'), (8, '00ff'), (12, '000fff'),
+              (16, '0000ffff'), (24, '000000ffffff'), (32, '00000000ffffffff'), (3, '1c')]
+    rgb_table = stream('/FunctionType 0 /Domain [0 1] /Range [0 1 0 1 0 1] /Size [2] /BitsPerSample 12',
+                       bytes.fromhex('fff000000000000fff').decode('latin1'))
+    check('FunctionType0/BitsPerSample',
+          [sampled(bytes.fromhex(data), bits=bits, radial=True) for bits, data in packed] +
+          [gradient(2, fn='8 0 R', extra=[rgb_table])], [gray]*8 + [absent, ramp_rgb])
+    variants('FunctionType0/Order', [1, 2], lambda n: sampled(options=f'/Order {n}'), [gray, absent])
+    variants('FunctionType0/Encode', ['0 1', '1 0', '-1 2'],
+             lambda e: sampled(options=f'/Encode [{e}]'), [gray, gray[::-1], [black, black, white, white]])
+    variants('FunctionType0/Decode', ['0 1', '1 0', '-1 2'],
+             lambda d: sampled(options=f'/Decode [{d}]'), [gray, gray[::-1], [black, black, white, white]])
+    variants('FunctionType0/Filter', ['FlateDecode', 'Unknown'],
+             lambda f: sampled(filter_name=f), [gray, absent])
+    variants('FunctionType0/DecodeParms', [1, 2],
+             lambda k: sampled(bytes([40, 160]), filter_name='FlateDecode',
+                               options=f'/DecodeParms << /Predictor {k} /Columns 2 >>'),
+             [['282828', '464646', '828282', 'a0a0a0'], ['282828', '505050', 'a0a0a0', 'c8c8c8']])
+
     image_dict = '/Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceGray'
     draw = 'q 40 0 0 40 0 0 cm /Box Do Q'
     for key, spec, data, point, expected in [

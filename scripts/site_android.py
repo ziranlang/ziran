@@ -270,6 +270,7 @@ def check_imports(measurement):
 CAPTURES = {
     'archives': 'ZIP, GZIP and JAR streams', 'arithmetic': 'Math and StrictMath',
     'blocks': 'Unicode blocks', 'boot_dispatch': 'Bootstrap interface calls',
+    'camera': 'Camera metadata keys', 'fields': 'Java object fields',
     'collections': 'Collections', 'dispatch': 'SDK interface calls', 'exceptions': 'Exception constructors',
     'framework': 'Colors, view sizes and Bluetooth values', 'libcore': 'Java core libraries',
     'libraries': 'SQL, JavaBeans and XML', 'streams': 'Streams',
@@ -283,6 +284,7 @@ CALLER_HASHES = {
     'archives': '99726dd1b88b9e253722f919263471b4dface4f964fc1d143c4b516949c8f1c9',
     'arithmetic': '30c69f99b6b26e79fe207962cbccf96fa6a792c71468853a95ffcf92acac9166',
     'blocks': '88a801f996ca3267fb571ed90042cf1dd248064ec33ccee62765a622a4cd011c',
+    'fields': 'e72ff8e9db0e05056442fb9b66f37d0946a7f9e3d05abae21bb81ae98f8f036e',
     'collections': '6faecb374c13908558418e7dbdf988ddabf49ee9342b10caa548288576f52f7f',
     'exceptions': '510b7ed1d34616d600e99e043e10715466ba82c64e28c80c13f555e47c23d3f0',
     'framework': '1a5d114c3f20744d0abe9cf30b54ac0a0e89d51ca90977fabe9ae45ae2e9400d',
@@ -312,7 +314,7 @@ def combine(base, captures):
             raise ValueError('Unknown or duplicate Android capture')
         seen.add(suite)
         ids = summary.check(capture, inventory, suite)
-        if suite not in summary.DISPATCH:
+        if suite not in summary.DISPATCH and suite not in summary.SOURCE_FIXTURES:
             callers = [[name, probe['ids'], capture['artifacts'][name + '.java']]
                        for name, probe in capture['probes'].items()]
             if sha256(coverage_shards.encode(callers)).hexdigest() != CALLER_HASHES[suite]:

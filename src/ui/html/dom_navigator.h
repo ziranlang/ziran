@@ -61,15 +61,29 @@ static ZxValue viewer_list(ZxRuntime *r, ZxValue scope, int key) {
 static const struct {
   const char *name;
   int window_only;
-} navigator_properties[] = {
-    {"appCodeName", 0}, {"appName", 0},        {"appVersion", 0},
-    {"platform", 0},    {"product", 0},        {"userAgent", 0},
-    {"language", 0},    {"languages", 0},      {"hardwareConcurrency", 0},
-    {"onLine", 0},      {"productSub", 1},     {"vendor", 1},
-    {"vendorSub", 1},   {"maxTouchPoints", 1}, {"userActivation", 1},
-    {"webdriver", 1},   {"doNotTrack", 1},     {"cookieEnabled", 1},
-    {"mimeTypes", 1},   {"plugins", 1},        {"pdfViewerEnabled", 1},
-    {NULL, 0}};
+} navigator_properties[] = {{"appCodeName", 0},
+                            {"appName", 0},
+                            {"appVersion", 0},
+                            {"platform", 0},
+                            {"product", 0},
+                            {"userAgent", 0},
+                            {"language", 0},
+                            {"languages", 0},
+                            {"hardwareConcurrency", 0},
+                            {"onLine", 0},
+                            {"productSub", 1},
+                            {"vendor", 1},
+                            {"vendorSub", 1},
+                            {"maxTouchPoints", 1},
+                            {"userActivation", 1},
+                            {"webdriver", 1},
+                            {"doNotTrack", 1},
+                            {"cookieEnabled", 1},
+                            {"mimeTypes", 1},
+                            {"plugins", 1},
+                            {"pdfViewerEnabled", 1},
+                            {"oscpu", 1},
+                            {NULL, 0}};
 
 static ZxValue navigator_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                 size_t count) {
@@ -78,7 +92,7 @@ static ZxValue navigator_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue state = webidl_state(r, args[1].heap->items[0], HOST_NAVIGATOR_KEY);
   int slot = (int)args[0].number;
   if (slot < 0) {
-    return zx_boolean(0); /* javaEnabled() */
+    return zx_boolean(0); /* javaEnabled() and taintEnabled() */
   }
   const char *name = navigator_properties[slot].name;
   if (!strcmp(name, "onLine")) {
@@ -170,6 +184,7 @@ static ZxValue navigator_object(ZxRuntime *r, ZxValue scope, Node *doc) {
   if (doc) {
     put(r, fields, "maxTouchPoints", zx_number(DOM_MAX_TOUCH_POINTS));
     put(r, fields, "productSub", zx_utf8(r, "20100101"));
+    put(r, fields, "oscpu", zx_utf8(r, ""));
     put(r, fields, "vendor", zx_utf8(r, ""));
     put(r, fields, "vendorSub", zx_utf8(r, ""));
     put(r, fields, "webdriver", zx_boolean(0));
@@ -179,6 +194,8 @@ static ZxValue navigator_object(ZxRuntime *r, ZxValue scope, Node *doc) {
     put(r, fields, "pdfViewerEnabled", zx_boolean(0));
     put(r, fields, "mimeTypes", viewer_list(r, scope, HOST_MIME_TYPES_KEY));
     put(r, fields, "plugins", viewer_list(r, scope, HOST_PLUGINS_KEY));
+    put(r, proto, "taintEnabled",
+        receiver_function(r, navigator_access, zx_number(-1), "taintEnabled", 0));
     put(r, proto, "javaEnabled",
         receiver_function(r, navigator_access, zx_number(-1), "javaEnabled", 0));
     const char *methods[] = {"registerProtocolHandler", "unregisterProtocolHandler"};

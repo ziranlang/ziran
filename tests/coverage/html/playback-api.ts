@@ -87,3 +87,9 @@ verify(
   v +
     `const list=v.textTracks;const el=document.createElement('track');v.append(el);const track=el.track;list.onremovetrack=e=>print(e.target===list && e.track===track && list.length===0);el.remove();`
 );
+
+verify(
+  ["event/HTMLMediaElement.abort", "event/HTMLMediaElement.emptied"],
+  live +
+    `let aborted=false;v.srcObject=stream;v.play().then(()=>{v.onabort=e=>{aborted=e.target===v;};v.onemptied=e=>{print(aborted && e.target===v);t.stop();};v.srcObject=null;});ctx.fillRect(0,0,16,12);t.requestFrame();`
+);

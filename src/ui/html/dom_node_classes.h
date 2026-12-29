@@ -40,7 +40,8 @@ static const struct {
     {"HTMLUnknownElement", "HTMLElement", "", ""},
     {"HTMLAnchorElement", "HTMLElement", "a", "toString"},
     {"HTMLAreaElement", "HTMLElement", "area", "toString"},
-    {"HTMLMediaElement", "HTMLElement", "", "addTextTrack canPlayType load play pause"},
+    {"HTMLMediaElement", "HTMLElement", "",
+     "addTextTrack canPlayType getStartDate load play pause"},
     {"HTMLAudioElement", "HTMLMediaElement", "audio", ""},
     {"HTMLVideoElement", "HTMLMediaElement", "video",
      "requestPictureInPicture requestVideoFrameCallback cancelVideoFrameCallback "

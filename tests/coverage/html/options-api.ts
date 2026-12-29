@@ -41,3 +41,30 @@ verify(
   ],
   `const url=URL.createObjectURL(new Blob(['onconnect=e=>e.ports[0].postMessage(self.name);'],{type:'text/javascript'}));const a=new SharedWorker(url,{name:'one',extendedLifetime:true});a.port.onmessage=e=>{const b=new SharedWorker(url,{name:'one',extendedLifetime:false});b.onerror=event=>{print(e.data==='one' && event.target===b);a.port.close();b.port.close();URL.revokeObjectURL(url);};b.port.onmessage=()=>print(false);};`
 );
+
+// WHATWG HTML #dom-navigator-taintenabled and #dom-navigator-oscpu.
+// This host exposes no additional OS information through oscpu.
+verify(
+  ["NavigatorID.taintEnabled()", "NavigatorID.oscpu"],
+  `print(navigator.taintEnabled()===false && navigator.oscpu==='');`
+);
+// #dom-accesskeylabel requires an empty string when no shortcut is assigned.
+verify(
+  ["HTMLElement.accessKeyLabel"],
+  `const a=document.createElement('button');document.body.append(a);a.accessKey='invalid';print(a.accessKeyLabel==='' && a.accessKey==='invalid');`
+);
+// #dom-media-getstartdate returns a new invalid date without a timeline offset.
+verify(
+  ["HTMLMediaElement.getStartDate()"],
+  `const v=document.createElement('video');const a=v.getStartDate(),b=v.getStartDate();print(a!==b && a instanceof Date && Number.isNaN(a.getTime()) && Number.isNaN(b.getTime()));`
+);
+// #dom-texttrack-inbandmetadatatrackdispatchtype for a script-created track.
+verify(
+  ["TextTrack.inBandMetadataTrackDispatchType"],
+  `const v=document.createElement('video');const track=v.addTextTrack('metadata','meta');print(track.inBandMetadataTrackDispatchType==='');`
+);
+// #dom-sanitizer-setjavascripturls returns whether the configuration changed.
+verify(
+  ["dict-member/SanitizerConfig.javascriptURLs", "Sanitizer.setJavascriptURLs(allow)"],
+  `const a=document.createElement('div');const s=new Sanitizer({javascriptURLs:false});const h='<a href="javascript:alert(1)">one</a><a href="/two">two</a>';a.setHTMLUnsafe(h,{sanitizer:s});const filtered=!a.firstChild.hasAttribute('href') && a.lastChild.getAttribute('href')==='/two';const changed=s.setJavascriptURLs(true) && !s.setJavascriptURLs(true);a.setHTMLUnsafe(h,{sanitizer:s});const allowed=a.firstChild.hasAttribute('href');a.setHTML(h,{sanitizer:s});print(filtered && changed && allowed && !a.firstChild.hasAttribute('href'));`
+);

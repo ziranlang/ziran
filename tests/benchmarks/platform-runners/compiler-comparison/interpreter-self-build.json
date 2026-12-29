@@ -1,0 +1,24 @@
+{
+  "bootstrap": {
+    "ms": 2690.7619,
+    "cpu_ms": 2683.821,
+    "rss_kib": 1000852,
+    "files": 67,
+    "bytes": 16752308,
+    "sha256": "bd291360d4cdacaee0ebde0cd0700bd8dcbd203060d8e7cc8fa4a9c62b5cd170",
+    "host": "66d08fe6b894939966a1ed0e230c17e05c6b400b607d4bfa6976131315f00849"
+  },
+  "rebuild": {
+    "ms": 74361.6057,
+    "cpu_ms": 74295.782,
+    "rss_kib": 1299500,
+    "files": 67,
+    "bytes": 16752308,
+    "sha256": "bd291360d4cdacaee0ebde0cd0700bd8dcbd203060d8e7cc8fa4a9c62b5cd170",
+    "host": "66d08fe6b894939966a1ed0e230c17e05c6b400b607d4bfa6976131315f00849"
+  },
+  "runner": "fb7291b9a9482d3d36feae807c40c91a0b5075a439d0fbe0ddfe0b25f3f99150",
+  "runtime": "6f6076f",
+  "compiler": "2f164d1 with local Java edits",
+  "method": "Omega Linux x86-64 CPU 20, 2026-12-29. One compare.py bootstrap then rebuild with ZIRAN_HOT_CODE=0 and ZIRAN_COMPILER_PROFILE=0. Checked bootstrap.py input_digests before and after each stage. Runner unchanged. Independent reader checked both images. Timings in milliseconds. Separate from the default launch and earlier 67-file sources."
+}

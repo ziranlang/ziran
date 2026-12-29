@@ -88,7 +88,7 @@ def main():
         raise ValueError('Database inventory mismatch')
     subprocess.run(['make', '-s', '-j1', 'build/ziran-compile'], cwd=ROOT, env=ENV, check=True)
     with TemporaryDirectory(prefix='ziran-client-') as directory:
-        work = Path(directory)
+        work = Path(directory).resolve()
         controls(work)
         results = {key: measure(work, header, inventory[key], NOT_APPLICABLE.get(key, {}))
                    for key, header in HEADERS.items()}

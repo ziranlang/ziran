@@ -1409,72 +1409,72 @@
     "diagnostic": "",
     "functions": {
       "PQbackendPID": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQbackendPID/client.c:2: use of undeclared identifier PQbackendPID"
+        "status": "pass",
+        "reason": ""
       },
       "PQbinaryTuples": {
         "status": "pass",
         "reason": ""
       },
       "PQcancel": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQcancel/client.c:2: use of undeclared identifier PQcancel"
+        "status": "pass",
+        "reason": ""
       },
       "PQcancelBlocking": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQcancelBlocking/client.c:2: use of undeclared identifier PQcancelBlocking"
+        "status": "pass",
+        "reason": ""
       },
       "PQcancelCreate": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQcancelCreate/client.c:2: use of undeclared identifier PQcancelCreate"
+        "status": "pass",
+        "reason": ""
       },
       "PQcancelErrorMessage": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQcancelErrorMessage/client.c:2: use of undeclared identifier PQcancelErrorMessage"
+        "status": "pass",
+        "reason": ""
       },
       "PQcancelFinish": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQcancelFinish/client.c:2: use of undeclared identifier PQcancelFinish"
+        "status": "pass",
+        "reason": ""
       },
       "PQcancelPoll": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQcancelPoll/client.c:2: use of undeclared identifier PQcancelPoll"
+        "status": "pass",
+        "reason": ""
       },
       "PQcancelReset": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQcancelReset/client.c:2: use of undeclared identifier PQcancelReset"
+        "status": "pass",
+        "reason": ""
       },
       "PQcancelSocket": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQcancelSocket/client.c:2: use of undeclared identifier PQcancelSocket"
+        "status": "pass",
+        "reason": ""
       },
       "PQcancelStart": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQcancelStart/client.c:2: use of undeclared identifier PQcancelStart"
+        "status": "pass",
+        "reason": ""
       },
       "PQcancelStatus": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQcancelStatus/client.c:2: use of undeclared identifier PQcancelStatus"
+        "status": "pass",
+        "reason": ""
       },
       "PQchangePassword": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQchangePassword/client.c:2: use of undeclared identifier PQchangePassword"
+        "status": "pass",
+        "reason": ""
       },
       "PQclear": {
         "status": "pass",
         "reason": ""
       },
       "PQclientEncoding": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQclientEncoding/client.c:2: use of undeclared identifier PQclientEncoding"
+        "status": "pass",
+        "reason": ""
       },
       "PQclosePortal": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQclosePortal/client.c:2: use of undeclared identifier PQclosePortal"
+        "status": "pass",
+        "reason": ""
       },
       "PQclosePrepared": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQclosePrepared/client.c:2: use of undeclared identifier PQclosePrepared"
+        "status": "pass",
+        "reason": ""
       },
       "PQcmdStatus": {
         "status": "pass",
@@ -1489,40 +1489,40 @@
         "reason": ""
       },
       "PQconnectPoll": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQconnectPoll/client.c:2: use of undeclared identifier PQconnectPoll"
+        "status": "pass",
+        "reason": ""
       },
       "PQconnectStart": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQconnectStart/client.c:2: use of undeclared identifier PQconnectStart"
+        "status": "pass",
+        "reason": ""
       },
       "PQconnectStartParams": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQconnectStartParams/client.c:2: use of undeclared identifier PQconnectStartParams"
+        "status": "pass",
+        "reason": ""
       },
       "PQconnectdb": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQconnectdb/client.c:2: use of undeclared identifier PQconnectdb"
+        "status": "pass",
+        "reason": ""
       },
       "PQconnectdbParams": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQconnectdbParams/client.c:2: use of undeclared identifier PQconnectdbParams"
+        "status": "pass",
+        "reason": ""
       },
       "PQconnectionNeedsPassword": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQconnectionNeedsPassword/client.c:2: use of undeclared identifier PQconnectionNeedsPassword"
+        "status": "pass",
+        "reason": ""
       },
       "PQconnectionUsedGSSAPI": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQconnectionUsedGSSAPI/client.c:2: use of undeclared identifier PQconnectionUsedGSSAPI"
+        "status": "pass",
+        "reason": ""
       },
       "PQconnectionUsedPassword": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQconnectionUsedPassword/client.c:2: use of undeclared identifier PQconnectionUsedPassword"
+        "status": "pass",
+        "reason": ""
       },
       "PQconninfo": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQconninfo/client.c:2: use of undeclared identifier PQconninfo"
+        "status": "pass",
+        "reason": ""
       },
       "PQconninfoFree": {
         "status": "pass",
@@ -1533,28 +1533,28 @@
         "reason": ""
       },
       "PQconsumeInput": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQconsumeInput/client.c:2: use of undeclared identifier PQconsumeInput"
+        "status": "pass",
+        "reason": ""
       },
       "PQcopyResult": {
         "status": "pass",
         "reason": ""
       },
       "PQdb": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQdb/client.c:2: use of undeclared identifier PQdb"
+        "status": "pass",
+        "reason": ""
       },
       "PQdefaultSSLKeyPassHook_OpenSSL": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQdefaultSSLKeyPassHook_OpenSSL/client.c:2: use of undeclared identifier PQdefaultSSLKeyPassHook_OpenSSL"
+        "status": "pass",
+        "reason": ""
       },
       "PQdescribePortal": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQdescribePortal/client.c:2: use of undeclared identifier PQdescribePortal"
+        "status": "pass",
+        "reason": ""
       },
       "PQdescribePrepared": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQdescribePrepared/client.c:2: use of undeclared identifier PQdescribePrepared"
+        "status": "pass",
+        "reason": ""
       },
       "PQdisplayTuples": {
         "status": "pass",
@@ -1565,68 +1565,68 @@
         "reason": ""
       },
       "PQencryptPassword": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQencryptPassword/client.c:2: use of undeclared identifier PQencryptPassword"
+        "status": "pass",
+        "reason": ""
       },
       "PQencryptPasswordConn": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQencryptPasswordConn/client.c:2: use of undeclared identifier PQencryptPasswordConn"
+        "status": "pass",
+        "reason": ""
       },
       "PQendcopy": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQendcopy/client.c:2: use of undeclared identifier PQendcopy"
+        "status": "pass",
+        "reason": ""
       },
       "PQenterPipelineMode": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQenterPipelineMode/client.c:2: use of undeclared identifier PQenterPipelineMode"
+        "status": "pass",
+        "reason": ""
       },
       "PQenv2encoding": {
         "status": "pass",
         "reason": ""
       },
       "PQerrorMessage": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQerrorMessage/client.c:2: use of undeclared identifier PQerrorMessage"
+        "status": "pass",
+        "reason": ""
       },
       "PQescapeBytea": {
         "status": "pass",
         "reason": ""
       },
       "PQescapeByteaConn": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQescapeByteaConn/client.c:2: use of undeclared identifier PQescapeByteaConn"
+        "status": "pass",
+        "reason": ""
       },
       "PQescapeIdentifier": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQescapeIdentifier/client.c:2: use of undeclared identifier PQescapeIdentifier"
+        "status": "pass",
+        "reason": ""
       },
       "PQescapeLiteral": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQescapeLiteral/client.c:2: use of undeclared identifier PQescapeLiteral"
+        "status": "pass",
+        "reason": ""
       },
       "PQescapeString": {
         "status": "pass",
         "reason": ""
       },
       "PQescapeStringConn": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQescapeStringConn/client.c:2: use of undeclared identifier PQescapeStringConn"
+        "status": "pass",
+        "reason": ""
       },
       "PQexec": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQexec/client.c:2: use of undeclared identifier PQexec"
+        "status": "pass",
+        "reason": ""
       },
       "PQexecParams": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQexecParams/client.c:2: use of undeclared identifier PQexecParams"
+        "status": "pass",
+        "reason": ""
       },
       "PQexecPrepared": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQexecPrepared/client.c:2: use of undeclared identifier PQexecPrepared"
+        "status": "pass",
+        "reason": ""
       },
       "PQexitPipelineMode": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQexitPipelineMode/client.c:2: use of undeclared identifier PQexitPipelineMode"
+        "status": "pass",
+        "reason": ""
       },
       "PQfformat": {
         "status": "pass",
@@ -1641,16 +1641,16 @@
         "reason": ""
       },
       "PQflush": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQflush/client.c:2: use of undeclared identifier PQflush"
+        "status": "pass",
+        "reason": ""
       },
       "PQfmod": {
         "status": "pass",
         "reason": ""
       },
       "PQfn": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQfn/client.c:2: use of undeclared identifier PQfn"
+        "status": "pass",
+        "reason": ""
       },
       "PQfname": {
         "status": "pass",
@@ -1661,12 +1661,12 @@
         "reason": ""
       },
       "PQfreeCancel": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQfreeCancel/client.c:2: use of undeclared identifier PQfreeCancel"
+        "status": "pass",
+        "reason": ""
       },
       "PQfreeNotify": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQfreeNotify/client.c:2: use of undeclared identifier PQfreeNotify"
+        "status": "pass",
+        "reason": ""
       },
       "PQfreemem": {
         "status": "pass",
@@ -1689,28 +1689,28 @@
         "reason": ""
       },
       "PQgetCancel": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQgetCancel/client.c:2: use of undeclared identifier PQgetCancel"
+        "status": "pass",
+        "reason": ""
       },
       "PQgetCopyData": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQgetCopyData/client.c:2: use of undeclared identifier PQgetCopyData"
+        "status": "pass",
+        "reason": ""
       },
       "PQgetCurrentTimeUSec": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQgetCurrentTimeUSec/client.c:2: use of undeclared identifier PQgetCurrentTimeUSec"
+        "status": "pass",
+        "reason": ""
       },
       "PQgetResult": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQgetResult/client.c:2: use of undeclared identifier PQgetResult"
+        "status": "pass",
+        "reason": ""
       },
       "PQgetSSLKeyPassHook_OpenSSL": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQgetSSLKeyPassHook_OpenSSL/client.c:2: use of undeclared identifier PQgetSSLKeyPassHook_OpenSSL"
+        "status": "pass",
+        "reason": ""
       },
       "PQgetgssctx": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQgetgssctx/client.c:2: use of undeclared identifier PQgetgssctx"
+        "status": "pass",
+        "reason": ""
       },
       "PQgetisnull": {
         "status": "pass",
@@ -1721,56 +1721,56 @@
         "reason": ""
       },
       "PQgetline": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQgetline/client.c:2: use of undeclared identifier PQgetline"
+        "status": "pass",
+        "reason": ""
       },
       "PQgetlineAsync": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQgetlineAsync/client.c:2: use of undeclared identifier PQgetlineAsync"
+        "status": "pass",
+        "reason": ""
       },
       "PQgetssl": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQgetssl/client.c:2: use of undeclared identifier PQgetssl"
+        "status": "pass",
+        "reason": ""
       },
       "PQgetvalue": {
         "status": "pass",
         "reason": ""
       },
       "PQgssEncInUse": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQgssEncInUse/client.c:2: use of undeclared identifier PQgssEncInUse"
+        "status": "pass",
+        "reason": ""
       },
       "PQhost": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQhost/client.c:2: use of undeclared identifier PQhost"
+        "status": "pass",
+        "reason": ""
       },
       "PQhostaddr": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQhostaddr/client.c:2: use of undeclared identifier PQhostaddr"
+        "status": "pass",
+        "reason": ""
       },
       "PQinitOpenSSL": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQinitOpenSSL/client.c:2: use of undeclared identifier PQinitOpenSSL"
+        "status": "pass",
+        "reason": ""
       },
       "PQinitSSL": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQinitSSL/client.c:2: use of undeclared identifier PQinitSSL"
+        "status": "pass",
+        "reason": ""
       },
       "PQinstanceData": {
         "status": "pass",
         "reason": ""
       },
       "PQisBusy": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQisBusy/client.c:2: use of undeclared identifier PQisBusy"
+        "status": "pass",
+        "reason": ""
       },
       "PQisnonblocking": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQisnonblocking/client.c:2: use of undeclared identifier PQisnonblocking"
+        "status": "pass",
+        "reason": ""
       },
       "PQisthreadsafe": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQisthreadsafe/client.c:2: use of undeclared identifier PQisthreadsafe"
+        "status": "pass",
+        "reason": ""
       },
       "PQlibVersion": {
         "status": "pass",
@@ -1793,8 +1793,8 @@
         "reason": ""
       },
       "PQnotifies": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQnotifies/client.c:2: use of undeclared identifier PQnotifies"
+        "status": "pass",
+        "reason": ""
       },
       "PQnparams": {
         "status": "pass",
@@ -1813,44 +1813,44 @@
         "reason": ""
       },
       "PQoptions": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQoptions/client.c:2: use of undeclared identifier PQoptions"
+        "status": "pass",
+        "reason": ""
       },
       "PQparameterStatus": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQparameterStatus/client.c:2: use of undeclared identifier PQparameterStatus"
+        "status": "pass",
+        "reason": ""
       },
       "PQparamtype": {
         "status": "pass",
         "reason": ""
       },
       "PQpass": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQpass/client.c:2: use of undeclared identifier PQpass"
+        "status": "pass",
+        "reason": ""
       },
       "PQping": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQping/client.c:2: use of undeclared identifier PQping"
+        "status": "pass",
+        "reason": ""
       },
       "PQpingParams": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQpingParams/client.c:2: use of undeclared identifier PQpingParams"
+        "status": "pass",
+        "reason": ""
       },
       "PQpipelineStatus": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQpipelineStatus/client.c:2: use of undeclared identifier PQpipelineStatus"
+        "status": "pass",
+        "reason": ""
       },
       "PQpipelineSync": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQpipelineSync/client.c:2: use of undeclared identifier PQpipelineSync"
+        "status": "pass",
+        "reason": ""
       },
       "PQport": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQport/client.c:2: use of undeclared identifier PQport"
+        "status": "pass",
+        "reason": ""
       },
       "PQprepare": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQprepare/client.c:2: use of undeclared identifier PQprepare"
+        "status": "pass",
+        "reason": ""
       },
       "PQprint": {
         "status": "pass",
@@ -1861,52 +1861,52 @@
         "reason": ""
       },
       "PQprotocolVersion": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQprotocolVersion/client.c:2: use of undeclared identifier PQprotocolVersion"
+        "status": "pass",
+        "reason": ""
       },
       "PQputCopyData": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQputCopyData/client.c:2: use of undeclared identifier PQputCopyData"
+        "status": "pass",
+        "reason": ""
       },
       "PQputCopyEnd": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQputCopyEnd/client.c:2: use of undeclared identifier PQputCopyEnd"
+        "status": "pass",
+        "reason": ""
       },
       "PQputline": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQputline/client.c:2: use of undeclared identifier PQputline"
+        "status": "pass",
+        "reason": ""
       },
       "PQputnbytes": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQputnbytes/client.c:2: use of undeclared identifier PQputnbytes"
+        "status": "pass",
+        "reason": ""
       },
       "PQregisterEventProc": {
         "status": "pass",
         "reason": ""
       },
       "PQregisterThreadLock": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQregisterThreadLock/client.c:2: use of undeclared identifier PQregisterThreadLock"
+        "status": "pass",
+        "reason": ""
       },
       "PQrequestCancel": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQrequestCancel/client.c:2: use of undeclared identifier PQrequestCancel"
+        "status": "pass",
+        "reason": ""
       },
       "PQresStatus": {
         "status": "pass",
         "reason": ""
       },
       "PQreset": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQreset/client.c:2: use of undeclared identifier PQreset"
+        "status": "pass",
+        "reason": ""
       },
       "PQresetPoll": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQresetPoll/client.c:2: use of undeclared identifier PQresetPoll"
+        "status": "pass",
+        "reason": ""
       },
       "PQresetStart": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQresetStart/client.c:2: use of undeclared identifier PQresetStart"
+        "status": "pass",
+        "reason": ""
       },
       "PQresultAlloc": {
         "status": "pass",
@@ -1941,156 +1941,156 @@
         "reason": ""
       },
       "PQsendClosePortal": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsendClosePortal/client.c:2: use of undeclared identifier PQsendClosePortal"
+        "status": "pass",
+        "reason": ""
       },
       "PQsendClosePrepared": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsendClosePrepared/client.c:2: use of undeclared identifier PQsendClosePrepared"
+        "status": "pass",
+        "reason": ""
       },
       "PQsendDescribePortal": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsendDescribePortal/client.c:2: use of undeclared identifier PQsendDescribePortal"
+        "status": "pass",
+        "reason": ""
       },
       "PQsendDescribePrepared": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsendDescribePrepared/client.c:2: use of undeclared identifier PQsendDescribePrepared"
+        "status": "pass",
+        "reason": ""
       },
       "PQsendFlushRequest": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsendFlushRequest/client.c:2: use of undeclared identifier PQsendFlushRequest"
+        "status": "pass",
+        "reason": ""
       },
       "PQsendPipelineSync": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsendPipelineSync/client.c:2: use of undeclared identifier PQsendPipelineSync"
+        "status": "pass",
+        "reason": ""
       },
       "PQsendPrepare": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsendPrepare/client.c:2: use of undeclared identifier PQsendPrepare"
+        "status": "pass",
+        "reason": ""
       },
       "PQsendQuery": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsendQuery/client.c:2: use of undeclared identifier PQsendQuery"
+        "status": "pass",
+        "reason": ""
       },
       "PQsendQueryParams": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsendQueryParams/client.c:2: use of undeclared identifier PQsendQueryParams"
+        "status": "pass",
+        "reason": ""
       },
       "PQsendQueryPrepared": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsendQueryPrepared/client.c:2: use of undeclared identifier PQsendQueryPrepared"
+        "status": "pass",
+        "reason": ""
       },
       "PQserverVersion": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQserverVersion/client.c:2: use of undeclared identifier PQserverVersion"
+        "status": "pass",
+        "reason": ""
       },
       "PQsetChunkedRowsMode": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsetChunkedRowsMode/client.c:2: use of undeclared identifier PQsetChunkedRowsMode"
+        "status": "pass",
+        "reason": ""
       },
       "PQsetClientEncoding": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsetClientEncoding/client.c:2: use of undeclared identifier PQsetClientEncoding"
+        "status": "pass",
+        "reason": ""
       },
       "PQsetErrorContextVisibility": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsetErrorContextVisibility/client.c:2: use of undeclared identifier PQsetErrorContextVisibility"
+        "status": "pass",
+        "reason": ""
       },
       "PQsetErrorVerbosity": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsetErrorVerbosity/client.c:2: use of undeclared identifier PQsetErrorVerbosity"
+        "status": "pass",
+        "reason": ""
       },
       "PQsetInstanceData": {
         "status": "pass",
         "reason": ""
       },
       "PQsetNoticeProcessor": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsetNoticeProcessor/client.c:2: use of undeclared identifier PQsetNoticeProcessor"
+        "status": "pass",
+        "reason": ""
       },
       "PQsetNoticeReceiver": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsetNoticeReceiver/client.c:2: use of undeclared identifier PQsetNoticeReceiver"
+        "status": "pass",
+        "reason": ""
       },
       "PQsetResultAttrs": {
         "status": "pass",
         "reason": ""
       },
       "PQsetSSLKeyPassHook_OpenSSL": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsetSSLKeyPassHook_OpenSSL/client.c:2: use of undeclared identifier PQsetSSLKeyPassHook_OpenSSL"
+        "status": "pass",
+        "reason": ""
       },
       "PQsetSingleRowMode": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsetSingleRowMode/client.c:2: use of undeclared identifier PQsetSingleRowMode"
+        "status": "pass",
+        "reason": ""
       },
       "PQsetTraceFlags": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsetTraceFlags/client.c:2: use of undeclared identifier PQsetTraceFlags"
+        "status": "pass",
+        "reason": ""
       },
       "PQsetdbLogin": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsetdbLogin/client.c:2: use of undeclared identifier PQsetdbLogin"
+        "status": "pass",
+        "reason": ""
       },
       "PQsetnonblocking": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsetnonblocking/client.c:2: use of undeclared identifier PQsetnonblocking"
+        "status": "pass",
+        "reason": ""
       },
       "PQsetvalue": {
         "status": "pass",
         "reason": ""
       },
       "PQsocket": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsocket/client.c:2: use of undeclared identifier PQsocket"
+        "status": "pass",
+        "reason": ""
       },
       "PQsocketPoll": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsocketPoll/client.c:2: use of undeclared identifier PQsocketPoll"
+        "status": "pass",
+        "reason": ""
       },
       "PQsslAttribute": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsslAttribute/client.c:2: use of undeclared identifier PQsslAttribute"
+        "status": "pass",
+        "reason": ""
       },
       "PQsslAttributeNames": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsslAttributeNames/client.c:2: use of undeclared identifier PQsslAttributeNames"
+        "status": "pass",
+        "reason": ""
       },
       "PQsslInUse": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsslInUse/client.c:2: use of undeclared identifier PQsslInUse"
+        "status": "pass",
+        "reason": ""
       },
       "PQsslStruct": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQsslStruct/client.c:2: use of undeclared identifier PQsslStruct"
+        "status": "pass",
+        "reason": ""
       },
       "PQstatus": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQstatus/client.c:2: use of undeclared identifier PQstatus"
+        "status": "pass",
+        "reason": ""
       },
       "PQtrace": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQtrace/client.c:2: use of undeclared identifier PQtrace"
+        "status": "pass",
+        "reason": ""
       },
       "PQtransactionStatus": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQtransactionStatus/client.c:2: use of undeclared identifier PQtransactionStatus"
+        "status": "pass",
+        "reason": ""
       },
       "PQtty": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQtty/client.c:2: use of undeclared identifier PQtty"
+        "status": "pass",
+        "reason": ""
       },
       "PQunescapeBytea": {
         "status": "pass",
         "reason": ""
       },
       "PQuntrace": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQuntrace/client.c:2: use of undeclared identifier PQuntrace"
+        "status": "pass",
+        "reason": ""
       },
       "PQuser": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/PQuser/client.c:2: use of undeclared identifier PQuser"
+        "status": "pass",
+        "reason": ""
       },
       "appendBinaryPQExpBuffer": {
         "status": "pass",
@@ -2125,68 +2125,68 @@
         "reason": ""
       },
       "lo_close": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/lo_close/client.c:2: use of undeclared identifier lo_close"
+        "status": "pass",
+        "reason": ""
       },
       "lo_creat": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/lo_creat/client.c:2: use of undeclared identifier lo_creat"
+        "status": "pass",
+        "reason": ""
       },
       "lo_create": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/lo_create/client.c:2: use of undeclared identifier lo_create"
+        "status": "pass",
+        "reason": ""
       },
       "lo_export": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/lo_export/client.c:2: use of undeclared identifier lo_export"
+        "status": "pass",
+        "reason": ""
       },
       "lo_import": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/lo_import/client.c:2: use of undeclared identifier lo_import"
+        "status": "pass",
+        "reason": ""
       },
       "lo_import_with_oid": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/lo_import_with_oid/client.c:2: use of undeclared identifier lo_import_with_oid"
+        "status": "pass",
+        "reason": ""
       },
       "lo_lseek": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/lo_lseek/client.c:2: use of undeclared identifier lo_lseek"
+        "status": "pass",
+        "reason": ""
       },
       "lo_lseek64": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/lo_lseek64/client.c:2: use of undeclared identifier lo_lseek64"
+        "status": "pass",
+        "reason": ""
       },
       "lo_open": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/lo_open/client.c:2: use of undeclared identifier lo_open"
+        "status": "pass",
+        "reason": ""
       },
       "lo_read": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/lo_read/client.c:2: use of undeclared identifier lo_read"
+        "status": "pass",
+        "reason": ""
       },
       "lo_tell": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/lo_tell/client.c:2: use of undeclared identifier lo_tell"
+        "status": "pass",
+        "reason": ""
       },
       "lo_tell64": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/lo_tell64/client.c:2: use of undeclared identifier lo_tell64"
+        "status": "pass",
+        "reason": ""
       },
       "lo_truncate": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/lo_truncate/client.c:2: use of undeclared identifier lo_truncate"
+        "status": "pass",
+        "reason": ""
       },
       "lo_truncate64": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/lo_truncate64/client.c:2: use of undeclared identifier lo_truncate64"
+        "status": "pass",
+        "reason": ""
       },
       "lo_unlink": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/lo_unlink/client.c:2: use of undeclared identifier lo_unlink"
+        "status": "pass",
+        "reason": ""
       },
       "lo_write": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/lo_write/client.c:2: use of undeclared identifier lo_write"
+        "status": "pass",
+        "reason": ""
       },
       "pg_char_to_encoding": {
         "status": "pass",
@@ -2197,8 +2197,8 @@
         "reason": ""
       },
       "pg_utf_mblen": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/pg_utf_mblen/client.c:2: use of undeclared identifier pg_utf_mblen"
+        "status": "pass",
+        "reason": ""
       },
       "pg_valid_server_encoding": {
         "status": "pass",
@@ -2209,12 +2209,12 @@
         "reason": ""
       },
       "pgresStatus": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/pgresStatus/client.c:2: use of undeclared identifier pgresStatus"
+        "status": "untested",
+        "reason": "A table of texts, not a function. PQresStatus reads it."
       },
       "pqsignal": {
-        "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/pqsignal/client.c:2: use of undeclared identifier pqsignal"
+        "status": "pass",
+        "reason": ""
       },
       "printfPQExpBuffer": {
         "status": "pass",
@@ -2238,19 +2238,19 @@
     "functions": {
       "get_tty_password": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/get_tty_password/client.c:2: use of undeclared identifier get_tty_password"
+        "reason": "client.c:2: use of undeclared identifier get_tty_password"
       },
       "handle_options": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/handle_options/client.c:2: use of undeclared identifier handle_options"
+        "reason": "client.c:2: use of undeclared identifier handle_options"
       },
       "my_load_defaults": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/my_load_defaults/client.c:2: use of undeclared identifier my_load_defaults"
+        "reason": "client.c:2: use of undeclared identifier my_load_defaults"
       },
       "my_make_scrambled_password": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/my_make_scrambled_password/client.c:2: use of undeclared identifier my_make_scrambled_password"
+        "reason": "client.c:2: use of undeclared identifier my_make_scrambled_password"
       },
       "mysql_affected_rows": {
         "status": "pass",
@@ -2258,27 +2258,27 @@
       },
       "mysql_autocommit": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_autocommit/client.c:2: use of undeclared identifier mysql_autocommit"
+        "reason": "client.c:2: use of undeclared identifier mysql_autocommit"
       },
       "mysql_bind_param": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_bind_param/client.c:2: use of undeclared identifier mysql_bind_param"
+        "reason": "client.c:2: use of undeclared identifier mysql_bind_param"
       },
       "mysql_binlog_close": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_binlog_close/client.c:2: use of undeclared identifier mysql_binlog_close"
+        "reason": "client.c:2: use of undeclared identifier mysql_binlog_close"
       },
       "mysql_binlog_fetch": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_binlog_fetch/client.c:2: use of undeclared identifier mysql_binlog_fetch"
+        "reason": "client.c:2: use of undeclared identifier mysql_binlog_fetch"
       },
       "mysql_binlog_open": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_binlog_open/client.c:2: use of undeclared identifier mysql_binlog_open"
+        "reason": "client.c:2: use of undeclared identifier mysql_binlog_open"
       },
       "mysql_change_user": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_change_user/client.c:2: use of undeclared identifier mysql_change_user"
+        "reason": "client.c:2: use of undeclared identifier mysql_change_user"
       },
       "mysql_character_set_name": {
         "status": "pass",
@@ -2286,11 +2286,11 @@
       },
       "mysql_client_find_plugin": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_client_find_plugin/client.c:2: use of undeclared identifier mysql_client_find_plugin"
+        "reason": "client.c:2: use of undeclared identifier mysql_client_find_plugin"
       },
       "mysql_client_register_plugin": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_client_register_plugin/client.c:2: use of undeclared identifier mysql_client_register_plugin"
+        "reason": "client.c:2: use of undeclared identifier mysql_client_register_plugin"
       },
       "mysql_close": {
         "status": "pass",
@@ -2298,7 +2298,7 @@
       },
       "mysql_commit": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_commit/client.c:2: use of undeclared identifier mysql_commit"
+        "reason": "client.c:2: use of undeclared identifier mysql_commit"
       },
       "mysql_data_seek": {
         "status": "pass",
@@ -2306,11 +2306,11 @@
       },
       "mysql_debug": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_debug/client.c:2: use of undeclared identifier mysql_debug"
+        "reason": "client.c:2: use of undeclared identifier mysql_debug"
       },
       "mysql_dump_debug_info": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_dump_debug_info/client.c:2: use of undeclared identifier mysql_dump_debug_info"
+        "reason": "client.c:2: use of undeclared identifier mysql_dump_debug_info"
       },
       "mysql_eof": {
         "status": "pass",
@@ -2374,7 +2374,7 @@
       },
       "mysql_free_ssl_session_data": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_free_ssl_session_data/client.c:2: use of undeclared identifier mysql_free_ssl_session_data"
+        "reason": "client.c:2: use of undeclared identifier mysql_free_ssl_session_data"
       },
       "mysql_get_character_set_info": {
         "status": "pass",
@@ -2382,15 +2382,15 @@
       },
       "mysql_get_client_info": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_get_client_info/client.c:2: use of undeclared identifier mysql_get_client_info"
+        "reason": "client.c:2: use of undeclared identifier mysql_get_client_info"
       },
       "mysql_get_client_version": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_get_client_version/client.c:2: use of undeclared identifier mysql_get_client_version"
+        "reason": "client.c:2: use of undeclared identifier mysql_get_client_version"
       },
       "mysql_get_connect_nonblocking_stage": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_get_connect_nonblocking_stage/client.c:2: use of undeclared identifier mysql_get_connect_nonblocking_stage"
+        "reason": "client.c:2: use of undeclared identifier mysql_get_connect_nonblocking_stage"
       },
       "mysql_get_host_info": {
         "status": "pass",
@@ -2414,15 +2414,15 @@
       },
       "mysql_get_ssl_cipher": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_get_ssl_cipher/client.c:2: use of undeclared identifier mysql_get_ssl_cipher"
+        "reason": "client.c:2: use of undeclared identifier mysql_get_ssl_cipher"
       },
       "mysql_get_ssl_session_data": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_get_ssl_session_data/client.c:2: use of undeclared identifier mysql_get_ssl_session_data"
+        "reason": "client.c:2: use of undeclared identifier mysql_get_ssl_session_data"
       },
       "mysql_get_ssl_session_reused": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_get_ssl_session_reused/client.c:2: use of undeclared identifier mysql_get_ssl_session_reused"
+        "reason": "client.c:2: use of undeclared identifier mysql_get_ssl_session_reused"
       },
       "mysql_hex_string": {
         "status": "pass",
@@ -2442,31 +2442,31 @@
       },
       "mysql_kill": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_kill/client.c:2: use of undeclared identifier mysql_kill"
+        "reason": "client.c:2: use of undeclared identifier mysql_kill"
       },
       "mysql_list_dbs": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_list_dbs/client.c:2: use of undeclared identifier mysql_list_dbs"
+        "reason": "client.c:2: use of undeclared identifier mysql_list_dbs"
       },
       "mysql_list_fields": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_list_fields/client.c:2: use of undeclared identifier mysql_list_fields"
+        "reason": "client.c:2: use of undeclared identifier mysql_list_fields"
       },
       "mysql_list_processes": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_list_processes/client.c:2: use of undeclared identifier mysql_list_processes"
+        "reason": "client.c:2: use of undeclared identifier mysql_list_processes"
       },
       "mysql_list_tables": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_list_tables/client.c:2: use of undeclared identifier mysql_list_tables"
+        "reason": "client.c:2: use of undeclared identifier mysql_list_tables"
       },
       "mysql_load_plugin": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_load_plugin/client.c:2: use of undeclared identifier mysql_load_plugin"
+        "reason": "client.c:2: use of undeclared identifier mysql_load_plugin"
       },
       "mysql_load_plugin_v": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_load_plugin_v/client.c:2: use of undeclared identifier mysql_load_plugin_v"
+        "reason": "client.c:2: use of undeclared identifier mysql_load_plugin_v"
       },
       "mysql_more_results": {
         "status": "pass",
@@ -2474,11 +2474,11 @@
       },
       "mysql_next_result": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_next_result/client.c:2: use of undeclared identifier mysql_next_result"
+        "reason": "client.c:2: use of undeclared identifier mysql_next_result"
       },
       "mysql_next_result_nonblocking": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_next_result_nonblocking/client.c:2: use of undeclared identifier mysql_next_result_nonblocking"
+        "reason": "client.c:2: use of undeclared identifier mysql_next_result_nonblocking"
       },
       "mysql_num_fields": {
         "status": "pass",
@@ -2498,35 +2498,35 @@
       },
       "mysql_ping": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_ping/client.c:2: use of undeclared identifier mysql_ping"
+        "reason": "client.c:2: use of undeclared identifier mysql_ping"
       },
       "mysql_plugin_get_option": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_plugin_get_option/client.c:2: use of undeclared identifier mysql_plugin_get_option"
+        "reason": "client.c:2: use of undeclared identifier mysql_plugin_get_option"
       },
       "mysql_plugin_options": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_plugin_options/client.c:2: use of undeclared identifier mysql_plugin_options"
+        "reason": "client.c:2: use of undeclared identifier mysql_plugin_options"
       },
       "mysql_query": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_query/client.c:2: use of undeclared identifier mysql_query"
+        "reason": "client.c:2: use of undeclared identifier mysql_query"
       },
       "mysql_read_query_result": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_read_query_result/client.c:2: use of undeclared identifier mysql_read_query_result"
+        "reason": "client.c:2: use of undeclared identifier mysql_read_query_result"
       },
       "mysql_real_connect": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_real_connect/client.c:2: use of undeclared identifier mysql_real_connect"
+        "reason": "client.c:2: use of undeclared identifier mysql_real_connect"
       },
       "mysql_real_connect_dns_srv": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_real_connect_dns_srv/client.c:2: use of undeclared identifier mysql_real_connect_dns_srv"
+        "reason": "client.c:2: use of undeclared identifier mysql_real_connect_dns_srv"
       },
       "mysql_real_connect_nonblocking": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_real_connect_nonblocking/client.c:2: use of undeclared identifier mysql_real_connect_nonblocking"
+        "reason": "client.c:2: use of undeclared identifier mysql_real_connect_nonblocking"
       },
       "mysql_real_escape_string": {
         "status": "pass",
@@ -2538,27 +2538,27 @@
       },
       "mysql_real_query": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_real_query/client.c:2: use of undeclared identifier mysql_real_query"
+        "reason": "client.c:2: use of undeclared identifier mysql_real_query"
       },
       "mysql_real_query_nonblocking": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_real_query_nonblocking/client.c:2: use of undeclared identifier mysql_real_query_nonblocking"
+        "reason": "client.c:2: use of undeclared identifier mysql_real_query_nonblocking"
       },
       "mysql_refresh": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_refresh/client.c:2: use of undeclared identifier mysql_refresh"
+        "reason": "client.c:2: use of undeclared identifier mysql_refresh"
       },
       "mysql_reset_connection": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_reset_connection/client.c:2: use of undeclared identifier mysql_reset_connection"
+        "reason": "client.c:2: use of undeclared identifier mysql_reset_connection"
       },
       "mysql_reset_connection_nonblocking": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_reset_connection_nonblocking/client.c:2: use of undeclared identifier mysql_reset_connection_nonblocking"
+        "reason": "client.c:2: use of undeclared identifier mysql_reset_connection_nonblocking"
       },
       "mysql_reset_server_public_key": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_reset_server_public_key/client.c:2: use of undeclared identifier mysql_reset_server_public_key"
+        "reason": "client.c:2: use of undeclared identifier mysql_reset_server_public_key"
       },
       "mysql_result_metadata": {
         "status": "pass",
@@ -2566,7 +2566,7 @@
       },
       "mysql_rollback": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_rollback/client.c:2: use of undeclared identifier mysql_rollback"
+        "reason": "client.c:2: use of undeclared identifier mysql_rollback"
       },
       "mysql_row_seek": {
         "status": "pass",
@@ -2578,31 +2578,31 @@
       },
       "mysql_select_db": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_select_db/client.c:2: use of undeclared identifier mysql_select_db"
+        "reason": "client.c:2: use of undeclared identifier mysql_select_db"
       },
       "mysql_send_query": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_send_query/client.c:2: use of undeclared identifier mysql_send_query"
+        "reason": "client.c:2: use of undeclared identifier mysql_send_query"
       },
       "mysql_send_query_nonblocking": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_send_query_nonblocking/client.c:2: use of undeclared identifier mysql_send_query_nonblocking"
+        "reason": "client.c:2: use of undeclared identifier mysql_send_query_nonblocking"
       },
       "mysql_server_end": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_server_end/client.c:2: use of undeclared identifier mysql_server_end"
+        "reason": "client.c:2: use of undeclared identifier mysql_server_end"
       },
       "mysql_server_init": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_server_init/client.c:2: use of undeclared identifier mysql_server_init"
+        "reason": "client.c:2: use of undeclared identifier mysql_server_init"
       },
       "mysql_session_track_get_first": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_session_track_get_first/client.c:2: use of undeclared identifier mysql_session_track_get_first"
+        "reason": "client.c:2: use of undeclared identifier mysql_session_track_get_first"
       },
       "mysql_session_track_get_next": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_session_track_get_next/client.c:2: use of undeclared identifier mysql_session_track_get_next"
+        "reason": "client.c:2: use of undeclared identifier mysql_session_track_get_next"
       },
       "mysql_set_character_set": {
         "status": "pass",
@@ -2610,19 +2610,19 @@
       },
       "mysql_set_local_infile_default": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_set_local_infile_default/client.c:2: use of undeclared identifier mysql_set_local_infile_default"
+        "reason": "client.c:2: use of undeclared identifier mysql_set_local_infile_default"
       },
       "mysql_set_local_infile_handler": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_set_local_infile_handler/client.c:2: use of undeclared identifier mysql_set_local_infile_handler"
+        "reason": "client.c:2: use of undeclared identifier mysql_set_local_infile_handler"
       },
       "mysql_set_server_option": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_set_server_option/client.c:2: use of undeclared identifier mysql_set_server_option"
+        "reason": "client.c:2: use of undeclared identifier mysql_set_server_option"
       },
       "mysql_shutdown": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_shutdown/client.c:2: use of undeclared identifier mysql_shutdown"
+        "reason": "client.c:2: use of undeclared identifier mysql_shutdown"
       },
       "mysql_sqlstate": {
         "status": "pass",
@@ -2630,15 +2630,15 @@
       },
       "mysql_ssl_set": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_ssl_set/client.c:2: use of undeclared identifier mysql_ssl_set"
+        "reason": "client.c:2: use of undeclared identifier mysql_ssl_set"
       },
       "mysql_stat": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stat/client.c:2: use of undeclared identifier mysql_stat"
+        "reason": "client.c:2: use of undeclared identifier mysql_stat"
       },
       "mysql_stmt_affected_rows": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_affected_rows/client.c:2: use of undeclared identifier mysql_stmt_affected_rows"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_affected_rows"
       },
       "mysql_stmt_attr_get": {
         "status": "pass",
@@ -2650,15 +2650,15 @@
       },
       "mysql_stmt_bind_named_param": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_bind_named_param/client.c:2: use of undeclared identifier mysql_stmt_bind_named_param"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_bind_named_param"
       },
       "mysql_stmt_bind_param": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_bind_param/client.c:2: use of undeclared identifier mysql_stmt_bind_param"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_bind_param"
       },
       "mysql_stmt_bind_result": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_bind_result/client.c:2: use of undeclared identifier mysql_stmt_bind_result"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_bind_result"
       },
       "mysql_stmt_close": {
         "status": "pass",
@@ -2666,7 +2666,7 @@
       },
       "mysql_stmt_data_seek": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_data_seek/client.c:2: use of undeclared identifier mysql_stmt_data_seek"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_data_seek"
       },
       "mysql_stmt_errno": {
         "status": "pass",
@@ -2678,23 +2678,23 @@
       },
       "mysql_stmt_execute": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_execute/client.c:2: use of undeclared identifier mysql_stmt_execute"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_execute"
       },
       "mysql_stmt_fetch": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_fetch/client.c:2: use of undeclared identifier mysql_stmt_fetch"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_fetch"
       },
       "mysql_stmt_fetch_column": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_fetch_column/client.c:2: use of undeclared identifier mysql_stmt_fetch_column"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_fetch_column"
       },
       "mysql_stmt_field_count": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_field_count/client.c:2: use of undeclared identifier mysql_stmt_field_count"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_field_count"
       },
       "mysql_stmt_free_result": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_free_result/client.c:2: use of undeclared identifier mysql_stmt_free_result"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_free_result"
       },
       "mysql_stmt_init": {
         "status": "pass",
@@ -2702,27 +2702,27 @@
       },
       "mysql_stmt_insert_id": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_insert_id/client.c:2: use of undeclared identifier mysql_stmt_insert_id"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_insert_id"
       },
       "mysql_stmt_next_result": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_next_result/client.c:2: use of undeclared identifier mysql_stmt_next_result"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_next_result"
       },
       "mysql_stmt_num_rows": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_num_rows/client.c:2: use of undeclared identifier mysql_stmt_num_rows"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_num_rows"
       },
       "mysql_stmt_param_count": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_param_count/client.c:2: use of undeclared identifier mysql_stmt_param_count"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_param_count"
       },
       "mysql_stmt_param_metadata": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_param_metadata/client.c:2: use of undeclared identifier mysql_stmt_param_metadata"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_param_metadata"
       },
       "mysql_stmt_prepare": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_prepare/client.c:2: use of undeclared identifier mysql_stmt_prepare"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_prepare"
       },
       "mysql_stmt_reset": {
         "status": "pass",
@@ -2730,19 +2730,19 @@
       },
       "mysql_stmt_result_metadata": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_result_metadata/client.c:2: use of undeclared identifier mysql_stmt_result_metadata"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_result_metadata"
       },
       "mysql_stmt_row_seek": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_row_seek/client.c:2: use of undeclared identifier mysql_stmt_row_seek"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_row_seek"
       },
       "mysql_stmt_row_tell": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_row_tell/client.c:2: use of undeclared identifier mysql_stmt_row_tell"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_row_tell"
       },
       "mysql_stmt_send_long_data": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_send_long_data/client.c:2: use of undeclared identifier mysql_stmt_send_long_data"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_send_long_data"
       },
       "mysql_stmt_sqlstate": {
         "status": "pass",
@@ -2750,19 +2750,19 @@
       },
       "mysql_stmt_store_result": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_stmt_store_result/client.c:2: use of undeclared identifier mysql_stmt_store_result"
+        "reason": "client.c:2: use of undeclared identifier mysql_stmt_store_result"
       },
       "mysql_store_result": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_store_result/client.c:2: use of undeclared identifier mysql_store_result"
+        "reason": "client.c:2: use of undeclared identifier mysql_store_result"
       },
       "mysql_store_result_nonblocking": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_store_result_nonblocking/client.c:2: use of undeclared identifier mysql_store_result_nonblocking"
+        "reason": "client.c:2: use of undeclared identifier mysql_store_result_nonblocking"
       },
       "mysql_thread_end": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_thread_end/client.c:2: use of undeclared identifier mysql_thread_end"
+        "reason": "client.c:2: use of undeclared identifier mysql_thread_end"
       },
       "mysql_thread_id": {
         "status": "pass",
@@ -2770,15 +2770,15 @@
       },
       "mysql_thread_init": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_thread_init/client.c:2: use of undeclared identifier mysql_thread_init"
+        "reason": "client.c:2: use of undeclared identifier mysql_thread_init"
       },
       "mysql_thread_safe": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_thread_safe/client.c:2: use of undeclared identifier mysql_thread_safe"
+        "reason": "client.c:2: use of undeclared identifier mysql_thread_safe"
       },
       "mysql_use_result": {
         "status": "fail",
-        "reason": "/home/wao/.config/harmony/task-work/22f4b70580e40b45b63a579f/tasks/c0b662b8dbb2e531802862f079a0fb226897/tmp/ziran-client-fyh4d2lm/mysql_use_result/client.c:2: use of undeclared identifier mysql_use_result"
+        "reason": "client.c:2: use of undeclared identifier mysql_use_result"
       },
       "mysql_warning_count": {
         "status": "pass",

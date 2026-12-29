@@ -23,12 +23,17 @@ HEADERS = {'sqlite-c': 'sqlite3.h', 'postgresql': 'libpq-fe.h',
            'mysql': 'mysql.h', 'duckdb': 'duckdb.h'}
 FIXTURES = {
     'sqlite-c': ('sqlite', ['portable', 'str', 'statement', 'functions', 'hooks', 'engine', 'vfs', 'vtab', 'session']),
-    'postgresql': ('libpq', ['client', 'results', 'conninfo', 'encoding']),
+    'postgresql': ('libpq', ['client', 'results', 'conninfo', 'encoding', 'print', 'connection', 'queries', 'streams',
+                             'objects']),
     'mysql': ('mysql', ['client', 'options', 'trace', 'statements', 'results']),
     'duckdb': ('duckdb', ['values', 'result_errors', 'database', 'append', 'callbacks', 'tables', 'arrow']),
 }
 # Sources of the Linux providers. Their quoted includes follow.
-PROVIDERS = {'sqlite': ('database.c', 'posix.c', 'file.c', 'build-linux.py'), 'duckdb': ('engine.c', 'build-linux.py')}
+PROVIDERS = {
+    'sqlite': ('database.c', 'posix.c', 'file.c', 'build-linux.py'),
+    'duckdb': ('engine.c', 'build-linux.py'),
+    'libpq': ('engine.c', 'build-linux.py', 'tests/server.py'),
+}
 
 WINDOWS = 'Windows only. The pinned Linux library does not contain it.'
 DEBUG = 'Only in SQLite builds with SQLITE_DEBUG. The pinned release library does not contain it.'
@@ -50,6 +55,7 @@ NOT_APPLICABLE = {
         'sqlite3_load_extension': EXTENSION,
         'sqlite3_enable_load_extension': EXTENSION,
     },
+    'postgresql': {'pgresStatus': 'A table of texts, not a function. PQresStatus reads it.'},
 }
 
 

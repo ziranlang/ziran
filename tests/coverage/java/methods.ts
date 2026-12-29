@@ -118,6 +118,7 @@ import { nameResults } from "./nameResults.ts";
 import { jmxExpressions } from "./jmxExpressions.ts";
 import { sqlDates } from "./sqlDates.ts";
 import { sqlCells } from "./sqlCells.ts";
+import { multiDelegates } from "./multiDelegates.ts";
 import { swingDelegates } from "./swingDelegates.ts";
 import { swingIcons } from "./swingIcons.ts";
 import { timeFormats } from "./timeFormats.ts";
@@ -671,6 +672,7 @@ methods.push(
   ...sqlDates,
   ...sqlCells,
   ...swingDelegates,
+  ...multiDelegates,
   ...swingIcons,
   ...timeFormats,
   ...lunarDates,

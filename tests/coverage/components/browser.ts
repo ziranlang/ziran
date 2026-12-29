@@ -26,7 +26,7 @@ export function verifyReference(reference: {
   }
 }
 
-export function launchBrowser(env: NodeJS.ProcessEnv) {
+export async function launchBrowser(env: NodeJS.ProcessEnv) {
   // The shared runner removes all display variables. Only opt in to a headed
   // browser when explicitly launched inside tools/private-display.
   const headed = process.env.ZIRAN_COVERAGE_XVFB === "1";
@@ -47,13 +47,33 @@ export function launchBrowser(env: NodeJS.ProcessEnv) {
     );
     Object.assign(clean, { DISPLAY, XAUTHORITY });
   }
-  return chromium.launch({
-    executablePath:
-      env.CHROMIUM ?? execFileSync("which", ["chromium"], { encoding: "utf8" }).trim(),
-    headless: !headed,
-    env: clean,
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
-  });
+  // Keep the task's scratch directory but shorten the Unix socket name.
+  const fd =
+    process.platform === "linux" && clean.TMPDIR && Buffer.byteLength(clean.TMPDIR) > 55
+      ? fs.openSync(clean.TMPDIR, "r")
+      : undefined;
+  if (fd !== undefined) {
+    clean.TMPDIR = `/proc/${process.pid}/fd/${fd}`;
+  }
+  try {
+    const browser = await chromium.launch({
+      executablePath:
+        env.CHROMIUM ??
+        execFileSync("which", ["chromium"], { encoding: "utf8" }).trim(),
+      headless: !headed,
+      env: clean,
+      args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+    });
+    if (fd !== undefined) {
+      browser.once("disconnected", () => fs.closeSync(fd));
+    }
+    return browser;
+  } catch (error) {
+    if (fd !== undefined) {
+      fs.closeSync(fd);
+    }
+    throw error;
+  }
 }
 
 export function compileWeb(

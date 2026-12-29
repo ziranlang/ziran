@@ -683,3 +683,273 @@ static void webgl_uniform_methods(ZxRuntime *r, ZxValue proto, int second) {
                           webgl_uniform_arity(u)));
   }
 }
+
+/* Constant attributes belong to the context. Array formats, bindings and
+ * offsets belong to the current VAO and are queried directly from GLES. */
+enum {
+  WA_FLOAT,
+  WA_ENABLE,
+  WA_DISABLE,
+  WA_POINTER,
+  WA_OFFSET,
+  WA_GET,
+  WA_ARRAYS,
+  WA_ELEMENTS,
+  WA_INT,
+  WA_UINT,
+  WA_IPOINTER,
+  WA_DIVISOR,
+  WA_INSTANCED,
+  WA_INDEXED,
+  WA_RANGE
+};
+
+static const struct {
+  const char *name;
+  int op, width, vector, arity;
+} webgl_attributes_ops[] = {
+
+#define ATTR(name, op, n)                                                              \
+  {"vertexAttrib" #name, op, n, 0, n + 1}, {"vertexAttrib" #name "v", op, n, 1, 2}
+    ATTR(1f, WA_FLOAT, 1),
+    ATTR(2f, WA_FLOAT, 2),
+    ATTR(3f, WA_FLOAT, 3),
+    ATTR(4f, WA_FLOAT, 4),
+    ATTR(I4i, WA_INT, 4),
+    ATTR(I4ui, WA_UINT, 4),
+#undef ATTR
+    {"enableVertexAttribArray", WA_ENABLE, 0, 0, 1},
+    {"disableVertexAttribArray", WA_DISABLE, 0, 0, 1},
+    {"vertexAttribPointer", WA_POINTER, 0, 0, 6},
+    {"getVertexAttribOffset", WA_OFFSET, 0, 0, 2},
+    {"getVertexAttrib", WA_GET, 0, 0, 2},
+    {"vertexAttribIPointer", WA_IPOINTER, 0, 0, 5},
+    {"vertexAttribDivisor", WA_DIVISOR, 0, 0, 2},
+    {"drawArrays", WA_ARRAYS, 0, 0, 3},
+    {"drawElements", WA_ELEMENTS, 0, 0, 4},
+    {"drawArraysInstanced", WA_INSTANCED, 0, 0, 4},
+    {"drawElementsInstanced", WA_INDEXED, 0, 0, 5},
+    {"drawRangeElements", WA_RANGE, 0, 0, 6}};
+
+static void webgl_draw(WebGLDevice *d, int op, const GLuint *a) {
+  GLint program = 0;
+  dom_gl.GetIntegerv(GL_CURRENT_PROGRAM, &program);
+  if (!program) {
+    webgl_error(d, GL_INVALID_OPERATION);
+    return;
+  }
+  if (op == WA_ARRAYS || op == WA_INSTANCED) {
+    if (op == WA_ARRAYS) {
+      dom_gl.DrawArrays(a[0], a[1], a[2]);
+    } else {
+      dom_gl.DrawArraysInstanced(a[0], a[1], a[2], a[3]);
+    }
+  } else {
+    int k = op == WA_RANGE ? 3 : 1;
+    GLsizei count = a[k];
+    GLenum type = a[k + 1];
+    GLuint offset = a[k + 2];
+    int size = type == GL_UNSIGNED_BYTE               ? 1
+               : type == GL_UNSIGNED_SHORT            ? 2
+               : d->second && type == GL_UNSIGNED_INT ? 4
+                                                      : 0;
+    if (!size) {
+      webgl_error(d, GL_INVALID_ENUM);
+      return;
+    }
+    if (count < 0 || offset > INT_MAX) {
+      webgl_error(d, GL_INVALID_VALUE);
+      return;
+    }
+    GLint buffer = 0, bytes = 0;
+    dom_gl.GetIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING, &buffer);
+    if (buffer) {
+      dom_gl.GetBufferParameteriv(GL_ELEMENT_ARRAY_BUFFER, GL_BUFFER_SIZE, &bytes);
+    }
+    if (!buffer || offset % size || (int64_t)offset + (int64_t)size * count > bytes) {
+      webgl_error(d, GL_INVALID_OPERATION);
+      return;
+    }
+    const void *indices = (const void *)(uintptr_t)offset;
+    if (op == WA_ELEMENTS) {
+      dom_gl.DrawElements(a[0], count, type, indices);
+    } else if (op == WA_RANGE) {
+      dom_gl.DrawRangeElements(a[0], a[1], a[2], count, type, indices);
+    } else {
+      dom_gl.DrawElementsInstanced(a[0], count, type, indices, a[4]);
+    }
+  }
+  d->dirty = 1;
+}
+
+static void webgl_pointer(WebGLDevice *d, int integer, const GLuint *a) {
+  GLint buffer = 0;
+  dom_gl.GetIntegerv(GL_ARRAY_BUFFER_BINDING, &buffer);
+  GLenum type = a[2];
+  GLuint stride = a[integer ? 3 : 4], offset = a[integer ? 4 : 5];
+  int width = type == GL_BYTE || type == GL_UNSIGNED_BYTE                ? 1
+              : type == GL_SHORT || type == GL_UNSIGNED_SHORT            ? 2
+              : !integer && type == GL_FLOAT                             ? 4
+              : d->second && (type == GL_INT || type == GL_UNSIGNED_INT) ? 4
+              : d->second && !integer && type == GL_HALF_FLOAT           ? 2
+                                                                         : 0;
+  if (!width) {
+    webgl_error(d, GL_INVALID_ENUM);
+    return;
+  }
+  if (stride > 255 || offset > INT_MAX) {
+    webgl_error(d, GL_INVALID_VALUE);
+    return;
+  }
+  if (!buffer || offset % width || stride % width) {
+    webgl_error(d, GL_INVALID_OPERATION);
+    return;
+  }
+  const void *address = (const void *)(uintptr_t)offset;
+  if (integer) {
+    dom_gl.VertexAttribIPointer(a[0], a[1], type, stride, address);
+  } else {
+    dom_gl.VertexAttribPointer(a[0], a[1], type, a[3], stride, address);
+  }
+}
+
+static ZxValue webgl_attribute_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                    size_t count) {
+  (void)fn;
+  (void)count;
+  int slot = args[0].number, second = slot < 0, i = second ? -1 - slot : slot;
+  int op = webgl_attributes_ops[i].op, width = webgl_attributes_ops[i].width,
+      arity = webgl_attributes_ops[i].arity;
+  ZxValue *call = args[1].heap->items;
+  ZxValue state = webidl_state(r, call[0], second ? HOST_WEBGL2_KEY : HOST_WEBGL_KEY);
+  Canvas *c = zx_userdata_data(state.heap->items[0], &canvas_class);
+  WebGLDevice *d = c->gl;
+  need_arguments(r, second ? "WebGL2RenderingContext" : "WebGLRenderingContext",
+                 webgl_attributes_ops[i].name, args[1].heap->length - 1, arity);
+  GLuint a[6] = {webidl_uint32(r, call[1])};
+  GLuint index = a[0];
+  int kind = op == WA_INT ? ZX_TA_I32 : op == WA_UINT ? ZX_TA_U32 : ZX_TA_F32;
+  WebGLValues v = {.f = {0, 0, 0, 1}};
+  if (width) {
+    if (webgl_attributes_ops[i].vector) {
+      size_t n = 0;
+      const void *data = webgl_sequence(r, call[2], kind, &n);
+      if (n < (size_t)width) {
+        webgl_error(d, GL_INVALID_VALUE);
+        return zx_void();
+      }
+      memcpy(&v, data, width * 4);
+    } else {
+      webgl_components(r, &v, kind, call + 2, width);
+    }
+  } else {
+    for (int k = 1; k < arity; k++) {
+      a[k] = op == WA_POINTER && k == 3 ? !!zx_truth(call[k + 1])
+                                        : webidl_uint32(r, call[k + 1]);
+    }
+  }
+  WebGLBinding old;
+  if (!webgl_bind(d, &old)) {
+    return zx_null();
+  }
+  ZxValue result = zx_void();
+  GLint value = 0;
+  void *pointer = NULL;
+  int array = 0;
+  if (op == WA_ARRAYS || op == WA_ELEMENTS || op >= WA_INSTANCED) {
+    webgl_draw(d, op, a);
+  } else if (index >= (GLuint)d->attribute_count) {
+    webgl_error(d, GL_INVALID_VALUE);
+    result = op == WA_GET ? zx_null() : zx_void();
+  } else {
+    switch (op) {
+    case WA_FLOAT:
+    case WA_INT:
+    case WA_UINT:
+      if (op == WA_FLOAT) {
+        dom_gl.VertexAttrib4fv(index, v.f);
+      } else if (op == WA_INT) {
+        dom_gl.VertexAttribI4iv(index, v.i);
+      } else {
+        dom_gl.VertexAttribI4uiv(index, v.u);
+      }
+      d->attribute_kinds[index] = kind;
+      break;
+    case WA_ENABLE:
+      dom_gl.EnableVertexAttribArray(index);
+      break;
+    case WA_DISABLE:
+      dom_gl.DisableVertexAttribArray(index);
+      break;
+    case WA_POINTER:
+    case WA_IPOINTER:
+      webgl_pointer(d, op == WA_IPOINTER, a);
+      break;
+    case WA_DIVISOR:
+      dom_gl.VertexAttribDivisor(index, a[1]);
+      break;
+    case WA_OFFSET:
+      dom_gl.GetVertexAttribPointerv(index, a[1], &pointer);
+      result = zx_number((uintptr_t)pointer);
+      break;
+    case WA_GET:
+      switch (a[1]) {
+      case GL_CURRENT_VERTEX_ATTRIB:
+        array = 1;
+        kind = d->attribute_kinds[index];
+        if (kind == ZX_TA_I32) {
+          dom_gl.GetVertexAttribIiv(index, a[1], v.i);
+        } else if (kind == ZX_TA_U32) {
+          dom_gl.GetVertexAttribIuiv(index, a[1], v.u);
+        } else {
+          kind = ZX_TA_F32;
+          dom_gl.GetVertexAttribfv(index, a[1], v.f);
+        }
+        break;
+      case GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING:
+        dom_gl.GetVertexAttribiv(index, a[1], &value);
+        result = webgl_lookup(state, WG_BUFFER, value);
+        break;
+      case GL_VERTEX_ATTRIB_ARRAY_ENABLED:
+      case GL_VERTEX_ATTRIB_ARRAY_NORMALIZED:
+      case GL_VERTEX_ATTRIB_ARRAY_INTEGER:
+      case GL_VERTEX_ATTRIB_ARRAY_SIZE:
+      case GL_VERTEX_ATTRIB_ARRAY_TYPE:
+      case GL_VERTEX_ATTRIB_ARRAY_STRIDE:
+      case GL_VERTEX_ATTRIB_ARRAY_DIVISOR:
+        if (!second && (a[1] == GL_VERTEX_ATTRIB_ARRAY_INTEGER ||
+                        a[1] == GL_VERTEX_ATTRIB_ARRAY_DIVISOR)) {
+          webgl_error(d, GL_INVALID_ENUM);
+          result = zx_null();
+          break;
+        }
+        dom_gl.GetVertexAttribiv(index, a[1], &value);
+        result = a[1] == GL_VERTEX_ATTRIB_ARRAY_ENABLED ||
+                         a[1] == GL_VERTEX_ATTRIB_ARRAY_NORMALIZED ||
+                         a[1] == GL_VERTEX_ATTRIB_ARRAY_INTEGER
+                     ? zx_boolean(value)
+                     : zx_number(value);
+        break;
+      default:
+        webgl_error(d, GL_INVALID_ENUM);
+        result = zx_null();
+      }
+    }
+  }
+  webgl_unbind(d, old);
+  return array ? zx_numeric_array(r, kind, &v, 4) : result;
+}
+
+static void webgl_attribute_methods(ZxRuntime *r, ZxValue proto, int second) {
+  for (size_t i = 0; i < sizeof webgl_attributes_ops / sizeof *webgl_attributes_ops;
+       i++) {
+    if (!second && webgl_attributes_ops[i].op >= WA_INT) {
+      continue;
+    }
+    int slot = second ? -1 - (int)i : (int)i;
+    const char *name = webgl_attributes_ops[i].name;
+    put(r, proto, name,
+        receiver_function(r, webgl_attribute_call, zx_number(slot), name,
+                          webgl_attributes_ops[i].arity));
+  }
+}

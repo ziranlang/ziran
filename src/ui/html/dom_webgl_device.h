@@ -50,7 +50,13 @@
   X(Uniform4iv) X(Uniform4uiv) X(UniformMatrix2fv) X(UniformMatrix3fv) \
   X(UniformMatrix4fv) X(UniformMatrix2x3fv) X(UniformMatrix2x4fv) \
   X(UniformMatrix3x2fv) X(UniformMatrix3x4fv) X(UniformMatrix4x2fv) \
-  X(UniformMatrix4x3fv)
+  X(UniformMatrix4x3fv) \
+  X(DisableVertexAttribArray) X(DrawArrays) X(DrawArraysInstanced) \
+  X(DrawElements) X(DrawElementsInstanced) X(DrawRangeElements) \
+  X(EnableVertexAttribArray) X(GetVertexAttribIiv) X(GetVertexAttribIuiv) \
+  X(GetVertexAttribPointerv) X(GetVertexAttribfv) X(GetVertexAttribiv) \
+  X(VertexAttrib4fv) X(VertexAttribDivisor) X(VertexAttribI4iv) \
+  X(VertexAttribI4uiv) X(VertexAttribIPointer) X(VertexAttribPointer)
 // clang-format on
 
 static struct {
@@ -117,6 +123,8 @@ typedef struct {
   WebGLOptions options;
   int second;
   int width, height, lost, dirty, p3;
+  GLint attribute_count;
+  int *attribute_kinds;
   /* GLES integer queries can clamp unsigned masks at INT_MAX. Keep the
    * original bits for WebGL queries and for restoring state after resize. */
   GLuint stencil_value[2], stencil_write[2];
@@ -171,6 +179,7 @@ static void webgl_destroy(WebGLDevice *d) {
     if (d->context) {
       dom_gl.DestroyContext(dom_gl.display, d->context);
     }
+    free(d->attribute_kinds);
     free(d);
   }
 }
@@ -189,6 +198,15 @@ static int webgl_resize(WebGLDevice *d, int width, int height) {
   if (!d->surface || !webgl_bind(d, &old)) {
     d->lost = 1;
     return 0;
+  }
+  if (!d->attribute_kinds) {
+    dom_gl.GetIntegerv(GL_MAX_VERTEX_ATTRIBS, &d->attribute_count);
+    if (d->attribute_count <= 0 ||
+        !(d->attribute_kinds =
+              calloc(d->attribute_count, sizeof *d->attribute_kinds))) {
+      webgl_unbind(d, old);
+      return 0;
+    }
   }
   GLint framebuffer = 0;
   GLenum target = d->second ? GL_DRAW_FRAMEBUFFER : GL_FRAMEBUFFER;

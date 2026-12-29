@@ -13,12 +13,6 @@ int css_clamp_property(const char *p, const char *v, Style *s, const Style *pare
   const Style *from = same && parent ? parent : &initial;
   int reset = same || !strcasecmp(v, "initial") || !strcasecmp(v, "unset") ||
               !strcasecmp(v, "revert");
-  if (!strcasecmp(p, "-webkit-box-orient")) {
-    int vertical = !strcasecmp(v, "vertical") || !strcasecmp(v, "block-axis");
-    s->old_vertical = reset ? from->old_vertical : (unsigned char)vertical;
-    return reset || vertical || !strcasecmp(v, "horizontal") ||
-           !strcasecmp(v, "inline-axis");
-  }
   if (reset || !strcasecmp(v, "none")) {
     s->line_clamp = from->line_clamp;
     s->clamp_kind = from->clamp_kind;

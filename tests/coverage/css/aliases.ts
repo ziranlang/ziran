@@ -266,3 +266,91 @@ for (const prefix of ["", "-webkit-"]) {
     ]
   );
 }
+
+// WHATWG Compat §§3.4.4–5 and the 2009 W3C Flexbox draft's keyword tables.
+// The mapped fields are the inputs to native flex layout.
+for (const [suffix, valid, invalid, expected] of [
+  ["align", "center", "flex-start", { align: 1 }],
+  ["align", "end", "justify", { align: 2 }],
+  ["align", "stretch", "space-around", { align: 3 }],
+  ["pack", "justify", "space-between", { justify: 3 }],
+  ["pack", "end", "stretch", { justify: 2 }],
+  ["pack", "center", "flex-end", { justify: 1 }],
+  ["orient", "vertical", "none", { direction: 1, old_vertical: 1 }],
+  ["orient", "block-axis", "column", { direction: 1, old_vertical: 1 }],
+  ["flex", "2.5", "-1", { grow: 2.5 }],
+  ["ordinal-group", "7", "0", { order: 7 }],
+  ["ordinal-group", "3", "1.5", { order: 3 }]
+] as const) {
+  const name = `-webkit-box-${suffix}`;
+  const id = `legacy-box-${suffix}-${valid}`;
+  aliasCases.push(
+    [id, `properties/${name}`, `${name}:${valid};${name}:${invalid}`, expected],
+    [
+      `${id}-supports`,
+      `properties/${name}`,
+      `#target{width:1px}@supports (${name}:${valid}){#target{width:41px}}@supports (${name}:${invalid}){#target{width:99px}}`,
+      { width: 41 },
+      "sheet"
+    ]
+  );
+}
+for (const display of ["box", "inline-box", "flex", "inline-flex"]) {
+  aliasCases.push([
+    `legacy-display-${display}`,
+    "properties/display",
+    `display:-webkit-${display}`,
+    { display: 2, old_box: +display.endsWith("box") }
+  ]);
+}
+aliasCases.push(
+  [
+    "legacy-box-axis-reset",
+    "properties/-webkit-box-orient",
+    "flex-direction:column;-webkit-box-orient:inline-axis",
+    { direction: 0, old_vertical: 0 }
+  ],
+  [
+    "legacy-box-align-start",
+    "properties/-webkit-box-align",
+    "align-items:center;-webkit-box-align:start",
+    { align: 0 }
+  ],
+  [
+    "legacy-box-pack-start",
+    "properties/-webkit-box-pack",
+    "justify-content:center;-webkit-box-pack:start",
+    { justify: 0 }
+  ],
+  [
+    "legacy-box-variable",
+    "properties/-webkit-box-pack",
+    "--packing:justify;-webkit-box-pack:var(--packing)",
+    { justify: 3 }
+  ],
+  [
+    "legacy-box-important",
+    "properties/-webkit-box-flex",
+    "-WEBKIT-BOX-FLEX:4!important;flex-grow:2",
+    { grow: 4 }
+  ],
+  [
+    "legacy-box-source-order",
+    "properties/-webkit-box-flex",
+    "-webkit-box-flex:4;flex-grow:2",
+    { grow: 2 }
+  ],
+  [
+    "legacy-box-reset",
+    "properties/-webkit-box-flex",
+    "flex-grow:4;flex-shrink:3;-webkit-box-flex:initial",
+    { grow: 0, shrink: 3 }
+  ],
+  [
+    "legacy-box-inherit",
+    "properties/-webkit-box-ordinal-group",
+    ".container{order:5;align-items:end;justify-content:center;flex-grow:2;-webkit-box-orient:vertical}#target{-webkit-box-ordinal-group:inherit;-webkit-box-align:inherit;-webkit-box-pack:inherit;-webkit-box-flex:inherit;-webkit-box-orient:inherit}",
+    { order: 5, align: 2, justify: 1, grow: 2, direction: 1, old_vertical: 1 },
+    "sheet"
+  ]
+);

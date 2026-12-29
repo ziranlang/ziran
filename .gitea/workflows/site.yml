@@ -53,6 +53,39 @@ jobs:
       - uses: emscripten-core/setup-emsdk@v15
         with:
           version: "6.0.6"
+      # The native runner can export a different SDK's config and linker.
+      # Resolve the toolchain from the emcc that setup-emsdk put on PATH.
+      - name: Use the pinned Emscripten toolchain throughout the site build
+        run: |
+          set -eu
+          emcc=$(realpath "$(command -v emcc)")
+          sdk=${emcc%/upstream/emscripten/emcc}
+          test -f "$sdk/.emscripten"
+          {
+            echo "EMSDK=$sdk"
+            echo "EMCC=$emcc"
+            echo "EM_CONFIG=$sdk/.emscripten"
+            echo "EM_LLVM_ROOT=$sdk/upstream/bin"
+            echo "EM_BINARYEN_ROOT=$sdk/upstream"
+            echo "EM_CACHE=$sdk/upstream/emscripten/cache"
+          } >> "$GITHUB_ENV"
+      - name: Link and run a WebAssembly exception before building the galleries
+        run: |
+          set -eu
+          "$EMCC" --version
+          test "$("$EMCC" -dumpversion)" = 6.0.6
+          "$EM_LLVM_ROOT/wasm-ld" --version
+          "$EMSDK/upstream/emscripten/em++" -x c++ -fwasm-exceptions -sSUPPORT_LONGJMP=wasm \
+            -o "$RUNNER_TEMP/gallery-eh.js" - <<'CPP'
+          int main() {
+            try {
+              throw 42;
+            } catch (int value) {
+              return value == 42 ? 0 : 1;
+            }
+          }
+          CPP
+          node "$RUNNER_TEMP/gallery-eh.js"
       - run: npm ci
       # The gallery examples are formatted with the version pinned for the sources.
       - name: Install the pinned C formatter

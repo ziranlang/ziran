@@ -1836,8 +1836,9 @@ static ZxValue om_serialize(ZxRuntime *r, ZxValue v, int nested, int depth) {
   for (size_t i = start; i < end; i++) {
     ZxValue item = data.heap->items[i];
     const char *delim = sep;
-    if (i > start && k == OM_PRODUCT && om_kind(r, item) == OM_INVERT) {
-      delim = " / ";
+    if (i > start && ((k == OM_PRODUCT && om_kind(r, item) == OM_INVERT) ||
+                      (k == OM_SUM && om_kind(r, item) == OM_NEGATE))) {
+      delim = k == OM_SUM ? " - " : " / ";
       item = om_find(r, item)[OM_VALUE].heap->items[0];
     }
     if (i > start) {

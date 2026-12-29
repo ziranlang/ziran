@@ -1273,23 +1273,51 @@ static void om_accumulate(ZxRuntime *r, ZxValue v, double totals[], int seen[],
     }
     return;
   }
-  if (k == OM_PRODUCT) {
+  if (k == OM_PRODUCT || k == OM_INVERT) {
+    /* Cancel reciprocal units after reducing absolute units to their base.
+     * A sum can represent a scalar or one remaining first-power unit. */
+    int powers[OM_UNITS] = {0}, unit = OM_NUMBER;
     ZxValue term = zx_void();
     for (size_t i = 0; i < a.heap->length; i++) {
-      ZxValue v2 = a.heap->items[i], *p = om_require(r, v2, OM_NUMERIC);
-      if (p[OM_KIND].number == OM_UNIT && !p[OM_EXTRA].number) {
-        scale *= p[OM_VALUE].number;
-      } else if (term.type == ZX_VOID) {
-        term = v2;
-      } else {
-        om_error(r);
+      ZxValue operand = a.heap->items[i];
+      ZxValue *p = om_require(r, operand, OM_NUMERIC);
+      int inverse = k == OM_INVERT;
+      if (p[OM_KIND].number == OM_INVERT) {
+        inverse = !inverse;
+        p = om_require(r, p[OM_VALUE].heap->items[0], OM_NUMERIC);
+      }
+      if (p[OM_KIND].number != OM_UNIT) {
+        if (inverse || term.type != ZX_VOID) {
+          om_error(r);
+        }
+        term = operand;
+        continue;
+      }
+      int u = (int)p[OM_EXTRA].number;
+      double x = p[OM_VALUE].number;
+      if (om_units[u].factor) {
+        x *= om_units[u].factor;
+        u = om_units[u].dim;
+      }
+      scale = inverse ? scale / x : scale * x;
+      if (u) {
+        powers[u] += inverse ? -1 : 1;
       }
     }
-    if (term.type == ZX_VOID) {
-      seen[0] = 1;
-      totals[0] += scale;
-    } else {
+    for (size_t u = 1; u < OM_UNITS; u++) {
+      if (!powers[u]) {
+        continue;
+      }
+      if (powers[u] != 1 || unit || term.type != ZX_VOID) {
+        om_error(r);
+      }
+      unit = (int)u;
+    }
+    if (term.type != ZX_VOID) {
       om_accumulate(r, term, totals, seen, scale);
+    } else {
+      seen[unit] = 1;
+      totals[unit] += scale;
     }
     return;
   }
@@ -1496,8 +1524,13 @@ static ZxValue om_expression(ZxRuntime *r, const char **at, int product, int dep
   char op = 0;
   for (;;) {
     ZxValue v = product ? om_atom(r, at, depth) : om_expression(r, at, 1, depth);
-    if (op == '-' || op == '/') {
-      v = om_unary(r, op == '-' ? OM_NEGATE : OM_INVERT, v);
+    if (op == '-') {
+      ZxValue *first = om_find(r, list.heap->items[0]), *next = om_find(r, v);
+      int fold = first[OM_KIND].number == OM_UNIT && next[OM_KIND].number == OM_UNIT &&
+                 om_compatible((int)first[OM_EXTRA].number, (int)next[OM_EXTRA].number);
+      v = fold ? om_unary(r, OM_NEGATE, v) : om_math(r, OM_NEGATE, zx_array(r, &v, 1));
+    } else if (op == '/') {
+      v = om_unary(r, OM_INVERT, v);
     }
     push(r, list, v);
     const char *p = om_space(*at);

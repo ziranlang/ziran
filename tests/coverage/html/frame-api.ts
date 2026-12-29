@@ -132,3 +132,11 @@ verify(
   ["Window.close()"],
   `const popup=window.open('http://127.0.0.1:0/bars','_blank');const opened=popup!==null && !popup.closed;popup.close();print(opened && popup.closed);`
 );
+verify(
+  ["event/Window.pagereveal"],
+  `const a=document.createElement('iframe');a.srcdoc='<script>window.onpagereveal=e=>parent.postMessage(e.type+":"+(e.viewTransition===null),"*")</script>';window.onmessage=e=>print(e.data==='pagereveal:true');document.body.append(a);`
+);
+verify(
+  ["event/Window.pageswap"],
+  `const a=document.createElement('iframe');document.body.append(a);const w=a.contentWindow;let seen=false;w.addEventListener('pageswap',e=>{seen=e.type==='pageswap' && e.viewTransition===null;});a.onload=()=>print(seen);a.srcdoc='<p>next</p>';`
+);

@@ -1,6 +1,7 @@
 /* Text tracks are independent of playback codecs. A declarative track belongs
  * to its <track> element, while addTextTrack creates a script-owned track. */
 #include "dom_text_tracks.h"
+#include "dom_av_tracks.h"
 
 static ZxValue vtt_cue(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   if (count < 3 || args[0].type != ZX_NUMBER || args[1].type != ZX_NUMBER ||
@@ -306,6 +307,9 @@ static ZxValue read_media(ZxRuntime *r, Node *node, const char *name) {
   }
   if (!strcmp(name, "currentTime")) {
     return zx_number(node->media_time);
+  }
+  if (token_in("audioTracks videoTracks", name)) {
+    return playback_list(r, node, !strcmp(name, "videoTracks"));
   }
   if (!strcmp(name, "textTracks")) {
     ZxValue list = field(r, node->media, "trackList");

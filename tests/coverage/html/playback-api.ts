@@ -93,3 +93,39 @@ verify(
   live +
     `let aborted=false;v.srcObject=stream;v.play().then(()=>{v.onabort=e=>{aborted=e.target===v;};v.onemptied=e=>{print(aborted && e.target===v);t.stop();};v.srcObject=null;});ctx.fillRect(0,0,16,12);t.requestFrame();`
 );
+
+verify(
+  [
+    "interface/VideoTrackList",
+    "HTMLMediaElement.videoTracks",
+    "VideoTrackList.length",
+    "VideoTrackList.selectedIndex",
+    "VideoTrackList.getTrackById(id)",
+    "interface/VideoTrack",
+    "VideoTrack.id",
+    "VideoTrack.label",
+    "VideoTrack.kind",
+    "VideoTrack.language",
+    "VideoTrack.selected"
+  ],
+  live +
+    `const list=v.videoTracks;const initial=list.length===0 && list.selectedIndex===-1;v.srcObject=stream;v.play().then(()=>{const x=list[0];print(initial && v.videoTracks===list && list instanceof window.VideoTrackList && x instanceof window.VideoTrack && list.length===1 && list.selectedIndex===0 && list.getTrackById(t.id)===x && list.getTrackById('bad')===null && x.id===t.id && x.label===t.label && x.kind==='main' && x.language==='' && x.selected);t.stop();});ctx.fillRect(0,0,16,12);t.requestFrame();`
+);
+verify(
+  [
+    "interface/AudioTrackList",
+    "HTMLMediaElement.audioTracks",
+    "AudioTrackList.length",
+    "AudioTrackList.getTrackById(id)"
+  ],
+  v +
+    `print(v.audioTracks instanceof window.AudioTrackList && v.audioTracks.length===0 && v.audioTracks.getTrackById('missing')===null);`
+);
+verify(
+  [
+    "AudioTrackList,VideoTrackList.onaddtrack",
+    "AudioTrackList,VideoTrackList.onchange"
+  ],
+  live +
+    `const list=v.videoTracks;let added=false,changed=false;list.onaddtrack=e=>{added=e.track===list[0] && e.target===list;};list.onchange=e=>{changed=e.target===list;};v.srcObject=stream;v.play().then(()=>{list[0].selected=false;setTimeout(()=>{print(added && changed && list.selectedIndex===-1 && !list[0].selected && t.enabled);v.srcObject=null;t.stop();},80);});ctx.fillRect(0,0,16,12);t.requestFrame();`
+);

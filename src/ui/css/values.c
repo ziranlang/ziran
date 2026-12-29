@@ -794,7 +794,7 @@ static int clip_rect_parse(Style *style, const char *value) {
   return 1;
 }
 
-/* Keep percentages until the final border box is known. For rect(), auto
+/* Keep percentages until the final reference box is known. For rect(), auto
  * means the start edge on top/left and the end edge on right/bottom. */
 static int rectangular_path(Style *style, const char *v, int kind) {
   const char *start = strchr(v, '(') + 1;
@@ -832,7 +832,7 @@ static int rectangular_path(Style *style, const char *v, int kind) {
   return 1;
 }
 
-static int clip_path_parse(Style *style, const char *v) {
+static int basic_shape_parse(Style *style, const char *v) {
   if (!strncasecmp(v, "inset(", 6)) {
     return rectangular_path(style, v, CSS_CLIP_INSET);
   }
@@ -846,10 +846,6 @@ static int clip_path_parse(Style *style, const char *v) {
   CssLexeme token;
   if (!transform_read(&cursor, &token)) {
     return 0;
-  }
-  if (!strcasecmp(v, "none")) {
-    style->clip_path = (CssClipPath){0};
-    return 1;
   }
   if (token.kind != CSS_TOKEN_FUNCTION || strcasecmp(token.text, "circle")) {
     return 0;
@@ -880,6 +876,51 @@ static int clip_path_parse(Style *style, const char *v) {
     return 0;
   }
   style->clip_path = path;
+  return 1;
+}
+
+static int geometry_box(const char *value) {
+  static const char *const names[] = {
+      [CSS_BOX_BORDER] = "border-box",   [CSS_BOX_VIEW] = "view-box",
+      [CSS_BOX_CONTENT] = "content-box", [CSS_BOX_FILL] = "fill-box",
+      [CSS_BOX_STROKE] = "stroke-box",   [CSS_BOX_PADDING] = "padding-box",
+      [CSS_BOX_MARGIN] = "margin-box"};
+  for (unsigned i = 0; i < sizeof names / sizeof *names; i++) {
+    if (!strcasecmp(value, names[i])) {
+      return (int)i;
+    }
+  }
+  return -1;
+}
+
+static int clip_path_parse(Style *style, const char *v) {
+  if (!strcasecmp(v, "none")) {
+    style->clip_path = (CssClipPath){0};
+    return 1;
+  }
+  char parts[2][512];
+  int count = css_value_parts(v, parts, 2, 0);
+  if (!count) {
+    return 0;
+  }
+  int box = geometry_box(parts[0]);
+  if (count == 1 && box >= 0) {
+    /* A square-cornered box alone has the same edges as inset(0). */
+    style->clip_path = (CssClipPath){.kind = CSS_CLIP_INSET, .box = box};
+    return 1;
+  }
+  const char *shape = parts[0];
+  if (count == 1) {
+    box = CSS_BOX_BORDER;
+  } else if (box >= 0) {
+    shape = parts[1];
+  } else {
+    box = geometry_box(parts[1]);
+  }
+  if (box < 0 || !basic_shape_parse(style, shape)) {
+    return 0;
+  }
+  style->clip_path.box = box;
   return 1;
 }
 
@@ -4560,19 +4601,11 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       goto bad;
     }
   } else if (!strcasecmp(p, "transform-box")) {
-    if (!strcasecmp(v, "view-box")) {
-      style->transform_box = CSS_BOX_VIEW;
-    } else if (!strcasecmp(v, "border-box")) {
-      style->transform_box = CSS_BOX_BORDER;
-    } else if (!strcasecmp(v, "stroke-box")) {
-      style->transform_box = CSS_BOX_STROKE;
-    } else if (!strcasecmp(v, "content-box")) {
-      style->transform_box = CSS_BOX_CONTENT;
-    } else if (!strcasecmp(v, "fill-box")) {
-      style->transform_box = CSS_BOX_FILL;
-    } else {
+    int box = geometry_box(v);
+    if (box < 0 || box == CSS_BOX_PADDING || box == CSS_BOX_MARGIN) {
       goto bad;
     }
+    style->transform_box = box;
   } else if (!strcasecmp(p, "transform-origin")) {
     if (!transform_origin_parse(style, v)) {
       goto bad;

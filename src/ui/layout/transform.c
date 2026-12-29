@@ -1,6 +1,5 @@
 #include "internal.h"
 #include "../tree.h"
-#include "../css/border.h"
 #include <math.h>
 #include <string.h>
 
@@ -94,12 +93,13 @@ void ui_layout_clip_path(Bundle *b, int index, int first_paint, int end_paint,
   if (style->clip_path.kind != CSS_CLIP_CIRCLE) {
     return;
   }
-  double cx = n->x + shape_axis(style->clip_path.data.circle.center_x_mode,
-                                style->clip_path.data.circle.center_x, n->w);
-  double cy = n->y + shape_axis(style->clip_path.data.circle.center_y_mode,
-                                style->clip_path.data.circle.center_y, n->h);
+  AppClip ref = ui_reference_box(n, style, style->clip_path.box);
+  double cx = ref.x + shape_axis(style->clip_path.data.circle.center_x_mode,
+                                 style->clip_path.data.circle.center_x, ref.w);
+  double cy = ref.y + shape_axis(style->clip_path.data.circle.center_y_mode,
+                                 style->clip_path.data.circle.center_y, ref.h);
   double radius = style->clip_path.data.circle.radius_mode == 2
-                      ? sqrt(n->w * (double)n->w + n->h * (double)n->h) *
+                      ? sqrt(ref.w * (double)ref.w + ref.h * (double)ref.h) *
                             style->clip_path.data.circle.radius / 100.0 / sqrt(2.0)
                       : style->clip_path.data.circle.radius;
   if (!(radius > 0)) {
@@ -140,37 +140,11 @@ void ui_layout_clip_path(Bundle *b, int index, int first_paint, int end_paint,
   ui_shape_propagate(b, index, &n->shape);
 }
 
-/* CSS Transforms 1 §6. For CSS layout boxes fill-box uses the content
- * edges. Stroke-box and view-box both use the outer border edges. */
-static AppClip reference_box(const Node *n, const Style *style, int box) {
-  AppClip rect = {n->x, n->y, n->w, n->h};
-  if (box == CSS_BOX_CONTENT || box == CSS_BOX_FILL) {
-    int edge[4];
-    for (int i = 0; i < 4; i++) {
-      edge[i] = css_border_width(style, i);
-      if ((style->flags & STYLE_PADDING) && style->padding[i] > 0) {
-        edge[i] += style->padding[i];
-      }
-    }
-    rect.x += edge[3];
-    rect.y += edge[0];
-    rect.w -= edge[3] + edge[1];
-    rect.h -= edge[0] + edge[2];
-    if (rect.w < 0) {
-      rect.w = 0;
-    }
-    if (rect.h < 0) {
-      rect.h = 0;
-    }
-  }
-  return rect;
-}
-
 void ui_layout_transform_at(const Bundle *b, int index, const float transform[6],
                             const float percent[4], float m[6]) {
   const Node *n = &b->node[index];
   const Style *style = &b->style[n->style_id];
-  AppClip ref = reference_box(n, style, style->transform_box);
+  AppClip ref = ui_reference_box(n, style, style->transform_box);
   memcpy(m, transform, 6 * sizeof *m);
   m[4] += (percent[0] * ref.w + percent[2] * ref.h) / 100.0f;
   m[5] += (percent[1] * ref.w + percent[3] * ref.h) / 100.0f;

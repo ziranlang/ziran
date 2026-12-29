@@ -1,4 +1,5 @@
 #include "tree.h"
+#include "css/border.h"
 #include <math.h>
 #include <string.h>
 #if defined(__linux__) && !defined(__ANDROID__)
@@ -254,6 +255,33 @@ static int legacy_clip(const Node *node, const Style *s, AppClip *out) {
   return 1;
 }
 
+/* CSS Transforms 1 §6. For CSS layout boxes fill-box uses the content
+ * edges. Stroke-box and view-box both use the outer border edges. */
+AppClip ui_reference_box(const Node *n, const Style *style, int box) {
+  AppClip rect = {n->x, n->y, n->w, n->h};
+  int content = box == CSS_BOX_CONTENT || box == CSS_BOX_FILL;
+  if (content || box == CSS_BOX_PADDING || box == CSS_BOX_MARGIN) {
+    int edge[4];
+    for (int i = 0; i < 4; i++) {
+      edge[i] = box == CSS_BOX_MARGIN ? -style->margin[i] : css_border_width(style, i);
+      if (content && (style->flags & STYLE_PADDING) && style->padding[i] > 0) {
+        edge[i] += style->padding[i];
+      }
+    }
+    rect.x += edge[3];
+    rect.y += edge[0];
+    rect.w -= edge[3] + edge[1];
+    rect.h -= edge[0] + edge[2];
+    if (rect.w < 0) {
+      rect.w = 0;
+    }
+    if (rect.h < 0) {
+      rect.h = 0;
+    }
+  }
+  return rect;
+}
+
 /* CSS Shapes 1 §3.1. Reduce overlapping insets proportionally. Restrict
  * extreme coordinates before rounding to the scene's integer pixel grid. */
 static int clip_pixel(double x) {
@@ -268,10 +296,10 @@ static void clip_axis(const CssClipPath *path, int axis, int size, int *offset,
   int b = xywh ? axis + 2 : axis + 1;
   double start = path->data.value[a], end = path->data.value[b];
   if (path->percent & (1u << a)) {
-    start *= size / 100.0;
+    start = start * size / 100.0;
   }
   if (path->percent & (1u << b)) {
-    end *= size / 100.0;
+    end = end * size / 100.0;
   }
   if (xywh) {
     end += start;
@@ -292,11 +320,11 @@ int ui_node_clip_rect(const Node *node, const Style *s, AppClip *out) {
   if (path->kind < CSS_CLIP_INSET) {
     return legacy;
   }
-  AppClip rect;
-  clip_axis(path, 0, node->w, &rect.x, &rect.w);
-  clip_axis(path, 1, node->h, &rect.y, &rect.h);
-  rect.x += node->x;
-  rect.y += node->y;
+  AppClip ref = ui_reference_box(node, s, path->box), rect;
+  clip_axis(path, 0, ref.w, &rect.x, &rect.w);
+  clip_axis(path, 1, ref.h, &rect.y, &rect.h);
+  rect.x += ref.x;
+  rect.y += ref.y;
   *out = legacy ? app_clip_intersect(*out, rect) : rect;
   return 1;
 }

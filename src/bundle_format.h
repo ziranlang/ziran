@@ -274,7 +274,7 @@ typedef struct {
 enum { CSS_CLIP_NONE, CSS_CLIP_CIRCLE, CSS_CLIP_INSET, CSS_CLIP_RECT, CSS_CLIP_XYWH };
 
 typedef struct {
-  unsigned char kind, percent;
+  unsigned char kind, percent, box;
 
   union {
     float value[4];
@@ -286,7 +286,15 @@ typedef struct {
   } data;
 } CssClipPath;
 
-enum { CSS_BOX_VIEW, CSS_BOX_BORDER, CSS_BOX_STROKE, CSS_BOX_CONTENT, CSS_BOX_FILL };
+enum {
+  CSS_BOX_VIEW,
+  CSS_BOX_BORDER,
+  CSS_BOX_STROKE,
+  CSS_BOX_CONTENT,
+  CSS_BOX_FILL,
+  CSS_BOX_PADDING,
+  CSS_BOX_MARGIN
+};
 
 typedef struct {
   uint32_t fill, stroke;

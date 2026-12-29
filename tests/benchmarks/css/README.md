@@ -252,6 +252,17 @@ also checks inherited percentages on a differently sized child. The full set
 of 173 scenes matched 13,286,400 pixels and as many hit tests. Transformed
 empty rectangles have canonical zero bounds in the scene API.
 
-These cases use the default border box and square corners. The renderer rounds
-clip edges to whole CSS pixels. Explicit geometry boxes, rounded clip paths and
-mixed length-percentage calculations are outside this set.
+## Explicit clip geometry boxes
+
+Run the same geometry command for 115 more scenes based on [CSS Masking 1
+§5.1](https://www.w3.org/TR/css-masking-1/#the-clip-path). The Python fixtures
+supply expected coordinates independently of scene bounds. The C probe uses
+pixel centers for hits and a signed distance for antialiased circle pixels.
+All 288 scenes passed, including 22,118,400 pixels and as many hit tests.
+The cases cover seven box names on CSS layout boxes, both shape orders,
+negative margins, percentage radii, scaling and fractional rectangle edges.
+
+Rectangles round local edges to whole pixels before transforms. Circle bounds
+round outward. These checks cover square box corners and fixed margins, leaving
+rounded box clips, resolved auto margins, mixed length-percentage calculations
+and SVG elements without CSS layout boxes outside the comparison.

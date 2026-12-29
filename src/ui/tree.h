@@ -18,6 +18,8 @@ typedef struct {
 
 extern const UiElement ui_elements[UI_TAG_LIMIT];
 
+AppClip ui_reference_box(const Node *, const Style *, int box);
+
 /* Paint and hit testing share the intersection in local coordinates. */
 int ui_node_clip_rect(const Node *, const Style *, AppClip *);
 

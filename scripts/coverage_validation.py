@@ -10,7 +10,7 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-FROZEN = {'c', 'java', 'kotlin', 'javascript', 'python', 'typescript'}
+FROZEN = {'c', 'java', 'go', 'kotlin', 'javascript', 'python', 'typescript'}
 FRONTENDS = FROZEN | {'lua', 'pascalscript'}
 UI_SUITES = {'css', 'html', 'react'}
 OUTCOMES = (('pass', 'passed'), ('fail', 'failed'), ('reject', 'rejected'),
@@ -316,7 +316,7 @@ def validate_scores(suite):
             if (set(targets) != attempted or not states <= {'pass', 'fail'} or
                     row['status'] != ('fail' if 'fail' in states else 'pass')):
                 raise ValueError(f"Inconsistent Pascal Script stages for {row['id']}")
-        if name in {'java', 'kotlin', 'python'}:
+        if name in {'java', 'go', 'kotlin', 'python'}:
             required.add('compile')
         if name == 'python' and 'portable' not in targets:
             # GUI cases run only on ZX and native. Programs that need the Wasm

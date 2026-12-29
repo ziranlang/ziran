@@ -62,10 +62,9 @@ source files changed after verification. Edit observable operations in `cases.py
 and rendering in `generate.py` / `aggregate.py`; new import-table or package
 entries require explicit examples rather than silently disappearing.
 
-The six aggregate programs cover 93 entries. The independent examples also
-exercise `_archive_fs`, `_bz_core` and `_lz_core` in each language. They check
-file reads and writes, bzip2 and XZ headers, and the bytes recovered after
-compression and decompression.
+The six aggregate programs cover all 96 entries. The `_archive_fs`, `_bz_core`
+and `_lz_core` examples check file reads and writes, bzip2 and XZ headers, and
+the bytes recovered after compression and decompression.
 The dateutil and Pendulum
 examples check ISO parsing, month-end clamping, Easter dates, offsets,
 recurrences, time zone lookup, date utilities and formatting. Python imports each library directly. Other frontends access the

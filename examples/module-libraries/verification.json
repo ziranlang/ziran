@@ -40622,27 +40622,27 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/mesh_events/main.c",
-      "source_sha256": "64c4dc8b208b801af6ff3146e1ee0a8d542c2b96ecf5cd07b2c6e91959e9c368",
+      "source_sha256": "943a7aae0545853bee875579a9164643a5c90ea9b6079ada4a6ad1b6eeaa98fc",
       "runner_entry": "examples/module-libraries/entries/mesh_events/main.c",
       "module_sha256": "b16260f1cfc08298f9fcc38ea166518a0a3edac61837f176d615feb07f5ce439",
       "inputs": {
-        "examples/module-libraries/entries/mesh_events/main.c": "64c4dc8b208b801af6ff3146e1ee0a8d542c2b96ecf5cd07b2c6e91959e9c368",
-        "examples/module-libraries/entries/mesh_events/binding.c": "3a6232bd0b80dcb6d9067651bcb8993954e31e44fdedbcb2c1367e8d82fd8aa6",
+        "examples/module-libraries/entries/mesh_events/main.c": "943a7aae0545853bee875579a9164643a5c90ea9b6079ada4a6ad1b6eeaa98fc",
+        "examples/module-libraries/entries/mesh_events/binding.c": "a9a00c7f8308449df5a593137c9168df4ac9b677e993ad2628b0ed4010a1db98",
         "examples/module-libraries/entries/mesh_events/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38"
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "51c0e98936145b69978dc2fd2fb73f95df0c922dba31b92b433cc4e3a6f628a6",
-      "runner_sha256": "56c14eebb01bd4bf913236ab838cb555268eed8602d2a67623242facdee60981",
+      "compiler_sha256": "ced70665634c2e8b15fa07be560fdb3ffc2d5234f1eb6ae28e9a2fafa2a74a7e",
+      "runner_sha256": "295a9677409db701c9f916146f66086d7d1a2344f5e2d46743dc55c8b4547277",
       "prepared_fixture": {},
-      "seconds": 0.122,
+      "seconds": 0.425,
       "diagnostic": "",
-      "verified_at": "2026-12-17T12:45:59.379532+00:00",
+      "verified_at": "2026-12-29T21:31:23.358252+00:00",
       "package": "ziran/mesh",
       "entry": "events",
       "module_source": "modules/mesh/events.ts",
       "assertions": 3,
       "operations": [
-        "m.eventUrl(\"https://ziran-lang.org\")",
+        "m.eventUrl(\"https://ziran.run\")",
         "event = m.parseRemoteEvent('{\"type\": \"sync_changed\", \"user_id_hash\": \"00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f\", \"server_version\": 7}', '00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f')",
         "event.kind",
         "event.serverVersion"
@@ -40654,27 +40654,27 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/mesh_events/Main.java",
-      "source_sha256": "992af9daef26ab7cff391f41ecb49814b44e65e586887a04c85d4f0c73d826d5",
+      "source_sha256": "8d466f5c71df106d06c8a57acbdc437e037ea473cff5c39989906a38a8fc7c88",
       "runner_entry": "examples/module-libraries/entries/mesh_events/Main.java",
       "module_sha256": "b16260f1cfc08298f9fcc38ea166518a0a3edac61837f176d615feb07f5ce439",
       "inputs": {
-        "examples/module-libraries/entries/mesh_events/Main.java": "992af9daef26ab7cff391f41ecb49814b44e65e586887a04c85d4f0c73d826d5",
-        "examples/module-libraries/entries/mesh_events/binding.c": "3a6232bd0b80dcb6d9067651bcb8993954e31e44fdedbcb2c1367e8d82fd8aa6",
+        "examples/module-libraries/entries/mesh_events/Main.java": "8d466f5c71df106d06c8a57acbdc437e037ea473cff5c39989906a38a8fc7c88",
+        "examples/module-libraries/entries/mesh_events/binding.c": "a9a00c7f8308449df5a593137c9168df4ac9b677e993ad2628b0ed4010a1db98",
         "examples/module-libraries/entries/mesh_events/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38"
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "51c0e98936145b69978dc2fd2fb73f95df0c922dba31b92b433cc4e3a6f628a6",
-      "runner_sha256": "56c14eebb01bd4bf913236ab838cb555268eed8602d2a67623242facdee60981",
+      "compiler_sha256": "ced70665634c2e8b15fa07be560fdb3ffc2d5234f1eb6ae28e9a2fafa2a74a7e",
+      "runner_sha256": "295a9677409db701c9f916146f66086d7d1a2344f5e2d46743dc55c8b4547277",
       "prepared_fixture": {},
-      "seconds": 0.12,
+      "seconds": 0.524,
       "diagnostic": "",
-      "verified_at": "2026-12-17T12:45:59.379629+00:00",
+      "verified_at": "2026-12-29T21:31:23.358592+00:00",
       "package": "ziran/mesh",
       "entry": "events",
       "module_source": "modules/mesh/events.ts",
       "assertions": 3,
       "operations": [
-        "m.eventUrl(\"https://ziran-lang.org\")",
+        "m.eventUrl(\"https://ziran.run\")",
         "event = m.parseRemoteEvent('{\"type\": \"sync_changed\", \"user_id_hash\": \"00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f\", \"server_version\": 7}', '00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f')",
         "event.kind",
         "event.serverVersion"
@@ -40686,27 +40686,27 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/mesh_events/main.js",
-      "source_sha256": "e30ef84094f49b3de182a8608a93b5ac617be5b3dd0569c155f070c4323812b7",
+      "source_sha256": "88f5aa93b1d2a435043867789ce68d6a45e082c2a1ea773494ca92d089c03e5d",
       "runner_entry": "examples/module-libraries/entries/mesh_events/main.js",
       "module_sha256": "b16260f1cfc08298f9fcc38ea166518a0a3edac61837f176d615feb07f5ce439",
       "inputs": {
-        "examples/module-libraries/entries/mesh_events/main.js": "e30ef84094f49b3de182a8608a93b5ac617be5b3dd0569c155f070c4323812b7",
-        "examples/module-libraries/entries/mesh_events/binding.c": "3a6232bd0b80dcb6d9067651bcb8993954e31e44fdedbcb2c1367e8d82fd8aa6",
+        "examples/module-libraries/entries/mesh_events/main.js": "88f5aa93b1d2a435043867789ce68d6a45e082c2a1ea773494ca92d089c03e5d",
+        "examples/module-libraries/entries/mesh_events/binding.c": "a9a00c7f8308449df5a593137c9168df4ac9b677e993ad2628b0ed4010a1db98",
         "examples/module-libraries/entries/mesh_events/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38"
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "51c0e98936145b69978dc2fd2fb73f95df0c922dba31b92b433cc4e3a6f628a6",
-      "runner_sha256": "56c14eebb01bd4bf913236ab838cb555268eed8602d2a67623242facdee60981",
+      "compiler_sha256": "ced70665634c2e8b15fa07be560fdb3ffc2d5234f1eb6ae28e9a2fafa2a74a7e",
+      "runner_sha256": "295a9677409db701c9f916146f66086d7d1a2344f5e2d46743dc55c8b4547277",
       "prepared_fixture": {},
-      "seconds": 0.12,
+      "seconds": 0.525,
       "diagnostic": "",
-      "verified_at": "2026-12-17T12:45:59.379698+00:00",
+      "verified_at": "2026-12-29T21:31:23.358721+00:00",
       "package": "ziran/mesh",
       "entry": "events",
       "module_source": "modules/mesh/events.ts",
       "assertions": 3,
       "operations": [
-        "m.eventUrl(\"https://ziran-lang.org\")",
+        "m.eventUrl(\"https://ziran.run\")",
         "event = m.parseRemoteEvent('{\"type\": \"sync_changed\", \"user_id_hash\": \"00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f\", \"server_version\": 7}', '00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f')",
         "event.kind",
         "event.serverVersion"
@@ -40718,27 +40718,27 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/mesh_events/main.lua",
-      "source_sha256": "f7de583ff8b80118b9171b7dcbfb6cc7ad06ccaff635f2f1bfb7f352ec8e35b1",
+      "source_sha256": "2f04ab1da1b34a16beca82a74f4a5ebc5bf61fc890139364d6850d19988e4d39",
       "runner_entry": "examples/module-libraries/entries/mesh_events/main.lua",
       "module_sha256": "b16260f1cfc08298f9fcc38ea166518a0a3edac61837f176d615feb07f5ce439",
       "inputs": {
-        "examples/module-libraries/entries/mesh_events/main.lua": "f7de583ff8b80118b9171b7dcbfb6cc7ad06ccaff635f2f1bfb7f352ec8e35b1",
-        "examples/module-libraries/entries/mesh_events/binding.c": "3a6232bd0b80dcb6d9067651bcb8993954e31e44fdedbcb2c1367e8d82fd8aa6",
+        "examples/module-libraries/entries/mesh_events/main.lua": "2f04ab1da1b34a16beca82a74f4a5ebc5bf61fc890139364d6850d19988e4d39",
+        "examples/module-libraries/entries/mesh_events/binding.c": "a9a00c7f8308449df5a593137c9168df4ac9b677e993ad2628b0ed4010a1db98",
         "examples/module-libraries/entries/mesh_events/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38"
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "51c0e98936145b69978dc2fd2fb73f95df0c922dba31b92b433cc4e3a6f628a6",
-      "runner_sha256": "56c14eebb01bd4bf913236ab838cb555268eed8602d2a67623242facdee60981",
+      "compiler_sha256": "ced70665634c2e8b15fa07be560fdb3ffc2d5234f1eb6ae28e9a2fafa2a74a7e",
+      "runner_sha256": "295a9677409db701c9f916146f66086d7d1a2344f5e2d46743dc55c8b4547277",
       "prepared_fixture": {},
-      "seconds": 0.12,
+      "seconds": 8.187,
       "diagnostic": "",
-      "verified_at": "2026-12-17T12:45:59.379765+00:00",
+      "verified_at": "2026-12-29T21:31:23.358778+00:00",
       "package": "ziran/mesh",
       "entry": "events",
       "module_source": "modules/mesh/events.ts",
       "assertions": 3,
       "operations": [
-        "m.eventUrl(\"https://ziran-lang.org\")",
+        "m.eventUrl(\"https://ziran.run\")",
         "event = m.parseRemoteEvent('{\"type\": \"sync_changed\", \"user_id_hash\": \"00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f\", \"server_version\": 7}', '00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f')",
         "event.kind",
         "event.serverVersion"
@@ -40750,27 +40750,27 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/mesh_events/main.py",
-      "source_sha256": "63eced3dd7293bc6765ee6e623bb7f4a60314e1cdeaf7ea05f5c5732e79102ab",
+      "source_sha256": "e9bfdf58b32b7f453ce44126bb7ba5f98648dcd96c99e99fa446124e33a92ac1",
       "runner_entry": "examples/module-libraries/entries/mesh_events/main.py",
       "module_sha256": "b16260f1cfc08298f9fcc38ea166518a0a3edac61837f176d615feb07f5ce439",
       "inputs": {
-        "examples/module-libraries/entries/mesh_events/main.py": "63eced3dd7293bc6765ee6e623bb7f4a60314e1cdeaf7ea05f5c5732e79102ab",
-        "examples/module-libraries/entries/mesh_events/binding.c": "3a6232bd0b80dcb6d9067651bcb8993954e31e44fdedbcb2c1367e8d82fd8aa6",
+        "examples/module-libraries/entries/mesh_events/main.py": "e9bfdf58b32b7f453ce44126bb7ba5f98648dcd96c99e99fa446124e33a92ac1",
+        "examples/module-libraries/entries/mesh_events/binding.c": "a9a00c7f8308449df5a593137c9168df4ac9b677e993ad2628b0ed4010a1db98",
         "examples/module-libraries/entries/mesh_events/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38"
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "51c0e98936145b69978dc2fd2fb73f95df0c922dba31b92b433cc4e3a6f628a6",
-      "runner_sha256": "56c14eebb01bd4bf913236ab838cb555268eed8602d2a67623242facdee60981",
+      "compiler_sha256": "ced70665634c2e8b15fa07be560fdb3ffc2d5234f1eb6ae28e9a2fafa2a74a7e",
+      "runner_sha256": "295a9677409db701c9f916146f66086d7d1a2344f5e2d46743dc55c8b4547277",
       "prepared_fixture": {},
-      "seconds": 0.222,
+      "seconds": 8.339,
       "diagnostic": "",
-      "verified_at": "2026-12-17T12:45:59.380167+00:00",
+      "verified_at": "2026-12-29T21:31:23.358829+00:00",
       "package": "ziran/mesh",
       "entry": "events",
       "module_source": "modules/mesh/events.ts",
       "assertions": 3,
       "operations": [
-        "m.eventUrl(\"https://ziran-lang.org\")",
+        "m.eventUrl(\"https://ziran.run\")",
         "event = m.parseRemoteEvent('{\"type\": \"sync_changed\", \"user_id_hash\": \"00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f\", \"server_version\": 7}', '00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f')",
         "event.kind",
         "event.serverVersion"
@@ -40782,27 +40782,27 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/mesh_events/main.ts",
-      "source_sha256": "1adcc7b494ee7d241a8cf1db6ab0e7b4d620ea31f0c05f3b186fe8835205c107",
+      "source_sha256": "521e4e04fae9a107b1638f582fffe71a4a478fbfc2858636d152f811c2cc9dc1",
       "runner_entry": "examples/module-libraries/entries/mesh_events/main.ts",
       "module_sha256": "b16260f1cfc08298f9fcc38ea166518a0a3edac61837f176d615feb07f5ce439",
       "inputs": {
-        "examples/module-libraries/entries/mesh_events/main.ts": "1adcc7b494ee7d241a8cf1db6ab0e7b4d620ea31f0c05f3b186fe8835205c107",
-        "examples/module-libraries/entries/mesh_events/binding.c": "3a6232bd0b80dcb6d9067651bcb8993954e31e44fdedbcb2c1367e8d82fd8aa6",
+        "examples/module-libraries/entries/mesh_events/main.ts": "521e4e04fae9a107b1638f582fffe71a4a478fbfc2858636d152f811c2cc9dc1",
+        "examples/module-libraries/entries/mesh_events/binding.c": "a9a00c7f8308449df5a593137c9168df4ac9b677e993ad2628b0ed4010a1db98",
         "examples/module-libraries/entries/mesh_events/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "d45fbec2e20471060ab5bb759015c60793336140b1bc8fbf178a8b90c9821e38"
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "51c0e98936145b69978dc2fd2fb73f95df0c922dba31b92b433cc4e3a6f628a6",
-      "runner_sha256": "56c14eebb01bd4bf913236ab838cb555268eed8602d2a67623242facdee60981",
+      "compiler_sha256": "ced70665634c2e8b15fa07be560fdb3ffc2d5234f1eb6ae28e9a2fafa2a74a7e",
+      "runner_sha256": "295a9677409db701c9f916146f66086d7d1a2344f5e2d46743dc55c8b4547277",
       "prepared_fixture": {},
-      "seconds": 0.119,
+      "seconds": 0.723,
       "diagnostic": "",
-      "verified_at": "2026-12-17T12:45:59.380244+00:00",
+      "verified_at": "2026-12-29T21:31:23.358878+00:00",
       "package": "ziran/mesh",
       "entry": "events",
       "module_source": "modules/mesh/events.ts",
       "assertions": 3,
       "operations": [
-        "m.eventUrl(\"https://ziran-lang.org\")",
+        "m.eventUrl(\"https://ziran.run\")",
         "event = m.parseRemoteEvent('{\"type\": \"sync_changed\", \"user_id_hash\": \"00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f\", \"server_version\": 7}', '00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f')",
         "event.kind",
         "event.serverVersion"
@@ -41984,25 +41984,28 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/mesh_origin/main.c",
-      "source_sha256": "0cf13c1c129444e460b4868ef8f6d93fd2c5f61486522137dcbc6146203de2e0",
+      "source_sha256": "5ba857a90c676f075ef46613553e95da420bd37c61e3c9ab54af353cd6c37f48",
+      "runner_entry": "examples/module-libraries/entries/mesh_origin/main.c",
       "module_sha256": "66ebd871cc99925536803354782241efec785012bbe636fd9c7bdf5d81b97341",
       "inputs": {
-        "examples/module-libraries/entries/mesh_origin/main.c": "0cf13c1c129444e460b4868ef8f6d93fd2c5f61486522137dcbc6146203de2e0",
-        "examples/module-libraries/entries/mesh_origin/binding.c": "934f86fe6b59a1f6fe8e08d0903cfeacaf2fcb6bb0a9f79a27a78efd26456b35",
+        "examples/module-libraries/entries/mesh_origin/main.c": "5ba857a90c676f075ef46613553e95da420bd37c61e3c9ab54af353cd6c37f48",
+        "examples/module-libraries/entries/mesh_origin/binding.c": "0c829c56c6f42724e91739e2254bc78039e310ae3e1fe66789a2a9f90c227f4b",
         "examples/module-libraries/entries/mesh_origin/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "89369265ce0a3a523be1ff91615d47954971e4de8b8214cf1114fb3ad9f4d9c0",
-      "runner_sha256": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
-      "seconds": 0.121,
+      "compiler_sha256": "ced70665634c2e8b15fa07be560fdb3ffc2d5234f1eb6ae28e9a2fafa2a74a7e",
+      "runner_sha256": "295a9677409db701c9f916146f66086d7d1a2344f5e2d46743dc55c8b4547277",
+      "prepared_fixture": {},
+      "seconds": 1.825,
       "diagnostic": "",
+      "verified_at": "2026-12-29T21:31:23.358944+00:00",
       "package": "ziran/mesh",
       "entry": "origin",
       "module_source": "modules/mesh/origin.ts",
       "assertions": 2,
       "operations": [
-        "m.nodeOrigin(\"https://ziran-lang.org\")",
-        "m.nodeOrigin(\"http://ziran-lang.org\")"
+        "m.nodeOrigin(\"https://ziran.run\")",
+        "m.nodeOrigin(\"http://ziran.run\")"
       ]
     },
     {
@@ -42011,25 +42014,28 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/mesh_origin/Main.java",
-      "source_sha256": "2b1c6013b74a8c3aedc8781df42e04257551c9582fb59e832bc9a929823d3cba",
+      "source_sha256": "41c8d28812bec0dcb73a80a87cec85f0e82df774b106b7ee7909563494eeecd5",
+      "runner_entry": "examples/module-libraries/entries/mesh_origin/Main.java",
       "module_sha256": "66ebd871cc99925536803354782241efec785012bbe636fd9c7bdf5d81b97341",
       "inputs": {
-        "examples/module-libraries/entries/mesh_origin/Main.java": "2b1c6013b74a8c3aedc8781df42e04257551c9582fb59e832bc9a929823d3cba",
-        "examples/module-libraries/entries/mesh_origin/binding.c": "934f86fe6b59a1f6fe8e08d0903cfeacaf2fcb6bb0a9f79a27a78efd26456b35",
+        "examples/module-libraries/entries/mesh_origin/Main.java": "41c8d28812bec0dcb73a80a87cec85f0e82df774b106b7ee7909563494eeecd5",
+        "examples/module-libraries/entries/mesh_origin/binding.c": "0c829c56c6f42724e91739e2254bc78039e310ae3e1fe66789a2a9f90c227f4b",
         "examples/module-libraries/entries/mesh_origin/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "89369265ce0a3a523be1ff91615d47954971e4de8b8214cf1114fb3ad9f4d9c0",
-      "runner_sha256": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
-      "seconds": 0.12,
+      "compiler_sha256": "ced70665634c2e8b15fa07be560fdb3ffc2d5234f1eb6ae28e9a2fafa2a74a7e",
+      "runner_sha256": "295a9677409db701c9f916146f66086d7d1a2344f5e2d46743dc55c8b4547277",
+      "prepared_fixture": {},
+      "seconds": 0.679,
       "diagnostic": "",
+      "verified_at": "2026-12-29T21:31:23.359071+00:00",
       "package": "ziran/mesh",
       "entry": "origin",
       "module_source": "modules/mesh/origin.ts",
       "assertions": 2,
       "operations": [
-        "m.nodeOrigin(\"https://ziran-lang.org\")",
-        "m.nodeOrigin(\"http://ziran-lang.org\")"
+        "m.nodeOrigin(\"https://ziran.run\")",
+        "m.nodeOrigin(\"http://ziran.run\")"
       ]
     },
     {
@@ -42038,25 +42044,28 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/mesh_origin/main.js",
-      "source_sha256": "03c20d8358d4881971c11afa42acac7038a15962561a77d1a39bc65581a2b205",
+      "source_sha256": "d78eac8e82beb7aa527261cf2ca1149b1b99ec17a8bd444f45c7cf7922e78f31",
+      "runner_entry": "examples/module-libraries/entries/mesh_origin/main.js",
       "module_sha256": "66ebd871cc99925536803354782241efec785012bbe636fd9c7bdf5d81b97341",
       "inputs": {
-        "examples/module-libraries/entries/mesh_origin/main.js": "03c20d8358d4881971c11afa42acac7038a15962561a77d1a39bc65581a2b205",
-        "examples/module-libraries/entries/mesh_origin/binding.c": "934f86fe6b59a1f6fe8e08d0903cfeacaf2fcb6bb0a9f79a27a78efd26456b35",
+        "examples/module-libraries/entries/mesh_origin/main.js": "d78eac8e82beb7aa527261cf2ca1149b1b99ec17a8bd444f45c7cf7922e78f31",
+        "examples/module-libraries/entries/mesh_origin/binding.c": "0c829c56c6f42724e91739e2254bc78039e310ae3e1fe66789a2a9f90c227f4b",
         "examples/module-libraries/entries/mesh_origin/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "89369265ce0a3a523be1ff91615d47954971e4de8b8214cf1114fb3ad9f4d9c0",
-      "runner_sha256": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
-      "seconds": 0.119,
+      "compiler_sha256": "ced70665634c2e8b15fa07be560fdb3ffc2d5234f1eb6ae28e9a2fafa2a74a7e",
+      "runner_sha256": "295a9677409db701c9f916146f66086d7d1a2344f5e2d46743dc55c8b4547277",
+      "prepared_fixture": {},
+      "seconds": 0.474,
       "diagnostic": "",
+      "verified_at": "2026-12-29T21:31:23.359174+00:00",
       "package": "ziran/mesh",
       "entry": "origin",
       "module_source": "modules/mesh/origin.ts",
       "assertions": 2,
       "operations": [
-        "m.nodeOrigin(\"https://ziran-lang.org\")",
-        "m.nodeOrigin(\"http://ziran-lang.org\")"
+        "m.nodeOrigin(\"https://ziran.run\")",
+        "m.nodeOrigin(\"http://ziran.run\")"
       ]
     },
     {
@@ -42065,25 +42074,28 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/mesh_origin/main.lua",
-      "source_sha256": "905b9448607415b5e5e1ad0d0d27868be0c1023c89a9a733ad5c15a9aae9b70b",
+      "source_sha256": "ba2c2b60a092f64473b7882a5f14e3cdaed8445bd1227e0cdabbe14f97ec0983",
+      "runner_entry": "examples/module-libraries/entries/mesh_origin/main.lua",
       "module_sha256": "66ebd871cc99925536803354782241efec785012bbe636fd9c7bdf5d81b97341",
       "inputs": {
-        "examples/module-libraries/entries/mesh_origin/main.lua": "905b9448607415b5e5e1ad0d0d27868be0c1023c89a9a733ad5c15a9aae9b70b",
-        "examples/module-libraries/entries/mesh_origin/binding.c": "934f86fe6b59a1f6fe8e08d0903cfeacaf2fcb6bb0a9f79a27a78efd26456b35",
+        "examples/module-libraries/entries/mesh_origin/main.lua": "ba2c2b60a092f64473b7882a5f14e3cdaed8445bd1227e0cdabbe14f97ec0983",
+        "examples/module-libraries/entries/mesh_origin/binding.c": "0c829c56c6f42724e91739e2254bc78039e310ae3e1fe66789a2a9f90c227f4b",
         "examples/module-libraries/entries/mesh_origin/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "89369265ce0a3a523be1ff91615d47954971e4de8b8214cf1114fb3ad9f4d9c0",
-      "runner_sha256": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
-      "seconds": 0.119,
+      "compiler_sha256": "ced70665634c2e8b15fa07be560fdb3ffc2d5234f1eb6ae28e9a2fafa2a74a7e",
+      "runner_sha256": "295a9677409db701c9f916146f66086d7d1a2344f5e2d46743dc55c8b4547277",
+      "prepared_fixture": {},
+      "seconds": 0.423,
       "diagnostic": "",
+      "verified_at": "2026-12-29T21:31:23.359251+00:00",
       "package": "ziran/mesh",
       "entry": "origin",
       "module_source": "modules/mesh/origin.ts",
       "assertions": 2,
       "operations": [
-        "m.nodeOrigin(\"https://ziran-lang.org\")",
-        "m.nodeOrigin(\"http://ziran-lang.org\")"
+        "m.nodeOrigin(\"https://ziran.run\")",
+        "m.nodeOrigin(\"http://ziran.run\")"
       ]
     },
     {
@@ -42092,25 +42104,28 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/mesh_origin/main.py",
-      "source_sha256": "a181c4573ddfea0e1a49b744afb3cf4da33b1cf34e9297f11286725d94647072",
+      "source_sha256": "8bbb465324b794f7cd6e2955fefb32228ae1d814bf799575f6f44ab5e21f1ded",
+      "runner_entry": "examples/module-libraries/entries/mesh_origin/main.py",
       "module_sha256": "66ebd871cc99925536803354782241efec785012bbe636fd9c7bdf5d81b97341",
       "inputs": {
-        "examples/module-libraries/entries/mesh_origin/main.py": "a181c4573ddfea0e1a49b744afb3cf4da33b1cf34e9297f11286725d94647072",
-        "examples/module-libraries/entries/mesh_origin/binding.c": "934f86fe6b59a1f6fe8e08d0903cfeacaf2fcb6bb0a9f79a27a78efd26456b35",
+        "examples/module-libraries/entries/mesh_origin/main.py": "8bbb465324b794f7cd6e2955fefb32228ae1d814bf799575f6f44ab5e21f1ded",
+        "examples/module-libraries/entries/mesh_origin/binding.c": "0c829c56c6f42724e91739e2254bc78039e310ae3e1fe66789a2a9f90c227f4b",
         "examples/module-libraries/entries/mesh_origin/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "89369265ce0a3a523be1ff91615d47954971e4de8b8214cf1114fb3ad9f4d9c0",
-      "runner_sha256": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
-      "seconds": 0.27,
+      "compiler_sha256": "ced70665634c2e8b15fa07be560fdb3ffc2d5234f1eb6ae28e9a2fafa2a74a7e",
+      "runner_sha256": "295a9677409db701c9f916146f66086d7d1a2344f5e2d46743dc55c8b4547277",
+      "prepared_fixture": {},
+      "seconds": 1.825,
       "diagnostic": "",
+      "verified_at": "2026-12-29T21:31:23.359327+00:00",
       "package": "ziran/mesh",
       "entry": "origin",
       "module_source": "modules/mesh/origin.ts",
       "assertions": 2,
       "operations": [
-        "m.nodeOrigin(\"https://ziran-lang.org\")",
-        "m.nodeOrigin(\"http://ziran-lang.org\")"
+        "m.nodeOrigin(\"https://ziran.run\")",
+        "m.nodeOrigin(\"http://ziran.run\")"
       ]
     },
     {
@@ -42119,25 +42134,28 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/mesh_origin/main.ts",
-      "source_sha256": "f797ec1b469524109037144b048104024f25403fe981beabfc2185693dba68b6",
+      "source_sha256": "8d76471ab4f455db1cd9cecec607a819f7991d50c6f0b37908df6e02f06fd30a",
+      "runner_entry": "examples/module-libraries/entries/mesh_origin/main.ts",
       "module_sha256": "66ebd871cc99925536803354782241efec785012bbe636fd9c7bdf5d81b97341",
       "inputs": {
-        "examples/module-libraries/entries/mesh_origin/main.ts": "f797ec1b469524109037144b048104024f25403fe981beabfc2185693dba68b6",
-        "examples/module-libraries/entries/mesh_origin/binding.c": "934f86fe6b59a1f6fe8e08d0903cfeacaf2fcb6bb0a9f79a27a78efd26456b35",
+        "examples/module-libraries/entries/mesh_origin/main.ts": "8d76471ab4f455db1cd9cecec607a819f7991d50c6f0b37908df6e02f06fd30a",
+        "examples/module-libraries/entries/mesh_origin/binding.c": "0c829c56c6f42724e91739e2254bc78039e310ae3e1fe66789a2a9f90c227f4b",
         "examples/module-libraries/entries/mesh_origin/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "89369265ce0a3a523be1ff91615d47954971e4de8b8214cf1114fb3ad9f4d9c0",
-      "runner_sha256": "81a5f51367ed02eabd7e8c264310b2b1481bc27bae54047f1e24b5cb2d9761e7",
-      "seconds": 0.069,
+      "compiler_sha256": "ced70665634c2e8b15fa07be560fdb3ffc2d5234f1eb6ae28e9a2fafa2a74a7e",
+      "runner_sha256": "295a9677409db701c9f916146f66086d7d1a2344f5e2d46743dc55c8b4547277",
+      "prepared_fixture": {},
+      "seconds": 0.826,
       "diagnostic": "",
+      "verified_at": "2026-12-29T21:31:23.359382+00:00",
       "package": "ziran/mesh",
       "entry": "origin",
       "module_source": "modules/mesh/origin.ts",
       "assertions": 2,
       "operations": [
-        "m.nodeOrigin(\"https://ziran-lang.org\")",
-        "m.nodeOrigin(\"http://ziran-lang.org\")"
+        "m.nodeOrigin(\"https://ziran.run\")",
+        "m.nodeOrigin(\"http://ziran.run\")"
       ]
     },
     {
@@ -44852,30 +44870,31 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/mesh_url/main.c",
-      "source_sha256": "1f32e340adb52023cfd85eb6a72d3bacbe87b810e0a117f6e9d963121b753fa7",
+      "source_sha256": "72ac00e3f1235a2ed9c630997b293a705196e383bac6b72e9a896fb5dcada9b2",
       "runner_entry": "examples/module-libraries/entries/mesh_url/main.c",
       "module_sha256": "e7ae80e7e3485ce203ef71e980184e5c5cfe234392e7273ef665e8bb656ee82d",
       "inputs": {
-        "examples/module-libraries/entries/mesh_url/main.c": "1f32e340adb52023cfd85eb6a72d3bacbe87b810e0a117f6e9d963121b753fa7",
-        "examples/module-libraries/entries/mesh_url/binding.c": "c6f1976b695dbb602dc48babe9295676091e845c8adb69af492b6410189917e3",
+        "examples/module-libraries/entries/mesh_url/main.c": "72ac00e3f1235a2ed9c630997b293a705196e383bac6b72e9a896fb5dcada9b2",
+        "examples/module-libraries/entries/mesh_url/binding.c": "92f9c23c4f0b32333b3fa58702f5dfb203648dcd6b6986b19659efb1010a835e",
         "examples/module-libraries/entries/mesh_url/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "62500597e2aa04786065d861742523b7d5fc22d0147a570d59ba470fd82a2317",
-      "runner_sha256": "85ab4a86888c567ee5ec25b36627a5a660665d4c3e43ef4404b80609c4394e06",
+      "compiler_sha256": "ced70665634c2e8b15fa07be560fdb3ffc2d5234f1eb6ae28e9a2fafa2a74a7e",
+      "runner_sha256": "295a9677409db701c9f916146f66086d7d1a2344f5e2d46743dc55c8b4547277",
       "prepared_fixture": {},
-      "seconds": 0.068,
+      "seconds": 0.725,
       "diagnostic": "",
+      "verified_at": "2026-12-29T21:31:23.359463+00:00",
       "package": "ziran/mesh",
       "entry": "url",
       "module_source": "modules/mesh/url.ts",
       "assertions": 5,
       "operations": [
-        "m.urlValid(\"https://ziran-lang.org\")",
-        "m.urlValid(\"http://ziran-lang.org\")",
+        "m.urlValid(\"https://ziran.run\")",
+        "m.urlValid(\"http://ziran.run\")",
         "m.normalizeUrl(\"localhost:8080\")",
-        "m.joinUrl(\"https://ziran-lang.org\", \"/api\")",
-        "m.joinWebSocketUrl(\"https://ziran-lang.org\", \"/events\")"
+        "m.joinUrl(\"https://ziran.run\", \"/api\")",
+        "m.joinWebSocketUrl(\"https://ziran.run\", \"/events\")"
       ]
     },
     {
@@ -44884,30 +44903,31 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/mesh_url/Main.java",
-      "source_sha256": "e1c95d2d5a94a0e882cbd66551fd1a8b4605920fd162bf10b2f1645a2b275ede",
+      "source_sha256": "bbaed70f7dab6d38ca382df4629a9282a5bff6a7f238effa297c6068348a869a",
       "runner_entry": "examples/module-libraries/entries/mesh_url/Main.java",
       "module_sha256": "e7ae80e7e3485ce203ef71e980184e5c5cfe234392e7273ef665e8bb656ee82d",
       "inputs": {
-        "examples/module-libraries/entries/mesh_url/Main.java": "e1c95d2d5a94a0e882cbd66551fd1a8b4605920fd162bf10b2f1645a2b275ede",
-        "examples/module-libraries/entries/mesh_url/binding.c": "c6f1976b695dbb602dc48babe9295676091e845c8adb69af492b6410189917e3",
+        "examples/module-libraries/entries/mesh_url/Main.java": "bbaed70f7dab6d38ca382df4629a9282a5bff6a7f238effa297c6068348a869a",
+        "examples/module-libraries/entries/mesh_url/binding.c": "92f9c23c4f0b32333b3fa58702f5dfb203648dcd6b6986b19659efb1010a835e",
         "examples/module-libraries/entries/mesh_url/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "62500597e2aa04786065d861742523b7d5fc22d0147a570d59ba470fd82a2317",
-      "runner_sha256": "85ab4a86888c567ee5ec25b36627a5a660665d4c3e43ef4404b80609c4394e06",
+      "compiler_sha256": "ced70665634c2e8b15fa07be560fdb3ffc2d5234f1eb6ae28e9a2fafa2a74a7e",
+      "runner_sha256": "295a9677409db701c9f916146f66086d7d1a2344f5e2d46743dc55c8b4547277",
       "prepared_fixture": {},
-      "seconds": 0.068,
+      "seconds": 1.078,
       "diagnostic": "",
+      "verified_at": "2026-12-29T21:31:23.359522+00:00",
       "package": "ziran/mesh",
       "entry": "url",
       "module_source": "modules/mesh/url.ts",
       "assertions": 5,
       "operations": [
-        "m.urlValid(\"https://ziran-lang.org\")",
-        "m.urlValid(\"http://ziran-lang.org\")",
+        "m.urlValid(\"https://ziran.run\")",
+        "m.urlValid(\"http://ziran.run\")",
         "m.normalizeUrl(\"localhost:8080\")",
-        "m.joinUrl(\"https://ziran-lang.org\", \"/api\")",
-        "m.joinWebSocketUrl(\"https://ziran-lang.org\", \"/events\")"
+        "m.joinUrl(\"https://ziran.run\", \"/api\")",
+        "m.joinWebSocketUrl(\"https://ziran.run\", \"/events\")"
       ]
     },
     {
@@ -44916,30 +44936,31 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/mesh_url/main.js",
-      "source_sha256": "6180b403bd1385c0b8a94715a577e6e1cb6beef30f62bd0da5c925d295d0be24",
+      "source_sha256": "99be5b1befd72aeac040df1f709a4b1a3a55d29e624353eeb16c74246d40bdb8",
       "runner_entry": "examples/module-libraries/entries/mesh_url/main.js",
       "module_sha256": "e7ae80e7e3485ce203ef71e980184e5c5cfe234392e7273ef665e8bb656ee82d",
       "inputs": {
-        "examples/module-libraries/entries/mesh_url/main.js": "6180b403bd1385c0b8a94715a577e6e1cb6beef30f62bd0da5c925d295d0be24",
-        "examples/module-libraries/entries/mesh_url/binding.c": "c6f1976b695dbb602dc48babe9295676091e845c8adb69af492b6410189917e3",
+        "examples/module-libraries/entries/mesh_url/main.js": "99be5b1befd72aeac040df1f709a4b1a3a55d29e624353eeb16c74246d40bdb8",
+        "examples/module-libraries/entries/mesh_url/binding.c": "92f9c23c4f0b32333b3fa58702f5dfb203648dcd6b6986b19659efb1010a835e",
         "examples/module-libraries/entries/mesh_url/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "62500597e2aa04786065d861742523b7d5fc22d0147a570d59ba470fd82a2317",
-      "runner_sha256": "85ab4a86888c567ee5ec25b36627a5a660665d4c3e43ef4404b80609c4394e06",
+      "compiler_sha256": "ced70665634c2e8b15fa07be560fdb3ffc2d5234f1eb6ae28e9a2fafa2a74a7e",
+      "runner_sha256": "295a9677409db701c9f916146f66086d7d1a2344f5e2d46743dc55c8b4547277",
       "prepared_fixture": {},
-      "seconds": 0.068,
+      "seconds": 0.274,
       "diagnostic": "",
+      "verified_at": "2026-12-29T21:31:23.359571+00:00",
       "package": "ziran/mesh",
       "entry": "url",
       "module_source": "modules/mesh/url.ts",
       "assertions": 5,
       "operations": [
-        "m.urlValid(\"https://ziran-lang.org\")",
-        "m.urlValid(\"http://ziran-lang.org\")",
+        "m.urlValid(\"https://ziran.run\")",
+        "m.urlValid(\"http://ziran.run\")",
         "m.normalizeUrl(\"localhost:8080\")",
-        "m.joinUrl(\"https://ziran-lang.org\", \"/api\")",
-        "m.joinWebSocketUrl(\"https://ziran-lang.org\", \"/events\")"
+        "m.joinUrl(\"https://ziran.run\", \"/api\")",
+        "m.joinWebSocketUrl(\"https://ziran.run\", \"/events\")"
       ]
     },
     {
@@ -44948,30 +44969,31 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/mesh_url/main.lua",
-      "source_sha256": "f3349e025342147b92ffd6c82abf21c975a3717ab0e19cc1ac506bde7922a208",
+      "source_sha256": "9bc28f64cc53b7e6f126a09a6e68838fbc28fd59467f72a6e2a841677b4823c2",
       "runner_entry": "examples/module-libraries/entries/mesh_url/main.lua",
       "module_sha256": "e7ae80e7e3485ce203ef71e980184e5c5cfe234392e7273ef665e8bb656ee82d",
       "inputs": {
-        "examples/module-libraries/entries/mesh_url/main.lua": "f3349e025342147b92ffd6c82abf21c975a3717ab0e19cc1ac506bde7922a208",
-        "examples/module-libraries/entries/mesh_url/binding.c": "c6f1976b695dbb602dc48babe9295676091e845c8adb69af492b6410189917e3",
+        "examples/module-libraries/entries/mesh_url/main.lua": "9bc28f64cc53b7e6f126a09a6e68838fbc28fd59467f72a6e2a841677b4823c2",
+        "examples/module-libraries/entries/mesh_url/binding.c": "92f9c23c4f0b32333b3fa58702f5dfb203648dcd6b6986b19659efb1010a835e",
         "examples/module-libraries/entries/mesh_url/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "62500597e2aa04786065d861742523b7d5fc22d0147a570d59ba470fd82a2317",
-      "runner_sha256": "85ab4a86888c567ee5ec25b36627a5a660665d4c3e43ef4404b80609c4394e06",
+      "compiler_sha256": "ced70665634c2e8b15fa07be560fdb3ffc2d5234f1eb6ae28e9a2fafa2a74a7e",
+      "runner_sha256": "295a9677409db701c9f916146f66086d7d1a2344f5e2d46743dc55c8b4547277",
       "prepared_fixture": {},
-      "seconds": 0.068,
+      "seconds": 0.527,
       "diagnostic": "",
+      "verified_at": "2026-12-29T21:31:23.359618+00:00",
       "package": "ziran/mesh",
       "entry": "url",
       "module_source": "modules/mesh/url.ts",
       "assertions": 5,
       "operations": [
-        "m.urlValid(\"https://ziran-lang.org\")",
-        "m.urlValid(\"http://ziran-lang.org\")",
+        "m.urlValid(\"https://ziran.run\")",
+        "m.urlValid(\"http://ziran.run\")",
         "m.normalizeUrl(\"localhost:8080\")",
-        "m.joinUrl(\"https://ziran-lang.org\", \"/api\")",
-        "m.joinWebSocketUrl(\"https://ziran-lang.org\", \"/events\")"
+        "m.joinUrl(\"https://ziran.run\", \"/api\")",
+        "m.joinWebSocketUrl(\"https://ziran.run\", \"/events\")"
       ]
     },
     {
@@ -44980,30 +45002,31 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/mesh_url/main.py",
-      "source_sha256": "8e6311d34913272ed78ea962a71bbbe9dc3307d64da6679f35fcbef6ab5d743a",
+      "source_sha256": "cb51faba7e682324af457d125face77addddf32c0d47717d691d185f783614e5",
       "runner_entry": "examples/module-libraries/entries/mesh_url/main.py",
       "module_sha256": "e7ae80e7e3485ce203ef71e980184e5c5cfe234392e7273ef665e8bb656ee82d",
       "inputs": {
-        "examples/module-libraries/entries/mesh_url/main.py": "8e6311d34913272ed78ea962a71bbbe9dc3307d64da6679f35fcbef6ab5d743a",
-        "examples/module-libraries/entries/mesh_url/binding.c": "c6f1976b695dbb602dc48babe9295676091e845c8adb69af492b6410189917e3",
+        "examples/module-libraries/entries/mesh_url/main.py": "cb51faba7e682324af457d125face77addddf32c0d47717d691d185f783614e5",
+        "examples/module-libraries/entries/mesh_url/binding.c": "92f9c23c4f0b32333b3fa58702f5dfb203648dcd6b6986b19659efb1010a835e",
         "examples/module-libraries/entries/mesh_url/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "62500597e2aa04786065d861742523b7d5fc22d0147a570d59ba470fd82a2317",
-      "runner_sha256": "85ab4a86888c567ee5ec25b36627a5a660665d4c3e43ef4404b80609c4394e06",
+      "compiler_sha256": "ced70665634c2e8b15fa07be560fdb3ffc2d5234f1eb6ae28e9a2fafa2a74a7e",
+      "runner_sha256": "295a9677409db701c9f916146f66086d7d1a2344f5e2d46743dc55c8b4547277",
       "prepared_fixture": {},
-      "seconds": 0.068,
+      "seconds": 0.975,
       "diagnostic": "",
+      "verified_at": "2026-12-29T21:31:23.359677+00:00",
       "package": "ziran/mesh",
       "entry": "url",
       "module_source": "modules/mesh/url.ts",
       "assertions": 5,
       "operations": [
-        "m.urlValid(\"https://ziran-lang.org\")",
-        "m.urlValid(\"http://ziran-lang.org\")",
+        "m.urlValid(\"https://ziran.run\")",
+        "m.urlValid(\"http://ziran.run\")",
         "m.normalizeUrl(\"localhost:8080\")",
-        "m.joinUrl(\"https://ziran-lang.org\", \"/api\")",
-        "m.joinWebSocketUrl(\"https://ziran-lang.org\", \"/events\")"
+        "m.joinUrl(\"https://ziran.run\", \"/api\")",
+        "m.joinWebSocketUrl(\"https://ziran.run\", \"/events\")"
       ]
     },
     {
@@ -45012,30 +45035,31 @@
       "status": "passed",
       "exit_code": 0,
       "source": "examples/module-libraries/entries/mesh_url/main.ts",
-      "source_sha256": "d9dc0a053fd43afe04ec070a60e156f6470d993686de2fa1152a4f78f4b3ff1b",
+      "source_sha256": "a1e5790b420ff82130a76f513ecdcb81435ce7fbbc9ec931f2d5859aa3637583",
       "runner_entry": "examples/module-libraries/entries/mesh_url/main.ts",
       "module_sha256": "e7ae80e7e3485ce203ef71e980184e5c5cfe234392e7273ef665e8bb656ee82d",
       "inputs": {
-        "examples/module-libraries/entries/mesh_url/main.ts": "d9dc0a053fd43afe04ec070a60e156f6470d993686de2fa1152a4f78f4b3ff1b",
-        "examples/module-libraries/entries/mesh_url/binding.c": "c6f1976b695dbb602dc48babe9295676091e845c8adb69af492b6410189917e3",
+        "examples/module-libraries/entries/mesh_url/main.ts": "a1e5790b420ff82130a76f513ecdcb81435ce7fbbc9ec931f2d5859aa3637583",
+        "examples/module-libraries/entries/mesh_url/binding.c": "92f9c23c4f0b32333b3fa58702f5dfb203648dcd6b6986b19659efb1010a835e",
         "examples/module-libraries/entries/mesh_url/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
-        "examples/python-libs/values.c": "7af0c2bcbfd28f9d9ad144f5eb0702c623bcbc41ac1f6ac31f0712f5f368e039"
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
       },
-      "compiler_sha256": "62500597e2aa04786065d861742523b7d5fc22d0147a570d59ba470fd82a2317",
-      "runner_sha256": "85ab4a86888c567ee5ec25b36627a5a660665d4c3e43ef4404b80609c4394e06",
+      "compiler_sha256": "ced70665634c2e8b15fa07be560fdb3ffc2d5234f1eb6ae28e9a2fafa2a74a7e",
+      "runner_sha256": "295a9677409db701c9f916146f66086d7d1a2344f5e2d46743dc55c8b4547277",
       "prepared_fixture": {},
-      "seconds": 0.068,
+      "seconds": 0.726,
       "diagnostic": "",
+      "verified_at": "2026-12-29T21:31:23.359742+00:00",
       "package": "ziran/mesh",
       "entry": "url",
       "module_source": "modules/mesh/url.ts",
       "assertions": 5,
       "operations": [
-        "m.urlValid(\"https://ziran-lang.org\")",
-        "m.urlValid(\"http://ziran-lang.org\")",
+        "m.urlValid(\"https://ziran.run\")",
+        "m.urlValid(\"http://ziran.run\")",
         "m.normalizeUrl(\"localhost:8080\")",
-        "m.joinUrl(\"https://ziran-lang.org\", \"/api\")",
-        "m.joinWebSocketUrl(\"https://ziran-lang.org\", \"/events\")"
+        "m.joinUrl(\"https://ziran.run\", \"/api\")",
+        "m.joinWebSocketUrl(\"https://ziran.run\", \"/events\")"
       ]
     },
     {
@@ -75562,9 +75586,11 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-29T13:02:43.141904+00:00",
+  "updated_at": "2026-12-29T21:31:23.366620+00:00",
   "refreshed_modules": [
-    "asm/asm"
+    "mesh/events",
+    "mesh/origin",
+    "mesh/url"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

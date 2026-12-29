@@ -180,7 +180,7 @@ CASES = {
     'os_path.c': [('m.normpath("/var/./log/../lib")', '/var/lib')],
     'base64.c': [('m.b64decode(m.b64encode(raw([90, 88])))[1]', 88)],
     'statistics.c': [('m.mean([2, 4, 6, 8])', 5)],
-    'requests.c': [('prepared = m.Request("GET", "https://ziran-lang.org/api").prepare()', None), ('prepared.method', 'GET'), ('prepared.url', 'https://ziran-lang.org/api'), ('m.codes.ok', 200), ('m.codes.not_found', 404)],
+    'requests.c': [('prepared = m.Request("GET", "https://ziran.run/api").prepare()', None), ('prepared.method', 'GET'), ('prepared.url', 'https://ziran.run/api'), ('m.codes.ok', 200), ('m.codes.not_found', 404)],
     'urllib_parse.c': [('m.quote("c99 rocks", "")', 'c99%20rocks')],
     'numpy.c': [('m.matmul(m.array([[1, 2], [3, 4]]), m.array([[2, 0], [1, 2]])).tolist()[1][0]', 10)],
     'numpy_linalg.c': [('m.det([[1, 2], [3, 4]])', -2)],
@@ -194,7 +194,7 @@ CASES = {
     'mimetypes.c': [
         ('db = m.MimeTypes()', None),
         ('other = m.MimeTypes()', None),
-        ('m.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part")[0]', 'application/x-tar'),
+        ('m.guess_type("https://ziran.run/files/BOOK.TGZ?x=1#part")[0]', 'application/x-tar'),
         ('m.guess_file_type("BOOK.TGZ")[1]', 'gzip'),
         ('m.guess_type("data:text/café😀;charset=utf-8,body")[0]', 'text/café😀'),
         ('m.guess_type("data:,hello")[0]', 'text/plain'),

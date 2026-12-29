@@ -4,11 +4,11 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
-        var prepared = Library.Request("GET", "https://ziran-lang.org/api").prepare();
+        var prepared = Library.Request("GET", "https://ziran.run/api").prepare();
         if (!(Values.equal(prepared.method, "GET"))) {
             throw new RuntimeException("prepared.method");
         };
-        if (!(Values.equal(prepared.url, "https://ziran-lang.org/api"))) {
+        if (!(Values.equal(prepared.url, "https://ziran.run/api"))) {
             throw new RuntimeException("prepared.url");
         };
         if (!(Values.equal(Library.codes.ok, 200))) {

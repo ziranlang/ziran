@@ -8,15 +8,15 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(zx_call(zx_import("ziran/mesh/origin", "nodeOrigin"),
-                        "https://ziran-lang.org"),
-                "https://ziran-lang.org")) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/origin", "nodeOrigin"), "https://ziran.run"),
+          "https://ziran.run")) {
     zxv_print(zx("FAIL mesh/origin: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("ziran/mesh/origin", "nodeOrigin"),
-                        "http://ziran-lang.org"),
-                "")) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/origin", "nodeOrigin"), "http://ziran.run"),
+          "")) {
     zxv_print(zx("FAIL mesh/origin: assertion"));
     return 1;
   };

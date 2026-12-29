@@ -107,15 +107,15 @@ CASES = {
         ('rows[0].name', 'z'), ('rows[1].name', 'b.txt'), ('rows[2].name', 'a.txt'),
     ],
     'mesh/url': [
-        ('m.urlValid("https://ziran-lang.org")', True),
-        ('m.urlValid("http://ziran-lang.org")', False),
+        ('m.urlValid("https://ziran.run")', True),
+        ('m.urlValid("http://ziran.run")', False),
         ('m.normalizeUrl("localhost:8080")', 'http://localhost:8080'),
-        ('m.joinUrl("https://ziran-lang.org", "/api")', 'https://ziran-lang.org/api'),
-        ('m.joinWebSocketUrl("https://ziran-lang.org", "/events")', 'wss://ziran-lang.org/events'),
+        ('m.joinUrl("https://ziran.run", "/api")', 'https://ziran.run/api'),
+        ('m.joinWebSocketUrl("https://ziran.run", "/events")', 'wss://ziran.run/events'),
     ],
     'mesh/origin': [
-        ('m.nodeOrigin("https://ziran-lang.org")', 'https://ziran-lang.org'),
-        ('m.nodeOrigin("http://ziran-lang.org")', ''),
+        ('m.nodeOrigin("https://ziran.run")', 'https://ziran.run'),
+        ('m.nodeOrigin("http://ziran.run")', ''),
     ],
     'mesh/auth': [
         ('m.twoFactorCode("123456")', True),
@@ -166,7 +166,7 @@ CASES = {
         ('m.normalizeFriendTarget("SDK_Notes")', '@sdk_notes'),
     ],
     'mesh/events': [
-        ('m.eventUrl("https://ziran-lang.org")', 'wss://ziran-lang.org/api/v1/sync/ws'),
+        ('m.eventUrl("https://ziran.run")', 'wss://ziran.run/api/v1/sync/ws'),
         ('m.eventUrl("http://localhost:8080")', 'ws://localhost:8080/api/v1/sync/ws'),
     ],
 
@@ -244,7 +244,7 @@ for _key in ('http/text', 'server/server'):
 # Public deterministic byte vectors; expected HKDF/SHA-256 values use
 # independent RFC 5869 / SHA-256 calculations, never private key material.
 CASES.update({
- 'mesh/events': [('m.eventUrl("https://ziran-lang.org")', 'wss://ziran-lang.org/api/v1/sync/ws'),
+ 'mesh/events': [('m.eventUrl("https://ziran.run")', 'wss://ziran.run/api/v1/sync/ws'),
                  ('event = m.parseRemoteEvent(\'{"type": "sync_changed", "user_id_hash": '
                   '"00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f", '
                   '"server_version": 7}\', '

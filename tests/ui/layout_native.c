@@ -536,7 +536,7 @@ int main(int argc, char **argv) {
   zx_ui_key(0xff0d, "");
   assert(strstr(find("submits")->text, "Submits 0"));
   assert(zx_ui_input_node() == find("email"));
-  zx_ui_text_selection(zx_utf8(&runtime, "test@ziran-lang.org"), 19, 19);
+  zx_ui_text_selection(zx_utf8(&runtime, "test@ziran.run"), 14, 14);
   zx_ui_key(0xff0d, "");
   assert(strstr(find("submits")->text, "Submits 1"));
   assert(zx_ui_form_submission() == 1);

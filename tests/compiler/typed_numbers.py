@@ -82,8 +82,8 @@ with tempfile.TemporaryDirectory() as directory:
 print(f'PASS {len(TYPED + INTEGER)} functions are typed native code, {len(INTEGER)} of them '
       'only on integers, with the same results as Node')
 
-# A numeric signature can still have a managed body. Its direct C caller has
-# already passed the wire signature checks, unlike a rebound function above.
+# A C function that calls into the managed part of the library is typed itself, and its
+# C caller calls it directly.
 with tempfile.TemporaryDirectory() as directory:
     work = Path(directory)
     source, image = work / 'direct.c', work / 'direct.zx'
@@ -96,10 +96,12 @@ int main(void) { return show(41) != 42; }
     target = next(i for i, f in enumerate(table['functionTable']) if f['name'] == 'show')
     run(COMPILER, 'emit-native', image, '--functions-only', '-o', work / 'direct.ll')
     ir = (work / 'direct.ll').read_text()
-    assert re.search(rf'call void @zx_shared_call_direct\(.*ptr @fn_zx_{target}\)', ir)
+    body = ir.split(f'define internal i32 @zx_t{target}(', 1)[1].split('\n}', 1)[0]
+    assert '@zx_op_' not in body and '%regs' not in body, body
+    assert re.search(rf'= call i32 @zx_t{target}\(', ir)
     run(COMPILER, 'build', source, '--target', 'native', '-o', work / 'direct')
     assert run(ROOT / 'build' / 'ziran-run', image) == run(work / 'direct') == '41\n'
-print('PASS verified numeric call to a managed C body')
+print('PASS typed C calls to a function that prints')
 
 # Each branch and the join need their own descriptor. Reuse it for the other
 # accesses in the block, including a load after printf can change memory.
@@ -108,7 +110,9 @@ with tempfile.TemporaryDirectory() as directory:
     source, image = work / 'access.c', work / 'access.zx'
     source.write_text(r'''#include <stdio.h>
 #include <stdlib.h>
-static int update(int *p, int flag) {
+#include <zx.h>
+static int update(zx_value name, int *p, int flag) {
+    if (!name) return 0;
     if (flag) { p[1] = p[0] + 1; p[2] = p[1] + 1; }
     else { p[1] = p[0] - 1; p[2] = p[1] - 1; }
     printf("%d %d %d\n", p[0], p[1], p[2]);
@@ -117,7 +121,7 @@ static int update(int *p, int flag) {
 int main(void) {
     int *p = malloc(3 * sizeof(int));
     p[0] = 4;
-    int x = update(p, 1), y = update(p, 0);
+    int x = update(zx(1), p, 1), y = update(zx(2), p, 0);
     free(p);
     return x + y != 8;
 }

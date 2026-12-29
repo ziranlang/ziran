@@ -9,13 +9,11 @@ export function main() {
   const other = m.MimeTypes();
   if (
     !(
-      m.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part")[0] ==
+      m.guess_type("https://ziran.run/files/BOOK.TGZ?x=1#part")[0] ==
       "application/x-tar"
     )
   ) {
-    throw new Error(
-      'm.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part")[0]'
-    );
+    throw new Error('m.guess_type("https://ziran.run/files/BOOK.TGZ?x=1#part")[0]');
   }
   if (!(m.guess_file_type("BOOK.TGZ")[1] == "gzip")) {
     throw new Error('m.guess_file_type("BOOK.TGZ")[1]');

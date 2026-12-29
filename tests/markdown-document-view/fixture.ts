@@ -32,7 +32,7 @@ export const readme = [
   "",
   '![Project mark](./images/mark.svg "Project image")',
   "",
-  '[guide]: https://ziran-lang.org/docs?mode=read&lang=en "SDK guide"',
+  '[guide]: https://ziran.run/docs?mode=read&lang=en "SDK guide"',
   "",
   "<details>",
   "<summary>Raw HTML summary</summary>",

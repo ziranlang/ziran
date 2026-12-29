@@ -2,7 +2,7 @@
 local m = require("ziran/mesh/events")
 local values = require("../../../python-libs/values.c")
 local function add(a, b) return a + b end
-assert(m.eventUrl("https://ziran-lang.org") == "wss://ziran-lang.org/api/v1/sync/ws", "m.eventUrl(\"https://ziran-lang.org\")")
+assert(m.eventUrl("https://ziran.run") == "wss://ziran.run/api/v1/sync/ws", "m.eventUrl(\"https://ziran.run\")")
 local event = m.parseRemoteEvent("{\"type\": \"sync_changed\", \"user_id_hash\": \"00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f\", \"server_version\": 7}", "00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f")
 assert(event.kind == "changed", "event.kind")
 assert(event.serverVersion == 7, "event.serverVersion")

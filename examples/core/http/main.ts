@@ -4,7 +4,7 @@ import { sleep } from "ziran/process/process.ts";
 
 export function main() {
   const request = start({
-    url: "https://ziran-lang.org/core",
+    url: "https://ziran.run/core",
     method: "GET",
     headers: [],
     body: "",

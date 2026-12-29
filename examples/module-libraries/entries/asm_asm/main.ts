@@ -60,6 +60,28 @@ export function main() {
   if (!((intel as any)[69] == 195)) {
     throw new Error("intel[69]");
   }
+  const vector: any = m.assemble("vaddps %ymm3,%ymm2,%ymm1\nvzeroupper");
+  if (!((vector as any)[64] == 197)) {
+    throw new Error("vector[64]");
+  }
+  if (!((vector as any)[65] == 236)) {
+    throw new Error("vector[65]");
+  }
+  if (!((vector as any)[66] == 88)) {
+    throw new Error("vector[66]");
+  }
+  if (!((vector as any)[67] == 203)) {
+    throw new Error("vector[67]");
+  }
+  if (!((vector as any)[68] == 197)) {
+    throw new Error("vector[68]");
+  }
+  if (!((vector as any)[69] == 248)) {
+    throw new Error("vector[69]");
+  }
+  if (!((vector as any)[70] == 119)) {
+    throw new Error("vector[70]");
+  }
   const data: any = m.assemble('.ascii "π😀"');
   if (!((data as any)[64] == 207)) {
     throw new Error("data[64]");

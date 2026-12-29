@@ -8,10 +8,13 @@ CASES = {
         (r'intel = m.assemble(".intel_syntax noprefix\nmov rax, [rdi+8*rsi-4]\nret")', None),
         ('intel[64]', 72), ('intel[65]', 139), ('intel[66]', 68), ('intel[67]', 247),
         ('intel[68]', 252), ('intel[69]', 195),
+        (r'vector = m.assemble("vaddps %ymm3,%ymm2,%ymm1\nvzeroupper")', None),
+        ('vector[64]', 197), ('vector[65]', 236), ('vector[66]', 88), ('vector[67]', 203),
+        ('vector[68]', 197), ('vector[69]', 248), ('vector[70]', 119),
         (r'data = m.assemble(".ascii \"π😀\"")', None),
         ('data[64]', 207), ('data[65]', 128), ('data[66]', 240), ('data[69]', 128),
     ],
 }
 FIXTURES = {'asm/asm': ['modules/asm/' + path for path in (
-    'encoding.h', 'encoding.inc', 'expand.inc', 'ziran_asm.h', 'ziran_asm.c')]
+    'encoding.h', 'encoding.inc', 'vector.inc', 'expand.inc', 'ziran_asm.h', 'ziran_asm.c')]
     + ['modules/elf/ziran_elf.c', 'modules/elf/ziran_elf.h', 'modules/bytes/ieee754.h']}

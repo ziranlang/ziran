@@ -116,17 +116,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 88bc3193c</p>
+          <p class="eyebrow">C99 module · 7154a1161</p>
           <a
-            href="https://git.waozi.xyz/ziran/asm/src/commit/88bc3193c6ff1c48810296a3071e53acaa7e984f/ziran_asm.h"
+            href="https://git.waozi.xyz/ziran/asm/src/commit/7154a116135c4632f0261e6173f7ef37f48b8b37/ziran_asm.h"
             >ziran_asm.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/asm/src/commit/88bc3193c6ff1c48810296a3071e53acaa7e984f/zx-package.json"
+            href="https://git.waozi.xyz/ziran/asm/src/commit/7154a116135c4632f0261e6173f7ef37f48b8b37/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/asm/commit/88bc3193c6ff1c48810296a3071e53acaa7e984f"
+            href="https://git.waozi.xyz/ziran/asm/commit/7154a116135c4632f0261e6173f7ef37f48b8b37"
             >Pinned commit ↗</a
           >
         </div>
@@ -393,7 +393,7 @@ public class Main {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/asm/src/commit/88bc3193c6ff1c48810296a3071e53acaa7e984f/asm.c"
+                href="https://git.waozi.xyz/ziran/asm/src/commit/7154a116135c4632f0261e6173f7ef37f48b8b37/asm.c"
                 >Source · asm.c ↗</a
               >
               <div class="tags">
@@ -448,7 +448,7 @@ public class Main {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/asm/src/commit/88bc3193c6ff1c48810296a3071e53acaa7e984f/ziran_asm.h"
+                href="https://git.waozi.xyz/ziran/asm/src/commit/7154a116135c4632f0261e6173f7ef37f48b8b37/ziran_asm.h"
                 >Header · ziran_asm.h ↗</a
               >
             </div>
@@ -457,25 +457,23 @@ public class Main {
         <details class="entry header-entry" id="header-encoding-h">
           <summary>
             <div class="entry-title">
-              <code>encoding.h</code><span class="entry-count">1 fn · 2 types</span>
+              <code>encoding.h</code><span class="entry-count">2 types</span>
             </div>
             <span class="entry-symbols">#include &quot;encoding.h&quot;</span>
           </summary>
           <div class="entry-body">
             <h4>C types &amp; enums</h4>
-            <pre><code class="language-c">typedef enum { NONE, REG, MEM, IMM, XMM } Kind;
+            <pre><code class="language-c">typedef enum { NONE, REG, MEM, IMM, MM, XMM } Kind;
 typedef struct {
   Kind kind;
   int width, reg, base, index, scale;
   int64_t value;
   const char *symbol;
 } Operand;</code></pre>
-            <h4>C functions</h4>
-            <pre><code class="language-c">static int encode_x86(const char *op, Operand dst, Operand src, Operand third, unsigned char bytes[16], int *disp, int *imm);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/asm/src/commit/88bc3193c6ff1c48810296a3071e53acaa7e984f/encoding.h"
+                href="https://git.waozi.xyz/ziran/asm/src/commit/7154a116135c4632f0261e6173f7ef37f48b8b37/encoding.h"
                 >Header · encoding.h ↗</a
               >
             </div>

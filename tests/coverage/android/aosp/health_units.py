@@ -1,4 +1,4 @@
-"""Compare Health Connect units and exercise goals with the complete API 37 value classes."""
+"""Compare Health Connect units, goals and exercise data with pinned API 37 sources."""
 import json
 from pathlib import Path
 import re
@@ -170,10 +170,133 @@ def generate_goals(archive, platform):
     return files, probes
 
 
+# The hidden TimeInterval stores exact Instants but compares millisecond values.
+# Keep that implementation and the Android validation methods in the reference.
+def exercise_sources(archive):
+    def extract(name, *ranges):
+        lines = archive.read('src/android/health/connect/' + name + '.java').decode().splitlines(keepends=True)
+        body = ''.join(''.join(lines[a - 1:b]) for a, b in ranges)
+        return re.sub(r'@(?:ExerciseSegmentType.ExerciseSegmentTypes|FlaggedApi|FloatRange|IntRange|NonNull|Nullable)'
+                      r'(?:\([^)]*\))?', '', body)
+
+    base = 'package android.health.connect.datatypes; import java.time.Instant; import java.util.Objects;\n'
+    imports = base + ('import android.health.connect.datatypes.units.*;\n'
+                      'import android.health.connect.datatypes.validation.ValidationUtils;\n')
+    return {
+        DATATYPES + 'TimeInterval': base + extract('datatypes/TimeInterval', (31, 93)),
+        DATATYPES + 'validation/ValidationUtils': (
+            'package android.health.connect.datatypes.validation; public final class ValidationUtils {\n' +
+            extract('datatypes/validation/ValidationUtils', (62, 80), (119, 130)) + '}\n'),
+        DATATYPES + 'ExerciseLap': imports + extract('datatypes/ExerciseLap', (36, 102), (119, 155)),
+        DATATYPES + 'ExerciseSegment': (imports + extract('datatypes/ExerciseSegment', (44, 44)) +
+                                        extract('Constants', (31, 31), (34, 34)) +
+                                        extract('datatypes/ExerciseSegment', (45, 224), (249, 424))),
+        DATATYPES + 'ExerciseRoute': (
+            imports + 'public final class ExerciseRoute { public static final class Location {\n' +
+            extract('datatypes/ExerciseRoute', (111, 121), (167, 243), (267, 293), (315, 393))
+            .replace('@Override\n        public int describeContents()', 'public int describeContents()')),
+    }
+
+
+# Each entry has a unique public method name on its value or builder. Check
+# the descriptor against both the SDK class and the actual javac invocation.
+EXERCISES = {
+    'ExerciseLap': ('''ExerciseLap lap = new ExerciseLap.Builder(start, end).setLength(meters(i + 0.5)).build();
+            sum += (int)(distance(lap.getLength()) * 2);''', [
+        ('Builder.<init>', 'ExerciseLap.Builder b = new ExerciseLap.Builder(start, end);', 'same(b.build().getLength(), null)'),
+        ('Builder.setLength', 'Length length = meters(321.5);', 'same(b, b.setLength(length))'),
+        ('Builder.build', 'ExerciseLap lap = b.build();', 'same(lap, b.build())'),
+        ('getStartTime', '', 'lap.getStartTime().toEpochMilli()'),
+        ('getEndTime', '', 'lap.getEndTime().toEpochMilli()'),
+        ('getLength', 'b.setLength(meters(2));', 'distance(lap.getLength())'),
+        ('equals', '', 'lap.equals(b.build()) + "/" + lap.equals(b.setLength(length).build())'),
+        ('hashCode', '', 'lap.hashCode()'),
+    ]),
+    'ExerciseSegment': ('''ExerciseSegment segment = new ExerciseSegment.Builder(start, end, 3)
+                .setSetIndex(i).setRepetitionsCount(i + 3).setRateOfPerceivedExertion(4.5f).build();
+            sum += segment.getSetIndex() + segment.getRepetitionsCount() + (int)segment.getRateOfPerceivedExertion();''', [
+        ('Builder.<init>', 'ExerciseSegment.Builder b = new ExerciseSegment.Builder(start, end, 7);',
+         'b.build().getRepetitionsCount()'),
+        ('Builder.setRepetitionsCount', '', 'same(b, b.setRepetitionsCount(12))'),
+        ('Builder.setSetIndex', '', 'same(b, b.setSetIndex(0))'),
+        ('Builder.setWeight', '', 'same(b, b.setWeight(grams(2300.5)))'),
+        ('Builder.setRateOfPerceivedExertion', '', 'same(b, b.setRateOfPerceivedExertion(8.25f))'),
+        ('Builder.build', 'ExerciseSegment s = b.build();', 'same(s, b.build())'),
+        ('getSegmentType', '', 's.getSegmentType()'), ('getRepetitionsCount', '', 's.getRepetitionsCount()'),
+        ('getStartTime', '', 's.getStartTime().toEpochMilli()'), ('getEndTime', '', 's.getEndTime().toEpochMilli()'),
+        ('hasSetIndex', '', 's.hasSetIndex()'), ('getSetIndex', '', 's.getSetIndex()'),
+        ('hasRateOfPerceivedExertion', '', 's.hasRateOfPerceivedExertion()'),
+        ('getRateOfPerceivedExertion', '', 's.getRateOfPerceivedExertion()'),
+        ('hashCode', '', 's.hashCode() + "/" + new ExerciseSegment.Builder(start, end, 7).build().hashCode()'),
+        ('Builder.clearWeight', 'ExerciseSegment other = b.build();', 'same(b.clearWeight().build().getWeight(), null)'),
+        ('getWeight', '', 'weight(s.getWeight())'),
+        ('Builder.clearSetIndex', '', 'b.clearSetIndex().build().hasSetIndex()'),
+        ('Builder.clearRateOfPerceivedExertion', '', 'b.clearRateOfPerceivedExertion().build().hasRateOfPerceivedExertion()'),
+        ('equals', '', 's.equals(other) + "/" + s.equals(b.build())'),
+    ]),
+    'ExerciseRoute$Location': ('''Location p = new Location.Builder(start, 0.125, -65.25).setAltitude(meters(i - 50)).build();
+            sum += (int)distance(p.getAltitude()) + (int)p.getLongitude();''', [
+        ('Builder.<init>', 'Location.Builder b = new Location.Builder(start, -25.25, -57.5);',
+         'same(b.build().getAltitude(), null)'),
+        ('Builder.setHorizontalAccuracy', '', 'same(b, b.setHorizontalAccuracy(meters(2.25)))'),
+        ('Builder.setVerticalAccuracy', '', 'same(b, b.setVerticalAccuracy(meters(3.75)))'),
+        ('Builder.setAltitude', '', 'same(b, b.setAltitude(meters(-15.5)))'),
+        ('Builder.build', 'Location p = b.build();', 'same(p, b.build())'),
+        ('getTime', '', 'p.getTime().toEpochMilli()'), ('getLatitude', '', 'p.getLatitude()'),
+        ('getLongitude', '', 'p.getLongitude()'), ('getHorizontalAccuracy', '', 'distance(p.getHorizontalAccuracy())'),
+        ('getVerticalAccuracy', '', 'distance(p.getVerticalAccuracy())'),
+        ('getAltitude', '', 'distance(p.getAltitude())'),
+        ('equals', '', 'p.equals(b.build()) + "/" + p.equals(b.setAltitude(meters(10)).build())'),
+        ('describeContents', '', 'p.describeContents()'), ('hashCode', '', 'p.hashCode()'),
+    ]),
+}
+
+
+def exercise_probes(platform):
+    probes = {}
+    for kind, (loop, cases) in EXERCISES.items():
+        name = kind.replace('$', '') + 's'
+        # Keep unit calls in helpers, as in the goal probes. The exercise-only
+        # measurement checks main against just the exercise SDK descriptors.
+        helpers = ('''    static Mass grams(double v) { return Mass.fromGrams(v); }
+    static double weight(Mass m) { return m.getInGrams(); }''' if kind == 'ExerciseSegment' else
+                   '''    static Length meters(double v) { return Length.fromMeters(v); }
+    static double distance(Length x) { return x.getInMeters(); }''')
+        ids = []
+        lines = [f'''import android.health.connect.datatypes.{kind.replace('$', '.')};
+import android.health.connect.datatypes.units.*;
+import java.time.Instant;
+public class {name} {{
+{helpers}
+    static boolean same(Object a, Object b) {{ return a == b; }}
+    static int exercise(Instant start, Instant end) {{
+        int sum = 0;
+        for (int i = 0; i < 256; i++) {{
+            {loop}
+        }}
+        return sum;
+    }}
+    public static void main(String[] args) {{
+        Instant start = Instant.ofEpochMilli(-1234);
+        Instant end = Instant.ofEpochMilli(65555);''']
+        for method, setup, expr in cases:
+            owner = DATATYPES + kind + ('$Builder' if method.startswith('Builder.') else '')
+            api = values.members(platform.read(owner + '.class'), owner)
+            key, = (key for key in api if key.startswith(owner + '#' + method.split('.')[-1] + '('))
+            ids.append(key)
+            if setup:
+                lines.append('        ' + setup)
+            if len(ids) == len(cases):
+                expr += ' + "/" + exercise(start, end)'
+            lines.append(f'        System.out.println({expr});')
+        probes[name] = dict(ids=ids, source='\n'.join([*lines, '    }', '}', '']))
+    return probes
+
+
 def generate(archive, platform):
     files, probes = generate_units(archive, platform)
     goals, callers = generate_goals(archive, platform)
-    return {**files, **goals}, {**probes, **callers}
+    return {**files, **goals, **exercise_sources(archive)}, {**probes, **callers, **exercise_probes(platform)}
 
 
 if __name__ == '__main__':

@@ -72,7 +72,7 @@ SOURCE_FIXTURES = {
     'segments': '32960e28cddcb0ae35aec1c9b6697296469af940f7f17635ee8264b1c602867b',
     'rfc822': '38e3b9253e4b883b4bd5044359e7d4a8d1c6436e8910a4232a99bc25f1a4fdab',
     'graphics_geometry': '3726ca98bb692101b4e7ef85953cb1fac5a39b2b2fe3ae97fbbfae3592be929c',
-    'health_units': '57a02f805682c2a6006e5ac3f0a35fe9081365683ff3743d0655e7984cca0df6',
+    'health_units': '5dccfbf1d9090b6d8cb340cfa1ad118650c3140d43f6495726b20e065d7b6b8d',
     'print_attributes': '876d68ef7e6383339013f3be7dd5eb1d0f5879a02de63345d8adedc4bbb4e025',
     'rs_vectors': '4404d85e1e7c8c27130ebf56d2d461d25f244117a385ef8b18578678527770c0',
     'measure_units': '7b58f955b3ae9ec34a9091d01fb6fc60f4044819f183d3a5440ce15e49de2923',
@@ -140,6 +140,9 @@ for outer, nested in [
     owner = 'android/health/connect/datatypes/' + outer
     VALUE_CLASSES['health_units'].add(owner)
     VALUE_CLASSES['health_units'].update(owner + '$' + name + 'Goal' for name in nested)
+VALUE_CLASSES['health_units'].update('android/health/connect/datatypes/' + name for name in (
+    'TimeInterval', 'TimeInterval$TimeIntervalHolder', 'validation/ValidationUtils', 'ExerciseLap', 'ExerciseLap$Builder',
+    'ExerciseSegment', 'ExerciseSegment$Builder', 'ExerciseRoute', 'ExerciseRoute$Location', 'ExerciseRoute$Location$Builder'))
 VALUE_CLASSES['float_geometry'] = VALUE_CLASSES['graphics_geometry'] | {
     'android/graphics/PointF', 'android/graphics/RectF', 'android/graphics/ColorMatrix',
     'android/util/Half', 'libcore/util/FP16',

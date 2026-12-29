@@ -5,6 +5,7 @@ from statistics import median
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
+from zipfile import ZipFile
 
 import health_units as units
 import summary
@@ -17,7 +18,7 @@ class HealthUnits(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             probes = values.build(root, units.generate)['probes']
-            self.assertEqual([len(probe['ids']) for probe in probes.values()], [24, 24, 18, 31, 30])
+            self.assertEqual([len(probe['ids']) for probe in probes.values()], [24, 24, 18, 31, 30, 8, 20, 14])
             fixtures = [[name, probe['ids'], values.sdk.sha256_of(root / (name + '.java')), probe['output']]
                         for name, probe in probes.items()]
             self.assertEqual(sha256(summary.encode(fixtures)).hexdigest(), summary.SOURCE_FIXTURES['health_units'])
@@ -161,10 +162,12 @@ public class GoalEdges {
         self.assertEqual(profile['inputs']['build/ziran-compile'], artifacts['compiler'])
         self.assertEqual(profile['source'], report['source_sha256'])
         self.assertEqual(profile['sdk'], report['sdk_sha256'])
-        self.assertEqual(set(profile['runs']), {'ExerciseCompletionGoals', 'ExercisePerformanceGoals'})
+        self.assertEqual(set(profile['runs']), {'ExerciseCompletionGoals', 'ExercisePerformanceGoals', 'ExerciseLaps',
+                                                'ExerciseSegments', 'ExerciseRouteLocations'})
         for name, runs in profile['runs'].items():
             with self.subTest(name=name):
                 self.assertEqual(runs['workload']['caller'], artifacts[name + '.java'])
+                self.assertEqual(runs['workload']['four_executor_image'], artifacts[name + '.zx'])
                 output = report['probes'][name]['output'].encode()
                 self.assertEqual(runs['workload']['output'], sha256(output).hexdigest())
                 for field in ('caller', 'image', 'output'):
@@ -175,6 +178,129 @@ public class GoalEdges {
                     self.assertEqual(len(row['samples_ns']), 9)
                     self.assertTrue(all(t > 0 for t in row['samples_ns']))
                     self.assertEqual(median(row['samples_ns']), row['median_ns'])
+                    if count:
+                        extra = [x - y for x, y in zip(row['samples_ns'], runs['baseline']['samples_ns'])]
+                        self.assertEqual(median(extra), row['paired_extra_ns'])
+                        self.assertEqual(sum(t > 0 for t in extra), row['paired_slower_rounds'])
                 baseline, normal, extended = (runs[mode]['frames'] for mode in ('baseline', 'workload', 'extended'))
                 self.assertGreater(normal, baseline)
                 self.assertEqual(extended - baseline, 4 * (normal - baseline))
+
+    def test_exercise_members(self):
+        with ZipFile(values.platform_jar()) as jar:
+            probes = units.exercise_probes(jar)
+            tested = {key for probe in probes.values() for key in probe['ids']}
+            owners = {units.DATATYPES + kind + suffix for kind in ('ExerciseLap', 'ExerciseSegment', 'ExerciseRoute$Location')
+                      for suffix in ('', '$Builder')}
+            public = set().union(*(values.members(jar.read(owner + '.class'), owner) for owner in owners))
+            location = units.DATATYPES + 'ExerciseRoute$Location#'
+            self.assertEqual(tested, public - {location + 'CREATOR:Landroid/os/Parcelable$Creator;',
+                                               location + 'writeToParcel(Landroid/os/Parcel;I)V'})
+
+    def test_exercise_edges(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            values.build(root, units.generate)
+            caller = root / 'ExerciseEdges.java'
+            caller.write_text('''import android.health.connect.datatypes.*;
+import android.health.connect.datatypes.units.*;
+import android.health.connect.datatypes.ExerciseLap.Builder;
+import java.time.Instant;
+public class ExerciseEdges {
+    public static void main(String[] args) {
+        Instant a = Instant.ofEpochSecond(-1, 100);
+        Instant b = Instant.ofEpochSecond(-1, 200);
+        Instant c = Instant.ofEpochSecond(-1, 300);
+        Builder lap = new Builder(a, b);
+        ExerciseLap first = lap.build();
+        ExerciseLap second = new ExerciseLap.Builder(a, c).build();
+        System.out.println(first.getStartTime() == a);
+        System.out.println(first.equals(second));
+        System.out.println(first.hashCode() == second.hashCode());
+        System.out.println(first.equals(null));
+        System.out.println(lap.setLength(Length.fromMeters(1000000)).build().getLength().getInMeters());
+        try { new ExerciseLap.Builder(b, a); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { new ExerciseSegment.Builder(b, b, 5); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        Instant missing = null;
+        try { new ExerciseLap.Builder(missing, b); }
+        catch (NullPointerException e) { System.out.println("missing time"); }
+        try { lap.setLength(null); }
+        catch (NullPointerException e) { System.out.println("missing length"); }
+        lap.setLength(Length.fromMeters(-0.0));
+        try { lap.build(); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        lap.setLength(Length.fromMeters(Double.NaN));
+        try { lap.build(); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        ExerciseSegment.Builder s = new ExerciseSegment.Builder(a, c, 19);
+        try { s.build().getSetIndex(); }
+        catch (IllegalStateException e) { System.out.println(e.getMessage()); }
+        try { s.build().getRateOfPerceivedExertion(); }
+        catch (IllegalStateException e) { System.out.println(e.getMessage()); }
+        System.out.println(s.setRateOfPerceivedExertion(Float.MIN_VALUE).build().hasRateOfPerceivedExertion());
+        System.out.println(s.setRateOfPerceivedExertion(10).build().hasRateOfPerceivedExertion());
+        System.out.println(s.setWeight(Mass.fromGrams(2500000)).build().getWeight().getInGrams());
+        try { s.setWeight(Mass.fromGrams(2500001)); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { s.setWeight(Mass.fromGrams(-1)); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { s.setSetIndex(-1); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { s.setRepetitionsCount(-5); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { s.setRateOfPerceivedExertion(10.5f); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        System.out.println(s.build().getWeight().getInGrams());
+        ExerciseSegment nan = s.setRateOfPerceivedExertion(Float.NaN).build();
+        System.out.println(nan.equals(nan) + "/" + nan.equals(s.build()));
+        ExerciseRoute.Location.Builder loc = new ExerciseRoute.Location.Builder(a, -90, 180);
+        ExerciseRoute.Location point = loc.build();
+        System.out.println(point.getTime() == a);
+        System.out.println(point.equals(new ExerciseRoute.Location.Builder(b, -90, 180).build()));
+        System.out.println(point.getVerticalAccuracy() == null);
+        System.out.println(point.getHorizontalAccuracy() == null);
+        System.out.println(point.hashCode());
+        try { new ExerciseRoute.Location.Builder(a, 91, 0).build(); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { new ExerciseRoute.Location.Builder(a, 0, -181).build(); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        loc.setHorizontalAccuracy(Length.fromMeters(-2));
+        try { loc.build(); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        loc.setHorizontalAccuracy(Length.fromMeters(0)).setVerticalAccuracy(Length.fromMeters(-3));
+        try { loc.build(); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { loc.setAltitude(null); }
+        catch (NullPointerException e) { System.out.println("missing altitude"); }
+    }
+}''')
+            jar = values.platform_jar()
+            classes = root / 'classes'
+            subprocess.run(['javac', '-J-XX:ActiveProcessorCount=1', '-source', '8', '-target', '8', '-Xlint:none',
+                            '-bootclasspath', jar, '-cp', jar, '-d', classes, caller], check=True)
+            expected = subprocess.check_output(['java', '-XX:ActiveProcessorCount=1', '-cp', classes, caller.stem],
+                                               timeout=20, text=True)
+            self.assertEqual(expected.splitlines()[:4], ['true', 'true', 'false', 'false'])
+            self.assertIn('missing time\nmissing length\n', expected)
+            for profile in ('android-37.0-source', 'android-37.0'):
+                with self.subTest(profile=profile):
+                    self.assertEqual(zx.run_image(zx.compile_image(root, caller, profile)).decode(), expected)
+
+    def test_invalid_exercises(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            caller = root / 'BadExercise.java'
+            for expr in ('new ExerciseLap()', 'new ExerciseLap.Builder(a)', 'new ExerciseLap.Builder(1, 2)',
+                         'new ExerciseLap.Builder(a, a).setLength(Mass.fromGrams(3))',
+                         'new ExerciseSegment.Builder(a, a, 2L)', 's.setSetIndex(1.5)', 's.setRepetitionsCount(null)',
+                         's.setRateOfPerceivedExertion(1.5)', 's.setWeight(Length.fromMeters(2))', 's.build(1)',
+                         's.build().getSetIndex(0)', 's.build().getLength()', 'new ExerciseRoute.Location.Builder(a, 5)',
+                         'new ExerciseRoute.Location.Builder(a, true, 0)', 's.clearWeight(3)'):
+                caller.write_text('import java.time.Instant; import android.health.connect.datatypes.*; '
+                                  'import android.health.connect.datatypes.units.*; public class BadExercise { '
+                                  'public static void main(String[] args) { Instant a = Instant.EPOCH; '
+                                  'ExerciseSegment.Builder s = new ExerciseSegment.Builder(a, a, 2); ' + expr + '; }}')
+                with self.subTest(expr=expr), self.assertRaises(subprocess.CalledProcessError):
+                    zx.compile_image(root, caller)

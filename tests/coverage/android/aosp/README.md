@@ -535,7 +535,7 @@ against the source classes, including invalid modes, page counts and range
 bounds. It checks rejection of hidden constructors and invalid arities.
 Those extra tests add no coverage credit.
 
-## Health Connect units and exercise goals
+## Health Connect units and exercise data
 
 The [three unit batches](../../../benchmarks/coverage/android-aosp-health_units.json)
 compare all 66 public methods on the 11 API 37 scalar unit classes. Each class
@@ -570,7 +570,8 @@ capture, regenerate the paired data at a new path with
 
 The [initial profile](https://git.waozi.xyz/ziran/ziran/src/commit/730ef2c58430ac1902c7660ac03856e346fda500/tests/benchmarks/coverage/android-goal-cost.json)
 used exponent and power calls to reconstruct the bits of every length being
-hashed. Java now reads the two 32-bit words with a reusable `DataView` and
+hashed. The [direct-bit profile](https://git.waozi.xyz/ziran/ziran/src/commit/1a0e121f2c47793ad70d4a7a95a9bcf37b243f19/tests/benchmarks/coverage/android-goal-cost.json)
+reads the two 32-bit words with a reusable `DataView` and
 canonicalizes NaN. The same portable worker ran identical Java callers with
 identical JVM output in both profiles. The separate instrumented worker is
 excluded from the times. Each cell shows a nine-run median in milliseconds.
@@ -586,6 +587,42 @@ Distance and rest took 31% less time at 1,024 iterations. Heart rate uses
 integer bounds and took 2.3% longer at that count. These are separate runs
 on a shared host. The four-executor capture has its own timing samples and
 showed higher launch times across all four executors in the second run.
+
+### Laps, segments and route locations
+
+Three callers cover 42 more SDK members, bringing this suite to 169. They
+exercise the value classes and their builders. Only `Location.CREATOR` and
+`Location.writeToParcel` remain untested across those six classes. The JVM
+runs the pinned Android 37 method bodies, including `TimeInterval` and the
+range validators, with JDK `Instant` and the Android units above. The source
+extraction omits platform annotations, parcel transport and internal record
+conversion. Focused tests also check builder reuse, cleared values, exception
+messages and intervals whose endpoints differ by less than a millisecond.
+
+Whole-process medians in milliseconds at 256 iterations were as follows.
+
+| Caller | SDK members | Android source on JVM | ZX | Portable ZX | Native |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ExerciseLaps | 8 | 19.56 | 5.33 | 124.82 | 6.36 |
+| ExerciseSegments | 20 | 18.62 | 5.32 | 119.28 | 6.60 |
+| ExerciseRouteLocations | 14 | 19.47 | 5.16 | 104.62 | 6.61 |
+
+The separate portable runs vary lap length, segment index and repetitions,
+and location altitude. Each loop builds a value and reads its fields. Both
+interval builders also compare the endpoints. The extra time in milliseconds
+is the median of nine within-round differences from the zero-iteration run.
+A separate instrumented worker counts frames.
+
+| Caller | 0 | 256 | 1,024 | Extra at 256 | Extra at 1,024 | Frames per iteration |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ExerciseLaps | 76.39 | 123.25 | 228.80 | 46.79 | 149.83 | 28 |
+| ExerciseSegments | 74.57 | 119.94 | 235.12 | 43.87 | 156.21 | 28 |
+| ExerciseRouteLocations | 75.22 | 101.24 | 165.74 | 27.98 | 92.76 | 16 |
+
+At 256 iterations the Java callers, compiler, portable worker and reference
+outputs matched the four-executor capture. The two builds embed different
+relative paths for `numeric.c` and `calendar.c`, so the paired results retain
+both ZX image hashes. The extra times measure loop cost on this host.
 
 ## Integer graphics geometry
 

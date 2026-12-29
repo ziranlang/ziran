@@ -417,14 +417,17 @@ def native_units(cache, plan):
         lto = cache / ('thinlto-' + linker_digest)
         lto.mkdir(exist_ok=True)
         objects = [obj for _, obj, _, _ in compiled]
-        command = [*compiler, '-flto=thin', '-fuse-ld=' + str(linker), '-nostdlib', '-r',
-                   '-Wl,--threads=' + str(workers), '-Wl,--thinlto-jobs=' + str(workers),
-                   '-Wl,--thinlto-cache-dir=' + str(lto.resolve()),
-                   '-Wl,--thinlto-cache-policy=cache_size_bytes=512m:prune_after=168h',
-                   *objects]
-        # Preserve link order and include actual bitcode bytes, even when a
-        # compiler regenerates different output for the same source key.
-        key = hashlib.sha256(json.dumps(['relocatable-1', command, linker_digest,
+        def link_command(jobs):
+            return [*compiler, '-flto=thin', '-fuse-ld=' + str(linker), '-nostdlib', '-r',
+                    '-Wl,--threads=' + str(jobs), '-Wl,--thinlto-jobs=' + str(jobs),
+                    '-Wl,--thinlto-cache-dir=' + str(lto.resolve()),
+                    '-Wl,--thinlto-cache-policy=cache_size_bytes=512m:prune_after=168h',
+                    *objects]
+
+        # Thread limits schedule the same link. Reuse the existing single-job key
+        # even when available memory or CPU quotas change between invocations.
+        # Keep link order, all other flags and the actual bitcode digests.
+        key = hashlib.sha256(json.dumps(['relocatable-1', link_command(1), linker_digest,
                                          [digest for _, _, _, digest in compiled]]).encode())
         combined = cache / 'links' / (key.hexdigest() + '.o')
         stamp = combined.with_suffix('.sha256')
@@ -434,7 +437,7 @@ def native_units(cache, plan):
                    stamp.read_bytes() == checksum(combined).encode())
             if not hit:
                 staged = tmp / 'linked.o'
-                run([*command, '-o', str(staged)], check=True, env=env)
+                run([*link_command(workers), '-o', str(staged)], check=True, env=env)
                 receipt = tmp / 'linked.sha256'
                 receipt.write_text(checksum(staged))
                 os.replace(staged, combined)

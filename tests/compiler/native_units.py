@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import tempfile
 from contextlib import redirect_stderr
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 COMPILER = ROOT / 'src/compiler'
@@ -175,9 +176,16 @@ def main():
                         cached_build(plan, len(files), 1)
                         assert linked.read_bytes() == original
                         combined = next((llvm_cache / 'links').glob('*.o'))
-                        combined.write_bytes(b'corrupt link')
-                        cached_build(plan, len(files), 0)
-                        assert linked.read_bytes() == original
+                        # A new worker budget must hit the same link. Force a fresh
+                        # link under that budget too, then compare the object bytes.
+                        with patch.dict(os.environ, ZIRAN_BUILD_JOBS='2'):
+                            cached_build(plan, len(files), 1)
+                            assert linked.read_bytes() == original
+                            combined.write_bytes(b'corrupt link')
+                            cached_build(plan, len(files), 0)
+                            assert linked.read_bytes() == original
+                        cached_build(plan, len(files), 1)
+                        assert list((llvm_cache / 'links').glob('*.o')) == [combined]
                         combined.with_suffix('.sha256').write_bytes(b'\xff')
                         cached_build(plan, len(files), 0)
                         cached_build(plan, len(files), 1)

@@ -798,13 +798,15 @@ export class Runtime extends PageHost<ZxProgram> {
   // proxies alone, including revoked proxies and observable prototype traps.
   normalizeResult(value: unknown) {
     const object = typeof value === "object" && value !== null && !delegates.has(value);
-    if (
-      object &&
-      Array.isArray(value) &&
-      Object.getPrototypeOf(value) === Array.prototype
-    ) {
-      Object.setPrototypeOf(value, this.arrayPrototype);
-    } else if (object && this.documentLookup && !objectStates.get(value)?.made) {
+    if (object && Array.isArray(value)) {
+      if (Object.getPrototypeOf(value) === Array.prototype) {
+        Object.setPrototypeOf(value, this.arrayPrototype);
+      }
+      // An array cannot be a host promise. An instanceof check would walk
+      // its custom prototype chain and trigger observable proxy traps.
+      return value;
+    }
+    if (object && this.documentLookup && !objectStates.get(value)?.made) {
       return this.fromHost(value);
     }
     return value;

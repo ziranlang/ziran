@@ -147,6 +147,57 @@ export async function main(){
   }
 });
 
+test("array searches observe inherited indices without probing the prototype chain", (t) => {
+  const root = path.resolve(import.meta.dirname, "../../..");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "array-prototype-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const worker = path.join(dir, "page.mjs");
+  const file = path.join(dir, "search.js");
+  const image = path.join(dir, "search.zx");
+  const body = `
+    const calls = [];
+    const values = [1, 2, 3];
+    const parent = Object.create(Array.prototype);
+    parent[1] = NaN;
+    Object.setPrototypeOf(values, new Proxy(parent, {
+      getPrototypeOf() { throw Error("unexpected prototype walk"); },
+      has(target, key) { calls.push("has" + key); return key in target; },
+      get(target, key) { calls.push("get" + key); return target[key]; }
+    }));
+    const start = { valueOf() { values.length = 0; return 0; } };
+    print(Array.prototype.indexOf.call(values, undefined, start), calls.join(","));
+    values.length = 3;
+    calls.length = 0;
+    print(Array.prototype.lastIndexOf.call(values, NaN), calls.join(","));
+    calls.length = 0;
+    print(Array.prototype.includes.call(values, NaN), calls.join(","));
+    calls.length = 0;
+    print(Array.prototype.includes.call(values, undefined), calls.join(","));
+  `;
+  const expected =
+    "-1 has0,has1,get1,has2\n-1 has2,has1,get1,has0\ntrue get0,get1\ntrue get0\n";
+  const run = (command: string, args: string[]) =>
+    execFileSync(command, args, {
+      cwd: root,
+      env: { ...process.env, ZIRAN_ROOT: root },
+      encoding: "utf8",
+      timeout: 30000
+    });
+  assert.equal(
+    run(process.execPath, ["-e", `const print = console.log;${body}`]),
+    expected
+  );
+  fs.writeFileSync(
+    file,
+    `import {print} from "ziran";export function main(){if(globalThis){${body}}}`
+  );
+  run(path.join(root, "build/ziran-compile"), ["source", file, "-o", image]);
+  assert.ok(usesPage(webBindings(decode(fs.readFileSync(image)))));
+  freezeWorker(root, path.join(root, "tests/coverage/portable.ts"), worker, true);
+  assert.equal(run(path.join(root, "build/ziran-run"), [image]), expected);
+  assert.equal(run(process.execPath, [worker, image]), expected);
+});
+
 test("frame timers keep the Wasm engine and receive a browser clock", (t) => {
   const root = path.resolve(import.meta.dirname, "../../..");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "frame-engine-"));

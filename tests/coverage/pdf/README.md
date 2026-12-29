@@ -102,3 +102,23 @@ reader work from time waiting to be scheduled.
 The median wall time improved 5.74× on this input. Both revisions implement
 soft masks. Earlier readers painted the image opaque and cannot supply an
 equivalent baseline.
+
+### Binary masks and RGB keys
+
+`python3 tests/coverage/pdf/benchmark.py --compare bc80c12` compiles the
+baseline reader from Git through stdin after checking header and table parity.
+The 1024-square checkerboard uses either a green color key or a separate
+one-bit image. Both must produce the same red and white pixels at every
+coordinate. Six paired batches alternate execution order, each with one
+warm-up and nine measured page reads. The table gives medians of the batch
+medians in milliseconds on Linux, from `bc80c12` to `aceb25a`.
+
+| Input | Wall before | Wall after | CPU before | CPU after | Faster pairs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| RGB color key | 15.090 | 4.424 | 14.880 | 4.303 | 6/6 |
+| Explicit mask | 7.553 | 6.291 | 7.473 | 6.289 | 4/6 |
+
+The color-key improvement was consistent. The explicit mask result varied
+under contention. In separate nonalternating runs even the unchanged gray
+control moved from 1.846 to 24.243 ms. The measurements include rendering
+and allocation and do not establish a general reader speedup.

@@ -68,7 +68,7 @@ int main(int argc, char **argv) {
 
   static unsigned char input[5 * 1024 * 1024];
   size_t length = fread(input, 1, sizeof input, stdin);
-  for (int i = 0; i < (argc > 1 ? 3 : 1); i++) {
+  for (int i = 0; i < (argc == 2 ? 3 : 1); i++) {
     int result = measure(input, length, argc > 1 ? argv[1] : "gray");
     if (result) {
       return result;

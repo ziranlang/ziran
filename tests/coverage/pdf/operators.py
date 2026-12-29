@@ -209,17 +209,23 @@ def compare(document, read, check):
         return sample(background + '1 1 0 rg ' + draw, points, resources=resources,
                       extra=[parent, stream(spec, data)])
 
+    # Exercise packed expansion and the final partial byte together. Set the
+    # unused low bits to one to catch leakage across scanline boundaries.
+    padded = stencil.replace('Width 2 /Height 2', 'Width 17 /Height 128') + ' /Decode [1 0]'
+    edge_bits = ('\x80\x00\x7f' * 64 + '\x00\x00\xff' * 64)
+
     def keyed(decode=''):
         spec = rgb_pair + ' /Mask [10 20 30 40 50 60] ' + decode
         return tiles(spec, '\x0a\x28\x32\x14\x1e\x3d')[:2]
 
     check('XObjectImage/Mask',
           [tiles(image_dict + ' /Mask [0 0]', '\x00'), keyed(), keyed('/Decode [1 0 1 0 1 0]'),
+           explicit(padded, edge_bits, [(0, 39), (39, 39), (0, 0), (39, 0)]),
            explicit(), explicit(stencil + ' /Decode [1 0]'), explicit(data='\x40'),
            explicit(stencil.replace('true', 'false')),
            explicit(stencil.replace('Width 2', 'Width 1'), '\x00\x80'),
            explicit(points=[(0, 39), (39, 39), (39, 0), (40, 0)])],
-          [holes, [blue, '141e3d'], [blue, 'ebe1c2'], visible, [blue, green, red, blue],
+          [holes, [blue, '141e3d'], [blue, 'ebe1c2'], visible, visible, [blue, green, red, blue],
            holes, holes, [red, green, blue, blue], [red, blue, green, white]])
     variants('XObjectImageMask/Subtype', ['Image', 'Form'],
              lambda kind: explicit(stencil.replace('/Subtype /Image', '/Subtype /' + kind)),

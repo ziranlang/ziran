@@ -1,10 +1,15 @@
 """Time native-resolution grayscale and soft-masked RGB page reads."""
+import argparse
 from pathlib import Path
 import subprocess
 import tempfile
 
 from operators import stream
 from run import HERE, MODULE, document
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--compare', help='PDF commit with matching reader headers for alternating checkerboard runs')
+args = parser.parse_args()
 
 pixels = bytes(range(256)) * 16384
 scan = (b'<< /Type /XObject /Subtype /Image /Width 2048 /Height 2048 '
@@ -17,6 +22,26 @@ with tempfile.TemporaryDirectory() as tmp:
     flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'zlib'], text=True)
     subprocess.run(['cc', '-std=c99', '-O3', '-I', MODULE, HERE / 'benchmark.c', MODULE / 'reader.c',
                     '-o', exe, *flags.split(), '-lm'], check=True)
+    if args.compare:
+        baseline = Path(tmp) / 'baseline'
+        revision = subprocess.check_output(['git', '-C', MODULE, 'rev-parse', '--verify', '--end-of-options',
+                                            args.compare + '^{commit}'], text=True).strip()
+        subprocess.run(['git', '-C', MODULE, 'diff', '--exit-code', '--quiet', revision, '--', '*.h', '*.inc'],
+                       check=True)
+        source = subprocess.check_output(['git', '-C', MODULE, 'show', revision + ':reader.c'])
+        subprocess.run(['cc', '-std=c99', '-O3', '-I', MODULE, HERE / 'benchmark.c', '-x', 'c', '-',
+                        '-o', baseline, *flags.split(), '-lm'], input=source, check=True)
+
+    def compare(mode, pdf):
+        if not args.compare:
+            subprocess.run([exe, mode], input=pdf, check=True)
+            return
+        for batch in range(6):
+            order = (baseline, exe) if batch % 2 == 0 else (exe, baseline)
+            for binary in order:
+                print(batch + 1, 'before' if binary == baseline else 'after', end=' ', flush=True)
+                subprocess.run([binary, mode, 'once'], input=pdf, check=True)
+
     subprocess.run([exe], input=data, check=True)
 
     spec = '/Type /XObject /Subtype /Image /Width 1024 /Height 1024 /BitsPerComponent 8 '
@@ -33,7 +58,7 @@ with tempfile.TemporaryDirectory() as tmp:
     keyed = stream(spec + '/ColorSpace /DeviceRGB /Mask [0 0 255 255 0 0]', rows)
     checker = document('1024 0 0 1024 0 0 cm /Scan Do', media='0 0 1024 1024',
                        resources='/XObject << /Scan 8 0 R >>', extra=[keyed])
-    subprocess.run([exe, 'key'], input=checker, check=True)
+    compare('key', checker)
 
     # Same visible checkerboard, now with a separate one-bit opacity plane.
     color = stream(spec + '/ColorSpace /DeviceRGB /Mask 9 0 R', rows)
@@ -41,7 +66,7 @@ with tempfile.TemporaryDirectory() as tmp:
                    ('\x55' * 128 + '\xaa' * 128) * 512)
     explicit = document('1024 0 0 1024 0 0 cm /Scan Do', media='0 0 1024 1024',
                         resources='/XObject << /Scan 8 0 R >>', extra=[color, plane])
-    subprocess.run([exe, 'explicit'], input=explicit, check=True)
+    compare('explicit', explicit)
 
     # At native resolution compare every pixel with an independent composite.
     # In particular, the clip with a hole has the same bounds as the page.

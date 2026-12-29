@@ -155,6 +155,33 @@ static void check_wide_compaction(void) {
   free(g.words);
 }
 
+/* All module initializers run, even when no code reads the module. Only
+ * instructions naming a renumbered function need private argument storage. */
+static void check_pruning(void) {
+  uint32_t direct[] = {0, 4}, closure[] = {0, 2}, get[] = {0, 1, 0};
+  uint32_t arithmetic[] = {0, 0, 0, 0, 5}, unary[] = {0, 0, 0, 4};
+  ZxInstruction calls[] = {{.op = ZX_OP_DIRECT, .args = direct, .count = 2},
+                           {.op = ZX_OP_CLOSURE, .args = closure, .count = 2},
+                           {.op = ZX_OP_GLOBAL_GET, .args = get, .count = 3},
+                           {.op = ZX_OP_ARITH, .args = arithmetic, .count = 5},
+                           {.op = ZX_OP_UNARY, .args = unary, .count = 4}};
+  ZxFunction functions[7] = {{.code = calls, .length = 5}, {0},
+                             {.code = calls + 2, .length = 1}, {.module = 1}};
+  ZxModule modules[] = {{.init = 0}, {.init = 3}, {.init = 6}};
+  ZxProgram p = {.functions = functions, .function_count = 7,
+                 .modules = modules, .module_count = 3, .root = 2};
+  PrunedProgram *out = prune_program(&p);
+  assert(out && out->program.function_count == 6 && out->program.module_count == 3);
+  assert(out->program.root == 2 && out->program.modules[2].init == 5);
+  ZxInstruction *code = out->program.functions[0].code;
+  assert(code != calls && code[0].args[1] == 3 && code[1].args[1] == 1);
+  assert(code[3].args[4] == 4 && code[4].args[3] == 3);
+  assert(code[2].args == get && out->program.functions[1].code == calls + 2);
+  assert(!prune_program(&out->program));
+  free_pruned_program(out);
+  assert(direct[1] == 4 && closure[1] == 2 && arithmetic[4] == 5 && unary[3] == 4);
+}
+
 int main(int argc, char **argv) {
   if (argc == 2 && !strcmp(argv[1], "--measure")) {
     uint64_t totals[2][7] = {{0}};
@@ -178,6 +205,7 @@ int main(int argc, char **argv) {
   }
   check_leaders();
   check_wide_compaction();
+  check_pruning();
   /* Dead chains disappear; positional parameters retain their ABI. */
   const uint32_t dead[] = {1,
                            1,

@@ -1,3 +1,5 @@
+import { pictures } from "./image-requests.ts";
+import { imageServer } from "./image-server.ts";
 import { events } from "./events.ts";
 import { strict as assert } from "node:assert";
 import fs from "node:fs";
@@ -178,6 +180,7 @@ export async function reactNative(
     ...notifications({}),
     ...hooks({}, []),
     ...elements(() => ({}), {}),
+    ...pictures(() => []),
     ...events(() => []),
     ...layout(() => ({}))
   ];
@@ -186,7 +189,11 @@ export async function reactNative(
     cases.map((item) => item.id),
     "Record the reference again after changing a case"
   );
-  const { output, errors } = await windowed(env);
+  const server = await imageServer();
+  const { output, errors } = await windowed({
+    ...env,
+    RN_IMAGE_ORIGIN: server.origin
+  }).finally(server.close);
   const measured = new Map<string, string>(
     output
       .split("\n")
@@ -195,6 +202,14 @@ export async function reactNative(
   );
   if (!measured.size) {
     throw Error(`The probe did not run: ${errors.slice(0, 2000)}`);
+  }
+  // The probe reports callbacks. Pair them with the actual HTTP requests.
+  for (const [name, hits] of server.seen) {
+    const id = `${name} request`;
+    const log = measured.get(id);
+    if (log?.startsWith("[")) {
+      measured.set(id, JSON.stringify([hits, JSON.parse(log)]));
+    }
   }
   const results = cases.flatMap(({ id, covers }) =>
     covers.map((feature) => {

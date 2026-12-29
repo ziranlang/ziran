@@ -1,3 +1,5 @@
+import { env } from "ziran/process/command";
+import { pictures, requestTree } from "./image-requests.ts";
 import { events } from "./events.ts";
 import { eventHost } from "./event-host.ts";
 import {
@@ -83,7 +85,7 @@ import {
 import { measure, wait } from "./case.ts";
 import { animated } from "./animated.ts";
 import { Boxes, measured } from "./boxes.tsx";
-import { elements, tree, types } from "./elements.ts";
+import { components, elements, tree } from "./elements.ts";
 import { hooks, useHooks } from "./hooks.ts";
 import { layout } from "./layout.ts";
 import { notifications } from "./notifications.ts";
@@ -164,9 +166,15 @@ const native: any = {
 };
 
 const trees: any = {};
-const components = [...new Set(Object.values(types))];
+const loads: any = {};
+const imageOrigin = env("RN_IMAGE_ORIGIN");
+if (!imageOrigin) {
+  throw Error("Missing RN_IMAGE_ORIGIN");
+}
+const images = requestTree(native, createElement, imageOrigin, loads);
 const Trees = component(() => (
   <View>
+    {images}
     {components.map((name: any) => {
       trees[name] ??= {};
       return <View key={name}>{tree(createElement, native, name, trees[name])}</View>;
@@ -194,6 +202,16 @@ const Main = component(() => {
       ...notifications(native),
       ...hooks(native, renders.current),
       ...elements(() => trees, native),
+      ...pictures(async (name) => {
+        for (let i = 0; i < 100; i++) {
+          const log = loads[name];
+          if (log && (log.includes("end") || log.includes("error"))) {
+            return log;
+          }
+          await wait(20);
+        }
+        throw Error(`Incomplete image events for ${name}`);
+      }),
       ...events(eventHost(native, createElement, renderApplication)),
       ...layout(async () => {
         // Many boxes slow the frames that the animation cases need, so they come last.

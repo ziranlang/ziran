@@ -1,8 +1,9 @@
+import { pictures, requestTree } from "../image-requests.ts";
 import { listeners } from "../responders.ts";
 import { controls, eventControl, events } from "../events.ts";
 import { measure } from "../case.ts";
 import { animated } from "../animated.ts";
-import { elements, tree, types } from "../elements.ts";
+import { components, elements, tree } from "../elements.ts";
 import { hooks, useHooks } from "../hooks.ts";
 import { notifications } from "../notifications.ts";
 import { platform } from "../platform.ts";
@@ -31,7 +32,7 @@ act(() => root.update(createElement(Main, { turn: 2 })));
 
 const trees: any = {};
 // A surface has a tag that ends in 1.
-[...new Set(Object.values(types))].forEach((component, index) => {
+components.forEach((component, index) => {
   trees[component] = {};
   renderElement({
     element: tree(createElement, native, component, trees[component]),
@@ -42,6 +43,14 @@ const trees: any = {};
 });
 
 const responses: any[] = [];
+const imageOrigin = "http://127.0.0.1";
+const loads: any = {};
+renderElement({
+  element: requestTree(native, createElement, imageOrigin, loads),
+  rootTag: 2001,
+  useFabric: true,
+  useConcurrentRoot: true
+});
 const eventLog: any[] = [];
 controls.forEach((component, index) => {
   renderElement({
@@ -61,6 +70,18 @@ measure(
     ...notifications(native),
     ...hooks(native, renders),
     ...elements(() => trees, native),
+    ...pictures((name, variant) => {
+      const hits = (globalThis as any).imageRequest(2001, imageOrigin, name, variant);
+      const log = loads[name];
+      if (
+        !log ||
+        log[0] !== "start" ||
+        log.at(-1) !== (variant === "error" ? "error" : "end")
+      ) {
+        throw Error(`Incomplete image events for ${name}`);
+      }
+      return [hits, log];
+    }),
     ...events((component, action) => {
       if (action === "Focus") {
         responses.length = 0;

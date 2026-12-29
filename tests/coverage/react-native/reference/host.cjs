@@ -142,3 +142,5 @@ globalThis.sendControlEvent = (tag, id, type) => {
   }
   fabric.send(target, type, { target: target.tag, text: "input", pageX: 6, pageY: 9 });
 };
+
+globalThis.imageRequest = require("./images.cjs");

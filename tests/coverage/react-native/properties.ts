@@ -147,6 +147,8 @@ const elsewhere: [string[], string[]][] = [
   [["Pressable"], ["android_ripple"]],
   // Android field styling is checked by modules/react/tests/underline.py.
   [["TextInput"], ["underlineColorAndroid"]],
+  // image-requests.ts verifies the selected path and headers at the HTTP server.
+  [["Image", "ImageBackground"], ["srcSet", "crossOrigin", "referrerPolicy"]],
   // The host loads the picture and tells of it: tests/ui/react_images.py.
   [
     ["Image", "ImageBackground"],

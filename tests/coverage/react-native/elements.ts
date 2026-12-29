@@ -34,12 +34,42 @@ export const types: Record<string, string> = {
   SafeAreaViewInstance: "SafeAreaView"
 };
 
+export const components = [...new Set(Object.values(types)), "ImageBackground"];
+
 /** The tree of one component: a root with three children and a grandchild. */
 export const tree = (create: any, native: any, component: string, refs: any) => {
   const { View, Text } = native;
   const keep = (name: string) => (node: any) => {
     refs[name] = node;
   };
+  if (component === "ImageBackground") {
+    const source = { uri: "photo.png", width: 43, height: 27 };
+    const size = { width: 65, height: 39 };
+    const style = { position: "absolute", top: 10, left: 10 };
+    return create(
+      View,
+      { ref: keep("root"), style: places.root },
+      create(
+        native.ImageBackground,
+        {
+          imageRef: keep("picture"),
+          nativeID: "layer",
+          style: at(4, 8, 140, 90),
+          imageStyle: at(7, 9, 80, 49)
+        },
+        create(View, { ref: keep("caption"), style: places.inner })
+      ),
+      create(native.Image, { ref: keep("explicit"), style, ...size }),
+      create(native.Image, { ref: keep("sourced"), style, ...size, source }),
+      create(native.Image, {
+        ref: keep("override"),
+        style,
+        ...size,
+        source,
+        src: "override.png"
+      })
+    );
+  }
   // A highlight changes its only child and requires one.
   const content = component === "TouchableHighlight" ? [create(View, {})] : [];
   return create(
@@ -234,6 +264,52 @@ export const elements = (trees: () => any, native: any): Case[] => [
     }))
   ),
   ...textNodes(trees),
+  {
+    id: "ImageBackground.picture and caption",
+    covers: [
+      "ImageBackgroundProps.imageRef",
+      "ImageBackgroundProps.nativeID",
+      "ImageBackgroundProps.style",
+      "ImageBackgroundProps.imageStyle",
+      "ImageBackgroundProps.children"
+    ],
+    run: () => {
+      const { picture, caption, root } = trees().ImageBackground;
+      const box = root.firstElementChild;
+      return [
+        picture.nodeName,
+        picture.id,
+        picture.isConnected,
+        box.firstElementChild === picture,
+        picture.nextSibling === caption,
+        caption.parentElement === box,
+        box.offsetWidth,
+        box.offsetHeight,
+        picture.offsetLeft,
+        picture.offsetTop,
+        picture.offsetWidth,
+        picture.offsetHeight
+      ];
+    }
+  },
+  {
+    id: "Image.source dimension precedence",
+    covers: [
+      "ImageProps.width",
+      "ImageProps.height",
+      "ImageProps.source",
+      "ImageProps.src",
+      "ImageURISource.width",
+      "ImageURISource.height"
+    ],
+    run: () => {
+      const { explicit, sourced, override } = trees().ImageBackground;
+      return [explicit, sourced, override].map((node) => [
+        node.offsetWidth,
+        node.offsetHeight
+      ]);
+    }
+  },
   {
     id: "TextInputInstance.getNativeRef",
     covers: ["TextInputInstance.getNativeRef"],

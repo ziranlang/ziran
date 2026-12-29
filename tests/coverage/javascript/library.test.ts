@@ -1495,3 +1495,344 @@ test("notification dispatch stays inside the denied document", () => {
   }
   assert.match(cases[2].source, /onclick=.*dispatchEvent.*onclick=null.*dispatchEvent/);
 });
+
+test("reporting observers receive and filter actual permissions policy violations", () => {
+  const cases = checkBrowserSelection([
+    "ReportingObserverOptions.buffered",
+    "ReportingObserverOptions.types",
+    "Report.type"
+  ]);
+  for (const p of cases) {
+    assert.match(
+      p.source,
+      /fullscreen 'none'.*requestFullscreen.*takeRecords.*finally.*disconnect.*frame.remove/s
+    );
+  }
+});
+
+test("Web Crypto probes compare independent Node results without fixed key material", () => {
+  const ids = [
+    "SubtleCrypto.digest",
+    "SubtleCrypto.decrypt",
+    "SubtleCrypto.unwrapKey",
+    "EcdhKeyDeriveParams.public",
+    "JsonWebKey.d-roundtrip"
+  ];
+  const { programs } = libraryProbes(1, new Set(ids.map((k) => "api/run-" + k)));
+  assert.deepEqual(
+    programs.map((p) => p.id),
+    ids.map((k) => "run-" + k)
+  );
+  for (const p of programs) {
+    assert.ok(!p.browser);
+    assert.equal(p.expected, undefined);
+    assert.match(p.source, /globalThis.crypto.subtle/);
+  }
+  assert.match(programs[0].source, /digest\('SHA-256'/);
+  assert.match(programs[1].source, /generateKey.*encrypt.*decrypt\(algorithm/s);
+  assert.match(programs[2].source, /wrapKey\(.*unwrapKey\(.*every\(/s);
+  assert.match(programs[3].source, /deriveBits\(left.*deriveBits\(right/s);
+  assert.equal(programs[4].feature, "library/JsonWebKey.d");
+  assert.match(
+    programs[4].source,
+    /exportKey.*importKey.*exportKey.*JSON.stringify\(jwk.d\)===JSON.stringify\(out.d\)/s
+  );
+});
+
+test("Node storage, locking, response and stream probes exercise real lifecycle changes", () => {
+  const ids = [
+    "Storage.removeItem",
+    "LockManagerSnapshot.pending",
+    "LockOptions.signal",
+    "Response.json",
+    "Blob.stream",
+    "NewableFunction.bind"
+  ];
+  const { programs } = libraryProbes(1, new Set(ids.map((k) => "api/run-" + k)));
+  assert.deepEqual(
+    programs.map((p) => p.feature),
+    ids.map((k) => "library/" + k)
+  );
+  for (const p of programs) {
+    assert.ok(!p.browser);
+    assert.equal(p.expected, undefined);
+  }
+  assert.match(programs[0].source, /sessionStorage.*removeItem.*finally.*clear/s);
+  assert.match(
+    programs[1].source,
+    /manager.request.*manager.request.*query.*pending.*await queued/s
+  );
+  assert.match(programs[2].source, /abort\(\).*signal:c.signal/s);
+  assert.match(programs[3].source, /Response.json.*await r.json.*bodyUsed/s);
+  assert.match(programs[4].source, /stream\(\).*getReader.*reader.read.*releaseLock/s);
+  assert.match(programs[5].source, /C.bind.*new Bound.*instanceof C/s);
+});
+
+test("stylesheet and navigation cases compare actual transformed documents and rejected promises", () => {
+  const [doc, reset, back, finished] = checkBrowserSelection([
+    "XSLTProcessor.transformToDocument",
+    "XSLTProcessor.reset",
+    "History.back",
+    "NavigationResult.finished"
+  ]);
+  assert.match(
+    doc.source,
+    /importStylesheet.*setParameter.*transformToDocument.*textContent/s
+  );
+  assert.match(reset.source, /reset\(\).*importStylesheet.*transformToDocument/s);
+  assert.match(back.source, /frame.remove\(\).*h.back\(\)/s);
+  assert.match(finished.source, /navigate.*committed.*catch.*finished.*catch/s);
+});
+
+test("document probes check isolation and real form submission without opening pickers", () => {
+  const [access, picker, submit, view, svg] = checkBrowserSelection([
+    "Document.requestStorageAccess",
+    "HTMLInputElement.showPicker",
+    "HTMLFormElement.submit",
+    "HTMLObjectElement.contentWindow",
+    "HTMLEmbedElement.getSVGDocument"
+  ]);
+  assert.match(access.source, /frame.remove.*requestStorageAccess/s);
+  assert.match(picker.source, /disabled=true.*showPicker/s);
+  assert.match(
+    submit.source,
+    /method='dialog'.*dialog.show.*form.submit.*dialog.open/s
+  );
+  assert.match(view.source, /el.onload.*contentWindow.*w.document/s);
+  assert.match(svg.source, /el.onload.*getSVGDocument.*el.remove/s);
+});
+
+test("browser console probes observe argument conversion and detached calls", () => {
+  const [assertion, count, group, trace] = checkBrowserSelection([
+    "console.assert",
+    "console.count",
+    "console.groupEnd",
+    "console.trace"
+  ]);
+  assert.match(assertion.source, /c.assert\(true.*c.assert\(false.*reads/s);
+  assert.match(count.source, /apply\(c.count.*apply\(c.count.*countReset/s);
+  assert.match(group.source, /const end=c.groupEnd.*end\(\),end\(\)/s);
+  assert.match(trace.source, /const trace=c.trace.*trace\('%s',label\).*reads/s);
+});
+
+test("paint observers capture real text and image presentation in a fresh document", () => {
+  const [first, element, image] = checkBrowserSelection([
+    "PerformancePaintTiming",
+    "LargestContentfulPaint.element",
+    "LargestContentfulPaint.loadTime"
+  ]);
+  assert.match(
+    first.source,
+    /new w.PerformanceObserver.*first-contentful-paint.*observe.*appendChild\(target\)/s
+  );
+  assert.match(
+    element.source,
+    /item.element===target.*getElementById\('heading'\).*textContent/s
+  );
+  assert.match(
+    image.source,
+    /data:image\/svg.*entry.loadTime<=entry.renderTime.*frame.remove/s
+  );
+});
+
+test("shadow tree options and sandboxed window calls observe effects on the right document", () => {
+  const [slot, ranges, prompt, open] = checkBrowserSelection([
+    "AssignedNodesOptions.flatten",
+    "GetComposedRangesOptions.shadowRoots",
+    "prompt",
+    "Window.open"
+  ]);
+  assert.match(slot.source, /attachShadow.*assignedNodes\(\).*flatten:true/s);
+  assert.match(
+    ranges.source,
+    /shadowRoots:\[root\].*shadowRoots:\[\].*startContainer/s
+  );
+  assert.match(
+    prompt.source,
+    /setAttribute\('sandbox','allow-same-origin'\).*globalThis.prompt.*Reflect.apply.*f.remove/s
+  );
+  assert.match(open.source, /w.open\('','_self'\).*self===w/s);
+});
+
+test("Node module resolution, JSON imports and response consumption use the reference runtime", () => {
+  const ids = [
+    "ImportMeta.resolve",
+    "ImportCallOptions.with",
+    "Body.body",
+    "Body.formData"
+  ];
+  const { programs } = libraryProbes(1, new Set(ids.map((k) => "api/run-" + k)));
+  assert.deepEqual(
+    programs.map((p) => p.feature),
+    ids.map((k) => "library/" + k)
+  );
+  for (const p of programs) {
+    assert.ok(!p.browser);
+    assert.equal(p.expected, undefined);
+  }
+  assert.match(programs[0].source, /import.meta.*meta.resolve.*node:path/s);
+  assert.match(
+    programs[1].source,
+    /get with.*await import\(url,options\).*default.amount/s
+  );
+  assert.match(programs[2].source, /getReader.*reader.read.*releaseLock/s);
+  assert.match(programs[3].source, /await r.formData.*getAll.*await r.formData/s);
+});
+
+test("media handles come from a dedicated worker and attach to a real video element", () => {
+  const [handle, proto] = checkBrowserSelection([
+    "MediaSourceHandle",
+    "MediaSourceHandle.prototype"
+  ]);
+  assert.match(
+    handle.source,
+    /new MediaSource.*postMessage\(h,\[h\]\).*new window.Worker.*srcObject.*terminate.*revokeObjectURL/s
+  );
+  assert.match(
+    proto.source,
+    /Object.getPrototypeOf\(h\)===window.MediaSourceHandle.prototype/
+  );
+});
+
+test("sensor event dictionaries populate native motion and orientation events without hardware", () => {
+  const [motion, gravity, axis, rate, orientation] = checkBrowserSelection([
+    "DeviceMotionEvent",
+    "DeviceMotionEventInit.accelerationIncludingGravity",
+    "DeviceMotionEventAccelerationInit.z",
+    "DeviceMotionEventRotationRate.beta",
+    "DeviceOrientationEvent.absolute"
+  ]);
+  assert.match(
+    motion.source,
+    /createEvent\('DeviceMotionEvent'\).*seed.constructor.*new C\('devicemotion'.*dispatchEvent/s
+  );
+  assert.match(
+    gravity.source,
+    /get accelerationIncludingGravity.*count\+\+.*e.accelerationIncludingGravity!.z/s
+  );
+  assert.match(axis.source, /get z.*acceleration:v.*e.acceleration!.z/s);
+  assert.match(rate.source, /e.rotationRate!.*v.beta/s);
+  assert.match(
+    orientation.source,
+    /createEvent\('DeviceOrientationEvent'\).*absolute:true.*seed.absolute,e.absolute/s
+  );
+});
+
+test("event constructor probes distinguish missing data, null values and invalid object types", () => {
+  const [speech, pad, entry, destination] = checkBrowserSelection([
+    "SpeechRecognitionEventInit.results",
+    "GamepadEvent.gamepad",
+    "NavigationCurrentEntryChangeEvent",
+    "NavigateEventInit.destination"
+  ]);
+  assert.match(
+    speech.source,
+    /get results.*return null.*e.results===null.*results:\{\}/s
+  );
+  assert.match(pad.source, /e.gamepad===null.*Reflect.set.*e.gamepad===null/s);
+  assert.match(
+    entry.source,
+    /C.prototype instanceof Event.*currententrychange.*Reflect.construct/s
+  );
+  assert.match(
+    destination.source,
+    /get destination.*reads\+\+.*Reflect.construct.*print\(reads/s
+  );
+});
+
+test("canvas and lifecycle probes decode real content and confine reloads to detached frames", () => {
+  const [blob, alpha, permission, reload] = checkBrowserSelection([
+    "OffscreenCanvas.convertToBlob",
+    "ImageBitmapRenderingContextSettings.alpha",
+    "Notification.requestPermission",
+    "Location.reload"
+  ]);
+  assert.match(
+    blob.source,
+    /convertToBlob.*createImageBitmap.*image.width.*image.close.*width=0.*convertToBlob/s
+  );
+  assert.match(
+    alpha.source,
+    /get alpha.*bitmaprenderer.*transferFromImageBitmap.*image.width/s
+  );
+  assert.match(permission.source, /await N.requestPermission.*N.permission===result/s);
+  assert.match(
+    reload.source,
+    /frame.contentWindow.*frame.remove.*loc.reload.*frame.isConnected/s
+  );
+});
+
+test("IndexedDB key ordering and opaque origin access are observed independently", () => {
+  const [compare, open, remove, list] = checkBrowserSelection([
+    "IDBFactory.cmp",
+    "IDBFactory.open",
+    "IDBFactory.deleteDatabase",
+    "IDBFactory.databases"
+  ]);
+  assert.match(compare.source, /db.cmp\(1,new Date.*Uint8Array.*db.cmp\(NaN/s);
+  assert.match(
+    open.source,
+    /window.origin!=='null'.*db.open\('probe',0\).*db.open\('probe',1\)/s
+  );
+  assert.match(
+    remove.source,
+    /window.origin!=='null'.*toString\(\).*db.deleteDatabase.*print\(reads/s
+  );
+  assert.match(list.source, /db.databases\(\).*instanceof Promise.*await pending/s);
+});
+
+test("unsupported media sources produce native errors with stable codes after a reset", () => {
+  const [media, code, constant] = checkBrowserSelection([
+    "MediaError",
+    "MediaError.code",
+    "MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED"
+  ]);
+  assert.match(
+    media.source,
+    /video.onerror.*video.error.*data:text\/plain.*video.load.*NETWORK_NO_SOURCE/s
+  );
+  assert.match(
+    code.source,
+    /error.code.*removeAttribute.*video.load.*video.error===null,error.code/s
+  );
+  assert.match(
+    constant.source,
+    /error.MEDIA_ERR_SRC_NOT_SUPPORTED===window.MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED.*Reflect.set/s
+  );
+});
+
+test("event options and prototype accessors check native validation order and receivers", () => {
+  const [options, proto] = checkBrowserSelection([
+    "NavigateEventInit.canIntercept",
+    "PictureInPictureEvent.prototype"
+  ]);
+  assert.match(
+    options.source,
+    /get canIntercept.*get destination.*Reflect.construct.*keys.join/s
+  );
+  assert.match(
+    proto.source,
+    /getOwnPropertyDescriptor.*pictureInPictureWindow.*Event.prototype.*descriptor.get!.call\(new Event/s
+  );
+});
+
+test("resource timing probes observe the buffer and preserve unrelated marks", () => {
+  const [clear, resize] = checkBrowserSelection([
+    "Performance.clearResourceTimings",
+    "Performance.setResourceTimingBufferSize"
+  ]);
+  for (const p of [clear, resize]) {
+    assert.match(
+      p.source,
+      /127\.0\.0\.1:0\/blocked.*window.fetch\(url\).*clearTimeout/s
+    );
+  }
+  assert.match(
+    clear.source,
+    /PerformanceObserver.*await request.*p.mark.*p.clearResourceTimings.*mark.name/s
+  );
+  assert.match(
+    resize.source,
+    /setResourceTimingBufferSize\(0\).*resourcetimingbufferfull.*await request.*entries\(\).length/s
+  );
+});

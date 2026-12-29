@@ -20,6 +20,13 @@ def finish(process, *expected):
     assert process.returncode == 0 and all(part in text for part in expected), (expected, text)
 
 
+def wait_for(ready):
+    end = time.monotonic() + 8
+    while not (ready() if callable(ready) else ready.exists()):
+        assert time.monotonic() < end, 'a started program did not finish'
+        time.sleep(.02)
+
+
 def listen(group, role='receive'):
     process = start(role, group)
     assert process.stdout.readline() == 'listening\n'
@@ -34,6 +41,24 @@ with tempfile.TemporaryDirectory(prefix='zx-windows-') as home:
     sp.run([ROOT / 'ziran', 'build', ROOT / 'tests/terminal-windows/app.ts', '-o', image], check=True,
            stdout=sp.DEVNULL)
     folder = Path(home, 'ziran-terminal')
+
+    # A guest names only commands of its own shell, never a host program.
+    finish(start('start', home), 'started', '/missing/program')
+    wait_for(Path(home, "it's here"))
+    shell = Path(home, 'shell')
+    shell.write_text('#!/bin/sh\nprintf "%s|" "$TAIJI_DIRECTORY" "$@" > "$HOME/$$.tmp"\n'
+                     'mv "$HOME/$$.tmp" "$HOME/$$.guest"\n')
+    shell.chmod(0o755)
+    env.update(TAIJI_ROOT=home, SHELL=str(shell))
+    finish(start('start', '/usr'), 'started\nstarted')
+    wait_for(lambda: len(list(Path(home).glob('*.guest'))) == 2)
+    assert {file.read_text() for file in Path(home).glob('*.guest')} == {
+        "/usr|-c|'touch' 'it'\\''s here'|", "/usr|-c|'/missing/program'|"}
+    finish(start('start', '../usr'), 'unavailable')
+    env['SHELL'] = 'sh'
+    finish(start('start', '/usr'), 'unavailable')
+    del env['TAIJI_ROOT']
+    print('Started programs run on the host, or only through the guest shell of a Taiji root')
 
     alone, nobody = start('alone', 'empty'), start('message', 'empty')
     receivers = [listen(group) for group in 'abc']

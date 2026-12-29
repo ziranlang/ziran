@@ -10,7 +10,7 @@ sources = json.loads((module / 'native.json').read_text())['sources']
 with tempfile.TemporaryDirectory(prefix='cui-native-') as scratch:
     exe = Path(scratch) / 'behavior'
     subprocess.run(['cc', '-std=gnu99', '-O2', '-pthread', '-I', module,
-                    here / 'behavior.c', module / 'engine.c',
+                    here / 'behavior.c', here / 'editing.c', module / 'engine.c',
                     *(module / s for s in sources if s.startswith('upstream/')),
                     '-lm', '-o', exe], check=True)
     subprocess.run([exe], check=True)

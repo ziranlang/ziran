@@ -208,7 +208,10 @@ static void controls(CuiEngine *e) {
        "cui_push_click_on_press cui_pop_click_on_press cui_is_click_on_press");
 }
 
+void editing(void);
+
 int main(void) {
+  editing();
   const char *mixed = "12345678é界😀z";
   const int offsets[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 17, 17, 18, 18};
   for (int i = 0; i < 15; i++) {

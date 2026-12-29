@@ -196,6 +196,38 @@ function cases(page: Page) {
     ],
     [
       "textarea",
+      "reverse-multilingual-replacement",
+      async () => {
+        const prefix = "abé界🥥\n".repeat(512);
+        const selected = "e\u0301😀世界";
+        const suffix = "\nסוף";
+        await notes.focus();
+        await notes.evaluate(
+          (node: HTMLTextAreaElement, value) => {
+            node.value = value;
+            node.dispatchEvent(new Event("input", { bubbles: true }));
+          },
+          prefix + selected + suffix
+        );
+        await ready(`Notes ${prefix.length + selected.length + suffix.length}`);
+        await notes.evaluate(
+          (node: HTMLTextAreaElement, [a, b]) => {
+            node.setSelectionRange(a, b, "backward");
+          },
+          [prefix.length, prefix.length + selected.length]
+        );
+        await page.keyboard.insertText("改🥥");
+        const expected = prefix + "改🥥" + suffix;
+        await ready(`Notes ${expected.length}`);
+        assert.equal(await notes.inputValue(), expected);
+        assert.equal(
+          await notes.evaluate((node: HTMLTextAreaElement) => node.selectionStart),
+          prefix.length + 3
+        );
+      }
+    ],
+    [
+      "textarea",
       "long-utf8-value",
       async () => {
         const value = "café\n".repeat(900);

@@ -68,3 +68,30 @@ exe=$(mktemp "$TMPDIR/cui-selection-XXXXXX")
 cc -O2 -std=gnu99 -ffunction-sections -fdata-sections -Wl,--gc-sections -Imodules/cui tests/benchmarks/cui/selection.c modules/cui/upstream/src/cui_core.c -lm -o "$exe" && "$exe"
 rm -f "$exe"
 ```
+
+## Multilingual ranges and carets
+
+`multilingual.c` compares the mapping routines from CUI `2095535` with the
+current adapter in one executable. Each of 128 events maps both ends of a
+selection and converts the cursor back to UTF-16. The input contains 4,096
+lines of `abé界🥥` plus LF (49,152 UTF-8 bytes). Endpoints move backwards
+one row per event. The expected sum follows from 12 bytes and seven UTF-16
+units per row. `tests/coverage/cui/editing.c` independently checks both
+selection directions, split surrogate pairs and all 32 block alignments.
+
+```sh
+exe=$(mktemp "$TMPDIR/cui-multi-XXXXXX")
+cc -std=gnu99 -O2 -Imodules/cui tests/benchmarks/cui/multilingual.c -o "$exe" && "$exe"
+rm -f "$exe"
+```
+
+Local Linux medians with GCC 14.2.0 at `-O2`, nine alternating batches each
+
+| Fixture | Baseline | Before | After | Speedup |
+| --- | --- | ---: | ---: | ---: |
+| 128 multilingual ranges and carets | `2095535` | 7.799451 ms | 1.263474 ms | 6.17× |
+| 256 ASCII offsets | original scalar walk before `2095535` | 22.657582 ms | 0.446992 ms | 50.69× |
+
+These timings isolate conversion on warm inputs. They exclude clipboard I/O,
+layout, shaping, painting and browser dispatch. The multilingual case remains
+below 10×. The two rows have different baselines and workloads.

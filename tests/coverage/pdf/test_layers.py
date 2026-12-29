@@ -186,10 +186,53 @@ def compare_layers(document, read, check, reference=None):
                 '001 101' if key == '0' else '101 001')
 
 
+def verify_appearance_geometry(probe):
+    from annotations import transformed
+    from run import document
+    from test_transfer import render, splash
+
+    # The left half of the form moves to a different half of the annotation.
+    # Bounds are in page points, independent of the appearance transform code.
+    for matrix, bounds in [('1 0 0 1 0 0', (20, 20, 60, 60)),
+                           ('2 0 0 3 42 -10', (20, 20, 60, 60)),
+                           ('-1 0 0 1 0 0', (60, 20, 100, 60)),
+                           ('0 1 -1 0 10 20', (20, 20, 100, 40)),
+                           ('0 -1 1 0 5 30', (20, 40, 100, 60))]:
+        pdf = transformed(document, matrix=matrix)
+        left, bottom, right, top = bounds
+        expected = bytes(0 if left <= x < right and bottom <= y < top else 255
+                         for y in reversed(range(80)) for x in range(120) for _ in range(3))
+        assert render(probe, pdf, 120, 80) == expected, matrix
+        assert splash(pdf) == expected, matrix
+        assert ghostscript(pdf) == expected, matrix
+    # Shear maps the left edge from x=20 to x=46 2/3 across 40 rows.
+    # Check every pixel outside the slanted edges' antialiasing footprints.
+    pdf = transformed(document, matrix='1 0 1 1 0 0')
+    rasters = render(probe, pdf, 120, 80), splash(pdf), ghostscript(pdf)
+    checked = 0
+    for y in range(80):
+        left = 20 + (y + .5 - 20)*2/3
+        right = left + 80/3
+        for x in range(120):
+            inside = 20 <= y < 60
+            if inside and min(abs(x+.5-left), abs(x+.5-right)) <= 1:
+                continue
+            offset = 3*((79-y)*120+x)
+            expected = b'\0'*3 if inside and left < x+.5 < right else b'\xff'*3
+            assert rasters[0][offset:offset+3] == rasters[2][offset:offset+3] == expected, (x, y)
+            # Splash shades one scanline just below the sheared bottom edge.
+            if y == 19 and 20 <= x <= 46:
+                expected = bytes([223 if x < 46 else 234])*3
+            assert rasters[1][offset:offset+3] == expected, (x, y)
+            checked += 1
+    print('Appearance geometry: 48000 axis-aligned pixels and', checked, 'shear pixels per renderer')
+
+
 def verify(probe):
     from run import document
     from test_transfer import render, splash
 
+    verify_appearance_geometry(probe)
     totals = [0, 0]
 
     def reference(key, pdf, pattern):

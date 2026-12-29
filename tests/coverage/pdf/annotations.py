@@ -62,7 +62,37 @@ def fixture(document, kind, **changes):
     return document('', attributes=f'/Annots [{refs}]', extra=extras, catalog=catalog)
 
 
+def transformed(document, kind='Square', matrix='1 0 0 1 0 0', box='10 5 30 15',
+                normal='9 0 R', rect='20 20 100 60', layer='11 0 R'):
+    note = (f'<< /Type /Annot /Subtype /{kind} /Rect [{rect}] /F 4 /AS /Chosen '
+            f'/AP << /N {normal} >> {TYPES[kind]} >>').encode()
+    form = stream(f'/Type /XObject /Subtype /Form /BBox [{box}] /Matrix [{matrix}] /OC {layer}',
+                  '10 5 10 10 re f')
+    groups = [b'<< /Type /OCG /Name (Visible) >>', b'<< /Type /OCG /Name (Hidden) >>']
+    return document('', attributes='/Annots [8 0 R]', extra=[note, form, BLUE, *groups],
+                    catalog='/OCProperties << /OCGs [11 0 R 12 0 R] /D << /OFF [12 0 R] >> >>')
+
+
+def compare_appearances(document, read, check):
+    for kind, suffix in [('Square', ''), ('PrinterMark', 'PrinterMark'), ('TrapNet', 'TrapNet')]:
+        def sample(**fields):
+            pixel = read(transformed(document, kind, **fields))[4]
+            return ''.join({'ffffff': '-', '000000': 'K', '0000ff': 'B'}[pixel(x, y)]
+                           for y in (30, 50) for x in (40, 80))
+        key = 'Appearance'+suffix
+        check(key+'/N', [sample(normal=n) for n in ('9 0 R', '10 0 R')], ['K-K-', 'BBBB'])
+        check(key+'SubDict/*', [sample(normal=f'<< /Other 10 0 R /Chosen {n} 0 R >>')
+                                 for n in (9, 10)], ['K-K-', 'BBBB'])
+        if suffix:
+            form = 'XObjectForm'+suffix
+            check(form+'/OC', [sample(layer=g) for g in ('11 0 R', '12 0 R')], ['K-K-', '----'])
+            check(form+'/BBox', [sample(box=b) for b in ('10 5 30 15', '10 5 20 15')], ['K-K-', 'KKKK'])
+            check(form+'/Matrix', [sample(matrix=m) for m in ('0 1 -1 0 10 20', '0 -1 1 0 5 30')],
+                  ['KK--', '--KK'])
+
+
 def compare_annotations(document, read, check):
+    compare_appearances(document, read, check)
     for kind in TYPES:
         prefix = 'Annot' + ('TrapNetwork' if kind == 'TrapNet' else kind) + '/'
 
@@ -98,6 +128,12 @@ def compare_annotations(document, read, check):
             intent = {'Line': 'LineDimension', 'FreeText': 'FreeTextCallout', 'Stamp': 'StampImage',
                       'Polygon': 'PolygonCloud', 'PolyLine': 'PolyLineDimension'}.get(kind, kind)
             cases['IT'] = ('/'+intent, '', intent)
+        if kind in ('Circle', 'FreeText', 'Ink', 'Line', 'Link', 'PolyLine', 'Polygon', 'Square', 'Widget'):
+            style, _ = observe(BS='<< /W 7 >>')
+            check(prefix+'BS', [original['Border'], style['Border']], [3, 7])
+            if kind == 'Square':
+                default, _ = observe(BS='<< /S /S >>')
+                check('BorderStyle/W', [default['Border'], style['Border']], [1, 7])
         if kind in ('Text', 'Popup'):
             cases['Open'] = ('true', 0, 1)
         if kind == 'Popup':

@@ -510,3 +510,10 @@ Against `9433686`, six alternating pairs gave median read times of 0.319
 and 0.292 ms for `--optional-dense`, and 0.430 and 0.4235 ms for
 `--optional-usage` before and after the appearance change. Both verified
 all 262,144 pixels per read.
+
+The appearance geometry checks follow [PDF 1.7, algorithm 8.1](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.7old.pdf#page=612).
+Translation, scaling, reflection and quarter turns matched the analytical
+rectangles in all 48,000 pixels for Ziran, Poppler and Ghostscript. On the
+sheared form, 160 pixels along the sloping edges are excluded. Ziran and
+Ghostscript matched all 9,440 remaining pixels. Splash shaded 27 pixels on
+the scanline below the lower edge. The test checks those values separately.

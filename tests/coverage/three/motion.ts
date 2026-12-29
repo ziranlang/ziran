@@ -163,9 +163,14 @@ export function motion() {
     base.evaluate(4) === base.resultBuffer,
     base.resultBuffer[0]
   ];
-  result["AnimationUtils.getKeyframeOrder"] = THREE.AnimationUtils.getKeyframeOrder([
-    2, -1, 0, 2
-  ]);
+  result["AnimationUtils.getKeyframeOrder"] = [
+    THREE.AnimationUtils.getKeyframeOrder([2, -1, 0, 2]),
+    THREE.AnimationUtils.getKeyframeOrder([]),
+    THREE.AnimationUtils.getKeyframeOrder([5]),
+    THREE.AnimationUtils.getKeyframeOrder([-2, -1, -1, 2, 3]),
+    THREE.AnimationUtils.getKeyframeOrder([3, 2, 1, 0, -1, -2, -3]),
+    THREE.AnimationUtils.getKeyframeOrder([5, 5, 2, 2, 1, 1, 5, 2, 1])
+  ];
   result["AnimationUtils.sortedArray"] = THREE.AnimationUtils.sortedArray(
     [1, 2, 3, 4, 5, 6],
     2,

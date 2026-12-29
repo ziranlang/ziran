@@ -186,7 +186,7 @@
               aria-labelledby="windows-diagram-title"
             >
               <title id="windows-diagram-title">
-                Windows · 6 passed, 0 failing, 141,260 untested
+                Windows · 24 passed, 0 failing, 141,242 untested
               </title>
               <circle class="ring-track" cx="60" cy="60" r="44" />
               <circle
@@ -194,7 +194,7 @@
                 cx="60"
                 cy="60"
                 r="44"
-                stroke-dasharray="0.01174 276.46015"
+                stroke-dasharray="0.04697 276.46015"
                 transform="rotate(-90 60 60)"
               />
               <circle
@@ -203,7 +203,7 @@
                 cy="60"
                 r="44"
                 stroke-dasharray="0.00000 276.46015"
-                stroke-dashoffset="-0.01174"
+                stroke-dashoffset="-0.04697"
                 transform="rotate(-90 60 60)"
               />
               <text class="ring-value" x="60" y="58" text-anchor="middle">
@@ -213,14 +213,14 @@
             </svg>
             <ul class="chart-key" aria-label="Windows">
               <li>
-                <i class="swatch pass" aria-hidden="true"></i>Passed<strong>6</strong>
+                <i class="swatch pass" aria-hidden="true"></i>Passed<strong>24</strong>
               </li>
               <li>
                 <i class="swatch fail" aria-hidden="true"></i>Failing<strong>0</strong>
               </li>
               <li>
                 <i class="swatch untested" aria-hidden="true"></i>Untested<strong
-                  >141,260</strong
+                  >141,242</strong
                 >
               </li>
             </ul>
@@ -240,14 +240,19 @@
         </p>
         <p>
           The cross-compiled executable imports the functions from their expected DLLs.
-          These tests do not establish binary compatibility or run the executable on
-          Windows.
+          Windows under Wine supplies the MSVCRT string and memory observations,
+          including offsets, comparison signs and destination bytes. These tests do not
+          establish binary compatibility.
         </p>
         <nav class="report-links">
           <a href="/coverage/direct2d">Direct2D API coverage</a>
           <a
             href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/reference.txt"
             >Windows recording</a
+          >
+          <a
+            href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/compatibility/windows-msvcrt-wine.txt"
+            >MSVCRT Wine recording</a
           >
           <a
             href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/compatibility/windows-cases.c"
@@ -359,6 +364,258 @@
                       <li><code>D2D1InvertMatrix 1 0 500 0 0 250 -5000 -5000</code></li>
                       <li><code>reflection_success 1</code></li>
                       <li><code>reflection_inverse 0 250 500 0 4000 -1500</code></li>
+                    </ul>
+                  </details>
+                </th>
+                <td data-label="ZX">Passed</td>
+                <td data-label="Portable">Passed</td>
+                <td data-label="Linux native">Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  strlen<small>libmsvcrt.a</small>
+                  <details>
+                    <summary>Expected observations</summary>
+                    <ul>
+                      <li><code>strlen 8 0</code></li>
+                    </ul>
+                  </details>
+                </th>
+                <td data-label="ZX">Passed</td>
+                <td data-label="Portable">Passed</td>
+                <td data-label="Linux native">Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  strchr<small>libmsvcrt.a</small>
+                  <details>
+                    <summary>Expected observations</summary>
+                    <ul>
+                      <li><code>strchr 1 8 -1</code></li>
+                    </ul>
+                  </details>
+                </th>
+                <td data-label="ZX">Passed</td>
+                <td data-label="Portable">Passed</td>
+                <td data-label="Linux native">Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  strrchr<small>libmsvcrt.a</small>
+                  <details>
+                    <summary>Expected observations</summary>
+                    <ul>
+                      <li><code>strrchr 3 8 -1</code></li>
+                    </ul>
+                  </details>
+                </th>
+                <td data-label="ZX">Passed</td>
+                <td data-label="Portable">Passed</td>
+                <td data-label="Linux native">Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  strstr<small>libmsvcrt.a</small>
+                  <details>
+                    <summary>Expected observations</summary>
+                    <ul>
+                      <li><code>strstr 2 0 -1</code></li>
+                    </ul>
+                  </details>
+                </th>
+                <td data-label="ZX">Passed</td>
+                <td data-label="Portable">Passed</td>
+                <td data-label="Linux native">Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  strpbrk<small>libmsvcrt.a</small>
+                  <details>
+                    <summary>Expected observations</summary>
+                    <ul>
+                      <li><code>strpbrk 5 -1</code></li>
+                    </ul>
+                  </details>
+                </th>
+                <td data-label="ZX">Passed</td>
+                <td data-label="Portable">Passed</td>
+                <td data-label="Linux native">Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  strspn<small>libmsvcrt.a</small>
+                  <details>
+                    <summary>Expected observations</summary>
+                    <ul>
+                      <li><code>strspn 5 0</code></li>
+                    </ul>
+                  </details>
+                </th>
+                <td data-label="ZX">Passed</td>
+                <td data-label="Portable">Passed</td>
+                <td data-label="Linux native">Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  strcspn<small>libmsvcrt.a</small>
+                  <details>
+                    <summary>Expected observations</summary>
+                    <ul>
+                      <li><code>strcspn 6 8</code></li>
+                    </ul>
+                  </details>
+                </th>
+                <td data-label="ZX">Passed</td>
+                <td data-label="Portable">Passed</td>
+                <td data-label="Linux native">Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  memchr<small>libmsvcrt.a</small>
+                  <details>
+                    <summary>Expected observations</summary>
+                    <ul>
+                      <li><code>memchr 9 -1</code></li>
+                    </ul>
+                  </details>
+                </th>
+                <td data-label="ZX">Passed</td>
+                <td data-label="Portable">Passed</td>
+                <td data-label="Linux native">Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  strcmp<small>libmsvcrt.a</small>
+                  <details>
+                    <summary>Expected observations</summary>
+                    <ul>
+                      <li><code>strcmp 1 0 -1</code></li>
+                    </ul>
+                  </details>
+                </th>
+                <td data-label="ZX">Passed</td>
+                <td data-label="Portable">Passed</td>
+                <td data-label="Linux native">Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  strncmp<small>libmsvcrt.a</small>
+                  <details>
+                    <summary>Expected observations</summary>
+                    <ul>
+                      <li><code>strncmp 0 -1 0</code></li>
+                    </ul>
+                  </details>
+                </th>
+                <td data-label="ZX">Passed</td>
+                <td data-label="Portable">Passed</td>
+                <td data-label="Linux native">Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  memcmp<small>libmsvcrt.a</small>
+                  <details>
+                    <summary>Expected observations</summary>
+                    <ul>
+                      <li><code>memcmp 0 -1 1</code></li>
+                    </ul>
+                  </details>
+                </th>
+                <td data-label="ZX">Passed</td>
+                <td data-label="Portable">Passed</td>
+                <td data-label="Linux native">Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  memcpy<small>libmsvcrt.a</small>
+                  <details>
+                    <summary>Expected observations</summary>
+                    <ul>
+                      <li><code>memcpy 1 65 120 0 122 69 70 71 0</code></li>
+                    </ul>
+                  </details>
+                </th>
+                <td data-label="ZX">Passed</td>
+                <td data-label="Portable">Passed</td>
+                <td data-label="Linux native">Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  memmove<small>libmsvcrt.a</small>
+                  <details>
+                    <summary>Expected observations</summary>
+                    <ul>
+                      <li><code>memmove 2 65 66 65 66 67 68 69 0</code></li>
+                    </ul>
+                  </details>
+                </th>
+                <td data-label="ZX">Passed</td>
+                <td data-label="Portable">Passed</td>
+                <td data-label="Linux native">Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  memset<small>libmsvcrt.a</small>
+                  <details>
+                    <summary>Expected observations</summary>
+                    <ul>
+                      <li><code>memset 1 65 120 120 120 120 70 71 0</code></li>
+                    </ul>
+                  </details>
+                </th>
+                <td data-label="ZX">Passed</td>
+                <td data-label="Portable">Passed</td>
+                <td data-label="Linux native">Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  strcpy<small>libmsvcrt.a</small>
+                  <details>
+                    <summary>Expected observations</summary>
+                    <ul>
+                      <li><code>strcpy 2 65 66 120 121 0 70 71 0</code></li>
+                    </ul>
+                  </details>
+                </th>
+                <td data-label="ZX">Passed</td>
+                <td data-label="Portable">Passed</td>
+                <td data-label="Linux native">Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  strncpy<small>libmsvcrt.a</small>
+                  <details>
+                    <summary>Expected observations</summary>
+                    <ul>
+                      <li><code>strncpy 1 65 120 121 0 0 0 71 0</code></li>
+                    </ul>
+                  </details>
+                </th>
+                <td data-label="ZX">Passed</td>
+                <td data-label="Portable">Passed</td>
+                <td data-label="Linux native">Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  strcat<small>libmsvcrt.a</small>
+                  <details>
+                    <summary>Expected observations</summary>
+                    <ul>
+                      <li><code>strcat 0 65 66 120 121 122 0 71 0</code></li>
+                    </ul>
+                  </details>
+                </th>
+                <td data-label="ZX">Passed</td>
+                <td data-label="Portable">Passed</td>
+                <td data-label="Linux native">Passed</td>
+              </tr>
+              <tr>
+                <th scope="row">
+                  strncat<small>libmsvcrt.a</small>
+                  <details>
+                    <summary>Expected observations</summary>
+                    <ul>
+                      <li><code>strncat 0 65 66 120 121 0 70 71 0</code></li>
                     </ul>
                   </details>
                 </th>

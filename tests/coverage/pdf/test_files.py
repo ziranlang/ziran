@@ -26,6 +26,41 @@ def page(document, *, spec=SPEC, embedded=EMBEDDED, catalog='', attributes='', l
 
 
 def compare_files(document, read, check):
+    form = '/Type /XObject /Subtype /Form /BBox [0 0 1 1] '
+    image = '/Type /XObject /Subtype /Image /Width 1 /Height 1 '
+    gray = image+'/BitsPerComponent 8 /ColorSpace /DeviceGray '
+    paint = '0 0 1 1 re f'
+    invoke = '20 0 0 20 10 10 cm /Mark Do /Mark Do'
+    link = '/AF [8 0 R]'
+
+    def graphics(objects, mark=10, commands=invoke, attributes='', catalog='', color='000000'):
+        data = document(commands, catalog='/Version /2.0 '+catalog, attributes=attributes,
+                        resources=f'/XObject << /Mark {mark} 0 R >>',
+                        extra=[('<< '+SPEC+' >>').encode(), stream(EMBEDDED, 'hello'), *objects])
+        metadata, pixel = read(data, files=True)
+        assert metadata['complete'] and pixel(20, 20) == color and pixel(35, 20) == 'ffffff'
+        return [(f['source'], f['xobjectNumber'], f['xobjectGeneration'], f['filename'])
+                for f in metadata['files']]
+
+    owner = ('xobject', 10, 0, 'notes.txt')
+    for model, dictionary, content in [('FormType1', form, paint), ('Image', gray, '\0'),
+                                       ('ImageMask', image+'/ImageMask true /BitsPerComponent 1 ', '\0')]:
+        check('XObject'+model+'/AF', [graphics([stream(dictionary+af, content)]) for af in ('', link)],
+              [[], [owner]])
+    check('XObjectImageSoftMask/AF', [graphics([stream(gray+af, '\xff'), stream(gray+'/SMask 10 0 R', '\0')], 11)
+                                      for af in ('', link)], [[], [owner]])
+    for subtype, detail in [('PrinterMark', '/MN /Registration'), ('TrapNet', '/LastModified (D:20240101)')]:
+        note = (f'<< /Type /Annot /Subtype /{subtype} {detail} /Rect [10 10 30 30] '
+                '/F 4 /AP << /N 10 0 R >> >>').encode()
+        check('XObjectForm'+subtype+'/AF', [graphics([stream(form+af, paint), note], commands='',
+                                                    attributes='/Annots [11 0 R]') for af in ('', link)], [[], [owner]])
+    inner = stream(form+link, paint)
+    outer = stream(form+link+' /Resources << /XObject << /Inner 10 0 R >> >>', '/Inner Do /Inner Do')
+    assert graphics([inner, outer], 11) == [('xobject', 11, 0, 'notes.txt'), owner]
+    assert graphics([inner], commands='10 10 20 20 re f') == []
+    assert graphics([stream(form+link+' /OC 11 0 R', paint), b'<< /Type /OCG /Name (Hidden) >>'],
+                    catalog='/OCProperties << /OCGs [11 0 R] /D << /OFF [11 0 R] >> >>', color='ffffff') == []
+
     def inspect(**options):
         metadata, pixel = read(page(document, **options), files=True)
         assert pixel(20, 20) == '000000'

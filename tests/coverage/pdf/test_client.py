@@ -44,10 +44,11 @@ def main():
                      b'/Desc (Notes) /AFRelationship /Data /EF << /F 13 0 R /UF 13 0 R >> >>')
         notes.append(stream('/Type /EmbeddedFile /Subtype /text#2Fplain /Params << /Size 5 '
                             '/ModDate (D:20240102030405Z) >>', 'hello'))
+        notes.append(stream('/Type /XObject /Subtype /Form /BBox [0 0 4 4] /AF [12 0 R]', '0 0 4 4 re f'))
         catalog = ('/Version /2.0 /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
-        marks = 'BT /F1 16 Tf 8 40 Td (First) Tj /OC /Editor BDC (Edit) Tj EMC ET'
-        (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/Properties << /Editor 10 0 R >>',
+        marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td (First) Tj /OC /Editor BDC (Edit) Tj EMC ET'
+        (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/XObject << /Stamp 14 0 R >> /Properties << /Editor 10 0 R >>',
                                                  attributes='/Annots [8 0 R 9 0 R 11 0 R]', extra=notes, catalog=catalog))
         entry, image = tmp / 'main.ts', tmp / 'main.zx'
         entry.write_text(CLIENT)
@@ -91,8 +92,9 @@ def main():
                      filename='Cafe.txt', unicodeName='Café.txt', description='Notes', relationship='Data',
                      fileSystem='', streamNumber=13, streamGeneration=0, mime='text/plain', size=5,
                      encodedLength=5, decodedLength=-1, volatile=False, created='', modified='D:20240102030405Z',
-                     checksum='')
-        assert first['files'] == [entry, dict(entry, source='annotation', annotation=1, key='')], first['files']
+                     checksum='', xobjectNumber=0, xobjectGeneration=0)
+        assert first['files'] == [entry, dict(entry, source='annotation', annotation=1, key=''),
+                                  dict(entry, source='xobject', xobjectNumber=14, key='')], first['files']
         assert second['files'] == [entry], second['files']
         note, square, popup = first['annotations']
         assert note == dict(subtype='Text', rect=[10, 10, 30, 30], name='review', contents='Café',

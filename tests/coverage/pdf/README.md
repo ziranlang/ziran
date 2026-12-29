@@ -56,7 +56,9 @@ also checks multiple annotations, Unicode text, border styles and empty pages.
 filenames of embedded files in both a nested name tree and a file attachment
 using Poppler `pdfdetach -list`. The reader suite varies file specification,
 stream and parameter metadata and checks associated files on all 28 annotation
-subtypes. Repeated links preserve their source and order. Broken references,
+subtypes. Pixel and ownership checks cover invoked forms, annotation appearances,
+images and masks, including nested, repeated, unused and hidden forms.
+Repeated links preserve their source and order. Broken references,
 cycles, conflicting streams and the association limit exercise `filesComplete`.
 These checks cover discovery and metadata only. They do not verify payloads.
 

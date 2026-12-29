@@ -195,9 +195,12 @@ static void profiler(cui_ctx *ui);
 static void figures(cui_ctx *ui);
 static void adjustments(cui_ctx *ui);
 
+static void differences(cui_ctx *ui);
+
 void panels(void) {
   assert(zx_cui_engine_init(&engine));
   cui_set_reduced_motion(engine.ui, true);
+  differences(engine.ui);
   jobs(engine.ui);
   diagnostics(engine.ui);
   coverage(engine.ui);
@@ -986,4 +989,91 @@ static void adjustments(cui_ctx *ui) {
           cui_multi_select(ui, "select", names, 4, none, .icons = alt ? icons : NULL));
   COMPARE(cui_multi_select_opts.searchable, 16,
           cui_multi_select(ui, "select", names, 4, none, .searchable = alt));
+}
+
+static void differences(cui_ctx *ui) {
+  const char before[] = "a\nb\nc\nd\n", after[] = "a\nx\ny\nc\n";
+  cui_diff_hunk h[2];
+  cui_diff_stats stats;
+  assert(cui_diff_compute(before, 8, after, 8, 0, h, 2, &stats) == 2);
+  assert(h[0].old_start == 1 && h[0].old_count == 1 && h[0].new_start == 1 &&
+         h[0].new_count == 2);
+  assert(h[1].old_start == 3 && h[1].old_count == 1 && h[1].new_start == 4 &&
+         !h[1].new_count);
+  assert(stats.old_lines == 4 && stats.new_lines == 4 && stats.added == 2 &&
+         stats.removed == 2 && stats.hunks == 2 && !stats.approximate);
+  assert(cui_diff_compute("a\r\nb", 4, "a\nb\n", 4, 0, h, 2, &stats) == 1);
+  assert(cui_diff_compute("a\r\nb", 4, "a\nb\n", 4, CUI_DIFF_IGNORE_EOL, h, 2,
+                          &stats) == 0);
+  cui_diff_range old[3], newer[3];
+  int n, m;
+  assert(cui_diff_words("one blue sky", -1, "one red sky", -1, old, &n, newer, &m, 3));
+  assert(n == 1 && m == 1 && old[0].start == 4 && old[0].length == 4 &&
+         newer[0].start == 4 && newer[0].length == 3);
+  puts(
+      "line-edits cui_diff_compute cui_diff_hunk cui_diff_hunk.old_start "
+      "cui_diff_hunk.new_start cui_diff_hunk.old_count cui_diff_hunk.new_count "
+      "cui_diff_stats cui_diff_stats.added cui_diff_stats.removed cui_diff_stats.hunks "
+      "cui_diff_stats.old_lines cui_diff_stats.new_lines CUI_DIFF_IGNORE_EOL "
+      "cui_diff_words cui_diff_range cui_diff_range.start cui_diff_range.length");
+  int current = -1;
+  for (int f = 0; f < 5; f++) {
+    begin(30000);
+    if (f == 1) {
+      current = 1;
+    }
+    cui_diff_result r = cui_diff_view(ui, "edits", before, after, .current = &current,
+                                      .mode = f == 2 ? CUI_DIFF_INLINE : CUI_DIFF_SPLIT,
+                                      .split_min_width = f == 3 ? 900 : 560);
+    assert(r.added == 2 && r.removed == 2 && r.changes == 2 &&
+           r.current == (f ? 1 : -1) && r.current_changed == (f == 1) &&
+           r.recomputed == (f == 0));
+    bool split = f != 2 && f != 3;
+    assert(r.mode == (split ? CUI_DIFF_SPLIT : CUI_DIFF_INLINE));
+    cui_diff_row rows[6];
+    int count = cui_diff_view_rows(ui, "edits", rows, 0, 6);
+    assert(count == (split ? 5 : 6));
+    assert(rows[0].kind == CUI_DIFF_ROW_SAME && rows[0].change == -1);
+    assert(rows[1].kind == (split ? CUI_DIFF_ROW_CHANGED : CUI_DIFF_ROW_REMOVED) &&
+           rows[1].old_line == 1 && rows[1].new_line == (split ? 1 : -1));
+    assert(rows[2].kind == CUI_DIFF_ROW_ADDED && rows[2].old_line == -1 &&
+           rows[2].new_line == (split ? 2 : 1) && rows[2].change == 0);
+    assert(rows[count - 1].kind == CUI_DIFF_ROW_REMOVED && rows[count - 1].change == 1);
+    finish();
+  }
+  for (int f = 0; f < 3; f++) {
+    begin(30001);
+    cui_diff_result r = cui_diff_view(ui, "fold", "0\n1\n2\n3\n4\n5\n6\n7\nold\n",
+                                      "0\n1\n2\n3\n4\n5\n6\n7\nnew\n", .context = f + 1,
+                                      .no_fold = f == 2);
+    cui_diff_row row;
+    cui_diff_view_rows(ui, "fold", &row, 0, 1);
+    assert(r.folds == (f != 2) && r.hidden == (f == 2 ? 0 : 7 - f) &&
+           row.hidden == r.hidden &&
+           row.kind == (f == 2 ? CUI_DIFF_ROW_SAME : CUI_DIFF_ROW_FOLD));
+    finish();
+  }
+  puts("diff-rows cui_diff_view cui_diff_view_ex cui_diff_view_rows cui_diff_mode "
+       "CUI_DIFF_SPLIT CUI_DIFF_INLINE cui_diff_opts cui_diff_opts.current "
+       "cui_diff_opts.mode cui_diff_opts.split_min_width cui_diff_opts.context "
+       "cui_diff_opts.no_fold cui_diff_result cui_diff_result.current "
+       "cui_diff_result.current_changed cui_diff_result.added cui_diff_result.removed "
+       "cui_diff_result.changes cui_diff_result.recomputed cui_diff_result.folds "
+       "cui_diff_result.hidden cui_diff_result.mode cui_diff_row cui_diff_row_kind "
+       "cui_diff_row.kind cui_diff_row.old_line cui_diff_row.new_line "
+       "cui_diff_row.change cui_diff_row.hidden CUI_DIFF_ROW_SAME CUI_DIFF_ROW_CHANGED "
+       "CUI_DIFF_ROW_ADDED CUI_DIFF_ROW_REMOVED CUI_DIFF_ROW_FOLD");
+#define DIFF(field, v)                                                                 \
+  SHOW(cui_diff_opts.field, cui_diff_opts o = {0}; if (alt) o.field = v;               \
+       cui_diff_view(ui, "code", "int a = 1;\n", "int a = 2;\n", .field = o.field))
+  DIFF(language, "c");
+  DIFF(old_title, "old.c");
+  DIFF(new_title, "new.c");
+  DIFF(width, CUI_PX(420));
+  DIFF(height, 190);
+  DIFF(size, 20);
+  SHOW(cui_diff_opts.ignore_eol,
+       cui_diff_result r =
+           cui_diff_view(ui, "endings", "a\r\nb", "a\nb\n", .ignore_eol = alt);
+       assert(r.changes == !alt));
 }

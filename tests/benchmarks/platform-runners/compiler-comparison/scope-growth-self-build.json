@@ -1,0 +1,107 @@
+{
+  "base_compiler": "5afd9373dbf849ea29c5d0d7a2eff7ae0cf7aeae",
+  "compiler": "595ecd768847d8f94be303298b61fc86fc034f14",
+  "runtime": "fc7942de68de596b8cda9ac6d0b0fcd466fcce81",
+  "method": "Omega Linux x86-64 CPU 20, 67 sources. ZIRAN_HOT_CODE=0, warmed time and process providers. Before and after portable compilers rebuild identical input on the same interpreter. Durations in [elapsed_ms, cpu_ms] in execution order. Every output matched native bootstrap bytes and passed the independent reader. Source digests checked within each pair. Both portable compiler images stayed fixed across pairs. Image hashes identify the benchmark inputs. Separate instrumented counts cover threaded dispatches, excluding internal batch iterations.",
+  "cases": {
+    "index-bounds": {
+      "source": "9a3169684a01d694d078f60081d6de44b20d102549b215426b725ecc6ca4f55b",
+      "image": "cf9d3301778a0f7049f8a00415a4b8dc9a754e83fd4eae9a74a5e8e2c98471c1",
+      "output": "2538058629\n"
+    },
+    "grouped-switch": {
+      "source": "85d86f1bb0552db41b5b6cd29d216ee55f9aa012aebb918410114b6657b10439",
+      "image": "aed0cbbf565f533e786a1f2a136649a41656542d48981ba847f00ae8d24657a4",
+      "output": ""
+    },
+    "address-load": {
+      "source": "f2a8f4dde07a5a161038da47e75d89a66aabe6d3cd5c7d1b52bd7026b2923b55",
+      "image": "d54cee386308c5042cdb1bf85ebd8dde87b84d8db2330ef5b597fe6283d473f5",
+      "output": "2058640932\n"
+    },
+    "wide": {
+      "source": "e855b067abb6e9a9e5e67df2ebe3c11279a7ebcb0a24264700c6edd55cbb87f1",
+      "image": "204be1175f5263f0b9ea8aad51f3515a579448cde87766c9cf7e8d3f1636378f",
+      "output": "2731309981 1109019232\n"
+    },
+    "jump-loop": {
+      "source": "1bd1a18d3bae57f1e472731196a2c0446c84c4a3cd78383b01918ceb9f10bde4",
+      "image": "3b7103aecf7134bb1368e84376b56355d52a6cf840a4cd4b96fc363b98846970",
+      "output": "627471616\n"
+    }
+  },
+  "correctness": "Both compiler images produced identical ZX programs for these cases and their outputs matched Clang -std=c99 -O2. The C translation unit suite checks exact names through scope growth, member indexing, nested shadowing and equal 32-bit identifier hashes.",
+  "runs": [
+    {
+      "host": "3e375ab6255bfedcfa1a34c402d5bea4449dc135193fef9867fbf4d9af1aa135",
+      "runner": "120792957177d1ea95ff3bda23def40ec51d3707832b3d6ba03ef11fbe80ca6f",
+      "files": 67,
+      "image": "bebceca01be6db971c16793f464deccb18db1fcbd2b0cd0dfd03c3b2b52c62fd",
+      "bytes": 16976856,
+      "baseline_image": "276fe24a86a6c8a4cc4ec6855bdffb2441add4921422e1267196015410c7b1cf",
+      "trial_runner": null,
+      "native": {
+        "ms": 1728.9824,
+        "cpu_ms": 1706.242,
+        "rss_kib": 1037492,
+        "files": 67,
+        "bytes": 16976856,
+        "sha256": "bebceca01be6db971c16793f464deccb18db1fcbd2b0cd0dfd03c3b2b52c62fd",
+        "host": "3e375ab6255bfedcfa1a34c402d5bea4449dc135193fef9867fbf4d9af1aa135"
+      },
+      "trial_image": "bebceca01be6db971c16793f464deccb18db1fcbd2b0cd0dfd03c3b2b52c62fd",
+      "trial": [
+        20905.477,
+        20853.847
+      ],
+      "base": [
+        21493.842,
+        21458.213
+      ],
+      "order": [
+        "trial",
+        "base"
+      ]
+    },
+    {
+      "host": "3e375ab6255bfedcfa1a34c402d5bea4449dc135193fef9867fbf4d9af1aa135",
+      "runner": "120792957177d1ea95ff3bda23def40ec51d3707832b3d6ba03ef11fbe80ca6f",
+      "files": 67,
+      "image": "bebceca01be6db971c16793f464deccb18db1fcbd2b0cd0dfd03c3b2b52c62fd",
+      "bytes": 16976856,
+      "baseline_image": "276fe24a86a6c8a4cc4ec6855bdffb2441add4921422e1267196015410c7b1cf",
+      "trial_runner": null,
+      "native": {
+        "ms": 2500.4498,
+        "cpu_ms": 2496.172,
+        "rss_kib": 1028732,
+        "files": 67,
+        "bytes": 16976856,
+        "sha256": "bebceca01be6db971c16793f464deccb18db1fcbd2b0cd0dfd03c3b2b52c62fd",
+        "host": "3e375ab6255bfedcfa1a34c402d5bea4449dc135193fef9867fbf4d9af1aa135"
+      },
+      "trial_image": "bebceca01be6db971c16793f464deccb18db1fcbd2b0cd0dfd03c3b2b52c62fd",
+      "base": [
+        21849.816,
+        21791.952
+      ],
+      "trial": [
+        20854.191,
+        20848.881
+      ],
+      "order": [
+        "base",
+        "trial"
+      ]
+    }
+  ],
+  "profiles": {},
+  "mean_elapsed_ms": {
+    "base": 21671.829,
+    "trial": 20879.834
+  },
+  "median_elapsed_ms": {
+    "base": 21671.829,
+    "trial": 20879.834
+  }
+}

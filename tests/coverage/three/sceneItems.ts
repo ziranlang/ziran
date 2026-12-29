@@ -871,5 +871,125 @@ export function sceneItems() {
     subject.normalMatrix !== deep.normalMatrix,
     subject.normalMatrix.elements.slice()
   ];
+  const baseLight: any = new THREE.Light("#442211", 1.5);
+  result["Light.instance.color"] = [
+    baseLight.color.getHex(),
+    baseLight.color.set(0x134679) === baseLight.color,
+    baseLight.color.getHex()
+  ];
+  result["Light.prototype.dispose"] = [
+    baseLight.dispose() === undefined,
+    baseLight.color.getHex()
+  ];
+  function copyLamp(name: string, source: any, dest: any) {
+    source.position.set(-1, 3, 7);
+    source.name = "key";
+    const copied = dest.copy(source) === dest;
+    source.color.set(0x55cc33);
+    const snapshot = [
+      copied,
+      dest.name,
+      dest.position.toArray(),
+      dest.color !== source.color,
+      dest.color.getHex(),
+      dest.intensity
+    ];
+    result[name + ".prototype.copy"] = snapshot;
+    return snapshot;
+  }
+  copyLamp("Light", baseLight, new THREE.Light("#ffffff", 1));
+  function cast(name: string, src: any, dst: any) {
+    const shadow = src.shadow;
+    result[name + ".instance.shadow"] = [
+      shadow["is" + name + "Shadow"],
+      shadow.camera.type,
+      shadow.camera.near,
+      shadow.camera.far,
+      shadow.mapSize.toArray(),
+      shadow.bias,
+      shadow.normalBias,
+      shadow.radius,
+      shadow.blurSamples,
+      shadow.autoUpdate,
+      shadow.needsUpdate
+    ];
+    shadow.mapSize.set(256, 128);
+    shadow.bias = 0.125;
+    shadow.camera.near = 2;
+    if (src.target) {
+      src.target.position.set(9, 5, 2);
+    }
+    const events: string[] = [];
+    shadow.map = {
+      dispose() {
+        events.push("map");
+      }
+    };
+    shadow.mapPass = {
+      dispose() {
+        events.push("pass");
+      }
+    };
+    const snapshot = copyLamp(name, src, dst);
+    shadow.mapSize.set(64, 64);
+    shadow.camera.near = 3;
+    snapshot.push(
+      dst.shadow !== shadow,
+      dst.shadow.camera !== shadow.camera,
+      dst.shadow.camera.near,
+      dst.shadow.mapSize.toArray(),
+      dst.shadow.bias,
+      dst.shadow.map === null
+    );
+    if (src.target) {
+      snapshot.push(dst.target !== src.target, dst.target.position.toArray());
+    }
+    if (src.isSpotLight) {
+      snapshot.push(dst.angle, dst.penumbra, dst.shadow.focus);
+    }
+    if (!src.isDirectionalLight) {
+      snapshot.push(dst.distance, dst.decay);
+    }
+    dst.dispose();
+    const before = events.length;
+    src.dispose();
+    result[name + ".prototype.dispose"] = [before, events];
+  }
+  cast(
+    "DirectionalLight",
+    new THREE.DirectionalLight("#bb9933", 2),
+    new THREE.DirectionalLight()
+  );
+  cast(
+    "PointLight",
+    new THREE.PointLight("#220055", 3, 14, 1.5),
+    new THREE.PointLight()
+  );
+  cast(
+    "SpotLight",
+    new THREE.SpotLight("#aa2244", 4, 13, 0.5, 0.2, 1),
+    new THREE.SpotLight()
+  );
+  const hemi: any = new THREE.HemisphereLight("#55aaff", "#123456", 2),
+    hemiCopy: any = new THREE.HemisphereLight();
+  result["HemisphereLight.instance.groundColor"] = [
+    hemi.groundColor.getHex(),
+    hemiCopy.groundColor.getHex()
+  ];
+  const hemiState = copyLamp("HemisphereLight", hemi, hemiCopy);
+  hemi.groundColor.set(0);
+  hemiState.push(hemiCopy.groundColor.getHex());
+  const areaCopy: any = new THREE.RectAreaLight();
+  copyLamp("RectAreaLight", new THREE.RectAreaLight("#9933aa", 3, 2, 6), areaCopy).push(
+    areaCopy.width,
+    areaCopy.height,
+    areaCopy.power
+  );
+  const sourceProbe: any = new THREE.LightProbe(),
+    targetProbe: any = new THREE.LightProbe();
+  sourceProbe.sh.coefficients[3].set(2, 4, 6);
+  const probeState = copyLamp("LightProbe", sourceProbe, targetProbe);
+  sourceProbe.sh.coefficients[3].setScalar(0);
+  probeState.push(targetProbe.sh.coefficients[3].toArray());
   return result;
 }

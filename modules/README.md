@@ -51,6 +51,7 @@ Habits, and UI components use the optional UI host.
 | `i18n/` | Catalog lookup |
 | `icons/` | All 62 Kryon UI icons, original lossless sheet and stable IDs |
 | `gdx/` | [libGDX compatibility](../docs/libgdx.md) via portable math, game and audio bindings |
+| `libpq/` | PostgreSQL bytea escaping, decoding and multibyte character lengths through [libpq-fe.h](libpq/libpq-fe.h) |
 | `love/` | LÖVE 11 game API in C for Lua and TypeScript: OpenGL ES 3 graphics, FreeType text, window, input, timer and files |
 | `lua/` | Lua language semantics for ZX programs: numeric coercions and standard library entries |
 | `json/` | Own-field object copying, raw object members, recursive merging and RFC 7396 merge patch |

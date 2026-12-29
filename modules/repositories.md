@@ -63,6 +63,7 @@ registry namespace. The SDK pins each one under `modules/`.
 | `modules/image-folders` | [ziran/image-folders](https://git.waozi.xyz/ziran/image-folders) |
 | `modules/json` | [ziran/json](https://git.waozi.xyz/ziran/json) |
 | `modules/kanban` | [ziran/kanban](https://git.waozi.xyz/ziran/kanban) |
+| `modules/libpq` | [ziran/libpq](https://git.waozi.xyz/ziran/libpq) |
 | `modules/love` | [ziran/love](https://git.waozi.xyz/ziran/love) |
 | `modules/lua` | [ziran/lua](https://git.waozi.xyz/ziran/lua) |
 | `modules/math` | [ziran/math](https://git.waozi.xyz/ziran/math) |

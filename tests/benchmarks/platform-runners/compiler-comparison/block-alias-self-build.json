@@ -33,6 +33,36 @@
         "base",
         "trial"
       ]
+    },
+    {
+      "host": "9c072ae27677e3e016a75b8d767b7b607abc3be198ca14c6bcdc09f2b069d7e6",
+      "runner": "120792957177d1ea95ff3bda23def40ec51d3707832b3d6ba03ef11fbe80ca6f",
+      "files": 67,
+      "image": "4d61ca3af7876df98d970a72c8e24015ed3b70ae5bf1d7d5d7dc2ce85a5738c7",
+      "bytes": 16969692,
+      "baseline_image": "90e485c3a95f5c7cc8975ada25506e2ff6a2c9c08ba0668c94abba8c3386cba1",
+      "trial_runner": null,
+      "native": {
+        "ms": 2318.8502,
+        "cpu_ms": 2308.975,
+        "rss_kib": 1085848,
+        "files": 67,
+        "bytes": 16969692,
+        "sha256": "4d61ca3af7876df98d970a72c8e24015ed3b70ae5bf1d7d5d7dc2ce85a5738c7",
+        "host": "9c072ae27677e3e016a75b8d767b7b607abc3be198ca14c6bcdc09f2b069d7e6"
+      },
+      "trial": [
+        23001.822,
+        22985.438
+      ],
+      "base": [
+        22510.698,
+        22488.875
+      ],
+      "order": [
+        "trial",
+        "base"
+      ]
     }
   ],
   "correctness": "Before and after compilers emitted identical images. Each passed the independent reader and matched output of Clang -std=c99 -O2.",
@@ -61,6 +91,60 @@
       "source": "1bd1a18d3bae57f1e472731196a2c0446c84c4a3cd78383b01918ceb9f10bde4",
       "image": "3b7103aecf7134bb1368e84376b56355d52a6cf840a4cd4b96fc363b98846970",
       "output": "627471616\n"
+    }
+  },
+  "dispatch_method": "Separate instrumented runs of both compilers on the current sources. Counts include threaded dispatches only, excluding internal batch iterations. Cleanup rows show [dispatches, direct calls].",
+  "profile_image": "4d61ca3af7876df98d970a72c8e24015ed3b70ae5bf1d7d5d7dc2ce85a5738c7",
+  "profiles": {
+    "countbase": {
+      "dispatches": 8851800899,
+      "cleanup": {
+        "clean_body": [
+          537638776,
+          5934
+        ],
+        "fold_binary": [
+          11169959,
+          1166307
+        ],
+        "simplify_word": [
+          3796157,
+          219668
+        ],
+        "constant_input": [
+          2077333,
+          465355
+        ],
+        "clean_alias": [
+          146253623,
+          9128513
+        ]
+      }
+    },
+    "counttrial": {
+      "dispatches": 8595028778,
+      "cleanup": {
+        "clean_body": [
+          395316433,
+          5934
+        ],
+        "fold_binary": [
+          12332623,
+          1166307
+        ],
+        "simplify_word": [
+          2697854,
+          219668
+        ],
+        "constant_input": [
+          1956677,
+          465355
+        ],
+        "clean_alias": [
+          31608377,
+          1591236
+        ]
+      }
     }
   }
 }

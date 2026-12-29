@@ -383,7 +383,133 @@ function pointClick(
   };
 }
 
+// Compare the actual axis subtree, keeping user classes and slot output while
+// ignoring generated Emotion class names. Transforms are local SVG coordinates.
+const axisParts: Probe["read"] = (node) => {
+  const axes = [...node.querySelectorAll(".MuiChartsAxis-root")];
+  if (!axes.length) {
+    throw new Error("No rendered axes");
+  }
+  return axes
+    .map((axis) =>
+      [axis, ...axis.querySelectorAll("*")]
+        .filter((el) => el.localName !== "tspan")
+        .map((el) => {
+          const classes = (el.getAttribute("class") ?? "")
+            .split(/\s+/)
+            .filter((c) => c.startsWith("test-") || c.startsWith("MuiChartsAxis-"))
+            .sort();
+          const attrs = [
+            "data-axis-id",
+            "transform",
+            "data-part",
+            "x1",
+            "y1",
+            "x2",
+            "y2",
+            "x",
+            "y",
+            "cx",
+            "cy",
+            "r"
+          ]
+            .map((key) => {
+              const value = el.getAttribute(key);
+              if (!value || value === "0") {
+                return "";
+              }
+              return (
+                key +
+                "=" +
+                value.replace(/-?\d+(?:\.\d+)?/g, (n) =>
+                  String(Math.round(Number(n) * 100) / 100)
+                )
+              );
+            })
+            .filter(Boolean);
+          return [
+            el.localName,
+            ...classes,
+            ...attrs,
+            el.localName === "text" ? el.textContent : ""
+          ].join(" ");
+        })
+        .join("\n")
+    )
+    .join("\n");
+};
+
+function axisPart(
+  direction: "X" | "Y",
+  property: string,
+  id: string,
+  attributes: string,
+  config = ""
+): Probe {
+  const axis = `Charts${direction}Axis`;
+  const x = direction === "X";
+  const settings = x
+    ? `xAxis={[{id:"categories",scaleType:"point",data:[0,1,2],label:"Year",${config}}]}`
+    : `yAxis={[{id:"amount",min:0,max:6,tickInterval:[0,3,6],label:"Sales",${config}}]}`;
+  return {
+    id: `x-charts-axis-part-${direction}-${id}`,
+    feature: `${direction}Axis.${property}`,
+    materialImports: ["ChartsContainer", axis, "LinePlot"],
+    source: `function App() { return <div id="probe"><ChartsContainer ${size} series={[{type:"line",data:[1,5,2]}]} ${settings}><LinePlot/><${axis} ${attributes}/></ChartsContainer></div>; }`,
+    read: axisParts,
+    expected: []
+  };
+}
+
 export const cases: Probe[] = [
+  ...(["X", "Y"] as const).flatMap((direction) => [
+    axisPart(
+      direction,
+      "className",
+      "name",
+      "",
+      `className:"test-axis test-secondary"`
+    ),
+    axisPart(
+      direction,
+      "classes",
+      "classes",
+      "",
+      `classes:{root:"test-root",direction${direction}:"test-direction",${direction === "X" ? "bottom" : "left"}:"test-side",line:"test-line",tick:"test-tick",tickLabel:"test-value",tickContainer:"test-group",label:"test-title"}`
+    ),
+    axisPart(
+      direction,
+      "offset",
+      "offset",
+      `offset={11} position="${direction === "X" ? "top" : "right"}"`
+    ),
+    axisPart(direction, "offset", "inward", `offset={-7}`),
+    axisPart(
+      direction,
+      "slotProps",
+      "options",
+      `slotProps={{axisLine:{"data-part":"rule"},axisTick:{"data-part":"tick",${direction === "X" ? "y2" : "x2"}:13},axisLabel:{className:"test-title", "data-part":"label"},axisTickLabel:{className:"test-number","data-part":"value"}}}`
+    ),
+    axisPart(
+      direction,
+      "slots",
+      "custom",
+      `slots={{axisLine:p=><line className="test-custom-line" x1={p.x1} x2={p.x2} y1={p.y1} y2={p.y2}/>,axisTick:p=><circle className="test-custom-tick" cx={p.x2} cy={p.y2} r={2}/>,axisTickLabel:p=><text className="test-custom-value" x={p.x} y={p.y}>{p.text+"!"}</text>,axisLabel:p=><text className="test-custom-title" x={p.x} y={p.y}>{p.text+"?"}</text>}}`
+    )
+  ]),
+
+  bars(
+    "XAxis.slotProps",
+    "axis-part-chart-options",
+    `${axis('className:"test-category",label:"Year"')} yAxis={[{id:"sales",tickInterval:[0,2,4,6],classes:{tick:"test-amount"}}]} slotProps={{axisTick:{"data-part":"both"},axisLine:{className:"test-edge"}}}`,
+    { read: axisParts }
+  ),
+  lines(
+    "YAxis.slots",
+    "axis-part-chart-custom",
+    `${lineValues('id:"sales",tickInterval:[0,2,4,6]')} slots={{axisTick:p=><circle className="test-dot" cx={p.x2} cy={p.y2} r={3}/>}}`,
+    { read: axisParts }
+  ),
   ...allCharts.flatMap(([name, make, props]) => [
     make(
       `${name}Chart.slots`,

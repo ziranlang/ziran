@@ -110,22 +110,22 @@
           <p class="lead">Make CSS colors from red, green and blue values.</p>
           <nav class="jump-nav" aria-label="On this page">
             <a href="#example">Examples (6)</a><a href="#api">API reference</a
-            ><a href="#headers">C99 headers (1)</a><a href="#benchmarks">Benchmarks</a
-            ><a href="#consumers">Used by (3)</a>
+            ><a href="#headers">C99 headers (2)</a><a href="#benchmarks">Benchmarks</a
+            ><a href="#consumers">Used by (4)</a>
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 81b2e49a0</p>
+          <p class="eyebrow">C99 module · feefa1a39</p>
           <a
-            href="https://git.waozi.xyz/ziran/color/src/commit/81b2e49a0b96c761a0f6c72f8b55bca27c954efd/ziran_color.h"
+            href="https://git.waozi.xyz/ziran/color/src/commit/feefa1a39f1b20cbce4cf2668e7f13362c5e4c34/ziran_color.h"
             >ziran_color.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/color/src/commit/81b2e49a0b96c761a0f6c72f8b55bca27c954efd/zx-package.json"
+            href="https://git.waozi.xyz/ziran/color/src/commit/feefa1a39f1b20cbce4cf2668e7f13362c5e4c34/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/color/commit/81b2e49a0b96c761a0f6c72f8b55bca27c954efd"
+            href="https://git.waozi.xyz/ziran/color/commit/feefa1a39f1b20cbce4cf2668e7f13362c5e4c34"
             >Pinned commit ↗</a
           >
         </div>
@@ -392,7 +392,7 @@ public class Main {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/color/src/commit/81b2e49a0b96c761a0f6c72f8b55bca27c954efd/rgb.ts"
+                href="https://git.waozi.xyz/ziran/color/src/commit/feefa1a39f1b20cbce4cf2668e7f13362c5e4c34/rgb.ts"
                 >Source · rgb.ts ↗</a
               >
               <div class="tags">
@@ -432,7 +432,7 @@ public class Main {
             <p class="eyebrow">Native C99 interface</p>
             <h2>C99 headers</h2>
           </div>
-          <span class="muted">1 public header</span>
+          <span class="muted">2 public headers</span>
         </div>
         <details class="entry header-entry" id="header-ziran-color-h">
           <summary>
@@ -460,8 +460,33 @@ static inline int zx_color_convert(int mode, const double c[3], double result[3]
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/color/src/commit/81b2e49a0b96c761a0f6c72f8b55bca27c954efd/ziran_color.h"
+                href="https://git.waozi.xyz/ziran/color/src/commit/feefa1a39f1b20cbce4cf2668e7f13362c5e4c34/ziran_color.h"
                 >Header · ziran_color.h ↗</a
+              >
+            </div>
+          </div>
+        </details>
+        <details class="entry header-entry" id="header-names-h">
+          <summary>
+            <div class="entry-title">
+              <code>names.h</code><span class="entry-count">2 fns · 1 type</span>
+            </div>
+            <span class="entry-symbols">#include &quot;names.h&quot;</span>
+          </summary>
+          <div class="entry-body">
+            <h4>C types &amp; enums</h4>
+            <pre><code class="language-c">typedef struct {
+  const char *name;
+  unsigned rgb;
+} ZxColorName;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline int zx_color_lookup(const ZxColorName *names, size_t count, const char *key);
+static inline int zx_color_named(const char *name, int desktop);</code></pre>
+            <div class="entry-footer">
+              <a
+                class="source-pill"
+                href="https://git.waozi.xyz/ziran/color/src/commit/feefa1a39f1b20cbce4cf2668e7f13362c5e4c34/names.h"
+                >Header · names.h ↗</a
               >
             </div>
           </div>
@@ -585,10 +610,11 @@ static inline int zx_color_convert(int mode, const double c[3], double result[3]
       </section>
       <section id="consumers" class="connections">
         <div>
-          <h2>Used by 3 packages</h2>
+          <h2>Used by 4 packages</h2>
           <div class="tags">
             <a href="/coverage/mui">mui</a>
             <a href="https://git.waozi.xyz/ziran/python-colorsys">python-colorsys</a>
+            <a href="/coverage/xterm">terminal</a>
             <a href="https://git.waozi.xyz/ziran/three">three</a>
           </div>
         </div>
@@ -599,7 +625,9 @@ static inline int zx_color_convert(int mode, const double c[3], double result[3]
       </section>
       <section class="notes">
         <h2>Related compatibility reports</h2>
-        <div class="tags"><a href="/coverage/mui">mui</a></div>
+        <div class="tags">
+          <a href="/coverage/mui">mui</a> <a href="/coverage/xterm">xterm</a>
+        </div>
       </section>
     </main>
     <footer>

@@ -1,0 +1,131 @@
+"""Regenerate results.json with the SDK Linux runtime archive and SQLite 3.50.4."""
+import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[3]
+MODULE = ROOT / 'modules/sqlite'
+SQLITE = Path(os.environ.get('SQLITE_HOME', Path.home() / '.local/sqlite3'))
+BASE = 'https://sqlite.org/'
+VERSION = '3.50.4'
+features = {}
+results = []
+
+
+def feature(group, name, page, case=None, method='sql'):
+    slug = re.sub('[^a-z0-9]+', '-', (group + '-' + name).lower()).strip('-')
+    assert slug not in features, slug
+    url = page if page.startswith('https:') else BASE + page + '.html'
+    item = dict(id=slug, name=name, category=group, url=url, status='untested', cases=[])
+    features[slug] = item
+    if case is None:
+        return
+    setup, query, column, expected = case
+    detail = ('; '.join(filter(None, [setup, query])) + f' → {column} = {expected}'
+              if method == 'sql' else query)
+    with tempfile.TemporaryDirectory(dir=work) as root:
+        proc = subprocess.run([binary, root, method, setup, query, column, expected],
+                              env={**os.environ, 'XDG_DATA_HOME': root},
+                              capture_output=True, text=True, timeout=10)
+    item['status'] = 'fail' if proc.returncode else 'pass'
+    if proc.returncode:
+        detail += ' | ' + (proc.stderr.strip() or f'exit {proc.returncode}')[:300]
+        print(slug, detail)
+    case_id = 'linux-' + slug
+    item['cases'].append(case_id)
+    results.append(dict(id=case_id, status=item['status'], detail=detail))
+
+
+def predicate(expr, setup=''):
+    return setup, 'SELECT (' + expr + ') AS ok', 'ok', '1'
+
+
+def api():
+    declarations = (MODULE / 'sqlite.ts').read_text()
+    methods = re.findall(r'^  (\w+): \(', declarations.split('interface Database {')[1].split('}')[0], re.M)
+    exports = re.findall(r'export const (\w+):', declarations)
+    checks = dict(open='Reopen a named database and read persisted data',
+                  openAt='Create, reopen existing file and update it',
+                  openReadOnly='Read saved rows and reject UPDATE',
+                  ready='Ready before close and false afterwards',
+                  close='Reject SELECT after close', error='Missing file reports an open error',
+                  autocommit='True → false → true across BEGIN and ROLLBACK',
+                  int64='Bind maximum signed 64-bit value without precision loss',
+                  query='Round-trip quoted text through a bound parameter and named column',
+                  run='Bind an update and verify two changes and their sum',
+                  exec='Create and populate a table in one call, then count rows')
+    adapter = (MODULE / 'database.c').read_text()
+    assert set(exports) == set(re.findall(r'zx_register_native\(r, "sqlite\.(\w+)"', adapter))
+    assert set(methods) == set(re.findall(r'bind\(r, methods, "(\w+)"', adapter))
+    assert set(checks) <= set(exports + methods)
+    for name in exports + methods:
+        label = ('Database.' if name in methods else '') + name + '()'
+        feature('Ziran API', label, 'https://git.waozi.xyz/ziran/sqlite/src/branch/master/sqlite.ts',
+                ('', checks[name], '', '') if name in checks else None, name)
+
+
+def inventory():
+    api()
+    for line in (HERE / 'cases.txt').read_text().splitlines():
+        if not line or line.startswith('#'):
+            continue
+        if line.startswith('['):
+            group, page = line[1:-1].split(':')
+            continue
+        name, _, test = line.partition(' | ')
+        setup, _, expr = test.rpartition(' | ')
+        case = predicate(expr, setup) if test else None
+        if expr.startswith('@'):
+            column, expected, query = expr[1:].split(' ', 2)
+            case = setup, query, column, expected
+        if ':' in name:
+            name, link = name.split(':')
+        else:
+            link = page
+        feature(group, name, link, case)
+    audit_catalog()
+
+
+def audit_catalog():
+    # Registrations can expose inventory omissions but never earn a pass.
+    functions = {'Core functions', 'Math functions', 'Aggregate functions',
+                 'Date and time', 'Window functions', 'JSON', 'Expressions'}
+    for table, groups in [('pragma_function_list', functions), ('pragma_pragma_list', {'Pragmas'})]:
+        names = {f['name'].lower() for f in features.values() if f['category'] in groups}
+        if table == 'pragma_function_list':
+            # JSON operators have descriptive labels. These two helpers are internal.
+            names.update({'->', '->>', 'subtype', 'sqlite_log'})
+        known = ','.join("'" + n.replace("'", "''") + "'" for n in sorted(names))
+        query = (f"SELECT coalesce(group_concat(DISTINCT name),'none') AS missing "
+                 f"FROM {table} WHERE lower(name) NOT IN ({known})")
+        with tempfile.TemporaryDirectory(dir=work) as root:
+            subprocess.run([binary, root, 'sql', '', query, 'missing', 'none'],
+                           check=True, timeout=10)
+
+
+if __name__ == '__main__':
+    with tempfile.TemporaryDirectory(prefix='sqlite-coverage-') as work:
+        binary = Path(work) / 'probe'
+        subprocess.run(['cc', '-std=c11', '-D_GNU_SOURCE', '-Wall', '-Wextra', '-Werror',
+                        '-Isrc', '-Imodules', '-I' + str(SQLITE / 'include'), HERE / 'probe.c',
+                        MODULE / 'posix.c', MODULE / 'file.c', 'src/zx/context.c', 'build/libzx.a',
+                        '-L' + str(SQLITE / 'lib'), '-Wl,-rpath,' + str(SQLITE / 'lib'),
+                        '-lsqlite3', '-lm', '-ldl', '-lpthread', '-o', binary], cwd=ROOT, check=True)
+        inventory()
+    paths = [HERE / name for name in ('probe.c', 'run.py', 'cases.txt')]
+    paths += [MODULE / name for name in ('sqlite.ts', 'database.c', 'database.h', 'file.c', 'posix.c', 'native.json')]
+    paths += [ROOT / 'src/zx/context.c', ROOT / 'src/zx/runtime.h']
+    report = dict(title='SQLite', reference='SQLite ' + VERSION,
+                  url=BASE + 'releaselog/3_50_4.html',
+                  scope='Linux ZX native adapter • public callables, SQL statements and clauses, functions by name and family, pragmas and virtual tables',
+                  utc=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+                  features=list(features.values()), results=results,
+                  inputs={str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths})
+    (HERE / 'results.json').write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n')
+    print(len(features), 'features,', len(results), 'probes')

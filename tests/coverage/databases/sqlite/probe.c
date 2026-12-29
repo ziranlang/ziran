@@ -1,0 +1,117 @@
+/* Run one isolated case through the registered ZX adapter. */
+#include "sqlite/database.c"
+#include <assert.h>
+
+static ZxRuntime runtime;
+static ZxRuntime *r = &runtime;
+static ZxValue db;
+
+static ZxValue text(const char *s) {
+  return zx_utf8(r, s);
+}
+
+static ZxValue native_call(const char *name, ZxValue *args, int n) {
+  return zx_call(r, zx_native(r, text(name)), args, n);
+}
+
+static ZxValue method(const char *name) {
+  return zx_method(r, db, text(name), NULL, 0);
+}
+
+static int sql(const char *name, const char *statement, ZxValue *param, ZxValue *out) {
+  ZxValue args[] = {text(statement), zx_array(r, param, param ? 1 : 0)};
+  return zx_protected_call(r, zx_get(r, db, text(name)), args,
+                           strcmp(name, "exec") == 0 ? 1 : 2, out);
+}
+
+static void execute(const char *statement) {
+  ZxValue out;
+  if (!sql("exec", statement, NULL, &out)) {
+    fprintf(stderr, "%s\n", zx_to_utf8(r, out));
+    exit(1);
+  }
+}
+
+static void check(const char *query, const char *key, const char *expected,
+                  ZxValue *param) {
+  ZxValue rows;
+  if (!sql("query", query, param, &rows)) {
+    fprintf(stderr, "%s\n", zx_to_utf8(r, rows));
+    exit(1);
+  }
+  assert(zx_get(r, rows, text("length")).number >= 1);
+  ZxValue row = zx_get(r, rows, zx_number(0));
+  char *value = zx_to_utf8(r, zx_get(r, row, text(key)));
+  if (strcmp(value, expected)) {
+    fprintf(stderr, "expected %s, got %s\n", expected, value);
+    exit(1);
+  }
+  free(value);
+}
+
+int main(int argc, char **argv) {
+  assert(argc == 7);
+  assert(!strcmp(sqlite3_libversion(), "3.50.4"));
+  zx_sqlite_register(r, NULL);
+  const char *test = argv[2];
+  ZxValue key = text("create"), yes = zx_boolean(1);
+  ZxValue args[] = {text(argv[1]), text("test.db"), zx_object(r, &key, &yes, 1)};
+  if (!strcmp(test, "error")) {
+    db = native_call("sqlite.openAt", args, 2);
+    char *error = zx_to_utf8(r, method("error"));
+    assert(!method("ready").number && *error);
+    free(error);
+  } else if (!strcmp(test, "open")) {
+    db = native_call("sqlite.open", args + 1, 1);
+    execute("CREATE TABLE saved(x); INSERT INTO saved VALUES(42)");
+    method("close");
+    db = native_call("sqlite.open", args + 1, 1);
+    check("SELECT x FROM saved", "x", "42", NULL);
+  } else {
+    db = native_call("sqlite.openAt", args, 3);
+    assert(method("ready").number == 1);
+    ZxValue result;
+    if (!strcmp(test, "sql")) {
+      if (*argv[3]) {
+        execute(argv[3]);
+      }
+      check(argv[4], argv[5], argv[6], NULL);
+    } else if (!strcmp(test, "autocommit")) {
+      assert(method("autocommit").number);
+      execute("BEGIN");
+      assert(!method("autocommit").number);
+      execute("ROLLBACK");
+      assert(method("autocommit").number);
+    } else if (!strcmp(test, "close") || !strcmp(test, "ready")) {
+      method("close");
+      assert(!method("ready").number);
+      assert(!sql("query", "SELECT 1", NULL, &result));
+    } else if (!strcmp(test, "int64")) {
+      ZxValue decimal = text("9223372036854775807");
+      ZxValue integer = native_call("sqlite.int64", &decimal, 1);
+      check("SELECT typeof(?) || '' AS v", "v", "integer", &integer);
+      check("SELECT CAST(? AS TEXT) AS v", "v", "9223372036854775807", &integer);
+    } else if (!strcmp(test, "query")) {
+      ZxValue bound = text("a'b");
+      check("SELECT ? AS named", "named", "a'b", &bound);
+    } else {
+      execute("CREATE TABLE t(x); INSERT INTO t VALUES(3),(4)");
+      if (!strcmp(test, "openReadOnly") || !strcmp(test, "openAt")) {
+        method("close");
+        int snapshot = !strcmp(test, "openReadOnly");
+        db = native_call(snapshot ? "sqlite.openReadOnly" : "sqlite.openAt", args, 2);
+        assert(sql("exec", "UPDATE t SET x=x", NULL, &result) == !snapshot);
+      } else if (!strcmp(test, "run")) {
+        ZxValue number = zx_number(7);
+        assert(sql("run", "UPDATE t SET x=?", &number, &result));
+        assert(result.number == 2);
+        check("SELECT sum(x) AS v FROM t", "v", "14", NULL);
+      } else {
+        assert(!strcmp(test, "exec"));
+      }
+      check("SELECT count(*) AS n FROM t", "n", "2", NULL);
+    }
+  }
+  zx_dispose(r);
+  return 0;
+}

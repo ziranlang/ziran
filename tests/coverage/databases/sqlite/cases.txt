@@ -1,0 +1,351 @@
+# [Category:SQLite documentation page] followed by one feature per line.
+# Name[:page] | optional setup SQL | predicate or @column expected query
+# A name on its own stays untested.
+[Core functions:lang_corefunc]
+abs | abs(-7)=7
+changes | CREATE TABLE t(x); INSERT INTO t VALUES(1),(2) | changes()=2
+char | char(65,66)='AB'
+coalesce | coalesce(NULL,NULL,5)=5
+concat | concat('a',NULL,'b')='ab'
+concat_ws | concat_ws('-',1,NULL,2)='1-2'
+format | format('%03d',4)='004'
+glob | glob('a?','ab')=1
+hex | hex('A')='41'
+if | if(0,1,2)=2
+ifnull | ifnull(NULL,7)=7
+iif | iif(0,7,1,8,9)=8
+instr | instr('abc','b')=2
+last_insert_rowid | CREATE TABLE t(x); INSERT INTO t(rowid,x) VALUES(42,1) | last_insert_rowid()=42
+length | length('é')=1
+like | like('A%','abc')=1
+likelihood | likelihood(42,0.2)=42
+likely | likely(9)=9
+load_extension
+lower | lower('ABC')='abc'
+ltrim | ltrim(' a ')='a '
+max | max(7,3,1)=7
+min | min(7,3,1)=1
+nullif | nullif(2,2) IS NULL
+octet_length | octet_length('é')=2
+printf | printf('%X',255)='FF'
+quote | quote('a''b')='''a''''b'''
+random | typeof(random())='integer'
+randomblob | length(randomblob(19))=19
+replace | replace('abab','b','c')='acac'
+round | round(1.75,1)=1.8
+rtrim | rtrim(' a ')=' a'
+sign | sign(-2)=-1
+soundex | soundex('Robert')='R163'
+sqlite_compileoption_get | length(sqlite_compileoption_get(0))>0
+sqlite_compileoption_used | sqlite_compileoption_used('ENABLE_MATH_FUNCTIONS')=1
+sqlite_offset | CREATE TABLE t(x); INSERT INTO t VALUES(1) | (SELECT sqlite_offset(x) FROM t)>0
+sqlite_source_id | sqlite_source_id() LIKE '2025-07-30 %'
+sqlite_version | sqlite_version()='3.50.4'
+substr | substr('abc',-2)='bc'
+substring | substring('abc',2,1)='b'
+total_changes | CREATE TABLE t(x); INSERT INTO t VALUES(2); DELETE FROM t | total_changes()=2
+trim | trim('xyabxy','xy')='ab'
+typeof | typeof(x'00')='blob'
+unhex | unhex('4142')=x'4142'
+unicode | unicode('é')=233
+unistr | unistr('\0041')='A'
+unistr_quote | unistr_quote('a')='''a'''
+unlikely | unlikely(4)=4
+upper | upper('ab')='AB'
+zeroblob | zeroblob(2)=x'0000'
+
+[Math functions:lang_mathfunc]
+acos | abs(acos(0)-1.57079632679)<1e-9
+acosh | acosh(1)=0
+asin | asin(0)=0
+asinh | asinh(0)=0
+atan | abs(atan(1)-0.7853981634)<1e-9
+atan2 | abs(atan2(1,0)-1.57079632679)<1e-9
+atanh | atanh(0)=0
+ceil | ceil(-1.2)=-1
+ceiling | ceiling(1.2)=2
+cos | cos(0)=1
+cosh | cosh(0)=1
+degrees | abs(degrees(3.14159265359)-180)<1e-9
+exp | abs(exp(1)-2.71828182846)<1e-9
+floor | floor(-1.2)=-2
+ln | ln(1)=0
+log | log(100)=2 AND log(2,8)=3
+log10 | log10(100)=2
+log2 | log2(8)=3
+mod | mod(5.5,2)=1.5
+pi | abs(pi()-3.14159265359)<1e-9
+pow | pow(2,3)=8
+power | power(3,2)=9
+radians | abs(radians(180)-3.14159265359)<1e-9
+sin | sin(0)=0
+sinh | sinh(0)=0
+sqrt | sqrt(81)=9 AND sqrt(-1) IS NULL
+tan | tan(0)=0
+tanh | tanh(0)=0
+trunc | trunc(-1.9)=-1
+
+[Date and time:lang_datefunc]
+date | date('2024-02-28','+1 day')='2024-02-29'
+time | time('23:59:59','+1 second')='00:00:00'
+datetime | datetime(0,'unixepoch')='1970-01-01 00:00:00'
+julianday | julianday('1970-01-01')=2440587.5
+unixepoch | unixepoch('1970-01-02')=86400
+strftime | strftime('%j','2024-03-01')='061'
+timediff | timediff('2024-03-01','2024-02-01')='+0000-01-00 00:00:00.000'
+CURRENT_DATE | CURRENT_DATE=date('now')
+CURRENT_TIME | CURRENT_TIME=time('now')
+CURRENT_TIMESTAMP | CURRENT_TIMESTAMP=datetime('now')
+
+[Aggregate functions:lang_aggfunc]
+avg | (SELECT avg(column1) FROM (VALUES(2),(4),(NULL)))=3
+count | (SELECT count(column1)=2 AND count(*)=3 FROM (VALUES(2),(4),(NULL)))
+group_concat | (SELECT group_concat(column1 ORDER BY column1) FROM (VALUES(2),(1)))='1,2'
+max | (SELECT max(column1) FROM (VALUES(1),(2)))=2
+min | (SELECT min(column1) FROM (VALUES(1),(2)))=1
+string_agg | (SELECT string_agg(column1,'-' ORDER BY column1) FROM (VALUES(2),(1)))='1-2'
+sum | (SELECT sum(column1) FROM (VALUES(1),(2)))=3
+total | (SELECT total(NULL))=0.0
+
+[Window functions:windowfunctions]
+row_number | (SELECT row_number() OVER (ORDER BY column1) FROM (VALUES(1),(1),(4)) ORDER BY column1 DESC LIMIT 1)=3
+rank | (SELECT rank() OVER (ORDER BY column1) FROM (VALUES(1),(1),(4)) ORDER BY column1 DESC LIMIT 1)=3
+dense_rank | (SELECT dense_rank() OVER (ORDER BY column1) FROM (VALUES(1),(1),(4)) ORDER BY column1 DESC LIMIT 1)=2
+percent_rank | (SELECT percent_rank() OVER (ORDER BY column1) FROM (VALUES(1),(1),(4)) ORDER BY column1 DESC LIMIT 1)=1
+cume_dist | (SELECT cume_dist() OVER (ORDER BY column1) FROM (VALUES(1),(1),(4)) ORDER BY column1 DESC LIMIT 1)=1
+ntile | (SELECT ntile(2) OVER (ORDER BY column1) FROM (VALUES(1),(1),(4)) ORDER BY column1 DESC LIMIT 1)=2
+lag | (SELECT lag(column1) OVER (ORDER BY column1) FROM (VALUES(1),(1),(4)) ORDER BY column1 DESC LIMIT 1)=1
+lead | (SELECT lead(column1,1,9) OVER (ORDER BY column1) FROM (VALUES(1),(1),(4)) ORDER BY column1 DESC LIMIT 1)=9
+first_value | (SELECT first_value(column1) OVER (ORDER BY column1) FROM (VALUES(1),(1),(4)) ORDER BY column1 DESC LIMIT 1)=1
+last_value | (SELECT last_value(column1) OVER (ORDER BY column1) FROM (VALUES(1),(1),(4)) ORDER BY column1 DESC LIMIT 1)=4
+nth_value | (SELECT nth_value(column1,2) OVER (ORDER BY column1) FROM (VALUES(1),(1),(4)) ORDER BY column1 DESC LIMIT 1)=1
+
+[JSON:json1]
+json | json(' [ 1 ] ')='[1]'
+jsonb | typeof(jsonb('[1]'))='blob' AND json(jsonb('[1]'))='[1]'
+json_array | json_array(1,NULL)='[1,null]'
+jsonb_array | json(jsonb_array(1,NULL))='[1,null]'
+json_array_length | json_array_length('[1,2]')=2
+json_error_position | json_error_position('{')>0
+json_extract | json_extract('[4]','$[0]')=4
+jsonb_extract | typeof(jsonb_extract('[[1]]','$[0]'))='blob'
+JSON operator -> | '["a"]' -> 0='"a"'
+SQL operator ->> | '["a"]' ->> 0='a'
+json_insert | json_insert('[1]','$[#]',2)='[1,2]'
+jsonb_insert | json(jsonb_insert('[1]','$[#]',2))='[1,2]'
+json_object | json_object('a',1)='{"a":1}'
+jsonb_object | json(jsonb_object('a',1))='{"a":1}'
+json_patch | json_patch('{"a":1}','{"a":null}')='{}'
+jsonb_patch | json(jsonb_patch('{"a":1}','{"a":null}'))='{}'
+json_pretty | instr(json_pretty('[1]'),char(10))>0
+json_remove | json_remove('[1,2]','$[0]')='[2]'
+jsonb_remove | json(jsonb_remove('[1,2]','$[0]'))='[2]'
+json_replace | json_replace('[1]','$[0]',2)='[2]'
+jsonb_replace | json(jsonb_replace('[1]','$[0]',2))='[2]'
+json_set | json_set('{}','$.a',3)='{"a":3}'
+jsonb_set | json(jsonb_set('{}','$.a',3))='{"a":3}'
+json_type | json_type('[false]','$[0]')='false'
+json_valid | json_valid('{')=0 AND json_valid('{a:1}',2)=1
+json_quote | json_quote('ab')='"ab"'
+json_group_array | json_group_array(1)='[1]'
+jsonb_group_array | json(jsonb_group_array(1))='[1]'
+json_group_object | json_group_object('a',1)='{"a":1}'
+jsonb_group_object | json(jsonb_group_object('a',1))='{"a":1}'
+json_each | (SELECT sum(value) FROM json_each('[2,3]'))=5
+json_tree | (SELECT atom FROM json_tree('{"a":[4]}') WHERE fullkey='$.a[0]')=4
+
+[Statements:lang]
+ALTER TABLE RENAME TO:lang_altertable | CREATE TABLE t(x); ALTER TABLE t RENAME TO u | (SELECT count(*) FROM u)=0
+ALTER TABLE RENAME COLUMN:lang_altertable | CREATE TABLE t(x); ALTER TABLE t RENAME COLUMN x TO y | (SELECT count(y) FROM t)=0
+ALTER TABLE ADD COLUMN:lang_altertable | CREATE TABLE t(x); ALTER TABLE t ADD COLUMN y | (SELECT count(y) FROM t)=0
+ALTER TABLE DROP COLUMN:lang_altertable | CREATE TABLE t(x,y); ALTER TABLE t DROP COLUMN y | (SELECT count(*) FROM pragma_table_info('t'))=1
+ANALYZE:lang_analyze | CREATE TABLE t(x); INSERT INTO t VALUES(2); ANALYZE | (SELECT stat FROM sqlite_stat1 WHERE tbl='t')='1'
+ATTACH DATABASE:lang_attach | ATTACH ':memory:' AS aux; CREATE TABLE aux.t(x) | (SELECT count(*) FROM aux.sqlite_schema WHERE name='t')=1
+BEGIN TRANSACTION:lang_transaction | CREATE TABLE t(x); BEGIN; INSERT INTO t VALUES(1); ROLLBACK | (SELECT count(*) FROM t)=0
+COMMIT TRANSACTION:lang_transaction | CREATE TABLE t(x); BEGIN IMMEDIATE; INSERT INTO t VALUES(1); COMMIT | (SELECT x FROM t)=1
+CREATE INDEX:lang_createindex | CREATE TABLE t(x); CREATE INDEX i ON t(x) | (SELECT name FROM pragma_index_list('t'))='i'
+CREATE TABLE:lang_createtable | CREATE TABLE t(x INTEGER PRIMARY KEY,y TEXT DEFAULT 'a'); INSERT INTO t DEFAULT VALUES | (SELECT x=1 AND y='a' FROM t)
+CREATE TRIGGER:lang_createtrigger | CREATE TABLE t(x); CREATE TRIGGER tr AFTER INSERT ON t BEGIN UPDATE t SET x=x+1; END; INSERT INTO t VALUES(1) | (SELECT x FROM t)=2
+CREATE VIEW:lang_createview | CREATE VIEW v AS SELECT 7 AS x | (SELECT x FROM v)=7
+CREATE VIRTUAL TABLE:lang_createvtab | CREATE VIRTUAL TABLE v USING fts5(body); INSERT INTO v VALUES('blue') | (SELECT count(*) FROM v WHERE v MATCH 'blue')=1
+DELETE:lang_delete | CREATE TABLE t(x); INSERT INTO t VALUES(1),(2); DELETE FROM t WHERE x=1 | (SELECT sum(x) FROM t)=2
+DETACH DATABASE:lang_detach | ATTACH ':memory:' AS aux; DETACH aux | NOT EXISTS(SELECT 1 FROM pragma_database_list WHERE name='aux')
+DROP INDEX:lang_dropindex | CREATE TABLE t(x); CREATE INDEX i ON t(x); DROP INDEX i | NOT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='i')
+DROP TABLE:lang_droptable | CREATE TABLE t(x); DROP TABLE t | NOT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='t')
+DROP TRIGGER:lang_droptrigger | CREATE TABLE t(x); CREATE TRIGGER tr AFTER INSERT ON t BEGIN SELECT 1; END; DROP TRIGGER tr | NOT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='tr')
+DROP VIEW:lang_dropview | CREATE VIEW v AS SELECT 1; DROP VIEW v | NOT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='v')
+END TRANSACTION:lang_transaction | CREATE TABLE t(x); BEGIN EXCLUSIVE; INSERT INTO t VALUES(2); END | (SELECT x FROM t)=2
+EXPLAIN:lang_explain | @opcode Init EXPLAIN SELECT 1
+EXPLAIN QUERY PLAN:lang_explain | CREATE TABLE t(x) | @parent 0 EXPLAIN QUERY PLAN SELECT * FROM t
+INSERT:lang_insert | CREATE TABLE t(x); INSERT INTO t SELECT 3 | (SELECT x FROM t)=3
+PRAGMA:pragma | PRAGMA user_version=7 | @user_version 7 PRAGMA user_version
+REINDEX:lang_reindex | CREATE TABLE t(x); CREATE INDEX i ON t(x); INSERT INTO t VALUES(8); REINDEX i | (SELECT x FROM t INDEXED BY i)=8
+RELEASE SAVEPOINT:lang_savepoint | CREATE TABLE t(x); SAVEPOINT s; INSERT INTO t VALUES(1); RELEASE s; BEGIN; ROLLBACK | (SELECT x FROM t)=1
+REPLACE:lang_replace | CREATE TABLE t(x PRIMARY KEY,y); INSERT INTO t VALUES(1,2); REPLACE INTO t VALUES(1,3) | (SELECT sum(y) FROM t)=3
+ROLLBACK TRANSACTION:lang_transaction | BEGIN; CREATE TABLE t(x); ROLLBACK | NOT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='t')
+SAVEPOINT:lang_savepoint | CREATE TABLE t(x); BEGIN; INSERT INTO t VALUES(1); SAVEPOINT s; INSERT INTO t VALUES(2); ROLLBACK TO s; COMMIT | (SELECT sum(x) FROM t)=1
+SELECT:lang_select | (SELECT 6*7)=42
+UPDATE:lang_update | CREATE TABLE t(x); INSERT INTO t VALUES(2); UPDATE t SET x=x+1 | (SELECT x FROM t)=3
+VACUUM:lang_vacuum | CREATE TABLE t(x); INSERT INTO t VALUES(zeroblob(60000)); DELETE FROM t; VACUUM | @freelist_count 0 PRAGMA freelist_count
+
+[Clauses:lang_select]
+INDEXED BY:lang_indexedby | CREATE TABLE t(x); CREATE INDEX i ON t(x); INSERT INTO t VALUES(1) | (SELECT x FROM t INDEXED BY i)=1
+ON CONFLICT:lang_conflict | CREATE TABLE t(x UNIQUE ON CONFLICT IGNORE); INSERT INTO t VALUES(1),(1) | (SELECT count(*) FROM t)=1
+RETURNING:lang_returning | CREATE TABLE t(x) | @x 5 INSERT INTO t VALUES(5) RETURNING x
+UPSERT:lang_upsert | CREATE TABLE t(x PRIMARY KEY,y); INSERT INTO t VALUES(1,2); INSERT INTO t VALUES(1,3) ON CONFLICT(x) DO UPDATE SET y=y+excluded.y | (SELECT y FROM t)=5
+WITH:lang_with | (WITH t(x) AS MATERIALIZED (VALUES(4)) SELECT x FROM t)=4
+WITH RECURSIVE:lang_with | (WITH RECURSIVE t(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM t WHERE x<4) SELECT sum(x) FROM t)=10
+DISTINCT | (SELECT count(DISTINCT column1) FROM (VALUES(2),(2),(3)))=2
+GROUP BY and HAVING | (SELECT column1 FROM (VALUES(1),(2),(2)) GROUP BY column1 HAVING count(*)=2)=2
+ORDER BY and LIMIT OFFSET | (SELECT column1 FROM (VALUES(1),(2),(3)) ORDER BY column1 DESC LIMIT 1 OFFSET 1)=2
+NULLS LAST | (SELECT column1 FROM (VALUES(NULL),(3)) ORDER BY column1 NULLS LAST LIMIT 1)=3
+UNION | (SELECT count(*) FROM (SELECT 1 UNION SELECT 1))=1
+UNION ALL | (SELECT count(*) FROM (SELECT 1 UNION ALL SELECT 1))=2
+INTERSECT | (SELECT 1 INTERSECT SELECT 1)=1
+EXCEPT | NOT EXISTS(SELECT 1 EXCEPT SELECT 1)
+VALUES | (SELECT sum(column1) FROM (VALUES(1),(2)))=3
+INNER JOIN | (SELECT count(*) FROM (VALUES(1),(2)) a INNER JOIN (VALUES(2)) b USING(column1))=1
+NATURAL JOIN | (SELECT count(*) FROM (VALUES(1),(2)) a NATURAL JOIN (VALUES(2)) b)=1
+CROSS JOIN | (SELECT count(*) FROM (VALUES(1),(2)) a CROSS JOIN (VALUES(2),(3)) b)=4
+LEFT JOIN | (SELECT count(*) FROM (VALUES(1)) a LEFT JOIN (VALUES(2)) b ON 0 WHERE b.column1 IS NULL)=1
+RIGHT JOIN | (SELECT count(*) FROM (VALUES(1)) a RIGHT JOIN (VALUES(2)) b ON 0 WHERE a.column1 IS NULL)=1
+FULL OUTER JOIN | (SELECT count(*) FROM (VALUES(1)) a FULL OUTER JOIN (VALUES(2)) b ON 0)=2
+FILTER:lang_aggfunc | (SELECT sum(column1) FILTER (WHERE column1>1) FROM (VALUES(1),(2)))=2
+WINDOW:windowfunctions | (SELECT sum(column1) OVER w FROM (VALUES(1),(2)) WINDOW w AS (ORDER BY column1 ROWS BETWEEN CURRENT ROW AND 1 FOLLOWING))=3
+UPDATE FROM:lang_update | CREATE TABLE t(x); INSERT INTO t VALUES(1); UPDATE t SET x=y FROM (SELECT 8 AS y) | (SELECT x FROM t)=8
+
+[Schema:lang_createtable]
+STRICT:stricttables | CREATE TABLE t(x INT) STRICT | (SELECT strict FROM pragma_table_list WHERE name='t')=1
+WITHOUT ROWID:withoutrowid | CREATE TABLE t(x PRIMARY KEY) WITHOUT ROWID | (SELECT wr FROM pragma_table_list WHERE name='t')=1
+Generated columns:gencol | CREATE TABLE t(x,y AS (x+1) STORED,z AS (x*2) VIRTUAL); INSERT INTO t VALUES(4) | (SELECT y=5 AND z=8 FROM t)
+Foreign key cascade:foreignkeys | PRAGMA foreign_keys=ON; CREATE TABLE p(x PRIMARY KEY); CREATE TABLE c(y REFERENCES p(x) ON DELETE CASCADE); INSERT INTO p VALUES(1); INSERT INTO c VALUES(1); DELETE FROM p | NOT EXISTS(SELECT 1 FROM c)
+CHECK | CREATE TABLE t(x CHECK(x>0)); INSERT OR IGNORE INTO t VALUES(-1),(2) | (SELECT sum(x) FROM t)=2
+NOT NULL | CREATE TABLE t(x NOT NULL); INSERT OR IGNORE INTO t VALUES(NULL) | NOT EXISTS(SELECT 1 FROM t)
+AUTOINCREMENT:autoinc | CREATE TABLE t(x INTEGER PRIMARY KEY AUTOINCREMENT); INSERT INTO t DEFAULT VALUES; DELETE FROM t; INSERT INTO t DEFAULT VALUES | (SELECT x FROM t)=2
+Partial index:partialindex | CREATE TABLE t(x); CREATE UNIQUE INDEX i ON t(x) WHERE x>0; INSERT OR IGNORE INTO t VALUES(0),(0),(1),(1) | (SELECT count(*) FROM t)=3
+Expression index:expridx | CREATE TABLE t(x); CREATE UNIQUE INDEX i ON t(lower(x)); INSERT OR IGNORE INTO t VALUES('a'),('A') | (SELECT count(*) FROM t)=1
+Temporary table | CREATE TEMP TABLE t AS SELECT 4 AS x | (SELECT x FROM temp.t)=4
+
+[Expressions:lang_expr]
+Comments:lang_comment | 1 /* ignored */ + 1=2
+Quoted keywords:lang_keywords | (SELECT "select" FROM (SELECT 3 AS "select"))=3
+Numeric literals | 1_000=1000 AND 0x10=16
+Arithmetic | -2+3*4=10 AND 7/2=3 AND 7%2=1
+Bitwise | (5&3)=1 AND (4|1)=5 AND (1<<3)=8 AND (8>>2)=2 AND ~0=-1
+Concatenation | 'a'||'b'='ab'
+COLLATE | 'A'='a' COLLATE NOCASE
+BETWEEN | 3 BETWEEN 2 AND 4
+IN | 3 IN (2,3) AND 4 NOT IN (1,2)
+EXISTS | EXISTS(SELECT 1 WHERE 3>2)
+IS DISTINCT FROM | NULL IS DISTINCT FROM 1 AND NULL IS NOT DISTINCT FROM NULL
+ISNULL and NOTNULL | NULL ISNULL AND 1 NOTNULL
+LIKE ESCAPE | 'a%' LIKE 'a!%' ESCAPE '!'
+GLOB | 'abc' GLOB 'a*'
+REGEXP | 'abc' REGEXP '^a'
+MATCH | CREATE VIRTUAL TABLE t USING fts5(x); INSERT INTO t VALUES('abc') | (SELECT count(*) FROM t WHERE x MATCH 'abc')=1
+CASE | CASE 2 WHEN 2 THEN 7 ELSE 0 END=7
+CAST | CAST('42' AS INTEGER)=42
+Row values:rowvalue | (1,2)<(1,3)
+Correlated subquery | (SELECT (SELECT a.column1+1) FROM (VALUES(2)) a)=3
+RAISE:lang_createtrigger | CREATE TABLE t(x); CREATE TRIGGER tr BEFORE INSERT ON t BEGIN SELECT RAISE(IGNORE); END; INSERT INTO t VALUES(1) | NOT EXISTS(SELECT 1 FROM t)
+
+[Pragmas:pragma]
+analysis_limit | PRAGMA analysis_limit=25 | @analysis_limit 25 PRAGMA analysis_limit
+application_id | PRAGMA application_id=42 | @application_id 42 PRAGMA application_id
+auto_vacuum | PRAGMA auto_vacuum=FULL | @auto_vacuum 1 PRAGMA auto_vacuum
+automatic_index | PRAGMA automatic_index=OFF | @automatic_index 0 PRAGMA automatic_index
+busy_timeout | PRAGMA busy_timeout=75 | @timeout 75 PRAGMA busy_timeout
+cache_size | PRAGMA cache_size=37 | @cache_size 37 PRAGMA cache_size
+cache_spill | PRAGMA cache_spill=OFF | @cache_spill 0 PRAGMA cache_spill
+case_sensitive_like | PRAGMA case_sensitive_like=ON | 'a' NOT LIKE 'A'
+cell_size_check | PRAGMA cell_size_check=ON | @cell_size_check 1 PRAGMA cell_size_check
+checkpoint_fullfsync | PRAGMA checkpoint_fullfsync=ON | @checkpoint_fullfsync 1 PRAGMA checkpoint_fullfsync
+collation_list | EXISTS(SELECT 1 FROM pragma_collation_list WHERE name='NOCASE')
+compile_options | EXISTS(SELECT 1 FROM pragma_compile_options WHERE compile_options='ENABLE_MATH_FUNCTIONS')
+count_changes | PRAGMA count_changes=ON; CREATE TABLE t(x) | (SELECT count_changes FROM pragma_count_changes)=1
+data_store_directory
+data_version | (SELECT data_version FROM pragma_data_version)>0
+database_list | @name main PRAGMA database_list
+default_cache_size | PRAGMA default_cache_size=41 | @cache_size 41 PRAGMA default_cache_size
+defer_foreign_keys | BEGIN; PRAGMA defer_foreign_keys=ON | @defer_foreign_keys 1 PRAGMA defer_foreign_keys
+empty_result_callbacks | PRAGMA empty_result_callbacks=ON | @empty_result_callbacks 1 PRAGMA empty_result_callbacks
+encoding | @encoding UTF-8 PRAGMA encoding
+foreign_key_check | PRAGMA foreign_keys=OFF; CREATE TABLE p(id PRIMARY KEY); CREATE TABLE c(x REFERENCES p); INSERT INTO c VALUES(2) | @parent p PRAGMA foreign_key_check
+foreign_key_list | CREATE TABLE c(x REFERENCES p) | @table p PRAGMA foreign_key_list(c)
+foreign_keys | PRAGMA foreign_keys=ON | @foreign_keys 1 PRAGMA foreign_keys
+freelist_count | CREATE TABLE t(x); DROP TABLE t | (SELECT freelist_count FROM pragma_freelist_count)>0
+full_column_names | PRAGMA full_column_names=ON; PRAGMA short_column_names=OFF; CREATE TABLE t(x); INSERT INTO t VALUES(4) | @t.x 4 SELECT x FROM t
+fullfsync | PRAGMA fullfsync=ON | @fullfsync 1 PRAGMA fullfsync
+function_list | EXISTS(SELECT 1 FROM pragma_function_list WHERE name='abs' AND narg=1)
+hard_heap_limit
+ignore_check_constraints | PRAGMA ignore_check_constraints=ON; CREATE TABLE t(x CHECK(x>0)); INSERT INTO t VALUES(-1) | (SELECT x FROM t)=-1
+incremental_vacuum | PRAGMA auto_vacuum=INCREMENTAL; CREATE TABLE t(x); DROP TABLE t; PRAGMA incremental_vacuum | @freelist_count 0 PRAGMA freelist_count
+index_info | CREATE TABLE t(x); CREATE INDEX i ON t(x) | @name x PRAGMA index_info(i)
+index_list | CREATE TABLE t(x); CREATE INDEX i ON t(x) | @name i PRAGMA index_list(t)
+index_xinfo | CREATE TABLE t(x); CREATE INDEX i ON t(x DESC) | @desc 1 PRAGMA index_xinfo(i)
+integrity_check | CREATE TABLE t(x) | @integrity_check ok PRAGMA integrity_check
+journal_mode | @journal_mode wal PRAGMA journal_mode=WAL
+journal_size_limit | @journal_size_limit 65536 PRAGMA journal_size_limit=65536
+legacy_alter_table | PRAGMA legacy_alter_table=ON | @legacy_alter_table 1 PRAGMA legacy_alter_table
+legacy_file_format
+locking_mode | @locking_mode exclusive PRAGMA locking_mode=EXCLUSIVE
+max_page_count | @max_page_count 100 PRAGMA max_page_count=100
+mmap_size | @mmap_size 65536 PRAGMA mmap_size=65536
+module_list | EXISTS(SELECT 1 FROM pragma_module_list WHERE name='json_each')
+optimize
+page_count | CREATE TABLE t(x) | (SELECT page_count FROM pragma_page_count)>=2
+page_size | PRAGMA page_size=8192; CREATE TABLE t(x) | @page_size 8192 PRAGMA page_size
+parser_trace
+pragma_list | EXISTS(SELECT 1 FROM pragma_pragma_list WHERE name='page_size')
+query_only | PRAGMA query_only=ON | @query_only 1 PRAGMA query_only
+quick_check | CREATE TABLE t(x) | @quick_check ok PRAGMA quick_check
+read_uncommitted | PRAGMA read_uncommitted=ON | @read_uncommitted 1 PRAGMA read_uncommitted
+recursive_triggers | PRAGMA recursive_triggers=ON | @recursive_triggers 1 PRAGMA recursive_triggers
+reverse_unordered_selects | PRAGMA reverse_unordered_selects=ON; CREATE TABLE t(x); INSERT INTO t VALUES(1),(2) | @x 2 SELECT x FROM t
+schema_version | CREATE TABLE t(x) | @schema_version 1 PRAGMA schema_version
+secure_delete | PRAGMA secure_delete=ON | @secure_delete 1 PRAGMA secure_delete
+short_column_names | PRAGMA short_column_names=ON; CREATE TABLE t(x); INSERT INTO t VALUES(5) | @x 5 SELECT t.x FROM t
+shrink_memory
+soft_heap_limit
+stats
+synchronous | PRAGMA synchronous=FULL | @synchronous 2 PRAGMA synchronous
+table_info | CREATE TABLE t(x) | @name x PRAGMA table_info(t)
+table_list | CREATE TABLE t(x,y) | (SELECT ncol FROM pragma_table_list WHERE name='t')=2
+table_xinfo | CREATE TABLE t(x,y AS (x+1)) | (SELECT hidden FROM pragma_table_xinfo('t') WHERE name='y')=2
+temp_store | PRAGMA temp_store=MEMORY | @temp_store 2 PRAGMA temp_store
+temp_store_directory
+threads | PRAGMA threads=1 | @threads 1 PRAGMA threads
+trusted_schema | PRAGMA trusted_schema=OFF | @trusted_schema 0 PRAGMA trusted_schema
+user_version | PRAGMA user_version=123 | @user_version 123 PRAGMA user_version
+vdbe_addoptrace
+vdbe_debug
+vdbe_listing
+vdbe_trace
+wal_autocheckpoint | @wal_autocheckpoint 50 PRAGMA wal_autocheckpoint=50
+wal_checkpoint | PRAGMA journal_mode=WAL; CREATE TABLE t(x) | @busy 0 PRAGMA wal_checkpoint(TRUNCATE)
+writable_schema | PRAGMA writable_schema=OFF | @writable_schema 0 PRAGMA writable_schema
+
+[Virtual tables:vtablist]
+FTS3:fts3 | CREATE VIRTUAL TABLE t USING fts3(x); INSERT INTO t VALUES('apple') | (SELECT count(*) FROM t WHERE t MATCH 'apple')=1
+FTS4:fts3 | CREATE VIRTUAL TABLE t USING fts4(x); INSERT INTO t VALUES('apple') | (SELECT count(*) FROM t WHERE t MATCH 'apple')=1
+FTS5:fts5 | CREATE VIRTUAL TABLE t USING fts5(x); INSERT INTO t VALUES('apple') | (SELECT count(*) FROM t WHERE t MATCH 'apple')=1
+R-Tree:rtree | CREATE VIRTUAL TABLE t USING rtree(id,x1,x2); INSERT INTO t VALUES(1,2,4) | (SELECT id FROM t WHERE x1<=3 AND x2>=3)=1
+R-Tree integer:rtree | CREATE VIRTUAL TABLE t USING rtree_i32(id,x1,x2); INSERT INTO t VALUES(1,2,4) | (SELECT id FROM t WHERE x1<=3 AND x2>=3)=1
+Geopoly:geopoly | CREATE VIRTUAL TABLE t USING geopoly(label); INSERT INTO t(_shape,label) VALUES('[[0,0],[2,0],[0,2],[0,0]]','a') | (SELECT geopoly_area(_shape) FROM t)=2
+dbstat:dbstat | CREATE TABLE t(x) | EXISTS(SELECT 1 FROM dbstat WHERE name='t')
+sqlite_stmt:stmt | EXISTS(SELECT 1 FROM sqlite_stmt WHERE busy=1)
+sqlite_dbpage:dbpage | CREATE TABLE t(x) | (SELECT length(data) FROM sqlite_dbpage WHERE pgno=1)=(SELECT page_size FROM pragma_page_size)
+
+[Statements:lang_transaction]
+ROLLBACK TO SAVEPOINT:lang_savepoint | BEGIN; SAVEPOINT a; CREATE TABLE t(x); ROLLBACK TO a; RELEASE a; COMMIT | NOT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='t')
+BEGIN DEFERRED | BEGIN DEFERRED; CREATE TABLE t(x); COMMIT | EXISTS(SELECT 1 FROM sqlite_schema WHERE name='t')
+
+[Clauses:lang_select]
+NOT INDEXED:lang_indexedby | CREATE TABLE t(x); CREATE INDEX i ON t(x); INSERT INTO t VALUES(3) | (SELECT x FROM t NOT INDEXED)=3
+NOT MATERIALIZED:lang_with | (WITH t(x) AS NOT MATERIALIZED (VALUES(7)) SELECT x FROM t)=7
+DELETE ORDER BY LIMIT:lang_delete | CREATE TABLE t(x); INSERT INTO t VALUES(1),(2); DELETE FROM t ORDER BY x LIMIT 1 | (SELECT sum(x) FROM t)=2
+UPDATE ORDER BY LIMIT:lang_update | CREATE TABLE t(x); INSERT INTO t VALUES(1),(2); UPDATE t SET x=4 ORDER BY x LIMIT 1 | (SELECT sum(x) FROM t)=6
+PARTITION BY:windowfunctions | (SELECT count(*) OVER (PARTITION BY column1) FROM (VALUES(1),(1),(2)) ORDER BY column1 LIMIT 1)=2
+RANGE frame:windowfunctions | (SELECT sum(column1) OVER (ORDER BY column1 RANGE BETWEEN CURRENT ROW AND 1 FOLLOWING) FROM (VALUES(1),(2),(5)) ORDER BY column1 LIMIT 1)=3
+GROUPS frame:windowfunctions | (SELECT sum(column1) OVER (ORDER BY column1 GROUPS BETWEEN CURRENT ROW AND 1 FOLLOWING) FROM (VALUES(1),(1),(5)) ORDER BY column1 LIMIT 1)=7
+EXCLUDE CURRENT ROW:windowfunctions | (SELECT sum(column1) OVER (ORDER BY column1 ROWS BETWEEN CURRENT ROW AND 1 FOLLOWING EXCLUDE CURRENT ROW) FROM (VALUES(1),(2)) ORDER BY column1 LIMIT 1)=2

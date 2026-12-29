@@ -12,6 +12,17 @@ function fixture(name: string) {
 
 const cases = [
   {
+    id: "functions",
+    rules:
+      "TypeArgs TypeList PointerType BaseType FunctionType TypeElem TypeTerm UnderlyingType TypeParameters TypeParamList TypeParamDecl TypeConstraint MethodDecl Receiver FunctionLit MethodExpr ReceiverType",
+    input: fixture("functions")
+  },
+  {
+    id: "interface",
+    rules: "imaginary_lit InterfaceType InterfaceElem MethodElem MethodName",
+    input: fixture("interface")
+  },
+  {
     id: "aggregates",
     rules:
       "TypeLit ArrayType ArrayLength ElementType SliceType StructType FieldDecl EmbeddedField Tag MapType KeyType TypeDecl TypeSpec AliasDecl TypeDef CompositeLit LiteralType LiteralValue ElementList KeyedElement Key FieldName Element Selector Index Slice RangeClause",

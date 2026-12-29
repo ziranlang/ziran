@@ -13,6 +13,7 @@ import subprocess
 from time import perf_counter
 
 from site_header import site_header
+from site_preview_cache import SUFFIXES, runner_cache
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / 'site'
@@ -24,16 +25,21 @@ def compile_preview(library, entry, *, group=None):
     stem = f'{library}-gallery'
     output = ASSETS / f'{group or library}-runtime'
     started = perf_counter()
-    subprocess.run(['./ziran', 'build', entry, '--target', 'web', '-o', ROOT / 'build' / stem],
-                   cwd=ROOT, check=True)
-    print(f'Built {stem} in {perf_counter() - started:.2f}s', flush=True)
+    store = runner_cache()
+    files = store.load(stem) if store else None
+    reused = files is not None
+    if not reused:
+        subprocess.run(['./ziran', 'build', entry, '--target', 'web', '-o', ROOT / 'build' / stem],
+                       cwd=ROOT, check=True)
+        files = {suffix: path.read_bytes() for suffix in SUFFIXES
+                 if (path := ROOT / 'build' / (stem + suffix)).is_file()}
     output.mkdir(exist_ok=True)
 
     # Version each dependency before hashing its importer, including the
     # Emscripten loader and Wasm binary for a native widget library.
     def publish(suffix, *dependencies):
         name = stem + suffix
-        data = (ROOT / 'build' / name).read_bytes()
+        data = files[suffix]
         for url in dependencies:
             original = url.split('?')[0].encode()
             if original not in data:
@@ -43,13 +49,16 @@ def compile_preview(library, entry, *, group=None):
         return f'{name}?v={hashlib.sha256(data).hexdigest()[:12]}'
 
     imports = [publish('-web.zx')]
-    if (ROOT / 'build' / (stem + '-native-module.mjs')).is_file():
+    if '-native-module.mjs' in files:
         imports.append(publish('-native-module.mjs', publish('.wasm')))
         for suffix in ('-native-derive-worker.js', '-native-theora-licenses.txt'):
-            extra = ROOT / 'build' / (stem + suffix)
-            if extra.is_file():
-                shutil.copyfile(extra, output / extra.name)
+            if suffix in files:
+                (output / (stem + suffix)).write_bytes(files[suffix])
     script = publish('.js', *imports)
+    if store and not reused:
+        store.save(stem, files)
+    action = 'Reused' if reused else 'Built'
+    print(f'{action} {stem} in {perf_counter() - started:.2f}s', flush=True)
     return f'/assets/{output.name}/{script}'
 
 

@@ -566,3 +566,20 @@ taskset -c 9 python3 -B "$b/text_load.py" "$d/compiler.zx" "$d/loads.json" "$d/t
 | With call graph | 16,422,992 | 1,619,480 | 496,921 | 95,246 |
 
 `edge-counts.c` measures the static totals before execution. The 2,048-call build improved in nine of eleven pairs. The median within-pair saving was 13.53 ms. The two elapsed medians were 606.95 and 602.83 ms. Hello went from 189.87 to 209.25 ms, with five wins. A preliminary five-round run in `jump-trial.json` had faster medians on all four inputs, so the small-program effect is uncertain. The full comparison used FTLC 0.5.0 and produced Linux executables with the four other C toolchains.
+
+### Reusing analysis buffers
+
+`analysis-rows.json` repeats the eleven-pair command above for compiler `bea7498` before final formatting. The portable compiler retained graph storage across functions and stopped losing a branch buffer. On 2,048 calls median peak RSS fell from 97,728 to 96,968 KiB. Elapsed time rose from 614.46 to 620.16 ms, with only three wins. `analysis-rows-entries.json` and `analysis-rows-heap.json` each show 77,949 fewer interpreted calls. Managed heap objects are separate from C buffer allocations. The two builds also differed in Java sparse array support, so these timings cannot isolate the buffer change. All four emitted programs matched byte for byte and passed validation and execution.
+
+### Direct instruction writes
+
+`rows-direct.json` uses the same eleven-pair protocol. The two input manifests differed only in `src/compiler/codegen/zx01.c` (compiler `b65af18`). The encoder appends instructions and source lines in available space and clears gaps in the type table. `rows-direct-entries.json` records 4,738,754 versus 4,638,227 interpreted calls to build the same 2,048-call program. All four program images matched and passed the reader and execution checks.
+
+| Input | Before, ms | After, ms | Faster pairs | Median paired saving, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Hello | 178.15 | 180.51 | 4/11 | −4.40 |
+| Metadata | 229.19 | 229.71 | 4/11 | −7.73 |
+| 512 calls | 306.90 | 293.45 | 8/11 | 18.33 |
+| 2,048 calls | 651.71 | 647.17 | 7/11 | 15.60 |
+
+Each elapsed column uses its own median. The last column uses the median of within-pair differences. The improvement was limited to the larger inputs. FTLC 0.5.0 took 21.53 ms on the largest input. This experiment measures fresh compilation into different target formats, including command startup. It does not establish parity.

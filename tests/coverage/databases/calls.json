@@ -34,11 +34,11 @@
     "modules/sqlite/keywords.h": "99a6bcdce986d8fdde312525d459997cdab25b93151be249317f85e903f8b381",
     "modules/sqlite/posix.c": "15e73f905461148bbbde6d6cf8076e53c74ee708ec455df97741ada52d05378e",
     "modules/sqlite/sql_text.h": "85f8ca42356426293b57fe5da6f472d37246fd9ebfa500f1e3cb7e2495d72991",
-    "modules/sqlite/statement.h": "4428173bb07bd8eec647ecd1eb4360f4a7a63dddd0cfe72530556407bf9d64a5",
-    "modules/sqlite/statement_ops.h": "fa140eac64fd6e8a2043412269d0bfd79e092cb54b82b24cc2eb6929be6f7fa9",
-    "modules/sqlite/statement_provider.h": "d8ca20a0fd1429888d5a478c25d9cc7ff2d83bd84cf9ea81cb99cbfcf8f7a48c",
+    "modules/sqlite/statement.h": "918e6a42fe4dca74eca7568390d94ce37143f84bf3a76b60ee73482586c371ec",
+    "modules/sqlite/statement_ops.h": "42b0c51784d4d6221b57052b898354ab93e00e6b8551559640d1f58bd031d485",
+    "modules/sqlite/statement_provider.h": "bd7c2ced33575555f6fc85029c530be45c25de2321366cb35b17b384317d3ebf",
     "modules/sqlite/tests/portable.c": "5e396477b6524024f25d2a60c15cf5bdcecdf387c50979a53a073e64d2955523",
-    "modules/sqlite/tests/statement.c": "50edfa08cf1940c0c36c291b9772876c374fc41911ed4a2efa6b598dd41eacad",
+    "modules/sqlite/tests/statement.c": "0a8a907bba68139ea3312762cf4fd381fde33728c06d8ee926b3d0ff1a028206",
     "modules/sqlite/tests/str.c": "9e72866cd90eed9902d05efc98c2508400de5bfd21f846d49ec341ca6c6e949f",
     "modules/sqlite/ziran_sqlite.h": "c5bd0c52318e287e20312bc15794658cfa2ac73f2451addcfd1b0e1cff6a507a",
     "modules/sqlite/ziran_sqlite_filename.h": "2fdb9f671dec40f53c54481dbd4b5839e653d2d781183873d684aebcd12a141e",
@@ -99,7 +99,7 @@
         ]
       },
       "modules/sqlite/tests/statement.c": {
-        "sha256": "50edfa08cf1940c0c36c291b9772876c374fc41911ed4a2efa6b598dd41eacad",
+        "sha256": "0a8a907bba68139ea3312762cf4fd381fde33728c06d8ee926b3d0ff1a028206",
         "calls": [
           "sqlite3_backup_finish",
           "sqlite3_backup_init",
@@ -247,7 +247,10 @@
           "sqlite3_value_text16",
           "sqlite3_value_text16be",
           "sqlite3_value_text16le",
-          "sqlite3_value_type"
+          "sqlite3_value_type",
+          "sqlite3_wal_autocheckpoint",
+          "sqlite3_wal_checkpoint",
+          "sqlite3_wal_checkpoint_v2"
         ]
       }
     },

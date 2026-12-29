@@ -1177,16 +1177,16 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_vtab_rhs_value"
       },
       "sqlite3_wal_autocheckpoint": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_wal_autocheckpoint"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_wal_checkpoint": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_wal_checkpoint"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_wal_checkpoint_v2": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_wal_checkpoint_v2"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_wal_hook": {
         "status": "fail",

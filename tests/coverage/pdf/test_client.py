@@ -77,7 +77,7 @@ def main():
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
         marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td /Span << /MCID 0 /ActualText (First) >> BDC (1st) Tj EMC /OC /Editor BDC /Span << /ActualText (Edit) >> BDC (E) Tj EMC EMC ET'
         (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/XObject << /Stamp 14 0 R >> /Properties << /Editor 10 0 R >>',
-                                                 attributes='/B [34 0 R] /UserUnit 1.5 /Rotate -90 /ArtBox [4 5 72 60] /StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R 20 0 R 21 0 R 23 0 R 25 0 R 26 0 R 29 0 R] /AA << /O << /S /Named /N /NextPage >> >>', extra=notes, catalog=catalog))
+                                                 attributes='/Dur 3.5 /Trans << /S /Fly /M /O /Di /None /SS .5 /B true /D .25 >> /B [34 0 R] /UserUnit 1.5 /Rotate -90 /ArtBox [4 5 72 60] /StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R 20 0 R 21 0 R 23 0 R 25 0 R 26 0 R 29 0 R] /AA << /O << /S /Named /N /NextPage >> >>', extra=notes, catalog=catalog))
         entry, image = tmp / 'main.ts', tmp / 'main.zx'
         entry.write_text(CLIENT)
         subprocess.run([compiler, 'source', entry, '-o', image], cwd=ROOT, env=env, check=True)
@@ -162,6 +162,9 @@ def main():
                     dict(objectNumber=35, generation=0, page=1, pageOrder=-1, rect=[4, 5, 20, 30])])]
         for current, side, other in [(first, 'right', 1), (second, 'left', 0)]:
             assert current['presentation'] == dict(layout='TwoPageRight', mode='FullScreen', windowMode='UseOutlines',
+                advanceAfter=3.5 if current is first else None,
+                transition=dict(style='Fly', duration=.25, vertical=False, outward=True, direction=None,
+                                scale=.5, opaque=True) if current is first else None,
                 side=side, facingPage=other, rightToLeft=True, hideToolbar=True, hideMenubar=False, hideWindowUI=False,
                 fitWindow=True, centerWindow=False, displayDocTitle=True, windowTitle=None, complete=True,
                 viewArea=current['artBox'], viewClip=current['cropBox'], printArea=current['cropBox'], printClip=current['cropBox'])

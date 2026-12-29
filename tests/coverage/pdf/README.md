@@ -83,6 +83,18 @@ Each run checks all 480 targets and 14,400 pixels. Single, ascending,
 descending, Screen, flat named, repeated and article controls changed by
 at most 0.009 ms.
 
+`test_pages.py` checks all twelve transition styles, page dwell time,
+effect duration, applicable motion parameters and unchanged page pixels
+against MuPDF. pypdf checks Fly scale and opacity and resolves 960 legacy
+named links in both page orders. Malformed and duplicate names are covered
+separately in `test_links.py`.
+
+`python3 tests/coverage/pdf/benchmark_links.py --compare 3e71453` measured
+480 legacy named links on a 1,500-page document. The median of six alternating
+pairs dropped from 0.6130 to 0.3405 ms (1.80×). The largest increase among
+the controls was 0.010 ms for Screen actions. Each run checks every target
+and all 14,400 pixels.
+
 Every content operator has an observation. The operator checks cover visible
 output and extracted text. For non-painting marked-content points, rendering
 intent, flatness and compatibility sections, the assertion is limited to safe

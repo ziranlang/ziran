@@ -92,8 +92,47 @@ def compare_presentation(document, read, check):
         assert links['complete'] and [a['page'] for a in links['links']] == list(range(1020, 1500))[::1 if ascending else -1]
 
 
+STYLES = ['R', 'Split', 'Blinds', 'Box', 'Wipe', 'Dissolve', 'Glitter', 'Fly', 'Push', 'Cover', 'Uncover', 'Fade']
+
+
+def compare_transitions(document, read, check):
+    def page(attrs, **options):
+        meta, pixel = read(document(MARK, attributes=attrs, **options), boxes=True)
+        assert pixel(20, 20) == '000000' and pixel(90, 20) == 'ffffff'
+        return meta['presentation']
+
+    def effect(fields):
+        p = page('/Trans << '+fields+' >>')
+        assert p['complete'], fields
+        return p['transition']
+
+    check('PageObject/Dur', [(p['advanceAfter'], p['complete']) for p in
+          (page(''), page('/Dur 0'), page('/Dur 8 0 R', extra=[b'2.5']), page('/Dur -1'), page('/Dur (3)'))],
+          [(-1, 1), (0, 1), (2.5, 1), (-1, 0), (-1, 0)])
+    inherited = page('', tree='/Dur 4 /Trans << /S /Fade >>')
+    assert inherited['advanceAfter'] == -1 and inherited['transition'] is None
+    check('PageObject/Trans', [(p['transition'] and p['transition']['style'], p['complete']) for p in
+          (page(''), page('/Trans << >>'), page('/Trans 8 0 R', extra=[b'<< /S /Fade >>']),
+           page('/Trans 8 1 R', extra=[b'<< >>']), page('/Trans []'))],
+          [(None, 1), ('R', 1), ('Fade', 1), (None, 0), (None, 0)])
+    check('Transition/Type', [page('/Trans << /Type /'+t+' /S /Fade >>')['complete'] for t in ('Trans', 'Page')], [1, 0])
+    check('Transition/S', [effect('/S /'+style)['style'] for style in STYLES], STYLES)
+    check('Transition/D', [effect('/S /Fade '+d)['duration'] for d in ('', '/D 0', '/D .125')], [1, 0, .125])
+    check('Transition/Dm', [effect('/S /'+style+' /Dm /V')['vertical'] for style in ('Split', 'Blinds', 'Box')], [1, 1, 0])
+    check('Transition/M', [effect('/S /'+style+' /M /O')['outward'] for style in ('Split', 'Box', 'Fly', 'Blinds')], [1, 1, 1, 0])
+    angles = ['Wipe /Di 90', 'Wipe /Di 180', 'Glitter /Di 315', 'Fly /SS .5 /Di /None', 'Cover /Di 270', 'Push']
+    check('Transition/Di', [effect('/S /'+a)['direction'] for a in angles], [90, 180, 315, -1, 270, 0])
+    check('Transition/SS', [effect('/S /'+style+' /SS .25')['scale'] for style in ('Fly', 'Fade')], [.25, 1])
+    check('Transition/B', [effect('/S /'+style+' /B true')['opaque'] for style in ('Fly', 'Cover')], [1, 0])
+    for bad in ('Unknown', 'Split /Dm /Z', 'Box /M /X', 'Fade /D -1', 'Fly /SS /Bad', 'Fly /B 1',
+                'Glitter /Di 90', 'Wipe /Di 315', 'Fly /Di /None', 'Push /Di 45', 'Fly /D 99 0 R'):
+        p = page('/Dur 5 /Trans << /S /'+bad+' >>')
+        assert not p['complete'] and p['advanceAfter'] == 5, bad
+
+
 def compare_pages(document, read, check):
     compare_presentation(document, read, check)
+    compare_transitions(document, read, check)
 
     def size(**opts):
         page = read(nested(document, **opts))
@@ -182,6 +221,34 @@ def compare_references():
         flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'zlib'], text=True)
         subprocess.run(['cc', '-std=c99', '-O3', '-Wall', '-Wextra', '-Werror', '-I', MODULE,
                         HERE/'probe.c', MODULE/'reader.c', '-o', probe, *flags.split(), '-lm'], check=True)
+        m = pymupdf.mupdf
+        params = dict(Split='/Dm /V /M /O', Blinds='/Dm /V', Box='/M /O', Wipe='/Di 180',
+                      Glitter='/Di 315', Fly='/SS .5 /B true /Di 270 /M /O', Push='/Di 270')
+        for style in STYLES:
+            fields = f'/Type /Trans /S /{style} /D .25 {params.get(style, "")}'
+            data = document(MARK, attributes='/Dur 3.5 /Trans 8 0 R', extra=[f'<< {fields} >>'.encode()])
+            _, note, pixels = subprocess.check_output([probe, '--boxes', '0'], input=data).split(b'\n', 2)
+            p = json.loads(note)['presentation']
+            t = p['transition']
+            with pymupdf.open(stream=bytes(data), filetype='pdf') as pdf:
+                page = pdf[0]
+                ref = m.FzTransition()
+                _, dwell = m.fz_page_presentation(page.this, ref)
+                key = 'NONE' if t['style'] == 'R' else t['style'].upper()
+                assert p['complete'] and dwell == p['advanceAfter'] and ref.type == getattr(m, 'FZ_TRANSITION_'+key), style
+                assert t['duration'] == ref.duration
+                # MuPDF sets flags even for styles where they have no meaning.
+                if style in ('Split', 'Blinds'):
+                    assert t['vertical'] == ref.vertical
+                if style in ('Split', 'Box', 'Fly'):
+                    assert t['outward'] == ref.outwards
+                if style in ('Wipe', 'Glitter', 'Fly', 'Push', 'Cover', 'Uncover'):
+                    assert t['direction'] == ref.direction
+                assert pixels == page.get_pixmap().samples
+            if style == 'Fly':
+                declared = PdfReader(BytesIO(data)).pages[0]['/Trans']
+                assert t['scale'] == declared['/SS'] and t['opaque'] == declared['/B'].value
+        print('MuPDF matched all 12 transition styles, timing and rasters. pypdf matched Fly scale and opacity.')
         prefs = ('/Direction /R2L /NonFullScreenPageMode /UseThumbs /ViewArea /ArtBox /ViewClip /TrimBox '
                  '/PrintArea /BleedBox /PrintClip /MediaBox /HideToolbar true /HideMenubar true '
                  '/HideWindowUI true /FitWindow true /CenterWindow true /DisplayDocTitle true')
@@ -220,15 +287,19 @@ def compare_references():
                     assert [pix.width, pix.height] == list(map(int, header.split()[3:5]))
                     assert pixels == pix.samples, (rotation, unit, sum(a != b for a, b in zip(pixels, pix.samples)))
                     total += pix.width*pix.height
-        for ascending in (False, True):
-            data = linked_index(document, 480, ascending=ascending)
+        for ascending, legacy in ((False, False), (True, False), (False, True), (True, True)):
+            data = linked_index(document, 480, ascending=ascending, legacy=legacy)
             links = json.loads(subprocess.check_output([probe, '--links', '120'], input=data).split(b'\n', 2)[1])
             ref = PdfReader(BytesIO(data))
             order = {page.indirect_reference.idnum: i for i, page in enumerate(ref.pages)}
-            expected = [order[n.get_object()['/Dest'][0].idnum] for n in ref.pages[0]['/Annots']]
+            destinations = [n.get_object()['/Dest'] for n in ref.pages[0]['/Annots']]
+            if legacy:
+                names = ref.trailer['/Root']['/Dests']
+                destinations = [names[key] for key in destinations]
+            expected = [order[dest[0].idnum] for dest in destinations]
             assert links['complete'] and len(expected) == 480
             assert [link['page'] for link in links['links']] == expected
-        print(f'MuPDF matched {total} pixels and physical sizes. pypdf matched eight page layouts and 960 link targets.')
+        print(f'MuPDF matched {total} pixels and physical sizes. pypdf matched eight page layouts and 1,920 direct and named link targets.')
 
 
 if __name__ == '__main__':

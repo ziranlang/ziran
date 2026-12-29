@@ -132,6 +132,24 @@ def compare_embedded(link, rejected, inspect, check):
     assert not unsafe['complete'] and [a['action'] for a in unsafe['links']] == ['GoToE']
 
 
+def check_legacy_destinations(document, read):
+    for ascending in (False, True):
+        data = linked_index(document, 480, ascending=ascending, legacy=True)
+        meta = read(data, links=True)[0]
+        assert meta['complete'] and [a['page'] for a in meta['links']] == list(range(1020, 1500))[::1 if ascending else -1]
+    # Escaped names share a key. Keep the first value and resolve references
+    # lazily so a stale target does not prevent a later lookup from succeeding.
+    entries = ' '.join(f'/k{i} [3 0 R /Fit]' for i in range(32))
+    catalog = f'/Dests << {entries} /k#31 [4 0 R /Fit] /bad 9 1 R /last << /D [4 0 R /Fit] >> >>'
+    keys = ['k0', 'k1', 'k#31', 'missing', 'bad', 'last', 'k31']
+    notes = [f'<< /Subtype /Link /Rect [0 0 10 10] /Dest /{k} >>'.encode() for k in keys]
+    refs = ' '.join(f'{8+i} 0 R' for i in range(len(notes)))
+    data = document('', catalog=catalog, attributes=f'/Annots [{refs}]', extra=notes)
+    meta = read(data, links=True)[0]
+    assert not meta['complete']
+    assert [(a['annotation'], a['page']) for a in meta['links']] == [(0, 1), (1, 1), (2, 1), (5, 0), (6, 1)]
+
+
 def check_range_order(document, read):
     # An overlapping child must lose to the first match. A later child can
     # still fill a gap, and malformed limits affect only searches reaching them.
@@ -152,6 +170,7 @@ def check_range_order(document, read):
 def compare_links(document, read, check):
     compare_events(document, read, check)
     check_range_order(document, read)
+    check_legacy_destinations(document, read)
 
     def inspect(target, catalog='', extra=()):
         result, pixel = read(fixture(document, target, catalog, extra), links=True)
@@ -296,7 +315,7 @@ if __name__ == '__main__':
     print('pypdf verified the named page and fit. Poppler confirmed the URI with its base.')
 
 
-def linked_index(document, links, pages=1500, ascending=False, screens=False, named=False, repeated=False, articles=False, branched=False):
+def linked_index(document, links, pages=1500, ascending=False, screens=False, named=False, repeated=False, articles=False, branched=False, legacy=False):
     # The first page is an index. Follow distinct destinations in reverse order.
     leaves = [b'<< /Type /Page /Parent 2 0 R >>'] * (pages-2)
     targets = range(pages+6-links, pages+6)[::1 if ascending else -1]
@@ -308,6 +327,11 @@ def linked_index(document, links, pages=1500, ascending=False, screens=False, na
         notes = [note.replace(b'/Link', b'/Screen').replace(b'/Dest', b'/A << /S /GoTo /D') + b' >>'
                  for note in notes]
     catalog = ''
+    if legacy:
+        entries = ' '.join(f'/p{target:05} [{target} 0 R /Fit]' for target in sorted(targets))
+        catalog = f'/Dests << {entries} >>'
+        notes = [note.replace(f'[{target} 0 R /Fit]'.encode(), f'/p{target:05}'.encode())
+                 for note, target in zip(notes, targets)]
     if named or branched:
         entries = [f'(p{target:05}) [{target} 0 R /Fit]' for target in sorted(targets)]
         if branched:

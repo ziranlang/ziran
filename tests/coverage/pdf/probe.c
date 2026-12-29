@@ -399,6 +399,18 @@ static int run(const char *first, const char *second, unsigned char *input,
     } else {
       fputs("null", stdout);
     }
+#ifndef BEFORE_TRANSITION
+    const PdfTransition *t = &p->transition;
+    printf(",\"advanceAfter\":%.17g,\"transition\":", p->advance_after);
+    if (t->style) {
+      printf("{\"style\":\"%s\",\"duration\":%.17g,\"vertical\":%d,\"outward\":%d,"
+             "\"direction\":%d,\"scale\":%.17g,\"opaque\":%d}",
+             t->style, t->duration, t->vertical, t->outward, t->direction, t->scale,
+             t->opaque);
+    } else {
+      fputs("null", stdout);
+    }
+#endif
     const char *names[] = {"ViewArea", "ViewClip", "PrintArea", "PrintClip"};
     const double *rects[] = {p->view_area, p->view_clip, p->print_area, p->print_clip};
     for (int i = 0; i < 4; i++) {

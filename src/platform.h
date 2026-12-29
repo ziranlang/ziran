@@ -34,9 +34,13 @@ enum {
 
 enum { PlatformShift = 1, PlatformControl = 2, PlatformAlt = 4 };
 
+/* The renderer an image was built for: ziran.toml's [app] renderer, else none. */
+enum { PlatformRendererGpu = 1, PlatformRendererCpu = 2 };
+
 typedef struct {
   int decorated, maximized, fullscreen, always_on_top, minimized;
-  int utility; /* Outside task lists and on every workspace. */
+  int utility;  /* Outside task lists and on every workspace. */
+  int renderer; /* PlatformRendererGpu, PlatformRendererCpu or 0. */
   /* Borrowed through platform_open. */
   char *window_class, *role, *startup_id, *display;
 } PlatformWindowOptions;

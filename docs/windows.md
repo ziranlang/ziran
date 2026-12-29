@@ -150,6 +150,9 @@ Windows apps use the GPU through ANGLE and Direct3D 11 by default. Set
 CPU builds can run without `av_libglesv2.dll`. Three views and custom fragment
 shaders require the GPU renderer.
 
+A `.zx` image built from the project keeps the setting, so `ziran-run` draws it on
+the same renderer.
+
 Set `ZIRAN_RENDERER=cpu` or `ZIRAN_RENDERER=gpu` to override the app setting at
 startup. GPU mode requires `av_libglesv2.dll` even when overriding a CPU build.
 

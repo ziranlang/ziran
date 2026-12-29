@@ -701,7 +701,7 @@ def capture(name):
     if name == "direct2d":
         directories.append("modules/direct2d")
     if name == "java":
-        paths.add("modules/time/gregorian.h")
+        paths.update({"modules/time/gregorian.h", "tools/web/reader.mjs", "tools/web/reader.flags"})
         # The Java archive helper includes both codec implementations directly.
         paths.update("modules/zip/" + source for source in (
             "archive.h", "codecs.c", "codecs.h", "deflate.c", "deflate.h"))
@@ -2405,7 +2405,7 @@ def validated_capture(suite):
                         "tests/coverage/typescript/oracle.ts", "tests/coverage/portable.ts"}
             if not required <= inputs:
                 raise ValueError("Missing JavaScript API measurement inputs")
-    if suite["name"] in {"javascript", "typescript"} and any(
+    if suite["name"] in {"javascript", "typescript", "java"} and any(
             row["path"] == "tools/web/reader.mjs" for row in measurement.get("capture", {}).get("inputs", [])):
         expected_artifacts.add("image_reader")
     if suite["name"] == "python":
@@ -2488,6 +2488,10 @@ def validated_capture(suite):
             if not required <= paths:
                 raise ValueError("Missing ECMAScript SDK imports")
             validation.verified_sdk_imports(suite, capture)
+    if suite["name"] == "java" and ("image_reader" in expected_artifacts or "frozen_imports_sha256" in measurement):
+        if "image_reader" not in expected_artifacts:
+            raise ValueError("Missing Java image reader")
+        validation.verified_sdk_imports(suite, capture)
     return capture
 
 

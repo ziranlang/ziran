@@ -1163,6 +1163,33 @@ class CoverageEvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'history'):
             evidence.archive_compiler_headers(before, dict(after, inputs=after['inputs'][1:]), old)
 
+    def test_java_freezes_reader_and_imported_helpers(self):
+        def digest(value):
+            return hashlib.sha256(json.dumps(value, separators=(',', ':')).encode()).hexdigest()
+        keys = ('compiler', 'runner', 'worker', 'native_runtime', 'native_headers', 'reference')
+        imports = [dict(path=file, sha256='1' * 64) for file in (
+            'modules/time/gregorian.h', 'src/compiler/frontends/c99/include/math.h',
+            'src/compiler/frontends/java/numeric.c', 'src/compiler/frontends/java/calendar.c',
+            'src/compiler/frontends/java/archives.c')]
+        capture = dict(suite='java', inputs=list(imports))
+        measurement = dict(capture=capture, capture_sha256=digest(capture), artifacts_stable=True,
+                           validated_before_and_after_freeze=True, artifacts=dict.fromkeys(keys, '2' * 64))
+        suite = dict(name='java', measurement=measurement)
+        self.assertEqual(site.validated_capture(suite), capture)  # Historical report
+        capture['inputs'].append(dict(path='tools/web/reader.mjs', sha256='3' * 64))
+        measurement['capture_sha256'] = digest(capture)
+        with self.assertRaisesRegex(ValueError, 'frozen coverage measurement'):
+            site.validated_capture(suite)
+        measurement['artifacts']['image_reader'] = '4' * 64
+        with self.assertRaisesRegex(ValueError, 'import digest'):
+            site.validated_capture(suite)
+        measurement['frozen_imports_sha256'] = digest(imports)
+        self.assertEqual(site.validated_capture(suite), capture)
+        del capture['inputs'][2]
+        measurement['capture_sha256'] = digest(capture)
+        with self.assertRaisesRegex(ValueError, 'Missing Java SDK imports'):
+            site.validated_capture(suite)
+
     def test_script_archive_checks_frozen_headers_against_published_revision(self):
         revision = site.git('-C', 'src/compiler', 'rev-parse', 'origin/master')
         path = 'frontends/c99/include/math.h'

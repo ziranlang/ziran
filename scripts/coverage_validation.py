@@ -505,8 +505,14 @@ RUNTIME_REPOS = {'lua': ('modules/lua', ''), 'javascript': ('modules/javascript'
 
 
 def verified_sdk_imports(suite, frozen):
+    extra = {'tests/coverage/pylibs/java_values.c'}
+    if frozen.get('suite') == 'java':
+        extra = {'src/compiler/frontends/java/' + file for file in ('archives.c', 'calendar.c', 'numeric.c')}
+        required = extra | {'modules/time/gregorian.h', 'src/compiler/frontends/c99/include/math.h'}
+        if not required <= {row['path'] for row in frozen['inputs']}:
+            raise ValueError('Missing Java SDK imports')
     imports = [row for row in frozen['inputs'] if row['path'].startswith(
-        ('modules/', 'src/compiler/frontends/c99/include/')) or row['path'] == 'tests/coverage/pylibs/java_values.c']
+        ('modules/', 'src/compiler/frontends/c99/include/')) or row['path'] in extra]
     encoded = json.dumps(imports, separators=(',', ':'), ensure_ascii=False).encode()
     if sha256(encoded).hexdigest() != suite['measurement'].get('frozen_imports_sha256'):
         raise ValueError('Frozen SDK import digest mismatch')

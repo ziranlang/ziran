@@ -20,6 +20,7 @@ export function goStdlib(root: string, scratch: string, env: NodeJS.ProcessEnv) 
   const calls: Record<string, string[]> = JSON.parse(
     run("run", path.join(dir, "calls.go"))
   );
+  env = { ...env, GOROOT: run("env", "GOROOT").trim() };
   return grammar("go-stdlib", root, scratch, env, (out) =>
     Object.entries(calls).map(([id, rules]) => {
       const input = fs.readFileSync(path.join(dir, "programs", `${id}.go`), "utf8");

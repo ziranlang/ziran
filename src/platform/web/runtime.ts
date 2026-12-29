@@ -526,6 +526,7 @@ export class Runtime extends PageHost<ZxProgram> {
 
   root: any;
   onSignal?: (fn: ZxFunction, cell: { value: unknown }) => void;
+  collector?: { collect: () => void; heapBytes: () => number };
   native?: (name: string, snapshot?: boolean) => (...args: unknown[]) => unknown;
   nativeResource?: (
     index: number
@@ -541,11 +542,13 @@ export class Runtime extends PageHost<ZxProgram> {
     program: ZxProgram,
     host: PageOptions & {
       createRealm?: () => object;
+      collector?: Runtime["collector"];
       native?: Runtime["native"];
       image?: Runtime["image"];
     } = {}
   ) {
     super(program, host);
+    this.collector = host.collector;
     const runtime = this;
     if (program.parents) {
       this.parents = new Parents(program.parents, {
@@ -886,7 +889,7 @@ export class Runtime extends PageHost<ZxProgram> {
     if (
       !Number.isInteger(id) ||
       id < 0 ||
-      !browserBuiltin(id) ||
+      (!browserBuiltin(id) && !(this.collector && id === VALUE_BUILTIN.GC_COUNT)) ||
       (id >= 15 && id <= 17) ||
       id === 23 ||
       id === 24 ||
@@ -1256,10 +1259,13 @@ export class Runtime extends PageHost<ZxProgram> {
           error.name = "SharedEngineRequired";
           throw error;
         }
-        // The browser schedules its own collections, so an explicit request
-        // has nothing to do.
+        case VALUE_BUILTIN.GC_COUNT:
+          if (!this.collector) {
+            throw Error("No heap measurements available");
+          }
+          return this.collector.heapBytes() / 1024;
         case VALUE_BUILTIN.GC_COLLECT:
-          return undefined;
+          return this.collector?.collect();
         case 0:
           let line = "";
           for (let i = 0; i < args.length; i++) {

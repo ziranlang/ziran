@@ -75,6 +75,9 @@ if (
   }
 } else {
   await new Runtime(image, {
+    collector: globalThis.gc
+      ? { collect: globalThis.gc, heapBytes: () => process.memoryUsage().heapUsed }
+      : undefined,
     native: nodeNative,
     callValueService: nodeValueService,
     write: (text, kind) => process.stdout.write(kind === "line" ? text + "\n" : text)

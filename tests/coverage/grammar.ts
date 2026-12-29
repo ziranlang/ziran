@@ -88,7 +88,12 @@ export function grammar(
       check("compile", () => run(compiler, ["source", source, "-o", image]));
       if (backends.compile === "pass") {
         check("zx", () => executeProgram(runner, [image]));
-        check("portable", () => executeProgram(process.execPath, [worker, image]));
+        check("portable", () =>
+          executeProgram(
+            process.execPath,
+            suite === "go-stdlib" ? ["--expose-gc", worker, image] : [worker, image]
+          )
+        );
         check("native", () => executeProgram(native(image), []));
       }
       const status = errors.length ? ("fail" as const) : ("pass" as const);

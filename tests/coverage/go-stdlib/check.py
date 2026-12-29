@@ -1,11 +1,13 @@
 """Quick local differential check for the same programs as the frozen report."""
 import json
+import os
 import subprocess
 import tempfile
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
 root = here.parents[2]
+os.environ['GOROOT'] = subprocess.check_output(['go', 'env', 'GOROOT'], text=True).strip()
 passed = set()
 failed = set()
 with tempfile.TemporaryDirectory() as tmp:

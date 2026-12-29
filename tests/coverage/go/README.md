@@ -65,7 +65,7 @@ builds and runs saved ZX images. The full suite also compares portable and
 native stdout. Stream examples use the same input fixtures on each runner.
 Exit and fatal logging examples also compare the child process exit status. `calls.go` parses direct calls and omits the `fmt.Println`
 output harness outside the formatting examples. Every associated program
-must pass for a function to earn credit. The current 536 checks cover 507
+must pass for a function to earn credit. The current 561 checks cover 528
 distinct functions. The grammar score stays independent.
 
 Before the expansion, the Go frontend at `1742fa1` accepted four example
@@ -87,3 +87,9 @@ from the same C headers as the native host. This requires Node development
 headers and Linux openat2 support. The child tests use the default file list,
 explicit working directories and status checks. They do not cover descriptor
 remapping. CopyFS is exercised with DirFS as the source.
+
+Runtime checks use statement PCs and per-goroutine frames on the cooperative
+scheduler. They cover forced collections, live heap bytes, nested thread
+bindings, the configured GOROOT and the ZX frontend's Go language version.
+They do not measure parallel execution, cgo interoperability or the full
+MemStats structure. The portable Node worker uses `--expose-gc`.

@@ -38,7 +38,22 @@ def check_super(code, body, name, base):
     return linkage.symbol(base, '<init>', '()V', False)
 
 
-def check_main(code, ids, allowed, name=None, base=None):
+def check_rejected_remove(code, body, owner):
+    # The measured main prints this helper's boolean directly. Accept only the
+    # exact call, false on normal return and true for UnsupportedOperationException.
+    method = (rf'static boolean rejectsRemove\({re.escape(owner.replace("/", "."))}\);\s+Code:\s+'
+              rf'0: aload_0\s+1: invokevirtual\s+#\d+\s+// Method {re.escape(owner)}\.remove:\(\)V\s+'
+              r'4: iconst_0\s+5: ireturn\s+6: astore_1\s+7: iconst_1\s+8: ireturn\s+'
+              r'Exception table:\s+from\s+to\s+target type\s+0\s+5\s+6\s+Class '
+              r'java/lang/UnsupportedOperationException\n\n')
+    observation = (rf'invokestatic\s+#\d+\s+// Method rejectsRemove:\(L{re.escape(owner)};\)Z\s+'
+                   r'\d+: invokevirtual\s+#\d+\s+// Method java/io/PrintStream.println:\(Z\)V')
+    if not re.search(method, code) or not re.search(observation, body):
+        raise ValueError('Expected observed unsupported remove')
+    return linkage.symbol(owner, 'remove', '()V', False)
+
+
+def check_main(code, ids, allowed, name=None, base=None, rejects_remove=None):
     body = code.split('public static void main(java.lang.String[]);', 1)[1].split('\n\n', 1)[0]
     ops = re.findall(r'^\s*\d+: (\w+)', body, re.M)
     if (not ops or ops[-1] != 'return' or 'Exception table:' in body or
@@ -50,6 +65,8 @@ def check_main(code, ids, allowed, name=None, base=None):
                 r'// (Field|Method) (android/[\w/$]+)\.([^:]+):(\S+)', body)}
     if base:
         refs.add(check_super(code, body, name, base))
+    if rejects_remove:
+        refs.add(check_rejected_remove(code, body, rejects_remove))
     if not set(ids) <= refs <= allowed or body.count('// Method java/io/PrintStream.println:') != len(ids):
         raise ValueError('Incorrect Android main references or observation count')
 
@@ -88,7 +105,7 @@ def build(directory, generate, *, compile_sdk=False):
         base = probe.pop('base', None)
         parent = ' extends ' + base.replace('/', '.') if base else ''
         body = code.split('public class ' + name + parent + ' {', 1)[1].split('\n}', 1)[0]
-        check_main(body, probe['ids'], set(ids), name, base)
+        check_main(body, probe['ids'], set(ids), name, base, probe.pop('rejects_remove', None))
         log = directory / (name + '.log')
         output = subprocess.check_output(['java', '-XX:ActiveProcessorCount=1', f'-Xlog:class+load=info:file={log}',
                                           '-cp', classes, name], text=True, timeout=20)

@@ -1,0 +1,106 @@
+{
+  "suite": "splitter",
+  "profile": "android-37.0-source",
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "java": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "verified": 6,
+  "source_sha256": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+  "sdk_sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "probes": {
+    "SplitTokens": {
+      "ids": [
+        "android/text/TextUtils$SimpleStringSplitter#<init>(C)V",
+        "android/text/TextUtils$SimpleStringSplitter#setString(Ljava/lang/String;)V",
+        "android/text/TextUtils$SimpleStringSplitter#iterator()Ljava/util/Iterator;",
+        "android/text/TextUtils$SimpleStringSplitter#hasNext()Z",
+        "android/text/TextUtils$SimpleStringSplitter#next()Ljava/lang/String;",
+        "android/text/TextUtils$SimpleStringSplitter#remove()V"
+      ],
+      "output": "false\ndiscard/\ntrue\ntrue/茶\n/a𐐀/é/👩‍💻/false/2176\ntrue\n"
+    }
+  },
+  "frozen_imports_sha256": "ac4eeb7791c905a2b2bfb4fdc957bba250823bb5074479205d442f1ab87ac09d",
+  "capture_sha256": "6d8a6b691dd6f44cc3dc002b86b8749e6ecebcaa4ebcbc135ddfb06ab0a18dc3",
+  "artifacts": {
+    "compiler": "5afa77613e9ca721dec245a2f28d00cd98fc71c7011a515dabf2740bf5f8fcc3",
+    "runner": "1e358e76116b5ec9428cfc5beb3e4536f4781e7ea16e354d80f417ab63ef6d28",
+    "worker": "4aa96abb1473d5c38660686225069ec7486a9f4fcc95cd27bcc26a29410a2a6d",
+    "native_runtime": "2f427374292fec96d3873524abd1a46ccd547970edd370e742168b14340a03b6",
+    "native_headers": "9c1560eaf65bd1d2d71ff3c2794ed0db5eb75b07e590cb08581380ddc78c9d35",
+    "aosp/measure.ts": "20c9e30ff14e95d3e57c92d2eba663a0febddc4fe87382e2de713d58773327cf",
+    "aosp/reference.py": "a483d5973710e7a2250d365dd41b0e26039661ec21d31cb7ad30b0f297b0edfe",
+    "run.py": "d1c63e8c87e89ee44630c48d9b8ef23372607b6574c68e7d193ab89ed7c4ca8e",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "sleep-host/linkage.py": "d1a5d69c057593f63046fa738da82505c740caf4a1875aac05f7b388f4f466a0",
+    "aosp/splitter.py": "cd7ee9ab6984cc6d1053b4fbc5fb710d84db0816b404627c3314346e220ada8b",
+    "aosp/value_classes.py": "d209fe029ce6dbb3f23beea2d6dad740546e95343532213ead39ad09744b7eb4",
+    "classes/SplitTokens.class": "de3d9b20230b87a7797f40734e32e4fb387314a651c753a250c4794e990e796d",
+    "classes/android/text/TextUtils$SimpleStringSplitter.class": "7b12c6543e8b50caaa34eea511caf4edb0badc9751fc4db0dc6de90ba410795b",
+    "classes/android/text/TextUtils$StringSplitter.class": "ceb2ee6a77ec7c1e1fb33de4a0812b569b83db6552b5e98abd4e2c8378623a5d",
+    "classes/android/text/TextUtils.class": "016f3051ab6f217a775e2d654d0cdc3732adef46cbdf0c31503a27012997a494",
+    "SplitTokens.zx": "41eaa71f0ba596a0d68ba775a2e75ed5e1a5f46d69a12c1f351c7e2bb45d426f",
+    "SplitTokens.native": "94409e49f4931a537d69d8b7a512626de76c1c3ca284d754abb27044774ed7d3",
+    "SplitTokens.java": "ee7688c28e3d1cefe6a1456c91858c5f71a80b0a5a08cc2bd8fe896c4103fc5b",
+    "reference": "4ecebe1ecbce9024f07958c88afe76417435bb3c21ecdb6752db0a1413ee5381"
+  },
+  "validated_before_and_after_freeze": true,
+  "artifacts_stable": true,
+  "imports_stable": true,
+  "warmups": 1,
+  "samples_ns": {
+    "SplitTokens": {
+      "zx": [
+        2246984,
+        2687056,
+        2904245,
+        2835045,
+        2514285,
+        2844896,
+        2299475,
+        2514425,
+        1831204
+      ],
+      "portable": [
+        60047650,
+        63677158,
+        60125460,
+        61423974,
+        66606773,
+        63525778,
+        61558343,
+        65454302,
+        60364311
+      ],
+      "native": [
+        3037817,
+        3336417,
+        2976396,
+        2886356,
+        3038876,
+        2986026,
+        2220104,
+        2639375,
+        3025786
+      ],
+      "reference": [
+        27861736,
+        17482885,
+        16854333,
+        28289287,
+        18482748,
+        17979346,
+        19244069,
+        27836976,
+        17967866
+      ]
+    }
+  },
+  "median_ns": {
+    "SplitTokens": {
+      "zx": 2514425,
+      "portable": 61558343,
+      "native": 2986026,
+      "reference": 18482748
+    }
+  }
+}

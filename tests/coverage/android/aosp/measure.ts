@@ -20,7 +20,8 @@ const valueSuites = [
   "graphics_geometry",
   "rfc822",
   "segments",
-  "text_boundaries"
+  "text_boundaries",
+  "splitter"
 ];
 const suites = [
   "framework",

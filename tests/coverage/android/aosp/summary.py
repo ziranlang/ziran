@@ -63,6 +63,7 @@ def check_dispatch(report, suite, required):
 # Ordered caller IDs, source hash and expected output extracted from the pinned
 # SDK and source archive. The site builder has neither archive installed.
 SOURCE_FIXTURES = {
+    'splitter': '00248078c809d85de5635dafe0879bd737bcff145b54816457a4c3b85c6655c1',
     'text_boundaries': '47a99670217b8f3e4a7f85a0efdcebca66f76ef62f62de9c86da19e41db56a85',
     'segments': '32960e28cddcb0ae35aec1c9b6697296469af940f7f17635ee8264b1c602867b',
     'rfc822': '38e3b9253e4b883b4bd5044359e7d4a8d1c6436e8910a4232a99bc25f1a4fdab',
@@ -82,6 +83,8 @@ TEXT_FIXTURES = {
     'text_classification': ('TextClassification', 4, 30, ('InputType', 'TextUtils')),
 }
 VALUE_CLASSES = {
+    'splitter': {'android/text/TextUtils', 'android/text/TextUtils$StringSplitter',
+                 'android/text/TextUtils$SimpleStringSplitter'},
     'text_boundaries': {'android/text/SegmentFinder', 'android/text/Spanned', 'android/text/TextUtils'},
     'segments': {'android/text/SegmentFinder', 'android/text/SegmentFinder$PrescribedSegmentFinder',
                  'com/android/internal/util/Preconditions'},

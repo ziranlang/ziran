@@ -99,6 +99,7 @@ node tests/coverage/android/aosp/measure.ts text_classification tests/benchmarks
 node tests/coverage/android/aosp/measure.ts text_utils tests/benchmarks/coverage/android-aosp-text_utils.json
 node tests/coverage/android/aosp/measure.ts segments tests/benchmarks/coverage/android-aosp-segments.json
 node tests/coverage/android/aosp/measure.ts text_boundaries tests/benchmarks/coverage/android-aosp-text_boundaries.json
+node tests/coverage/android/aosp/measure.ts splitter tests/benchmarks/coverage/android-aosp-splitter.json
 node tests/coverage/android/aosp/measure.ts rfc822 tests/benchmarks/coverage/android-aosp-rfc822.json
 node tests/coverage/android/aosp/measure.ts graphics_geometry tests/benchmarks/coverage/android-aosp-graphics_geometry.json
 node tests/coverage/android/aosp/measure.ts health_units tests/benchmarks/coverage/android-aosp-health_units.json
@@ -504,3 +505,23 @@ access order. All 309 edge observations matched.
 | 128 walks | 183.82 ms | 137.93 ms |
 | 1,024 walks | 666.34 ms | 527.55 ms |
 | Edge cases | 78.73 ms | 72.93 ms |
+
+## Simple string splitter
+
+The [splitter caller](../../../benchmarks/coverage/android-aosp-splitter.json)
+checks all six public members declared by `TextUtils.SimpleStringSplitter`
+against the nested interface and implementation from Android 37. The iterator
+shares its cursor with the splitter. Resetting the string also resets existing
+iterator references. The caller checks leading and interior empty fields, a
+trailing delimiter, a mid-string reset and a non-ASCII delimiter. The bytecode
+check follows the call to `remove()` and verifies that the printed boolean
+reports whether it threw `UnsupportedOperationException`.
+
+Run `python3 -B -m unittest discover -s tests/coverage/android/aosp -p test_splitter.py`
+to check both Android profiles, enhanced loops, exhaustion, null resets,
+imports, invalid calls and rejection of altered exception checks.
+
+For 128 scans per launch, median times including startup were 18.48 ms for
+Android source on the JVM, 2.51 ms for ZX, 61.56 ms for portable and 2.99 ms
+for native. All four produced identical output during warmup and nine timed
+rounds with rotating executor order.

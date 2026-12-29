@@ -13,6 +13,7 @@ parser.add_argument('--compare', help='PDF commit with matching reader headers f
 modes = parser.add_mutually_exclusive_group()
 modes.add_argument('--lab', type=Path, help='PDF.js issue2761.pdf for a direct Lab image benchmark')
 modes.add_argument('--calibrated', type=Path, help='768x512 RGB photograph for calibrated color checks')
+modes.add_argument('--separation', action='store_true', help='Mixed page with an exponential spot tint map')
 modes.add_argument('--mixed', action='store_true', help='Run only the mixed indexed page benchmark')
 args = parser.parse_args()
 
@@ -93,7 +94,7 @@ with tempfile.TemporaryDirectory() as tmp:
         compare('calibrated', page, reference)
         raise SystemExit(0)
 
-    if args.mixed:
+    if args.mixed or args.separation:
         # A compressed false-color map with contour bands, a packed legend,
         # a grayscale panel, a transparency strip and an OCR text layer.
         def plane(w, h, bits, space, raw, options=''):
@@ -112,13 +113,17 @@ with tempfile.TemporaryDirectory() as tmp:
                   plane(1, 1, 8, '/DeviceRGB', b'\xff\x00\x00', '/SMask 12 0 R'),
                   plane(256, 64, 8, '/DeviceGray', bytes(range(256)) * 64),
                   stream('', palette.decode('latin1'))]
+        if args.separation:
+            layers[0] = plane(1024, 768, 8, '[/Separation /Rose /DeviceRGB 13 0 R]', terrain)
+            layers[-1] = (b'<< /FunctionType 2 /Domain [0 1] /N 2 '
+                          b'/C0 [1 1 1] /C1 [1 0 0] >>')
         page = document('q 1024 0 0 768 0 256 cm /Map Do Q '
                         'q 512 0 0 256 0 0 cm /Legend Do Q q 512 0 0 256 512 0 cm /Gray Do Q '
                         '1 g 32 928 256 64 re f q 256 0 0 64 32 928 cm /Scale Do Q '
                         'BT /F1 12 Tf 3 Tr 16 16 Td (Elevation) Tj ET', media='0 0 1024 1024',
                         resources='/XObject << /Map 8 0 R /Legend 9 0 R /Gray 10 0 R /Scale 11 0 R >>',
                         extra=layers)
-        compare('mixed', page)
+        compare('separation' if args.separation else 'mixed', page)
         raise SystemExit(0)
 
     subprocess.run([exe], input=data, check=True)

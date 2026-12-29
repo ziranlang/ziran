@@ -18,12 +18,16 @@ static void insert(double *times, int i, double elapsed) {
   times[i] = elapsed;
 }
 
-static unsigned mixed_pixel(int x, int y) {
+static unsigned mixed_pixel(int x, int y, int spot) {
   if (x >= 32 && x < 288 && y >= 32 && y < 96) {
     return 0xff0000u | (287 - x) * 0x0101u;
   }
   if (y < 768) {
     unsigned level = (x / 8 + y / 3) % 256;
+    if (spot) {
+      unsigned pale = 255 - (level * level + 127) / 255;
+      return 0xff0000u | pale * 0x0101u;
+    }
     return (level << 16) | ((255 - level) << 8) | (level / 2);
   }
   unsigned gray = x < 512 ? 255 - (x / 32) * 17 : x % 256;
@@ -35,7 +39,8 @@ static unsigned char reference[768 * 768 * 3];
 static int measure(const unsigned char *input, size_t length, const char *mode) {
   int soft = !strcmp(mode, "masked");
   int binary = !strcmp(mode, "key") || !strcmp(mode, "explicit");
-  int mixed = !strcmp(mode, "mixed");
+  int spot = !strcmp(mode, "separation");
+  int mixed = spot || !strcmp(mode, "mixed");
   int calibrated = !strcmp(mode, "calibrated");
   int lab = !strcmp(mode, "lab");
   int edge = lab ? 302 : calibrated ? 768 : soft || binary || mixed ? 1024 : 2048;
@@ -68,7 +73,7 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
           expected = (x + y) % 2 ? 0xffffffu : 0xff0000u;
         }
         if (mixed) {
-          expected = mixed_pixel(x, y);
+          expected = mixed_pixel(x, y, spot);
         }
         if (calibrated || lab) {
           const unsigned char *rgb = reference + 3 * (y * width + x);

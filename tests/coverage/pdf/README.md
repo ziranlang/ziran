@@ -245,3 +245,15 @@ of the 110 × 80 artwork on three pages, including the second document's
 inconsistent same-name transforms. The three right rolls put the last slope
 in the red channel. Cairo's 16-bit conversion gives `f16eb6` for 57% tint.
 Poppler at 72 dpi gives `f16eb5` and matches both full-tint colors exactly.
+
+`python3 tests/coverage/pdf/benchmark.py --separation --compare d384ffa`
+changes the top 768 rows of the 1024 × 1024 mixed page to a Flate-compressed
+8-bit spot map with a quadratic tint. The indexed legend, gray panel, soft
+mask, rectangle and text remain. Both builds check every RGB pixel against
+integer arithmetic, plus text, dimensions, annotation and page counts.
+Six alternating pairs each used one warmup and nine timed reads per build.
+Medians of batch medians on Linux were 19.619 → 1.917 ms wall (10.23×),
+19.522 → 1.9165 ms CPU, and 20.763 → 3.1205 ms including verification (6.65×).
+The unchanged `--mixed` indexed control measured 2.947 → 2.6385 ms wall
+with overlapping timings. The spot result applies to this workload only.
+All 4,469 focused result records matched the scalar reader exactly.

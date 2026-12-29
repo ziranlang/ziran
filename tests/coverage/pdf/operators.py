@@ -244,8 +244,10 @@ def compare(document, read, check):
     variants('SeparationColorSpace/2', ['/DeviceGray', calgray(), '/DeviceRGB'],
              lambda base: strip(spot(gray_fn, base=base), gray_data, 8),
              [[black, '404040', '808080', white], neutral, blank])
-    variants('SeparationColorSpace/3', [1, 2],
-             lambda n: strip(spot('9 0 R'), extra=[ramp(power=n).encode()]), [pink, quadratic])
+    check('SeparationColorSpace/3',
+          [strip(spot('9 0 R'), extra=[ramp(power=n).encode()]) for n in (1, 2)] +
+          [strip(spot(), options='/Decode [1 0] /Mask [1 1]')],
+          [pink, quadratic, [red, white, 'ffaaaa', white]])
     variants('FunctionType2/FunctionType', [2, 7], lambda k: strip(spot(ramp(k))), [pink, blank])
     variants('FunctionType2/Domain', ['0 1', '.2 .8', '.8 .2'],
              lambda d: strip(spot(ramp(domain=d, power=2))),

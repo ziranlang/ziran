@@ -3,6 +3,7 @@
     "app": "links-core.c",
     "bytes": "ieee754.h",
     "color": "ziran_color.h",
+    "cpp": "cpp.h",
     "crypto": "sha512.h",
     "csv": "csv.c",
     "formula": "reference.c",

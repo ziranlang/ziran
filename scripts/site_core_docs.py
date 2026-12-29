@@ -6,6 +6,7 @@ EXAMPLES = {
     'app': ('links', 'Exchange provider-owned links', 'Create a validated edit request using the stable v1 wire contract. Providers own their rows and opaque revisions. Missing or invalid operations remain unavailable. Legacy Habits identifiers are ABI names, not an application dependency.', 'true\n{"base":"r1","id":"edit","session_id":"row","deleted":false,"rounds":[7]}'),
     'bytes': ('hex', 'Decode bytes and explicit-endian Unicode', 'Hex decoding restores byte 128. The UTF-16 decoder reads little-endian bytes, including an astral surrogate pair. Check ok before using text; an incomplete pair returns a byte-span error.', '000f80ff\n128\nAé😀\ntruncated'),
     'color': ('rgb', 'Build a CSS accent color', 'Pass red, green and blue channels in that order. Each channel occupies two digits of the returned hex color.', '#ff0080'),
+    'cpp': ('assembly', 'Select an assembly directive', 'Define WIDTH and test its value before expanding the active line. The result keeps its final newline.', '.byte 8\n'),
     'crypto': ('sha256', 'Hash a short message', 'Hash the three letters abc and compare the complete hexadecimal digest. Use digestSha256 for a byte array.', 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'),
     'csv': ('csv', 'Change the delimiter without splitting a city name', 'The parser keeps the quoted comma inside one field. Formatting the rows with a pipe leaves that comma intact.', 'Lima, Peru\ncity|region\nLima, Peru|PE'),
     'formula': ('reference', 'Move a spreadsheet formula', 'Copy the formula two rows down and one column right. The tax rate stays in B2. Inserting a row above the sheet then moves both references, including the fixed rate.', '=B4*$B$3'),
@@ -61,6 +62,7 @@ NOTES = {
     'crypto/sha512': 'Hash input bytes to a 64-byte SHA-512 digest. Check for undefined before reading it.',
     'crypto/stream': 'Create an independent SHA-256 stream, update it with integer bytes from 0 through 255, then finish once to obtain 32 digest bytes. Updates copy input bytes; empty chunks are valid. Finish retires the stream. Close cancels unfinished work and is idempotent; updates or finishes after retirement throw.',
     'crypto/xchacha20-poly1305': 'Use a fresh 24-byte nonce for each message. The sealed output includes the 16-byte tag. Check the open result before using the plaintext.',
+    'cpp/assembly': 'Preprocess standalone assembly text with __ASSEMBLER__ defined. Invalid conditionals, active #error directives and file includes throw. For nested files and target definitions use zcpp_preprocess_file in cpp.h.',
     'csv/csv': 'Parse delimited text into rows, including quoted delimiters, line breaks and doubled quotes. Formatting joins rows with LF. Select parseRfc4180 and formatRfc4180 for the explicit ASCII grammar, equal record widths and CRLF output; invalid profile input throws.',
     'formula/calculate': 'Evaluate a spreadsheet formula with a callback that resolves cell references. Check the result type before using its value.',
     'formula/integer': 'Evaluate a bounded integer expression with named values. Check ok before using the numeric result.',
@@ -169,6 +171,7 @@ NOTES = {
 
 # Group modules on /core by domain for quick filtering.
 CATEGORIES = {
+    'cpp': 'Assembly',
     'bytes': 'Encoding & crypto',
     'crypto': 'Encoding & crypto',
     'zip': 'Encoding & crypto',

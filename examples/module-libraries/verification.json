@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 328,
+  "library_entries": 329,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -40,26 +40,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 295,
+  "example_entries": 296,
   "unexercised_entries": 33,
   "matrix": {
     "python": {
-      "passed": 295
+      "passed": 296
     },
     "ts": {
-      "passed": 295
+      "passed": 296
     },
     "js": {
-      "passed": 295
+      "passed": 296
     },
     "lua": {
-      "passed": 295
+      "passed": 296
     },
     "c99": {
-      "passed": 295
+      "passed": 296
     },
     "java": {
-      "passed": 295
+      "passed": 296
     }
   },
   "modules": [
@@ -8395,6 +8395,192 @@
         "counter.children[2]()",
         "restored = m.Counter({\"id\": \"sdk-count\", \"label\": \"Restored\", \"start\": 99})",
         "restored.children[2]()"
+      ]
+    },
+    {
+      "module": "cpp/assembly",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/cpp_assembly/main.c",
+      "source_sha256": "4e2dad3a93d8c5abcca9ddd8b455c7a3e2c944020566b803e1ab8e30faef313e",
+      "runner_entry": "examples/module-libraries/entries/cpp_assembly/main.c",
+      "module_sha256": "61cb482215048aa2ecdd63ead746541c5f63eb45a5f9cefeb55a7f2a7970e27b",
+      "inputs": {
+        "examples/module-libraries/entries/cpp_assembly/main.c": "4e2dad3a93d8c5abcca9ddd8b455c7a3e2c944020566b803e1ab8e30faef313e",
+        "examples/module-libraries/entries/cpp_assembly/binding.c": "046562db009c5d1e6fcbdee6e2d738f552bb0519ef84cc8de694c128f1ee4a3b",
+        "examples/module-libraries/entries/cpp_assembly/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "a8416e89fd794049e97782d3388eaf8820ed8d0872e49dafbc496b20b1474ee7",
+      "runner_sha256": "a86377f8316a73c2ebf0f8093ac88bbc99335b5840d7ba2cd42a88b188ef3cf5",
+      "prepared_fixture": {},
+      "seconds": 0.24,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:18:10.354317+00:00",
+      "package": "ziran/cpp",
+      "entry": "assembly",
+      "module_source": "modules/cpp/assembly.c",
+      "assertions": 3,
+      "operations": [
+        "m.preprocess(\"#define N 7\\n#if defined(__ASSEMBLER__) && N == 7\\n.byte N\\n#endif\")",
+        "m.preprocess(\"#if 0\\n#error inactive\\n#endif\\n/* empty */\")",
+        "m.preprocess(\".ascii \\\"\u03c0\ud83d\ude00\\\"\")"
+      ]
+    },
+    {
+      "module": "cpp/assembly",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/cpp_assembly/Main.java",
+      "source_sha256": "60e22b8a6a2187f2f7f23221dc31488491377c60abfffd7cc97cad8a1d58e56c",
+      "runner_entry": "examples/module-libraries/entries/cpp_assembly/Main.java",
+      "module_sha256": "61cb482215048aa2ecdd63ead746541c5f63eb45a5f9cefeb55a7f2a7970e27b",
+      "inputs": {
+        "examples/module-libraries/entries/cpp_assembly/Main.java": "60e22b8a6a2187f2f7f23221dc31488491377c60abfffd7cc97cad8a1d58e56c",
+        "examples/module-libraries/entries/cpp_assembly/binding.c": "046562db009c5d1e6fcbdee6e2d738f552bb0519ef84cc8de694c128f1ee4a3b",
+        "examples/module-libraries/entries/cpp_assembly/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "a8416e89fd794049e97782d3388eaf8820ed8d0872e49dafbc496b20b1474ee7",
+      "runner_sha256": "a86377f8316a73c2ebf0f8093ac88bbc99335b5840d7ba2cd42a88b188ef3cf5",
+      "prepared_fixture": {},
+      "seconds": 0.288,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:18:10.355078+00:00",
+      "package": "ziran/cpp",
+      "entry": "assembly",
+      "module_source": "modules/cpp/assembly.c",
+      "assertions": 3,
+      "operations": [
+        "m.preprocess(\"#define N 7\\n#if defined(__ASSEMBLER__) && N == 7\\n.byte N\\n#endif\")",
+        "m.preprocess(\"#if 0\\n#error inactive\\n#endif\\n/* empty */\")",
+        "m.preprocess(\".ascii \\\"\u03c0\ud83d\ude00\\\"\")"
+      ]
+    },
+    {
+      "module": "cpp/assembly",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/cpp_assembly/main.js",
+      "source_sha256": "c8ecfd0fbcd5f2b484afc302d16ff6e36347bd82ade2744c04eeb5b91ea421a1",
+      "runner_entry": "examples/module-libraries/entries/cpp_assembly/main.js",
+      "module_sha256": "61cb482215048aa2ecdd63ead746541c5f63eb45a5f9cefeb55a7f2a7970e27b",
+      "inputs": {
+        "examples/module-libraries/entries/cpp_assembly/main.js": "c8ecfd0fbcd5f2b484afc302d16ff6e36347bd82ade2744c04eeb5b91ea421a1",
+        "examples/module-libraries/entries/cpp_assembly/binding.c": "046562db009c5d1e6fcbdee6e2d738f552bb0519ef84cc8de694c128f1ee4a3b",
+        "examples/module-libraries/entries/cpp_assembly/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "a8416e89fd794049e97782d3388eaf8820ed8d0872e49dafbc496b20b1474ee7",
+      "runner_sha256": "a86377f8316a73c2ebf0f8093ac88bbc99335b5840d7ba2cd42a88b188ef3cf5",
+      "prepared_fixture": {},
+      "seconds": 1.031,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:18:10.355302+00:00",
+      "package": "ziran/cpp",
+      "entry": "assembly",
+      "module_source": "modules/cpp/assembly.c",
+      "assertions": 3,
+      "operations": [
+        "m.preprocess(\"#define N 7\\n#if defined(__ASSEMBLER__) && N == 7\\n.byte N\\n#endif\")",
+        "m.preprocess(\"#if 0\\n#error inactive\\n#endif\\n/* empty */\")",
+        "m.preprocess(\".ascii \\\"\u03c0\ud83d\ude00\\\"\")"
+      ]
+    },
+    {
+      "module": "cpp/assembly",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/cpp_assembly/main.lua",
+      "source_sha256": "0534e5f9223df2ca56a3db18a07c4f0305c7e6f79a68621780cf814d5ec9612a",
+      "runner_entry": "examples/module-libraries/entries/cpp_assembly/main.lua",
+      "module_sha256": "61cb482215048aa2ecdd63ead746541c5f63eb45a5f9cefeb55a7f2a7970e27b",
+      "inputs": {
+        "examples/module-libraries/entries/cpp_assembly/main.lua": "0534e5f9223df2ca56a3db18a07c4f0305c7e6f79a68621780cf814d5ec9612a",
+        "examples/module-libraries/entries/cpp_assembly/binding.c": "046562db009c5d1e6fcbdee6e2d738f552bb0519ef84cc8de694c128f1ee4a3b",
+        "examples/module-libraries/entries/cpp_assembly/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "a8416e89fd794049e97782d3388eaf8820ed8d0872e49dafbc496b20b1474ee7",
+      "runner_sha256": "a86377f8316a73c2ebf0f8093ac88bbc99335b5840d7ba2cd42a88b188ef3cf5",
+      "prepared_fixture": {},
+      "seconds": 0.33,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:18:10.355495+00:00",
+      "package": "ziran/cpp",
+      "entry": "assembly",
+      "module_source": "modules/cpp/assembly.c",
+      "assertions": 3,
+      "operations": [
+        "m.preprocess(\"#define N 7\\n#if defined(__ASSEMBLER__) && N == 7\\n.byte N\\n#endif\")",
+        "m.preprocess(\"#if 0\\n#error inactive\\n#endif\\n/* empty */\")",
+        "m.preprocess(\".ascii \\\"\u03c0\ud83d\ude00\\\"\")"
+      ]
+    },
+    {
+      "module": "cpp/assembly",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/cpp_assembly/main.py",
+      "source_sha256": "463601c6c26504f010934524f7f9fabbc157615dcd7c209c4adf11fae8f1310b",
+      "runner_entry": "examples/module-libraries/entries/cpp_assembly/main.py",
+      "module_sha256": "61cb482215048aa2ecdd63ead746541c5f63eb45a5f9cefeb55a7f2a7970e27b",
+      "inputs": {
+        "examples/module-libraries/entries/cpp_assembly/main.py": "463601c6c26504f010934524f7f9fabbc157615dcd7c209c4adf11fae8f1310b",
+        "examples/module-libraries/entries/cpp_assembly/binding.c": "046562db009c5d1e6fcbdee6e2d738f552bb0519ef84cc8de694c128f1ee4a3b",
+        "examples/module-libraries/entries/cpp_assembly/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "a8416e89fd794049e97782d3388eaf8820ed8d0872e49dafbc496b20b1474ee7",
+      "runner_sha256": "a86377f8316a73c2ebf0f8093ac88bbc99335b5840d7ba2cd42a88b188ef3cf5",
+      "prepared_fixture": {},
+      "seconds": 0.728,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:18:10.355645+00:00",
+      "package": "ziran/cpp",
+      "entry": "assembly",
+      "module_source": "modules/cpp/assembly.c",
+      "assertions": 3,
+      "operations": [
+        "m.preprocess(\"#define N 7\\n#if defined(__ASSEMBLER__) && N == 7\\n.byte N\\n#endif\")",
+        "m.preprocess(\"#if 0\\n#error inactive\\n#endif\\n/* empty */\")",
+        "m.preprocess(\".ascii \\\"\u03c0\ud83d\ude00\\\"\")"
+      ]
+    },
+    {
+      "module": "cpp/assembly",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/cpp_assembly/main.ts",
+      "source_sha256": "aa0cbfe92abb331df8f78aa5cd4423ce59f92daf87878f97a501cd9f3cc8aa45",
+      "runner_entry": "examples/module-libraries/entries/cpp_assembly/main.ts",
+      "module_sha256": "61cb482215048aa2ecdd63ead746541c5f63eb45a5f9cefeb55a7f2a7970e27b",
+      "inputs": {
+        "examples/module-libraries/entries/cpp_assembly/main.ts": "aa0cbfe92abb331df8f78aa5cd4423ce59f92daf87878f97a501cd9f3cc8aa45",
+        "examples/module-libraries/entries/cpp_assembly/binding.c": "046562db009c5d1e6fcbdee6e2d738f552bb0519ef84cc8de694c128f1ee4a3b",
+        "examples/module-libraries/entries/cpp_assembly/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157"
+      },
+      "compiler_sha256": "a8416e89fd794049e97782d3388eaf8820ed8d0872e49dafbc496b20b1474ee7",
+      "runner_sha256": "a86377f8316a73c2ebf0f8093ac88bbc99335b5840d7ba2cd42a88b188ef3cf5",
+      "prepared_fixture": {},
+      "seconds": 0.231,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:18:10.355764+00:00",
+      "package": "ziran/cpp",
+      "entry": "assembly",
+      "module_source": "modules/cpp/assembly.c",
+      "assertions": 3,
+      "operations": [
+        "m.preprocess(\"#define N 7\\n#if defined(__ASSEMBLER__) && N == 7\\n.byte N\\n#endif\")",
+        "m.preprocess(\"#if 0\\n#error inactive\\n#endif\\n/* empty */\")",
+        "m.preprocess(\".ascii \\\"\u03c0\ud83d\ude00\\\"\")"
       ]
     },
     {
@@ -73853,10 +74039,9 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-29T03:01:46.125476+00:00",
+  "updated_at": "2026-12-29T11:18:10.367481+00:00",
   "refreshed_modules": [
-    "process/streams",
-    "time/instants"
+    "cpp/assembly"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

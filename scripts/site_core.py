@@ -32,6 +32,7 @@ EXAMPLE_TABS = [
 ]
 
 CATEGORY_ORDER = [
+    'Assembly',
     'Encoding & crypto',
     'Data formats',
     'Math & time',

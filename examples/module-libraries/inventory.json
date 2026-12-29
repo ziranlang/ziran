@@ -208,6 +208,13 @@
     "example": true
   },
   {
+    "module": "cpp/assembly",
+    "source": "cpp/assembly.c",
+    "package": "ziran/cpp",
+    "entry": "assembly",
+    "example": true
+  },
+  {
     "module": "crypto/blake2b",
     "source": "crypto/blake2b.ts",
     "package": "ziran/crypto",

@@ -39,6 +39,7 @@ registry namespace. The SDK pins each one under `modules/`.
 | `modules/clipboard` | [ziran/clipboard](https://git.waozi.xyz/ziran/clipboard) |
 | `modules/color` | [ziran/color](https://git.waozi.xyz/ziran/color) |
 | `modules/counter` | [ziran/counter](https://git.waozi.xyz/ziran/counter) |
+| `modules/cpp` | [ziran/cpp](https://git.waozi.xyz/ziran/cpp) |
 | `modules/crypto` | [ziran/crypto](https://git.waozi.xyz/ziran/crypto) |
 | `modules/csv` | [ziran/csv](https://git.waozi.xyz/ziran/csv) |
 | `modules/cui` | [ziran/cui](https://git.waozi.xyz/ziran/cui) |

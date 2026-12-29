@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-295 example entries / 328 manifest library entries outside the Python compatibility inventory.
+296 example entries / 329 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -35,6 +35,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/clipboard:timed` | [clipboard/timed.ts](../../modules/clipboard/timed.ts) | P | P | P | P | P | P |
 | `ziran/color:rgb` | [color/rgb.ts](../../modules/color/rgb.ts) | P | P | P | P | P | P |
 | `ziran/counter:counter` | [counter/counter.tsx](../../modules/counter/counter.tsx) | P | P | P | P | P | P |
+| `ziran/cpp:assembly` | [cpp/assembly.c](../../modules/cpp/assembly.c) | P | P | P | P | P | P |
 | `ziran/crypto:blake2b` | [crypto/blake2b.ts](../../modules/crypto/blake2b.ts) | P | P | P | P | P | P |
 | `ziran/crypto:chacha20-poly1305` | [crypto/chacha20-poly1305.ts](../../modules/crypto/chacha20-poly1305.ts) | P | P | P | P | P | P |
 | `ziran/crypto:chacha20` | [crypto/chacha20.ts](../../modules/crypto/chacha20.ts) | P | P | P | P | P | P |
@@ -335,6 +336,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 295}; ts {'passed': 295}; js {'passed': 295}; lua {'passed': 295}; c99 {'passed': 295}; java {'passed': 295}.
+Per frontend: python {'passed': 296}; ts {'passed': 296}; js {'passed': 296}; lua {'passed': 296}; c99 {'passed': 296}; java {'passed': 296}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

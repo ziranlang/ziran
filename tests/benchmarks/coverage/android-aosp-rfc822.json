@@ -1,0 +1,118 @@
+{
+  "suite": "rfc822",
+  "profile": "android-37.0-source",
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "java": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "verified": 19,
+  "source_sha256": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+  "sdk_sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "probes": {
+    "MailTokens": {
+      "ids": [
+        "android/text/util/Rfc822Token#<init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V",
+        "android/text/util/Rfc822Token#getName()Ljava/lang/String;",
+        "android/text/util/Rfc822Token#getAddress()Ljava/lang/String;",
+        "android/text/util/Rfc822Token#getComment()Ljava/lang/String;",
+        "android/text/util/Rfc822Token#setName(Ljava/lang/String;)V",
+        "android/text/util/Rfc822Token#setAddress(Ljava/lang/String;)V",
+        "android/text/util/Rfc822Token#setComment(Ljava/lang/String;)V",
+        "android/text/util/Rfc822Token#toString()Ljava/lang/String;",
+        "android/text/util/Rfc822Token#equals(Ljava/lang/Object;)Z",
+        "android/text/util/Rfc822Token#hashCode()I",
+        "android/text/util/Rfc822Token#quoteName(Ljava/lang/String;)Ljava/lang/String;",
+        "android/text/util/Rfc822Token#quoteComment(Ljava/lang/String;)Ljava/lang/String;",
+        "android/text/util/Rfc822Token#quoteNameIfNecessary(Ljava/lang/String;)Ljava/lang/String;",
+        "android/text/util/Rfc822Tokenizer#<init>()V",
+        "android/text/util/Rfc822Tokenizer#findTokenEnd(Ljava/lang/CharSequence;I)I",
+        "android/text/util/Rfc822Tokenizer#findTokenStart(Ljava/lang/CharSequence;I)I",
+        "android/text/util/Rfc822Tokenizer#terminateToken(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;",
+        "android/text/util/Rfc822Tokenizer#tokenize(Ljava/lang/CharSequence;)[Landroid/text/util/Rfc822Token;",
+        "android/text/util/Rfc822Tokenizer#tokenize(Ljava/lang/CharSequence;Ljava/util/Collection;)V"
+      ],
+      "output": "<first@example.org>\nnull\nfirst@example.org\nnull\nDoe, Jane\nj@example.org\nteam (HQ)\n\"Doe, Jane\" (team \\(HQ\\)) <j@example.org>\ntrue/false/false\n57268316/1834932208/false\nA\\\\B\\\"C\n\\(x\\)\\\\y\"\nTeam 4/\"Éva\"\nready, \n27/46\n0/31/50\n[a, , ]\n3/\"Doe, Jane\" (a\\(b;c\\)d) <x;y>/null/joe@example.org/\n3/Doe, Jane/A B (x\\)y) <a>/\"foo\\\"bar\" <b>\n"
+    }
+  },
+  "frozen_imports_sha256": "7d994967a9e2ff7ce5887c0ddfffa03f56641ba20a200e66825a77ed7a323e37",
+  "capture_sha256": "3a476f1a6cec603ee484db44ebfeb596d00f5c59b9b53e239063a422d4c9de53",
+  "artifacts": {
+    "compiler": "2a12f9101ee013958998cb10ee2dce4b995f1b689b7dac3d4a23d821e36c22d3",
+    "runner": "42b6cfeeda058cf9ef11815e72192d7c2d1613e39fe7c50888dbf27d0a7ab1ff",
+    "worker": "4aa96abb1473d5c38660686225069ec7486a9f4fcc95cd27bcc26a29410a2a6d",
+    "native_runtime": "fcc32e8716964e17d5e15c3897d512ae4f936865b17c9e5fb9fc91e04e3a68f2",
+    "native_headers": "75adbe8618f047147292ce8d2a8dbf7f036c90ff37f9b7fa42989f95bb4e22b8",
+    "aosp/measure.ts": "10fe319e3d18915fd6105a91194fd195b2357ba8fab0669a93bfe66d6aef0e39",
+    "aosp/reference.py": "a483d5973710e7a2250d365dd41b0e26039661ec21d31cb7ad30b0f297b0edfe",
+    "run.py": "d1c63e8c87e89ee44630c48d9b8ef23372607b6574c68e7d193ab89ed7c4ca8e",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "sleep-host/linkage.py": "d1a5d69c057593f63046fa738da82505c740caf4a1875aac05f7b388f4f466a0",
+    "aosp/rfc822.py": "6d8d67541b09495c22a95c9aac711c21cb960981ed2118111a2904954a245eaa",
+    "aosp/value_classes.py": "7faa88869c84b53d518a573c05cada9724cad037ac437889a303e7acee405fec",
+    "classes/MailTokens.class": "351933b94c91bf14be6a21bd95d6dd4ffbd8f27d8afb48f0cf3669f210da696a",
+    "classes/android/text/util/Rfc822Token.class": "caca8af83c6235e3b41d765b132dab49ac58b892e3535d293ec56dd7fa4bea25",
+    "classes/android/text/util/Rfc822Tokenizer.class": "3ac8a49b68b1eb923a12628e78172af0f815a7d57c3443c27c22031a5de28582",
+    "MailTokens.zx": "9476b24cafcd49dda19f603cf2cd5a0a3e47b9efe986be8ac9a91e69b5118fb9",
+    "MailTokens.native": "888c337ab26cff44232a5e6478fe85a8d2ba42739c02757761682463910cc470",
+    "MailTokens.java": "d94f63a5db46d0058893f09aa5062aff3481e358619bfb6e7c473bd662d21c11",
+    "reference": "cf00f1cefeb09353aabc8b8849c16e4019a3763c8c72146e087625b0c9255fd3"
+  },
+  "validated_before_and_after_freeze": true,
+  "artifacts_stable": true,
+  "imports_stable": true,
+  "warmups": 1,
+  "samples_ns": {
+    "MailTokens": {
+      "zx": [
+        3317308,
+        2823097,
+        3708319,
+        3466098,
+        4053400,
+        3219808,
+        3388668,
+        3126978,
+        2736877
+      ],
+      "portable": [
+        74788114,
+        70400902,
+        74494462,
+        77891531,
+        74519962,
+        79161724,
+        76609698,
+        69191769,
+        75904145
+      ],
+      "native": [
+        3650699,
+        4206080,
+        2727417,
+        4068321,
+        3534699,
+        4380311,
+        3309759,
+        3758010,
+        3823970
+      ],
+      "reference": [
+        24917261,
+        25205752,
+        35820729,
+        24766251,
+        27295847,
+        28166999,
+        27296867,
+        29105321,
+        25860883
+      ]
+    }
+  },
+  "median_ns": {
+    "MailTokens": {
+      "zx": 3317308,
+      "portable": 74788114,
+      "native": 3758010,
+      "reference": 27295847
+    }
+  }
+}

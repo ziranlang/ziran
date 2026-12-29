@@ -97,6 +97,7 @@ node tests/coverage/android/aosp/measure.ts xml_dispatch tests/benchmarks/covera
 node tests/coverage/android/aosp/measure.ts framework_dispatch tests/benchmarks/coverage/android-aosp-framework_dispatch.json
 node tests/coverage/android/aosp/measure.ts text_classification tests/benchmarks/coverage/android-aosp-text_classification.json
 node tests/coverage/android/aosp/measure.ts text_utils tests/benchmarks/coverage/android-aosp-text_utils.json
+node tests/coverage/android/aosp/measure.ts rfc822 tests/benchmarks/coverage/android-aosp-rfc822.json
 node tests/coverage/android/aosp/measure.ts graphics_geometry tests/benchmarks/coverage/android-aosp-graphics_geometry.json
 node tests/coverage/android/aosp/measure.ts health_units tests/benchmarks/coverage/android-aosp-health_units.json
 node tests/coverage/android/aosp/measure.ts print_attributes tests/benchmarks/coverage/android-aosp-print_attributes.json
@@ -417,3 +418,23 @@ nine timed launches after one warmup. These numbers include process startup.
 | Point | 37.65 | 3.02 | 61.68 | 2.90 |
 | Rect | 26.95 | 3.37 | 83.29 | 4.89 |
 | Insets | 31.65 | 2.68 | 62.65 | 2.98 |
+
+## Email address tokens
+
+The [address caller](../../../benchmarks/coverage/android-aosp-rfc822.json)
+observes all 13 `Rfc822Token` members and all 6 `Rfc822Tokenizer` members.
+It checks nullable fields, aliasing, equality and hashing, quoting and escaping,
+name and address splitting, cursor positions and appending to a populated list.
+`rfc822.py` compiles both classes from the pinned API 37 sources, removing
+only platform annotations and the widget interface dependency. The caller
+compiles separately against the SDK. The JVM loads the source classes without
+the stub jar. Each executor runs the same caller and must match all 19 lines.
+
+Run `python3 -B -m unittest discover -s tests/coverage/android/aosp -p test_rfc822.py`
+to compare both Android profiles and check malformed input, every cursor
+position in the edge cases, null arguments, widget interface dispatch and
+invalid calls. These checks add no member IDs.
+
+After one warmup, nine timed launches per executor in rotating order gave
+median launch-to-exit times of 27.30 ms on the JVM, 3.32 ms on ZX, 74.79 ms
+on portable and 3.76 ms on native. These figures include startup.

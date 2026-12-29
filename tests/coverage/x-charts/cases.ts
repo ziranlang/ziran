@@ -885,6 +885,26 @@ export const cases: Probe[] = [
     read: (node: HTMLElement) => node.querySelector("#message")!.textContent!,
     expected: ["ready", "bar:north:2", "bar:south:0"]
   },
+  bars(
+    "XAxis.tickInterval",
+    "category-direct-band",
+    `xAxis={[{scaleType:"band",data:[0,1,2,3],reverse:true,tickInterval:[3,1]}]} series={[{data:[5,1,4,2]}]}`
+  ),
+  lines(
+    "LineChart.yAxis",
+    "category-direct-point",
+    `xAxis={[{scaleType:"point",data:[0,1,2,3],reverse:true}]} yAxis={[{min:0,max:8,reverse:true}]} series={[{data:[5,1,4,2],showMark:true}]}`
+  ),
+  bars(
+    "XAxis.colorMap",
+    "category-direct-color",
+    `xAxis={[{scaleType:"band",data:[0,1,2,3],colorMap:{type:"ordinal",colors:["red","blue"]}}]} series={[{data:[4,3,2,1]}]}`
+  ),
+  lines(
+    "XAxis.data",
+    "category-direct-irregular",
+    `xAxis={[{scaleType:"point",data:[0,1,2,5]}]} series={[{data:[2,1,5,3],showMark:true}]}`
+  ),
   bars("BarChart", "bars", one),
   bars("BarChart.series", "bars-side-by-side", `${two} ${names}`),
   bars("BarChart.layout", "bars-level", `${two} layout="horizontal"`),

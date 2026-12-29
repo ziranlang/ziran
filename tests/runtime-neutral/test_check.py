@@ -287,6 +287,29 @@ class PolicyGateTests(unittest.TestCase):
         self.assertFalse(POLICY.result(hits, Counter(), False)[0])
         self.assertFalse(POLICY.result(hits, hits, False)[0])
 
+    def test_scalar_registration_cannot_handle_runtime_values(self):
+        path = 'modules/math/special.c'
+        source = (POLICY.ROOT / path).read_text()
+        self.source(path, source)
+        self.assertEqual(self.scan(), Counter())
+        for original, replacement in [
+            ('zxv_callback(erf)', 'zxv_callback(zx_to_number)'),
+            ('zxv_callback(erf)', 'zxv_callback(zxv_number(1))'),
+            ('zxv_callback(erf)', 'zxv_callback(read_tag)'),
+            ('return asinh(x);', 'return value.number;'),
+            ('#include <zx.h>', '#include <zx.h>\n#define erf zxv_number'),
+            ('zx_module_init(void) {', 'zx_module_init(void) { Value v = zxv_null();'),
+        ]:
+            with self.subTest(replacement=replacement):
+                self.assertIn(original, source)
+                self.source(path, source.replace(original, replacement))
+                hits = self.scan()
+                self.assertIn('numeric-core-value-policy', {key[0] for key in hits})
+                self.assertFalse(POLICY.result(hits, hits, False)[0])
+        self.source(path, source)
+        self.source('modules/math/special.h', 'ZxValue leak(ZxRuntime *r);\n')
+        self.assertIn('numeric-core-value-policy', {key[0] for key in self.scan()})
+
     def test_value_adapters_cannot_hide_language_policy(self):
         self.source("modules/math/native.c", "double adapt(ZxValue v) { return zx_to_number(v); }\n")
         self.source("modules/math/range.c", "void adapt(void) { zx_lua_call(); }\n")

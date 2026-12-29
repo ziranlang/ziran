@@ -92,7 +92,7 @@ LANGUAGE_FUNCTIONS = """
 BUILD_VARS = ("ZX_CORE", "ZX_PORTABLE", "ZX_HEADERS", "ZX_LAUNCH", "ZX_RUN_SRCS")
 BACKENDS = ("src/compiler/codegen/native/native_emit.h", "src/compiler/codegen/native/llvm.c", "src/compiler/codegen/native/native_io.c")
 # These two existing files are value-facing adapters, not numeric algorithms.
-# All other C99 math files, including newly added ones, must be value-free.
+# Scalar registrations below have no access to runtime values, even for marshalling.
 MATH_ADAPTERS = {"modules/math/native.c", "modules/math/range.c"}
 # The two existing value bridges have a narrow, reviewed marshalling surface.
 # They cannot add generic runtime policy calls or inspect tagged-value storage.
@@ -103,6 +103,27 @@ MATH_ADAPTER_APIS = {
 }
 MATH_ADAPTER_STORAGE = re.compile(r"(?:\.|->)\s*(?:type|heap|number|builtin|prototype)\b|\bZX_(?:NUMBER|STRING|NULL|VOID|BOOLEAN)\b")
 MATH_VALUE_POLICY = re.compile(r"\b(?:ZxValue|ZxRuntime|zx_value|zx_runtime|zxv_\w+|ZX_(?:NUMBER|STRING|NULL|VOID|BOOLEAN)|lua_\w+|PyObject|JSValue)\b|[\"<](?:[^\">]*/)?(?:runtime|ziran_value|lua|Python)\.h[\">]")
+
+
+def scalar_registrations(code):
+    """Recognize the entire typed export bridge, never an arbitrary callback body."""
+    # The two wrappers select scalar libm calls. The only other permitted code
+    # binds reviewed scalar functions by name, with no access to their arguments.
+    wrapper, separator, exports = " ".join(code.split()).partition("static void zx_module_init(void) { ")
+    if not separator or wrapper != (
+        '#include "special.h" #include <zx.h> '
+        'static double inverse_sinh(double x) { return asinh(x); } '
+        'static double hyperbolic_tangent(double x) { return tanh(x); } '
+    ):
+        return False
+    direct = "acosh atanh cosh sinh erf erfc fma logb lgamma tgamma nextafter remainder"
+    kernels = "inverse_erf inverse_erfc cylinder fraction exponent scale step32 bits32 bits64 from32 from64"
+    targets = {name: name for name in direct.split()}
+    targets.update({name: "ziran_special_" + name for name in kernels.split()})
+    targets.update(asinh="inverse_sinh", tanh="hyperbolic_tangent")
+    expected = {f'zxv_export("{name}", zxv_callback({target}))' for name, target in targets.items()}
+    statements = exports.split("; ")
+    return statements.pop() == "}" and len(statements) == len(expected) and set(statements) == expected
 
 
 def without_comments(text):
@@ -239,6 +260,7 @@ def inspect_sources(root, inputs):
             hits[key] += 1
             locations[key] = (1, "frontend implementation included in runtime inputs")
         backend = str(path) in BACKENDS
+        scalar_bridge = str(path) == "modules/math/special.c" and scalar_registrations(code)
         for number, line in enumerate(code.splitlines(), 1):
             if str(path) in MATH_ADAPTERS:
                 calls = set(re.findall(r"\b(zx(?:v)?_\w+)\s*\(", line))
@@ -247,7 +269,8 @@ def inspect_sources(root, inputs):
                     key = finding("numeric-adapter-policy-surface", path, line)
                     hits[key] += 1
                     locations[key] = (number, line.strip()[:180])
-            if str(path).startswith("modules/math/") and str(path) not in MATH_ADAPTERS and MATH_VALUE_POLICY.search(line):
+            if (str(path).startswith("modules/math/") and str(path) not in MATH_ADAPTERS
+                    and not scalar_bridge and MATH_VALUE_POLICY.search(line)):
                 key = finding("numeric-core-value-policy", path, line)
                 hits[key] += 1
                 locations[key] = (number, line.strip()[:180])

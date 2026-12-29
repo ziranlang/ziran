@@ -31,7 +31,12 @@ own output/error policy. The existing `math/native.c` and `math/range.c` are
 value-facing adapters; they are scanned, but are not classified as algorithms.
 These adapters also have a narrow checked marshalling API surface: generic
 coercion calls and direct tagged-value storage inspection fail unconditionally.
-They have no exemption from the language-policy scans. All other math C99 files,
+They have no exemption from the language-policy scans. The `special.c` bridge
+may only register the reviewed scalar functions. The gate checks the complete
+bridge, including both typed libm wrappers, before recognizing its registrations.
+Additional statements, other callbacks or access to runtime values invalidate that
+recognition. The gate also compiles and runs the `special.h` kernels without ZX.
+All other math C99 files,
 including nested newly added files, reject runtime-value dependencies even if
 they appear in the historical inventory. Standalone C99
 kernel correctness and each adapter's API coverage are separate obligations.

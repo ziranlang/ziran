@@ -842,3 +842,20 @@ On Hello, 24 runs collected 843 CPU samples. `blocks01`, `body01`, `define01`, `
 | 2,048 calls | 531.192 | 527.344 | 11/17 | 8.160 |
 
 `decode-launch.json` includes driver startup and provider discovery in eleven rounds with the same guest on CPU 9. Median elapsed times on 2,048 calls were 527.02 ms for portable Ziran, 15.31 ms for native Ziran, 9.20 ms for FTLC 0.5.0, 3.15 ms for TCC, 108.29 ms for Clang and 266.07 ms for GCC. The 57.3× portable-to-FTLC ratio includes the different output formats. Ziran emits ZX while the four C tools produce Linux executables. Compare runner changes using pairs because machine load varied across runs.
+
+### Short scalar functions
+
+`scalar-launch.json` compares portable compilers built with the same host. The input manifests differed only in `src/compiler/codegen/zx01.c` at compiler afb5629. The new path emits a single block for short scalar functions and skips cleanup when all results are used and no constants can fold. `paired.py` ran eleven rounds on CPU 9 with `ZIRAN_HOT_CODE=0`, `--reference-guest`, `--additional` and `--all-hosts`. Each build wrote a fresh output. Both guests produced identical images on all four inputs, checked with the independent reader and by execution.
+
+| Input | Previous median ms | Updated median ms | Faster pairs | Median paired saving in ms |
+| --- | ---: | ---: | ---: | ---: |
+| Hello | 174.28 | 197.32 | 4/11 | -7.16 |
+| Metadata | 206.26 | 206.79 | 4/11 | -0.89 |
+| 512 calls | 241.14 | 213.52 | 11/11 | 28.71 |
+| 2,048 calls | 525.61 | 412.07 | 11/11 | 117.12 |
+
+The larger call chain took 21.6% less time. Neither small input improved in the launch comparison. All runs are included. Median paired savings use differences within each round, so they can differ from the difference between medians.
+
+`scalar-phases.json` records five separate instrumented runs per input and guest with `ZIRAN_COMPILER_PROFILE=1`. These measure work inside the compiler and exclude launch time. Median encoding time fell from 73.69 to 43.52 ms at 512 calls and from 252.98 to 130.36 ms at 2,048 calls.
+
+On 2,048 calls the native Ziran host took 19.28 ms, FTLC 0.5.0 took 10.41 ms, TCC 3.13 ms, Clang 107.56 ms and GCC 258.96 ms. Portable Ziran took 39.6 times as long as FTLC. Both Ziran compilers emit ZX while the other compilers produce Linux executables.

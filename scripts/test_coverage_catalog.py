@@ -4,6 +4,7 @@ from collections import Counter
 from html import unescape
 import re
 import unittest
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 import site_coverage as site
@@ -47,6 +48,36 @@ def inline_counts(card):
 
 
 class CoverageCatalog(unittest.TestCase):
+    def test_refresh_reads_only_the_selected_reports(self):
+        saved = site.saved_cards()
+        names = ['x-charts', 'go-stdlib', 'pdf', 'xlsx']
+        with patch.object(site, 'read_snapshot', wraps=site.read_snapshot) as read, \
+                patch.object(site, 'write_catalog') as write, patch.object(site.subprocess, 'run') as run:
+            site.refresh_catalog(names)
+        self.assertEqual([call.args[0] for call in read.call_args_list], names)
+        catalog, = write.call_args.args
+        self.assertEqual(catalog.keys(), saved.keys())
+        for key in saved.keys() - set(names):
+            self.assertEqual(catalog[key], saved[key], key)
+        for name in names:
+            self.assertEqual(numbers(RING.search(catalog[name]).groups()), report_counts(name))
+        self.assertEqual(run.call_args.args[0][2:], [site.SITE / 'coverage.html', *(
+            site.SITE / 'coverage' / f'{name}.html' for name in names)])
+
+    def test_refresh_includes_dependent_cards(self):
+        saved = site.saved_cards()
+        for key in (*site.COMPRESSION, 'react-dom'):
+            saved[key] = 'outdated'
+        with patch.object(site, 'saved_cards', return_value=saved), \
+                patch.object(site.site_compatibility, 'export_reports', return_value=[('react-dom', 'React DOM', {})]), \
+                patch.object(site, 'catalog_export_card', return_value='updated') as export:
+            catalog = site.saved_catalog(['compression', 'react'])
+        self.assertNotIn('compression', catalog)
+        for key in site.COMPRESSION:
+            self.assertIn(f'id="{key}-card"', catalog[key])
+        self.assertEqual(catalog['react-dom'], 'updated')
+        self.assertEqual(export.call_args.args[3]['name'], 'react')
+
     def test_details_match_all_cards(self):
         text = (site.SITE / 'coverage.html').read_text()
         cards = re.findall(r'<article\s+id="([\w-]+)-card"[^>]*class="standard-card catalog-card"(.*?)</article>',

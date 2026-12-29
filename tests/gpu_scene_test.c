@@ -271,14 +271,60 @@ static void neighbour_test(Scene3d still) {
          gpu_three_frame_scene(frame)->draws[0].geometry);
   gpu_three_frame_release(next);
   gpu_three_frame_release(frame);
-  /* Stop showing it. The usual eviction window still applies. */
+  /* Stop showing it. Its geometry goes, its picture waits for the next visit. */
   for (int i = 0; i < 32; i++) {
     sibling.world[12] += 1;
     gpu_three_frame_release(gpu_three_frame(cache, &moving));
   }
   next = gpu_three_frame(cache, &still);
-  assert(next && decodes == before + 2);
+  assert(next && decodes == before + 1);
   gpu_three_frame_release(next);
+  gpu_three_cache_destroy(cache);
+}
+
+static int large_decodes;
+
+static unsigned char *decode_large(const AppImage *image, int *w, int *h) {
+  (void)image;
+  large_decodes++;
+  *w = *h = 1024;
+  return calloc(1024 * 1024, 4);
+}
+
+/* Pictures nobody shows stay until they fill the allowance, the oldest go first.
+ * Another file in the same place, under the same handle, is another picture. */
+static void idle_pictures_test(Scene3d scene) {
+  GpuThreeCache *cache = gpu_three_cache_create(decode_large);
+  unsigned char files[12][4] = {{0}};
+  Scene3dMaterial material = {.has_map = 1};
+  Scene3dDraw draw = {.geometry = scene.draws[0].geometry, .material = &material};
+  scene.draws = &draw;
+  scene.draw_count = 1;
+#define SHOW(file, times)                                                              \
+  for (int turn = 0; turn < (times); turn++) {                                         \
+    draw.world[12] += 1;                                                               \
+    material.map =                                                                     \
+        (AppImage){.bytes = files[file], .length = 4, .resource = -10 - (file)};       \
+    gpu_three_frame_release(gpu_three_frame(cache, &scene));                           \
+  }
+  /* Nine pictures of 5.3 MB fit in 48 MB. */
+  for (int i = 0; i < 9; i++) {
+    SHOW(i, 1);
+  }
+  SHOW(9, 32);
+  assert(large_decodes == 10);
+  SHOW(0, 32);
+  assert(large_decodes == 10);
+  SHOW(10, 32);
+  assert(large_decodes == 11);
+  SHOW(1, 1);
+  assert(large_decodes == 12);
+  SHOW(0, 1);
+  assert(large_decodes == 12);
+  files[0][3] = 1;
+  SHOW(0, 1);
+  assert(large_decodes == 13);
+#undef SHOW
   gpu_three_cache_destroy(cache);
 }
 
@@ -360,6 +406,7 @@ static void snapshot_test(void) {
   gpu_three_frame_release(frame);
   picture_test(&original);
   neighbour_test(original);
+  idle_pictures_test(original);
   cache = gpu_three_cache_create(decode);
   /* A canvas is straight RGBA, including translucent lettering. It must
    * never reach the encoded-image callback, even with a bad header. */

@@ -406,7 +406,7 @@ def page(name, title, description, body):
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark"><meta name="description" content="{escape(description)}">
-<link rel="canonical" href="https://ziran-lang.org{path}">
+<link rel="canonical" href="https://ziran.run{path}">
 <link rel="icon" href="/assets/logo-capybara.png" type="image/png"><title>{escape(title)} · Ziran</title>
 <script src="/assets/header.js"></script><link rel="stylesheet" href="/assets/header.css">
 <link rel="stylesheet" href="/assets/coverage.css"><link rel="stylesheet" href="/assets/core.css">
@@ -622,9 +622,9 @@ def render():
         docs = reference(name, manifests[name], examples[name], api, pins[name], headers_map[name])
         pages.append(detail(name, data, graph[name], manifests[name], docs, pins[name], headers_map[name]))
     sitemap = SITE / 'sitemap.xml'
-    xml = re.sub(r'  <url><loc>https://ziran-lang.org/core(?:/[^<]+)?</loc></url>\n', '', sitemap.read_text())
-    marker = '  <url><loc>https://ziran-lang.org/modules</loc></url>\n'
-    sitemap_entries = ''.join(f'  <url><loc>https://ziran-lang.org/{p.relative_to(SITE).with_suffix("")}</loc></url>\n' for p in pages)
+    xml = re.sub(r'  <url><loc>https://ziran.run/core(?:/[^<]+)?</loc></url>\n', '', sitemap.read_text())
+    marker = '  <url><loc>https://ziran.run/modules</loc></url>\n'
+    sitemap_entries = ''.join(f'  <url><loc>https://ziran.run/{p.relative_to(SITE).with_suffix("")}</loc></url>\n' for p in pages)
     if marker not in xml:
         raise ValueError('Missing module inventory in sitemap')
     sitemap.write_text(xml.replace(marker, marker + sitemap_entries))

@@ -1,4 +1,4 @@
-# Publish ziran-lang.org when a push changes test results or page sources.
+# Publish ziran.run when a push changes test results or page sources.
 #
 # Pages are rendered from the pushed commit only, so uncommitted work never
 # reaches the site. No test suite runs here: an outdated report keeps its last

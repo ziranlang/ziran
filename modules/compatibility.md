@@ -6,7 +6,7 @@ Use this guide for new SDK packages, entries and compatibility features.
 
 ## 1. Research existing C99 code before implementing
 
-1. Look up the operation in the [core directory](https://ziran-lang.org/core)
+1. Look up the operation in the [core directory](https://ziran.run/core)
    and [SDK catalog](README.md). Inspect the actual headers, C sources, manifests
    and callers. Run `python3 tools/core_modules.py` to see direct consumers.
    Search for the underlying operation as well as the upstream API name.
@@ -34,10 +34,10 @@ is an API boundary. One package can provide several entries.
 | `compatibility` | Upstream names, defaults, shapes, state, exceptions and error timing | Requests, NumPy, raylib |
 | `component` | Composition of existing capabilities into a reusable feature | Charts, icons, boards |
 
-For example, [Requests](https://ziran-lang.org/core?consumer=requests) owns
+For example, [Requests](https://ziran.run/core?consumer=requests) owns
 session defaults and response objects. It imports `http/client.c` for transport,
 `text/utf8.c` for encoding and `bytes` for byte operations. A new client should
-call those modules directly. [NumPy](https://ziran-lang.org/core?consumer=numpy)
+call those modules directly. [NumPy](https://ziran.run/core?consumer=numpy)
 owns array shapes and dtype rules. Its dense operations use `math/ziran_linalg.h`,
 its date conversion uses `time/gregorian.h` and its binary I/O shares
 `bytes/ieee754.h` with `struct`.
@@ -153,7 +153,7 @@ Push the verified module first, then commit its SDK pin, catalog, evidence,
 regenerated directory and Unreleased note. Follow the [website workflow](../site/README.md#deployment)
 when publishing. A push alone does not update the public directory.
 
-## When to change [coverage](https://ziran-lang.org/coverage)
+## When to change [coverage](https://ziran.run/coverage)
 
 | Change | Action |
 | --- | --- |
@@ -212,7 +212,7 @@ when publishing. A push alone does not update the public directory.
 ### Direct2D example assignment
 
 > Follow `modules/compatibility.md` to add Direct2D as a portable C99 module
-> and measure its API on https://ziran-lang.org/coverage.
+> and measure its API on https://ziran.run/coverage.
 > Pin a Windows SDK version and inventory the declared `d2d1.h` scope. Start
 > with an offscreen `BeginDraw` → `FillRectangle` → `EndDraw` client. Inspect
 > `modules/raster` and the raylib drawing code before adding any pixel loops.

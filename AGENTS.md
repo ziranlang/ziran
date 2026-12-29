@@ -4,7 +4,7 @@
 
 ## Before adding or extending a module
 
-Follow [Adding a Ziran module](modules/compatibility.md). First research existing Ziran and upstream C99 code, licenses and portability. Record the reuse decision. Extend the shared core once, keep upstream semantics in the adapter and isolate host I/O. Register every SDK package in [the catalog](modules/catalog.json). Provide runnable examples from every supported frontend, verify affected consumers, run `npm run check:core` and regenerate [the core directory](https://ziran-lang.org/core) with `npm run site:core`.
+Follow [Adding a Ziran module](modules/compatibility.md). First research existing Ziran and upstream C99 code, licenses and portability. Record the reuse decision. Extend the shared core once, keep upstream semantics in the adapter and isolate host I/O. Register every SDK package in [the catalog](modules/catalog.json). Provide runnable examples from every supported frontend, verify affected consumers, run `npm run check:core` and regenerate [the core directory](https://ziran.run/core) with `npm run site:core`.
 
 ## Architecture
 

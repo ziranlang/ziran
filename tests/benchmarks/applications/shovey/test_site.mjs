@@ -71,7 +71,7 @@ if (!live) {
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
 }
 const origin = live
-  ? "https://ziran-lang.org"
+  ? "https://ziran.run"
   : `http://127.0.0.1:${server.address().port}`;
 const url = `${origin}/benchmarks?compare=shovey&kind=applications`;
 const errors = [];

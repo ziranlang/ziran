@@ -324,7 +324,8 @@ void zx_ui_context_menu(int x, int y) {
 
 int zx_ui_touch_menu(int x, int y) {
   int lx, ly;
-  AppButton *b = tap_dismisses || !in_window(x, y) ? NULL : click_target(x, y, &lx, &ly);
+  AppButton *b =
+      tap_dismisses || !in_window(x, y) ? NULL : click_target(x, y, &lx, &ly);
   if (!b || click_disabled(b) || !zx_ui_dispatch_context_menu(b->arg, x, y, 1)) {
     return 0;
   }

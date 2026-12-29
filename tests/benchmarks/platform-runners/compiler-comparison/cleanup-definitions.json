@@ -1,0 +1,127 @@
+{
+  "change": "3b9edfebb03d3f7f5cb77e2bd9721a37dd24dd39",
+  "method": "Linux x86-64 CPU 20, ZIRAN_HOT_CODE=0. Both portable compiler manifests differed only in codegen/zx01.c. Timings are [elapsed_ms, cpu_ms]. Shared machine with high contention.",
+  "compiler_images": {
+    "old": "af65214b9dad3185ec08b7a35f4fbeaf5d56aeefba15ad7947d48f5b0ec7e501",
+    "new": "46a8f15d7387f13f491def5bd6e1da80e6b7bddc03834f8db14c0a6ac2327553"
+  },
+  "inputs": {
+    "old": "d23425a57c632f1d5fe446f39c016af695b21ecef147d227144f9d23bd0f8c42",
+    "new": "79c26cc6f393a369a2f1a41781a14d0ad0cd13951a92be91e18dbb27dff22b2f"
+  },
+  "self_build_note": "Updated compiler rebuilt all 67 sources. Input digests were stable and the output matched native Ziran byte for byte and passed the independent reader. A subsequent baseline run had changed inputs and was discarded.",
+  "self_build": {
+    "host": "f7e220f870884292fad4c5343545a25478079a79f567fef32d1bd963a474af6f",
+    "files": 67,
+    "image": "46a8f15d7387f13f491def5bd6e1da80e6b7bddc03834f8db14c0a6ac2327553",
+    "native": {
+      "ms": 9207.6389,
+      "cpu_ms": 7053.15,
+      "rss_kib": 1024876,
+      "files": 67,
+      "bytes": 16851336,
+      "sha256": "46a8f15d7387f13f491def5bd6e1da80e6b7bddc03834f8db14c0a6ac2327553",
+      "host": "f7e220f870884292fad4c5343545a25478079a79f567fef32d1bd963a474af6f"
+    },
+    "trial_image": "46a8f15d7387f13f491def5bd6e1da80e6b7bddc03834f8db14c0a6ac2327553",
+    "runner": "356fa425521c87190ab8961b2d0e7f530df255e4b1aad39c946e3b4fa7b289ec",
+    "trial": [
+      32911.122,
+      30725.144
+    ]
+  },
+  "focused_method": "Both compilers produced byte-identical images matching native Ziran. All passed the independent reader and matched Clang -std=c99 -O2 stdout. Generate branches.c using cleanup_branches.py. Four alternating pairs, then a separate instrumented run counting threaded dispatches by function.",
+  "cases": {
+    "index-bounds": {
+      "source": "9a3169684a01d694d078f60081d6de44b20d102549b215426b725ecc6ca4f55b",
+      "image": "01eb5006af563d0021d886f3c30f6fe062ee4c5314eeb74586f150ed2d08b22f",
+      "output": "2538058629\n"
+    },
+    "grouped-switch": {
+      "source": "85d86f1bb0552db41b5b6cd29d216ee55f9aa012aebb918410114b6657b10439",
+      "image": "aed0cbbf565f533e786a1f2a136649a41656542d48981ba847f00ae8d24657a4",
+      "output": ""
+    },
+    "address-load": {
+      "source": "f2a8f4dde07a5a161038da47e75d89a66aabe6d3cd5c7d1b52bd7026b2923b55",
+      "image": "e14911149d189205af835d78e118bb88c184ad37123c16c08a6cd9a8ca349884",
+      "output": "2058640932\n"
+    },
+    "wide": {
+      "source": "e855b067abb6e9a9e5e67df2ebe3c11279a7ebcb0a24264700c6edd55cbb87f1",
+      "image": "c0fd409bdebe69551a79c2030f0903f6f7e2d245a14853c78ab4958ad1dfcfdc",
+      "output": "2731309981 1109019232\n"
+    },
+    "jump-loop": {
+      "source": "1bd1a18d3bae57f1e472731196a2c0446c84c4a3cd78383b01918ceb9f10bde4",
+      "image": "41523c0b0efcf20bc06b4ec898875993ae3874a4e50cd30d5db07f3436e9915b",
+      "output": "627471616\n"
+    },
+    "entry-constants": {
+      "source": "561add2c3e069a0bae35f90c61ad8beeeaa5299301cc234c90b7079d2ed957b7",
+      "image": "164249f236a4814ea3a63bc9ef57735d957ddbf57d902ff8930178a613e9c0fd",
+      "output": "2531519158\n"
+    },
+    "branches": {
+      "source": "824828ee06db6b5e3aa7f6e121c2b6aa89180cd66a5a8c74f22aab8a60ad5928",
+      "image": "f90f1204833ec720770f966dbbc74a8208f49d6a869b41ee161964ac246c9b2f",
+      "output": "734320795\n",
+      "rows": [
+        {
+          "old": [
+            1469.753,
+            899.328
+          ],
+          "new": [
+            1262.034,
+            759.397
+          ]
+        },
+        {
+          "new": [
+            1154.79,
+            800.753
+          ],
+          "old": [
+            1083.317,
+            822.301
+          ]
+        },
+        {
+          "old": [
+            1007.215,
+            783.13
+          ],
+          "new": [
+            960.345,
+            771.191
+          ]
+        },
+        {
+          "new": [
+            843.055,
+            765.277
+          ],
+          "old": [
+            850.514,
+            748.67
+          ]
+        }
+      ],
+      "profiles": {
+        "old": {
+          "total": 111202518,
+          "clean_body": 7753792
+        },
+        "new": {
+          "total": 110944619,
+          "clean_body": 7487065
+        }
+      },
+      "median_cpu_ms": {
+        "old": 802.716,
+        "new": 768.234
+      }
+    }
+  }
+}

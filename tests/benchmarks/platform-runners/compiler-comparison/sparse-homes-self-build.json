@@ -1,0 +1,68 @@
+{
+  "method": "Omega Linux x86-64, 2026-12-29. Native bootstrap then the same portable compiler on both runners within each pair, CPU 20, ZIRAN_HOT_CODE=0 and ZIRAN_COMPILER_PROFILE=0. Warm time and process providers via runner_pairs.run. Timings are [elapsed_ms, cpu_ms]. All 67 sources and tracked bootstrap inputs checked for changes within each pair. Independent reader and output digest checked against the native image after each run.",
+  "base_runtime": "d33f9c3df31c699297df5372017532045adee56f",
+  "trial_runtime": "ffc39fdc34a23dcfc682b17b7a05a27aeccfc685",
+  "comparison": "First pair uses only the trace_batch.h change against the original guest source. Further pairs use the new guest including sparse register allocation, so both runners in those pairs benefit from the new guest. Cross-pair differences also include changes to inputs and system load.",
+  "trace_only": {
+    "host": "e313f03041614b30e9c3a620e1534ec956cd19e26f740f1639883b5fa4a9ca93",
+    "runner": "8c0bcde295f2f61395d1d004143480ce1a44ac1a42ddd0ecf91337e7b1131b45",
+    "files": 67,
+    "image": "2642a3a1d1c00055d8f655d5c35c53f66e4ce90f02109504c89d55265bf79097",
+    "bytes": 16969540,
+    "baseline_image": "2642a3a1d1c00055d8f655d5c35c53f66e4ce90f02109504c89d55265bf79097",
+    "trial_runner": "83cd4cd5c7a13c108e0e31280566de010bac7e0457682902055f55d81079818b",
+    "native": {
+      "ms": 1875.7477,
+      "cpu_ms": 1873.81,
+      "rss_kib": 1099420,
+      "files": 67,
+      "bytes": 16969540,
+      "sha256": "2642a3a1d1c00055d8f655d5c35c53f66e4ce90f02109504c89d55265bf79097",
+      "host": "e313f03041614b30e9c3a620e1534ec956cd19e26f740f1639883b5fa4a9ca93"
+    },
+    "base": [
+      26300.131,
+      26285.326
+    ],
+    "trial": [
+      24795.872,
+      24794.733
+    ],
+    "order": [
+      "base",
+      "trial"
+    ]
+  },
+  "updated_guest": [
+    {
+      "host": "ac9be031b191e2de83c8b74fd13e48411a5bf8d944d975ec145f13fe8c49c722",
+      "runner": "8c0bcde295f2f61395d1d004143480ce1a44ac1a42ddd0ecf91337e7b1131b45",
+      "files": 67,
+      "image": "0b29be3aa832522f5e04bf1f084884e9cfc0cd79c8f8053b52396e4a5cb18677",
+      "bytes": 16970072,
+      "baseline_image": "0b29be3aa832522f5e04bf1f084884e9cfc0cd79c8f8053b52396e4a5cb18677",
+      "trial_runner": "a85a8a8975ba01e80dc8d083d57f18c7edf7bbf0257aeda27075bf8c6d2ad195",
+      "native": {
+        "ms": 1904.3887,
+        "cpu_ms": 1903.872,
+        "rss_kib": 1049668,
+        "files": 67,
+        "bytes": 16970072,
+        "sha256": "0b29be3aa832522f5e04bf1f084884e9cfc0cd79c8f8053b52396e4a5cb18677",
+        "host": "ac9be031b191e2de83c8b74fd13e48411a5bf8d944d975ec145f13fe8c49c722"
+      },
+      "trial": [
+        23784.978,
+        23726.049
+      ],
+      "base": [
+        23372.378,
+        23369.634
+      ],
+      "order": [
+        "trial",
+        "base"
+      ]
+    }
+  ]
+}

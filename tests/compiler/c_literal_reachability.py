@@ -65,6 +65,20 @@ def main():
         run(ROOT / "build/ziran-compile", "encode", library, "--sdk-from", ROOT, "-o", image)
         # Publishing the C module itself must keep its complete public API.
         assert DEAD.encode() in image.read_bytes()
+        # A C entry only needs script globals when discovery reaches this
+        # TypeScript dependency. Exercise both an import and a global name.
+        (work / "late.ts").write_text('import {print} from "ziran"; '
+                                      'export function answer(n: number) { '
+                                      'print(String(n + 1)); return n + 2; }')
+        source = work / "late.c"
+        source.write_text('#include <zx.h>\nint main(void) { zxv_print(zxv_invoke('
+                          'zxv_import("./late.ts", "answer"), zxv_number(40))); return 0; }')
+        image = work / "late.zx"
+        run(ROOT / "build/ziran-compile", "encode", source, "--sdk-from", ROOT, "-o", image)
+        run(ROOT / "spec/zx-spec/build/zx01-check", image)
+        assert run(ROOT / "build/ziran-run", image) == b"41\n42\n"
+        print("PASS C entry importing TypeScript globals", flush=True)
+
         # Span multiple relocation blocks with live strings, object keys and
         # a method name while dropping the unused C exports from the pool.
         words = [f"word{i}" for i in range(300)]

@@ -63,6 +63,8 @@ typedef struct {
 void gpu_hold_add(GpuHold *, int owner, double time);
 /* The moment SCENE shows, and when its last moving view comes to rest, or 0. */
 double gpu_scene_time(const GpuScene *);
+/* The pixels that the renderer draws for the scene. */
+void gpu_scene_output(const GpuScene *, int *width, int *height);
 double gpu_scene_moves_until(const GpuScene *, const GpuHold *);
 /* A live gesture has newer input or a delayed drag awaiting display. */
 int gpu_scene_has_input(const GpuScene *, const GpuHold *, double shown);

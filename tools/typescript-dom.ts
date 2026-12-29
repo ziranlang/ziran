@@ -170,6 +170,8 @@ for (const name of [
   "KeyframeAnimationOptions",
   "ScrollTimelineOptions",
   "ViewTimelineOptions",
+  "SanitizerConfig",
+  "SanitizerElementNamespaceWithAttributes",
   "StartViewTransitionOptions"
 ]) {
   initializers.add(name);
@@ -226,7 +228,15 @@ for (const node of statements) {
     const type = checker.getTypeFromTypeNode(node.type);
     if (type.isUnion() && type.types.every((part) => part.isStringLiteral())) {
       lines.push(`{"${node.name.text}", 0, ${JSON.stringify(render(type))}},`);
-    } else if (["CSSNumberish", "BufferSource"].includes(node.name.text)) {
+    } else if (
+      [
+        "CSSNumberish",
+        "BufferSource",
+        "SanitizerAttribute",
+        "SanitizerElement",
+        "SanitizerElementWithAttributes"
+      ].includes(node.name.text)
+    ) {
       lines.push(`{"${node.name.text}", 0, ${JSON.stringify(node.type.getText())}},`);
     }
   }

@@ -1,0 +1,103 @@
+{
+  "suite": "text_classification",
+  "profile": "android-37.0-source",
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "java": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "verified": 4,
+  "source_sha256": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+  "sdk_sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "probes": {
+    "TextClassification": {
+      "ids": [
+        "android/text/TextUtils#getCapsMode(Ljava/lang/CharSequence;II)I",
+        "android/text/TextUtils#isDigitsOnly(Ljava/lang/CharSequence;)Z",
+        "android/text/TextUtils#isGraphic(C)Z",
+        "android/text/TextUtils#isGraphic(Ljava/lang/CharSequence;)Z"
+      ],
+      "output": "false\ntrue\nfalse\nfalse\ntrue\nfalse\nfalse\nfalse\nfalse\ntrue\ntrue\ntrue\ntrue\nfalse\ntrue\nfalse\ntrue\nfalse\n0\n8192\n4096\n8192\n0\n0\n16384\n0\n20480\n8192\n16384\n4096\n"
+    }
+  },
+  "frozen_imports_sha256": "1cf73866e391e6d39f98546ee43b3d922395c360860a24cada2b9b6be5731a7f",
+  "capture_sha256": "69e485f223d04b6e9ae06d7aa4a1b426025d7f1b5a9c3ca81549ab1593b8e8cd",
+  "artifacts": {
+    "compiler": "c30a9ae433e823108946300a2d3351d50e716d9265dd9741e0d2f2d1aa651d5d",
+    "runner": "1109ade899d3a28a0bdbe4c93455224160e3274b49cc171e4f3304517a3a4db4",
+    "worker": "3d6015f17a2361402c0a7e387084adb4838ba6306feedae794e28c4d0ba4e547",
+    "native_runtime": "b28db00335edd41a465fee78373aac14d5a4791ed35c23f6ac5c9601224f5490",
+    "native_headers": "3c41aff5136e82dae6aceaf746434371f7edbf289f724b604a2b628015c48d45",
+    "aosp/measure.ts": "8650e53a88b391ca71d750a2c857d7213e1a4592cc9937891acabe98eb7b8038",
+    "aosp/reference.py": "a483d5973710e7a2250d365dd41b0e26039661ec21d31cb7ad30b0f297b0edfe",
+    "run.py": "d1c63e8c87e89ee44630c48d9b8ef23372607b6574c68e7d193ab89ed7c4ca8e",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "sleep-host/linkage.py": "d1a5d69c057593f63046fa738da82505c740caf4a1875aac05f7b388f4f466a0",
+    "aosp/text_utils.py": "50ade0c36f9286dd59ccc8ad02b69d707034e6d388e5c79e2dae6343a0b4bebb",
+    "aosp/TextClassification.java": "04df3aef9278e0f4c6938f5a14a9af3e172ef1d308eb084fab76ce80414a1cb6",
+    "classes/TextClassification.class": "9585491c00352fc6259606c231a75e50126baa03078f60bb390808da245760a7",
+    "classes/android/text/InputType.class": "e3f514ba3e17d2ec821e4be5b400d5fd8a9eb0ae3439f878d3c12e7b35b0800e",
+    "classes/android/text/TextUtils.class": "02b8792e0daf1d18ed9a05fd21baba35fda237e571d091ff0b7338c7502ef20d",
+    "TextClassification.zx": "2b0304578525eeb8a8dc286e0ec3f91e85fc7d7bc92dfe57594e06c799683a18",
+    "TextClassification.native": "b8d8e6b6b1b468909ab93c36435a0fc173856c301daa3bc881645a5792720b9f",
+    "TextClassification.java": "04df3aef9278e0f4c6938f5a14a9af3e172ef1d308eb084fab76ce80414a1cb6",
+    "reference": "d6942bfeb1e402042f6a236e524a7702083ac37207b482004e60109855814cb7"
+  },
+  "validated_before_and_after_freeze": true,
+  "artifacts_stable": true,
+  "imports_stable": true,
+  "warmups": 1,
+  "samples_ns": {
+    "TextClassification": {
+      "zx": [
+        3142782,
+        3851433,
+        3980884,
+        4322206,
+        4351186,
+        5250578,
+        4067205,
+        4249755,
+        3305752
+      ],
+      "portable": [
+        102435712,
+        127885002,
+        104905212,
+        134958359,
+        94668354,
+        103880958,
+        94950325,
+        91345613,
+        83431846
+      ],
+      "native": [
+        4789707,
+        3825474,
+        3304762,
+        5025258,
+        3702033,
+        4715407,
+        4168134,
+        4906837,
+        4958718
+      ],
+      "reference": [
+        21961208,
+        22490120,
+        20242172,
+        27169404,
+        18502276,
+        22472850,
+        21878568,
+        18247445,
+        19985891
+      ]
+    }
+  },
+  "median_ns": {
+    "TextClassification": {
+      "zx": 4067205,
+      "portable": 102435712,
+      "native": 4715407,
+      "reference": 21878568
+    }
+  }
+}

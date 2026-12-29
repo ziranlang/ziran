@@ -346,6 +346,8 @@ static Node *cascaded_style(ZxRuntime *r, Node *node, const char *pseudo,
   return p && p->html.type == HTML_ELEMENT ? p : node;
 }
 
+static cairo_font_face_t *document_font(ZxRuntime *, Node *, const char *);
+
 static cairo_t *text_font(ZxRuntime *r, Node *node, const char *pseudo, int width) {
   char family[512] = {0}, weight[512] = {0}, style[512] = {0};
   cascaded_style(r, node, pseudo, "font-family", family);
@@ -369,11 +371,17 @@ static cairo_t *text_font(ZxRuntime *r, Node *node, const char *pseudo, int widt
   cairo_surface_t *surface = raster.image_surface_create(CAIRO_FORMAT_A8, 1, 1);
   cairo_t *cr = raster.create(surface);
   int bold = !strcasecmp(weight, "bold") || ascii_strtod(weight, NULL) >= 600;
-  raster.select_font_face(cr, face,
-                          !strcasecmp(style, "italic")        ? CAIRO_FONT_SLANT_ITALIC
-                          : !strncasecmp(style, "oblique", 7) ? CAIRO_FONT_SLANT_OBLIQUE
-                                                              : CAIRO_FONT_SLANT_NORMAL,
-                          bold ? CAIRO_FONT_WEIGHT_BOLD : CAIRO_FONT_WEIGHT_NORMAL);
+  cairo_font_face_t *loaded = document_font(r, node, names[0]);
+  if (loaded) {
+    raster.set_font_face(cr, loaded);
+  } else {
+    raster.select_font_face(cr, face,
+                            !strcasecmp(style, "italic") ? CAIRO_FONT_SLANT_ITALIC
+                            : !strncasecmp(style, "oblique", 7)
+                                ? CAIRO_FONT_SLANT_OBLIQUE
+                                : CAIRO_FONT_SLANT_NORMAL,
+                            bold ? CAIRO_FONT_WEIGHT_BOLD : CAIRO_FONT_WEIGHT_NORMAL);
+  }
   raster.set_font_size(cr, px);
   raster.surface_destroy(surface);
   if (width) {

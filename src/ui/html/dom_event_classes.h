@@ -75,6 +75,7 @@ static const struct {
      "inputBuffer=AudioBuffer! outputBuffer=AudioBuffer! playbackTime=double!", ""},
     {"MediaEncryptedEvent", "Event", "initData=ArrayBuffer initDataType=", ""},
     {"RTCErrorEvent", "Event", "error=RTCError!", ""},
+    {"FontFaceSetLoadEvent", "Event", "fontfaces=FontFace[]", ""},
     {"RTCPeerConnectionIceEvent", "Event", "candidate=RTCIceCandidate", ""},
     {"RTCDTMFToneChangeEvent", "Event", "tone=", ""},
     {"RTCPeerConnectionIceErrorEvent", "Event",
@@ -425,6 +426,10 @@ static int is_event_part(ZxRuntime *r, ZxValue value, const char *name) {
     ZxValue keys[] = {value, host_state(r).heap->items[HOST_EXCEPTION_KEY]};
     ZxValue data = zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), keys, 2);
     return data.type == ZX_ARRAY && data.heap->length == RTC_ERROR_SLOTS;
+  }
+  if (!strcmp(name, "FontFace")) {
+    ZxValue keys[] = {value, host_state(r).heap->items[HOST_FONT_FACE_KEY]};
+    return zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), keys, 2).type == ZX_ARRAY;
   }
   if (!strcmp(name, "RTCIceCandidate")) {
     ZxValue keys[] = {value, host_state(r).heap->items[HOST_ICE_KEY]};
@@ -845,6 +850,14 @@ static ZxValue event_getter(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (args[0].type == ZX_NUMBER) {
     size_t slot = (size_t)args[0].number;
+    if (slot == EVENT_PARTS && slot < state.heap->length &&
+        event_class_is((int)state.heap->items[EVENT_CLASS].number,
+                       "FontFaceSetLoadEvent")) {
+      ZxValue items = state.heap->items[slot];
+      return frozen_list(r, items.type == ZX_ARRAY
+                                ? zx_array(r, items.heap->items, items.heap->length)
+                                : zx_array(r, NULL, 0));
+    }
     return slot < state.heap->length ? state.heap->items[slot] : zx_void();
   }
   char name[64];
@@ -1078,7 +1091,7 @@ static void make_event_class(ZxRuntime *r, int class, ZxValue *kept) {
   }
   EventPart part, own;
   for (const char *at = event_classes[class].parts; next_part(&at, &part);) {
-    if (part.kind == PART_SEQUENCE) {
+    if (part.kind == PART_SEQUENCE && strcmp(part.name, "fontfaces")) {
       continue;
     }
     int owner, slot = event_slot(class, part.name, &own, &owner);

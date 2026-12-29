@@ -49,6 +49,7 @@ static EventSite event_site(ZxRuntime *r, ZxValue target) {
   return (EventSite){NULL, 0,
                      !zx_same_value(name, zx_utf8(r, "EventTarget")) &&
                          !zx_same_value(name, zx_utf8(r, "FileReader")) &&
+                         !zx_same_value(name, zx_utf8(r, "FontFaceSet")) &&
                          !zx_same_value(name, zx_utf8(r, "XMLHttpRequest")) &&
                          !zx_same_value(name, zx_utf8(r, "XMLHttpRequestUpload")) &&
                          !zx_same_value(name, zx_utf8(r, "OffscreenCanvas")) &&

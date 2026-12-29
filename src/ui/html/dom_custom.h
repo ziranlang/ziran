@@ -486,10 +486,11 @@ static void custom_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
   put(r, fields, "CustomElementRegistry", zx_native_closure(r, new_registry, NULL, 0));
 }
 
-/* CustomStateSet and ViewTransitionTypeSet both have ordered DOMString
- * entries. Keep insertion order separate from the live value list. */
-static ZxValue string_set_method(ZxRuntime *r, ZxValue *data, ZxValue self,
-                                 const char *op, const ZxValue *args, size_t count) {
+/* Keep insertion order separate from the live values. DOMString sets
+ * convert keys, while interface sets compare object identities. */
+static ZxValue ordered_set_method(ZxRuntime *r, ZxValue *data, ZxValue self,
+                                  const char *op, const ZxValue *args, size_t count,
+                                  int identity) {
   ZxValue states = data[0], order = data[1];
   if (!strcmp(op, "clear")) {
     states.heap->length = order.heap->length = 0;
@@ -518,9 +519,9 @@ static ZxValue string_set_method(ZxRuntime *r, ZxValue *data, ZxValue self,
     return zx_void();
   }
   if (!count) {
-    dom_exception(r, "TypeError", "missing custom state");
+    dom_exception(r, "TypeError", "Missing set entry");
   }
-  ZxValue key = zx_text(r, args[0]);
+  ZxValue key = identity ? args[0] : zx_text(r, args[0]);
   size_t index = 0;
   while (index < states.heap->length &&
          !zx_same_value(states.heap->items[index], key)) {
@@ -532,13 +533,18 @@ static ZxValue string_set_method(ZxRuntime *r, ZxValue *data, ZxValue self,
       push(r, order, zx_number(++data[2].number));
       push(r, states, key);
     }
-    return zx_void();
+    return identity ? self : zx_void();
   }
   if (!strcmp(op, "delete")) {
     remove_index(states, index);
     remove_index(order, index);
   }
   return zx_boolean(found);
+}
+
+static ZxValue string_set_method(ZxRuntime *r, ZxValue *data, ZxValue self,
+                                 const char *op, const ZxValue *args, size_t count) {
+  return ordered_set_method(r, data, self, op, args, count, 0);
 }
 
 static ZxValue state_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,

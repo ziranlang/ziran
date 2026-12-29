@@ -1309,3 +1309,74 @@ test("WebAssembly compiles and runs the imported function from bytes and streams
     assert.equal(p.expected, undefined);
   }
 });
+
+test("key ranges keep copied dates and compare nested keys", () => {
+  const [includes, only, upper] = checkBrowserSelection([
+    "IDBKeyRange.includes",
+    "IDBKeyRange.only",
+    "IDBKeyRange.upper"
+  ]);
+  assert.match(includes.source, /a\.includes\(\['a',2\]\)/);
+  assert.match(only.source, /k\.only\(x\).*x\.setTime/);
+  assert.match(upper.source, /k\.upperBound\(d\).*d\.setTime/);
+});
+
+test("media fixtures compare metadata and disable remote playback before prompting", () => {
+  const [art, position, prompt, track] = checkBrowserSelection([
+    "MediaMetadata.artwork",
+    "MediaPositionState.position",
+    "RemotePlayback.prompt",
+    "TextTrackListEventMap.addtrack"
+  ]);
+  assert.match(art.source, /Object\.isFrozen\(data\.artwork\)/);
+  assert.match(position.source, /state\.position=11/);
+  assert.match(prompt.source, /disableRemotePlayback=true;.*await r\.prompt\(\)/);
+  assert.match(track.source, /e\.track===track/);
+});
+
+test("URLPattern cases exercise matching, relative resolution and component captures", () => {
+  const [match, base, path] = checkBrowserSelection([
+    "URLPattern.exec",
+    "URLPatternInit.baseURL",
+    "URLPatternResult.pathname"
+  ]);
+  assert.match(match.source, /hit\.pathname\.groups\.id/);
+  assert.match(base.source, /baseURL:.*pathname:'item\/:id'/);
+  assert.match(path.source, /result\.pathname\.groups/);
+});
+
+test("stream probes compare actual reads, buffer ownership, backpressure and transforms", () => {
+  const programs = checkBrowserSelection([
+    "ReadableStream.tee",
+    "ReadableStreamBYOBReader.read",
+    "WritableStreamDefaultWriter.ready",
+    "Transformer.transform",
+    "DecompressionStream"
+  ]);
+  for (const p of programs) {
+    assert.match(p.source, /await /);
+    assert.equal(p.expected, undefined);
+  }
+  assert.match(programs[0].source, /s\.tee\(\)/);
+  assert.match(programs[1].source, /a\.byteLength,first\.value/);
+  assert.match(programs[2].source, /await next/);
+  assert.match(programs[3].source, /c\.enqueue\(value\*3\)/);
+  assert.match(programs[4].source, /deflate-raw/);
+});
+
+test("layout comparisons wait for the observed element's geometry", () => {
+  const [intersection, size] = checkBrowserSelection([
+    "IntersectionObserverEntry.intersectionRatio",
+    "ResizeObserverSize.inlineSize"
+  ]);
+  for (const p of [intersection, size]) {
+    assert.match(p.source, /o\.observe\(target/);
+    assert.match(p.source, /o\.disconnect\(\);resolve\(entries\[0\]\)/);
+    assert.equal(p.expected, undefined);
+  }
+  assert.match(
+    intersection.source,
+    /e\.intersectionRect\.width\/e\.boundingClientRect\.width/
+  );
+  assert.match(size.source, /e\.borderBoxSize\[0\]\.inlineSize/);
+});

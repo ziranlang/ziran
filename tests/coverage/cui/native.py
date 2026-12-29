@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory(prefix='cui-native-') as scratch:
              'timeline.c', 'structures.c', 'monitoring.c', 'photograph.c', 'diagrammer.c', 'workspaces.c',
              'formfields.c', 'appearance.c', 'filesystem.c', 'navigation.c', 'prompts_ui.c', 'drag_input.c',
              'multimedia.c', 'dev_clicks.c', 'profile_ui.c', 'dial_input.c',
-             'chart_keys.c', 'editing.c', 'interaction.c', 'layout.c',
+             'chart_keys.c', 'grid_input.c', 'editing.c', 'interaction.c', 'layout.c',
              'lifecycle.c', 'palette.c', 'actions.c', 'widgets.c', 'overlays.c', 'drawing.c',
              'calendar.c', 'pickers.c', 'icons.c', 'renderer.c', 'voice.c', 'typography.c')]
     probe_count = len(units)

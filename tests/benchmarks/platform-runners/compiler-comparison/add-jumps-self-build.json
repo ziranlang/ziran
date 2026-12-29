@@ -1,0 +1,23 @@
+{
+  "bootstrap": {
+    "ms": 7127.3057,
+    "cpu_ms": 6859.17,
+    "rss_kib": 1009504,
+    "files": 67,
+    "bytes": 16944172,
+    "sha256": "b2c983149d336dacc323353701d7ab7c42e9c9bd931eef7db001e89a5bf9c0e6",
+    "host": "b0c5bce1853ff8a5c8043702225db98c490b5a5075e419f90a8ff25e8ce28fac"
+  },
+  "rebuild": {
+    "ms": 75161.39,
+    "cpu_ms": 73974.482,
+    "rss_kib": 1246512,
+    "files": 67,
+    "bytes": 16944172,
+    "sha256": "b2c983149d336dacc323353701d7ab7c42e9c9bd931eef7db001e89a5bf9c0e6",
+    "host": "b0c5bce1853ff8a5c8043702225db98c490b5a5075e419f90a8ff25e8ce28fac"
+  },
+  "runtime": "1fea6458082853179469b757589026aa7ef1f28d",
+  "runner": "b82b350596163fb5f7a2579dc768516ee2f2b822d13cd8c8e9e6c7657f461323",
+  "method": "Omega Linux x86-64 CPU 20, 2026-12-29. Single compare.py bootstrap and rebuild with ZIRAN_HOT_CODE=0 and ZIRAN_COMPILER_PROFILE=0 on a busy shared machine. Input digests, host and runner stayed unchanged. Both images passed the independent reader and matched byte for byte. Load and compiler revisions vary across historical runs. See add-jumps.json for paired measurements with a fixed compiler image."
+}

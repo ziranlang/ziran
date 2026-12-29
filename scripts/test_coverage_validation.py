@@ -737,6 +737,42 @@ class CoverageEvidenceTest(unittest.TestCase):
             self.assertFalse(evidence.archived_toolchain(suite, capture, current), item['path'])
             item['sha256'] = old
 
+    def test_typescript_archive_requires_pinned_dom_and_runtime_sources(self):
+        def snapshot(rev):
+            paths = ['tests/coverage/freeze.ts', 'scripts/site_coverage.py', 'tools/native-env',
+                     'tools/runner/register.c', 'src/ui/html/dom.c', 'src/zx/execute.c']
+            rows = []
+            for path in paths:
+                source = (site.git('show', rev + ':' + path) + '\n').encode()
+                if path == 'src/zx/execute.c':
+                    pin = site.git('rev-parse', rev + ':zx-runtime')
+                    source = (site.git('-C', 'zx-runtime', 'show', pin + ':' + path) + '\n').encode()
+                rows.append(dict(path=path, tracked=True, modified=False, sha256=hashlib.sha256(source).hexdigest()))
+            return dict(suite='typescript', commit=rev, inputs=rows)
+
+        baseline = snapshot('ad564450fe68d74283503962243e603fc3be9b32')
+        current = snapshot('cfe12ed38cac83b3bc6bcd0e0fd674a16ce3d997')
+        artifacts = {name: 'a' * 64 for name in ('compiler', 'runner', 'worker', 'native_runtime', 'native_headers',
+                     'reference', 'zx-html.so', 'zx-modules.so', 'web_worker', 'web_module', 'web_wasm')}
+        def verified():
+            digest = hashlib.sha256(json.dumps(baseline, separators=(',', ':')).encode()).hexdigest()
+            measurement = dict(capture=baseline, capture_sha256=digest, imports_stable=True, artifacts_stable=True,
+                               validated_before_and_after_freeze=True, artifacts=artifacts)
+            return evidence.archived_toolchain(dict(name='typescript', measurement=measurement), baseline, current)
+
+        self.assertTrue(verified())
+        for index in (-2, -1):
+            self.assertNotEqual(baseline['inputs'][index], current['inputs'][index])
+            for snap in (baseline, current):
+                row = snap['inputs'][index]
+                for change in (dict(sha256='0' * 64), dict(modified=True), dict(tracked=False)):
+                    snap['inputs'][index] = row | change
+                    self.assertFalse(verified())
+                snap['inputs'][index] = row
+        del artifacts['zx-html.so']
+        with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
+            verified()
+
     def test_archived_python_launcher_requires_exact_historical_hash(self):
         revision = site.git('rev-parse', 'HEAD')
         paths = ['tests/coverage/freeze.ts', 'scripts/site_coverage.py', 'ziran',

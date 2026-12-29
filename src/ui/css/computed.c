@@ -8,7 +8,8 @@ typedef struct Entry {
   struct Entry *older, *newer;
   uint64_t hash, identity;
   size_t length;
-  Style style;
+  uint64_t blocks;
+  size_t packed;
   char key[];
 } Entry;
 
@@ -16,6 +17,7 @@ static Entry *buckets[512];
 static Entry *oldest, *newest;
 /* The UI computes selection and placeholder styles immediately after the field. */
 static const Entry *last_origin;
+static Style origin_style;
 static size_t bytes;
 static char key[8192];
 static size_t key_length;
@@ -93,6 +95,7 @@ static void store_ancestor(const CssNode *node, const Style *computed,
 static void remember_ancestor(const Entry *entry, const Style *computed) {
   if (key_node) {
     last_origin = entry;
+    memcpy(&origin_style, computed, sizeof origin_style);
     store_ancestor(key_node, computed, entry->identity);
   }
 }
@@ -239,6 +242,41 @@ static int append_node(const CssNode *p, unsigned observed) {
   return 1;
 }
 
+/* Most declarations touch only a few regions of Style. Preserve the exact
+ * object representation, including pointers and the final partial block. */
+enum { BLOCK_BYTES = 32 };
+
+_Static_assert(sizeof(Style) <= 64 * BLOCK_BYTES, "Style exceeds cache block mask");
+
+static size_t pack_style(const Style *style, uint64_t *blocks, char *out) {
+  static const char zero[BLOCK_BYTES];
+  size_t used = 0;
+  *blocks = 0;
+  for (size_t i = 0; i < sizeof *style; i += BLOCK_BYTES) {
+    size_t n = sizeof *style - i < BLOCK_BYTES ? sizeof *style - i : BLOCK_BYTES;
+    const char *block = (const char *)style + i;
+    if (memcmp(block, zero, n)) {
+      *blocks |= UINT64_C(1) << (i / BLOCK_BYTES);
+      memcpy(out + used, block, n);
+      used += n;
+    }
+  }
+  return used;
+}
+
+static void unpack_style(const Entry *entry, Style *style) {
+  const char *data = entry->key + entry->length;
+  memset(style, 0, sizeof *style);
+  uint64_t blocks = entry->blocks;
+  for (size_t i = 0; blocks; i += BLOCK_BYTES, blocks >>= 1) {
+    if (blocks & 1) {
+      size_t n = sizeof *style - i < BLOCK_BYTES ? sizeof *style - i : BLOCK_BYTES;
+      memcpy((char *)style + i, data, n);
+      data += n;
+    }
+  }
+}
+
 int css_cache_get(const CssNode *node, Style *style) {
   key_length = 0;
   key_node = cache_tree && !node->pseudo_element ? node : NULL;
@@ -258,7 +296,7 @@ int css_cache_get(const CssNode *node, Style *style) {
    * styled. Only substitute the unique cache identity for an exact match.
    * Keep the full selector and ancestry key for the pseudo-element itself. */
   if (cache_tree && node->pseudo_element && inherited && last_origin &&
-      !memcmp(inherited, &last_origin->style, sizeof *inherited)) {
+      !memcmp(inherited, &origin_style, sizeof *inherited)) {
     inheritance = 3;
   }
   if (!append(&inheritance, sizeof inheritance) ||
@@ -319,8 +357,8 @@ int css_cache_get(const CssNode *node, Style *style) {
         unlink_recency(entry);
         append_recency(entry);
       }
+      unpack_style(entry, style);
       remember_ancestor(entry, style);
-      *style = entry->style;
       hits++;
       return 1;
     }
@@ -335,7 +373,10 @@ void css_cache_put(const Style *style) {
   if (last_identity == UINT64_MAX) {
     return;
   }
-  size_t size = sizeof(Entry) + key_length;
+  char data[sizeof *style];
+  uint64_t blocks;
+  size_t packed = pack_style(style, &blocks, data);
+  size_t size = sizeof(Entry) + key_length + packed;
   while (bytes + size > 2 * 1024 * 1024 && oldest) {
     Entry *entry = oldest;
     if (entry == last_origin) {
@@ -346,7 +387,7 @@ void css_cache_put(const Style *style) {
     if (entry->next) {
       entry->next->link = entry->link;
     }
-    bytes -= sizeof *entry + entry->length;
+    bytes -= sizeof *entry + entry->length + entry->packed;
     free(entry);
   }
   Entry *entry = malloc(size);
@@ -360,8 +401,10 @@ void css_cache_put(const Style *style) {
                    .hash = key_hash,
                    .identity = ++last_identity,
                    .length = key_length,
-                   .style = *style};
+                   .blocks = blocks,
+                   .packed = packed};
   memcpy(entry->key, key, key_length);
+  memcpy(entry->key + key_length, data, packed);
   if (entry->next) {
     entry->next->link = &entry->next;
   }

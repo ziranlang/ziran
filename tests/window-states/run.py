@@ -1,4 +1,5 @@
 """Drive native window states through a real window manager on a private display."""
+import ctypes
 import os
 from pathlib import Path
 import re
@@ -25,6 +26,28 @@ def wait_for(read, accept):
 
 def press(key):
     subprocess.run(['xdotool', 'key', key], check=True, timeout=5)
+
+
+class Bells:
+    """Listens for the bell of the X server."""
+
+    def __init__(self):
+        self.lib = lib = ctypes.CDLL('libX11.so.6')
+        lib.XOpenDisplay.restype = ctypes.c_void_p
+        self.display = display = ctypes.c_void_p(lib.XOpenDisplay(None))
+        self.base = ctypes.c_int()
+        unused = [ctypes.byref(ctypes.c_int()) for _ in range(4)]
+        assert lib.XkbQueryExtension(display, unused[0], ctypes.byref(self.base), *unused[1:])
+        core_keyboard, bell = ctypes.c_uint(0x100), ctypes.c_ulong(1 << 8)
+        assert lib.XkbSelectEvents(display, core_keyboard, bell, bell)
+        lib.XSync(display, 0)
+
+    def wait(self):
+        event = (ctypes.c_int * 48)()
+        wait_for(lambda: self.lib.XPending(self.display), bool)
+        self.lib.XNextEvent(self.display, event)
+        assert event[0] == self.base.value, event[0]
+        self.lib.XCloseDisplay(self.display)
 
 
 class App:
@@ -92,6 +115,13 @@ def check():
         app.has('_NET_WM_WINDOW_OPACITY(CARDINAL) = 2147483647')
         place = re.findall(r'Absolute upper-left [XY]: +(-?\d+)', output('xwininfo', '-id', app.window))
         wait_for(app.title, lambda text: text.endswith(f' at {",".join(place)}'))
+        # The bell rings, and the waiting window asks for attention until it has the focus.
+        bells = Bells()
+        press('u')
+        bells.wait()
+        app.has('window state: Iconic', 'urgency hint bit is set')
+        subprocess.run(['xdotool', 'windowactivate', app.window], check=True, timeout=5)
+        app.lacks('urgency hint bit is set')
         press('i')
         app.has('window state: Iconic')
     with App('plain', 'minimized', DESKTOP_STARTUP_ID='launch_TIME88') as app:

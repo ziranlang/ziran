@@ -237,7 +237,8 @@ change state. Check `fullscreenAvailable` before offering `toggleFullscreen`.
 window while the app keeps running. `show` returns it with the same state,
 raises it and asks for the focus. `started ID` completes the startup notification
 of another launch that this window answered. `opacity N` sets a
-percentage for compositing window managers. Read the resulting state from
+percentage for compositing window managers. `bell` rings the display's bell.
+`urgent` asks the desktop to point out the window until it gets the focus. Read the resulting state from
 `viewport()`. `native("window.position")` returns the client area's `{x, y}` on
 the desktop, or `undefined` while the window is hidden. `monitorBounds()` then
 returns the monitor with the pointer.

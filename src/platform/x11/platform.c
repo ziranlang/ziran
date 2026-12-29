@@ -88,7 +88,7 @@ static struct {
   char *committed_text;
   int committed_capacity;
   Atom wm_delete, wm_state, wm_hidden, wm_wide, wm_tall, wm_full, wm_above;
-  int unmapped, focused;
+  int unmapped, focused, urgent;
   int state; /* PlatformState bits, kept while the window is hidden. */
   Colormap cmap;
   Visual *visual;
@@ -648,6 +648,19 @@ static int show_or_hide(int visible) {
   return XWithdrawWindow(x11.d, x11.win, DefaultScreen(x11.d));
 }
 
+/* Marks the window as waiting for the user, until it gets the focus. */
+static int window_urgent(int urgent) {
+  XWMHints *hints = XGetWMHints(x11.d, x11.win);
+  if (!hints) {
+    return 0;
+  }
+  hints->flags = urgent ? hints->flags | XUrgencyHint : hints->flags & ~XUrgencyHint;
+  XSetWMHints(x11.d, x11.win, hints);
+  XFree(hints);
+  x11.urgent = urgent;
+  return 1;
+}
+
 typedef struct {
   const char *action;
   int accepted;
@@ -678,6 +691,10 @@ static void control_window(void *payload) {
     request->accepted = 1;
   } else if (!strncmp(action, "opacity ", 8)) {
     request->accepted = window_opacity(action + 8);
+  } else if (!strcmp(action, "bell")) {
+    request->accepted = XBell(x11.d, 0);
+  } else if (!strcmp(action, "urgent")) {
+    request->accepted = x11.focused || window_urgent(1);
   } else if (!strcmp(action, "clientFrame") || !strcmp(action, "systemFrame")) {
     window_frame(!strcmp(action, "systemFrame"));
     request->accepted = 1;
@@ -2209,6 +2226,9 @@ static void read_event(XEvent *e) {
   } else if (e->type == FocusIn) {
     emit(PlatformWindowFocus, 1, 0, 0, NULL);
     window_focus(&e->xfocus, 1);
+    if (x11.urgent) {
+      window_urgent(0);
+    }
     if (x11.ic) {
       XSetICFocus(x11.ic);
     }

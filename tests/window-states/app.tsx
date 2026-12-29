@@ -17,6 +17,7 @@ const actions: Record<string, string> = {
 };
 const plain = argv().indexOf("plain") >= 0;
 let shownAt = 0;
+let callAt = 0;
 let place = "";
 
 function frame(time: number) {
@@ -29,6 +30,10 @@ function frame(time: number) {
     shownAt = 0;
     control("show");
     control('started again"_TIME99');
+  }
+  if (callAt && time >= callAt) {
+    callAt = 0;
+    control("urgent");
   }
   if (text === state.value) {
     return { nextFrame: time + 30 };
@@ -62,6 +67,10 @@ export default function App() {
           if (event.key === "h") {
             shownAt = clock + 700;
             return control("hide");
+          }
+          if (event.key === "u") {
+            callAt = clock + 700;
+            return control("bell") && control("minimize");
           }
           if (event.key === "p") {
             const at = position();

@@ -1,4 +1,4 @@
-"""Time native-resolution grayscale and soft-masked RGB page reads."""
+"""Time verified PDF image and shading reads."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -9,11 +9,12 @@ from operators import stream
 from run import HERE, MODULE, document
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--compare', help='PDF commit with matching reader headers for alternating checkerboard runs')
+parser.add_argument('--compare', help='PDF commit with matching reader headers for alternating page reads')
 modes = parser.add_mutually_exclusive_group()
 modes.add_argument('--lab', type=Path, help='PDF.js issue2761.pdf for a direct Lab image benchmark')
 modes.add_argument('--calibrated', type=Path, help='768x512 RGB photograph for calibrated color checks')
 modes.add_argument('--bilevel', action='store_true', help='Flate-compressed one-bit TIFF-predicted scan')
+modes.add_argument('--stitching', action='store_true', help='256 discrete bands in a stitched axial shading')
 modes.add_argument('--gradient', action='store_true', help='Two columns of clipped sampled gradient bars')
 modes.add_argument('--separation', action='store_true', help='Mixed page with an exponential spot tint map')
 modes.add_argument('--mixed', action='store_true', help='Run only the mixed indexed page benchmark')
@@ -69,6 +70,19 @@ with tempfile.TemporaryDirectory() as tmp:
         page = document('2048 0 0 2048 0 0 cm /Scan Do', media='0 0 2048 2048',
                         resources='/XObject << /Scan 8 0 R >>', extra=[image])
         compare('bilevel', page)
+        raise SystemExit(0)
+
+    if args.stitching:
+        colors = ('1 0 0', '0 1 0', '0 0 1', '1 1 0')
+        solids = [f'<< /FunctionType 2 /Domain [0 1] /N 1 /C0 [{c}] /C1 [{c}] >>'.encode() for c in colors]
+        bounds = ' '.join(map(str, range(1, 256)))
+        parts = ' '.join(f'{9+i%4} 0 R' for i in range(256))
+        fn = (f'<< /FunctionType 3 /Domain [0 256] /Functions [{parts}] /Bounds [{bounds}] '
+              '/Encode [' + '0 1 '*256 + '] >>').encode()
+        resources = ('/Shading << /Bands << /ShadingType 2 /ColorSpace /DeviceRGB '
+                     '/Coords [0 0 512 0] /Domain [0 256] /Function 8 0 R >> >>')
+        page = document('/Bands sh', media='0 0 512 512', resources=resources, extra=[fn, *solids])
+        compare('stitching', page)
         raise SystemExit(0)
 
     if args.gradient:

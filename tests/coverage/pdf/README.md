@@ -337,3 +337,12 @@ two adjacent colors in one column per join. Across all six documents,
 32,832 of 33,408 pixels matched exactly. The remaining 576 were the 384
 swatch pixels above and 192 transition pixels. The focused suite checks
 exact joins in both axial and radial shadings, including reversed domains.
+
+`python3 tests/coverage/pdf/benchmark.py --stitching --compare 470079d`
+measures a 512 × 512 axial shading with 256 constant intervals. The oracle
+checks each two-pixel band by column, along with page metadata and text.
+Six alternating pairs, each with one warmup and nine timed reads, gave
+median batch times of 33.502 ms before and 0.144 ms after reducing each
+solid interval from 65 stops to its two endpoints. Including pixel checks,
+times were 33.714 ms and 0.361 ms. These results apply to discrete bands.
+Sampled functions and varying ramps still need interior stops.

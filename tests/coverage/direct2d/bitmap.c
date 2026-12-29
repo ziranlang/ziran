@@ -281,6 +281,125 @@ static void shared_cases(ID2D1RenderTarget *t, IWICBitmap *surface, ID2D1Bitmap 
   ID2D1SolidColorBrush_Release(brush);
 }
 
+static void transformed_cases(ID2D1RenderTarget *t, IWICBitmap *surface) {
+  ID2D1Factory *f = NULL;
+  ID2D1RenderTarget_GetFactory(t, &f);
+  ID2D1RectangleGeometry *rect = NULL;
+  D2D1_RECT_F box = {1, 2, 9, 8};
+  bitmap_ok(ID2D1Factory_CreateRectangleGeometry(f, &box, &rect));
+  D2D1_MATRIX_3X2_F scale = {2, 0, 0, 3, 4, 1}, turn = {0, 1, -1, 0, 39, 3};
+  ID2D1TransformedGeometry *a = NULL, *b = NULL;
+  bitmap_ok(
+      ID2D1Factory_CreateTransformedGeometry(f, (ID2D1Geometry *)rect, &scale, &a));
+  bitmap_ok(ID2D1Factory_CreateTransformedGeometry(f, (ID2D1Geometry *)a, &turn, &b));
+  ID2D1Geometry *source = NULL;
+  ID2D1TransformedGeometry_GetSourceGeometry(b, &source);
+  ID2D1RectangleGeometry_Release(rect);
+  ID2D1TransformedGeometry_Release(a);
+  D2D1_RECT_F first;
+  bitmap_ok(ID2D1Geometry_GetBounds(source, NULL, &first));
+  printf("ID2D1TransformedGeometry_GetSourceGeometry %d %d %d %d %d\n",
+         source == (ID2D1Geometry *)a, (int)first.left, (int)first.top,
+         (int)first.right, (int)first.bottom);
+  ID2D1Geometry_Release(source);
+  D2D1_MATRIX_3X2_F got;
+  ID2D1TransformedGeometry_GetTransform(b, &got);
+  printf("ID2D1TransformedGeometry_GetTransform %d %d %d %d %d %d\n", (int)got._11,
+         (int)got._12, (int)got._21, (int)got._22, (int)got._31, (int)got._32);
+  ID2D1Geometry *g = (ID2D1Geometry *)b;
+  D2D1_MATRIX_3X2_F world = {1, 0, 0, 1, 3, 5};
+#ifdef D2D_CHECK_TRANSFER
+  // Wine 10 applies the inner scale twice to nested bounds. Verify the four
+  // transformed corners independently against the rendered rectangle.
+  D2D1_RECT_F bounds;
+  bitmap_ok(ID2D1Geometry_GetBounds(g, &world, &bounds));
+  if (bounds.left != 17 || bounds.top != 14 || bounds.right != 35 ||
+      bounds.bottom != 30) {
+    abort();
+  }
+  FLOAT area, length;
+  bitmap_ok(ID2D1Geometry_ComputeArea(g, &world, 0.25f, &area));
+  bitmap_ok(ID2D1Geometry_ComputeLength(g, &world, 0.25f, &length));
+  if (area != 288 || length != 68) {
+    abort();
+  }
+#endif
+  D2D1_COLOR_F red = {1, 0, 0, 1}, green = {0, 1, 0, 1};
+  ID2D1SolidColorBrush *fill = NULL, *edge = NULL;
+  bitmap_ok(ID2D1RenderTarget_CreateSolidColorBrush(t, &red, NULL, &fill));
+  bitmap_ok(ID2D1RenderTarget_CreateSolidColorBrush(t, &green, NULL, &edge));
+  ID2D1RenderTarget_BeginDraw(t);
+  ID2D1RenderTarget_Clear(t, NULL);
+  ID2D1RenderTarget_SetTransform(t, &world);
+  ID2D1RenderTarget_FillGeometry(t, g, (ID2D1Brush *)fill, NULL);
+  ID2D1RenderTarget_DrawGeometry(t, g, (ID2D1Brush *)edge, 2, NULL);
+  bitmap_ok(ID2D1RenderTarget_EndDraw(t, NULL, NULL));
+  BYTE buf[64 * 64 * 4];
+  bitmap_ok(IWICBitmap_CopyPixels(surface, NULL, 256, sizeof buf, buf));
+  unsigned hash = 2166136261u;
+  int reds = 0, greens = 0;
+  for (int i = 0; i < 64 * 64 * 4; i++) {
+    hash = (hash ^ buf[i]) * 16777619u;
+    if (i % 4 == 2 && buf[i]) {
+      reds++;
+    }
+    if (i % 4 == 1 && buf[i]) {
+      greens++;
+    }
+  }
+  // Reflect a narrow shape and clip its left edge.
+  ID2D1TransformedGeometry *mirror = NULL;
+  D2D1_MATRIX_3X2_F reflect = {-0.5f, 0, 0, 1, 18.5f, 8};
+  ID2D1RectangleGeometry *small = NULL;
+  bitmap_ok(ID2D1Factory_CreateRectangleGeometry(f, &box, &small));
+  bitmap_ok(ID2D1Factory_CreateTransformedGeometry(f, (ID2D1Geometry *)small, &reflect,
+                                                   &mirror));
+  ID2D1RectangleGeometry_Release(small);
+  D2D1_RECT_F clip = {15, 4, 24, 23};
+  ID2D1RenderTarget_BeginDraw(t);
+  ID2D1RenderTarget_Clear(t, NULL);
+  ID2D1RenderTarget_PushAxisAlignedClip(t, &clip, D2D1_ANTIALIAS_MODE_ALIASED);
+  ID2D1RenderTarget_DrawGeometry(t, (ID2D1Geometry *)mirror, (ID2D1Brush *)edge, 2,
+                                 NULL);
+  ID2D1RenderTarget_PopAxisAlignedClip(t);
+  bitmap_ok(ID2D1RenderTarget_EndDraw(t, NULL, NULL));
+  bitmap_ok(IWICBitmap_CopyPixels(surface, NULL, 256, sizeof buf, buf));
+  unsigned wide = 2166136261u;
+  int painted = 0;
+  for (int i = 0; i < 64 * 64 * 4; i++) {
+    wide = (wide ^ buf[i]) * 16777619u;
+    if (i % 4 == 1 && buf[i]) {
+      painted++;
+    }
+  }
+  printf("ID2D1Factory_CreateTransformedGeometry %d %d %u %d %u\n", reds, greens, hash,
+         painted, wide);
+#ifdef D2D_CHECK_TRANSFER
+  // Wine 10 leaves gaps at the corners for very wide strokes. Check the
+  // complete expanded rectangle independently, including its interior.
+  ID2D1RenderTarget_BeginDraw(t);
+  ID2D1RenderTarget_Clear(t, NULL);
+  ID2D1RenderTarget_DrawGeometry(t, (ID2D1Geometry *)mirror, (ID2D1Brush *)edge, 10,
+                                 NULL);
+  bitmap_ok(ID2D1RenderTarget_EndDraw(t, NULL, NULL));
+  bitmap_ok(IWICBitmap_CopyPixels(surface, NULL, 256, sizeof buf, buf));
+  for (int y = 0; y < 64; y++) {
+    for (int x = 0; x < 64; x++) {
+      BYTE expected = x >= 12 && x < 26 && y >= 10 && y < 26 ? 255 : 0;
+      BYTE *pixel = buf + 256 * y + 4 * x;
+      if (pixel[0] || pixel[1] != expected || pixel[2] || pixel[3] != expected) {
+        abort();
+      }
+    }
+  }
+#endif
+  ID2D1TransformedGeometry_Release(mirror);
+  ID2D1SolidColorBrush_Release(fill);
+  ID2D1SolidColorBrush_Release(edge);
+  ID2D1TransformedGeometry_Release(b);
+  ID2D1Factory_Release(f);
+}
+
 static void bitmap_cases(ID2D1RenderTarget *t, IWICBitmap *surface) {
   D2D1_MATRIX_3X2_F identity = {1, 0, 0, 1, 0, 0};
   ID2D1RenderTarget_SetTransform(t, &identity);
@@ -377,6 +496,7 @@ static void bitmap_cases(ID2D1RenderTarget *t, IWICBitmap *surface) {
   tiled_brush(t, surface, b, dest);
   gradient_cases(t, surface);
   shared_cases(t, surface, b);
+  transformed_cases(t, surface);
   ID2D1Bitmap_Release(wic);
   ID2D1Bitmap_Release(dest);
   ID2D1Bitmap_Release(b);

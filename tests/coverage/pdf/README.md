@@ -56,7 +56,10 @@ also checks multiple annotations, Unicode text, border styles and empty pages.
 page destination and Poppler to confirm the URI with its base. The reader
 suite varies destination modes and operands, parent and name trees, binary
 keys, stale references and unsupported actions. The ZX client checks link
-indices, nullable coordinates and page isolation.
+indices, nullable coordinates and page isolation. Action chains exercise
+shared dictionaries, nested arrays, cycles, depth and count limits, named
+page commands and remote references. pypdf checks the independent branch
+ordering and nested URI in the source fixture.
 
 `python3 tests/coverage/pdf/test_marked.py` checks inline plain, Unicode and
 empty replacement strings with Poppler. The reader suite compares original

@@ -5,6 +5,11 @@ import subprocess
 BASE = '/URI << /Base (https://pdfa.org/) >>'
 URI = '/A << /Type /Action /S /URI /URI (guide) >>'
 GOTO = '/A << /Type /Action /S /GoTo /D [3 0 R /Fit] >>'
+NAMED = '/A << /Type /Action /S /Named /N /NextPage >>'
+REMOTE = '/A << /Type /Action /S /GoToR /F (other.pdf) /D [9 /Fit] >>'
+BRANCH = [b'<< /S /Named /N /LastPage /Next [10 0 R 11 0 R 10 0 R] >>',
+          b'<< /S /Named /N /PrevPage /Next 12 0 R >>',
+          b'<< /S /GoTo /D [3 0 R /Fit] >>', b'<< /S /URI /URI (appendix) >>']
 TREE = '/Names << /Dests << /Kids [9 0 R 10 0 R] >> >>'
 LEAVES = [b'<< /Limits [(A) (A)] /Names [(A) [4 0 R /Fit]] >>',
           b'<< /Limits [(B) (B)] /Names [(B) 11 0 R] >>', b'<< /D [3 0 R /FitB] >>']
@@ -74,6 +79,41 @@ def compare_links(document, read, check):
         b'<< /Type /Page /Parent 9 0 R >>', b'<< /S /GoTo /D [10 0 R /XYZ 0 null 0] >>'])
     nested_link = read(nested, links=True)[0]['links'][0]
     assert (nested_link['page'], nested_link['args']) == (1, [0, None, 0])
+    for kind, action in [('Named', NAMED), ('GoToR', REMOTE)]:
+        for field, token, wrong in [('Type', '/Action', '/Page'), ('S', '/S /'+kind, '/S /Unknown')]:
+            check('Action'+kind+'/'+field, [rejected(action), rejected(action.replace(token, wrong))], [False, True])
+    commands = ['FirstPage', 'LastPage', 'NextPage', 'PrevPage']
+    check('ActionNamed/N', [link(NAMED.replace('NextPage', cmd))['page'] for cmd in commands], [0, 1, 1, 0])
+    check('ActionGoToR/F', [link(REMOTE.replace('(other.pdf)', f))['filename'] for f in
+                            ('(other.pdf)', '<< /Type /Filespec /F (a.pdf) /UF <FEFF00C1002E007000640066> >>')],
+          ['other.pdf', 'Á.pdf'])
+    remote = [link(REMOTE.replace('[9 /Fit]', dest)) for dest in ('[9 /Fit]', '[2 /XYZ null 7 1]', '/A#20B', '<410042>')]
+    check('ActionGoToR/D', [(l['page'], l['fit'], l['args'], l['keyType'], l['keyHex']) for l in remote],
+          [(9, 'Fit', [], '', ''), (2, 'XYZ', [None, 7, 1], '', ''), (-1, '', [], 'name', '412042'),
+           (-1, '', [], 'string', '410042')])
+    check('ActionGoToR/NewWindow', [link(REMOTE.replace('>>', v+' >>'))['newWindow'] for v in
+                                    ('', '/NewWindow false', '/NewWindow true')], [-1, 0, 1])
+    for kind, action, expected in [('Named', NAMED, 0), ('GoTo', GOTO, 0), ('GoToR', REMOTE, 0), ('URI', URI, 0)]:
+        child = ' /Next << /S /Named /N /PrevPage >> >>'
+        data = inspect(action.replace('>>', child))
+        assert data['complete']
+        check('Action'+kind+'/Next', [(a['parent'], a['action'], a['page']) for a in data['links']],
+              [(-1, kind, {'Named': 1, 'GoTo': 1, 'GoToR': 9, 'URI': -1}[kind]), (0, 'Named', expected)])
+    branch = inspect('/A 9 0 R', extra=BRANCH)
+    assert branch['complete']
+    check('ArrayOfActions/*', [(a['parent'], a['action'], a['page']) for a in branch['links']],
+          [(-1, 'Named', 1), (0, 'Named', 0), (1, 'URI', -1), (0, 'GoTo', 1), (0, 'Named', 0), (4, 'URI', -1)])
+    cycle = inspect('/A 9 0 R', extra=[b'<< /S /Named /N /FirstPage /Next 10 0 R >>',
+                                     b'<< /S /Named /N /LastPage /Next 9 0 R >>'])
+    assert not cycle['complete'] and [a['page'] for a in cycle['links']] == [0, 1]
+    fan = inspect('/A 9 0 R', extra=[b'<< /S /Named /N /NextPage /Next ['+b'10 0 R '*1024+b'] >>', BRANCH[2]])
+    assert not fan['complete'] and len(fan['links']) == 1024
+    deep = inspect('/A 9 0 R', extra=[f'<< /S /Named /N /NextPage /Next {i+1} 0 R >>'.encode()
+                                     for i in range(9, 41)]+[BRANCH[2]])
+    assert not deep['complete'] and len(deep['links']) == 32
+    assert rejected(REMOTE.replace('[9 /Fit]', '[3 0 R /Fit]'))
+    assert rejected(REMOTE.replace('[9 /Fit]', '[-1 /Fit]'))
+    assert rejected(NAMED.replace('NextPage', 'Unsupported'))
     chained = inspect(GOTO.replace('>>', '/Next << /S /Launch /F (never) >> >>'))
     assert not chained['complete'] and chained['links'][0]['page'] == 1
     for target in ('/Dest [3 1 R /Fit]', '/Dest [1 /Fit]', '/Dest [3 0 R /FitR 1 2 null 4]',
@@ -91,4 +131,9 @@ if __name__ == '__main__':
     assert reader.get_destination_page_number(dest) == 1 and dest.typ == '/FitB'
     listing = subprocess.check_output(['pdfinfo', '-url', '-'], input=fixture(document, URI, BASE), timeout=10)
     assert b'https://pdfa.org/guide' in listing, listing
+    actions = PdfReader(BytesIO(fixture(document, '/A 9 0 R', extra=BRANCH)))
+    primary = actions.pages[0]['/Annots'][0].get_object()['/A']
+    assert primary['/N'] == '/LastPage'
+    assert [a.get_object()['/S'] for a in primary['/Next']] == ['/Named', '/GoTo', '/Named']
+    assert primary['/Next'][0].get_object()['/Next']['/URI'] == 'appendix'
     print('pypdf verified the named page and fit. Poppler confirmed the URI with its base.')

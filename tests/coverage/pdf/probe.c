@@ -56,6 +56,17 @@ static void links(const PdfPage *page) {
     quoted(link->fit);
     fputs(",\"highlight\":", stdout);
     quoted(link->highlight);
+    printf(",\"parent\":%d,\"newWindow\":%d,\"action\":", link->parent,
+           link->new_window);
+    quoted(link->action);
+    fputs(",\"command\":", stdout);
+    quoted(link->command);
+    fputs(",\"filename\":", stdout);
+    quoted(link->filename);
+    fputs(",\"keyType\":", stdout);
+    quoted(link->key_type);
+    fputs(",\"keyHex\":", stdout);
+    quoted(link->key_hex);
     fputs(",\"uri\":", stdout);
     quoted(link->uri);
     fputs(",\"base\":", stdout);

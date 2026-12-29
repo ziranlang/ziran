@@ -1174,3 +1174,8 @@ The 1.14.2 `FocusListener.FocusEvent` bytecode calls the base event reset and
 clears the related actor. The adapter reuses the shared event state and enum
 implementation. The comparisons observe retained focus and type along with
 cleared cancellation, target and related actor for both keyboard and scroll.
+
+`CountdownEventAction` uses the shared `ClassReflection.isInstance` and actor
+listener dispatch. The pinned `EventAction` and its listener bytecode show that
+restart clears active and result while preserving the subclass count. Probes
+vary both the accepted and delivered classes, activation and target attachment.

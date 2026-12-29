@@ -10,7 +10,7 @@ TEMPORAL = PACKAGE + 'TemporalAction'
 CLASSES = tuple(n + 'Action' for n in ('Float', 'Int', 'MoveTo', 'ScaleTo', 'SizeTo', 'RotateTo',
                                          'MoveBy', 'ScaleBy', 'SizeBy', 'RotateBy', 'Alpha', 'Color',
                                          'Visible', 'Touchable', 'RemoveActor', 'Parallel', 'Sequence', 'Delay',
-                                         'TimeScale', 'After', 'Add', 'Remove', 'Repeat', 'AddListener', 'RemoveListener', 'Layout'))
+                                         'TimeScale', 'After', 'Add', 'Remove', 'Repeat', 'AddListener', 'RemoveListener', 'Layout', 'CountdownEvent'))
 IMPORTS = [(PACKAGE + name, 'scene.c') for name in CLASSES]
 IMPORTS.append((PACKAGE + "Actions", "scene.c"))
 IMPORTS.extend([(ACTOR, 'scene.c'), (GROUP, 'scene.c'), (TOUCH, 'contracts.c'),
@@ -146,6 +146,7 @@ def fixtures():
     yield from factories()
     yield from repetitions()
     yield from listener_actions()
+    yield from countdown_actions()
 
 
 def cases():
@@ -159,7 +160,7 @@ def helpers(language):
             yield f'static Object actionCase{index}() {{ {body} }}\n'
         else:
             body = re.sub(r'(?<=\d)f\b', '', body).replace('var ', 'const ')
-            body = body.replace('catch (Exception e)', 'catch (e)')
+            body = body.replace('catch (Exception e)', 'catch (e)').replace('.class', '')
             yield f'function actionCase{index}() {{ {body} }}\n'
 
 
@@ -323,3 +324,30 @@ def listener_actions():
     method = f'setTarget({ACTOR})'
     yield owner, method, start + 'r.setTarget(w); r.setTarget(null); return r.getTarget() == null;'
     yield owner, method, start + 'r.setTarget(w); try { r.setTarget(new Actor()); } catch (Exception e) { return r.getTarget() == w; } return false;'
+
+
+def countdown_actions():
+    owner = PACKAGE + 'CountdownEventAction'
+    parent = PACKAGE + 'EventAction'
+    for count in (-1, 0, 1, 2, 3):
+        start = f'var r = new CountdownEventAction(Event.class,{count}); '
+        yield owner, '<init>(java.lang.Class,int)', start + 'return r.handle(new Event());'
+        for ticks in (1, 2, 3):
+            yield owner, f'handle({SCENE}Event)', start + 'r.handle(new Event()); ' * (ticks - 1) + 'return r.handle(new Event());'
+    for accepted in ('Event', 'InputEvent', 'FocusEvent'):
+        setup = (f'var r = new CountdownEventAction({accepted}.class,2); var a = new Actor(); '
+                 'var b = new Actor(); r.setTarget(a); ')
+        yield parent, 'isActive()', setup + 'return r.isActive();'
+        yield parent, 'isActive()', setup + 'r.act(0); return r.isActive();'
+        for delivered in ('Event', 'InputEvent', 'FocusEvent'):
+            fire = f'a.fire(new {delivered}()); '
+            for active in ('true', 'false'):
+                run = setup + f'r.setActive({active}); ' + fire * 2
+                yield parent, 'setActive(boolean)', run + 'return r.act(0);'
+            run = setup + 'r.act(1); ' + fire
+            yield parent, 'act(float)', run + 'return r.act(1);'
+            yield parent, 'act(float)', run + fire + 'return r.act(1);'
+            yield parent, 'restart()', run + 'r.restart(); r.act(0); ' + fire + 'return r.act(0);'
+            yield parent, 'restart()', run + fire + 'r.restart(); return r.isActive() || r.act(0);'
+        for target in ('a', 'b', 'null'):
+            yield parent, f'setTarget({ACTOR})', setup + f'r.setTarget({target}); return a.getListeners().size + 10*b.getListeners().size;'

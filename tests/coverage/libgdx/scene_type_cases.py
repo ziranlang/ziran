@@ -4,6 +4,10 @@ import action_cases
 
 def identities():
     for name in action_cases.CLASSES:
+        if name == 'CountdownEventAction':
+            yield (action_cases.PACKAGE + name, name, 'new CountdownEventAction(Event.class,2)',
+                   'new DelayAction()', 'alias.setActive(seed > 0); return value.isActive();')
+            continue
         if name == 'LayoutAction':
             yield (action_cases.PACKAGE + name, name, 'new LayoutAction()', 'new VisibleAction()',
                    'alias.setLayoutEnabled(seed > 0); return value.isEnabled();')
@@ -76,6 +80,7 @@ def helpers(language):
                    f'if (!(wide instanceof {name}) || other instanceof {name}) return "wrong class"; '
                    f'{name} alias = ({name})wide; {operation} }}\n')
         else:
+            ctor = ctor.replace('.class', '')
             yield (f'function sceneIdentity{index}(seed:number) {{ const value = {ctor}; '
                    f'const wide:unknown = value; if (!ClassReflection.isInstance({name},wide) || '
                    f'ClassReflection.isInstance({name},{foreign})) return "wrong class"; '

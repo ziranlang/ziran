@@ -1321,3 +1321,12 @@ window in view differently, so use both. Dialog.result is protected, so both
 clients record it in a ResultDialog. Compare the focus restored after hiding,
 the results from nested buttons, `cancel` and actions that finish later.
 Stage.act reads Gdx.app, so probes that advance time need the desktop fixture.
+
+Run Application and Timer probes on the pinned headless backend and on a real
+ZX host. One script drives both, from create to dispose. The headless backend
+calls no `resize`, so leave it out of the log. Keep timer deadlines at least 20
+milliseconds apart and compare their order, not their exact time. The backend
+never pauses, so there is no reference yet for `LifecycleListener.resume`.
+
+Tooltip probes hold an application that no longer renders. Delayed work then
+stays queued, and `instant` or `setInstant` shows a tooltip without waiting.

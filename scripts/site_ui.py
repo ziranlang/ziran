@@ -273,9 +273,8 @@ PAGE = Template('''<!doctype html>
     <main id="main" class="ui-page">
       <div class="ui-hero">
         <p class="eyebrow">Ziran UI</p>
-        <h1>Pick a <em>UI framework</em>.</h1>
-        <p>Every card on this page runs live. Choose one to see its running
-          example and its code.</p>
+        <h1>Live <em>UI gallery</em></h1>
+        <p>Choose a framework to try the demo and inspect its source.</p>
       </div>
       <div class="ui-chooser" role="tablist" aria-label="UI frameworks">
 $cards
@@ -316,9 +315,10 @@ STYLES = '''
     }
     .ui-chooser {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 10px;
     }
+    @media (max-width: 780px) { .ui-chooser {grid-template-columns: repeat(2, minmax(0, 1fr));} }
     .ui-card {
       display: grid;
       align-content: center;

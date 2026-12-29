@@ -408,6 +408,69 @@ static void dots(CuiEngine *e) {
        "cui_dot_chart_result.clicked");
 }
 
+static void dot_details(cui_ctx *ui) {
+  float a[] = {1.25f, 2, 3}, b[] = {2, 4, 1};
+  cui_dot_series series[] = {{.values = a}, {.values = b}};
+  cui_chart_annotation marks[] = {{.kind = CUI_ANNOTATION_X, .x = .5, .label = "Start"},
+                                  {.kind = CUI_ANNOTATION_Y, .y = 4, .label = "Limit"}};
+  SHOW(cui_dot_chart_opts.annotations,
+       cui_dot_chart(ui, "notes", series, 2, 3, .annotations = alt ? marks + 1 : marks,
+                     .annotation_count = 1));
+  SHOW(cui_dot_chart_opts.annotation_count,
+       cui_dot_chart(ui, "notes", series, 2, 3, .annotations = marks,
+                     .annotation_count = alt ? 2 : 1));
+  cui_input_mouse_move(ui, 60, 80);
+  SHOW(cui_dot_chart_opts.format,
+       cui_dot_chart(ui, "power", series, 2, 3, .format = alt ? "%.2f" : "%.0f"));
+  SHOW(cui_dot_chart_opts.unit,
+       cui_dot_chart(ui, "power", series, 2, 3, .unit = alt ? "mW" : "kW"));
+  for (int pass = 0; pass < 3; pass++) {
+    for (int frame = 0; frame < 2; frame++) {
+      Labels values = {0};
+      char name[16];
+      strcpy(name, pass == 1 ? "Solar" : "Grid");
+      series[0].name = name;
+      series[1].name = "Battery";
+      begin(4700 + pass);
+      cui_dot_chart_result r = cui_dot_chart(
+          ui, "power", series, 2, 3, .value_label = label, .value_label_user = &values);
+      memset(name, 0, sizeof name); // The renderer must own its deferred labels.
+      finish();
+      if (frame) {
+        assert(r.hovered == 0 && r.value == 3.25f);
+        assert(values.count == 3 && values.values[0] == r.value);
+        assert(values.values[1] == a[0] && values.values[2] == b[0]);
+      }
+    }
+    check(pass, "cui_dot_series.name");
+  }
+  cui_input_mouse_leave(ui);
+}
+
+static void marquee(void) {
+  CuiEngine e;
+  assert(zx_cui_engine_init(&e));
+  for (int i = 0; i < 4; i++) {
+    cui_set_reduced_motion(e.ui, i == 3);
+    zx_cui_engine_begin(&e, 192, 128, 1.0f / 24, false);
+    cui_dot_display(e.ui, "+++++", .width = CUI_PX(96), .pitch = 8,
+                    .color = CUI_RGB(0xff0000), .no_dim = true, .marquee = i != 2);
+    zx_cui_engine_end(&e);
+    bool changed = zx_cui_engine_render(&e, pixels, 192, 128, 768);
+    assert(changed == (i != 3));
+    assert(!ink(96, 0, 192, 56));
+    if (i < 2) {
+      // One column moves past the left edge every 1/24 second.
+      rgb(12 - i * 8, 12, 0xff0000);
+      rgb(20 - i * 8, 12, 0xffffff);
+    } else {
+      assert(!ink(0, 0, 96, 12) && ink(0, 16, 96, 40));
+    }
+  }
+  zx_cui_engine_close(&e);
+  puts("moving-dots cui_dot_display_opts.marquee");
+}
+
 static void track(CuiEngine *e) {
   cui_ctx *ui = e->ui;
   double times[] = {8, 2, 0};
@@ -1304,6 +1367,8 @@ void drawing(void) {
   lines(&engine);
   shares(&engine);
   dots(&engine);
+  marquee();
+  dot_details(engine.ui);
   track(&engine);
   axes(&engine);
   display(&engine);

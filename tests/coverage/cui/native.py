@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory(prefix='cui-native-') as scratch:
     units.append(module / "upstream/src/cui_files.c")
     units.extend(module / name for name in sources if name.startswith('upstream/') or
                  name in ('engine.c', 'direction.c', 'actions.c', 'controls.c', 'additional_pickers.c',
-                          'planning.c', 'visualization.c', 'photo.c', 'dates.c', 'pickers.c'))
+                          'planning.c', 'instrument.c', 'visualization.c', 'photo.c', 'dates.c', 'pickers.c'))
     # Compile separately so editing a probe does not rebuild the entire CUI engine.
     # Preprocess on every lookup, including the generated inventory and new headers.
     compiler = ['ccache', 'cc'] if shutil.which('ccache') else ['cc']

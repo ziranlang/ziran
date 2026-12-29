@@ -7,6 +7,121 @@ static void begin(CuiEngine *e) {
   zx_cui_engine_begin(e, 320, 200, 0.016f, false);
 }
 
+/* Test the public key order independently of the implementation's state arrays.
+   A held key survives the frame boundary, its shortcut only fires on a press. */
+static void shortcuts(CuiEngine *e) {
+  static const struct {
+    cui_key key;
+    const char *name;
+  } keys[] = {
+
+#define KEY(k) {CUI_KEY_##k, "CUI_KEY_" #k}
+      KEY(TAB),
+      KEY(ENTER),
+      KEY(ESCAPE),
+      KEY(BACKSPACE),
+      KEY(DELETE),
+      KEY(SPACE),
+      KEY(LEFT),
+      KEY(RIGHT),
+      KEY(UP),
+      KEY(DOWN),
+      KEY(HOME),
+      KEY(END),
+      KEY(PAGE_UP),
+      KEY(PAGE_DOWN),
+      KEY(A),
+      KEY(B),
+      KEY(C),
+      KEY(D),
+      KEY(E),
+      KEY(F),
+      KEY(G),
+      KEY(H),
+      KEY(I),
+      KEY(J),
+      KEY(K),
+      KEY(L),
+      KEY(M),
+      KEY(N),
+      KEY(O),
+      KEY(P),
+      KEY(Q),
+      KEY(R),
+      KEY(S),
+      KEY(T),
+      KEY(U),
+      KEY(V),
+      KEY(W),
+      KEY(X),
+      KEY(Y),
+      KEY(Z),
+      KEY(0),
+      KEY(1),
+      KEY(2),
+      KEY(3),
+      KEY(4),
+      KEY(5),
+      KEY(6),
+      KEY(7),
+      KEY(8),
+      KEY(9),
+      KEY(MINUS),
+      KEY(EQUAL),
+      KEY(COMMA),
+      KEY(PERIOD),
+      KEY(SLASH),
+      KEY(F1),
+      KEY(F2),
+      KEY(F3),
+      KEY(F4),
+      KEY(F5),
+      KEY(F6),
+      KEY(F7),
+      KEY(F8),
+      KEY(F9),
+      KEY(F10),
+      KEY(F11),
+      KEY(F12),
+      KEY(LEFT_BRACKET),
+      KEY(RIGHT_BRACKET),
+      KEY(SEMICOLON),
+      KEY(APOSTROPHE),
+      KEY(BACKSLASH),
+      KEY(GRAVE)
+#undef KEY
+  };
+  cui_ctx *ui = e->ui;
+  const int mods = CUI_MOD_SUPER | CUI_MOD_SHIFT;
+  assert(sizeof keys / sizeof *keys == CUI_KEY_COUNT - 1);
+  for (size_t i = 0; i < sizeof keys / sizeof *keys; ++i) {
+    cui_key key = keys[i].key;
+    assert(key == i + 1);
+    cui_input_key(ui, key, true, mods);
+    begin(e);
+    for (int k = CUI_KEY_NONE; k <= CUI_KEY_COUNT; ++k) {
+      assert(cui_key_down(ui, k) == (k == key));
+      assert(cui_shortcut(ui, mods, k) == (k == key));
+    }
+    assert(!cui_shortcut(ui, CUI_MOD_SHIFT, key));
+    assert(!cui_shortcut(ui, mods | CUI_MOD_ALT, key));
+    zx_cui_engine_end(e);
+    begin(e);
+    assert(cui_key_action_down(ui, key) && !cui_key_pressed(ui, key));
+    zx_cui_engine_end(e);
+    cui_input_key(ui, key, true, mods);
+    cui_input_key(ui, key, false, 0);
+    begin(e);
+    assert(!cui_key_down(ui, key) && !cui_key_action_down(ui, key));
+    assert(cui_shortcut(ui, mods, key));
+    zx_cui_engine_end(e);
+    printf("shortcuts %s\n", keys[i].name);
+  }
+  cui_input_key(ui, CUI_KEY_NONE, false, 0);
+  assert(!cui_key_mods(ui));
+  puts("shortcuts CUI_MOD_SUPER CUI_KEY_COUNT cui_key");
+}
+
 static bool touch_hook(cui_ctx *ui, const cui_input_event *event, void *user) {
   (void)ui;
   int *index = user;
@@ -197,6 +312,7 @@ static void focus(CuiEngine *e) {
 void interaction(void) {
   CuiEngine e = {0};
   assert(zx_cui_engine_init(&e));
+  shortcuts(&e);
   contacts(&e);
   files(&e);
   canvas(&e);

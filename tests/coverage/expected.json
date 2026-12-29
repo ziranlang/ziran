@@ -5,7 +5,7 @@
   "commonmark": {"passes": 697, "backends": {"typescript/zx": 697}, "known": []},
   "css": {"passes": 2897, "backends": {"native": 2897}, "known": []},
   "compression": {"passes": 140, "backends": {"c99/native": 140}, "known": []},
-  "cui": {"passes": 778, "backends": {"browser": 22, "native": 756}, "known": []},
+  "cui": {"passes": 854, "backends": {"browser": 22, "native": 832}, "known": []},
   "csv": {"passes": 49, "backends": {"typescript/zx": 49}, "known": []},
   "datetime": {"passes": 103, "backends": {"c-zx": 103, "java-zx": 103, "js-zx": 103, "lua-zx": 103, "py-native": 103, "py-zx": 103, "ts-zx": 103}, "known": []},
   "direct2d": {"passes": 923, "backends": {"compile": 923, "native": 923, "portable": 923, "zx": 923}, "known": []},

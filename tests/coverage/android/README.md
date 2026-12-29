@@ -7,6 +7,10 @@ public API inventory.
 `python3 tests/coverage/android/run.py --inventory-only` checks inventory
 integrity without exercising APIs or adding passing credit.
 
+After recording new source comparisons, run `python3 scripts/site_coverage.py platform android`
+to verify the saved SDK probes and source captures, then refresh just the Android
+report, downloads and coverage card. This does not run the probes again.
+
 - Pinned artifact: Android 17 (API 37.0), platform directory `android-37.0`,
   platform revision 2, android.jar sha256
   `bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177`

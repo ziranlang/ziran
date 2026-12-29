@@ -360,7 +360,11 @@ def update_export_cards(catalog, react):
 
 
 def refresh_catalog(names):
-    write_catalog(saved_catalog(names))
+    format_catalog(saved_catalog(names), names)
+
+
+def format_catalog(catalog, names):
+    write_catalog(catalog)
     pages = [SITE / 'coverage' / f'{name}.html' for name in names]
     subprocess.run([ROOT / 'node_modules/.bin/prettier', '--write', SITE / 'coverage.html', *pages], check=True)
 
@@ -390,6 +394,39 @@ def expand_for_render(suite, measured, previous, catalog):
         print(f'Kept the committed {name} report: {error}')
         return False
     return True
+
+
+def render_platform(catalog, key, label, total, scope, reference):
+    platform_card = partial(scorecard, reference=card_reference(label, *reference))
+    tag_anchor = reference_tag_anchor(key, reference[1], f'{label} {reference[0]}')
+    blob = ' '.join((key, label, GROUPS['system'][0], REFERENCE_TAGS[key], scope))
+
+    if key not in ('android', 'linux'):
+        catalog[key] = site_compatibility.native_report(
+            key, label, total, scope, card=catalog_card, tag=tag_anchor,
+            scorecard=platform_card, page=write_page)
+        return
+
+    if key == 'android':
+        report = site_android.combined_report()
+        site_android.publish(report)
+        description = 'Android SDK and source comparisons across ZX, portable and native execution.'
+        content = site_android.content(report, platform_card, explorer)
+        digest = hashlib.sha256(site_android.REPORT.read_bytes()).hexdigest()[:12]
+        data = {'android_report': f'/assets/android-coverage.json?v={digest}'}
+    else:
+        report = site_linux.read_report()
+        suite = site_linux.suite(report)
+        description = 'Measured Linux syscall behavior through C99 and ZX.'
+        content = site_linux.content(report, platform_card, explorer)
+        data = {'linux': suite, 'measurements': {'linux': {}}, 'groups': evidence_ui.groups('linux', suite, {})}
+
+    counts = (report['verified'], report['failed'], report['untested'])
+    url = f'/coverage/{key}'
+    catalog[key] = catalog_card(key, label, counts, tag_anchor=tag_anchor,
+                                category=GROUPS['system'][0], scope=scope, url=url, blob=blob,
+                                link=lambda state, text: f'<a href="{url}?state={state}#{key}-features">{text}</a>')
+    write_page(key, f'{label} API coverage', description, content, data)
 
 
 def render(refresh_all=True, *, seed_history=False, inventories_only=False):
@@ -431,42 +468,8 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
             catalog[name] = catalog_suite_card(name, suite, measured)
         if refresh_all or len(suite['features']) != saved_count:
             write_suite(name, suite, measured)
-    for key, label, total, scope, reference in site_compatibility.platform_inventories():
-        platform_card = partial(scorecard, reference=card_reference(label, *reference))
-        tag_anchor = reference_tag_anchor(key, reference[1], f'{label} {reference[0]}')
-        blob = ' '.join((key, label, GROUPS['system'][0], REFERENCE_TAGS[key], scope))
-
-        def build():
-            if key == 'android':
-                report = site_android.combined_report()
-                site_android.publish(report)
-                counts = (report['verified'], report['failed'], report['untested'])
-                catalog[key] = catalog_card(key, label, counts, tag_anchor=tag_anchor,
-                                            category=GROUPS['system'][0], scope=scope,
-                                            url='/coverage/android',
-                                            link=lambda state, text: f'<a href="/coverage/android?state={state}#android-features">{text}</a>',
-                                            blob=blob)
-                write_page(key, 'Android API coverage', 'Android SDK and source comparisons across ZX, portable and native execution.',
-                           site_android.content(report, platform_card, explorer),
-                           {'android_report': '/assets/android-coverage.json?v=' + hashlib.sha256(site_android.REPORT.read_bytes()).hexdigest()[:12]})
-            elif key == 'linux':
-                report = site_linux.read_report()
-                counts = (report['verified'], report['failed'], report['untested'])
-                catalog[key] = catalog_card(key, label, counts, tag_anchor=tag_anchor,
-                                            category=GROUPS['system'][0], scope=scope,
-                                            url='/coverage/linux',
-                                            link=lambda state, text: f'<a href="/coverage/linux?state={state}#linux-features">{text}</a>',
-                                            blob=blob)
-                suite = site_linux.suite(report)
-                write_page(key, 'Linux API coverage', 'Measured Linux syscall behavior through C99 and ZX.',
-                           site_linux.content(report, platform_card, explorer),
-                           {'linux': suite, 'measurements': {'linux': {}}, 'groups': evidence_ui.groups('linux', suite, {})})
-            else:
-                catalog[key] = site_compatibility.native_report(
-                    key, label, total, scope, card=catalog_card, tag=tag_anchor,
-                    scorecard=platform_card, page=write_page)
-
-        section([key], build)
+    for platform in site_compatibility.platform_inventories():
+        section([platform[0]], partial(render_platform, catalog, *platform))
     if inventories_only:
         return
     section([], lambda: update_export_cards(catalog, read_snapshot('react')['react']))
@@ -2511,6 +2514,8 @@ def main():
     before = commands.add_parser("capture", help="Capture inputs immediately before running a suite")
     before.add_argument("suite", choices=SUITES)
     before.add_argument("--output", type=Path, required=True)
+    platform = commands.add_parser('platform', help='Refresh one platform from saved measurements')
+    platform.add_argument('name', help='Platform inventory name, for example android')
     documents = commands.add_parser("documents", help="Refresh reader pages from coverage:documents")
     documents.add_argument("--report", type=Path, required=True)
     documents.add_argument("--suite", choices=DOCUMENT_SUITES, help="Require exactly this reader in the report")
@@ -2526,6 +2531,13 @@ def main():
             parser.error("Write measurement inputs outside the checkout")
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(capture(args.suite), indent=2) + "\n")
+    elif args.command == 'platform':
+        catalog = saved_cards()
+        entry = next((row for row in site_compatibility.platform_inventories() if row[0] == args.name), None)
+        if entry is None:
+            parser.error(f'Unknown platform: {args.name}')
+        render_platform(catalog, *entry)
+        format_catalog(catalog, [args.name])
     elif args.command == "documents":
         refresh_catalog(update_documents(args.report, args.suite))
     elif args.command == "render":

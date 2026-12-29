@@ -282,7 +282,7 @@ CAPTURES = {
     'segments': 'Prescribed text segment boundaries',
     'text_boundaries': 'SegmentFinder construction and UTF-16 offsets',
     'splitter': 'Reusable text delimiter iterator',
-    'spans': 'Spanned strings and text selection',
+    'spans': 'Spanned strings, selection, character and paragraph styles',
     'sparse_arrays': 'Primitive sparse arrays, ordered lookup and cloning',
     'sparse_objects': 'Object sparse arrays, deferred removal and content comparison',
     'health_units': 'Health Connect units, value methods and exercise goals',

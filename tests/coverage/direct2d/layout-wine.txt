@@ -1,0 +1,34 @@
+IDWriteFactory_CreateGdiCompatibleTextLayout 0 0 2 1
+IDWriteFactory_CreateTextLayout 0 160 90
+IDWriteTextLayout_SetMaxWidth 00000000
+IDWriteTextLayout_SetMaxHeight 00000000
+IDWriteTextLayout_GetMaxWidth 140
+IDWriteTextLayout_GetMaxHeight 80
+IDWriteTextLayout_GetLineMetrics 8007007a 0 2 6 1 2 24 18
+IDWriteTextLayout_GetMetrics 0 140 80 48 2 1
+IDWriteTextLayout_GetClusterMetrics 0 8 1 1 1 1
+IDWriteTextLayout_DetermineMinWidth 0 1
+IDWriteTextLayout_SetFontSize 00000000
+IDWriteTextLayout_GetFontSize 0 16 0 1 0 22 1 1 0 26 2 2 0 26 2 2 0 22 4 1 0 16 5 4294967290
+IDWriteTextLayout_SetFontWeight 00000000
+IDWriteTextLayout_GetFontWeight 0 700 1 1
+IDWriteTextLayout_SetFontStyle 00000000
+IDWriteTextLayout_GetFontStyle 0 2 1 1
+IDWriteTextLayout_SetFontStretch 00000000
+IDWriteTextLayout_GetFontStretch 0 7 1 1
+IDWriteTextLayout_SetUnderline 00000000
+IDWriteTextLayout_GetUnderline 0 1 1 4
+IDWriteTextLayout_SetStrikethrough 00000000
+IDWriteTextLayout_GetStrikethrough 0 1 1 4
+IDWriteTextLayout_SetFontFamilyName 00000000
+IDWriteTextLayout_GetFontFamilyNameLength 0 4
+IDWriteTextLayout_GetFontFamilyName 0 84 101
+IDWriteTextLayout_SetLocaleName 00000000
+IDWriteTextLayout_GetLocaleNameLength 0 2
+IDWriteTextLayout_GetLocaleName 0 102 114
+IDWriteTextLayout_SetTypography 00000000
+IDWriteTextLayout_GetTypography 0 1
+IDWriteTextLayout_SetDrawingEffect 00000000
+IDWriteTextLayout_GetDrawingEffect 0 1
+IDWriteTextLayout_SetInlineObject 00000000
+IDWriteTextLayout_GetInlineObject 0 1

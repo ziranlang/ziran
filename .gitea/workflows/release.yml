@@ -50,6 +50,8 @@ jobs:
           set -eu
           make -j1 FTLC=0 CC=clang-18 build/ziran-compile build/ziran-run
       - name: Compile Java with the shared libGDX bindings and run the ZX image
+        env:
+          ZIRAN_CLANG: clang-18
         run: |
           set -eu
           ./ziran build examples/gdx/Catch.java -o build/catch.zx

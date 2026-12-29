@@ -20,7 +20,8 @@ export function prepareOracle(directory: string, probes: Probes, command: Comman
     ),
     "lib/tsc.js"
   );
-  fs.mkdirSync(directory);
+  // TypeScript has already staged its frozen tools in this private directory.
+  fs.mkdirSync(directory, { recursive: true });
   const write = (name: string, contents: string) =>
     fs.writeFileSync(path.join(directory, name), contents + "\n");
   write("package.json", '{"type":"module"}');

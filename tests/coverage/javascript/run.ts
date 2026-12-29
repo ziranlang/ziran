@@ -168,15 +168,6 @@ export async function javascript(
       )
     );
   }
-  const library = probes.programs.length
-    ? prepareLibrary(
-        path.join(scratch, "javascript-api"),
-        env,
-        references.node,
-        reference.sources[1].version,
-        probes
-      )
-    : undefined;
   requireCommand(
     "make",
     [
@@ -270,6 +261,20 @@ export async function javascript(
     web_wasm: engine.wasm,
     native_runtime: buildRuntime()
   };
+  // The browser reference can take several minutes. Run it after the
+  // compiler is frozen, then check all still-live inputs before Test262.
+  const library = probes.programs.length
+    ? prepareLibrary(
+        path.join(scratch, "javascript-api"),
+        env,
+        references.node,
+        reference.sources[1].version,
+        probes
+      )
+    : undefined;
+  if (library) {
+    verifyInputs("javascript-inputs-library.json", "during API reference checks", true);
+  }
   const fingerprint = () => ({
     ...Object.fromEntries(
       Object.entries(artifacts).map(([name, file]) => [

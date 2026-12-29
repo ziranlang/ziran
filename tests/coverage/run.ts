@@ -826,15 +826,9 @@ async function typescript(reference: Inventory): Promise<Result[]> {
     throw Error("Reference compiler changed; run npm run coverage:refresh");
   }
   const directory = path.join(scratch, "typescript");
-  const probes = tsSuite();
-  const expected = tsOracle(
-    directory,
-    probes,
-    command,
-    referenceEngine("node", requireCommand),
-    // ESNext preserves auto-accessors, which Node 26 gates with decorators.
-    ["--js-decorators"]
-  );
+  // Capture the inputs before the checker emits fixtures and Chromium runs
+  // the reference batches. A change to those sources must invalidate this run.
+  fs.mkdirSync(directory);
   const { compiler, runner, worker, addArtifacts, finish } = freeze(
     "typescript",
     root,
@@ -849,6 +843,15 @@ async function typescript(reference: Inventory): Promise<Result[]> {
     web_module: engine.module,
     web_wasm: engine.wasm
   });
+  const probes = tsSuite();
+  const expected = tsOracle(
+    directory,
+    probes,
+    command,
+    referenceEngine("node", requireCommand),
+    // ESNext preserves auto-accessors, which Node 26 gates with decorators.
+    ["--js-decorators"]
+  );
   const results: Result[] = [];
   const describe = (error: unknown) =>
     String(error)
@@ -1478,11 +1481,18 @@ try {
       features
     });
   }
+  // A single language measurement belongs to the revision captured when
+  // its tools were frozen. Other commits can land during process startup.
+  // Multi-suite publication still requires the original clean checkout.
+  const measuredCommit =
+    selected === "typescript" || selected === "javascript"
+      ? suites[0].measurement.capture.commit
+      : commit;
   const report = {
     format: 1,
     standards_conformance: "not established",
     generated_at: new Date().toISOString(),
-    commit,
+    commit: measuredCommit,
     suites
   };
   const text = JSON.stringify(report, null, 2) + "\n";

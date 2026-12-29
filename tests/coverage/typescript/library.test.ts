@@ -47,6 +47,7 @@ test("case-sensitive API names compile as separate reference modules", () => {
   probes.run("Window", "print(typeof Window);");
   probes.run("window", "print(window === self);");
   try {
+    fs.mkdirSync(directory);
     prepareOracle(directory, probes, (file, args, cwd) => {
       const result = spawnSync(file, args, { cwd, encoding: "utf8", timeout: 60000 });
       if (result.error) {

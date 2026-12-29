@@ -1202,3 +1202,10 @@ Touchpad uses the same Widget validation, InputListener dispatch and change
 event path. The 1.14.2 Touchpad source defines separate touch, dead-zone and
 knob circles. The JVM and ZX receive stage coordinates via Actor.fire and
 render real TextureRegionDrawables into the existing recording Batch.
+
+`Stage(Viewport, Batch)` uses libGDX's existing viewport and batch fixtures.
+The JVM owns the stage, root group and focus events. ZX shares the C99 Group,
+Event and viewport implementations. Compare root replacement, focus gain and
+loss cancellation, subtree removal, listeners and local/screen coordinates.
+Actor and Group share their public member declarations so the recursive
+Stage.getRoot and Actor.getStage types expose the entire actor API.

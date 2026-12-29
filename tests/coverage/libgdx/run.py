@@ -102,6 +102,7 @@ import array_selection_cases
 import button_cases
 import button_group_cases
 import touchpad_cases
+import stage_cases
 import sprite_cases
 import spatial_cases
 import heap_cases
@@ -302,7 +303,7 @@ def probe_blocks():
          matrix_cases, matrix4_cases, quaternion_cases),
         (queue_cases, iterator_cases, ranking_cases, array_iteration_cases, set_cases,
          ordered_cases, collection_type_cases, pool_cases, pooled_list_cases, array_map_cases, sorted_list_cases, unicode_cases),
-        (scroll_cases, viewport_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
+        (scroll_cases, viewport_cases, stage_cases, profile_cases, panel_cases, selection_cases, sprite_cases, spatial_cases, heap_cases,
          vertex_cases, intersect_cases, ray_cases, clip_cases, point_set_cases, spawn_cases, table_cases),
         (type_cases, math_type_cases, decal_cases, texture_cases, region_cases, tiled_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases),
     )
@@ -666,7 +667,7 @@ def client_sources(directory, probes):
     view_java, view_ts = viewport_cases.imports(directory)
     imports += view_java + ''.join(f'import {name};\n' for name in viewport_cases.GAME)
     keys_java, keys_ts = array_selection_cases.imports(directory)
-    imports += keys_java + f"import {button_cases.OWNER};\nimport {button_group_cases.GROUP};\nimport {touchpad_cases.OWNER};\n"
+    imports += keys_java + f"import {button_cases.OWNER};\nimport {button_group_cases.GROUP};\nimport {touchpad_cases.OWNER};\nimport {stage_cases.STAGE};\n"
     imports += selection_cases.java_import(Path(directory))
     imports += heap_cases.java_import(Path(directory))
     imports += ''.join(f'import {name};\n' for name, _ in panel_cases.IMPORTS if name.split('.')[-1] in ['Image', 'SplitPane'])
@@ -719,7 +720,7 @@ def client_sources(directory, probes):
                       + f'import {{Pool, Poolable, PoolSupplier, DefaultPool, ReflectionPool, PoolManager, ArrayMap, Keys as ArrayMapKeys, Entries, Values, PooledLinkedList, OrderedSet, OrderedSetIterator, OrderedMap, OrderedMapKeys, OrderedMapValues, OrderedMapEntries, ObjectSet, ObjectSetIterator, IntSet, IntSetIterator, LongSet, LongSetIterator, SnapshotArray, DelayedRemovalArray, LongMap, ObjectLongMap, LongQueue, SortedIntList, Node as SortedListNode, Bits, Sort, Select, QuickSelect, Collections, ArrayIterator, ArrayIterable, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
                       + f'import {{ Color }} from "{ROOT}/modules/gdx/color.c";\n'
                       + f'import {{ JsonValue, {records_cases.exports()} }} from "{ROOT}/modules/gdx/records.c";\n'
-                      + f'import {{ Actor, Group, Event, InputEvent, FocusEvent, Type, {", ".join(listener_cases.CLASSES)}, Value, Fixed, Cell as LayoutCell, Table, Button, ButtonGroup, Touchpad, ScrollPane, Widget, WidgetGroup, Container, HorizontalGroup, VerticalGroup, {", ".join(action_cases.CLASSES)}, Actions }} from "{ROOT}/modules/gdx/scene.c";\n'
+                      + f'import {{ Actor, Group, Stage, Event, InputEvent, FocusEvent, Type, {", ".join(listener_cases.CLASSES)}, Value, Fixed, Cell as LayoutCell, Table, Button, ButtonGroup, Touchpad, ScrollPane, Widget, WidgetGroup, Container, HorizontalGroup, VerticalGroup, {", ".join(action_cases.CLASSES)}, Actions }} from "{ROOT}/modules/gdx/scene.c";\n'
                       + f'import {{ {", ".join(asset_cases.OWNERS)} }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ {", ".join(light_cases.CLASSES)} }} from "{ROOT}/modules/gdx/vector3.c";\n'
                       + f'import {{ {", ".join(particle_cases.CLASSES)} }} from "{ROOT}/modules/gdx/records.c";\n'
@@ -796,7 +797,7 @@ def probe_key(owner, method):
 def inventory_probes(api):
     """Resolve each executable probe to a pinned public member before building."""
     type_checks = {(owner, expr) for owner, method, expr in type_cases.cases() if method == type_cases.TYPE}
-    for group in (scene_type_cases, array_selection_cases, button_group_cases, collection_type_cases, math_type_cases, clip_cases, pool_cases, point_set_cases, tiled_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
+    for group in (scene_type_cases, array_selection_cases, button_group_cases, stage_cases, collection_type_cases, math_type_cases, clip_cases, pool_cases, point_set_cases, tiled_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
         type_checks.update((owner, expr) for owner, _, expr in group.type_checks())
     for name, method, expr in cases():
         owner = name if '.' in name else PACKAGE + name

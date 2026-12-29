@@ -46,7 +46,10 @@ jobs:
           # All history, but old file contents only when a script reads them.
           filter: blob:none
       - name: Load the pinned SDK modules
-        run: git submodule update --init -- spec/zx-spec zx-runtime zx-runner src/compiler modules tools/vscode
+        # Only the SDK needs history. The site reads each module at its recorded commit.
+        run: |
+          git submodule update --init --depth 1 --jobs 4 -- \
+            spec/zx-spec zx-runtime zx-runner src/compiler modules tools/vscode
       - uses: actions/setup-node@v4
         with:
           node-version: 22

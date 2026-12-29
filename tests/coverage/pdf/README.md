@@ -50,8 +50,8 @@ also checks multiple annotations, Unicode text, border styles and empty pages.
 ## Interpreting the Linux score
 
 `npm run coverage:pdf -- --require-complete --output "$TMPDIR/pdf.json"`
-checks 4,046 distinct entries. The 446 page checks overlap 364 of the 3,964
-structural checks. The other 3,600 entries have evidence for typed object
+checks 4,046 distinct entries. The 453 page checks overlap 371 of the 3,964
+structural checks. The other 3,593 entries have evidence for typed object
 reading only. The report separates `page_behavior_cases` and
 `object_structure_cases`. A full inventory score leaves
 `requirement_inventory_complete` false.
@@ -69,3 +69,13 @@ no playback, password handling or signature verification behavior.
 
 The separately compiled ZX client also checks `readObject` against reachable
 objects, missing required fields, the wrong container and invalid requests.
+
+The image checks include one-bit stencils over a contrasting background,
+reversed Decode, padded scanlines, inline abbreviations and interpolated
+edges. They do not cover soft masks or embedded alpha channels.
+
+`python3 tests/coverage/pdf/benchmark.py` times `pdf_read_page` on a generated
+2048 × 2048 uncompressed 8-bit DeviceGray scan. It verifies every RGB pixel
+and page metadata outside the timed region, including the warm-up. With
+`cc -O3` on Linux the median of nine reads was 64.005 ms on PDF `3ecdd45`
+and 44.112 ms on `39675ce`. These are full page reads, excluding cleanup.

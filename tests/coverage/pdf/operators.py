@@ -186,6 +186,43 @@ def compare(document, read, check):
                                  extra=[stream(image_dict.replace('Component 8', f'Component {bits}'), '\x80')])(10, 10),
              [white, '808080'])
 
+    # Each row starts on a byte boundary. Zero bits paint with the current
+    # nonstroking color, while holes reveal the blue rectangle underneath.
+    stencil = '/Type /XObject /Subtype /Image /Width 2 /Height 2 /ImageMask true'
+    background = '0 0 1 rg 0 0 40 40 re f 1 0 0 rg '
+    corners = [(5, 35), (35, 35), (5, 5), (35, 5)]
+    diagonal = [red, blue, blue, red]
+    inverse = [blue, red, red, blue]
+
+    def tiles(spec, data='\x40\x80'):
+        return sample(background + draw, corners, resources=resources, extra=[stream(spec, data)])
+
+    gray = stencil.replace('/ImageMask true', '/ImageMask false /ColorSpace /DeviceGray /BitsPerComponent 1')
+    check('XObjectImage/ImageMask', [tiles(gray), tiles(stencil + ' /BitsPerComponent 1')],
+          [[black, white, white, black], diagonal])
+    inline = 'q 40 0 0 40 0 0 cm BI /W 2 /H 2 /IM true /D [1 0] ID \x40\x80 EI Q'
+    page = read(document(background + inline))
+    check('XObjectImageMask/ImageMask', [tiles(stencil), page and [page[4](*xy) for xy in corners]],
+          [diagonal, inverse])
+    variants('XObjectImageMask/Decode', ['0 1', '1 0'],
+             lambda d: tiles(stencil + f' /Decode [{d}]'), [diagonal, inverse])
+    variants('XObjectImageMask/Width', [1, 2], lambda w: tiles(stencil.replace('Width 2', f'Width {w}')),
+             [[red, red, blue, blue], diagonal])
+    variants('XObjectImageMask/Height', [1, 2], lambda h: tiles(stencil.replace('Height 2', f'Height {h}'),
+                                                             '\x40\x80'[:h]),
+             [[red, blue, red, blue], diagonal])
+
+    def transition(spec, interpolate):
+        paint = render(background + draw, resources=resources,
+                       extra=[stream(spec + ' /Interpolate ' + interpolate, '\x40\x80')])
+        middle = bytes.fromhex(paint(19, 35))
+        return paint(0, 39), 100 < middle[0] < 160, 100 < middle[1] < 160, paint(40, 35)
+
+    variants('XObjectImage/Interpolate', ['false', 'true'], lambda flag: transition(gray, flag),
+             [(black, False, False, white), (black, True, True, white)])
+    variants('XObjectImageMask/Interpolate', ['false', 'true'], lambda flag: transition(stencil, flag),
+             [(red, False, False, white), (red, True, False, white)])
+
     # Annotation appearance streams avoid host-dependent default annotation art.
     appearance = stream(form, '1 0 0 rg ' + rect)
     note = '<< /Type /Annot /Subtype /Square /Rect [0 0 20 20] /AP << /N 9 0 R >> >>'

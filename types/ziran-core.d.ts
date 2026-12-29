@@ -332,6 +332,8 @@ declare namespace JSX {
     alwaysOnTop?: boolean;
     /** Initial X11 window identity matching the desktop entry’s StartupWMClass. */
     windowClass?: string;
+    /** X11 task switcher icon. Omit to restore the packaged icon. */
+    windowIcon?: import("ziran").ImageHandle;
     w?: number;
     h?: number;
     width?: number;

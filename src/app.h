@@ -564,6 +564,7 @@ typedef struct App {
   const AppAhead *ahead;
   AppPicture picture;
   AppRoom room;
+  AppImage window_icon; /* Optional desktop PNG handle for this scene. */
 } App;
 
 /* Gives memory to the first COUNT entries of table KIND before they are

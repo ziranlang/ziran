@@ -684,18 +684,51 @@ enum {
   SV_NUMBER,
   SV_TRANSFORM,
   SV_UNITS,
+  SV_LENGTH_LIST,
+  SV_NUMBER_LIST,
+  SV_TRANSFORM_LIST,
+  SV_POINT_LIST,
+  SV_STRING_LIST,
   SV_ANIM_LENGTH,
   SV_ANIM_ANGLE,
   SV_ANIM_RATIO,
+  SV_ANIM_LENGTH_LIST,
+  SV_ANIM_NUMBER_LIST,
+  SV_ANIM_TRANSFORM_LIST,
   SV_COUNT
 };
 
-static const char *const svg_types[] = {
-    "SVGLength",         "SVGAngle",         "SVGPreserveAspectRatio",
-    "SVGNumber",         "SVGTransform",     "SVGUnitTypes",
-    "SVGAnimatedLength", "SVGAnimatedAngle", "SVGAnimatedPreserveAspectRatio"};
+static const char *const svg_types[] = {"SVGLength",
+                                        "SVGAngle",
+                                        "SVGPreserveAspectRatio",
+                                        "SVGNumber",
+                                        "SVGTransform",
+                                        "SVGUnitTypes",
+                                        "SVGLengthList",
+                                        "SVGNumberList",
+                                        "SVGTransformList",
+                                        "SVGPointList",
+                                        "SVGStringList",
+                                        "SVGAnimatedLength",
+                                        "SVGAnimatedAngle",
+                                        "SVGAnimatedPreserveAspectRatio",
+                                        "SVGAnimatedLengthList",
+                                        "SVGAnimatedNumberList",
+                                        "SVGAnimatedTransformList"};
 
-enum { SV_KIND, SV_UNIT, SV_VALUE, SV_OWNER, SV_ATTR, SV_LOCKED, SV_MATRIX, SV_SLOTS };
+enum {
+  SV_KIND,
+  SV_UNIT,
+  SV_VALUE,
+  SV_OWNER,
+  SV_ATTR,
+  SV_LOCKED,
+  SV_MATRIX,
+  SV_LIST,
+  SV_CX,
+  SV_CY,
+  SV_SLOTS
+};
 
 static const char *const svg_lengths[] = {NULL, "",   "%",  "em", "ex", "px",
                                           "cm", "mm", "in", "pt", "pc"};
@@ -735,6 +768,8 @@ static ZxValue svg_wrap(ZxRuntime *r, Node *doc, int kind, ZxValue state) {
   return webidl_instance(r, HOST_SVG_KEY, name, state, proto);
 }
 
+static void svg_list_read(ZxRuntime *, ZxValue);
+
 static ZxValue svg_value(ZxRuntime *r, Node *doc, int kind, ZxValue owner, ZxValue attr,
                          int locked) {
   ZxValue slots[SV_SLOTS] = {zx_number(kind),
@@ -755,11 +790,17 @@ static ZxValue svg_value(ZxRuntime *r, Node *doc, int kind, ZxValue owner, ZxVal
     push(r, webidl_state(r, matrix, HOST_GEOMETRY_KEY), state);
   }
   if (kind >= SV_ANIM_LENGTH) {
-    int base = kind - SV_ANIM_LENGTH;
+    int base = kind >= SV_ANIM_LENGTH_LIST ? SV_LENGTH_LIST + kind - SV_ANIM_LENGTH_LIST
+                                           : kind - SV_ANIM_LENGTH;
     state.heap->items[SV_UNIT] = svg_value(r, doc, base, owner, attr, 0);
     state.heap->items[SV_VALUE] = svg_value(r, doc, base, owner, attr, 1);
   }
   ZxValue result = svg_wrap(r, doc, kind, state);
+  if (kind >= SV_LENGTH_LIST && kind <= SV_STRING_LIST) {
+    state.heap->items[SV_MATRIX] = result;
+    state.heap->items[SV_UNIT] = zx_array(r, NULL, 0);
+    svg_list_read(r, state);
+  }
   r->roots = roots.parent;
   return result;
 }
@@ -899,8 +940,536 @@ static void svg_transform_set(ZxRuntime *r, ZxValue *s, int type, const ZxValue 
   for (int i = 0; i < 16; i++) {
     matrix[GEO_DATA + i] = zx_number(m[i]);
   }
+  s[SV_CX] = zx_number(v[1]);
+  s[SV_CY] = zx_number(v[2]);
   s[SV_UNIT] = zx_number(type);
   s[SV_VALUE] = zx_number(type >= 4 ? v[0] : 0);
+}
+
+/* Each list owns item data, not the JS wrappers. Two getItem calls return
+ * different objects that continue to share the value even after removal. */
+static Node *svg_document(ZxRuntime *r, ZxValue owner) {
+  ZxValue doc = tree_document(unwrap(owner));
+  return doc.type == ZX_USERDATA ? unwrap(doc) : active_document(r);
+}
+
+static int svg_item_kind(int kind) {
+  return kind == SV_LENGTH_LIST   ? SV_LENGTH
+         : kind == SV_NUMBER_LIST ? SV_NUMBER
+                                  : SV_TRANSFORM;
+}
+
+static ZxValue svg_item_wrap(ZxRuntime *r, ZxValue *s, ZxValue data) {
+  int kind = (int)s[SV_KIND].number;
+  if (kind == SV_STRING_LIST) {
+    return data;
+  }
+  Node *doc = svg_document(r, s[SV_OWNER]);
+  if (kind == SV_POINT_LIST) {
+    ZxValue proto = node_prototype(r, doc, node_class_named("SVGPoint"));
+    return webidl_instance(r, HOST_GEOMETRY_KEY, "SVGPoint", data, proto);
+  }
+  return svg_wrap(r, doc, svg_item_kind(kind), data);
+}
+
+static void svg_attach(int kind, ZxValue data, ZxValue list) {
+  if (data.type == ZX_STRING) {
+    return;
+  }
+  ZxValue *v = data.heap->items;
+  if (kind == SV_POINT_LIST) {
+    v[GEO_DATA + 4] = list;
+  } else {
+    v[SV_LIST] = list;
+    v[SV_OWNER] = list.type == ZX_ARRAY ? list.heap->items[SV_OWNER] : zx_void();
+    v[SV_ATTR] = list.type == ZX_ARRAY ? list.heap->items[SV_ATTR] : zx_void();
+    v[SV_LOCKED] =
+        zx_boolean(list.type == ZX_ARRAY && zx_truth(list.heap->items[SV_LOCKED]));
+  }
+}
+
+static ZxValue svg_new_item(ZxRuntime *r, ZxValue *s, ZxValue source) {
+  int kind = (int)s[SV_KIND].number;
+  if (kind == SV_STRING_LIST) {
+    return zx_text(r, source);
+  }
+  Node *doc = svg_document(r, s[SV_OWNER]);
+  if (kind == SV_POINT_LIST) {
+    double p[4] = {0};
+    if (source.type != ZX_VOID) {
+      geo_state(r, source, GEO_SVG_POINT);
+      ZxValue point = webidl_state(r, source, HOST_GEOMETRY_KEY);
+      if (point.heap->length == GEO_DATA + 4) {
+        push(r, point, zx_void());
+      }
+      if (point.heap->items[GEO_DATA + 4].type == ZX_VOID) {
+        return point;
+      }
+      ZxValue *v = point.heap->items;
+      p[0] = v[GEO_DATA].number;
+      p[1] = v[GEO_DATA + 1].number;
+    }
+    ZxValue point = geo_make(r, doc, GEO_SVG_POINT, p, 1, NULL);
+    ZxValue data = webidl_state(r, point, HOST_GEOMETRY_KEY);
+    push(r, data, zx_void());
+    return data;
+  }
+  int item = svg_item_kind(kind);
+  ZxValue value = svg_value(r, doc, item, zx_void(), zx_void(), 0);
+  ZxValue data = webidl_state(r, value, HOST_SVG_KEY);
+  if (source.type != ZX_VOID) {
+    ZxValue *old = svg_slots(r, source, item), *v = data.heap->items;
+    if (old[SV_OWNER].type == ZX_VOID && old[SV_LIST].type == ZX_VOID) {
+      return webidl_state(r, source, HOST_SVG_KEY);
+    }
+    if (item == SV_TRANSFORM) {
+      svg_transform_set(r, v, 1, old + SV_MATRIX, 1);
+      v[SV_CX] = old[SV_CX];
+      v[SV_CY] = old[SV_CY];
+    } else if (old[SV_LIST].type == ZX_VOID && old[SV_OWNER].type == ZX_USERDATA) {
+      field(r, source, "value");
+    }
+    v[SV_UNIT] = old[SV_UNIT];
+    v[SV_VALUE] = old[SV_VALUE];
+  }
+  return data;
+}
+
+static int svg_numbers(const char **at, ZxValue *values, int max) {
+  const char *p = *at;
+  int n = 0;
+  while (n < max) {
+    p += strspn(p, " \n\t\r");
+    if (n && *p == ',') {
+      p++;
+      p += strspn(p, " \n\t\r");
+    }
+    char *end;
+    float v = (float)ascii_strtod(p, &end);
+    if (p == end || !isfinite(v)) {
+      break;
+    }
+    values[n++] = zx_number(v);
+    p = end;
+  }
+  *at = p;
+  return n;
+}
+
+static const char *const svg_ops[] = {NULL,     "matrix", "translate", "scale",
+                                      "rotate", "skewX",  "skewY"};
+
+static int svg_parse_transform(ZxRuntime *r, ZxValue *v, const char **at) {
+  const char *p = *at;
+  int op = 1;
+  while (op <= 6 && strncmp(p, svg_ops[op], strlen(svg_ops[op]))) {
+    op++;
+  }
+  if (op > 6) {
+    return 0;
+  }
+  p += strlen(svg_ops[op]);
+  p += strspn(p, " \t\n\r");
+  if (*p++ != '(') {
+    return 0;
+  }
+  ZxValue values[6] = {zx_number(0), zx_number(0), zx_number(0)};
+  int n = svg_numbers(&p, values, 6);
+  p += strspn(p, " \n\t\r");
+  if (*p != ')' || !n) {
+    return 0;
+  }
+  if (op == 1) {
+    if (n != 6) {
+      return 0;
+    }
+    ZxValue *m = geo_state(r, v[SV_MATRIX], GEO_SVG_MATRIX);
+    for (int i = 0; i < 6; i++) {
+      m[GEO_DATA + geo_affine[i]] = values[i];
+    }
+  } else {
+    int need = op == 4 ? 3 : op <= 3 ? 2 : 1;
+    if (n != need && n != 1) {
+      return 0;
+    }
+    if (op == 3 && n == 1) {
+      values[1] = values[0];
+    }
+    svg_transform_set(r, v, op, values, need);
+  }
+  *at = p + 1;
+  return 1;
+}
+
+static void svg_list_indices(ZxRuntime *, ZxValue *, size_t);
+
+static void svg_list_read(ZxRuntime *r, ZxValue state) {
+  ZxValue *s = state.heap->items;
+  int kind = (int)s[SV_KIND].number;
+  char attr[64];
+  member_name(s[SV_ATTR], attr);
+  const char *p = attribute(unwrap(s[SV_OWNER]), attr);
+  ZxValue text = p ? zx_utf8(r, p) : zx_null();
+  if (zx_same_value(text, s[SV_VALUE])) {
+    return;
+  }
+  s[SV_VALUE] = text;
+  ZxValue items = s[SV_UNIT];
+  size_t old = items.heap->length;
+  /* Replacing an attribute leaves existing wrappers associated with the
+   * attribute for serialization. Only explicit list removals detach them. */
+  items.heap->length = 0;
+  if (p && kind == SV_STRING_LIST && !strcmp(attr, "systemLanguage")) {
+    /* Language tags are comma-separated. Empty fields, including a final
+     * empty one, are significant. requiredExtensions splits on whitespace. */
+    for (;;) {
+      p += strspn(p, " \t\n\r");
+      const char *end = p + strcspn(p, ","), *last = end;
+      while (last > p && strchr(" \t\n\r", last[-1])) {
+        last--;
+      }
+      push(r, items, zx_utf8_bytes(r, p, (size_t)(last - p)));
+      if (!*end) {
+        break;
+      }
+      p = end + 1;
+    }
+    svg_list_indices(r, s, old);
+    return;
+  }
+  while (p && *p) {
+    p += strspn(p, kind == SV_STRING_LIST ? " \n\t\r" : " \n\t\r,");
+    if (!*p) {
+      break;
+    }
+    ZxValue data;
+    if (kind == SV_STRING_LIST) {
+      size_t n = strcspn(p, " \n\t\r");
+      data = zx_utf8_bytes(r, p, n);
+      p += n;
+    } else {
+      data = svg_new_item(r, s, zx_void());
+      ZxValue *v = data.heap->items;
+      if (kind == SV_POINT_LIST) {
+        if (svg_numbers(&p, v + GEO_DATA, 2) != 2) {
+          break;
+        }
+      } else if (kind == SV_TRANSFORM_LIST) {
+        if (!svg_parse_transform(r, v, &p)) {
+          break;
+        }
+      } else if (kind == SV_NUMBER_LIST) {
+        if (!svg_numbers(&p, v + SV_VALUE, 1)) {
+          break;
+        }
+      } else {
+        size_t n = strcspn(p, " \n\t\r,");
+        char word[128];
+        if (n >= sizeof word) {
+          break;
+        }
+        memcpy(word, p, n);
+        word[n] = 0;
+        if (!svg_parse_value(v, word)) {
+          break;
+        }
+        p += n;
+      }
+    }
+    svg_attach(kind, data, state);
+    push(r, items, data);
+  }
+  svg_list_indices(r, s, old);
+}
+
+/* Attribute writes made through a list already have their serialized value.
+ * For external writes rebuild both the base and animated views. */
+static void svg_lists_changed(ZxRuntime *r, Node *node, const char *attr) {
+  if (node->svg_values.type == ZX_VOID) {
+    return;
+  }
+  const char *key = attr;
+  if (!token_in("points systemLanguage requiredExtensions x y dx dy rotate transform "
+                "gradientTransform patternTransform values tableValues kernelMatrix",
+                key)) {
+    return;
+  }
+  for (int i = 0; i < (!strcmp(key, "points") ? 2 : 1); i++) {
+    ZxValue value = field(r, node->svg_values, i ? "animatedPoints" : key);
+    if (value.type == ZX_VOID) {
+      continue;
+    }
+    ZxValue state = webidl_state(r, value, HOST_SVG_KEY);
+    ZxValue *s = state.heap->items;
+    int kind = (int)s[SV_KIND].number;
+    if (kind >= SV_ANIM_LENGTH_LIST && kind <= SV_ANIM_TRANSFORM_LIST) {
+      svg_list_read(r, webidl_state(r, s[SV_UNIT], HOST_SVG_KEY));
+      svg_list_read(r, webidl_state(r, s[SV_VALUE], HOST_SVG_KEY));
+    } else if (kind >= SV_LENGTH_LIST && kind <= SV_STRING_LIST) {
+      svg_list_read(r, state);
+    }
+  }
+}
+
+static ZxValue svg_item_text(ZxRuntime *r, int kind, ZxValue data) {
+  if (kind == SV_STRING_LIST) {
+    return data;
+  }
+  ZxValue *v = data.heap->items;
+  if (kind == SV_NUMBER_LIST || kind == SV_LENGTH_LIST) {
+    return svg_text(r, v);
+  }
+  double numbers[6];
+  int n = 2, op = 0;
+  if (kind == SV_POINT_LIST) {
+    numbers[0] = v[GEO_DATA].number;
+    numbers[1] = v[GEO_DATA + 1].number;
+  } else {
+    ZxValue *m = geo_state(r, v[SV_MATRIX], GEO_SVG_MATRIX) + GEO_DATA;
+    op = (int)v[SV_UNIT].number;
+    if (op == 1) {
+      n = 6;
+      for (int i = 0; i < n; i++) {
+        numbers[i] = m[geo_affine[i]].number;
+      }
+    } else if (op == 2) {
+      numbers[0] = m[12].number;
+      numbers[1] = m[13].number;
+    } else if (op == 3) {
+      numbers[0] = m[0].number;
+      numbers[1] = m[5].number;
+    } else {
+      numbers[0] = v[SV_VALUE].number;
+      n = 1;
+      if (op == 4 && (v[SV_CX].number || v[SV_CY].number)) {
+        n = 3;
+        numbers[1] = v[SV_CX].number;
+        numbers[2] = v[SV_CY].number;
+      }
+    }
+  }
+  char text[384] = {0};
+  size_t len = 0;
+  if (op) {
+    len = snprintf(text, sizeof text, "%s(", svg_ops[op]);
+  }
+  for (int i = 0; i < n; i++) {
+    char num[48];
+    computed_number(num, sizeof num, numbers[i]);
+    if (i) {
+      text[len++] = ' ';
+    }
+    size_t size = strlen(num);
+    memcpy(text + len, num, size);
+    len += size;
+  }
+  if (op) {
+    text[len++] = ')';
+  }
+  return zx_utf8_bytes(r, text, len);
+}
+
+static void svg_list_write(ZxRuntime *r, ZxValue state) {
+  if (state.type != ZX_ARRAY) {
+    return;
+  }
+  ZxValue *s = state.heap->items;
+  char attr[64];
+  member_name(s[SV_ATTR], attr);
+  ZxValue items = s[SV_UNIT];
+  size_t n = items.heap->length;
+  ZxValue pieces = zx_array(r, NULL, 0);
+  ZxRoots roots = {r->roots, &pieces, 1};
+  r->roots = &roots;
+  for (size_t i = 0; i < n; i++) {
+    push(r, pieces, svg_item_text(r, (int)s[SV_KIND].number, items.heap->items[i]));
+  }
+  ZxValue sep = zx_utf8(r, !strcmp(attr, "systemLanguage") ? "," : " ");
+  s[SV_VALUE] = n ? zx_array_join(r, pieces, sep) : zx_null();
+  write_attribute(r, unwrap(s[SV_OWNER]), attr, s[SV_VALUE], !n);
+  r->roots = roots.parent;
+}
+
+static void svg_writable(ZxRuntime *r, ZxValue *s) {
+  if (zx_truth(s[SV_LOCKED])) {
+    throw_dom_exception(r, "NoModificationAllowedError",
+                        "Animated SVG values are read-only");
+  }
+}
+
+enum {
+  SL_LENGTH,
+  SL_COUNT,
+  SL_CLEAR,
+  SL_INITIALIZE,
+  SL_GET,
+  SL_INSERT,
+  SL_REPLACE,
+  SL_REMOVE,
+  SL_APPEND,
+  SL_FROM_MATRIX,
+  SL_CONSOLIDATE,
+  SL_ITERATE
+};
+
+static ZxValue svg_list_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *call = args[1].heap->items;
+  ZxValue state = webidl_state(r, call[0], HOST_SVG_KEY), *s = state.heap->items;
+  int kind = (int)s[SV_KIND].number;
+  int indexed = args[0].type == ZX_ARRAY;
+  int slot = indexed ? (int)args[0].heap->items[0].number : (int)args[0].number;
+  int op = slot % 32;
+  if (slot / 32 != kind) {
+    dom_exception(r, "TypeError", "Illegal invocation");
+  }
+  ZxValue items = s[SV_UNIT];
+  size_t argc = args[1].heap->length - 1;
+  if (op <= SL_COUNT) {
+    return zx_number(items.heap->length);
+  }
+  if (op == SL_ITERATE) {
+    return zx_list_iterator(r, call[0], 0, 1);
+  }
+  if ((indexed && op == SL_REPLACE && !argc) ||
+      (!indexed && argc < (op == SL_REPLACE || op == SL_INSERT      ? 2u
+                           : op == SL_CLEAR || op == SL_CONSOLIDATE ? 0u
+                                                                    : 1u))) {
+    dom_exception(r, "TypeError", "Missing SVG list argument");
+  }
+  if (op == SL_FROM_MATRIX) {
+    ZxValue result = svg_value(r, svg_document(r, s[SV_OWNER]), SV_TRANSFORM, zx_void(),
+                               zx_void(), 0);
+    svg_transform_set(r, svg_slots(r, result, SV_TRANSFORM), 1, call + 1, 1);
+    return result;
+  }
+  if (op != SL_GET) {
+    svg_writable(r, s);
+  }
+  size_t index = indexed ? (size_t)args[0].heap->items[1].number
+                 : op == SL_GET || op == SL_REMOVE     ? webidl_uint32(r, call[1])
+                 : op == SL_INSERT || op == SL_REPLACE ? webidl_uint32(r, call[2])
+                                                       : 0;
+  ZxValue data = zx_void();
+  if (op == SL_INITIALIZE || op == SL_INSERT || op == SL_REPLACE || op == SL_APPEND) {
+    if (call[1].type == ZX_VOID && kind != SV_STRING_LIST) {
+      dom_exception(r, "TypeError", "Expected an SVG list item");
+    }
+    data = svg_new_item(r, s, call[1]);
+  }
+  size_t old = items.heap->length;
+  if ((op == SL_GET || op == SL_REPLACE || op == SL_REMOVE) && index >= old) {
+    if (indexed && op == SL_GET) {
+      return zx_void();
+    }
+    throw_dom_exception(r, "IndexSizeError", "SVG item index out of range");
+  }
+  if (op == SL_GET) {
+    return svg_item_wrap(r, s, items.heap->items[index]);
+  }
+  if (op == SL_CONSOLIDATE) {
+    if (!old) {
+      return zx_null();
+    }
+    double product[16];
+    geo_identity(product);
+    for (size_t i = 0; i < old; i++) {
+      ZxValue *m =
+          geo_state(r, items.heap->items[i].heap->items[SV_MATRIX], GEO_SVG_MATRIX);
+      double next[16];
+      for (int j = 0; j < 16; j++) {
+        next[j] = m[GEO_DATA + j].number;
+      }
+      geo_product(product, product, next);
+    }
+    data = svg_new_item(r, s, zx_void());
+    ZxValue *m = geo_state(r, data.heap->items[SV_MATRIX], GEO_SVG_MATRIX);
+    for (int j = 0; j < 16; j++) {
+      m[GEO_DATA + j] = zx_number(product[j]);
+    }
+  }
+  if (op == SL_CLEAR || op == SL_INITIALIZE || op == SL_CONSOLIDATE) {
+    for (size_t i = 0; i < old; i++) {
+      svg_attach(kind, items.heap->items[i], zx_void());
+    }
+    items.heap->length = 0;
+  } else if (op == SL_REMOVE || op == SL_REPLACE) {
+    ZxValue prior = items.heap->items[index];
+    svg_attach(kind, prior, zx_void());
+    if (op == SL_REMOVE) {
+      data = prior;
+    }
+    remove_index(items, index);
+  } else if (op == SL_APPEND || index > old) {
+    index = old;
+  }
+  ZxRoots roots = {r->roots, &data, 1};
+  r->roots = &roots;
+  if (op != SL_CLEAR && op != SL_REMOVE) {
+    svg_attach(kind, data, state);
+    size_t tail = items.heap->length - index;
+    push(r, items, data);
+    if (tail) {
+      ZxValue *at = items.heap->items + index;
+      memmove(at + 1, at, tail * sizeof *at);
+      *at = data;
+    }
+  }
+  svg_list_indices(r, s, old);
+  svg_list_write(r, state);
+  ZxValue result = op == SL_CLEAR ? zx_void() : svg_item_wrap(r, s, data);
+  r->roots = roots.parent;
+  return result;
+}
+
+static void svg_list_indices(ZxRuntime *r, ZxValue *s, size_t old) {
+  ZxValue self = s[SV_MATRIX];
+  size_t n = s[SV_UNIT].heap->length;
+  for (size_t i = n; i < old; i++) {
+    ZxValue pair[] = {self, zx_text(r, zx_number(i))};
+    zx_call(r, zx_builtin(r, ZX_BUILTIN_DELETE), pair, 2);
+  }
+  for (size_t i = old; i < n; i++) {
+    ZxValue key = zx_text(r, zx_number(i)), desc = own_fields(r);
+    for (int write = 0; write < 2; write++) {
+      ZxValue op[] = {zx_number(s[SV_KIND].number * 32 + (write ? SL_REPLACE : SL_GET)),
+                      zx_number(i)};
+      put(r, desc, write ? "set" : "get",
+          receiver_function(r, svg_list_call, zx_array(r, op, 2), write ? "set" : "get",
+                            write));
+    }
+    put(r, desc, "configurable", zx_boolean(1));
+    put(r, desc, "enumerable", zx_boolean(1));
+    define_with(r, self, key, desc);
+  }
+}
+
+static void svg_list_members(ZxRuntime *r, ZxValue proto, int kind) {
+  const char *names[] = {"length",      "numberOfItems",
+                         "clear",       "initialize",
+                         "getItem",     "insertItemBefore",
+                         "replaceItem", "removeItem",
+                         "appendItem",  "createSVGTransformFromMatrix",
+                         "consolidate", "values"};
+  for (int op = 0; op <= SL_ITERATE; op++) {
+    if ((op == SL_CONSOLIDATE || op == SL_FROM_MATRIX) && kind != SV_TRANSFORM_LIST) {
+      continue;
+    }
+    int slot = kind * 32 + op;
+    if (op <= SL_COUNT) {
+      webidl_getter(r, proto, names[op], svg_list_call, slot);
+      continue;
+    }
+    int arity = op == SL_INSERT || op == SL_REPLACE                          ? 2
+                : op == SL_CLEAR || op == SL_CONSOLIDATE || op == SL_ITERATE ? 0
+                                                                             : 1;
+    ZxValue method =
+        receiver_function(r, svg_list_call, zx_number(slot), names[op], arity);
+    ZxValue key = op == SL_ITERATE ? well_known(r, "iterator") : zx_utf8(r, names[op]);
+    define_with(r, proto, key, property_of(r, method, 1, op != SL_ITERATE));
+  }
 }
 
 static ZxValue svg_value_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -918,12 +1487,14 @@ static ZxValue svg_value_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (key <= 3) {
       return s[key == 1 ? SV_UNIT : key == 2 ? SV_VALUE : SV_MATRIX];
     }
+    svg_writable(r, s);
     svg_transform_set(r, s, key - 3, call + 1, n);
+    svg_list_write(r, s[SV_LIST]);
     return zx_void();
   }
   char attr[64];
   Node *owner = NULL;
-  if (s[SV_OWNER].type == ZX_USERDATA) {
+  if (s[SV_OWNER].type == ZX_USERDATA && s[SV_LIST].type == ZX_VOID) {
     owner = unwrap(s[SV_OWNER]);
     member_name(s[SV_ATTR], attr);
     const char *text = attribute(owner, attr);
@@ -987,7 +1558,9 @@ static ZxValue svg_value_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     s[SV_UNIT] = zx_number(unit);
     s[SV_VALUE] = zx_number(value);
   }
-  if (owner) {
+  if (s[SV_LIST].type == ZX_ARRAY) {
+    svg_list_write(r, s[SV_LIST]);
+  } else if (owner) {
     write_attribute(r, owner, attr, svg_text(r, s), 0);
   }
   return zx_void();
@@ -997,6 +1570,32 @@ static ZxValue svg_attribute_value(ZxRuntime *r, Node *node, const char *key) {
   const char *tag = node->html.name;
   int kind = -1;
   const char *attr = key;
+  if (token_in("polygon polyline", tag) && token_in("points animatedPoints", key)) {
+    kind = SV_POINT_LIST;
+    attr = "points";
+  }
+  if (token_in("systemLanguage requiredExtensions", key)) {
+    kind = SV_STRING_LIST;
+  }
+  if (token_in("text tspan", tag) && token_in("x y dx dy", key)) {
+    kind = SV_ANIM_LENGTH_LIST;
+  }
+  if ((token_in("text tspan", tag) && !strcmp(key, "rotate")) ||
+      (!strcmp(tag, "feColorMatrix") && !strcmp(key, "values")) ||
+      (!strcmp(tag, "feConvolveMatrix") && !strcmp(key, "kernelMatrix")) ||
+      (token_in("feFuncA feFuncB feFuncG feFuncR", tag) &&
+       !strcmp(key, "tableValues"))) {
+    kind = SV_ANIM_NUMBER_LIST;
+  }
+  if ((!strcmp(key, "transform") &&
+       token_in("svg g a circle ellipse rect path line polygon polyline text image use "
+                "foreignObject switch clipPath",
+                tag)) ||
+      (token_in("linearGradient radialGradient", tag) &&
+       !strcmp(key, "gradientTransform")) ||
+      (!strcmp(tag, "pattern") && !strcmp(key, "patternTransform"))) {
+    kind = SV_ANIM_TRANSFORM_LIST;
+  }
   if (!strcmp(key, "preserveAspectRatio") &&
       token_in("svg view image marker pattern symbol feImage", tag)) {
     kind = SV_ANIM_RATIO;
@@ -1033,7 +1632,8 @@ static ZxValue svg_attribute_value(ZxRuntime *r, Node *node, const char *key) {
   if (result.type == ZX_VOID) {
     ZxValue owner = tree_document(node);
     Node *doc = owner.type == ZX_USERDATA ? unwrap(owner) : active_document(r);
-    result = svg_value(r, doc, kind, node->self, zx_utf8(r, attr), 0);
+    result = svg_value(r, doc, kind, node->self, zx_utf8(r, attr),
+                       !strcmp(key, "animatedPoints"));
     put(r, node->svg_values, key, result);
   }
   return result;
@@ -1058,6 +1658,10 @@ static void svg_constants(ZxRuntime *r, ZxValue type, ZxValue proto, const char 
 }
 
 static void svg_members(ZxRuntime *r, ZxValue type, ZxValue proto, int kind) {
+  if (kind >= SV_LENGTH_LIST && kind <= SV_STRING_LIST) {
+    svg_list_members(r, proto, kind);
+    return;
+  }
   const char *fields = "";
   int methods = 0;
   if (kind == SV_LENGTH || kind == SV_ANGLE) {
@@ -1131,7 +1735,21 @@ static void svg_members(ZxRuntime *r, ZxValue type, ZxValue proto, int kind) {
 }
 
 /* Writing through the live SVGMatrix replaces the transform operation. */
-static void svg_matrix_changed(ZxValue state) {
-  state.heap->items[SV_UNIT] = zx_number(1);
-  state.heap->items[SV_VALUE] = zx_number(0);
+static void svg_geometry_write(ZxRuntime *r, ZxValue state, int kind, int index,
+                               ZxValue value) {
+  ZxValue *g = state.heap->items, list = zx_void();
+  if (kind == GEO_SVG_MATRIX && state.heap->length > GEO_DATA + 16) {
+    ZxValue *s = g[GEO_DATA + 16].heap->items;
+    svg_writable(r, s);
+    s[SV_UNIT] = zx_number(1);
+    s[SV_VALUE] = zx_number(0);
+    list = s[SV_LIST];
+  } else if (kind == GEO_SVG_POINT && state.heap->length > GEO_DATA + 4) {
+    list = g[GEO_DATA + 4];
+    if (list.type == ZX_ARRAY) {
+      svg_writable(r, list.heap->items);
+    }
+  }
+  g[GEO_DATA + index] = value;
+  svg_list_write(r, list);
 }

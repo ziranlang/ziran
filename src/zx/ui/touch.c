@@ -3,6 +3,7 @@
 #include "../../ui/dialog.h"
 #include "../../ui/tree.h"
 #include <stdlib.h>
+#include <string.h>
 
 /* The element a finger came down on. Every element around it with a touch handler hears
  * of the whole contact, also when another one takes the press or a list the finger. */
@@ -35,7 +36,7 @@ void zx_ui_touch_begin(int x, int y, const char *type) {
 
 /* Tells of a contact on the way in, from the outermost element, and on the way out.
  * Rank 0 is the outermost. Returns whether a handler changed the page. */
-static int tell(ZxValue packet, ZxValue handlers) {
+static int tell(ZxValue packet, ZxValue handlers, ZxValue boxes) {
   ZxRuntime *r = zx_ui.runtime;
   size_t count = handlers.heap->length;
   int used = 0;
@@ -44,6 +45,9 @@ static int tell(ZxValue packet, ZxValue handlers) {
     size_t at = inwards ? count - 1 - i : i - count;
     zx_set(r, packet, zx_utf8(r, "capture"), zx_boolean(inwards));
     zx_set(r, packet, zx_utf8(r, "rank"), zx_number((double)(count - 1 - at)));
+    if (at < boxes.heap->length) {
+      zx_set(r, packet, zx_utf8(r, "box"), boxes.heap->items[at]);
+    }
     ZxValue result = zx_event_call(r, handlers.heap->items[at], packet);
     used |= result.type != ZX_BOOLEAN || zx_truth(result);
   }
@@ -55,21 +59,25 @@ static void contact(const char *phase, int x, int y, int responder) {
     return;
   }
   ZxRuntime *r = zx_ui.runtime;
-  ZxValue values[] = {zx_array(r, NULL, 0), zx_void()};
-  ZxRoots roots = {r->roots, values, 2};
+  ZxValue values[] = {zx_array(r, NULL, 0), zx_void(), zx_void()};
+  ZxRoots roots = {r->roots, values, 3};
   r->roots = &roots;
+  values[2] = zx_array(r, NULL, 0);
   for (int at = ui_capture_find(zx_ui.bundle, touched); at >= 0;
        at = zx_ui.bundle->node[at].parent) {
     const Node *node = &zx_ui.bundle->node[at];
     if (listens(node, responder)) {
       int event = responder ? node->responder_event : node->touch_event;
       zx_array_push(r, values[0], zx_ui.events.heap->items[event]);
+      if (responder && !strcmp(phase, "start")) {
+        zx_array_push(r, values[2], zx_ui_node_box(node, x, y));
+      }
     }
   }
   if (values[0].heap->length) {
     values[1] = zx_ui_pointer_packet(x, y, 0, touched_by);
     zx_set(r, values[1], zx_utf8(r, "phase"), zx_utf8(r, phase));
-    if (tell(values[1], values[0])) {
+    if (tell(values[1], values[0], values[2])) {
       zx_ui_update();
     }
   }

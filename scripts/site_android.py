@@ -280,6 +280,7 @@ CAPTURES = {
     'rfc822': 'Email address tokens and cursor boundaries',
     'segments': 'Prescribed text segment boundaries',
     'text_boundaries': 'SegmentFinder construction and UTF-16 offsets',
+    'splitter': 'Reusable text delimiter iterator',
     'health_units': 'Health Connect unit factories and value methods',
     'print_attributes': 'Print media sizes, margins and resolutions',
     'rs_vectors': 'RenderScript vector constructors and mutable components',

@@ -1,4 +1,5 @@
 import { pictureCases, pictureItems, pictureTree } from "../pictures.ts";
+import { transferCases, transfers, transferTree } from "../transfer.ts";
 import { cascade, styleControls, styleTag, styledTree } from "../style-cascade.ts";
 import { presses, pressTree, pressControls, pressTag, pressID } from "../presses.ts";
 import {
@@ -116,6 +117,16 @@ for (const item of pictureItems) {
     useConcurrentRoot: true
   });
 }
+const transferLogs: Record<number, any[]> = {};
+for (const test of transfers) {
+  transferLogs[test.tag] = [];
+  renderElement({
+    element: transferTree(native, createElement, test, transferLogs[test.tag]),
+    rootTag: test.tag,
+    useFabric: true,
+    useConcurrentRoot: true
+  });
+}
 for (const name of styleControls) {
   renderElement({
     element: styledTree(native, createElement, name),
@@ -183,6 +194,12 @@ measure(
     ...pictureCases(({ tag, id }) =>
       (globalThis as any).readInteraction(tag, id, false)
     ),
+    ...transferCases(({ tag }) => {
+      for (const phase of ["Start", "Move", "End"]) {
+        (globalThis as any).sendControlEvent(tag, `inner-${tag}`, `topTouch${phase}`);
+      }
+      return transferLogs[tag];
+    }),
     ...cascade((name, key, id) =>
       (globalThis as any).readCascade(styleTag(name), key, id)
     ),

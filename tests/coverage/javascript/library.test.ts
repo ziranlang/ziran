@@ -1056,6 +1056,23 @@ test("navigation timing covers both clocks, loaded frames and the resource proto
   assert.match(source("Navigation.TYPE_RESERVED"), /Reflect.set/);
 });
 
+test("each WebGL entry has a browser program, including object and draw operations", () => {
+  const { features } = JSON.parse(
+    fs.readFileSync(new URL("inventory.json", import.meta.url), "utf8")
+  );
+  const programs = new Map(libraryProbes(Infinity).programs.map((p) => [p.feature, p]));
+  for (const { id } of features) {
+    if (id.startsWith("library/WebGL")) {
+      assert.ok(programs.get(id)?.browser, id);
+    }
+  }
+  const source = (feature: string) => programs.get("library/WebGL" + feature)!.source;
+  assert.match(source("Buffer.prototype"), /Object.getPrototypeOf\(a\)/);
+  assert.match(source("RenderingContextBase.drawArrays"), /gl\.readPixels/);
+  assert.match(source("2RenderingContextBase.getBufferSubData"), /values\.join/);
+  assert.match(source("ContextAttributes.powerPreference"), /low-power/);
+});
+
 test("WebGL rendering checks exercise the drawing buffer on a real page", () => {
   const names = [
     "WebGLRenderingContextBase.canvas",

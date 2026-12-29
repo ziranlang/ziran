@@ -1,3 +1,4 @@
+import { webglObjects } from "./webgl-objects.ts";
 import { browserProbes } from "./browser.ts";
 import type { Probes } from "../typescript/probes.ts";
 
@@ -222,6 +223,7 @@ export function webgl(p: Probes) {
 // Keep the active rendering probes separate from the interface constants. Each
 // program needs its own drawing buffer, with the expected bytes supplied by Chromium.
 export function webglDrawing(p: Probes) {
+  webglObjects(p);
   const { run } = browserProbes(p);
   {
     const setup = `const canvas=document.createElement('canvas');canvas.width=4;canvas.height=3;const gl=canvas.getContext('webgl',{antialias:false,preserveDrawingBuffer:true})!;`;

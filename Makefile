@@ -329,7 +329,7 @@ ZX_PACK_INPUTS := $(wildcard src/compiler/frontends/lua/*.c src/compiler/fronten
 
 ZX_SERVICE_NAMES := clipboard desktop namespace process scroll terminal theme tray
 ZX_SERVICES := $(addprefix $(BUILD_DIR)/zx-,$(addsuffix .so,$(ZX_SERVICE_NAMES)))
-$(BUILD_DIR)/zx-clipboard.so $(BUILD_DIR)/zx-desktop.so: modules/namespace/path-codec.h
+$(BUILD_DIR)/zx-clipboard.so $(BUILD_DIR)/zx-desktop.so $(BUILD_DIR)/zx-terminal.so: modules/namespace/path-codec.h
 $(BUILD_DIR)/zx-terminal.so: $(wildcard modules/terminal/vendor/libvterm/include/*.h)
 $(ZX_SERVICES) $(BUILD_DIR)/zx-http.so: $(BUILD_DIR)/zx-%.so: src/zx/provider_abi.c $(ZX_JSON_HOST) modules/%/service.json tools/runner/sources.py $(ZX_RUN_HEADERS) $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)

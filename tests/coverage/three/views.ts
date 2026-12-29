@@ -488,5 +488,82 @@ export function views() {
     probe.sh.coefficients[2].z,
     probe.intensity
   ];
+  // Fix UUIDs so the entire serialized record can be compared on both runtimes.
+  function record(obj: any, id: string) {
+    obj.uuid = id;
+    return obj.toJSON();
+  }
+  const branch: any = new THREE.Object3D();
+  branch.name = "branch";
+  branch.layers.set(3);
+  branch.position.set(3, 2, 1);
+  branch.updateMatrix();
+  branch.userData = { id: 23 };
+  const leaf: any = new THREE.Group();
+  leaf.uuid = "leaf";
+  leaf.visible = false;
+  leaf.castShadow = true;
+  leaf.matrixAutoUpdate = false;
+  branch.add(leaf);
+  result["Object3D.prototype.toJSON"] = record(branch, "parent");
+  const stage: any = new THREE.Scene();
+  stage.background = new THREE.Color(0x115599);
+  stage.backgroundIntensity = 0.25;
+  stage.environmentIntensity = 2;
+  stage.backgroundRotation.y = 0.3;
+  stage.add(branch);
+  result["Scene.prototype.toJSON"] = record(stage, "stage");
+  const wide: any = new THREE.PerspectiveCamera(60, 1.5, 0.5, 120);
+  wide.setViewOffset(900, 600, 300, 0, 300, 600);
+  wide.filmOffset = 1;
+  const parallel: any = new THREE.OrthographicCamera(-2, 4, 3, -1, 1, 300);
+  parallel.zoom = 2;
+  result["PerspectiveCamera.prototype.toJSON"] = record(wide, "wide");
+  result["OrthographicCamera.prototype.toJSON"] = record(parallel, "parallel");
+  const lamp: any = new THREE.SpotLight("#88ff00", 3, 12, 0.5, 0.25, 1);
+  lamp.shadow.camera.uuid = "shadow";
+  lamp.target.uuid = "target";
+  lamp.shadow.mapSize.set(128, 256);
+  lamp.shadow.bias = 0.02;
+  result["Light.prototype.toJSON"] = [
+    record(new THREE.Light("#775533", 2), "light"),
+    record(lamp, "spot")
+  ];
+  result["RectAreaLight.prototype.toJSON"] = record(
+    new THREE.RectAreaLight("#00ff33", 4, 8, 2),
+    "panel"
+  );
+  result["LightProbe.prototype.toJSON"] = record(probe, "probe");
+  const detail: any = new THREE.LOD(),
+    detailed: any = new THREE.Object3D(),
+    coarse: any = new THREE.Object3D();
+  detailed.uuid = "fine";
+  coarse.uuid = "coarse";
+  coarse.name = "distant";
+  detail.addLevel(coarse, 10, 0.1);
+  detail.addLevel(detailed, 0);
+  detail.autoUpdate = false;
+  detail.position.set(2, 0, 0);
+  detail.updateMatrixWorld(true);
+  result["LOD.prototype.toJSON"] = record(detail, "detail");
+  const duplicateLOD: any = new THREE.LOD();
+  result["LOD.prototype.copy"] = [
+    duplicateLOD.copy(detail) === duplicateLOD,
+    duplicateLOD.autoUpdate,
+    duplicateLOD.children.length,
+    duplicateLOD.levels[1].object !== coarse,
+    duplicateLOD.levels[1].object.name,
+    duplicateLOD.levels[1].distance,
+    duplicateLOD.levels[1].hysteresis
+  ];
+  const hits: string[] = [];
+  detailed.raycast = (_r: any, h: string[]) => h.push("fine");
+  coarse.raycast = (_r: any, h: string[]) => h.push("coarse");
+  const picker = new THREE.Raycaster();
+  picker.ray.origin.set(10, 0, 0);
+  detail.raycast(picker, hits);
+  picker.ray.origin.set(14, 0, 0);
+  detail.raycast(picker, hits);
+  result["LOD.prototype.raycast"] = hits;
   return result;
 }

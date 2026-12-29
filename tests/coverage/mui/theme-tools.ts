@@ -60,3 +60,15 @@ themeTools.push(
     `(() => {let n=0;const f=unstable_memoTheme(({theme}:any)=>{n++;return {color:theme.color,padding:6,variants:[{props:{active:true},style:{opacity:0.5}}]}});const theme={color:"red"};const a=f({theme});const b=f({theme});const c=f({theme:{color:"black"}});return [n,a===b,b===c,a.style.styles,c.style.name,c.isProcessed,c.variants[0].style.styles].join("/");})()`
   )
 );
+themeTools.push(
+  expression(
+    "private_applyChildrenFocusVisible",
+    `JSON.stringify([private_applyChildrenFocusVisible("0 0 0 2px #fafafa"),private_applyChildrenFocusVisible("var(--brand-ring)")])`
+  ),
+  expression(
+    "enhanceHighContrast",
+    `(() => {const base=createTheme({components:{MuiTooltip:{styleOverrides:{tooltip:{color:"red"}}}}});const t=enhanceHighContrast(base,{disabled:"ButtonText",buttonText:"Highlight"});const c=t.components;const track=c.MuiSlider.styleOverrides.track[1];return JSON.stringify([Object.keys(c),c.MuiTooltip.styleOverrides.tooltip,c.MuiAutocomplete.styleOverrides.listbox,track({ownerState:{disabled:true}}),track({ownerState:{disabled:false}}),base.components.MuiTooltip.styleOverrides.tooltip]);})()`,
+    "",
+    ["createTheme"]
+  )
+);

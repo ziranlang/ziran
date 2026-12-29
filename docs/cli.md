@@ -104,7 +104,7 @@ picker. Compiling source still uses `ziran`. The `runner` targets below use the
 | `make runner`          | `ziran-run` + `zx-*.so`       | Linux console, libraries and X11 views               |
 | `make runner-core`     | `zx-core`                     | POSIX console and library host, no display           |
 | `make runner-portable` | `libzx.a`                     | C11 interpreter and launch API for custom hosts      |
-| `make runner-windows`  | `ziran-run.exe`               | Windows x64, cross-built with MinGW                  |
+| `make runner-windows`  | `ziran-run.exe` + `-runw.exe` | Windows x64, cross-built with MinGW                  |
 | `make runner-web`      | `zx-runner.html` + host files | HTTP host for `zx-runner.html?image=greetings.zx`    |
 | `make runner-android`  | `zx-runner.apk`               | Android document picker, console and Canvas views    |
 

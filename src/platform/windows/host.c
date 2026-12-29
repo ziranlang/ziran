@@ -199,6 +199,37 @@ void zx_windows_error_log(void) {
   }
 }
 
+/* ziran-runw.exe is ziran-run.exe marked for the GUI subsystem, so Windows
+ * gives it no console. Opened without standard streams, as by a double click,
+ * it gives a program without a window the console ziran-run.exe would have
+ * had, and a program with one the error file of a windowed executable. */
+void zx_windows_runner_streams(int window) {
+  const char *base = (const char *)GetModuleHandleW(NULL);
+  const IMAGE_NT_HEADERS *headers =
+      (const IMAGE_NT_HEADERS *)(base + ((const IMAGE_DOS_HEADER *)base)->e_lfanew);
+  if (headers->OptionalHeader.Subsystem != IMAGE_SUBSYSTEM_WINDOWS_GUI) {
+    return;
+  }
+  /* A pipe or file from the caller keeps the program's output. */
+  static const DWORD streams[] = {STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
+                                  STD_ERROR_HANDLE};
+  for (size_t i = 0; i < sizeof streams / sizeof *streams; i++) {
+    HANDLE handle = GetStdHandle(streams[i]);
+    if (handle && handle != INVALID_HANDLE_VALUE) {
+      return;
+    }
+  }
+  if (window) {
+    zx_windows_error_log();
+  } else if (AllocConsole() && _wfreopen(L"CONIN$", L"r", stdin) &&
+             _wfreopen(L"CONOUT$", L"w", stdout) &&
+             _wfreopen(L"CONOUT$", L"w", stderr)) {
+    _setmode(_fileno(stdin), _O_BINARY);
+    _setmode(_fileno(stdout), _O_BINARY);
+    setvbuf(stderr, NULL, _IONBF, 0);
+  }
+}
+
 const void *zx_windows_map_file(const char *path, size_t *size) {
   HANDLE file = open_path(path, GENERIC_READ, FILE_ATTRIBUTE_NORMAL);
   if (file == INVALID_HANDLE_VALUE) {

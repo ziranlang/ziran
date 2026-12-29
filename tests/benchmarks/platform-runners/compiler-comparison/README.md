@@ -887,3 +887,31 @@ Compiler 3ebc564 writes a block prefix directly when the buffer has room. ZX spe
 | 2,048 calls | 412.33 | 409.43 | 10/11 | 15.81 | 8.82 | 3.02 | 106.33 | 263.19 |
 
 `prefix-pairs.json` follows the separate instrumented `splice-pairs.json` protocol. Its reference digests were generated with the native host and match all four launch digests. Median encoding times fell from 10.071 to 9.918 ms on Hello, 35.721 to 35.525 ms on Metadata, 42.431 to 41.893 ms on 512 calls and 127.502 to 124.982 ms on 2,048 calls. The largest build still took 46.4 times as long as FTLC including launch.
+
+### Smaller decoder records
+
+Runtime `109cbfd` keeps the block and lifetime information in the SSA table. Each operand now passes an eight-byte result instead of copying the 32-byte entry. The table uses 24 bytes per value. The graph test now includes an unbox whose producer is serialized later in the image.
+
+`result-pairs.json` isolates this change against `b421eb3`. Both runners linked `src/zx/load.c` compiled with `cc -std=gnu11 -O2` against the same open runner archive. They used the compiler image from `prefix-launch.json` and the same time and process providers. Thirteen rounds rotated the inputs and reversed runner order on alternate rounds. Each process started after provider discovery on CPU 9 with automatic native compilation disabled. Each fresh image matched its reference digest, passed the independent reader and ran with expected output.
+
+| Input | Previous CPU ms | Updated CPU ms | Faster pairs |
+| --- | ---: | ---: | ---: |
+| Hello | 127.488 | 124.483 | 9/13 |
+| Metadata | 167.282 | 161.604 | 13/13 |
+| 512 calls | 190.791 | 189.357 | 8/13 |
+| 2,048 calls | 375.513 | 376.379 | 6/13 |
+
+Metadata improved by 3.4%. The largest input regressed by 0.2% at the median and showed no consistent benefit. The following launch measurements use a newly built 67-unit portable compiler. Both runs used `paired.py --additional --all-hosts --rounds 11` on CPU 9 with `ZIRAN_HOT_CODE=0`. Ziran emits portable ZX images and the four C toolchains emit Linux executables. Times are median wall milliseconds including startup.
+
+| Run | Input | Ziran ZX | Ziran host | FTLC 0.5.0 | TCC | Clang | GCC |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| First | Hello | 153.60 | 4.18 | 8.74 | 1.82 | 32.38 | 15.95 |
+| First | Metadata | 206.37 | 7.23 | 13.45 | 3.08 | 52.53 | 32.83 |
+| First | 512 calls | 226.87 | 7.23 | 11.30 | 2.04 | 52.26 | 85.43 |
+| First | 2,048 calls | 398.24 | 13.67 | 31.86 | 3.17 | 102.66 | 259.54 |
+| Repeat | Hello | 238.34 | 4.12 | 5.88 | 2.02 | 37.47 | 16.44 |
+| Repeat | Metadata | 229.25 | 9.81 | 14.27 | 2.93 | 45.65 | 32.96 |
+| Repeat | 512 calls | 236.05 | 7.10 | 9.69 | 2.20 | 53.15 | 78.71 |
+| Repeat | 2,048 calls | 448.26 | 27.39 | 22.30 | 3.40 | 118.68 | 288.51 |
+
+FTLC varied from 12 to 116 ms on the largest case in `result-launch-first.json`, prompting the repeat in `result-launch.json`. The guest stayed fixed, but the host and runner hashes changed between runs in the shared checkout. The largest guest build took 12.5 and 20.1 times the respective FTLC medians. The earlier FTLC median was 8.82 ms. These changes in the comparison baseline make the ratios unreliable measures of progress. Use the fixed-image pairs above to assess the decoder change.

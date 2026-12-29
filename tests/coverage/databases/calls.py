@@ -15,8 +15,8 @@ from client import DATA, ENV, ROOT, HEADERS
 # after including the public header, so implementation helpers cannot add hits.
 FIXTURES = {
     'sqlite-c': ('sqlite', ['portable', 'str', 'statement']),
-    'postgresql': ('libpq', ['client', 'results', 'conninfo']),
-    'mysql': ('mysql', ['client', 'options', 'trace']),
+    'postgresql': ('libpq', ['client', 'results', 'conninfo', 'encoding']),
+    'mysql': ('mysql', ['client', 'options', 'trace', 'statements']),
     'duckdb': ('duckdb', ['values']),
 }
 

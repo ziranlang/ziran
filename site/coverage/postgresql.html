@@ -162,7 +162,7 @@
         <div class="suite-overview">
           <div>
             <h1>PostgreSQL</h1>
-            <p><strong>30 / 205 passed</strong> · C API build checks · 2026-12-29</p>
+            <p><strong>45 / 205 passed</strong> · C API build checks · 2026-12-29</p>
             <p>
               This report checks whether a ZX application can include &lt;libpq-fe.h&gt;
               and link each function from libpq 17.4. It does not execute calls or
@@ -183,7 +183,7 @@
             aria-labelledby="postgresql-diagram-title"
           >
             <title id="postgresql-diagram-title">
-              PostgreSQL · 30 passed, 175 failing, 0 untested
+              PostgreSQL · 45 passed, 160 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -191,7 +191,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="40.45758 276.46015"
+              stroke-dasharray="60.68638 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -199,11 +199,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="236.00257 276.46015"
-              stroke-dashoffset="-40.45758"
+              stroke-dasharray="215.77378 276.46015"
+              stroke-dashoffset="-60.68638"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">14.6%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">22%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -272,13 +272,13 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/postgresql?state=pass&amp;category=Encoding+and+escaping#postgresql-features"
-                    >4</a
+                    >7</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/postgresql?state=fail&amp;category=Encoding+and+escaping#postgresql-features"
-                    >9</a
+                    >6</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -337,13 +337,13 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/postgresql?state=pass&amp;category=Results+and+fields#postgresql-features"
-                    >23</a
+                    >31</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/postgresql?state=fail&amp;category=Results+and+fields#postgresql-features"
-                    >15</a
+                    >7</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -361,11 +361,16 @@
               </tr>
               <tr>
                 <th scope="row">libpq</th>
-                <td data-label="Passed">0</td>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/postgresql?state=pass&amp;category=libpq#postgresql-features"
+                    >4</a
+                  >
+                </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/postgresql?state=fail&amp;category=libpq#postgresql-features"
-                    >18</a
+                    >14</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -481,9 +486,9 @@ python3 -B scripts/site_databases.py</code></pre>
           },
           "shards": {
             "features": [
-              "/assets/coverage/postgresql/features-0.json?v=52a20ffc13650167"
+              "/assets/coverage/postgresql/features-0.json?v=12159c69f7972cac"
             ],
-            "results": ["/assets/coverage/postgresql/results-0.json?v=90150dc404140e23"]
+            "results": ["/assets/coverage/postgresql/results-0.json?v=f94307a41e3e1443"]
           }
         },
         "groups": {}

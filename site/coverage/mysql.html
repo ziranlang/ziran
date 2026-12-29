@@ -162,7 +162,7 @@
         <div class="suite-overview">
           <div>
             <h1>MySQL</h1>
-            <p><strong>10 / 137 passed</strong> · C API build checks · 2026-12-29</p>
+            <p><strong>18 / 137 passed</strong> · C API build checks · 2026-12-29</p>
             <p>
               This report checks whether a ZX application can include &lt;mysql.h&gt;
               and link each function from libmysqlclient 8.4.4. It does not execute
@@ -183,7 +183,7 @@
             aria-labelledby="mysql-diagram-title"
           >
             <title id="mysql-diagram-title">
-              MySQL · 10 passed, 127 failing, 0 untested
+              MySQL · 18 passed, 119 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -191,7 +191,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="20.17957 276.46015"
+              stroke-dasharray="36.32323 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -199,11 +199,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="256.28058 276.46015"
-              stroke-dashoffset="-20.17957"
+              stroke-dasharray="240.13692 276.46015"
+              stroke-dashoffset="-36.32323"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">7.3%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">13.1%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -301,11 +301,16 @@
               </tr>
               <tr>
                 <th scope="row">Prepared statements</th>
-                <td data-label="Passed">0</td>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/mysql?state=pass&amp;category=Prepared+statements#mysql-features"
+                    >8</a
+                  >
+                </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/mysql?state=fail&amp;category=Prepared+statements#mysql-features"
-                    >30</a
+                    >22</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -458,8 +463,8 @@ python3 -B scripts/site_databases.py</code></pre>
             "features": 137
           },
           "shards": {
-            "features": ["/assets/coverage/mysql/features-0.json?v=8abf73780e7c5aa8"],
-            "results": ["/assets/coverage/mysql/results-0.json?v=401b88cee815d9d6"]
+            "features": ["/assets/coverage/mysql/features-0.json?v=d1608a16d575fa6b"],
+            "results": ["/assets/coverage/mysql/results-0.json?v=7860924d95b6f3b5"]
           }
         },
         "groups": {}

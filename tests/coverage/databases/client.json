@@ -49,8 +49,8 @@
         "reason": ""
       },
       "sqlite3_bind_blob64": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_bind_blob64"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_bind_double": {
         "status": "pass",
@@ -89,24 +89,24 @@
         "reason": ""
       },
       "sqlite3_bind_text16": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_bind_text16"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_bind_text64": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_bind_text64"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_bind_value": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_bind_value"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_bind_zeroblob": {
         "status": "pass",
         "reason": ""
       },
       "sqlite3_bind_zeroblob64": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_bind_zeroblob64"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_blob_bytes": {
         "status": "pass",
@@ -181,8 +181,8 @@
         "reason": ""
       },
       "sqlite3_column_bytes16": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_bytes16"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_count": {
         "status": "pass",
@@ -201,8 +201,8 @@
         "reason": ""
       },
       "sqlite3_column_decltype16": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_decltype16"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_double": {
         "status": "pass",
@@ -221,8 +221,8 @@
         "reason": ""
       },
       "sqlite3_column_name16": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_name16"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_origin_name": {
         "status": "fail",
@@ -245,8 +245,8 @@
         "reason": ""
       },
       "sqlite3_column_text16": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_column_text16"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_column_type": {
         "status": "pass",
@@ -333,8 +333,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_database_file_object"
       },
       "sqlite3_db_cacheflush": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_db_cacheflush"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_db_config": {
         "status": "fail",
@@ -357,16 +357,16 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_db_name"
       },
       "sqlite3_db_readonly": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_db_readonly"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_db_release_memory": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_db_release_memory"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_db_status": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_db_status"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_declare_vtab": {
         "status": "fail",
@@ -457,8 +457,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_free_filename"
       },
       "sqlite3_free_table": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_free_table"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_get_autocommit": {
         "status": "pass",
@@ -473,8 +473,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_get_clientdata"
       },
       "sqlite3_get_table": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_get_table"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_global_recover": {
         "status": "fail",
@@ -489,12 +489,12 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_initialize"
       },
       "sqlite3_interrupt": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_interrupt"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_is_interrupted": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_is_interrupted"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_keyword_check": {
         "status": "pass",
@@ -533,12 +533,12 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_log"
       },
       "sqlite3_malloc": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_malloc"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_malloc64": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_malloc64"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_memory_alarm": {
         "status": "fail",
@@ -621,20 +621,20 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_overload_function"
       },
       "sqlite3_prepare": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_prepare"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_prepare16": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_prepare16"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_prepare16_v2": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_prepare16_v2"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_prepare16_v3": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_prepare16_v3"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_prepare_v2": {
         "status": "pass",
@@ -681,12 +681,12 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_randomness"
       },
       "sqlite3_realloc": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_realloc"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_realloc64": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_realloc64"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_release_memory": {
         "status": "fail",
@@ -813,8 +813,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_set_clientdata"
       },
       "sqlite3_set_last_insert_rowid": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_set_last_insert_rowid"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_setlk_timeout": {
         "status": "fail",
@@ -1013,8 +1013,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_transfer_bindings"
       },
       "sqlite3_txn_state": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_txn_state"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_unlock_notify": {
         "status": "fail",
@@ -1477,12 +1477,12 @@
         "reason": "client.c:2: use of undeclared identifier PQclosePrepared"
       },
       "PQcmdStatus": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQcmdStatus"
+        "status": "pass",
+        "reason": ""
       },
       "PQcmdTuples": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQcmdTuples"
+        "status": "pass",
+        "reason": ""
       },
       "PQconndefaults": {
         "status": "fail",
@@ -1561,8 +1561,8 @@
         "reason": "client.c:2: use of undeclared identifier PQdisplayTuples"
       },
       "PQdsplen": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQdsplen"
+        "status": "pass",
+        "reason": ""
       },
       "PQencryptPassword": {
         "status": "fail",
@@ -1581,8 +1581,8 @@
         "reason": "client.c:2: use of undeclared identifier PQenterPipelineMode"
       },
       "PQenv2encoding": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQenv2encoding"
+        "status": "pass",
+        "reason": ""
       },
       "PQerrorMessage": {
         "status": "fail",
@@ -1605,8 +1605,8 @@
         "reason": "client.c:2: use of undeclared identifier PQescapeLiteral"
       },
       "PQescapeString": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQescapeString"
+        "status": "pass",
+        "reason": ""
       },
       "PQescapeStringConn": {
         "status": "fail",
@@ -1797,20 +1797,20 @@
         "reason": "client.c:2: use of undeclared identifier PQnotifies"
       },
       "PQnparams": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQnparams"
+        "status": "pass",
+        "reason": ""
       },
       "PQntuples": {
         "status": "pass",
         "reason": ""
       },
       "PQoidStatus": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQoidStatus"
+        "status": "pass",
+        "reason": ""
       },
       "PQoidValue": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQoidValue"
+        "status": "pass",
+        "reason": ""
       },
       "PQoptions": {
         "status": "fail",
@@ -1821,8 +1821,8 @@
         "reason": "client.c:2: use of undeclared identifier PQparameterStatus"
       },
       "PQparamtype": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQparamtype"
+        "status": "pass",
+        "reason": ""
       },
       "PQpass": {
         "status": "fail",
@@ -1913,12 +1913,12 @@
         "reason": ""
       },
       "PQresultErrorField": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQresultErrorField"
+        "status": "pass",
+        "reason": ""
       },
       "PQresultErrorMessage": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQresultErrorMessage"
+        "status": "pass",
+        "reason": ""
       },
       "PQresultInstanceData": {
         "status": "fail",
@@ -2189,24 +2189,24 @@
         "reason": "client.c:2: use of undeclared identifier lo_write"
       },
       "pg_char_to_encoding": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier pg_char_to_encoding"
+        "status": "pass",
+        "reason": ""
       },
       "pg_encoding_to_char": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier pg_encoding_to_char"
+        "status": "pass",
+        "reason": ""
       },
       "pg_utf_mblen": {
         "status": "fail",
         "reason": "client.c:2: use of undeclared identifier pg_utf_mblen"
       },
       "pg_valid_server_encoding": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier pg_valid_server_encoding"
+        "status": "pass",
+        "reason": ""
       },
       "pg_valid_server_encoding_id": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier pg_valid_server_encoding_id"
+        "status": "pass",
+        "reason": ""
       },
       "pgresStatus": {
         "status": "fail",
@@ -2641,12 +2641,12 @@
         "reason": "client.c:2: use of undeclared identifier mysql_stmt_affected_rows"
       },
       "mysql_stmt_attr_get": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_stmt_attr_get"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_stmt_attr_set": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_stmt_attr_set"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_stmt_bind_named_param": {
         "status": "fail",
@@ -2661,20 +2661,20 @@
         "reason": "client.c:2: use of undeclared identifier mysql_stmt_bind_result"
       },
       "mysql_stmt_close": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_stmt_close"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_stmt_data_seek": {
         "status": "fail",
         "reason": "client.c:2: use of undeclared identifier mysql_stmt_data_seek"
       },
       "mysql_stmt_errno": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_stmt_errno"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_stmt_error": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_stmt_error"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_stmt_execute": {
         "status": "fail",
@@ -2697,8 +2697,8 @@
         "reason": "client.c:2: use of undeclared identifier mysql_stmt_free_result"
       },
       "mysql_stmt_init": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_stmt_init"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_stmt_insert_id": {
         "status": "fail",
@@ -2725,8 +2725,8 @@
         "reason": "client.c:2: use of undeclared identifier mysql_stmt_prepare"
       },
       "mysql_stmt_reset": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_stmt_reset"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_stmt_result_metadata": {
         "status": "fail",
@@ -2745,8 +2745,8 @@
         "reason": "client.c:2: use of undeclared identifier mysql_stmt_send_long_data"
       },
       "mysql_stmt_sqlstate": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_stmt_sqlstate"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_stmt_store_result": {
         "status": "fail",
@@ -3241,8 +3241,8 @@
         "reason": ""
       },
       "duckdb_create_array_value": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_create_array_value"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_bit": {
         "status": "pass",
@@ -3329,8 +3329,8 @@
         "reason": ""
       },
       "duckdb_create_list_value": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_create_list_value"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_logical_type": {
         "status": "pass",
@@ -3357,8 +3357,8 @@
         "reason": ""
       },
       "duckdb_create_struct_value": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_create_struct_value"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_table_function": {
         "status": "fail",
@@ -3725,12 +3725,12 @@
         "reason": ""
       },
       "duckdb_get_list_child": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_get_list_child"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_get_list_size": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_get_list_size"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_get_map_key": {
         "status": "fail",
@@ -3753,8 +3753,8 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_get_profiling_info"
       },
       "duckdb_get_struct_child": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_get_struct_child"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_get_time": {
         "status": "pass",

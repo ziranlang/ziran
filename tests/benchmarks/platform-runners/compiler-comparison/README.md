@@ -932,3 +932,18 @@ Runtime `bbfb4d9` collects scalar call counts and the highest resource index dur
 The largest build improved in six of eleven launch pairs. Encoding improved in eight of eleven pairs on that input, but regressed on Metadata. FTLC took 42.65 ms on 2,048 calls in this run, compared with 8.82 ms in `prefix-launch.json`. The 11.5× gap here reflects substantial timing variation across runs. It does not establish a sustained narrowing of the gap.
 
 `checks-entries.json` records a separate `ZIRAN_EXECUTION_PROFILE` run on CPU 7 using the same guest, source and output hashes as the 2,048-call launch comparison. Interpreted calls fell from 3,643,527 to 3,606,580. The entire difference comes from avoiding 36,947 calls to `check_operand01` for instructions without arithmetic function operands. Both versions decoded 32,891 instructions and resolved 4,100 calls. These are function entry counts, independent of the timing results.
+
+### Advancing through expanded C tokens
+
+Compiler `2f164d1` advances a pointer through the expanded token list. The preprocessor appends one end marker outside the token count. Only c99.h, parser.c and preproc.c changed between the two 67-unit manifests. Both images passed the independent reader. The updated compiler is 5,472 bytes smaller.
+
+`cursor-launch.json` uses `paired.py --additional --all-hosts --rounds 11` on CPU 9 with `ZIRAN_HOT_CODE=0`. Median wall times include launch and output. CPU times cover the two portable compilers. Wins count faster wall times in paired rounds. `cursor-pairs.json` records a separate alternating run with compiler profiling, one warmup and 11 measured pairs per case on the same host and CPU. Parse times are median self times. All times below are milliseconds. Native and portable Ziran produced byte-identical images checked by the independent reader and execution. The other compilers produced native executables.
+
+| Input | Prior ZX | Updated ZX | Ziran host | FTLC 0.5.0 | TCC | Clang | GCC | Wins | CPU before / after | Parse before / after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hello | 265.75 | 245.38 | 5.48 | 12.42 | 2.21 | 60.04 | 24.91 | 6/11 | 265.32 / 243.05 | 54.270 / 50.457 |
+| Metadata | 396.34 | 393.23 | 22.12 | 18.44 | 5.05 | 89.09 | 62.48 | 4/11 | 390.02 / 391.23 | 46.491 / 55.919 |
+| 512 calls | 406.16 | 414.97 | 12.56 | 66.79 | 3.23 | 104.61 | 134.09 | 5/11 | 403.92 / 411.88 | 77.376 / 64.685 |
+| 2,048 calls | 597.80 | 588.46 | 42.35 | 66.79 | 4.68 | 181.79 | 472.95 | 7/11 | 596.58 / 585.25 | 101.983 / 97.006 |
+
+The largest case took 8.8 times as long as FTLC. Parsing improved in 8 of 11 pairs on this case. The 512-call launch median regressed despite faster parsing in the separate profile. Metadata parsing also regressed. The load average started at 18.73, and FTLC itself varied from 8.82 ms in the earlier prefix run to 66.79 ms here on 2,048 calls. These samples show mixed results and cannot establish a sustained overall speedup.

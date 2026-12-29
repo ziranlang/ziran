@@ -228,15 +228,16 @@ $(BUILD_DIR)/libzxguest.so: src/zx/guest_llvm.c src/zx/llvm_code.h
 # A program's first build or run makes these files, often from several builds at
 # once, and make takes any file that exists for finished. Write to $(PARTIAL),
 # which keeps the suffix compilers go by, and end the recipe with $(PUBLISH).
-# One command compiles many sources: $(STEADY) runs it again when one changed meanwhile.
+# One command compiles many sources: $(STEADY) runs it again when one changed meanwhile,
+# and publishes. Builds of one file take turns there and share it while it is current.
 PARTIAL = $(@D)/.$$$$-$(@F)
-STEADY = sh tools/build-steady.sh "$(PARTIAL)" $^ --
+STEADY = sh tools/build-steady.sh --target "$@" "$(PARTIAL)" $^ --
 PUBLISH = { test -s "$(PARTIAL)" || { echo "$@: the build wrote no data" >&2; exit 1; }; } && mv -f "$(PARTIAL)" "$@"
 
 $(BUILD_DIR)/zx-html.so: modules/ip/ip.h $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(HTML_DOCUMENT_HEADERS) $(HTML_DOCUMENT_DEPS) $(wildcard src/ui/html/dom*.h src/ui/css/*.h) $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
 	$(STEADY) $(CC) -std=gnu11 -O2 -Wall -Wextra -Isrc $(ZX_RUN_FLAGS) -pthread -fPIC -shared $(shell pkg-config --cflags libxml-2.0) \
-	  -o "$(PARTIAL)" $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(shell pkg-config --libs libxml-2.0) -lm -pthread && $(PUBLISH)
+	  -o "$(PARTIAL)" $(ZX_HTML_SRCS) src/ui/html/css_host.c $(ZX_DOM_CSS) $(shell pkg-config --libs libxml-2.0) -lm -pthread
 
 $(BUILD_DIR)/ziran-run: $(CLI_RUNNER_INPUTS) $(wildcard $(RUNNER_GLOBS)) | $(BUILD_DIR)/zx-html.so
 	@mkdir -p $(BUILD_DIR)
@@ -311,18 +312,18 @@ ZX_WINDOW_TEST_SRCS := $(filter-out src/zx/main.c,$(ZX_WINDOW_SRCS))
 
 $(BUILD_DIR)/ziran-ui: $(ZX_WINDOW_SRCS) $(ZX_RUN_HEADERS) $(ZX_VIEW_HEADERS) | $(BUILD_DIR)/zx-html.so
 	@mkdir -p $(BUILD_DIR)
-	$(STEADY) $(CC) $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -Wl,--export-dynamic -o "$(PARTIAL)" $(ZX_WINDOW_SRCS) $(ZX_VIEW_LIBS) && $(PUBLISH)
+	$(STEADY) $(CC) $(ZX_VIEW_FLAGS) $(ZX_RUN_FLAGS) -Wl,--export-dynamic -o "$(PARTIAL)" $(ZX_WINDOW_SRCS) $(ZX_VIEW_LIBS)
 
 # Redistributable Linux hosts must never search the build user's home.
 $(BUILD_DIR)/zx-view.so $(BUILD_DIR)/zx-data.so: private LDFLAGS := $(HOST_LDFLAGS)
 $(BUILD_DIR)/zx-view.so: private LDLIBS := $(subst -lsqlite3,-l:libsqlite3.so.0,$(LDLIBS))
 $(BUILD_DIR)/zx-view.so: src/zx/provider_abi.c $(ZX_VIEW_HEADERS) $(ZX_UI_HOST)
 	@mkdir -p $(BUILD_DIR)
-	$(STEADY) $(CC) $(ZX_VIEW_FLAGS) -fPIC -shared -o "$(PARTIAL)" src/zx/provider_abi.c $(filter-out $(ZX_POSIX_HOST),$(ZX_UI_HOST)) $(ZX_VIEW_LIBS) && $(PUBLISH)
+	$(STEADY) $(CC) $(ZX_VIEW_FLAGS) -fPIC -shared -o "$(PARTIAL)" src/zx/provider_abi.c $(filter-out $(ZX_POSIX_HOST),$(ZX_UI_HOST)) $(ZX_VIEW_LIBS)
 
 $(BUILD_DIR)/zx-data.so: src/zx/provider_abi.c src/platform/posix/zx_data.c src/platform/posix/data.c src/data.h $(ZX_HEADERS) Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(STEADY) $(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -fPIC -shared -o "$(PARTIAL)" $(filter %.c,$^) -l:libsqlite3.so.0 -lm && $(PUBLISH)
+	$(STEADY) $(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -fPIC -shared -o "$(PARTIAL)" $(filter %.c,$^) -l:libsqlite3.so.0 -lm
 
 ZX_PACK_MODULES := modules/math modules/json modules/host modules/lua modules/time modules/process
 ZX_PACK_INPUTS := $(wildcard src/compiler/frontends/lua/*.c src/compiler/frontends/lua/*.h src/compiler/frontends/lua/runtime-package.json) src/compiler/core/profile.c tools/runner/sources.py tools/runner/register.c $(foreach module,$(ZX_PACK_MODULES),$(wildcard $(module)/*.c $(module)/*.h $(module)/native.json)) src/compiler/core/arena.c src/compiler/core/strings.c src/compiler/core/source.h src/compiler/core/frontend.h src/compiler/codegen/emit.h src/compiler/codegen/zx01.c src/compiler/codegen/inline_number.h src/compiler/codegen/word_range.h $(ZX_HEADERS)
@@ -335,12 +336,12 @@ $(ZX_SERVICES) $(BUILD_DIR)/zx-http.so: $(BUILD_DIR)/zx-%.so: src/zx/provider_ab
 	@mkdir -p $(BUILD_DIR)
 	set -e; packages=$$(python3 tools/runner/sources.py --packages native modules/$*/service.json); \
 	libraries=$$(test -z "$$packages" || pkg-config --cflags --libs $$packages); \
-	$(STEADY) $(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -Imodules/host -o "$(PARTIAL)" src/zx/provider_abi.c $(ZX_JSON_HOST) $$(python3 tools/runner/sources.py native modules/$*/service.json) $$libraries -lm -ldl && $(PUBLISH)
+	$(STEADY) $(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -Imodules/host -o "$(PARTIAL)" src/zx/provider_abi.c $(ZX_JSON_HOST) $$(python3 tools/runner/sources.py native modules/$*/service.json) $$libraries -lm -ldl
 $(foreach name,$(ZX_SERVICE_NAMES) http,$(eval $(BUILD_DIR)/zx-$(name).so: $(wildcard modules/$(name)/*.c modules/$(name)/*.h)))
 
 $(BUILD_DIR)/zx-modules.so: src/zx/provider_abi.c $(ZX_PACK_INPUTS) Makefile
 	@mkdir -p $(BUILD_DIR)
-	$(STEADY) $(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -o "$(PARTIAL)" src/zx/provider_abi.c tools/runner/register.c $$(python3 tools/runner/sources.py native $(addsuffix /native.json,$(ZX_PACK_MODULES))) -lm && $(PUBLISH)
+	$(STEADY) $(CC) -std=gnu11 -Os -s -fPIC -shared -Isrc -o "$(PARTIAL)" src/zx/provider_abi.c tools/runner/register.c $$(python3 tools/runner/sources.py native $(addsuffix /native.json,$(ZX_PACK_MODULES))) -lm
 
 # Windows binaries use the same frontend with native Windows host operations.
 # This variable selects the build-machine cross compiler. Inside the resulting

@@ -54,8 +54,8 @@ int zx_ui_dispatch_click(int index, int x, int y, int detail) {
   return 0;
 }
 
-int zx_ui_dispatch_context_menu(int index, int x, int y) {
-  return dispatch(
-      index, 1,
-      zx_pointer_event(zx_ui.runtime, x, y, 2, platform_modifiers(), "mouse"));
+int zx_ui_dispatch_context_menu(int index, int x, int y, int touch) {
+  return dispatch(index, 1,
+                  zx_pointer_event(zx_ui.runtime, x, y, touch ? 0 : 2,
+                                   platform_modifiers(), touch ? "touch" : "mouse"));
 }

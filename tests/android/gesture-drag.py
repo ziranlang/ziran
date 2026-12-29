@@ -10,7 +10,7 @@ ACTIVITY = ROOT / 'android/java/com/ziran/app/ZxActivity.java'
 HARNESS = r'''
 public final class DragTest {
     static class MotionEvent {
-        static final int ACTION_DOWN = 0, ACTION_UP = 1, ACTION_MOVE = 2, ACTION_CANCEL = 3;
+        static final int ACTION_DOWN = 0, ACTION_UP = 1, ACTION_MOVE = 2, ACTION_CANCEL = 3, TOOL_TYPE_FINGER = 1;
         long duration;
         float x, y;
         float[] history = new float[0];
@@ -36,13 +36,18 @@ public final class DragTest {
     final int touchSlop = 8, fastestFling = 8000;
     final Gesture gesture = new Gesture();
     int dx, dy, taps, ends;
-    boolean capture, allowYield, gliding;
+    boolean capture, allowYield, gliding, menu;
+    int cancels;
     boolean runtimePanTouch(int x, int y, int finger, float tx, float ty) {
         if (finger != 1 || tx != x * 2 || ty != y * 2)
             throw new AssertionError("missing physical finger position on press");
         return gliding;
     }
-    int runtimePointer(int kind, int x, int y, int modifiers, int tool) { return capture ? 1 : 0; }
+    int runtimePointer(int kind, int x, int y, int modifiers, int tool) {
+        if (kind == 3) cancels++;
+        return capture ? 1 : 0;
+    }
+    boolean runtimeTouchMenu(int x, int y) { return menu; }
     boolean runtimePointerYield(int x, int y, int xDelta, int yDelta) { return allowYield; }
     void runtimePan(int x, int y, int finger, float tx, float ty) { dx += x; dy += y; }
     void runtimePanEnd(float x, float y, int slowest, float density) { ends++; }
@@ -170,7 +175,23 @@ public final class DragTest {
         if (tap.finished != 1 || button.finished != 1 || lift.finished != 0
             || held.finished != 0 || glide.finished != 0)
             throw new AssertionError("only taps can advance the scheduled frame");
-        System.out.println("PASS Android Gesture drag distances, taps, capture and glide");
+        for (boolean captured : new boolean[]{false, true}) {
+            DragTest menu = new DragTest();
+            menu.menu = true;
+            menu.capture = captured;
+            menu.sample(0, 100, 200, null);
+            menu.gesture.hold(50, 100);
+            menu.sample(2, 100, 260, new float[]{100, 260});
+            menu.sample(1, 100, 260, new float[]{100, 260});
+            menu.check(0, 0, 0, 0);
+            menu.menu = false;
+            menu.sample(0, 100, 200, null);
+            menu.gesture.hold(50, 100);
+            menu.sample(1, 100, 200, null);
+            menu.check(0, 0, captured ? 0 : 1, 0);
+            if (menu.cancels != 1) throw new AssertionError("a menu cancels its press once");
+        }
+        System.out.println("PASS Android Gesture drag distances, taps, capture, glide and long-press menus");
     }
 }
 '''

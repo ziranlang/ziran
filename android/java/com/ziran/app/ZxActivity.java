@@ -366,6 +366,7 @@ public class ZxActivity extends ResultActivity {
     private native boolean runtimePanTouch(
         int x, int y, int gesture, float touchX, float touchY);
     // Text that a long press selects. The places are those of zx_ui_text_ends.
+    private native boolean runtimeTouchMenu(int x, int y);
     private native boolean runtimeTextHold(int x, int y);
     private native void runtimeTextPull(int x, int y);
     private native void runtimeTextGrip(boolean last, int x, int y, boolean taken);
@@ -3020,7 +3021,7 @@ public class ZxActivity extends ResultActivity {
             }
         }
         private final class Gesture {
-            private boolean captured, watched, multiple, dragging, selecting;
+            private boolean captured, watched, multiple, dragging, selecting, menu;
             private int finger;
             private float startX, lastX, startY, lastY;
             // Sub-pixel scroll motion carries across deliveries instead of
@@ -3064,9 +3065,19 @@ public class ZxActivity extends ResultActivity {
                 lastY = touchY;
             }
 
-            // The finger rests on text long enough to select a word of it.
+            // The finger rests long enough to open the menu of what it touches,
+            // or to select a word of its text.
             void hold(int x, int y) {
-                if (dragging || multiple || !runtimeTextHold(x, y))
+                if (dragging || multiple)
+                    return;
+                if (runtimeTouchMenu(x, y)) {
+                    menu = true;
+                    runtimePointer(3, x, y, 0, MotionEvent.TOOL_TYPE_FINGER);
+                    captured = watched = false;
+                    frames.request(true);
+                    return;
+                }
+                if (!runtimeTextHold(x, y))
                     return;
                 selecting = true;
                 frames.request(true);
@@ -3082,7 +3093,9 @@ public class ZxActivity extends ResultActivity {
                 int count = contacts.length / 3;
                 finger = gesture;
                 if (action == MotionEvent.ACTION_DOWN)
-                    multiple = selecting = false;
+                    multiple = selecting = menu = false;
+                else if (menu)
+                    return; // The lift must not press the new menu.
                 else if (selecting
                     && (action == MotionEvent.ACTION_UP
                         || action == MotionEvent.ACTION_CANCEL))

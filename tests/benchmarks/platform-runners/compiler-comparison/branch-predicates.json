@@ -1,0 +1,244 @@
+{
+  "hashes": {
+    "base": "9e983e648fc76895a574af40fc304ef5826e7192672c2cca5a4d503b289c19c1",
+    "trial": "81f33cb18cf48d7aea0757cb19c92ab9084c197b6df71ea6094c9ba16403932e",
+    "guest": "db1f8ffe86fb69d89a8ccfc2c40cc76bf8850691eb853b40b4097e63d6a36aa1"
+  },
+  "2048": {
+    "rows": [
+      {
+        "base": [
+          411.26,
+          375.47
+        ],
+        "trial": [
+          368.73,
+          368.235
+        ]
+      },
+      {
+        "trial": [
+          348.222,
+          347.82
+        ],
+        "base": [
+          352.246,
+          351.538
+        ]
+      },
+      {
+        "base": [
+          347.071,
+          346.904
+        ],
+        "trial": [
+          339.674,
+          339.527
+        ]
+      },
+      {
+        "trial": [
+          334.158,
+          333.861
+        ],
+        "base": [
+          341.917,
+          341.721
+        ]
+      },
+      {
+        "base": [
+          349.43,
+          349.031
+        ],
+        "trial": [
+          354.242,
+          353.949
+        ]
+      },
+      {
+        "trial": [
+          330.899,
+          330.628
+        ],
+        "base": [
+          344.821,
+          344.659
+        ]
+      },
+      {
+        "base": [
+          339.278,
+          339.066
+        ],
+        "trial": [
+          343.843,
+          343.384
+        ]
+      },
+      {
+        "trial": [
+          335.417,
+          335.212
+        ],
+        "base": [
+          358.81,
+          357.927
+        ]
+      },
+      {
+        "base": [
+          377.114,
+          366.566
+        ],
+        "trial": [
+          355.55,
+          355.31
+        ]
+      },
+      {
+        "trial": [
+          336.415,
+          336.179
+        ],
+        "base": [
+          350.978,
+          349.849
+        ]
+      }
+    ],
+    "output": "a1d7e8840766afe3ee39f92047e08bb6d90c15487f6be35ba1435903772d02c1",
+    "source": "e46d7e8f4b864e35a8da0f899605efa7ed13d43518430cf56fb2d562671487e8",
+    "median_ms": {
+      "base": [
+        350.204,
+        349.44
+      ],
+      "trial": [
+        341.7585,
+        341.4555
+      ]
+    }
+  },
+  "8192": {
+    "rows": [
+      {
+        "base": [
+          1080.779,
+          1080.158
+        ],
+        "trial": [
+          1062.458,
+          1036.178
+        ]
+      },
+      {
+        "trial": [
+          1028.972,
+          1028.736
+        ],
+        "base": [
+          1045.987,
+          1045.92
+        ]
+      },
+      {
+        "base": [
+          1055.401,
+          1055.114
+        ],
+        "trial": [
+          1029.7,
+          1024.34
+        ]
+      },
+      {
+        "trial": [
+          1087.466,
+          1086.802
+        ],
+        "base": [
+          1092.547,
+          1091.434
+        ]
+      },
+      {
+        "base": [
+          1085.494,
+          1083.702
+        ],
+        "trial": [
+          1050.6,
+          1047.839
+        ]
+      },
+      {
+        "trial": [
+          1101.094,
+          1099.388
+        ],
+        "base": [
+          1148.091,
+          1147.218
+        ]
+      },
+      {
+        "base": [
+          1129.019,
+          1128.329
+        ],
+        "trial": [
+          1056.758,
+          1056.021
+        ]
+      },
+      {
+        "trial": [
+          1028.345,
+          1027.872
+        ],
+        "base": [
+          1072.047,
+          1069.011
+        ]
+      },
+      {
+        "base": [
+          1055.707,
+          1055.458
+        ],
+        "trial": [
+          1034.601,
+          1033.975
+        ]
+      },
+      {
+        "trial": [
+          1075.893,
+          1073.481
+        ],
+        "base": [
+          1191.298,
+          1190.267
+        ]
+      }
+    ],
+    "output": "88bb84cbd1dab4e91fcab3d7b5e6525b55e46a7718357d41825ad80696bcdded",
+    "source": "9fbc7441e55b95f322e8a4703fe36a0c4ecbb8a63e086d444730fa2707fefbc6",
+    "median_ms": {
+      "base": [
+        1083.1365,
+        1081.93
+      ],
+      "trial": [
+        1053.679,
+        1042.0085
+      ]
+    }
+  },
+  "runtime": {
+    "base": "8203ce0bd53b6a41ecbb6012caaf00d55074ef09",
+    "trial": "bbb451c5a928b1f0eceda95f4ac16919b3d10c5b"
+  },
+  "method": "Linux x86-64, CPU 20, ZIRAN_HOT_CODE=0 and ZIRAN_COMPILER_PROFILE=0. compare.py call_chain. Fixed compiler.zx, time and process providers. Fresh runner process and launch FD per compile. Alternating order, ten pairs per size on shared host. Each row gives elapsed ms then process CPU ms. Both runners matched their respective SDK build byte for byte. All 40 outputs matched native Ziran, passed the independent reader and printed the expected value when run by their producing runner. This does not time the full self-build."
+}

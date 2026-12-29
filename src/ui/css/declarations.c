@@ -9,12 +9,13 @@ const char *css_property_name(const char *name) {
   if (*name == '-' && !strncasecmp(name, "-webkit-", 8)) {
     /* Index by suffix length so unrelated prefixed names, including the
      * legacy box mappings, do not scan every alias. */
-    static const char *const aliases[][5] = {
+    static const char *const aliases[][6] = {
         [4] = {"flex"},
         [5] = {"order"},
         [9] = {"animation", "flex-flow", "flex-grow", "flex-wrap", "transform"},
-        [10] = {"align-self", "box-shadow", "box-sizing", "flex-basis", "transition"},
-        [11] = {"align-items", "flex-shrink"},
+        [10] = {"appearance", "align-self", "box-shadow", "box-sizing", "flex-basis",
+                "transition"},
+        [11] = {"align-items", "flex-shrink", "user-select"},
         [13] = {"align-content", "border-radius"},
         [14] = {"animation-name", "flex-direction"},
         [15] = {"animation-delay", "background-clip", "background-size",
@@ -44,6 +45,8 @@ const char *css_property_name(const char *name) {
         }
       }
     }
+  } else if ((*name == 'w' || *name == 'W') && !strcasecmp(name, "word-wrap")) {
+    return "overflow-wrap";
   } else if ((*name == 'g' || *name == 'G') && !strncasecmp(name, "grid-", 5) &&
              (!strcasecmp(name + 5, "gap") || !strcasecmp(name + 5, "row-gap") ||
               !strcasecmp(name + 5, "column-gap"))) {

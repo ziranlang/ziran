@@ -150,3 +150,25 @@ python3 "$bench/compare.py" "$TMPDIR/names-old" "$TMPDIR/names-new"
 | Standard | 0.413 | 0.426 | 0.97× |
 
 These measurements exclude stylesheet parsing, selector matching and layout.
+
+## Form text and placeholder paint
+
+The `field-*` cases in `tests/coverage/css/aliases.ts` follow
+[CSS UI](https://www.w3.org/TR/css-ui-4/), [CSS Text](https://www.w3.org/TR/css-text-3/#overflow-wrap-property)
+and [WHATWG Compat](https://compat.spec.whatwg.org/#selectordef--webkit-input-placeholder).
+The focused probe had 24 failures in 31 cases on 80ce292e6, zero after the fixes.
+All 165 prior alias cases passed. Four additional native checks compare minimum
+widths and emitted lines for ten 8px letters in a 32px box. `break-word` keeps
+the 80px minimum while `anywhere` reduces it to 8px. Both paint three lines.
+
+```sh
+bench=tests/benchmarks/css
+cc -O2 -std=gnu11 -Wall -Wextra -Werror -ffunction-sections -fdata-sections -Wl,--gc-sections -Isrc "$bench/fields.c" src/ui/layout/text.c src/ui/layout/scene.c src/ui/text_layout.c src/ui/text_input.c src/ui/bidi.c src/ui/select.c src/ui/tree.c src/ui/css/*.c -lm -o "$TMPDIR/fields-$tag"
+"$TMPDIR/fields-$tag"
+```
+
+Each input computes its own style, selection and placeholder, lays out the hint
+and emits a native text paint command. Assertions cover inherited color, selection
+background, field width, hint text, size, italic face and placement. The host
+supplies fixed ASCII metrics. The timing excludes initial stylesheet registration,
+platform font rasterization, live editing and window presentation.

@@ -2139,6 +2139,18 @@ export class Runtime extends PageHost<ZxProgram> {
     }
     const value = getProperty(obj, key);
     const member = key === "promise" ? eventPromise(value) : value;
+    // Web IDL attributes and methods can expose the same host promise.
+    // Check only the immediate realm prototype to avoid walking proxy chains.
+    if (
+      this.documentLookup &&
+      typeof member === "object" &&
+      member !== null &&
+      !delegates.has(member) &&
+      !isZxPromise(member) &&
+      this.prototypeOf(member) === this.promises.promiseConstructor.prototype
+    ) {
+      return this.fromHost(member);
+    }
     // The page exposes host constructors through document.defaultView. Resolve
     // the actual value so aliases work and guest replacements stay observable.
     if (typeof member === "function" && obj === globalThis) {

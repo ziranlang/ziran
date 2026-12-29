@@ -675,3 +675,18 @@ A temporary `clock()` probe in the driver around `driver_snapshot`, `load_for_ru
 These are end-to-end timings with different driver binaries in a shared checkout. Savings on Hello exceed the earlier isolated header traversal time, so the full difference cannot be attributed to the reader alone. The largest case varied from a 221 ms slowdown to a 203 ms improvement within pairs. The scratch buffer bound is independent of these timings. Whole-process median peak RSS did not consistently fall.
 
 `key-launch.json` reports a separate `ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B paired.py OUTPUT --additional --all-hosts --rounds 11 --guest COMPILER.zx` run with the same portable compiler. On 2,048 calls the full portable command took 583.65 ms, native Ziran 20.38 ms, FTLC 0.5.0 9.18 ms, TCC 3.10 ms, Clang 108.28 ms and GCC 263.27 ms. The portable command took 63.6 times as long as FTLC. Both Ziran paths produced matching ZX images. The four other toolchains produced Linux executables.
+
+### Batching field reads and tests
+
+`field-loop.json` compares runtime e9ba912 with 01e9b2d. The latter keeps indexed addressing, word reads and common bound and sentinel tests in one interpreter loop. On 2,048 calls, counting entries to the step dispatcher in separate instrumented runs gave 163,458,815 before (`next`) and 142,997,410 after (`loop`). Two intermediate trials grouped fixed reads with comparisons (`bound`, 152,426,160) and added indexed reads (`scale`, 143,090,421). Counts measure dispatches, not elapsed time.
+
+Both runners linked the same archive with `execute.c` built separately at `-O2`. Each pair used the same portable compiler as `key-launch.json`, preselected time and process libraries and a fresh output. CPU 9, hot code disabled, rotating inputs and alternating order. The runner starts after descriptor preparation and excludes driver discovery. Each output matched the reference image, passed the independent reader and ran with its expected status. Median process CPU time follows, with paired savings calculated before taking the median.
+
+| Input | Before ms | After ms | Faster pairs | Median paired saving, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Hello | 136.35 | 137.44 | 3/13 | -2.73 |
+| Metadata | 176.98 | 174.90 | 10/13 | 4.16 |
+| 512 calls | 239.30 | 237.41 | 10/13 | 2.37 |
+| 2,048 calls | 551.60 | 533.60 | 13/13 | 18.29 |
+
+`field-launch.json` repeats the 11-round `key-launch.json` protocol with the rebuilt SDK. Median full-command time on 2,048 calls was 570.45 ms for portable Ziran, 16.07 ms for native Ziran, 8.97 ms for FTLC 0.5.0, 3.25 ms for TCC, 115.20 ms for Clang and 269.25 ms for GCC. Portable Ziran took 63.6 times as long as FTLC. The Ziran outputs are ZX images and the other compilers emit Linux executables. The small runner regression on Hello and the unchanged rounded FTLC ratio limit the performance claim to the measured runner workloads.

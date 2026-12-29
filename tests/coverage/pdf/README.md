@@ -50,8 +50,8 @@ also checks multiple annotations, Unicode text, border styles and empty pages.
 ## Interpreting the Linux score
 
 `npm run coverage:pdf -- --require-complete --output "$TMPDIR/pdf.json"`
-checks 4,046 distinct entries. The 505 page checks overlap 423 of the 3,964
-structural checks. The other 3,541 entries have evidence for typed object
+checks 4,046 distinct entries. The 515 page checks overlap 433 of the 3,964
+structural checks. The other 3,531 entries have evidence for typed object
 reading only. The report separates `page_behavior_cases` and
 `object_structure_cases`. A full inventory score leaves
 `requirement_inventory_complete` false.
@@ -257,3 +257,10 @@ Medians of batch medians on Linux were 19.619 → 1.917 ms wall (10.23×),
 The unchanged `--mixed` indexed control measured 2.947 → 2.6385 ms wall
 with overlapping timings. The spot result applies to this workload only.
 All 4,469 focused result records matched the scalar reader exactly.
+
+### Axial and radial gradients
+
+The shading checks use pixel centers at quarter and three-quarter distances
+and outside both endpoints. They vary the domain, extension flags, function,
+color space and local bounds independently. A pending path drawn after `sh`
+checks that clipping affects only the shading. Radial checks reverse the radii.

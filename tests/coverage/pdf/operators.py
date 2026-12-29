@@ -161,7 +161,6 @@ def compare(document, read, check):
                  lambda v: render(start + '/G gs' + commands,
                                   resources=f'/ExtGState << /G << /{key} {v} >> >>')(*point), expected)
     for key, old, new, point, expected in [
-        ('ShadingType2/Extend', 'true true', 'false false', (5, 5), [red, white]),
         ('ShadingType2/Coords', '20 0 100 0', '100 0 20 0', (5, 5), [red, blue]),
         ('FunctionType2/C0', '1 0 0]', '0 0 0]', (5, 5), [red, black]),
         ('FunctionType2/C1', '0 0 1]', '1 1 1]', (110, 5), [blue, white]),
@@ -170,6 +169,37 @@ def compare(document, read, check):
     variants('FunctionType2/N', [1, 3],
              lambda n: bytes.fromhex(render('/S sh', resources=shading.replace('/N 1', f'/N {n}'))(60, 10))[2] > 90,
              [True, False])
+
+    # Pixel centers at 40.5 and 80.5 are outside the start/end circles
+    # and the axial strip. The inner two probes sit at 1/4 and 3/4.
+    def gradient(kind, domain='0 1', extend='true true', box='', coords=None,
+                 space='/DeviceRGB', fn=None, content='/S sh', extra=()):
+        coords = coords or ('48.5 40.5 64.5 40.5' if kind == 2 else '40.5 40.5 8 40.5 40.5 24')
+        fn = fn or '<< /FunctionType 2 /Domain [0 1] /N 1 /C0 [1 0 0] /C1 [0 0 1] >>'
+        spec = (f'/Shading << /S << /ShadingType {kind} /ColorSpace {space} /Coords [{coords}] '
+                f'/Domain [{domain}] /Function {fn} /Extend [{extend}] {box} >> >>')
+        return sample(content, [(x, 40) for x in (40, 52, 60, 80)], resources=spec, extra=extra)
+
+    ramp_rgb = [red, 'bf0040', '4000bf', blue]
+    for kind in (2, 3):
+        prefix = f'ShadingType{kind}/'
+        variants(prefix + 'Domain', ['0 1', '1 0', '.2 .8'], lambda d: gradient(kind, domain=d),
+                 [ramp_rgb, ramp_rgb[::-1], ['cc0033', 'a60059', '5900a6', '3300cc']])
+        variants(prefix + 'BBox', ['', '/BBox [48 0 70 70]'],
+                 lambda box: gradient(kind, box=box, content='38 39 5 4 re /S sh 0 g f'),
+                 [[black, *ramp_rgb[1:]], [black, *ramp_rgb[1:3], white]])
+        variants(prefix + 'Function', [None, '<< /FunctionType 2 /Domain [0 1] /N 2 '
+                                      '/C0 [1 0 0] /C1 [0 0 1] >>'],
+                 lambda fn: gradient(kind, fn=fn), [ramp_rgb, [red, 'ef0010', '70008f', blue]])
+        variants(prefix + 'ColorSpace', ['/DeviceGray', '[/CalGray << /WhitePoint [1 1 1] >>]'],
+                 lambda space: gradient(kind, space=space, fn='<< /FunctionType 2 /Domain [0 1] /N 1 >>'),
+                 [[black, '404040', 'bfbfbf', white], [black, '898989', 'e1e1e1', white]])
+        variants(prefix + 'Extend', ['true true', 'true false', 'false true', 'false false'],
+                 lambda extend: gradient(kind, extend=extend),
+                 [ramp_rgb, [*ramp_rgb[:3], white], [white, *ramp_rgb[1:]], [white, *ramp_rgb[1:3], white]])
+
+    variants('ShadingType3/Coords', [None, '40.5 40.5 24 40.5 40.5 8'],
+             lambda coords: gradient(3, coords=coords), [ramp_rgb, ramp_rgb[::-1]])
 
     image_dict = '/Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceGray'
     draw = 'q 40 0 0 40 0 0 cm /Box Do Q'

@@ -16,10 +16,35 @@ enum {
   NAV_STATE,
   NAV_INTERCEPTED,
   NAV_TRAVERSE,
+  NAV_TRANSITION,
+  NAV_FOCUS,
+  NAV_KEEP_FOCUS,
   NAV_SLOTS
 };
 
 enum { NAV_DISPATCH, NAV_PREPARING, NAV_COMMITTED, NAV_FINISHED };
+
+/* The transition's promises resolve to void. The corresponding result promises
+ * resolve to the committed entry. Never expose either promise pair as the other. */
+static void end_transition(ZxRuntime *r, ZxValue operation, int success,
+                           ZxValue reason) {
+  ZxValue *s = operation.heap->items;
+  Node *doc = unwrap(s[NAV_DOCUMENT]);
+  ZxValue nav = history_data(r, doc->navigation, HOST_NAVIGATION_KEY);
+  if (zx_same_value(field(r, nav, "active"), operation)) {
+    put(r, nav, "transition", zx_null());
+    put(r, nav, "active", zx_void());
+  }
+  if (s[NAV_TRANSITION].type == ZX_OBJECT) {
+    ZxValue data = s[NAV_TRANSITION];
+    if (success) {
+      zx_promise_resolve(r, field(r, data, "finished"), zx_void());
+    } else {
+      zx_promise_reject(r, field(r, data, "committed"), reason);
+      zx_promise_reject(r, field(r, data, "finished"), reason);
+    }
+  }
+}
 
 static void fail_navigation(ZxRuntime *r, ZxValue operation, ZxValue reason) {
   ZxValue *s = operation.heap->items;
@@ -27,6 +52,7 @@ static void fail_navigation(ZxRuntime *r, ZxValue operation, ZxValue reason) {
     return;
   }
   s[NAV_STAGE] = zx_number(NAV_FINISHED);
+  end_transition(r, operation, 0, reason);
   abort_with(r, field(r, s[NAV_EVENT], "signal"), reason);
   zx_promise_reject(r, field(r, s[NAV_RESULT], "committed"), reason);
   zx_promise_reject(r, field(r, s[NAV_RESULT], "finished"), reason);
@@ -43,41 +69,109 @@ static ZxValue navigation_intercept(ZxRuntime *r, ZxValue fn, const ZxValue *arg
       zx_truth(field(r, s[NAV_EVENT], "defaultPrevented"))) {
     dom_exception(r, "InvalidStateError", "intercept during navigate dispatch");
   }
-  s[NAV_INTERCEPTED] = zx_boolean(1);
-  if (!count || args[0].type == ZX_VOID || args[0].type == ZX_NULL) {
-    return zx_void();
+  ZxValue options = count ? args[0] : zx_void();
+  if (options.type == ZX_VOID || options.type == ZX_NULL) {
+    options = own_fields(r);
+  } else if (!webidl_object(options)) {
+    dom_exception(r, "TypeError", "expected navigation options");
   }
-  const char *names[] = {"precommitHandler", "handler"};
-  for (int i = 0; i < 2; i++) {
-    ZxValue handler = field(r, args[0], names[i]);
-    if (handler.type != ZX_VOID) {
-      if (handler.type != ZX_FUNCTION) {
+  /* Convert the dictionary before changing the event. A failed conversion must
+   * not leave any handlers registered. */
+  const char *names[] = {"focusReset", "handler", "precommitHandler", "scroll"};
+  ZxValue values[4] = {zx_void(), zx_void(), zx_void(), zx_void()};
+  ZxRoots roots = {r->roots, values, 4};
+  r->roots = &roots;
+  for (int i = 0; i < 4; i++) {
+    ZxValue value = field(r, options, names[i]);
+    if (value.type == ZX_VOID) {
+      continue;
+    }
+    if (i == 0 || i == 3) {
+      value = zx_text(r, value);
+      if (!zx_same_value(value, zx_utf8(r, "manual")) &&
+          !zx_same_value(value, zx_utf8(r, "after-transition"))) {
+        dom_exception(r, "TypeError", "invalid navigation behavior");
+      }
+      values[i] = zx_boolean(zx_same_value(value, zx_utf8(r, "manual")));
+    } else {
+      if (value.type != ZX_FUNCTION) {
         dom_exception(r, "TypeError", "expected a navigation handler");
       }
-      push(r, s[i ? NAV_HANDLERS : NAV_PRECOMMIT], handler);
+      values[i] = value;
     }
   }
-  ZxValue scroll = field(r, args[0], "scroll");
-  if (scroll.type == ZX_STRING) {
-    s[NAV_MANUAL] = zx_boolean(zx_same_value(scroll, zx_utf8(r, "manual")));
+  s[NAV_INTERCEPTED] = zx_boolean(1);
+  if (values[0].type != ZX_VOID) {
+    s[NAV_KEEP_FOCUS] = values[0];
   }
+  if (values[1].type != ZX_VOID) {
+    push(r, s[NAV_HANDLERS], values[1]);
+  }
+  if (values[2].type != ZX_VOID) {
+    push(r, s[NAV_PRECOMMIT], values[2]);
+  }
+  if (values[3].type != ZX_VOID) {
+    s[NAV_MANUAL] = values[3];
+  }
+  r->roots = roots.parent;
   return zx_void();
 }
 
-static ZxValue navigation_redirect(ZxRuntime *r, ZxValue fn, const ZxValue *args,
-                                   size_t count) {
-  ZxValue *s = fn.heap->items[0].heap->items;
+static ZxValue precommit_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *call = args[1].heap->items;
+  size_t argc = args[1].heap->length - 1;
+  ZxValue *s = webidl_state(r, call[0], HOST_PRECOMMIT_KEY).heap->items;
   if (s[NAV_STAGE].number != NAV_PREPARING) {
-    dom_exception(r, "InvalidStateError", "redirect before committing navigation");
+    dom_exception(r, "InvalidStateError", "navigation is no longer preparing");
   }
-  if (!count) {
-    dom_exception(r, "TypeError", "missing redirect URL");
+  if (!argc) {
+    dom_exception(r, "TypeError", "missing precommit argument");
+  }
+  if (zx_truth(args[0])) {
+    if (call[1].type != ZX_FUNCTION) {
+      dom_exception(r, "TypeError", "expected navigation handler");
+    }
+    push(r, s[NAV_HANDLERS], call[1]);
+    return zx_void();
+  }
+  if (s[NAV_TRAVERSE].type == ZX_ARRAY) {
+    dom_exception(r, "InvalidStateError", "cannot redirect a traversal");
   }
   Node *doc = unwrap(s[NAV_DOCUMENT]);
-  ZxValue url = resolve_url(r, args[0], doc->address);
+  ZxValue url = resolve_url(r, call[1], doc->address);
   check_same_document(r, doc, url);
-  put(r, history_data(r, s[NAV_DESTINATION], HOST_DESTINATION_KEY), "url", url);
+  ZxValue data = history_data(r, s[NAV_DESTINATION], HOST_DESTINATION_KEY);
+  if (argc > 1 && webidl_object(call[2])) {
+    ZxValue history = field(r, call[2], "history"), info = field(r, call[2], "info"),
+            state = field(r, call[2], "state");
+    if (state.type != ZX_VOID) {
+      put(r, data, "state", clone_value(r, state));
+    }
+    if (info.type != ZX_VOID) {
+      set_part(r, s[NAV_EVENT], "info", info);
+    }
+    if (history.type != ZX_VOID && !zx_same_value(history, zx_utf8(r, "auto"))) {
+      int replace = zx_same_value(history, zx_utf8(r, "replace"));
+      if (!replace && !zx_same_value(history, zx_utf8(r, "push"))) {
+        dom_exception(r, "TypeError", "invalid history behavior");
+      }
+      s[NAV_REPLACE] = zx_boolean(replace);
+      set_part(r, s[NAV_EVENT], "navigationType", history);
+    }
+  }
+  put(r, data, "url", url);
   return zx_void();
+}
+
+static void precommit_interface(ZxRuntime *r, ZxValue fields) {
+  ZxValue proto = webidl_interface(r, fields, "NavigationPrecommitController");
+  put(r, proto, "addHandler",
+      receiver_function(r, precommit_method, zx_boolean(1), "addHandler", 1));
+  put(r, proto, "redirect",
+      receiver_function(r, precommit_method, zx_boolean(0), "redirect", 1));
 }
 
 static ZxValue navigation_scroll(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -193,6 +287,9 @@ static void advance_navigation(ZxRuntime *r, ZxValue operation) {
     }
     s[NAV_STAGE] = zx_number(NAV_COMMITTED);
     zx_promise_resolve(r, field(r, s[NAV_RESULT], "committed"), s[NAV_ENTRY]);
+    if (s[NAV_TRANSITION].type == ZX_OBJECT) {
+      zx_promise_resolve(r, field(r, s[NAV_TRANSITION], "committed"), zx_void());
+    }
     entry_change(r, doc, from, traverse ? "traverse" : replace ? "replace" : "push");
     if (traverse) {
       ZxValue pop = new_event(r, "PopStateEvent", "popstate");
@@ -214,7 +311,15 @@ static void advance_navigation(ZxRuntime *r, ZxValue operation) {
         !zx_truth(s[NAV_MANUAL])) {
       scroll_fragment(r, doc);
     }
+    if (zx_truth(s[NAV_INTERCEPTED]) && !zx_truth(s[NAV_KEEP_FOCUS]) &&
+        doc->focus.type == ZX_USERDATA && zx_same_value(doc->focus, s[NAV_FOCUS])) {
+      focus_node(r, unwrap(doc->focus), 0);
+      if (s[NAV_STAGE].number != NAV_COMMITTED) {
+        return;
+      }
+    }
     s[NAV_STAGE] = zx_number(NAV_FINISHED);
+    end_transition(r, operation, 1, zx_void());
     zx_promise_resolve(r, field(r, s[NAV_RESULT], "finished"), s[NAV_ENTRY]);
     dispatch_event(r, doc->navigation, new_event(r, "Event", "navigatesuccess"));
   }
@@ -292,6 +397,9 @@ static ZxValue navigate_document(ZxRuntime *r, Node *doc, ZxValue url, int repla
                                     [NAV_REPLACE] = zx_boolean(replace),
                                     [NAV_HISTORY] = zx_boolean(history),
                                     [NAV_STATE] = history ? state : zx_null()};
+  state_slots[NAV_TRANSITION] = zx_void();
+  state_slots[NAV_FOCUS] = doc->focus;
+  state_slots[NAV_KEEP_FOCUS] = zx_boolean(0);
   state_slots[NAV_INTERCEPTED] = zx_boolean(0);
   state_slots[NAV_TRAVERSE] = traversal;
   ZxValue op = zx_array(r, state_slots, NAV_SLOTS);
@@ -317,8 +425,21 @@ static ZxValue navigate_document(ZxRuntime *r, Node *doc, ZxValue url, int repla
     abort_navigation(r, op);
   } else if (op.heap->items[NAV_STAGE].number == NAV_DISPATCH) {
     op.heap->items[NAV_STAGE] = zx_number(NAV_PREPARING);
-    ZxValue controller = zx_object(r, NULL, NULL, 0);
-    put(r, controller, "redirect", zx_native_closure(r, navigation_redirect, &op, 1));
+    if (zx_truth(op.heap->items[NAV_INTERCEPTED])) {
+      ZxValue transition = navigation_result(r);
+      put(r, transition, "from", field(r, nav, "currentEntry"));
+      put(r, transition, "navigationType", field(r, event, "navigationType"));
+      op.heap->items[NAV_TRANSITION] = transition;
+      put(r, nav, "transition",
+          history_object(r, doc, "NavigationTransition", HOST_NAV_TRANSITION_KEY,
+                         transition));
+    }
+    ZxValue controller = zx_void();
+    if (op.heap->items[NAV_PRECOMMIT].heap->length) {
+      controller = webidl_instance(
+          r, HOST_PRECOMMIT_KEY, "NavigationPrecommitController", op,
+          class_prototype(r, class_fields(r), "NavigationPrecommitController"));
+    }
     navigation_handlers(r, op, op.heap->items[NAV_PRECOMMIT], controller);
   }
   r->roots = roots.parent;

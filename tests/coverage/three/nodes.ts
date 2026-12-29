@@ -327,6 +327,13 @@ export function nodes() {
   morph.morphTargetInfluences = [0, 0];
   items.getMorphAt(1, morph);
   result["InstancedMesh.prototype.getMorphAt"] = morph.morphTargetInfluences;
+  const morphItems: any = items;
+  result["InstancedMesh.prototype.updateMorphTargets"] = [
+    morphItems.updateMorphTargets() === undefined,
+    morphItems.morphTexture === texture,
+    morphItems.morphTargetInfluences === undefined,
+    morphItems.morphTexture.image.data[4]
+  ];
   let textureEvents = 0,
     instanceEvents = 0;
   items.addEventListener("dispose", () => {
@@ -350,6 +357,116 @@ export function nodes() {
       new THREE.Vector3(0, 2, 0)
     ])
     .setIndex([0, 1, 2]);
+  const faceGeo = tile.clone();
+  faceGeo.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2));
+  faceGeo.setAttribute(
+    "normal",
+    new THREE.Float32BufferAttribute([0, 0, 1, 1, 0, 0, 0, 1, 0], 3)
+  );
+  const picker = new THREE.Raycaster(
+    new THREE.Vector3(0.5, 0.5, 5),
+    new THREE.Vector3(0, 0, -1),
+    0,
+    8
+  );
+  function triangleHits(obj: any) {
+    const hits: any[] = [];
+    obj.raycast(picker, hits);
+    return hits.map((hit: any) => [
+      hit.object === obj,
+      hit.point.toArray(),
+      hit.distance,
+      hit.faceIndex,
+      hit.face.a,
+      hit.face.b,
+      hit.face.c,
+      hit.face.normal.toArray(),
+      hit.face.materialIndex,
+      hit.barycoord.toArray(),
+      hit.uv.toArray(),
+      hit.normal.toArray(),
+      hit.instanceId ?? -1,
+      hit.batchId ?? -1
+    ]);
+  }
+  const surf = new THREE.MeshBasicMaterial();
+  const panelPick = new THREE.Mesh(faceGeo, surf);
+  panelPick.position.z = 1;
+  panelPick.updateMatrixWorld(true);
+  const frontHits = triangleHits(panelPick);
+  picker.ray.origin.z = -3;
+  picker.ray.direction.z = 1;
+  const reverseMiss = triangleHits(panelPick);
+  surf.side = THREE.BackSide;
+  const reverseHits = triangleHits(panelPick);
+  picker.ray.origin.z = 5;
+  picker.ray.direction.z = -1;
+  surf.side = THREE.FrontSide;
+  faceGeo.setDrawRange(0, 0);
+  const clippedFaces = triangleHits(panelPick);
+  faceGeo.setDrawRange(0, 3);
+  result["Mesh.prototype.raycast"] = [
+    frontHits,
+    reverseMiss,
+    reverseHits,
+    clippedFaces
+  ];
+  const cells = new THREE.InstancedMesh(faceGeo, surf, 3);
+  cells.setMatrixAt(0, new THREE.Matrix4().makeTranslation(3, 0, 0));
+  cells.setMatrixAt(1, new THREE.Matrix4().makeTranslation(0, 0, 2));
+  cells.position.z = 1;
+  cells.updateMatrixWorld(true);
+  result["InstancedMesh.prototype.raycast"] = triangleHits(cells);
+  const packedPick = new THREE.BatchedMesh(3, 10, 12, surf);
+  const sliceA = packedPick.addGeometry(faceGeo),
+    sliceB = packedPick.addGeometry(faceGeo);
+  const hiddenPick = packedPick.addInstance(sliceA),
+    shownPick = packedPick.addInstance(sliceB);
+  packedPick.setVisibleAt(hiddenPick, false);
+  packedPick.setMatrixAt(shownPick, new THREE.Matrix4().makeTranslation(0, 0, 2));
+  result["BatchedMesh.prototype.raycast"] = triangleHits(packedPick);
+  const posedGeo = faceGeo.clone();
+  posedGeo.setAttribute(
+    "skinIndex",
+    new THREE.Uint16BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 4)
+  );
+  posedGeo.setAttribute(
+    "skinWeight",
+    new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4)
+  );
+  const posedMesh = new THREE.SkinnedMesh(posedGeo, surf),
+    joint = new THREE.Bone();
+  posedMesh.bind(new THREE.Skeleton([joint]));
+  joint.position.z = 2;
+  joint.updateMatrixWorld(true);
+  const posedHits = triangleHits(posedMesh);
+  picker.near = 4;
+  result["SkinnedMesh.prototype.raycast"] = [posedHits, triangleHits(posedMesh)];
+  const billboard = new THREE.Sprite(
+    new THREE.SpriteMaterial({ sizeAttenuation: false })
+  );
+  billboard.center.set(0, 0);
+  billboard.scale.set(0.5, 0.5, 1);
+  billboard.updateMatrixWorld(true);
+  const eye = new THREE.PerspectiveCamera();
+  eye.position.z = 4;
+  eye.updateMatrixWorld(true);
+  picker.camera = eye;
+  picker.near = 0;
+  picker.ray.origin.set(0.5, 1.5, 4);
+  const secondHalf: any[] = [];
+  billboard.raycast(picker, secondHalf);
+  picker.ray.origin.set(1.5, 0.5, 4);
+  const firstHalf = picker.intersectObject(billboard, false);
+  picker.ray.origin.x = 3;
+  result["Sprite.prototype.raycast"] = [
+    secondHalf[0].uv.toArray(),
+    secondHalf[0].point.toArray(),
+    secondHalf[0].object === billboard,
+    firstHalf[0].uv?.toArray(),
+    firstHalf[0].distance,
+    picker.intersectObject(billboard, false).length
+  ];
   const pool: any = new THREE.BatchedMesh(4, 20, 30, mat);
   const first = pool.addGeometry(tile, 5, 6),
     second = pool.addGeometry(tile);

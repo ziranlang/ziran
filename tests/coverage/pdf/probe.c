@@ -519,6 +519,52 @@ static int run(const char *first, const char *second, unsigned char *input,
       printf(",\"%s\":", keys[i]);
       coordinates(&(PdfCoordinates){values[i], 4});
     }
+#ifndef BEFORE_REQUIREMENTS
+    printf(",\"requirementsComplete\":%d,\"requirements\":[",
+           page.requirements_complete);
+    for (size_t i = 0; i < page.requirement_count; i++) {
+      const PdfRequirement *r = page.requirements + i;
+      printf("%s{\"kind\":\"%s\",\"penalty\":", i ? "," : "", r->kind);
+      if (r->penalty < 0) {
+        printf("null");
+      } else {
+        printf("%d", r->penalty);
+      }
+      printf(",\"version\":");
+      if (r->version) {
+        quoted(r->version);
+      } else {
+        printf("null");
+      }
+      printf(",\"filter\":");
+      if (r->filter) {
+        quoted(r->filter);
+      } else {
+        printf("null");
+      }
+      printf(",\"targetNumber\":%d,\"targetGeneration\":%d,\"extensions\":[",
+             r->target_number, r->target_generation);
+      for (size_t j = 0; j < r->extension_count; j++) {
+        const PdfRequirementExtension *e = r->extensions + j;
+        printf("%s{\"prefix\":", j ? "," : "");
+        quoted(e->prefix);
+        printf(",\"base\":\"%s\",\"level\":%d}", e->base, e->level);
+      }
+      printf("],\"handlers\":[");
+      for (size_t j = 0; j < r->handler_count; j++) {
+        const PdfRequirementHandler *h = r->handlers + j;
+        printf("%s{\"kind\":\"%s\",\"script\":", j ? "," : "", h->kind);
+        if (h->script) {
+          quoted(h->script);
+        } else {
+          printf("null");
+        }
+        putchar('}');
+      }
+      printf("]}");
+    }
+    putchar(']');
+#endif
 #ifndef BEFORE_OUTPUT_INTENTS
     printf(",\"outputIntentsComplete\":%d,\"pageOutputIntents\":%d,\"outputIntents\":[",
            page.output_intents_complete, page.page_output_intents);

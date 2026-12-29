@@ -37,6 +37,9 @@ static unsigned mixed_pixel(int x, int y, int spot) {
 static unsigned char reference[768 * 768 * 3];
 
 static int measure(const unsigned char *input, size_t length, const char *mode) {
+  int requirements = !strcmp(mode, "requirement")    ? 1
+                     : !strcmp(mode, "requirements") ? 27
+                                                     : 0;
   int external = !strcmp(mode, "external-profile");
   int profiles = !strcmp(mode, "profile") || !strcmp(mode, "compressed-profile");
   int maps = !strcmp(mode, "map") ? 1 : !strcmp(mode, "atlas") ? 16 : 0;
@@ -72,7 +75,7 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int calibrated = !strcmp(mode, "calibrated");
   int lab = !strcmp(mode, "lab");
   int edge =
-      destinations || columns || maps || profiles || external ? 120
+      destinations || columns || maps || profiles || external || requirements ? 120
       : optional || groups || mask || transfer || components || stitching || gradient
           ? 512
       : lab                     ? 302
@@ -96,6 +99,56 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
         cairo_image_surface_get_height(page.surface) != edge) {
       return 1;
     }
+#ifndef BEFORE_REQUIREMENTS
+    if (requirements) {
+      const char *kinds[] = {"3DMarkup",
+                             "AcroFormInteract",
+                             "Action",
+                             "Attachment",
+                             "AttachmentEditing",
+                             "Collection",
+                             "CollectionEditing",
+                             "DPartInteract",
+                             "DigSig",
+                             "DigSigMDP",
+                             "DigSigValidation",
+                             "EnableJavaScripts",
+                             "Encryption",
+                             "Geospatial2D",
+                             "Geospatial3D",
+                             "Markup",
+                             "Multimedia",
+                             "Navigation",
+                             "OCAutoStates",
+                             "OCInteract",
+                             "PRC",
+                             "RichMedia",
+                             "STEP",
+                             "SeparationSimulation",
+                             "Transitions",
+                             "U3D",
+                             "glTF"};
+      if (!page.requirements_complete ||
+          page.requirement_count != (size_t)requirements) {
+        return 1;
+      }
+      for (int j = 0; j < requirements; j++) {
+        const PdfRequirement *r = page.requirements + j;
+        int target = j == 12 ? 11 : j >= 8 && j <= 10 ? 10 : 0;
+        if (strcmp(r->kind, kinds[j]) || r->penalty != j || !r->version ||
+            strcmp(r->version, "2.0") || r->extension_count || r->handler_count != 2 ||
+            strcmp(r->handlers[0].kind, "NoOp") || r->handlers[0].script ||
+            strcmp(r->handlers[1].kind, "JS") || !r->handlers[1].script ||
+            strcmp(r->handlers[1].script, "Nñ") || r->target_number != target ||
+            r->target_generation ||
+            (target ? (!r->filter ||
+                       strcmp(r->filter, target == 11 ? "Standard" : "Adobe.PPKLite"))
+                    : r->filter != NULL)) {
+          return 1;
+        }
+      }
+    }
+#endif
 #ifndef BEFORE_OUTPUT_INTENTS
     if (external) {
       if (!page.page_output_intents || page.output_intent_count != 1 ||
@@ -301,7 +354,7 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
           const unsigned char *rgb = reference + 3 * (y * width + x);
           expected = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
         }
-        if (destinations || columns || maps || profiles || external) {
+        if (destinations || columns || maps || profiles || external || requirements) {
           expected = x < 60 ? 0xff0000 : 0xffffff;
         }
         if ((row[x] & 0xffffff) != expected) {

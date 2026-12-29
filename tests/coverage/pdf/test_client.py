@@ -76,7 +76,8 @@ def main():
         from test_pages import gray_profile
         gray = gray_profile()
         notes.append(stream('/N 1', gray.decode('latin1')))
-        catalog = ('/OutputIntents [<< /S /GTS_PDFA1 /OutputConditionIdentifier (Archive) /DestOutputProfileRef << /ProfileName (Proof) /ProfileCS (RGB ) /ICCVersion <04400000> /CheckSum <00ff112233445566778899aabbccddee> /ColorantTable [/Red /Green /Blue] /URLs [<< /FS /URL /F (https://www.color.org/profiles/) >>] >> >>] /Collection << /Folders 37 0 R /Split << /Direction /V /Position 35 >> /Colors << /CardBorder [1 .5 0] >> '
+        catalog = ('/Requirements [<< /S /Navigation /V << /ADBE << /BaseVersion /1.7 /ExtensionLevel 3 >> >> /Penalty 42 /RH << /S /JS /Script (check) >> >>] '
+                   '/OutputIntents [<< /S /GTS_PDFA1 /OutputConditionIdentifier (Archive) /DestOutputProfileRef << /ProfileName (Proof) /ProfileCS (RGB ) /ICCVersion <04400000> /CheckSum <00ff112233445566778899aabbccddee> /ColorantTable [/Red /Green /Blue] /URLs [<< /FS /URL /F (https://www.color.org/profiles/) >>] >> >>] /Collection << /Folders 37 0 R /Split << /Direction /V /Position 35 >> /Colors << /CardBorder [1 .5 0] >> '
                    '/View /T /D (<0>review) /Schema << /Rank << /Subtype /N /N (Rank) /E true >> >> '
                    '/Sort << /S /Rank /A false >> >> /Lang (es-PY) /PageMode /FullScreen /PageLayout /TwoPageRight /OpenAction [3 0 R /XYZ null 36 1] '
                    '/ViewerPreferences << /PrintScaling /None /Enforce [/PrintScaling] /NumCopies 3 /PrintPageRange [2 2] /Duplex /DuplexFlipShortEdge /PickTrayByPDFSize true /Direction /R2L /NonFullScreenPageMode /UseOutlines /ViewArea /ArtBox '
@@ -122,6 +123,10 @@ def main():
         assert first['image']['__ziranImage'] != second['image']['__ziranImage'], output
         assert first['userUnit'] == 1.5 and first['rotation'] == 270
         assert first['mediaBox'] == first['cropBox'] == first['bleedBox'] == first['trimBox'] == [0, 0, 120, 80]
+        for page in (first, second):
+            assert page['requirementsComplete'] and page['requirements'] == [dict(
+                kind='Navigation', penalty=42, version=None, extensions=[dict(prefix='ADBE', base='1.7', level=3)],
+                handlers=[dict(kind='JS', script='check')], filter=None, targetNumber=0, targetGeneration=0)]
         assert first['outputIntentsComplete'] and second['outputIntentsComplete']
         assert first['pageOutputIntents'] and not second['pageOutputIntents']
         assert first['outputIntents'] == [dict(subtype='GTS_PDFX', identifier='Press', condition=None, registry=None,

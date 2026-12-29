@@ -542,6 +542,105 @@ def compare_output(document, read, check):
     assert ids(page='['+'8 0 R '*65+']') == (0, 1, [])
 
 
+REQUIREMENTS = ('3DMarkup AcroFormInteract Action Attachment AttachmentEditing Collection CollectionEditing '
+                'DPartInteract DigSig DigSigMDP DigSigValidation EnableJavaScripts Encryption Geospatial2D '
+                'Geospatial3D Markup Multimedia Navigation OCAutoStates OCInteract PRC RichMedia STEP '
+                'SeparationSimulation Transitions U3D glTF').split()
+HANDLERS = '[<< /Type /ReqHandler /S /NoOp >> 9 0 R]'
+EXTENSIONS = ('<< /Type /Extensions /ADBE [<< /BaseVersion /1.7 /ExtensionLevel 3 >> '
+              '<< /BaseVersion /2.0 /ExtensionLevel 7 /URL (https://www.adobe.com/) >>] >>')
+
+
+def requirement_document(document, entries, value='8 0 R', **options):
+    return document(options.pop('content', MARK), catalog='/Version /2.0 /Requirements '+value,
+                    extra=[('['+entries+']').encode(), b'<< /Type /ReqHandler /S /JS /Script <FEFF004E00F1> >>',
+                           b'<< /Type /Sig /Filter /Adobe.PPKLite >>', b'<< /Filter /Standard >>'], **options)
+
+
+def declarations(kinds=REQUIREMENTS, fields='/Type /Requirement /V /2.0 /RH '+HANDLERS, penalties=True):
+    entries = []
+    for index, kind in enumerate(kinds):
+        target = ' /Encrypt 11 0 R' if kind == 'Encryption' else ' /DigSig 10 0 R' if kind.startswith('DigSig') else ''
+        penalty = f' /Penalty {index%101}' if penalties else ''
+        entries.append(f'<< /S /{kind} {fields}{penalty}{target} >>')
+    return ' '.join(entries)
+
+
+def timed_requirements(document, count):
+    return requirement_document(document, declarations(REQUIREMENTS[:count]), media='0 0 120 120',
+                                content='1 0 0 rg 0 0 60 120 re f')
+
+
+def compare_requirements(document, read, check):
+    def inspect(entries='', value='8 0 R', page=0):
+        result, pixel = read(requirement_document(document, entries, value), boxes=True, page=page)
+        if not page:
+            assert pixel(20, 20) == '000000' and pixel(90, 20) == 'ffffff'
+        return result['requirementsComplete'], result['requirements']
+
+    def batch(fields):
+        complete, items = inspect(declarations(fields=fields, penalties=False))
+        assert len(items) == len(REQUIREMENTS)
+        return complete, items
+
+    valid, full = inspect(declarations())
+    assert valid and inspect(declarations(), page=1) == (valid, full)
+    check('Catalog/Requirements', [inspect(value=v) for v in ('null', '[]', '8 1 R', '<< >>')],
+          [(1, []), (1, []), (0, []), (0, [])])
+    ok, mixed = inspect('<< /S /Markup >> 9 1 R null << /S /Future >> << /S /gl#54F >>')
+    check('ArrayOfRequirements/*', (ok, [v['kind'] for v in mixed]), (0, ['Markup', 'glTF']))
+    default_ok, defaults = batch('')
+    single_ok, single = batch('/RH 9 0 R /V '+EXTENSIONS+' /Penalty 100')
+    bad_version, versions = batch('/V 1.7')
+    bad_handler, handlers = batch('/RH 9 1 R')
+    assert default_ok and single_ok and not bad_version and not bad_handler
+    expected_handlers = [dict(kind='NoOp', script=None), dict(kind='JS', script='Nñ')]
+    expected_extensions = [dict(prefix='ADBE', base='1.7', level=3), dict(prefix='ADBE', base='2.0', level=7)]
+    for i, kind in enumerate(REQUIREMENTS):
+        key = 'Requirements'+kind+'/'
+        item, base, one = full[i], defaults[i], single[i]
+        check(key+'Type', (item['kind'], base['kind'], inspect(f'<< /S /{kind} /Type /Wrong >>')),
+              (kind, kind, (0, [])))
+        check(key+'S', (item['kind'], inspect(f'<< /Type /Requirement /S ({kind}) >>')), (kind, (0, [])))
+        check(key+'V', (base['version'], item['version'], one['extensions'], versions[i]['version']),
+              (None, '2.0', expected_extensions, None))
+        check(key+'RH', [v['handlers'] for v in (base, item, one, handlers[i])],
+              [[], expected_handlers, expected_handlers[1:], []])
+        check(key+'Penalty', [base['penalty'], item['penalty'], one['penalty']], [100, i, 100])
+        if kind.startswith('DigSig') or kind == 'Encryption':
+            encrypt = kind == 'Encryption'
+            name = 'Encrypt' if encrypt else 'DigSig'
+            stale, partial = inspect(f'<< /S /{kind} /{name} 10 1 R >>')
+            check(key+name, (item['targetNumber'], item['targetGeneration'], item['filter'], stale, partial[0]['filter']),
+                  (11 if encrypt else 10, 0, 'Standard' if encrypt else 'Adobe.PPKLite', 0, None))
+    for value in ('101', '-1', '2.5', '9 1 R'):
+        ok, items = batch('/Penalty '+value)
+        assert not ok and all(v['penalty'] is None for v in items)
+    assert not inspect('<< /S /Encryption >>')[0]
+    assert inspect('<< /S /Action /Penalty null >>')[1][0]['penalty'] == 100
+    shared = '<< /S /Action /RH ['+'9 0 R '*512+'] >>'
+    ok, limited = inspect(shared*3)
+    assert not ok and [len(r['handlers']) for r in limited] == [512, 512, 0]
+    ok, partial = inspect('<< /S /Action /V '+EXTENSIONS.replace('/ExtensionLevel 3', '/ExtensionLevel (bad)')+' >>')
+    assert not ok and partial[0]['extensions'] == expected_extensions[1:]
+    assert inspect('<< /S /DigSig >>')[0]
+    assert inspect('<< /S /Action >> '*257) == (0, [])
+    assert not inspect('<< /S /Action /RH ['+'9 0 R '*1025+'] >>')[0]
+    assert not inspect('<< /S /Action /V << /ADBE ['+'<< /BaseVersion /1.7 /ExtensionLevel 1 >> '*257+'] >> >>')[0]
+
+    def handler(value):
+        complete, items = inspect('<< /S /Navigation /RH '+value+' >>')
+        return complete, items[0]['handlers']
+
+    check('ArrayOfRequirementsHandlers/*', handler('[9 0 R 9 1 R << /S /NoOp >>]'), (0, expected_handlers[::-1]))
+    check('RequirementsHandler/Type', [handler('<< /S /NoOp /Type /'+t+' >>') for t in ('ReqHandler', 'Requirement')],
+          [(1, expected_handlers[:1]), (0, [])])
+    check('RequirementsHandler/S', [handler('<< /S /'+t+' >>') for t in ('JS', 'NoOp', 'Launch')],
+          [(1, [dict(kind='JS', script=None)]), (1, expected_handlers[:1]), (0, [])])
+    check('RequirementsHandler/Script', [handler(v) for v in ('9 0 R', '<< /S /JS /Script /Wrong >>')],
+          [(1, expected_handlers[1:]), (0, [dict(kind='JS', script=None)])])
+
+
 def compare_pages(document, read, check):
     compare_presentation(document, read, check)
     compare_print(document, read, check)
@@ -551,6 +650,7 @@ def compare_pages(document, read, check):
     compare_geo(document, read, check)
     compare_output(document, read, check)
     compare_profile_references(document, read, check)
+    compare_requirements(document, read, check)
 
     def size(**opts):
         page = read(nested(document, **opts))
@@ -624,7 +724,7 @@ def compare_pages(document, read, check):
         assert [link['page'] for link in result['links']] == list(range(5720, 6200))[::1 if ascending else -1]
 
 
-def compare_references(geo_only=False, output_only=False):
+def compare_references(geo_only=False, output_only=False, requirements_only=False):
     from io import BytesIO
     import json
     from pathlib import Path
@@ -640,7 +740,7 @@ def compare_references(geo_only=False, output_only=False):
         flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'zlib'], text=True)
         subprocess.run(['cc', '-std=c99', '-O3', '-Wall', '-Wextra', '-Werror', '-I', MODULE,
                         HERE/'probe.c', MODULE/'reader.c', '-o', probe, *flags.split(), '-lm'], check=True)
-        if geo_only or output_only:
+        if geo_only or output_only or requirements_only:
             def read(data, boxes, page=0):
                 header, body = subprocess.check_output([probe, '--boxes', str(page)], input=data).split(b'\n', 1)
                 note, pixels = body[int(header.split()[-1]):].split(b'\n', 1)
@@ -652,7 +752,9 @@ def compare_references(geo_only=False, output_only=False):
             def check(key, actual, expected):
                 assert actual == expected and key not in seen, (key, actual, expected)
                 seen.add(key)
-            if output_only:
+            if requirements_only:
+                compare_requirements(document, read, check)
+            elif output_only:
                 compare_output(document, read, check)
                 compare_profile_references(document, read, check)
             else:
@@ -660,6 +762,37 @@ def compare_references(geo_only=False, output_only=False):
                 compare_geo(document, read, check)
             assert seen <= {f['id'] for f in json.loads((HERE/'inventory.json').read_text())['features']}
             print(len(seen), 'focused page checks passed')
+        if requirements_only or not (geo_only or output_only):
+            extended = declarations(fields='/V '+EXTENSIONS+' /RH 9 0 R', penalties=False)
+            for data in (timed_requirements(document, 1), timed_requirements(document, 27),
+                         requirement_document(document, extended)):
+                _, note, pixels = subprocess.check_output([probe, '--boxes', '0'], input=data).split(b'\n', 2)
+                actual = json.loads(note)
+                source = PdfReader(BytesIO(data)).trailer['/Root']['/Requirements']
+                assert actual['requirementsComplete'] and len(actual['requirements']) == len(source)
+                for item, declared in zip(actual['requirements'], source):
+                    assert item['kind'] == declared['/S'][1:] and item['penalty'] == declared.get('/Penalty', 100)
+                    version = declared['/V']
+                    if isinstance(version, dict):
+                        assert item['extensions'] == [dict(prefix='ADBE', base=e['/BaseVersion'][1:], level=e['/ExtensionLevel'])
+                                                      for e in version['/ADBE']]
+                    else:
+                        assert item['version'] == version[1:]
+                    handlers = declared['/RH']
+                    if isinstance(handlers, dict):
+                        handlers = [handlers]
+                    assert item['handlers'] == [dict(kind=h.get_object()['/S'][1:], script=h.get_object().get('/Script'))
+                                                for h in handlers]
+                    for key in ('/DigSig', '/Encrypt'):
+                        if key in declared:
+                            target = declared.raw_get(key)
+                            assert (item['targetNumber'], item['targetGeneration'], item['filter']) == (
+                                target.idnum, target.generation, target.get_object()['/Filter'][1:])
+                with pymupdf.open(stream=bytes(data), filetype='pdf') as pdf:
+                    assert pixels == pdf[0].get_pixmap().samples
+            print('pypdf matched 1, 27 and 27 requirements and MuPDF matched all three full rasters.')
+            if requirements_only:
+                return
         if not geo_only:
             import zlib
             from PIL import ImageCms
@@ -893,6 +1026,7 @@ if __name__ == '__main__':
     import argparse
     parser = argparse.ArgumentParser()
     focus = parser.add_mutually_exclusive_group()
+    focus.add_argument('--requirements-only', action='store_true')
     focus.add_argument('--geo-only', action='store_true')
     focus.add_argument('--output-only', action='store_true')
     compare_references(**vars(parser.parse_args()))

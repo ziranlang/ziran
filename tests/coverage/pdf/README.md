@@ -141,6 +141,19 @@ dense direct links 0.307 versus 0.299 ms and ascending links 0.3195 versus
 0.3055 ms. pypdf also checks all targets at 1,024 entries per leaf, where the
 previous reader failed verification. The index still uses at most 4,096 slots.
 
+`python3 tests/coverage/pdf/test_pages.py --requirements-only` checks 145
+Arlington keys across 27 requirement types, catalog selection and handlers.
+pypdf compares declared versions, extension levels, penalties, ordered handlers
+and signature or encryption target references. MuPDF compares all 38,400 pixels
+across both timed pages and a third page with extension dictionaries.
+
+`python3 tests/coverage/pdf/benchmark_links.py --requirements --compare 05c781e --pairs 30`
+compares a reader that skipped declarations with one that returns them. Median
+page times rose from 2.9 to 3.2 µs for one requirement and 2.9 to 9.5 µs for
+all 27. Single-link and 480-link controls went from 104.8 to 107.6 µs and
+294.3 to 278.6 µs. An initial six-pair run gave 110.1 to 106.3 µs and 292.3
+to 318.3 µs for those controls, so neither change was consistent.
+
 `python3 tests/coverage/pdf/test_pages.py --output-only` checks page and catalog
 output intent selection, partial results and embedded ICC headers. The reference
 checks use pypdf, Pillow with Little CMS, and MuPDF to compare profile attributes,

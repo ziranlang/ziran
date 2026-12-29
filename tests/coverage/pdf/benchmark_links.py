@@ -35,6 +35,8 @@ def build(binary, revision=None, timer=HERE/'benchmark.c'):
             timer_body = b'#define BEFORE_FOLDERS 1\n' + timer_body
         if b'PdfCollection' not in header:
             timer_body = b'#define BEFORE_COLLECTION 1\n' + timer_body
+        if b'PdfRequirement' not in header:
+            timer_body = b'#define BEFORE_REQUIREMENTS 1\n' + timer_body
         if b'PdfProfileReference' not in header:
             timer_body = b'#define BEFORE_PROFILE_REFERENCE 1\n' + timer_body
         if b'PdfOutputIntent' not in header:
@@ -94,6 +96,8 @@ def map_sheet(count):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--compare')
+    parser.add_argument('--pairs', type=int, default=6, help='alternating timing pairs per case')
+    parser.add_argument('--requirements', action='store_true')
     parser.add_argument('--profiles', action='store_true')
     parser.add_argument('--maps', action='store_true')
     parser.add_argument('--portfolio', action='store_true')
@@ -112,8 +116,13 @@ if __name__ == '__main__':
             cases = [('map', 1), ('atlas', 16), ('single', 1), ('destinations', 480)]
         if args.profiles:
             cases = [('external-profile', 1), ('profile', 1), ('compressed-profile', 1), ('single', 1), ('destinations', 480)]
+        if args.requirements:
+            cases = [('requirement', 1), ('requirements', 27), ('single', 1), ('destinations', 480)]
         for mode, count in cases:
-            if mode == 'external-profile':
+            if mode in ('requirement', 'requirements'):
+                from test_pages import timed_requirements
+                pdf = timed_requirements(document, count)
+            elif mode == 'external-profile':
                 from test_pages import referenced_profile
                 pdf = referenced_profile(document, media='0 0 120 120', content='1 0 0 rg 0 0 60 120 re f')
             elif mode in ('profile', 'compressed-profile'):
@@ -136,7 +145,7 @@ if __name__ == '__main__':
                                    leaf_links={'many': 30, 'large': 24, 'four': 120}.get(mode, 240),
                                    repeated=mode == 'repeated', articles=mode == 'articles')
             samples = {baseline: [], current: []} if args.compare else {current: []}
-            for batch in range(6):
+            for batch in range(args.pairs):
                 for binary in list(samples)[::(-1 if batch%2 else 1)]:
                     line = subprocess.check_output([binary, mode, 'once'], input=pdf).decode()
                     samples[binary].append(float(re.search(r'median wall ([\d.]+)', line)[1]))

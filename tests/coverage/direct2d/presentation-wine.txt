@@ -1,0 +1,5 @@
+ID2D1Factory_CreateHwndRenderTarget 0 37 21 87 3
+ID2D1HwndRenderTarget_Resize 0 52 33 26 22
+ID2D1HwndRenderTarget_GetHwnd 1 1
+ID2D1HwndRenderTarget_CheckWindowState 0 0
+ID2D1Factory_CreateDxgiSurfaceRenderTarget 0 19 13 104 2915664224

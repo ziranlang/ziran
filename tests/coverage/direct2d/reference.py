@@ -6,8 +6,13 @@ headers. The reference is cases.c compiled against system Direct2D on Windows;
 its output is recorded in reference.txt and pinned by SHA-256 in the
 inventory, so measurement does not need Windows. The additional probes are separately compiled
 with MinGW -include modules/direct2d/system.h and the same link flags (plus
--lgdi32 for gdi.c), then run
-on a private display under Wine 10.0. declarations.c uses the exact pinned headers with
+-lgdi32 for gdi.c and installed.c and -ld3d11 -ldxgi -ldxguid for
+presentation.c), then run
+on a private display under Wine 10.0. For installed.c, install tests/windows/fonts/regular.ttf
+as ZiranPage.ttf in the private prefix's drive_c/windows/Fonts. Use wine reg add
+'HKLM\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Fonts' /v 'Ziran Test Page (TrueType)'
+/t REG_SZ /d ZiranPage.ttf /f in that prefix before running the executable.
+The portable host registers the same font with AddFontResourceW. declarations.c uses the exact pinned headers with
 -I INCLUDE and -DULONGLONG_MAX=ULLONG_MAX (MinGW's spelling for the 64-bit
 maximum used by D2D1_INVALID_TAG). The *-wine.txt files hold these results.
 
@@ -140,6 +145,8 @@ def verified_reference():
         ('drawtext', 'drawtext'),
         ('gdi', 'gdi'),
         ('dc', 'dc'),
+        ('installed', 'installed'),
+        ('presentation', 'presentation'),
     ]
     for probe, label in probes:
         source = next(item for item in pinned['sources']

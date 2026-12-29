@@ -127,6 +127,20 @@
       "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/dc-wine.txt",
       "sha256": "753c830848820e21dada8b62c461a55f22312da0d0597995da62285c8c3c84c6",
       "license": "BSD-3-Clause"
+    },
+    {
+      "name": "Direct2D installed (Windows under Wine)",
+      "version": "Wine 10.0",
+      "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/installed-wine.txt",
+      "sha256": "c89bfe156a5c4643cc8a170ad8a404ad39b4fe2f620a392710eae3c86eaaa7bc",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "name": "Direct2D presentation (Windows under Wine)",
+      "version": "Wine 10.0",
+      "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/presentation-wine.txt",
+      "sha256": "6796047d641e0dc14c14a673c6f709eb060b57f260e099835be4556e4f36aaf3",
+      "license": "BSD-3-Clause"
     }
   ],
   "features": [

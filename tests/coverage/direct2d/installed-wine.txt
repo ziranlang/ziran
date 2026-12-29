@@ -1,0 +1,3 @@
+IDWriteFactory_GetSystemFontCollection 0 1 1
+IDWriteGdiInterop_CreateFontFromLOGFONT 0 1 400 1 88985002 1
+IDWriteGdiInterop_CreateFontFaceFromHdc 0 1000 1000 2 0

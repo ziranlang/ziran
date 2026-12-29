@@ -467,6 +467,8 @@ static void text(void) {
 #include "drawtext.c"
 #include "gdi.c"
 #include "dc.c"
+#include "installed.c"
+#include "presentation.c"
 #include "declarations.c"
 #endif
 
@@ -511,6 +513,8 @@ int main(void) {
   drawtext_cases();
   gdi_cases();
   dc_cases();
+  installed_cases();
+  presentation_cases();
   declarations();
 #endif
   ID2D1SolidColorBrush_Release(brush);

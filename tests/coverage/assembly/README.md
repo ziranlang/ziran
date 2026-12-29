@@ -18,3 +18,19 @@ assembler itself.
 The inventory uses `OpCodeInfo` and test vectors from [iced 1.21.0](https://github.com/icedland/iced/tree/v1.21.0/src/UnitTests/Intel) (MIT, copyright 2018–present iced project and contributors). The pinned decoder supplies input examples and independently reads the ELF text with the same processor options (including KNC, AMD and MPX). Cases that disable invalid-encoding checks are excluded. Within the preferred decoder mode, a memory operand takes priority so that otherwise ambiguous register-to-register instructions distinguish the two ModRM directions. Ties use the shortest vector. EVEX and MVEX cases request `{evex}` or `{mvex}` to distinguish overlapping spellings. MVEX comparisons spell out their immediate predicate. The distinct KNC operations that iced formats as `undoc` use `vundoc_` followed by the lowercase opcode suffix after `_512_` in the iced Code identifier. Duplicate x87 register opcodes use dotted selectors, Intel environment and state transfers use explicit size suffixes, and Cyrix PMULHRW uses the `pmulhrwc` spelling. The encoder supplies exact byte references for the remaining forms, including x87 mnemonics that decode as WAIT and a second instruction, early POP CS, and the MONTMUL address widths without decoder vectors. No instruction is executed. Newer ISA extensions and combinations of prefixes and operands beyond those samples are outside this measurement.
 
 The inventory contains 4,690 forms in 64-bit mode and 4,169 each in 16- and 32-bit modes. All 13,028 mode-specific forms require both dialects to pass. When a formatter loses information, the source requests the exact variant using the assembler's operand-size, direction, alternate-opcode or instruction-set selectors. For example, `vprefetch0.knc` selects VEX and `{mvex} vprefetch0` selects MVEX. The decoder comparison still includes the original opcode ID, operands and processor options. The case details show the source, reference bytes and emitted bytes individually.
+
+## EVEX rounding and exception suppression
+
+Run the additional register-operand checks offline with the cached dependencies.
+
+```sh
+uv run --offline --no-project --with iced-x86==1.21.0 --with pyelftools==0.32 python -B tests/coverage/assembly/run.py --check-decorators
+```
+
+The 64-bit check compares emitted bytes with the iced encoder for all four
+rounding modes on 188 forms and suppression of exceptions alone on 100 forms.
+Both syntaxes must pass all 1,704 comparisons. Four conversions from 32-bit
+integers to double precision are exact. The encoder metadata lists rounding
+for them, but the formatter omits it. The check requires the assembler to reject
+the 32 explicit rounding requests for these conversions. This test leaves the
+saved instruction counts and reports unchanged.

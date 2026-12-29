@@ -127,6 +127,17 @@ def probe(bits, name, reference, syntax):
     # Some instructions lose the opcode or operand size when formatted.
     # Preserve it in source using the assembler's explicit spellings.
     mnemonic, space, args = line.partition(' ')
+    if syntax == 'Intel' and ins.encoding == x86.EncodingKind.EVEX and (
+            ins.rounding_control or ins.suppress_all_exceptions):
+        # iced attaches the control to the destination. GNU Intel syntax
+        # places it after the registers and before any immediate.
+        control = re.search(r'\{(?:r(?:ne|d|u|z)-)?sae\}', args)
+        if not control:
+            raise ValueError(f'Missing EVEX control in {line}')
+        parts = (args[:control.start()] + args[control.end():]).split(',')
+        immediate = ins.op_kind(ins.op_count - 1) == x86.OpKind.IMMEDIATE8
+        parts.insert(len(parts) - int(immediate), control.group().replace('rne-', 'rn-'))
+        args = ','.join(parts)
     if re.fullmatch(r'(FCOMP?|FXCH|FSTP)_ST(I|0_STI)_(DCD0|DCD8|DED0|DDC8|DFC8|DFD0|DFD8)', name):
         mnemonic += '.' + name.rsplit('_', 1)[1].lower()
     elif name == 'FSTPNCE_STI' and mnemonic == 'fstp':
@@ -222,6 +233,75 @@ def probe(bits, name, reference, syntax):
     return dict(id=f'{name}/{syntax}', status='pass' if ok else 'fail', detail=detail)
 
 
+def check_decorators():
+    """Exercise every 64-bit EVEX rounding and SAE form independently of the inventory."""
+    registers = {'XMM': x86.Register.XMM1, 'YMM': x86.Register.YMM1, 'ZMM': x86.Register.ZMM1,
+                 'R32': x86.Register.EAX, 'R64': x86.Register.RAX, 'K': x86.Register.K1}
+    kinds = {v: k for k, v in vars(x86.OpCodeOperandKind).items() if type(v) is int}
+    # Every signed/unsigned 32-bit integer is exactly representable in a
+    # double. iced flags these encodings as ER but omits the control when
+    # formatting, and GNU as rejects it. Test the rejection separately.
+    exact = {
+        'EVEX_VCVTSI2SD_XMM_XMM_RM32_ER': ('vcvtsi2sdl %edx,{},%xmm2,%xmm1', 'vcvtsi2sd xmm1,xmm2,edx,{}'),
+        'EVEX_VCVTUSI2SD_XMM_XMM_RM32_ER': ('vcvtusi2sdl %edx,{},%xmm2,%xmm1', 'vcvtusi2sd xmm1,xmm2,edx,{}'),
+        'EVEX_VCVTDQ2PD_ZMM_K1Z_YMMM256B32_ER': ('vcvtdq2pd {},%ymm2,%zmm1', 'vcvtdq2pd zmm1,ymm2,{}'),
+        'EVEX_VCVTUDQ2PD_ZMM_K1Z_YMMM256B32_ER': ('vcvtudq2pd {},%ymm2,%zmm1', 'vcvtudq2pd zmm1,ymm2,{}'),
+    }
+    rejected = 0
+    counts = [0, 0]
+    failures = total = 0
+    for name, code in vars(x86.Code).items():
+        if not name.startswith('EVEX_'):
+            continue
+        op = x86.OpCodeInfo(code)
+        if not op.mode64 or not (op.can_use_rounding_control or op.can_suppress_all_exceptions):
+            continue
+        if name in exact:
+            for prefix, spelling in zip(('', '.intel_syntax noprefix\n'), exact[name]):
+                for mode in ('rn', 'rd', 'ru', 'rz'):
+                    line = spelling.format('{' + mode + '-sae}')
+                    data, error = assemble('.text\n' + prefix + '{evex} ' + line + '\n')
+                    if data is not None or 'relocation' in error:
+                        raise ValueError(f'Unexpected rounding on exact conversion: {line}')
+                    rejected += 1
+            continue
+        ins = x86.Instruction()
+        ins.code = code
+        for i, kind in enumerate(op.op_kinds()):
+            if kind == x86.OpCodeOperandKind.IMM8:
+                ins.set_op_kind(i, x86.OpKind.IMMEDIATE8)
+                ins.immediate8 = 0x93  # Keep explicit predicates instead of comparison aliases.
+            else:
+                ins.set_op_register(i, registers[kinds[kind].split('_')[0]] + i)
+        counts[0] += int(op.can_use_rounding_control)
+        counts[1] += int(op.can_suppress_all_exceptions)
+        controls = [x86.RoundingControl.ROUND_TO_NEAREST, x86.RoundingControl.ROUND_DOWN,
+                    x86.RoundingControl.ROUND_UP, x86.RoundingControl.ROUND_TOWARD_ZERO]
+        if not op.can_use_rounding_control:
+            controls = []
+        if op.can_suppress_all_exceptions:
+            controls.append(x86.RoundingControl.NONE)
+        for control in controls:
+            ins.rounding_control = control
+            ins.suppress_all_exceptions = control == x86.RoundingControl.NONE
+            encoder = x86.Encoder(64)
+            encoder.encode(ins, 0)
+            data = encoder.take_buffer()
+            decoded = x86.Decoder(64, data).decode()
+            if decoded != ins or decoded.len != len(data):
+                raise ValueError(f'Invalid EVEX reference for {name}: {data.hex()}')
+            for syntax in ('AT&T', 'Intel'):
+                result = probe(64, name, (decoded, data, None), syntax)
+                total += 1
+                if result['status'] != 'pass':
+                    print(result['id'], result['detail'])
+                    failures += 1
+    print(f'EVEX 64-bit: {counts[0]} rounding forms, {counts[1]} SAE forms, '
+          f'{total - failures}/{total} exact encodings passed, {rejected} invalid controls rejected')
+    if counts != [188, 100] or rejected != 32 or failures:
+        raise SystemExit('Incomplete EVEX decorator coverage')
+
+
 def inventory(bits, measure):
     samples = vectors(bits) if measure else {}
     features, results = [], []
@@ -297,6 +377,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--inventory-only', action='store_true')
+    mode.add_argument('--check-decorators', action='store_true', help='Check 64-bit EVEX rounding and SAE bytes offline')
     mode.add_argument('--check-saved', action='store_true', help='Verify the complete saved inventory offline')
     parser.add_argument('--require-complete', action='store_true')
     args = parser.parse_args()
@@ -312,6 +393,11 @@ def main():
             raise ValueError('Assembler smoke test failed')
     binary = ROOT / 'build/ziran-asm'
     digest = sha256(binary.read_bytes()).hexdigest() if not args.inventory_only else None
+    if args.check_decorators:
+        check_decorators()
+        if sha256(binary.read_bytes()).hexdigest() != digest:
+            raise ValueError('Assembler changed during measurement')
+        return
     reports = {key: inventory(bits, not args.inventory_only)
                for key, bits in site_assembly.MODES.items()}
     if digest and sha256(binary.read_bytes()).hexdigest() != digest:

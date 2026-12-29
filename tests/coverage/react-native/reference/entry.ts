@@ -1,3 +1,4 @@
+import { listeners } from "../responders.ts";
 import { controls, eventControl, events } from "../events.ts";
 import { measure } from "../case.ts";
 import { animated } from "../animated.ts";
@@ -40,10 +41,11 @@ const trees: any = {};
   });
 });
 
+const responses: any[] = [];
 const eventLog: any[] = [];
 controls.forEach((component, index) => {
   renderElement({
-    element: eventControl(native, createElement, component, eventLog),
+    element: eventControl(native, createElement, component, eventLog, responses),
     rootTag: 1001 + index * 10,
     useFabric: true,
     useConcurrentRoot: true
@@ -60,6 +62,17 @@ measure(
     ...hooks(native, renders),
     ...elements(() => trees, native),
     ...events((component, action) => {
+      if (action === "Focus") {
+        responses.length = 0;
+      }
+      if (action === "Responder") {
+        for (const name of listeners(component)) {
+          if (!responses.some(([called]) => called === name)) {
+            throw Error(`Missing ${component}.${name}`);
+          }
+        }
+        return responses.slice();
+      }
       eventLog.length = 0;
       (globalThis as any).sendControlEvent(
         1001 + controls.indexOf(component) * 10,

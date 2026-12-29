@@ -251,7 +251,19 @@ async function tried(
       continue;
     }
     for (const [property, values] of Object.entries(properties)) {
-      const more = needs[property] ? `, ...{ ${needs[property]} }` : "";
+      // Scroll views decide for themselves at touch start. Claim movement to
+      // exercise the callbacks that run once the view holds the responder.
+      const condition =
+        ["ScrollView", ...lists].includes(name) &&
+        [
+          "onResponderGrant",
+          "onResponderMove",
+          "onResponderEnd",
+          "onResponderRelease"
+        ].includes(property)
+          ? "onMoveShouldSetResponder: () => true"
+          : needs[property];
+      const more = condition ? `, ...{ ${condition} }` : "";
       tries.push(
         `[${JSON.stringify(name)}, ${JSON.stringify(property)}, () => ({ ...{ ${base[name]} }${more} }), ` +
           `() => [${values.join(", ")}]]`

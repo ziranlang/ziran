@@ -24,15 +24,20 @@ const resolve = (node: any, id: string): any => {
 
 export function eventHost(native: any, create: any, render: any) {
   const log: any[] = [];
+  const responses: any[] = [];
   const registry = native.AppRegistry;
   let props: any;
   return (component: string, action: string) => {
     const rootTag = 1001 + controls.indexOf(component) * 10;
     const id = `event-${component}`;
+    if (action === "Responder") {
+      return responses.slice();
+    }
     if (action === "Focus") {
+      responses.length = 0;
       registry.registerComponent(
         id,
-        () => () => eventControl(native, create, component, log)
+        () => () => eventControl(native, create, component, log, responses)
       );
       registry.runApplication(id, { rootTag });
       props = resolve(render(rootTag), id);
@@ -62,7 +67,15 @@ export function eventHost(native: any, create: any, render: any) {
         offsetY: 3 + shift
       };
       for (const capture of [true, false]) {
+        props.onResponder?.({ ...packet, capture });
+      }
+      for (const capture of [true, false]) {
         props.onTouch?.({ ...packet, capture });
+      }
+      if (phase === "end" || phase === "cancel") {
+        for (const capture of [true, false]) {
+          props.onResponder?.({ ...packet, capture, phase: "over" });
+        }
       }
       return log.slice();
     }

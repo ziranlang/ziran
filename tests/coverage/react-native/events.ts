@@ -1,3 +1,4 @@
+import { listeners, responderProps } from "./responders.ts";
 import type { Case } from "./case.ts";
 
 // Use a separate mounted surface for each control. Host adapters dispatch into
@@ -22,9 +23,13 @@ export const eventControl = (
   native: any,
   create: any,
   component: string,
-  log: any[]
+  log: any[],
+  responses: any[]
 ) => {
-  const props: any = { nativeID: `event-${component}` };
+  const props: any = {
+    ...responderProps(component, responses),
+    nativeID: `event-${component}`
+  };
   for (const action of actions) {
     for (const suffix of ["Capture", ""]) {
       const name = `on${action}${suffix}`;
@@ -106,13 +111,21 @@ function eventCoverage(component: string, action: string) {
 
 export const events = (send: (component: string, action: string) => any): Case[] =>
   controls.flatMap((component) =>
-    actions.map((action) => ({
+    [
+      ...actions.slice(0, -1),
+      ...(listeners(component).length ? ["Responder"] : []),
+      "Click"
+    ].map((action) => ({
       id: `${component}.${action} dispatch`,
-      covers: eventCoverage(component, action),
+      covers:
+        action === "Responder"
+          ? listeners(component).map((name) => `${component}Props.${name}`)
+          : eventCoverage(component, action),
       run: () => {
         // Cancel a second contact after the first has been released.
         if (action === "TouchCancel") {
           send(component, "TouchStart");
+          send(component, "TouchMove");
         }
         return send(component, action);
       }

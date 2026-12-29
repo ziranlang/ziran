@@ -266,7 +266,7 @@ def collect(tmp):
     check(np.__version__ == '2.2.4' and mp.__version__ == '1.3.0', 'reference version')
     for test in ('scalar', 'libm', 'sum'):
         exe = tmp / test
-        subprocess.run(CC + [MATH / 'tests' / (test + '.c'), MATH / 'numeric.c', '-lm', '-o', exe], check=True)
+        subprocess.run([ROOT / 'tests/standalone-cc', *CC[1:], MATH / 'tests' / (test + '.c'), MATH / 'numeric.c', '-lm', '-o', exe], check=True)
         output = subprocess.check_output([exe], text=True)
         if test == 'scalar':
             check('25752 strtod differential' in output and '2540 integer differential' in output, output)

@@ -45,7 +45,7 @@ def compile_reader(scratch):
                *(formula / f'{unit}.c' for unit in ('value', 'typed', 'parse', 'evaluate', 'format', 'rewrite')),
                *sorted((formula / 'functions').glob('*.c')),
                *(archive / f'{unit}.c' for unit in ('archive', 'build', 'codecs', 'deflate'))]
-    subprocess.run(['cc', '-std=c99', '-O1', *sources, '-lm', '-o', program], check=True, timeout=180)
+    subprocess.run([Path(__file__).resolve().parents[3] / 'tests/standalone-cc', '-std=c99', '-O1', *sources, '-lm', '-o', program], check=True, timeout=180)
     return program
 
 

@@ -49,7 +49,7 @@ def collect(tmp):
             raise ValueError('Commit measured sources first: ' + name)
         data.setdefault('modules', {})[name] = run('git', '-C', path, 'rev-parse', 'HEAD').strip()
     for name in ['text/tests/buffers', 'text/tests/standards', 'ip/tests/wire']:
-        run('cc', '-std=c99', '-Wall', '-Wextra', '-Werror', '-pedantic', 'modules/' + name + '.c', '-o', tmp / 'check')
+        run('tests/standalone-cc', '-std=c99', '-Wall', '-Wextra', '-Werror', '-pedantic', 'modules/' + name + '.c', '-o', tmp / 'check')
         run(tmp / 'check')
     unicode = run('python3', f'{COVER}/unicode-checks/run.py')
     scores = re.findall(r'^(.+?) +(\d+)\s*/\s*(\d+)$', unicode, re.M)

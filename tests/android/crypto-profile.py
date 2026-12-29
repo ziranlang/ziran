@@ -29,7 +29,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='ziran-crypto-') as directory:
         work = Path(directory)
         builder = work / 'android-crypto'
-        run('cc', '-O1', '-o', builder, *sorted((ROOT / 'src/compiler/tools/android_crypto').glob('*.c')))
+        run(ROOT / 'tests/standalone-cc', '-O1', '-o', builder, *sorted((ROOT / 'src/compiler/tools/android_crypto').glob('*.c')))
         (work / 'sources').write_text(''.join(f'{path}\n' for path in MODULES))
         (work / 'packages').write_text('libcrypto >= 3.5.0\n')
         for abi, (target, emulator) in ABIS.items():

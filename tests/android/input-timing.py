@@ -20,6 +20,8 @@ PRODUCER = r'''
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdint.h>
+#include <time.h>
+int timing_test_clock(clockid_t clock, struct timespec *time);
 #define clock_gettime timing_test_clock
 #include "platform/android/input_timing.h"
 #undef clock_gettime
@@ -250,7 +252,8 @@ class NativeProducer(unittest.TestCase):
         for flag in (0, 1):
             executable = cls.work / str(flag)
             subprocess.run([
-                "cc", "-std=c99", "-D_GNU_SOURCE", "-O2", "-Wall", "-Wextra",
+                # The disabled build needs a system symbol table for nm -u.
+                "tests/standalone-cc" if flag else "cc", "-std=c99", "-D_GNU_SOURCE", "-O2", "-Wall", "-Wextra",
                 "-Werror", "-Isrc", "-I" + str(cls.work),
                 "-DZIRAN_ANDROID_INPUT_TIMING=" + str(flag), str(source),
                 "-o", str(executable),

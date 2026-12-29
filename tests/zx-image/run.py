@@ -55,6 +55,7 @@ def main():
         run(os.environ.get('CC', 'cc'), '-std=gnu11', '-Isrc',
             'tests/zx-image/lua-guest.c', 'src/zx/context.c',
             'build/libzx.a', '-lm', '-o', guest)
+        run(consumer, guest_image, 'providers')
         print(run(guest, guest_image).strip())
         # The published reference library, read from docs/zx/image.md.
         image = work / 'minimal.zx'

@@ -7,6 +7,7 @@ import { scenes } from "./layout.ts";
 import { yoga } from "./reference/yoga.ts";
 import { declared } from "./declared.ts";
 import { exported } from "./names.ts";
+import { appleOnly } from "./platforms.ts";
 
 /* Record what React Native itself answers. Its packages are large and only this
  * script needs them, so install them in a folder of their own first. Its layout
@@ -29,6 +30,21 @@ if (version !== pin.version) {
 
 const url = (file: string) =>
   `https://cdn.jsdelivr.net/npm/react-native@${version}/${file}`;
+const names: string[] = [...pin.exports, ...pin.members];
+const declarations = path.join(
+  packages,
+  "node_modules/react-native/types_generated/index.d.ts"
+);
+const apple = appleOnly(declarations, names);
+const row = (id: string) => {
+  const owner = id.split(".")[0];
+  const category = !pin.exports.includes(owner)
+    ? "Declarations"
+    : id === owner
+      ? "Exports"
+      : "Members";
+  return { id, name: id, url: url(pin.file), category };
+};
 const inventory = {
   $schema: "../inventory.schema.json",
   suite: "react-native",
@@ -41,16 +57,8 @@ const inventory = {
       license: "MIT"
     }
   ],
-  features: [...pin.exports, ...pin.members].map((id: string) => {
-    const owner = id.split(".")[0];
-    const category = !pin.exports.includes(owner)
-      ? "Declarations"
-      : id === owner
-        ? "Exports"
-        : "Members";
-    return { id, name: id, url: url(pin.file), category };
-  }),
-  excluded: []
+  features: names.filter((id) => !apple.has(id)).map(row),
+  excluded: [...apple].map(([id, reason]) => ({ ...row(id), reason }))
 };
 
 const babel = require("@babel/core");
@@ -135,11 +143,10 @@ try {
     save("expected.json", { version, cases: result });
   } else {
     save("expected.json", { version, cases: Object.fromEntries(cases) });
-    save("inventory.json", inventory);
-    const types = path.join(packages, "node_modules/react-native/types_generated");
-    save("properties.json", declared(path.join(types, "index.d.ts")));
-    save("names.json", exported(path.join(types, "index.d.ts")));
+    save("properties.json", declared(declarations));
+    save("names.json", exported(declarations));
   }
+  save("inventory.json", inventory);
   console.log(`Recorded ${cases.length} cases from React Native ${version}`);
 } finally {
   fs.rmSync(scratch, { recursive: true, force: true });

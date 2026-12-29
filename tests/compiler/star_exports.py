@@ -265,6 +265,8 @@ def check_resolution(folder):
         'record.json': '{"count": 42}',
         'record.ts': 'import {count} from "./record.json"; console.log(count);',
         'record.js': 'import data from "./record.json" with {"type":"json",}; console.log(data.count);',
+        'named.js': 'import data, {count as n} from "./record.json"; import * as all from "./record.json";'
+                    ' export {count} from "./record.json"; console.log(n, data.count, all.default.count);',
         'empty.js': 'import "./c.js" with {}; export * from "./d.js" with {};',
         'attrs.js': 'import * as ns from "./empty.js"\nwith\n{}; console.log(ns.same);',
         'loop.js': 'export {b as a} from "./other.js";',
@@ -275,7 +277,7 @@ def check_resolution(folder):
     }
     for name, text in sources.items():
         (folder / name).write_text(text + '\n')
-    for name, output in [('record.js', '42\n'), ('record.ts', '42\n'), ('attrs.js', '2\n')]:
+    for name, output in [('record.js', '42\n'), ('record.ts', '42\n'), ('named.js', '42 42 42\n'), ('attrs.js', '2\n')]:
         expect(folder, name, output)
     # A repeated module is allowed when the requested name reaches a declaration.
     _, built = compile_file(folder / 'origin.js')
@@ -284,6 +286,7 @@ def check_resolution(folder):
             ('export {a} from "./loop.js";', 'module does not export'),
             ('import {count} from "./record.json" with {type:"json"};', 'module does not export count'),
             ('export {count as n} from "./record.json" with {type:"json"};', 'module does not export count'),
+            ('import {none} from "./record.json"; console.log(none);', 'record.json does not export none'),
             ('import "./fault.js"; import "./c.js" with {if:"", "other":"x",};', 'module does not export missing'),
             ('import "./c.js" with {if:""};', 'unsupported import attribute'),
             ('import "./c.js" with {type:"nope"};', 'unsupported import type'),

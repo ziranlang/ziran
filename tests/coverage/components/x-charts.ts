@@ -1,20 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { Browser } from "playwright-core";
+import type { Browser, Page } from "playwright-core";
 import { compileWeb, openWeb, settle } from "./browser.ts";
 import type { Probe } from "./run.ts";
 
 // Fixed-size, read-only charts can share one web compilation and layout. Keep
 // interactions, document-wide queries and responsive charts on their own page.
-export async function chartDrawings(
-  browser: Browser,
-  probes: Probe[],
-  scratch: string,
-  env: NodeJS.ProcessEnv,
-  compiler: string,
-  program: (probe: Probe, dir: string) => string
-) {
-  const drawings = new Map<string, string[]>();
+export function chartBatches(probes: Probe[]) {
   const charts = probes.filter(
     (p) =>
       p.read &&
@@ -30,36 +22,63 @@ export async function chartDrawings(
         p.source
       )
   );
+  const batches: Probe[][] = [];
   for (let start = 0; start < charts.length; start += 24) {
     const batch = charts.slice(start, start + 24);
     if (batch.length < 2) {
       break;
     }
+    batches.push(batch);
+  }
+  return batches;
+}
+
+export function chartPage(batch: Probe[]): Probe {
+  const definitions = batch.map((p, i) =>
+    p.source
+      .replace("function App()", `function Chart${i}()`)
+      .replace('id="probe"', `id="probe${i}"`)
+  );
+  const source = `${definitions.join("\n")}\nfunction App(){return <div>${batch.map((_, i) => `{Chart${i}()}`).join("")}</div>;}`;
+  const materialImports = batch.flatMap((p) => p.materialImports ?? []);
+  return { ...batch[0], source, materialImports };
+}
+
+export async function readCharts(page: Page, batch: Probe[]) {
+  await settle(page);
+  return Promise.all(batch.map((p, i) => page.locator(`#probe${i}`).evaluate(p.read!)));
+}
+
+export async function chartDrawings(
+  browser: Browser,
+  batches: Probe[][],
+  scratch: string,
+  env: NodeJS.ProcessEnv,
+  compiler: string,
+  program: (probe: Probe, dir: string) => string
+) {
+  const drawings = new Map<string, string[]>();
+  for (const batch of batches) {
     const dir = fs.mkdtempSync(path.join(scratch, "charts-"));
     const input = path.join(dir, "probe.tsx");
-    const definitions = batch.map((p, i) =>
-      p.source
-        .replace("function App()", `function Chart${i}()`)
-        .replace('id="probe"', `id="probe${i}"`)
-    );
-    const source = `${definitions.join("\n")}\nfunction App(){return <div>${batch.map((_, i) => `{Chart${i}()}`).join("")}</div>;}`;
-    const materialImports = batch.flatMap((p) => p.materialImports ?? []);
-    fs.writeFileSync(input, program({ ...batch[0], source, materialImports }, dir));
+    fs.writeFileSync(input, program(chartPage(batch), dir));
     compileWeb(input, dir, env, compiler);
     const page = await browser.newPage();
     try {
       page.setDefaultTimeout(5000);
-      const errors: Error[] = [];
-      page.on("pageerror", (e) => errors.push(e));
-      await openWeb(page, dir);
-      await page.locator(`#probe${batch.length - 1}`).waitFor({ state: "attached" });
-      await settle(page);
-      for (const [i, p] of batch.entries()) {
-        drawings.set(p.id, [await page.locator(`#probe${i}`).evaluate(p.read!)]);
-      }
-      if (errors.length) {
-        throw errors[0];
-      }
+      // Surface runtime errors even if the app fails before mounting a single node.
+      const failed = new Promise<never>((_, reject) => page.once("pageerror", reject));
+      const observe = async () => {
+        await openWeb(page, dir);
+        await page.locator(`#probe${batch.length - 1}`).waitFor({ state: "attached" });
+        return readCharts(page, batch);
+      };
+      const values = await Promise.race([observe(), failed]);
+      batch.forEach((p, i) => drawings.set(p.id, [values[i]]));
+    } catch (cause) {
+      throw new Error(`Failed chart batch ${batch[0].id} through ${batch.at(-1)!.id}`, {
+        cause
+      });
     } finally {
       await page.close();
     }

@@ -18,7 +18,7 @@ import { buildCompiler } from "../compiler.ts";
 import { freezeCompiler } from "../freeze.ts";
 import { cases as react } from "../react/cases.ts";
 import { cases as mui } from "../mui/cases.ts";
-import { chartDrawings } from "./x-charts.ts";
+import { chartBatches, chartDrawings, chartPage, readCharts } from "./x-charts.ts";
 import { cases as charts } from "../x-charts/cases.ts";
 
 type Step =
@@ -308,8 +308,16 @@ async function observe(page: Page, probe: Probe, trace: string[] = []) {
   return trace;
 }
 
-async function references(browser: Browser, probes: Probe[], library?: Library) {
-  const views = probes.filter((probe) => !probe.run);
+export async function references(
+  browser: Browser,
+  probes: Probe[],
+  library?: Library,
+  batches: Probe[][] = []
+) {
+  const grouped = new Set(batches.flat());
+  const pages = new Map(batches.map((batch) => [batch[0], batch]));
+  const singles = probes.filter((p) => !grouped.has(p));
+  const views = [...singles.filter((probe) => !probe.run), ...batches.map(chartPage)];
   const entry = (development: boolean) =>
     probes.filter((p) => p.run && !p.node && Boolean(p.development) === development);
   const bundles: Record<string, Buffer> = {
@@ -344,7 +352,15 @@ async function references(browser: Browser, probes: Probe[], library?: Library) 
   });
   const observations = new Map<string, string[]>();
   const failures: string[] = [];
-  for (const probe of probes) {
+  function record(probe: Probe, expected: string[]) {
+    if (probe.expected.length) {
+      assert.deepEqual(expected, probe.expected, probe.id);
+    } else {
+      assert.ok(expected.every(Boolean), `${probe.id}: The original shows nothing`);
+    }
+    observations.set(probe.id, expected);
+  }
+  for (const probe of [...singles, ...pages.keys()]) {
     errors.length = 0;
     try {
       if (probe.node) {
@@ -355,14 +371,14 @@ async function references(browser: Browser, probes: Probe[], library?: Library) 
       script = bundles[kind(probe)];
       await page.goto(`${target}?case=${encodeURIComponent(probe.id)}`);
       assert.deepEqual(errors, []);
-      const expected = await observe(page, probe);
-      assert.deepEqual(errors, []);
-      if (probe.expected.length) {
-        assert.deepEqual(expected, probe.expected);
+      const batch = pages.get(probe);
+      if (batch) {
+        const values = await readCharts(page, batch);
+        batch.forEach((item, i) => record(item, [values[i]]));
       } else {
-        assert.ok(expected.every(Boolean), "The original shows nothing");
+        record(probe, await observe(page, probe));
       }
-      observations.set(probe.id, expected);
+      assert.deepEqual(errors, []);
     } catch (error) {
       failures.push(`${probe.id}: ${errors.join(" ")} ${String(error).slice(0, 500)}`);
     }
@@ -404,12 +420,13 @@ export async function components(
   const results = [];
   try {
     const probes = (library?.cases ?? react).filter(({ id }) => !only || only.test(id));
-    const observations = await references(browser, probes, library);
+    const batches = reference.suite === "x-charts" ? chartBatches(probes) : [];
+    const observations = await references(browser, probes, library, batches);
     const drawings =
       reference.suite === "x-charts" && frozen
         ? await chartDrawings(
             browser,
-            probes,
+            batches,
             scratch,
             env,
             frozen.compiler,

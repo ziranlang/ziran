@@ -455,6 +455,40 @@ int css_grid_place(CssGridItem *items, unsigned count, unsigned *columns,
   if (!count) {
     return 1;
   }
+  /* Auto-placed single cells fill the grid without holes in either density
+   * mode. Check the full extent before writing so failures leave it intact. */
+  unsigned automatic = 0;
+  while (automatic < count) {
+    const CssGridItem *item = &items[automatic];
+    if (item->column[0] || item->column[1] || item->row[0] || item->row[1]) {
+      break;
+    }
+    automatic++;
+  }
+  if (automatic == count) {
+    unsigned *major = flow & 1 ? rows : columns;
+    unsigned *minor = flow & 1 ? columns : rows;
+    unsigned across = *major ? *major : 1;
+    unsigned required = (count + across - 1) / across;
+    if (required > CSS_GRID_TRACKS) {
+      return 0;
+    }
+    unsigned x = 0, y = 0;
+    for (unsigned i = 0; i < count; i++) {
+      items[i].x = flow & 1 ? y : x;
+      items[i].y = flow & 1 ? x : y;
+      items[i].width = items[i].height = 1;
+      if (++x == across) {
+        x = 0;
+        y++;
+      }
+    }
+    *major = across;
+    if (*minor < required) {
+      *minor = required;
+    }
+    return 1;
+  }
   for (unsigned i = 0; i < count; i++) {
     for (unsigned axis = 0; axis < 2; axis++) {
       const short *lines = axis ? items[i].row : items[i].column;

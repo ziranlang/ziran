@@ -11,7 +11,49 @@ static int webgl_flag(ZxRuntime *r, ZxValue dict, const char *key, int initial) 
   return value.type == ZX_VOID ? initial : !!zx_truth(value);
 }
 
-enum { WINDOW_WEBGL = 5, WINDOW_WEBGL2, WINDOW_GL_PRECISION, WINDOW_CAPTURE_COUNT };
+enum {
+  WG_BUFFER,
+  WG_FRAMEBUFFER,
+  WG_RENDERBUFFER,
+  WG_TEXTURE,
+  WG_SHADER,
+  WG_PROGRAM,
+  WG_VERTEX_ARRAY,
+  WG_FEEDBACK,
+  WG_SAMPLER,
+  WG_QUERY,
+  WG_SYNC,
+  WG_KINDS
+};
+
+static const char *const webgl_names[] = {"WebGLBuffer",
+                                          "WebGLFramebuffer",
+                                          "WebGLRenderbuffer",
+                                          "WebGLTexture",
+                                          "WebGLShader",
+                                          "WebGLProgram",
+                                          "WebGLVertexArrayObject",
+                                          "WebGLTransformFeedback",
+                                          "WebGLSampler",
+                                          "WebGLQuery",
+                                          "WebGLSync"};
+
+enum {
+  WINDOW_WEBGL = 5,
+  WINDOW_WEBGL2,
+  WINDOW_GL_PRECISION,
+  WINDOW_GL_OBJECTS,
+  WINDOW_CAPTURE_COUNT = WINDOW_GL_OBJECTS + WG_KINDS
+};
+
+static ZxValue webgl_object_type(ZxRuntime *r, ZxValue realm, int kind) {
+  ZxValue *slot = realm.heap->items + WINDOW_GL_OBJECTS + kind;
+  if (slot->type == ZX_VOID) {
+    *slot = zx_native_closure(r, illegal_constructor, NULL, 0);
+    give_prototype(r, *slot, zx_utf8(r, webgl_names[kind]));
+  }
+  return *slot;
+}
 
 static ZxValue webgl_interface(ZxRuntime *, ZxValue, int);
 
@@ -61,8 +103,18 @@ static ZxValue webgl_context(ZxRuntime *r, Canvas *c, ZxValue surface, int mode,
   if (c->mode) {
     return c->mode == mode ? c->context : zx_null();
   }
-  ZxValue value = webidl_instance(r, second ? HOST_WEBGL2_KEY : HOST_WEBGL_KEY, name,
-                                  surface, proto);
+  /* Retain the creating realm and the live object registry with the context. */
+  ZxValue empty[WINDOW_CAPTURE_COUNT] = {0};
+  ZxValue realm = doc && doc->window.type == ZX_USERDATA
+                      ? doc->window.heap->items[0]
+                      : zx_array(r, empty, WINDOW_CAPTURE_COUNT);
+  ZxValue entries[] = {surface, realm};
+  ZxValue state = zx_array(r, entries, 2);
+  ZxRoots roots = {r->roots, &state, 1};
+  r->roots = &roots;
+  ZxValue value =
+      webidl_instance(r, second ? HOST_WEBGL2_KEY : HOST_WEBGL_KEY, name, state, proto);
+  r->roots = roots.parent;
   WebGLDevice *d = webgl_create(second ? 3 : 2, o, c->width, c->height);
   if (!d) {
     return zx_null();
@@ -148,7 +200,14 @@ static int webgl_capability(GLenum key) {
 
 /* Query only fixed-size, explicitly typed properties. Variable length lists
  * require their own size query and cannot use these local arrays. */
-static ZxValue webgl_parameter(ZxRuntime *r, WebGLDevice *d, GLenum key, int second) {
+#include "dom_webgl_objects.h"
+
+static ZxValue webgl_parameter(ZxRuntime *r, WebGLDevice *d, GLenum key, int second,
+                               ZxValue state) {
+  int kind_id = webgl_binding_kind(key, second);
+  if (kind_id >= 0) {
+    return webgl_binding(d, state, key, kind_id);
+  }
   WebGLBinding old;
   if (!webgl_bind(d, &old)) {
     return zx_null();
@@ -441,7 +500,8 @@ static ZxValue webgl_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   (void)count;
   int slot = (int)args[0].number, second = slot < 0, op = second ? -1 - slot : slot;
   ZxValue *call = args[1].heap->items;
-  ZxValue surface = webidl_state(r, call[0], second ? HOST_WEBGL2_KEY : HOST_WEBGL_KEY);
+  ZxValue state = webidl_state(r, call[0], second ? HOST_WEBGL2_KEY : HOST_WEBGL_KEY);
+  ZxValue surface = state.heap->items[0];
   Canvas *c = zx_userdata_data(surface, &canvas_class);
   WebGLDevice *d = c->gl;
   size_t n = args[1].heap->length - 1;
@@ -494,7 +554,7 @@ static ZxValue webgl_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     return webgl_precision(r, c, a[0], a[1]);
   }
   if (op == W_PARAMETER) {
-    return webgl_parameter(r, d, a[0], second);
+    return webgl_parameter(r, d, a[0], second, state);
   }
   unsigned char *out = NULL;
   size_t length = 0;
@@ -659,6 +719,7 @@ static ZxValue webgl_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
 }
 
 static void webgl_prototype(ZxRuntime *r, ZxValue proto, int second) {
+  webgl_object_methods(r, proto, second);
   for (int i = 0; i < W_SET_COLOR_SPACE; i++) {
     int slot = second ? -1 - i : i;
     const char *name = webgl_members[i].name, *sig = webgl_members[i].signature;

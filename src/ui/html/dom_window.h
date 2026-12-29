@@ -90,9 +90,7 @@ static ZxValue window_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   } else if (result.type == ZX_VOID) {
     int flags = property_flags(r, fn.heap->items[2], args[1]);
     if (flags & PROPERTY_LAZY) {
-      result = !strcmp(name, "WebGLShaderPrecisionFormat")
-                   ? webgl_precision_type(r, fn.heap->items + WINDOW_GL_PRECISION)
-                   : webgl_intrinsic(r, fn, !strcmp(name, "WebGL2RenderingContext"));
+      result = webgl_global(r, fn, name);
       zx_set(r, fields, args[1], result);
       zx_set(r, fn.heap->items[2], args[1], zx_number(flags & ~PROPERTY_LAZY));
     } else if (!(flags & PROPERTY_GONE) && !zx_has(r, fields, args[1])) {
@@ -289,11 +287,10 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *
     }
   }
   /* Expose the names to ownKeys without allocating their constants for every page. */
-  const char *interfaces[] = {"WebGLRenderingContext", "WebGL2RenderingContext",
-                              "WebGLShaderPrecisionFormat"};
-  for (size_t i = 0; i < sizeof interfaces / sizeof *interfaces; i++) {
-    put(r, fields, interfaces[i], zx_void());
-    put(r, captures[2], interfaces[i],
+  for (int i = 0; i < WG_KINDS + 3; i++) {
+    const char *name = i < WG_KINDS ? webgl_names[i] : webgl_interfaces[i - WG_KINDS];
+    put(r, fields, name, zx_void());
+    put(r, captures[2], name,
         zx_number(PROPERTY_WRITE | PROPERTY_CONFIG | PROPERTY_LAZY));
   }
 }

@@ -644,3 +644,17 @@ static ZxValue webgl_precision_type(ZxRuntime *r, ZxValue *slot) {
   }
   return *slot;
 }
+
+static const char *const webgl_interfaces[] = {
+    "WebGLRenderingContext", "WebGL2RenderingContext", "WebGLShaderPrecisionFormat"};
+
+static ZxValue webgl_global(ZxRuntime *r, ZxValue fn, const char *name) {
+  for (int i = 0; i < WG_KINDS; i++) {
+    if (!strcmp(name, webgl_names[i])) {
+      return webgl_object_type(r, fn, i);
+    }
+  }
+  return !strcmp(name, "WebGLShaderPrecisionFormat")
+             ? webgl_precision_type(r, fn.heap->items + WINDOW_GL_PRECISION)
+             : webgl_intrinsic(r, fn, !strcmp(name, "WebGL2RenderingContext"));
+}

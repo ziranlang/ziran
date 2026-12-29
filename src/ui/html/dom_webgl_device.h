@@ -2,7 +2,7 @@
  * display server, or GL library is needed to inspect the WebGL interfaces. */
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
-#include <GLES2/gl2.h>
+#include <GLES3/gl3.h>
 #include <GLES2/gl2ext.h>
 
 // clang-format off
@@ -19,7 +19,21 @@
   X(CullFace) X(LineWidth) X(PolygonOffset) X(SampleCoverage) X(BlendColor) \
   X(BlendEquation) X(BlendEquationSeparate) X(BlendFunc) X(BlendFuncSeparate) \
   X(GetShaderPrecisionFormat) X(ActiveTexture) X(Hint) \
-  X(StencilFuncSeparate) X(StencilOpSeparate)
+  X(StencilFuncSeparate) X(StencilOpSeparate) \
+  X(GenBuffers) X(DeleteBuffers) X(IsBuffer) X(BindBuffer) X(GenFramebuffers) \
+  X(DeleteFramebuffers) X(IsFramebuffer) X(BindFramebuffer) \
+  X(GenRenderbuffers) X(DeleteRenderbuffers) X(IsRenderbuffer) \
+  X(BindRenderbuffer) X(GenTextures) X(DeleteTextures) X(IsTexture) \
+  X(BindTexture) X(GenVertexArrays) X(DeleteVertexArrays) X(IsVertexArray) \
+  X(BindVertexArray) X(GenTransformFeedbacks) X(DeleteTransformFeedbacks) \
+  X(IsTransformFeedback) X(BindTransformFeedback) X(GenSamplers) \
+  X(DeleteSamplers) X(IsSampler) X(BindSampler) X(GenQueries) X(DeleteQueries) \
+  X(IsQuery) X(BeginQuery) X(EndQuery) X(GetQueryiv) X(GetQueryObjectuiv) \
+  X(CreateShader) X(DeleteShader) X(IsShader) X(CreateProgram) \
+  X(DeleteProgram) X(IsProgram) X(FenceSync) X(IsSync) X(DeleteSync) \
+  X(GetSynciv) X(ClientWaitSync) X(WaitSync) X(BufferData) X(BufferSubData) \
+  X(GetBufferParameteriv) X(MapBufferRange) X(UnmapBuffer) \
+  X(CopyBufferSubData) X(BindBufferBase) X(BindBufferRange) X(GetInteger64i_v)
 // clang-format on
 
 static struct {
@@ -82,6 +96,7 @@ typedef struct {
   EGLContext context;
   EGLSurface surface;
   WebGLOptions options;
+  int second;
   int width, height, lost, dirty, p3;
   /* GLES integer queries can clamp unsigned masks at INT_MAX. Keep the
    * original bits for WebGL queries and for restoring state after resize. */
@@ -156,6 +171,10 @@ static int webgl_resize(WebGLDevice *d, int width, int height) {
     d->lost = 1;
     return 0;
   }
+  GLint framebuffer = 0;
+  GLenum target = d->second ? GL_DRAW_FRAMEBUFFER : GL_FRAMEBUFFER;
+  dom_gl.GetIntegerv(GL_FRAMEBUFFER_BINDING, &framebuffer);
+  dom_gl.BindFramebuffer(target, 0);
   GLboolean color[4], depth, scissor = dom_gl.IsEnabled(GL_SCISSOR_TEST);
   GLint stencil;
   GLfloat rgba[4], z;
@@ -185,6 +204,7 @@ static int webgl_resize(WebGLDevice *d, int width, int height) {
   if (scissor) {
     dom_gl.Enable(GL_SCISSOR_TEST);
   }
+  dom_gl.BindFramebuffer(target, framebuffer);
   webgl_unbind(d, old);
   d->dirty = 1;
   return !d->lost;
@@ -244,6 +264,7 @@ static WebGLDevice *webgl_create(int version, WebGLOptions options, int width,
   d->stencil_value[0] = d->stencil_value[1] = ~0u;
   d->stencil_write[0] = d->stencil_write[1] = ~0u;
   d->options = options;
+  d->second = version == 3;
   d->config = match;
   EGLint attrs[] = {EGL_CONTEXT_CLIENT_VERSION, version, EGL_NONE};
   EGLenum api = dom_gl.QueryAPI();

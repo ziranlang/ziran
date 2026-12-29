@@ -974,7 +974,203 @@ function paletteCases(chart: keyof typeof paletteData): Probe[] {
   ];
 }
 
+const tipRead: Probe["read"] = (node) =>
+  [...node.querySelectorAll(".MuiChartsTooltip-table")]
+    .map((table) => {
+      const caption = table.querySelector("caption")?.textContent ?? "-";
+      return (
+        caption +
+        "|" +
+        [...table.querySelectorAll("tr")]
+          .map((row) =>
+            [
+              row.getAttribute("data-series"),
+              row.getAttribute("data-index"),
+              row.querySelector("th")?.textContent,
+              row.querySelector("td")?.textContent
+            ].join(":")
+          )
+          .join(",")
+      );
+    })
+    .join("/") || "closed";
+const tipSeries = `series={[{id:"s",label:p=>"Load-"+p,data:[3,7,2],valueFormatter:(v,c)=>c.dataIndex+"/"+v+" kg"},{id:"t",label:"Other",data:[9,1,4]}]}`;
+const tipData = {
+  BarChart: `${bandData} ${tipSeries}`,
+  LineChart: `${bandData} ${tipSeries}`,
+  ScatterChart: `series={[{id:"s",label:"Cloud",data:[{x:3,y:4},{x:7,y:2},{x:9,y:6}]}]}`,
+  PieChart: `series={[{id:"s",data:[{label:"Sun",value:2},{label:"Moon",value:3},{label:"Star",value:4}]}]}`
+};
+
+function tipProbe(
+  chart: keyof typeof keyboardData,
+  name: string,
+  feature: string,
+  props: string,
+  extra: Partial<Probe> = {}
+): Probe {
+  return {
+    id: `x-charts-tip-${chart}-${name}`,
+    feature,
+    imports: ["useState"],
+    materialImports: [chart],
+    source: `function App(){const [row,setRow]=useState(1);return <div id="probe" style={{position:"absolute",left:0,top:0,width:500}}><${chart} ${size} hideLegend ${props}/><button id="next" onClick={()=>setRow((row+1)%3)}>Next</button></div>;}`,
+    read: tipRead,
+    expected: [],
+    ...extra
+  };
+}
+
+const changeTip = { steps: ["#next", "#next", "#next"] };
+const itemTip = `tooltipItem={row===1?null:{seriesId:"s",dataIndex:row}} slotProps={{tooltip:{trigger:"item"}}}`;
+const axisTip = `tooltipAxis={[{axisId:"t",dataIndex:row}]}`;
+const radarTip = `radar={{max:10,metrics:["Speed","Size","Price"]}} series={[{id:"s",label:"Wind",data:[8,8,8],fillArea:true}]}`;
+
 export const cases: Probe[] = [
+  tipProbe(
+    "RadarChart",
+    "axis-click",
+    "ChartsTooltip.trigger",
+    `${radarTip} title={"clicked"+row} onAxisClick={(e,a)=>setRow(a.dataIndex)} slotProps={{tooltip:{trigger:"axis"}}}`,
+    {
+      steps: [{ at: [250, 110] }, { at: [280, 180] }, { hover: "#next" }],
+      read: (node) =>
+        node
+          .querySelector(".MuiChartsLayerContainer-root")!
+          .getAttribute("aria-label") +
+        "/" +
+        (node.querySelector(".MuiChartsTooltip-table")?.textContent ?? "-")
+    }
+  ),
+  tipProbe(
+    "BarChart",
+    "filter",
+    "BarChart.tooltipAxis",
+    `${bandData} series={[{id:"a",label:"A",data:[null,5,10]},{id:"b",label:"B",data:[3,6,9],valueFormatter:(v,c)=>c.dataIndex===1?null:"b"+v},{id:"c",label:"C",data:[10,22,11]}]} hiddenItems={[{seriesId:"c"}]} ${axisTip}`,
+    changeTip
+  ),
+  tipProbe(
+    "PieChart",
+    "format",
+    "PieChart.tooltipItem",
+    `series={[{id:"s",sortingValues:"desc",data:[{label:p=>"Sun-"+p,value:2},{label:"Moon",value:3},{label:"Star",value:4}],valueFormatter:(v,c)=>c.dataIndex+"/"+v.index+"/"+v.label+"/"+v.value}]} ${itemTip}`,
+    changeTip
+  ),
+  tipProbe(
+    "RadarChart",
+    "format",
+    "ChartsTooltip.trigger",
+    `radar={{max:10,metrics:[{name:"A"},"B","C"],labelFormatter:(v,c)=>c.location+v}} series={[{id:"s",label:p=>"Wind-"+p,data:[9,8,6],fillArea:true,valueFormatter:(v,c)=>c.dataIndex+"/"+v}]} slotProps={{tooltip:{trigger:"item"}}}`,
+    { steps: [{ at: [250, 110] }, { hover: "#next" }] }
+  ),
+  tipProbe(
+    "LineChart",
+    "multi",
+    "LineChart.tooltipAxis",
+    `xAxis={[{id:"t",data:["A","B","C"],scaleType:"point"},{id:"u",data:["L","M","N"],scaleType:"point"}]} series={[{id:"s",label:"Load",data:[1,2,3]},{id:"r",label:"Rate",data:[9,8,7],xAxisId:"u"}]} tooltipAxis={[{axisId:"t",dataIndex:row},{axisId:"u",dataIndex:2-row}]}`,
+    changeTip
+  ),
+  ...(["x", "y"] as const).flatMap((dim) => {
+    const axis = `${dim === "y" ? 'layout="horizontal" ' : ""}${dim}Axis={[{id:"t",scaleType:"band",data:["A","B","C"],valueFormatter:(v,c)=>c.location+v,`;
+    const name = dim.toUpperCase() + "Axis";
+    return [
+      tipProbe(
+        "BarChart",
+        dim + "-hide",
+        name + ".hideTooltip",
+        `${axis}hideTooltip:row===2}]} ${tipSeries} ${axisTip}`,
+        changeTip
+      ),
+      tipProbe(
+        "BarChart",
+        dim + "-ignore",
+        name + ".ignoreTooltip",
+        `${axis}ignoreTooltip:row===2}]} ${tipSeries} slotProps={{tooltip:{trigger:"axis"}}}`,
+        { steps: [{ at: [150, 125] }, "#next", { at: [150, 125] }, { hover: "#next" }] }
+      )
+    ];
+  }),
+  tipProbe(
+    "LineChart",
+    "sort",
+    "ChartsTooltip.sort",
+    `dataset={[{day:"M",a:2,b:2},{day:"N",a:12,b:-5},{day:"O",a:3,b:10}]} xAxis={[{id:"t",dataKey:"day",scaleType:"point"}]} series={[{id:"a",dataKey:"a",label:"A",valueFormatter:v=>"z"+v},{id:"b",dataKey:"b",label:"B"},{id:"c",label:"C",data:[-1,0,3]}]} ${axisTip} slotProps={{tooltip:{sort:row===1?"asc":row===2?"desc":"none"}}}`,
+    changeTip
+  ),
+  tipProbe(
+    "BarChart",
+    "classes",
+    "ChartsTooltip.classes",
+    `${tipData.BarChart} ${axisTip} slotProps={{tooltip:{classes:{root:"trt",paper:"tpp",table:"ttb",row:"trw",cell:"tcl",labelCell:"tlb",valueCell:"tvl",mark:"tmk",markContainer:"tmc"}}}}`,
+    {
+      read: (node) =>
+        ["trt", "tpp", "ttb", "trw", "tcl", "tlb", "tvl", "tmk", "tmc"]
+          .map((c) =>
+            [...node.querySelectorAll("." + c)].map((el) => el.tagName).join(",")
+          )
+          .join("/")
+    }
+  ),
+  tipProbe(
+    "ScatterChart",
+    "format",
+    "ScatterSeries.valueFormatter",
+    `series={[{id:"s",label:"Cloud",data:[{x:1,y:9},{x:4,y:3},{x:2,y:8}],valueFormatter:(v,c)=>c.dataIndex+" -> "+v.x+"/"+v.y}]} ${itemTip}`,
+    changeTip
+  ),
+  tipProbe(
+    "LineChart",
+    "trigger",
+    "ChartsTooltip.trigger",
+    `${tipData.LineChart} ${axisTip} tooltipItem={{seriesId:"s",dataIndex:0}} slotProps={{tooltip:{trigger:row===2?"item":row===0?"none":"axis"}}}`,
+    changeTip
+  ),
+  ...(Object.keys(tipData) as (keyof typeof tipData)[]).map((chart) =>
+    tipProbe(
+      chart,
+      "controlled-item",
+      `${chart}.tooltipItem`,
+      `${tipData[chart]} ${itemTip}`,
+      changeTip
+    )
+  ),
+  ...(["BarChart", "LineChart"] as const).map((chart) =>
+    tipProbe(
+      chart,
+      "controlled-axis",
+      `${chart}.tooltipAxis`,
+      `${tipData[chart]} ${axisTip}`,
+      changeTip
+    )
+  ),
+  tipProbe(
+    "ScatterChart",
+    "controlled-axis",
+    "ScatterChart.tooltipAxis",
+    `xAxis={[{id:"t",data:[3,7,9]}]} ${tipData.ScatterChart} ${axisTip} slotProps={{tooltip:{trigger:"axis"}}}`,
+    changeTip
+  ),
+  tipProbe(
+    "RadarChart",
+    "item-hover",
+    "ChartsTooltip.trigger",
+    `${radarTip} slotProps={{tooltip:{trigger:"item"}}}`,
+    {
+      steps: [{ at: [250, 110] }, { hover: "#next" }],
+      expected: ["closed", "Wind|s::Speed:8,s::Size:8,s::Price:8", "closed"]
+    }
+  ),
+  tipProbe(
+    "RadarChart",
+    "axis-hover",
+    "ChartsTooltip.trigger",
+    `${radarTip} slotProps={{tooltip:{trigger:"axis"}}}`,
+    {
+      steps: [{ at: [250, 110] }, { at: [280, 180] }, { hover: "#next" }],
+      expected: ["closed", "Speed|s::Wind:8", "Size|s::Wind:8", "closed"]
+    }
+  ),
+
   {
     id: "x-charts-axis-input-combined-RadarChart",
     feature: "RadarChart.onAxisClick",

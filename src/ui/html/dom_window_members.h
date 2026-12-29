@@ -176,10 +176,20 @@ static ZxValue make_member(ZxRuntime *r, Node *doc, ZxValue accessor, ZxValue ke
 /* Web Animations. Effects retain independent snapshots of their input. A
  * document samples its timelines once per task, so seeks within a task are
  * synchronous and all attached effects see the same clock. */
-enum { WA_ANIMATION, WA_EFFECT, WA_KEYFRAMES, WA_TIMELINE, WA_DOCUMENT };
+enum {
+  WA_ANIMATION,
+  WA_EFFECT,
+  WA_KEYFRAMES,
+  WA_TIMELINE,
+  WA_DOCUMENT,
+  WA_SCROLL,
+  WA_VIEW,
+  WA_CLASSES
+};
 
-static const char *const wa_names[] = {"Animation", "AnimationEffect", "KeyframeEffect",
-                                       "AnimationTimeline", "DocumentTimeline"};
+static const char *const wa_names[] = {
+    "Animation",        "AnimationEffect", "KeyframeEffect", "AnimationTimeline",
+    "DocumentTimeline", "ScrollTimeline",  "ViewTimeline"};
 
 enum { WA_KIND, WA_DOC, WA_ORIGIN };
 
@@ -208,6 +218,8 @@ enum {
   WA_ONFINISH,
   WA_ONCANCEL,
   WA_ONREMOVE,
+  WA_RANGE_START,
+  WA_RANGE_END,
   WA_COUNT
 };
 
@@ -238,7 +250,10 @@ static ZxValue *wa_data(ZxRuntime *r, ZxValue obj, int kind) {
     obj = hidden_state(r, obj);
   }
   ZxValue s = webidl_state(r, obj, HOST_ANIMATION_KEY);
-  if (s.heap->items[WA_KIND].number != kind) {
+  int actual = (int)s.heap->items[WA_KIND].number;
+  if (actual != kind && !(kind == WA_SCROLL && actual == WA_VIEW) &&
+      !(kind == WA_TIMELINE &&
+        (actual == WA_DOCUMENT || actual == WA_SCROLL || actual == WA_VIEW))) {
     wa_error(r);
   }
   return s.heap->items;
@@ -273,11 +288,274 @@ static ZxValue wa_timeline(ZxRuntime *r, Node *doc, double origin) {
   return wa_object(r, doc, WA_DOCUMENT, zx_array(r, slots, 3));
 }
 
+/* A view timeline derives its scroll source from the live ancestor chain. */
+enum { WT_AXIS = 2, WT_NODE, WT_INSET_START, WT_INSET_END, WT_COUNT };
+
+static ZxValue wa_target(ZxRuntime *, ZxValue);
+
+static Node *wa_source(ZxRuntime *r, ZxValue *s) {
+  Node *node = zx_userdata_data(s[WT_NODE], &node_class);
+  if (s[WA_KIND].number == WA_SCROLL || !node) {
+    return node;
+  }
+  if (!in_page(node)) {
+    return NULL;
+  }
+  for (Node *p = parent(node); p && p->html.type == HTML_ELEMENT; p = parent(p)) {
+    if (scrolls(r, p) || element_in(p, "html")) {
+      return p;
+    }
+  }
+  return NULL;
+}
+
+/* Offsets are lengths or percentages. Percentages remain relative until
+ * a sample, so changing the size of the scrollport also moves the range. */
+static ZxValue wa_offset(ZxRuntime *r, const char *text, int allow_auto) {
+  if (allow_auto && !strcmp(text, "auto")) {
+    return zx_void();
+  }
+  char *unit;
+  double value = ascii_strtod(text, &unit);
+  if (unit == text || !isfinite(value)) {
+    wa_error(r);
+  }
+  int id = !*unit && !value ? OM_LENGTH : om_lookup(unit);
+  if (id < 0 || (id != OM_PERCENT && om_units[id].dim != OM_LENGTH)) {
+    wa_error(r);
+  }
+  return om_unit(r, value, id);
+}
+
+static double wa_distance(ZxRuntime *r, ZxValue value, double base, Node *node) {
+  if (value.type == ZX_VOID) {
+    return 0;
+  }
+  ZxValue *data = om_require(r, value, OM_UNIT);
+  int unit = (int)data[OM_EXTRA].number;
+  if (unit == OM_PERCENT) {
+    return base * data[OM_VALUE].number / 100;
+  }
+  if (om_units[unit].factor) {
+    return data[OM_VALUE].number * om_units[unit].factor;
+  }
+  char text[CSS_VALUE];
+  om_text(r, value, text);
+  return used_length(r, node, text, base);
+}
+
+static ZxValue wa_scroll_timeline(ZxRuntime *r, Node *doc, int kind, ZxValue opts) {
+  int view = kind == WA_VIEW;
+  ZxValue state = zx_array(r, NULL, WT_COUNT);
+  ZxRoots roots = {r->roots, &state, 1};
+  r->roots = &roots;
+  ZxValue *s = state.heap->items, axis = wa_get(r, opts, "axis");
+  s[WT_AXIS] =
+      axis.type == ZX_VOID ? zx_utf8(r, "block") : wa_enum(r, axis, "block inline x y");
+  ZxValue node = wa_get(r, opts, view ? "subject" : "source");
+  s[WT_NODE] = node.type != ZX_VOID ? wa_target(r, node)
+               : view               ? zx_null()
+                      : find_element(doc, standard_document(doc) ? "html" : "body", 0);
+  ZxValue inset = view ? wa_get(r, opts, "inset") : zx_void();
+  if (inset.type == ZX_ARRAY) {
+    size_t n = inset.heap->length;
+    if (n > 2) {
+      wa_error(r);
+    }
+    for (size_t i = 0; i < n; i++) {
+      char text[CSS_VALUE];
+      om_text(r, inset.heap->items[i], text);
+      s[WT_INSET_START + i] = wa_offset(r, text, 1);
+    }
+    if (n == 1) {
+      s[WT_INSET_END] = s[WT_INSET_START];
+    }
+  } else if (inset.type != ZX_VOID) {
+    char text[CSS_VALUE];
+    om_text(r, inset, text);
+    char *at = NULL, *a = strtok_r(text, " \t\r\n\f", &at),
+         *b = strtok_r(NULL, " \t\r\n\f", &at);
+    if (!a || strtok_r(NULL, " \t\r\n\f", &at)) {
+      wa_error(r);
+    }
+    s[WT_INSET_START] = wa_offset(r, a, 1);
+    s[WT_INSET_END] = b ? wa_offset(r, b, 1) : s[WT_INSET_START];
+  }
+  ZxValue obj = wa_object(r, doc, kind, state);
+  r->roots = roots.parent;
+  return obj;
+}
+
+typedef struct {
+  double start, end, position, size;
+} WaScrollRange;
+
+static int wa_measure_scroll(ZxRuntime *r, ZxValue *s, WaScrollRange *range) {
+  int own = !page.open;
+  if (own) {
+    page_open();
+  }
+  Node *source = wa_source(r, s);
+  const LayoutBox *outer = source ? layout(r, source) : NULL;
+  int ok = outer != NULL;
+  if (outer) {
+    char axis[64];
+    member_name(s[WT_AXIS], axis);
+    int horizontal = !strcmp(axis, "x") || !strcmp(axis, "inline");
+    if (token_in("block inline", axis) &&
+        style_is(r, source, "writing-mode",
+                 "vertical-rl vertical-lr sideways-rl sideways-lr")) {
+      horizontal = !horizontal;
+    }
+    double extent = client_size(r, source, horizontal);
+    range->position = horizontal                   ? source->scroll_x
+                      : element_in(source, "html") ? tree_root(source)->scroll_y
+                                                   : source->scroll_y;
+    range->start = 0;
+    range->end = scroll_size(r, source, horizontal) - extent;
+    range->size = 0;
+    if (s[WA_KIND].number == WA_VIEW) {
+      Node *subject = unwrap(s[WT_NODE]);
+      const LayoutBox *box = box_of(subject);
+      ok = box != NULL;
+      if (box) {
+        double pos = (horizontal ? box->x - outer->x - outer->border[LEFT]
+                                 : box->y - outer->y - outer->border[TOP]) +
+                     range->position;
+        range->size = horizontal ? box->width : box->height;
+        range->start = pos - extent + wa_distance(r, s[WT_INSET_END], extent, subject);
+        range->end =
+            pos + range->size - wa_distance(r, s[WT_INSET_START], extent, subject);
+      }
+    }
+  }
+  if (own) {
+    page_close();
+  }
+  return ok;
+}
+
+static ZxValue wa_scroll_get(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)fn;
+  (void)count;
+  int op = (int)args[0].number;
+  ZxValue *s = wa_data(r, args[1].heap->items[0], op < 2 ? WA_SCROLL : WA_VIEW);
+  if (op == 0) {
+    return s[WT_AXIS];
+  }
+  if (op == 1) {
+    int own = !page.open;
+    if (own) {
+      page_open();
+    }
+    Node *source = wa_source(r, s);
+    if (own) {
+      page_close();
+    }
+    return handle(source);
+  }
+  if (op == 2) {
+    return s[WT_NODE];
+  }
+  WaScrollRange range;
+  return wa_measure_scroll(r, s, &range)
+             ? om_unit(r, op == 3 ? range.start : range.end, OM_LENGTH)
+             : zx_null();
+}
+
+static ZxValue wa_range(ZxRuntime *r, ZxValue input, int end) {
+  if (input.type == ZX_VOID) {
+    return zx_utf8(r, "normal");
+  }
+  ZxValue name = zx_void(), offset = zx_void();
+  if (input.type == ZX_STRING) {
+    char text[CSS_VALUE];
+    om_text(r, input, text);
+    char *at = NULL, *a = strtok_r(text, " \t\n\r", &at),
+         *b = strtok_r(NULL, " \t\n\r", &at);
+    if (!a || strtok_r(NULL, " \t\n\r", &at)) {
+      wa_error(r);
+    }
+    if (!b && !strcmp(a, "normal")) {
+      return zx_utf8(r, "normal");
+    }
+    if (b || isalpha((unsigned char)*a)) {
+      name = zx_utf8(r, a);
+    } else {
+      b = a;
+    }
+    if (b) {
+      offset = wa_offset(r, b, 0);
+    }
+  } else {
+    name = wa_get(r, input, "rangeName");
+    offset = wa_get(r, input, "offset");
+    if (offset.type != ZX_VOID) {
+      char text[CSS_VALUE];
+      om_text(r, offset, text);
+      offset = wa_offset(r, text, 0);
+    }
+  }
+  if (name.type != ZX_VOID) {
+    name = wa_enum(r, name, "cover contain entry exit entry-crossing exit-crossing");
+  }
+  if (offset.type == ZX_VOID) {
+    offset = om_unit(r, end ? 100 : 0, OM_PERCENT);
+  }
+  ZxValue dict = own_fields(r);
+  if (name.type != ZX_VOID) {
+    put(r, dict, "rangeName", name);
+  }
+  put(r, dict, "offset", offset);
+  return dict;
+}
+
+static double wa_boundary(ZxRuntime *r, ZxValue value, WaScrollRange range, int end,
+                          Node *node) {
+  double a = range.start, b = range.end;
+  if (value.type != ZX_OBJECT) {
+    return end ? b : a;
+  }
+  char name[64] = {0};
+  ZxValue key = field(r, value, "rangeName");
+  if (key.type == ZX_STRING) {
+    member_name(key, name);
+  }
+  double first = fmin(a + range.size, b - range.size),
+         last = fmax(a + range.size, b - range.size);
+  if (!strcmp(name, "entry")) {
+    b = first;
+  }
+  if (!strcmp(name, "exit")) {
+    a = last;
+  }
+  if (!strcmp(name, "entry-crossing")) {
+    b = a + range.size;
+  }
+  if (!strcmp(name, "exit-crossing")) {
+    a = b - range.size;
+  }
+  if (!strcmp(name, "contain")) {
+    a = first;
+    b = last;
+  }
+  return a + wa_distance(r, field(r, value, "offset"), b - a, node);
+}
+
 static ZxValue wa_now(ZxRuntime *r, ZxValue timeline) {
   if (timeline.type == ZX_NULL) {
     return zx_null();
   }
-  ZxValue *s = wa_data(r, timeline, WA_DOCUMENT);
+  ZxValue *s = wa_data(r, timeline, WA_TIMELINE);
+  if (s[WA_KIND].number != WA_DOCUMENT) {
+    WaScrollRange range;
+    if (!wa_measure_scroll(r, s, &range) || range.end <= range.start) {
+      return zx_null();
+    }
+    return om_unit(r, 100 * (range.position - range.start) / (range.end - range.start),
+                   OM_PERCENT);
+  }
   return zx_number(unwrap(s[WA_DOC])->animation_time - s[WA_ORIGIN].number);
 }
 
@@ -367,7 +645,32 @@ static double wa_end(ZxRuntime *r, ZxValue *s) {
          1000;
 }
 
+static int wa_scroll_driven(ZxRuntime *r, ZxValue *s) {
+  return s[WA_CLOCK].type != ZX_NULL &&
+         wa_data(r, s[WA_CLOCK], WA_TIMELINE)[WA_KIND].number != WA_DOCUMENT;
+}
+
+static ZxValue wa_scroll_fraction(ZxRuntime *r, ZxValue *s) {
+  ZxValue *clock = wa_data(r, s[WA_CLOCK], WA_SCROLL);
+  WaScrollRange range;
+  if (!wa_measure_scroll(r, clock, &range)) {
+    return zx_null();
+  }
+  Node *node = unwrap(clock[WT_NODE]);
+  double start = wa_boundary(r, s[WA_RANGE_START], range, 0, node),
+         end = wa_boundary(r, s[WA_RANGE_END], range, 1, node);
+  if (start == end) {
+    return zx_null();
+  }
+  return zx_number((range.position - start) / (end - start));
+}
+
 static ZxValue wa_time(ZxRuntime *r, ZxValue *s) {
+  if (s[WA_STATE].number == WA_RUNNING && wa_scroll_driven(r, s)) {
+    ZxValue fraction = wa_scroll_fraction(r, s);
+    return fraction.type == ZX_NUMBER ? om_unit(r, 100 * fraction.number, OM_PERCENT)
+                                      : zx_null();
+  }
   if (s[WA_STATE].number == WA_RUNNING && s[WA_START].type == ZX_NUMBER &&
       s[WA_CLOCK].type != ZX_NULL && s[WA_RATE].number) {
     return zx_number((wa_now(r, s[WA_CLOCK]).number - s[WA_START].number) *
@@ -379,6 +682,15 @@ static ZxValue wa_time(ZxRuntime *r, ZxValue *s) {
 static ZxValue wa_progress(ZxRuntime *r, ZxValue timing, WaInterval t, ZxValue local,
                            ZxValue *iteration, int commit) {
   *iteration = zx_null();
+  if (om_kind(r, local) == OM_UNIT) {
+    double fraction = om_require(r, local, OM_UNIT)[OM_VALUE].number / 100;
+    if (!t.duration && field(r, timing, "duration").type == ZX_STRING) {
+      t.duration = 1;
+      t.span = t.iterations;
+      t.end = t.span + t.delay;
+    }
+    local = zx_number(1000 * t.end * fraction);
+  }
   if (local.type != ZX_NUMBER) {
     return zx_null();
   }
@@ -819,7 +1131,7 @@ static ZxValue wa_new(ZxRuntime *r, Node *doc, ZxValue effect, ZxValue timeline)
   if (timeline.type == ZX_VOID) {
     timeline = doc->timeline;
   } else if (timeline.type != ZX_NULL) {
-    wa_data(r, timeline, WA_DOCUMENT);
+    wa_data(r, timeline, WA_TIMELINE);
   }
   ZxValue live[] = {zx_array(r, NULL, WA_COUNT), zx_void()};
   ZxRoots roots = {r->roots, live, 2};
@@ -829,6 +1141,7 @@ static ZxValue wa_new(ZxRuntime *r, Node *doc, ZxValue effect, ZxValue timeline)
   s[WA_EFFECT_SLOT] = s[WA_TIME] = s[WA_START] = s[WA_ONFINISH] = s[WA_ONCANCEL] =
       s[WA_ONREMOVE] = zx_null();
   s[WA_CLOCK] = timeline;
+  s[WA_RANGE_START] = s[WA_RANGE_END] = zx_utf8(r, "normal");
   s[WA_ID] = zx_utf8(r, "");
   s[WA_RATE] = zx_number(1);
   s[WA_STATE] = zx_number(WA_IDLE);
@@ -906,6 +1219,9 @@ static ZxValue wa_tick(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t cou
     }
     if (s[WA_STATE].number != WA_RUNNING || !s[WA_RATE].number ||
         s[WA_CLOCK].type == ZX_NULL) {
+      continue;
+    }
+    if (wa_scroll_driven(r, s)) {
       continue;
     }
     double time = wa_time(r, s).number;
@@ -1009,6 +1325,10 @@ static ZxValue wa_property(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (args[1].heap->length > 1) {
     ZxValue v = args[1].heap->items[1];
     switch (slot) {
+    case WA_RANGE_START:
+    case WA_RANGE_END:
+      s[slot] = wa_range(r, v, slot == WA_RANGE_END);
+      break;
     case WA_ID:
       s[slot] = zx_text(r, v);
       break;
@@ -1017,7 +1337,7 @@ static ZxValue wa_property(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       break;
     case WA_CLOCK:
       if (v.type != ZX_NULL) {
-        wa_data(r, v, WA_DOCUMENT);
+        wa_data(r, v, WA_TIMELINE);
       }
       s[WA_TIME] = wa_time(r, s);
       s[slot] = v;
@@ -1104,6 +1424,8 @@ static ZxValue wa_element(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     ZxValue id = wa_get(r, options, "id"), timeline = wa_get(r, options, "timeline"),
             self = wa_new(r, doc, effect, timeline);
     ZxValue *s = wa_data(r, self, WA_ANIMATION);
+    s[WA_RANGE_START] = wa_range(r, wa_get(r, options, "rangeStart"), 0);
+    s[WA_RANGE_END] = wa_range(r, wa_get(r, options, "rangeEnd"), 1);
     if (id.type != ZX_VOID) {
       s[WA_ID] = zx_text(r, id);
     }
@@ -1151,6 +1473,9 @@ static ZxValue construct_animation(ZxRuntime *r, ZxValue ctor, ZxValue args) {
   Node *doc = unwrap(ctor.heap->items[1]);
   size_t n = args.heap->length;
   ZxValue *a = args.heap->items;
+  if (kind == WA_SCROLL || kind == WA_VIEW) {
+    return wa_scroll_timeline(r, doc, kind, n ? a[0] : zx_void());
+  }
   if (kind == WA_DOCUMENT) {
     ZxValue origin = n ? wa_get(r, a[0], "originTime") : zx_void();
     return wa_timeline(r, doc, origin.type == ZX_VOID ? 0 : wa_number(r, origin));
@@ -1176,27 +1501,28 @@ static ZxValue construct_animation(ZxRuntime *r, ZxValue ctor, ZxValue args) {
 }
 
 static void animation_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
-  ZxValue proto[5];
-  for (int k = 0; k < 5; k++) {
+  ZxValue proto[WA_CLASSES];
+  for (int k = 0; k < WA_CLASSES; k++) {
     ZxValue captured[] = {zx_number(k), doc->self};
     ZxValue ctor = zx_native_closure(r, animation_ctor, captured, 2);
     put(r, fields, wa_names[k], ctor);
     give_prototype(r, ctor, zx_utf8(r, wa_names[k]));
     proto[k] = field(r, ctor, "prototype");
-    const char *parent = k == WA_ANIMATION   ? "EventTarget"
-                         : k == WA_KEYFRAMES ? "AnimationEffect"
-                         : k == WA_DOCUMENT  ? "AnimationTimeline"
-                                             : NULL;
+    const char *parent = k == WA_ANIMATION                    ? "EventTarget"
+                         : k == WA_KEYFRAMES                  ? "AnimationEffect"
+                         : k == WA_VIEW                       ? "ScrollTimeline"
+                         : k == WA_DOCUMENT || k == WA_SCROLL ? "AnimationTimeline"
+                                                              : NULL;
     if (parent) {
       link_parent(r, proto[k], class_prototype(r, fields, parent));
       ZxValue pair[] = {ctor, field(r, fields, parent)};
       zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), pair, 2);
     }
   }
-  const char *props[] = {"effect",       "timeline",     "id",        "startTime",
-                         "currentTime",  "playbackRate", "playState", "pending",
-                         "replaceState", "ready",        "finished",  "onfinish",
-                         "oncancel",     "onremove"};
+  const char *props[] = {"effect",       "timeline",     "id",         "startTime",
+                         "currentTime",  "playbackRate", "playState",  "pending",
+                         "replaceState", "ready",        "finished",   "onfinish",
+                         "oncancel",     "onremove",     "rangeStart", "rangeEnd"};
   for (int i = WA_EFFECT_SLOT; i < WA_COUNT; i++) {
     om_accessor(r, proto[WA_ANIMATION], props[i - WA_EFFECT_SLOT], wa_property, i,
                 i <= WA_RATE || i >= WA_ONFINISH);
@@ -1221,6 +1547,12 @@ static void animation_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
   doc->timeline = wa_timeline(r, doc, 0);
   ZxValue element = node_prototype(r, doc, node_class_named("Element")),
           document = node_prototype(r, doc, node_class_named("Document"));
+  const char *scroll_props[] = {"axis", "source", "subject", "startOffset",
+                                "endOffset"};
+  for (int i = 0; i < 5; i++) {
+    om_accessor(r, proto[i < 2 ? WA_SCROLL : WA_VIEW], scroll_props[i], wa_scroll_get,
+                i, 0);
+  }
   om_accessor(r, proto[WA_TIMELINE], "currentTime", wa_clock_get, 0, 0);
   om_accessor(r, document, "timeline", wa_clock_get, 1, 0);
   om_method(r, element, "animate", wa_element, zx_boolean(1), 1);

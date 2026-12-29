@@ -97,6 +97,7 @@ node tests/coverage/android/aosp/measure.ts xml_dispatch tests/benchmarks/covera
 node tests/coverage/android/aosp/measure.ts framework_dispatch tests/benchmarks/coverage/android-aosp-framework_dispatch.json
 node tests/coverage/android/aosp/measure.ts text_classification tests/benchmarks/coverage/android-aosp-text_classification.json
 node tests/coverage/android/aosp/measure.ts text_utils tests/benchmarks/coverage/android-aosp-text_utils.json
+node tests/coverage/android/aosp/measure.ts health_units tests/benchmarks/coverage/android-aosp-health_units.json
 node tests/coverage/android/aosp/measure.ts print_attributes tests/benchmarks/coverage/android-aosp-print_attributes.json
 node tests/coverage/android/aosp/measure.ts rs_vectors tests/benchmarks/coverage/android-aosp-rs_vectors.json
 node tests/coverage/android/aosp/measure.ts measure_units tests/benchmarks/coverage/android-aosp-measure_units.json
@@ -372,3 +373,18 @@ Regenerate the compiler table with
 `test_print_attributes.py` also compares object identity and exception messages
 against the source classes and checks rejection of the hidden constructor.
 Those extra tests add no coverage credit.
+
+## Health Connect units
+
+The [three unit batches](../../../benchmarks/coverage/android-aosp-health_units.json)
+compare all 66 public methods on the 11 API 37 scalar unit classes. Each class
+contributes its factory, getter, ordering, equality, hash and string conversion.
+The JVM runs the Android source classes with platform annotations removed.
+The SDK jar supplies the caller signatures. No health records or services are
+involved.
+
+The cases include decimal fractions, signed zeros, infinities and NaN. Android
+considers the two zeros equal but orders and hashes them differently. The
+benchmarks time whole processes with one warmup and nine measured runs per
+batch and executor. `test_health_units.py` also checks imports, object identity,
+null comparisons and rejection of invalid calls without adding coverage credit.

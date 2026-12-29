@@ -63,6 +63,7 @@ def check_dispatch(report, suite, required):
 # Ordered caller IDs, source hash and expected output extracted from the pinned
 # SDK and source archive. The site builder has neither archive installed.
 SOURCE_FIXTURES = {
+    'health_units': '8c5efc5a39a7936c5326cd5d1bac131176754a50852cd734a607769ac8a864d6',
     'print_attributes': '5cebfef3829491ff9fcf5e35d0071c1dcf41bafffc4c6735b4875a7902b28844',
     'rs_vectors': '197aac08101c4f66012e9ef0f191bf4542c72809137a78a7fed364de5d004805',
     'measure_units': '7b58f955b3ae9ec34a9091d01fb6fc60f4044819f183d3a5440ce15e49de2923',
@@ -77,6 +78,9 @@ TEXT_FIXTURES = {
     'text_classification': ('TextClassification', 4, 30, ('InputType', 'TextUtils')),
 }
 VALUE_CLASSES = {
+    'health_units': {'android/health/connect/datatypes/units/' + name for name in (
+        'BloodGlucose', 'Energy', 'Length', 'Mass', 'Percentage', 'Power', 'Pressure',
+        'Temperature', 'TemperatureDelta', 'Velocity', 'Volume')},
     'print_attributes': {'android/print/PrintAttributes', 'android/print/PrintAttributes$MediaSize',
                          'android/print/PrintAttributes$Margins', 'android/print/PrintAttributes$Resolution',
                          'android/text/TextUtils', 'com/android/internal/util/Preconditions'},

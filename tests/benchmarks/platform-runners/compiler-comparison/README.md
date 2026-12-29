@@ -659,3 +659,17 @@ Each generated row invokes a ten-argument macro, expanding the long last argumen
 These results are mixed. On the largest macro workload median CPU time fell from 722.70 to 712.08 ms while median peak RSS rose from 129,600 to 131,432 KiB. The large call chain was slower in nine of eleven pairs. Self-hosted Ziran still took 44.9 times as long as FTLC 0.5.0 on that input. Each timing includes startup. Ziran produces a portable image and FTLC produces a native executable.
 
 `macro-startup.json` records nine rotations of `startup.py` on CPU 9 with the same guest and a freshly built host. The usage diagnostic took 72.97 ms at the median, including process startup, module initialization and error handling. Its first run with a fresh cache took 806.82 ms. Building an empty `main` took 98.31 ms. Including `stdio.h` increased the median to 163.44 ms. The 65.13 ms difference includes all work triggered by the header. Neither timing isolates parsing. Both successful builds passed the independent reader and ran in each round.
+
+### Streaming Linux provider cache inputs
+
+A temporary `clock()` probe in the driver around `driver_snapshot`, `load_for_run` and the `src` traversal inside `host_abi` measured 4.07–5.59, 9.02–11.00 and 12.34–13.23 ms of CPU time respectively over three warm Hello launches. The traversal reads all provider headers, including large generated ones, before entering the runner. Compiler 303b5d9 feeds the existing content digest in 64 KiB chunks and reuses that space through a directory tree. The old reader doubled its allocation until the complete largest header fit. The measurements below exclude the probes.
+
+`key-stream.json` compares the FTLC-built Linux drivers before and after the change. Hold the first driver open over the second build and invoke both through `/proc/PID/fd/FD`. Use one `macro-span.zx` guest and one runner, `ZIRAN_HOT_CODE=0`, CPU 9, a private shared `XDG_CACHE_HOME` and a separate `ZIRAN_APPS_ROOT` per driver to keep verification records independent. Run `compare.command('Ziran ZX', source, dest, guest)` with each driver, deleting the destination before every build. Warm each once per input and alternate order over twelve timed pairs. All guest outputs matched the native compiler, passed the independent reader and ran with expected output. The three inputs were `int main(void){return 0;}` with a trailing newline, the standard Hello fixture and `compare.call_chain` with 2,048 functions.
+
+| Input | Before ms | After ms | Faster pairs | Median paired saving, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Minimal | 106.59 | 95.36 | 12/12 | 11.70 |
+| Hello | 177.37 | 160.09 | 12/12 | 16.90 |
+| 2,048 calls | 626.72 | 617.71 | 8/12 | 20.25 |
+
+These are end-to-end timings with different driver binaries in a shared checkout. Savings on Hello exceed the earlier isolated header traversal time, so the full difference cannot be attributed to the reader alone. The largest case varied from a 221 ms slowdown to a 203 ms improvement within pairs. The scratch buffer bound is independent of these timings. Whole-process median peak RSS did not consistently fall.

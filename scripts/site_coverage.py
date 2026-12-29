@@ -47,6 +47,7 @@ SUITES = {
     "javascript": ("JavaScript", "Test262 and global APIs", "Every pinned Test262 file counts. Executable cases compare the reference assertion count with ZX, native and portable web. Scripts use function bodies and modules retain their relative imports. Async cases must signal completion. Syntax checks compare parser errors. Module resolution checks require a matching dependency or export error before evaluation. Neither counts as a runtime check. Files outside the adapter and unresolved comparisons remain untested. Separate JavaScript programs check ESNext and DOM behavior against Node or Chromium. Console cases compare ZX output streams with Node. This sample does not establish full ECMAScript conformance."),
     "typescript": ("TypeScript", "TypeScript language","The inventory counts syntax, ESNext and DOM declarations, and every pinned conformance file. Type-only successes leave runtime APIs untested. Diagnostic samples are separate. The pinned TypeScript checker validates syntax and library usage. Type checks compare valid and invalid programs. Executable cases also compare ZX, native and portable output with the reference."),
     "python": ("Python", "Python 3.13 compatibility", "This inventory combines 92 abstract grammar alternatives, public builtins and their members, standard library modules and members, Tkinter and ttk exports, and four selected packages. Each entry has equal weight. An untested entry earns no passing credit. A passing row means its listed examples matched CPython output. It makes no claim about untested methods or inputs. Tk examples use a private Linux display and run on the ZX interpreter and native executable. Other examples also run on the engine a web build picks for them: the portable JavaScript interpreter, or the C/Wasm runtime on a page in headless Chromium. An example that reads standard input always uses the portable interpreter. The compiler uses CPython to parse the source. Saved images run independently."),
+    "pascalscript": ("Pascal Script", "Pascal Script tokens", "Each named token in the pinned RemObjects TPSPasToken declaration counts once, excluding the end-of-file sentinel. Hand-written programs exercise selected behaviors through both .ps and .script. Each assigned program must build and print the expected output from both source and the saved ZX image. One program may exercise several tokens. Unassigned tokens remain untested. This measures examples of language behavior, not full grammar or library compatibility."),
     "kotlin": ("Kotlin", "Kotlin grammar", "Each named parser rule counts once. A rule passes when its assigned programs match Kotlin/JVM 2.2.0 on the ZX interpreter, portable JavaScript interpreter and native executable. Multiple rules can share a program. This measures examples of syntax, not every alternative or standard library API."),
     "java": ("Java", "Java language","The inventory counts the most specific sections of chapters 3–18 of the Java SE 21 Language Specification. Each example runs on a reference JDK. Ziran compiles the same source to ZX and compares output on the ZX interpreter, portable JavaScript interpreter and native executable. A passing example covers only the behavior it exercises. Exported JDK types and their public and protected declarations count separately. libGDX has its own inventory."),
     "lua": ("Lua", "Lua language", "Each case compares output and exit status on ZX, native and browser C/Wasm with its reference interpreter. The manual inventory covers language sections, grammar alternatives, metamethods and standard libraries. LuaJIT adds separate extension checks. Exercising every entry does not establish full conformance or C ABI compatibility."),
@@ -192,7 +193,7 @@ GROUPS = {
     'storage': ('Storage & data', ('pathlib', 'collections', 'itertools')),
     'ui': ('UI', ('three', 'raylib', 'raygui', 'direct2d', 'cui', 'xterm', 'tkinter',
                   'love', 'libgdx', 'react', 'react-native', 'react-dom', 'mui', 'x-charts', 'html', 'css')),
-    'languages': ('Languages', ('c', 'javascript', 'typescript', 'python', 'java', 'kotlin', 'lua')),
+    'languages': ('Languages', ('c', 'javascript', 'typescript', 'python', 'java', 'kotlin', 'lua', 'pascalscript')),
     'system': ('System & platforms', ('argparse', 'android', 'android-ndk', 'linux', 'windows')),
 }
 REPORTS = {name: SUITES[name][0] for group, (_, names) in GROUPS.items()
@@ -205,7 +206,7 @@ REPORTS.update(android='Android', linux='Linux', behavior='Behavior checks', con
 # against. Shown as the entry's reference tag and offered as a filter.
 REFERENCE_TAGS = {
     'tcpip': 'IETF', 'ip': 'IETF', 'json': 'RFC 8259', 'xml': 'XML 1.0', 'c': 'C99', 'javascript': 'Test262',
-    'typescript': 'TypeScript', 'python': 'CPython', 'java': 'Java SE', 'kotlin': 'Kotlin 2.2',
+    'typescript': 'TypeScript', 'python': 'CPython', 'java': 'Java SE', 'kotlin': 'Kotlin 2.2', 'pascalscript': 'RemObjects',
     'lua': 'Lua', 'libgdx': 'libGDX', 'raygui': 'raygui', 'direct2d': 'Direct2D',
     'raylib': 'raylib', 'love': 'LÖVE', 'xterm': 'xterm.js', 'marked': 'Marked',
     'three': 'three.js', 'html': 'HTML', 'css': 'CSS', 'react': 'React',
@@ -740,6 +741,9 @@ def capture(name):
         if name == "react-native":
             directories.append("src/platform/x11")
             paths.add("tests/coverage/compatibility/exports.json")
+    elif name == "pascalscript":
+        paths.update({"tools/compiler-cache.py", "tools/runner/sources.py", "tools/runner/register.c"})
+        directories += ["src/compiler", "src/zx", "src/platform/posix", "modules/host"]
     elif name in {"ip", "tcpip", "java", "kotlin", "python", "raylib", "raygui", "direct2d"}:
         paths.update(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.h"))
         directories += ["src/compiler", "src/zx", "src/ui/html", "src/platform/posix",
@@ -1570,7 +1574,7 @@ def catalog_suite_card(name, suite, measured=None):
             scope = f'{interpreter} + {jit}'
         elif name == 'typescript':
             scope = f'TypeScript {version}'
-        elif name == 'kotlin':
+        elif name in {'kotlin', 'pascalscript'}:
             scope = f'{REFERENCE_TAGS[name]} · {version[:12]}'
         else:
             scope = version
@@ -2032,6 +2036,9 @@ def section(name, suite, measured):
         recognition = f'''<h3>Property recognition · {r['recognized']} / {r['total']}</h3><p>{r['percent']:g}% of property names have implementation branches. Partial value support counts as recognized; this does not measure rendering or complete value grammars.</p><details><summary>Recognized property names</summary><p><code>{escape(', '.join(r['names']))}</code></p></details>'''
     backend_names = {}
     backend_label = "Backend"
+    if name == "pascalscript":
+        backend_label = "Stage"
+        backend_names = {"compile": "Build ZX image", "zx": "Run ZX image", "source": "Run source"}
     if name in SPREADSHEET_FORMATS:
         backend_names["typescript/zx-spreadsheet"] = "TypeScript · ZX · portable spreadsheet"
         backend_names["typescript/zx-libspreadsheet"] = "TypeScript · ZX · Linux libspreadsheet"

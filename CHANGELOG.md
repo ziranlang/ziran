@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Check Pascal Script coverage for `.ps` and `.script` programs in the language catalog.
 - Rebuild older `.zx` images for the new language adapters and shared type tables.
 - Open `.zx` files directly with ZX Runner on Linux, Windows, Android and the web.
 - Compile Kotlin programs and scripts to ZX, including coroutines, collection operations and Android callbacks.

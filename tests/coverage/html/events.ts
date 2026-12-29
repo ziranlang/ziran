@@ -280,7 +280,7 @@ clones.check(
   "safe-passing-of-structured-data structured-cloning structuredserialize structureddeserialize",
   "copy!==obj && copy.self===copy",
   true,
-  "const obj={};obj.self=obj;const copy=structuredClone(obj);"
+  "const obj={self:{}};obj.self=obj;const copy=structuredClone(obj);"
 );
 clones.check(
   "serializable-objects structuredserializeinternal",

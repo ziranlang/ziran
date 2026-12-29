@@ -523,7 +523,7 @@ def archived_python_makefile(baseline, current):
 
 
 def native_source_matches(revision, item):
-    """Verify the SDK's DOM sources and the exact ZX runtime pinned by that SDK."""
+    """Verify DOM sources and linked ZX files against the SDK's exact Git pins."""
     path = item['path']
     if (item.get('tracked') is not True or item.get('modified') is not False
             or not re.fullmatch(r'src/(?:ui/html/dom\w*|zx/\w+)\.[ch]', path)):
@@ -534,13 +534,23 @@ def native_source_matches(revision, item):
         entry = git('ls-tree', revision, '--', path)
         data = git('cat-file', 'blob', revision + ':' + path)
         if path.startswith('src/zx/'):
-            if not entry.startswith(b'120000 blob ') or data != ('../../zx-runtime/' + path).encode():
+            if not entry.startswith(b'120000 blob '):
                 return False
-            runtime = git('ls-tree', revision, '--', 'zx-runtime')
-            if not runtime.startswith(b'160000 commit '):
+            # The SDK exposes runner and specification files next to runtime
+            # sources. Only follow the canonical link recorded in this tree.
+            for repo in ('zx-runtime', 'zx-runner', 'spec/zx-spec'):
+                source = 'src/' + Path(path).name if repo == 'spec/zx-spec' else path
+                if data == f'../../{repo}/{source}'.encode():
+                    break
+            else:
                 return False
-            pin = runtime.split()[2].decode()
-            data = git('cat-file', 'blob', pin + ':' + path, cwd=ROOT / 'zx-runtime')
+            module = git('ls-tree', revision, '--', repo)
+            if not module.startswith(b'160000 commit '):
+                return False
+            pin = module.split()[2].decode()
+            if not git('ls-tree', pin, '--', source, cwd=ROOT / repo).startswith(b'100644 blob '):
+                return False
+            data = git('cat-file', 'blob', pin + ':' + source, cwd=ROOT / repo)
         elif not entry.startswith(b'100644 blob '):
             return False
         return sha256(data).hexdigest() == item['sha256']

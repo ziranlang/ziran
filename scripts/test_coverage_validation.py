@@ -926,6 +926,56 @@ class CoverageEvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
             verified()
 
+    def test_javascript_archive_checks_frozen_dependency_blobs(self):
+        def capture(revision):
+            pin = site.git('rev-parse', revision + ':modules/bytes')
+            data = (site.git('-C', 'modules/bytes', 'show', pin + ':zx-package.json') + '\n').encode()
+            row = dict(path='modules/bytes/zx-package.json', modified=False, tracked=True,
+                       sha256=hashlib.sha256(data).hexdigest(),
+                       source_url=f'https://git.waozi.xyz/ziran/bytes/src/commit/{pin}/zx-package.json')
+            inputs = [row]
+            for repo, source in [('modules/javascript', 'parents.c'),
+                                 ('src/compiler', 'frontends/c99/include/math.h')]:
+                commit = site.git('rev-parse', revision + ':' + repo)
+                data = (site.git('-C', repo, 'show', commit + ':' + source) + '\n').encode()
+                inputs.append(dict(path=repo + '/' + source, sha256=hashlib.sha256(data).hexdigest()))
+            for path in ('tests/coverage/freeze.ts', 'scripts/site_coverage.py', 'tools/runner/register.c'):
+                data = (site.git('show', revision + ':' + path) + '\n').encode()
+                inputs.append(dict(path=path, sha256=hashlib.sha256(data).hexdigest()))
+            return dict(suite='javascript', commit=revision, inputs=inputs)
+
+        baseline = capture('8c99c79c5aee897d47c23aa116c9eec07da3dd55')
+        current = capture('dc65502f53537e1ed2b30c010ee5cd236573c2fa')
+        self.assertNotEqual(baseline['inputs'][0]['sha256'], current['inputs'][0]['sha256'])
+        artifacts = {key: 'a' * 64 for key in ('compiler', 'runner', 'worker', 'reference', 'engine262',
+                     'zx-html.so', 'zx-modules.so', 'web_worker', 'web_module', 'web_wasm',
+                     'native_runtime', 'native_headers')}
+
+        def digest(obj):
+            return hashlib.sha256(json.dumps(obj, separators=(',', ':')).encode()).hexdigest()
+
+        def verify(import_hash=None):
+            measurement = dict(capture=baseline, capture_sha256=digest(baseline), imports_stable=True,
+                               frozen_imports_sha256=import_hash or digest(baseline['inputs'][:3]),
+                               artifacts_stable=True, validated_before_and_after_freeze=True, artifacts=artifacts)
+            suite = dict(name='javascript', measurement=measurement, results=[])
+            return evidence.archived_toolchain(suite, baseline, current)
+
+        self.assertTrue(verify())
+        with self.assertRaisesRegex(ValueError, 'Frozen SDK import digest mismatch'):
+            verify('0' * 64)
+        for snapshot in (baseline, current):
+            row = snapshot['inputs'][0]
+            for change in (dict(sha256='f' * 64), dict(tracked=False), dict(modified=True), dict(source_url='')):
+                snapshot['inputs'][0] = row | change
+                self.assertFalse(verify())
+            snapshot['inputs'][0] = row
+        for path in ('modules/javascript/temporal.c', 'modules/bytes/../zx-package.json',
+                     'tests/coverage/javascript/run.ts'):
+            self.assertFalse(evidence.javascript_dependency_matches(current['commit'], row | dict(path=path)))
+        current['inputs'].pop(0)
+        self.assertFalse(verify())
+
     def test_archived_python_launcher_requires_exact_historical_hash(self):
         revision = site.git('rev-parse', 'HEAD')
         paths = ['tests/coverage/freeze.ts', 'scripts/site_coverage.py', 'ziran',

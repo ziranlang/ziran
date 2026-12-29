@@ -1535,6 +1535,8 @@ static ZxValue audio_interfaces(ZxRuntime *r, ZxValue fields, ZxValue base,
 static void audio_globals(ZxRuntime *r, ZxValue fields) {
   ZxValue buffer = audio_buffer_interface(r, fields);
   ZxValue base = audio_interface(r, fields, "BaseAudioContext");
+  put(r, base, "decodeAudioData",
+      receiver_function(r, audio_decode, zx_void(), "decodeAudioData", 1));
   ZxValue node = audio_interface(r, fields, "AudioNode");
   ZxValue output = audio_interface(r, fields, "AudioDestinationNode");
   webidl_getter(r, output, "maxChannelCount", audio_destination_width, 0);

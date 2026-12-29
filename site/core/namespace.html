@@ -116,17 +116,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 304f88472</p>
+          <p class="eyebrow">C99 module · 5498448b0</p>
           <a
-            href="https://git.waozi.xyz/ziran/namespace/src/commit/304f884721547313a4e089d1d71aba175c4c4ade/path-codec.h"
+            href="https://git.waozi.xyz/ziran/namespace/src/commit/5498448b0d43c39fa7121e58446153bc0ca5287a/path-codec.h"
             >path-codec.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/namespace/src/commit/304f884721547313a4e089d1d71aba175c4c4ade/zx-package.json"
+            href="https://git.waozi.xyz/ziran/namespace/src/commit/5498448b0d43c39fa7121e58446153bc0ca5287a/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/namespace/commit/304f884721547313a4e089d1d71aba175c4c4ade"
+            href="https://git.waozi.xyz/ziran/namespace/commit/5498448b0d43c39fa7121e58446153bc0ca5287a"
             >Pinned commit ↗</a
           >
         </div>
@@ -439,7 +439,7 @@ export type NamespaceResult =
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/304f884721547313a4e089d1d71aba175c4c4ade/namespace.ts"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/5498448b0d43c39fa7121e58446153bc0ca5287a/namespace.ts"
                 >Source · namespace.ts ↗</a
               >
               <div class="tags">
@@ -531,7 +531,7 @@ export type Directory = {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/304f884721547313a4e089d1d71aba175c4c4ade/directory.ts"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/5498448b0d43c39fa7121e58446153bc0ca5287a/directory.ts"
                 >Source · directory.ts ↗</a
               >
               <div class="tags">
@@ -656,7 +656,7 @@ export type FileJob = {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/304f884721547313a4e089d1d71aba175c4c4ade/operations.ts"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/5498448b0d43c39fa7121e58446153bc0ca5287a/operations.ts"
                 >Source · operations.ts ↗</a
               >
               <div class="tags">
@@ -718,6 +718,7 @@ export type FileJob = {
   kind: &quot;file&quot; | &quot;directory&quot; | &quot;other&quot;;
   link: boolean;
   id: string;
+  device?: string;
   revision: string;
   size: number;
   owner?: string;
@@ -806,7 +807,7 @@ export type FileResult =
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/304f884721547313a4e089d1d71aba175c4c4ade/filesystem.ts"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/5498448b0d43c39fa7121e58446153bc0ca5287a/filesystem.ts"
                 >Source · filesystem.ts ↗</a
               >
               <div class="tags">
@@ -864,7 +865,7 @@ void zx_namespace_prepare(ZxRuntime *, void *platform);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/304f884721547313a4e089d1d71aba175c4c4ade/namespace.h"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/5498448b0d43c39fa7121e58446153bc0ca5287a/namespace.h"
                 >Header · namespace.h ↗</a
               >
             </div>
@@ -929,7 +930,7 @@ static ZxValue fs_request(ZxRuntime *r, ZxNamespace *space, ZxValue req);</code>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/304f884721547313a4e089d1d71aba175c4c4ade/filesystem-host.h"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/5498448b0d43c39fa7121e58446153bc0ca5287a/filesystem-host.h"
                 >Header · filesystem-host.h ↗</a
               >
             </div>
@@ -955,7 +956,7 @@ static inline int fs_open_rooted(int root_fd, const char *path);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/304f884721547313a4e089d1d71aba175c4c4ade/path-codec.h"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/5498448b0d43c39fa7121e58446153bc0ca5287a/path-codec.h"
                 >Header · path-codec.h ↗</a
               >
             </div>
@@ -986,7 +987,7 @@ static ZxValue fs_trash(ZxRuntime *r, ZxNamespace *space, const char *action, co
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/namespace/src/commit/304f884721547313a4e089d1d71aba175c4c4ade/trash-host.h"
+                href="https://git.waozi.xyz/ziran/namespace/src/commit/5498448b0d43c39fa7121e58446153bc0ca5287a/trash-host.h"
                 >Header · trash-host.h ↗</a
               >
             </div>

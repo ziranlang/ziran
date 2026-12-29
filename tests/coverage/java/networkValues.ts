@@ -26,10 +26,7 @@ for (const [sig, args] of [
   [str, address],
   [[str, str, str].join(","), '"mailto","user name@ziran.run","fragment"'],
   [[str, str, str, str].join(","), '"https","ziran.run","/a b","part one"'],
-  [
-    [str, str, str, str, str].join(","),
-    '"https","ziran.run:80","/a b","x=5","part"'
-  ],
+  [[str, str, str, str, str].join(","), '"https","ziran.run:80","/a b","x=5","part"'],
   [
     [str, str, str, "int", str, str, str].join(","),
     '"https","user name","ziran.run",8040,"/docs","k=a b","end"'

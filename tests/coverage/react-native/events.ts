@@ -18,7 +18,28 @@ export const controls = [
   "RefreshControl"
 ];
 const contacts = ["TouchStart", "TouchMove", "TouchEnd", "TouchCancel"];
-const actions = ["Focus", "Blur", ...contacts, "Click"];
+export const pointerPhases = {
+  PointerEnter: ["PointerOver", "PointerEnter"],
+  PointerMove: ["PointerMove"],
+  PointerLeave: ["PointerOut", "PointerLeave"]
+};
+const coordinates = [
+  "clientX",
+  "clientY",
+  "offsetX",
+  "offsetY",
+  "pageX",
+  "pageY",
+  "x",
+  "y",
+  "pointerType",
+  "button",
+  "detail",
+  "ctrlKey",
+  "shiftKey",
+  "altKey"
+];
+const actions = ["Focus", "Blur", ...contacts, ...Object.keys(pointerPhases), "Click"];
 export const eventControl = (
   native: any,
   create: any,
@@ -30,10 +51,14 @@ export const eventControl = (
     ...responderProps(component, responses),
     nativeID: `event-${component}`
   };
-  for (const action of actions) {
+  for (const action of [...actions, "PointerOver", "PointerOut"]) {
     for (const suffix of ["Capture", ""]) {
       const name = `on${action}${suffix}`;
       props[name] = (event: any) => {
+        if (action.startsWith("Pointer")) {
+          log.push([name, ...coordinates.map((key) => event.nativeEvent[key])]);
+          return;
+        }
         if (contacts.includes(action)) {
           const {
             identifier,
@@ -86,6 +111,20 @@ export const eventControl = (
 };
 
 function eventCoverage(component: string, action: string) {
+  if (action.startsWith("Pointer")) {
+    const phases: string[] = (pointerPhases as any)[action];
+    const ids = phases.flatMap((phase) => [
+      `${component}Props.on${phase}Capture`,
+      `${component}Props.on${phase}`
+    ]);
+    if (component === "View") {
+      ids.push(
+        "PointerEvent.nativeEvent",
+        ...coordinates.map((k) => `NativePointerEvent.${k}`)
+      );
+    }
+    return ids;
+  }
   // Pressability replaces the bubbling click handler on these controls.
   const handlers =
     action === "Click" && ["Pressable", "TextInput"].includes(component)

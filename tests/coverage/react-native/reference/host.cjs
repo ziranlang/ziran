@@ -121,6 +121,29 @@ globalThis.sendControlEvent = (tag, id, type) => {
   };
   const target = find(fabric.roots.get(tag).node);
   if (!target) throw Error(`Missing mounted ${id}`);
+  if (type.startsWith("topPointer")) {
+    const move = type === "topPointerMove";
+    const x = move ? 23 : 6,
+      y = move ? 27 : 9;
+    fabric.send(target, type, {
+      target: target.tag,
+      clientX: x,
+      clientY: y,
+      x,
+      y,
+      pageX: x,
+      pageY: y,
+      offsetX: x - 4,
+      offsetY: y - 6,
+      pointerType: "mouse",
+      button: 0,
+      detail: 0,
+      ctrlKey: move,
+      shiftKey: !move,
+      altKey: move
+    });
+    return;
+  }
   if (type.startsWith("topTouch")) {
     const shift = type === "topTouchStart" ? 0 : 4;
     const point = {

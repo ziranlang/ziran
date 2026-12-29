@@ -54,6 +54,23 @@ export function eventHost(native: any, create: any, render: any) {
       offsetX: 2,
       offsetY: 3
     };
+    if (action.startsWith("Pointer")) {
+      const move = action === "PointerMove";
+      props[`on${action}`]?.({
+        ...event,
+        clientX: move ? 23 : 6,
+        clientY: move ? 27 : 9,
+        offsetX: move ? 19 : 2,
+        offsetY: move ? 21 : 3,
+        pointerType: "mouse",
+        button: 0,
+        detail: 0,
+        ctrlKey: move,
+        shiftKey: !move,
+        altKey: move
+      });
+      return log.slice();
+    }
     if (action.startsWith("Touch")) {
       const phase = action.slice(5).toLowerCase();
       const shift = phase === "start" ? 0 : 4;

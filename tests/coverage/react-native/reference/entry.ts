@@ -2,7 +2,7 @@ import { accessibility, readerTree, readers, readerID } from "../accessibility.t
 import { keyboard, keyboardView } from "../keyboard.ts";
 import { pictures, requestTree } from "../image-requests.ts";
 import { listeners } from "../responders.ts";
-import { controls, eventControl, events } from "../events.ts";
+import { controls, eventControl, events, pointerPhases } from "../events.ts";
 import { measure } from "../case.ts";
 import { animated } from "../animated.ts";
 import { components, elements, tree } from "../elements.ts";
@@ -121,19 +121,22 @@ measure(
         return responses.slice();
       }
       eventLog.length = 0;
-      (globalThis as any).sendControlEvent(
-        1001 + controls.indexOf(component) * 10,
-        `event-${component}`,
-        `top${action}`
-      );
+      const phases: string[] = (pointerPhases as any)[action] ?? [action];
+      for (const phase of phases) {
+        (globalThis as any).sendControlEvent(
+          1001 + controls.indexOf(component) * 10,
+          `event-${component}`,
+          `top${phase}`
+        );
+      }
       // A missing listener must never become a passing empty recording.
       const names = eventLog.map((item) =>
         Array.isArray(item) ? item[0] : item.split(" ")[0]
       );
       if (
-        !names.includes(`on${action}Capture`) ||
+        phases.some((phase) => !names.includes(`on${phase}Capture`)) ||
         (!(action === "Click" && ["TextInput", "Pressable"].includes(component)) &&
-          !names.includes(`on${action}`))
+          phases.some((phase) => !names.includes(`on${phase}`)))
       ) {
         throw Error(`Missing upstream callback on ${component}: ${action}`);
       }

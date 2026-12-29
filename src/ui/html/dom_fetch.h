@@ -19,6 +19,12 @@ static struct {
   const HttpOption *(*option)(const char *);
   void *(*append)(void *, const char *);
   void (*release)(void *);
+  void *(*open)(void);
+  int (*add)(void *, void *);
+  int (*step)(void *, int *);
+  void *(*result)(void *, int *);
+  int (*drop)(void *, void *);
+  int (*close)(void *);
 } http_client;
 
 static void http_backend(void) {
@@ -42,6 +48,12 @@ static void http_backend(void) {
   HTTP_LOAD(option, easy_option_by_name)
   HTTP_LOAD(append, slist_append)
   HTTP_LOAD(release, slist_free_all)
+  HTTP_LOAD(open, multi_init)
+  HTTP_LOAD(add, multi_add_handle)
+  HTTP_LOAD(step, multi_perform)
+  HTTP_LOAD(result, multi_info_read)
+  HTTP_LOAD(drop, multi_remove_handle)
+  HTTP_LOAD(close, multi_cleanup)
 #undef HTTP_LOAD
   http_client.lib = lib;
 }
@@ -57,6 +69,13 @@ typedef struct {
   long timeout_ms;
   DocumentLoad *navigation;
 } HttpResponse;
+
+/* A request that the event loop drives. RESPONSE has a fixed place while the
+ * transfer writes to it. */
+typedef struct {
+  void *handle, *list, *multi;
+  HttpResponse response;
+} HttpTransfer;
 
 static size_t http_write(char *part, size_t size, size_t count, void *out) {
   HttpBytes *buffer = out;
@@ -121,6 +140,80 @@ static void navigation_transfer(DocumentLoad *load, void *handle, double start) 
                                    : "";
 }
 
+static void *http_prepare(HttpResponse *response, const char *url,
+                          const char *const *headers, const char *method,
+                          const char *body, size_t body_size, void **lines) {
+  http_backend();
+  void *handle = http_client.init();
+  *lines = NULL;
+  if (!handle) {
+    return NULL;
+  }
+  for (; headers && *headers; headers++) {
+    void *next = http_client.append(*lines, *headers);
+    if (!next) {
+      goto failed;
+    }
+    *lines = next;
+  }
+#define HTTP_SET(name, value)                                                          \
+  do {                                                                                 \
+    const HttpOption *option = http_client.option(#name);                              \
+    if (!option || http_client.set(handle, option->id, value)) {                       \
+      goto failed;                                                                     \
+    }                                                                                  \
+  } while (0)
+  HTTP_SET(URL, url);
+  if (method && strcasecmp(method, "GET")) {
+    HTTP_SET(CUSTOMREQUEST, method);
+  }
+  if (body) {
+    if (body_size > LONG_MAX) {
+      goto failed;
+    }
+    HTTP_SET(POSTFIELDSIZE, (long)body_size);
+    HTTP_SET(POSTFIELDS, body);
+  }
+  HTTP_SET(NOSIGNAL, 1L);
+  if (method && !strcmp(method, "HEAD")) {
+    HTTP_SET(NOBODY, 1L);
+  }
+  long limit = response->timeout_ms;
+  HTTP_SET(TIMEOUT_MS, limit < 0 ? 0L : limit ? limit : 15000L);
+  HTTP_SET(HTTPHEADER, *lines);
+  HTTP_SET(WRITEFUNCTION, http_write);
+  HTTP_SET(WRITEDATA, &response->body);
+  HTTP_SET(HEADERFUNCTION, http_write);
+  HTTP_SET(HEADERDATA, &response->headers);
+#undef HTTP_SET
+  return handle;
+failed:
+  http_client.cleanup(handle);
+  http_client.release(*lines);
+  return NULL;
+}
+
+/* Reads the final status after a transfer ended with the libcurl code RC. */
+static int http_received(HttpResponse *response, int rc) {
+  response->timed_out = rc == 28; /* CURLE_OPERATION_TIMEDOUT */
+  if (rc || !response->headers.data) {
+    return 0;
+  }
+  for (char *line = response->headers.data; line && *line;) {
+    if (!strncmp(line, "HTTP/", 5)) {
+      char *space = strchr(line, ' ');
+      if (space) {
+        response->status = atoi(space + 1);
+      }
+    }
+    line = strchr(line, '\n');
+    if (line) {
+      line++;
+    }
+  }
+  return response->status >= 200;
+}
+
 static int http_send(HttpResponse *response, const char *url,
                      const char *const *headers, const char *method, const char *body,
                      size_t body_size) {
@@ -146,74 +239,74 @@ static int http_send(HttpResponse *response, const char *url,
   if (strncasecmp(url, "http://", 7) && strncasecmp(url, "https://", 8)) {
     return 0;
   }
-  http_backend();
-  void *handle = http_client.init(), *list = NULL;
+  void *list,
+      *handle = http_prepare(response, url, headers, method, body, body_size, &list);
   if (!handle) {
     return 0;
   }
-  int ok = 0;
-  for (; headers && *headers; headers++) {
-    void *next = http_client.append(list, *headers);
-    if (!next) {
-      goto finish;
-    }
-    list = next;
-  }
-#define HTTP_SET(name, value)                                                          \
-  do {                                                                                 \
-    const HttpOption *option = http_client.option(#name);                              \
-    if (!option || http_client.set(handle, option->id, value)) {                       \
-      goto finish;                                                                     \
-    }                                                                                  \
-  } while (0)
-  HTTP_SET(URL, url);
-  if (method && strcasecmp(method, "GET")) {
-    HTTP_SET(CUSTOMREQUEST, method);
-  }
-  if (body) {
-    if (body_size > LONG_MAX) {
-      goto finish;
-    }
-    HTTP_SET(POSTFIELDSIZE, (long)body_size);
-    HTTP_SET(POSTFIELDS, body);
-  }
-  HTTP_SET(NOSIGNAL, 1L);
-  if (method && !strcmp(method, "HEAD")) {
-    HTTP_SET(NOBODY, 1L);
-  }
-  HTTP_SET(TIMEOUT_MS, response->timeout_ms ? response->timeout_ms : 15000L);
-  HTTP_SET(HTTPHEADER, list);
-  HTTP_SET(WRITEFUNCTION, http_write);
-  HTTP_SET(WRITEDATA, &response->body);
-  HTTP_SET(HEADERFUNCTION, http_write);
-  HTTP_SET(HEADERDATA, &response->headers);
-#undef HTTP_SET
   double start = response->navigation ? monotonic_ms() : 0;
   int rc = http_client.perform(handle);
   if (!rc && response->navigation) {
     response->navigation->received = monotonic_ms();
     navigation_transfer(response->navigation, handle, start);
   }
-  response->timed_out = rc == 28; /* CURLE_OPERATION_TIMEDOUT */
-  if (!rc && response->headers.data) {
-    for (char *line = response->headers.data; line && *line;) {
-      if (!strncmp(line, "HTTP/", 5)) {
-        char *space = strchr(line, ' ');
-        if (space) {
-          response->status = atoi(space + 1);
-        }
-      }
-      line = strchr(line, '\n');
-      if (line) {
-        line++;
-      }
-    }
-    ok = response->status >= 200;
-  }
-finish:
   http_client.cleanup(handle);
   http_client.release(list);
-  return ok;
+  return http_received(response, rc);
+}
+
+/* Starts a GET request and returns at once. */
+static int http_start(HttpTransfer *transfer, const char *url) {
+  if (strncasecmp(url, "http://", 7) && strncasecmp(url, "https://", 8)) {
+    return 0;
+  }
+  transfer->response.timeout_ms = -1; /* A server may take its time. */
+  transfer->handle =
+      http_prepare(&transfer->response, url, NULL, NULL, NULL, 0, &transfer->list);
+  transfer->multi = transfer->handle ? http_client.open() : NULL;
+  if (!transfer->multi || http_client.add(transfer->multi, transfer->handle)) {
+    return 0;
+  }
+  return 1;
+}
+
+static void http_stop(HttpTransfer *transfer) {
+  if (transfer->multi) {
+    http_client.drop(transfer->multi, transfer->handle);
+    http_client.close(transfer->multi);
+  }
+  if (transfer->handle) {
+    http_client.cleanup(transfer->handle);
+    http_client.release(transfer->list);
+  }
+  http_dispose(&transfer->response);
+  memset(transfer, 0, sizeof *transfer);
+}
+
+/* Moves the data that arrived: 1 while the transfer runs, 0 once the response is
+ * complete and -1 after a failure. */
+static int http_step(HttpTransfer *transfer) {
+  int running = 0, left = 0;
+  if (http_client.step(transfer->multi, &running)) {
+    return -1;
+  }
+  if (running) {
+    return 1;
+  }
+
+  /* struct CURLMsg from curl/multi.h: the kind, the handle and the result. */
+  struct {
+    int kind;
+    void *handle;
+
+    union {
+      void *whatever;
+      int result;
+    } data;
+  } *message = http_client.result(transfer->multi, &left);
+
+  int rc = message ? message->data.result : -1;
+  return http_received(&transfer->response, rc) ? 0 : -1;
 }
 
 static int http_request(HttpResponse *response, const char *url,

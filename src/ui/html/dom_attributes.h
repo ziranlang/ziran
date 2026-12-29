@@ -63,6 +63,7 @@ static ZxValue attribute_key(ZxRuntime *r, Node *node, const char *name) {
   return folds_names(node) ? zx_text_case(r, key, 0) : key;
 }
 
+static void media_select(ZxRuntime *, Node *);
 static void request_track(ZxRuntime *, Node *, int);
 static void write_attribute(ZxRuntime *, Node *, const char *, ZxValue, int);
 static void svg_lists_changed(ZxRuntime *, Node *, const char *);
@@ -139,6 +140,9 @@ static void write_attribute(ZxRuntime *r, Node *node, const char *key, ZxValue i
     }
     select_attribute_changed(node, key);
     image_attribute_changed(r, node, key);
+    if (!remove && element_in(node, "audio video") && !strcasecmp(key, "src")) {
+      media_select(r, node);
+    }
     if (element_in(node, "track") && !strcasecmp(key, "src")) {
       request_track(r, node, 1);
     }

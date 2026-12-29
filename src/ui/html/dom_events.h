@@ -35,6 +35,9 @@ static int supports_handler(Node *node, const char *name) {
            (html_event_handler(&element, &attr).target == HTML_ELEMENT_HANDLER &&
             handler_exposed(name));
   }
+  if (node->shadow_host.type == ZX_USERDATA && !strcmp(name, "onslotchange")) {
+    return 1;
+  }
   if (token_in("onfullscreenchange onfullscreenerror", name)) {
     return 1;
   }
@@ -104,25 +107,56 @@ static void focus_event(ZxRuntime *r, Node *node, const char *type, Node *other)
   dispatch_event(r, node->self, event);
 }
 
+static Node *focus_destination(Node *node) {
+  while (node->shadow.type == ZX_USERDATA && unwrap(node->shadow)->delegates_focus) {
+    Node *root = unwrap(node->shadow);
+    Node *child = first(root);
+    while (child && (child->html.type != HTML_ELEMENT || !focusable(child))) {
+      child = following(root, child);
+    }
+    if (!child) {
+      return NULL;
+    }
+    node = child;
+  }
+  return node;
+}
+
 static void focus_node(ZxRuntime *r, Node *node, int focus) {
   Node *doc = tree_root(node);
-  if (doc->html.type != HTML_DOCUMENT || (focus && !focusable(node))) {
+  while (doc->shadow_host.type == ZX_USERDATA) {
+    doc = tree_root(unwrap(doc->shadow_host));
+  }
+  if (doc->html.type != HTML_DOCUMENT) {
     return;
   }
-  Node *old = zx_userdata_data(doc->focus, &node_class);
-  if ((old == node) == focus) {
+  Node *old = focus_leaf(doc);
+  if (focus) {
+    node = focus_destination(node);
+    if (!node || old == node || !focusable(node)) {
+      return;
+    }
+  } else if (!old ||
+             (old != node && !zx_same_value(tree_root(node)->focus, node->self))) {
     return;
   }
-  doc->focus = zx_void();
+  clear_tree_focus(doc);
   if (old) {
     focus_event(r, old, "blur", focus ? node : NULL);
     focus_event(r, old, "focusout", focus ? node : NULL);
   }
-  if (focus && doc->focus.type == ZX_VOID && tree_root(node) == doc &&
+  if (focus && doc->focus.type == ZX_VOID && shadow_includes(doc, node) &&
       focusable(node)) {
-    doc->focus = node->self;
+    for (Node *current = node;;) {
+      Node *root = tree_root(current);
+      root->focus = current->self;
+      if (root == doc) {
+        break;
+      }
+      current = unwrap(root->shadow_host);
+    }
     focus_event(r, node, "focus", old);
-    if (doc->focus.heap == node->self.heap) {
+    if (focus_leaf(doc) == node) {
       focus_event(r, node, "focusin", old);
     }
   }

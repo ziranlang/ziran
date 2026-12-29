@@ -10,7 +10,7 @@ typedef struct {
   const char *type; /* childList, attributes or characterData */
   Node *target, *previous, *following;
   ZxValue added, removed; /* lists of nodes, or null */
-  ZxValue name;           /* of the attribute */
+  ZxValue name, space;    /* local name and namespace of the attribute */
   ZxValue old;
 } Change;
 
@@ -39,8 +39,12 @@ static ZxValue change_nodes(ZxRuntime *r, ZxValue nodes) {
   return found_list(r, nodes.type == ZX_ARRAY ? nodes : zx_array(r, NULL, 0));
 }
 
+static ZxValue class_fields(ZxRuntime *);
+static ZxValue class_prototype(ZxRuntime *, ZxValue, const char *);
+
 static ZxValue mutation_record(ZxRuntime *r, const Change *change) {
   ZxValue record = zx_object(r, NULL, NULL, 0);
+  link_parent(r, record, class_prototype(r, class_fields(r), "MutationRecord"));
   put(r, record, "type", zx_utf8(r, change->type));
   put(r, record, "target", change->target->self);
   put(r, record, "addedNodes", change_nodes(r, change->added));
@@ -48,7 +52,8 @@ static ZxValue mutation_record(ZxRuntime *r, const Change *change) {
   put(r, record, "previousSibling", handle(change->previous));
   put(r, record, "nextSibling", handle(change->following));
   put(r, record, "attributeName", change->name);
-  put(r, record, "attributeNamespace", zx_null());
+  put(r, record, "attributeNamespace",
+      change->space.type == ZX_STRING ? change->space : zx_null());
   put(r, record, "oldValue", zx_null());
   return record;
 }
@@ -91,12 +96,16 @@ static ZxValue mutation_deliver(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   (void)args;
   (void)count;
   Node *doc = unwrap(fn.heap->items[0]);
-  ZxValue live[4] = {doc->mutations}, queue, result;
-  ZxRoots roots = {r->roots, live, 4};
+  ZxValue live[5] = {doc->mutations, zx_void(), zx_void(), zx_void(),
+                     doc->slot_changes},
+          queue = zx_void(), result;
+  doc->slot_changes = zx_void();
+  ZxRoots roots = {r->roots, live, 5};
   r->roots = &roots;
   doc->mutation_pending = 0;
   double number = 0;
-  while ((live[1] = mutation_next(live[0], number, &queue)).type != ZX_VOID) {
+  while (live[0].type == ZX_ARRAY &&
+         (live[1] = mutation_next(live[0], number, &queue)).type != ZX_VOID) {
     number = live[1].heap->items[0].heap->items[OBSERVER_NUMBER].number;
     live[2] = zx_array(r, queue.heap->items, queue.heap->length);
     queue.heap->length = 0;
@@ -106,6 +115,9 @@ static ZxValue mutation_deliver(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       /* The others get their records all the same. */
       zx_async_call(r, zx_native_closure(r, mutation_throw, &result, 1), NULL, 0);
     }
+  }
+  for (size_t i = 0; live[4].type == ZX_ARRAY && i < live[4].heap->length; i++) {
+    fire_event(r, unwrap(live[4].heap->items[i]), "onslotchange", 1, 0);
   }
   r->roots = roots.parent;
   return zx_void();
@@ -119,6 +131,8 @@ static void mutation_schedule(ZxRuntime *r) {
   }
 }
 
+#include "dom_slots.h"
+
 /* Whether the entry PART of an observer is about this change. */
 static int mutation_wanted(ZxRuntime *r, const ZxValue *part, const Change *change) {
   ZxValue options = part[MUT_OPTIONS];
@@ -130,7 +144,7 @@ static int mutation_wanted(ZxRuntime *r, const ZxValue *part, const Change *chan
   }
   ZxValue filter = field(r, options, "attributeFilter");
   return change->name.type != ZX_STRING || filter.type != ZX_ARRAY ||
-         token_index(filter, change->name) >= 0;
+         (change->space.type != ZX_STRING && token_index(filter, change->name) >= 0);
 }
 
 /* Tells every observer once, also one that has several reasons to know. */
@@ -191,6 +205,7 @@ static void mutation_children(ZxRuntime *r, Node *parent, Node *child, int added
                               Node *previous, Node *following) {
   tree_version++;
   tree_root(parent)->xpath_version++;
+  slots_changed(r, parent, child, added);
   if (child->html.type == HTML_ELEMENT) {
     prune_form_names(parent, added ? NULL : child);
   }
@@ -217,16 +232,23 @@ static void mutation_children(ZxRuntime *r, Node *parent, Node *child, int added
   push(r, added ? together.added : together.removed, child->self);
 }
 
-static void mutation_attribute(ZxRuntime *r, Node *node, const char *name,
-                               ZxValue old) {
+static void mutation_attribute(ZxRuntime *r, Node *node, const char *name, ZxValue old,
+                               ZxValue space) {
   tree_version++;
   tree_root(node)->xpath_version++;
+  if (space.type != ZX_STRING) {
+    slot_attribute_changed(r, node, name);
+  }
   if (!strcasecmp(name, "id") || !strcasecmp(name, "form")) {
     prune_form_names(node, NULL);
   }
+  const char *colon = space.type == ZX_STRING ? strchr(name, ':') : NULL;
   mutation_report(r, &(Change){.type = "attributes",
                                .target = node,
-                               .name = attribute_key(r, node, name),
+                               .name = space.type == ZX_STRING
+                                           ? zx_utf8(r, colon ? colon + 1 : name)
+                                           : attribute_key(r, node, name),
+                               .space = space,
                                .old = old});
 }
 

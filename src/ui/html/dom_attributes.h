@@ -105,10 +105,14 @@ static void details_parsed(ZxRuntime *r, Node *root) {
   }
 }
 
+static ZxValue stored_namespace(ZxRuntime *, Node *, const char *);
+
 static void write_attribute(ZxRuntime *r, Node *node, const char *key, ZxValue input,
                             int remove) {
   int toggled = element_in(node, "details") && !strcasecmp(key, "open") &&
                 (attribute(node, key) != NULL) == remove;
+  ZxValue space =
+      node->attributes.type == ZX_ARRAY ? stored_namespace(r, node, key) : zx_null();
   const char *old = attribute(node, key);
   ZxValue previous = old ? zx_utf8(r, old) : zx_null();
   char *text = remove ? NULL : zx_to_utf8(r, input);
@@ -139,7 +143,7 @@ static void write_attribute(ZxRuntime *r, Node *node, const char *key, ZxValue i
       attr_removed(r, node, key, previous);
     }
     if (!remove || previous.type != ZX_NULL) {
-      mutation_attribute(r, node, key, previous);
+      mutation_attribute(r, node, key, previous, space);
     }
   }
   if (ok && toggled) {

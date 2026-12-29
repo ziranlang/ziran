@@ -547,6 +547,7 @@ static int call_attributes(ZxRuntime *, Node *, const char *, const ZxValue *, s
                            ZxValue *);
 
 #include "dom_table.h"
+#include "dom_shadow_markup.h"
 
 /* Calls the method NAME of NODE. Returns 0 for a method that read_node answers for. */
 static int call_node(ZxRuntime *r, Node *node, const char *name, const ZxValue *args,
@@ -554,8 +555,11 @@ static int call_node(ZxRuntime *r, Node *node, const char *name, const ZxValue *
   if (call_place(r, node, name, args, count, result)) {
     return 1;
   }
-  if (!strcmp(name, "getHTML")) {
-    *result = read_node(r, node, "innerHTML", zx_void());
+  if (element_in(node, "slot") &&
+      token_in("assign assignedElements assignedNodes", name)) {
+    *result = slot_method(r, node, name, args, count);
+  } else if (!strcmp(name, "getHTML")) {
+    *result = get_html(r, node, count ? args[0] : zx_void());
   } else if (!strncmp(name, "getElementsBy", 13)) {
     *result = elements_by(r, node, name, args, count);
   } else if (token_in("insertRow deleteRow insertCell deleteCell", name)) {

@@ -736,15 +736,35 @@ static ZxValue custom_method(ZxRuntime *r, Node *node, const char *method,
         args[0].type != ZX_OBJECT) {
       dom_exception(r, "NotSupportedError", "cannot attach shadow root");
     }
-    ZxValue mode = field(r, args[0], "mode");
-    node->shadow_closed = zx_same_value(mode, zx_utf8(r, "closed"));
-    if (!node->shadow_closed && !zx_same_value(mode, zx_utf8(r, "open"))) {
+    int clonable = zx_truth(field(r, args[0], "clonable"));
+    ZxValue registry = field(r, args[0], "customElementRegistry");
+    int delegates = zx_truth(field(r, args[0], "delegatesFocus"));
+    ZxValue mode = zx_text(r, field(r, args[0], "mode"));
+    int closed = zx_same_value(mode, zx_utf8(r, "closed"));
+    if (!closed && !zx_same_value(mode, zx_utf8(r, "open"))) {
       dom_exception(r, "TypeError", "invalid shadow mode");
+    }
+    int serializable = zx_truth(field(r, args[0], "serializable"));
+    ZxValue assignment = field(r, args[0], "slotAssignment");
+    if (assignment.type != ZX_VOID) {
+      assignment = zx_text(r, assignment);
+    }
+    int manual = zx_same_value(assignment, zx_utf8(r, "manual"));
+    if (!manual && assignment.type != ZX_VOID &&
+        !zx_same_value(assignment, zx_utf8(r, "named"))) {
+      dom_exception(r, "TypeError", "invalid slot assignment");
+    }
+    if (node->shadow.type != ZX_VOID) {
+      dom_exception(r, "NotSupportedError", "shadow root already attached");
     }
     Node *root = allocate_node(r, HTML_DOCUMENT_FRAGMENT);
     root->shadow_host = node->self;
+    node->shadow_closed = closed;
     node->shadow = root->self;
-    ZxValue registry = field(r, args[0], "customElementRegistry");
+    root->shadow_clonable = clonable;
+    root->delegates_focus = delegates;
+    root->serializable = serializable;
+    root->manual_slots = manual;
     if (registry.type == ZX_USERDATA &&
         registry.heap->userdata_class == &registry_class) {
       root->registry = registry;

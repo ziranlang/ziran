@@ -95,9 +95,9 @@ export function trees(p: Probes) {
   group("ShadowRootInit", tree, {
     mode: 'const s=root.attachShadow({mode:"closed"});print(s.mode,root.shadowRoot);',
     clonable:
-      'root.attachShadow({mode:"open",clonable:true}).appendChild(text);print((root.cloneNode(true) as HTMLElement).shadowRoot!.textContent);',
+      'const sh=root.attachShadow({mode:"open",clonable:true});sh.appendChild(text);const copy=(root.cloneNode(true) as HTMLElement).shadowRoot!;text.data="edited";print(copy!==sh,copy.textContent,(root.cloneNode(false) as HTMLElement).shadowRoot!.textContent);',
     delegatesFocus:
-      'print(root.attachShadow({mode:"open",delegatesFocus:true}).delegatesFocus);',
+      'document.body.append(root);const sh=root.attachShadow({mode:"open",delegatesFocus:true});const input=document.createElement("input");sh.append(input);root.focus();print(sh.delegatesFocus,sh.activeElement===input,document.activeElement===root);root.blur();print(sh.activeElement===null);',
     serializable:
       'print(root.attachShadow({mode:"open",serializable:true}).serializable);',
     slotAssignment:
@@ -121,7 +121,7 @@ export function trees(p: Probes) {
   run(
     "HTMLSlotElement.assign",
     tree +
-      'const sh=root.attachShadow({mode:"open",slotAssignment:"manual"}),s=document.createElement("slot");sh.appendChild(s);s.assign(b,a);print(s.assignedElements()[0]===b,s.assignedElements()[1]===a);'
+      'const sh=root.attachShadow({mode:"open",slotAssignment:"manual"}),s=document.createElement("slot");sh.appendChild(s);const other=document.createElement("slot");sh.append(other);s.assign(b,a,b);const saved=s.assignedElements();other.assign(a);print(saved.length,saved[0]===b,saved[1]===a,s.assignedNodes().length,a.assignedSlot===other);'
   );
   run(
     "ShadowRootEventMap.slotchange",

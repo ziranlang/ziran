@@ -480,26 +480,6 @@ static void run_listeners(ZxRuntime *r, ZxValue target, ZxValue event, ZxValue s
   r->roots = roots.parent;
 }
 
-/* The slot of a shadow tree that shows NODE, or nothing. */
-static Node *assigned_slot(Node *node) {
-  Node *owner = parent(node);
-  if (!owner || owner->shadow.type != ZX_USERDATA ||
-      (node->html.type != HTML_ELEMENT && node->html.type != HTML_TEXT)) {
-    return NULL;
-  }
-  const char *wanted = node->html.type == HTML_ELEMENT ? attribute(node, "slot") : NULL;
-  Node *root = unwrap(owner->shadow);
-  for (Node *n = first(root); n; n = following(root, n)) {
-    if (element_in(n, "slot")) {
-      const char *name = attribute(n, "name");
-      if (!strcmp(name ? name : "", wanted ? wanted : "")) {
-        return n;
-      }
-    }
-  }
-  return NULL;
-}
-
 /* OBJECT as TARGET may see it: what is inside a shadow root that TARGET is not in is
  * its host. */
 static ZxValue seen_from(ZxValue object, ZxValue target) {

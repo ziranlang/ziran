@@ -167,6 +167,8 @@ for (const name of [
 const initializers = new Set([...events.keys()].map((name) => `${name}Init`));
 for (const name of [
   "DOMQuadInit",
+  "ShadowRootInit",
+  "GetHTMLOptions",
   "EventModifierInit",
   "AddEventListenerOptions",
   "AudioBufferSourceOptions",
@@ -212,6 +214,7 @@ for (const name of [
 }
 for (const name of [
   "DocumentOrShadowRoot",
+  "MutationRecord",
   "CustomElementRegistry",
   "CustomElementConstructor",
   "TimeRanges",

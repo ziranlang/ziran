@@ -38,10 +38,16 @@ def build(work, revision):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--float-search', action='store_true',
-                        help='compare AVX float searches with the preceding runtime')
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--avx512', action='store_true',
+                       help='compare AVX-512 floating-point scans against AVX')
+    group.add_argument('--float-search', action='store_true',
+                       help='compare AVX float searches with the preceding runtime')
     args = parser.parse_args()
-    if args.float_search:
+    if args.avx512:
+        revisions = ('109cbfd', '4210f75')
+        cases = ('float-search', 'vector-views')
+    elif args.float_search:
         revisions = ('d41db40', '53861d9')
         cases = ('float-search', 'vector-views')
     else:

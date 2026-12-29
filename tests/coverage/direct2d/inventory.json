@@ -106,6 +106,13 @@
       "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/glyphs-wine.txt",
       "sha256": "4144c9b55caacd60f1c9545c139b1d6440b00259cc53e038df0166b173c0b8a9",
       "license": "BSD-3-Clause"
+    },
+    {
+      "name": "Direct2D drawtext (Windows under Wine)",
+      "version": "Wine 10.0",
+      "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/drawtext-wine.txt",
+      "sha256": "97974549a4f70cf2937074df57d35a965271bf4fab01a204ccddec348b23e0b2",
+      "license": "BSD-3-Clause"
     }
   ],
   "features": [

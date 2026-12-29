@@ -532,3 +532,70 @@ aliasCases.push(
     "sheet"
   ]
 );
+
+// WHATWG Compat §3.4.1 mappings and Webref 8.8.2 property grammars.
+// Check the cascade in both directions as well as feature detection. These
+// query the substituted declaration tokens, not rasterized masks or 3D scenes.
+function legacyQuery(name: string, canonical: string, valid: string, invalid: string) {
+  const feature = `properties/${name}`;
+  aliasCases.push([
+    `compat-support-${name}`,
+    feature,
+    `#target{width:3px}@supports (${name}:${valid}){#target{width:37px}}@supports (${name}:${invalid}){#target{width:91px}}`,
+    { width: 37 },
+    "sheet"
+  ]);
+  for (const [source, target] of [
+    [name, canonical],
+    [canonical, name]
+  ]) {
+    aliasCases.push([
+      `compat-cascade-${source}-to-${target}`,
+      feature,
+      `.container{--sample:${valid};${source}:var(--sample);${target}:${invalid}}@container style(${target}:${valid}){#target{width:53px}}`,
+      { width: 53 },
+      "sheet"
+    ]);
+  }
+}
+
+for (const [name, valid, invalid] of [
+  ["backface-visibility", "hidden", "collapse"],
+  ["transform-style", "preserve-3d", "preserve-2d"],
+  ["perspective", "320px", "-1px"],
+  ["perspective-origin", "left top", "left right"],
+  ["filter", "blur(2px) contrast(125%)", "blur(3deg)"],
+  ["mask", "url(a.png) center / cover no-repeat", "url(a.png) / cover"],
+  ["mask-clip", "content-box, no-clip", "padding-box, none"],
+  ["mask-composite", "subtract, intersect", "subtract, duplicate"],
+  ["mask-image", "none, url(a.png)", "none, 4px"],
+  ["mask-origin", "padding-box", "no-clip"],
+  ["mask-position", "20% 30%", "20% 30% 40%"],
+  ["mask-repeat", "repeat-x, no-repeat", "repeat-x repeat-y"],
+  ["mask-size", "12px auto, cover", "cover auto"],
+  ["mask-box-image", "url(a.png) 20 fill round", "url(a.png) -1"],
+  ["mask-box-image-outset", "2px 3 1px 0", "-2px"],
+  ["mask-box-image-repeat", "round stretch", "round repeat stretch"],
+  ["mask-box-image-slice", "10% 20 fill", "2px"],
+  ["mask-box-image-source", "url(mask.svg)", "2px"],
+  ["mask-box-image-width", "auto 3px 10%", "-1px"]
+]) {
+  legacyQuery(
+    `-webkit-${name}`,
+    name.replace("mask-box-image", "mask-border"),
+    valid,
+    invalid
+  );
+}
+for (const [key, good, bad] of [
+  ["resolution", "url(a.png) 1x, url(b.png) 2x", "url(a.png) 3px"],
+  ["type", '"a.png" type("image/png") 2x', '"a.png" 1x 2x']
+]) {
+  aliasCases.push([
+    `compat-image-set-${key}`,
+    "functions/-webkit-image-set()",
+    `@supports (background-image:-webkit-image-set(${good})){#target{width:37px}}@supports (background-image:-webkit-image-set(${bad})){#target{width:91px}}`,
+    { width: 37 },
+    "sheet"
+  ]);
+}

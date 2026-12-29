@@ -71,7 +71,8 @@ static const CssGrammar value_types[] = {
     {"<line-width>", "thin|medium|thick|<nonnegative-length>"},
     {"<line>", "& <line-width> <line-style> <line-color>"},
     {"<rule-inset>", "<length-percentage>|overlap-join|overlap"},
-    {"<image>", "<url>|<gradient>|image(<image-args>)|image-set(<image-option>#)|cross-"
+    {"<image>", "<url>|<gradient>|image(<image-args>)|image-set(<image-option>#)|-"
+                "webkit-image-set(<image-option>#)|cross-"
                 "fade(<fade-image>#)|element(<hash-id>)|paint(<paint-args>)|filter(<"
                 "filtered-image>)|light-dark(<image-pair>)"},
     {"<image-pair>", "none|<image> , none|<image>"},

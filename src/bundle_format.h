@@ -271,6 +271,8 @@ typedef struct {
  * taller or wider than any screen. */
 #define STYLE_SIZE_MAX 20000000
 
+enum { CSS_BOX_VIEW, CSS_BOX_BORDER, CSS_BOX_STROKE, CSS_BOX_CONTENT, CSS_BOX_FILL };
+
 typedef struct {
   uint32_t fill, stroke;
   float width;
@@ -369,8 +371,8 @@ typedef struct {
   /* Paint transform and basic-shape clip. The matrix holds CSS column
    * order a b c d e f, so x' = a x + c y + e and y' = b x + d y + f.
    * Origin and circle fields keep their unit mode: zero means the CSS
-   * default (50%), one pixels and two a percentage of the border box. */
-  unsigned char transform_set;
+   * default (50%), one pixels and two a percentage of the reference box. */
+  unsigned char transform_set, transform_box;
   float transform[6];
   /* Two columns map percentages of box width and height into x and y. */
   float translate_percent[4];

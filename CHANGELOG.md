@@ -3,7 +3,7 @@
 - Read desktop window maximization with `viewport()` on X11 and Windows and customize X11 icons, title bars and window controls.
 - Speed up Python FIFO queues and bounded deque repetition, check queue arguments and deque mutations, and expose module names and frame tracing settings.
 - C builds use ZX byte comparisons for direct `memcmp` calls and write instruction operands in batches.
-- Clip positioned elements with `rect()`, apply WebKit text fills and support legacy WebKit form controls, placeholders, flexbox, layout, transform, background, animation and transition aliases, fix attribute matching and speed up queries, grid layout and horizontal gradients.
+- Resolve `transform-box`, clip positioned elements with `rect()`, apply WebKit text fills and support legacy WebKit form controls, placeholders, flexbox, layout, transform, background, animation and transition aliases, fix attribute matching and speed up queries, grid layout and horizontal gradients.
 - Use Go slice views, map lookups and updates, multiple results and floating-point division in multi-file Go programs and check portable ZX support for 500 functions across 19 standard packages.
 ## [0.12.0] - 2026-12-28
 ### Highlights

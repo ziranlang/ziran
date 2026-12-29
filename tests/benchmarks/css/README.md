@@ -232,3 +232,12 @@ Skipping empty 32-byte blocks keeps both larger sets inside the 2 MiB entry
 budget. At 1,024 fields this yielded 10.2× overall and 22.2× on repeats. The
 four-pass 1,536-field run gained 3.7× overall and 17.7× on repeats. Unpacking
 can cost extra time when the original cache already held the working set.
+
+## Transform reference boxes
+
+The geometry command checks 46 additional scenes using [CSS Transforms 1 §6](https://www.w3.org/TR/css-transforms-1/#transform-box).
+For CSS layout boxes, `content-box` and `fill-box` use the inner dimensions and
+origin. The other three keywords use the border box. Cases cover both sizing
+modes, asymmetric padding, scaling, rotated translations and cascade resets.
+All 104 scenes passed, including 7,987,200 pixel comparisons and hit tests.
+SVG elements without CSS layout boxes are outside these checks.

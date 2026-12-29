@@ -96,11 +96,53 @@ static int compare(const void *a, const void *b) {
   return (x > y) - (x < y);
 }
 
-int main(void) {
+/* Compare equal workloads with a duplicate linked run as a noise control.
+   Use CPU time to exclude descheduling while other builds run. */
+static double sample(int (*fn)(int)) {
+  struct timespec a, b;
+  clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &a);
+  int total = 0;
+  for (int i = 0; i < 65536; i++) {
+    total += fn(4);
+  }
+  clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &b);
+  assert(total == 65536 * 16);
+  return (b.tv_sec - a.tv_sec) * 1e3 + (b.tv_nsec - a.tv_nsec) * 1e-6;
+}
+
+static void control(void) {
+  enum { runs = 31 };
+
+  double values[3][runs], noise[runs], delta[runs];
+  for (int i = 0; i < runs; i++) {
+    for (int j = 0; j < 3; j++) {
+      int k = (j + i) % 3;
+      values[k][i] = sample(k == 2 ? indexed : original);
+    }
+    noise[i] = 100 * (values[1][i] / values[0][i] - 1);
+    delta[i] = 100 * (values[2][i] / values[0][i] - 1);
+  }
+  for (int k = 0; k < 3; k++) {
+    qsort(values[k], runs, sizeof(double), compare);
+    printf("%s %.6f ms\n", k == 2 ? "indexed" : "linked", values[k][runs / 2]);
+  }
+  qsort(noise, runs, sizeof(double), compare);
+  qsort(delta, runs, sizeof(double), compare);
+  printf(
+      "paired changes p10/p50/p90 control %.2f %.2f %.2f indexed %.2f %.2f %.2f %%\n",
+      noise[3], noise[15], noise[27], delta[3], delta[15], delta[27]);
+}
+
+int main(int argc, char **argv) {
+  (void)argv;
   /* Mix the low bits as real widget identifiers do, allowing collisions. */
   for (uint32_t i = 0; i < 2048; i++) {
     uint32_t v = i * 2654435761u;
     ids[i] = v ^ (v >> 16);
+  }
+  if (argc > 1) {
+    control();
+    return 0;
   }
   for (int n = 1; n <= 1024; n *= 4) {
     double old[9], now[9];

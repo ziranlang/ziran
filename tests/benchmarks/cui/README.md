@@ -123,3 +123,22 @@ The four-field result was slightly slower in this run.
 | 64 | 128 | 1.219364 | 0.133260 | 9.15× |
 | 256 | 32 | 4.607124 | 0.118021 | 39.04× |
 | 1024 | 8 | 19.380119 | 0.117901 | 164.38× |
+
+### Four-field noise control
+
+Run the same executable with `control` before removing it. Each of 31 rounds
+rotates two copies of the linked measurement and one indexed measurement.
+Each sample uses process CPU time for 65,536 four-field frames. Percentages
+are paired within the same round. Negative values indicate less time.
+
+| Inline lookup | Linked A ms | Linked B ms | Indexed ms | B vs A median | Indexed vs A median |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Loop | 2.092247 | 2.089307 | 2.275301 | +0.31% | +7.31% |
+| Unrolled | 2.849084 | 2.579175 | 2.516424 | -5.49% | -12.12% |
+| Unrolled repeat | 4.253658 | 4.179984 | 3.630665 | -1.24% | -14.65% |
+| Unrolled repeat | 2.962054 | 2.809726 | 2.803465 | -1.40% | -11.09% |
+
+Individual rounds were noisy. The first unrolled control had a 10th to 90th
+percentile range of -26.02% to +29.88%. Compare within each run. The regular
+nine-run benchmark after unrolling measured 0.071770 to 0.067150 ms at four
+fields, 4.566174 to 0.115321 ms at 256 and 18.960687 to 0.105161 ms at 1,024.

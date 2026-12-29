@@ -58,6 +58,7 @@ def signed_inputs(work):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--case', help='measure one named workload from the selected suite')
     parser.add_argument('--all-hosts', action='store_true', help='include TCC, Clang and GCC')
     parser.add_argument('--host', type=Path, default=HOST)
     suite = parser.add_mutually_exclusive_group()
@@ -100,6 +101,8 @@ def main():
         work = Path(folder)
         env = dict(os.environ, ZIRAN_ROOT=str(ROOT), XDG_CACHE_HOME=folder, ZIRAN_COMPILER_PROFILE='0')
         for label, source, expected in args.cases(work):
+            if args.case and args.case != label:
+                continue
             rows = {key: [] for key in tools}
             reference = None
             earlier = None
@@ -139,8 +142,11 @@ def main():
             if earlier is not None:
                 data['cases'][label]['reference_guest_image'] = earlier
             print(label, {k: statistics.median(r['ms'] for r in v) for k, v in rows.items()}, flush=True)
-    if hashes != {key: digest(path) for key, path in files.items()}:
-        raise RuntimeError('compiler changed during run')
+    if not data['cases']:
+        parser.error(f'unknown workload in selected suite: {args.case}')
+    changed = [key for key, path in files.items() if hashes[key] != digest(path)]
+    if changed:
+        raise RuntimeError('compiler changed during run: ' + ', '.join(changed))
     data['load_end'] = os.getloadavg()
     with args.output.open('x') as out:
         json.dump(data, out, indent=2)

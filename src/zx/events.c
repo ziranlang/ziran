@@ -131,6 +131,7 @@ ZxValue zx_key_event(ZxRuntime *r, unsigned long key, const char *text,
     name = "Backspace";
     break;
   case 0xff09:
+  case 0xff89:
   case 0xfe20:
     name = "Tab";
     break;
@@ -142,34 +143,66 @@ ZxValue zx_key_event(ZxRuntime *r, unsigned long key, const char *text,
     name = "Escape";
     break;
   case 0xff50:
+  case 0xff95:
     name = "Home";
     break;
   case 0xff51:
+  case 0xff96:
     name = "ArrowLeft";
     break;
   case 0xff52:
+  case 0xff97:
     name = "ArrowUp";
     break;
   case 0xff53:
+  case 0xff98:
     name = "ArrowRight";
     break;
   case 0xff54:
+  case 0xff99:
     name = "ArrowDown";
     break;
   case 0xff55:
+  case 0xff9a:
     name = "PageUp";
     break;
   case 0xff56:
+  case 0xff9b:
     name = "PageDown";
     break;
   case 0xff57:
+  case 0xff9c:
     name = "End";
     break;
   case 0xff63:
+  case 0xff9e:
     name = "Insert";
     break;
   case 0xffff:
+  case 0xff9f:
     name = "Delete";
+    break;
+  case 0xff67:
+    name = "ContextMenu";
+    break;
+  case 0x1008ff26:
+    name = "BrowserBack";
+    break;
+  case 0x1008ff27:
+    name = "BrowserForward";
+    break;
+  case 0x1008ff29:
+  case 0x1008ff73:
+    name = "BrowserRefresh";
+    break;
+  case 0x1008ff1b:
+    name = "BrowserSearch";
+    break;
+  case 0xffab:
+    name = "+";
+    break;
+  case 0xffad:
+    name = "-";
     break;
   case 0xffe1:
   case 0xffe2:
@@ -201,7 +234,11 @@ ZxValue zx_key_event(ZxRuntime *r, unsigned long key, const char *text,
   }
   static const char *function_keys[] = {"F1", "F2", "F3", "F4",  "F5",  "F6",
                                         "F7", "F8", "F9", "F10", "F11", "F12"};
-  if (key >= 0xffbe && key <= 0xffc9) {
+  if (key >= 0xffb0 && key <= 0xffb9) {
+    letter[0] = (char)('0' + key - 0xffb0);
+    letter[1] = 0;
+    name = letter;
+  } else if (key >= 0xffbe && key <= 0xffc9) {
     name = function_keys[key - 0xffbe];
   } else if (key >= 0xfe50 && key <= 0xfe93) {
     name = "Dead";

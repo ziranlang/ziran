@@ -39,10 +39,10 @@ def main():
         loads = {fn['name']: [op['operands'][0] for block in fn['blocks']
                               for op in block['instructions'] if op['op'] == 'load']
                  for fn in graph['graph']['functions']}
-        assert loads['packed'] == [4], loads
+        assert 'packed' not in loads and loads['__c_main'] == [4], loads
         for name in ('observed', 'split', 'signed_bytes', 'swapped'):
             assert len(loads[name]) == 4, loads
-        print('PASS unaligned word load, volatile, mixed bases, signed bytes and byte order')
+        print('PASS inlined unaligned word load, volatile, mixed bases, signed bytes and byte order')
 
 
 if __name__ == '__main__':

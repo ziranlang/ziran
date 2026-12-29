@@ -209,6 +209,10 @@ STORAGE_PROBES = (ndk_storage, ndk_storeops, ndk_storekernel)
 READINESS_PROBES = (ndk_readiness, ndk_waitops, ndk_pwait2)
 
 
+ARM64_DEVICE = dict(abi='arm64-v8a', machine='aarch64', api=33, model='Pixel 4a', transport='wireless')
+ARM64_PROGRAMS = {'base': None, 'extensions': extensions, 'posix': posix, 'io': ndk_io}
+
+
 def validate(report, *, probe=None):
     pin = json.loads((HERE / 'android-ndk.json').read_text())
     rows = report['results']
@@ -255,6 +259,12 @@ def validate(report, *, probe=None):
     elif lp32:
         if abis != [targets.X86, targets.ARM]:
             raise ValueError(f'{probe.__name__} requires exactly the two LP32 references')
+    elif abis == [targets.ARM64]:
+        if (probe not in ARM64_PROGRAMS.values() or
+                set(report['artifacts']) != {'calls.c', 'calls.zx', 'calls', targets.ARM64, 'arm64_capture'} or
+                any(key in report['inputs'] for key in (*targets.HOST, targets.ARM)) or
+                not re.fullmatch('[0-9a-f]{64}', report['artifacts']['arm64_capture'])):
+            raise ValueError('Invalid physical ARM64 reference')
     elif abis not in (list(targets.HOST), [*targets.HOST, targets.ARM]):
         raise ValueError('Invalid set of measured NDK targets')
     if probe is ndk_traps and abis != list(targets.HOST):
@@ -264,6 +274,9 @@ def validate(report, *, probe=None):
         if (not isinstance(device, dict) or device.get('abi') != 'armeabi-v7a' or
                 device.get('model') != 'Moto e6 play' or type(device.get('api')) is not int or device['api'] <= 0):
             raise ValueError('Missing or inconsistent physical ARM reference')
+    elif targets.ARM64 in abis:
+        if device != ARM64_DEVICE:
+            raise ValueError('Missing or inconsistent physical ARM64 reference')
     elif device is not None:
         raise ValueError('Missing or inconsistent physical ARM reference')
     if probe in (ndk_aeabi, ndk_armatomics):
@@ -290,6 +303,8 @@ def validate(report, *, probe=None):
         raise ValueError('NDK reference archives or probes changed')
     expected = {'ziran-compile', 'ziran-run', 'native.py', 'ndk_behavior.py', 'ndk_targets.py',
                 'ndk_conversions.py', 'ndk_process.py', 'ndk_stdio.py', 'stdio.h', 'stdlib.h', 'string.h', 'math.h'}
+    if targets.ARM64 in abis:
+        expected.update(('android_arm64.py', 'android_arm64_pair.py', 'ndk_arm64_reference.py', 'android-ndk.json'))
     if probe:
         modules = getattr(probe, 'INPUTS', probe.SUITES)
         if system_reference:
@@ -340,7 +355,7 @@ def validate(report, *, probe=None):
             expected.update(('android_lp32.py', 'unistd.h', '__host_info.h', '__sysconf.h', *probe.MODULE_INPUTS))
         elif lp32_header:
             expected.update(('android_lp32.py', lp32_header, 'compiled_main.c', 'stdint.h', 'errno.h'))
-        else:
+        elif targets.ARM64 not in abis:
             expected.add('android_ndk.py')
         expected.update(('android-ndk.json', Path(probe.__file__).name))
         expected.update(Path(module.__file__).name for module in modules)
@@ -630,6 +645,11 @@ def merge_capture(rows, extra, probe):
 
 
 CAPTURES = {
+    'self_vectors': (REPORT.with_name('android-ndk-self_vectors.json'), ndk_self_vectors, 'same-process vector transfers'),
+    'arm64-base': (REPORT.with_name('android-ndk-arm64-base.json'), None, 'ARM64 math and libc'),
+    'arm64-extensions': (REPORT.with_name('android-ndk-arm64-extensions.json'), ARM64_PROGRAMS['extensions'], 'ARM64 extensions'),
+    'arm64-posix': (REPORT.with_name('android-ndk-arm64-posix.json'), ARM64_PROGRAMS['posix'], 'ARM64 POSIX'),
+    'arm64-io': (REPORT.with_name('android-ndk-arm64-io.json'), ARM64_PROGRAMS['io'], 'ARM64 I/O'),
     'extensions': (EXTENSIONS, extensions, 'extension'),
     'posix': (POSIX, posix, 'POSIX'),
     'io': (IO, ndk_io, 'I/O'),
@@ -753,16 +773,17 @@ CAPTURES = {
 
 def combine(base, captures):
     validate(base)
-    if captures.keys() != CAPTURES.keys():
+    if targets.ARM64 in base['abis'] or captures.keys() != CAPTURES.keys():
         raise ValueError('Missing or unexpected NDK capture')
     combined = base['results']
     device = base['device']
     targets_by_probe = {}
     for name, (_, probe, _) in CAPTURES.items():
         capture = captures[name]
+        if name.startswith('arm64-') != (capture['abis'] == [targets.ARM64]):
+            raise ValueError('Mislabeled ARM64 capture')
         combined = merge_capture(combined, capture, probe)
-        # The page labels all ARM runs with one physical model and API level.
-        if capture['device'] is not None:
+        if targets.ARM in capture['abis']:
             if device is not None and device != capture['device']:
                 raise ValueError('Inconsistent physical ARM references across NDK captures')
             device = capture['device']
@@ -781,6 +802,8 @@ def check_benchmark(evidence, recorded):
         metric += '. Each round observes nine signal exits and one ordinary exit control'
     if targets.ARM in evidence['abis']:
         metric += '. ARMv7 measured separately including USB ADB transport'
+    elif targets.ARM64 in evidence['abis']:
+        metric += '. ARM64 measured separately including wireless ADB transport'
     if (recorded.get('metric') != metric or not isinstance(recorded.get('host'), str)
             or not recorded['host'].strip()):
         raise ValueError('Missing NDK benchmark host or incorrect measurement method')
@@ -822,8 +845,41 @@ REQUIRED_RECEIPTS = frozenset({
 })
 
 
+def check_arm64_receipt(suite, evidence, timing):
+    # Reuse the recorder's offline decoder without loading an SDK or using ADB.
+    paths = sys.path[:]
+    try:
+        sys.path.insert(0, str(ROOT / 'tests/benchmarks/coverage'))
+        import android_arm64
+    finally:
+        sys.path[:] = paths
+    abi = targets.ARM64
+    probe = ARM64_PROGRAMS[suite]
+    inputs, artifacts = evidence['inputs'], evidence['artifacts']
+    receipt = ROOT / 'tests/benchmarks/coverage/android-ndk-arm64' / (suite + '.json')
+    if (evidence['abis'] != [abi] or not receipt.is_file() or
+            behavior.digest(receipt) != artifacts.get('arm64_capture')):
+        raise ValueError(f'Unmatched ARM64 receipt for {suite}')
+    files = ('android_arm64.py', 'ndk_arm64_reference.py', 'ndk_behavior.py', 'ndk_targets.py',
+             'native.py', 'android-ndk.json', 'ndk_conversions.py', 'ndk_process.py', 'ndk_stdio.py',
+             *(path.name for path in behavior.probe_inputs(probe)))
+    identity = dict(pin=evidence['sha256'], abi=abi, source=artifacts['calls.c'], binary=artifacts[abi],
+                    archives=inputs[abi], files={k: inputs[k] for k in files})
+    payload = json.loads(receipt.read_text())
+    values = android_arm64.validate(payload, identity, probe)
+    if (payload['device'] != evidence['device'] or payload['device'] != ARM64_DEVICE or
+            payload['samples_ns'] != timing['benchmark']['samples_ns'][abi]):
+        raise ValueError(f'Inconsistent ARM64 measurements for {suite}')
+    expected = {targets.exported_name(abi, key): row for key, row in values.items()}
+    reported = {row['id'].split(':')[1].split('@@')[0]: row['reference'] for row in evidence['results']}
+    if json.dumps(expected, sort_keys=True) != json.dumps(reported, sort_keys=True):
+        raise ValueError(f'Inconsistent ARM64 output for {suite}')
+
+
 def check_receipt(name, evidence, timing):
-    """Bind separately measured Moto runs to the report before rendering it."""
+    """Bind separately measured phone runs to the report before rendering it."""
+    if name.startswith('arm64-'):
+        return check_arm64_receipt(name.removeprefix('arm64-'), evidence, timing)
     arm = targets.ARM
     inputs, artifacts = evidence['inputs'], evidence['artifacts']
     digest = artifacts.get('moto_capture')
@@ -889,16 +945,16 @@ def benchmark_table(timings):
     for key, (cases, medians) in timings.items():
         label = CAPTURES[key][2] if key else 'Math and libc'
         cells = ''.join(f'<td>{medians[k] / 1_000_000:.3f}</td>' if k in medians else '<td>Untested</td>'
-                        for k in (*targets.HOST, 'zx', 'native', targets.ARM))
+                        for k in (*targets.HOST, 'zx', 'native', targets.ARM, targets.ARM64))
         rows.append(f'<tr><th scope="row">{escape(label[0].upper() + label[1:])}</th>'
                     f'<td>{cases:,}</td>{cells}</tr>')
     return ('<h2 id="android-ndk-benchmarks">Program benchmarks</h2>'
             '<p>Times are median milliseconds from launch to exit, including output, over nine runs '
             'after one warmup. Each row times a complete passing program. Cases count each input '
             'once per measured reference ABI. ZX and native run on the Linux x86-64 host. '
-            'Moto times include USB transport and are measured separately.</p>'
+            'Phone measurements include USB transport on Moto and wireless ADB on Pixel 4a.</p>'
             '<div class="table-wrap"><table class="inventory"><thead><tr><th>Program</th>'
-            '<th>Cases</th><th>x86</th><th>x86-64</th><th>ZX</th><th>Native</th><th>Moto ARMv7</th>'
+            '<th>Cases</th><th>x86</th><th>x86-64</th><th>ZX</th><th>Native</th><th>Moto ARMv7</th><th>Pixel ARM64</th>'
             f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div>')
 
 
@@ -952,6 +1008,8 @@ def content(report, scorecard):
     device = report['device']
     phone = (f' ARMv7 measurements use a Moto e6 play with Android API {int(device["api"])}.'
              if device else '')
+    if any(targets.ARM64 in abis for abis in report['targets_by_probe'].values()):
+        phone += ' ARM64 measurements use a Pixel 4a with Android API 33.'
     measured = {name: ', '.join(map(escape, abis)) for name, abis in report['targets_by_probe'].items()}
     downloads = [f'<a href="/assets/{REPORT.name}" download>Download the inventory and original measurements</a>']
     commands = []
@@ -962,6 +1020,12 @@ def content(report, scorecard):
         if name:
             path, _, title = CAPTURES[name]
             downloads.append(f'<a href="/assets/{path.name}" download>Download {title} measurements</a>')
+        if name.startswith('arm64-'):
+            suite = name.removeprefix('arm64-')
+            directory = 'tests/benchmarks/coverage/android-ndk-arm64'
+            commands.append(f'python3 -B tests/benchmarks/coverage/android_arm64.py {suite} --verify {directory}')
+            commands.append(f'python3 -B tests/benchmarks/coverage/android_arm64_pair.py {suite} {directory}/{suite}.json')
+            continue
         if name == 'rawadvice':
             commands.append('python3 -B tests/benchmarks/coverage/android_lp32.py --suite rawadvice')
             continue

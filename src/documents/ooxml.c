@@ -123,13 +123,14 @@ typedef struct {
   size_t count;
 } Links;
 
-static Link *lookup(Links *links, const char *id) {
-  for (size_t i = 0; i < links->count; i++) {
-    if (!strcmp(links->links[i].id, id)) {
-      return &links->links[i];
-    }
-  }
-  return NULL;
+static int compare_id(const void *id, const void *entry) {
+  const Link *link = entry;
+  return strcmp(id, link->id);
+}
+
+static int by_id(const void *left, const void *right) {
+  const Link *link = left;
+  return compare_id(link->id, right);
 }
 
 static bool relationships(ZiranZipArchive *zip, Part source, Links *links,
@@ -156,8 +157,7 @@ static bool relationships(ZiranZipArchive *zip, Part source, Links *links,
     const char *target = xml_get(x, XML_NONE, "Target");
     const char *mode = xml_get(x, XML_NONE, "TargetMode");
     if (!xml_is(x, PACKAGE, "Relationship") || !id || !*id || !type || !*type ||
-        !target || !*target || links->count == ZIRAN_ZIP_ENTRY_LIMIT ||
-        lookup(links, id)) {
+        !target || !*target || links->count == ZIRAN_ZIP_ENTRY_LIMIT) {
       goto done;
     }
     Link *link = &links->links[links->count++];
@@ -192,7 +192,19 @@ static bool relationships(ZiranZipArchive *zip, Part source, Links *links,
       goto done;
     }
   }
-  ok = !x->problem && xml_next(x) == XML_END && (source || *main_part);
+  if (x->problem || xml_next(x) != XML_END || (!source && !*main_part)) {
+    goto done;
+  }
+  /* Check all IDs, including relationships the consumer does not follow. */
+  if (links->count > 1) {
+    qsort(links->links, links->count, sizeof(Link), by_id);
+  }
+  for (size_t i = 1; i < links->count; i++) {
+    if (!strcmp(links->links[i - 1].id, links->links[i].id)) {
+      goto done;
+    }
+  }
+  ok = true;
 done:
   close_document(doc);
   return ok;
@@ -319,7 +331,8 @@ static bool presentation(ZiranZipArchive *zip, Part main_part, Links *links,
       if (number < 256 || number > 2147483647) {
         goto done;
       }
-      Link *link = id ? lookup(links, id) : NULL;
+      const Link *link =
+          id ? bsearch(id, links->links, links->count, sizeof(Link), compare_id) : NULL;
       if (!xml_is(x, PRESENTATION, "sldId") || !link || !link->part ||
           used[link->part - zip->entries]) {
         goto done;

@@ -2381,3 +2381,21 @@ test("AVC conversion precedes the encoder state check and releases the input", (
     /new window.VideoFrame.*get quantizer.*encoder.encode.*encoder.state.*finally.*frame.close.*encoder.close/s
   );
 });
+
+test("borrowed credential and payment operations distinguish foreign errors and promise rejections", () => {
+  for (const name of [
+    "PublicKeyCredential.rawId",
+    "AuthenticatorAttestationResponse.getPublicKey",
+    "PaymentResponse.retry",
+    "PaymentAddress.toJSON",
+    "CredentialsContainer.store"
+  ]) {
+    const [probe] = checkBrowserSelection([name]);
+    assert.equal(probe.secureContext, true);
+    assert.match(
+      probe.source,
+      /frame.contentWindow.*Reflect.apply.*returned=true.*await result.*other.TypeError.*window.TypeError.*finally.*frame.remove/s
+    );
+    assert.doesNotMatch(probe.source, /\.show\(|\.credentials\.create\(/);
+  }
+});

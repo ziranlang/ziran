@@ -136,6 +136,7 @@ import { browserConversion } from "./browser-conversion.ts";
 import { interfaceRealms } from "./interface-realms.ts";
 import { paymentUpdates } from "./payment-updates.ts";
 import { frameValidation } from "./frame-validation.ts";
+import { sensitiveReceivers } from "./sensitive-receivers.ts";
 
 // These fixtures are TypeScript source. Each frontend runs its own compilation
 // and backend comparisons against the independently emitted reference.
@@ -288,4 +289,5 @@ export function registerLibrary(probes: Probes) {
   interfaceRealms(secure);
   paymentUpdates(secure);
   frameValidation(secure);
+  sensitiveReceivers(secure);
 }

@@ -578,6 +578,8 @@ def capture(name):
              "tests/coverage/inventory.schema.json", "tests/coverage/README.md",
              "scripts/site_coverage.py", "modules/crypto/sha256.h"}
     directories = [f"tests/coverage/{name}"]
+    if name == "go-stdlib":
+        paths.update({"modules/math/special.c", "modules/math/special.h", "modules/math/ziran_bessel.h"})
     if name == 'typescript' or (name == 'javascript' and (ROOT / 'tests/coverage/console.ts').exists()):
         paths.update({'tests/coverage/console.ts', 'tests/coverage/web-engine.ts'})
     if name in SPREADSHEET_FORMATS:

@@ -24,6 +24,10 @@ static ZxValue media_ranges(ZxRuntime *r, Node *node, const char *name) {
   ZxValue played = field(r, node->media, "played");
   ZxValue ranges = zx_array(r, played.heap->items,
                             !strcmp(name, "played") ? played.heap->length : 0);
+  if (strcmp(name, "played") && field(r, node->media, "wave").type != ZX_VOID) {
+    push(r, ranges, zx_number(0));
+    push(r, ranges, field(r, node->media, "duration"));
+  }
   return webidl_instance(r, HOST_TIME_RANGES_KEY, "TimeRanges", ranges,
                          class_prototype(r, class_fields(r), "TimeRanges"));
 }

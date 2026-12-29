@@ -219,6 +219,7 @@ static void text_track_globals(ZxRuntime *r, ZxValue fields) {
   ZxValue vtt = class_prototype(r, fields, "VTTCue");
   link_parent(r, vtt, cue);
   om_method(r, vtt, "getCueAsHTML", cue_fragment, zx_void(), 0);
+  webidl_interface(r, fields, "AudioTrack");
   webidl_interface(r, fields, "VideoTrack");
   const char *lists[] = {"TextTrackCueList", "TextTrackList", "AudioTrackList",
                          "VideoTrackList"};

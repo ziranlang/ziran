@@ -778,6 +778,7 @@ static void queue_select_event(ZxRuntime *r, Node *node) {
 #include "dom_html_stream.h"
 #include "dom_frames.h"
 #include "dom_track_load.h"
+#include "dom_wave.h"
 #include "dom_socket.h"
 #include "dom_presentation.h"
 #include "dom_node_classes.h"
@@ -1367,12 +1368,13 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return video_read(r, node, name);
     }
     if (element_in(node, "audio video") &&
-        token_in("currentTime buffered seekable played audioTracks videoTracks "
-                 "textTracks addTextTrack networkState readyState duration currentSrc "
-                 "paused load canPlayType getStartDate error seeking ended volume "
-                 "muted preservesPitch "
-                 "playbackRate defaultPlaybackRate remote disableRemotePlayback",
-                 name)) {
+        token_in(
+            "currentTime buffered seekable played audioTracks videoTracks "
+            "textTracks addTextTrack networkState readyState duration currentSrc "
+            "paused load canPlayType fastSeek getStartDate error seeking ended volume "
+            "muted preservesPitch "
+            "playbackRate defaultPlaybackRate remote disableRemotePlayback",
+            name)) {
       return read_media(r, node, name);
     }
     if (element_in(node, "track") && !strcmp(name, "readyState")) {
@@ -1726,12 +1728,7 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (args[2].type != ZX_NUMBER || !isfinite(args[2].number)) {
       dom_exception(r, "TypeError", "invalid playback position");
     }
-    node->media_time = fmax(0, args[2].number);
-    (void)read_media(r, node, "paused");
-    ZxValue tracks = media_tracks(r, node);
-    for (size_t i = 0; i < tracks.heap->length; i++) {
-      update_active_cues(r, tracks.heap->items[i], node->media_time);
-    }
+    media_seek(r, node, args[2].number);
   } else if (node->html.type == HTML_ELEMENT && aria_attribute(name, aria)) {
     int none = args[2].type == ZX_NULL || args[2].type == ZX_VOID;
     write_attribute(r, node, aria, none ? zx_void() : zx_text(r, args[2]), none);

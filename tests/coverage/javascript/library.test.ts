@@ -1225,3 +1225,26 @@ test("media streams use canvas tracks and compare lifecycle and constraint behav
   assert.match(programs[2].source, /await t\.applyConstraints/);
   assert.match(programs[4].source, /r\.pause\(\).*r\.resume\(\).*r\.stop\(\)/);
 });
+
+test("local WebRTC comparisons close peers and avoid starting ICE gathering", () => {
+  const names = [
+    "RTCPeerConnection.createOffer",
+    "RTCDataChannel.send",
+    "RTCRtpSender.replaceTrack",
+    "RTCRtpTransceiver.setCodecPreferences",
+    "RTCTrackEvent.receiver",
+    "RTCPeerConnectionEventMap.track"
+  ];
+  const { programs } = libraryProbes(
+    1,
+    new Set(names.map((name) => `api/run-${name}`))
+  );
+  assert.equal(programs.length, names.length);
+  for (const p of programs) {
+    assert.ok(p.browser);
+    assert.match(p.source, /new window\.RTCPeerConnection\(\{iceServers:\[\]\}\)/);
+    assert.match(p.source, /pc\.close\(\);\s*}$/);
+    assert.doesNotMatch(p.source, /setLocalDescription|getUserMedia/);
+    assert.equal(p.expected, undefined);
+  }
+});

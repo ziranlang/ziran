@@ -43,6 +43,7 @@ import { navigatorProbes, viewport } from "./viewport.ts";
 import { transfer } from "./transfer.ts";
 import { frameState, realms } from "./realms.ts";
 import { rtcErrors, rtcValues } from "./rtc.ts";
+import { peerConnections } from "./rtc-peer.ts";
 import {
   navigationTimingProbes,
   performanceObservers,
@@ -113,4 +114,5 @@ export function registerLibrary(probes: Probes) {
   fonts(probes);
   webglExtensions(probes);
   mediaStreams(probes);
+  peerConnections(probes);
 }

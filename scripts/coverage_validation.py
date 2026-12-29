@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from hashlib import sha256
 from html import escape
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -776,31 +777,43 @@ JAVASCRIPT_SOURCES = re.compile(
 
 
 def javascript_source_matches(revision, item):
-    """Prove a measured runner source against the exact file in its recorded Git revision."""
-    repo, _, source = item['path'].partition('/')
-    if repo not in {'zx-runner', 'zx-runtime'}:
-        path = item['path']
-        try:
-            mode = subprocess.check_output(['git', 'ls-tree', revision, '--', path], cwd=ROOT)[:12]
-            if mode != b'100755 blob ':
-                return javascript_sdk_blob(revision, item) is not None
-            data = subprocess.check_output(['git', 'cat-file', 'blob', revision + ':' + path], cwd=ROOT)
-        except subprocess.CalledProcessError:
-            return False
-        return (item.get('tracked') is True and item.get('modified') is False
-                and sha256(data).hexdigest() == item['sha256'])
-    # Captures list files of these two repositories as untracked. Their pin in
-    # the recorded revision identifies the bytes.
-    try:
-        entry = subprocess.check_output(['git', 'ls-tree', revision, '--', repo], cwd=ROOT)
-        if not entry.startswith(b'160000 commit '):
-            return False
-        pin = entry.split()[2].decode()
-        data = subprocess.check_output(['git', 'cat-file', 'blob', pin + ':' + source], cwd=ROOT / repo,
-                                       stderr=subprocess.PIPE)
-    except subprocess.CalledProcessError:
+    """Prove a measured source against the exact file in its recorded Git revision."""
+    path = item['path']
+    if not re.fullmatch(r'[\w./-]+', path) or '..' in Path(path).parts or Path(path).is_absolute():
         return False
-    return sha256(data).hexdigest() == item['sha256']
+
+    def git(*args, cwd=ROOT):
+        return subprocess.check_output(['git', *args], cwd=cwd, stderr=subprocess.PIPE)
+
+    def matches(data):
+        return sha256(data).hexdigest() == item['sha256']
+
+    try:
+        linked = path.startswith(('zx-runner/', 'zx-runtime/'))
+        if not linked:
+            if item.get('tracked') is not True or item.get('modified') is not False:
+                return False
+            mode = git('ls-tree', revision, '--', path).split(b' ')[0]
+            data = git('cat-file', 'blob', revision + ':' + path)
+            if mode in {b'100644', b'100755'}:
+                return matches(data)
+            if mode != b'120000':
+                return False
+            path = os.path.normpath(Path(path).parent / data.decode())
+        # The SDK links files of these repositories, and captures list their
+        # own paths as untracked. The pin in this revision fixes the bytes.
+        for repo in ('zx-runner', 'zx-runtime', 'spec/zx-spec'):
+            if path.startswith(repo + '/'):
+                entry = git('ls-tree', revision, '--', repo)
+                if not entry.startswith(b'160000 commit '):
+                    return False
+                pin, source = entry.split()[2].decode(), path[len(repo) + 1:]
+                if not git('ls-tree', pin, '--', source, cwd=ROOT / repo).startswith(b'100644 blob '):
+                    return False
+                return matches(git('cat-file', 'blob', pin + ':' + source, cwd=ROOT / repo))
+    except subprocess.CalledProcessError:
+        pass
+    return False
 
 
 def javascript_dependency_matches(revision, item):
@@ -920,10 +933,10 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
             if headers and javascript_header_digest(baseline) != artifacts['native_headers']:
                 return False
             for path in headers:
-                if javascript_sdk_blob(revisions[1], after[path]) is None:
+                if not javascript_source_matches(revisions[1], after[path]):
                     return False
                 if path in measured:
-                    if javascript_sdk_blob(revisions[0], before[path]) is None:
+                    if not javascript_source_matches(revisions[0], before[path]):
                         return False
                     pinned[path] = measured[path]
                 else:

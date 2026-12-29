@@ -137,8 +137,9 @@ a failure or a lower number of passes that `expected.json` does not list. That f
 holds the passes per suite and backend from the last published runs, and the known
 failures as `"case"` or `"case backend"`. Update it when a published run adds cases.
 
-`npm run coverage:ui` runs React, Material UI, CUI and native CSS sequentially and
-requires every inventory feature to have passing cases. Use `-- --output
+`npm run coverage:ui` runs all 15 measured suites in [UI category order](ui.json)
+sequentially and requires every inventory feature to have passing cases. The site
+scores the sixteenth card, React DOM, from React entry points. Use `-- --output
 /absolute/path/ui.json` for one report outside the checkout. React and MUI cases
 compare component behavior against the pinned libraries. Run the native visual
 examples separately to check layout, platform styling and input on a phone.

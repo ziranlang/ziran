@@ -187,7 +187,22 @@ const suiteNames = [
   "cui",
   ...pyLibSuites
 ];
-const uiSuites = ["react", "react-native", "mui", "x-charts", "cui", "css"];
+
+function uiSuites(): string[] {
+  const cards: string[] = JSON.parse(
+    fs.readFileSync(path.join(here, "ui.json"), "utf8")
+  );
+  // The site scores React DOM from the React entry points.
+  const suites = cards.filter((name) => name !== "react-dom");
+  if (
+    new Set(cards).size !== cards.length ||
+    suites.some((name) => !suiteNames.includes(name))
+  ) {
+    throw Error("Duplicate or unknown UI coverage suite");
+  }
+  return suites;
+}
+
 if (
   ![...suiteNames, "formats", "documents", "ui", "all", "publish"].includes(selected)
 ) {
@@ -1338,7 +1353,7 @@ try {
   };
   const requested =
     selected === "ui"
-      ? uiSuites
+      ? uiSuites()
       : selected === "formats"
         ? formatSuites
         : selected === "documents"

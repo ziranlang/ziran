@@ -91,3 +91,44 @@ verify(
   frame +
     `let log='';w.addEventListener('beforeprint',()=>{log+='before';});w.addEventListener('afterprint',()=>{print(log==='before');});w.print();`
 );
+verify(
+  ["Window.focus()", "Window.blur()"],
+  frame +
+    `w.focus();const inner=document.activeElement===a;w.blur();const kept=document.activeElement===a;window.focus();print(inner && kept && document.activeElement===document.body);`
+);
+verify(
+  ["event/Window.unload"],
+  frame +
+    `let log='';w.onpagehide=e=>{log+=e.type;};w.onunload=e=>{if(!e.cancelable)log+=e.type;};a.remove();print(log==='pagehideunload');`
+);
+verify(
+  [
+    "event/Window.beforeunload",
+    "BeforeUnloadEvent.returnValue",
+    "interface/BeforeUnloadEvent",
+    "callback/OnBeforeUnloadEventHandlerNonNull",
+    "typedef/OnBeforeUnloadEventHandler"
+  ],
+  frame +
+    `let ok=false;w.onbeforeunload=e=>{ok=e instanceof w.BeforeUnloadEvent && e.type==='beforeunload' && e.cancelable && e.returnValue==='';e.returnValue='leave';ok=ok && e.returnValue==='leave';return 'leave';};a.onload=()=>print(ok);a.srcdoc='<p>next</p>';`
+);
+verify(
+  ["Window.stop()"],
+  frame +
+    `d.open();d.write('<p>before</p>');const loading=d.readyState==='loading';let log='';d.onreadystatechange=()=>{log+=d.readyState;};w.onload=()=>{log+='load';};w.stop();d.close();print(loading && log==='complete' && d.readyState==='complete' && d.body.textContent==='before');`
+);
+verify(
+  [
+    "Origin.opaque",
+    "interface/Origin",
+    "constructor/Origin.new Origin()",
+    "Origin.from(value)",
+    "Origin.isSameOrigin(other)",
+    "Origin.isSameSite(other)"
+  ],
+  `const a=new window.Origin();const b=window.Origin.from('https://a.example.com:443/path');const c=window.Origin.from('https://b.example.com:444/');const d=window.Origin.from('http://a.example.com');print(a instanceof window.Origin && a.opaque && a.isSameOrigin(a) && window.Origin.from(a)!==a && window.Origin.from(a).isSameOrigin(a) && !a.isSameOrigin(new window.Origin()) && !b.opaque && b.isSameOrigin(window.Origin.from('https://a.example.com')) && !b.isSameOrigin(c) && b.isSameSite(c) && !b.isSameSite(d) && !window.Origin.from('https://a.co.uk').isSameSite(window.Origin.from('https://b.co.uk')));`
+);
+verify(
+  ["Window.close()"],
+  `const popup=window.open('http://127.0.0.1:0/bars','_blank');const opened=popup!==null && !popup.closed;popup.close();print(opened && popup.closed);`
+);

@@ -10,7 +10,7 @@ static const char window_members[] =
     "window self globalThis frames document frameElement parent top closed length "
     "innerWidth innerHeight scrollY pageYOffset";
 static const char cross_members[] =
-    "self window frames parent top closed length then postMessage";
+    "self window frames parent top closed length then postMessage close focus blur";
 static const char location_members[] =
     "href origin hash search pathname host hostname "
     "port protocol ancestorOrigins toString toJSON assign replace reload";

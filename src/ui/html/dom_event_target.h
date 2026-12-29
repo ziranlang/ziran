@@ -401,6 +401,9 @@ static void call_listener(ZxRuntime *r, const EventSite *site, ZxValue callback,
     }
   } else if (leaving && error.type != ZX_VOID && error.type != ZX_NULL) {
     values[EVENT_PREVENTED] = zx_boolean(1);
+    if (!zx_truth(known_part(state, "returnValue"))) {
+      set_part(r, event, "returnValue", zx_text(r, error));
+    }
   } else if (handler && error.type == ZX_BOOLEAN && zx_truth(error) == failure) {
     prevent_event(state);
   }

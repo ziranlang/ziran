@@ -352,6 +352,10 @@ static void finish_document_load(ZxRuntime *r, Node *doc, DocumentLoad *load) {
   }
 }
 
+static void stop_stream_load(ZxRuntime *r, Node *doc) {
+  document_load_event(r, doc, doc->self, "readystatechange");
+}
+
 // Reopening the document does not start a new network navigation.
 static void finish_stream_load(ZxRuntime *r, Node *doc) {
   if (doc->window.type == ZX_USERDATA) {

@@ -317,3 +317,8 @@ verify(
   ["Window.open(url, target, features)"],
   `window.onmessage=e=>print(e.data===false);window.open('http://127.0.0.1:0/bars','_blank','popup=yes');`
 );
+
+verify(
+  ["event/Window.storage"],
+  `const a=document.createElement('iframe');document.body.append(a);const w=a.contentWindow;let fired=false;let sync=true;let log='';window.onstorage=e=>{fired=true;};w.onstorage=e=>{if(sync || e.storageArea!==w.localStorage || e.key!=='change' || e.url!==location.href){print(false);return;}log+=String(e.oldValue)+'/'+String(e.newValue)+';';if(e.newValue===null)print(!fired && log==='null/here;here/next;next/null;' && w.localStorage.getItem('change')===null);};localStorage.setItem('change','here');localStorage.setItem('change','here');localStorage.setItem('change','next');localStorage.removeItem('change');sync=false;`
+);

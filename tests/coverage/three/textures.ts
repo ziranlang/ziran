@@ -45,6 +45,11 @@ export function textures() {
   const pixels = [0, 0.25, 0.5, 1];
   const src = new THREE.Source({ data: pixels, width: 2, height: 2 });
   const serialized = src.toJSON().url;
+  const images: any = THREE.ImageUtils;
+  result["ImageUtils.getDataURL"] = [
+    images.getDataURL({ src: "data:image/svg+xml,%3Csvg%2F%3E" }, "image/jpeg"),
+    images.getDataURL({ src: "assets/checker.png" })
+  ];
   const linear = THREE.ImageUtils.sRGBToLinear({ data: pixels, width: 1, height: 1 });
   result.ImageUtils = [
     linear.width,

@@ -1113,6 +1113,23 @@ export function materials() {
     serialMat.onBeforeCompile(testProgram, {}) === undefined,
     testProgram
   ];
+  const keyed: any = new THREE.Material();
+  const baseKey = keyed.customProgramCacheKey();
+  let runs = 0;
+  const compileHook: any = () => {
+    runs++;
+  };
+  compileHook.toString = () => "shader:diffuse";
+  keyed.onBeforeCompile = compileHook;
+  const diffuseKey = keyed.customProgramCacheKey();
+  compileHook.toString = () => "shader:normal";
+  result["Material.prototype.customProgramCacheKey"] = [
+    typeof baseKey,
+    baseKey === serialMat.onBeforeCompile.toString(),
+    diffuseKey,
+    keyed.customProgramCacheKey(),
+    runs
+  ];
   result["Material.prototype.onBeforeRender"] = [
     serialMat.onBeforeRender({}, null, null, null, null, null) === undefined,
     serialMat.version,

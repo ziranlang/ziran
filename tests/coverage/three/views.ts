@@ -300,6 +300,40 @@ export function views() {
   result["CubeCamera.instance.renderTarget"] = cube.renderTarget.width;
   result["CubeCamera.instance.activeMipmapLevel"] = cube.activeMipmapLevel;
 
+  const capture: any = cube;
+  const targetLog: any[] = [];
+  const world = new THREE.Scene();
+  const previous = new THREE.WebGLCubeRenderTarget(4);
+  const xrState = { enabled: true };
+  const captureRenderer = {
+    coordinateSystem: THREE.WebGLCoordinateSystem,
+    xr: xrState,
+    getRenderTarget: () => previous,
+    getActiveCubeFace: () => 3,
+    getActiveMipmapLevel: () => 2,
+    setRenderTarget: (target: any, face: number, mip: number) => {
+      targetLog.push([target === previous, target === cube.renderTarget, face, mip]);
+    },
+    render: (scene: any, camera: any) => {
+      targetLog.push([
+        scene === world,
+        faces.indexOf(camera),
+        camera.up.y,
+        xrState.enabled,
+        capture.renderTarget.texture.generateMipmaps
+      ]);
+    }
+  };
+  capture.activeMipmapLevel = 1;
+  capture.renderTarget.texture.generateMipmaps = true;
+  capture.update(captureRenderer, world);
+  result["CubeCamera.prototype.update"] = [
+    targetLog,
+    xrState.enabled,
+    capture.coordinateSystem,
+    capture.renderTarget.texture.pmremVersion
+  ];
+
   const baseCam = new THREE.Camera();
   baseCam.position.set(1, 2, 3);
   baseCam.updateMatrixWorld();

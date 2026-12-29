@@ -122,6 +122,59 @@ static ZxValue named_frame(ZxRuntime *r, Node *doc, const char *name, double ind
   return !name && index < 0 ? zx_number(count) : zx_void();
 }
 
+// A popup feature overrides the legacy chrome feature combination. The last
+// occurrence of a feature wins. Opener policy flags do not affect chrome.
+static int popup_requested(char *features) {
+  int popup = -1, any = 0, location = 0, toolbar = 0, menubar = 0, resizable = 1,
+      scrollbars = 0, status = 0;
+  const char *space = " \t\n\r\f", *separators = " \t\n\r\f,=";
+  for (char *p = features; *p;) {
+    p += strspn(p, separators);
+    if (!*p) {
+      break;
+    }
+    char *key = p;
+    p += strcspn(p, separators);
+    char *end = p;
+    p += strspn(p, space);
+    int enabled = 1;
+    if (*p == '=') {
+      p += strspn(p, "= \t\n\r\f");
+      char *value = p;
+      p += strcspn(p, separators);
+      char stop = *p;
+      *p = 0;
+      enabled = !*value || !strcasecmp(value, "yes") || !strcasecmp(value, "true") ||
+                strtol(value, NULL, 10) != 0;
+      *p = stop;
+    }
+    char stop = *end;
+    *end = 0;
+    if (strcasecmp(key, "noopener") && strcasecmp(key, "noreferrer")) {
+      any = 1;
+      if (!strcasecmp(key, "popup")) {
+        popup = enabled;
+      } else if (!strcasecmp(key, "location")) {
+        location = enabled;
+      } else if (!strcasecmp(key, "toolbar")) {
+        toolbar = enabled;
+      } else if (!strcasecmp(key, "menubar")) {
+        menubar = enabled;
+      } else if (!strcasecmp(key, "resizable")) {
+        resizable = enabled;
+      } else if (!strcasecmp(key, "scrollbars")) {
+        scrollbars = enabled;
+      } else if (!strcasecmp(key, "status")) {
+        status = enabled;
+      }
+    }
+    *end = stop;
+  }
+  return popup >= 0 ? popup
+                    : any && ((!location && !toolbar) || !menubar || !resizable ||
+                              !scrollbars || !status);
+}
+
 static ZxValue window_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                              size_t count) {
   Node *doc = unwrap(fn.heap->items[0]);
@@ -147,6 +200,11 @@ static ZxValue window_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     DocumentLoad load = begin_document_load();
     Node *popup = network_document(r, doc, url, 1, &load);
     free(url);
+    if (count >= 3 && args[2].type != ZX_VOID) {
+      char *features = zx_to_utf8(r, args[2]);
+      popup->is_popup = popup_requested(features);
+      free(features);
+    }
     create_window(r, popup, zx_void(), &load);
     ZxValue fields = popup->window.heap->items[0].heap->items[1];
     if (!popup->separate_group) {

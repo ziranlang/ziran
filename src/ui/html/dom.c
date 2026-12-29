@@ -63,7 +63,7 @@ struct Node {
   size_t index;
   int closed, isolated, plain_text, windows_1252, initial_blank, inherited_standards;
   int writing_script;
-  int script_started, force_async, separate_group, opaque_origin;
+  int script_started, force_async, separate_group, opaque_origin, is_popup;
   int sheet_disabled, require_corp;
   ZxValue linked_css, sheet, adopted;
   HtmlDocument *attr_store;
@@ -1971,6 +1971,7 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_SVG_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_QUERY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_DISPLAY_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_EXTERNAL_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_XPATH_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_EXCEPTION_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_EXCEPTION_CTOR] = zx_void(),

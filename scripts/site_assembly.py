@@ -24,7 +24,7 @@ def validate(suite):
     suite['summary'] = {'features': len(features)}
 
 
-def report(site, catalog, key, suite, category, title, scope, reference, note, command):
+def report(site, catalog, key, suite, category, title, scope, reference, note, command, *, related=()):
     validate(suite)
     counts = site.catalog_counts(key, suite)
     catalog[key] = site.catalog_card(key, title, counts, category=category, scope=scope,
@@ -32,6 +32,7 @@ def report(site, catalog, key, suite, category, title, scope, reference, note, c
         tag_anchor=site.reference_tag_anchor(key, reference, title), url='/coverage/' + key,
         link=lambda state, text: site.evidence_ui.link(key, text, state=state),
         blob=' '.join((key, title, category, scope, site.REFERENCE_TAGS[key])))
+    links = ''.join(f'<a href="{escape(url)}">{escape(label)}</a>' for label, url in related)
     rows = []
     for group in suite['categories']:
         totals = Counter(f['status'] for f in suite['features'] if f['category'] == group)
@@ -42,7 +43,7 @@ def report(site, catalog, key, suite, category, title, scope, reference, note, c
       <p><strong>{counts[0]:,} / {sum(counts):,} passed</strong> · {escape(scope)} · {escape(suite['utc'])}</p>
       <p>{escape(note)}</p>
       <nav class="report-links"><a href="/coverage?category={category}">{category}</a>
-      <a href="{escape(reference)}">{escape(site.REFERENCE_TAGS[key])} reference</a></nav></div>
+      <a href="{escape(reference)}">{escape(site.REFERENCE_TAGS[key])} reference</a>{links}</nav></div>
       {site.coverage_ring(key, title, counts)}</div>
       <div class="table-wrap"><table class="inventory"><thead><tr><th scope="col">Group</th>
       <th scope="col">Passed</th><th scope="col">Failing</th><th scope="col">Untested</th></tr></thead>

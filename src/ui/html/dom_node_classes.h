@@ -574,6 +574,8 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
     define_hidden(r, type, "supports", zx_native_closure(r, script_supports, NULL, 0),
                   1);
   } else if (!strcmp(name, "Document")) {
+    define_hidden(r, type, "parseHTML", zx_native_closure(r, parse_html_safe, NULL, 0),
+                  1);
     define_hidden(r, type, "parseHTMLUnsafe",
                   zx_native_closure(r, parse_html_unsafe, NULL, 0), 1);
   }

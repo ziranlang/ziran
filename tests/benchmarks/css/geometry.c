@@ -1,0 +1,65 @@
+/* Used geometry from CSS through the native scene, without a window or a font. */
+#include "ui/css/css.h"
+#include "ui/layout/internal.h"
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+static Bundle bundle;
+
+void bundle_fatal(const char *fmt, ...) {
+  fputs(fmt, stderr);
+  abort();
+}
+
+/* These fixtures contain no text, font declarations or ch measurements. */
+void css_font_family(Style *style, const char *value) {
+  (void)style;
+  (void)value;
+  abort();
+}
+
+int platform_text_width(int font, float size, int weight, int italic, float spacing,
+                        const char *text) {
+  (void)font;
+  (void)size;
+  (void)weight;
+  (void)italic;
+  (void)spacing;
+  (void)text;
+  abort();
+}
+
+int main(int argc, char **argv) {
+  Bundle *b = &bundle;
+  for (int i = 1; i < argc; i++) {
+    app_clear_paint(&b->scene);
+    Style *s = &b->style[0];
+    *s = (Style){0};
+    css_apply_inline(argv[i], s);
+    Node *n = &b->node[0];
+    *n = (Node){.x = 20,
+                .y = 30,
+                .w = layout_resolve_width(s, 400, 0, layout_box_edges_x(s, 0, 1)),
+                .h = layout_resolve_height(s, layout_box_edges_y(s, 0, 1))};
+    LayoutMark from = layout_scene_mark(b);
+    int reserve = ui_layout_transform_reserve(b, 0);
+    if (reserve) {
+      layout_paint(b, PaintTransformBegin, 0);
+    }
+    layout_add_rect(b, n->x, n->y, n->w, n->h, 0, 0, 0, 0);
+    ui_layout_transform(b, 0, reserve ? 0 : -1, from);
+    AppRect *r = &b->scene.rect[0];
+    AppClip bounds = {r->x, r->y, r->w, r->h};
+    if (n->transformed) {
+      assert(b->scene.npaint == 3 && b->scene.paint[0].kind == PaintTransformBegin &&
+             b->scene.paint[2].kind == PaintTransformEnd);
+      bounds = app_transform_extent(b->scene.paint[0].transform, bounds, 0);
+    } else {
+      assert(r->x == n->x && r->y == n->y);
+    }
+    printf("%d %d %d %d\n", bounds.x, bounds.y, bounds.w, bounds.h);
+    css_reset();
+  }
+  return 0;
+}

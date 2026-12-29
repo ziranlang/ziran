@@ -535,7 +535,8 @@ static int transform_parse(Style *style, const char *v) {
       break;
     }
     if (token.kind == CSS_TOKEN_IDENT) {
-      if (strcasecmp(token.text, "none") || functions) {
+      if (strcasecmp(token.text, "none") || functions ||
+          !transform_read(&cursor, &token) || token.kind != CSS_TOKEN_EOF) {
         return 0;
       }
       style->transform_set = 0;
@@ -564,12 +565,14 @@ static int transform_parse(Style *style, const char *v) {
         return 0;
       }
     }
-    int rotate =
-        !strcasecmp(name, "rotate") && count == 1 && unit[0] == TRANSFORM_ANGLE;
-    int skew = !strcasecmp(name, "skew") && count >= 1 && count <= 2 &&
-               unit[0] == TRANSFORM_ANGLE && (count < 2 || unit[1] == TRANSFORM_ANGLE);
+    /* CSS Transforms accepts unitless zero for angles and lengths. */
+    int angle = unit[0] == TRANSFORM_ANGLE || (unit[0] == TRANSFORM_NUMBER && !arg[0]);
+    int rotate = !strcasecmp(name, "rotate") && count == 1 && angle;
+    int skew = !strcasecmp(name, "skew") && count <= 2 && angle &&
+               (count == 1 || unit[1] == TRANSFORM_ANGLE ||
+                (unit[1] == TRANSFORM_NUMBER && !arg[1]));
     int skew_axis = (!strcasecmp(name, "skewx") || !strcasecmp(name, "skewy")) &&
-                    count == 1 && unit[0] == TRANSFORM_ANGLE;
+                    count == 1 && angle;
     int scale = !strcasecmp(name, "scale") && count >= 1 && count <= 2;
     int scale_axis =
         (!strcasecmp(name, "scalex") || !strcasecmp(name, "scaley")) && count == 1;
@@ -616,6 +619,9 @@ static int transform_parse(Style *style, const char *v) {
        * Keep percentage contributions separate until layout knows both sizes. */
       int vertical = translate_axis && (name[9] == 'y' || name[9] == 'Y');
       for (int k = 0; k < count; k++) {
+        if (unit[k] == TRANSFORM_NUMBER && arg[k] != 0) {
+          return 0;
+        }
         int column = 2 * (vertical ? 1 : k);
         float *offset = unit[k] == TRANSFORM_PERCENT ? percent + column : matrix + 4;
         offset[0] += matrix[column] * (float)arg[k];
@@ -628,6 +634,9 @@ static int transform_parse(Style *style, const char *v) {
       return 0;
     }
     functions++;
+  }
+  if (!functions) {
+    return 0;
   }
   style->transform_set = 1;
   memcpy(style->transform, matrix, sizeof matrix);
@@ -661,7 +670,7 @@ static int position_component(CssLexeme *token, float *value, unsigned char *mod
   double number;
   int unit;
   if (!transform_number(&cursor_at, &number, &unit) || unit == TRANSFORM_ANGLE ||
-      number < -1e6 || number > 1e6) {
+      (unit == TRANSFORM_NUMBER && number != 0) || number < -1e6 || number > 1e6) {
     return 0;
   }
   *value = (float)number;
@@ -705,7 +714,9 @@ static int position_pair(const char **cursor, float *x, unsigned char *x_mode, f
       (*count)++;
       continue;
     }
-    int axis = vertical ? 1 : horizontal ? 0 : !assigned[0] ? 0 : 1;
+    /* Only keyword pairs can reverse the axes. With a numeric second
+     * component, even a leading center occupies the horizontal axis. */
+    int axis = vertical ? 1 : horizontal ? 0 : *count;
     if (assigned[axis]) {
       return 0;
     }
@@ -1608,6 +1619,16 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
     style->word_spacing = from->word_spacing;
   } else if (!strcasecmp(p, "border-collapse")) {
     style->border_collapse = from->border_collapse;
+  } else if (!strcasecmp(p, "transform")) {
+    style->transform_set = from->transform_set;
+    memcpy(style->transform, from->transform, sizeof style->transform);
+    memcpy(style->translate_percent, from->translate_percent,
+           sizeof style->translate_percent);
+  } else if (!strcasecmp(p, "transform-origin")) {
+    style->origin_x = from->origin_x;
+    style->origin_y = from->origin_y;
+    style->origin_x_mode = from->origin_x_mode;
+    style->origin_y_mode = from->origin_y_mode;
   } else if (!strcasecmp(p, "box-sizing")) {
     style->box_sizing = from->box_sizing;
   } else if (!strcasecmp(p, "fill")) {
@@ -3334,7 +3355,9 @@ static Property property_parser(const char *p) {
       return (Property){PROP_GENERAL, "<paint-box>"};
     }
     if (!strcasecmp(p, "transform-origin")) {
-      return (Property){PROP_GENERAL, "<position> <length>?"};
+      return (Property){PROP_GENERAL,
+                        "<horizontal>|<vertical>;<horizontal> <vertical> "
+                        "<length>?;top|bottom|center left|right|center <length>?"};
     }
     if (!strcasecmp(p, "transform-style")) {
       return (Property){PROP_GENERAL, "flat|preserve-3d"};

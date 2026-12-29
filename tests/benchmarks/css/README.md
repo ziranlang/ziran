@@ -96,3 +96,22 @@ Local CPU medians for four renders per sample, five alternating samples per buil
 The last three controls do not reuse scanlines. The comparison uses the same
 painter for the reference scanlines, so it tests equivalence with the previous
 output and tile boundaries, not agreement with an external rendering engine.
+
+## CSS box sizing and transformed scene bounds
+
+The geometry tests use [CSS Sizing](https://www.w3.org/TR/css-sizing-3/#box-sizing)
+and [CSS Transforms](https://www.w3.org/TR/css-transforms-1/#transform-rendering)
+to calculate expected box corners independently of the renderer. The cases use
+both standard and WebKit names. The native harness resolves dimensions and emits
+a rectangle into the scene. It checks the shifted rectangle or the bounds of its
+paint group. This checks paint commands before rasterization, without a display.
+
+```sh
+bench=tests/benchmarks/css
+cc -O1 -std=gnu11 -Wall -Wextra -Werror -ffunction-sections -fdata-sections -Wl,--gc-sections -Isrc "$bench/geometry.c" src/ui/layout/box.c src/ui/layout/scene.c src/ui/layout/transform.c src/ui/css/*.c -lm -o "$TMPDIR/geometry"
+python3 "$bench/geometry.py" "$TMPDIR/geometry"
+```
+
+The same inputs before and after the fixes gave 27 then zero mismatches in 40
+scene bounds. Separately, 18 of the 31 new computed and support-query cases in
+`tests/coverage/css/aliases.ts` failed before the fixes and all 31 passed after.

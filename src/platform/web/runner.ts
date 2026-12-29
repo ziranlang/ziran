@@ -4,6 +4,7 @@ import type { SceneView } from "./ui.ts";
 import { useCExecutor, webBindings } from "./execution.ts";
 import { prepareNatives } from "./native.ts";
 import { pageInput } from "./input.ts";
+import { Memory } from "./typed.ts";
 
 interface Service {
   start?(): void | Promise<void>;
@@ -44,6 +45,7 @@ export async function openImage(
 ) {
   const bindings = webBindings();
   const program = await decodeWeb(bytes, bindings);
+  bindings.bytes = bindings.memory.has(Memory.Bytes) && webBindings(program).bytes;
   const root = program.modules[program.root];
   const names = root.exports.map((e) => program.strings[e.name]);
   const cExecutor = useCExecutor(bindings, program.view >= 0, engine);

@@ -241,6 +241,7 @@ void workspaces(void);
 void formfields(void);
 void appearance(void);
 void filesystem(void);
+void navigation(void);
 
 int main(void) {
   tools();
@@ -255,6 +256,7 @@ int main(void) {
   formfields();
   appearance();
   filesystem();
+  navigation();
   drawing();
   renderer();
   voice();

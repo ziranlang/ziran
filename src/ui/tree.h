@@ -18,20 +18,8 @@ typedef struct {
 
 extern const UiElement ui_elements[UI_TAG_LIMIT];
 
-/* Paint and hit testing both resolve clip:rect() before the local transform. */
-static inline int ui_node_clip_rect(const Node *node, const Style *s, AppClip *out) {
-  unsigned mask = s->clip_rect;
-  if (!mask || (s->position != POSITION_ABSOLUTE && s->position != POSITION_FIXED)) {
-    return 0;
-  }
-  int top = mask & 1 ? s->clip_edge[0] : 0;
-  int right = mask & 2 ? s->clip_edge[1] : node->w;
-  int bottom = mask & 4 ? s->clip_edge[2] : node->h;
-  int left = mask & 8 ? s->clip_edge[3] : 0;
-  *out = (AppClip){node->x + left, node->y + top, right > left ? right - left : 0,
-                   bottom > top ? bottom - top : 0};
-  return 1;
-}
+/* Paint and hit testing share the intersection in local coordinates. */
+int ui_node_clip_rect(const Node *, const Style *, AppClip *);
 
 int ui_node_tag(const Node *, const char *);
 const SemAttr *ui_node_attribute(const Node *, int key);

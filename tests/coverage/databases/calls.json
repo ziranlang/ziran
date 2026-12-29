@@ -18,11 +18,11 @@
     "modules/libpq/tests/conninfo.c": "a87205a8f1dc4b181f2c1c46a3d2f59f9fa5788e8358821f28d8260097713d59",
     "modules/libpq/tests/encoding.c": "101238cc483a550e2c784447aeeadd9efde2754ec3302446fc44db7a58e50e28",
     "modules/libpq/tests/results.c": "323d8e09dd96bbc3e10ba29b4a752e0008d4c5f547702654a432100b14fc6011",
-    "modules/mysql/mysql.h": "9167e36c98d82172ce1ea88d6e8f22e623cd27a1285a2bff08d0c5be7d6cdda3",
+    "modules/mysql/mysql.h": "9db841415130004e697f1d3d991b3d9f0dbdf7f3bbe01b12f3f5950266d86dce",
     "modules/mysql/mysql_charset.h": "470b0a549c7d8b21f3bcb07e7b3cf23721ff085a98248ccac7c20be1b61d1f88",
     "modules/mysql/mysql_results.h": "efda6a07c27e1743afe137e232c44fc4ec95407ad9670c5481c65a37b21bb2f7",
     "modules/mysql/mysql_strings.h": "9601940855f29fc8431905426450c6ee8b00f36ff4adbb4a7d9384efb548656d",
-    "modules/mysql/tests/client.c": "3c6e321c8e4ce78d176a39ebeffea48610758cefd700f3a37d83b1c4cb2a89b8",
+    "modules/mysql/tests/client.c": "bc242c9e1752bee418099558a1d165ff5876a152cd37759f3245e42d8ef58ea6",
     "modules/mysql/tests/options.c": "26d416273b1bb34257ad0945f90356d3352b10a2b48b21a4eaaf30b63547624d",
     "modules/mysql/tests/results.c": "3b7f9153fede94cd1eeeb070635b1791f05e6e31351cec4c5eadafb57c4c1200",
     "modules/mysql/tests/statements.c": "025c96f2a90da242da1e63ccfa4288f0dea05aee5febaa9811bf0eb3c2d43973",
@@ -347,20 +347,32 @@
     },
     "mysql": {
       "modules/mysql/tests/client.c": {
-        "sha256": "3c6e321c8e4ce78d176a39ebeffea48610758cefd700f3a37d83b1c4cb2a89b8",
+        "sha256": "bc242c9e1752bee418099558a1d165ff5876a152cd37759f3245e42d8ef58ea6",
         "calls": [
+          "mysql_affected_rows",
           "mysql_character_set_name",
           "mysql_close",
           "mysql_errno",
           "mysql_error",
           "mysql_escape_string",
+          "mysql_field_count",
           "mysql_get_character_set_info",
+          "mysql_get_host_info",
+          "mysql_get_proto_info",
+          "mysql_get_server_info",
+          "mysql_get_server_version",
           "mysql_hex_string",
+          "mysql_info",
           "mysql_init",
+          "mysql_insert_id",
+          "mysql_more_results",
           "mysql_options",
           "mysql_real_escape_string",
           "mysql_real_escape_string_quote",
-          "mysql_set_character_set"
+          "mysql_set_character_set",
+          "mysql_sqlstate",
+          "mysql_thread_id",
+          "mysql_warning_count"
         ]
       },
       "modules/mysql/tests/options.c": {

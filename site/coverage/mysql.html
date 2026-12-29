@@ -162,7 +162,7 @@
         <div class="suite-overview">
           <div>
             <h1>MySQL</h1>
-            <p><strong>40 / 137 passed</strong> · C API build checks · 2026-12-29</p>
+            <p><strong>51 / 137 passed</strong> · C API build checks · 2026-12-29</p>
             <p>
               This report checks whether a ZX application can include &lt;mysql.h&gt;
               and link each function from libmysqlclient 8.4.4. It does not execute
@@ -174,7 +174,7 @@
                 href="https://github.com/mysql/mysql-server/blob/mysql-8.4.4/libmysql/CMakeLists.txt"
                 >libmysqlclient 8.4.4 reference</a
               ><a href="/coverage/database-calls?category=MySQL#database-calls-features"
-                >40 of 137 called on ZX</a
+                >51 of 137 called on ZX</a
               >
             </nav>
           </div>
@@ -185,7 +185,7 @@
             aria-labelledby="mysql-diagram-title"
           >
             <title id="mysql-diagram-title">
-              MySQL · 40 passed, 97 failing, 0 untested
+              MySQL · 51 passed, 86 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -193,7 +193,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="80.71829 276.46015"
+              stroke-dasharray="102.91582 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -201,11 +201,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="195.74186 276.46015"
-              stroke-dashoffset="-80.71829"
+              stroke-dasharray="173.54433 276.46015"
+              stroke-dashoffset="-102.91582"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">29.2%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">37.2%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -241,13 +241,13 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/mysql?state=pass&amp;category=Diagnostics#mysql-features"
-                    >3</a
+                    >5</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/mysql?state=fail&amp;category=Diagnostics#mysql-features"
-                    >5</a
+                    >3</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -265,11 +265,16 @@
               </tr>
               <tr>
                 <th scope="row">General utilities</th>
-                <td data-label="Passed">0</td>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/mysql?state=pass&amp;category=General+utilities#mysql-features"
+                    >5</a
+                  >
+                </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/mysql?state=fail&amp;category=General+utilities#mysql-features"
-                    >18</a
+                    >13</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -333,13 +338,13 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/mysql?state=pass&amp;category=Results+and+fields#mysql-features"
-                    >15</a
+                    >19</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/mysql?state=fail&amp;category=Results+and+fields#mysql-features"
-                    >7</a
+                    >3</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -472,8 +477,8 @@ python3 -B scripts/site_databases.py</code></pre>
             "features": 137
           },
           "shards": {
-            "features": ["/assets/coverage/mysql/features-0.json?v=41408a68a56fa844"],
-            "results": ["/assets/coverage/mysql/results-0.json?v=bd3110656cd351b7"]
+            "features": ["/assets/coverage/mysql/features-0.json?v=51726629baec1790"],
+            "results": ["/assets/coverage/mysql/results-0.json?v=d0a4512142b33cfa"]
           }
         },
         "groups": {}

@@ -2253,8 +2253,8 @@
         "reason": "client.c:2: use of undeclared identifier my_make_scrambled_password"
       },
       "mysql_affected_rows": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_affected_rows"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_autocommit": {
         "status": "fail",
@@ -2353,8 +2353,8 @@
         "reason": ""
       },
       "mysql_field_count": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_field_count"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_field_seek": {
         "status": "pass",
@@ -2393,24 +2393,24 @@
         "reason": "client.c:2: use of undeclared identifier mysql_get_connect_nonblocking_stage"
       },
       "mysql_get_host_info": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_get_host_info"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_get_option": {
         "status": "pass",
         "reason": ""
       },
       "mysql_get_proto_info": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_get_proto_info"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_get_server_info": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_get_server_info"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_get_server_version": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_get_server_version"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_get_ssl_cipher": {
         "status": "fail",
@@ -2429,16 +2429,16 @@
         "reason": ""
       },
       "mysql_info": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_info"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_init": {
         "status": "pass",
         "reason": ""
       },
       "mysql_insert_id": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_insert_id"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_kill": {
         "status": "fail",
@@ -2469,8 +2469,8 @@
         "reason": "client.c:2: use of undeclared identifier mysql_load_plugin_v"
       },
       "mysql_more_results": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_more_results"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_next_result": {
         "status": "fail",
@@ -2765,8 +2765,8 @@
         "reason": "client.c:2: use of undeclared identifier mysql_thread_end"
       },
       "mysql_thread_id": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_thread_id"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_thread_init": {
         "status": "fail",
@@ -2781,8 +2781,8 @@
         "reason": "client.c:2: use of undeclared identifier mysql_use_result"
       },
       "mysql_warning_count": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_warning_count"
+        "status": "pass",
+        "reason": ""
       }
     },
     "utc": "2026-12-29"

@@ -92,3 +92,17 @@ verify(
   ["HTMLMapElement.areas"],
   `const m=document.createElement('map');const areas=m.areas;m.innerHTML='<area><div><area id="b"></div>';const b=areas.namedItem('b');const n=areas.length;b.remove();print(n===2 && areas.length===1 && b.id==='b');`
 );
+verify(
+  ["HTMLInputElement.switch"],
+  `const a=document.createElement('input');a.type='checkbox';const initial=a.switch===false;a.switch=true;const present=a.getAttribute('switch')==='';a.removeAttribute('switch');print(initial && present && !a.switch);`
+);
+// HTML §3.2.3 defines a reflected DOMString for scoped custom element registries.
+verify(
+  ["HTMLElement.htmlCustomElementRegistry"],
+  `const a=document.createElement('div');a.setAttribute('customelementregistry','first');const reflected=a.htmlCustomElementRegistry==='first';a.htmlCustomElementRegistry='second';print(reflected && a.getAttribute('customelementregistry')==='second');`
+);
+// HTML §16.3 deliberately omits the old IDL member even with markup present.
+verify(
+  ["HTMLHeadElement.profile"],
+  `const head=document.createElement('head');head.setAttribute('profile','https://example.com/profile');print(head.getAttribute('profile')==='https://example.com/profile' && head.profile===undefined && !('profile' in head) && !('profile' in window.HTMLHeadElement.prototype));`
+);

@@ -130,3 +130,7 @@ verify(
   script("postMessage(1)") +
     `let invalid=false;try{const w=new Worker(url,{credentials:'invalid'});w.terminate();}catch(e){if(e && typeof e==='object' && 'name'in e)invalid=e.name==='TypeError';}URL.revokeObjectURL(url);print(invalid);`
 );
+verify(
+  ["MessageEventTarget.onmessageerror", "BroadcastChannel.onmessageerror"],
+  `const pair=new MessageChannel();const b=new BroadcastChannel('test');let log='';for(const a of [pair.port1,b]){a.onmessageerror=e=>{if(e.target===a)log+=e.data;};a.dispatchEvent(new MessageEvent('messageerror',{data:'x'}));a.onmessageerror=null;a.dispatchEvent(new MessageEvent('messageerror',{data:'y'}));a.close();}pair.port2.close();print(log==='xx');`
+);

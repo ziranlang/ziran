@@ -77,3 +77,17 @@ verify(
   ],
   `const obj=document.createElement('object');print(obj.contentDocument===null && obj.contentWindow===null && [obj,document.createElement('iframe'),document.createElement('embed')].every(a=>a.getSVGDocument()===null));`
 );
+verify(
+  ["Window.originAgentCluster"],
+  `const a=document.createElement('iframe');a.sandbox='allow-scripts';a.srcdoc='<script>parent.postMessage(originAgentCluster,"*")</script>';window.onmessage=e=>print(e.data===true && e.origin==='null');document.body.append(a);`
+);
+verify(
+  ["event/Window.pageshow"],
+  `const a=document.createElement('iframe');a.srcdoc='<script>window.onpageshow=e=>parent.postMessage(e.type+":"+e.persisted,"*")</script>';window.onmessage=e=>print(e.data==='pageshow:false');document.body.append(a);`
+);
+// HTML printing steps fire both events around the print operation.
+verify(
+  ["Window.print()", "event/Window.beforeprint", "event/Window.afterprint"],
+  frame +
+    `let log='';w.addEventListener('beforeprint',()=>{log+='before';});w.addEventListener('afterprint',()=>{print(log==='before');});w.print();`
+);

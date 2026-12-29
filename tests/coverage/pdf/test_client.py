@@ -7,6 +7,7 @@ import tempfile
 import argparse
 
 from run import ROOT, document
+from operators import stream
 
 CLIENT = '''import { print } from "ziran";
 import { readPage, readObject } from "ziran/pdf/pdf";
@@ -35,11 +36,15 @@ def main():
         notes = [b'<< /Type /Annot /Subtype /Text /Rect [10 10 30 30] /Contents <FEFF00430061006600E9> '
                  b'/Lang (es) /StructParent 7 /ca 0.75 /BM /Multiply /Popup 11 0 R /Open true '
                  b'/Name /Key /RC (<body>Draft</body>) /NM (review) /T (Ana) /Subj (Draft) /F 4 /CA 0.5 /C [0.5] /Border [0 0 2] >>',
-                 b'<< /Type /Annot /Subtype /Square /IRT 8 0 R /Rect [50 10 60 20] /BS << /W 3 >> /C [0 1 1 0] >>']
+                 b'<< /Type /Annot /Subtype /Square /AF [12 0 R] /IRT 8 0 R /Rect [50 10 60 20] /BS << /W 3 >> /C [0 1 1 0] >>']
         notes.append(b'<< /Type /OCG /Name (Editor) /Usage << /Language << /Lang (es-PY) >> '
                      b'/User << /Type /Ind /Name (Ana) >> >> >>')
         notes.append(b'<< /Type /Annot /Subtype /Popup /Parent 8 0 R /Rect [50 40 90 70] >>')
-        catalog = ('/Version /2.0 /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
+        notes.append(b'<< /Type /Filespec /F (Cafe.txt) /UF <FEFF00430061006600E9002E007400780074> '
+                     b'/Desc (Notes) /AFRelationship /Data /EF << /F 13 0 R /UF 13 0 R >> >>')
+        notes.append(stream('/Type /EmbeddedFile /Subtype /text#2Fplain /Params << /Size 5 '
+                            '/ModDate (D:20240102030405Z) >>', 'hello'))
+        catalog = ('/Version /2.0 /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
         marks = 'BT /F1 16 Tf 8 40 Td (First) Tj /OC /Editor BDC (Edit) Tj EMC ET'
         (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/Properties << /Editor 10 0 R >>',
@@ -81,6 +86,14 @@ def main():
         assert first['image']['__ziranImage'] != second['image']['__ziranImage'], output
         assert first['annotationsComplete'] and second['annotationsComplete'], output
         assert second['annotations'] == [], output
+        assert first['filesComplete'] and second['filesComplete']
+        entry = dict(source='nameTree', annotation=-1, key='review', objectNumber=12, generation=0,
+                     filename='Cafe.txt', unicodeName='Café.txt', description='Notes', relationship='Data',
+                     fileSystem='', streamNumber=13, streamGeneration=0, mime='text/plain', size=5,
+                     encodedLength=5, decodedLength=-1, volatile=False, created='', modified='D:20240102030405Z',
+                     checksum='')
+        assert first['files'] == [entry, dict(entry, source='annotation', annotation=1, key='')], first['files']
+        assert second['files'] == [entry], second['files']
         note, square, popup = first['annotations']
         assert note == dict(subtype='Text', rect=[10, 10, 30, 30], name='review', contents='Café',
                             flags=4, author='Ana', subject='Draft', opacity=0.5, color='#808080',

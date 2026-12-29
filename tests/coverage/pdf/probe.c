@@ -16,6 +16,33 @@ static void quoted(const char *s) {
   putchar('"');
 }
 
+static void files(const PdfPage *page) {
+  printf("{\"complete\":%d,\"files\":[", page->files_complete);
+  for (size_t i = 0; i < page->file_count; i++) {
+    const PdfFile *file = &page->files[i];
+    const char *keys[] = {"source",      "key",          "filename",   "unicodeName",
+                          "description", "relationship", "fileSystem", "mime",
+                          "created",     "modified",     "checksum"};
+    const char *values[] = {file->source,       file->key,         file->filename,
+                            file->unicode_name, file->description, file->relationship,
+                            file->file_system,  file->mime,        file->created,
+                            file->modified,     file->checksum};
+    printf("%s{", i ? "," : "");
+    for (size_t j = 0; j < sizeof keys / sizeof *keys; ++j) {
+      printf("\"%s\":", keys[j]);
+      quoted(values[j]);
+      putchar(',');
+    }
+    printf("\"annotation\":%d,\"objectNumber\":%d,\"generation\":%d,\"streamNumber\":%"
+           "d,\"streamGeneration\":%d,\"size\":%d,\"encodedLength\":%d,"
+           "\"decodedLength\":%d,\"volatile\":%d}",
+           file->annotation, file->object_number, file->generation, file->stream_number,
+           file->stream_generation, file->size, file->encoded_length,
+           file->decoded_length, file->volatile_file);
+  }
+  puts("]}");
+}
+
 static void metadata(const PdfPage *page) {
   if (!page->annotation_count) {
     puts("null");
@@ -95,7 +122,11 @@ static int run(const char *first, const char *second, unsigned char *input,
   unsigned char *data = cairo_image_surface_get_data(page.surface);
   printf("%d %.0f %.0f %d %d %zu\n%s", page.count, page.width, page.height, width,
          height, strlen(page.text), page.text);
-  metadata(&page);
+  if (!strcmp(first, "--files")) {
+    files(&page);
+  } else {
+    metadata(&page);
+  }
   for (int y = 0; y < height; ++y) {
     const uint32_t *row = (const uint32_t *)(data + y * stride);
     for (int x = 0; x < width; ++x) {

@@ -51,6 +51,8 @@ def fixture(document, kind, **changes):
     extras.extend([b'<< /Type /Annot /Subtype /Text /Rect [60 10 70 20] /NM (first) >>',
                    b'<< /Type /Annot /Subtype /Popup /Rect [50 40 90 70] /Parent 8 0 R >>',
                    stream('/Filter /FlateDecode', zlib.compress('<body>Café</body>'.encode()).decode('latin1'))])
+    extras.extend([b'<< /Type /Filespec /F (review.txt) /AFRelationship /Data /EF << /F 19 0 R >> >>',
+                   stream('/Type /EmbeddedFile /Subtype /text#2Fplain /Params << /Size 5 /ModDate (D:20230305) >>', 'Notes')])
     refs = '8 0 R'
     if 'IRT' in fields or 'Parent' in fields:
         refs += ' 15 0 R'
@@ -103,6 +105,12 @@ def compare_annotations(document, read, check):
         if not original:
             raise ValueError(f'No annotation for {kind}')
         check(prefix + 'Subtype', original['Subtype'], kind)
+        def associated(**fields):
+            metadata, _ = read(fixture(document, kind, **fields), files=True)
+            assert metadata['complete'], kind
+            return [(f['annotation'], f['filename'], f['streamNumber']) for f in metadata['files']
+                    if f['source'] == 'annotation']
+        check(prefix+'AF', [associated(), associated(AF='[18 0 R]')], [[], [(0, 'review.txt', 19)]])
         for key, invalid in [('Type', '/XObject'), ('P', '3 0 R')]:
             bad, _ = observe(**{key: invalid})
             check(prefix + key, [original['complete'], bad['complete']], [1, 0])

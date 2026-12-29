@@ -52,6 +52,14 @@ blend mode. These probes do not test interactive actions, attachment playback,
 3D model decoding, printing or an entire subtype's conformance. The ZX client
 also checks multiple annotations, Unicode text, border styles and empty pages.
 
+`python3 tests/coverage/pdf/test_files.py` independently checks the Unicode
+filenames of embedded files in both a nested name tree and a file attachment
+using Poppler `pdfdetach -list`. The reader suite varies file specification,
+stream and parameter metadata and checks associated files on all 28 annotation
+subtypes. Repeated links preserve their source and order. Broken references,
+cycles, conflicting streams and the association limit exercise `filesComplete`.
+These checks cover discovery and metadata only. They do not verify payloads.
+
 ## Interpreting the Linux score
 
 `npm run coverage:pdf -- --require-complete --output "$TMPDIR/pdf.json"`

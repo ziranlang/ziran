@@ -1781,6 +1781,7 @@ void html_dom_install(ZxRuntime *r) {
                        zx_void(),
                        zx_boolean(0),
                        [HOST_RECT_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_GEOMETRY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_QUERY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_DISPLAY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_XPATH_KEY] = zx_object(r, NULL, NULL, 0),

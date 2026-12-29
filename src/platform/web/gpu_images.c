@@ -143,7 +143,14 @@ static uint64_t hash_doubles(const double *p, size_t n) {
 static GpuImage *svg_image(const SvgImage *svg, int width, int height, int pw, int ph) {
   size_t count = 0;
   for (size_t i = 0; i < svg->count; i++) {
-    count += 8 + svg->paths[i].count * 3;
+    const SvgPath *p = &svg->paths[i];
+    count += 10 + p->count * 3;
+    if (p->fill_gradient) {
+      count += 4 + 2 * p->fill_gradient->count;
+    }
+    if (p->stroke_gradient) {
+      count += 4 + 2 * p->stroke_gradient->count;
+    }
   }
   double *data = malloc((count ? count : 1) * sizeof *data);
   if (!data) {
@@ -157,6 +164,21 @@ static GpuImage *svg_image(const SvgImage *svg, int width, int height, int pw, i
                         path->cap,           path->join};
     memcpy(data + at, header, sizeof header);
     at += 8;
+    const SvgGradient *gradients[] = {path->fill_gradient, path->stroke_gradient};
+    for (int j = 0; j < 2; j++) {
+      const SvgGradient *g = gradients[j];
+      data[at++] = g ? g->count : 0;
+      if (g) {
+        data[at++] = g->x1;
+        data[at++] = g->y1;
+        data[at++] = g->x2;
+        data[at++] = g->y2;
+        for (size_t k = 0; k < g->count; k++) {
+          data[at++] = g->stops[k].offset;
+          data[at++] = g->stops[k].color;
+        }
+      }
+    }
     for (size_t j = 0; j < path->count; j++) {
       data[at++] = path->points[j].x;
       data[at++] = path->points[j].y;

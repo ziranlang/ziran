@@ -22,7 +22,10 @@ enum {
   SvgPolygon,
   SvgGroup,
   SvgLinePath,
-  SvgText
+  SvgText,
+  SvgDefs,
+  SvgLinear,
+  SvgStop
 };
 
 /* x' = a x + c y + e and y' = b x + d y + f. */
@@ -51,7 +54,10 @@ struct SvgNode {
   uint32_t text_fill;
   double x, y, w, h, cx, cy, r, rx, ry, x1, y1, x2, y2, box[4];
   SvgPath path;
-  char *path_data;
+  char *path_data, *id, *fill_ref, *stroke_ref;
+  int user_space, percentages;
+  double offset;
+  const Node *scope;
   double path_tolerance;
   size_t capacity;
   double fill_alpha, stroke_alpha;
@@ -246,12 +252,19 @@ static uint32_t color(const char *s) {
 }
 
 SvgNode *svg_create(const char *tag) {
-  static const char *const tags[] = {"svg",     "line", "rect", "circle", "polyline",
-                                     "polygon", "g",    "path", "text"};
-  for (int i = 0; i < 9; i++) {
+  static const char *const tags[] = {
+      "svg", "line", "rect", "circle", "polyline",       "polygon",
+      "g",   "path", "text", "defs",   "linearGradient", "stop"};
+  for (int i = 0; i <= SvgStop; i++) {
     if (!strcmp(tag, tags[i])) {
       SvgNode *s = allocate(1, sizeof *s);
       s->kind = i;
+      if (i == SvgLinear) {
+        s->x2 = 1;
+        s->percentages = 4;
+      } else if (i == SvgStop) {
+        s->path.fill = 0xff000000u;
+      }
       s->path.stroke_width = 1;
       s->fill_alpha = s->stroke_alpha = 1;
       return s;
@@ -276,8 +289,51 @@ static void point(SvgNode *s, double x, double y, int move) {
   s->path.points[s->path.count++] = (SvgPoint){(float)x, (float)y, (float)move};
 }
 
+static double gradient_number(const char *value, int *percentages, int bit) {
+  double v = number(&value);
+  *percentages &= ~bit;
+  if (!strcmp(value, "%")) {
+    *percentages |= bit;
+    return v / 100;
+  }
+  if (*value && (!bit || strcmp(value, "px"))) {
+    bundle_fatal("invalid SVG gradient unit");
+  }
+  return v;
+}
+
 void svg_attribute(SvgNode *s, const char *name, const char *value) {
   double *target = NULL;
+  if (s->kind == SvgLinear) {
+    if (!strcmp(name, "id")) {
+      free(s->id);
+      s->id = strdup(value);
+      if (!s->id) {
+        bundle_fatal("cannot allocate SVG gradient id");
+      }
+    } else if (!strcmp(name, "gradientUnits")) {
+      s->user_space = !strcmp(value, "userSpaceOnUse");
+    } else if (!strcmp(name, "x1")) {
+      s->x1 = gradient_number(value, &s->percentages, 1);
+    } else if (!strcmp(name, "y1")) {
+      s->y1 = gradient_number(value, &s->percentages, 2);
+    } else if (!strcmp(name, "x2")) {
+      s->x2 = gradient_number(value, &s->percentages, 4);
+    } else if (!strcmp(name, "y2")) {
+      s->y2 = gradient_number(value, &s->percentages, 8);
+    }
+    return;
+  }
+  if (s->kind == SvgStop) {
+    if (!strcmp(name, "offset")) {
+      s->offset = fmin(1, fmax(0, gradient_number(value, &s->percentages, 0)));
+    } else if (!strcmp(name, "stop-color") || !strcmp(name, "stopColor")) {
+      s->path.fill = color(value);
+    } else if (!strcmp(name, "stop-opacity") || !strcmp(name, "stopOpacity")) {
+      s->fill_alpha = fmin(1, fmax(0, gradient_number(value, &s->percentages, 0)));
+    }
+    return;
+  }
 
   static const struct {
     const char *name;
@@ -374,7 +430,19 @@ void svg_attribute(SvgNode *s, const char *name, const char *value) {
   } else if (!strcmp(name, "fill") || !strcmp(name, "stroke")) {
     int stroke = !strcmp(name, "stroke");
     s->paint_flags |= stroke ? 2 : 1;
-    if (stroke) {
+    char **ref = stroke ? &s->stroke_ref : &s->fill_ref;
+    free(*ref);
+    *ref = NULL;
+    size_t n = strlen(value);
+    if (n > 6 && !strncmp(value, "url(#", 5) && value[n - 1] == ')') {
+      *ref = allocate(n - 5, 1);
+      memcpy(*ref, value + 5, n - 6);
+      if (stroke) {
+        s->path.stroke = 0;
+      } else {
+        s->path.fill = 0;
+      }
+    } else if (stroke) {
       s->path.stroke = color(value);
     } else {
       s->path.fill = color(value);
@@ -455,6 +523,8 @@ void svg_attribute(SvgNode *s, const char *name, const char *value) {
 static void clear_image(SvgImage *image) {
   for (size_t i = 0; i < image->count; i++) {
     free(image->paths[i].points);
+    free(image->paths[i].fill_gradient);
+    free(image->paths[i].stroke_gradient);
   }
   free(image->paths);
   *image = (SvgImage){0};
@@ -462,6 +532,9 @@ static void clear_image(SvgImage *image) {
 
 void svg_dispose(SvgNode *s) {
   if (s) {
+    free(s->id);
+    free(s->fill_ref);
+    free(s->stroke_ref);
     free(s->path.points);
     free(s->path_data);
     clear_image(&s->image);
@@ -580,6 +653,102 @@ static float whole_line(float at, float width) {
   return floorf(at - whole / 2 + 0.5f) + whole / 2;
 }
 
+static const Node *gradient_node(const Bundle *b, const Node *scope, const char *id) {
+  for (int i = 0; i < scope->nkids; i++) {
+    const Node *child = &b->node[scope->kids[i]];
+    const SvgNode *s = child->svg;
+    if (!s) {
+      continue;
+    }
+    if (s->kind == SvgLinear && s->id && !strcmp(s->id, id)) {
+      return child;
+    }
+    if (s->kind == SvgDefs || s->kind == SvgGroup) {
+      const Node *found = gradient_node(b, child, id);
+      if (found) {
+        return found;
+      }
+    }
+  }
+  return NULL;
+}
+
+static SvgGradient *gradient(const Bundle *b, const Node *scope, const char *id,
+                             const SvgNode *shape, const SvgPath *path, SvgMatrix m,
+                             int width, int height, double alpha,
+                             unsigned long inherited, uint32_t *solid) {
+  const Node *node = gradient_node(b, scope, id);
+  if (!node || !node->nkids) {
+    return NULL;
+  }
+  const SvgNode *g = node->svg;
+  double x1 = g->x1, y1 = g->y1, x2 = g->x2, y2 = g->y2;
+  if (g->user_space) {
+    double w = scope->svg->viewbox ? scope->svg->box[2] : width;
+    double h = scope->svg->viewbox ? scope->svg->box[3] : height;
+    if (g->percentages & 1) {
+      x1 *= w;
+    }
+    if (g->percentages & 2) {
+      y1 *= h;
+    }
+    if (g->percentages & 4) {
+      x2 *= w;
+    }
+    if (g->percentages & 8) {
+      y2 *= h;
+    }
+  } else {
+    double l = path->points[0].x, r = l, t = path->points[0].y, d = t;
+    if (shape->kind == SvgCircle) {
+      l = shape->cx - shape->r;
+      r = shape->cx + shape->r;
+      t = shape->cy - shape->r;
+      d = shape->cy + shape->r;
+    } else {
+      for (size_t i = 1; i < path->count; i++) {
+        l = fmin(l, path->points[i].x);
+        r = fmax(r, path->points[i].x);
+        t = fmin(t, path->points[i].y);
+        d = fmax(d, path->points[i].y);
+      }
+    }
+    if (l == r || t == d) {
+      return NULL;
+    }
+    m = combined(m, (SvgMatrix){r - l, 0, 0, d - t, l, t});
+  }
+  SvgGradient *out = allocate(1, sizeof *out + node->nkids * sizeof *out->stops);
+  double offset = 0;
+  for (int i = 0; i < node->nkids; i++) {
+    const SvgNode *stop = b->node[node->kids[i]].svg;
+    if (!stop || stop->kind != SvgStop) {
+      continue;
+    }
+    offset = fmax(offset, stop->offset);
+    out->stops[out->count++] = (SvgColorStop){
+        offset, paint(stop->path.fill, alpha * stop->fill_alpha, inherited)};
+  }
+  /* Transform the normal to the color bands by the inverse transpose. Simply
+     moving both endpoints skews the ramp under nonuniform scaling. */
+  double dx = x2 - x1, dy = y2 - y1, det = m.a * m.d - m.b * m.c;
+  double nx = m.d * dx - m.b * dy, ny = m.a * dy - m.c * dx;
+  double norm = nx * nx + ny * ny;
+  if (out->count < 2 || !norm || !det) {
+    if (out->count) {
+      *solid = out->stops[out->count - 1].color;
+    }
+    free(out);
+    return NULL;
+  }
+  double k = det * (dx * dx + dy * dy) / norm;
+  out->x1 = m.a * x1 + m.c * y1 + m.e;
+  out->y1 = m.b * x1 + m.d * y1 + m.f;
+  out->x2 = out->x1 + nx * k;
+  out->y2 = out->y1 + ny * k;
+  return out;
+}
+
 static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *parent,
                          int x, int y, int width, int height, SvgMatrix m,
                          unsigned long inherited) {
@@ -590,6 +759,9 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
   SvgNode *shape = node->svg;
   if (!shape || shape->kind == SvgRoot || (*node->text && shape->kind != SvgText)) {
     bundle_fatal("unsupported SVG child");
+  }
+  if (shape->kind >= SvgDefs) {
+    return;
   }
   if (shape->moved) {
     m = combined(m, shape->matrix);
@@ -610,8 +782,15 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
   if ((style->flags & STYLE_DISPLAY) && style->display == STYLE_DISPLAY_NONE) {
     return;
   }
+  char *fill_ref = (style->fill_set & 4)      ? NULL
+                   : (shape->paint_flags & 1) ? shape->fill_ref
+                                              : parent->fill_ref;
+  char *stroke_ref = (shape->paint_flags & 2) ? shape->stroke_ref : parent->stroke_ref;
   if (shape->kind == SvgGroup) {
     SvgNode merged = *shape;
+    merged.scope = parent->scope;
+    merged.fill_ref = fill_ref;
+    merged.stroke_ref = stroke_ref;
     merged.path.fill = resolved_fill(style, shape, parent);
     if (!(shape->paint_flags & 2)) {
       merged.path.stroke = parent->path.stroke;
@@ -717,6 +896,18 @@ static void shape_layout(Bundle *b, int id, SvgImage *image, const SvgNode *pare
   }
   if (!path.count) {
     return;
+  }
+  if (fill_ref && shape->kind != SvgLine) {
+    path.fill_gradient =
+        gradient(b, parent->scope, fill_ref, shape, &path, m, width, height,
+                 shape->paint_flags & 4 ? shape->fill_alpha : parent->fill_alpha,
+                 shape_color, &path.fill);
+  }
+  if (stroke_ref) {
+    path.stroke_gradient =
+        gradient(b, parent->scope, stroke_ref, shape, &path, m, width, height,
+                 shape->paint_flags & 8 ? shape->stroke_alpha : parent->stroke_alpha,
+                 shape_color, &path.stroke);
   }
   SvgPoint *points = allocate(path.count, sizeof *points);
   const int crisp = shape->crisp && shape->kind == SvgLine && path.stroke_width > 0;
@@ -848,8 +1039,10 @@ void svg_layout(Bundle *b, int index, int x, int y, int width, int height,
   s->image.paths = allocate(shape_count(b, root), sizeof *s->image.paths);
   const Style *root_style = &b->style[root->style_id];
   SvgNode parent = *s;
+  parent.scope = root;
   if ((root_style->fill_set & 4) ||
       ((root_style->fill_set & 3) && !(s->paint_flags & 1))) {
+    parent.fill_ref = NULL;
     parent.path.fill = css_fill(root_style);
   } else if (!(s->paint_flags & 1)) {
     parent.path.fill = 0xff000000u;

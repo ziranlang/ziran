@@ -239,12 +239,25 @@ addToLibrary({
     const color = (c) =>
       `rgba(${(c >>> 16) & 255},${(c >>> 8) & 255},${c & 255},${((c >>> 24) & 255) / 255})`;
     let i = 0;
+    const paint = (solid) => {
+      const stops = d[i++];
+      if (!stops) {
+        return solid >>> 24 ? color(solid) : null;
+      }
+      const gradient = context.createLinearGradient(d[i++], d[i++], d[i++], d[i++]);
+      for (let j = 0; j < stops; j++) {
+        gradient.addColorStop(d[i++], color(d[i++]));
+      }
+      return gradient;
+    };
     while (i < d.length) {
       const [points, fill, stroke, line, closed, ellipse, cap, join] = d.subarray(
         i,
         i + 8
       );
       i += 8;
+      const fillPaint = paint(fill),
+        strokePaint = paint(stroke);
       const path = new Path2D();
       if (ellipse) {
         if (points >= 2 && d[i + 3] && d[i + 4]) {
@@ -273,12 +286,12 @@ addToLibrary({
         }
       }
       i += points * 3;
-      if (fill >>> 24) {
-        context.fillStyle = color(fill);
+      if (fillPaint) {
+        context.fillStyle = fillPaint;
         context.fill(path);
       }
-      if (stroke >>> 24 && line > 0) {
-        context.strokeStyle = color(stroke);
+      if (strokePaint && line > 0) {
+        context.strokeStyle = strokePaint;
         context.lineWidth = line;
         context.miterLimit = 4;
         context.lineCap = ["butt", "round", "square"][cap] ?? "butt";

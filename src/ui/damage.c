@@ -161,6 +161,15 @@ static UiPaintState paint(const App *a, AppPaint p) {
       result.content = hash(result.content, &i->svg->count, sizeof i->svg->count);
       for (size_t k = 0; k < i->svg->count; k++) {
         const SvgPath *s = &i->svg->paths[k];
+        const SvgGradient *ramps[] = {s->fill_gradient, s->stroke_gradient};
+        for (int j = 0; j < 2; j++) {
+          const SvgGradient *g = ramps[j];
+          size_t n = g ? g->count : 0;
+          result.content = hash(result.content, &n, sizeof n);
+          if (g) {
+            result.content = hash(result.content, g, sizeof *g + n * sizeof *g->stops);
+          }
+        }
         int properties[] = {s->fill, s->stroke, s->closed, s->ellipse, s->cap, s->join};
         result.content = hash(result.content, properties, sizeof properties);
         result.content = hash(result.content, &s->stroke_width, sizeof s->stroke_width);

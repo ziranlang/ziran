@@ -401,6 +401,11 @@ static int capture_image(void *user, GpuBuilder *builder, const AppImage *image)
     return 0;
   }
   int small = image->w <= ICON_EDGE && image->h <= ICON_EDGE;
+  /* The icon cache copies geometry and solid colors only. */
+  for (size_t i = 0; small && i < image->svg->count; i++) {
+    const SvgPath *p = &image->svg->paths[i];
+    small = !p->fill_gradient && !p->stroke_gradient;
+  }
   float at[] = {image->x, image->y, image->w, image->h};
   int width, height;
   display_box(builder, at, &width, &height);

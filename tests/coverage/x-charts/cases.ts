@@ -1120,6 +1120,157 @@ function clickActivation(chart: KeyboardChart, visible: boolean): Probe {
 }
 
 export const cases: Probe[] = [
+  // Apply a minimum sample size policy, then restore the ordinary plot.
+  // Compare both transitions, including the no-data overlay and axes.
+  ...allCharts.map(([name]): Probe => {
+    const chart = `${name}Chart` as KeyboardChart;
+    const type = name.toLowerCase();
+    return {
+      id: `x-charts-policy-${name}`,
+      feature: `${chart}.seriesConfig`,
+      materialImports: [chart],
+      imports: ["useState"],
+      source: `function App(){
+        const [restrict,setRestrict]=useState(false);
+        const policy={${type}:{
+          getSeriesWithDefaultValues:(s:any,i:number,colors:string[])=>({...s,id:s.id??i,color:s.color??colors[i]}),
+          seriesProcessor:(group:any)=>{
+            const order=group.seriesOrder.filter((id:string)=>group.series[id].data.length>=5);
+            const series:any={};
+            for(const id of order){series[id]=group.series[id];}
+            return {series,seriesOrder:order,stackingGroups:[]};
+          }
+        }};
+        return <div id="probe"><${chart} ${size} key={restrict?"filtered":"normal"} hideLegend ${keyboardData[chart]} seriesConfig={restrict?policy:undefined}/><button id="policy" onClick={()=>setRestrict(!restrict)}>Filter short series</button></div>;
+      }`,
+      steps: ["#policy", "#policy"],
+      read: drawing,
+      expected: []
+    };
+  }),
+  ...(["BarChart", "LineChart", "ScatterChart"] as const).flatMap((chart) => {
+    const [props, first, last] = focusClicks[chart];
+    return [true, false].map((prevent) =>
+      tipProbe(
+        chart,
+        `brush-${prevent}`,
+        `${chart}.brushConfig`,
+        `${props} brushConfig={{enabled:true,preventTooltip:${prevent}}} slotProps={{tooltip:{trigger:"item"}}}`,
+        {
+          steps: [
+            { move: first },
+            { down: true },
+            { move: chart === "LineChart" ? [65, 208] : last },
+            { down: false },
+            { hover: "#next" }
+          ]
+        }
+      )
+    );
+  }),
+  // These opposite dimensions are never in the declarations. Exercise the
+  // runtime JS boundary with a shared layout object and check the whole plot.
+  ...(["x", "y"] as const).flatMap((dir): Probe[] => {
+    const horizontal = dir === "x";
+    const axisName = horizontal ? "XAxis" : "YAxis";
+    const options = horizontal ? "height:55" : "width:85";
+    const band = (
+      prop: string,
+      config: string,
+      values = '["A1","A2","B1","B2"]'
+    ): Probe => ({
+      id: `x-charts-layout-${dir}-${prop}`,
+      feature: `${axisName}.${prop}`,
+      materialImports: ["BarChart"],
+      source: `function App(){const axis={scaleType:"band",data:${values},${options},${config}} as const;return <div id="probe"><BarChart ${size} layout="${horizontal ? "vertical" : "horizontal"}" ${dir}Axis={[axis]} series={[{data:[2,5,4,8]}]}/></div>;}`,
+      read: drawing,
+      expected: []
+    });
+    return [
+      band(horizontal ? "width" : "height", horizontal ? "width:127" : "height:93"),
+      band(
+        "groups",
+        "groups:[{getValue:(v:string)=>v},{getValue:(v:string)=>v.slice(0,1),tickSize:17}]"
+      ),
+      band(
+        "ordinalTimeTicks",
+        'ordinalTimeTicks:["years"]',
+        "[new Date(2023,10,10),new Date(2024,0,10),new Date(2024,6,10),new Date(2025,0,10)]"
+      )
+    ];
+  }),
+  ...(["BarChart", "ScatterChart"] as const).flatMap((chart) =>
+    ["svg-single", "svg-batch"].map((renderer) => {
+      const [props, first, last] = focusClicks[chart];
+      return tipProbe(
+        chart,
+        `layout-${renderer}`,
+        `${chart}.renderer`,
+        `${props} renderer="${renderer}" slotProps={{tooltip:{trigger:"item"}}}`,
+        { steps: [{ at: first }, { at: last }, { hover: "#next" }] }
+      );
+    })
+  ),
+  ...(["BarChart", "ScatterChart"] as const).flatMap((chart) =>
+    ["svg-single", "svg-batch"].map((renderer) => {
+      const make = chart === "BarChart" ? bars : scatters;
+      return make(
+        `${chart}.renderer`,
+        `layout-svg-geometry-${chart}-${renderer}`,
+        `${focusClicks[chart][0]} hideLegend renderer="${renderer}"`
+      );
+    })
+  ),
+  // The preview marker must not replace the main plot's marker, even when
+  // the two sizes differ by an order of magnitude.
+  {
+    feature: "ScatterSeries.preview",
+    id: "x-charts-layout-preview",
+    materialImports: ["ScatterChart"],
+    source: `function App(){const series={markerSize:10,preview:{markerSize:1},data:[{x:35,y:50},{x:200,y:100}]};return <div id="probe"><ScatterChart ${size} ${pickAxes} series={[series]}/></div>;}`,
+    read: drawing,
+    expected: []
+  },
+  tipProbe(
+    "PieChart",
+    "layout-plugins",
+    "PieChart.plugins",
+    `${tipData.PieChart} plugins={[]}`,
+    { steps: [{ at: [330, 190] }, { at: [170, 150] }, { hover: "#next" }] }
+  ),
+  ...(["anchor", "position", "slots", "slotProps"] as const).map((prop) => {
+    const options = {
+      anchor: 'anchor:"node"',
+      position: 'position:"bottom"',
+      slots: 'slots:{root:"aside"}',
+      slotProps: 'slotProps:{root:{"data-probe":"detail"}}'
+    };
+    return tipProbe(
+      "BarChart",
+      `layout-tip-${prop}`,
+      `ChartsTooltip.${prop}`,
+      focusClicks.BarChart[0],
+      {
+        source: `function App(){const tooltip={trigger:"item",${options[prop]}} as const;return <div id="probe" style={{position:"absolute",left:0,top:0,width:500}}><BarChart ${size} hideLegend ${focusClicks.BarChart[0]} slotProps={{tooltip}}/><button id="next">Leave</button></div>;}`,
+        steps: [{ at: [270, 150] }, { at: [408, 150] }, { hover: "#next" }],
+        read: () => {
+          const root = document.querySelector('[role="tooltip"]');
+          if (!root) {
+            return "closed";
+          }
+          const box = root.getBoundingClientRect();
+          return [
+            root.localName,
+            root.getAttribute("data-probe"),
+            root.getAttribute("data-popper-placement"),
+            Math.round(box.x),
+            Math.round(box.y),
+            root.textContent
+          ].join("/");
+        }
+      }
+    );
+  }),
   bars(
     "XAxis",
     "contract-horizontal-scale",

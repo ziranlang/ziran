@@ -27,7 +27,10 @@ type Step =
   | { press: string; key: string }
   | { key: string }
   | { hover: string }
-  | { at: [number, number] };
+  | { at: [number, number] }
+  // Chart brushes must be observed before release clears their selection.
+  | { move: [number, number] }
+  | { down: boolean };
 
 export type Probe = {
   id: string;
@@ -296,6 +299,14 @@ async function observe(page: Page, probe: Probe, trace: string[] = []) {
       await page.locator(step.hover).hover();
     } else if (step && "at" in step) {
       await page.mouse.click(...step.at);
+    } else if (step && "move" in step) {
+      await page.mouse.move(...step.move, { steps: 5 });
+    } else if (step && "down" in step) {
+      if (step.down) {
+        await page.mouse.down();
+      } else {
+        await page.mouse.up();
+      }
     }
     const ready = probe.ready?.[trace.length];
     if (ready) {

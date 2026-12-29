@@ -52,10 +52,11 @@ class Bells:
 
 class App:
     def __init__(self, *arguments, **environment):
+        search = lambda: set(output('xdotool', 'search', '--class', 'org.ziran.States').split())
+        earlier = search()
         self.process = subprocess.Popen([RUNNER, image, *arguments],
                                         env=dict(os.environ, **environment))
-        found = wait_for(lambda: output('xdotool', 'search', '--class', 'org.ziran.States'), bool)
-        self.window = found.split()[-1]
+        self.window = max(wait_for(lambda: search() - earlier, bool), key=int)
 
     def title(self):
         return output('xdotool', 'getwindowname', self.window).strip()
@@ -139,12 +140,50 @@ def check():
     print('Fullscreen, frames, visibility, stacking, roles and startup IDs passed under xfwm4')
 
 
+def composited():
+    lib = ctypes.CDLL('libX11.so.6')
+    lib.XOpenDisplay.restype = ctypes.c_void_p
+    display = ctypes.c_void_p(lib.XOpenDisplay(None))
+    owner = lib.XGetSelectionOwner(display, lib.XInternAtom(display, b'_NET_WM_CM_S0', 0))
+    lib.XCloseDisplay(display)
+    return owner
+
+
+def check_glass():
+    """A see-through window mixes with the windows below it."""
+    def pixel(x, y):
+        text = output('import', '-window', 'root', '-depth', '8', '-crop', f'1x1+{x}+{y}', 'txt:-')
+        return tuple(int(part, 16) for part in re.findall(r'#([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})', text)[0])
+
+    with App('plain') as below:
+        below.has('window state: Normal')
+        with App('plain', 'glass') as glass:
+            glass.has('window state: Normal')
+            assert 'Depth: 32' in output('xwininfo', '-id', glass.window)
+            wait_for(glass.title, lambda title: ' glass ' in title)
+            assert ' glass ' not in below.title()
+            for app in below, glass:
+                subprocess.run(['xdotool', 'windowmove', app.window, '100', '100'], check=True, timeout=5)
+            # Both windows draw the panel, so a quarter of the white is left in it.
+            wait_for(lambda: (pixel(300, 250), pixel(300, 305)),
+                     lambda seen: seen[1] == (255, 255, 255) and seen[0][0] == 255
+                     and all(abs(part - 64) < 3 for part in seen[0][1:]))
+    print('A transparent window mixed with the window below it')
+
+
 if len(sys.argv) > 1:
     image = sys.argv[1]
     manager = subprocess.Popen(['xfwm4', '--compositor=off'], stderr=subprocess.DEVNULL)
     try:
         wait_for(lambda: output('xprop', '-root', '_NET_SUPPORTING_WM_CHECK'), lambda text: '0x' in text)
         check()
+        manager.terminate()
+        manager.wait(timeout=5)
+        subprocess.run(['xfconf-query', '-c', 'xfwm4', '-p', '/general/use_compositing',
+                        '-n', '-t', 'bool', '-s', 'true'], check=True, timeout=5)
+        manager = subprocess.Popen('xfwm4', stderr=subprocess.DEVNULL)
+        wait_for(composited, bool)
+        check_glass()
     finally:
         manager.terminate()
         manager.wait(timeout=5)

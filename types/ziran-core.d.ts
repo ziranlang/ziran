@@ -355,6 +355,7 @@ declare namespace JSX {
     height?: number;
     padding?: number;
     margin?: number;
+    /** A color, or "transparent" from the start for a see-through X11 window. */
     bg?: string;
     color?: string;
     gap?: number;

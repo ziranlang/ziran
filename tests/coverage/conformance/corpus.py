@@ -34,17 +34,32 @@ def fetch(url, digest):
     return target
 
 
-def javascript(name, source):
+def javascript_case(name, source):
+    """Return adapter options for a strict Test262 case, or its exclusion reason."""
     if not name.startswith(('test/built-ins/', 'test/language/')) or name.endswith('_FIXTURE.js'):
         return 'Other directories and fixtures'
     metadata = re.search(r'/\*---(.*?)---\*/', source, re.S)
     if not metadata or re.search(r'^(?:flags|includes|negative):', metadata[1], re.M):
         return 'Special harness, flags, negative or missing metadata'
     body = source[metadata.end():]
-    if not re.search(r'\bassert\.sameValue\s*\(', body) or re.search(
-            r'\bassert\b(?!\.sameValue\s*\()|\$[A-Za-z]|\b(?:this|arguments|eval|Test262Error|globalThis)\b', body):
-        return 'Outside the strict SameValue adapter'
-    return None
+    if re.search(r'\$[A-Za-z]|\b(?:this|arguments|eval|Test262Error|globalThis)\b', body):
+        return 'Outside the strict assertion adapter'
+    call = r'(?:\.(?:sameValue|notSameValue|throws|compareArray))?\s*\('
+    if not re.search(r'\bassert' + call, body) or re.search(r'\bassert\b(?!' + call + ')', body):
+        return 'Outside the strict assertion adapter'
+    if not re.search(r'\bassert\b(?!\.sameValue\s*\()', body):
+        return {}
+    # An explicit empty include list selects the counted sta.js/assert.js
+    # harness on both sides. Keep the original strict function boundary.
+    return {'includes': [], 'strict': True, 'async': False}
+
+
+def javascript(name, source):
+    # The JavaScript inventory uses only the compact SameValue path here.
+    mode = javascript_case(name, source)
+    if isinstance(mode, str):
+        return mode
+    return 'Requires the assertion harness' if mode else None
 
 
 def typescript(name, source):
@@ -86,11 +101,11 @@ def sample(key, seed, limit, harness, *, files=None):
             except UnicodeDecodeError:
                 filtered['Other encoding'] += 1
                 continue
-            reason = (javascript if js else typescript)(name, source)
-            if reason:
-                filtered[reason] += 1
+            mode = javascript_case(name, source) if js else typescript(name, source)
+            if isinstance(mode, str):
+                filtered[mode] += 1
             else:
-                eligible.append({'id': name, 'source': source})
+                eligible.append({'id': name, 'source': source, **(mode or {})})
     if not eligible:
         raise ValueError(f'Empty {key} profile')
     eligible.sort(key=lambda item: hashlib.sha256(f"{seed}:{item['id']}".encode()).digest())

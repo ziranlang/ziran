@@ -243,6 +243,8 @@ void appearance(void);
 void filesystem(void);
 void navigation(void);
 void prompts_ui(void);
+void drag_input(void);
+
 
 int main(void) {
   tools();
@@ -259,6 +261,7 @@ int main(void) {
   filesystem();
   navigation();
   prompts_ui();
+  drag_input();
   drawing();
   renderer();
   voice();

@@ -64,9 +64,7 @@ static void placements(CuiEngine *e) {
       if (first) {
         cui_rect a = cui_get_rect(ui, first), b = cui_get_rect(ui, second);
         if (a.x != x || a.y != y) {
-          fprintf(stderr,
-                  "placement cui_placement cui_popover_opts %d: %g,%g expected %d,%d\n",
-                  i, a.x, a.y, x, y);
+          fprintf(stderr, "placement %d: %g,%g expected %d,%d\n", i, a.x, a.y, x, y);
         }
         assert(a.x == x && a.y == y && a.w == 140 && b.y == y + 24);
       }
@@ -74,7 +72,8 @@ static void placements(CuiEngine *e) {
       assert((p[0] == 17 && p[1] == 170 && p[2] == 68) == !!first);
     }
   }
-  puts("placement cui_popover cui_popover_begin cui_popover_end cui_popover_open "
+  puts("placement cui_placement cui_popover_opts cui_popover cui_popover_begin "
+       "cui_popover_end cui_popover_open "
        "cui_popover_close cui_popover_toggle cui_popover_is_open "
        "cui_popover_opts.width cui_popover_opts.gap cui_popover_opts.pad "
        "cui_popover_opts.placement CUI_PLACE_BOTTOM_START CUI_PLACE_BOTTOM "

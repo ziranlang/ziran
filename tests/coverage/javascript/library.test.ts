@@ -2499,3 +2499,37 @@ test("audio capabilities use enumeration without capturing audio or exposing gro
     assert.doesNotMatch(probe.source, /getUserMedia|print\(caps.groupId[,)]/);
   }
 });
+
+test("WebGPU accessors distinguish valid cross-frame access from an incompatible receiver", () => {
+  for (const name of [
+    "GPUAdapterInfo.vendor",
+    "GPUTexture.width",
+    "GPUSupportedLimits.maxBindGroups",
+    "GPUBuffer.size"
+  ]) {
+    const [probe] = checkBrowserSelection([name]);
+    assert.equal(probe.secureContext, true);
+    assert.match(
+      probe.source,
+      /Reflect.get\(control,'canvas',ctx\)===canvas.*Object.getOwnPropertyDescriptor.*Object.defineProperty\(ctx.*reads\+\+.*Reflect.get\(proto.*child.TypeError.*Reflect.deleteProperty.*frame.remove/s
+    );
+  }
+});
+test("the lost getter distinguishes an immediate throw from rejection of its promise", () => {
+  const [probe] = checkBrowserSelection(["GPUDevice.lost"]);
+  assert.match(
+    probe.source,
+    /Reflect.get\(proto,'lost',ctx\).*returned=true.*await value.*catch.*print\(returned/s
+  );
+});
+
+test("RTP source fields use the inherited dictionary on a playing local audio stream", () => {
+  for (const name of ["audioLevel", "rtpTimestamp", "source", "timestamp"]) {
+    const [probe] = checkBrowserSelection(["RTCRtpContributingSource." + name]);
+    assert.match(
+      probe.source,
+      /iceServers:\[\].*createOscillator.*addTrack.*setRemoteDescription.*await player.play.*getSynchronizationSources.*RTCRtpContributingSource.*finally.*player.pause.*tone.stop.*track.stop.*a.close.*b.close.*context.close/s
+    );
+    assert.doesNotMatch(probe.source, /getUserMedia/);
+  }
+});

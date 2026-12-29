@@ -142,6 +142,8 @@ import { workerRegistration } from "./worker-registration.ts";
 import { inputTiming } from "./input-timing.ts";
 import { midiPorts } from "./midi-ports.ts";
 import { audioCapabilities } from "./audio-capabilities.ts";
+import { gpuProperties } from "./gpu-properties.ts";
+import { rtpSources } from "./rtp-sources.ts";
 
 // These fixtures are TypeScript source. Each frontend runs its own compilation
 // and backend comparisons against the independently emitted reference.
@@ -300,4 +302,6 @@ export function registerLibrary(probes: Probes) {
   inputTiming(secure);
   midiPorts(secure);
   audioCapabilities(secure);
+  gpuProperties(secure);
+  rtpSources(secure);
 }

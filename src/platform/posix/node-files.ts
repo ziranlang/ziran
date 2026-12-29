@@ -17,6 +17,10 @@ export function nodeChildRequest(input: unknown) {
     env: string[];
     cwd: string;
   };
+  if (r.child === "breakpoint") {
+    process.kill(process.pid, "SIGTRAP");
+    return [0, 0];
+  }
   if (r.child === "start") {
     return descriptorOps().start(r.path, r.args, r.env, r.cwd);
   }

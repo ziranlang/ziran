@@ -12,5 +12,6 @@ import "./properties.ts";
 import "./event-init.ts";
 import "./canvas-state.ts";
 import "./form-api.ts";
+import "./page-api.ts";
 
 export { programs };

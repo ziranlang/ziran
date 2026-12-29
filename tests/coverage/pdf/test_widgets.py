@@ -103,6 +103,13 @@ def compare_widgets(document, read, check):
     assert choice(Ff='131072')['kind'] == 'comboBox'
     inherited = field(FT=None, Ff=None, ancestor='/FT /Tx /Ff 3 /MaxLen 21 /V (family) /Q 1')
     assert [inherited[k] for k in ('Ff', 'MaxLen', 'V', 'Q')] == [3, 21, ['family'], 1]
+    # Decode keys before indexing them. A collision must still require the
+    # exact key, and duplicate keys keep their original first-match order.
+    escaped = field(FT=None, Ff=None, V=None,
+                    ancestor='/F#54 /Tx /F#66 7 /Ff 3 /#56 (first) /V (second) /#51 2')
+    assert (escaped['Ff'], escaped['V'], escaped['Q']) == (7, ['first'], 2)
+    assert field(ancestor='/fT /Ch /ff 7 /v (decoy) /q 2', Ff=None)['Ff'] == 0
+    assert field(ancestor='/fT /Ch /ff 7 /v (decoy) /q 2')['V'] == []
     for state, color in [('Yes', 'ff0000'), ('Off', '0000ff')]:
         data, painted = inspect('FieldBtnCheckbox', V='/Yes', widget='/AS /'+state)
         w = data['widgets'][0]

@@ -35,7 +35,11 @@ static int verify(const PdfPage *page, int count) {
     const PdfWidget *w = &page->widgets[i];
     if (page->annotations[i].author || w->annotation != i || strcmp(w->name, name) ||
         strcmp(w->kind, "text") || w->flags != 1 || w->values.count != 1 ||
-        strcmp(w->values.items[0], name + 8)) {
+        strcmp(w->values.items[0], name + 8) || !w->default_appearance ||
+        strcmp(w->default_appearance, "/F1 10 Tf 0 g") || w->defaults.count ||
+        w->max_length != -1 || w->alignment || w->alternate || w->mapping ||
+        w->appearance_state || w->exports.count || w->labels.count || w->index_count ||
+        w->top_index) {
       return 0;
     }
 #endif

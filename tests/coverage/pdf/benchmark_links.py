@@ -16,16 +16,18 @@ def build(binary, revision=None, timer=HERE/'benchmark.c'):
         # Only these reader files differ. Include matching public types in both
         # translation units and keep the same benchmark and compiler flags.
         args = ['git', '-C', MODULE]
-        sources = ['reader.h', 'links.h', 'annotations.h', 'reader.c']
+        sources = ['reader.h', 'dictionary.h', 'links.h', 'annotations.h', 'reader.c']
         subprocess.run([*args, 'diff', '--exit-code', '--quiet', revision, '--', '*.h', '*.inc',
-                        ':(exclude)reader.h', ':(exclude)links.h', ':(exclude)annotations.h', ':(exclude)viewer.h', ':(exclude)widgets.h'], check=True)
-        header, links, annotations, reader = [subprocess.check_output([*args, 'show', revision+':'+s]) for s in sources]
+                        ':(exclude)reader.h', ':(exclude)dictionary.h', ':(exclude)links.h',
+                        ':(exclude)annotations.h', ':(exclude)viewer.h', ':(exclude)widgets.h'], check=True)
+        header, dictionary, links, annotations, reader = [subprocess.check_output([*args, 'show', revision+':'+s]) for s in sources]
         if b'"widgets.h"' in annotations:
-            subprocess.run([*args, 'diff', '--exit-code', '--quiet', revision, '--', 'widgets.h'], check=True)
+            widgets = subprocess.check_output([*args, 'show', revision+':widgets.h'])
+            annotations = annotations.replace(b'#include "widgets.h"', widgets)
         timer_body = timer.read_bytes()
         if b'PdfWidget' not in header:
             timer_body = b'#define BEFORE_WIDGETS 1\n' + timer_body
-        for name, body in [('timer', timer_body), ('reader', links+b'\n'+annotations+b'\n'+reader)]:
+        for name, body in [('timer', timer_body), ('reader', b'\n'.join((dictionary, links, annotations, reader)))]:
             subprocess.run([*command, '-x', 'c', '-', '-c', '-o', binary.with_suffix('.'+name), *flags.split()],
                            input=(b'#define _POSIX_C_SOURCE 200809L\n'+header+b'\n'+body), check=True)
         subprocess.run(['cc', binary.with_suffix('.timer'), binary.with_suffix('.reader'), '-o', binary,

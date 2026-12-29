@@ -66,15 +66,27 @@ their authored normal appearance. No signature validity is inferred.
 The page suite also checks inherited values, malformed field paths, repeated
 exports, multiple selections and separate appearance states within a radio group.
 
-`python3 tests/coverage/pdf/benchmark_widgets.py` measures extraction overhead
-against PDF commit `947aca8` on generated pages. Six alternating pairs use
-one warm-up and nine timed reads per binary. Each read verifies annotation
-geometry and all pixels outside the timer. The current reader additionally
-checks every widget index, qualified name, type, flags and value. Linux median
-batch times in milliseconds were 0.003380 to 0.003850 for one widget,
-0.079995 to 0.125250 for 128, 0.313120 to 0.515956 for 512 and 0.626016 to
-1.003842 for 1,024. The baseline did not extract widget data. The timings
-exclude ZX serialization and display.
+`python3 tests/coverage/pdf/benchmark_widgets.py` compares the original widget
+reader `c7f0712` with the checkout. It compares complete widget records and
+RGB pixels byte for byte on 14 form fixtures and five generated page sizes.
+Six alternating pairs use one warm-up and nine timed `pdf_read_page` calls
+per binary. Each read checks annotation positions, every pixel, field values,
+qualified names, inherited flags and default appearance outside the timer.
+Linux median batch results in milliseconds for `9bcf06b` exclude ZX
+serialization and display.
+
+| Widgets | c7f0712 | 9bcf06b |
+| ---: | ---: | ---: |
+| 1 | 0.003855 | 0.003435 |
+| 8 | 0.010440 | 0.008010 |
+| 128 | 0.116925 | 0.083160 |
+| 512 | 0.462861 | 0.328245 |
+| 1,024 | 0.923543 | 0.669072 |
+
+A separate `--compare 947aca8` run estimates residual cost against the
+pre-widget reader. At 512 and 1,024 widgets, times went from 0.312781 to
+0.341711 ms and 0.631917 to 0.702387 ms. That revision only supports the
+annotation and raster checks and cannot supply equivalent widget records.
 
 Run `python3 tests/coverage/pdf/annotations.py` with pypdf and PyMuPDF for
 an independent comparison of the optimized C99 probe against 54 fixtures.

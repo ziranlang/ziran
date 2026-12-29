@@ -1,21 +1,44 @@
-"""Measure incremental AcroForm extraction cost against the pre-widget reader."""
+"""Compare complete AcroForm page reads against the original widget implementation."""
+import argparse
 from pathlib import Path
 from statistics import median
 import subprocess
 import tempfile
 from benchmark_links import build
-from run import HERE, document
-from test_widgets import dense
+from run import HERE, MODULE, document
+from test_widgets import TYPES, dense, fixture
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--compare', default='c7f07128b7eb6d6489f98c37994962c55565e933')
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         baseline, current = Path(tmp)/'baseline', Path(tmp)/'current'
         timer = HERE/'benchmark_widgets.c'
-        build(baseline, '947aca88987e90fbe3da15369d22900c8ed6fbd7', timer)
+        build(baseline, args.compare, timer)
         build(current, timer=timer)
-        for count in (1, 128, 512, 1024):
+        # Compare entire JSON records and RGB frames independently of timing.
+        old_probe, new_probe = Path(tmp)/'old-probe', Path(tmp)/'new-probe'
+        header = subprocess.check_output(['git', '-C', MODULE, 'show', args.compare+':reader.h'])
+        if b'PdfWidget' in header:
+            build(old_probe, args.compare, HERE/'probe.c')
+            build(new_probe, timer=HERE/'probe.c')
+
+            def verify_output(data):
+                before, after = [subprocess.check_output([probe, '--widgets', '120'], input=data, timeout=15)
+                                 for probe in (old_probe, new_probe)]
+                assert before == after, 'Widget metadata or raster mismatch'
+
+            for model in TYPES:
+                for merged in (True, False):
+                    verify_output(fixture(document, model, merged=merged))
+            verify_output(fixture(document, FT=None, Ff=None, ancestor='/FT /Tx /Ff 3 /MaxLen 21 /V (family) /Q 1'))
+            verify_output(fixture(document, 'FieldChoice', Ff='2097152', Opt='[(X) (Y)]', I='[0 1]', V='[(X) (Y)]'))
+        for count in (1, 8, 128, 512, 1024):
             data = dense(document, count)
+            if old_probe.exists():
+                verify_output(data)
             samples = {baseline: [], current: []}
             for batch in range(6):
                 for binary in list(samples)[::(-1 if batch%2 else 1)]:

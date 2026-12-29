@@ -9,6 +9,7 @@ EXAMPLES = {
     'cpp': ('assembly', 'Select an assembly directive', 'Define WIDTH and test its value before expanding the active line. The result keeps its final newline.', '.byte 8\n'),
     'crypto': ('sha256', 'Hash a short message', 'Hash the three letters abc and compare the complete hexadecimal digest. Use digestSha256 for a byte array.', 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'),
     'csv': ('csv', 'Change the delimiter without splitting a city name', 'The parser keeps the quoted comma inside one field. Formatting the rows with a pipe leaves that comma intact.', 'Lima, Peru\ncity|region\nLima, Peru|PE'),
+    'elf': ('elf', 'Package a function that returns 42', 'Encode a move into EAX followed by a return. The object identifies x86-64 with machine number 62. The first instruction carries the immediate value 42.', '62\n42'),
     'formula': ('reference', 'Move a spreadsheet formula', 'Copy the formula two rows down and one column right. The tax rate stays in B2. Inserting a row above the sheet then moves both references, including the fixed rate.', '=B4*$B$3'),
     'gltf': ('gltf', 'Count nodes in a glTF document', 'Encode the JSON as UTF-8 bytes before inspecting it. Check ok before reading the node count or the error message.', '1'),
     'http': ('text', 'Fetch the core directory over HTTPS', 'This command needs internet access. It polls every 10 milliseconds until the transfer ends, then prints the HTTP status. In a UI, poll once per frame to keep the interface responsive.', '200'),
@@ -64,6 +65,7 @@ NOTES = {
     'crypto/xchacha20-poly1305': 'Use a fresh 24-byte nonce for each message. The sealed output includes the 16-byte tag. Check the open result before using the plaintext.',
     'cpp/assembly': 'Preprocess standalone assembly text with __ASSEMBLER__ defined. Invalid conditionals, active #error directives and file includes throw. For nested files and target definitions use zcpp_preprocess_file in cpp.h.',
     'csv/csv': 'Parse delimited text into rows, including quoted delimiters, line breaks and doubled quotes. Formatting joins rows with LF. Select parseRfc4180 and formatRfc4180 for the explicit ASCII grammar, equal record widths and CRLF output; invalid profile input throws.',
+    'elf/elf': 'writeFunction accepts a symbol name and an array of x86-64 instruction bytes. It returns a relocatable object with one global function and a non-executable stack note. Empty inputs, NUL in the name and invalid bytes throw. Use ziran_elf_write in C99 for multiple sections, COMDAT groups and explicit relocation addends.',
     'formula/calculate': 'Evaluate a spreadsheet formula with a callback that resolves cell references. Check the result type before using its value.',
     'formula/integer': 'Evaluate a bounded integer expression with named values. Check ok before using the numeric result.',
     'formula/number': 'Format a spreadsheet cell number with fifteen significant digits.',
@@ -172,6 +174,7 @@ NOTES = {
 # Group modules on /core by domain for quick filtering.
 CATEGORIES = {
     'cpp': 'Assembly',
+    'elf': 'Assembly',
     'bytes': 'Encoding & crypto',
     'crypto': 'Encoding & crypto',
     'zip': 'Encoding & crypto',

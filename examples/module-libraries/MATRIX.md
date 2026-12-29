@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-296 example entries / 329 manifest library entries outside the Python compatibility inventory.
+297 example entries / 330 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -57,6 +57,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/direct2d:d2d1` | [direct2d/d2d1.c](../../modules/direct2d/d2d1.c) | P | P | P | P | P | P |
 | `ziran/direct2d:dwrite` | [direct2d/dwrite.c](../../modules/direct2d/dwrite.c) | P | P | P | P | P | P |
 | `ziran/ed25519:keys` | [ed25519/keys.ts](../../modules/ed25519/keys.ts) | P | P | P | P | P | P |
+| `ziran/elf:elf` | [elf/elf.c](../../modules/elf/elf.c) | P | P | P | P | P | P |
 | `ziran/embedded-app:embedded` | [embedded-app/embedded.ts](../../modules/embedded-app/embedded.ts) | P | P | P | P | P | P |
 | `ziran/files:text` | [files/text.ts](../../modules/files/text.ts) | P | P | P | P | P | P |
 | `ziran/files:transfer` | [files/transfer.ts](../../modules/files/transfer.ts) | P | P | P | P | P | P |
@@ -336,6 +337,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 296}; ts {'passed': 296}; js {'passed': 296}; lua {'passed': 296}; c99 {'passed': 296}; java {'passed': 296}.
+Per frontend: python {'passed': 297}; ts {'passed': 297}; js {'passed': 297}; lua {'passed': 297}; c99 {'passed': 297}; java {'passed': 297}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

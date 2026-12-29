@@ -47,6 +47,10 @@
 	path = modules/ed25519
 	url = https://git.waozi.xyz/ziran/ed25519.git
 	branch = master
+[submodule "modules/elf"]
+	path = modules/elf
+	url = https://git.waozi.xyz/ziran/elf.git
+	branch = master
 [submodule "modules/files"]
 	path = modules/files
 	url = https://git.waozi.xyz/ziran/files.git

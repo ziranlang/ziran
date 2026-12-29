@@ -2,7 +2,7 @@
   "verified_at": "2026-12-16T18:09:42.231527+00:00",
   "runner": "./ziran run",
   "target": "Linux ZX interpreter, private Xvfb",
-  "library_entries": 329,
+  "library_entries": 330,
   "spec_groups": [
     "adapters",
     "app_node",
@@ -18,6 +18,7 @@
     "documents_extra",
     "dom",
     "elements",
+    "elf",
     "extended",
     "gestures",
     "host_files",
@@ -40,26 +41,26 @@
     "runtime_ui",
     "services"
   ],
-  "example_entries": 296,
+  "example_entries": 297,
   "unexercised_entries": 33,
   "matrix": {
     "python": {
-      "passed": 296
+      "passed": 297
     },
     "ts": {
-      "passed": 296
+      "passed": 297
     },
     "js": {
-      "passed": 296
+      "passed": 297
     },
     "lua": {
-      "passed": 296
+      "passed": 297
     },
     "c99": {
-      "passed": 296
+      "passed": 297
     },
     "java": {
-      "passed": 296
+      "passed": 297
     }
   },
   "modules": [
@@ -16375,6 +16376,282 @@
         "m.publicKey(\"invalid\").ok",
         "m.publicKey(\"9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60\").publicKey",
         "m.sign(\"9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60\", \"\").signature"
+      ]
+    },
+    {
+      "module": "elf/elf",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/elf_elf/main.c",
+      "source_sha256": "b848c4072a9c6cdf26f57911412c7c4d93da80cd2a41e7d69993a8e5dcd839b0",
+      "runner_entry": "examples/module-libraries/entries/elf_elf/main.c",
+      "module_sha256": "e7706dfe9a09272c65b240d1ef1a14de4f8ff7ba5ee95adfaabda3a91f9eef19",
+      "inputs": {
+        "examples/module-libraries/entries/elf_elf/main.c": "b848c4072a9c6cdf26f57911412c7c4d93da80cd2a41e7d69993a8e5dcd839b0",
+        "examples/module-libraries/entries/elf_elf/binding.c": "c7dab02a2e0d19f37e065cf9489ffd4f989b72759a0fec62d2392efbbf07b910",
+        "examples/module-libraries/entries/elf_elf/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/elf/ziran_elf.c": "4f44082f95cf4e70d9dce3e232efcc8d859708371bd96dac51d7e1033e0f67e1",
+        "modules/elf/ziran_elf.h": "e67d4db0dbd6a99a032a0975881c5d7dafe1371b9c0da91396df81da6d506f2d"
+      },
+      "compiler_sha256": "a8416e89fd794049e97782d3388eaf8820ed8d0872e49dafbc496b20b1474ee7",
+      "runner_sha256": "a86377f8316a73c2ebf0f8093ac88bbc99335b5840d7ba2cd42a88b188ef3cf5",
+      "prepared_fixture": {},
+      "seconds": 0.124,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:20:46.624513+00:00",
+      "package": "ziran/elf",
+      "entry": "elf",
+      "module_source": "modules/elf/elf.c",
+      "assertions": 15,
+      "operations": [
+        "obj = m.writeFunction(\"answer\", [184, 42, 0, 0, 0, 195])",
+        "obj[0]",
+        "obj[1]",
+        "obj[2]",
+        "obj[3]",
+        "obj[4]",
+        "obj[5]",
+        "obj[16]",
+        "obj[18]",
+        "obj[60]",
+        "obj[64]",
+        "obj[65]",
+        "obj[69]",
+        "obj[100]",
+        "obj[102]",
+        "obj[112]"
+      ]
+    },
+    {
+      "module": "elf/elf",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/elf_elf/Main.java",
+      "source_sha256": "38a59d0f7e8167e4059867dbed38cf8fe134f498cbf9c42d2480a0132bd2eb2f",
+      "runner_entry": "examples/module-libraries/entries/elf_elf/Main.java",
+      "module_sha256": "e7706dfe9a09272c65b240d1ef1a14de4f8ff7ba5ee95adfaabda3a91f9eef19",
+      "inputs": {
+        "examples/module-libraries/entries/elf_elf/Main.java": "38a59d0f7e8167e4059867dbed38cf8fe134f498cbf9c42d2480a0132bd2eb2f",
+        "examples/module-libraries/entries/elf_elf/binding.c": "c7dab02a2e0d19f37e065cf9489ffd4f989b72759a0fec62d2392efbbf07b910",
+        "examples/module-libraries/entries/elf_elf/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/elf/ziran_elf.c": "4f44082f95cf4e70d9dce3e232efcc8d859708371bd96dac51d7e1033e0f67e1",
+        "modules/elf/ziran_elf.h": "e67d4db0dbd6a99a032a0975881c5d7dafe1371b9c0da91396df81da6d506f2d"
+      },
+      "compiler_sha256": "a8416e89fd794049e97782d3388eaf8820ed8d0872e49dafbc496b20b1474ee7",
+      "runner_sha256": "a86377f8316a73c2ebf0f8093ac88bbc99335b5840d7ba2cd42a88b188ef3cf5",
+      "prepared_fixture": {},
+      "seconds": 0.123,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:20:46.625999+00:00",
+      "package": "ziran/elf",
+      "entry": "elf",
+      "module_source": "modules/elf/elf.c",
+      "assertions": 15,
+      "operations": [
+        "obj = m.writeFunction(\"answer\", [184, 42, 0, 0, 0, 195])",
+        "obj[0]",
+        "obj[1]",
+        "obj[2]",
+        "obj[3]",
+        "obj[4]",
+        "obj[5]",
+        "obj[16]",
+        "obj[18]",
+        "obj[60]",
+        "obj[64]",
+        "obj[65]",
+        "obj[69]",
+        "obj[100]",
+        "obj[102]",
+        "obj[112]"
+      ]
+    },
+    {
+      "module": "elf/elf",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/elf_elf/main.js",
+      "source_sha256": "46cdef6cca74302ab97078f5e86bd146386801935711723eba62dffa2d7b9414",
+      "runner_entry": "examples/module-libraries/entries/elf_elf/main.js",
+      "module_sha256": "e7706dfe9a09272c65b240d1ef1a14de4f8ff7ba5ee95adfaabda3a91f9eef19",
+      "inputs": {
+        "examples/module-libraries/entries/elf_elf/main.js": "46cdef6cca74302ab97078f5e86bd146386801935711723eba62dffa2d7b9414",
+        "examples/module-libraries/entries/elf_elf/binding.c": "c7dab02a2e0d19f37e065cf9489ffd4f989b72759a0fec62d2392efbbf07b910",
+        "examples/module-libraries/entries/elf_elf/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/elf/ziran_elf.c": "4f44082f95cf4e70d9dce3e232efcc8d859708371bd96dac51d7e1033e0f67e1",
+        "modules/elf/ziran_elf.h": "e67d4db0dbd6a99a032a0975881c5d7dafe1371b9c0da91396df81da6d506f2d"
+      },
+      "compiler_sha256": "a8416e89fd794049e97782d3388eaf8820ed8d0872e49dafbc496b20b1474ee7",
+      "runner_sha256": "a86377f8316a73c2ebf0f8093ac88bbc99335b5840d7ba2cd42a88b188ef3cf5",
+      "prepared_fixture": {},
+      "seconds": 0.123,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:20:46.626188+00:00",
+      "package": "ziran/elf",
+      "entry": "elf",
+      "module_source": "modules/elf/elf.c",
+      "assertions": 15,
+      "operations": [
+        "obj = m.writeFunction(\"answer\", [184, 42, 0, 0, 0, 195])",
+        "obj[0]",
+        "obj[1]",
+        "obj[2]",
+        "obj[3]",
+        "obj[4]",
+        "obj[5]",
+        "obj[16]",
+        "obj[18]",
+        "obj[60]",
+        "obj[64]",
+        "obj[65]",
+        "obj[69]",
+        "obj[100]",
+        "obj[102]",
+        "obj[112]"
+      ]
+    },
+    {
+      "module": "elf/elf",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/elf_elf/main.lua",
+      "source_sha256": "abc0c65d647be63d64c109a1db75fc5e833422f7d2c9a71abaa4ad39a1de79b5",
+      "runner_entry": "examples/module-libraries/entries/elf_elf/main.lua",
+      "module_sha256": "e7706dfe9a09272c65b240d1ef1a14de4f8ff7ba5ee95adfaabda3a91f9eef19",
+      "inputs": {
+        "examples/module-libraries/entries/elf_elf/main.lua": "abc0c65d647be63d64c109a1db75fc5e833422f7d2c9a71abaa4ad39a1de79b5",
+        "examples/module-libraries/entries/elf_elf/binding.c": "c7dab02a2e0d19f37e065cf9489ffd4f989b72759a0fec62d2392efbbf07b910",
+        "examples/module-libraries/entries/elf_elf/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/elf/ziran_elf.c": "4f44082f95cf4e70d9dce3e232efcc8d859708371bd96dac51d7e1033e0f67e1",
+        "modules/elf/ziran_elf.h": "e67d4db0dbd6a99a032a0975881c5d7dafe1371b9c0da91396df81da6d506f2d"
+      },
+      "compiler_sha256": "a8416e89fd794049e97782d3388eaf8820ed8d0872e49dafbc496b20b1474ee7",
+      "runner_sha256": "a86377f8316a73c2ebf0f8093ac88bbc99335b5840d7ba2cd42a88b188ef3cf5",
+      "prepared_fixture": {},
+      "seconds": 0.173,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:20:46.626340+00:00",
+      "package": "ziran/elf",
+      "entry": "elf",
+      "module_source": "modules/elf/elf.c",
+      "assertions": 15,
+      "operations": [
+        "obj = m.writeFunction(\"answer\", [184, 42, 0, 0, 0, 195])",
+        "obj[0]",
+        "obj[1]",
+        "obj[2]",
+        "obj[3]",
+        "obj[4]",
+        "obj[5]",
+        "obj[16]",
+        "obj[18]",
+        "obj[60]",
+        "obj[64]",
+        "obj[65]",
+        "obj[69]",
+        "obj[100]",
+        "obj[102]",
+        "obj[112]"
+      ]
+    },
+    {
+      "module": "elf/elf",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/elf_elf/main.py",
+      "source_sha256": "773e88b189847c93a79e23984a5f6412f448e43771ea261a593507cd92eb2ec9",
+      "runner_entry": "examples/module-libraries/entries/elf_elf/main.py",
+      "module_sha256": "e7706dfe9a09272c65b240d1ef1a14de4f8ff7ba5ee95adfaabda3a91f9eef19",
+      "inputs": {
+        "examples/module-libraries/entries/elf_elf/main.py": "773e88b189847c93a79e23984a5f6412f448e43771ea261a593507cd92eb2ec9",
+        "examples/module-libraries/entries/elf_elf/binding.c": "c7dab02a2e0d19f37e065cf9489ffd4f989b72759a0fec62d2392efbbf07b910",
+        "examples/module-libraries/entries/elf_elf/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/elf/ziran_elf.c": "4f44082f95cf4e70d9dce3e232efcc8d859708371bd96dac51d7e1033e0f67e1",
+        "modules/elf/ziran_elf.h": "e67d4db0dbd6a99a032a0975881c5d7dafe1371b9c0da91396df81da6d506f2d"
+      },
+      "compiler_sha256": "a8416e89fd794049e97782d3388eaf8820ed8d0872e49dafbc496b20b1474ee7",
+      "runner_sha256": "a86377f8316a73c2ebf0f8093ac88bbc99335b5840d7ba2cd42a88b188ef3cf5",
+      "prepared_fixture": {},
+      "seconds": 0.329,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:20:46.626534+00:00",
+      "package": "ziran/elf",
+      "entry": "elf",
+      "module_source": "modules/elf/elf.c",
+      "assertions": 15,
+      "operations": [
+        "obj = m.writeFunction(\"answer\", [184, 42, 0, 0, 0, 195])",
+        "obj[0]",
+        "obj[1]",
+        "obj[2]",
+        "obj[3]",
+        "obj[4]",
+        "obj[5]",
+        "obj[16]",
+        "obj[18]",
+        "obj[60]",
+        "obj[64]",
+        "obj[65]",
+        "obj[69]",
+        "obj[100]",
+        "obj[102]",
+        "obj[112]"
+      ]
+    },
+    {
+      "module": "elf/elf",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/elf_elf/main.ts",
+      "source_sha256": "8ea2bf1b965596f705acd206ee511e1bceee9a186677258eda4e83c7be0f80f0",
+      "runner_entry": "examples/module-libraries/entries/elf_elf/main.ts",
+      "module_sha256": "e7706dfe9a09272c65b240d1ef1a14de4f8ff7ba5ee95adfaabda3a91f9eef19",
+      "inputs": {
+        "examples/module-libraries/entries/elf_elf/main.ts": "8ea2bf1b965596f705acd206ee511e1bceee9a186677258eda4e83c7be0f80f0",
+        "examples/module-libraries/entries/elf_elf/binding.c": "c7dab02a2e0d19f37e065cf9489ffd4f989b72759a0fec62d2392efbbf07b910",
+        "examples/module-libraries/entries/elf_elf/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/elf/ziran_elf.c": "4f44082f95cf4e70d9dce3e232efcc8d859708371bd96dac51d7e1033e0f67e1",
+        "modules/elf/ziran_elf.h": "e67d4db0dbd6a99a032a0975881c5d7dafe1371b9c0da91396df81da6d506f2d"
+      },
+      "compiler_sha256": "a8416e89fd794049e97782d3388eaf8820ed8d0872e49dafbc496b20b1474ee7",
+      "runner_sha256": "a86377f8316a73c2ebf0f8093ac88bbc99335b5840d7ba2cd42a88b188ef3cf5",
+      "prepared_fixture": {},
+      "seconds": 0.173,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:20:46.626700+00:00",
+      "package": "ziran/elf",
+      "entry": "elf",
+      "module_source": "modules/elf/elf.c",
+      "assertions": 15,
+      "operations": [
+        "obj = m.writeFunction(\"answer\", [184, 42, 0, 0, 0, 195])",
+        "obj[0]",
+        "obj[1]",
+        "obj[2]",
+        "obj[3]",
+        "obj[4]",
+        "obj[5]",
+        "obj[16]",
+        "obj[18]",
+        "obj[60]",
+        "obj[64]",
+        "obj[65]",
+        "obj[69]",
+        "obj[100]",
+        "obj[102]",
+        "obj[112]"
       ]
     },
     {
@@ -74039,9 +74316,9 @@
     }
   ],
   "pending_evidence": [],
-  "updated_at": "2026-12-29T11:18:10.367481+00:00",
+  "updated_at": "2026-12-29T11:20:46.633426+00:00",
   "refreshed_modules": [
-    "cpp/assembly"
+    "elf/elf"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

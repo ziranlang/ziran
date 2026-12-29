@@ -55,3 +55,17 @@ The separate `tests/benchmarks/gui/solid-blend.c` comparison checked 3,000
 spans for exact output, including their guard pixels. One 1,024-pixel span
 benchmark measured 9.79 ns per pixel for `fragment` and 0.84 for `blend_solid`.
 This covers translucent solid fills only.
+
+## Floating-point array searches
+
+Run `make -C zx-runtime -j1 build/libzx.a` and
+`python3 tests/benchmarks/runner-text/vector_compare.py --float-search` from the SDK root.
+The script alternates two console hosts, checks every launch against Node and
+reports the median of 16 launches per host after two warmups. Each host runs
+the same compiled image for each case. Times include startup and shutdown.
+
+On Linux x86-64 with AVX, `float-search.ts` took 142.452 ms at `d41db40` and
+41.402 ms at `53861d9` (3.44× faster). It searches 32,771-element Float32 and
+Float64 arrays in both directions, including misses and `includes(NaN)`.
+The separate `vector-views.ts` control took 10.042 ms and 9.444 ms respectively.
+These timings apply to the measured workloads only.

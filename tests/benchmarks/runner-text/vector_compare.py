@@ -1,4 +1,5 @@
 """Alternate verified launches of fixed images with different ZX interpreter objects."""
+import argparse
 from pathlib import Path
 import statistics
 import subprocess
@@ -36,11 +37,21 @@ def build(work, revision):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--float-search', action='store_true',
+                        help='compare AVX float searches with the preceding runtime')
+    args = parser.parse_args()
+    if args.float_search:
+        revisions = ('d41db40', '53861d9')
+        cases = ('float-search', 'vector-views')
+    else:
+        # The first pair isolates dispatch. The third includes the vector loops.
+        revisions = ('5566539', 'ad55946', '585f801')
+        cases = ('dispatch', 'vector-views')
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        # The first pair isolates dispatch. The third includes the vector loops.
-        hosts = [build(work, rev) for rev in ('5566539', 'ad55946', '585f801')]
-        for case in ('dispatch', 'vector-views'):
+        hosts = [build(work, rev) for rev in revisions]
+        for case in cases:
             path = HERE / (case + '.ts')
             expected = subprocess.check_output(['node', path])
             image = work / (case + '.zx')

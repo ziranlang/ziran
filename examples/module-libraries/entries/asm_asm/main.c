@@ -110,6 +110,40 @@ int main(void) {
     zxv_print(zx("FAIL asm/asm: assertion"));
     return 1;
   };
+  Value wide = zx_call(zx_import("ziran/asm/asm", "assemble"),
+                       "fld1\nvaddps %zmm3,%zmm6,%zmm2{%k3}{z}");
+  if (!zx_equal(zx_get(wide, 64), 217)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide, 65), 232)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide, 66), 98)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide, 67), 241)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide, 68), 76)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide, 69), 203)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide, 70), 88)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(wide, 71), 211)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
   Value modes =
       zx_call(zx_import("ziran/asm/asm", "assemble"),
               ".code16\nmovw (%bx,%si),%ax\n.code32\nmovl (%ebx),%eax\n.code64\nret");

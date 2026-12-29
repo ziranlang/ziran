@@ -82,6 +82,31 @@ export function main() {
   if (!((vector as any)[70] == 119)) {
     throw new Error("vector[70]");
   }
+  const wide: any = m.assemble("fld1\nvaddps %zmm3,%zmm6,%zmm2{%k3}{z}");
+  if (!((wide as any)[64] == 217)) {
+    throw new Error("wide[64]");
+  }
+  if (!((wide as any)[65] == 232)) {
+    throw new Error("wide[65]");
+  }
+  if (!((wide as any)[66] == 98)) {
+    throw new Error("wide[66]");
+  }
+  if (!((wide as any)[67] == 241)) {
+    throw new Error("wide[67]");
+  }
+  if (!((wide as any)[68] == 76)) {
+    throw new Error("wide[68]");
+  }
+  if (!((wide as any)[69] == 203)) {
+    throw new Error("wide[69]");
+  }
+  if (!((wide as any)[70] == 88)) {
+    throw new Error("wide[70]");
+  }
+  if (!((wide as any)[71] == 211)) {
+    throw new Error("wide[71]");
+  }
   const modes: any = m.assemble(
     ".code16\nmovw (%bx,%si),%ax\n.code32\nmovl (%ebx),%eax\n.code64\nret"
   );

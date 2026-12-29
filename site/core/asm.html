@@ -116,17 +116,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 9f50626dd</p>
+          <p class="eyebrow">C99 module · 2262a675c</p>
           <a
-            href="https://git.waozi.xyz/ziran/asm/src/commit/9f50626dd0759113351ff330a1bd6cb1b22df073/ziran_asm.h"
+            href="https://git.waozi.xyz/ziran/asm/src/commit/2262a675c56fe7b0595d17c68b6b2478fe929470/ziran_asm.h"
             >ziran_asm.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/asm/src/commit/9f50626dd0759113351ff330a1bd6cb1b22df073/zx-package.json"
+            href="https://git.waozi.xyz/ziran/asm/src/commit/2262a675c56fe7b0595d17c68b6b2478fe929470/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/asm/commit/9f50626dd0759113351ff330a1bd6cb1b22df073"
+            href="https://git.waozi.xyz/ziran/asm/commit/2262a675c56fe7b0595d17c68b6b2478fe929470"
             >Pinned commit ↗</a
           >
         </div>
@@ -367,7 +367,7 @@ public class Main {
         <details
           class="entry"
           id="api-asm"
-          data-api-search="asm/asm assemble assemble accepts preprocessed gnu x86-64 source and returns the complete elf64 relocatable object as bytes. use .intel_syntax noprefix for intel operands. unsupported instructions, malformed directives and unresolved local labels throw. use ziran/cpp to preprocess conditional source."
+          data-api-search="asm/asm assemble assemble accepts preprocessed gnu x86-64 source and returns the complete elf64 relocatable object as bytes. use .intel_syntax noprefix for intel operands and .code16, .code32 or .code64 for instruction defaults. supported forms include x87 and masked avx-512 instructions. unsupported instructions, malformed directives and unresolved local labels throw. use ziran/cpp to preprocess conditional source."
           open
         >
           <summary>
@@ -380,8 +380,10 @@ public class Main {
             <p class="entry-note">
               assemble accepts preprocessed GNU x86-64 source and returns the complete
               ELF64 relocatable object as bytes. Use .intel_syntax noprefix for Intel
-              operands. Unsupported instructions, malformed directives and unresolved
-              local labels throw. Use ziran/cpp to preprocess conditional source.
+              operands and .code16, .code32 or .code64 for instruction defaults.
+              Supported forms include x87 and masked AVX-512 instructions. Unsupported
+              instructions, malformed directives and unresolved local labels throw. Use
+              ziran/cpp to preprocess conditional source.
             </p>
             <div class="api-sub">
               <h3>Exports</h3>
@@ -393,7 +395,7 @@ public class Main {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/asm/src/commit/9f50626dd0759113351ff330a1bd6cb1b22df073/asm.c"
+                href="https://git.waozi.xyz/ziran/asm/src/commit/2262a675c56fe7b0595d17c68b6b2478fe929470/asm.c"
                 >Source · asm.c ↗</a
               >
               <div class="tags">
@@ -448,7 +450,7 @@ public class Main {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/asm/src/commit/9f50626dd0759113351ff330a1bd6cb1b22df073/ziran_asm.h"
+                href="https://git.waozi.xyz/ziran/asm/src/commit/2262a675c56fe7b0595d17c68b6b2478fe929470/ziran_asm.h"
                 >Header · ziran_asm.h ↗</a
               >
             </div>
@@ -467,14 +469,14 @@ public class Main {
 typedef struct {
   Kind kind;
   int width, reg, base, index, scale, address;
-  int mask, zero, broadcast;
+  int mask, zero, broadcast, evex;
   int64_t value;
   const char *symbol;
 } Operand;</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/asm/src/commit/9f50626dd0759113351ff330a1bd6cb1b22df073/encoding.h"
+                href="https://git.waozi.xyz/ziran/asm/src/commit/2262a675c56fe7b0595d17c68b6b2478fe929470/encoding.h"
                 >Header · encoding.h ↗</a
               >
             </div>

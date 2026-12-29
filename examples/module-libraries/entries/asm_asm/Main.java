@@ -82,6 +82,32 @@ public class Main {
         if (!(Values.equal(Values.get(vector, 70), 119))) {
             throw new RuntimeException("vector[70]");
         };
+        var wide = Library.assemble(("fld1\nvaddps %zmm3,%zmm6,%zmm2"
+            + "{%k3}{z}"));
+        if (!(Values.equal(Values.get(wide, 64), 217))) {
+            throw new RuntimeException("wide[64]");
+        };
+        if (!(Values.equal(Values.get(wide, 65), 232))) {
+            throw new RuntimeException("wide[65]");
+        };
+        if (!(Values.equal(Values.get(wide, 66), 98))) {
+            throw new RuntimeException("wide[66]");
+        };
+        if (!(Values.equal(Values.get(wide, 67), 241))) {
+            throw new RuntimeException("wide[67]");
+        };
+        if (!(Values.equal(Values.get(wide, 68), 76))) {
+            throw new RuntimeException("wide[68]");
+        };
+        if (!(Values.equal(Values.get(wide, 69), 203))) {
+            throw new RuntimeException("wide[69]");
+        };
+        if (!(Values.equal(Values.get(wide, 70), 88))) {
+            throw new RuntimeException("wide[70]");
+        };
+        if (!(Values.equal(Values.get(wide, 71), 211))) {
+            throw new RuntimeException("wide[71]");
+        };
         var modes = Library.assemble(((".code16\nmovw (%bx,%si),%ax\n."
                                           + "code32\nm")
             + "ovl (%ebx),%eax\n.code64\nret"));

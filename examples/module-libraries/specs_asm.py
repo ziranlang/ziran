@@ -11,6 +11,9 @@ CASES = {
         (r'vector = m.assemble("vaddps %ymm3,%ymm2,%ymm1\nvzeroupper")', None),
         ('vector[64]', 197), ('vector[65]', 236), ('vector[66]', 88), ('vector[67]', 203),
         ('vector[68]', 197), ('vector[69]', 248), ('vector[70]', 119),
+        (r'wide = m.assemble("fld1\nvaddps %zmm3,%zmm6,%zmm2{%k3}{z}")', None),
+        ('wide[64]', 217), ('wide[65]', 232), ('wide[66]', 98), ('wide[67]', 241),
+        ('wide[68]', 76), ('wide[69]', 203), ('wide[70]', 88), ('wide[71]', 211),
         (r'modes = m.assemble(".code16\nmovw (%bx,%si),%ax\n.code32\nmovl (%ebx),%eax\n.code64\nret")', None),
         ('modes[64]', 139), ('modes[65]', 0), ('modes[66]', 139), ('modes[67]', 3), ('modes[68]', 195),
         (r'data = m.assemble(".ascii \"π😀\"")', None),
@@ -18,5 +21,6 @@ CASES = {
     ],
 }
 FIXTURES = {'asm/asm': ['modules/asm/' + path for path in (
-    'encoding.h', 'encoding.inc', 'vector.inc', 'expand.inc', 'ziran_asm.h', 'ziran_asm.c')]
+    'encoding.h', 'encoding.inc', 'vector.inc', 'x87.inc', 'evex.inc', 'expand.inc',
+    'ziran_asm.h', 'ziran_asm.c')]
     + ['modules/elf/ziran_elf.c', 'modules/elf/ziran_elf.h', 'modules/bytes/ieee754.h']}

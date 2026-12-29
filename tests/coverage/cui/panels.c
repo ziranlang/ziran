@@ -44,13 +44,14 @@ static void check(int pass, const char *name) {
 }
 
 #define SHOW(member, ...) COMPARE(member, 0, __VA_ARGS__)
-#define COMPARE(member, click_y, ...)                                                  \
+#define COMPARE(member, click_y, ...) AT(member, 120, click_y, __VA_ARGS__)
+#define AT(member, click_x, click_y, ...)                                              \
   do {                                                                                 \
     for (int pass = 0; pass < 3; pass++) {                                             \
       bool alt = pass == 1;                                                            \
       for (int frame = 0; frame < (click_y ? 3 : 2); frame++) {                        \
         if (click_y) {                                                                 \
-          cui_input_mouse_move(ui, 120, click_y);                                      \
+          cui_input_mouse_move(ui, click_x, click_y);                                  \
           if (frame)                                                                   \
             cui_input_mouse_button(ui, CUI_MOUSE_LEFT, frame == 1);                    \
         }                                                                              \
@@ -196,10 +197,12 @@ static void figures(cui_ctx *ui);
 static void adjustments(cui_ctx *ui);
 
 static void differences(cui_ctx *ui);
+static void conversation(cui_ctx *ui);
 
 void panels(void) {
   assert(zx_cui_engine_init(&engine));
   cui_set_reduced_motion(engine.ui, true);
+  conversation(engine.ui);
   differences(engine.ui);
   jobs(engine.ui);
   diagnostics(engine.ui);
@@ -1076,4 +1079,251 @@ static void differences(cui_ctx *ui) {
        cui_diff_result r =
            cui_diff_view(ui, "endings", "a\r\nb", "a\nb\n", .ignore_eol = alt);
        assert(r.changes == !alt));
+}
+
+static void conversation(cui_ctx *ui) {
+  const cui_color red = CUI_RGB(0xee2244);
+  const char *copy = "**Start** with these steps";
+  const char *long_text =
+      "First line\nSecond line\nThird line\nFourth line\nFifth line\nSixth line";
+  const char *md = "# Header\n\nNew **idea** and unfinished *word";
+  int likes = 17, vote = 1, model = 0;
+  bool liked = true, open = true;
+  cui_plan_step plan[] = {{"Prepare", "Read notes", CUI_TASK_DONE},
+                          {"Check", "Review", CUI_TASK_RUNNING}};
+  cui_check_step steps[] = {{"Prepare", "Read notes", "Open", false},
+                            {"Check", "Review", "Inspect", true}};
+  const cui_prompt_suggestion suggestions[] = {{CUI_ICON_PLUS, "Add", "Insert"},
+                                               {CUI_ICON_X, "Remove", "Delete"}};
+  const cui_model models[] = {{"Quick", "Local", "New", CUI_ICON_PLUS},
+                              {"Deep", "Remote", "Pro", CUI_ICON_X}};
+  char text[100] = "";
+  const char *attachments[] = {"notes.txt", "photo.jpg"};
+  const float levels[] = {.1f, .8f, .3f, .65f, .95f};
+#define B_MARKDOWN(field, v)                                                           \
+  SHOW(cui_markdown_opts.field, cui_markdown_opts o = {0}; if (alt) o.field = v;       \
+       cui_markdown(ui, "doc", md, .field = o.field))
+  B_MARKDOWN(width, CUI_PX(90));
+  B_MARKDOWN(length, 15);
+  B_MARKDOWN(size, 22);
+  B_MARKDOWN(color, red);
+  B_MARKDOWN(streaming, true);
+  B_MARKDOWN(compact, true);
+  puts("render-markdown cui_markdown cui_markdown_ex cui_markdown_opts");
+#define B_CHAT(field, v)                                                               \
+  SHOW(cui_chat_opts.field, cui_chat_opts o = {0}; if (alt) o.field = v;               \
+       cui_chat_message(ui, copy, .field = o.field))
+  B_CHAT(mine, true);
+  B_CHAT(author, "Ada");
+  B_CHAT(grouped, true);
+  B_CHAT(last_in_group, true);
+  B_CHAT(markdown, true);
+  puts("render-chat_message cui_chat_message cui_chat_message_ex cui_chat_opts");
+#define B_COMMENT(field, v)                                                            \
+  SHOW(cui_comment_opts.field, cui_comment_opts o = {0}; if (alt) o.field = v;         \
+       cui_comment(ui, "comment", "Grace", copy, .field = o.field))
+  B_COMMENT(time, "Yesterday");
+  B_COMMENT(depth, 2);
+  B_COMMENT(likes, &likes);
+  B_COMMENT(liked, &liked);
+  SHOW(cui_comment_opts.edited,
+       cui_comment(ui, "comment", "Grace", copy, .time = "Today", .edited = alt));
+  B_COMMENT(badge, "Author");
+  puts("render-comment cui_comment cui_comment_ex cui_comment_opts");
+#define B_TOOL_CALL(field, v)                                                          \
+  SHOW(cui_tool_call_opts.field, cui_tool_call_opts o = {0}; if (alt) o.field = v;     \
+       cui_tool_call(ui, "tool", "Lookup", .field = o.field))
+  B_TOOL_CALL(status, CUI_TASK_FAILED);
+  B_TOOL_CALL(icon, CUI_ICON_PLUS);
+  B_TOOL_CALL(detail, "Sources");
+  puts("render-tool_call cui_tool_call cui_tool_call_ex cui_tool_call_opts");
+#define B_AGENT_PLAN(field, v)                                                         \
+  SHOW(cui_agent_plan_opts.field, cui_agent_plan_opts o = {0}; if (alt) o.field = v;   \
+       cui_agent_plan(ui, "plan", plan, 2, .field = o.field))
+  B_AGENT_PLAN(title, "Steps");
+  puts("render-agent_plan cui_agent_plan cui_agent_plan_ex cui_agent_plan_opts");
+#define B_AGENT_STATUS(field, v)                                                       \
+  SHOW(cui_agent_status_opts.field, cui_agent_status_opts o = {0};                     \
+       if (alt) o.field = v; cui_agent_status(ui, "Working", .field = o.field))
+  B_AGENT_STATUS(status, CUI_TASK_DONE);
+  B_AGENT_STATUS(icon, CUI_ICON_X);
+  B_AGENT_STATUS(seconds, 72);
+  puts(
+      "render-agent_status cui_agent_status cui_agent_status_ex cui_agent_status_opts");
+  for (int pass = 0; pass < 3; pass++) {
+    for (int frame = 0; frame < 24; frame++) {
+      cui_input_mouse_move(ui, 12, 10);
+      begin(4 * __LINE__ + pass);
+      cui_context_meter(ui, "meter", 240, 500, .unit = pass == 1 ? "bytes" : "tokens");
+      finish();
+    }
+    check(pass, "cui_context_opts.unit");
+  }
+  puts("render-context_meter cui_context_meter cui_context_meter_ex cui_context_opts");
+#define B_RESPONSE_ACTIONS(field, v)                                                   \
+  SHOW(cui_response_actions_opts.field, cui_response_actions_opts o = {0};             \
+       if (alt) o.field = v; cui_response_actions(ui, "response", .field = o.field))
+  B_RESPONSE_ACTIONS(copy_text, copy);
+  B_RESPONSE_ACTIONS(vote, &vote);
+  B_RESPONSE_ACTIONS(no_regenerate, true);
+  B_RESPONSE_ACTIONS(no_share, true);
+  puts("render-response_actions cui_response_actions cui_response_actions_ex "
+       "cui_response_actions_opts");
+#define B_PROMPT_SUGGESTIONS(field, v)                                                 \
+  SHOW(cui_prompt_suggestions_opts.field, cui_prompt_suggestions_opts o = {0};         \
+       if (alt) o.field = v;                                                           \
+       cui_prompt_suggestions(ui, "prompts", suggestions, 2, .field = o.field))
+  B_PROMPT_SUGGESTIONS(columns, 1);
+  puts("render-prompt_suggestions cui_prompt_suggestions cui_prompt_suggestions_ex "
+       "cui_prompt_suggestions_opts");
+#define B_MODEL_PICKER(field, v)                                                       \
+  SHOW(cui_model_picker_opts.field, cui_model_picker_opts o = {0};                     \
+       if (alt) o.field = v;                                                           \
+       cui_model_picker(ui, "models", models, 2, &model, .field = o.field))
+  B_MODEL_PICKER(ghost, true);
+  puts(
+      "render-model_picker cui_model_picker cui_model_picker_ex cui_model_picker_opts");
+#define B_COMPOSER(field, v)                                                           \
+  SHOW(cui_composer_opts.field, cui_composer_opts o = {0}; if (alt) o.field = v;       \
+       cui_chat_composer(ui, "draft", text, sizeof text, .field = o.field))
+  B_COMPOSER(placeholder, "Question");
+  B_COMPOSER(busy, true);
+  B_COMPOSER(width, CUI_PX(430));
+  B_COMPOSER(mic, true);
+  B_COMPOSER(recording, true);
+  puts("render-chat_composer cui_chat_composer cui_chat_composer_ex cui_composer_opts");
+#define B_VOICE_ORB(field, v)                                                          \
+  SHOW(cui_voice_orb_opts.field, cui_voice_orb_opts o = {0}; if (alt) o.field = v;     \
+       cui_voice_orb(ui, "orb", CUI_VOICE_IDLE, .5f, .field = o.field))
+  B_VOICE_ORB(size, 96);
+  B_VOICE_ORB(color, red);
+  puts("render-voice_orb cui_voice_orb cui_voice_orb_ex cui_voice_orb_opts");
+#define B_EXPANDABLE_TEXT(field, v)                                                    \
+  SHOW(cui_expandable_text_opts.field, cui_expandable_text_opts o = {0};               \
+       if (alt) o.field = v;                                                           \
+       cui_expandable_text(ui, "long", long_text, .field = o.field))
+  B_EXPANDABLE_TEXT(lines, 1);
+  B_EXPANDABLE_TEXT(size, 23);
+  B_EXPANDABLE_TEXT(color, red);
+  B_EXPANDABLE_TEXT(fade_to, red);
+  puts("render-expandable_text cui_expandable_text cui_expandable_text_ex "
+       "cui_expandable_text_opts");
+#define B_BANNER(field, v)                                                             \
+  SHOW(cui_banner_opts.field, cui_banner_opts o = {0}; if (alt) o.field = v;           \
+       cui_banner(ui, "Notice", &open, .field = o.field))
+  B_BANNER(tone, CUI_TONE_DANGER);
+  B_BANNER(icon, CUI_ICON_X);
+  B_BANNER(action, "Details");
+  B_BANNER(dismissible, true);
+  puts("render-banner cui_banner cui_banner_ex cui_banner_opts");
+#define B_COUNTDOWN(field, v)                                                          \
+  SHOW(cui_countdown_opts.field, cui_countdown_opts o = {0}; if (alt) o.field = v;     \
+       cui_countdown(ui, "timer", 192345, .field = o.field))
+  B_COUNTDOWN(hide_days, true);
+  B_COUNTDOWN(compact, true);
+  puts("render-countdown cui_countdown cui_countdown_ex cui_countdown_opts");
+#define B_CHECKLIST(field, v)                                                          \
+  SHOW(cui_checklist_opts.field, cui_checklist_opts o = {0}; if (alt) o.field = v;     \
+       cui_checklist(ui, "tasks", steps, 2, .field = o.field))
+  B_CHECKLIST(title, "Setup");
+  B_CHECKLIST(description, "Configure");
+  puts("render-checklist cui_checklist cui_checklist_ex cui_checklist_opts");
+
+  SHOW(cui_chat_opts.time,
+       cui_chat_message(ui, copy, .author = "Ada", .time = alt ? "12:30" : NULL));
+  SHOW(cui_chat_opts.status,
+       cui_chat_message(ui, copy, .mine = true, .last_in_group = true,
+                        .status = alt ? "Read" : NULL));
+  SHOW(cui_tool_call_opts.seconds,
+       cui_tool_call(ui, "tool", "Search", .status = CUI_TASK_DONE,
+                     .seconds = alt ? 75 : 0));
+  COMPARE(cui_tool_call_opts.input, 20,
+          cui_tool_call(ui, "tool", "Search", .input = alt ? "name" : "query"));
+  COMPARE(cui_tool_call_opts.output, 20,
+          cui_tool_call(ui, "tool", "Search", .output = alt ? "value" : "result"));
+#define STEP(field, v)                                                                 \
+  SHOW(cui_check_step.field, cui_check_step item = steps[0]; if (alt) item.field = v;  \
+       cui_checklist(ui, "todo", &item, 1))
+  STEP(title, "Begin");
+  STEP(description, "First");
+  STEP(action, "Edit");
+  STEP(done, true);
+#define PLAN(field, v)                                                                 \
+  SHOW(cui_plan_step.field, cui_plan_step item = plan[1]; if (alt) item.field = v;     \
+       cui_agent_plan(ui, "steps", &item, 1))
+  PLAN(title, "Finish");
+  PLAN(detail, "Review files");
+  PLAN(status, CUI_TASK_FAILED);
+#define PROMPT(field, v)                                                               \
+  SHOW(cui_prompt_suggestion.field, cui_prompt_suggestion item = suggestions[0];       \
+       if (alt) item.field = v; cui_prompt_suggestions(ui, "suggest", &item, 1))
+  PROMPT(icon, CUI_ICON_X);
+  PROMPT(title, "Replace");
+  PROMPT(detail, "Create");
+#define PERSON(field, v)                                                               \
+  SHOW(cui_presence_user.field,                                                        \
+       cui_presence_user person = {.name = "Ada", .color = red};                       \
+       if (alt) person.field = v; cui_presence(ui, "who", &person, 1, 3, 48))
+  PERSON(name, "Grace");
+  PERSON(color, CUI_RGB(0x1244ee));
+  PERSON(idle, true);
+  SHOW(cui_source.title,
+       cui_source item = {alt ? "Docs" : "Help", "https://ziran-lang.org", NULL};
+       cui_source_list(ui, "source", &item, 1));
+  SHOW(cui_source.url,
+       cui_source item = {"Docs", alt ? "https://waozi.xyz" : "https://ziran-lang.org",
+                          NULL};
+       cui_source_list(ui, "source", &item, 1));
+  puts("content-data cui_presence cui_presence_user cui_source cui_source_list "
+       "cui_plan_step cui_check_step cui_prompt_suggestion");
+#define PLAYER(field, v)                                                               \
+  SHOW(cui_now_playing.field, cui_now_playing np = {.title = "Title",                  \
+                                                    .artist = "Artist",                \
+                                                    .duration = 180,                   \
+                                                    .position = 21};                   \
+       if (alt) np.field = v; cui_now_playing(ui, "player", &np))
+  PLAYER(title, "Music");
+  PLAYER(artist, "Artist name");
+  PLAYER(art_color, red);
+  PLAYER(duration, 240);
+  PLAYER(position, 96);
+  PLAYER(playing, true);
+  SHOW(cui_now_playing_opts.width, cui_now_playing np = {.title = "Title"};
+       cui_now_playing(ui, "play", &np, .width = alt ? CUI_PX(400) : CUI_FILL));
+  SHOW(cui_now_playing_opts.compact, cui_now_playing np = {.title = "Title"};
+       cui_now_playing(ui, "play", &np, .compact = alt));
+  puts("player-options cui_now_playing cui_now_playing_ex cui_now_playing_opts");
+#define DRAFT(field, v)                                                                \
+  SHOW(cui_composer_opts.field, cui_composer_opts o = {.models = models,               \
+                                                       .model_count = 2,               \
+                                                       .model = &model,                \
+                                                       .attachments = attachments,     \
+                                                       .attachment_count = 2};         \
+       if (alt) o.field = v; cui_chat_composer_ex(ui, "draft", text, sizeof text, &o))
+  DRAFT(models, NULL);
+  DRAFT(model_count, 0);
+  DRAFT(attachment_count, 1);
+  DRAFT(attachments, NULL);
+  SHOW(cui_composer_opts.model, int current = alt ? 1 : 0;
+       cui_chat_composer(ui, "draft", text, sizeof text, .model = &current,
+                         .models = models, .model_count = 2));
+  SHOW(cui_composer_opts.max_lines, char many[64] = "1\n2\n3\n4";
+       cui_chat_composer(ui, "draft", many, sizeof many, .max_lines = alt ? 1 : 4));
+#define RECORDING(field, v)                                                            \
+  SHOW(cui_composer_opts.field, cui_composer_opts o = {.recording = true,              \
+                                                       .levels = levels,               \
+                                                       .level_count = 5,               \
+                                                       .record_seconds = 6};           \
+       if (alt) o.field = v; cui_chat_composer_ex(ui, "audio", text, sizeof text, &o))
+  RECORDING(levels, NULL);
+  RECORDING(level_count, 2);
+  RECORDING(record_seconds, 150);
+#define MODEL(field, v)                                                                \
+  AT(cui_model.field, 24, 17, cui_model item = models[0]; if (alt) item.field = v;     \
+     cui_model_picker(ui, "model", &item, 1, &model))
+  MODEL(name, "Smart");
+  MODEL(detail, "Other");
+  MODEL(icon, CUI_ICON_X);
+  MODEL(badge, "Beta");
+  puts("picker-data cui_model");
 }

@@ -139,6 +139,7 @@ NOTES = {
     'time/civil': 'Convert Gregorian dates to Julian and Buddhist dates, add days or months, look up an ISO week date, find recurring dates and measure interval overlap. Adding a month clamps the day to the end of the month. Recurrences skip dates that do not exist.',
     'time/clock': 'Read safe integer milliseconds from the host monotonic clock for local elapsed times and deadlines. Its origin is unspecified and cannot be persisted as civil time. Failure to read the clock throws. The time entry reexports this same operation.',
     'time/duration': 'Format elapsed seconds as whole hours or minutes with a two-digit remainder.',
+    'time/instants': 'Count Gregorian days from 1970-01-01 and convert Unix seconds to year, month, day and weekday. Sunday is zero. Read and parse TZif files to look up zone offsets.',
     'time/month': 'Offset a month across year boundaries and build a calendar grid with a chosen first weekday.',
     'time/picker': 'Clamp, select and step through time-picker values. A value of −1 means no time has been chosen.',
     'time/recurrence': 'Expand a bounded iCalendar rule into date or date-time occurrences with interval, count and selection filters.',

@@ -2,7 +2,7 @@
 
 Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U = no verified example evidence. U is not a pass or a proven implementation defect.
 
-293 example entries / 326 manifest library entries outside the Python compatibility inventory.
+295 example entries / 328 manifest library entries outside the Python compatibility inventory.
 
 | SDK package:entry | Source | Python | TS | JS | Lua | C99 | Java |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -220,6 +220,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/print:booklet` | [print/booklet.ts](../../modules/print/booklet.ts) | P | P | P | P | P | P |
 | `ziran/print:print` | [print/print.ts](../../modules/print/print.ts) | P | P | P | P | P | P |
 | `ziran/private-storage:scope` | [private-storage/scope.ts](../../modules/private-storage/scope.ts) | P | P | P | P | P | P |
+| `ziran/process:streams` | [process/streams.c](../../modules/process/streams.c) | P | P | P | P | P | P |
 | `ziran/process:async-hooks` | [process/async-hooks.c](../../modules/process/async-hooks.c) | P | P | P | P | P | P |
 | `ziran/process:command` | [process/command.ts](../../modules/process/command.ts) | P | P | P | P | P | P |
 | `ziran/process:fs` | [process/fs.ts](../../modules/process/fs.ts) | P | P | P | P | P | P |
@@ -301,6 +302,7 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/three:fiber` | [three/fiber.tsx](../../modules/three/fiber.tsx) | P | P | P | P | P | P |
 | `ziran/time:calendar` | [time/calendar.ts](../../modules/time/calendar.ts) | P | P | P | P | P | P |
 | `ziran/time:civil` | [time/civil.c](../../modules/time/civil.c) | P | P | P | P | P | P |
+| `ziran/time:instants` | [time/instants.c](../../modules/time/instants.c) | P | P | P | P | P | P |
 | `ziran/time:clock` | [time/clock.c](../../modules/time/clock.c) | P | P | P | P | P | P |
 | `ziran/time:duration` | [time/duration.ts](../../modules/time/duration.ts) | P | P | P | P | P | P |
 | `ziran/time:month` | [time/month.ts](../../modules/time/month.ts) | P | P | P | P | P | P |
@@ -333,6 +335,6 @@ Local Linux ZX executions. P = asserted behavior passed; F = real run failed; U 
 | `ziran/zip:zlib` | [zip/zlib.c](../../modules/zip/zlib.c) | P | P | P | P | P | P |
 | `ziran/zip:zip` | [zip/zip.ts](../../modules/zip/zip.ts) | P | P | P | P | P | P |
 
-Per frontend: python {'passed': 293}; ts {'passed': 293}; js {'passed': 293}; lua {'passed': 293}; c99 {'passed': 293}; java {'passed': 293}.
+Per frontend: python {'passed': 295}; ts {'passed': 295}; js {'passed': 295}; lua {'passed': 295}; c99 {'passed': 295}; java {'passed': 295}.
 
 See `verification.json` for exact input hashes and failing compiler/runtime diagnostics; see `inventory.json` for unexercised entry notes. All statuses describe these examples, not every member of a library.

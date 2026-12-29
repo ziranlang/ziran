@@ -621,10 +621,6 @@ static void append_decl(CP *p, char *decls, size_t *used, char *chunk) {
   if (*s == '@') {
     css_die(p, "unsupported at-rule");
   }
-  if (!strncasecmp(s, "transition", 10) &&
-      (s[10] == '-' || s[10] == ':' || isspace((unsigned char)s[10]))) {
-    has_transition_rules = 1;
-  }
   size_t length = strlen(s);
   if (*used + !!*used + length >= CSS_MAX_DECLS) {
     css_die(p, "rule too large");
@@ -751,6 +747,10 @@ static void finish_rule(int index, const char *text) {
   Rule *rule = &rules[index];
   rule->decls = parse_declarations(text);
   for (const CssProperty *decl = rule->decls; decl; decl = decl->next) {
+    if (!strncasecmp(decl->name, "transition", 10) &&
+        (!decl->name[10] || decl->name[10] == '-')) {
+      has_transition_rules = 1;
+    }
     rule->has_custom_properties |= custom_property(decl);
     rule->has_container |= !strncasecmp(decl->name, "container", 9);
     rule->has_important |= decl->important;
@@ -1233,8 +1233,11 @@ static void parse_sheet(CP *p, int nested) {
       css_die(p, "expected '{' after selector");
     }
     if (*s == '@') {
-      if (!strncasecmp(s, "@keyframes", 10) && isspace((unsigned char)s[10])) {
-        parse_keyframes(p, trim(s + 10));
+      const char *frames =
+          !strncasecmp(s, "@-webkit-", 9) ? "@-webkit-keyframes" : "@keyframes";
+      size_t length = strlen(frames);
+      if (!strncasecmp(s, frames, length) && isspace((unsigned char)s[length])) {
+        parse_keyframes(p, trim(s + length));
         continue;
       }
       if (at_rule(s, "@layer")) {

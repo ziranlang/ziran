@@ -135,6 +135,44 @@ export async function providers() {
     observed,
     blurred > 0.125 && blurred < 0.5
   ];
+  // Eight longitude bands disambiguate the four equatorial faces and their orientation.
+  for (let i = 0; i < 64 * 32; i++) {
+    texture.image.data[4 * i] = Math.floor((i % 64) / 8) / 8;
+  }
+  texture.needsUpdate = true;
+  const capture = new THREE.WebGLCubeRenderTarget(16);
+  const projected = capture.fromEquirectangularTexture(renderer, texture);
+  const texel = new Float32Array(4);
+  const cubeSamples: number[] = [];
+  for (let side = 0; side < 6; side++) {
+    for (const y of [3, 12]) {
+      renderer.readRenderTargetPixels(capture, 8, y, 1, 1, texel, side);
+      cubeSamples.push(texel[0], texel[1], texel[2], texel[3]);
+    }
+  }
+  result["WebGLCubeRenderTarget.prototype.fromEquirectangularTexture"] = [
+    projected === capture,
+    capture.texture.type,
+    capture.texture.minFilter,
+    capture.texture.pmremVersion,
+    cubeSamples
+  ];
+  const radiance = pmrem.fromCubemap(capture.texture);
+  const radianceSamples: number[] = [];
+  for (const y of [8, 24]) {
+    renderer.readRenderTargetPixels(radiance, 24, y, 1, 1, sample);
+    for (let j = 0; j < 4; j++) {
+      radianceSamples.push(sample[j]);
+    }
+  }
+  result["PMREMGenerator.prototype.fromCubemap"] = [
+    radiance.width,
+    radiance.height,
+    radiance.texture.mapping,
+    radianceSamples
+  ];
+  radiance.dispose();
+  capture.dispose();
   target.dispose();
   result["PMREMGenerator.prototype.dispose"] = pmrem.dispose() === undefined;
   // r180 sets this flag in the constructor, but @types/three omits it.

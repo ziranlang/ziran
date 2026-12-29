@@ -1,5 +1,6 @@
 import { pictureCases, pictureItems, pictureTree } from "../pictures.ts";
 import { transferCases, transfers, transferTree } from "../transfer.ts";
+import { panCases, panLog, pans, panTree, type PanLog } from "../pan.ts";
 import { cascade, styleControls, styleTag, styledTree } from "../style-cascade.ts";
 import { presses, pressTree, pressControls, pressTag, pressID } from "../presses.ts";
 import {
@@ -127,6 +128,16 @@ for (const test of transfers) {
     useConcurrentRoot: true
   });
 }
+const panLogs: Record<number, PanLog> = {};
+for (const mode of pans) {
+  panLogs[mode.tag] = panLog();
+  renderElement({
+    element: panTree(native, createElement, mode, panLogs[mode.tag]),
+    rootTag: mode.tag,
+    useFabric: true,
+    useConcurrentRoot: true
+  });
+}
 for (const name of styleControls) {
   renderElement({
     element: styledTree(native, createElement, name),
@@ -200,6 +211,17 @@ measure(
       }
       return transferLogs[tag];
     }),
+    ...panCases(({ tag }) => ({
+      log: panLogs[tag],
+      close: () => {},
+      send: (phase, i) =>
+        (globalThis as any).sendControlEvent(
+          tag,
+          `inner-${tag}`,
+          `topTouch${phase[0].toUpperCase()}${phase.slice(1)}`,
+          { shift: i * 4 }
+        )
+    })),
     ...cascade((name, key, id) =>
       (globalThis as any).readCascade(styleTag(name), key, id)
     ),

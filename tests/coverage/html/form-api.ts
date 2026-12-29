@@ -1,4 +1,4 @@
-import { programs } from "./api.ts";
+import { programs, verify } from "./api.ts";
 
 function check(members: string[], body: string) {
   programs.push({
@@ -232,4 +232,16 @@ check(
 check(
   ["HTMLOutputElement.defaultValue", "HTMLOutputElement.value"],
   `const out=document.createElement("output");out.defaultValue="a";out.value="b";print(out.defaultValue==="a" && out.textContent==="b" && out.value==="b");`
+);
+verify(
+  ["HTMLInputElement.valueAsDate"],
+  `const a=document.createElement('input');a.type='date';a.value='2024-02-29';const day=a.valueAsDate;const ok=day instanceof Date && day.toISOString()==='2024-02-29T00:00:00.000Z' && day!==a.valueAsDate;a.type='time';a.value='23:05:07.006';const time=a.valueAsDate.getTime()===83107006;a.type='week';a.valueAsDate=new Date('2021-01-01T12:00:00Z');const week=a.value==='2020-W53' && a.valueAsDate.toISOString()==='2020-12-28T00:00:00.000Z';a.type='month';a.valueAsDate=day;const month=a.value==='2024-02' && a.valueAsDate.getUTCDate()===1;a.valueAsDate=null;print(ok && time && week && month && a.value==='' && a.valueAsDate===null);`
+);
+verify(
+  ["HTMLFormElement.submit()"],
+  `const d=document.createElement('dialog');const f=document.createElement('form');f.method='dialog';d.append(f);document.body.append(d);let events=0;f.onsubmit=e=>{events++;};d.showModal();f.submit();print(events===0 && !d.open);`
+);
+verify(
+  ["HTMLInputElement.showPicker()", "HTMLSelectElement.showPicker()"],
+  `print(['input','select'].every(tag=>{const a=document.createElement(tag);a.disabled=true;try{a.showPicker();}catch(e){return e instanceof DOMException && e.name==='InvalidStateError';}return false;}));`
 );

@@ -1,0 +1,369 @@
+{
+  "hashes": {
+    "base": "1e2fffce6606c76152e67f34117b10508b2ecd6abff6ce044a8a83b6153e34f2",
+    "trial": "b82b350596163fb5f7a2579dc768516ee2f2b822d13cd8c8e9e6c7657f461323",
+    "guest": "2630ce505335a4eac1b0e24d6dc8e65fc497c9fa8b0f68657cb07ab8fa0a0a96",
+    "host": "b0c5bce1853ff8a5c8043702225db98c490b5a5075e419f90a8ff25e8ce28fac",
+    "reader": "a21c44ef5fc782c943c52ecd379e1fefd924c6a3c88e604a3e1c719764e37f6f",
+    "time": "879133bdb04f76b72f76796a91f1ba1c6bfcbc1c3806bc97d360cd3be4f591f2",
+    "process": "dac16e9e96851d7b8ea7cd10646ffe3ec24779f07ddb067502d81b2bb2ffa55c"
+  },
+  "cpu": [
+    20
+  ],
+  "method": "Alternating pairs, elapsed and process CPU milliseconds. Hot code disabled. Each fresh output matched native Ziran, passed the reader and ran correctly.",
+  "2048": {
+    "rows": [
+      {
+        "base": [
+          461.078,
+          458.332
+        ],
+        "trial": [
+          429.607,
+          427.457
+        ]
+      },
+      {
+        "trial": [
+          372.461,
+          372.049
+        ],
+        "base": [
+          443.887,
+          443.125
+        ]
+      },
+      {
+        "base": [
+          456.734,
+          452.748
+        ],
+        "trial": [
+          502.655,
+          500.608
+        ]
+      },
+      {
+        "trial": [
+          484.473,
+          483.234
+        ],
+        "base": [
+          483.879,
+          483.474
+        ]
+      },
+      {
+        "base": [
+          425.217,
+          424.419
+        ],
+        "trial": [
+          466.397,
+          462.62
+        ]
+      },
+      {
+        "trial": [
+          383.527,
+          382.297
+        ],
+        "base": [
+          440.277,
+          439.004
+        ]
+      },
+      {
+        "base": [
+          417.52,
+          409.443
+        ],
+        "trial": [
+          361.743,
+          360.236
+        ]
+      },
+      {
+        "trial": [
+          288.61,
+          288.251
+        ],
+        "base": [
+          319.043,
+          318.579
+        ]
+      },
+      {
+        "base": [
+          467.967,
+          447.175
+        ],
+        "trial": [
+          518.323,
+          515.675
+        ]
+      },
+      {
+        "trial": [
+          375.249,
+          374.248
+        ],
+        "base": [
+          349.555,
+          349.263
+        ]
+      }
+    ],
+    "output": "a1d7e8840766afe3ee39f92047e08bb6d90c15487f6be35ba1435903772d02c1",
+    "source": "e46d7e8f4b864e35a8da0f899605efa7ed13d43518430cf56fb2d562671487e8",
+    "median_ms": {
+      "base": [
+        442.082,
+        441.0645
+      ],
+      "trial": [
+        406.567,
+        404.877
+      ]
+    }
+  },
+  "8192": {
+    "rows": [
+      {
+        "base": [
+          1541.158,
+          1529.767
+        ],
+        "trial": [
+          1305.978,
+          1288.931
+        ]
+      },
+      {
+        "trial": [
+          1649.241,
+          1587.927
+        ],
+        "base": [
+          1533.785,
+          1479.349
+        ]
+      },
+      {
+        "base": [
+          1504.785,
+          1462.177
+        ],
+        "trial": [
+          1203.189,
+          1200.898
+        ]
+      },
+      {
+        "trial": [
+          1279.625,
+          1274.175
+        ],
+        "base": [
+          1545.402,
+          1534.737
+        ]
+      },
+      {
+        "base": [
+          1101.285,
+          1098.727
+        ],
+        "trial": [
+          1097.476,
+          1096.099
+        ]
+      },
+      {
+        "trial": [
+          1164.545,
+          1162.335
+        ],
+        "base": [
+          1293.346,
+          1280.083
+        ]
+      },
+      {
+        "base": [
+          1423.579,
+          1304.36
+        ],
+        "trial": [
+          1235.672,
+          1233.661
+        ]
+      },
+      {
+        "trial": [
+          1271.881,
+          1269.353
+        ],
+        "base": [
+          1233.725,
+          1232.707
+        ]
+      },
+      {
+        "base": [
+          1192.9,
+          1192.24
+        ],
+        "trial": [
+          1187.718,
+          1186.566
+        ]
+      },
+      {
+        "trial": [
+          1425.029,
+          1403.914
+        ],
+        "base": [
+          1240.79,
+          1233.068
+        ]
+      }
+    ],
+    "output": "88bb84cbd1dab4e91fcab3d7b5e6525b55e46a7718357d41825ad80696bcdded",
+    "source": "9fbc7441e55b95f322e8a4703fe36a0c4ecbb8a63e086d444730fa2707fefbc6",
+    "median_ms": {
+      "base": [
+        1358.4625,
+        1292.2215
+      ],
+      "trial": [
+        1253.7765,
+        1251.507
+      ]
+    }
+  },
+  "base_runtime": "ac3ce9310f4241ed98f5b215a4fadeee9f048bf8",
+  "trial_runtime": "1fea6458082853179469b757589026aa7ef1f28d",
+  "platform": "Omega Linux x86-64, 2026-12-29, runner_pairs.py --rounds 10. Native reference held open via /proc for a stable inode. Shared machine with variable load.",
+  "baseline_profile": {
+    "input_functions": 8192,
+    "method": "Separate instrumented baseline run counting successive dispatches. Output matched native reference.",
+    "add_k_then_repeat": 4818449,
+    "add_k_then_jump": 504558
+  },
+  "loop": {
+    "rows": [
+      {
+        "base": [
+          201.3,
+          200.367
+        ],
+        "inline": [
+          206.714,
+          206.138
+        ]
+      },
+      {
+        "inline": [
+          195.091,
+          194.491
+        ],
+        "base": [
+          178.48,
+          177.785
+        ]
+      },
+      {
+        "base": [
+          183.158,
+          181.825
+        ],
+        "inline": [
+          213.806,
+          213.289
+        ]
+      },
+      {
+        "inline": [
+          212.135,
+          211.737
+        ],
+        "base": [
+          220.841,
+          220.352
+        ]
+      },
+      {
+        "base": [
+          191.933,
+          191.308
+        ],
+        "inline": [
+          211.397,
+          210.729
+        ]
+      },
+      {
+        "inline": [
+          208.568,
+          208.085
+        ],
+        "base": [
+          205.707,
+          205.226
+        ]
+      },
+      {
+        "base": [
+          201.312,
+          200.477
+        ],
+        "inline": [
+          202.027,
+          201.533
+        ]
+      },
+      {
+        "inline": [
+          190.744,
+          190.381
+        ],
+        "base": [
+          190.398,
+          190.07
+        ]
+      },
+      {
+        "base": [
+          230.871,
+          230.45
+        ],
+        "inline": [
+          207.336,
+          205.506
+        ]
+      },
+      {
+        "inline": [
+          200.504,
+          199.537
+        ],
+        "base": [
+          251.288,
+          250.583
+        ]
+      }
+    ],
+    "output": "627471616\n",
+    "image": "166af4160ff156e39bdf3b4e8fd3455fc298f48d03861a035db80cd9bdc9f284",
+    "source": "1bd1a18d3bae57f1e472731196a2c0446c84c4a3cd78383b01918ceb9f10bde4",
+    "method": "Same CPU, providers and runners. inline denotes trial. Native Ziran compiled the loop once, reader accepted it and all runs matched Clang -O2 stdout. Wall and CPU milliseconds.",
+    "fixture": "jump-loop.c",
+    "median_cpu_ms": {
+      "base": 200.422,
+      "inline": 205.822
+    }
+  }
+}

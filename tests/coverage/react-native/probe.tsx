@@ -10,6 +10,8 @@ import { presses } from "./presses.ts";
 import { pressHost } from "./press-host.ts";
 import { listCases } from "./lists.ts";
 import { dialogHost, listHost, shapeHost } from "./lists-host.ts";
+import { controlCases } from "./controls.ts";
+import { controlHost } from "./controls-host.ts";
 import { modalCases } from "./modal.ts";
 import { replacedCases } from "./replaced.ts";
 import { retention } from "./retention.ts";
@@ -262,6 +264,14 @@ const Main = component(() => {
         native,
         createElement,
         listHost(native, createElement, renderApplication, useState)
+      ),
+      ...controlCases(
+        native,
+        createElement,
+        controlHost(
+          native,
+          listHost(native, createElement, renderApplication, useState)
+        )
       ),
       ...modalCases(
         native,

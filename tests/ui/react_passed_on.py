@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WANTED = """View id: div id=one
 View nativeID,id: div id=one
 View tabIndex: div tabIndex=0
-View tabIndex,focusable: 
+View tabIndex,focusable: div tabIndex=-1
 View focusable: div tabIndex=0
 Image source: img src=[object Object]
 Image source,src: img src=[object Object]

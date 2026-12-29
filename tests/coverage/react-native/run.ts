@@ -5,6 +5,7 @@ import { inherited } from "./bases.ts";
 import { cascade } from "./style-cascade.ts";
 import { presses } from "./presses.ts";
 import { listCases } from "./lists.ts";
+import { controlCases } from "./controls.ts";
 import { modalCases } from "./modal.ts";
 import { replacedCases } from "./replaced.ts";
 import { retention } from "./retention.ts";
@@ -210,6 +211,13 @@ export async function reactNative(
       throw Error("No host");
     }),
     ...listCases(
+      {},
+      () => null,
+      () => {
+        throw Error("No host");
+      }
+    ),
+    ...controlCases(
       {},
       () => null,
       () => {

@@ -1,0 +1,138 @@
+import type { Controls, Facts } from "./controls.ts";
+import type { listHost, Node } from "./lists-host.ts";
+
+/** One declaration of a style, the last one of its name. */
+const style = (node: Node | undefined, name: string) =>
+  [...String(node?.props.style ?? "").matchAll(/([^:;]+):([^;]*)/g)]
+    .filter((match) => match[1].trim() === name)
+    .at(-1)?.[2];
+
+/** The facts of controls.ts from the elements of a page. */
+export function controlHost(R: any, mount: ReturnType<typeof listHost>): Controls {
+  const color = (value: any) => {
+    const number = value == null ? undefined : R.processColor(value);
+    return number == null ? undefined : number >>> 0;
+  };
+  const readers: Record<string, (nodes: Node[], texts: string) => Facts> = {
+    TextInput: (nodes) => {
+      const node = nodes.find(({ tag }) => tag === "input" || tag === "textarea")!,
+        { props } = node;
+      const caret = style(node, "caret-color");
+      return {
+        text: props.value ?? props.defaultValue ?? "",
+        placeholder: props.placeholder ?? "",
+        placeholderColor: color(style(node, "--rn-placeholder-color")),
+        editable: !props.disabled,
+        longest: props.maxLength,
+        multiline: node.tag === "textarea",
+        lines: props.rows,
+        capitals: props.autoCapitalize,
+        correct: props.autoCorrect,
+        complete: props.autoComplete,
+        focus: !!props.autoFocus,
+        caretHidden: caret === "transparent",
+        caret: color(caret),
+        key: props.enterKeyHint,
+        keyboard: props.inputMode ?? "text",
+        secret: props.type === "password",
+        selects: / 1$/.test(props.textSelection ?? ""),
+        align: style(node, "text-align"),
+        place: style(node, "align-content")
+      };
+    },
+    Switch: (nodes) => {
+      const node = nodes.find(({ props }) => props.role === "switch")!;
+      const part = (name: string) =>
+        nodes.find(({ props }) => String(props.className).includes(name));
+      return {
+        on: node.props["aria-checked"],
+        editable: !node.props.disabled,
+        track: color(style(part("rn-switch-track"), "background-color")),
+        thumb: color(style(part("rn-switch-thumb"), "background-color"))
+      };
+    },
+    Button: (nodes, texts) => {
+      const node = nodes.find(({ props }) => props.role === "button")!,
+        { props } = node,
+        text = nodes.find(({ props }) => String(props.className).includes("rn-text"))!;
+      const state = Object.fromEntries(
+        ["busy", "checked", "disabled", "expanded", "selected"]
+          .map((name) => [name, props[`aria-${name}`]])
+          .filter(([, value]) => value !== undefined)
+      );
+      return {
+        title: texts,
+        ground: color(style(node, "background-color")),
+        color: color(style(text, "color")),
+        state,
+        label: props["aria-label"],
+        hint: props["aria-description"] ?? props.accessibilityHint,
+        actions: props.accessibilityActions?.items,
+        hidden: !!props["aria-hidden"],
+        // A name for tests is the ID of an element that has no other.
+        test: props.id
+      };
+    },
+    ActivityIndicator: (nodes) => spinner(nodes),
+    ProgressBarAndroid: (nodes) => spinner(nodes),
+    RefreshControl: (nodes) => {
+      const svg = nodes.find(({ tag }) => tag === "svg");
+      const scroll = nodes.find(({ props }) => props.onScrollPhase);
+      const disc = nodes.find(
+        (node) => style(node, "background-color") && node !== scroll
+      );
+      return {
+        pulls: !!scroll?.props.scrollRules.scrollPulls,
+        color: color(style(svg, "color")),
+        ground: color(style(disc, "background-color")),
+        size: svg?.props.width
+      };
+    },
+    Modal: (nodes) => {
+      const node = nodes.find(({ tag }) => tag === "dialog")!;
+      return {
+        opacity: Number(style(node, "opacity") ?? 1),
+        test: node.props.id
+      };
+    },
+    Image: (nodes) => picture(nodes),
+    ImageBackground: (nodes) => picture(nodes),
+    Text: (nodes, texts) => {
+      const node = nodes.find(({ props }) =>
+        String(props.className).includes("rn-text")
+      )!;
+      return {
+        text: texts,
+        lines:
+          style(node, "white-space") === "nowrap"
+            ? 1
+            : parseInt(style(node, "line-clamp") ?? "0"),
+        selectable: style(node, "user-select") === "contain"
+      };
+    }
+  };
+  const spinner = (nodes: Node[]): Facts => {
+    const node = nodes.find(({ props }) => props.role === "progressbar")!;
+    const svg = nodes.find(({ tag }) => tag === "svg");
+    const bar = nodes[nodes.indexOf(node) + 1];
+    const line = !svg && !!bar;
+    return {
+      shown: !!bar,
+      turns: node.props["aria-valuenow"] === undefined,
+      line,
+      size: parseFloat(style(node, "width") ?? "0"),
+      color: color(line ? style(bar, "background-color") : style(svg, "color"))
+    };
+  };
+  const picture = (nodes: Node[]): Facts => {
+    const node = nodes.find(({ props }) => /rn-picture/.test(props.className ?? ""))!;
+    return { tint: color(style(node, "color")) };
+  };
+  return async (draw, name) => {
+    const page = await mount(draw);
+    return {
+      facts: () => readers[name](page.nodes(), page.words()),
+      close: page.close
+    };
+  };
+}

@@ -12,10 +12,10 @@ const {
 
 let tag = 23001;
 const all = (node: any): any[] => [node, ...node.children.flatMap(all)];
-const nodes = (rootTag: number) =>
+export const nodes = (rootTag: number) =>
   all((globalThis as any).fabricRoots.get(rootTag).node).slice(1);
 
-async function show(element: any) {
+export async function show(element: any) {
   const rootTag = (tag += 10);
   renderElement({ element, rootTag, useFabric: true, useConcurrentRoot: true });
   await wait(5);

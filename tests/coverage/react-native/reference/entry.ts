@@ -1,5 +1,7 @@
 import { listCases } from "../lists.ts";
 import { replacedCases } from "../replaced.ts";
+import { controlCases } from "../controls.ts";
+import { mountControl } from "./controls.ts";
 import { modalCases } from "../modal.ts";
 import { mountDialog, mountList, shapeOf } from "./lists.ts";
 import { pictureCases, pictureItems, pictureTree } from "../pictures.ts";
@@ -277,6 +279,7 @@ measure(
       };
     }),
     ...listCases(native, createElement, mountList),
+    ...controlCases(native, createElement, mountControl),
     ...modalCases(native, createElement, mountDialog),
     ...replacedCases(native, createElement, shapeOf),
     ...interaction((name, i) =>

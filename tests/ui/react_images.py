@@ -107,9 +107,9 @@ def color(x, y):
     return text.split('#')[2][:6]
 
 
-def wait_for_colors(wanted):
+def wait_for_colors(wanted, x=30):
     for _ in range(50):
-        found = [color(30, 60 + 40 * i) for i in range(5)]
+        found = [color(x, 60 + 40 * i) for i in range(len(wanted))]
         if found == wanted:
             return
         time.sleep(0.1)
@@ -126,6 +126,8 @@ def first_start(app, log):
     assert told(lines, 'data') == ['start', 'load true 2 1', 'end'], lines
     assert told(lines, 'none')[0] == told(lines, 'text')[0] == 'start', lines
     wait_for_colors(['FF0000', 'FF0000', 'FF0000', '00FF00', '0000FF'])
+    # A tint replaces the colors, by property or before it by style, and can be half transparent.
+    wait_for_colors(['00FF00', '0000FF', '7F7FFF', 'FF0000'], 130)
     before = asked.count('/red.png')
     onward()
     lines = wait_for(app, log, 'again end')

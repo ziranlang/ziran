@@ -19,7 +19,7 @@ static void clean_without_lines(Graph *g) {
   free(lines.words);
 }
 
-#define H(op, type, n) ((op) | ((type) << 8) | ((n) << 16))
+#define H(op, type, n) ((op) | ((type) << 8) | ((uint32_t)(n) << 16))
 #define CHECK(input, expected)                                                         \
   do {                                                                                 \
     Graph g = graph(input, sizeof(input) / sizeof *(input));                           \
@@ -128,6 +128,33 @@ static void check_leaders(void) {
   }
 }
 
+/* Dropping one constant slides the extended call across its own arguments.
+ * Check both the function index and every renumbered SSA operand. */
+static void check_wide_compaction(void) {
+  const uint32_t prefix[] = {1, 0, 4, H(ZX01_CONST, ZX01_I32, 1), 11,
+                             H(ZX01_CONST, ZX01_I32, 1), 23,
+                             H(ZX01_CALL, 0, UINT16_MAX), UINT16_MAX, 17};
+  Graph g = graph(prefix, sizeof prefix / sizeof *prefix);
+  uint32_t *args = reserve(&g, UINT16_MAX - 1);
+  for (uint32_t i = 0; i < UINT16_MAX - 1; i++) {
+    args[i] = 1;
+  }
+  push(&g, H(ZX01_RETURN, 0, 0));
+  uint32_t *storage = g.words;
+  for (int pass = 0; pass < 2; pass++) {
+    clean_without_lines(&g);
+    assert(g.words == storage && g.size == UINT16_MAX + 8);
+    assert(g.words[2] == 3 && g.words[3] == H(ZX01_CONST, ZX01_I32, 1));
+    assert(g.words[4] == 23 && g.words[5] == H(ZX01_CALL, 0, UINT16_MAX));
+    assert(g.words[6] == UINT16_MAX && g.words[7] == 17);
+    for (size_t i = 8; i < g.size - 1; i++) {
+      assert(g.words[i] == 0);
+    }
+    assert(g.words[g.size - 1] == H(ZX01_RETURN, 0, 0));
+  }
+  free(g.words);
+}
+
 int main(int argc, char **argv) {
   if (argc == 2 && !strcmp(argv[1], "--measure")) {
     uint64_t totals[2][7] = {{0}};
@@ -150,6 +177,7 @@ int main(int argc, char **argv) {
     return 0;
   }
   check_leaders();
+  check_wide_compaction();
   /* Dead chains disappear; positional parameters retain their ABI. */
   const uint32_t dead[] = {1,
                            1,

@@ -1,6 +1,6 @@
 # Changelog
 ## [Unreleased]
-- Match CSS attribute words and empty dash prefixes correctly and speed up queries on long values.
+- Match CSS attribute words and empty dash prefixes correctly and speed up long attribute queries and flex/grid ordering.
 - Use Go slice views, map lookups and updates, multiple results and floating-point division in ZX programs.
 - Build multi-file Go programs and check portable ZX support for 152 functions across 12 standard packages.
 

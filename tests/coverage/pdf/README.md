@@ -129,6 +129,17 @@ measured six alternating pairs. The 64-column median fell from 1.9855 to
 480-link controls rose by 0.0115 and 0.0090 ms respectively. Cell and pixel
 comparisons run outside the timed read.
 
+The viewport cases read page-local scales, reversed corners, indirect unit
+chains, format options, omitted Y and origin, and malformed neighboring entries.
+`test_pages.py` independently computes the 40 m by 1,500 cm drawing extent and
+600 square metres from pypdf objects and compares the full raster with MuPDF.
+It also checks all 48 named links across two 4,200-entry leaves against pypdf.
+
+`python3 tests/coverage/pdf/benchmark_links.py --compare 108a44b` alternates
+six pairs of runs. The large-list median fell from 1.501 to 0.4645 ms with
+the same 4,096 checkpoints. Direct 480-link reads took 0.303 versus 0.2975 ms,
+ascending reads 0.3065 versus 0.3185 ms and single links 0.1065 versus 0.111 ms.
+
 Every content operator has an observation. The operator checks cover visible
 output and extracted text. For non-painting marked-content points, rendering
 intent, flatness and compatibility sections, the assertion is limited to safe

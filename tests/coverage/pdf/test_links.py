@@ -151,6 +151,11 @@ def check_legacy_destinations(document, read):
 
 
 def check_wide_leaves(document, read):
+    for size, width in [(4200, 24), (8192, 24), (16384, 48)]:
+        for ascending in (True, False):
+            data = linked_index(document, 48, ascending=ascending, leaf_size=size, leaf_links=width)
+            links = read(data, links=True)[0]
+            assert links['complete'] and [a['page'] for a in links['links']] == list(range(1452, 1500))[::1 if ascending else -1]
     for ascending, size, width in ((False, 1024, 240), (True, 1024, 240), (False, 2048, 240),
                                    (False, 1280, 120), (True, 1280, 120)):
         data = linked_index(document, 480, ascending=ascending, leaf_size=size, leaf_links=width)
@@ -352,7 +357,7 @@ def linked_index(document, links, pages=1500, ascending=False, screens=False, na
                     # Include destinations referenced from other pages. Each
                     # leaf starts with names sorting before this page's links.
                     first = sorted(targets)[i]
-                    group = [f'(p{first-1:05}-{n:04}) [4 0 R /Fit]' for n in range(leaf_size-len(group))] + group
+                    group = [f'(p{first-1:05}-{n:05}) [4 0 R /Fit]' for n in range(leaf_size-len(group))] + group
                 limits = ' '.join(pair.split()[0] for pair in (group[0], group[-1]))
                 children.append(f'{pages+6+len(notes)} 0 R')
                 notes.append(f'<< /Limits [{limits}] /Names [{" ".join(group)}] >>'.encode())

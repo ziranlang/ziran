@@ -469,6 +469,58 @@ static int run(const char *first, const char *second, unsigned char *input,
       printf(",\"%s\":", keys[i]);
       coordinates(&(PdfCoordinates){values[i], 4});
     }
+#ifndef BEFORE_VIEWPORTS
+    printf(",\"viewportsComplete\":%d,\"viewports\":[", page.viewports_complete);
+    for (size_t i = 0; i < page.viewport_count; i++) {
+      PdfViewport *v = page.viewports + i;
+      printf("%s{\"name\":", i ? "," : "");
+      if (v->name) {
+        quoted(v->name);
+      } else {
+        printf("null");
+      }
+      printf(",\"box\":");
+      coordinates(&(PdfCoordinates){v->box, 4});
+      printf(",\"measure\":");
+      if (!v->ratio) {
+        printf("null}");
+        continue;
+      }
+      printf("{\"ratio\":");
+      quoted(v->ratio);
+      printf(",\"origin\":[%.17g,%.17g],\"width\":%.17g,\"height\":%.17g,\"yToX\":",
+             v->origin[0], v->origin[1], v->width, v->height);
+      if (v->y_to_x) {
+        printf("%.17g", v->y_to_x);
+      } else {
+        printf("null");
+      }
+      const char *keys[] = {"x", "y", "distance", "area", "angle", "slope"};
+      for (int k = 0; k < 6; k++) {
+        int axis = k == 1 && !v->counts[1] ? 0 : k;
+        printf(",\"%s\":[", keys[k]);
+        for (size_t j = 0; j < v->counts[axis]; j++) {
+          const PdfNumberFormat *f = v->formats[axis] + j;
+          printf("%s{\"unit\":", j ? "," : "");
+          quoted(f->unit);
+          printf(",\"factor\":%.17g,\"fraction\":\"%s\",\"denominator\":%d,\"fixed\":%"
+                 "d,\"unitFirst\":%d,\"thousands\":",
+                 f->factor, f->fraction, f->denominator, f->fixed, f->unit_first);
+          quoted(f->thousands ? f->thousands : ",");
+          printf(",\"decimal\":");
+          quoted(f->decimal ? f->decimal : ".");
+          printf(",\"prefix\":");
+          quoted(f->prefix ? f->prefix : " ");
+          printf(",\"suffix\":");
+          quoted(f->suffix ? f->suffix : " ");
+          printf("}");
+        }
+        printf("]");
+      }
+      printf("}}");
+    }
+    printf("]");
+#endif
 #ifndef BEFORE_METADATA
     const PdfMetadata *m = &page.metadata;
     const char *fields[] = {"title",   "author",   "subject",      "keywords",

@@ -47,6 +47,7 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
                              !strcmp(mode, "four") || !strcmp(mode, "wide") ||
                              !strcmp(mode, "branched") || !strcmp(mode, "destinations")
                          ? 480
+                     : !strcmp(mode, "large")  ? 48
                      : !strcmp(mode, "single") ? 1
                                                : 0;
   int soft = !strcmp(mode, "masked");

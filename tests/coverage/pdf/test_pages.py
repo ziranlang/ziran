@@ -176,10 +176,79 @@ def compare_metadata(document, read, check):
     assert meta['metadata']['title'] == meta['presentation']['windowTitle'] == 'Keep'
 
 
+VIEW = '/Type /Viewport /Name <FEFF004100F1> /BBox [90 65 10 5] /Measure 9 0 R'
+SCALE = ('/Type /Measure /Subtype /RL /R (1:50) /O [14 9] /CYX .01 '
+         '/X [10 0 R << /U (cm) /C 100 >>] /Y [<< /U (cm) /C 25 >>] '
+         '/D [<< /U (m) /C 1 >>] /A [<< /U (ha) /C .0001 >>] '
+         '/T [<< /U (deg) /C 1 >>] /S [<< /U (%) /C 100 >>]')
+UNIT = '/Type /NumberFormat /U (m) /C .5'
+STYLE = '/Type /NumberFormat /U (cm) /C 100 /F /F /D 8 /FD true /RT (.) /RD (,) /PS (<) /SS (>) /O /P'
+
+
+def measured(document, view=VIEW, scale=SCALE, unit=UNIT, style=STYLE, vp='[8 0 R]'):
+    return document(MARK, attributes='/VP '+vp, extra=[f'<< {s} >>'.encode() for s in
+                    (view, scale.replace('<< /U (cm) /C 100 >>', '11 0 R'), unit, style)])
+
+
+def compare_viewports(document, read, check):
+    def inspect(**opts):
+        meta, pixel = read(measured(document, **opts), boxes=True)
+        assert pixel(20, 20) == '000000' and pixel(90, 20) == 'ffffff'
+        return meta['viewportsComplete'], meta['viewports']
+
+    complete, views = inspect()
+    assert complete and len(views) == 1
+    v = views[0]
+    m = v['measure']
+    def invalid(**opts):
+        return inspect(**opts) == (0, [])
+
+    other = '<< /BBox [0 0 1 2] >>'
+    check('PageObject/VP', [inspect(vp='null'), inspect(vp=f'[8 1 R {other}]'), invalid(vp='8 0 R')],
+          [(1, []), (0, [dict(box=[0, 0, 1, 2], name=None, measure=None)]), True])
+    for key, arg, source, token in [('Viewport/Type', 'view', VIEW, '/Viewport'),
+                                    ('MeasureRL/Type', 'scale', SCALE, '/Measure'),
+                                    ('MeasureRL/Subtype', 'scale', SCALE, '/RL'),
+                                    ('NumberFormat/Type', 'unit', UNIT, '/NumberFormat')]:
+        check(key, [inspect(**{arg: source.replace(token, 'null')}) == (1, views),
+                    invalid(**{arg: source.replace(token, '/Wrong')})], [True, True])
+    check('Viewport/BBox', [v['box'], invalid(view=VIEW.replace('90 65', '90'))], [[10, 5, 90, 65], True])
+    check('Viewport/Name', [v['name'], invalid(view=VIEW.replace('<FEFF004100F1>', '42'))], ['Añ', True])
+    check('Viewport/Measure', [inspect(view='/BBox [0 0 1 2]')[1][0]['measure'],
+                               invalid(view=VIEW.replace('9 0 R', '9 1 R')), m['width']], [None, True, 40])
+    simple = inspect(scale='/R (1:2) /X [10 0 R] /D [10 0 R] /A [10 0 R]')[1][0]['measure']
+    check('MeasureRL/R', [m['ratio'], invalid(scale=SCALE.replace('(1:50)', 'null'))], ['1:50', True])
+    check('MeasureRL/O', [m['origin'], simple['origin'], invalid(scale=SCALE.replace('[14 9]', '[14]'))],
+          [[14, 9], [10, 5], True])
+    check('MeasureRL/CYX', [m['height']*m['yToX'], simple['yToX'], invalid(scale=SCALE.replace('.01 ', 'false '))],
+          [15, None, True])
+    check('MeasureRL/X', [m['width'], [u['unit'] for u in m['x']], invalid(scale=SCALE.replace('/X ', '/Missing '))],
+          [40, ['m', 'cm'], True])
+    check('MeasureRL/Y', [m['height'], simple['height'], simple['y'] == simple['x']], [1500, 30, True])
+    for key, field, expected in [('D', 'distance', ('m', 1)), ('A', 'area', ('ha', .0001)),
+                                 ('T', 'angle', ('deg', 1)), ('S', 'slope', ('%', 100))]:
+        f = m[field][0]
+        check('MeasureRL/'+key, [(f['unit'], f['factor']), invalid(scale=SCALE.replace('/'+key+' [', '/'+key+' [null '))],
+              [expected, True])
+    first, last = m['x']
+    check('NumberFormat/U', [first['unit'], invalid(unit=UNIT.replace('(m)', 'null'))], ['m', True])
+    check('NumberFormat/C', [m['width'], inspect(unit=UNIT.replace('.5', '.25'))[1][0]['measure']['width'],
+                             invalid(unit=UNIT.replace('.5', 'null'))], [40, 20, True])
+    for key, field, token, default, value in [('F', 'fraction', '/F', 'D', 'F'), ('D', 'denominator', '8', 16, 8),
+            ('FD', 'fixed', 'true', False, True), ('RT', 'thousands', '(.)', ',', '.'), ('RD', 'decimal', '(,)', '.', ','),
+            ('PS', 'prefix', '(<)', ' ', '<'), ('SS', 'suffix', '(>)', ' ', '>'), ('O', 'unitFirst', '/P', False, True)]:
+        check('NumberFormat/'+key, [first[field], last[field], invalid(style=STYLE.replace('/'+key+' '+token, '/'+key+' /Bad'))],
+              [default, value, True])
+    assert invalid(scale=SCALE.replace('/RL', '/GEO')) and invalid(vp='['+other*257+']')
+    assert invalid(scale=SCALE.replace('[10 0 R << /U (cm) /C 100 >>]', '['+'10 0 R '*17+']'))
+    assert inspect(vp='[8 0 R 8 1 R 8 0 R]') == (0, [v, v])
+
+
 def compare_pages(document, read, check):
     compare_presentation(document, read, check)
     compare_transitions(document, read, check)
     compare_metadata(document, read, check)
+    compare_viewports(document, read, check)
 
     def size(**opts):
         page = read(nested(document, **opts))
@@ -269,6 +338,20 @@ def compare_references():
         flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'zlib'], text=True)
         subprocess.run(['cc', '-std=c99', '-O3', '-Wall', '-Wextra', '-Werror', '-I', MODULE,
                         HERE/'probe.c', MODULE/'reader.c', '-o', probe, *flags.split(), '-lm'], check=True)
+        data = measured(document)
+        _, note, pixels = subprocess.check_output([probe, '--boxes', '0'], input=data).split(b'\n', 2)
+        view = json.loads(note)['viewports'][0]
+        ref = PdfReader(BytesIO(data)).pages[0]['/VP'][0].get_object()
+        x, y, x2, y2 = ref['/BBox']
+        scale = ref['/Measure']
+        fact = lambda k: scale['/'+k][0].get_object()['/C']
+        m = view['measure']
+        assert view['name'] == ref['/Name'] and m['origin'] == scale['/O']
+        assert m['width'] == abs(x2-x)*fact('X') and m['height'] == abs(y2-y)*fact('Y')
+        assert m['width']*m['height']*m['yToX'] == 600 == abs((x2-x)*(y2-y))*fact('X')*fact('Y')*scale['/CYX']
+        with pymupdf.open(stream=bytes(data), filetype='pdf') as pdf:
+            assert pixels == pdf[0].get_pixmap().samples
+        print('pypdf verified calibrated viewport dimensions and area. MuPDF matched all pixels.')
         reference_portfolio(document, probe)
         fields = ('/Title (Notes) /Author <FEFF004100F1> /Creator (Writer) /Producer (Printer) '
                   '/Subject (Proof) /Keywords (red, blue) /Trapped /False /GTS_PDFXVersion (PDF/X-3:2002) '
@@ -356,15 +439,15 @@ def compare_references():
                     assert [pix.width, pix.height] == list(map(int, header.split()[3:5]))
                     assert pixels == pix.samples, (rotation, unit, sum(a != b for a, b in zip(pixels, pix.samples)))
                     total += pix.width*pix.height
-        for width, size in [(240, 2048), (120, 1280)]:
-            data = linked_index(document, 480, leaf_size=size, leaf_links=width)
+        for count, width, size in [(480, 240, 2048), (480, 120, 1280), (48, 24, 4200)]:
+            data = linked_index(document, count, leaf_size=size, leaf_links=width)
             links = json.loads(subprocess.check_output([probe, '--links', '120'], input=data).split(b'\n', 2)[1])
             ref = PdfReader(BytesIO(data))
             names = ref.named_destinations
-            assert len(names) == 480//width*size and links['complete']
+            assert len(names) == count//width*size and links['complete']
             expected = [ref.get_destination_page_number(names[n.get_object()['/Dest']]) for n in ref.pages[0]['/Annots']]
             assert [link['page'] for link in links['links']] == expected
-            print(f'pypdf matched 480 targets across {480//width} leaves of {size} entries.')
+            print(f'pypdf matched {count} targets across {count//width} leaves of {size} entries.')
         for ascending, legacy in ((False, False), (True, False), (False, True), (True, True)):
             data = linked_index(document, 480, ascending=ascending, legacy=legacy)
             links = json.loads(subprocess.check_output([probe, '--links', '120'], input=data).split(b'\n', 2)[1])

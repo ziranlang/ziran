@@ -95,6 +95,33 @@ export function controlHost(R: any, mount: ReturnType<typeof listHost>): Control
         test: node.props.id
       };
     },
+    ScrollView: (nodes) => {
+      const at = nodes.findIndex(({ props }) =>
+          /rn-scroll/.test(props.className ?? "")
+        ),
+        node = nodes[at],
+        rules = node.props.scrollRules,
+        across = style(node, "overflow-x") === "auto";
+      return {
+        across,
+        moves: !rules.scrollLocked,
+        pages: !!rules.scrollPaging,
+        interval: rules.snapInterval,
+        offsets: rules.snapOffsets,
+        align: rules.snapAlign,
+        start: rules.snapStart !== false,
+        end: rules.snapEnd !== false,
+        one: !!rules.snapOne,
+        rate: 1 - (rules.glideFriction ?? 0.015),
+        over: rules.overScroll,
+        nested: !rules.scrollYields,
+        offset: rules.contentOffset,
+        hold: rules.holdVisible && [rules.holdVisible.first, rules.holdVisible.top],
+        throttle: rules.eventThrottle,
+        bar: style(node, "scrollbar-width") !== "none",
+        opacity: Number(style(nodes[at + 1], "opacity") ?? 1)
+      };
+    },
     Image: (nodes) => picture(nodes),
     ImageBackground: (nodes) => picture(nodes),
     Text: (nodes, texts) => {

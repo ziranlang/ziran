@@ -146,6 +146,38 @@ const rows: Record<string, Row[]> = {
     ["style", [{ opacity: 0.5 }], ["opacity"]],
     ["testID", ["sample"], ["test"]]
   ],
+  ScrollView: [
+    ["horizontal", [true, false, undefined], ["across"]],
+    ["scrollEnabled", [true, false, undefined], ["moves"]],
+    ["pagingEnabled", [true, false], ["pages", "interval"]],
+    ["snapToInterval", [40, undefined], ["pages", "interval"]],
+    ["snapToOffsets", [[10, 40], undefined], ["pages", "offsets"]],
+    ["snapToAlignment", ["start", "center", "end"], ["align"]],
+    ["snapToStart", [true, false, undefined], ["start"]],
+    ["snapToEnd", [true, false, undefined], ["end"]],
+    ["disableIntervalMomentum", flag, ["one"]],
+    ["decelerationRate", ["fast", "normal", 0.5], ["rate"]],
+    ["overScrollMode", ["always", "never", undefined], ["over"]],
+    ["nestedScrollEnabled", [...flag, undefined], ["nested"]],
+    ["contentOffset", [{ x: 0, y: 5 }, undefined], ["offset"]],
+    [
+      "maintainVisibleContentPosition",
+      [
+        { minIndexForVisible: 1 },
+        { minIndexForVisible: 0, autoscrollToTopThreshold: 9 }
+      ],
+      ["hold"]
+    ],
+    ["scrollEventThrottle", [30, undefined], ["throttle"]],
+    ["showsVerticalScrollIndicator", [true, false, undefined], ["bar"]],
+    [
+      "showsHorizontalScrollIndicator",
+      [true, false, undefined],
+      ["bar"],
+      { horizontal: true }
+    ],
+    ["contentContainerStyle", [{ opacity: 0.5 }, undefined], ["opacity"]]
+  ],
   Image: [
     ["tintColor", colors, ["tint"], { style: { tintColor: "lime" } }],
     ["style", [{ tintColor: "blue" }, {}], ["tint"]]

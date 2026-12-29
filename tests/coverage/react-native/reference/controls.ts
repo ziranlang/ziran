@@ -135,6 +135,37 @@ const readers: Record<string, (page: Node[]) => Facts> = {
     const box = find(page, "ModalHostView");
     return { opacity: box.children[0].props.opacity ?? 1, test: box.props.testID };
   },
+  ScrollView: (page) => {
+    const across = page.some(
+      (node) => node.family.name === "AndroidHorizontalScrollView"
+    );
+    const node = find(page, across ? "AndroidHorizontalScrollView" : "RCTScrollView"),
+      { props } = node,
+      hold = props.maintainVisibleContentPosition;
+    return {
+      across,
+      moves: props.scrollEnabled !== false,
+      pages: props.pagingEnabled === true,
+      interval: props.snapToInterval,
+      offsets: props.snapToOffsets,
+      align: props.snapToAlignment,
+      start: props.snapToStart !== false,
+      end: props.snapToEnd !== false,
+      one: props.disableIntervalMomentum === true,
+      // Android's own rate, which "normal" names.
+      rate: props.decelerationRate ?? 0.985,
+      over: props.overScrollMode,
+      nested: props.nestedScrollEnabled === true,
+      offset: props.contentOffset,
+      hold: hold && [hold.minIndexForVisible, hold.autoscrollToTopThreshold],
+      throttle: props.scrollEventThrottle,
+      bar:
+        (across
+          ? props.showsHorizontalScrollIndicator
+          : props.showsVerticalScrollIndicator) !== false,
+      opacity: node.children[0].props.opacity ?? 1
+    };
+  },
   Image: picture,
   ImageBackground: picture,
   Text: (page) => {

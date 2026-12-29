@@ -110,6 +110,29 @@ int main(void) {
     zxv_print(zx("FAIL asm/asm: assertion"));
     return 1;
   };
+  Value modes =
+      zx_call(zx_import("ziran/asm/asm", "assemble"),
+              ".code16\nmovw (%bx,%si),%ax\n.code32\nmovl (%ebx),%eax\n.code64\nret");
+  if (!zx_equal(zx_get(modes, 64), 139)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(modes, 65), 0)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(modes, 66), 139)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(modes, 67), 3)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
+  if (!zx_equal(zx_get(modes, 68), 195)) {
+    zxv_print(zx("FAIL asm/asm: assertion"));
+    return 1;
+  };
   Value data = zx_call(zx_import("ziran/asm/asm", "assemble"), ".ascii \"π😀\"");
   if (!zx_equal(zx_get(data, 64), 207)) {
     zxv_print(zx("FAIL asm/asm: assertion"));

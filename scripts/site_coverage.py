@@ -356,6 +356,23 @@ def write_catalog(catalog):
                catalog_page(catalog), catalog_head=CATALOG_STYLES)
 
 
+def expand_for_render(suite, measured, previous, catalog):
+    """Keep a retired inventory and its score together until it is measured again."""
+    try:
+        validation.expand_inventory(suite)
+    except validation.RetiredInventoryEntries as error:
+        if not site_evidence.keep_stale:
+            raise
+        name = suite['name']
+        keys = COMPRESSION if name == 'compression' else (name,)
+        catalog.update({key: previous[key] for key in keys})
+        site_evidence.note(SITE / 'coverage' / f'{name}.html', measured['generated_at'][:10],
+                           'The API inventory changed after this measurement.')
+        print(f'Kept the committed {name} report: {error}')
+        return False
+    return True
+
+
 def render(refresh_all=True, *, seed_history=False, inventories_only=False):
     evidence_ui.profiles.cache_clear()
     evidence_ui.samples.cache_clear()
@@ -387,8 +404,8 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         if seed_history and 'comparison' not in measured:
             evidence_ui.previous_run(name, suite, measured, git)
         saved_count = len(suite['features'])
-        if not inventories_only:
-            validation.expand_inventory(suite)
+        if not inventories_only and not expand_for_render(suite, measured, previous, catalog):
+            continue
         if name == 'compression':
             catalog.update(compression_cards(suite))
         else:

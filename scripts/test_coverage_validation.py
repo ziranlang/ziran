@@ -15,6 +15,27 @@ import site_coverage as site
 
 
 class CoverageEvidenceTest(unittest.TestCase):
+    def test_retired_inventory_keeps_only_the_original_dated_report_in_ci(self):
+        suite = site.read_snapshot('txt')['txt']
+        suite['features'].append({'id': 'retired'})
+        measured = {'generated_at': '2026-12-15T18:07:50.811Z'}
+        cards = {'txt': 'saved score'}
+        catalog = {'csv': 'new score'}
+        with self.assertRaises(evidence.RetiredInventoryEntries):
+            site.expand_for_render(suite, measured, cards, catalog)
+        with TemporaryDirectory() as tmp, patch.object(site, 'SITE', Path(tmp)), \
+                patch.object(site.site_evidence, 'keep_stale', True):
+            page = Path(tmp) / 'coverage/txt.html'
+            page.parent.mkdir()
+            page.write_text('<h1>TXT</h1><p>saved report</p>')
+            self.assertFalse(site.expand_for_render(suite, measured, cards, catalog))
+            self.assertEqual(catalog, {'txt': 'saved score', 'csv': 'new score'})
+            self.assertIn('Last verified 2026-12-15.', page.read_text())
+            self.assertIn('<p>saved report</p>', page.read_text())
+            suite['features'].append({'id': 'retired'})
+            with self.assertRaisesRegex(ValueError, 'duplicate inventory'):
+                site.expand_for_render(suite, measured, cards, catalog)
+
     def test_complete_unchanged_inventory(self):
         inventory = json.loads((site.ROOT / 'tests/coverage/txt/inventory.json').read_text())
         results = [dict(id=f['id'], feature=f['id'], status='pass') for f in inventory['features']]

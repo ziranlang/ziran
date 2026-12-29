@@ -36,10 +36,10 @@ Each row uses five local rounds. Baselines are medians recorded before the respe
 | Positions | 61,440 | `6a0e1be` | 149 | 7, 6, 7, 7, 6 | 7 | 21.3× |
 | Normals | 61,440 | `49ff6ff` | 123 | 9, 8, 8, 8, 7 | 8 | 15.4× |
 | Property binding | 327,685 | `21839f1` | 81 | 49, 45, 46, 48, 48 | 48 | 1.7× |
-| Shape and extrusion construction | 160 meshes | — | — | 118, 88, 111, 99, 85 | 99 | — |
+| Shape and extrusion construction | 160 meshes | `715cd75` | 37 | 9, 8, 8, 9, 10 | 9 | 4.1× |
 | Curve path | 10,240 | — | — | 3, 3, 3, 3, 3 | 3 | — |
 
-Each shape round constructs 16 flat and 16 straight extruded meshes from the same two shapes. The timer excludes shape setup and verification. All 160 mesh summaries matched r180 exactly. The previous constructors rejected holes, so there is no timing baseline for this workload.
+Each shape round constructs 16 flat and 16 straight extruded meshes from the same two shapes. The timer excludes shape setup and verification. All 160 mesh summaries matched r180 exactly. The initial baseline rounds took 37, 32, 40, 39 and 33 ms. A second baseline run took 56 ms at the median. The ratio uses the faster baseline. The benchmark checks overridden samplers and compares the serialized position, normal, UV and index buffers for flat, straight and beveled meshes against the baseline digest outside the timed loop.
 
 The first property binding reruns took 70 and 78 ms. The latest 48 ms median cannot be attributed solely to dispatch changes. Whole probe medians were 11 ms for 356 math observations, 21 ms for 219 spatial observations and 23 ms for 177 curve observations. These include setup and have no fixed baseline.
 

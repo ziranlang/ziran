@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { deepStrictEqual } from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -23,7 +24,28 @@ function trace() {
       checks.push(capSummary(meshes[i], 0, i % 2 ? 4 : 0));
     }
   }
-  return { times, checks };
+  // Replace samplers after construction. Mesh creation must use the current
+  // callbacks and leave the ordinary public samples as independent vectors.
+  const custom = perforatedShapes();
+  const island = custom[1];
+  const sampled = island.extractPoints(12);
+  const replacement = new THREE.Shape();
+  replacement.extractPoints = () => sampled;
+  const overridden = capSummary(
+    new THREE.ShapeGeometry([custom[0], replacement]),
+    0,
+    0
+  );
+  const hole = island.holes[0];
+  const holePoints = hole.getPoints(12);
+  hole.getPoints = () => holePoints;
+  hole.curves.length = 0;
+  const edge = island.curves[0];
+  const ends = edge.getPoints(1);
+  edge.getPoints = () => ends;
+  (edge as any).v1.x = 100;
+  const modified = capSummary(new THREE.ShapeGeometry(custom), 0, 0);
+  return { times, checks, overridden, modified };
 }
 
 const reference = trace();
@@ -40,11 +62,31 @@ try {
 import * as THREE from '${process.cwd()}/modules/three/three.ts';
 ${probes.slice(probes.indexOf("export function perforatedShapes("))}
 ${trace.toString()}
-export function main(){print(JSON.stringify(trace()));}`
+export function main(){
+  const result = trace();
+  const shapes = perforatedShapes();
+  const buffers: any[] = [];
+  for (const g of [new THREE.ShapeGeometry(shapes),
+    new THREE.ExtrudeGeometry(shapes, {depth:4, bevelEnabled:false}),
+    new THREE.ExtrudeGeometry(shapes, {depth:4, bevelSegments:2})]) {
+    for (let i = 0; i < 4; i++) buffers.push((g as any).children[i].props.array);
+  }
+  print(JSON.stringify([result, buffers]));
+}`
   );
-  const result = JSON.parse(
+  const [result, buffers] = JSON.parse(
     execFileSync("./ziran", ["run", source], { encoding: "utf8" })
   );
+  // Before the mesh optimization, Three module 715cd75 produced these
+  // positions, normals, UVs and indices for all three variants.
+  deepStrictEqual(
+    createHash("sha256").update(JSON.stringify(buffers)).digest("hex"),
+    "0b26a76ca45a354170ab2968775665205291fe6c931936d6e044be4aba659172"
+  );
+  deepStrictEqual(result.overridden, reference.checks[0]);
+  deepStrictEqual(result.modified, reference.checks[0]);
+  deepStrictEqual(reference.modified, reference.checks[0]);
+  deepStrictEqual(reference.overridden, reference.checks[0]);
   deepStrictEqual(result.checks, reference.checks);
   console.log(result.checks.length, "matching meshes, ms per 16 pairs", result.times);
 } finally {

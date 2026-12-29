@@ -1120,6 +1120,111 @@ function clickActivation(chart: KeyboardChart, visible: boolean): Probe {
 }
 
 export const cases: Probe[] = [
+  bars(
+    "XAxis",
+    "contract-horizontal-scale",
+    axis('scaleType:"band",reverse:true,position:"top",label:"Day"')
+  ),
+  lines(
+    "YAxis",
+    "contract-vertical-scale",
+    lineValues('position:"right",reverse:true,min:-2,max:8,label:"Net"')
+  ),
+  ...(["x", "y"] as const).map((direction): Probe => ({
+    id: `x-charts-contract-${direction}-direction`,
+    feature: direction === "x" ? "XAxis.axis" : "YAxis.axis",
+    materialImports: ["BarChart"],
+    source: `function App(){const config={axis:"${direction}", position:"${direction === "x" ? "top" : "right"}",tickSize:13,${direction === "x" ? 'data:["One","Two","Three"]' : "min:-8,max:8"}} as const;return <div id="probe"><BarChart ${size} ${two} ${direction}Axis={[config]}/></div>;}`,
+    read: drawing,
+    expected: []
+  })),
+  bars("ChartsLegend", "contract-key", `${labelled} colors={["#512345","#178954"]}`, {
+    read: legendMarks
+  }),
+  tipProbe(
+    "BarChart",
+    "contract-default",
+    "ChartsTooltip",
+    `${bandData} ${tipSeries}`,
+    { steps: [{ at: [270, 150] }, { at: [408, 150] }, { hover: "#next" }] }
+  ),
+  // Radar forwards these props to the surface in 9.20.0. Check the tooltip
+  // during pointer movement, including whether a controlled item suppresses it.
+  tipProbe(
+    "RadarChart",
+    "contract-listener",
+    "RadarChart.disableAxisListener",
+    `${radarTip} disableAxisListener slotProps={{tooltip:{trigger:"axis"}}}`,
+    { steps: [{ at: [250, 110] }, { at: [280, 180] }, { hover: "#next" }] }
+  ),
+  tipProbe(
+    "RadarChart",
+    "contract-item",
+    "RadarChart.tooltipItem",
+    `${radarTip} tooltipItem={row===1?null:{type:"radar",seriesId:"s"}} slotProps={{tooltip:{trigger:"item"}}}`,
+    { steps: [{ at: [250, 110] }, "#next", { at: [280, 180] }, { hover: "#next" }] }
+  ),
+  tipProbe(
+    "RadarChart",
+    "contract-callback",
+    "RadarChart.onTooltipItemChange",
+    `${radarTip} onTooltipItemChange={(item:object|null)=>setRow(item?2:0)} title={"event-"+row} slotProps={{tooltip:{trigger:"item"}}}`,
+    {
+      steps: [{ at: [250, 110] }, { hover: "#next" }],
+      read: (node) =>
+        node
+          .querySelector(".MuiChartsLayerContainer-root")!
+          .getAttribute("aria-label") +
+        "/" +
+        (document.querySelector(".MuiChartsTooltip-table")?.textContent ?? "closed")
+    }
+  ),
+  // Read the plot on the first settled frame after each change. Waiting for
+  // animation completion would make a broken skipAnimation invisible.
+  ...allCharts.map(([name]) => {
+    const chart = `${name}Chart` as KeyboardChart;
+    const data = {
+      BarChart: `${bandData} series={[{data:[row+2,7,8]}]}`,
+      LineChart: `${lineNames} series={[{data:[row+2,5,1]}]}`,
+      ScatterChart: `series={[{data:[{x:1,y:1},{x:3,y:row+2},{x:5,y:9}]}]}`,
+      PieChart: `series={[{data:[{value:row+2},{value:3},{value:5}]}]}`,
+      RadarChart: `radar={{metrics:["A","B","C"],max:10}} series={[{data:[row+2,3,4]}]}`
+    };
+    return tipProbe(chart, "contract-skip", `${chart}.skipAnimation`, data[chart], {
+      steps: ["#next", "#next"],
+      read: drawing
+    });
+  }),
+  // Compare what the palette callback actually receives when the chart prop
+  // disagrees with the enclosing Material theme, including fixed series colors.
+  ...allCharts.map(([name, make]) => {
+    const chart = `${name}Chart` as KeyboardChart;
+    return make(
+      `${chart}.theme`,
+      `contract-theme-${name}`,
+      `${paletteData[chart]} theme="dark" colors={mode=>mode==="dark"?["#d65123","#af7811"]:["#113344","#434379"]}`
+    );
+  }),
+  ...allCharts.map(([name]): Probe => {
+    const chart = `${name}Chart` as KeyboardChart;
+    const [props, first, last] = focusClicks[chart];
+    const callback =
+      name === "Radar"
+        ? "onAreaClick"
+        : name === "Line"
+          ? "onMarkClick"
+          : "onItemClick";
+    return {
+      id: `x-charts-contract-ref-${name}`,
+      feature: `${chart}.apiRef`,
+      imports: ["useRef", "useState"],
+      materialImports: [chart],
+      source: `function App(){const api:{current:object|null}=useRef<object|null>(null);const [log,setLog]=useState("ready");return <div id="probe" style={{position:"absolute",left:0,top:0,width:500}}><${chart} ${size} hideLegend ${props} apiRef={api} ${callback}={(event,item)=>setLog(item.type+":"+item.dataIndex+":"+(api.current===null?"null":typeof api.current))}/><span id="log">{log}</span></div>;}`,
+      steps: [{ at: first }, { at: last }],
+      read: (node) => node.querySelector("#log")!.textContent!,
+      expected: []
+    };
+  }),
   clickFocus(
     "BarChart",
     true,

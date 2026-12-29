@@ -72,7 +72,13 @@ function dependencies(probe: Probe, material: boolean) {
     !probe.run || (!probe.feature.includes("/") && !/^react-dom/.test(feature));
   const listed = Object.values(probe.entries ?? {}).flat();
   const hooks = material || !own || listed.includes(feature) ? [] : [feature];
-  const widgets = material && !probe.feature.includes(".") ? [probe.feature] : [];
+  // These X Charts groups inventory prop types exercised through the chart
+  // in materialImports. They do not name runtime imports for these cases.
+  const chartProps =
+    probe.id.startsWith("x-charts-") &&
+    ["XAxis", "YAxis", "ChartsLegend", "ChartsTooltip"].includes(probe.feature);
+  const widgets =
+    material && !chartProps && !probe.feature.includes(".") ? [probe.feature] : [];
   return {
     hooks: [...new Set([...hooks, ...(probe.imports ?? [])])],
     widgets: [...new Set([...widgets, ...(probe.materialImports ?? [])])]

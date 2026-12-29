@@ -1282,3 +1282,8 @@ other widgets. Exercise both item overloads, selection validation, invalid
 index messages, item boundaries with insets, pointer events and keyboard
 navigation. Compare culled and aligned glyph positions and colors using the
 same Batch recorder as Label.
+
+SelectBox uses a separate List inside a ScrollPane. Compare width modes,
+item synchronization, label placement and color against 1.14.2. Attach the
+popup to a Stage to check positioning, scroll focus restoration, Escape,
+actor removal and fade actions. Popup drawing is a separate ScrollPane gap.

@@ -238,8 +238,8 @@ window while the app keeps running. `show` returns it with the same state,
 raises it and asks for the focus. `started ID` completes the startup notification
 of another launch that this window answered. `opacity N` sets a
 percentage for compositing window managers. `bell` rings the display's bell.
-`urgent` asks the desktop to point out the window until it gets the focus. Read the resulting state from
-`viewport()`. `native("window.position")` returns the client area's `{x, y}` on
+`urgent` asks the desktop to point out the window until it gets the focus. Read the
+resulting state from `viewport()`. `native("window.position")` returns the client area's `{x, y}` on
 the desktop, or `undefined` while the window is hidden. `monitorBounds()` then
 returns the monitor with the pointer.
 Embedded windows and unsupported hosts return false.
@@ -249,7 +249,12 @@ Embedded windows and unsupported hosts return false.
 out of task lists. `windowRole` sets `WM_WINDOW_ROLE`. `display` names the X11
 display to open on, and programs started by the app inherit it. The window
 completes the startup notification in `startupId` or `DESKTOP_STARTUP_ID`, and
-removes the variable so that child programs do not repeat it. Run
+removes the variable so that child programs do not repeat it.
+
+A window that starts with `bg="transparent"` shows the desktop wherever its contents
+do not cover it. Check `transparentAvailable`: it is false without a compositing
+manager and in a window that started with another background. `bg` can later change to
+a color and back. Run
 `python3 tests/window-states/run.py` to check these under xfwm4 on a private
 display.
 

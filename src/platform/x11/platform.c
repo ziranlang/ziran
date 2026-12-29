@@ -92,6 +92,7 @@ static struct {
   int state; /* PlatformState bits, kept while the window is hidden. */
   Colormap cmap;
   Visual *visual;
+  int translucent;      /* The window has an alpha channel of its own. */
   int w, h;             /* layout units */
   int pixel_w, pixel_h; /* the same window on the display */
   unsigned dpi;         /* 96 is a scale of 100 % */
@@ -661,6 +662,12 @@ static int window_urgent(int urgent) {
   return 1;
 }
 
+static int composited(void) {
+  char name[32];
+  snprintf(name, sizeof name, "_NET_WM_CM_S%d", DefaultScreen(x11.d));
+  return XGetSelectionOwner(x11.d, XInternAtom(x11.d, name, False)) != None;
+}
+
 typedef struct {
   const char *action;
   int accepted;
@@ -680,6 +687,10 @@ static void control_window(void *payload) {
   }
   if (!strcmp(action, "fullscreenAvailable")) {
     request->accepted = supports(&x11.wm_full, 1);
+    return;
+  }
+  if (!strcmp(action, "transparentAvailable")) {
+    request->accepted = x11.translucent && composited();
     return;
   }
   if (!strcmp(action, "minimize")) {
@@ -1231,7 +1242,26 @@ static unsigned long channel_pixel(unsigned long mask, unsigned long value) {
   return unit ? ((value * (mask / unit) + 127) / 255) * unit : 0;
 }
 
+/* A see-through window needs a compositing manager. Without one its alpha channel
+ * would have no meaning, so the window stays opaque. */
+static int choose_visual(int scr, unsigned long background) {
+  XVisualInfo info;
+  x11.cmap = DefaultColormap(x11.d, scr);
+  x11.visual = DefaultVisual(x11.d, scr);
+  x11.translucent = background == STYLE_TRANSPARENT && embed_parent == None &&
+                    composited() && XMatchVisualInfo(x11.d, scr, 32, TrueColor, &info);
+  if (!x11.translucent) {
+    return CopyFromParent;
+  }
+  x11.visual = info.visual;
+  x11.cmap = XCreateColormap(x11.d, RootWindow(x11.d, scr), info.visual, AllocNone);
+  return info.depth;
+}
+
 static unsigned long get_pixel(unsigned long rgb) {
+  if (x11.translucent) {
+    return rgb == STYLE_TRANSPARENT ? 0 : 0xff000000UL | (rgb & 0xffffff);
+  }
   XColor c;
 
   if (x11.visual->class == TrueColor) {
@@ -1406,9 +1436,6 @@ static void open_display(void *payload) {
   }
 
   scr = DefaultScreen(x11.d);
-  x11.cmap = DefaultColormap(x11.d, scr);
-  x11.visual = DefaultVisual(x11.d, scr);
-
   {
     const char *embedded = getenv("ZIRAN_EMBED_PARENT");
     if (embedded && *embedded) {
@@ -1422,6 +1449,7 @@ static void open_display(void *payload) {
     }
   }
 
+  int depth = choose_visual(scr, a->bg);
   x11.background = a->bg;
   x11.dpi = scale_follow(x11.d);
   x11.w = a->w;
@@ -1431,13 +1459,15 @@ static void open_display(void *payload) {
   /* Keep the overlapping pixels visible until the new scene is ready. */
   swa.bit_gravity = NorthWestGravity;
   swa.background_pixel = get_pixel(a->bg);
+  swa.border_pixel = 0;
+  swa.colormap = x11.cmap;
   swa.event_mask = ExposureMask | StructureNotifyMask | KeyPressMask | ButtonPressMask |
                    ButtonReleaseMask | PointerMotionMask | EnterWindowMask |
                    LeaveWindowMask | FocusChangeMask | PropertyChangeMask;
-  x11.win =
-      XCreateWindow(x11.d, RootWindow(x11.d, scr), 0, 0, (unsigned)x11.pixel_w,
-                    (unsigned)x11.pixel_h, 0, CopyFromParent, InputOutput,
-                    CopyFromParent, CWBackPixel | CWBitGravity | CWEventMask, &swa);
+  x11.win = XCreateWindow(
+      x11.d, RootWindow(x11.d, scr), 0, 0, (unsigned)x11.pixel_w, (unsigned)x11.pixel_h,
+      0, depth, InputOutput, x11.visual,
+      CWBackPixel | CWBorderPixel | CWColormap | CWBitGravity | CWEventMask, &swa);
   x11.cursor = -1;
   x11.identity = g_strdup(window_options.window_class);
   window_identity(x11.d, x11.win, x11.identity);

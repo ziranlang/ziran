@@ -184,6 +184,10 @@ unsigned long zx_ui_color(ZxValue value, unsigned long initial) {
     return initial;
   }
   char *s = zx_ui_text_value(value);
+  if (!strcmp(s, "transparent")) {
+    free(s);
+    return STYLE_TRANSPARENT;
+  }
   char *end;
   unsigned long rgb = strtoul(s[0] == '#' ? s + 1 : s, &end, 16);
   if (*end) {

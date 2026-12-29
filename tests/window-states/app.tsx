@@ -24,7 +24,7 @@ function frame(time: number) {
   const { maximized, fullscreen, focused } = viewport();
   const text = `State ${Number(maximized)}${Number(fullscreen)}${Number(focused)} ${
     control("fullscreenAvailable") ? "full" : "none"
-  } ${env("DESKTOP_STARTUP_ID") ?? "clean"} ${env("DISPLAY")}${place}`;
+  } ${control("transparentAvailable") ? "glass " : ""}${env("DESKTOP_STARTUP_ID") ?? "clean"} ${env("DISPLAY")}${place}`;
   // A hidden window has no keyboard focus, so it comes back by itself.
   if (shownAt && time >= shownAt) {
     shownAt = 0;
@@ -50,6 +50,7 @@ export default function App() {
       title={state.value}
       w={320}
       h={200}
+      bg={argv().indexOf("glass") >= 0 ? "transparent" : undefined}
       windowClass="org.ziran.States"
       windowRole={plain ? undefined : "states-role"}
       startupId={plain ? undefined : 'test"id_TIME77'}
@@ -83,6 +84,7 @@ export default function App() {
         }}
       >
         <p>Window states</p>
+        <div style="position:absolute;left:0;top:100px;width:320px;height:50px;background:rgba(255,0,0,.5)"></div>
       </main>
     </window>
   );

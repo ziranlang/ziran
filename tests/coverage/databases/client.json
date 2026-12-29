@@ -337,8 +337,8 @@
         "reason": ""
       },
       "sqlite3_db_config": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_db_config"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_db_filename": {
         "status": "fail",
@@ -3197,28 +3197,28 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_close"
       },
       "duckdb_column_count": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_column_count"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_column_data": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_column_data"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_column_has_default": {
         "status": "fail",
         "reason": "client.c:2: use of undeclared identifier duckdb_column_has_default"
       },
       "duckdb_column_logical_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_column_logical_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_column_name": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_column_name"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_column_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_column_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_config_count": {
         "status": "fail",
@@ -3525,8 +3525,8 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_destroy_prepare"
       },
       "duckdb_destroy_result": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_result"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_destroy_scalar_function": {
         "status": "pass",
@@ -3617,8 +3617,8 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_extract_statements_error"
       },
       "duckdb_fetch_chunk": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_fetch_chunk"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_finish_execution": {
         "status": "fail",
@@ -3933,8 +3933,8 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_nparams"
       },
       "duckdb_nullmask_data": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_nullmask_data"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_open": {
         "status": "fail",
@@ -4085,40 +4085,40 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_result_arrow_array"
       },
       "duckdb_result_chunk_count": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_result_chunk_count"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_result_error": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_result_error"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_result_error_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_result_error_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_result_get_chunk": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_result_get_chunk"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_result_is_streaming": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_result_is_streaming"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_result_return_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_result_return_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_result_statement_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_result_statement_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_row_count": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_row_count"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_rows_changed": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_rows_changed"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_scalar_function_add_parameter": {
         "status": "pass",
@@ -4301,100 +4301,100 @@
         "reason": ""
       },
       "duckdb_value_blob": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_blob"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_boolean": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_boolean"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_date": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_date"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_decimal": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_decimal"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_double": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_double"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_float": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_float"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_hugeint": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_hugeint"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_int16": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_int16"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_int32": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_int32"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_int64": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_int64"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_int8": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_int8"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_interval": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_interval"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_is_null": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_is_null"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_string": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_string"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_string_internal": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_string_internal"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_time": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_time"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_timestamp": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_timestamp"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_uhugeint": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_uhugeint"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_uint16": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_uint16"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_uint32": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_uint32"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_uint64": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_uint64"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_uint8": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_uint8"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_varchar": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_varchar"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_value_varchar_internal": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_value_varchar_internal"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_vector_assign_string_element": {
         "status": "pass",

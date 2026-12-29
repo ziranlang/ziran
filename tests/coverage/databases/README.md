@@ -37,3 +37,10 @@ provider. The catalog rejects changed inputs or missing test clients. This check
 does not fingerprint the whole toolchain or host libraries.
 
 A call counts once per test program. Indirect calls and internal helpers earn no credit. The report marks unobserved functions untested, including functions which fail to link. A recorded call establishes execution on the tested inputs. It cannot establish exhaustive behavior, signature compatibility or server connectivity. The separate build reports show missing implementations. Run `python3 -B scripts/test_coverage_catalog.py` to check that every linked entry has at least one recorded call.
+
+
+The DuckDB `result_errors.c` client exercises the portable result reader after a
+rejected transfer, an interruption and destruction. Its calls count only as ZX
+error and cleanup checks. The native `modules/duckdb/tests/reference.sh` suite
+compares successful queries with DuckDB 1.2.2. Those queries do not count toward
+ZX call coverage.

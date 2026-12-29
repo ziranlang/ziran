@@ -162,7 +162,7 @@
         <div class="suite-overview">
           <div>
             <h1>DuckDB</h1>
-            <p><strong>189 / 408 passed</strong> · C API build checks · 2026-12-29</p>
+            <p><strong>230 / 408 passed</strong> · C API build checks · 2026-12-29</p>
             <p>
               This report checks whether a ZX application can include &lt;duckdb.h&gt;
               and link each function from DuckDB 1.2.2. It does not execute calls or
@@ -175,7 +175,7 @@
                 >DuckDB 1.2.2 reference</a
               ><a
                 href="/coverage/database-calls?category=DuckDB#database-calls-features"
-                >189 of 408 called on ZX</a
+                >230 of 408 called on ZX</a
               >
             </nav>
           </div>
@@ -186,7 +186,7 @@
             aria-labelledby="duckdb-diagram-title"
           >
             <title id="duckdb-diagram-title">
-              DuckDB · 189 passed, 219 failing, 0 untested
+              DuckDB · 230 passed, 178 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -194,7 +194,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="128.06610 276.46015"
+              stroke-dasharray="155.84764 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -202,11 +202,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="148.39405 276.46015"
-              stroke-dashoffset="-128.06610"
+              stroke-dasharray="120.61252 276.46015"
+              stroke-dashoffset="-155.84764"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">46.3%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">56.4%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -343,11 +343,16 @@
               </tr>
               <tr>
                 <th scope="row">Queries and results</th>
-                <td data-label="Passed">0</td>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/duckdb?state=pass&amp;category=Queries+and+results#duckdb-features"
+                    >41</a
+                  >
+                </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/duckdb?state=fail&amp;category=Queries+and+results#duckdb-features"
-                    >49</a
+                    >8</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -484,8 +489,8 @@ python3 -B scripts/site_databases.py</code></pre>
             "features": 408
           },
           "shards": {
-            "features": ["/assets/coverage/duckdb/features-0.json?v=bb185ce9c914f89a"],
-            "results": ["/assets/coverage/duckdb/results-0.json?v=7146ef5cd1d3af39"]
+            "features": ["/assets/coverage/duckdb/features-0.json?v=23a83139a9dd0860"],
+            "results": ["/assets/coverage/duckdb/results-0.json?v=cb1e5f08e637d033"]
           }
         },
         "groups": {}

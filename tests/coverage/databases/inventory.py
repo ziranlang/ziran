@@ -25,7 +25,7 @@ FIXTURES = {
     'sqlite-c': ('sqlite', ['portable', 'str', 'statement']),
     'postgresql': ('libpq', ['client', 'results', 'conninfo', 'encoding']),
     'mysql': ('mysql', ['client', 'options', 'trace', 'statements', 'results']),
-    'duckdb': ('duckdb', ['values']),
+    'duckdb': ('duckdb', ['values', 'result_errors']),
 }
 
 

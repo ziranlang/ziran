@@ -857,6 +857,81 @@ export const cases: Probe[] = [
     `highlight="series" highlightedItem={{seriesId:"b"}} radar={{metrics:["A","B","C"],max:6}} series={[{id:"a",data:[2,3,4]},{id:"b",data:[3,2,4]}]}`,
     { read: emphasis }
   ),
+  ...[
+    ["solid", "cornerRadius:8"],
+    ["ring", "cornerRadius:9,innerRadius:42"],
+    ["partial", "cornerRadius:7,innerRadius:25,startAngle:-45,endAngle:195"],
+    ["reverse", "cornerRadius:7,innerRadius:25,startAngle:235,endAngle:-15"],
+    ["narrow", "cornerRadius:32,innerRadius:40,outerRadius:95,endAngle:50"],
+    ["thickness", "cornerRadius:120,innerRadius:78,outerRadius:90"],
+    ["padded", "cornerRadius:6,innerRadius:30,paddingAngle:4"],
+    ["plain-gap", "innerRadius:35,paddingAngle:6"],
+    ["collapsed", "cornerRadius:8,innerRadius:12,paddingAngle:8,endAngle:98"],
+    ["half", "cornerRadius:5,innerRadius:40,endAngle:180,sortingValues:'asc'"]
+  ].map(([name, options]) =>
+    pies(
+      name === "plain-gap" ? "PieSeries.paddingAngle" : "PieSeries.cornerRadius",
+      `pie-corners-${name}`,
+      `series={[{${options},arcLabel:"value",data:[{value:2},{value:7},{value:1},{value:0}]}]}`
+    )
+  ),
+  pies(
+    "PieSeries.cornerRadius",
+    "pie-corners-whole",
+    `series={[{cornerRadius:12,innerRadius:50,data:[{value:2}]}]}`
+  ),
+  pies(
+    "PieSeries.cornerRadius",
+    "pie-corners-override",
+    `highlightedItem={{seriesId:"a",dataIndex:1}} series={[{id:"a",cornerRadius:2,innerRadius:32,highlightScope:{highlight:"item",fade:"global"},highlighted:{cornerRadius:14,paddingAngle:4},faded:{cornerRadius:5},data:[{value:3},{value:2},{value:7}]}]}`
+  ),
+  pies(
+    "PieSeries.colorGetter",
+    "pie-corners-colors",
+    `colors={["red","blue"]} series={[{colorGetter:()=>"green",color:"orange",data:[{value:1},{value:3,color:"purple"},{value:4}]}]}`
+  ),
+  pies(
+    "PieChart.dataset",
+    "pie-corners-dataset",
+    `dataset={[{value:98},{value:99}]} series={[{cornerRadius:6,arcLabel:"value",data:[{value:1},{value:3},{value:4}]}]}`
+  ),
+  pies(
+    "PieSeries.cornerRadius",
+    "pie-corners-semicircles",
+    `series={[{cornerRadius:30,innerRadius:45,outerRadius:135,paddingAngle:6,data:[{value:1},{value:1}]}]}`
+  ),
+  pointClick(
+    "PieChart",
+    `series={[{id:"r",cornerRadius:30,innerRadius:45,outerRadius:135,paddingAngle:6,data:[{id:"a",value:1,color:"red"},{id:"b",value:1,color:"blue"}]}]}`,
+    [
+      [262, 22],
+      [255, 90],
+      [340, 150],
+      [240, 105],
+      [235, 105],
+      [160, 150]
+    ],
+    [
+      "ready",
+      "ready",
+      "pie:r:0:a:0:1:1:red",
+      "pie:r:1:b:1:1:1:blue",
+      "pie:r:1:b:1:1:1:blue",
+      "pie:r:1:b:1:1:1:blue"
+    ],
+    "pie-corners-ring"
+  ),
+  pointClick(
+    "PieChart",
+    `series={[{id:"r",cornerRadius:10,startAngle:90,endAngle:-90,data:[{id:"a",value:1,color:"red"},{id:"b",value:1,color:"blue"}]}]}`,
+    [
+      [250, 240],
+      [310, 90],
+      [190, 90]
+    ],
+    ["ready", "pie:r:0:a:0:1:1:red", "pie:r:1:b:1:1:1:blue"],
+    "pie-corners-reverse"
+  ),
   pies(
     "PieSeries.highlighted",
     "emphasis-pie-expand",

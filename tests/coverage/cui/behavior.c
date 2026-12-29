@@ -248,6 +248,7 @@ void multimedia(void);
 void dev_clicks(void);
 void profile_ui(void);
 void dial_input(void);
+void chart_keys(void);
 
 
 int main(void) {
@@ -270,6 +271,7 @@ int main(void) {
   dev_clicks();
   profile_ui();
   dial_input();
+  chart_keys();
   drawing();
   renderer();
   voice();

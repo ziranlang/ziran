@@ -11,6 +11,21 @@ static Node *ancestor(Node *node, const char *names) {
 }
 
 static Node *target_element(Node *node, const char *name) {
+  ZxValue ref = !strcmp(name, "commandfor")      ? node->command_target
+                : !strcmp(name, "popovertarget") ? node->popover_target
+                                                 : zx_void();
+  if (ref.type == ZX_USERDATA) {
+    Node *target = unwrap(ref), *scope = tree_root(target);
+    for (Node *root = tree_root(node); root;
+         root = root->shadow_host.type == ZX_USERDATA
+                    ? tree_root(unwrap(root->shadow_host))
+                    : NULL) {
+      if (scope == root) {
+        return target;
+      }
+    }
+    return NULL;
+  }
   const char *id = attribute(node, name);
   if (!id || !*id) {
     return NULL;
@@ -768,6 +783,23 @@ static ZxValue read_control(ZxRuntime *r, Node *node, const char *name) {
                        input_type(node))
                ? handle(target)
                : zx_null();
+  }
+  if (!strcmp(name, "commandForElement") && element_in(node, "button")) {
+    return handle(target_element(node, "commandfor"));
+  }
+  if (!strcmp(name, "command") && element_in(node, "button")) {
+    const char *value = attribute(node, "command");
+    if (value && !strncmp(value, "--", 2)) {
+      return zx_utf8(r, value);
+    }
+    const char *commands[] = {"show-modal",     "close",        "request-close",
+                              "toggle-popover", "show-popover", "hide-popover"};
+    for (size_t i = 0; value && i < sizeof(commands) / sizeof(*commands); i++) {
+      if (!strcasecmp(value, commands[i])) {
+        return zx_utf8(r, commands[i]);
+      }
+    }
+    return zx_utf8(r, "");
   }
   if (!strcmp(name, "popoverTargetElement") && element_in(node, "input button")) {
     return handle(target_element(node, "popovertarget"));

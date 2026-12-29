@@ -21,6 +21,9 @@ static DocumentLoad begin_document_load(void) {
 
 static void document_phase(ZxRuntime *r, DocumentLoad *load, const char *name,
                            double time) {
+  if (!load) {
+    return;
+  }
   put(r, load->readings[0], name,
       zx_number(time ? floor(load->origin + time - load->start) : 0));
   put(r, load->readings[1], name, zx_number(time ? time - load->start : 0));
@@ -319,7 +322,9 @@ static void finish_document_load(ZxRuntime *r, Node *doc, DocumentLoad *load) {
   if (doc->window.type != ZX_USERDATA || doc->stream.type == ZX_STRING) {
     return;
   }
-  document_response(r, load, 1);
+  if (load) {
+    document_response(r, load, 1);
+  }
   doc->load_phase = 2;
   document_phase(r, load, "domInteractive", monotonic_ms());
   document_load_event(r, doc, doc->self, "readystatechange");
@@ -342,5 +347,16 @@ static void finish_document_load(ZxRuntime *r, Node *doc, DocumentLoad *load) {
   document_load_event(r, doc, doc->window, "load");
   double end = monotonic_ms();
   document_phase(r, load, "loadEventEnd", end);
-  put(r, load->readings[1], "duration", zx_number(end - load->start));
+  if (load) {
+    put(r, load->readings[1], "duration", zx_number(end - load->start));
+  }
+}
+
+// Reopening the document does not start a new network navigation.
+static void finish_stream_load(ZxRuntime *r, Node *doc) {
+  if (doc->window.type == ZX_USERDATA) {
+    finish_document_load(r, doc, NULL);
+  } else {
+    doc->load_phase = 0;
+  }
 }

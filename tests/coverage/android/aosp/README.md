@@ -702,11 +702,49 @@ subtracted. The [optimized four-executor run](../../../benchmarks/coverage/andro
 checks all 200 members against the same Android reference. The two harnesses
 use different relative paths for C imports and retain separate image hashes.
 
-To reproduce, run `python3 -B tests/benchmarks/coverage/android_health_pair.py BEFORE`
-with the original compiler, where `BEFORE` is a new temporary directory.
-After rebuilding, run the same command with an additional `RESULT.json`
-argument. For the four-executor check, pass `health_units` and a separate
-output file to `measure.ts` as described above.
+### Smaller images for epoch timestamps
+
+Java callers using `Instant.ofEpochMilli` or `Instant.ofEpochSecond` can now
+omit the zone, chronology, parsing and temporal-field code. Both paths use the
+same Gregorian conversions, timestamp arithmetic, comparison and hash code.
+A fresh exercise builder that goes directly through SDK setters to `build()`
+initializes the final value in place. A builder saved for reuse still creates a
+separate snapshot on each call. Tests compare nested chains, setter failures,
+argument order and object identity with the pinned Android implementation.
+
+The [second paired run](../../../benchmarks/coverage/android-health-compact-pair.json)
+uses a rebuilt baseline with the preceding Java implementation. Its compiler and
+image hashes differ from the first capture. The Java inputs, reference output
+and baseline frame counts agree. Both sides of the new comparison use one
+portable worker and alternating launches as above. Sizes use the 256-iteration
+images. Times are whole-process medians in milliseconds.
+
+| Caller | Image bytes before → after | 0 iterations | 256 iterations | 1,024 iterations | Faster pairs at 1,024 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| RateSamples | 248,644 → 105,884 | 123.10 → 96.36 | 109.24 → 72.01 | 127.31 → 114.20 | 12/12 |
+| UnitSamples | 255,016 → 112,168 | 80.51 → 77.19 | 125.11 → 94.90 | 201.39 → 181.31 | 11/12 |
+| SleepStages | 204,688 → 61,152 | 89.20 → 77.89 | 116.71 → 82.16 | 134.62 → 98.05 | 12/12 |
+| ExerciseLaps | 250,668 → 108,648 | 84.30 → 72.54 | 100.20 → 88.21 | 191.98 → 142.22 | 12/12 |
+| ExerciseSegments | 253,928 → 112,512 | 102.36 → 88.99 | 127.40 → 105.40 | 200.03 → 171.88 | 10/12 |
+| ExerciseRouteLocations | 252,224 → 111,032 | 86.90 → 79.59 | 109.75 → 95.26 | 180.48 → 149.49 | 12/12 |
+
+At 256 iterations all 72 pairs finished sooner with the smaller images. At
+1,024 iterations 69 of 72 pairs did. Compare builds within each column. Host
+load varied between bounds, especially for the zero-iteration rate sample.
+The zero-iteration probes still perform their fixed checks and print output.
+After subtracting those checks, frames per iteration fell from 14 to 10 for
+laps, 15 to 13 for segments and 15 to 10 for route locations. The rate,
+unit and sleep probes saved 181 frames each at startup and kept their previous
+per-iteration counts. The [four-executor check](../../../benchmarks/coverage/android-health-compact.json)
+used the same final compiler and worker and matched all 200 SDK members.
+
+To reproduce, use the current benchmark script for both builds. Run
+`python3 -B tests/benchmarks/coverage/android_health_pair.py BEFORE` with
+the baseline compiler. Choose a new directory on the same filesystem as
+`$TMPDIR` and keep it through the second run. After rebuilding, repeat the
+command with an additional `RESULT.json` argument. For the four-executor
+check, pass `health_units` and a separate output file to `measure.ts` as
+described above.
 
 ## Integer graphics geometry
 

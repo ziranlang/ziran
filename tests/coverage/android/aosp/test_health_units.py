@@ -208,6 +208,7 @@ import android.health.connect.datatypes.units.*;
 import android.health.connect.datatypes.ExerciseLap.Builder;
 import java.time.Instant;
 public class ExerciseEdges {
+    static int mark(int n) { System.out.println("arg" + n); return n; }
     public static void main(String[] args) {
         Instant a = Instant.ofEpochSecond(-1, 100);
         Instant b = Instant.ofEpochSecond(-1, 200);
@@ -275,6 +276,26 @@ public class ExerciseEdges {
         catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
         try { loc.setAltitude(null); }
         catch (NullPointerException e) { System.out.println("missing altitude"); }
+        ExerciseLap fresh = new Builder(a, b).setLength(Length.fromMeters(4)).build();
+        Builder saved = new Builder(a, b).setLength(fresh.getLength());
+        ExerciseLap snapshot = saved.build();
+        System.out.println(snapshot.equals(fresh) + "/" + fresh.equals(snapshot));
+        System.out.println(snapshot == saved.build());
+        saved.setLength(Length.fromMeters(12));
+        System.out.println(snapshot.getLength() == fresh.getLength());
+        System.out.println(saved.build().getLength().getInMeters());
+        ExerciseSegment update = new ExerciseSegment.Builder(a, b, 3).setSetIndex(mark(2))
+            .setWeight(Mass.fromGrams(7)).clearWeight().clearSetIndex().setSetIndex(mark(3)).build();
+        System.out.println(update.getSetIndex() + "/" + (update.getWeight() == null));
+        try { new ExerciseSegment.Builder(a, b, 3).setSetIndex(mark(-1)).setRepetitionsCount(mark(9)).build(); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { new ExerciseSegment.Builder(b, a, 3).setSetIndex(mark(8)).build(); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { new ExerciseRoute.Location.Builder(a, 91, 0).setAltitude(Length.fromMeters(mark(6))).build(); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        ExerciseRoute.Location nested = new ExerciseRoute.Location.Builder(a, 0, -180)
+            .setAltitude(new Builder(a, b).setLength(Length.fromMeters(mark(7))).build().getLength()).build();
+        System.out.println(nested.getAltitude().getInMeters());
     }
 }''')
             jar = values.platform_jar()
@@ -285,6 +306,8 @@ public class ExerciseEdges {
                                                timeout=20, text=True)
             self.assertEqual(expected.splitlines()[:4], ['true', 'true', 'false', 'false'])
             self.assertIn('missing time\nmissing length\n', expected)
+            self.assertEqual([line for line in expected.splitlines() if line.startswith('arg')],
+                             ['arg2', 'arg3', 'arg-1', 'arg6', 'arg7'])
             for profile in ('android-37.0-source', 'android-37.0'):
                 with self.subTest(profile=profile):
                     self.assertEqual(zx.run_image(zx.compile_image(root, caller, profile)).decode(), expected)
@@ -297,6 +320,9 @@ public class ExerciseEdges {
                          'new ExerciseLap.Builder(a, a).setLength(Mass.fromGrams(3))',
                          'new ExerciseSegment.Builder(a, a, 2L)', 's.setSetIndex(1.5)', 's.setRepetitionsCount(null)',
                          's.setRateOfPerceivedExertion(1.5)', 's.setWeight(Length.fromMeters(2))', 's.build(1)',
+                         'new ExerciseLap.Builder(a, a).build().setLength(Length.fromMeters(3))',
+                         'new ExerciseSegment.Builder(a, a, 0).build().build()',
+                         'new ExerciseLap.Builder(a, a).setLength(Mass.fromGrams(1)).build()',
                          's.build().getSetIndex(0)', 's.build().getLength()', 'new ExerciseRoute.Location.Builder(a, 5)',
                          'new ExerciseRoute.Location.Builder(a, true, 0)', 's.clearWeight(3)'):
                 caller.write_text('import java.time.Instant; import android.health.connect.datatypes.*; '
@@ -411,6 +437,48 @@ public class SampleEdges {
                 with self.subTest(expr=expr), self.assertRaises(subprocess.CalledProcessError):
                     zx.compile_image(root, caller)
 
+    def test_epoch_instants(self):
+        # Exercise the small calendar independently of Health Connect. Adding a
+        # temporal operation must restore the full calendar for the same inputs.
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            caller = root / 'EpochInstants.java'
+            source = '''import java.time.Instant;
+public class EpochInstants {
+    static void check(Instant a) {
+        if (a == null) return;
+        System.out.println(a.toString());
+        System.out.println(a.getEpochSecond());
+        System.out.println(a.getNano());
+        System.out.println(a.toEpochMilli());
+        System.out.println(a.hashCode());
+        System.out.println(a.plusNanos(1).minusMillis(1).isBefore(a));
+        System.out.println(a.compareTo(a.minusSeconds(1)));
+        System.out.println(a.equals(Instant.ofEpochSecond(a.getEpochSecond(), a.getNano())));
+    }
+    public static void main(String[] args) {
+        check(Instant.ofEpochMilli(-1));
+        check(Instant.ofEpochSecond(0));
+        check(Instant.ofEpochSecond(951782400, -1000000001L));
+        check(Instant.ofEpochSecond(-2208988800L, 1999999999));
+        check(Instant.ofEpochMilli(2147483648000L));
+        // extra
+    }
+}'''
+            jar = values.platform_jar()
+            for extra in ('',
+                          'System.out.println(Instant.ofEpochSecond(1).adjustInto(Instant.ofEpochSecond(5)).toString());',
+                          'System.out.println(Instant.ofEpochSecond(1).plus(3, java.time.temporal.ChronoUnit.SECONDS).getEpochSecond());'):
+                caller.write_text(source.replace('// extra', extra))
+                subprocess.run(['javac', '-J-XX:ActiveProcessorCount=1', '-source', '8', '-target', '8', '-Xlint:none',
+                                '-bootclasspath', jar, '-cp', jar, '-d', root, caller], check=True)
+                expected = subprocess.check_output(['java', '-XX:ActiveProcessorCount=1', '-cp', root, caller.stem], timeout=20)
+                for profile in ('android-37.0-source', 'android-37.0', 'jdk-21'):
+                    with self.subTest(profile=profile, extra=extra):
+                        image = zx.compile_image(root, caller, profile)
+                        self.assertEqual(zx.run_image(image), expected)
+                        self.assertEqual(b'$TimeEnum' in image.read_bytes(), bool(extra))
+
     def test_instant_order(self):
         # The interval constructor uses Instant.compareTo. Check its exact result
         # as well as the ordering predicates, including equal seconds and offsets.
@@ -460,21 +528,45 @@ public class InstantOrder {
         folder = values.ROOT / 'tests/benchmarks/coverage'
         cost = json.loads((folder / 'android-goal-cost.json').read_text())
         original = json.loads((folder / 'android-aosp-health_units.json').read_text())
-        optimized = json.loads((folder / 'android-health-optimized.json').read_text())
         pair = json.loads((folder / 'android-health-pair.json').read_text())
+        first = json.loads((folder / 'android-health-optimized.json').read_text())
+        self.check_health_pair(folder, cost, original, first, pair)
+
+    def test_compact_health_pairs(self):
+        folder = values.ROOT / 'tests/benchmarks/coverage'
+        cost = json.loads((folder / 'android-goal-cost.json').read_text())
+        first = json.loads((folder / 'android-health-optimized.json').read_text())
+        previous = json.loads((folder / 'android-health-pair.json').read_text())['after']
+        compact = json.loads((folder / 'android-health-compact.json').read_text())
+        pair = json.loads((folder / 'android-health-compact-pair.json').read_text())
+        self.check_health_pair(folder, cost, first, compact, pair, previous)
+
+    def check_health_pair(self, folder, cost, original, optimized, pair, previous=None):
         before, after = pair['before'], pair['after']
         self.assertEqual(original['probes'], optimized['probes'])
         ids = {key for probe in original['probes'].values() for key in probe['ids']}
         self.assertEqual(summary.check(optimized, ids, 'health_units'), ids)
         self.assertEqual(optimized['artifacts']['worker'], pair['worker'])
         self.assertEqual(optimized['artifacts']['compiler'], after['inputs']['build/ziran-compile'])
-        for path in (folder / 'android_health_pair.py', folder / 'android-goal-cost.json', Path(units.__file__)):
+        script = folder / 'android_health_pair.py'
+        # The earlier capture predates size reporting. Its harness is pinned
+        # to e22b4f4, while the compact capture must match the current script.
+        script_hash = (values.sdk.sha256_of(script) if previous else
+                       '05c391c6b4c7f400fb1dc405aa141cbad94ee9656b8e87a89302002782d8eb1e')
+        self.assertEqual(before['inputs'][str(script.relative_to(values.ROOT))], script_hash)
+        for path in (folder / 'android-goal-cost.json', Path(units.__file__)):
             self.assertEqual(before['inputs'][str(path.relative_to(values.ROOT))], values.sdk.sha256_of(path))
         self.assertEqual(before['inputs'].keys(), after['inputs'].keys())
         changed = {k for k, v in before['inputs'].items() if after['inputs'][k] != v}
-        self.assertEqual(changed, {'build/ziran-compile', 'src/compiler/frontends/java/calendar.h',
-                                   'src/compiler/frontends/java/health_exercises.h',
-                                   'src/compiler/frontends/java/health_samples.h', 'src/compiler/frontends/java/health_units.h'})
+        headers = ['calendar.h', 'health_exercises.h', 'health_samples.h', 'parser.c' if previous else 'health_units.h']
+        self.assertEqual(changed, {'build/ziran-compile'} | {'src/compiler/frontends/java/' + name for name in headers})
+        if previous:
+            # The compiler was rebuilt between the two captures. The relevant
+            # Java files, caller inputs and reference outputs must still agree.
+            for key, digest in previous['inputs'].items():
+                if key not in ('build/ziran-compile', str(script.relative_to(values.ROOT))):
+                    self.assertEqual(before['inputs'][key], digest)
+
         cases = {'RateSamples', 'UnitSamples', 'SleepStages', 'ExerciseLaps', 'ExerciseSegments', 'ExerciseRouteLocations'}
         expected = {f'{name}-{n}' for name in cases for n in (0, 256, 1024)}
         self.assertEqual(set(before['images']), expected)
@@ -484,8 +576,22 @@ public class InstantOrder {
                 key = f"{name}-{control['iterations']}"
                 with self.subTest(case=key):
                     old, new = before['images'][key], after['images'][key]
-                    for field in ('caller', 'output', 'image', 'frames'):
+                    for field in ('caller', 'output'):
                         self.assertEqual(old[field], control[field])
+                    if previous:
+                        self.assertEqual(old['frames'], previous['images'][key]['frames'])
+                        self.assertGreater(new['bytes'], 0)
+                        self.assertLess(new['bytes'], old['bytes'])
+                        baseline = name + '-0'
+                        extra = new['frames'] - after['images'][baseline]['frames']
+                        prior = old['frames'] - before['images'][baseline]['frames']
+                        if name.startswith('Exercise') and control['iterations']:
+                            self.assertLess(extra, prior)
+                        else:
+                            self.assertEqual(extra, prior)
+                    else:
+                        for field in ('image', 'frames'):
+                            self.assertEqual(old[field], control[field])
                     for field in ('caller', 'output'):
                         self.assertEqual(old[field], new[field])
                     if control['iterations'] == 256:

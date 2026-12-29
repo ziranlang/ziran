@@ -49,7 +49,7 @@ def compile_batch(folder):
                 image = zx.compile_image(root, path).rename(folder / (key + '.zx'))
                 if sha256(zx.run_image(image)).hexdigest() != row['output']:
                     raise ValueError('ZX differs from Android for ' + key)
-                images[key] = dict(caller=row['caller'], output=row['output'], image=DIGEST(image))
+                images[key] = dict(caller=row['caller'], output=row['output'], image=DIGEST(image), bytes=image.stat().st_size)
     if any(DIGEST(ROOT / key) != value for key, value in hashes.items()):
         raise ValueError('Inputs changed while compiling Health Connect callers')
     return dict(inputs=hashes, images=images)
@@ -62,7 +62,7 @@ def compare(baseline, root):
         raise ValueError('Different input or image sets')
     changed = {key for key, value in before['inputs'].items() if after['inputs'][key] != value}
     allowed = {'src/compiler/frontends/java/' + name for name in (
-        'calendar.h', 'health_exercises.h', 'health_samples.h', 'health_units.h')}
+        'parser.c', 'calendar.h', 'health_exercises.h', 'health_samples.h', 'health_units.h')}
     if 'build/ziran-compile' not in changed or changed - allowed - {'build/ziran-compile'}:
         raise ValueError(f'Unexpected compiler inputs: {changed}')
     worker, counter, entry = (root / filename for filename in ('portable.mjs', 'counter.mjs', 'count.js'))

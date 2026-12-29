@@ -64,7 +64,7 @@ static const struct {
      "checkValidity reportValidity setCustomValidity"},
     {"HTMLFontElement", "HTMLElement", "font", ""},
     {"HTMLFormElement", "HTMLElement", "form",
-     "checkValidity reportValidity requestSubmit reset"},
+     "checkValidity reportValidity requestSubmit reset submit"},
     {"HTMLFrameElement", "HTMLElement", "frame", ""},
     {"HTMLFrameSetElement", "HTMLElement", "frameset", ""},
     {"HTMLHeadElement", "HTMLElement", "head", ""},
@@ -76,7 +76,7 @@ static const struct {
     {"HTMLInputElement", "HTMLElement", "input",
      "checkValidity reportValidity select setCustomValidity setRangeText "
      "setSelectionRange stepDown "
-     "stepUp"},
+     "stepUp showPicker"},
     {"HTMLLabelElement", "HTMLElement", "label", ""},
     {"HTMLLegendElement", "HTMLElement", "legend", ""},
     {"HTMLLIElement", "HTMLElement", "li", ""},
@@ -102,7 +102,7 @@ static const struct {
     {"HTMLQuoteElement", "HTMLElement", "blockquote q", ""},
     {"HTMLScriptElement", "HTMLElement", "script", ""},
     {"HTMLSelectElement", "HTMLElement", "select",
-     "add checkValidity reportValidity item namedItem setCustomValidity"},
+     "add checkValidity reportValidity item namedItem setCustomValidity showPicker"},
     {"HTMLSelectedContentElement", "HTMLElement", "selectedcontent", ""},
     {"HTMLSlotElement", "HTMLElement", "slot", "assign assignedElements assignedNodes"},
     {"HTMLSourceElement", "HTMLElement", "source", ""},

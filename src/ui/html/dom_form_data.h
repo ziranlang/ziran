@@ -414,21 +414,22 @@ static ZxValue form_data(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t c
 
 static ZxValue submit_form(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                            size_t count) {
-  (void)fn;
   Node *form = unwrap(args[0]);
   Node *button = count > 1 ? unwrap(args[1]) : NULL;
-  if (!attribute(form, "novalidate") &&
-      !(button && attribute(button, "formnovalidate")) &&
-      !zx_truth(zx_call(r, read_control(r, form, "checkValidity"), NULL, 0))) {
-    return zx_void();
-  }
-  ZxValue event = new_event(r, "SubmitEvent", "submit");
-  set_part(r, event, "bubbles", zx_boolean(1));
-  set_part(r, event, "cancelable", zx_boolean(1));
-  set_part(r, event, "submitter", handle(button));
-  if (!dispatch_event(r, form->self, event) ||
-      tree_root(form)->html.type != HTML_DOCUMENT) {
-    return zx_void();
+  if (!zx_truth(fn.heap->items[0])) {
+    if (!attribute(form, "novalidate") &&
+        !(button && attribute(button, "formnovalidate")) &&
+        !zx_truth(zx_call(r, read_control(r, form, "checkValidity"), NULL, 0))) {
+      return zx_void();
+    }
+    ZxValue event = new_event(r, "SubmitEvent", "submit");
+    set_part(r, event, "bubbles", zx_boolean(1));
+    set_part(r, event, "cancelable", zx_boolean(1));
+    set_part(r, event, "submitter", handle(button));
+    if (!dispatch_event(r, form->self, event) ||
+        tree_root(form)->html.type != HTML_DOCUMENT) {
+      return zx_void();
+    }
   }
   const char *method = button ? attribute(button, "formmethod") : NULL;
   if (!method) {
@@ -449,8 +450,10 @@ static ZxValue submit_form(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 static ZxValue request_submit(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                               size_t count) {
   Node *form = unwrap(fn.heap->items[0]);
+  ZxValue direct = zx_boolean(fn.heap->length > 1 && zx_truth(fn.heap->items[1]));
   Node *button = NULL;
-  if (count && args[0].type != ZX_NULL && args[0].type != ZX_VOID) {
+  if (!zx_truth(direct) && count && args[0].type != ZX_NULL &&
+      args[0].type != ZX_VOID) {
     button = zx_userdata_data(args[0], &node_class);
     if (!submit_button(button)) {
       dom_exception(r, "TypeError", "expected a submit button");
@@ -464,7 +467,7 @@ static ZxValue request_submit(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   form->submitting = 1;
   ZxValue inputs[] = {form->self, handle(button)}, result;
-  int ok = zx_protected_call(r, zx_native_closure(r, submit_form, NULL, 0), inputs,
+  int ok = zx_protected_call(r, zx_native_closure(r, submit_form, &direct, 1), inputs,
                              button ? 2 : 1, &result);
   form->submitting = 0;
   if (!ok) {

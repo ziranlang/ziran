@@ -986,6 +986,8 @@ static int aria_attribute(const char *, char[64]);
 static ZxValue text_or_null(ZxRuntime *, const char *);
 static ZxValue whole_text(ZxRuntime *, Node *);
 
+#include "dom_input_date.h"
+
 static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key) {
   if (node->html.type == HTML_ELEMENT && node->html.ns == HTML_NS_SVG) {
     ZxValue value = svg_attribute_value(r, node, name);
@@ -1322,8 +1324,15 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
     if (token_in(HTML_CONTENT_METHODS " " HTML_SIBLING_METHODS, name)) {
       return method(r, node, key);
     }
-    if (element_in(node, "form") && !strcmp(name, "requestSubmit")) {
-      return zx_native_closure(r, request_submit, &node->self, 1);
+    if (element_in(node, "form") && token_in("requestSubmit submit", name)) {
+      ZxValue pair[] = {node->self, zx_boolean(!strcmp(name, "submit"))};
+      return zx_native_closure(r, request_submit, pair, 2);
+    }
+    if (element_in(node, "input select") && !strcmp(name, "showPicker")) {
+      return zx_native_closure(r, show_picker, &node->self, 1);
+    }
+    if (element_in(node, "input") && !strcmp(name, "valueAsDate")) {
+      return input_date(r, node);
     }
     if (element_in(node, "input textarea") &&
         token_in("selectionStart selectionEnd selectionDirection select "
@@ -1755,6 +1764,8 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     replace_content(r, node, zx_text(r, args[2]), 0);
   } else if (!strcmp(name, "indeterminate") && element_in(node, "input")) {
     node->indeterminate = zx_truth(args[2]);
+  } else if (!strcmp(name, "valueAsDate") && element_in(node, "input")) {
+    set_input_date(r, node, args[2]);
   } else if (!strcmp(name, "valueAsNumber") && element_in(node, "input") &&
              token_in("number range", input_type(node))) {
     double value = webidl_number(r, args[2]).number;

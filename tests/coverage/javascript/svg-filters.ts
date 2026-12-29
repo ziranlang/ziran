@@ -260,7 +260,7 @@ function svgInterfaces({ run }: Browser) {
   }
   run(
     "SVGUnitTypes",
-    `print(typeof SVGUnitTypes,SVGUnitTypes.name);try{new SVGUnitTypes()}catch(err){print(err instanceof TypeError)}`
+    `print(typeof window.SVGUnitTypes,typeof SVGUnitTypes,SVGUnitTypes.name,window.SVGUnitTypes===SVGUnitTypes);try{new SVGUnitTypes()}catch(err){print(err instanceof TypeError)}`
   );
   run(
     "SVGUnitTypes.prototype",

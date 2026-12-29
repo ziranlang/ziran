@@ -337,13 +337,31 @@ def saved_cards():
     return catalog
 
 
-def saved_catalog():
-    """Keep unrelated cards intact when refreshing a language or calendar suite."""
+def saved_catalog(names=GROUPS['languages'][1]):
+    """Refresh only cards backed by the selected measurements."""
     catalog = saved_cards()
-    for name in GROUPS['languages'][1]:
+    for name in names:
         snapshot = read_snapshot(name)
-        catalog[name] = catalog_suite_card(name, snapshot[name], snapshot['measurements'][name])
+        suite = snapshot[name]
+        if name == 'compression':
+            catalog.update(compression_cards(suite))
+            continue
+        catalog[name] = catalog_suite_card(name, suite, snapshot['measurements'][name])
+        if name == 'react':
+            update_export_cards(catalog, suite)
     return catalog
+
+
+def update_export_cards(catalog, react):
+    # React DOM's exports are checked by name in the React behavior suite.
+    for key, label, report in site_compatibility.export_reports():
+        catalog[key] = catalog_export_card(key, label, report, react)
+
+
+def refresh_catalog(names):
+    write_catalog(saved_catalog(names))
+    pages = [SITE / 'coverage' / f'{name}.html' for name in names]
+    subprocess.run([ROOT / 'node_modules/.bin/prettier', '--write', SITE / 'coverage.html', *pages], check=True)
 
 
 def write_catalog(catalog):
@@ -450,12 +468,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         section([key], build)
     if inventories_only:
         return
-    def exports():
-        for key, label, report in site_compatibility.export_reports():
-            # The React suite compares React DOM's exports by the same names.
-            catalog[key] = catalog_export_card(key, label, report, read_snapshot('react')['react'])
-
-    section([], exports)
+    section([], lambda: update_export_cards(catalog, read_snapshot('react')['react']))
     for module in (site_network_text, site_numerics, site_dates):
         section(list(module.INFO), partial(module.publish, catalog, catalog_card, reference_tag_anchor,
                                            write_page, coverage_ring))
@@ -2440,6 +2453,7 @@ def update_documents(report_path):
         if (SITE / 'coverage' / f'{name}.html').exists():
             evidence_ui.record_comparison(name, read_snapshot(name), suite, measured)
         write_suite(name, suite, measured)
+    return [suite['name'] for suite in suites]
 
 
 def update(report_path, inputs_path=None, *, archive=False, runtime_revisions=None):
@@ -2500,19 +2514,13 @@ def main():
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(capture(args.suite), indent=2) + "\n")
     elif args.command == "documents":
-        update_documents(args.report)
-        render()
+        refresh_catalog(update_documents(args.report))
     elif args.command == "render":
         site_evidence.keep_stale = args.keep_stale
         render(seed_history=args.seed_history, inventories_only=args.inventories_only)
     else:
         name = update(args.report, args.inputs, archive=args.archive, runtime_revisions=dict(args.runtime_revision or []))
-        if name in GROUPS['languages'][1]:
-            write_catalog(saved_catalog())
-            subprocess.run([ROOT / 'node_modules/.bin/prettier', '--write', SITE / 'coverage.html',
-                            SITE / 'coverage' / f'{name}.html'], check=True)
-        else:
-            render(refresh_all=False)
+        refresh_catalog([name])
 
 
 if __name__ == "__main__":

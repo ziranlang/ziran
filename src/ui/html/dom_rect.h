@@ -371,6 +371,7 @@ static ZxValue geo_read(ZxValue *s, int i) {
   return s[GEO_DATA + (i < 16 ? i : geo_affine[i - 16])];
 }
 
+static void svg_rect_read(ZxValue);
 static void svg_geometry_write(ZxRuntime *, ZxValue, int, int, ZxValue);
 
 static ZxValue geo_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
@@ -379,6 +380,9 @@ static ZxValue geo_access(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   int op = (int)args[0].number, kind = abs(op) / 32, i = abs(op) % 32;
   ZxValue *s = geo_state(r, args[1].heap->items[0], kind);
   if (op >= 0) {
+    if (kind == GEO_SVG_RECT) {
+      svg_rect_read(webidl_state(r, args[1].heap->items[0], HOST_GEOMETRY_KEY));
+    }
     return geo_read(s, i);
   }
   int k = i < 16 ? i : geo_affine[i - 16];

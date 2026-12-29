@@ -456,3 +456,16 @@ The C frontend resolves its own names. Compiler 1b123b0 deferred script and brow
 | 2,048 calls | 723.96 | 712.73 | 5/7 | 16.03 |
 
 In separate profiles with `ZIRAN_EXECUTION_PROFILE`, `int main(void){return 0;}` went from 20,780 interpreted calls to 13,927. The mixed C and TypeScript regression went from 1,237,436 to 1,237,438 and printed 41 then 42. The large call chain went from 5,926,459 to 5,919,612. Both versions produced identical output images for each input. The latest host median on 2,048 calls was 17.36 ms. The portable compiler took 44.5 times as long as FTLC in this run.
+
+## Adjacent C switch labels
+
+The FTLC binary used for the timing tables reports 0.5.0 on x64-linux. The upstream source reviewed for this change was [FTLC 0.5.4](https://github.com/rysana-os/ftlc/commit/7773ef165f5602d729ad668c44235d5949c898c5). Its [switch dispatch](https://github.com/rysana-os/ftlc/blob/7773ef165f5602d729ad668c44235d5949c898c5/src/ir/switch.cpp#L78-L122) considers target count and density and can reduce a full interval to an unsigned range test.
+
+Ziran compiler 6f9b260 first rejects duplicate keys. It combines consecutive, ascending keys only when the labels are adjacent in the same source statement list. It compares the unsigned difference from the first key to the span, retaining the original body and fallthrough order. `grouped-switch.c` covers zero, gaps, reversed labels, fallthrough, 32-bit wraparound and 64-bit endpoints. Build it with `build/ziran-compile build "$b/grouped-switch.c" --target zx -o "$d/grouped.zx"`, check with `spec/zx-spec/build/zx01-check "$d/grouped.zx"` and run with `build/ziran-run "$d/grouped.zx"`.
+
+| Grouped switch fixture | Before | After |
+| --- | ---: | ---: |
+| ZX instructions | 281 | 188 |
+| ZX bytes | 2,376 | 1,700 |
+
+Both images ran successfully. GCC and native Ziran passed the same checks, and the current host and guest emitted identical images. A separate generated test with 14 switches, 18 groups each and 270 inputs per switch returned the same checksum as GCC. Both compilers rejected a duplicate within a group. The reductions above measure emitted code size. The preceding timing table predates this change.

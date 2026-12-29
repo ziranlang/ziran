@@ -83,7 +83,7 @@ jobs:
       - run: npm ci
       - name: Check what the compiler makes of C
         run: |
-          make -s -j4 build/ziran-compile build/ziran-run
+          make -s -j4 build/ziran-compile build/ziran-run build/zx-core
           make -s -C spec/zx-spec
           for test in tests/compiler/c99_*.py; do python3 "$test"; done
       - name: Link every package image into one program

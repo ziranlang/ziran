@@ -227,11 +227,13 @@ void typography(void);
 void tools(void);
 void panels(void);
 void planning(void);
+void timeline(void);
 
 int main(void) {
   tools();
   panels();
   planning();
+  timeline();
   drawing();
   renderer();
   voice();

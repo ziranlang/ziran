@@ -176,6 +176,19 @@ static void shared_cases(ID2D1RenderTarget *t, IWICBitmap *surface, ID2D1Bitmap 
   D2D1_SIZE_U extent = ID2D1Bitmap_GetPixelSize(shared);
   printf("ID2D1RenderTarget_CreateSharedBitmap %d %d %u %u\n", (int)x, (int)y,
          (unsigned)extent.width, (unsigned)extent.height);
+  D2D1_COLOR_F green = {0, 1, 0, 1};
+  ID2D1SolidColorBrush *brush = NULL;
+  bitmap_ok(ID2D1RenderTarget_CreateSolidColorBrush(t, &green, NULL, &brush));
+  ID2D1RenderTarget_BeginDraw(t);
+  ID2D1RenderTarget_SetAntialiasMode(t, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+  ID2D1RenderTarget_FillOpacityMask(t, b, (ID2D1Brush *)brush,
+                                    D2D1_OPACITY_MASK_CONTENT_GRAPHICS, NULL, NULL);
+  HRESULT invalid = ID2D1RenderTarget_EndDraw(t, NULL, NULL);
+  // Windows under Wine rejects antialiased masks without invalidating the target.
+  if (invalid != (HRESULT)0x88990001) {
+    abort();
+  }
+  ID2D1RenderTarget_SetAntialiasMode(t, D2D1_ANTIALIAS_MODE_ALIASED);
 #ifdef D2D_CHECK_TRANSFER
   // Wine produces blank shared/mask draws and ignores layer opacity. Compare
   // these pixels with known source bytes instead of recording empty output.
@@ -190,9 +203,6 @@ static void shared_cases(ID2D1RenderTarget *t, IWICBitmap *surface, ID2D1Bitmap 
   if (changed == before || changed != bitmap_pixels(t, surface, b, 0)) {
     abort();
   }
-  D2D1_COLOR_F green = {0, 1, 0, 1};
-  ID2D1SolidColorBrush *brush = NULL;
-  bitmap_ok(ID2D1RenderTarget_CreateSolidColorBrush(t, &green, NULL, &brush));
   ID2D1RenderTarget_BeginDraw(t);
   ID2D1RenderTarget_Clear(t, NULL);
   D2D1_RECT_F src = {0, 0, 2, 2}, dst = {4, 6, 6, 8};
@@ -265,10 +275,10 @@ static void shared_cases(ID2D1RenderTarget *t, IWICBitmap *surface, ID2D1Bitmap 
     }
     ID2D1RectangleGeometry_Release(mask);
     ID2D1Factory_Release(factory);
-    ID2D1SolidColorBrush_Release(brush);
 #endif
     ID2D1Layer_Release(layer);
   }
+  ID2D1SolidColorBrush_Release(brush);
 }
 
 static void bitmap_cases(ID2D1RenderTarget *t, IWICBitmap *surface) {

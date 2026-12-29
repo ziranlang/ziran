@@ -104,6 +104,19 @@ class CoverageEvidenceTest(unittest.TestCase):
                 site.update_documents(report)
             write.assert_not_called()
 
+    def test_pdf_distinguishes_page_results_from_structure_only(self):
+        suite = dict(name='pdf', features=[
+            dict(status='pass', cases=['structure/font', 'font/render', 'font/text']),
+            dict(status='pass', cases=['structure/color']),
+            dict(status='pass', cases=['reader/range']),
+            dict(status='fail', cases=['image/render']),
+            dict(status='untested', cases=[]),
+        ])
+        text = evidence.provenance(suite, dict(commit='1' * 40, generated_at='2026-12-26'))
+        self.assertIn('Page tests passed for 2 features', text)
+        self.assertIn('Another 1 passed only PDF object structure checks', text)
+        self.assertNotIn('These checks measure behavior', text)
+
     def test_document_pages(self):
         catalog = (site.SITE / 'coverage.html').read_text()
         sitemap = (site.SITE / 'sitemap.xml').read_text()

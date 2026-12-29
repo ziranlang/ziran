@@ -647,6 +647,14 @@ def provenance(suite, measured):
             raise ValueError(f'Inconsistent frozen evidence for {suite["name"]}')
     tools = ' · '.join(f'{key.title()} <code>{artifacts[key][:12]}</code>' if key in artifacts
                        else f'{key.title()} hash unavailable' for key in ('compiler', 'runner'))
+    description = 'These checks measure behavior. Portable adapter support is unverified.'
+    if suite['name'] == 'pdf':
+        # A feature can have both dictionary and page probes. Count each passing
+        # feature once, including in older reports that predate the split totals.
+        passed = [f for f in suite['features'] if f['status'] == 'pass']
+        pages = sum(any(not case.startswith('structure/') for case in f['cases']) for f in passed)
+        description = (f'Page tests passed for {pages:,} features. Another {len(passed) - pages:,} '
+                       'passed only PDF object structure checks. Those checks do not verify how a page renders.')
     scope = ''
     if suite['name'] == 'three' and measurement.get('webgl2'):
         browser = sum(set(row['backends']) == {'webgl2'} for row in suite['results'])
@@ -662,7 +670,7 @@ def provenance(suite, measured):
         scope = '<p>The <a href="/coverage/behavior">diagnostic chart</a> uses a separate saved run.</p>'
     return (f'<p><strong>{status}</strong> · {escape(measured["generated_at"][:10])} · '
             f'<code>{escape(commit[:12])}</code><br>{tools}</p>{scope}'
-            '<p>These checks measure behavior. Portable adapter support is unverified. '
+            f'<p>{description} '
             '<a href="/coverage/method">How to read the evidence</a></p>')
 
 

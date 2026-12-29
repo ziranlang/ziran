@@ -645,6 +645,23 @@ solid interval from 65 stops to its two endpoints. Including pixel checks,
 times were 33.714 ms and 0.361 ms. These results apply to discrete bands.
 Sampled functions and varying ramps still need interior stops.
 
+### Patch meshes
+
+`python3 tests/coverage/pdf/test_mesh.py` also checks 22 Type 6 and Type 7
+keys. Nineteen 256 × 256 pages cover bilinear colors, curved controls, an
+isolated interior pole and all three shared-edge orientations. Across the
+full rasters, channels differed by at most one level from the analytical
+fields and three from MuPDF. Six continuous green ramps matched both exactly.
+Additional checks cover folded surfaces, a collapsed edge at pixel centers,
+zero-area patches, overlap order, clipping, truncated records and work limits.
+
+`python3 tests/coverage/pdf/test_mesh.py --patches --compare 80ccbbd` times
+512 × 512 pages and verifies each pixel separately. The old reader left patch
+pages blank in 0.017–0.024 ms. Over six alternating batches, median reads took
+2.041 ms for a curved Coons patch, 2.097 ms for a curved tensor patch, 2.091 ms
+for the tensor patch painted through 16 clips and 3.163 ms for two joined Coons
+patches. The lattice control went from 0.552 to 0.565 ms.
+
 ### Triangle meshes
 
 `python3 tests/coverage/pdf/test_mesh.py` exercises 22 Type 4 and Type 5

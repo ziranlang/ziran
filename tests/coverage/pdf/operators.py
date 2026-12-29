@@ -67,6 +67,128 @@ def mesh_page(document, mesh, content='/S sh', size=120, resources=''):
     return document(content, media=f'0 0 {size} {size}', resources='/Shading << /S 8 0 R >> '+resources, extra=[mesh])
 
 
+# Unit-square controls in PDF perimeter order, followed by the tensor interior.
+PATCH_GRID = [(0, 0), (0, 1), (0, 2), (0, 3), (1, 3), (2, 3), (3, 3), (3, 2),
+              (3, 1), (3, 0), (2, 0), (1, 0), (1, 1), (1, 2), (2, 2), (2, 1)]
+
+
+def patch_records(kind, shape, reuse):
+    points = [(x/3, y/3) for x, y in PATCH_GRID]
+    colors = [(0, 0, 0), (0, 1, 0), (1, 1, 0), (1, 0, 0)]
+    if shape in ('shared', 'join'):
+        # Rotate the first net so its right boundary is edge 1, 2 or 3.
+        def left(x, y):
+            return (40*x+(30 if x == 3 and y in (1, 2) else 0))/255, y/3
+        def right(x, y):
+            return (120+45*x+(30 if x == 0 and y in (1, 2) else 0))/255, 1-y/3
+        def rotate(x, y):
+            for _ in range((2-reuse) % 4):
+                x, y = y, 3-x
+            return x, y
+        first = [left(*rotate(x, y)) for x, y in PATCH_GRID]
+        second = [right(x, y) for x, y in PATCH_GRID]
+        def ramp(net):
+            return [(int(shape == 'join' and net[i][0] == 1), net[i][1], 0) for i in (0, 3, 6, 9)]
+        return [(0, first, ramp(first)), (reuse, second, ramp(second))]
+    if shape == 'curve':
+        points = [(x+(0.2 if 0 < x < 1 and (kind == 6 or 0 < y < 1) else 0), y) for x, y in points]
+    elif shape == 'interior':
+        x, y = points[12]
+        points[12] = (x+.2, y)
+    elif shape == 'bilinear':
+        colors[2] = (1, 1, 1)
+    elif shape == 'collapsed':
+        # Use a span divisible by nine to represent every x*y pole exactly.
+        points = [(x, x*y*252/255) for x, y in points]
+        colors = [(x, 0, 0) for x, _, _ in colors]
+    elif shape == 'point':
+        points = [(0, 0)]*16
+    elif shape == 'line':
+        points = [(x, 0) for x, y in points]
+    elif shape == 'fold':
+        points = [(x, int(0 < y < 1)) for x, y in points]
+    elif shape == 'overlap':
+        return [(0, points, colors), (0, points, [(0, 0, 1)]*4)]
+    return [(0, points, colors)]
+
+
+def patch_stream(kind, shape='square', reuse=2, coord=8, component=8, flag=8, space='DeviceRGB',
+                 function='', decode=None, size=120, compress=False, predictor=False, options='',
+                 truncate=0, repeat=1):
+    scalar = function or space == 'DeviceGray'
+    records = []
+    if shape == 'collapsed' and decode is None:
+        decode = f'0 {size} 0 {size*255/252:.10f} 0 1 0 1 0 1'
+    for edge, net, colors in patch_records(kind, shape, reuse):
+        bits = format(edge, f'0{flag}b')
+        for point in net[4 if edge else 0:12 if kind == 6 else 16]:
+            bits += ''.join(format(round(v*((1 << coord)-1)), f'0{coord}b') for v in point)
+        for color in colors[2 if edge else 0:]:
+            bits += ''.join(format(round(v*((1 << component)-1)), f'0{component}b')
+                            for v in (color[:1] if scalar else color))
+        bits += '0'*(-len(bits) % 8)
+        records.append(int(bits, 2).to_bytes(len(bits)//8, 'big'))
+    raw = b''.join(records)*repeat
+    if truncate:
+        raw = raw[:-truncate]
+    if predictor:
+        options += f' /DecodeParms << /Predictor 12 /Columns {len(raw)} >>'
+        raw = b'\x02'+raw
+    if compress or predictor:
+        options += ' /Filter /FlateDecode'
+        raw = zlib.compress(raw)
+    if decode is None:
+        decode = f'0 {size} 0 {size} '+('0 1' if scalar else '0 1 0 1 0 1')
+    return stream(f'/ShadingType {kind} /ColorSpace /{space} /BitsPerFlag {flag} /BitsPerCoordinate {coord} '
+                  f'/BitsPerComponent {component} /Decode [{decode}] {function} {options}', raw.decode('latin1'))
+
+
+def compare_patches(document, read, check):
+    points = [(29, 29), (90, 90), (29, 90), (90, 29)]
+    rgb = ['3f3f00', 'c0c000', '3fc000', 'c03f00']
+    ramp = ['003f00', '00c000', '00c000', '003f00']
+    white = ['ffffff']*4
+    for kind in (6, 7):
+        def sample(content='/S sh', change=None, **opts):
+            mesh = patch_stream(kind, **opts)
+            if change:
+                assert change[0] in mesh
+                mesh = mesh.replace(*change, 1)
+            pixel = read(mesh_page(document, mesh, content))[4]
+            return [pixel(x, y) for x, y in points]
+
+        def verify(key, actual, expected):
+            check(f'ShadingType{kind}/'+key, actual, expected)
+
+        verify('ShadingType', [sample(), sample(change=(f'/ShadingType {kind}'.encode(), b'/ShadingType 9'))], [rgb, white])
+        verify('BitsPerCoordinate', [sample(coord=b) for b in (2, 4, 8, 12, 16, 24, 32, 7)], [rgb]*7+[white])
+        verify('BitsPerComponent', [sample(component=b) for b in (1, 2, 4, 8, 12, 16, 3)], [rgb]*6+[white])
+        verify('BitsPerFlag', [sample(shape='shared', flag=b, reuse=r) for b, r in ((2, 1), (4, 2), (8, 3), (3, 2))],
+               [ramp]*3+[white])
+        verify('Decode', [sample(decode=d) for d in ('120 0 0 120 0 1 0 1 0 1', '0 120 0 120 0 1')],
+               [[rgb[3], rgb[2], rgb[1], rgb[0]], white])
+        verify('ColorSpace', [sample(space=s) for s in ('DeviceGray', 'Bad')],
+               [['3f3f3f', 'c0c0c0', '3f3f3f', 'c0c0c0'], white])
+        curve = '/Function << /FunctionType 2 /Domain [0 1] /N 2 /C0 [0 0 0] /C1 [1 0 0] >>'
+        verify('Function', [sample(function=f) for f in (curve, '/Function 8 1 R')], [['0f0000', '910000']*2, white])
+        verify('BBox', sample(content='20 20 20 20 re /S sh 0 g f', options='/BBox [0 0 60 120]'),
+               ['000000', 'ffffff', rgb[2], 'ffffff'])
+        length = b'/Length 37' if kind == 6 else b'/Length 45'
+        verify('Length', [sample(change=(length, b'/Length 10')), sample(shape='shared', truncate=1), sample()],
+               [white, white, rgb])
+        verify('Filter', [sample(compress=True), sample(compress=True, change=(b'FlateDecode', b'WrongFilter'))], [rgb, white])
+        verify('DecodeParms', [sample(predictor=True), sample(predictor=True, change=(b'Predictor 12', b'Predictor 3'))],
+               [rgb, white])
+        assert sample(shape='line') == sample(shape='point') == white
+        assert sample(content='q 0 0 60 120 re W n /S sh Q 1 0 0 1 60 0 cm /S sh') == [rgb[0], '41c000', rgb[2], '413f00']
+        assert sample(shape='overlap') == ['0000ff']*4
+        assert sample(change=(b'stream\n\0', b'stream\n\1')) == white
+        assert sample(shape='fold')[1] == 'ffffff' and int(sample(shape='fold')[0][2:4], 16) > 220
+        assert sample(shape='collapsed') == ['3f0000', 'c00000', 'ffffff', 'c00000']
+        assert sample(shape='bilinear', repeat=2049, compress=True) == white
+        assert sample(repeat=16385, compress=True) == white
+
+
 def compare_meshes(document, read, check):
     points = [(29, 29), (90, 90), (29, 90), (90, 29)]
     rgb = ['3f3f00', 'c0c082', '3fc000', 'c03f00']
@@ -113,6 +235,7 @@ def compare_meshes(document, read, check):
 
 def compare(document, read, check):
     compare_meshes(document, read, check)
+    compare_patches(document, read, check)
     black, white, red, blue = '000000', 'ffffff', 'ff0000', '0000ff'
 
     def render(content, **options):

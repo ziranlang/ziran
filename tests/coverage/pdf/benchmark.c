@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "reader.h"
+#include <math.h>
 #include <stdio.h>
 #include <time.h>
 #include <string.h>
@@ -69,7 +70,9 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int transfer = !strcmp(mode, "transfer");
   int components = !strcmp(mode, "components");
   int stitching = !strcmp(mode, "stitching");
-  int mesh = !strcmp(mode, "mesh") || !strcmp(mode, "mesh-blank");
+  int patch = !strcmp(mode, "coons") ? 6 : !strcmp(mode, "tensor") ? 7 : 0;
+  int seam = !strcmp(mode, "patch-seam");
+  int mesh = patch || seam || !strcmp(mode, "mesh") || !strcmp(mode, "mesh-blank");
   int blank_mesh = !strcmp(mode, "mesh-blank");
   int gradient = !strcmp(mode, "gradient");
   int spot = !strcmp(mode, "separation");
@@ -351,6 +354,22 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
           unsigned red = ((2 * x + 1) * 255 + 512) / 1024,
                    green = ((1023 - 2 * y) * 255 + 512) / 1024;
           unsigned blue = x > y ? ((x - y) * 255 + 256) / 512 : 0;
+          if (seam) {
+            red = blue = 0;
+          }
+          if (patch) {
+            double v = (511.5 - y) / 512., a = patch == 6 ? .6 : 1.8 * v * (1 - v),
+                   t = (x + .5) / 512.;
+            double u = 2 * t / (1 + a + sqrt((1 + a) * (1 + a) - 4 * a * t));
+            int observed = (row[x] >> 16) & 255;
+            if (fabs(observed - round(255 * u)) > 1) {
+              return 2;
+            }
+            if ((row[x] & 65535) != (green << 8)) {
+              return 2;
+            }
+            continue;
+          }
           expected = blank_mesh ? 0xffffffu : (red << 16) | (green << 8) | blue;
         }
         if (gradient) {

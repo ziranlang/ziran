@@ -463,7 +463,106 @@ function axisPart(
   };
 }
 
+// Read the rendered SVG attributes directly, including the different paint
+// rules for areas, marks and labels. The SVG default for opacity is one.
+const emphasis: Probe["read"] = (node) => {
+  const marks = node.querySelectorAll(
+    ".MuiBarChart-element,.MuiBarChart-label,.MuiLineChart-line,.MuiLineChart-area,.MuiLineChart-mark,.MuiScatterChart-marker,.MuiRadarChart-seriesArea,.MuiRadarChart-seriesMark,.MuiPieChart-arc,.MuiPieChart-arcLabel"
+  );
+  if (!marks.length) {
+    throw new Error("No chart elements");
+  }
+  return [...marks]
+    .map((mark) => {
+      const attr = (name: string) => mark.getAttribute(name);
+      const opacity = Number(attr("opacity") ?? 1);
+      return [
+        mark.localName,
+        attr("data-highlighted"),
+        attr("data-faded"),
+        attr("filter") ?? "none",
+        attr("r"),
+        opacity * Number(attr("fill-opacity") ?? 1),
+        opacity * Number(attr("stroke-opacity") ?? 1),
+        attr("stroke-width")
+      ].join("/");
+    })
+    .join("\n");
+};
+
+function emphasisCases() {
+  return allCharts.flatMap(([name, make]) => {
+    const data =
+      name === "Scatter"
+        ? "[{x:1,y:2},{x:2,y:5},{x:3,y:4}]"
+        : name === "Pie"
+          ? "[{value:2},{value:5},{value:4}]"
+          : "[2,5,4]";
+    const extra = name === "Radar" ? 'radar={{metrics:["A","B","C"],max:6}}' : "";
+    const options =
+      name === "Bar"
+        ? 'barLabel:"value",'
+        : name === "Line"
+          ? "area:true,showMark:true,"
+          : name === "Radar"
+            ? "fillArea:true,"
+            : name === "Pie"
+              ? 'arcLabel:"value",outerRadius:65,'
+              : "";
+    const series = (scope: string) =>
+      `series={[{id:"a",data:${data},${options}${scope}},{id:"b",data:${data},${options}}]}`;
+    return [
+      make(
+        `${name}Chart.highlightedItem`,
+        `emphasis-${name}-selected`,
+        `${extra} highlightedItem={{seriesId:"a",dataIndex:1}} ${series('highlightScope:{highlight:"series",fade:"global"}')}`,
+        { read: emphasis }
+      ),
+      make(
+        `${name}Series.highlightScope`,
+        `emphasis-${name}-scope`,
+        `${extra} highlightedItem={{type:"${name.toLowerCase()}",seriesId:"a",dataIndex:1}} ${series('highlightScope:{highlight:"item",fade:"series"}')}`,
+        { read: emphasis }
+      ),
+      make(
+        `${name}Chart.highlightedItem`,
+        `emphasis-${name}-inactive`,
+        `${extra} highlightedItem={{seriesId:"b",dataIndex:0}} ${series('highlightScope:{highlight:"series",fade:"global"}')}`,
+        { read: emphasis }
+      )
+    ];
+  });
+}
+
 export const cases: Probe[] = [
+  pointClick(
+    "PieChart",
+    `highlightedItem={{seriesId:"p",dataIndex:0}} series={[{id:"p",outerRadius:75,highlightScope:{highlight:"item",fade:"global"},highlighted:{additionalRadius:25,color:"red"},faded:{outerRadius:45},data:[{id:"a",value:1,color:"blue"},{id:"b",value:1,color:"green"}]}]}`,
+    [
+      [340, 150],
+      [190, 150],
+      [215, 150]
+    ],
+    ["pie:p:0:a:0:1:1:red", "pie:p:0:a:0:1:1:red", "pie:p:1:b:1:1:1:green"],
+    "emphasis-pie-click"
+  ),
+  ...emphasisCases(),
+  radars(
+    "RadarChart.highlight",
+    "emphasis-radar-series",
+    `highlight="series" highlightedItem={{seriesId:"b"}} radar={{metrics:["A","B","C"],max:6}} series={[{id:"a",data:[2,3,4]},{id:"b",data:[3,2,4]}]}`,
+    { read: emphasis }
+  ),
+  pies(
+    "PieSeries.highlighted",
+    "emphasis-pie-expand",
+    `highlightedItem={{seriesId:"a",dataIndex:1}} series={[{id:"a",innerRadius:20,outerRadius:80,arcLabel:"value",highlightScope:{highlight:"item",fade:"global"},highlighted:{additionalRadius:12,innerRadius:25,arcLabelRadius:62,color:"#123456"},data:[{value:2},{value:3},{value:5}]}]}`
+  ),
+  pies(
+    "PieSeries.faded",
+    "emphasis-pie-shrink",
+    `highlightedItem={{seriesId:"a",dataIndex:0}} series={[{id:"a",innerRadius:10,outerRadius:90,arcLabel:"value",highlightScope:{highlight:"item",fade:"series"},faded:{outerRadius:58,arcLabelRadius:32,color:"#654321"},data:[{value:2},{value:3},{value:5}]}]}`
+  ),
   ...(["X", "Y"] as const).flatMap((direction) => [
     axisPart(
       direction,

@@ -115,11 +115,11 @@ static void shortcuts(CuiEngine *e) {
     assert(!cui_key_down(ui, key) && !cui_key_action_down(ui, key));
     assert(cui_shortcut(ui, mods, key));
     zx_cui_engine_end(e);
-    printf("shortcuts cui_mod %s\n", keys[i].name);
+    printf("shortcuts %s\n", keys[i].name);
   }
   cui_input_key(ui, CUI_KEY_NONE, false, 0);
   assert(!cui_key_mods(ui));
-  puts("shortcuts CUI_MOD_SUPER CUI_KEY_COUNT cui_key");
+  puts("shortcuts cui_mod CUI_MOD_SUPER CUI_KEY_COUNT cui_key");
 }
 
 static bool touch_hook(cui_ctx *ui, const cui_input_event *event, void *user) {

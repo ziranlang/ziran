@@ -235,8 +235,8 @@ bottom-right resize. `minimize` and `toggleMaximize` ask the window manager to
 change state. Check `fullscreenAvailable` before offering `toggleFullscreen`.
 `keepAbove` and `keepNormal` change the stacking layer. `hide` withdraws the
 window while the app keeps running. `show` returns it with the same state,
-raises it and asks for the focus. `show ID` also completes the startup
-notification of another launch that asked for this window. `opacity N` sets a
+raises it and asks for the focus. `started ID` completes the startup notification
+of another launch that this window answered. `opacity N` sets a
 percentage for compositing window managers. Read the resulting state from
 `viewport()`. `native("window.position")` returns the client area's `{x, y}` on
 the desktop, or `undefined` while the window is hidden. `monitorBounds()` then

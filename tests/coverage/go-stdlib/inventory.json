@@ -1,0 +1,3401 @@
+{
+  "$schema": "../inventory.schema.json",
+  "excluded": [],
+  "features": [
+    {
+      "category": "fmt",
+      "id": "fmt.Append",
+      "name": "fmt.Append",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Append"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Appendf",
+      "name": "fmt.Appendf",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Appendf"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Appendln",
+      "name": "fmt.Appendln",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Appendln"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Errorf",
+      "name": "fmt.Errorf",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Errorf"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.FormatString",
+      "name": "fmt.FormatString",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#FormatString"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Fprint",
+      "name": "fmt.Fprint",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Fprint"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Fprintf",
+      "name": "fmt.Fprintf",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Fprintf"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Fprintln",
+      "name": "fmt.Fprintln",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Fprintln"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Fscan",
+      "name": "fmt.Fscan",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Fscan"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Fscanf",
+      "name": "fmt.Fscanf",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Fscanf"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Fscanln",
+      "name": "fmt.Fscanln",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Fscanln"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Print",
+      "name": "fmt.Print",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Print"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Printf",
+      "name": "fmt.Printf",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Printf"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Println",
+      "name": "fmt.Println",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Println"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Scan",
+      "name": "fmt.Scan",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Scan"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Scanf",
+      "name": "fmt.Scanf",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Scanf"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Scanln",
+      "name": "fmt.Scanln",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Scanln"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Sprint",
+      "name": "fmt.Sprint",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Sprint"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Sprintf",
+      "name": "fmt.Sprintf",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Sprintf"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Sprintln",
+      "name": "fmt.Sprintln",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Sprintln"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Sscan",
+      "name": "fmt.Sscan",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Sscan"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Sscanf",
+      "name": "fmt.Sscanf",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Sscanf"
+    },
+    {
+      "category": "fmt",
+      "id": "fmt.Sscanln",
+      "name": "fmt.Sscanln",
+      "url": "https://pkg.go.dev/fmt@go1.27.4#Sscanln"
+    },
+    {
+      "category": "strings",
+      "id": "strings.Clone",
+      "name": "strings.Clone",
+      "url": "https://pkg.go.dev/strings@go1.27.4#Clone"
+    },
+    {
+      "category": "strings",
+      "id": "strings.Compare",
+      "name": "strings.Compare",
+      "url": "https://pkg.go.dev/strings@go1.27.4#Compare"
+    },
+    {
+      "category": "strings",
+      "id": "strings.Contains",
+      "name": "strings.Contains",
+      "url": "https://pkg.go.dev/strings@go1.27.4#Contains"
+    },
+    {
+      "category": "strings",
+      "id": "strings.ContainsAny",
+      "name": "strings.ContainsAny",
+      "url": "https://pkg.go.dev/strings@go1.27.4#ContainsAny"
+    },
+    {
+      "category": "strings",
+      "id": "strings.ContainsFunc",
+      "name": "strings.ContainsFunc",
+      "url": "https://pkg.go.dev/strings@go1.27.4#ContainsFunc"
+    },
+    {
+      "category": "strings",
+      "id": "strings.ContainsRune",
+      "name": "strings.ContainsRune",
+      "url": "https://pkg.go.dev/strings@go1.27.4#ContainsRune"
+    },
+    {
+      "category": "strings",
+      "id": "strings.Count",
+      "name": "strings.Count",
+      "url": "https://pkg.go.dev/strings@go1.27.4#Count"
+    },
+    {
+      "category": "strings",
+      "id": "strings.Cut",
+      "name": "strings.Cut",
+      "url": "https://pkg.go.dev/strings@go1.27.4#Cut"
+    },
+    {
+      "category": "strings",
+      "id": "strings.CutLast",
+      "name": "strings.CutLast",
+      "url": "https://pkg.go.dev/strings@go1.27.4#CutLast"
+    },
+    {
+      "category": "strings",
+      "id": "strings.CutPrefix",
+      "name": "strings.CutPrefix",
+      "url": "https://pkg.go.dev/strings@go1.27.4#CutPrefix"
+    },
+    {
+      "category": "strings",
+      "id": "strings.CutSuffix",
+      "name": "strings.CutSuffix",
+      "url": "https://pkg.go.dev/strings@go1.27.4#CutSuffix"
+    },
+    {
+      "category": "strings",
+      "id": "strings.EqualFold",
+      "name": "strings.EqualFold",
+      "url": "https://pkg.go.dev/strings@go1.27.4#EqualFold"
+    },
+    {
+      "category": "strings",
+      "id": "strings.Fields",
+      "name": "strings.Fields",
+      "url": "https://pkg.go.dev/strings@go1.27.4#Fields"
+    },
+    {
+      "category": "strings",
+      "id": "strings.FieldsFunc",
+      "name": "strings.FieldsFunc",
+      "url": "https://pkg.go.dev/strings@go1.27.4#FieldsFunc"
+    },
+    {
+      "category": "strings",
+      "id": "strings.FieldsFuncSeq",
+      "name": "strings.FieldsFuncSeq",
+      "url": "https://pkg.go.dev/strings@go1.27.4#FieldsFuncSeq"
+    },
+    {
+      "category": "strings",
+      "id": "strings.FieldsSeq",
+      "name": "strings.FieldsSeq",
+      "url": "https://pkg.go.dev/strings@go1.27.4#FieldsSeq"
+    },
+    {
+      "category": "strings",
+      "id": "strings.HasPrefix",
+      "name": "strings.HasPrefix",
+      "url": "https://pkg.go.dev/strings@go1.27.4#HasPrefix"
+    },
+    {
+      "category": "strings",
+      "id": "strings.HasSuffix",
+      "name": "strings.HasSuffix",
+      "url": "https://pkg.go.dev/strings@go1.27.4#HasSuffix"
+    },
+    {
+      "category": "strings",
+      "id": "strings.Index",
+      "name": "strings.Index",
+      "url": "https://pkg.go.dev/strings@go1.27.4#Index"
+    },
+    {
+      "category": "strings",
+      "id": "strings.IndexAny",
+      "name": "strings.IndexAny",
+      "url": "https://pkg.go.dev/strings@go1.27.4#IndexAny"
+    },
+    {
+      "category": "strings",
+      "id": "strings.IndexByte",
+      "name": "strings.IndexByte",
+      "url": "https://pkg.go.dev/strings@go1.27.4#IndexByte"
+    },
+    {
+      "category": "strings",
+      "id": "strings.IndexFunc",
+      "name": "strings.IndexFunc",
+      "url": "https://pkg.go.dev/strings@go1.27.4#IndexFunc"
+    },
+    {
+      "category": "strings",
+      "id": "strings.IndexRune",
+      "name": "strings.IndexRune",
+      "url": "https://pkg.go.dev/strings@go1.27.4#IndexRune"
+    },
+    {
+      "category": "strings",
+      "id": "strings.Join",
+      "name": "strings.Join",
+      "url": "https://pkg.go.dev/strings@go1.27.4#Join"
+    },
+    {
+      "category": "strings",
+      "id": "strings.LastIndex",
+      "name": "strings.LastIndex",
+      "url": "https://pkg.go.dev/strings@go1.27.4#LastIndex"
+    },
+    {
+      "category": "strings",
+      "id": "strings.LastIndexAny",
+      "name": "strings.LastIndexAny",
+      "url": "https://pkg.go.dev/strings@go1.27.4#LastIndexAny"
+    },
+    {
+      "category": "strings",
+      "id": "strings.LastIndexByte",
+      "name": "strings.LastIndexByte",
+      "url": "https://pkg.go.dev/strings@go1.27.4#LastIndexByte"
+    },
+    {
+      "category": "strings",
+      "id": "strings.LastIndexFunc",
+      "name": "strings.LastIndexFunc",
+      "url": "https://pkg.go.dev/strings@go1.27.4#LastIndexFunc"
+    },
+    {
+      "category": "strings",
+      "id": "strings.Lines",
+      "name": "strings.Lines",
+      "url": "https://pkg.go.dev/strings@go1.27.4#Lines"
+    },
+    {
+      "category": "strings",
+      "id": "strings.Map",
+      "name": "strings.Map",
+      "url": "https://pkg.go.dev/strings@go1.27.4#Map"
+    },
+    {
+      "category": "strings",
+      "id": "strings.NewReader",
+      "name": "strings.NewReader",
+      "url": "https://pkg.go.dev/strings@go1.27.4#NewReader"
+    },
+    {
+      "category": "strings",
+      "id": "strings.NewReplacer",
+      "name": "strings.NewReplacer",
+      "url": "https://pkg.go.dev/strings@go1.27.4#NewReplacer"
+    },
+    {
+      "category": "strings",
+      "id": "strings.Repeat",
+      "name": "strings.Repeat",
+      "url": "https://pkg.go.dev/strings@go1.27.4#Repeat"
+    },
+    {
+      "category": "strings",
+      "id": "strings.Replace",
+      "name": "strings.Replace",
+      "url": "https://pkg.go.dev/strings@go1.27.4#Replace"
+    },
+    {
+      "category": "strings",
+      "id": "strings.ReplaceAll",
+      "name": "strings.ReplaceAll",
+      "url": "https://pkg.go.dev/strings@go1.27.4#ReplaceAll"
+    },
+    {
+      "category": "strings",
+      "id": "strings.Split",
+      "name": "strings.Split",
+      "url": "https://pkg.go.dev/strings@go1.27.4#Split"
+    },
+    {
+      "category": "strings",
+      "id": "strings.SplitAfter",
+      "name": "strings.SplitAfter",
+      "url": "https://pkg.go.dev/strings@go1.27.4#SplitAfter"
+    },
+    {
+      "category": "strings",
+      "id": "strings.SplitAfterN",
+      "name": "strings.SplitAfterN",
+      "url": "https://pkg.go.dev/strings@go1.27.4#SplitAfterN"
+    },
+    {
+      "category": "strings",
+      "id": "strings.SplitAfterSeq",
+      "name": "strings.SplitAfterSeq",
+      "url": "https://pkg.go.dev/strings@go1.27.4#SplitAfterSeq"
+    },
+    {
+      "category": "strings",
+      "id": "strings.SplitN",
+      "name": "strings.SplitN",
+      "url": "https://pkg.go.dev/strings@go1.27.4#SplitN"
+    },
+    {
+      "category": "strings",
+      "id": "strings.SplitSeq",
+      "name": "strings.SplitSeq",
+      "url": "https://pkg.go.dev/strings@go1.27.4#SplitSeq"
+    },
+    {
+      "category": "strings",
+      "id": "strings.Title",
+      "name": "strings.Title",
+      "url": "https://pkg.go.dev/strings@go1.27.4#Title"
+    },
+    {
+      "category": "strings",
+      "id": "strings.ToLower",
+      "name": "strings.ToLower",
+      "url": "https://pkg.go.dev/strings@go1.27.4#ToLower"
+    },
+    {
+      "category": "strings",
+      "id": "strings.ToLowerSpecial",
+      "name": "strings.ToLowerSpecial",
+      "url": "https://pkg.go.dev/strings@go1.27.4#ToLowerSpecial"
+    },
+    {
+      "category": "strings",
+      "id": "strings.ToTitle",
+      "name": "strings.ToTitle",
+      "url": "https://pkg.go.dev/strings@go1.27.4#ToTitle"
+    },
+    {
+      "category": "strings",
+      "id": "strings.ToTitleSpecial",
+      "name": "strings.ToTitleSpecial",
+      "url": "https://pkg.go.dev/strings@go1.27.4#ToTitleSpecial"
+    },
+    {
+      "category": "strings",
+      "id": "strings.ToUpper",
+      "name": "strings.ToUpper",
+      "url": "https://pkg.go.dev/strings@go1.27.4#ToUpper"
+    },
+    {
+      "category": "strings",
+      "id": "strings.ToUpperSpecial",
+      "name": "strings.ToUpperSpecial",
+      "url": "https://pkg.go.dev/strings@go1.27.4#ToUpperSpecial"
+    },
+    {
+      "category": "strings",
+      "id": "strings.ToValidUTF8",
+      "name": "strings.ToValidUTF8",
+      "url": "https://pkg.go.dev/strings@go1.27.4#ToValidUTF8"
+    },
+    {
+      "category": "strings",
+      "id": "strings.Trim",
+      "name": "strings.Trim",
+      "url": "https://pkg.go.dev/strings@go1.27.4#Trim"
+    },
+    {
+      "category": "strings",
+      "id": "strings.TrimFunc",
+      "name": "strings.TrimFunc",
+      "url": "https://pkg.go.dev/strings@go1.27.4#TrimFunc"
+    },
+    {
+      "category": "strings",
+      "id": "strings.TrimLeft",
+      "name": "strings.TrimLeft",
+      "url": "https://pkg.go.dev/strings@go1.27.4#TrimLeft"
+    },
+    {
+      "category": "strings",
+      "id": "strings.TrimLeftFunc",
+      "name": "strings.TrimLeftFunc",
+      "url": "https://pkg.go.dev/strings@go1.27.4#TrimLeftFunc"
+    },
+    {
+      "category": "strings",
+      "id": "strings.TrimPrefix",
+      "name": "strings.TrimPrefix",
+      "url": "https://pkg.go.dev/strings@go1.27.4#TrimPrefix"
+    },
+    {
+      "category": "strings",
+      "id": "strings.TrimRight",
+      "name": "strings.TrimRight",
+      "url": "https://pkg.go.dev/strings@go1.27.4#TrimRight"
+    },
+    {
+      "category": "strings",
+      "id": "strings.TrimRightFunc",
+      "name": "strings.TrimRightFunc",
+      "url": "https://pkg.go.dev/strings@go1.27.4#TrimRightFunc"
+    },
+    {
+      "category": "strings",
+      "id": "strings.TrimSpace",
+      "name": "strings.TrimSpace",
+      "url": "https://pkg.go.dev/strings@go1.27.4#TrimSpace"
+    },
+    {
+      "category": "strings",
+      "id": "strings.TrimSuffix",
+      "name": "strings.TrimSuffix",
+      "url": "https://pkg.go.dev/strings@go1.27.4#TrimSuffix"
+    },
+    {
+      "category": "io",
+      "id": "io.Copy",
+      "name": "io.Copy",
+      "url": "https://pkg.go.dev/io@go1.27.4#Copy"
+    },
+    {
+      "category": "io",
+      "id": "io.CopyBuffer",
+      "name": "io.CopyBuffer",
+      "url": "https://pkg.go.dev/io@go1.27.4#CopyBuffer"
+    },
+    {
+      "category": "io",
+      "id": "io.CopyN",
+      "name": "io.CopyN",
+      "url": "https://pkg.go.dev/io@go1.27.4#CopyN"
+    },
+    {
+      "category": "io",
+      "id": "io.LimitReader",
+      "name": "io.LimitReader",
+      "url": "https://pkg.go.dev/io@go1.27.4#LimitReader"
+    },
+    {
+      "category": "io",
+      "id": "io.MultiReader",
+      "name": "io.MultiReader",
+      "url": "https://pkg.go.dev/io@go1.27.4#MultiReader"
+    },
+    {
+      "category": "io",
+      "id": "io.MultiWriter",
+      "name": "io.MultiWriter",
+      "url": "https://pkg.go.dev/io@go1.27.4#MultiWriter"
+    },
+    {
+      "category": "io",
+      "id": "io.NewOffsetWriter",
+      "name": "io.NewOffsetWriter",
+      "url": "https://pkg.go.dev/io@go1.27.4#NewOffsetWriter"
+    },
+    {
+      "category": "io",
+      "id": "io.NewSectionReader",
+      "name": "io.NewSectionReader",
+      "url": "https://pkg.go.dev/io@go1.27.4#NewSectionReader"
+    },
+    {
+      "category": "io",
+      "id": "io.NopCloser",
+      "name": "io.NopCloser",
+      "url": "https://pkg.go.dev/io@go1.27.4#NopCloser"
+    },
+    {
+      "category": "io",
+      "id": "io.Pipe",
+      "name": "io.Pipe",
+      "url": "https://pkg.go.dev/io@go1.27.4#Pipe"
+    },
+    {
+      "category": "io",
+      "id": "io.ReadAll",
+      "name": "io.ReadAll",
+      "url": "https://pkg.go.dev/io@go1.27.4#ReadAll"
+    },
+    {
+      "category": "io",
+      "id": "io.ReadAtLeast",
+      "name": "io.ReadAtLeast",
+      "url": "https://pkg.go.dev/io@go1.27.4#ReadAtLeast"
+    },
+    {
+      "category": "io",
+      "id": "io.ReadFull",
+      "name": "io.ReadFull",
+      "url": "https://pkg.go.dev/io@go1.27.4#ReadFull"
+    },
+    {
+      "category": "io",
+      "id": "io.TeeReader",
+      "name": "io.TeeReader",
+      "url": "https://pkg.go.dev/io@go1.27.4#TeeReader"
+    },
+    {
+      "category": "io",
+      "id": "io.WriteString",
+      "name": "io.WriteString",
+      "url": "https://pkg.go.dev/io@go1.27.4#WriteString"
+    },
+    {
+      "category": "errors",
+      "id": "errors.As",
+      "name": "errors.As",
+      "url": "https://pkg.go.dev/errors@go1.27.4#As"
+    },
+    {
+      "category": "errors",
+      "id": "errors.AsType",
+      "name": "errors.AsType",
+      "url": "https://pkg.go.dev/errors@go1.27.4#AsType"
+    },
+    {
+      "category": "errors",
+      "id": "errors.Is",
+      "name": "errors.Is",
+      "url": "https://pkg.go.dev/errors@go1.27.4#Is"
+    },
+    {
+      "category": "errors",
+      "id": "errors.Join",
+      "name": "errors.Join",
+      "url": "https://pkg.go.dev/errors@go1.27.4#Join"
+    },
+    {
+      "category": "errors",
+      "id": "errors.New",
+      "name": "errors.New",
+      "url": "https://pkg.go.dev/errors@go1.27.4#New"
+    },
+    {
+      "category": "errors",
+      "id": "errors.Unwrap",
+      "name": "errors.Unwrap",
+      "url": "https://pkg.go.dev/errors@go1.27.4#Unwrap"
+    },
+    {
+      "category": "os",
+      "id": "os.Chdir",
+      "name": "os.Chdir",
+      "url": "https://pkg.go.dev/os@go1.27.4#Chdir"
+    },
+    {
+      "category": "os",
+      "id": "os.Chmod",
+      "name": "os.Chmod",
+      "url": "https://pkg.go.dev/os@go1.27.4#Chmod"
+    },
+    {
+      "category": "os",
+      "id": "os.Chown",
+      "name": "os.Chown",
+      "url": "https://pkg.go.dev/os@go1.27.4#Chown"
+    },
+    {
+      "category": "os",
+      "id": "os.Chtimes",
+      "name": "os.Chtimes",
+      "url": "https://pkg.go.dev/os@go1.27.4#Chtimes"
+    },
+    {
+      "category": "os",
+      "id": "os.Clearenv",
+      "name": "os.Clearenv",
+      "url": "https://pkg.go.dev/os@go1.27.4#Clearenv"
+    },
+    {
+      "category": "os",
+      "id": "os.CopyFS",
+      "name": "os.CopyFS",
+      "url": "https://pkg.go.dev/os@go1.27.4#CopyFS"
+    },
+    {
+      "category": "os",
+      "id": "os.Create",
+      "name": "os.Create",
+      "url": "https://pkg.go.dev/os@go1.27.4#Create"
+    },
+    {
+      "category": "os",
+      "id": "os.CreateTemp",
+      "name": "os.CreateTemp",
+      "url": "https://pkg.go.dev/os@go1.27.4#CreateTemp"
+    },
+    {
+      "category": "os",
+      "id": "os.DirFS",
+      "name": "os.DirFS",
+      "url": "https://pkg.go.dev/os@go1.27.4#DirFS"
+    },
+    {
+      "category": "os",
+      "id": "os.Environ",
+      "name": "os.Environ",
+      "url": "https://pkg.go.dev/os@go1.27.4#Environ"
+    },
+    {
+      "category": "os",
+      "id": "os.Executable",
+      "name": "os.Executable",
+      "url": "https://pkg.go.dev/os@go1.27.4#Executable"
+    },
+    {
+      "category": "os",
+      "id": "os.Exit",
+      "name": "os.Exit",
+      "url": "https://pkg.go.dev/os@go1.27.4#Exit"
+    },
+    {
+      "category": "os",
+      "id": "os.Expand",
+      "name": "os.Expand",
+      "url": "https://pkg.go.dev/os@go1.27.4#Expand"
+    },
+    {
+      "category": "os",
+      "id": "os.ExpandEnv",
+      "name": "os.ExpandEnv",
+      "url": "https://pkg.go.dev/os@go1.27.4#ExpandEnv"
+    },
+    {
+      "category": "os",
+      "id": "os.FindProcess",
+      "name": "os.FindProcess",
+      "url": "https://pkg.go.dev/os@go1.27.4#FindProcess"
+    },
+    {
+      "category": "os",
+      "id": "os.Getegid",
+      "name": "os.Getegid",
+      "url": "https://pkg.go.dev/os@go1.27.4#Getegid"
+    },
+    {
+      "category": "os",
+      "id": "os.Getenv",
+      "name": "os.Getenv",
+      "url": "https://pkg.go.dev/os@go1.27.4#Getenv"
+    },
+    {
+      "category": "os",
+      "id": "os.Geteuid",
+      "name": "os.Geteuid",
+      "url": "https://pkg.go.dev/os@go1.27.4#Geteuid"
+    },
+    {
+      "category": "os",
+      "id": "os.Getgid",
+      "name": "os.Getgid",
+      "url": "https://pkg.go.dev/os@go1.27.4#Getgid"
+    },
+    {
+      "category": "os",
+      "id": "os.Getgroups",
+      "name": "os.Getgroups",
+      "url": "https://pkg.go.dev/os@go1.27.4#Getgroups"
+    },
+    {
+      "category": "os",
+      "id": "os.Getpagesize",
+      "name": "os.Getpagesize",
+      "url": "https://pkg.go.dev/os@go1.27.4#Getpagesize"
+    },
+    {
+      "category": "os",
+      "id": "os.Getpid",
+      "name": "os.Getpid",
+      "url": "https://pkg.go.dev/os@go1.27.4#Getpid"
+    },
+    {
+      "category": "os",
+      "id": "os.Getppid",
+      "name": "os.Getppid",
+      "url": "https://pkg.go.dev/os@go1.27.4#Getppid"
+    },
+    {
+      "category": "os",
+      "id": "os.Getuid",
+      "name": "os.Getuid",
+      "url": "https://pkg.go.dev/os@go1.27.4#Getuid"
+    },
+    {
+      "category": "os",
+      "id": "os.Getwd",
+      "name": "os.Getwd",
+      "url": "https://pkg.go.dev/os@go1.27.4#Getwd"
+    },
+    {
+      "category": "os",
+      "id": "os.Hostname",
+      "name": "os.Hostname",
+      "url": "https://pkg.go.dev/os@go1.27.4#Hostname"
+    },
+    {
+      "category": "os",
+      "id": "os.IsExist",
+      "name": "os.IsExist",
+      "url": "https://pkg.go.dev/os@go1.27.4#IsExist"
+    },
+    {
+      "category": "os",
+      "id": "os.IsNotExist",
+      "name": "os.IsNotExist",
+      "url": "https://pkg.go.dev/os@go1.27.4#IsNotExist"
+    },
+    {
+      "category": "os",
+      "id": "os.IsPathSeparator",
+      "name": "os.IsPathSeparator",
+      "url": "https://pkg.go.dev/os@go1.27.4#IsPathSeparator"
+    },
+    {
+      "category": "os",
+      "id": "os.IsPermission",
+      "name": "os.IsPermission",
+      "url": "https://pkg.go.dev/os@go1.27.4#IsPermission"
+    },
+    {
+      "category": "os",
+      "id": "os.IsTimeout",
+      "name": "os.IsTimeout",
+      "url": "https://pkg.go.dev/os@go1.27.4#IsTimeout"
+    },
+    {
+      "category": "os",
+      "id": "os.Lchown",
+      "name": "os.Lchown",
+      "url": "https://pkg.go.dev/os@go1.27.4#Lchown"
+    },
+    {
+      "category": "os",
+      "id": "os.Link",
+      "name": "os.Link",
+      "url": "https://pkg.go.dev/os@go1.27.4#Link"
+    },
+    {
+      "category": "os",
+      "id": "os.LookupEnv",
+      "name": "os.LookupEnv",
+      "url": "https://pkg.go.dev/os@go1.27.4#LookupEnv"
+    },
+    {
+      "category": "os",
+      "id": "os.Lstat",
+      "name": "os.Lstat",
+      "url": "https://pkg.go.dev/os@go1.27.4#Lstat"
+    },
+    {
+      "category": "os",
+      "id": "os.Mkdir",
+      "name": "os.Mkdir",
+      "url": "https://pkg.go.dev/os@go1.27.4#Mkdir"
+    },
+    {
+      "category": "os",
+      "id": "os.MkdirAll",
+      "name": "os.MkdirAll",
+      "url": "https://pkg.go.dev/os@go1.27.4#MkdirAll"
+    },
+    {
+      "category": "os",
+      "id": "os.MkdirTemp",
+      "name": "os.MkdirTemp",
+      "url": "https://pkg.go.dev/os@go1.27.4#MkdirTemp"
+    },
+    {
+      "category": "os",
+      "id": "os.NewFile",
+      "name": "os.NewFile",
+      "url": "https://pkg.go.dev/os@go1.27.4#NewFile"
+    },
+    {
+      "category": "os",
+      "id": "os.NewSyscallError",
+      "name": "os.NewSyscallError",
+      "url": "https://pkg.go.dev/os@go1.27.4#NewSyscallError"
+    },
+    {
+      "category": "os",
+      "id": "os.Open",
+      "name": "os.Open",
+      "url": "https://pkg.go.dev/os@go1.27.4#Open"
+    },
+    {
+      "category": "os",
+      "id": "os.OpenFile",
+      "name": "os.OpenFile",
+      "url": "https://pkg.go.dev/os@go1.27.4#OpenFile"
+    },
+    {
+      "category": "os",
+      "id": "os.OpenInRoot",
+      "name": "os.OpenInRoot",
+      "url": "https://pkg.go.dev/os@go1.27.4#OpenInRoot"
+    },
+    {
+      "category": "os",
+      "id": "os.OpenRoot",
+      "name": "os.OpenRoot",
+      "url": "https://pkg.go.dev/os@go1.27.4#OpenRoot"
+    },
+    {
+      "category": "os",
+      "id": "os.Pipe",
+      "name": "os.Pipe",
+      "url": "https://pkg.go.dev/os@go1.27.4#Pipe"
+    },
+    {
+      "category": "os",
+      "id": "os.ReadDir",
+      "name": "os.ReadDir",
+      "url": "https://pkg.go.dev/os@go1.27.4#ReadDir"
+    },
+    {
+      "category": "os",
+      "id": "os.ReadFile",
+      "name": "os.ReadFile",
+      "url": "https://pkg.go.dev/os@go1.27.4#ReadFile"
+    },
+    {
+      "category": "os",
+      "id": "os.Readlink",
+      "name": "os.Readlink",
+      "url": "https://pkg.go.dev/os@go1.27.4#Readlink"
+    },
+    {
+      "category": "os",
+      "id": "os.Remove",
+      "name": "os.Remove",
+      "url": "https://pkg.go.dev/os@go1.27.4#Remove"
+    },
+    {
+      "category": "os",
+      "id": "os.RemoveAll",
+      "name": "os.RemoveAll",
+      "url": "https://pkg.go.dev/os@go1.27.4#RemoveAll"
+    },
+    {
+      "category": "os",
+      "id": "os.Rename",
+      "name": "os.Rename",
+      "url": "https://pkg.go.dev/os@go1.27.4#Rename"
+    },
+    {
+      "category": "os",
+      "id": "os.SameFile",
+      "name": "os.SameFile",
+      "url": "https://pkg.go.dev/os@go1.27.4#SameFile"
+    },
+    {
+      "category": "os",
+      "id": "os.Setenv",
+      "name": "os.Setenv",
+      "url": "https://pkg.go.dev/os@go1.27.4#Setenv"
+    },
+    {
+      "category": "os",
+      "id": "os.StartProcess",
+      "name": "os.StartProcess",
+      "url": "https://pkg.go.dev/os@go1.27.4#StartProcess"
+    },
+    {
+      "category": "os",
+      "id": "os.Stat",
+      "name": "os.Stat",
+      "url": "https://pkg.go.dev/os@go1.27.4#Stat"
+    },
+    {
+      "category": "os",
+      "id": "os.Symlink",
+      "name": "os.Symlink",
+      "url": "https://pkg.go.dev/os@go1.27.4#Symlink"
+    },
+    {
+      "category": "os",
+      "id": "os.TempDir",
+      "name": "os.TempDir",
+      "url": "https://pkg.go.dev/os@go1.27.4#TempDir"
+    },
+    {
+      "category": "os",
+      "id": "os.Truncate",
+      "name": "os.Truncate",
+      "url": "https://pkg.go.dev/os@go1.27.4#Truncate"
+    },
+    {
+      "category": "os",
+      "id": "os.Unsetenv",
+      "name": "os.Unsetenv",
+      "url": "https://pkg.go.dev/os@go1.27.4#Unsetenv"
+    },
+    {
+      "category": "os",
+      "id": "os.UserCacheDir",
+      "name": "os.UserCacheDir",
+      "url": "https://pkg.go.dev/os@go1.27.4#UserCacheDir"
+    },
+    {
+      "category": "os",
+      "id": "os.UserConfigDir",
+      "name": "os.UserConfigDir",
+      "url": "https://pkg.go.dev/os@go1.27.4#UserConfigDir"
+    },
+    {
+      "category": "os",
+      "id": "os.UserHomeDir",
+      "name": "os.UserHomeDir",
+      "url": "https://pkg.go.dev/os@go1.27.4#UserHomeDir"
+    },
+    {
+      "category": "os",
+      "id": "os.WriteFile",
+      "name": "os.WriteFile",
+      "url": "https://pkg.go.dev/os@go1.27.4#WriteFile"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.Clone",
+      "name": "bytes.Clone",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#Clone"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.Compare",
+      "name": "bytes.Compare",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#Compare"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.Contains",
+      "name": "bytes.Contains",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#Contains"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.ContainsAny",
+      "name": "bytes.ContainsAny",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#ContainsAny"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.ContainsFunc",
+      "name": "bytes.ContainsFunc",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#ContainsFunc"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.ContainsRune",
+      "name": "bytes.ContainsRune",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#ContainsRune"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.Count",
+      "name": "bytes.Count",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#Count"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.Cut",
+      "name": "bytes.Cut",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#Cut"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.CutLast",
+      "name": "bytes.CutLast",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#CutLast"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.CutPrefix",
+      "name": "bytes.CutPrefix",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#CutPrefix"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.CutSuffix",
+      "name": "bytes.CutSuffix",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#CutSuffix"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.Equal",
+      "name": "bytes.Equal",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#Equal"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.EqualFold",
+      "name": "bytes.EqualFold",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#EqualFold"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.Fields",
+      "name": "bytes.Fields",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#Fields"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.FieldsFunc",
+      "name": "bytes.FieldsFunc",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#FieldsFunc"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.FieldsFuncSeq",
+      "name": "bytes.FieldsFuncSeq",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#FieldsFuncSeq"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.FieldsSeq",
+      "name": "bytes.FieldsSeq",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#FieldsSeq"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.HasPrefix",
+      "name": "bytes.HasPrefix",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#HasPrefix"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.HasSuffix",
+      "name": "bytes.HasSuffix",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#HasSuffix"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.Index",
+      "name": "bytes.Index",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#Index"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.IndexAny",
+      "name": "bytes.IndexAny",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#IndexAny"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.IndexByte",
+      "name": "bytes.IndexByte",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#IndexByte"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.IndexFunc",
+      "name": "bytes.IndexFunc",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#IndexFunc"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.IndexRune",
+      "name": "bytes.IndexRune",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#IndexRune"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.Join",
+      "name": "bytes.Join",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#Join"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.LastIndex",
+      "name": "bytes.LastIndex",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#LastIndex"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.LastIndexAny",
+      "name": "bytes.LastIndexAny",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#LastIndexAny"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.LastIndexByte",
+      "name": "bytes.LastIndexByte",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#LastIndexByte"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.LastIndexFunc",
+      "name": "bytes.LastIndexFunc",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#LastIndexFunc"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.Lines",
+      "name": "bytes.Lines",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#Lines"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.Map",
+      "name": "bytes.Map",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#Map"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.NewBuffer",
+      "name": "bytes.NewBuffer",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#NewBuffer"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.NewBufferString",
+      "name": "bytes.NewBufferString",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#NewBufferString"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.NewReader",
+      "name": "bytes.NewReader",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#NewReader"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.Repeat",
+      "name": "bytes.Repeat",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#Repeat"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.Replace",
+      "name": "bytes.Replace",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#Replace"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.ReplaceAll",
+      "name": "bytes.ReplaceAll",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#ReplaceAll"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.Runes",
+      "name": "bytes.Runes",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#Runes"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.Split",
+      "name": "bytes.Split",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#Split"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.SplitAfter",
+      "name": "bytes.SplitAfter",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#SplitAfter"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.SplitAfterN",
+      "name": "bytes.SplitAfterN",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#SplitAfterN"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.SplitAfterSeq",
+      "name": "bytes.SplitAfterSeq",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#SplitAfterSeq"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.SplitN",
+      "name": "bytes.SplitN",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#SplitN"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.SplitSeq",
+      "name": "bytes.SplitSeq",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#SplitSeq"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.Title",
+      "name": "bytes.Title",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#Title"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.ToLower",
+      "name": "bytes.ToLower",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#ToLower"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.ToLowerSpecial",
+      "name": "bytes.ToLowerSpecial",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#ToLowerSpecial"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.ToTitle",
+      "name": "bytes.ToTitle",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#ToTitle"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.ToTitleSpecial",
+      "name": "bytes.ToTitleSpecial",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#ToTitleSpecial"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.ToUpper",
+      "name": "bytes.ToUpper",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#ToUpper"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.ToUpperSpecial",
+      "name": "bytes.ToUpperSpecial",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#ToUpperSpecial"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.ToValidUTF8",
+      "name": "bytes.ToValidUTF8",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#ToValidUTF8"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.Trim",
+      "name": "bytes.Trim",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#Trim"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.TrimFunc",
+      "name": "bytes.TrimFunc",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#TrimFunc"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.TrimLeft",
+      "name": "bytes.TrimLeft",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#TrimLeft"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.TrimLeftFunc",
+      "name": "bytes.TrimLeftFunc",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#TrimLeftFunc"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.TrimPrefix",
+      "name": "bytes.TrimPrefix",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#TrimPrefix"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.TrimRight",
+      "name": "bytes.TrimRight",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#TrimRight"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.TrimRightFunc",
+      "name": "bytes.TrimRightFunc",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#TrimRightFunc"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.TrimSpace",
+      "name": "bytes.TrimSpace",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#TrimSpace"
+    },
+    {
+      "category": "bytes",
+      "id": "bytes.TrimSuffix",
+      "name": "bytes.TrimSuffix",
+      "url": "https://pkg.go.dev/bytes@go1.27.4#TrimSuffix"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.AppendBool",
+      "name": "strconv.AppendBool",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#AppendBool"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.AppendFloat",
+      "name": "strconv.AppendFloat",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#AppendFloat"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.AppendInt",
+      "name": "strconv.AppendInt",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#AppendInt"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.AppendQuote",
+      "name": "strconv.AppendQuote",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#AppendQuote"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.AppendQuoteRune",
+      "name": "strconv.AppendQuoteRune",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#AppendQuoteRune"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.AppendQuoteRuneToASCII",
+      "name": "strconv.AppendQuoteRuneToASCII",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#AppendQuoteRuneToASCII"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.AppendQuoteRuneToGraphic",
+      "name": "strconv.AppendQuoteRuneToGraphic",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#AppendQuoteRuneToGraphic"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.AppendQuoteToASCII",
+      "name": "strconv.AppendQuoteToASCII",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#AppendQuoteToASCII"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.AppendQuoteToGraphic",
+      "name": "strconv.AppendQuoteToGraphic",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#AppendQuoteToGraphic"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.AppendUint",
+      "name": "strconv.AppendUint",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#AppendUint"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.Atoi",
+      "name": "strconv.Atoi",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#Atoi"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.CanBackquote",
+      "name": "strconv.CanBackquote",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#CanBackquote"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.FormatBool",
+      "name": "strconv.FormatBool",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#FormatBool"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.FormatComplex",
+      "name": "strconv.FormatComplex",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#FormatComplex"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.FormatFloat",
+      "name": "strconv.FormatFloat",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#FormatFloat"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.FormatInt",
+      "name": "strconv.FormatInt",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#FormatInt"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.FormatUint",
+      "name": "strconv.FormatUint",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#FormatUint"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.IsGraphic",
+      "name": "strconv.IsGraphic",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#IsGraphic"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.IsPrint",
+      "name": "strconv.IsPrint",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#IsPrint"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.Itoa",
+      "name": "strconv.Itoa",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#Itoa"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.ParseBool",
+      "name": "strconv.ParseBool",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#ParseBool"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.ParseComplex",
+      "name": "strconv.ParseComplex",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#ParseComplex"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.ParseFloat",
+      "name": "strconv.ParseFloat",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#ParseFloat"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.ParseInt",
+      "name": "strconv.ParseInt",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#ParseInt"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.ParseUint",
+      "name": "strconv.ParseUint",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#ParseUint"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.Quote",
+      "name": "strconv.Quote",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#Quote"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.QuoteRune",
+      "name": "strconv.QuoteRune",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#QuoteRune"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.QuoteRuneToASCII",
+      "name": "strconv.QuoteRuneToASCII",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#QuoteRuneToASCII"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.QuoteRuneToGraphic",
+      "name": "strconv.QuoteRuneToGraphic",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#QuoteRuneToGraphic"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.QuoteToASCII",
+      "name": "strconv.QuoteToASCII",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#QuoteToASCII"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.QuoteToGraphic",
+      "name": "strconv.QuoteToGraphic",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#QuoteToGraphic"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.QuotedPrefix",
+      "name": "strconv.QuotedPrefix",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#QuotedPrefix"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.Unquote",
+      "name": "strconv.Unquote",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#Unquote"
+    },
+    {
+      "category": "strconv",
+      "id": "strconv.UnquoteChar",
+      "name": "strconv.UnquoteChar",
+      "url": "https://pkg.go.dev/strconv@go1.27.4#UnquoteChar"
+    },
+    {
+      "category": "sync",
+      "id": "sync.NewCond",
+      "name": "sync.NewCond",
+      "url": "https://pkg.go.dev/sync@go1.27.4#NewCond"
+    },
+    {
+      "category": "sync",
+      "id": "sync.OnceFunc",
+      "name": "sync.OnceFunc",
+      "url": "https://pkg.go.dev/sync@go1.27.4#OnceFunc"
+    },
+    {
+      "category": "sync",
+      "id": "sync.OnceValue",
+      "name": "sync.OnceValue",
+      "url": "https://pkg.go.dev/sync@go1.27.4#OnceValue"
+    },
+    {
+      "category": "sync",
+      "id": "sync.OnceValues",
+      "name": "sync.OnceValues",
+      "url": "https://pkg.go.dev/sync@go1.27.4#OnceValues"
+    },
+    {
+      "category": "slices",
+      "id": "slices.All",
+      "name": "slices.All",
+      "url": "https://pkg.go.dev/slices@go1.27.4#All"
+    },
+    {
+      "category": "slices",
+      "id": "slices.AppendSeq",
+      "name": "slices.AppendSeq",
+      "url": "https://pkg.go.dev/slices@go1.27.4#AppendSeq"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Backward",
+      "name": "slices.Backward",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Backward"
+    },
+    {
+      "category": "slices",
+      "id": "slices.BinarySearch",
+      "name": "slices.BinarySearch",
+      "url": "https://pkg.go.dev/slices@go1.27.4#BinarySearch"
+    },
+    {
+      "category": "slices",
+      "id": "slices.BinarySearchFunc",
+      "name": "slices.BinarySearchFunc",
+      "url": "https://pkg.go.dev/slices@go1.27.4#BinarySearchFunc"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Chunk",
+      "name": "slices.Chunk",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Chunk"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Clip",
+      "name": "slices.Clip",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Clip"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Clone",
+      "name": "slices.Clone",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Clone"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Collect",
+      "name": "slices.Collect",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Collect"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Compact",
+      "name": "slices.Compact",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Compact"
+    },
+    {
+      "category": "slices",
+      "id": "slices.CompactFunc",
+      "name": "slices.CompactFunc",
+      "url": "https://pkg.go.dev/slices@go1.27.4#CompactFunc"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Compare",
+      "name": "slices.Compare",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Compare"
+    },
+    {
+      "category": "slices",
+      "id": "slices.CompareFunc",
+      "name": "slices.CompareFunc",
+      "url": "https://pkg.go.dev/slices@go1.27.4#CompareFunc"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Concat",
+      "name": "slices.Concat",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Concat"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Contains",
+      "name": "slices.Contains",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Contains"
+    },
+    {
+      "category": "slices",
+      "id": "slices.ContainsFunc",
+      "name": "slices.ContainsFunc",
+      "url": "https://pkg.go.dev/slices@go1.27.4#ContainsFunc"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Delete",
+      "name": "slices.Delete",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Delete"
+    },
+    {
+      "category": "slices",
+      "id": "slices.DeleteFunc",
+      "name": "slices.DeleteFunc",
+      "url": "https://pkg.go.dev/slices@go1.27.4#DeleteFunc"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Equal",
+      "name": "slices.Equal",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Equal"
+    },
+    {
+      "category": "slices",
+      "id": "slices.EqualFunc",
+      "name": "slices.EqualFunc",
+      "url": "https://pkg.go.dev/slices@go1.27.4#EqualFunc"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Grow",
+      "name": "slices.Grow",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Grow"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Index",
+      "name": "slices.Index",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Index"
+    },
+    {
+      "category": "slices",
+      "id": "slices.IndexFunc",
+      "name": "slices.IndexFunc",
+      "url": "https://pkg.go.dev/slices@go1.27.4#IndexFunc"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Insert",
+      "name": "slices.Insert",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Insert"
+    },
+    {
+      "category": "slices",
+      "id": "slices.IsSorted",
+      "name": "slices.IsSorted",
+      "url": "https://pkg.go.dev/slices@go1.27.4#IsSorted"
+    },
+    {
+      "category": "slices",
+      "id": "slices.IsSortedFunc",
+      "name": "slices.IsSortedFunc",
+      "url": "https://pkg.go.dev/slices@go1.27.4#IsSortedFunc"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Max",
+      "name": "slices.Max",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Max"
+    },
+    {
+      "category": "slices",
+      "id": "slices.MaxFunc",
+      "name": "slices.MaxFunc",
+      "url": "https://pkg.go.dev/slices@go1.27.4#MaxFunc"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Min",
+      "name": "slices.Min",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Min"
+    },
+    {
+      "category": "slices",
+      "id": "slices.MinFunc",
+      "name": "slices.MinFunc",
+      "url": "https://pkg.go.dev/slices@go1.27.4#MinFunc"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Repeat",
+      "name": "slices.Repeat",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Repeat"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Replace",
+      "name": "slices.Replace",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Replace"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Reverse",
+      "name": "slices.Reverse",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Reverse"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Sort",
+      "name": "slices.Sort",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Sort"
+    },
+    {
+      "category": "slices",
+      "id": "slices.SortFunc",
+      "name": "slices.SortFunc",
+      "url": "https://pkg.go.dev/slices@go1.27.4#SortFunc"
+    },
+    {
+      "category": "slices",
+      "id": "slices.SortStableFunc",
+      "name": "slices.SortStableFunc",
+      "url": "https://pkg.go.dev/slices@go1.27.4#SortStableFunc"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Sorted",
+      "name": "slices.Sorted",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Sorted"
+    },
+    {
+      "category": "slices",
+      "id": "slices.SortedFunc",
+      "name": "slices.SortedFunc",
+      "url": "https://pkg.go.dev/slices@go1.27.4#SortedFunc"
+    },
+    {
+      "category": "slices",
+      "id": "slices.SortedStableFunc",
+      "name": "slices.SortedStableFunc",
+      "url": "https://pkg.go.dev/slices@go1.27.4#SortedStableFunc"
+    },
+    {
+      "category": "slices",
+      "id": "slices.Values",
+      "name": "slices.Values",
+      "url": "https://pkg.go.dev/slices@go1.27.4#Values"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.AddCleanup",
+      "name": "runtime.AddCleanup",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#AddCleanup"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.BlockProfile",
+      "name": "runtime.BlockProfile",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#BlockProfile"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.Breakpoint",
+      "name": "runtime.Breakpoint",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#Breakpoint"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.CPUProfile",
+      "name": "runtime.CPUProfile",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#CPUProfile"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.Caller",
+      "name": "runtime.Caller",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#Caller"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.Callers",
+      "name": "runtime.Callers",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#Callers"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.CallersFrames",
+      "name": "runtime.CallersFrames",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#CallersFrames"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.FuncForPC",
+      "name": "runtime.FuncForPC",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#FuncForPC"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.GC",
+      "name": "runtime.GC",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#GC"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.GOMAXPROCS",
+      "name": "runtime.GOMAXPROCS",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#GOMAXPROCS"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.GOROOT",
+      "name": "runtime.GOROOT",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#GOROOT"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.Goexit",
+      "name": "runtime.Goexit",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#Goexit"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.GoroutineProfile",
+      "name": "runtime.GoroutineProfile",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#GoroutineProfile"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.Gosched",
+      "name": "runtime.Gosched",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#Gosched"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.KeepAlive",
+      "name": "runtime.KeepAlive",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#KeepAlive"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.LockOSThread",
+      "name": "runtime.LockOSThread",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#LockOSThread"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.MemProfile",
+      "name": "runtime.MemProfile",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#MemProfile"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.MutexProfile",
+      "name": "runtime.MutexProfile",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#MutexProfile"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.NumCPU",
+      "name": "runtime.NumCPU",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#NumCPU"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.NumCgoCall",
+      "name": "runtime.NumCgoCall",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#NumCgoCall"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.NumGoroutine",
+      "name": "runtime.NumGoroutine",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#NumGoroutine"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.ReadMemStats",
+      "name": "runtime.ReadMemStats",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#ReadMemStats"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.ReadTrace",
+      "name": "runtime.ReadTrace",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#ReadTrace"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.SetBlockProfileRate",
+      "name": "runtime.SetBlockProfileRate",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#SetBlockProfileRate"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.SetCPUProfileRate",
+      "name": "runtime.SetCPUProfileRate",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#SetCPUProfileRate"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.SetCgoTraceback",
+      "name": "runtime.SetCgoTraceback",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#SetCgoTraceback"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.SetDefaultGOMAXPROCS",
+      "name": "runtime.SetDefaultGOMAXPROCS",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#SetDefaultGOMAXPROCS"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.SetFinalizer",
+      "name": "runtime.SetFinalizer",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#SetFinalizer"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.SetMutexProfileFraction",
+      "name": "runtime.SetMutexProfileFraction",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#SetMutexProfileFraction"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.Stack",
+      "name": "runtime.Stack",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#Stack"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.StartTrace",
+      "name": "runtime.StartTrace",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#StartTrace"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.StopTrace",
+      "name": "runtime.StopTrace",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#StopTrace"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.ThreadCreateProfile",
+      "name": "runtime.ThreadCreateProfile",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#ThreadCreateProfile"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.UnlockOSThread",
+      "name": "runtime.UnlockOSThread",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#UnlockOSThread"
+    },
+    {
+      "category": "runtime",
+      "id": "runtime.Version",
+      "name": "runtime.Version",
+      "url": "https://pkg.go.dev/runtime@go1.27.4#Version"
+    },
+    {
+      "category": "time",
+      "id": "time.After",
+      "name": "time.After",
+      "url": "https://pkg.go.dev/time@go1.27.4#After"
+    },
+    {
+      "category": "time",
+      "id": "time.AfterFunc",
+      "name": "time.AfterFunc",
+      "url": "https://pkg.go.dev/time@go1.27.4#AfterFunc"
+    },
+    {
+      "category": "time",
+      "id": "time.Date",
+      "name": "time.Date",
+      "url": "https://pkg.go.dev/time@go1.27.4#Date"
+    },
+    {
+      "category": "time",
+      "id": "time.FixedZone",
+      "name": "time.FixedZone",
+      "url": "https://pkg.go.dev/time@go1.27.4#FixedZone"
+    },
+    {
+      "category": "time",
+      "id": "time.LoadLocation",
+      "name": "time.LoadLocation",
+      "url": "https://pkg.go.dev/time@go1.27.4#LoadLocation"
+    },
+    {
+      "category": "time",
+      "id": "time.LoadLocationFromTZData",
+      "name": "time.LoadLocationFromTZData",
+      "url": "https://pkg.go.dev/time@go1.27.4#LoadLocationFromTZData"
+    },
+    {
+      "category": "time",
+      "id": "time.NewTicker",
+      "name": "time.NewTicker",
+      "url": "https://pkg.go.dev/time@go1.27.4#NewTicker"
+    },
+    {
+      "category": "time",
+      "id": "time.NewTimer",
+      "name": "time.NewTimer",
+      "url": "https://pkg.go.dev/time@go1.27.4#NewTimer"
+    },
+    {
+      "category": "time",
+      "id": "time.Now",
+      "name": "time.Now",
+      "url": "https://pkg.go.dev/time@go1.27.4#Now"
+    },
+    {
+      "category": "time",
+      "id": "time.Parse",
+      "name": "time.Parse",
+      "url": "https://pkg.go.dev/time@go1.27.4#Parse"
+    },
+    {
+      "category": "time",
+      "id": "time.ParseDuration",
+      "name": "time.ParseDuration",
+      "url": "https://pkg.go.dev/time@go1.27.4#ParseDuration"
+    },
+    {
+      "category": "time",
+      "id": "time.ParseInLocation",
+      "name": "time.ParseInLocation",
+      "url": "https://pkg.go.dev/time@go1.27.4#ParseInLocation"
+    },
+    {
+      "category": "time",
+      "id": "time.Since",
+      "name": "time.Since",
+      "url": "https://pkg.go.dev/time@go1.27.4#Since"
+    },
+    {
+      "category": "time",
+      "id": "time.Sleep",
+      "name": "time.Sleep",
+      "url": "https://pkg.go.dev/time@go1.27.4#Sleep"
+    },
+    {
+      "category": "time",
+      "id": "time.Tick",
+      "name": "time.Tick",
+      "url": "https://pkg.go.dev/time@go1.27.4#Tick"
+    },
+    {
+      "category": "time",
+      "id": "time.Unix",
+      "name": "time.Unix",
+      "url": "https://pkg.go.dev/time@go1.27.4#Unix"
+    },
+    {
+      "category": "time",
+      "id": "time.UnixMicro",
+      "name": "time.UnixMicro",
+      "url": "https://pkg.go.dev/time@go1.27.4#UnixMicro"
+    },
+    {
+      "category": "time",
+      "id": "time.UnixMilli",
+      "name": "time.UnixMilli",
+      "url": "https://pkg.go.dev/time@go1.27.4#UnixMilli"
+    },
+    {
+      "category": "time",
+      "id": "time.Until",
+      "name": "time.Until",
+      "url": "https://pkg.go.dev/time@go1.27.4#Until"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.Abs",
+      "name": "path/filepath.Abs",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#Abs"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.Base",
+      "name": "path/filepath.Base",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#Base"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.Clean",
+      "name": "path/filepath.Clean",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#Clean"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.Dir",
+      "name": "path/filepath.Dir",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#Dir"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.EvalSymlinks",
+      "name": "path/filepath.EvalSymlinks",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#EvalSymlinks"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.Ext",
+      "name": "path/filepath.Ext",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#Ext"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.FromSlash",
+      "name": "path/filepath.FromSlash",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#FromSlash"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.Glob",
+      "name": "path/filepath.Glob",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#Glob"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.HasPrefix",
+      "name": "path/filepath.HasPrefix",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#HasPrefix"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.IsAbs",
+      "name": "path/filepath.IsAbs",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#IsAbs"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.IsLocal",
+      "name": "path/filepath.IsLocal",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#IsLocal"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.Join",
+      "name": "path/filepath.Join",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#Join"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.Localize",
+      "name": "path/filepath.Localize",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#Localize"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.Match",
+      "name": "path/filepath.Match",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#Match"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.Rel",
+      "name": "path/filepath.Rel",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#Rel"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.Split",
+      "name": "path/filepath.Split",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#Split"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.SplitList",
+      "name": "path/filepath.SplitList",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#SplitList"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.ToSlash",
+      "name": "path/filepath.ToSlash",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#ToSlash"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.VolumeName",
+      "name": "path/filepath.VolumeName",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#VolumeName"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.Walk",
+      "name": "path/filepath.Walk",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#Walk"
+    },
+    {
+      "category": "path/filepath",
+      "id": "path/filepath.WalkDir",
+      "name": "path/filepath.WalkDir",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4#WalkDir"
+    },
+    {
+      "category": "unicode/utf8",
+      "id": "unicode/utf8.AppendRune",
+      "name": "unicode/utf8.AppendRune",
+      "url": "https://pkg.go.dev/unicode/utf8@go1.27.4#AppendRune"
+    },
+    {
+      "category": "unicode/utf8",
+      "id": "unicode/utf8.DecodeLastRune",
+      "name": "unicode/utf8.DecodeLastRune",
+      "url": "https://pkg.go.dev/unicode/utf8@go1.27.4#DecodeLastRune"
+    },
+    {
+      "category": "unicode/utf8",
+      "id": "unicode/utf8.DecodeLastRuneInString",
+      "name": "unicode/utf8.DecodeLastRuneInString",
+      "url": "https://pkg.go.dev/unicode/utf8@go1.27.4#DecodeLastRuneInString"
+    },
+    {
+      "category": "unicode/utf8",
+      "id": "unicode/utf8.DecodeRune",
+      "name": "unicode/utf8.DecodeRune",
+      "url": "https://pkg.go.dev/unicode/utf8@go1.27.4#DecodeRune"
+    },
+    {
+      "category": "unicode/utf8",
+      "id": "unicode/utf8.DecodeRuneInString",
+      "name": "unicode/utf8.DecodeRuneInString",
+      "url": "https://pkg.go.dev/unicode/utf8@go1.27.4#DecodeRuneInString"
+    },
+    {
+      "category": "unicode/utf8",
+      "id": "unicode/utf8.EncodeRune",
+      "name": "unicode/utf8.EncodeRune",
+      "url": "https://pkg.go.dev/unicode/utf8@go1.27.4#EncodeRune"
+    },
+    {
+      "category": "unicode/utf8",
+      "id": "unicode/utf8.FullRune",
+      "name": "unicode/utf8.FullRune",
+      "url": "https://pkg.go.dev/unicode/utf8@go1.27.4#FullRune"
+    },
+    {
+      "category": "unicode/utf8",
+      "id": "unicode/utf8.FullRuneInString",
+      "name": "unicode/utf8.FullRuneInString",
+      "url": "https://pkg.go.dev/unicode/utf8@go1.27.4#FullRuneInString"
+    },
+    {
+      "category": "unicode/utf8",
+      "id": "unicode/utf8.RuneCount",
+      "name": "unicode/utf8.RuneCount",
+      "url": "https://pkg.go.dev/unicode/utf8@go1.27.4#RuneCount"
+    },
+    {
+      "category": "unicode/utf8",
+      "id": "unicode/utf8.RuneCountInString",
+      "name": "unicode/utf8.RuneCountInString",
+      "url": "https://pkg.go.dev/unicode/utf8@go1.27.4#RuneCountInString"
+    },
+    {
+      "category": "unicode/utf8",
+      "id": "unicode/utf8.RuneLen",
+      "name": "unicode/utf8.RuneLen",
+      "url": "https://pkg.go.dev/unicode/utf8@go1.27.4#RuneLen"
+    },
+    {
+      "category": "unicode/utf8",
+      "id": "unicode/utf8.RuneStart",
+      "name": "unicode/utf8.RuneStart",
+      "url": "https://pkg.go.dev/unicode/utf8@go1.27.4#RuneStart"
+    },
+    {
+      "category": "unicode/utf8",
+      "id": "unicode/utf8.Valid",
+      "name": "unicode/utf8.Valid",
+      "url": "https://pkg.go.dev/unicode/utf8@go1.27.4#Valid"
+    },
+    {
+      "category": "unicode/utf8",
+      "id": "unicode/utf8.ValidRune",
+      "name": "unicode/utf8.ValidRune",
+      "url": "https://pkg.go.dev/unicode/utf8@go1.27.4#ValidRune"
+    },
+    {
+      "category": "unicode/utf8",
+      "id": "unicode/utf8.ValidString",
+      "name": "unicode/utf8.ValidString",
+      "url": "https://pkg.go.dev/unicode/utf8@go1.27.4#ValidString"
+    },
+    {
+      "category": "sort",
+      "id": "sort.Find",
+      "name": "sort.Find",
+      "url": "https://pkg.go.dev/sort@go1.27.4#Find"
+    },
+    {
+      "category": "sort",
+      "id": "sort.Float64s",
+      "name": "sort.Float64s",
+      "url": "https://pkg.go.dev/sort@go1.27.4#Float64s"
+    },
+    {
+      "category": "sort",
+      "id": "sort.Float64sAreSorted",
+      "name": "sort.Float64sAreSorted",
+      "url": "https://pkg.go.dev/sort@go1.27.4#Float64sAreSorted"
+    },
+    {
+      "category": "sort",
+      "id": "sort.Ints",
+      "name": "sort.Ints",
+      "url": "https://pkg.go.dev/sort@go1.27.4#Ints"
+    },
+    {
+      "category": "sort",
+      "id": "sort.IntsAreSorted",
+      "name": "sort.IntsAreSorted",
+      "url": "https://pkg.go.dev/sort@go1.27.4#IntsAreSorted"
+    },
+    {
+      "category": "sort",
+      "id": "sort.IsSorted",
+      "name": "sort.IsSorted",
+      "url": "https://pkg.go.dev/sort@go1.27.4#IsSorted"
+    },
+    {
+      "category": "sort",
+      "id": "sort.Reverse",
+      "name": "sort.Reverse",
+      "url": "https://pkg.go.dev/sort@go1.27.4#Reverse"
+    },
+    {
+      "category": "sort",
+      "id": "sort.Search",
+      "name": "sort.Search",
+      "url": "https://pkg.go.dev/sort@go1.27.4#Search"
+    },
+    {
+      "category": "sort",
+      "id": "sort.SearchFloat64s",
+      "name": "sort.SearchFloat64s",
+      "url": "https://pkg.go.dev/sort@go1.27.4#SearchFloat64s"
+    },
+    {
+      "category": "sort",
+      "id": "sort.SearchInts",
+      "name": "sort.SearchInts",
+      "url": "https://pkg.go.dev/sort@go1.27.4#SearchInts"
+    },
+    {
+      "category": "sort",
+      "id": "sort.SearchStrings",
+      "name": "sort.SearchStrings",
+      "url": "https://pkg.go.dev/sort@go1.27.4#SearchStrings"
+    },
+    {
+      "category": "sort",
+      "id": "sort.Slice",
+      "name": "sort.Slice",
+      "url": "https://pkg.go.dev/sort@go1.27.4#Slice"
+    },
+    {
+      "category": "sort",
+      "id": "sort.SliceIsSorted",
+      "name": "sort.SliceIsSorted",
+      "url": "https://pkg.go.dev/sort@go1.27.4#SliceIsSorted"
+    },
+    {
+      "category": "sort",
+      "id": "sort.SliceStable",
+      "name": "sort.SliceStable",
+      "url": "https://pkg.go.dev/sort@go1.27.4#SliceStable"
+    },
+    {
+      "category": "sort",
+      "id": "sort.Sort",
+      "name": "sort.Sort",
+      "url": "https://pkg.go.dev/sort@go1.27.4#Sort"
+    },
+    {
+      "category": "sort",
+      "id": "sort.Stable",
+      "name": "sort.Stable",
+      "url": "https://pkg.go.dev/sort@go1.27.4#Stable"
+    },
+    {
+      "category": "sort",
+      "id": "sort.Strings",
+      "name": "sort.Strings",
+      "url": "https://pkg.go.dev/sort@go1.27.4#Strings"
+    },
+    {
+      "category": "sort",
+      "id": "sort.StringsAreSorted",
+      "name": "sort.StringsAreSorted",
+      "url": "https://pkg.go.dev/sort@go1.27.4#StringsAreSorted"
+    },
+    {
+      "category": "log",
+      "id": "log.Default",
+      "name": "log.Default",
+      "url": "https://pkg.go.dev/log@go1.27.4#Default"
+    },
+    {
+      "category": "log",
+      "id": "log.Fatal",
+      "name": "log.Fatal",
+      "url": "https://pkg.go.dev/log@go1.27.4#Fatal"
+    },
+    {
+      "category": "log",
+      "id": "log.Fatalf",
+      "name": "log.Fatalf",
+      "url": "https://pkg.go.dev/log@go1.27.4#Fatalf"
+    },
+    {
+      "category": "log",
+      "id": "log.Fatalln",
+      "name": "log.Fatalln",
+      "url": "https://pkg.go.dev/log@go1.27.4#Fatalln"
+    },
+    {
+      "category": "log",
+      "id": "log.Flags",
+      "name": "log.Flags",
+      "url": "https://pkg.go.dev/log@go1.27.4#Flags"
+    },
+    {
+      "category": "log",
+      "id": "log.New",
+      "name": "log.New",
+      "url": "https://pkg.go.dev/log@go1.27.4#New"
+    },
+    {
+      "category": "log",
+      "id": "log.Output",
+      "name": "log.Output",
+      "url": "https://pkg.go.dev/log@go1.27.4#Output"
+    },
+    {
+      "category": "log",
+      "id": "log.Panic",
+      "name": "log.Panic",
+      "url": "https://pkg.go.dev/log@go1.27.4#Panic"
+    },
+    {
+      "category": "log",
+      "id": "log.Panicf",
+      "name": "log.Panicf",
+      "url": "https://pkg.go.dev/log@go1.27.4#Panicf"
+    },
+    {
+      "category": "log",
+      "id": "log.Panicln",
+      "name": "log.Panicln",
+      "url": "https://pkg.go.dev/log@go1.27.4#Panicln"
+    },
+    {
+      "category": "log",
+      "id": "log.Prefix",
+      "name": "log.Prefix",
+      "url": "https://pkg.go.dev/log@go1.27.4#Prefix"
+    },
+    {
+      "category": "log",
+      "id": "log.Print",
+      "name": "log.Print",
+      "url": "https://pkg.go.dev/log@go1.27.4#Print"
+    },
+    {
+      "category": "log",
+      "id": "log.Printf",
+      "name": "log.Printf",
+      "url": "https://pkg.go.dev/log@go1.27.4#Printf"
+    },
+    {
+      "category": "log",
+      "id": "log.Println",
+      "name": "log.Println",
+      "url": "https://pkg.go.dev/log@go1.27.4#Println"
+    },
+    {
+      "category": "log",
+      "id": "log.SetFlags",
+      "name": "log.SetFlags",
+      "url": "https://pkg.go.dev/log@go1.27.4#SetFlags"
+    },
+    {
+      "category": "log",
+      "id": "log.SetOutput",
+      "name": "log.SetOutput",
+      "url": "https://pkg.go.dev/log@go1.27.4#SetOutput"
+    },
+    {
+      "category": "log",
+      "id": "log.SetPrefix",
+      "name": "log.SetPrefix",
+      "url": "https://pkg.go.dev/log@go1.27.4#SetPrefix"
+    },
+    {
+      "category": "log",
+      "id": "log.Writer",
+      "name": "log.Writer",
+      "url": "https://pkg.go.dev/log@go1.27.4#Writer"
+    },
+    {
+      "category": "math",
+      "id": "math.Abs",
+      "name": "math.Abs",
+      "url": "https://pkg.go.dev/math@go1.27.4#Abs"
+    },
+    {
+      "category": "math",
+      "id": "math.Acos",
+      "name": "math.Acos",
+      "url": "https://pkg.go.dev/math@go1.27.4#Acos"
+    },
+    {
+      "category": "math",
+      "id": "math.Acosh",
+      "name": "math.Acosh",
+      "url": "https://pkg.go.dev/math@go1.27.4#Acosh"
+    },
+    {
+      "category": "math",
+      "id": "math.Asin",
+      "name": "math.Asin",
+      "url": "https://pkg.go.dev/math@go1.27.4#Asin"
+    },
+    {
+      "category": "math",
+      "id": "math.Asinh",
+      "name": "math.Asinh",
+      "url": "https://pkg.go.dev/math@go1.27.4#Asinh"
+    },
+    {
+      "category": "math",
+      "id": "math.Atan",
+      "name": "math.Atan",
+      "url": "https://pkg.go.dev/math@go1.27.4#Atan"
+    },
+    {
+      "category": "math",
+      "id": "math.Atan2",
+      "name": "math.Atan2",
+      "url": "https://pkg.go.dev/math@go1.27.4#Atan2"
+    },
+    {
+      "category": "math",
+      "id": "math.Atanh",
+      "name": "math.Atanh",
+      "url": "https://pkg.go.dev/math@go1.27.4#Atanh"
+    },
+    {
+      "category": "math",
+      "id": "math.Cbrt",
+      "name": "math.Cbrt",
+      "url": "https://pkg.go.dev/math@go1.27.4#Cbrt"
+    },
+    {
+      "category": "math",
+      "id": "math.Ceil",
+      "name": "math.Ceil",
+      "url": "https://pkg.go.dev/math@go1.27.4#Ceil"
+    },
+    {
+      "category": "math",
+      "id": "math.Copysign",
+      "name": "math.Copysign",
+      "url": "https://pkg.go.dev/math@go1.27.4#Copysign"
+    },
+    {
+      "category": "math",
+      "id": "math.Cos",
+      "name": "math.Cos",
+      "url": "https://pkg.go.dev/math@go1.27.4#Cos"
+    },
+    {
+      "category": "math",
+      "id": "math.Cosh",
+      "name": "math.Cosh",
+      "url": "https://pkg.go.dev/math@go1.27.4#Cosh"
+    },
+    {
+      "category": "math",
+      "id": "math.Dim",
+      "name": "math.Dim",
+      "url": "https://pkg.go.dev/math@go1.27.4#Dim"
+    },
+    {
+      "category": "math",
+      "id": "math.Erf",
+      "name": "math.Erf",
+      "url": "https://pkg.go.dev/math@go1.27.4#Erf"
+    },
+    {
+      "category": "math",
+      "id": "math.Erfc",
+      "name": "math.Erfc",
+      "url": "https://pkg.go.dev/math@go1.27.4#Erfc"
+    },
+    {
+      "category": "math",
+      "id": "math.Erfcinv",
+      "name": "math.Erfcinv",
+      "url": "https://pkg.go.dev/math@go1.27.4#Erfcinv"
+    },
+    {
+      "category": "math",
+      "id": "math.Erfinv",
+      "name": "math.Erfinv",
+      "url": "https://pkg.go.dev/math@go1.27.4#Erfinv"
+    },
+    {
+      "category": "math",
+      "id": "math.Exp",
+      "name": "math.Exp",
+      "url": "https://pkg.go.dev/math@go1.27.4#Exp"
+    },
+    {
+      "category": "math",
+      "id": "math.Exp2",
+      "name": "math.Exp2",
+      "url": "https://pkg.go.dev/math@go1.27.4#Exp2"
+    },
+    {
+      "category": "math",
+      "id": "math.Expm1",
+      "name": "math.Expm1",
+      "url": "https://pkg.go.dev/math@go1.27.4#Expm1"
+    },
+    {
+      "category": "math",
+      "id": "math.FMA",
+      "name": "math.FMA",
+      "url": "https://pkg.go.dev/math@go1.27.4#FMA"
+    },
+    {
+      "category": "math",
+      "id": "math.Float32bits",
+      "name": "math.Float32bits",
+      "url": "https://pkg.go.dev/math@go1.27.4#Float32bits"
+    },
+    {
+      "category": "math",
+      "id": "math.Float32frombits",
+      "name": "math.Float32frombits",
+      "url": "https://pkg.go.dev/math@go1.27.4#Float32frombits"
+    },
+    {
+      "category": "math",
+      "id": "math.Float64bits",
+      "name": "math.Float64bits",
+      "url": "https://pkg.go.dev/math@go1.27.4#Float64bits"
+    },
+    {
+      "category": "math",
+      "id": "math.Float64frombits",
+      "name": "math.Float64frombits",
+      "url": "https://pkg.go.dev/math@go1.27.4#Float64frombits"
+    },
+    {
+      "category": "math",
+      "id": "math.Floor",
+      "name": "math.Floor",
+      "url": "https://pkg.go.dev/math@go1.27.4#Floor"
+    },
+    {
+      "category": "math",
+      "id": "math.Frexp",
+      "name": "math.Frexp",
+      "url": "https://pkg.go.dev/math@go1.27.4#Frexp"
+    },
+    {
+      "category": "math",
+      "id": "math.Gamma",
+      "name": "math.Gamma",
+      "url": "https://pkg.go.dev/math@go1.27.4#Gamma"
+    },
+    {
+      "category": "math",
+      "id": "math.Hypot",
+      "name": "math.Hypot",
+      "url": "https://pkg.go.dev/math@go1.27.4#Hypot"
+    },
+    {
+      "category": "math",
+      "id": "math.Ilogb",
+      "name": "math.Ilogb",
+      "url": "https://pkg.go.dev/math@go1.27.4#Ilogb"
+    },
+    {
+      "category": "math",
+      "id": "math.Inf",
+      "name": "math.Inf",
+      "url": "https://pkg.go.dev/math@go1.27.4#Inf"
+    },
+    {
+      "category": "math",
+      "id": "math.IsInf",
+      "name": "math.IsInf",
+      "url": "https://pkg.go.dev/math@go1.27.4#IsInf"
+    },
+    {
+      "category": "math",
+      "id": "math.IsNaN",
+      "name": "math.IsNaN",
+      "url": "https://pkg.go.dev/math@go1.27.4#IsNaN"
+    },
+    {
+      "category": "math",
+      "id": "math.J0",
+      "name": "math.J0",
+      "url": "https://pkg.go.dev/math@go1.27.4#J0"
+    },
+    {
+      "category": "math",
+      "id": "math.J1",
+      "name": "math.J1",
+      "url": "https://pkg.go.dev/math@go1.27.4#J1"
+    },
+    {
+      "category": "math",
+      "id": "math.Jn",
+      "name": "math.Jn",
+      "url": "https://pkg.go.dev/math@go1.27.4#Jn"
+    },
+    {
+      "category": "math",
+      "id": "math.Ldexp",
+      "name": "math.Ldexp",
+      "url": "https://pkg.go.dev/math@go1.27.4#Ldexp"
+    },
+    {
+      "category": "math",
+      "id": "math.Lgamma",
+      "name": "math.Lgamma",
+      "url": "https://pkg.go.dev/math@go1.27.4#Lgamma"
+    },
+    {
+      "category": "math",
+      "id": "math.Log",
+      "name": "math.Log",
+      "url": "https://pkg.go.dev/math@go1.27.4#Log"
+    },
+    {
+      "category": "math",
+      "id": "math.Log10",
+      "name": "math.Log10",
+      "url": "https://pkg.go.dev/math@go1.27.4#Log10"
+    },
+    {
+      "category": "math",
+      "id": "math.Log1p",
+      "name": "math.Log1p",
+      "url": "https://pkg.go.dev/math@go1.27.4#Log1p"
+    },
+    {
+      "category": "math",
+      "id": "math.Log2",
+      "name": "math.Log2",
+      "url": "https://pkg.go.dev/math@go1.27.4#Log2"
+    },
+    {
+      "category": "math",
+      "id": "math.Logb",
+      "name": "math.Logb",
+      "url": "https://pkg.go.dev/math@go1.27.4#Logb"
+    },
+    {
+      "category": "math",
+      "id": "math.Max",
+      "name": "math.Max",
+      "url": "https://pkg.go.dev/math@go1.27.4#Max"
+    },
+    {
+      "category": "math",
+      "id": "math.Min",
+      "name": "math.Min",
+      "url": "https://pkg.go.dev/math@go1.27.4#Min"
+    },
+    {
+      "category": "math",
+      "id": "math.Mod",
+      "name": "math.Mod",
+      "url": "https://pkg.go.dev/math@go1.27.4#Mod"
+    },
+    {
+      "category": "math",
+      "id": "math.Modf",
+      "name": "math.Modf",
+      "url": "https://pkg.go.dev/math@go1.27.4#Modf"
+    },
+    {
+      "category": "math",
+      "id": "math.NaN",
+      "name": "math.NaN",
+      "url": "https://pkg.go.dev/math@go1.27.4#NaN"
+    },
+    {
+      "category": "math",
+      "id": "math.Nextafter",
+      "name": "math.Nextafter",
+      "url": "https://pkg.go.dev/math@go1.27.4#Nextafter"
+    },
+    {
+      "category": "math",
+      "id": "math.Nextafter32",
+      "name": "math.Nextafter32",
+      "url": "https://pkg.go.dev/math@go1.27.4#Nextafter32"
+    },
+    {
+      "category": "math",
+      "id": "math.Pow",
+      "name": "math.Pow",
+      "url": "https://pkg.go.dev/math@go1.27.4#Pow"
+    },
+    {
+      "category": "math",
+      "id": "math.Pow10",
+      "name": "math.Pow10",
+      "url": "https://pkg.go.dev/math@go1.27.4#Pow10"
+    },
+    {
+      "category": "math",
+      "id": "math.Remainder",
+      "name": "math.Remainder",
+      "url": "https://pkg.go.dev/math@go1.27.4#Remainder"
+    },
+    {
+      "category": "math",
+      "id": "math.Round",
+      "name": "math.Round",
+      "url": "https://pkg.go.dev/math@go1.27.4#Round"
+    },
+    {
+      "category": "math",
+      "id": "math.RoundToEven",
+      "name": "math.RoundToEven",
+      "url": "https://pkg.go.dev/math@go1.27.4#RoundToEven"
+    },
+    {
+      "category": "math",
+      "id": "math.Signbit",
+      "name": "math.Signbit",
+      "url": "https://pkg.go.dev/math@go1.27.4#Signbit"
+    },
+    {
+      "category": "math",
+      "id": "math.Sin",
+      "name": "math.Sin",
+      "url": "https://pkg.go.dev/math@go1.27.4#Sin"
+    },
+    {
+      "category": "math",
+      "id": "math.Sincos",
+      "name": "math.Sincos",
+      "url": "https://pkg.go.dev/math@go1.27.4#Sincos"
+    },
+    {
+      "category": "math",
+      "id": "math.Sinh",
+      "name": "math.Sinh",
+      "url": "https://pkg.go.dev/math@go1.27.4#Sinh"
+    },
+    {
+      "category": "math",
+      "id": "math.Sqrt",
+      "name": "math.Sqrt",
+      "url": "https://pkg.go.dev/math@go1.27.4#Sqrt"
+    },
+    {
+      "category": "math",
+      "id": "math.Tan",
+      "name": "math.Tan",
+      "url": "https://pkg.go.dev/math@go1.27.4#Tan"
+    },
+    {
+      "category": "math",
+      "id": "math.Tanh",
+      "name": "math.Tanh",
+      "url": "https://pkg.go.dev/math@go1.27.4#Tanh"
+    },
+    {
+      "category": "math",
+      "id": "math.Trunc",
+      "name": "math.Trunc",
+      "url": "https://pkg.go.dev/math@go1.27.4#Trunc"
+    },
+    {
+      "category": "math",
+      "id": "math.Y0",
+      "name": "math.Y0",
+      "url": "https://pkg.go.dev/math@go1.27.4#Y0"
+    },
+    {
+      "category": "math",
+      "id": "math.Y1",
+      "name": "math.Y1",
+      "url": "https://pkg.go.dev/math@go1.27.4#Y1"
+    },
+    {
+      "category": "math",
+      "id": "math.Yn",
+      "name": "math.Yn",
+      "url": "https://pkg.go.dev/math@go1.27.4#Yn"
+    },
+    {
+      "category": "context",
+      "id": "context.AfterFunc",
+      "name": "context.AfterFunc",
+      "url": "https://pkg.go.dev/context@go1.27.4#AfterFunc"
+    },
+    {
+      "category": "context",
+      "id": "context.Background",
+      "name": "context.Background",
+      "url": "https://pkg.go.dev/context@go1.27.4#Background"
+    },
+    {
+      "category": "context",
+      "id": "context.Cause",
+      "name": "context.Cause",
+      "url": "https://pkg.go.dev/context@go1.27.4#Cause"
+    },
+    {
+      "category": "context",
+      "id": "context.TODO",
+      "name": "context.TODO",
+      "url": "https://pkg.go.dev/context@go1.27.4#TODO"
+    },
+    {
+      "category": "context",
+      "id": "context.WithCancel",
+      "name": "context.WithCancel",
+      "url": "https://pkg.go.dev/context@go1.27.4#WithCancel"
+    },
+    {
+      "category": "context",
+      "id": "context.WithCancelCause",
+      "name": "context.WithCancelCause",
+      "url": "https://pkg.go.dev/context@go1.27.4#WithCancelCause"
+    },
+    {
+      "category": "context",
+      "id": "context.WithDeadline",
+      "name": "context.WithDeadline",
+      "url": "https://pkg.go.dev/context@go1.27.4#WithDeadline"
+    },
+    {
+      "category": "context",
+      "id": "context.WithDeadlineCause",
+      "name": "context.WithDeadlineCause",
+      "url": "https://pkg.go.dev/context@go1.27.4#WithDeadlineCause"
+    },
+    {
+      "category": "context",
+      "id": "context.WithTimeout",
+      "name": "context.WithTimeout",
+      "url": "https://pkg.go.dev/context@go1.27.4#WithTimeout"
+    },
+    {
+      "category": "context",
+      "id": "context.WithTimeoutCause",
+      "name": "context.WithTimeoutCause",
+      "url": "https://pkg.go.dev/context@go1.27.4#WithTimeoutCause"
+    },
+    {
+      "category": "context",
+      "id": "context.WithValue",
+      "name": "context.WithValue",
+      "url": "https://pkg.go.dev/context@go1.27.4#WithValue"
+    },
+    {
+      "category": "context",
+      "id": "context.WithoutCancel",
+      "name": "context.WithoutCancel",
+      "url": "https://pkg.go.dev/context@go1.27.4#WithoutCancel"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.CallMethodsWithLegacySemantics",
+      "name": "encoding/json.CallMethodsWithLegacySemantics",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#CallMethodsWithLegacySemantics"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.Compact",
+      "name": "encoding/json.Compact",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#Compact"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.DefaultOptionsV1",
+      "name": "encoding/json.DefaultOptionsV1",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#DefaultOptionsV1"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.FormatByteArrayAsArray",
+      "name": "encoding/json.FormatByteArrayAsArray",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#FormatByteArrayAsArray"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.FormatBytesWithLegacySemantics",
+      "name": "encoding/json.FormatBytesWithLegacySemantics",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#FormatBytesWithLegacySemantics"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.FormatDurationAsNano",
+      "name": "encoding/json.FormatDurationAsNano",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#FormatDurationAsNano"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.HTMLEscape",
+      "name": "encoding/json.HTMLEscape",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#HTMLEscape"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.Indent",
+      "name": "encoding/json.Indent",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#Indent"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.Marshal",
+      "name": "encoding/json.Marshal",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#Marshal"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.MarshalIndent",
+      "name": "encoding/json.MarshalIndent",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#MarshalIndent"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.MatchCaseSensitiveDelimiter",
+      "name": "encoding/json.MatchCaseSensitiveDelimiter",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#MatchCaseSensitiveDelimiter"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.MergeWithLegacySemantics",
+      "name": "encoding/json.MergeWithLegacySemantics",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#MergeWithLegacySemantics"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.NewDecoder",
+      "name": "encoding/json.NewDecoder",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#NewDecoder"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.NewEncoder",
+      "name": "encoding/json.NewEncoder",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#NewEncoder"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.OmitEmptyWithLegacySemantics",
+      "name": "encoding/json.OmitEmptyWithLegacySemantics",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#OmitEmptyWithLegacySemantics"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.ParseBytesWithLooseRFC4648",
+      "name": "encoding/json.ParseBytesWithLooseRFC4648",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#ParseBytesWithLooseRFC4648"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.ParseTimeWithLooseRFC3339",
+      "name": "encoding/json.ParseTimeWithLooseRFC3339",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#ParseTimeWithLooseRFC3339"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.ReportErrorsWithLegacySemantics",
+      "name": "encoding/json.ReportErrorsWithLegacySemantics",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#ReportErrorsWithLegacySemantics"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.StringifyWithLegacySemantics",
+      "name": "encoding/json.StringifyWithLegacySemantics",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#StringifyWithLegacySemantics"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.Unmarshal",
+      "name": "encoding/json.Unmarshal",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#Unmarshal"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.UnmarshalArrayFromAnyLength",
+      "name": "encoding/json.UnmarshalArrayFromAnyLength",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#UnmarshalArrayFromAnyLength"
+    },
+    {
+      "category": "encoding/json",
+      "id": "encoding/json.Valid",
+      "name": "encoding/json.Valid",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4#Valid"
+    },
+    {
+      "category": "path",
+      "id": "path.Base",
+      "name": "path.Base",
+      "url": "https://pkg.go.dev/path@go1.27.4#Base"
+    },
+    {
+      "category": "path",
+      "id": "path.Clean",
+      "name": "path.Clean",
+      "url": "https://pkg.go.dev/path@go1.27.4#Clean"
+    },
+    {
+      "category": "path",
+      "id": "path.Dir",
+      "name": "path.Dir",
+      "url": "https://pkg.go.dev/path@go1.27.4#Dir"
+    },
+    {
+      "category": "path",
+      "id": "path.Ext",
+      "name": "path.Ext",
+      "url": "https://pkg.go.dev/path@go1.27.4#Ext"
+    },
+    {
+      "category": "path",
+      "id": "path.IsAbs",
+      "name": "path.IsAbs",
+      "url": "https://pkg.go.dev/path@go1.27.4#IsAbs"
+    },
+    {
+      "category": "path",
+      "id": "path.Join",
+      "name": "path.Join",
+      "url": "https://pkg.go.dev/path@go1.27.4#Join"
+    },
+    {
+      "category": "path",
+      "id": "path.Match",
+      "name": "path.Match",
+      "url": "https://pkg.go.dev/path@go1.27.4#Match"
+    },
+    {
+      "category": "path",
+      "id": "path.Split",
+      "name": "path.Split",
+      "url": "https://pkg.go.dev/path@go1.27.4#Split"
+    },
+    {
+      "category": "cmp",
+      "id": "cmp.Compare",
+      "name": "cmp.Compare",
+      "url": "https://pkg.go.dev/cmp@go1.27.4#Compare"
+    },
+    {
+      "category": "cmp",
+      "id": "cmp.Less",
+      "name": "cmp.Less",
+      "url": "https://pkg.go.dev/cmp@go1.27.4#Less"
+    },
+    {
+      "category": "cmp",
+      "id": "cmp.Or",
+      "name": "cmp.Or",
+      "url": "https://pkg.go.dev/cmp@go1.27.4#Or"
+    }
+  ],
+  "sources": [
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "fmt",
+      "sha256": "41bfa5550a0a9e902afdfea8ae16a84a659b10c1aa9b58dc988f1761231b6ebe",
+      "url": "https://pkg.go.dev/fmt@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "strings",
+      "sha256": "b419ae43069126629d8f55835acf95df90a51567319c79f20784d49afda8ef74",
+      "url": "https://pkg.go.dev/strings@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "io",
+      "sha256": "1a2a4773edc22bef95712a862fc6e606499307de4cb2e269fdc58feff36ccd72",
+      "url": "https://pkg.go.dev/io@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "errors",
+      "sha256": "6f005b5f86641d7dc456f60d67d3e385021b5408e6b0757519c35cddcad2e1e2",
+      "url": "https://pkg.go.dev/errors@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "os",
+      "sha256": "9c1515a5db6c884239e27527ad1e5c0ada1a9034bb6cf6974e3c7b59c73ffcfc",
+      "url": "https://pkg.go.dev/os@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "bytes",
+      "sha256": "c39de88e712227da19beb050e8609ac3032bb6c776cb7558ddc044f0f2cd3f88",
+      "url": "https://pkg.go.dev/bytes@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "strconv",
+      "sha256": "380ef97a482cd4b875c58d3905b368c2dbb0a07c3baa1f203afc1b98e8777444",
+      "url": "https://pkg.go.dev/strconv@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "sync",
+      "sha256": "459583350758b7a20e6b7300130daa9752d23a239e85c0318e8eaff0edcfd264",
+      "url": "https://pkg.go.dev/sync@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "slices",
+      "sha256": "892d1942d6dc11f4e6024ddf8f973c753555c3d09a8b3636a26bc5429a39037d",
+      "url": "https://pkg.go.dev/slices@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "runtime",
+      "sha256": "65f2799b9acfba01f32c5317373b7894ce330cd0d868276c48f043c2476a9f08",
+      "url": "https://pkg.go.dev/runtime@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "time",
+      "sha256": "b5fbbe15758c775c052aacebcfdc27c3f06d548c8188e139b041c28c0ab737c6",
+      "url": "https://pkg.go.dev/time@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "path/filepath",
+      "sha256": "04b9506317ab43848274e12f3716c98010500eba18c3e76f477f53533fe0d02f",
+      "url": "https://pkg.go.dev/path/filepath@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "unicode/utf8",
+      "sha256": "fc97f2e260c6708b40a9f6cecbbaa1f2fb0b5735af215ea17ce4c2402687c516",
+      "url": "https://pkg.go.dev/unicode/utf8@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "sort",
+      "sha256": "d2ec65aca05d5fd0af3b36882e0b318a5297d108a24137fdbbca91ad3c6e6ad9",
+      "url": "https://pkg.go.dev/sort@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "log",
+      "sha256": "55cd3db1fa14ed1628060fc75b6d09e5259790ff90eb1b77e4c37de06f780427",
+      "url": "https://pkg.go.dev/log@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "math",
+      "sha256": "eab4892d962fd32514e927749beae29234cda49cf7012e08c67a2af0aa06194b",
+      "url": "https://pkg.go.dev/math@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "context",
+      "sha256": "4a02dbaf343e6b8ca556cb41d7ec697670ebeb6f621e250135e784a8b7c5a59d",
+      "url": "https://pkg.go.dev/context@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "encoding/json",
+      "sha256": "f054987b05405677a8ffdf69172e355eeafee7529fe0d88d85b65210fa54c874",
+      "url": "https://pkg.go.dev/encoding/json@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "path",
+      "sha256": "a3dbe668b688b64484d1cba3f973426a2a99ec6fb0a3641531ebcd1ee2c44900",
+      "url": "https://pkg.go.dev/path@go1.27.4",
+      "version": "go1.27.4"
+    },
+    {
+      "license": "BSD-3-Clause, function names",
+      "name": "cmp",
+      "sha256": "734b237eab915fba968490401052e52b909ef56b7b6e0ce8fb1f5f01a6abe10a",
+      "url": "https://pkg.go.dev/cmp@go1.27.4",
+      "version": "go1.27.4"
+    }
+  ],
+  "suite": "go-stdlib"
+}

@@ -381,6 +381,7 @@ export function freeze(
     | "c"
     | "java"
     | "go"
+    | "go-stdlib"
     | "kotlin"
     | "python"
     | "raylib"

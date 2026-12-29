@@ -12,7 +12,7 @@ type Program = {
 };
 
 export function grammar(
-  suite: "go" | "kotlin",
+  suite: "go" | "go-stdlib" | "kotlin",
   root: string,
   scratch: string,
   env: NodeJS.ProcessEnv,
@@ -34,7 +34,7 @@ export function grammar(
   const results = programs.flatMap(({ id, rules, input, expected, script }) => {
     const source = path.join(
         dir,
-        `${id}.${suite === "go" ? "go" : script ? "kts" : "kt"}`
+        `${id}.${suite !== "kotlin" ? "go" : script ? "kts" : "kt"}`
       ),
       image = path.join(dir, `${id}.zx`);
     fs.writeFileSync(source, input);
@@ -65,7 +65,7 @@ export function grammar(
     const status = errors.length ? ("fail" as const) : ("pass" as const);
     return rules.map((rule) => ({
       id: `${id}/${rule}`,
-      feature: `grammar/${rule}`,
+      feature: suite === "go-stdlib" ? rule : `grammar/${rule}`,
       status,
       backends,
       ...(errors.length ? { detail: errors.join("\n") } : {})

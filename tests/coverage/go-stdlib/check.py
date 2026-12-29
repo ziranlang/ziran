@@ -1,0 +1,31 @@
+"""Quick local differential check for the same programs as the frozen report."""
+import json
+import subprocess
+import tempfile
+from pathlib import Path
+
+here = Path(__file__).resolve().parent
+root = here.parents[2]
+passed = set()
+failed = set()
+with tempfile.TemporaryDirectory() as tmp:
+    calls = json.loads(subprocess.check_output(['go', 'run', here / 'calls.go'], cwd=root))
+    for name, ids in calls.items():
+        file = here / 'programs' / (name + '.go')
+        expected = subprocess.check_output(['go', 'run', file], cwd=root, timeout=60)
+        image = Path(tmp) / (file.stem + '.zx')
+        build = subprocess.run(['./ziran', 'build', file, '-o', image], cwd=root, capture_output=True, timeout=120)
+        if build.returncode:
+            print(file.name, build.stderr.decode()[:180])
+            failed.update(ids)
+            continue
+        result = subprocess.run(['./ziran', 'run', image], cwd=root, capture_output=True, timeout=30)
+        if result.returncode or result.stdout != expected:
+            print(file.name, 'expected', expected, 'got', result.stdout[:250], result.stderr[:180])
+            failed.update(ids)
+        else:
+            passed.update(ids)
+            print('pass', file.name, len(ids))
+print(len(passed - failed), 'passed,', len(failed), 'failed')
+if failed:
+    raise SystemExit(1)

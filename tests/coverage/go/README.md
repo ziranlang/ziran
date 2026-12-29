@@ -32,10 +32,48 @@ scalar elements. Numbers use ZX numeric values. Large integers, arbitrary
 byte strings, array value copies, general interfaces and complete static type
 checking remain outside the verified behavior.
 
-Selected `strings`, `strconv` and `math` operations are available alongside
-`fmt.Println`. The compiler does not implement the full standard library.
+The compiler supports selected standard library functions. See the separate
+[function inventory](../go-stdlib/inventory.json) and examples below.
 
 Run `python3 src/compiler/frontends/go/tests/check.py` for additional comparisons
 against Go, including multi-file packages in both input orders, alias scopes,
 initialization order, duplicate source files and invalid package declarations.
 These checks are separate from the grammar score.
+
+## Standard library coverage
+
+Run these commands at the SDK root with Go 1.27.4 on Linux amd64.
+
+```sh
+go run tests/coverage/go-stdlib/refresh.go
+python3 tests/coverage/go-stdlib/check.py
+node tests/coverage/run.ts go-stdlib --output "$TMPDIR/go-stdlib.json"
+python3 scripts/site_coverage.py update --report "$TMPDIR/go-stdlib.json"
+```
+
+The generator counts direct imports in `go list std cmd` with cgo enabled.
+It ranks public standard packages by importing package count, breaking ties
+by import path. It excludes `unsafe`, commands, internal and vendored targets.
+The first 16 packages plus `context`, `encoding/json`, `path` and `cmp` supply
+542 exported package functions. The denominator includes untested functions.
+Receiver methods, constants, types and third-party packages are outside it.
+Each source digest covers the selected Go files in filename order, including
+filenames and byte lengths.
+
+The [examples](../go-stdlib/programs) run directly with Go. The quick check
+builds and runs saved ZX images. The full suite also compares portable and
+native stdout. `calls.go` parses direct calls and omits the `fmt.Println`
+output harness outside the formatting examples. Every associated program
+must pass for a function to earn credit. The current 154 checks cover 152
+distinct functions. The grammar score stays independent.
+
+Before the expansion, the Go frontend at `1742fa1` accepted four example
+programs exercising 30 functions. Two of those functions also appeared in
+failing examples. The local baseline was 28 of 542 passing all examples.
+The final programs additionally probe `fmt.Errorf` in the error example,
+which already failed at the import of `errors` in the baseline.
+
+These examples sample behavior. In particular the path checks use Unix
+separators, the text checks use valid UTF-8, and the formatting tests use
+scalar values and basic verbs. They do not establish arbitrary byte-string
+round trips, all Unicode case mappings, all format flags or complete packages.

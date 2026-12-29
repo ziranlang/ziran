@@ -30,6 +30,7 @@ import { python } from "./python/run.ts";
 import { runPyLibSuite } from "./pylibs/run.ts";
 import { java } from "./java/run.ts";
 import { go } from "./go/run.ts";
+import { goStdlib } from "./go-stdlib/run.ts";
 import { kotlin } from "./kotlin/run.ts";
 import { pascalscript } from "./pascalscript/run.ts";
 import { c } from "./c/run.ts";
@@ -161,6 +162,7 @@ const suiteNames = [
   "c",
   "java",
   "go",
+  "go-stdlib",
   "kotlin",
   "pascalscript",
   "python",
@@ -1256,6 +1258,7 @@ try {
     python: () => python(root, scratch, env, only),
     java: () => java(root, scratch, env),
     go: () => go(root, scratch, env),
+    "go-stdlib": () => goStdlib(root, scratch, env),
     kotlin: () => kotlin(root, scratch, env),
     pascalscript: () => pascalscript(root, scratch, env, only),
     raylib: () => raylib(root, scratch, env),

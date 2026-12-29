@@ -834,5 +834,33 @@ export function buffers() {
     transformed.lookAt(new THREE.Vector3(0, 1, 0)) === transformed,
     readTransform()
   ];
+  const tangentMesh = new THREE.BufferGeometry();
+  const tangentUV = new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1], 2);
+  tangentMesh.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute([0, 0, 0, 2, 1, 0, -1, 2, 0, 2, 3, 0], 3)
+  );
+  tangentMesh.setAttribute("uv", tangentUV);
+  tangentMesh.setIndex([0, 1, 2, 2, 1, 3]);
+  tangentMesh.computeVertexNormals();
+  const tangentVoid = tangentMesh.computeTangents() === undefined;
+  const tangentOutput: any = tangentMesh.getAttribute("tangent");
+  const smoothTangents = Array.from(tangentOutput.array);
+  tangentUV.setXY(1, -1, 0);
+  tangentMesh.addGroup(0, 3, 0);
+  tangentOutput.setXYZW(3, 7, 8, 9, -1);
+  tangentMesh.computeTangents();
+  const mirrored = Array.from(tangentOutput.array);
+  tangentUV.setXY(1, 0, 0);
+  tangentMesh.computeTangents();
+  result[methods + "computeTangents"] = [
+    tangentVoid,
+    tangentOutput === tangentMesh.getAttribute("tangent"),
+    tangentOutput.itemSize,
+    tangentOutput.version,
+    smoothTangents,
+    mirrored,
+    Array.from(tangentOutput.array)
+  ];
   return result;
 }

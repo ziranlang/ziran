@@ -1003,5 +1003,33 @@ export function spatial() {
     lineGap(crossing, dotLine),
     lineGap(dotLine, new THREE.Line3())
   ];
+  const queryRay = new THREE.Ray(
+    new THREE.Vector3(1, 1, 0),
+    new THREE.Vector3(1, 0, 0)
+  );
+  const onRay = new THREE.Vector3(),
+    onSegment = new THREE.Vector3();
+  function segmentGap(x: number, y: number, dx: number, dy: number) {
+    const start = new THREE.Vector3(x, y, 2),
+      end = new THREE.Vector3(x + dx, y + dy, 2);
+    return [
+      queryRay.distanceSqToSegment(start, end, onRay, onSegment),
+      onRay.toArray(),
+      onSegment.toArray(),
+      queryRay.distanceSqToSegment(start, end)
+    ];
+  }
+  result["Ray.prototype.distanceSqToSegment"] = [
+    segmentGap(3, -1, 0, 4),
+    segmentGap(3, 2, 0, 2),
+    segmentGap(3, -4, 0, 2),
+    segmentGap(-2, 0, 0, 2),
+    segmentGap(-2, 3, 0, 2),
+    segmentGap(-2, -3, 0, 2),
+    segmentGap(2, 3, 4, 0),
+    segmentGap(6, 3, -4, 0),
+    segmentGap(4, 3, 0, 0),
+    segmentGap(-1, -2, 3, 4)
+  ];
   return result;
 }

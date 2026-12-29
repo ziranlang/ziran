@@ -14,7 +14,7 @@ static void paths_check(HRESULT hr) {
 #endif
 /* Wine lacks these methods. Verify their results locally without emitting
  * reference observations or adding them to the coverage score. */
-#if !defined(_WIN32) && !defined(D2D_SUITE)
+#ifndef _WIN32
 static void paths_portable(ID2D1Factory *f, ID2D1PathGeometry *p, ID2D1RenderTarget *t,
                            IWICBitmap *bitmap, ID2D1Mesh *mesh) {
   ID2D1Geometry *g = (ID2D1Geometry *)p;
@@ -36,14 +36,23 @@ static void paths_portable(ID2D1Factory *f, ID2D1PathGeometry *p, ID2D1RenderTar
   if (rel != D2D1_GEOMETRY_RELATION_OVERLAP) {
     abort();
   }
-  const FLOAT expected[] = {134, 42, 92, 54, 96, 96};
-  for (int i = 0; i < 6; i++) {
+  /* A 2-unit miter stroke around a 10 by 8 rectangle surrounds an
+   * 8 by 6 hole inside a 12 by 10 outer contour. */
+  D2D1_RECT_F wide;
+  paths_check(ID2D1Geometry_GetWidenedBounds(b, 2, NULL, NULL, .1f, &wide));
+  if (wide.left != 6 || wide.top != 4 || wide.right != 18 || wide.bottom != 14) {
+    abort();
+  }
+  const FLOAT expected[] = {134, 42, 92, 54, 96, 96, 12 * 10 - 8 * 6};
+  for (int i = 0; i < 7; i++) {
     ID2D1PathGeometry *copy = NULL;
     ID2D1GeometrySink *out = NULL;
     paths_check(ID2D1Factory_CreatePathGeometry(f, &copy));
     paths_check(ID2D1PathGeometry_Open(copy, &out));
     ID2D1SimplifiedGeometrySink *s = (ID2D1SimplifiedGeometrySink *)out;
-    if (i == 5) {
+    if (i == 6) {
+      paths_check(ID2D1Geometry_Widen(b, 2, NULL, NULL, .1f, s));
+    } else if (i == 5) {
       paths_check(ID2D1PathGeometry_Stream(p, out));
     } else if (i == 4) {
       paths_check(ID2D1Geometry_Outline(g, NULL, .1f, s));
@@ -198,7 +207,7 @@ static void paths_cases(void) {
     paths_check(ID2D1SimplifiedGeometrySink_Close(simple));
     paths_check(ID2D1PathGeometry_GetSegmentCount(copy, &k));
     paths_check(ID2D1PathGeometry_GetBounds(copy, NULL, &r));
-#if !defined(_WIN32) && !defined(D2D_SUITE)
+#ifndef _WIN32
     /* Wine ignores FORCE_UNSTROKED on the same edge. */
     if (i == 0) {
       BOOL hit = 0, regular = 0;
@@ -259,7 +268,7 @@ static void paths_cases(void) {
   hr = ID2D1RenderTarget_CreateMesh(t, &mesh);
   if (SUCCEEDED(hr)) {
     printf("ID2D1RenderTarget_CreateMesh %d %d\n", (int)hr, mesh != NULL);
-#if !defined(_WIN32) && !defined(D2D_SUITE)
+#ifndef _WIN32
     paths_portable(f, p, t, bitmap, mesh);
 #endif
     ID2D1Mesh_Release(mesh);

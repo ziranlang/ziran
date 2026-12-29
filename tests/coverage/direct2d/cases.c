@@ -450,6 +450,9 @@ static void text(void) {
 
 #ifndef D2D_WINDOWS_RECORD
 #define D2D_SUITE
+#ifndef _WIN32
+#define D2D_CHECK_TRANSFER
+#endif
 #include "state.c"
 #include "bitmap.c"
 #include "format.c"

@@ -7,6 +7,7 @@
 #include "../../../src/ui/css/css.h"
 #include "../../../src/ui/css/gradient.h"
 #include "../../../src/ui/css/grid.h"
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -289,6 +290,27 @@ int main(int argc, char **argv) {
     printf("%s[%g,%g,%d]", i ? "," : "", f->position, f->style.opacity, f->style.width);
   }
   printf("],\"decoration_color_set\":%u,", style.decoration_color_set);
+  if (css_motion_animations(style.motion)) {
+    CssAnimation animation = css_motion_animation(style.motion, 0);
+    printf("\"duration_ms\":%g,\"delay_ms\":%g,\"iterations\":%g,\"animation_"
+           "direction\":%u,"
+           "\"fill_mode\":%u,\"paused\":%d,\"animation_midpoint\":%g,",
+           animation.timing.duration, animation.timing.delay,
+           isfinite(animation.timing.iterations) ? animation.timing.iterations : -1,
+           animation.timing.direction, animation.timing.fill, animation.paused,
+           css_easing_value(&animation.easing, .5, 0));
+  }
+  printf("\"transition_rules\":%d,", css_has_transition_rules());
+  uint64_t width_mask = css_motion_properties("width");
+  for (unsigned i = 0; i < CSS_MOTION_PROPERTIES; i++) {
+    CssTransition transition;
+    if ((width_mask & (UINT64_C(1) << i)) &&
+        css_motion_transition(style.motion, i, &transition)) {
+      printf("\"width_duration_ms\":%g,\"width_delay_ms\":%g,\"width_midpoint\":%g,",
+             transition.duration, transition.delay,
+             css_easing_value(&transition.easing, .5, 0));
+    }
+  }
   printf("\"writing_mode\":%u,\"text_direction\":%u,"
          "\"edge_width\":[%u,%u,%u,%u],\"edge_color\":[%lu,%lu,%lu,%lu],",
          style.writing_mode, style.text_direction, style.edge_width[0],

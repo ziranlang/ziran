@@ -384,7 +384,8 @@ static int primitive(const char *type, const Component *c) {
   }
   if (!strcmp(type, "<at-rule>")) {
     return t->kind == CSS_TOKEN_AT_KEYWORD &&
-           listed("keyframes media supports layer container scope property function "
+           listed("keyframes -webkit-keyframes media supports layer container scope "
+                  "property function "
                   "custom-media custom-selector",
                   t->text);
   }

@@ -83,3 +83,116 @@ aliasCases.push(
     { order: 3, width: 0 }
   ]
 );
+
+// WHATWG Compat §3.1 and §3.4.1. Test the cascade through resolved keyframes,
+// timing at half progress and the transition flag used by the UI host.
+const pulse =
+  "@keyframes pulse{from{width:12px;opacity:.25}to{width:44px;opacity:.75}}";
+const resolved = {
+  keyframes: [
+    [0, 0.25, 12],
+    [1, 0.75, 44]
+  ]
+};
+
+function motion(
+  property: string,
+  value: string,
+  expected: Record<string, unknown>,
+  setup = ""
+) {
+  for (const prefix of ["-webkit-", ""]) {
+    const name = prefix + property;
+    aliasCases.push([
+      `motion-alias-${name}`,
+      `properties/${name}`,
+      `${pulse}#target{${setup}${name}:${value}}`,
+      expected,
+      "sheet"
+    ]);
+  }
+}
+
+motion("animation", "pulse 1.25s linear -250ms 3 alternate both paused", {
+  ...resolved,
+  duration_ms: 1250,
+  delay_ms: -250,
+  iterations: 3,
+  animation_direction: 2,
+  fill_mode: 3,
+  paused: 1,
+  animation_midpoint: 0.5
+});
+motion("animation-name", "pulse", resolved);
+const animation = "animation:pulse 1s;";
+motion("animation-delay", "-125ms", { delay_ms: -125 }, animation);
+motion(
+  "animation-direction",
+  "alternate-reverse",
+  { animation_direction: 3 },
+  animation
+);
+motion("animation-duration", "2.5s", { duration_ms: 2500 }, animation);
+motion("animation-fill-mode", "forwards", { fill_mode: 2 }, animation);
+motion("animation-iteration-count", "2.5", { iterations: 2.5 }, animation);
+motion("animation-play-state", "paused", { paused: 1 }, animation);
+motion(
+  "animation-timing-function",
+  "steps(4,jump-both)",
+  { animation_midpoint: 0.6 },
+  animation
+);
+motion("transition", "width 2s linear -100ms", {
+  transition_rules: 1,
+  width_duration_ms: 2000,
+  width_delay_ms: -100,
+  width_midpoint: 0.5
+});
+motion("transition-duration", "350ms", { transition_rules: 1, width_duration_ms: 350 });
+motion("transition-delay", "125ms", { transition_rules: 1, width_delay_ms: 125 });
+motion(
+  "transition-property",
+  "width",
+  { width_duration_ms: 700 },
+  "transition:height .7s;"
+);
+motion(
+  "transition-timing-function",
+  "steps(4,start)",
+  { width_midpoint: 0.75 },
+  "transition:width 1s;"
+);
+aliasCases.push(
+  [
+    "legacy-keyframes",
+    "atrules/@-webkit-keyframes",
+    pulse.replace("@keyframes", "@-webkit-keyframes") + "#target{animation:pulse 1s}",
+    resolved,
+    "sheet"
+  ],
+  [
+    "legacy-duration-invalid",
+    "properties/-webkit-animation-duration",
+    "#target{animation:pulse 1s;-webkit-animation-duration:2s;-webkit-animation-duration:-1s}",
+    { duration_ms: 2000 },
+    "sheet"
+  ],
+  [
+    "legacy-background-clip",
+    "properties/-webkit-background-clip",
+    "padding:9px;-webkit-background-clip:content-box",
+    { bg_clip: [9, 9, 9, 9] }
+  ],
+  [
+    "legacy-background-origin",
+    "properties/-webkit-background-origin",
+    "padding:9px;-webkit-background-origin:content-box",
+    { bg_origin: [9, 9], bg_area: [82, 62] }
+  ],
+  [
+    "legacy-background-size",
+    "properties/-webkit-background-size",
+    "-webkit-background-size:50% 25%",
+    { bg_size: [50, 20] }
+  ]
+);

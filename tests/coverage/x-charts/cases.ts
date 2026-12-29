@@ -222,6 +222,52 @@ const chartProbes = [
 const allCharts = [...chartProbes, ["Bar", bars, one]] as const;
 
 export const cases: Probe[] = [
+  bars(
+    "XAxis.colorMap",
+    "maps-category",
+    `xAxis={[{scaleType:"band",data:["west","east","north"],colorMap:{type:"ordinal",colors:["#140055","#214466"]}}]} series={[{data:[2,4,7]}]}`
+  ),
+  bars(
+    "YAxis.colorMap",
+    "maps-threshold",
+    `xAxis={[{scaleType:"band",data:["a","b","c"],colorMap:{type:"ordinal",colors:["red"]}}]} yAxis={[{colorMap:{type:"piecewise",thresholds:[2,5],colors:["pink","teal","navy"]}}]} series={[{data:[1,2,5],colorGetter:()=>"yellow"}]}`
+  ),
+  bars(
+    "YAxis.colorMap",
+    "maps-horizontal",
+    `layout="horizontal" yAxis={[{scaleType:"band",data:["a","b","c"],colorMap:{type:"ordinal",values:["b","a"],colors:["red","blue"],unknownColor:"gray"}}]} series={[{data:[2,5,4]}]}`
+  ),
+  scatters(
+    "XAxis.colorMap",
+    "maps-coordinate",
+    `xAxis={[{colorMap:{type:"piecewise",thresholds:[4],colors:["red","blue"]}}]} series={[{data:[{x:1,y:3},{x:4,y:2},{x:6,y:7}],colorGetter:()=>"green"}]}`
+  ),
+  lines(
+    "XAxis.colorMap",
+    "maps-marks",
+    `xAxis={[{scaleType:"point",data:["a","b","c"],colorMap:{type:"ordinal",values:["a","c"],colors:["red","blue"]}}]} series={[{showMark:true,data:[2,3,4],colorGetter:()=>"green"}]}`,
+    {
+      read: (node) =>
+        [...node.querySelectorAll(".MuiLineChart-mark")]
+          .map((mark) => mark.getAttribute("stroke"))
+          .join(",")
+    }
+  ),
+  scatters(
+    "ScatterSeries.colorAxisId",
+    "maps-color-id",
+    `dataset={[{grade:2},{grade:5}]} zAxis={[{id:"first",colorMap:{type:"ordinal",colors:["red"]}},{id:"grade",dataKey:"grade",colorMap:{type:"piecewise",thresholds:[5],colors:["purple","pink"]}}]} series={[{colorAxisId:"grade",zAxisId:"first",data:[{x:1,y:3,z:0},{x:4,y:5,z:0}]}]}`
+  ),
+  scatters(
+    "ScatterSeries.sizeAxisId",
+    "maps-size-id",
+    `zAxis={[{id:"small",sizeMap:{type:"ordinal",sizes:[2]}},{id:"volume",data:[2],sizeMap:{type:"piecewise",thresholds:[5],sizes:[3,9]}}]} series={[{sizeAxisId:"volume",markerSize:6,data:[{x:1,y:3,sizeValue:8},{x:4,y:5,sizeValue:5},{x:6,y:2}]}]}`
+  ),
+  scatters(
+    "ScatterSeries.zAxisId",
+    "maps-z-id",
+    `zAxis={[{id:1,sizeMap:{type:"ordinal",values:[4,7],sizes:[5,9]}},{id:2,colorMap:{type:"ordinal",values:[1,3],colors:["tomato","navy"]}}]} series={[{zAxisId:2,data:[{x:1,y:3,z:1,colorValue:3,sizeValue:4},{x:4,y:5,z:1,sizeValue:7}]}]}`
+  ),
   scatters(
     "ScatterChart.dataset",
     "rows-mixed",

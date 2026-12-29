@@ -62,6 +62,8 @@ static void video_source(ZxRuntime *r, Node *node, ZxValue value) {
   put(r, media, "srcObject", value.type == ZX_VOID ? zx_null() : value);
   put(r, media, "frame", zx_void());
   put(r, media, "presented", zx_number(0));
+  put(r, media, "played", zx_array(r, NULL, 0));
+  put(r, media, "ended", zx_boolean(0));
   put(r, media, "readyState", zx_number(0));
   put(r, media, "networkState", zx_number(value.type == ZX_OBJECT ? 2 : 0));
   put(r, media, "duration", zx_number(NAN));
@@ -100,7 +102,7 @@ static ZxValue present_capture(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   put(r, media, "readyState", zx_number(4));
   put(r, media, "networkState", zx_number(1));
   put(r, media, "duration", zx_number(INFINITY));
-  node->media_time = (now - field(r, media, "epoch").number) / 1000;
+  media_advance(r, node, (now - field(r, media, "epoch").number) / 1000);
   settle_play(r, node, NULL);
   ZxValue callbacks = field(r, media, "callbacks");
   if (callbacks.type != ZX_ARRAY || !callbacks.heap->length) {
@@ -158,7 +160,9 @@ static void canvas_changed(ZxRuntime *r, Canvas *canvas, ZxValue requested) {
       continue;
     }
     if (zx_truth(field(r, data, "ended"))) {
+      put(r, node->media, "ended", zx_boolean(1));
       pause_capture(r, node);
+      fire_event(r, node, "onended", 0, 0);
     } else {
       schedule_capture(r, node, requested.type == ZX_OBJECT);
     }

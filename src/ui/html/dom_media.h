@@ -135,6 +135,9 @@ static ZxValue media_tracks(ZxRuntime *r, Node *node) {
   return tracks;
 }
 
+static ZxValue read_media(ZxRuntime *, Node *, const char *);
+#include "dom_media_state.h"
+
 static void pause_capture(ZxRuntime *, Node *);
 
 static ZxValue media_load(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
@@ -184,6 +187,9 @@ static ZxValue media_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     put(r, node->media, "readyState", zx_number(0));
     put(r, node->media, "frame", zx_void());
+    put(r, node->media, "played", zx_array(r, NULL, 0));
+    put(r, node->media, "duration", zx_number(NAN));
+    put(r, node->media, "playbackRate", field(r, node->media, "defaultPlaybackRate"));
     put(r, node->media, "presented", zx_number(0));
     put(r, node->media, "networkState", zx_number(3));
     put(r, node->media, "error", zx_null());
@@ -213,7 +219,7 @@ static ZxValue read_media(ZxRuntime *r, Node *node, const char *name) {
   if (node->media.type == ZX_VOID) {
     node->media = zx_object(r, NULL, NULL, 0);
     const char *lists[] = {"audioTracks", "videoTracks", "textTracks", "scripted",
-                           "buffered",    "played",      "seekable"};
+                           "played"};
     for (size_t i = 0; i < sizeof lists / sizeof *lists; i++) {
       put(r, node->media, lists[i], zx_array(r, NULL, 0));
     }
@@ -227,6 +233,22 @@ static ZxValue read_media(ZxRuntime *r, Node *node, const char *name) {
     put(r, node->media, "srcObject", zx_null());
     put(r, node->media, "presented", zx_number(0));
     put(r, node->media, "nextCallback", zx_number(0));
+    put(r, node->media, "volume", zx_number(1));
+    put(r, node->media, "playbackRate", zx_number(1));
+    put(r, node->media, "defaultPlaybackRate", zx_number(1));
+    put(r, node->media, "preservesPitch", zx_boolean(1));
+    put(r, node->media, "muted", zx_boolean(attribute(node, "muted") != NULL));
+    put(r, node->media, "seeking", zx_boolean(0));
+    put(r, node->media, "ended", zx_boolean(0));
+  }
+  if (token_in("buffered played seekable", name)) {
+    return media_ranges(r, node, name);
+  }
+  if (!strcmp(name, "remote")) {
+    return remote_playback(r, node);
+  }
+  if (!strcmp(name, "disableRemotePlayback")) {
+    return zx_boolean(attribute(node, "disableremoteplayback") != NULL);
   }
   if (!strcmp(name, "currentTime")) {
     return zx_number(node->media_time);

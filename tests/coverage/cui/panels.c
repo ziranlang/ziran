@@ -191,6 +191,7 @@ static void traces(cui_ctx *ui);
 static void endpoints(cui_ctx *ui);
 
 static void profiler(cui_ctx *ui);
+static void figures(cui_ctx *ui);
 
 void panels(void) {
   assert(zx_cui_engine_init(&engine));
@@ -201,6 +202,7 @@ void panels(void) {
   traces(engine.ui);
   endpoints(engine.ui);
   profiler(engine.ui);
+  figures(engine.ui);
   zx_cui_engine_close(&engine);
 }
 
@@ -425,4 +427,246 @@ static void profiler(cui_ctx *ui) {
   trace.mark_end = 5;
   TRACE_CHANGE(cui_trace_view.mark_start, trace.mark_start = alt ? 2 : 0);
   puts("trace-decoration cui_trace_marker cui_trace_link");
+}
+
+static void figures(cui_ctx *ui) {
+  cui_input_mouse_move(ui, 800, 350);
+  const char *names[] = {"North", "South", "East", "West"};
+  const float samples[] = {8, 3, 7, 4, 6, 5, 9, 11};
+  const float second[] = {2, 7, 4, 3};
+  const cui_color red = CUI_RGB(0xee2244), blue = CUI_RGB(0x1244ee);
+  const cui_color palette[] = {red, blue, CUI_RGB(0x77dd55), CUI_RGB(0xff55cc)};
+  cui_viz_item data[] = {{"North", 12}, {"East", 54}, {"South", 34}};
+  const cui_viz_item rings[] = {{"Move", .67f}, {"Rest", .38f}};
+  const cui_series series[] = {{"Today", samples, 4, red},
+                               {"Yesterday", second, 4, blue}};
+  const cui_sankey_link links[] = {{0, 2, 5}, {1, 2, 3}, {2, 3, 8}};
+  const cui_vec2 points[] = {{1, 2}, {2, 6}, {3, 1}, {5, 4}};
+  const cui_scatter_series scatter[] = {{"North", points, NULL, 4, blue},
+                                        {"West", points + 1, second, 2, red}};
+  const cui_gauge_band bands[] = {{40, CUI_TONE_SUCCESS, "Safe"},
+                                  {100, CUI_TONE_DANGER, "Hot"}};
+  const cui_candle candles[] = {
+      {4, 10, 2, 8, 30}, {8, 9, 3, 4, 50}, {4, 9, 1, 7, 40}, {7, 8, 1, 3, 15}};
+  const cui_date start = {2024, 1, 1};
+  int selected = 1;
+  SHOW(cui_viz_item.label, data[0].label = alt ? "Central" : "North";
+       cui_bar_list(ui, "items", data, 3));
+  SHOW(cui_viz_item.value, data[0].value = alt ? 33 : 12;
+       cui_split_bar(ui, "items", data, 3));
+  SHOW(cui_viz_item.color, data[0].color = alt ? red : blue;
+       cui_split_bar(ui, "items", data, 3));
+  data[0].color = CUI_TRANSPARENT;
+  puts("item-values cui_viz_item");
+#define V_COUNTER(field, v)                                                            \
+  SHOW(cui_counter_opts.field, cui_counter_opts o = {0}; if (alt) o.field = v;         \
+       cui_counter(ui, "value", 12345.67, .field = o.field))
+  V_COUNTER(format, "%.3f");
+  V_COUNTER(size, 29);
+  V_COUNTER(font, CUI_FONT_MONO);
+  V_COUNTER(color, red);
+  V_COUNTER(group_thousands, true);
+  puts("render-counter cui_counter cui_counter_ex cui_counter_opts");
+#define V_HEATMAP(field, v)                                                            \
+  SHOW(cui_heatmap_opts.field, cui_heatmap_opts o = {0}; if (alt) o.field = v;         \
+       cui_heatmap(ui, "heat", samples, 2, 4, .field = o.field))
+  V_HEATMAP(row_labels, names);
+  V_HEATMAP(col_labels, names);
+  V_HEATMAP(cell, 37);
+  SHOW(cui_heatmap_opts.min,
+       cui_heatmap(ui, "heat", samples, 2, 4, .min = alt ? 5 : 0, .max = 12));
+  V_HEATMAP(max, 20);
+  V_HEATMAP(color, red);
+  V_HEATMAP(width, CUI_PX(80));
+  puts("render-heatmap cui_heatmap cui_heatmap_ex cui_heatmap_opts");
+#define V_CALENDAR_HEATMAP(field, v)                                                   \
+  SHOW(cui_calendar_heatmap_opts.field, cui_calendar_heatmap_opts o = {0};             \
+       if (alt) o.field = v;                                                           \
+       cui_calendar_heatmap(ui, "days", start, samples, 8, .field = o.field))
+  V_CALENDAR_HEATMAP(cell, 22);
+  V_CALENDAR_HEATMAP(color, red);
+  puts("render-calendar_heatmap cui_calendar_heatmap cui_calendar_heatmap_ex "
+       "cui_calendar_heatmap_opts");
+#define V_TREEMAP(field, v)                                                            \
+  SHOW(cui_treemap_opts.field, cui_treemap_opts o = {0}; if (alt) o.field = v;         \
+       cui_treemap(ui, "tree", data, 3, .field = o.field))
+  V_TREEMAP(width, CUI_PX(440));
+  V_TREEMAP(height, 167);
+  V_TREEMAP(format, "%.3f");
+  V_TREEMAP(selected, &selected);
+  puts("render-treemap cui_treemap cui_treemap_ex cui_treemap_opts");
+#define V_RADAR(field, v)                                                              \
+  SHOW(cui_radar_opts.field, cui_radar_opts o = {0}; if (alt) o.field = v;             \
+       cui_radar_chart(ui, "radar", series, 2, names, 4, .field = o.field))
+  V_RADAR(size, 170);
+  V_RADAR(max, 18);
+  V_RADAR(no_legend, true);
+  puts("render-radar_chart cui_radar_chart cui_radar_chart_ex cui_radar_opts");
+#define V_FUNNEL(field, v)                                                             \
+  SHOW(cui_funnel_opts.field, cui_funnel_opts o = {0}; if (alt) o.field = v;           \
+       cui_funnel(ui, "flow", data, 3, .field = o.field))
+  V_FUNNEL(width, CUI_PX(500));
+
+  V_FUNNEL(color, red);
+  puts("render-funnel cui_funnel cui_funnel_ex cui_funnel_opts");
+#define V_SANKEY(field, v)                                                             \
+  SHOW(cui_sankey_opts.field, cui_sankey_opts o = {0}; if (alt) o.field = v;           \
+       cui_sankey(ui, "sankey", names, 4, links, 3, .field = o.field))
+  V_SANKEY(width, CUI_PX(470));
+  V_SANKEY(height, 170);
+  V_SANKEY(node_width, 27);
+  V_SANKEY(node_colors, palette);
+  V_SANKEY(format, "%.3f");
+  puts("render-sankey cui_sankey cui_sankey_ex cui_sankey_opts");
+#define V_WAFFLE(field, v)                                                             \
+  SHOW(cui_waffle_opts.field, cui_waffle_opts o = {0}; if (alt) o.field = v;           \
+       cui_waffle(ui, "grid", data, 3, .field = o.field))
+  V_WAFFLE(cell, 16);
+  V_WAFFLE(columns, 7);
+  V_WAFFLE(rows, 6);
+  cui_input_mouse_move(ui, 8, 8);
+  V_WAFFLE(format, "%.3f");
+  V_HEATMAP(format, "%.3f");
+  cui_input_mouse_move(ui, 800, 350);
+  puts("render-waffle cui_waffle cui_waffle_ex cui_waffle_opts");
+#define V_SPLIT_BAR(field, v)                                                          \
+  SHOW(cui_split_bar_opts.field, cui_split_bar_opts o = {0}; if (alt) o.field = v;     \
+       cui_split_bar(ui, "split", data, 3, .field = o.field))
+  V_SPLIT_BAR(width, CUI_PX(470));
+  V_SPLIT_BAR(height, 45);
+  V_SPLIT_BAR(format, "%.3f");
+  V_SPLIT_BAR(no_legend, true);
+  puts("render-split_bar cui_split_bar cui_split_bar_ex cui_split_bar_opts");
+#define V_BAR_LIST(field, v)                                                           \
+  SHOW(cui_bar_list_opts.field, cui_bar_list_opts o = {0}; if (alt) o.field = v;       \
+       cui_bar_list(ui, "bars", data, 3, .field = o.field))
+  V_BAR_LIST(width, CUI_PX(470));
+  V_BAR_LIST(format, "%.3f");
+  V_BAR_LIST(max_rows, 2);
+  V_BAR_LIST(keep_order, true);
+  V_BAR_LIST(color, red);
+  puts("render-bar_list cui_bar_list cui_bar_list_ex cui_bar_list_opts");
+#define V_RINGS(field, v)                                                              \
+  SHOW(cui_rings_opts.field, cui_rings_opts o = {0}; if (alt) o.field = v;             \
+       cui_activity_rings(ui, "rings", rings, 2, .field = o.field))
+  V_RINGS(size, 212);
+  V_RINGS(thickness, 6);
+  V_RINGS(center, "52");
+  V_RINGS(legend, true);
+  puts("render-activity_rings cui_activity_rings cui_activity_rings_ex cui_rings_opts");
+#define V_SCATTER(field, v)                                                            \
+  SHOW(cui_scatter_opts.field, cui_scatter_opts o = {0}; if (alt) o.field = v;         \
+       cui_scatter_chart(ui, "scatter", scatter, 2, .field = o.field))
+  V_SCATTER(width, CUI_PX(470));
+  V_SCATTER(height, 167);
+  V_SCATTER(x_label, "Time");
+  V_SCATTER(y_label, "Cost");
+  V_SCATTER(x_format, "%.3f");
+  V_SCATTER(y_format, "%.3f");
+  V_SCATTER(no_legend, true);
+  puts("render-scatter_chart cui_scatter_chart cui_scatter_chart_ex cui_scatter_opts");
+#define V_RADIAL_GAUGE(field, v)                                                       \
+  SHOW(cui_radial_gauge_opts.field, cui_radial_gauge_opts o = {0};                     \
+       if (alt) o.field = v;                                                           \
+       cui_radial_gauge(ui, "gauge", 65, 0, 100, .field = o.field))
+  V_RADIAL_GAUGE(label, "Temp");
+  V_RADIAL_GAUGE(format, "%.3f");
+  V_RADIAL_GAUGE(unit, "C");
+  V_RADIAL_GAUGE(size, 230);
+  V_RADIAL_GAUGE(sweep, 150);
+  V_RADIAL_GAUGE(ticks, -1);
+  V_RADIAL_GAUGE(show_target, true);
+  // The compatibility flag never draws a needle. Automatic style must
+  // coincide with an arc without bands and with segments when bands exist.
+  static Raster styles[3];
+  const cui_gauge_style shape[] = {CUI_GAUGE_ARC, CUI_GAUGE_SEGMENTS, CUI_GAUGE_RING};
+  for (int i = 0; i < 3; i++) {
+    for (int f = 0; f < (i == 2 ? 2 : 3); f++) {
+      begin(16000 + i * 3 + f);
+      cui_radial_gauge(ui, "style", 65, 0, 100,
+                       .style = f == 2 ? CUI_GAUGE_AUTO : shape[i], .no_needle = f == 1,
+                       .bands = i == 1 ? bands : NULL, .band_count = i == 1 ? 2 : 0);
+      finish();
+      if (!f) {
+        memcpy(styles[i], surface, sizeof surface);
+      } else {
+        assert(!memcmp(styles[i], surface, sizeof surface));
+      }
+    }
+    for (int j = 0; j < i; j++) {
+      assert(memcmp(styles[j], styles[i], sizeof surface));
+    }
+  }
+  puts("gauge-shape cui_gauge_style CUI_GAUGE_AUTO CUI_GAUGE_ARC CUI_GAUGE_SEGMENTS "
+       "CUI_GAUGE_RING cui_radial_gauge_opts.no_needle");
+#define BAND(field, v)                                                                 \
+  SHOW(cui_gauge_band.field, cui_gauge_band ranges[2];                                 \
+       memcpy(ranges, bands, sizeof ranges); if (alt) ranges[1].field = v;             \
+       cui_radial_gauge(ui, "bands", 65, 0, 100, .bands = ranges, .band_count = 2))
+  BAND(tone, CUI_TONE_INFO);
+  BAND(name, "Alarm");
+  SHOW(cui_gauge_band.to, cui_gauge_band ranges[2];
+       memcpy(ranges, bands, sizeof ranges); ranges[0].to = alt ? 70 : 40;
+       cui_radial_gauge(ui, "bands", 65, 0, 100, .bands = ranges, .band_count = 2));
+  puts("band-label cui_gauge_band");
+  V_RADIAL_GAUGE(style, CUI_GAUGE_SEGMENTS);
+  V_RADIAL_GAUGE(detail, "Warm");
+  V_RADIAL_GAUGE(color, red);
+  puts(
+      "render-radial_gauge cui_radial_gauge cui_radial_gauge_ex cui_radial_gauge_opts");
+#define V_CANDLESTICK(field, v)                                                        \
+  SHOW(cui_candlestick_opts.field, cui_candlestick_opts o = {0}; if (alt) o.field = v; \
+       cui_candlestick(ui, "candle", candles, 4, .field = o.field))
+  V_CANDLESTICK(width, CUI_PX(470));
+  V_CANDLESTICK(height, 165);
+  V_CANDLESTICK(labels, names);
+  V_CANDLESTICK(format, "%.4f");
+  V_CANDLESTICK(no_volume, true);
+  V_CANDLESTICK(ohlc, true);
+  V_CANDLESTICK(up, blue);
+  V_CANDLESTICK(down, blue);
+  puts("render-candlestick cui_candlestick cui_candlestick_ex cui_candlestick_opts");
+
+  SHOW(cui_rings_opts.caption, cui_activity_rings(ui, "ring", rings, 2, .center = "52",
+                                                  .caption = alt ? "Total" : NULL));
+  SHOW(cui_radial_gauge_opts.target,
+       cui_radial_gauge(ui, "temp", 65, 0, 100, .show_target = true,
+                        .target = alt ? 45 : 80));
+  SHOW(cui_radial_gauge_opts.bands,
+       cui_radial_gauge(ui, "temp", 65, 0, 100, .bands = alt ? bands : NULL,
+                        .band_count = 2));
+  SHOW(cui_radial_gauge_opts.band_count,
+       cui_radial_gauge(ui, "temp", 65, 0, 100, .bands = bands,
+                        .band_count = alt ? 2 : 0));
+  SHOW(cui_candlestick_opts.overlays,
+       cui_candlestick(ui, "price", candles, 4, .overlays = alt ? series : NULL,
+                       .overlay_count = 1));
+  SHOW(cui_candlestick_opts.overlay_count,
+       cui_candlestick(ui, "price", candles, 4, .overlays = series,
+                       .overlay_count = alt ? 2 : 1));
+#define CANDLE(field, v)                                                               \
+  SHOW(cui_candle.field, cui_candle c[4]; memcpy(c, candles, sizeof c);                \
+       if (alt) c[0].field = v; cui_candlestick(ui, "price", c, 4))
+  CANDLE(open, 6);
+  CANDLE(high, 13);
+  CANDLE(low, 0);
+  CANDLE(close, 6);
+  CANDLE(volume, 9);
+#define SERIES(field, v)                                                               \
+  SHOW(cui_scatter_series.field, cui_scatter_series c[2];                              \
+       memcpy(c, scatter, sizeof c); if (alt) c[0].field = v;                          \
+       cui_scatter_chart(ui, "points", c, 2))
+  const cui_vec2 shifted[] = {{2, 2}, {3, 1}, {5, 1}, {6, 4}};
+  SERIES(name, "Central");
+  SERIES(points, shifted);
+  SERIES(sizes, samples);
+  SERIES(count, 3);
+  SERIES(color, red);
+#define FLOW(field, v)                                                                 \
+  SHOW(cui_sankey_link.field, cui_sankey_link l[3]; memcpy(l, links, sizeof l);        \
+       if (alt) l[0].field = v; cui_sankey(ui, "flow", names, 4, l, 3))
+  FLOW(value, 8);
+  FLOW(from, 1);
+  FLOW(to, 3);
+  puts("chart-inputs cui_scatter_series cui_candle cui_sankey_link");
 }

@@ -181,13 +181,43 @@ static void shared_cases(ID2D1RenderTarget *t, IWICBitmap *surface, ID2D1Bitmap 
   bitmap_ok(ID2D1RenderTarget_CreateSolidColorBrush(t, &green, NULL, &brush));
   ID2D1RenderTarget_BeginDraw(t);
   ID2D1RenderTarget_SetAntialiasMode(t, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+  // Wine reports the labels of the failed mask even after SetTags changes them.
+  D2D1_TAG first = ((D2D1_TAG)1 << 40) + 71, second = ((D2D1_TAG)3 << 40) + 83;
+  D2D1_TAG a = 0, z = 0;
+  ID2D1RenderTarget_SetTags(t, first, second);
   ID2D1RenderTarget_FillOpacityMask(t, b, (ID2D1Brush *)brush,
                                     D2D1_OPACITY_MASK_CONTENT_GRAPHICS, NULL, NULL);
-  HRESULT invalid = ID2D1RenderTarget_EndDraw(t, NULL, NULL);
-  // Windows under Wine rejects antialiased masks without invalidating the target.
-  if (invalid != (HRESULT)0x88990001) {
+  ID2D1RenderTarget_SetTags(t, 111, 222);
+  HRESULT invalid = ID2D1RenderTarget_EndDraw(t, &a, &z);
+  if (invalid != (HRESULT)0x88990001 || a != first || z != second) {
     abort();
   }
+#ifndef _WIN32
+  // Flush has the same tag contract but keeps the current draw session open.
+  ID2D1RenderTarget_BeginDraw(t);
+  ID2D1RenderTarget_SetTags(t, second, first);
+  ID2D1RenderTarget_FillOpacityMask(t, b, (ID2D1Brush *)brush,
+                                    D2D1_OPACITY_MASK_CONTENT_GRAPHICS, NULL, NULL);
+  ID2D1RenderTarget_SetTags(t, 333, 444);
+  ID2D1RenderTarget_PopLayer(t);
+  if (ID2D1RenderTarget_Flush(t, &a, &z) != invalid || a != second || z != first) {
+    abort();
+  }
+  bitmap_ok(ID2D1RenderTarget_Flush(t, &a, &z));
+  if (a || z) {
+    abort();
+  }
+  ID2D1RenderTarget_GetTags(t, &a, &z);
+  if (a != 333 || z != 444) {
+    abort();
+  }
+  ID2D1RenderTarget_Clear(t, &green);
+  bitmap_ok(ID2D1RenderTarget_EndDraw(t, &a, &z));
+  if (a || z) {
+    abort();
+  }
+#endif
+  ID2D1RenderTarget_SetTags(t, 0, 0);
   ID2D1RenderTarget_SetAntialiasMode(t, D2D1_ANTIALIAS_MODE_ALIASED);
 #ifdef D2D_CHECK_TRANSFER
   // Wine produces blank shared/mask draws and ignores layer opacity. Compare

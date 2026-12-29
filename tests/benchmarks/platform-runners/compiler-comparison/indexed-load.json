@@ -1,0 +1,235 @@
+{
+  "runtime": "29b4ea50ee0fe8fd9e0aad2bf9c32565b0408cb2",
+  "round_zero": "warmup",
+  "loader": [
+    {
+      "round": 0,
+      "mode": "resident",
+      "cpu_ms": 26.231183,
+      "decoded_functions": 189,
+      "instructions": 20859
+    },
+    {
+      "round": 0,
+      "mode": "indexed",
+      "cpu_ms": 22.82909,
+      "decoded_functions": 122,
+      "instructions": 20607
+    },
+    {
+      "round": 1,
+      "mode": "indexed",
+      "cpu_ms": 25.87346,
+      "decoded_functions": 122,
+      "instructions": 20607
+    },
+    {
+      "round": 1,
+      "mode": "resident",
+      "cpu_ms": 24.083716,
+      "decoded_functions": 189,
+      "instructions": 20859
+    },
+    {
+      "round": 2,
+      "mode": "resident",
+      "cpu_ms": 17.259474,
+      "decoded_functions": 189,
+      "instructions": 20859
+    },
+    {
+      "round": 2,
+      "mode": "indexed",
+      "cpu_ms": 20.128803,
+      "decoded_functions": 122,
+      "instructions": 20607
+    },
+    {
+      "round": 3,
+      "mode": "indexed",
+      "cpu_ms": 19.985846,
+      "decoded_functions": 122,
+      "instructions": 20607
+    },
+    {
+      "round": 3,
+      "mode": "resident",
+      "cpu_ms": 19.563331,
+      "decoded_functions": 189,
+      "instructions": 20859
+    },
+    {
+      "round": 4,
+      "mode": "resident",
+      "cpu_ms": 14.179509,
+      "decoded_functions": 189,
+      "instructions": 20859
+    },
+    {
+      "round": 4,
+      "mode": "indexed",
+      "cpu_ms": 25.280772,
+      "decoded_functions": 122,
+      "instructions": 20607
+    },
+    {
+      "round": 5,
+      "mode": "indexed",
+      "cpu_ms": 35.394688,
+      "decoded_functions": 122,
+      "instructions": 20607
+    },
+    {
+      "round": 5,
+      "mode": "resident",
+      "cpu_ms": 23.846684,
+      "decoded_functions": 189,
+      "instructions": 20859
+    },
+    {
+      "round": 6,
+      "mode": "resident",
+      "cpu_ms": 30.822772,
+      "decoded_functions": 189,
+      "instructions": 20859
+    },
+    {
+      "round": 6,
+      "mode": "indexed",
+      "cpu_ms": 23.347383,
+      "decoded_functions": 122,
+      "instructions": 20607
+    },
+    {
+      "round": 7,
+      "mode": "indexed",
+      "cpu_ms": 15.899539,
+      "decoded_functions": 122,
+      "instructions": 20607
+    },
+    {
+      "round": 7,
+      "mode": "resident",
+      "cpu_ms": 17.329998,
+      "decoded_functions": 189,
+      "instructions": 20859
+    },
+    {
+      "round": 8,
+      "mode": "resident",
+      "cpu_ms": 17.007829,
+      "decoded_functions": 189,
+      "instructions": 20859
+    },
+    {
+      "round": 8,
+      "mode": "indexed",
+      "cpu_ms": 21.297964,
+      "decoded_functions": 122,
+      "instructions": 20607
+    },
+    {
+      "round": 9,
+      "mode": "indexed",
+      "cpu_ms": 19.415334,
+      "decoded_functions": 122,
+      "instructions": 20607
+    },
+    {
+      "round": 9,
+      "mode": "resident",
+      "cpu_ms": 28.139278,
+      "decoded_functions": 189,
+      "instructions": 20859
+    },
+    {
+      "round": 10,
+      "mode": "resident",
+      "cpu_ms": 23.867867,
+      "decoded_functions": 189,
+      "instructions": 20859
+    },
+    {
+      "round": 10,
+      "mode": "indexed",
+      "cpu_ms": 19.867494,
+      "decoded_functions": 122,
+      "instructions": 20607
+    },
+    {
+      "round": 11,
+      "mode": "indexed",
+      "cpu_ms": 21.133263,
+      "decoded_functions": 122,
+      "instructions": 20607
+    },
+    {
+      "round": 11,
+      "mode": "resident",
+      "cpu_ms": 17.025151,
+      "decoded_functions": 189,
+      "instructions": 20859
+    },
+    {
+      "round": 12,
+      "mode": "resident",
+      "cpu_ms": 16.18154,
+      "decoded_functions": 189,
+      "instructions": 20859
+    },
+    {
+      "round": 12,
+      "mode": "indexed",
+      "cpu_ms": 14.785778,
+      "decoded_functions": 122,
+      "instructions": 20607
+    }
+  ],
+  "startup": {
+    "host": "5c6b721a03514fb6a22b88fbc0bebad13619fbc00f054cf992050c1c6fdca7aa",
+    "guest": "7fb750b174dcc75424701d18e6b7329f3b0dbae0b65c211843c0437af829f4b6",
+    "cpu": [
+      9
+    ],
+    "load": [
+      16.8466796875,
+      12.06787109375,
+      15.806640625
+    ],
+    "samples_ms": {
+      "usage": [
+        2907.197313,
+        357.812513,
+        192.252555,
+        539.383111,
+        327.557201,
+        331.02974,
+        217.058144,
+        186.810235,
+        230.144405
+      ],
+      "minimal": [
+        310.4302,
+        335.1315,
+        530.7262,
+        614.6542,
+        701.9093,
+        339.9856,
+        273.7857,
+        705.0083,
+        337.943
+      ],
+      "stdio": [
+        782.4017,
+        549.3627,
+        502.2282,
+        1079.3403,
+        730.353,
+        659.4701,
+        438.9069,
+        467.9347,
+        535.928
+      ]
+    }
+  }
+}

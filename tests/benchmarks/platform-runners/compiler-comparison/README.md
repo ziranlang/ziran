@@ -169,3 +169,14 @@ The largest reduction was 7.7% on 512 calls. Metadata took 1.8% longer. The chan
 ### Self-hosting verification for the lexer benchmark
 
 On 28 December 2026, `python3 -B src/compiler/tools/bootstrap.py` passed on Omega from the SDK root. The native compiler built stage one from 67 source files. Stage one built stage two, and stage two built stage three. All three images were 16,352,704 bytes with SHA-256 `7fb750b174dcc75424701d18e6b7329f3b0dbae0b65c211843c0437af829f4b6`, matching the guest in `lexer.json`. Each passed `zx01-check`. Stage three and the host also produced identical images for a separate floating-point smoke test, which ran successfully. The compiler checkout was at `edec34e` with local Java locale edits. The tracked bootstrap inputs stayed stable across all stages. This verifies the tested working tree. It does not establish speed parity with FTLC.
+
+## Indexed provider discovery
+
+`indexed-load.json` contains paired process CPU times on CPU 9. The harness reads one compiler image, derives the provider index from a full decode, then alternates which loader runs first. Round zero warms both paths. Timing includes metadata loading and decoding indexed functions. It excludes file I/O, digest calculation, index construction, disposal and checks. Every iteration compares the ordered provider names and builtin IDs in every function against the full decode. The two loaders decoded 189 and 122 functions, respectively, saving 252 instructions. The timing ranges overlap substantially. The independent `startup.py` wall times in `startup` include the launcher and guest, with automatic native compilation disabled. They have no paired baseline.
+
+```sh
+make -C zx-runtime -j1 SPEC=../spec/zx-spec build/libzx.a
+cc -O2 -std=c11 -DZX_PORTABLE -Izx-runtime/src -Ispec/zx-spec/src -D_DEFAULT_SOURCE "$b/indexed-load.c" zx-runtime/src/zx/context.c zx-runtime/build/libzx.a -lm -o "$d/indexed-load"
+taskset -c 9 "$d/indexed-load" "$d/compiler.zx"
+ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B "$b/startup.py" "$d/compiler.zx" "$d/startup.json"
+```

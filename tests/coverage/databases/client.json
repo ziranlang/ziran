@@ -545,12 +545,12 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_memory_alarm"
       },
       "sqlite3_memory_highwater": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_memory_highwater"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_memory_used": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_memory_used"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_mprintf": {
         "status": "pass",
@@ -689,8 +689,8 @@
         "reason": ""
       },
       "sqlite3_release_memory": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_release_memory"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_reset": {
         "status": "pass",
@@ -869,12 +869,12 @@
         "reason": ""
       },
       "sqlite3_status": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_status"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_status64": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_status64"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_step": {
         "status": "pass",
@@ -1485,8 +1485,8 @@
         "reason": ""
       },
       "PQconndefaults": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQconndefaults"
+        "status": "pass",
+        "reason": ""
       },
       "PQconnectPoll": {
         "status": "fail",
@@ -1773,8 +1773,8 @@
         "reason": "client.c:2: use of undeclared identifier PQisthreadsafe"
       },
       "PQlibVersion": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQlibVersion"
+        "status": "pass",
+        "reason": ""
       },
       "PQmakeEmptyPGresult": {
         "status": "pass",
@@ -2801,8 +2801,8 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_add_replacement_scan"
       },
       "duckdb_add_scalar_function_to_set": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_add_scalar_function_to_set"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_aggregate_function_add_parameter": {
         "status": "fail",
@@ -3345,12 +3345,12 @@
         "reason": ""
       },
       "duckdb_create_scalar_function": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_create_scalar_function"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_scalar_function_set": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_create_scalar_function_set"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_struct_type": {
         "status": "pass",
@@ -3529,12 +3529,12 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_destroy_result"
       },
       "duckdb_destroy_scalar_function": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_scalar_function"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_destroy_scalar_function_set": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_scalar_function_set"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_destroy_table_function": {
         "status": "fail",
@@ -4121,44 +4121,44 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_rows_changed"
       },
       "duckdb_scalar_function_add_parameter": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_add_parameter"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_scalar_function_get_extra_info": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_get_extra_info"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_scalar_function_set_error": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_set_error"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_scalar_function_set_extra_info": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_set_extra_info"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_scalar_function_set_function": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_set_function"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_scalar_function_set_name": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_set_name"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_scalar_function_set_return_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_set_return_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_scalar_function_set_special_handling": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_set_special_handling"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_scalar_function_set_varargs": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_set_varargs"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_scalar_function_set_volatile": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_scalar_function_set_volatile"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_set_config": {
         "status": "fail",

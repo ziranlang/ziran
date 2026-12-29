@@ -366,6 +366,13 @@
     "example": true
   },
   {
+    "module": "duckdb/duckdb",
+    "source": "duckdb/duckdb.c",
+    "package": "ziran/duckdb",
+    "entry": "duckdb",
+    "example": true
+  },
+  {
     "module": "ed25519/keys",
     "source": "ed25519/keys.ts",
     "package": "ziran/ed25519",
@@ -977,6 +984,13 @@
     "source": "kanban/cli.ts",
     "package": "ziran/kanban",
     "entry": "cli",
+    "example": true
+  },
+  {
+    "module": "libpq/libpq",
+    "source": "libpq/libpq.c",
+    "package": "ziran/libpq",
+    "entry": "libpq",
     "example": true
   },
   {

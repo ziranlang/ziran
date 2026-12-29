@@ -78,3 +78,19 @@ b=tests/benchmarks/platform-runners/compiler-comparison
 python3 -B "$b/paired.py" "$TMPDIR/main-new.json" --rounds 30
 python3 -B "$b/paired.py" "$TMPDIR/add-new.json" --rounds 30 --additional
 ```
+
+## Repeat launches of the portable compiler
+
+`discovery.json` measures Linux provider discovery with compiler `e666178` and runtime `44b0975` on Omega. The launcher fully decodes an image of at least 256 KiB on the first run. It records successful validation against the exact contents and executable identity. A repeat launch reads headers, initializers and the bodies containing host bindings or builtins. The runner keeps its own checks. Smaller images still use the full path.
+
+`controlled` includes ten pairs each for an empty C main and the same main with `stdio.h`. The respective medians fell from 914.24 to 381.58 ms and from 1,258.89 to 706.62 ms. `suite` uses four pairs each on those two inputs plus the four original workloads. The geometric mean of the six medians fell from 2,351.43 to 1,336.93 ms (43.1%). Both runs used CPU 1. They shared the machine with other jobs including a bootstrap on CPU 23. The four-pair series is a short observation under variable load. `build` identifies the separate native build of the portable compiler used for `suite`.
+
+Each input has one untimed warm-up. Full and repeat launch order alternates by round. The full path removes only the driver's own validation marker in a private temporary app root. Both paths keep runner verification and provider libraries warm. Each new process compiles into a fresh output. The independent reader, digest comparison against native Ziran and execution checks are outside the timer. The wire checker is compile-only. Both series check host, runner and guest digests at the end. A preliminary run failed that check during a concurrent rebuild and was excluded.
+
+`before` and `after` retain earlier nine-round `startup.py` measurements on CPU 10 with the same guest and different hosts, before the final digest reuse change. Compare within the paired series to separate the effect of selective discovery from host differences. To repeat with a freshly built portable image in `$d/compiler.zx`, use the following commands from the SDK root.
+
+```sh
+b=tests/benchmarks/platform-runners/compiler-comparison
+taskset -c 1 python3 -B "$b/discovery.py" "$d/compiler.zx" "$d/controlled.json" --startup-only --rounds 10
+taskset -c 1 python3 -B "$b/discovery.py" "$d/compiler.zx" "$d/suite.json" --rounds 4
+```

@@ -1,5 +1,5 @@
 import { textNodes } from "./text-nodes.ts";
-import type { Case } from "./case.ts";
+import { wait, type Case } from "./case.ts";
 
 /* Every box has a fixed place, so that reference/fabric.cjs can add positions up. */
 const at = (left: number, top: number, width: number, height: number) => ({
@@ -264,6 +264,41 @@ export const elements = (trees: () => any, native: any): Case[] => [
     }))
   ),
   ...textNodes(trees),
+  ...Object.entries(types).map(([type, component]) => ({
+    // Two calls add up, and what they don't name keeps its value. The view then goes back
+    // to its place, because several types share one view.
+    id: `${type}.setNativeProps`,
+    covers: [`${type}.setNativeProps`],
+    run: async () => {
+      const { first } = trees()[component];
+      const place = () => [
+        first.offsetLeft,
+        first.offsetTop,
+        first.offsetWidth,
+        first.offsetHeight
+      ];
+      const steps = [place()];
+      const { left, top, width, height } = places.first;
+      // The reference of an activity indicator is the spinner in the middle of its box.
+      const styles =
+        component === "ActivityIndicator"
+          ? [{ width: 16 }, { height: 12 }, { width: 20, height: 20 }]
+          : [
+              { left: 14, width: 77 },
+              { top: 31, height: 41 },
+              { left, top, width, height }
+            ];
+      for (const style of styles) {
+        first.setNativeProps({ style });
+        await wait(60);
+        steps.push(place());
+      }
+      if (new Set(steps.map((step) => step.join())).size !== 3) {
+        throw Error(`The view did not move: ${JSON.stringify(steps)}`);
+      }
+      return steps;
+    }
+  })),
   {
     id: "ImageBackground.picture and caption",
     covers: [

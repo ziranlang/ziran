@@ -190,3 +190,5 @@ globalThis.readAccess = require("./accessibility.cjs");
 
 globalThis.sendEditing = require("./editing.cjs");
 globalThis.readInteraction = require("./interaction.cjs");
+
+globalThis.readCascade = require("./cascade.cjs");

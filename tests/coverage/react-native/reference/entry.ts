@@ -1,3 +1,4 @@
+import { cascade, styleControls, styleTag, styledTree } from "../style-cascade.ts";
 import { presses, pressTree, pressControls, pressTag, pressID } from "../presses.ts";
 import {
   resolvesTab,
@@ -106,6 +107,14 @@ for (const name of readers) {
     });
   }
 }
+for (const name of styleControls) {
+  renderElement({
+    element: styledTree(native, createElement, name),
+    rootTag: styleTag(name),
+    useFabric: true,
+    useConcurrentRoot: true
+  });
+}
 const pressLogs: Record<string, any[]> = {};
 for (const name of pressControls) {
   for (const mode of name === "Text"
@@ -162,6 +171,9 @@ measure(
       }
       return [hits, log];
     }),
+    ...cascade((name, key, id) =>
+      (globalThis as any).readCascade(styleTag(name), key, id)
+    ),
     ...presses((name, mode) => {
       const id = pressID(name, mode);
       return {

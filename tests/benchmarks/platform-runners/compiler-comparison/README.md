@@ -246,3 +246,18 @@ ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B "$b/discovery.py" "$d/compiler.zx" "$d/
 `tables.json` and `tables-heap.json` repeat the block argument procedure with the preceding guest and a new image containing `c89ff6c` alongside concurrent frontend changes. Lowering and final cleanup share one buffer. Cleanup resets its tables even when the buffer contains arbitrary old data. The graph fixture ran under AddressSanitizer and UndefinedBehaviorSanitizer with the scratch space prefilled with `0xff`.
 
 The 2,048-call workload needed 6,231,756 interpreted calls, down 176,342 (2.8%). Accounted heap grew by 7,088 bytes. The five-round wall medians moved by less than 1.4% on all four inputs. Hello and metadata improved slightly, while both call workloads slowed slightly. With a shared host and differing frontend revisions these results do not establish a speedup. The portable compiler took 1,070.2 ms on the largest input, compared with 33.9 ms for native Ziran and 24.6 ms for FTLC. The four output checks matched native Ziran byte for byte.
+
+## Interpreter moves and equality tests
+
+Three runs on 28–29 December used the same 16,614,024-byte compiler image (`6844da24…`) on CPU 9. `moves-before.json` used the earlier runner. `moves.json` adds `9c024ae`, which chooses the direction with fewer endangered inputs for parallel transfers and executes adjacent triples together. `equality.json` adds `d5f43ec`, which stores comparison results directly and runs successive constant equality branches in one handler. Each file contains seven rotating rounds of `paired.py --additional --guest <image> --all-hosts --rounds 7` with `ZIRAN_HOT_CODE=0`. The runner and host were stable within each run. Both hashes changed between runs. The shared host was under variable load. These are successive observations, not an isolated estimate of the effect of either change.
+
+| Portable median in ms | Initial | Moves | Moves and equality | FTLC in final run |
+| --- | ---: | ---: | ---: | ---: |
+| Hello | 747.9 | 580.2 | 569.2 | 5.0 |
+| Metadata | 456.4 | 432.0 | 288.4 | 5.5 |
+| 512 calls | 705.9 | 527.0 | 435.1 | 9.8 |
+| 2,048 calls | 1,078.5 | 1,134.0 | 1,020.6 | 32.0 |
+
+Each workload had one output digest across all three runs and the native Ziran builds. The independent reader checked every ZX file and all toolchains ran their outputs. The final portable build took 31.9 times the FTLC median on 2,048 calls. Native Ziran took 32.7 ms. The targets still differ. Ziran emits ZX and the C tools produce Linux executables.
+
+A separate temporary step counter found 19,378,489 successive move triples and 12,394,719 successive equality tests against constants during the 2,048-call build. The timing runs excluded that instrumentation. `tests/decoder_graph.py` in zx-runtime covers all 27 three-slot transfers in eager and resident modes. Alpha checked a separate model on 280,391 mappings of one to six slots with two possible external sources. The old rule needed 516,905 snapshots and the new one needed 291,884 across those mappings. This count is specific to the model.

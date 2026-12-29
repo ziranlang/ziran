@@ -168,7 +168,7 @@ int zx_ui_text_key(unsigned long key);
  * made it. In a React Native program only a tap on a text does that, as on Android. */
 void zx_ui_text_tap(int x, int y);
 int zx_ui_dispatch_click(int index, int x, int y, int detail);
-int zx_ui_dispatch_context_menu(int index, int x, int y);
+int zx_ui_dispatch_context_menu(int index, int x, int y, int touch);
 ZxValue zx_ui_pointer_packet(int x, int y, int button, const char *type);
 /* Tells where a point of the window lies in the box of a node. */
 void zx_ui_offset(ZxValue packet, const char *const names[2], int node, int x, int y);

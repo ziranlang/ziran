@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- On Android, a long press opens the menu of an `onContextMenu` handler that returns true.
 ## [0.13.0] - 2026-12-29
 ### Highlights
 - Programs with typed code run several times faster on 64-bit x86 Linux.

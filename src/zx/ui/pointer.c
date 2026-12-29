@@ -317,9 +317,20 @@ void zx_ui_context_menu(int x, int y) {
   int lx, ly;
   AppButton *b = click_target(x, y, &lx, &ly);
   if (b && !click_disabled(b)) {
-    zx_ui_dispatch_context_menu(b->arg, x, y);
+    zx_ui_dispatch_context_menu(b->arg, x, y, 0);
   }
   zx_ui_update();
+}
+
+int zx_ui_touch_menu(int x, int y) {
+  int lx, ly;
+  AppButton *b = tap_dismisses || !in_window(x, y) ? NULL : click_target(x, y, &lx, &ly);
+  if (!b || click_disabled(b) || !zx_ui_dispatch_context_menu(b->arg, x, y, 1)) {
+    return 0;
+  }
+  zx_ui.pointer.click_count = 0;
+  zx_ui_update();
+  return 1;
 }
 
 static Node *pointer_capture(void) {

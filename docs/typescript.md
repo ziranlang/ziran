@@ -153,7 +153,9 @@ Native inline spans do not yet have independent click surfaces.
 click. The Linux and Android (API 23 and later) hosts send it when the right
 mouse button is pressed, with `button` 2 and `pointerType` `"mouse"`. It closes
 open selects and popovers like a primary press, skips disabled targets and leaves
-focus and captured primary drags unchanged. Browsers deliver their `contextmenu`
+focus and captured primary drags unchanged. On Android a long press with a finger
+sends it too, with `button` 0 and `pointerType` `"touch"`. A handler that returns
+true cancels the press; otherwise the press can select text. Browsers deliver their `contextmenu`
 event, which can also come from touch long-press or the keyboard. Check `button`
 and `pointerType` when only a pointer's secondary button should act. Returning
 true consumes the event and suppresses the browser menu.

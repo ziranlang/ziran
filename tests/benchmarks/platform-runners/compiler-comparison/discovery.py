@@ -32,7 +32,7 @@ def measure(args, host):
     hashes = {key: digest(path) for key, path in binaries.items()}
     data = dict(pinned_host=True, hot_code=os.environ.get('ZIRAN_HOT_CODE'),
                 sha256=hashes, cpu=sorted(os.sched_getaffinity(0)), load=os.getloadavg(), cases={})
-    prefix = 'ziran-builtins-1:' if args.runner_bindings else 'ziran-provider-scan-1:'
+    prefix = 'ziran-builtins-1:' if args.runner_bindings else 'ziran-provider-scan-2:'
     data['index'] = prefix
     key = hashlib.sha256((prefix + hashes['guest']).encode()).hexdigest()
     with tempfile.TemporaryDirectory() as folder:

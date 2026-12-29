@@ -1,0 +1,86 @@
+{
+  "pinned_host": true,
+  "hot_code": "0",
+  "sha256": {
+    "host": "6375543e403f29f18998bd9325147b33c4780fe7e335d717b83010409ee8aff8",
+    "runner": "03f9e871866b2ddf441120bbfb4da4a3e7ca632a9b1289d5f8bedc7f920f49bf",
+    "guest": "e56b921c0cffb656fafe5b6be63b01639776af59c3401760c9e0b2dffa5efa0a"
+  },
+  "cpu": [
+    9
+  ],
+  "load": [
+    17.40625,
+    22.93798828125,
+    21.9599609375
+  ],
+  "cases": {
+    "minimal": {
+      "source": "2ad75d95660563887d8d3f1d0ae1dcf18c2379cbd83a5c72f5ab276351ee6949",
+      "image": "cfca03b770c119e03e80b382aa2c30bc4ea90100033d150d912cb7bb5d33dff6",
+      "results": {
+        "full": [
+          {
+            "ms": 368.0496,
+            "cpu_ms": 367.85,
+            "rss_kib": 109136
+          },
+          {
+            "ms": 348.2711,
+            "cpu_ms": 347.936,
+            "rss_kib": 107732
+          }
+        ],
+        "repeat": [
+          {
+            "ms": 123.2841,
+            "cpu_ms": 123.031,
+            "rss_kib": 66268
+          },
+          {
+            "ms": 183.6368,
+            "cpu_ms": 183.448,
+            "rss_kib": 67640
+          }
+        ]
+      }
+    },
+    "stdio": {
+      "source": "2ef0ef9824c5a55870088196920abc4e85efa4b0f6031c53360b82c7a1d1dc91",
+      "image": "54bd6e07d0b393288b891c6f3bc536dbe684b944248126f2ae9df7419a445b9c",
+      "results": {
+        "full": [
+          {
+            "ms": 518.995,
+            "cpu_ms": 508.724,
+            "rss_kib": 104416
+          },
+          {
+            "ms": 457.7375,
+            "cpu_ms": 457.509,
+            "rss_kib": 100872
+          }
+        ],
+        "repeat": [
+          {
+            "ms": 213.1491,
+            "cpu_ms": 212.957,
+            "rss_kib": 80304
+          },
+          {
+            "ms": 213.1405,
+            "cpu_ms": 212.935,
+            "rss_kib": 72100
+          }
+        ]
+      }
+    }
+  },
+  "index": "ziran-provider-scan-2:",
+  "host_at_end": "6375543e403f29f18998bd9325147b33c4780fe7e335d717b83010409ee8aff8",
+  "load_end": [
+    17.40625,
+    22.93798828125,
+    21.9599609375
+  ]
+}

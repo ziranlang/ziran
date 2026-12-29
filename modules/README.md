@@ -25,6 +25,7 @@ Habits, and UI components use the optional UI host.
 | `audio/` | Optional sound playback: imported Opus and WAV files as mixed voices, PulseAudio output on Linux |
 | `avif/` | Optional AVIF image decoding for Linux image hosts, linked only into programs with AVIF resources |
 | `bytes/` | Byte-array validation, hexadecimal and Base64 codecs, URL percent encoding and IEEE 754 binary16, binary32 and binary64 storage |
+| `cpp/` | Preprocess assembly sources with target defines, conditional groups and nested header includes. See the [C99 API](cpp/cpp.h) and [ZX example](../examples/core/cpp). |
 | `crypto/` | SHA-256, HMAC/HKDF-SHA-256, IETF/XChaCha20, Poly1305 and authenticated encryption |
 | `csv/` | Delimited text in C: CSV and tab-separated clipboard cells, with quoted fields, doubled quotes and embedded line breaks |
 | `charts/` | Optional bars, lines, scatter plots, daily averages, target bands, selectable normalized series and shared hover/tap labels |

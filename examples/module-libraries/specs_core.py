@@ -1,6 +1,11 @@
 """Real data transformations and state changes from the published shared SDK entries."""
 import json
 CASES = {
+    'cpp/assembly': [
+        (r'm.preprocess("#define N 7\n#if defined(__ASSEMBLER__) && N == 7\n.byte N\n#endif")', '.byte 7\n'),
+        (r'm.preprocess("#if 0\n#error inactive\n#endif\n/* empty */")', ''),
+        (r'm.preprocess(".ascii \"π😀\"")', '.ascii "π😀"\n'),
+    ],
     'ip/wire': [
         ('m.Wire.dns("example.com", 1, 4660)', '123401000001000000000000076578616d706c6503636f6d0000010001'),
         ('m.Wire.mdns("_http._tcp.local", 12)', '000000000001000000000000055f68747470045f746370056c6f63616c00000c0001'),

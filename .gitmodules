@@ -35,6 +35,10 @@
 	path = modules/counter
 	url = https://git.waozi.xyz/ziran/counter.git
 	branch = master
+[submodule "modules/cpp"]
+	path = modules/cpp
+	url = https://git.waozi.xyz/ziran/cpp.git
+	branch = master
 [submodule "modules/crypto"]
 	path = modules/crypto
 	url = https://git.waozi.xyz/ziran/crypto.git

@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Preprocess assembly in `ziran/cpp` with target definitions, nested includes and file and line diagnostics.
 - Explore live demos, source examples and guides in the redesigned Ziran website.
 - ZX Runner decodes functions with shared values in two passes, plans bulk memory operations once, skips reference bookkeeping for plain copies, groups jumps with register moves, combines address addition with checked loads, writes shared results directly to their registers and batches word loads with array indexing, bound checks, sentinel tests and register moves. It speeds up indexed and fixed-offset C loads, cross-file C globals, stack operations, small copies and frees, typed calls, cached native startup, scope cleanup, array searches, reversal and text conversion. The x86-64 software renderer blends translucent solid spans with SSE2. Repeated web builds reuse compiled hosts after unrelated header edits. Web array searches no longer trigger extra `getPrototypeOf` calls on proxy prototypes. Coverage reports page through filtered results faster and load Android probes and captures only on download.
 - Run ZX applications that use Linux tray icons directly. Read desktop window maximization with `viewport()` on X11 and Windows and customize X11 icons, title bars and window controls.
@@ -16,8 +17,7 @@
 ### All changes
 - Compile single-file Go programs and compare examples for all 166 Go grammar rules with Go 1.27.4 on three executors.
 - Check Pascal Script coverage for `.ps` and `.script` programs in the language catalog.
-- Rebuild older `.zx` images for the new language adapters and shared type tables.
-- Open `.zx` files directly with ZX Runner on Linux, Windows, Android and the web.
+- Rebuild older `.zx` images for the new language adapters and shared type tables. Open `.zx` files directly with ZX Runner on Linux, Windows, Android and the web.
 - Compile Kotlin programs and scripts to ZX, including coroutines, collection operations and Android callbacks.
 - Compose screens keep drafts, navigation and scroll position across rotation and process restarts.
 - Compose supports keyed lists, camera previews, code scanning, safe areas and interactive dialogs.
@@ -45,8 +45,7 @@
 - Java adds reflection, generics, exceptions, overloaded callbacks and qualified byte buffer factories.
 - Java programs can extend Android framework and XML classes and compare ICU versions.
 - Android coverage includes timed SDK tests and NDK comparisons on ARM64 hardware.
-- C99 adds alignment, file and memory operations, scheduling, DNS and regular expressions on supported hosts.
-- C programs copy whole file blocks, preserve flushed output on exit and skip unused prototype libraries.
+- C99 adds alignment, file and memory operations, scheduling, DNS and regular expressions on supported hosts. C programs copy whole file blocks, preserve flushed output on exit and skip unused prototype libraries.
 - Python adds compressed streams and archives, CSV dialects, package discovery and file management with `shutil`. Custom archive writers follow CPython’s callback order. Missing inputs report the path and leave readable archives.
 - Python supports more socket protocols, asyncio transports, XML processing, logging and command-line parsing. Python expands Unicode, regular expressions, numeric conversions, enums, collections and testing support.
 - TypeScript checks frozen values, returns, overloads and collections more precisely and narrows iterator results.

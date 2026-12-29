@@ -116,3 +116,15 @@ ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B "$b/paired.py" "$TMPDIR/literal-index.j
 | 4,096 | 4,501.38 | 1,015.55 | 18.22 |
 
 At 4,096 strings, elapsed time improved by 4.43× and remained 55.7× FTLC's time. Median CPU time fell from 4,498.43 ms to 1,011.79 ms. FTLC used 17.96 ms.
+
+## String pointer tables
+
+`string-relocation.json` uses the seven-round command above with `literal-index.json`'s newer guest as the reference. Both images run under the same updated Linux driver (`c0bf933`, `a949211`). The new guest includes `3ea1497`. Other language frontends changed too. The compiler emits a loop that relocates string pointers after loading the table. Its static C initialization code fell from 693,781 to 342,413 instructions. This counts instructions in the image, not executed instructions.
+
+| Strings | Earlier ZX median (ms) | New ZX median (ms) | FTLC median (ms) |
+| ---: | ---: | ---: | ---: |
+| 256 | 258.56 | 192.30 | 31.41 |
+| 1,024 | 440.98 | 243.47 | 27.34 |
+| 4,096 | 1,280.32 | 343.69 | 35.66 |
+
+At 4,096 strings this is a 3.73× speedup. ZX still took 9.64× FTLC's elapsed time. Median CPU times were 1,233.92, 343.02 and 35.32 ms respectively. FTLC timing varied substantially between runs. Compare within each run and avoid multiplying speedups across runs. Each compiler starts a new process. Provider libraries and verified-image records can be warm. No timed build reuses a compiled output.

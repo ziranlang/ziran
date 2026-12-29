@@ -42,12 +42,13 @@ static int publish_scroll(ScrollBox *box, int layout) {
   }
   box->reported_x = box->x;
   box->reported_y = box->y;
+  int notified = moved && zx_ui_notify_scroll(box->index);
   if (node->scroll_layout_event == EVENT_ENTRY) {
     box->observing = 0;
   }
   if ((!moved || node->scroll_event == EVENT_ENTRY) &&
       (!layout || node->scroll_layout_event == EVENT_ENTRY)) {
-    return 0;
+    return notified;
   }
   int width, height;
   box_size(box, &width, &height);
@@ -55,13 +56,13 @@ static int publish_scroll(ScrollBox *box, int layout) {
       layout && node->scroll_layout_event != EVENT_ENTRY &&
       (!box->observing || box->reported_w != width || box->reported_h != height);
   if (!resized && (!moved || node->scroll_event == EVENT_ENTRY)) {
-    return 0;
+    return notified;
   }
   ZxValue payload = zx_ui_scroll_payload(box);
   /* Both handlers get the same event. */
   ZxRoots roots = {zx_ui.runtime->roots, &payload, 1};
   zx_ui.runtime->roots = &roots;
-  int used = 0;
+  int used = notified;
   if (resized) {
     box->observing = 1;
     box->reported_w = width;

@@ -780,3 +780,18 @@ Compiler 071d7b4 marks live inputs in reverse for a single terminal block or a b
 `single-entries.json` counts 4,322,483 interpreted calls before and 4,267,179 after on 2,048 calls. `single-phases.json` records five separate profiles per compiler and input in nanoseconds after a profile-disabled check. The control ran first. Median encoding time on 2,048 calls fell from 272.40 to 250.64 ms. Hello encoding stayed near 11.3 ms and internal time fell from 100.27 to 98.01 ms. The separate profiles do not isolate the cause of the Hello launch regression. Timing gains vary across inputs and runs.
 
 For 2,048 calls the other elapsed medians were 22.15 ms for native Ziran, 18.48 ms for FTLC 0.5.0, 3.19 ms for TCC, 115.09 ms for Clang and 272.86 ms for GCC. Portable Ziran took 30.9 times as long as FTLC. Ziran produced ZX images and the four C tools produced native Linux executables.
+
+### Reused graph storage
+
+Compiler d66dc0a reuses the control-flow buffer after lowering and initializes only the records the function uses. `storage-entries.json` shows 4,267,179 interpreted calls before and 4,246,674 after. Both compiler builds used the same host and differed only in `codegen/zx01.c`. Three successive bootstrap stages matched the updated guest hash. The graph test also starts with both buffers filled with nonzero bytes.
+
+`storage-launch.json` follows the 11-pair protocol from `single-launch.json`. All four image pairs matched, passed the independent reader and executed correctly.
+
+| Input | Previous elapsed ms | Updated elapsed ms | Faster pairs | Median paired saving in ms |
+| --- | ---: | ---: | ---: | ---: |
+| hello | 167.62 | 171.20 | 4/11 | -3.58 |
+| metadata | 205.17 | 203.72 | 8/11 | 1.44 |
+| calls-512 | 258.01 | 263.74 | 4/11 | -1.11 |
+| calls-2048 | 532.95 | 535.78 | 4/11 | -1.68 |
+
+The allocation reduction did not produce a consistent elapsed-time gain. On the largest case native Ziran took 17.80 ms, FTLC 0.5.0 took 8.71 ms, TCC took 3.05 ms, Clang took 109.44 ms and GCC took 261.23 ms. Portable Ziran took 61.5 times as long as FTLC. FTLC's median varied from 18.48 ms in the preceding run to 8.71 ms here. Use within-run pairs for comparisons. Ziran emitted ZX and the other tools emitted native executables.

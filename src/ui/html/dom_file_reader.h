@@ -192,7 +192,6 @@ static ZxValue reader_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       slots[READER_TASK] = zx_void();
       slots[READER_STATE] = zx_number(2);
       slots[READER_ERROR] = dom_error(r, "AbortError", "The read was aborted.");
-      put(r, slots[READER_ERROR], "code", zx_number(20));
       reader_event(r, reader, "abort", 0, 0, 0);
       if (slots[READER_STATE].number != 1) {
         reader_event(r, reader, "loadend", 0, 0, 0);

@@ -1,0 +1,1108 @@
+{
+  "suite": "xml_dispatch",
+  "profile": "android-37.0-source",
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "java": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "verified": 125,
+  "source_sha256": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+  "sdk_sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "modules": [
+    "java.xml"
+  ],
+  "probes": {
+    "XmlCallbacks0": {
+      "ids": [
+        "javax/xml/datatype/DatatypeFactory#newDuration(ZLjava/math/BigInteger;Ljava/math/BigInteger;Ljava/math/BigInteger;Ljava/math/BigInteger;Ljava/math/BigInteger;Ljava/math/BigDecimal;)Ljavax/xml/datatype/Duration;",
+        "javax/xml/datatype/DatatypeFactory#newDuration(Ljava/lang/String;)Ljavax/xml/datatype/Duration;",
+        "javax/xml/datatype/DatatypeFactory#newDuration(J)Ljavax/xml/datatype/Duration;",
+        "javax/xml/datatype/DatatypeFactory#newXMLGregorianCalendar()Ljavax/xml/datatype/XMLGregorianCalendar;",
+        "javax/xml/datatype/DatatypeFactory#newXMLGregorianCalendar(Ljava/lang/String;)Ljavax/xml/datatype/XMLGregorianCalendar;",
+        "javax/xml/datatype/DatatypeFactory#newXMLGregorianCalendar(Ljava/math/BigInteger;IIIIILjava/math/BigDecimal;I)Ljavax/xml/datatype/XMLGregorianCalendar;",
+        "javax/xml/datatype/DatatypeFactory#newXMLGregorianCalendar(Ljava/util/GregorianCalendar;)Ljavax/xml/datatype/XMLGregorianCalendar;"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+    },
+    "XmlCallbacks1": {
+      "ids": [
+        "javax/xml/datatype/Duration#add(Ljavax/xml/datatype/Duration;)Ljavax/xml/datatype/Duration;",
+        "javax/xml/datatype/Duration#addTo(Ljava/util/Calendar;)V",
+        "javax/xml/datatype/Duration#compare(Ljavax/xml/datatype/Duration;)I",
+        "javax/xml/datatype/Duration#getField(Ljavax/xml/datatype/DatatypeConstants$Field;)Ljava/lang/Number;",
+        "javax/xml/datatype/Duration#getSign()I",
+        "javax/xml/datatype/Duration#hashCode()I",
+        "javax/xml/datatype/Duration#isSet(Ljavax/xml/datatype/DatatypeConstants$Field;)Z",
+        "javax/xml/datatype/Duration#multiply(Ljava/math/BigDecimal;)Ljavax/xml/datatype/Duration;",
+        "javax/xml/datatype/Duration#negate()Ljavax/xml/datatype/Duration;",
+        "javax/xml/datatype/Duration#normalizeWith(Ljava/util/Calendar;)Ljavax/xml/datatype/Duration;"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+    },
+    "XmlCallbacks2": {
+      "ids": [
+        "javax/xml/datatype/XMLGregorianCalendar#add(Ljavax/xml/datatype/Duration;)V",
+        "javax/xml/datatype/XMLGregorianCalendar#clear()V",
+        "javax/xml/datatype/XMLGregorianCalendar#clone()Ljava/lang/Object;",
+        "javax/xml/datatype/XMLGregorianCalendar#compare(Ljavax/xml/datatype/XMLGregorianCalendar;)I",
+        "javax/xml/datatype/XMLGregorianCalendar#getDay()I",
+        "javax/xml/datatype/XMLGregorianCalendar#getEon()Ljava/math/BigInteger;",
+        "javax/xml/datatype/XMLGregorianCalendar#getEonAndYear()Ljava/math/BigInteger;",
+        "javax/xml/datatype/XMLGregorianCalendar#getFractionalSecond()Ljava/math/BigDecimal;",
+        "javax/xml/datatype/XMLGregorianCalendar#getHour()I",
+        "javax/xml/datatype/XMLGregorianCalendar#getMinute()I",
+        "javax/xml/datatype/XMLGregorianCalendar#getMonth()I",
+        "javax/xml/datatype/XMLGregorianCalendar#getSecond()I",
+        "javax/xml/datatype/XMLGregorianCalendar#getTimeZone(I)Ljava/util/TimeZone;",
+        "javax/xml/datatype/XMLGregorianCalendar#getTimezone()I",
+        "javax/xml/datatype/XMLGregorianCalendar#getXMLSchemaType()Ljavax/xml/namespace/QName;",
+        "javax/xml/datatype/XMLGregorianCalendar#getYear()I",
+        "javax/xml/datatype/XMLGregorianCalendar#isValid()Z",
+        "javax/xml/datatype/XMLGregorianCalendar#normalize()Ljavax/xml/datatype/XMLGregorianCalendar;",
+        "javax/xml/datatype/XMLGregorianCalendar#reset()V",
+        "javax/xml/datatype/XMLGregorianCalendar#setDay(I)V",
+        "javax/xml/datatype/XMLGregorianCalendar#setFractionalSecond(Ljava/math/BigDecimal;)V",
+        "javax/xml/datatype/XMLGregorianCalendar#setHour(I)V",
+        "javax/xml/datatype/XMLGregorianCalendar#setMillisecond(I)V",
+        "javax/xml/datatype/XMLGregorianCalendar#setMinute(I)V",
+        "javax/xml/datatype/XMLGregorianCalendar#setMonth(I)V",
+        "javax/xml/datatype/XMLGregorianCalendar#setSecond(I)V",
+        "javax/xml/datatype/XMLGregorianCalendar#setTimezone(I)V",
+        "javax/xml/datatype/XMLGregorianCalendar#setYear(I)V",
+        "javax/xml/datatype/XMLGregorianCalendar#setYear(Ljava/math/BigInteger;)V",
+        "javax/xml/datatype/XMLGregorianCalendar#toGregorianCalendar()Ljava/util/GregorianCalendar;",
+        "javax/xml/datatype/XMLGregorianCalendar#toGregorianCalendar(Ljava/util/TimeZone;Ljava/util/Locale;Ljavax/xml/datatype/XMLGregorianCalendar;)Ljava/util/GregorianCalendar;",
+        "javax/xml/datatype/XMLGregorianCalendar#toXMLFormat()Ljava/lang/String;"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+    },
+    "XmlCallbacks3": {
+      "ids": [
+        "javax/xml/parsers/DocumentBuilder#getDOMImplementation()Lorg/w3c/dom/DOMImplementation;",
+        "javax/xml/parsers/DocumentBuilder#isNamespaceAware()Z",
+        "javax/xml/parsers/DocumentBuilder#isValidating()Z",
+        "javax/xml/parsers/DocumentBuilder#newDocument()Lorg/w3c/dom/Document;",
+        "javax/xml/parsers/DocumentBuilder#parse(Lorg/xml/sax/InputSource;)Lorg/w3c/dom/Document;",
+        "javax/xml/parsers/DocumentBuilder#setEntityResolver(Lorg/xml/sax/EntityResolver;)V",
+        "javax/xml/parsers/DocumentBuilder#setErrorHandler(Lorg/xml/sax/ErrorHandler;)V"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+    },
+    "XmlCallbacks4": {
+      "ids": [
+        "javax/xml/parsers/SAXParser#getParser()Lorg/xml/sax/Parser;",
+        "javax/xml/parsers/SAXParser#getProperty(Ljava/lang/String;)Ljava/lang/Object;",
+        "javax/xml/parsers/SAXParser#getXMLReader()Lorg/xml/sax/XMLReader;",
+        "javax/xml/parsers/SAXParser#isNamespaceAware()Z",
+        "javax/xml/parsers/SAXParser#isValidating()Z",
+        "javax/xml/parsers/SAXParser#setProperty(Ljava/lang/String;Ljava/lang/Object;)V"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+    },
+    "XmlCallbacks5": {
+      "ids": [
+        "javax/xml/transform/Transformer#clearParameters()V",
+        "javax/xml/transform/Transformer#getErrorListener()Ljavax/xml/transform/ErrorListener;",
+        "javax/xml/transform/Transformer#getOutputProperties()Ljava/util/Properties;",
+        "javax/xml/transform/Transformer#getOutputProperty(Ljava/lang/String;)Ljava/lang/String;",
+        "javax/xml/transform/Transformer#getParameter(Ljava/lang/String;)Ljava/lang/Object;",
+        "javax/xml/transform/Transformer#getURIResolver()Ljavax/xml/transform/URIResolver;",
+        "javax/xml/transform/Transformer#setErrorListener(Ljavax/xml/transform/ErrorListener;)V",
+        "javax/xml/transform/Transformer#setOutputProperties(Ljava/util/Properties;)V",
+        "javax/xml/transform/Transformer#setOutputProperty(Ljava/lang/String;Ljava/lang/String;)V",
+        "javax/xml/transform/Transformer#setParameter(Ljava/lang/String;Ljava/lang/Object;)V",
+        "javax/xml/transform/Transformer#setURIResolver(Ljavax/xml/transform/URIResolver;)V",
+        "javax/xml/transform/Transformer#transform(Ljavax/xml/transform/Source;Ljavax/xml/transform/Result;)V"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+    },
+    "XmlCallbacks6": {
+      "ids": [
+        "javax/xml/transform/TransformerFactory#getAssociatedStylesheet(Ljavax/xml/transform/Source;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljavax/xml/transform/Source;",
+        "javax/xml/transform/TransformerFactory#getAttribute(Ljava/lang/String;)Ljava/lang/Object;",
+        "javax/xml/transform/TransformerFactory#getErrorListener()Ljavax/xml/transform/ErrorListener;",
+        "javax/xml/transform/TransformerFactory#getFeature(Ljava/lang/String;)Z",
+        "javax/xml/transform/TransformerFactory#getURIResolver()Ljavax/xml/transform/URIResolver;",
+        "javax/xml/transform/TransformerFactory#newTemplates(Ljavax/xml/transform/Source;)Ljavax/xml/transform/Templates;",
+        "javax/xml/transform/TransformerFactory#newTransformer()Ljavax/xml/transform/Transformer;",
+        "javax/xml/transform/TransformerFactory#newTransformer(Ljavax/xml/transform/Source;)Ljavax/xml/transform/Transformer;",
+        "javax/xml/transform/TransformerFactory#setAttribute(Ljava/lang/String;Ljava/lang/Object;)V",
+        "javax/xml/transform/TransformerFactory#setErrorListener(Ljavax/xml/transform/ErrorListener;)V",
+        "javax/xml/transform/TransformerFactory#setFeature(Ljava/lang/String;Z)V",
+        "javax/xml/transform/TransformerFactory#setURIResolver(Ljavax/xml/transform/URIResolver;)V"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+    },
+    "XmlCallbacks7": {
+      "ids": [
+        "javax/xml/transform/sax/SAXTransformerFactory#newTemplatesHandler()Ljavax/xml/transform/sax/TemplatesHandler;",
+        "javax/xml/transform/sax/SAXTransformerFactory#newTransformerHandler()Ljavax/xml/transform/sax/TransformerHandler;",
+        "javax/xml/transform/sax/SAXTransformerFactory#newTransformerHandler(Ljavax/xml/transform/Source;)Ljavax/xml/transform/sax/TransformerHandler;",
+        "javax/xml/transform/sax/SAXTransformerFactory#newTransformerHandler(Ljavax/xml/transform/Templates;)Ljavax/xml/transform/sax/TransformerHandler;",
+        "javax/xml/transform/sax/SAXTransformerFactory#newXMLFilter(Ljavax/xml/transform/Source;)Lorg/xml/sax/XMLFilter;",
+        "javax/xml/transform/sax/SAXTransformerFactory#newXMLFilter(Ljavax/xml/transform/Templates;)Lorg/xml/sax/XMLFilter;"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+    },
+    "XmlCallbacks8": {
+      "ids": [
+        "javax/xml/validation/Schema#newValidator()Ljavax/xml/validation/Validator;",
+        "javax/xml/validation/Schema#newValidatorHandler()Ljavax/xml/validation/ValidatorHandler;"
+      ],
+      "output": "true\ntrue\n"
+    },
+    "XmlCallbacks9": {
+      "ids": [
+        "javax/xml/validation/SchemaFactory#getErrorHandler()Lorg/xml/sax/ErrorHandler;",
+        "javax/xml/validation/SchemaFactory#getResourceResolver()Lorg/w3c/dom/ls/LSResourceResolver;",
+        "javax/xml/validation/SchemaFactory#isSchemaLanguageSupported(Ljava/lang/String;)Z",
+        "javax/xml/validation/SchemaFactory#newSchema()Ljavax/xml/validation/Schema;",
+        "javax/xml/validation/SchemaFactory#newSchema([Ljavax/xml/transform/Source;)Ljavax/xml/validation/Schema;",
+        "javax/xml/validation/SchemaFactory#setErrorHandler(Lorg/xml/sax/ErrorHandler;)V",
+        "javax/xml/validation/SchemaFactory#setResourceResolver(Lorg/w3c/dom/ls/LSResourceResolver;)V"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+    },
+    "XmlCallbacks10": {
+      "ids": [
+        "javax/xml/validation/SchemaFactoryLoader#newFactory(Ljava/lang/String;)Ljavax/xml/validation/SchemaFactory;"
+      ],
+      "output": "true\n"
+    },
+    "XmlCallbacks11": {
+      "ids": [
+        "javax/xml/validation/TypeInfoProvider#getAttributeTypeInfo(I)Lorg/w3c/dom/TypeInfo;",
+        "javax/xml/validation/TypeInfoProvider#getElementTypeInfo()Lorg/w3c/dom/TypeInfo;",
+        "javax/xml/validation/TypeInfoProvider#isIdAttribute(I)Z",
+        "javax/xml/validation/TypeInfoProvider#isSpecified(I)Z"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\n"
+    },
+    "XmlCallbacks12": {
+      "ids": [
+        "javax/xml/validation/Validator#getErrorHandler()Lorg/xml/sax/ErrorHandler;",
+        "javax/xml/validation/Validator#getResourceResolver()Lorg/w3c/dom/ls/LSResourceResolver;",
+        "javax/xml/validation/Validator#reset()V",
+        "javax/xml/validation/Validator#setErrorHandler(Lorg/xml/sax/ErrorHandler;)V",
+        "javax/xml/validation/Validator#setResourceResolver(Lorg/w3c/dom/ls/LSResourceResolver;)V",
+        "javax/xml/validation/Validator#validate(Ljavax/xml/transform/Source;Ljavax/xml/transform/Result;)V"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+    },
+    "XmlCallbacks13": {
+      "ids": [
+        "javax/xml/validation/ValidatorHandler#getContentHandler()Lorg/xml/sax/ContentHandler;",
+        "javax/xml/validation/ValidatorHandler#getErrorHandler()Lorg/xml/sax/ErrorHandler;",
+        "javax/xml/validation/ValidatorHandler#getResourceResolver()Lorg/w3c/dom/ls/LSResourceResolver;",
+        "javax/xml/validation/ValidatorHandler#getTypeInfoProvider()Ljavax/xml/validation/TypeInfoProvider;",
+        "javax/xml/validation/ValidatorHandler#setContentHandler(Lorg/xml/sax/ContentHandler;)V",
+        "javax/xml/validation/ValidatorHandler#setErrorHandler(Lorg/xml/sax/ErrorHandler;)V",
+        "javax/xml/validation/ValidatorHandler#setResourceResolver(Lorg/w3c/dom/ls/LSResourceResolver;)V"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+    },
+    "XmlCallbacks14": {
+      "ids": [
+        "javax/xml/xpath/XPathFactory#getFeature(Ljava/lang/String;)Z",
+        "javax/xml/xpath/XPathFactory#isObjectModelSupported(Ljava/lang/String;)Z",
+        "javax/xml/xpath/XPathFactory#newXPath()Ljavax/xml/xpath/XPath;",
+        "javax/xml/xpath/XPathFactory#setFeature(Ljava/lang/String;Z)V",
+        "javax/xml/xpath/XPathFactory#setXPathFunctionResolver(Ljavax/xml/xpath/XPathFunctionResolver;)V",
+        "javax/xml/xpath/XPathFactory#setXPathVariableResolver(Ljavax/xml/xpath/XPathVariableResolver;)V"
+      ],
+      "output": "true\ntrue\ntrue\ntrue\ntrue\ntrue\n"
+    }
+  },
+  "frozen_imports_sha256": "49efc60f63446ad525fe5def736a1ae072e7e3d95a73f5f8d885c8af824b404a",
+  "capture_sha256": "c6f63e7db8531f71db16e1cb19f66cd0575f471d3694d377fc61698c7f3c5673",
+  "artifacts": {
+    "compiler": "d9d2a091893cb1de28c9bea07508106d28daff64ce9305d82048d8a479bf9925",
+    "runner": "a373a043a1847eaa04ed20c14a5da41abfd57ada5466846a9050313765ddb5c1",
+    "worker": "4e3cb2c56309aea1e03a2a530514ce39e391224d8404d6aeca53145d9696aeae",
+    "native_runtime": "b31395f23975a818c5a3491c405e8c2bba3dc2fd3c18aa7fc8366972697fa281",
+    "native_headers": "3110d14d78065f976a14ec37d6e7b7d6f5a19d539e5fd2699630d03a267fd742",
+    "aosp/measure.ts": "183b4c39af654b960d2eb7334aac4dc75c495b579e40c034d8a6fcbed712e385",
+    "aosp/reference.py": "a483d5973710e7a2250d365dd41b0e26039661ec21d31cb7ad30b0f297b0edfe",
+    "run.py": "d1c63e8c87e89ee44630c48d9b8ef23372607b6574c68e7d193ab89ed7c4ca8e",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "sleep-host/linkage.py": "d1a5d69c057593f63046fa738da82505c740caf4a1875aac05f7b388f4f466a0",
+    "aosp/xml_dispatch.py": "20f714eb7b4adade747fa9c0eb46c7f34af00d76a6c295608c060a1b02005cb5",
+    "callbacks/dispatch_reference.py": "ffeeff2cb23f64c948af0f45047a03fc5c4d611e0aa7664118338402d81fa999",
+    "callbacks/generate.py": "43e8dceb0db24efdffdfa6aeb77de88e5ff33657f7278cc0494b54e013ed1a60",
+    "java-types/java_types.py": "4aab679f2e3d440e0f5a25533ddddfc91993f93fada058cc993b48048c006716",
+    "java-types/bootstrap.py": "24ba1b95cdb325e8c0208f8e283c6dc5f1452278dc408797255ee650ca9f980d",
+    "java-types/functions.py": "e8af18903afce151da39a028cb7a39faade82473df0035fb4f399e632378fe70",
+    "aosp/boot_dispatch.py": "f38a25995966f1783b1d507474ad3d0986d67bb53d78e83238a1d6d0e29c9dc2",
+    "classes/XmlCallbacks0.class": "79bb015d5982e4ad876ecaf76e021fcf2d02734042ad06d7aec2a6173688d8ca",
+    "classes/XmlCallbacks1.class": "57297473239bd12b96a89a5b904da611e34b5d123b26e993436ed8dc38e786b6",
+    "classes/XmlCallbacks10.class": "b2b8bd950aea22bee8aa8dea69c9eb6cc80eb9491e555c1c6e5e4473c2b5239b",
+    "classes/XmlCallbacks11.class": "07fb0ddb34535f1083132db5163939a37d08dead0b27b96b9f2c91d902fc81c5",
+    "classes/XmlCallbacks12.class": "eb2f984e32645347db302ec3f4e6f67cd89ad5ac0932fabc8970372d4d4cbeec",
+    "classes/XmlCallbacks13.class": "6f4213da214cfc26c516c88698c6548c0a174af810f02449f4e3efc06b493c72",
+    "classes/XmlCallbacks14.class": "bbc2284ef793ed14b3857a922023baf6679e23234a59ade12ff1c4c309d0b41f",
+    "classes/XmlCallbacks2.class": "bfbb24693f010cf98f2e4bbcd5dec4bd3189c074ae232314168f101227e52c59",
+    "classes/XmlCallbacks3.class": "046da4fd90fd719df8027c60154d15bcd5c9d0734b6959df80fab13f13d97b87",
+    "classes/XmlCallbacks4.class": "03f901d6bf98f97719f58ea2be3bb532735307608aa74923f3c5dbb2b55ce790",
+    "classes/XmlCallbacks5.class": "e212a4dcf029fb0c85c5dc6d73668121006e85daeb62fea91f65111dd8549dfd",
+    "classes/XmlCallbacks6.class": "7ebf05dc4c8fd4ceab497bfb80f6108035f22c6622fa68d0a1e5cbae718a2bbe",
+    "classes/XmlCallbacks7.class": "6f3fdb8e2e19821394dd43ddb703c5a71d9d70744b43b1063ee8a0fae5af2b53",
+    "classes/XmlCallbacks8.class": "e170bfd169d488b22166b090a1019bec1a474235c67a2ecb56d2d852dc3df8f1",
+    "classes/XmlCallbacks9.class": "4d97ab37b6fed7bbb5297f5bd7855660036ac2441c6a2488a6aac8311550837b",
+    "patch/javax/xml/datatype/DatatypeFactory.class": "1e51423b464d8d3fd56a1b0eccd0a96eb8ce7d01a877bcfe564487c0a7fbdef7",
+    "patch/javax/xml/datatype/Duration.class": "072ea30bd472398f268f1874ea9d4f86b9d10f2d9bd1fbbbbbb7f8d0573ba057",
+    "patch/javax/xml/datatype/FactoryFinder$CacheHolder.class": "73b9c0f10b33a732266d7a10c6aa9ac9314988d8d86964aab41369993b3a4d1c",
+    "patch/javax/xml/datatype/FactoryFinder$ConfigurationError.class": "2116ddc47a61d82ec1fbea92f198f14c2ef8f40e41fb228ffc3c20fb8ce8eee3",
+    "patch/javax/xml/datatype/FactoryFinder.class": "b83894fbed2815c34b9f8ffdd9370135a8f4d9c63ac4e5730440a70c2238626d",
+    "patch/javax/xml/datatype/XMLGregorianCalendar.class": "5e0272c70ee23ac3abdfdc098249d56f451de344ece1d7abf715ab7112b5a37b",
+    "patch/javax/xml/parsers/DocumentBuilder.class": "411250ffc33302aab18cd9c4d7d304d4a3f1c4034c31fd14dc207997e0884208",
+    "patch/javax/xml/parsers/FilePathToURI.class": "c64fd30f0018a20120f3f0ea4721aa995efca6322ad373bdfe35f18191a7d7b4",
+    "patch/javax/xml/parsers/SAXParser.class": "4b12521ec875133f2b67bf40d194dad77e22eac5f204f2b826d1a4d18e131a96",
+    "patch/javax/xml/transform/Transformer.class": "bf338676c1ab81f43c837a750e449545220a3c81604ec46fb71f3ff69546c186",
+    "patch/javax/xml/transform/TransformerFactory.class": "927a8e29d1fc1b281271dfcc60d7ebd35fe170fb70318c7af69d4813e2f3fd16",
+    "patch/javax/xml/transform/sax/SAXTransformerFactory.class": "a06bb7d7e9e1b4110ee6e6dee40dcf9dbdc2231125bed0ee10737f8dbbee7033",
+    "patch/javax/xml/validation/Schema.class": "61a3ac143bba3ff40f70acb65331dfc372c6906384fd154bb6aa0aee24d3355b",
+    "patch/javax/xml/validation/SchemaFactory.class": "64283bf4ca286334c3a8af03e5eddfd5e1e43378717fb7ef083d8f6a282636b7",
+    "patch/javax/xml/validation/SchemaFactoryFinder$CacheHolder.class": "77d9f8ef25689fb6bd30c56fb87ddb59d8eb5fda5ea62cb363b32945f1b9e275",
+    "patch/javax/xml/validation/SchemaFactoryFinder.class": "6ab993b8c0e3103c2e1230cf90cb7692cee09518ed5aa296fbcd38dd3efb4896",
+    "patch/javax/xml/validation/SchemaFactoryLoader.class": "5db8b7bd7c1ed85edaa99bd80039db28f8936bc722acb97d2918bc9b5c04d601",
+    "patch/javax/xml/validation/TypeInfoProvider.class": "c0c56e061b404e3c63133e4415d88dc1e2f8c960ea8fb12050d9ec20ca16b542",
+    "patch/javax/xml/validation/Validator.class": "c192d575fdba37bd48be32c7d77fddd9a654c9bb639353c9ec56763545c80100",
+    "patch/javax/xml/validation/ValidatorHandler.class": "86e6fb8ac7c0a001f22aeedbb3cdf319e05db31b31a597ebe155c7a6acb2d70f",
+    "patch/javax/xml/xpath/XPathFactory.class": "64ceb348f84c499397ddeca60fff67fc13a807e7d6a2313f4d91878ea25a97d5",
+    "patch/javax/xml/xpath/XPathFactoryFinder$CacheHolder.class": "8cafefc6f0e69481d42970b24531a9eb93544cce04e9112dc4d3590402e29e6f",
+    "patch/javax/xml/xpath/XPathFactoryFinder.class": "a43f5f0eb4b852130fab0ebb46a110d1acf0b56d6054ac301c0f79e3ffe9d733",
+    "patch/libcore/io/IoUtils.class": "2ba47cf9bfc5accb4712e64ffc748a54eb5235d57f76386320125eea1622d7fd",
+    "XmlCallbacks0.zx": "bad216418b9bfab4ef1b986712ead8049d5c0be84c7cddc719df8ba28752ac15",
+    "XmlCallbacks0.native": "28a9c931ff417b989c94f3b326b1c43a6cfd739bd7f714346380ef53ae326320",
+    "XmlCallbacks0.java": "c14852e177832310db2b0544b1769584efd2306141396079f83a855edd77aef3",
+    "XmlCallbacks1.zx": "dd9e8af18e56072c1c6a1db58c345583936a324558befe192bcd2fe18040b6f7",
+    "XmlCallbacks1.native": "0afd34cb98663ed32a1609d79c541ca38405dcb44d6a9684828e756266d0231f",
+    "XmlCallbacks1.java": "da8230fbfa1b26053c8e3ae588cb130b1d1e5912bf3a80d668a323384b81c268",
+    "XmlCallbacks2.zx": "a8d5f29114f9a2d54f852b6d3943067974c1420a6c01b93d3fff108e7e242f0b",
+    "XmlCallbacks2.native": "fc10cbad458509ab958d899e5e80d1e98af9c776ec5a00bfae4db7212d2e71ef",
+    "XmlCallbacks2.java": "538cda2c0ac2d2004fbdd62999d220548e362c6ca43eb7b9b55d48e7f3e8e9c2",
+    "XmlCallbacks3.zx": "90c72d8d3d4cc34056239e853bac56003f60d3b827265b6b6029e8dd578d2094",
+    "XmlCallbacks3.native": "d1357f99bbdc919819d8bfa71a1ec289bae47c6342f6008182d8ccdb1851ce78",
+    "XmlCallbacks3.java": "540f66cf00beb77f4d36823f7189a53c625a90e9bfa9046eec39d2f55f5de946",
+    "XmlCallbacks4.zx": "f2903645089816304304f45de5e1f077610da0abf26f36fe6b2af0677f99c9bc",
+    "XmlCallbacks4.native": "931fa1e48c008a5646f4cd574530e737eb0cba369061817194d74832daff26cd",
+    "XmlCallbacks4.java": "acf2daf10899b11fa602e4f59aabf0bca28cd7c3904587d761b115e0bb91a4fc",
+    "XmlCallbacks5.zx": "0673103b980bee92a89a1436c0dfd07b1b7b405809c10b0461afd6ff59de7cf6",
+    "XmlCallbacks5.native": "2ce147aeda80d9683a7b3bf9f75a6164a6c4aa7fb267344bd365d356829957bb",
+    "XmlCallbacks5.java": "0bd3b52261236dcdc861c5b152e57b74e52c0b63375c913806e874c07ba90e11",
+    "XmlCallbacks6.zx": "7888bd9f33e3aac7510af6a955385810a37fe27cec9edb1f883b58838eeb1cb2",
+    "XmlCallbacks6.native": "581a92d599140d79ab5595235f25d6a226669e5fd4ea4ee723557d61c7846d3d",
+    "XmlCallbacks6.java": "d3fa3ebccd97903867d36419a807b482ed91cf0302a49bd340043e1ac04b188e",
+    "XmlCallbacks7.zx": "a33b031ce34cc584ae4aa0dc66df6fef70958288c1cedb09c4d566ff1478bb3e",
+    "XmlCallbacks7.native": "08bd860a1a804e7638dfb5de473ae8f1e2e671eb2601ce3e00e47f6223cc56d0",
+    "XmlCallbacks7.java": "5b188c1d770f1e07ab6a1990daf606afa4a3a393c8fca68175d542e99236bec0",
+    "XmlCallbacks8.zx": "a496bb579ce42533fb9f97a3c06c280556e3feeb1b0481b7045ebe1bfdc396ac",
+    "XmlCallbacks8.native": "bc7d4eabe855f3f2167016ff5da62adf0a029133093bb13ba5aaba50e2ec83ba",
+    "XmlCallbacks8.java": "45c7d533a0875268e9b1423e58bbed94af13a742755a4d171cd7697c118c9829",
+    "XmlCallbacks9.zx": "52394a857d3c15848b4572763c2336c06762dec0c180392c9026f7c0cbabe994",
+    "XmlCallbacks9.native": "6d92ea537a81b5aca48808e9eb12579c018bd97be96ec09580694725399b5261",
+    "XmlCallbacks9.java": "3496441b0a6dd56a616fea2c9642d57013fa47c22d283799e7cdb0a175bb636a",
+    "XmlCallbacks10.zx": "ba018771614468ca91c32b752f0d9eaee41ddfa7e144c04ecd151883bd2c2791",
+    "XmlCallbacks10.native": "38c3d77988b67bcb1d9c28b6fa526a3c662bc92e0d68b0163aeee4a272e94a5a",
+    "XmlCallbacks10.java": "074987c86e09fbe88c88b32496daabe7c58becac3e85e50c2598590f91a961f8",
+    "XmlCallbacks11.zx": "6466bf11c6ab36668194a47c0a505effef831e67ab96c22e1b21982c040fcda8",
+    "XmlCallbacks11.native": "c68eeef504e781fec80001426723a48fad960d83d64920ad28dff2db2a260987",
+    "XmlCallbacks11.java": "77f56b403d37ebb123ce63b7c531127725dd664c3dcf85aca0e8b4e4755750ab",
+    "XmlCallbacks12.zx": "e8e4c8fc0cfde8e611841d7b818983c10ae623043d81250a5ed103d1546dc0dc",
+    "XmlCallbacks12.native": "2574fef431ec10ba0b03c7bd25ecc4b92733c69be8def8dea92c5c2fb3927317",
+    "XmlCallbacks12.java": "0c8d0846c28487b91d7a4a966c8a1099e390b9d1aecf3389bc41af2e660fe7cb",
+    "XmlCallbacks13.zx": "23d55db7f644e5501b68975333c68940b3d07bfdd27c3d950cc1959788c206f5",
+    "XmlCallbacks13.native": "79368d13bb0d8e7a0dfef2faad8dc2a52969154c27f28e8a69058f1130ef78f1",
+    "XmlCallbacks13.java": "e4ae72ce1df9b25734e38f9009636550980a8d83682f155eaf7da0175c524a93",
+    "XmlCallbacks14.zx": "eb2d637d15a313de5d2f50defc4bea4537a7a005a86482a8e649ea57294497a7",
+    "XmlCallbacks14.native": "97750c2af45c528fc56b7b94c5fe03ab0cd969669c904a1dcaebf3f34b9300df",
+    "XmlCallbacks14.java": "1aaa2897e2c0aca36711b46033c4cc6ec96033758939dc9abdb9ea5ddb23ae2c",
+    "reference": "9168fd8136d5c109c45352c6c49a032d84fb1e5c9a044cad6fd75a13d5f63aab"
+  },
+  "validated_before_and_after_freeze": true,
+  "artifacts_stable": true,
+  "imports_stable": true,
+  "warmups": 1,
+  "samples_ns": {
+    "XmlCallbacks0": {
+      "zx": [
+        3679740,
+        3175109,
+        2838598,
+        3179648,
+        2720277,
+        3523980,
+        2997348,
+        3158279,
+        2975558
+      ],
+      "portable": [
+        93139789,
+        74627280,
+        66206618,
+        65355934,
+        65871038,
+        69611396,
+        66642428,
+        69193086,
+        62824099
+      ],
+      "native": [
+        4953983,
+        4108041,
+        4938483,
+        4294672,
+        5234883,
+        15845942,
+        3987711,
+        6126075,
+        5125984
+      ],
+      "reference": [
+        72878166,
+        57415934,
+        65422725,
+        65225465,
+        61498036,
+        65899687,
+        59080409,
+        65523286,
+        58048066
+      ]
+    },
+    "XmlCallbacks1": {
+      "zx": [
+        2416286,
+        5367664,
+        3855681,
+        2943257,
+        4185451,
+        3225848,
+        2385676,
+        2261635,
+        3037498
+      ],
+      "portable": [
+        44814570,
+        47869579,
+        48211940,
+        52411541,
+        46435344,
+        49995325,
+        54145215,
+        57402405,
+        45670552
+      ],
+      "native": [
+        2788108,
+        2239185,
+        5537594,
+        6034967,
+        2197346,
+        2293216,
+        2096296,
+        3363299,
+        3588130
+      ],
+      "reference": [
+        65058805,
+        53724035,
+        62537278,
+        61081634,
+        61935466,
+        66472298,
+        72617266,
+        64166973,
+        65603176
+      ]
+    },
+    "XmlCallbacks2": {
+      "zx": [
+        3548849,
+        3536320,
+        3556840,
+        3192049,
+        3403929,
+        3720520,
+        3722670,
+        4508173,
+        3036418
+      ],
+      "portable": [
+        63220429,
+        61506005,
+        62907719,
+        62529087,
+        76545437,
+        65611327,
+        57076303,
+        58206426,
+        63579070
+      ],
+      "native": [
+        4414212,
+        4578503,
+        4501683,
+        5847685,
+        7867620,
+        4628282,
+        3880581,
+        5894556,
+        7376790
+      ],
+      "reference": [
+        64964735,
+        57733804,
+        76138363,
+        56279691,
+        72623845,
+        61909616,
+        62425958,
+        56678701,
+        61228104
+      ]
+    },
+    "XmlCallbacks3": {
+      "zx": [
+        4480271,
+        4788442,
+        5717666,
+        4270642,
+        1925765,
+        4984884,
+        2610766,
+        5565925,
+        2600667
+      ],
+      "portable": [
+        72797967,
+        64257953,
+        62432447,
+        65583315,
+        64415973,
+        63305889,
+        62618849,
+        76108134,
+        57471594
+      ],
+      "native": [
+        3010297,
+        2615477,
+        2230536,
+        2983448,
+        3009508,
+        2996219,
+        3705220,
+        3276979,
+        4461942
+      ],
+      "reference": [
+        75511573,
+        64166632,
+        63436121,
+        57633595,
+        65752027,
+        80157515,
+        64738194,
+        72319484,
+        68444584
+      ]
+    },
+    "XmlCallbacks4": {
+      "zx": [
+        3966090,
+        3044478,
+        4587362,
+        4381342,
+        3115908,
+        3658090,
+        4447293,
+        4454191,
+        2600377
+      ],
+      "portable": [
+        70766250,
+        67079170,
+        81108718,
+        81915230,
+        73990339,
+        68473414,
+        79006791,
+        74836181,
+        61655067
+      ],
+      "native": [
+        4707562,
+        4905684,
+        4118080,
+        4501251,
+        4712582,
+        4459862,
+        3805780,
+        4997083,
+        7618329
+      ],
+      "reference": [
+        60895844,
+        52410610,
+        62138768,
+        75370032,
+        79318184,
+        65364645,
+        68213523,
+        70866071,
+        59591811
+      ]
+    },
+    "XmlCallbacks5": {
+      "zx": [
+        4470162,
+        5680915,
+        6907649,
+        7376070,
+        7181888,
+        3788749,
+        4897683,
+        3305749,
+        3153059
+      ],
+      "portable": [
+        105657573,
+        105487052,
+        109799395,
+        119229830,
+        123972153,
+        89668410,
+        78535350,
+        73440607,
+        75154851
+      ],
+      "native": [
+        5801816,
+        6050406,
+        8018802,
+        12045733,
+        8577363,
+        7253299,
+        4897644,
+        5249534,
+        6134257
+      ],
+      "reference": [
+        87637485,
+        103408518,
+        111620149,
+        136028565,
+        103363379,
+        79552845,
+        115138259,
+        65891088,
+        87216813
+      ]
+    },
+    "XmlCallbacks6": {
+      "zx": [
+        4698393,
+        4990144,
+        4336322,
+        4611922,
+        4766952,
+        4442542,
+        6529578,
+        4199212,
+        3272849
+      ],
+      "portable": [
+        62053257,
+        70277118,
+        69395626,
+        67024860,
+        75837704,
+        61622556,
+        64642072,
+        62580028,
+        57447744
+      ],
+      "native": [
+        5359994,
+        6145286,
+        4049711,
+        5138914,
+        4465671,
+        4505002,
+        4221741,
+        4487322,
+        5006993
+      ],
+      "reference": [
+        66580609,
+        74881371,
+        63125779,
+        66203268,
+        70614610,
+        56176391,
+        58255326,
+        63218670,
+        56317381
+      ]
+    },
+    "XmlCallbacks7": {
+      "zx": [
+        3767400,
+        2898178,
+        3376519,
+        3548830,
+        2686238,
+        3839260,
+        4561992,
+        3495639,
+        2633068
+      ],
+      "portable": [
+        60875174,
+        56977123,
+        56778073,
+        54985667,
+        55813150,
+        64295743,
+        60838273,
+        58850088,
+        59382879
+      ],
+      "native": [
+        5368555,
+        4471962,
+        3960010,
+        4780413,
+        4408691,
+        6171926,
+        5237415,
+        4007141,
+        5251403
+      ],
+      "reference": [
+        56848832,
+        59509570,
+        55400079,
+        58416196,
+        67985683,
+        64578064,
+        70745180,
+        55292099,
+        62771909
+      ]
+    },
+    "XmlCallbacks8": {
+      "zx": [
+        1696515,
+        2490447,
+        2610007,
+        2161766,
+        2437966,
+        2776108,
+        2211815,
+        2112186,
+        1663014
+      ],
+      "portable": [
+        46969426,
+        46165384,
+        59759751,
+        46319254,
+        42894516,
+        46344014,
+        44142369,
+        41290421,
+        44272629
+      ],
+      "native": [
+        2894047,
+        2450576,
+        1698904,
+        2907528,
+        2399086,
+        2547357,
+        1759034,
+        2040576,
+        2867337
+      ],
+      "reference": [
+        65091205,
+        62500888,
+        62520638,
+        57096883,
+        55323649,
+        69987408,
+        64946185,
+        71547082,
+        63488301
+      ]
+    },
+    "XmlCallbacks9": {
+      "zx": [
+        2880138,
+        3007288,
+        3484938,
+        5130153,
+        3269029,
+        3617250,
+        2953108,
+        2896198,
+        2985748
+      ],
+      "portable": [
+        55705680,
+        60470503,
+        54605127,
+        60117201,
+        63849230,
+        63714170,
+        55815310,
+        54743367,
+        54239686
+      ],
+      "native": [
+        4345481,
+        4306922,
+        3992281,
+        5502685,
+        5426675,
+        4541163,
+        4844533,
+        4048211,
+        4254661
+      ],
+      "reference": [
+        56247931,
+        64847494,
+        64732804,
+        55503910,
+        65923468,
+        54410676,
+        59000528,
+        59718100,
+        61343865
+      ]
+    },
+    "XmlCallbacks10": {
+      "zx": [
+        2225336,
+        3033538,
+        2825608,
+        2749437,
+        2279547,
+        3229088,
+        3127379,
+        3530229,
+        2950688
+      ],
+      "portable": [
+        53932985,
+        53122993,
+        56441752,
+        54574216,
+        54213835,
+        55399689,
+        58235376,
+        53232573,
+        57251863
+      ],
+      "native": [
+        3881761,
+        4187081,
+        3905510,
+        4102331,
+        4367122,
+        4269471,
+        3716420,
+        4942504,
+        4056931
+      ],
+      "reference": [
+        58168325,
+        52071701,
+        59035598,
+        50473195,
+        63088569,
+        58742279,
+        61285084,
+        60109792,
+        61642606
+      ]
+    },
+    "XmlCallbacks11": {
+      "zx": [
+        2340277,
+        2319986,
+        2062025,
+        2403206,
+        1623875,
+        3375090,
+        2723537,
+        2202956,
+        2149396
+      ],
+      "portable": [
+        39299946,
+        39908367,
+        39643337,
+        42974525,
+        41496701,
+        41305291,
+        41439193,
+        43174415,
+        39424336
+      ],
+      "native": [
+        2350846,
+        1936695,
+        1798375,
+        1891925,
+        1887435,
+        2067975,
+        1545074,
+        2535687,
+        2401477
+      ],
+      "reference": [
+        58974028,
+        57362434,
+        60135452,
+        59083899,
+        60050472,
+        50697276,
+        62073686,
+        48995111,
+        60777643
+      ]
+    },
+    "XmlCallbacks12": {
+      "zx": [
+        2320466,
+        2453986,
+        2188886,
+        3926281,
+        3385959,
+        3462939,
+        2690447,
+        3340368,
+        2285077
+      ],
+      "portable": [
+        42030892,
+        40064919,
+        44019737,
+        49630373,
+        46363155,
+        49420313,
+        52611141,
+        53365934,
+        55952720
+      ],
+      "native": [
+        2025226,
+        2217385,
+        1665684,
+        3285599,
+        2576677,
+        2288656,
+        2328526,
+        3494389,
+        2492367
+      ],
+      "reference": [
+        62337917,
+        53571814,
+        69809088,
+        68954376,
+        59486069,
+        69604027,
+        63143350,
+        67345790,
+        64449543
+      ]
+    },
+    "XmlCallbacks13": {
+      "zx": [
+        3349689,
+        3294669,
+        3325059,
+        2938258,
+        3398100,
+        3039188,
+        3332039,
+        3244169,
+        2497006
+      ],
+      "portable": [
+        56777263,
+        60407773,
+        56722952,
+        53501253,
+        56668641,
+        53845714,
+        66323508,
+        53473114,
+        52808512
+      ],
+      "native": [
+        4314062,
+        4964714,
+        3607840,
+        4739603,
+        4288701,
+        4494102,
+        4862824,
+        4331412,
+        4481082
+      ],
+      "reference": [
+        52240919,
+        53531913,
+        50849247,
+        57622465,
+        64247314,
+        58816878,
+        64289921,
+        61449155,
+        61589345
+      ]
+    },
+    "XmlCallbacks14": {
+      "zx": [
+        2961798,
+        2641756,
+        3481419,
+        2573677,
+        2111156,
+        2708297,
+        3385539,
+        3074988,
+        2093136
+      ],
+      "portable": [
+        52550461,
+        57779406,
+        54225546,
+        55951550,
+        53209924,
+        57507946,
+        51511879,
+        52834752,
+        51143287
+      ],
+      "native": [
+        4315291,
+        4617082,
+        3569230,
+        4155160,
+        3885160,
+        4260790,
+        3816549,
+        4424882,
+        4323952
+      ],
+      "reference": [
+        52828182,
+        64962685,
+        60055201,
+        50311756,
+        55966430,
+        47178108,
+        48096690,
+        59662520,
+        57972316
+      ]
+    }
+  },
+  "median_ns": {
+    "XmlCallbacks0": {
+      "zx": 3158279,
+      "portable": 66642428,
+      "native": 4953983,
+      "reference": 65225465
+    },
+    "XmlCallbacks1": {
+      "zx": 3037498,
+      "portable": 48211940,
+      "native": 2788108,
+      "reference": 64166973
+    },
+    "XmlCallbacks2": {
+      "zx": 3548849,
+      "portable": 62907719,
+      "native": 4628282,
+      "reference": 61909616
+    },
+    "XmlCallbacks3": {
+      "zx": 4480271,
+      "portable": 64257953,
+      "native": 3009508,
+      "reference": 65752027
+    },
+    "XmlCallbacks4": {
+      "zx": 3966090,
+      "portable": 73990339,
+      "native": 4707562,
+      "reference": 65364645
+    },
+    "XmlCallbacks5": {
+      "zx": 4897683,
+      "portable": 105487052,
+      "native": 6134257,
+      "reference": 103363379
+    },
+    "XmlCallbacks6": {
+      "zx": 4611922,
+      "portable": 64642072,
+      "native": 4505002,
+      "reference": 63218670
+    },
+    "XmlCallbacks7": {
+      "zx": 3495639,
+      "portable": 58850088,
+      "native": 4780413,
+      "reference": 59509570
+    },
+    "XmlCallbacks8": {
+      "zx": 2211815,
+      "portable": 46165384,
+      "native": 2450576,
+      "reference": 63488301
+    },
+    "XmlCallbacks9": {
+      "zx": 3007288,
+      "portable": 55815310,
+      "native": 4345481,
+      "reference": 59718100
+    },
+    "XmlCallbacks10": {
+      "zx": 2950688,
+      "portable": 54574216,
+      "native": 4102331,
+      "reference": 59035598
+    },
+    "XmlCallbacks11": {
+      "zx": 2319986,
+      "portable": 41305291,
+      "native": 1936695,
+      "reference": 59083899
+    },
+    "XmlCallbacks12": {
+      "zx": 2690447,
+      "portable": 49420313,
+      "native": 2328526,
+      "reference": 64449543
+    },
+    "XmlCallbacks13": {
+      "zx": 3294669,
+      "portable": 56668641,
+      "native": 4481082,
+      "reference": 58816878
+    },
+    "XmlCallbacks14": {
+      "zx": 2708297,
+      "portable": 53209924,
+      "native": 4260790,
+      "reference": 55966430
+    }
+  }
+}

@@ -48,7 +48,17 @@ def main():
             expected = (*CASES.get(name, ('', 0)), '')
             for command in ([COMPILER, 'run', source], [programs[name]]):
                 assert run(*command, limit=4) == expected, (name, run(*command))
-    print('PASS C exit status, interpreted and native')
+        args_source = ROOT / 'src/compiler/frontends/c99/tests/main_args.c'
+        arguments = ['abc', '', 'two words', 'λ😀', '--flag']
+        expected = ('Abc two words λ😀 exit Abc', 7, '')
+        for target in ('native', 'zx'):
+            path = Path(temp) / ('with-args.' + target)
+            result = run(COMPILER, 'build', args_source, '--target', target, '-o', path)
+            assert result[1] == 0, result
+            command = [ROOT / 'ziran', 'run', path, '--'] if target == 'zx' else [path]
+            result = run(*command, *arguments)
+            assert result == expected, (target, result)
+    print('PASS C exit status and writable arguments, interpreted and native')
 
 
 if __name__ == '__main__':

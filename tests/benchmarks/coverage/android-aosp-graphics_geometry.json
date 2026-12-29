@@ -1,0 +1,293 @@
+{
+  "suite": "graphics_geometry",
+  "profile": "android-37.0-source",
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "java": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "verified": 69,
+  "source_sha256": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+  "sdk_sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "probes": {
+    "GraphicsPoint": {
+      "ids": [
+        "android/graphics/Point#<init>()V",
+        "android/graphics/Point#<init>(II)V",
+        "android/graphics/Point#<init>(Landroid/graphics/Point;)V",
+        "android/graphics/Point#x:I",
+        "android/graphics/Point#y:I",
+        "android/graphics/Point#negate()V",
+        "android/graphics/Point#offset(II)V",
+        "android/graphics/Point#hashCode()I",
+        "android/graphics/Point#set(II)V",
+        "android/graphics/Point#equals(II)Z",
+        "android/graphics/Point#equals(Ljava/lang/Object;)Z",
+        "android/graphics/Point#toString()Ljava/lang/String;",
+        "android/graphics/Point#describeContents()I"
+      ],
+      "output": "Point(0, 0)\nPoint(-7, 9)\nPoint(-7, 9)\n-2147483648\n2147483647\nPoint(-2147483648, -2147483647)\nPoint(2147483647, 2147483645)\n-34\nPoint(-7, 9)\ntrue/false\ntrue/false/false\nPoint(-7, 9)/Point(8, 9)\n0\n"
+    },
+    "GraphicsRect": {
+      "ids": [
+        "android/graphics/Rect#<init>()V",
+        "android/graphics/Rect#<init>(IIII)V",
+        "android/graphics/Rect#<init>(Landroid/graphics/Rect;)V",
+        "android/graphics/Rect#left:I",
+        "android/graphics/Rect#top:I",
+        "android/graphics/Rect#right:I",
+        "android/graphics/Rect#bottom:I",
+        "android/graphics/Rect#isEmpty()Z",
+        "android/graphics/Rect#width()I",
+        "android/graphics/Rect#height()I",
+        "android/graphics/Rect#centerX()I",
+        "android/graphics/Rect#centerY()I",
+        "android/graphics/Rect#exactCenterX()F",
+        "android/graphics/Rect#exactCenterY()F",
+        "android/graphics/Rect#sort()V",
+        "android/graphics/Rect#contains(II)Z",
+        "android/graphics/Rect#contains(IIII)Z",
+        "android/graphics/Rect#contains(Landroid/graphics/Rect;)Z",
+        "android/graphics/Rect#intersects(IIII)Z",
+        "android/graphics/Rect#intersects(Landroid/graphics/Rect;Landroid/graphics/Rect;)Z",
+        "android/graphics/Rect#intersect(IIII)Z",
+        "android/graphics/Rect#intersect(Landroid/graphics/Rect;)Z",
+        "android/graphics/Rect#setIntersect(Landroid/graphics/Rect;Landroid/graphics/Rect;)Z",
+        "android/graphics/Rect#setEmpty()V",
+        "android/graphics/Rect#union(Landroid/graphics/Rect;)V",
+        "android/graphics/Rect#union(II)V",
+        "android/graphics/Rect#union(IIII)V",
+        "android/graphics/Rect#set(Landroid/graphics/Rect;)V",
+        "android/graphics/Rect#equals(Ljava/lang/Object;)Z",
+        "android/graphics/Rect#offset(II)V",
+        "android/graphics/Rect#offsetTo(II)V",
+        "android/graphics/Rect#inset(II)V",
+        "android/graphics/Rect#inset(IIII)V",
+        "android/graphics/Rect#inset(Landroid/graphics/Insets;)V",
+        "android/graphics/Rect#toShortString()Ljava/lang/String;",
+        "android/graphics/Rect#flattenToString()Ljava/lang/String;",
+        "android/graphics/Rect#unflattenFromString(Ljava/lang/String;)Landroid/graphics/Rect;",
+        "android/graphics/Rect#set(IIII)V",
+        "android/graphics/Rect#hashCode()I",
+        "android/graphics/Rect#toString()Ljava/lang/String;",
+        "android/graphics/Rect#describeContents()I"
+      ],
+      "output": "Rect(0, 0 - 0, 0)\nRect(-8, -9 - 5, 8)\nRect(-8, -9 - 5, 8)\n12\n10\n-3\n-12\ntrue/false\n-15/4\n-22/17\n-2\n-1\n-1.5\n-0.5\nRect(-3, -12 - 12, 10)\ntrue/false/false\ntrue/false\ntrue/false\nfalse/true\ntrue\nfalse/Rect(-3, -12 - 12, 10)\ntrue/Rect(-3, -9 - 5, 8)\ntrue/Rect(1, -9 - 5, 8)\nRect(0, 0 - 0, 0)\nRect(1, -9 - 5, 8)\nRect(-8, -9 - 5, 12)/false\nRect(-8, -9 - 9, 12)\nRect(-8, -9 - 5, 8)\ntrue/false/false\nRect(-2, -18 - 11, -1)\nRect(-4, 7 - 9, 24)\nRect(-5, 9 - 10, 22)\nRect(-4, 11 - 7, 18)\nRect(-5, 11 - 5, 21)\n[-5,11][5,21]\n-5 11 5 21\nRect(-5, 11 - 5, 21)\n-1073741824/1073741822/2147483645\n-29732\nRect(2147483647, -2147483648 - 2, -3)\n0\n"
+    },
+    "GraphicsInsets": {
+      "ids": [
+        "android/graphics/Insets#NONE:Landroid/graphics/Insets;",
+        "android/graphics/Insets#of(IIII)Landroid/graphics/Insets;",
+        "android/graphics/Insets#of(Landroid/graphics/Rect;)Landroid/graphics/Insets;",
+        "android/graphics/Insets#left:I",
+        "android/graphics/Insets#top:I",
+        "android/graphics/Insets#right:I",
+        "android/graphics/Insets#bottom:I",
+        "android/graphics/Insets#add(Landroid/graphics/Insets;Landroid/graphics/Insets;)Landroid/graphics/Insets;",
+        "android/graphics/Insets#subtract(Landroid/graphics/Insets;Landroid/graphics/Insets;)Landroid/graphics/Insets;",
+        "android/graphics/Insets#min(Landroid/graphics/Insets;Landroid/graphics/Insets;)Landroid/graphics/Insets;",
+        "android/graphics/Insets#max(Landroid/graphics/Insets;Landroid/graphics/Insets;)Landroid/graphics/Insets;",
+        "android/graphics/Insets#equals(Ljava/lang/Object;)Z",
+        "android/graphics/Insets#hashCode()I",
+        "android/graphics/Insets#toString()Ljava/lang/String;",
+        "android/graphics/Insets#describeContents()I"
+      ],
+      "output": "Insets{left=0, top=0, right=0, bottom=0}\nInsets{left=-4, top=7, right=2147483647, bottom=0}\nInsets{left=6, top=1, right=2, bottom=-9}\n-4/6\n7/1\n2147483647/2\n0/-9\nInsets{left=2, top=8, right=-2147483647, bottom=-9}\nInsets{left=-10, top=6, right=2147483645, bottom=9}\nInsets{left=-4, top=1, right=2, bottom=-9}\nInsets{left=6, top=7, right=2147483647, bottom=0}\nfalse/true/false\n2147371180/179760\nInsets{left=-4, top=7, right=2147483647, bottom=0}/Insets{left=6, top=1, right=2, bottom=-9}\n0\n"
+    }
+  },
+  "frozen_imports_sha256": "951a615d58049fcbbc6ceacfac3caff48adef4e89f5a95e2baeb0c9bf94d7fbb",
+  "capture_sha256": "83673adb4a733e961476a4e4d13fd59f3535930ad7f05e031925af7f47ef6625",
+  "artifacts": {
+    "compiler": "6304dc608ca2a3ad70bf0c9a12ce06a2b688db5191328fa1113d6780a3721081",
+    "runner": "4d22506724110c6445ea8dda99223d3a3785d3ddb69daba39d9350a8008a3d7f",
+    "worker": "4aa96abb1473d5c38660686225069ec7486a9f4fcc95cd27bcc26a29410a2a6d",
+    "native_runtime": "b88aa796cd2dd5becf0f0bf7b520c8bc9233aedc0016fc3f92a3d23bccdf756f",
+    "native_headers": "81a0758bb18c2d1494aea66bd366977d9520912e16703d13554a7fad97f6fca6",
+    "aosp/measure.ts": "ae9628bda55165dd6999cbdf3edd3f093a28c0c1c97c843e2d5bb8cba380d827",
+    "aosp/reference.py": "a483d5973710e7a2250d365dd41b0e26039661ec21d31cb7ad30b0f297b0edfe",
+    "run.py": "d1c63e8c87e89ee44630c48d9b8ef23372607b6574c68e7d193ab89ed7c4ca8e",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "sleep-host/linkage.py": "d1a5d69c057593f63046fa738da82505c740caf4a1875aac05f7b388f4f466a0",
+    "aosp/graphics_geometry.py": "ab348f0febc76afe71867248f6149f218e8f2400ee6a703538fd10c88650c71b",
+    "aosp/value_classes.py": "7faa88869c84b53d518a573c05cada9724cad037ac437889a303e7acee405fec",
+    "classes/GraphicsInsets.class": "4238168242cf3dd06e6b225b07652ac3a95d655507ded32f9607c5791d2f43fb",
+    "classes/GraphicsPoint.class": "32de10531935c8cb56cf7187f82d170ec304a0823de71ac803fdf6d4943a963a",
+    "classes/GraphicsRect.class": "54cacd66f6e9a472b3cfa9158686e3380d93462890e702f57998d09ec35f14f8",
+    "classes/android/graphics/Insets.class": "219538c09c1863d541b2ae329cb0ffcbf81a56c7dbc829f480d90a576bc7f890",
+    "classes/android/graphics/Point.class": "06d1db27973092f779676ee49e4eb419089755c2dcebf15fdc2476d8284e144b",
+    "classes/android/graphics/Rect$UnflattenHelper.class": "23e55e1845c8c9c1285d773dce472ec503f358cbf768e0c96162176fad9436d1",
+    "classes/android/graphics/Rect.class": "6cc32223efea38d19b8609bc0f79f01c081d145aff436aa310dc8120a5b1850b",
+    "classes/android/text/TextUtils.class": "01e52ae14a8dec9a5727af1a5ea627df6b45dea674686a121903a484ae2ace8e",
+    "GraphicsPoint.zx": "56152147a8669bb8d9b669c7144024db18947936862211a1d2c38ffbdcffa09a",
+    "GraphicsPoint.native": "ed0f099c4190604c018f382eebb4b6628dd30028b9bc7beb0db4aa86db279aff",
+    "GraphicsPoint.java": "3f5c91469d755d2efc2ac73b83c18c56b8a2c4548aa5d011480a552df3c1110e",
+    "GraphicsRect.zx": "5b6d3630609f3a92ee3bef90da2a70e6cb2152dca9a64170faa497c4de22cf60",
+    "GraphicsRect.native": "cf67f7c7bae30d9b93cb1506eee0039755710620f8ad6605ec154d04db24d3e8",
+    "GraphicsRect.java": "c5344574f6c0f5557ea1edb1aa48ca4803ee066962ed1987b15bc5bb2abb8984",
+    "GraphicsInsets.zx": "ca458f3ad1b938dd1e637391b74b406797e6b439d955eb61d4487fa55a9d956b",
+    "GraphicsInsets.native": "475c68eb403fc662bf0c329661662e98e56d431eda84bac7cdb4290a96d68a0b",
+    "GraphicsInsets.java": "4226b91a632acdbde34cfc2d37dbcd7e08fb3c127f83e93290a3dbdc0c0df7c8",
+    "reference": "3e75254376776984e6604290a50b25c21e7d4d766f5d8e056da940f632fbbb65"
+  },
+  "validated_before_and_after_freeze": true,
+  "artifacts_stable": true,
+  "imports_stable": true,
+  "warmups": 1,
+  "samples_ns": {
+    "GraphicsPoint": {
+      "zx": [
+        1931916,
+        3019680,
+        2959589,
+        5209046,
+        1808685,
+        3502650,
+        3347390,
+        3101430,
+        2366458
+      ],
+      "portable": [
+        60724162,
+        61684246,
+        73500440,
+        70339821,
+        65617308,
+        59613279,
+        56855731,
+        58338435,
+        68404976
+      ],
+      "native": [
+        2660378,
+        3196529,
+        3056789,
+        2558838,
+        2897138,
+        2422288,
+        3528561,
+        4089802,
+        2794818
+      ],
+      "reference": [
+        29197468,
+        42749118,
+        28911367,
+        45056686,
+        38268235,
+        37654093,
+        24734974,
+        27767933,
+        40282401
+      ]
+    },
+    "GraphicsRect": {
+      "zx": [
+        3369620,
+        3645441,
+        3324790,
+        3386010,
+        3745411,
+        2836679,
+        2979729,
+        3538511,
+        2189766
+      ],
+      "portable": [
+        78101975,
+        85985318,
+        74226753,
+        79265468,
+        84434174,
+        75104124,
+        85248287,
+        83291270,
+        85840188
+      ],
+      "native": [
+        5369776,
+        4894805,
+        3582551,
+        4968655,
+        4980294,
+        3965992,
+        3082839,
+        4169472,
+        5663147
+      ],
+      "reference": [
+        27188452,
+        29000207,
+        24553864,
+        26945341,
+        25264977,
+        26533991,
+        23978981,
+        28249635,
+        32170607
+      ]
+    },
+    "GraphicsInsets": {
+      "zx": [
+        2108036,
+        3989393,
+        2717418,
+        2513167,
+        2298126,
+        2900589,
+        2313137,
+        2949629,
+        2684559
+      ],
+      "portable": [
+        62237688,
+        64635064,
+        64705415,
+        58526456,
+        55775538,
+        58912877,
+        62651878,
+        68346586,
+        80815111
+      ],
+      "native": [
+        2999709,
+        3179559,
+        2981478,
+        4388504,
+        2369086,
+        2919468,
+        1806735,
+        2749508,
+        3677981
+      ],
+      "reference": [
+        31738785,
+        38215795,
+        32261207,
+        28946177,
+        31653936,
+        28110523,
+        32353839,
+        28985386,
+        30145522
+      ]
+    }
+  },
+  "median_ns": {
+    "GraphicsPoint": {
+      "zx": 3019680,
+      "portable": 61684246,
+      "native": 2897138,
+      "reference": 37654093
+    },
+    "GraphicsRect": {
+      "zx": 3369620,
+      "portable": 83291270,
+      "native": 4894805,
+      "reference": 26945341
+    },
+    "GraphicsInsets": {
+      "zx": 2684559,
+      "portable": 62651878,
+      "native": 2981478,
+      "reference": 31653936
+    }
+  }
+}

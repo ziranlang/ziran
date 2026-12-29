@@ -63,6 +63,7 @@ def check_dispatch(report, suite, required):
 # Ordered caller IDs, source hash and expected output extracted from the pinned
 # SDK and source archive. The site builder has neither archive installed.
 SOURCE_FIXTURES = {
+    'graphics_geometry': '3726ca98bb692101b4e7ef85953cb1fac5a39b2b2fe3ae97fbbfae3592be929c',
     'health_units': '8c5efc5a39a7936c5326cd5d1bac131176754a50852cd734a607769ac8a864d6',
     'print_attributes': '5cebfef3829491ff9fcf5e35d0071c1dcf41bafffc4c6735b4875a7902b28844',
     'rs_vectors': '197aac08101c4f66012e9ef0f191bf4542c72809137a78a7fed364de5d004805',
@@ -78,6 +79,8 @@ TEXT_FIXTURES = {
     'text_classification': ('TextClassification', 4, 30, ('InputType', 'TextUtils')),
 }
 VALUE_CLASSES = {
+    'graphics_geometry': {'android/graphics/Point', 'android/graphics/Rect', 'android/graphics/Insets',
+                          'android/graphics/Rect$UnflattenHelper', 'android/text/TextUtils'},
     'health_units': {'android/health/connect/datatypes/units/' + name for name in (
         'BloodGlucose', 'Energy', 'Length', 'Mass', 'Percentage', 'Power', 'Pressure',
         'Temperature', 'TemperatureDelta', 'Velocity', 'Volume')},

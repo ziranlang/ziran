@@ -97,6 +97,7 @@ node tests/coverage/android/aosp/measure.ts xml_dispatch tests/benchmarks/covera
 node tests/coverage/android/aosp/measure.ts framework_dispatch tests/benchmarks/coverage/android-aosp-framework_dispatch.json
 node tests/coverage/android/aosp/measure.ts text_classification tests/benchmarks/coverage/android-aosp-text_classification.json
 node tests/coverage/android/aosp/measure.ts text_utils tests/benchmarks/coverage/android-aosp-text_utils.json
+node tests/coverage/android/aosp/measure.ts graphics_geometry tests/benchmarks/coverage/android-aosp-graphics_geometry.json
 node tests/coverage/android/aosp/measure.ts health_units tests/benchmarks/coverage/android-aosp-health_units.json
 node tests/coverage/android/aosp/measure.ts print_attributes tests/benchmarks/coverage/android-aosp-print_attributes.json
 node tests/coverage/android/aosp/measure.ts rs_vectors tests/benchmarks/coverage/android-aosp-rs_vectors.json
@@ -388,3 +389,31 @@ considers the two zeros equal but orders and hashes them differently. The
 benchmarks time whole processes with one warmup and nine measured runs per
 batch and executor. `test_health_units.py` also checks imports, object identity,
 null comparisons and rejection of invalid calls without adding coverage credit.
+
+## Integer graphics geometry
+
+The [geometry batches](../../../benchmarks/coverage/android-aosp-graphics_geometry.json)
+exercise 13 of 16 `Point` members, 41 of 44 `Rect` members and 15 of 17
+`Insets` members. The eight untested members are the three `CREATOR` fields,
+three `writeToParcel` methods and two `readFromParcel` methods. No Android
+parcel or device service is involved.
+
+`graphics_geometry.py` extracts the original API 37 method bodies, fields,
+rectangle pattern matcher and `TextUtils.isEmpty` from the pinned archive.
+It omits platform annotations, parcel transport and unrelated diagnostics.
+The Android sources compile separately from the SDK callers so the ZX build
+cannot resolve reference classes as application sources. Tests check copy and
+alias behavior, half-open bounds, failed intersections, empty unions, integer
+overflow, fractional centers, flattened coordinates and inset arithmetic.
+`test_graphics_geometry.py` also checks invalid calls, parsing exceptions,
+zero-inset identity and mutation through a listener without counting extra IDs.
+
+Median elapsed milliseconds from launch to exit, with the same input and
+output checks on all four executors, are shown below. Each cell summarizes
+nine timed launches after one warmup. These numbers include process startup.
+
+| Batch | Android source on JVM | ZX | Portable | Native |
+| --- | ---: | ---: | ---: | ---: |
+| Point | 37.65 | 3.02 | 61.68 | 2.90 |
+| Rect | 26.95 | 3.37 | 83.29 | 4.89 |
+| Insets | 31.65 | 2.68 | 62.65 | 2.98 |

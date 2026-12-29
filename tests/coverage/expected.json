@@ -32,7 +32,7 @@
     "cleanup.script/finally compile",
     "cleanup.script/finally source"
   ]},
-  "go": {"passes": 94, "backends": {"compile": 94, "native": 94, "portable": 94, "zx": 94}, "known": []},
+  "go": {"passes": 126, "backends": {"compile": 126, "native": 126, "portable": 126, "zx": 126}, "known": []},
   "kotlin": {"passes": 176, "backends": {"compile": 176, "native": 176, "portable": 176, "zx": 176}, "known": []},
   "javascript": {"passes": 6633, "backends": {"native": 6633, "portable": 6633, "zx": 6633}, "known": []},
   "tcpip": {"passes": 18, "backends": {"typescript/zx": 18}, "known": []},

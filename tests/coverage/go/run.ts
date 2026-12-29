@@ -3,15 +3,30 @@ import fs from "node:fs";
 import path from "node:path";
 import { grammar } from "../grammar.ts";
 
+function fixture(name: string) {
+  return fs.readFileSync(
+    new URL(`../../../src/compiler/frontends/go/tests/${name}.go`, import.meta.url),
+    "utf8"
+  );
+}
+
 const cases = [
+  {
+    id: "aggregates",
+    rules:
+      "TypeLit ArrayType ArrayLength ElementType SliceType StructType FieldDecl EmbeddedField Tag MapType KeyType TypeDecl TypeSpec AliasDecl TypeDef CompositeLit LiteralType LiteralValue ElementList KeyedElement Key FieldName Element Selector Index Slice RangeClause",
+    input: fixture("aggregates")
+  },
+  {
+    id: "choice",
+    rules: "SwitchStmt ExprSwitchStmt ExprCaseClause ExprSwitchCase FallthroughStmt",
+    input: fixture("choice")
+  },
   {
     id: "literals",
     rules:
       "unicode_digit binary_digit octal_digit hex_digit binary_lit octal_lit hex_lit binary_digits octal_digits hex_digits float_lit decimal_float_lit decimal_exponent hex_float_lit hex_mantissa hex_exponent rune_lit byte_value octal_byte_value hex_byte_value little_u_value big_u_value escaped_char raw_string_lit Conversion",
-    input: fs.readFileSync(
-      new URL("../../../src/compiler/frontends/go/tests/literals.go", import.meta.url),
-      "utf8"
-    )
+    input: fixture("literals")
   },
   {
     id: "sum",

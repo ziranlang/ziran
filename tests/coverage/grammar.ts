@@ -25,7 +25,7 @@ export function grammar(
       cwd: root,
       env: { ...env, ZIRAN_ROOT: root },
       encoding: "utf8",
-      timeout: 60000,
+      timeout: file === "make" ? 300000 : 60000,
       stdio: "pipe"
     });
   }

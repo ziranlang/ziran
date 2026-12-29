@@ -1,0 +1,52 @@
+{
+  "host": "77f73465ac7092bcbb8ae326dd9b2cbb76b4c9a239f7927d2f6f7757a3dad277",
+  "runner": "127233877cd690934fe1e1205ea90b07d3ab218d8dfb3bfcb8773c1919b5923c",
+  "guests": [
+    "451f4620dc1a72c7a0030fb3d45a389a5e235e316e0de63df8bb7d104479a2c5",
+    "83fa203ad1cf811ef2cea501063be251dcd176b3c9b39571d7b89357a9743d62"
+  ],
+  "cases": {
+    "metadata": {
+      "source": "264ead1b9d4a46d739359638f5a449c9c5ce251696f21ad45085ce53cf24d2e7",
+      "results": [
+        {
+          "image": "0c496f7e87292543d9ca2badf30052b03cf51c9d081129960cbb561ec3a39c76",
+          "bytes": 11752,
+          "interpreted": 681458,
+          "zx_image_word": 618
+        },
+        {
+          "image": "6ee66817df360fe56e771185d196bea9edab255c98e84b65bc2743c6f6f125e5",
+          "bytes": 11696,
+          "interpreted": 680648,
+          "zx_image_word": 0
+        },
+        {
+          "image": "6ee66817df360fe56e771185d196bea9edab255c98e84b65bc2743c6f6f125e5",
+          "bytes": 11696
+        }
+      ]
+    },
+    "calls-2048": {
+      "source": "e46d7e8f4b864e35a8da0f899605efa7ed13d43518430cf56fb2d562671487e8",
+      "results": [
+        {
+          "image": "5241c3cf7f2e3cad11eed219a573bee911070ff110d061e97e56ceb9492bd1b2",
+          "bytes": 338744,
+          "interpreted": 3330377,
+          "zx_image_word": 61597
+        },
+        {
+          "image": "5241c3cf7f2e3cad11eed219a573bee911070ff110d061e97e56ceb9492bd1b2",
+          "bytes": 338744,
+          "interpreted": 3268780,
+          "zx_image_word": 0
+        },
+        {
+          "image": "5241c3cf7f2e3cad11eed219a573bee911070ff110d061e97e56ceb9492bd1b2",
+          "bytes": 338744
+        }
+      ]
+    }
+  }
+}

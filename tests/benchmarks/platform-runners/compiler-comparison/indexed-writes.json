@@ -1,0 +1,550 @@
+{
+  "runners": {
+    "defrunner": "baseline",
+    "indexstep": "published optimization",
+    "indexspecial": "experiment with separate x86-64 handler, excluded"
+  },
+  "baseline": "d127532dee22625a0b094abe90063cc6bd9f3a28",
+  "runtime": "f92f238de50f2026805eb0b793d7aa986ff75472",
+  "method": "Linux x86-64 CPU 20 with ZIRAN_HOT_CODE=0. Counting build increments a counter in the interpreter for each executed scaled index step by opcode and number of omitted intermediate writes. Full self-build matched native Ziran byte for byte, input hashes stable, independent reader passed. Instrumented timing is excluded.",
+  "image": "6186c38ab47402887de0ca65da17f90ba4bff7bc30bbccab5524361c93dfaf96",
+  "sources": 67,
+  "scaled_add": {
+    "kept": 3474782,
+    "omitted_product": 289517074
+  },
+  "indexed_load": {
+    "kept": 25898628,
+    "omitted_product": 29601454,
+    "omitted_product_and_address": 237820691
+  },
+  "omitted_register_writes": 794759910,
+  "focused_method": "Identical ZX images on the two runners. Independent reader checked images. Stdout matched Clang -std=c99 -O2. Alternating order. Times in [wall_ms, cpu_ms] under load.",
+  "cases": {
+    "index-walk": {
+      "source": "84fef4218079ee74d3ad8dfb2587202bb3c6388aa567c9fe2fe09042b11da676",
+      "image": "f4146150ef52ec42dafa9ec81b2648583f2320f9f4c8ca7eb52b15cb4644b898",
+      "output": "401 3569254144\n",
+      "rows": [
+        {
+          "defrunner": [
+            438.099,
+            295.298
+          ],
+          "indexstep": [
+            384.759,
+            302.448
+          ],
+          "indexspecial": [
+            377.264,
+            303.835
+          ]
+        },
+        {
+          "indexspecial": [
+            408.53,
+            310.853
+          ],
+          "indexstep": [
+            322.876,
+            301.295
+          ],
+          "defrunner": [
+            391.83,
+            306.82
+          ]
+        },
+        {
+          "defrunner": [
+            468.888,
+            302.479
+          ],
+          "indexstep": [
+            343.146,
+            301.658
+          ],
+          "indexspecial": [
+            317.662,
+            302.913
+          ]
+        },
+        {
+          "indexspecial": [
+            339.296,
+            301.527
+          ],
+          "indexstep": [
+            380.45,
+            299.943
+          ],
+          "defrunner": [
+            463.927,
+            299.539
+          ]
+        },
+        {
+          "defrunner": [
+            356.806,
+            304.29
+          ],
+          "indexstep": [
+            372.37,
+            304.272
+          ],
+          "indexspecial": [
+            364.599,
+            316.488
+          ]
+        },
+        {
+          "indexspecial": [
+            317.508,
+            308.97
+          ],
+          "indexstep": [
+            570.65,
+            304.396
+          ],
+          "defrunner": [
+            383.731,
+            300.714
+          ]
+        },
+        {
+          "defrunner": [
+            367.785,
+            308.382
+          ],
+          "indexstep": [
+            435.153,
+            309.318
+          ],
+          "indexspecial": [
+            556.538,
+            304.935
+          ]
+        },
+        {
+          "indexspecial": [
+            455.59,
+            307.422
+          ],
+          "indexstep": [
+            456.744,
+            301.589
+          ],
+          "defrunner": [
+            372.423,
+            309.203
+          ]
+        }
+      ],
+      "median_ms": {
+        "defrunner": 387.78049999999996,
+        "indexstep": 382.60450000000003,
+        "indexspecial": 370.9315
+      },
+      "median_cpu_ms": {
+        "defrunner": 303.385,
+        "indexstep": 302.053,
+        "indexspecial": 306.178
+      }
+    },
+    "entry-constants": {
+      "source": "561add2c3e069a0bae35f90c61ad8beeeaa5299301cc234c90b7079d2ed957b7",
+      "image": "164249f236a4814ea3a63bc9ef57735d957ddbf57d902ff8930178a613e9c0fd",
+      "output": "2531519158\n",
+      "rows": [
+        {
+          "defrunner": [
+            562.563,
+            372.295
+          ],
+          "indexstep": [
+            439.547,
+            361.019
+          ],
+          "indexspecial": [
+            599.336,
+            365.136
+          ]
+        }
+      ],
+      "median_ms": {
+        "defrunner": 562.563,
+        "indexstep": 439.547,
+        "indexspecial": 599.336
+      },
+      "median_cpu_ms": {
+        "defrunner": 372.295,
+        "indexstep": 361.019,
+        "indexspecial": 365.136
+      }
+    },
+    "index-bounds": {
+      "source": "9a3169684a01d694d078f60081d6de44b20d102549b215426b725ecc6ca4f55b",
+      "image": "01eb5006af563d0021d886f3c30f6fe062ee4c5314eeb74586f150ed2d08b22f",
+      "output": "2538058629\n",
+      "rows": [
+        {
+          "defrunner": [
+            292.135,
+            251.19
+          ],
+          "indexstep": [
+            274.259,
+            250.593
+          ],
+          "indexspecial": [
+            265.201,
+            246.889
+          ]
+        },
+        {
+          "indexspecial": [
+            255.703,
+            238.9
+          ],
+          "indexstep": [
+            259.777,
+            247.335
+          ],
+          "defrunner": [
+            253.314,
+            252.51
+          ]
+        },
+        {
+          "defrunner": [
+            598.347,
+            258.649
+          ],
+          "indexstep": [
+            493.16,
+            248.161
+          ],
+          "indexspecial": [
+            304.182,
+            245.415
+          ]
+        },
+        {
+          "indexspecial": [
+            322.64,
+            249.404
+          ],
+          "indexstep": [
+            323.523,
+            250.209
+          ],
+          "defrunner": [
+            322.894,
+            251.087
+          ]
+        },
+        {
+          "defrunner": [
+            289.668,
+            251.214
+          ],
+          "indexstep": [
+            267.833,
+            249.172
+          ],
+          "indexspecial": [
+            325.985,
+            247.333
+          ]
+        },
+        {
+          "indexspecial": [
+            260.23,
+            246.837
+          ],
+          "indexstep": [
+            348.723,
+            251.959
+          ],
+          "defrunner": [
+            256.447,
+            252.467
+          ]
+        }
+      ],
+      "median_ms": {
+        "defrunner": 290.9015,
+        "indexstep": 298.891,
+        "indexspecial": 284.6915
+      },
+      "median_cpu_ms": {
+        "defrunner": 251.841,
+        "indexstep": 249.69,
+        "indexspecial": 246.863
+      }
+    },
+    "grouped-switch": {
+      "source": "85d86f1bb0552db41b5b6cd29d216ee55f9aa012aebb918410114b6657b10439",
+      "image": "aed0cbbf565f533e786a1f2a136649a41656542d48981ba847f00ae8d24657a4",
+      "output": "",
+      "rows": [
+        {
+          "defrunner": [
+            12.078,
+            3.314
+          ],
+          "indexstep": [
+            10.202,
+            3.046
+          ],
+          "indexspecial": [
+            38.48,
+            2.404
+          ]
+        }
+      ],
+      "median_ms": {
+        "defrunner": 12.078,
+        "indexstep": 10.202,
+        "indexspecial": 38.48
+      },
+      "median_cpu_ms": {
+        "defrunner": 3.314,
+        "indexstep": 3.046,
+        "indexspecial": 2.404
+      }
+    },
+    "address-load": {
+      "source": "f2a8f4dde07a5a161038da47e75d89a66aabe6d3cd5c7d1b52bd7026b2923b55",
+      "image": "e14911149d189205af835d78e118bb88c184ad37123c16c08a6cd9a8ca349884",
+      "output": "2058640932\n",
+      "rows": [
+        {
+          "defrunner": [
+            19.202,
+            12.998
+          ],
+          "indexstep": [
+            13.386,
+            12.11
+          ],
+          "indexspecial": [
+            91.306,
+            14.458
+          ]
+        },
+        {
+          "indexspecial": [
+            25.313,
+            13.12
+          ],
+          "indexstep": [
+            65.287,
+            12.37
+          ],
+          "defrunner": [
+            38.94,
+            12.706
+          ]
+        },
+        {
+          "defrunner": [
+            20.936,
+            13.43
+          ],
+          "indexstep": [
+            89.679,
+            11.99
+          ],
+          "indexspecial": [
+            25.298,
+            12.526
+          ]
+        },
+        {
+          "indexspecial": [
+            16.92,
+            11.869
+          ],
+          "indexstep": [
+            13.625,
+            11.639
+          ],
+          "defrunner": [
+            15.015,
+            13.11
+          ]
+        },
+        {
+          "defrunner": [
+            16.897,
+            12.351
+          ],
+          "indexstep": [
+            16.407,
+            11.632
+          ],
+          "indexspecial": [
+            19.944,
+            13.464
+          ]
+        },
+        {
+          "indexspecial": [
+            18.649,
+            11.982
+          ],
+          "indexstep": [
+            19.117,
+            12.361
+          ],
+          "defrunner": [
+            15.752,
+            13.09
+          ]
+        }
+      ],
+      "median_ms": {
+        "defrunner": 18.049500000000002,
+        "indexstep": 17.762,
+        "indexspecial": 22.621
+      },
+      "median_cpu_ms": {
+        "defrunner": 13.044,
+        "indexstep": 12.05,
+        "indexspecial": 12.823
+      }
+    },
+    "wide": {
+      "source": "e855b067abb6e9a9e5e67df2ebe3c11279a7ebcb0a24264700c6edd55cbb87f1",
+      "image": "c0fd409bdebe69551a79c2030f0903f6f7e2d245a14853c78ab4958ad1dfcfdc",
+      "output": "2731309981 1109019232\n",
+      "rows": [
+        {
+          "defrunner": [
+            178.827,
+            151.252
+          ],
+          "indexstep": [
+            391.803,
+            145.705
+          ],
+          "indexspecial": [
+            250.929,
+            142.144
+          ]
+        }
+      ],
+      "median_ms": {
+        "defrunner": 178.827,
+        "indexstep": 391.803,
+        "indexspecial": 250.929
+      },
+      "median_cpu_ms": {
+        "defrunner": 151.252,
+        "indexstep": 145.705,
+        "indexspecial": 142.144
+      }
+    },
+    "jump-loop": {
+      "source": "1bd1a18d3bae57f1e472731196a2c0446c84c4a3cd78383b01918ceb9f10bde4",
+      "image": "41523c0b0efcf20bc06b4ec898875993ae3874a4e50cd30d5db07f3436e9915b",
+      "output": "627471616\n",
+      "rows": [
+        {
+          "defrunner": [
+            422.161,
+            244.363
+          ],
+          "indexstep": [
+            298.3,
+            240.954
+          ],
+          "indexspecial": [
+            289.5,
+            253.712
+          ]
+        },
+        {
+          "indexspecial": [
+            323.781,
+            262.947
+          ],
+          "indexstep": [
+            245.901,
+            238.348
+          ],
+          "defrunner": [
+            416.498,
+            260.036
+          ]
+        },
+        {
+          "defrunner": [
+            310.226,
+            257.224
+          ],
+          "indexstep": [
+            369.263,
+            250.111
+          ],
+          "indexspecial": [
+            342.828,
+            263.036
+          ]
+        },
+        {
+          "indexspecial": [
+            304.688,
+            277.061
+          ],
+          "indexstep": [
+            259.637,
+            242.945
+          ],
+          "defrunner": [
+            274.089,
+            262.268
+          ]
+        },
+        {
+          "defrunner": [
+            397.863,
+            269.265
+          ],
+          "indexstep": [
+            289.697,
+            244.99
+          ],
+          "indexspecial": [
+            296.411,
+            281.277
+          ]
+        },
+        {
+          "indexspecial": [
+            317.447,
+            259.304
+          ],
+          "indexstep": [
+            269.031,
+            248.317
+          ],
+          "defrunner": [
+            336.304,
+            252.729
+          ]
+        }
+      ],
+      "median_ms": {
+        "defrunner": 367.08349999999996,
+        "indexstep": 279.36400000000003,
+        "indexspecial": 311.0675
+      },
+      "median_cpu_ms": {
+        "defrunner": 258.63,
+        "indexstep": 243.968,
+        "indexspecial": 262.991
+      }
+    }
+  }
+}

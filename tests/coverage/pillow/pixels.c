@@ -65,5 +65,11 @@ int main(void) {
     emit(zx_list(zx_get(zx_get(result, 1), "kind")));
   }
   bytes(zx_method(rgb, "tobytes"));
+  Value empty = zx_method(image, "new", "RGBA", zx_list(0, 5));
+  emit(zx_list(zx_get(gray, "mode"), zx_get(la, "mode"), zx_get(rgb, "mode"),
+               zx_get(empty, "mode")));
+  emit(zx_list(zx_get(empty, "width"), zx_get(la, "width"), zx_get(rgb, "width")));
+  emit(zx_list(zx_get(empty, "height"), zx_get(gray, "height"), zx_get(rgb, "height")));
+  emit(zx_list(zx_get(empty, "size"), zx_get(gray, "size"), zx_get(la, "size")));
   return 0;
 }

@@ -1,3 +1,4 @@
+# Covers: package.PIL
 from PIL import Image
 
 rgb = Image.new('RGB', (3, 2), 0x030201)
@@ -42,3 +43,9 @@ try:
 except TypeError:
     print(['TypeError'])
 print(list(rgb.tobytes()))
+
+empty = Image.new('RGBA', (0, 5))
+print([gray.mode, la.mode, rgb.mode, empty.mode])
+print([empty.width, la.width, rgb.width])
+print([empty.height, gray.height, rgb.height])
+print([list(empty.size), list(gray.size), list(la.size)])

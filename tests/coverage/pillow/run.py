@@ -15,6 +15,7 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
+PYTHON = HERE.parent / 'python/programs/pillow_pixels.py'
 VERSION = '13.0.0'
 DIGEST = '04050c2d4dd67931ce8c3cfdbc49ac4a6944d379d037c8f1d5eeeb67fba29a10'
 URL = f'https://github.com/python-pillow/Pillow/blob/{VERSION}/src/PIL/Image.py'
@@ -23,7 +24,7 @@ GET = 'PIL.Image.Image.getpixel'
 PUT = 'PIL.Image.Image.putpixel'
 RAW = 'PIL.Image.Image.tobytes'
 # One primary inventory member per observation, even for multi-operation cases.
-CASES = [
+PIXELS = [
     (NEW, 'rgb-metadata'),
     (GET, 'packed-rgb-negative-origin'),
     (PUT, 'clamped-negative-corner'),
@@ -41,7 +42,19 @@ CASES = [
     (PUT, 'past-last-row'),
     (PUT, 'invalid-channel-count'),
     (PUT, 'failed-writes-preserve-bytes'),
+    ('PIL.Image.Image.mode', 'four-modes'),
+    ('PIL.Image.Image.width', 'empty-and-nonempty-widths'),
+    ('PIL.Image.Image.height', 'empty-and-nonempty-heights'),
+    ('PIL.Image.Image.size', 'ordered-dimensions'),
 ]
+COLORS = [
+    (PUT, 'grayscale-clipping'),
+    (NEW, 'packed-la-alpha'),
+    (PUT, 'singleton-negative-la'),
+    (NEW, 'singleton-rgba'),
+    (PUT, 'oversized-tuple-preserves-pixel'),
+]
+CASES = PIXELS + COLORS
 
 
 def inventory():
@@ -64,11 +77,11 @@ def inventory():
     }
 
 
-def observations(command, cwd):
+def observations(command, cwd, cases):
     text = subprocess.check_output(command, cwd=cwd, text=True, timeout=20)
     lines = text.splitlines()
-    if len(lines) != len(CASES):
-        raise SystemExit(f'{command}: expected {len(CASES)} observations, got {len(lines)}')
+    if len(lines) != len(cases):
+        raise SystemExit(f'{command}: expected {len(cases)} observations, got {len(lines)}')
     # Normalize only Python vs JSON quoting and spacing. Preserve numeric types.
     return [json.dumps(ast.literal_eval(line), allow_nan=False) for line in lines]
 
@@ -87,21 +100,22 @@ def main():
         return
     failed = set()
     with tempfile.TemporaryDirectory(prefix='pillow-zx-') as scratch:
-        expected = observations([sys.executable, '-P', HERE / 'pixels.py'], scratch)
-        for lang in ('py', 'c'):
-            image = Path(scratch) / f'{lang}.zx'
-            subprocess.run([ROOT / 'build/ziran-compile', 'source', HERE / f'pixels.{lang}',
-                            '-o', image], cwd=ROOT, env=dict(os.environ, ZIRAN_ROOT=str(ROOT)),
-                           timeout=30, check=True)
-            actual = observations([ROOT / 'build/ziran-run', image], scratch)
-            matches = 0
-            for (feature, case), want, got in zip(CASES, expected, actual, strict=True):
-                if want == got:
-                    matches += 1
-                else:
-                    failed.add(feature)
-                    print(f'{lang}-zx {feature} {case}: expected {want}, got {got}', file=sys.stderr)
-            print(f'{lang}-zx {matches}/{len(CASES)} matched Pillow {VERSION}')
+        for stem, source, cases in [('pixels', PYTHON, PIXELS), ('colors', HERE / 'colors.py', COLORS)]:
+            expected = observations([sys.executable, '-P', source], scratch, cases)
+            for lang, caller in [('py', source), ('c', HERE / f'{stem}.c')]:
+                image = Path(scratch) / f'{stem}-{lang}.zx'
+                subprocess.run([ROOT / 'build/ziran-compile', 'source', caller, '-o', image],
+                               cwd=ROOT, env=dict(os.environ, ZIRAN_ROOT=str(ROOT)),
+                               timeout=30, check=True)
+                actual = observations([ROOT / 'build/ziran-run', image], scratch, cases)
+                matches = 0
+                for (feature, case), want, got in zip(cases, expected, actual, strict=True):
+                    if want == got:
+                        matches += 1
+                    else:
+                        failed.add(feature)
+                        print(f'{lang}-zx {feature} {case}: expected {want}, got {got}', file=sys.stderr)
+                print(f'{stem} {lang}-zx {matches}/{len(cases)} matched Pillow {VERSION}')
     print(f'{len(tested - failed)} passed, {len(failed)} failing, '
           f'{len(names - tested)} untested of {len(names)} public names')
     return int(bool(failed))

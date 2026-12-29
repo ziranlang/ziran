@@ -918,6 +918,121 @@ static void gradient_editor(cui_ctx *ui) {
        "cui_gradient_result.selected");
 }
 
+static const cui_text_style styles[] = {{"Editor", 18, 14, CUI_FONT_BODY},
+                                        {"Outline", 32, 18, CUI_FONT_MONO}};
+
+static void format_key(cui_ctx *ui, cui_text_format *text, cui_key key, int expected) {
+  const cui_tone colors[] = {CUI_TONE_NEUTRAL, CUI_TONE_TEAL};
+  if (key) {
+    cui_input_key(ui, key, true, 0);
+    cui_input_key(ui, key, false, 0);
+  }
+  // Let focus return to the toolbar after a popup closes. A result is a
+  // one-frame event and must not repeat while the keyboard is idle.
+  for (int frame = 0; frame < 2; frame++) {
+    begin(8200);
+    int result = cui_format_bar(ui, "text", text, .styles = styles, .style_count = 2,
+                                .colors = colors, .color_count = 2);
+    finish();
+    assert(result == (frame ? 0 : expected));
+  }
+}
+
+static void format_bar(cui_ctx *ui) {
+  cui_text_format text = {.size = 18};
+  cui_focus_id(ui, 0);
+#define KEY(k) format_key(ui, &text, CUI_KEY_##k, 0)
+#define ACCEPT(flag) format_key(ui, &text, CUI_KEY_ENTER, CUI_FORMAT_##flag)
+  format_key(ui, &text, 0, 0);
+  KEY(TAB);
+  KEY(ENTER);
+  KEY(RIGHT);
+  KEY(RIGHT); // the custom palette ends at teal
+  ACCEPT(CHANGED);
+  assert(text.color == CUI_TONE_TEAL);
+  KEY(TAB);
+  ACCEPT(CHANGED);
+  assert(text.bold && !text.underline);
+  KEY(TAB);
+  ACCEPT(CHANGED);
+  assert(text.bold && text.underline);
+  KEY(TAB);
+  ACCEPT(LINK);
+  assert(!text.link);
+  KEY(TAB);
+  KEY(ENTER);
+  KEY(DOWN);
+  ACCEPT(CHANGED);
+  assert(text.style == 1 && text.size == 32);
+  puts("text-tools cui_format_bar cui_format_bar_ex cui_text_format "
+       "cui_text_format.color "
+       "cui_text_format.bold cui_text_format.underline cui_text_format.style "
+       "cui_text_format.size "
+       "cui_format_bar_opts cui_format_bar_opts.styles cui_format_bar_opts.colors "
+       "cui_format_bar_opts.color_count cui_text_style cui_text_style.size "
+       "CUI_FORMAT_CHANGED CUI_FORMAT_LINK");
+  KEY(TAB);
+  assert(text.align == CUI_FORMAT_ALIGN_LEFT);
+  const cui_format_align alignment[] = {CUI_FORMAT_ALIGN_CENTER, CUI_FORMAT_ALIGN_RIGHT,
+                                        CUI_FORMAT_ALIGN_JUSTIFY};
+  for (int i = 0; i < 3; i++) {
+    KEY(ENTER);
+    KEY(RIGHT);
+    ACCEPT(CHANGED);
+    assert(text.align == alignment[i]);
+  }
+  KEY(TAB);
+  const cui_format_list lists[] = {CUI_FORMAT_LIST_BULLETS, CUI_FORMAT_LIST_NUMBERS,
+                                   CUI_FORMAT_LIST_CHECKS, CUI_FORMAT_LIST_NONE};
+  for (int i = 0; i < 4; i++) {
+    KEY(ENTER);
+    if (i == 1 || i == 2) {
+      KEY(DOWN);
+    }
+    ACCEPT(CHANGED);
+    assert(text.list == lists[i]);
+  }
+  KEY(TAB);
+  KEY(ENTER);
+  ACCEPT(DELETE);
+  KEY(TAB);
+  ACCEPT(MORE);
+#undef ACCEPT
+#undef KEY
+  puts("text-paragraph cui_format_align cui_format_list cui_text_format.align "
+       "cui_text_format.list "
+       "CUI_FORMAT_ALIGN_LEFT CUI_FORMAT_ALIGN_CENTER CUI_FORMAT_ALIGN_RIGHT "
+       "CUI_FORMAT_ALIGN_JUSTIFY "
+       "CUI_FORMAT_LIST_BULLETS CUI_FORMAT_LIST_NUMBERS CUI_FORMAT_LIST_CHECKS "
+       "CUI_FORMAT_LIST_NONE "
+       "CUI_FORMAT_DELETE CUI_FORMAT_MORE");
+}
+
+static void format_layout(cui_ctx *ui) {
+  cui_text_format text = {.size = 18};
+  cui_format_bar_opts opts = {.styles = styles, .style_count = 2};
+  SHOW(cui_text_format.link, text.link = alt;
+       cui_format_bar_ex(ui, "ref", &text, &opts));
+  SHOW(cui_format_bar_opts.no_delete, opts.no_delete = alt;
+       cui_format_bar_ex(ui, "ref", &text, &opts));
+  SHOW(cui_format_bar_opts.no_more, opts.no_more = alt;
+       cui_format_bar_ex(ui, "ref", &text, &opts));
+  AT(cui_format_bar_opts.delete_question, 480, 22,
+     opts.delete_question = alt ? "Remove selection?" : NULL;
+     cui_format_bar_ex(ui, "ref", &text, &opts));
+#define MENU(member, change)                                                           \
+  AT(member, 290, 22, cui_text_style rows[] = {styles[0], styles[1]};                  \
+     cui_format_bar_opts o = opts; o.styles = rows; change;                            \
+     cui_format_bar_ex(ui, "ref", &text, &o))
+  MENU(cui_text_style.name, rows[1].name = alt ? "Heading" : "Outline");
+  MENU(cui_text_style.font, rows[1].font = alt ? CUI_FONT_BODY : CUI_FONT_MONO);
+  MENU(cui_text_style.preview_size, rows[1].preview_size = alt ? 26 : 18);
+  MENU(cui_format_bar_opts.style_count, o.style_count = alt ? 1 : 2);
+  MENU(cui_format_bar_opts.footer, o.footer = alt ? "Document styles" : NULL);
+  MENU(cui_format_bar_opts.footer_keys, o.footer_keys = alt ? "Alt 4" : NULL);
+#undef MENU
+}
+
 void drawing(void) {
   assert(zx_cui_engine_init(&engine));
   scale(&engine);
@@ -938,5 +1053,7 @@ void drawing(void) {
   capacity_meter(engine.ui);
   curve_editor(engine.ui);
   gradient_editor(engine.ui);
+  format_bar(engine.ui);
+  format_layout(engine.ui);
   zx_cui_engine_close(&engine);
 }

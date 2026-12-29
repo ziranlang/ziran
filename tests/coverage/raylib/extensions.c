@@ -1,5 +1,5 @@
 /* Independent observations for two incomplete definitions in raylib 6.2.
- * These do not contribute to the direct API comparison score. */
+ * Test composed pixels and diagnostic delivery, not a VR resource release. */
 #define ZIRAN_RAYLIB_OFFSCREEN
 #include <raylib.h>
 #include <stdio.h>

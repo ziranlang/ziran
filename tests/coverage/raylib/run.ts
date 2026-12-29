@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { vibration } from "./vibration.ts";
 import { freeze, freezeWorker } from "../freeze.ts";
 import { agrees, observations as parse } from "../graphics.ts";
 
@@ -51,6 +52,10 @@ export function raylib(
   const engines = new Map<string, string>();
   const digest = (file: string) =>
     createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+  const scopedArtifacts = new Map<string, string>();
+  function record(file: string) {
+    scopedArtifacts.set(path.basename(file), digest(file));
+  }
   function packageWeb(image: string, web: string) {
     run(compiler, ["build", image, "--target", "web", "-o", web]);
     frozen.verifyInputs();
@@ -267,6 +272,161 @@ export function raylib(
       );
       return { source, image, web, config, features, driver, reference, expected };
     });
+    // The timing harness measures only its five paired launchers.
+    if (!benchmark) {
+      // These seven inventory entries have narrower references or target sets.
+      // Keep the scope in each result, including in reports that only show IDs.
+      function scoped(
+        file: string,
+        wanted: Map<string, string>,
+        actual: Record<string, Map<string, string>>,
+        scopes: Record<string, string>
+      ) {
+        if (wanted.size !== Object.keys(scopes).length) {
+          throw Error(`Missing ${file} reference`);
+        }
+        for (const row of compare(`tests/coverage/raylib/${file}.c`, wanted, actual)) {
+          if (!scopes[row.feature] || seen.has(row.feature)) {
+            throw Error(`Unexpected scoped feature ${row.feature}`);
+          }
+          seen.add(row.feature);
+          results.push({
+            ...row,
+            id: `${row.id} (${scopes[row.feature]})`,
+            detail: row.detail ?? `Reference observation: ${wanted.get(row.feature)}`
+          });
+        }
+        references.push(JSON.stringify([...wanted]));
+      }
+      function buildProbe(name: string) {
+        const file = `tests/coverage/raylib/${name}.c`;
+        const upstream = path.join(dir, "upstream");
+        const ref = path.join(dir, `${name}-reference`);
+        run("cc", [
+          "-std=c99",
+          "-O2",
+          "-DRAYLIB_REFERENCE",
+          "-I",
+          upstream,
+          file,
+          path.join(upstream, "libraylib.a"),
+          "-lX11",
+          "-lm",
+          "-ldl",
+          "-pthread",
+          "-o",
+          ref
+        ]);
+        const image = path.join(dir, `${name}.zx`);
+        run(compiler, ["source", file, "-o", image]);
+        record(ref);
+        record(image);
+        return { image, ref };
+      }
+      const ext = buildProbe("extensions");
+      const extWeb = path.join(dir, "composed");
+      packageWeb(ext.image, extWeb);
+      for (const suffix of [".html", ".js", "-web.zx"]) {
+        record(extWeb + suffix);
+      }
+      const extReference = observations(run("tools/private-display", [ext.ref]));
+      const extFeatures = path.join(dir, "extension-features.json");
+      fs.writeFileSync(extFeatures, JSON.stringify([...extReference.keys()]));
+      const angles = ["straight", "quarter", "clipped", "oblique", "reverse"];
+      function extension(values: Map<string, string>) {
+        if (
+          values.size !== angles.length + 2 ||
+          !values.get("stereo")?.startsWith("1 ") ||
+          !values.has("strips") ||
+          angles.some((name) => !values.get(name)?.match(/^[1-9]\d* \d+$/))
+        ) {
+          throw Error("Incomplete text or diagnostic observations");
+        }
+        return new Map([
+          ["ImageDrawTextPro", angles.map((name) => values.get(name)).join(" / ")],
+          ["UnloadVrStereoConfig", values.get("stereo")!]
+        ]);
+      }
+      function extensionResult(output: string) {
+        const values = observations(output);
+        if (values.get("strips") !== extReference.get("strips")) {
+          throw Error("Rotated strip pixels changed");
+        }
+        return extension(values);
+      }
+      scoped(
+        "extensions",
+        extension(extReference),
+        {
+          zx: extensionResult(run(runner, [ext.image], dir)),
+          portable: extensionResult(run(process.execPath, [worker, ext.image], dir)),
+          browser: extensionResult(
+            run(process.execPath, [browserWorker, root, extWeb, extFeatures])
+          ),
+          native: extensionResult(run(native(ext.image), [], dir))
+        },
+        {
+          ImageDrawTextPro: "extension against composed upstream pixels",
+          UnloadVrStereoConfig: "filtered and delivered log callback only"
+        }
+      );
+      const x11 = buildProbe("x11");
+      const xConfig = path.join(dir, "x11.json");
+      fs.writeFileSync(
+        xConfig,
+        JSON.stringify({
+          image: x11.image,
+          libraries: [
+            { path: frozen.windowProvider, name: "host", entry: "zx_window_prepare" }
+          ]
+        })
+      );
+      function display(name: string, ...command: string[]) {
+        const values = JSON.parse(
+          run("python3", ["tests/coverage/raylib/x11.py", name, ...command])
+        );
+        return new Map(
+          Object.entries(values).map(([key, value]) => [key, String(value)])
+        );
+      }
+      const metadata = "private X11, XRandR reports unavailable metadata";
+      scoped(
+        "x11",
+        display("upstream", x11.ref),
+        {
+          zx: display("zx", runner, "--config", xConfig),
+          native: display("native", frozen.windowNative(x11.image))
+        },
+        {
+          GetWindowHandle: "private X11 window ID",
+          GetMonitorPhysicalWidth: metadata,
+          GetMonitorPhysicalHeight: metadata,
+          GetMonitorRefreshRate: metadata
+        }
+      );
+      const motors = vibration(
+        dir,
+        run,
+        compiler,
+        runner,
+        {
+          runtime: path.join(dir, "runtime.o"),
+          headers: path.join(dir, "include/src")
+        },
+        record
+      );
+      const events = (text: string) => new Map([["SetGamepadVibration", text]]);
+      scoped(
+        "vibration",
+        events(motors.expected),
+        { zx: events(motors.zx), native: events(motors.native) },
+        { SetGamepadVibration: "SDL virtual controller motor and stop callbacks only" }
+      );
+      frozen.verifyInputs();
+      process.stderr.write(
+        "Raylib composed pixels, private X11 and virtual SDL comparisons complete.\n"
+      );
+    }
     process.stderr.write("Raylib browser and native execution artifacts frozen.\n");
     const features = path.join(dir, "audio-features.json");
     fs.writeFileSync(features, JSON.stringify([...audioExpected.keys()]));
@@ -319,12 +479,18 @@ export function raylib(
       native: () => run(binary, [], dir)
     })
   );
-  for (const [name, before] of engines) {
+  for (const [name, before] of [...engines, ...scopedArtifacts]) {
     if (digest(path.join(dir, name)) !== before) {
       throw Error(`${name} changed during measurement`);
     }
   }
   return Object.assign(results, {
-    measurement: { ...finish(references), web_engines: Object.fromEntries(engines) }
+    measurement: {
+      ...finish(references),
+      web_engines: Object.fromEntries(engines),
+      ...(suite === "raylib"
+        ? { scoped_artifacts: Object.fromEntries(scopedArtifacts) }
+        : {})
+    }
   });
 }

@@ -1,4 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
+/* WaitTime pumps mixer callbacks without a window service in this fixture. */
+#define ZIRAN_RAYLIB_OFFSCREEN
 /* Compare real device and playback state. Keep the mixer muted so the suite
  * can play independent voices without producing audible test tones. */
 #include "releases.h"

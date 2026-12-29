@@ -1,37 +1,21 @@
-// Supplemental SDL comparison. The pinned Linux release uses GLFW, which
-// cannot drive vibration. Keep this result out of the cross-platform score.
+// Compare the pinned SDL implementation using only SDL virtual joysticks.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { freezeNativeRuntime, nativeLinker } from "../native.ts";
 
-const env: NodeJS.ProcessEnv = {
-  ...process.env,
-  HARMONY_DESKTOP_RECOVERY: "0",
-  SDL_VIDEODRIVER: "x11"
-};
-for (const key of [
-  "DISPLAY",
-  "WAYLAND_DISPLAY",
-  "XAUTHORITY",
-  "DBUS_SESSION_BUS_ADDRESS"
-]) {
-  delete env[key];
-}
-
-function run(command: string, args: string[]) {
-  return execFileSync(command, args, {
-    env,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "inherit"]
-  });
-}
-
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "raylib-vibration-"));
-try {
+export function vibration(
+  dir: string,
+  run: (command: string, args: string[]) => string,
+  compiler: string,
+  runner: string,
+  frozen?: { runtime: string; headers: string },
+  record?: (file: string) => void
+) {
   const upstream =
     process.env.RAYLIB_SDL_SOURCE ?? path.join(dir, "rcore_desktop_sdl.c");
   if (!process.env.RAYLIB_SDL_SOURCE) {
@@ -75,6 +59,7 @@ try {
     "-o",
     reference
   ]);
+  record?.(reference);
   const expected = run("tools/private-display", [reference]);
   assert.equal(
     expected.split("\n").filter((line) => line.startsWith("motors ")).length,
@@ -84,15 +69,9 @@ try {
     expected.includes("during capped effect\nmotors 0 0\nafter capped effect\n")
   );
   const image = path.join(dir, "vibration.zx");
-  run("./ziran", [
-    "build",
-    path.join(import.meta.dirname, "vibration.c"),
-    "--target",
-    "zx",
-    "-o",
-    image
-  ]);
-  run("make", ["-s", "-j1", "build/ziran-run"]);
+  run(compiler, ["source", path.join(import.meta.dirname, "vibration.c"), "-o", image]);
+  record?.(image);
+  const headers = frozen?.headers ?? "src";
   const sources = [
     fixture,
     ...service.sources.map((file: string) => path.join("modules/host", file))
@@ -103,7 +82,7 @@ try {
     "-O2",
     "-shared",
     "-fPIC",
-    "-Isrc",
+    `-I${headers}`,
     ...includes,
     "src/zx/provider_abi.c",
     ...sources,
@@ -120,31 +99,89 @@ try {
       libraries: [{ path: provider, name: "host", entry: "vibration_prepare" }]
     })
   );
-  assert.equal(
-    run("tools/private-display", ["build/ziran-run", "--config", config]),
-    expected
-  );
-  const runtime = freezeNativeRuntime(
-    process.cwd(),
+  record?.(provider);
+  const zx = run("tools/private-display", [runner, "--config", config]);
+  const runtime =
+    frozen?.runtime ??
+    freezeNativeRuntime(
+      process.cwd(),
+      dir,
+      run,
+      headers,
+      [...sources, "modules/host/services.c"],
+      includes
+    )();
+  // The regular suite already froze the window and audio services in runtime.o.
+  // Link only the virtual controller fixture and the services' dependencies.
+  const extra: string[] = [];
+  if (frozen) {
+    const audio = JSON.parse(fs.readFileSync("modules/audio/service.json", "utf8"));
+    extra.push(
+      ...includes,
+      fixture,
+      ...run("sh", [
+        "tools/native-env",
+        "pkg-config",
+        "--libs",
+        ...audio.native.packages
+      ])
+        .trim()
+        .split(/\s+/),
+      "-pthread",
+      "-ldl"
+    );
+  }
+  const binary = nativeLinker(
     dir,
     run,
-    "src",
-    [...sources, "modules/host/services.c"],
-    includes
-  )();
-  const native = nativeLinker(
-    dir,
-    run,
-    "build/ziran-compile",
-    "src",
+    compiler,
+    headers,
     runtime,
     "vibration_prepare",
-    libs
+    [...extra, ...libs]
   )(image);
-  assert.equal(run("tools/private-display", [native]), expected);
-  console.log(
-    "ZX and native matched the raylib SDL motor and stop events.\n" + expected
-  );
-} finally {
-  fs.rmSync(dir, { recursive: true, force: true });
+  const native = run("tools/private-display", [binary]);
+  return { expected, zx, native };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    HARMONY_DESKTOP_RECOVERY: "0",
+    SDL_VIDEODRIVER: "x11"
+  };
+  for (const key of [
+    "DISPLAY",
+    "WAYLAND_DISPLAY",
+    "XAUTHORITY",
+    "DBUS_SESSION_BUS_ADDRESS"
+  ]) {
+    delete env[key];
+  }
+
+  function run(command: string, args: string[]) {
+    return execFileSync(command, args, {
+      env,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "inherit"]
+    });
+  }
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "raylib-vibration-"));
+  try {
+    run("make", ["-s", "-j1", "build/ziran-compile", "build/ziran-run"]);
+    const { expected, zx, native } = vibration(
+      dir,
+      run,
+      "build/ziran-compile",
+      "build/ziran-run"
+    );
+    assert.equal(zx, expected);
+    assert.equal(native, expected);
+    console.log(
+      "ZX and native matched the raylib SDL motor and stop events.\n" + expected
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }

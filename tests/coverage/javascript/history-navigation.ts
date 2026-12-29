@@ -2,6 +2,9 @@ import type { browserProbes } from "./browser.ts";
 
 const child = `const frame=document.createElement('iframe');document.body.appendChild(frame);const w=frame.contentWindow!;`;
 const inactive = child + `const h=w.history;const n=w.navigation;frame.remove();`;
+// Initial about:blank frames have no exposed navigation entries. Create one
+// explicitly so this condition does not depend on the runner's outer page.
+const blank = child + `const n=w.navigation;`;
 const nav = `const n=window.navigation;`;
 const invalid = `'https://git.waozi.xyz:bad'`;
 const settle = `const reason=(e:Error)=>e.name;const [c,f]=await Promise.all([r.committed!.catch(reason),r.finished!.catch(reason)]);`;
@@ -28,10 +31,12 @@ export function historyNavigation({ run, group }: ReturnType<typeof browserProbe
   );
   group("Navigation", nav, {
     prototype: `print(Object.getPrototypeOf(n)===window.Navigation.prototype,n.constructor===window.Navigation);`,
+    transition: `print(n.transition,Reflect.set(n,'transition',null),n.transition);`
+  });
+  group("Navigation", blank, {
     entries: `const entries=n.entries();print(Array.isArray(entries),entries.length,entries!==n.entries());`,
     currentEntry: `print(n.currentEntry,Reflect.set(n,'currentEntry',null),n.currentEntry);`,
     activation: `print(n.activation,Reflect.set(n,'activation',null),n.activation);`,
-    transition: `print(n.transition,Reflect.set(n,'transition',null),n.transition);`,
     updateCurrentEntry: `try{n.updateCurrentEntry({state:{value:3}});}catch(e){print((e as Error).name);}`
   });
   for (const [op, args] of [
@@ -89,7 +94,7 @@ export function historyNavigation({ run, group }: ReturnType<typeof browserProbe
   );
   run(
     "NavigationUpdateCurrentEntryOptions.state",
-    nav +
+    blank +
       `let read=false;try{n.updateCurrentEntry({get state(){read=true;return 4;}});}catch(e){print(read,(e as Error).name);}`
   );
 }

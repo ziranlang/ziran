@@ -338,7 +338,10 @@ static void changes(void) {
   }
 }
 
+static void source_editor(void);
+
 void editing(void) {
+  source_editor();
   changes();
   offsets();
   CuiEngine e = {0};
@@ -352,4 +355,82 @@ void editing(void) {
   dispatch(&e);
   number(&e, &host);
   zx_cui_engine_close(&e);
+}
+
+static void source_editor(void) {
+  CuiEngine e = {0};
+  assert(zx_cui_engine_init(&e));
+  cui_ctx *ui = e.ui;
+  char text[24] = "run()\n\trun(x)";
+  for (int f = 0; f <= 9; f++) {
+    if (f == 4) {
+      cui_input_text(ui, "blocked");
+    }
+    if (f == 5) {
+      cui_input_text(ui, "abcdefghijklmnopqrstuvwxyz");
+    }
+    if (f == 6) {
+      cui_input_text(ui, "go");
+    }
+    if (f == 8) {
+      key(ui, CUI_KEY_TAB, 0);
+    }
+    zx_cui_engine_begin(&e, 520, 260, .016f, false);
+    if (f == 1) {
+      cui_code_editor_goto(ui, "src", 2, 8);
+    }
+    if (f == 2) {
+      cui_code_editor_find(ui, "src", "run");
+    }
+    if (f == 3) {
+      cui_code_editor_find(ui, "src", NULL);
+      cui_code_editor_select(ui, "src", 3, 0);
+    }
+    if (f == 7) {
+      cui_code_editor_goto(ui, "src", 1, 1);
+    }
+    if (f == 9) {
+      cui_code_editor_find(ui, "src", "gone");
+    }
+    cui_code_editor_result r =
+        cui_code_editor(ui, "src", text, sizeof text, .autofocus = true,
+                        .read_only = f == 4, .use_tabs = true, .height = 200);
+    assert(r.focused && r.length == (int)strlen(text) && r.line_count == 2);
+    assert(r.changed == (f == 6 || f == 8) && r.refused == (f == 5));
+    if (f == 0) {
+      assert(r.cursor == 0 && r.line == 1 && r.column == 1);
+    }
+    if (f == 1) {
+      assert(r.cursor == 10 && r.anchor == 10 && r.line == 2 && r.column == 8 &&
+             r.bracket == 10 && r.bracket_match == 12);
+    }
+    if (f == 2) {
+      assert(r.find_matches == 2 && r.find_index == 1 && r.anchor == 0 &&
+             r.cursor == 3);
+    }
+    if (f >= 3 && f <= 5) {
+      assert(r.anchor == 3 && !r.cursor && !strcmp(text, "run()\n\trun(x)"));
+    }
+    if (f == 6) {
+      assert(!strcmp(text, "go()\n\trun(x)") && r.cursor == 2 && r.anchor == 2);
+    }
+    if (f == 8) {
+      assert(!strcmp(text, "\tgo()\n\trun(x)") && r.column == 5 && r.cursor == 1);
+    }
+    if (f == 9) {
+      assert(!r.find_matches && !r.find_index);
+    }
+    zx_cui_engine_end(&e);
+  }
+  zx_cui_engine_close(&e);
+  puts("source-editor cui_code_editor_goto cui_code_editor_select cui_code_editor_find "
+       "cui_code_editor_opts.autofocus cui_code_editor_opts.read_only "
+       "cui_code_editor_opts.use_tabs cui_code_editor_result "
+       "cui_code_editor_result.changed cui_code_editor_result.refused "
+       "cui_code_editor_result.focused cui_code_editor_result.cursor "
+       "cui_code_editor_result.anchor cui_code_editor_result.line "
+       "cui_code_editor_result.column cui_code_editor_result.line_count "
+       "cui_code_editor_result.length cui_code_editor_result.bracket "
+       "cui_code_editor_result.bracket_match cui_code_editor_result.find_matches "
+       "cui_code_editor_result.find_index");
 }

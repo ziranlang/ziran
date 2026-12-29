@@ -23,5 +23,6 @@ import "./insert-api.ts";
 import "./agents-api.ts";
 import "./traversal-api.ts";
 import "./lifecycle-api.ts";
+import "./bitmap-api.ts";
 
 export { programs };

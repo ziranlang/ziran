@@ -15,6 +15,24 @@ import (
 	"strings"
 )
 
+// method names a called library method by the type that declares it. A call
+// through an interface does not show which implementation ran.
+func method(chosen *types.Selection) string {
+	fn, ok := chosen.Obj().(*types.Func)
+	if !ok || !fn.Exported() || fn.Pkg() == nil || fn.Pkg().Path() == "main" {
+		return ""
+	}
+	receiver := types.Unalias(fn.Signature().Recv().Type())
+	if pointer, ok := receiver.(*types.Pointer); ok {
+		receiver = types.Unalias(pointer.Elem())
+	}
+	named, ok := receiver.(*types.Named)
+	if !ok || types.IsInterface(named) || !named.Obj().Exported() {
+		return ""
+	}
+	return fn.Pkg().Path() + "." + named.Obj().Name() + "." + fn.Name()
+}
+
 func main() {
 	files, err := filepath.Glob("tests/coverage/go-stdlib/programs/*.go")
 	if err != nil || len(files) == 0 {
@@ -29,7 +47,10 @@ func main() {
 		if e != nil {
 			panic(e)
 		}
-		info := types.Info{Uses: map[*ast.Ident]types.Object{}}
+		info := types.Info{
+			Uses:       map[*ast.Ident]types.Object{},
+			Selections: map[*ast.SelectorExpr]*types.Selection{},
+		}
 		if _, err := conf.Check("main", fset, []*ast.File{parsed}, &info); err != nil {
 			panic(err)
 		}
@@ -48,6 +69,13 @@ func main() {
 			}
 			sel, ok := fun.(*ast.SelectorExpr)
 			if !ok {
+				return true
+			}
+			if chosen := info.Selections[sel]; chosen != nil {
+				if key := method(chosen); key != "" && !seen[key] {
+					result[id] = append(result[id], key)
+					seen[key] = true
+				}
 				return true
 			}
 			obj, ok := sel.X.(*ast.Ident)

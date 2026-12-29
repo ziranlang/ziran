@@ -40,7 +40,7 @@ against Go, including multi-file packages in both input orders, alias scopes,
 initialization order, duplicate source files and invalid package declarations.
 These checks are separate from the grammar score.
 
-## Standard library coverage
+## Library coverage
 
 Run these commands at the SDK root with Go 1.27.4 on Linux amd64.
 
@@ -54,19 +54,24 @@ python3 scripts/site_coverage.py update --report "$TMPDIR/go-stdlib.json"
 The generator counts direct imports in `go list std cmd` with cgo enabled.
 It ranks public standard packages by importing package count, breaking ties
 by import path. It excludes `unsafe`, commands, internal and vendored targets.
-The first 16 packages plus `context`, `encoding/json`, `path` and `cmp` supply
-542 exported package functions. The denominator includes untested functions.
-Receiver methods, constants, types and third-party packages are outside it.
+The first 16 packages plus `context`, `encoding/json`, `path` and `cmp` come
+first. `refresh.go` then lists every other library the Waozi server imports,
+including four third-party packages at the versions that server pins. Together
+59 packages supply 2,627 exported functions and exported methods of exported
+types. The denominator includes untested entries. The compiler does not import
+third-party packages yet, so all of theirs are untested. Interface methods,
+constants and types are outside it. Update the two lists in `refresh.go` when
+the server gains a library.
 Each source digest covers the selected Go files in filename order, including
 filenames and byte lengths.
 
 The [examples](../go-stdlib/programs) run directly with Go. The quick check
 builds and runs saved ZX images. The full suite also compares portable and
 native stdout. Stream examples use the same input fixtures on each runner.
-Exit and fatal logging examples also compare the child process exit status. `calls.go` parses direct calls and omits the `fmt.Println`
+Exit and fatal logging examples also compare the child process exit status. `calls.go` type-checks the programs, collects their direct calls and omits the `fmt.Println`
 output harness outside the formatting examples. Every associated program
-must pass for a function to earn credit. The current 601 checks cover 542
-distinct functions. The grammar score stays independent.
+must pass for a function or method to earn credit. A method call through an
+interface earns none. The current 667 checks cover 598 distinct entries. The grammar score stays independent.
 The logging example checks caller depth, file names, line numbers and prefix
 placement for both package functions and individual loggers.
 Binary and hexadecimal float checks include signed zero, exponent carry,

@@ -9,24 +9,29 @@ from run import HERE, MODULE, document
 from test_links import linked_index
 
 
-def build(binary, revision=None):
+def build(binary, revision=None, timer=HERE/'benchmark.c'):
     flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'zlib'], text=True)
     command = ['cc', '-std=c99', '-O3', '-Wall', '-Wextra', '-Werror', '-I', MODULE]
     if revision:
         # Only these reader files differ. Include matching public types in both
         # translation units and keep the same benchmark and compiler flags.
         args = ['git', '-C', MODULE]
-        sources = ['reader.h', 'links.h', 'reader.c']
+        sources = ['reader.h', 'links.h', 'annotations.h', 'reader.c']
         subprocess.run([*args, 'diff', '--exit-code', '--quiet', revision, '--', '*.h', '*.inc',
-                        ':(exclude)reader.h', ':(exclude)links.h', ':(exclude)viewer.h'], check=True)
-        header, links, reader = [subprocess.check_output([*args, 'show', revision+':'+s]) for s in sources]
-        for name, body in [('timer', (HERE/'benchmark.c').read_bytes()), ('reader', links+b'\n'+reader)]:
+                        ':(exclude)reader.h', ':(exclude)links.h', ':(exclude)annotations.h', ':(exclude)viewer.h', ':(exclude)widgets.h'], check=True)
+        header, links, annotations, reader = [subprocess.check_output([*args, 'show', revision+':'+s]) for s in sources]
+        if b'"widgets.h"' in annotations:
+            subprocess.run([*args, 'diff', '--exit-code', '--quiet', revision, '--', 'widgets.h'], check=True)
+        timer_body = timer.read_bytes()
+        if b'PdfWidget' not in header:
+            timer_body = b'#define BEFORE_WIDGETS 1\n' + timer_body
+        for name, body in [('timer', timer_body), ('reader', links+b'\n'+annotations+b'\n'+reader)]:
             subprocess.run([*command, '-x', 'c', '-', '-c', '-o', binary.with_suffix('.'+name), *flags.split()],
                            input=(b'#define _POSIX_C_SOURCE 200809L\n'+header+b'\n'+body), check=True)
         subprocess.run(['cc', binary.with_suffix('.timer'), binary.with_suffix('.reader'), '-o', binary,
                         *flags.split(), '-lm'], check=True)
     else:
-        subprocess.run([*command, HERE/'benchmark.c', MODULE/'reader.c', '-o', binary, *flags.split(), '-lm'], check=True)
+        subprocess.run([*command, timer, MODULE/'reader.c', '-o', binary, *flags.split(), '-lm'], check=True)
 
 
 if __name__ == '__main__':

@@ -16,6 +16,45 @@ static void quoted(const char *s) {
   putchar('"');
 }
 
+static void widgets(const PdfPage *page) {
+  printf("{\"complete\":%d,\"widgets\":[", page->widgets_complete);
+  for (size_t i = 0; i < page->widget_count; i++) {
+    const PdfWidget *w = &page->widgets[i];
+    printf("%s{\"annotation\":%d,\"Ff\":%d,\"Q\":%d,\"MaxLen\":%d,\"TI\":%d",
+           i ? "," : "", w->annotation, w->flags, w->alignment, w->max_length,
+           w->top_index);
+    const char *keys[] = {"kind", "T", "TU", "TM", "AS", "DA"};
+    const char *values[] = {w->kind,
+                            w->name,
+                            w->alternate,
+                            w->mapping,
+                            w->appearance_state,
+                            w->default_appearance};
+    for (size_t j = 0; j < sizeof keys / sizeof *keys; j++) {
+      printf(",\"%s\":", keys[j]);
+      quoted(values[j]);
+    }
+    const char *names[] = {"V", "DV", "exports", "labels"};
+    const PdfStrings *lists[] = {&w->values, &w->defaults, &w->exports, &w->labels};
+    for (size_t j = 0; j < sizeof names / sizeof *names; j++) {
+      printf(",\"%s\":[", names[j]);
+      for (size_t k = 0; k < lists[j]->count; k++) {
+        if (k) {
+          putchar(',');
+        }
+        quoted(lists[j]->items[k]);
+      }
+      putchar(']');
+    }
+    printf(",\"I\":[");
+    for (size_t j = 0; j < w->index_count; j++) {
+      printf("%s%d", j ? "," : "", w->indices[j]);
+    }
+    printf("]}");
+  }
+  puts("]}");
+}
+
 static void files(const PdfPage *page) {
   printf("{\"complete\":%d,\"files\":[", page->files_complete);
   for (size_t i = 0; i < page->file_count; i++) {
@@ -213,6 +252,8 @@ static int run(const char *first, const char *second, unsigned char *input,
       fputs("null", stdout);
     }
     putchar('\n');
+  } else if (!strcmp(first, "--widgets")) {
+    widgets(&page);
   } else if (!strcmp(first, "--links")) {
     links(&page);
   } else if (!strcmp(first, "--files")) {

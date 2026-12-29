@@ -56,6 +56,26 @@ Node. The test compares page and object data, checks image replacement and
 checks each provider's image type. It does not exercise browser display or an
 Android app. Integration assertions earn no extra inventory credit.
 
+Run `python3 tests/coverage/pdf/test_widgets.py` with pypdf, PyMuPDF and
+Poppler. The optimized page probe checks stored and default field values
+against pypdf and widget names, types, flags, values and options against
+MuPDF for seven widget kinds in merged and separate dictionaries. All 134,400
+pixels matched Poppler. MuPDF matched the 12 non-signature pages and painted
+its own graphic on the two unsigned signature widgets. The reader displays
+their authored normal appearance. No signature validity is inferred.
+The page suite also checks inherited values, malformed field paths, repeated
+exports, multiple selections and separate appearance states within a radio group.
+
+`python3 tests/coverage/pdf/benchmark_widgets.py` measures extraction overhead
+against PDF commit `947aca8` on generated pages. Six alternating pairs use
+one warm-up and nine timed reads per binary. Each read verifies annotation
+geometry and all pixels outside the timer. The current reader additionally
+checks every widget index, qualified name, type, flags and value. Linux median
+batch times in milliseconds were 0.003380 to 0.003850 for one widget,
+0.079995 to 0.125250 for 128, 0.313120 to 0.515956 for 512 and 0.626016 to
+1.003842 for 1,024. The baseline did not extract widget data. The timings
+exclude ZX serialization and display.
+
 Run `python3 tests/coverage/pdf/annotations.py` with pypdf and PyMuPDF for
 an independent comparison of the optimized C99 probe against 54 fixtures.
 pypdf checks the stored values, including Link quadrilaterals. MuPDF checks

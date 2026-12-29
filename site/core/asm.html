@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Assemble GNU x86-64 instructions, directives and macros into relocatable ELF64 objects."
+      content="Assemble GNU x86-64 instructions, directives and macros into relocatable ELF64 or AMD64 COFF objects."
     />
     <link rel="canonical" href="https://ziran-lang.org/core/asm" />
     <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
@@ -108,7 +108,7 @@
           <h1>asm</h1>
           <p class="lead">
             Assemble GNU x86-64 instructions, directives and macros into relocatable
-            ELF64 objects.
+            ELF64 or AMD64 COFF objects.
           </p>
           <nav class="jump-nav" aria-label="On this page">
             <a href="#example">Examples (6)</a><a href="#api">API reference</a
@@ -116,17 +116,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 2262a675c</p>
+          <p class="eyebrow">C99 module · df535ef17</p>
           <a
-            href="https://git.waozi.xyz/ziran/asm/src/commit/2262a675c56fe7b0595d17c68b6b2478fe929470/ziran_asm.h"
+            href="https://git.waozi.xyz/ziran/asm/src/commit/df535ef17225c9af9374956b3d5c5350ee75b70f/ziran_asm.h"
             >ziran_asm.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/asm/src/commit/2262a675c56fe7b0595d17c68b6b2478fe929470/zx-package.json"
+            href="https://git.waozi.xyz/ziran/asm/src/commit/df535ef17225c9af9374956b3d5c5350ee75b70f/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/asm/commit/2262a675c56fe7b0595d17c68b6b2478fe929470"
+            href="https://git.waozi.xyz/ziran/asm/commit/df535ef17225c9af9374956b3d5c5350ee75b70f"
             >Pinned commit ↗</a
           >
         </div>
@@ -362,19 +362,19 @@ public class Main {
             <p class="eyebrow">Generated from pinned exports</p>
             <h2>API reference</h2>
           </div>
-          <span class="muted">1 entry · 1 exports · 0 types</span>
+          <span class="muted">1 entry · 2 exports · 0 types</span>
         </div>
         <details
           class="entry"
           id="api-asm"
-          data-api-search="asm/asm assemble assemble accepts preprocessed gnu x86-64 source and returns the complete elf64 relocatable object as bytes. use .intel_syntax noprefix for intel operands and .code16, .code32 or .code64 for instruction defaults. supported forms include x87 and masked avx-512 instructions. unsupported instructions, malformed directives and unresolved local labels throw. use ziran/cpp to preprocess conditional source."
+          data-api-search="asm/asm assemble, assemblecoff assemble accepts preprocessed gnu x86-64 source and returns the complete elf64 relocatable object as bytes. use .intel_syntax noprefix for intel operands and .code16, .code32 or .code64 for instruction defaults. supported forms include x87 and masked avx-512 instructions. unsupported instructions, malformed directives and unresolved local labels throw. use ziran/cpp to preprocess conditional source."
           open
         >
           <summary>
             <div class="entry-title">
-              <code>asm/asm</code><span class="entry-count">1 export</span>
+              <code>asm/asm</code><span class="entry-count">2 exports</span>
             </div>
-            <span class="entry-symbols">assemble</span>
+            <span class="entry-symbols">assemble, assembleCoff</span>
           </summary>
           <div class="entry-body">
             <p class="entry-note">
@@ -389,13 +389,14 @@ public class Main {
               <h3>Exports</h3>
               <pre
                 class="signatures"
-              ><code class="language-typescript">assemble: (arg0: string) =&gt; number[]</code></pre>
+              ><code class="language-typescript">assemble: (arg0: string) =&gt; number[]
+assembleCoff: (arg0: string) =&gt; number[]</code></pre>
             </div>
 
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/asm/src/commit/2262a675c56fe7b0595d17c68b6b2478fe929470/asm.c"
+                href="https://git.waozi.xyz/ziran/asm/src/commit/df535ef17225c9af9374956b3d5c5350ee75b70f/asm.c"
                 >Source · asm.c ↗</a
               >
               <div class="tags">
@@ -440,17 +441,18 @@ public class Main {
         <details class="entry header-entry" id="header-ziran-asm-h">
           <summary>
             <div class="entry-title">
-              <code>ziran_asm.h</code><span class="entry-count">1 fn</span>
+              <code>ziran_asm.h</code><span class="entry-count">2 fns</span>
             </div>
             <span class="entry-symbols">#include &quot;ziran_asm.h&quot;</span>
           </summary>
           <div class="entry-body">
             <h4>C functions</h4>
-            <pre><code class="language-c">ZIRAN_ASM_API int ziran_asm_x86_64(const char *source, size_t length, unsigned char **object, size_t *size, char *error, size_t capacity);</code></pre>
+            <pre><code class="language-c">ZIRAN_ASM_API int ziran_asm_x86_64(const char *source, size_t length, unsigned char **object, size_t *size, char *error, size_t capacity);
+ZIRAN_ASM_API int ziran_asm_coff_x86_64(const char *source, size_t length, unsigned char **object, size_t *size, char *error, size_t capacity);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/asm/src/commit/2262a675c56fe7b0595d17c68b6b2478fe929470/ziran_asm.h"
+                href="https://git.waozi.xyz/ziran/asm/src/commit/df535ef17225c9af9374956b3d5c5350ee75b70f/ziran_asm.h"
                 >Header · ziran_asm.h ↗</a
               >
             </div>
@@ -459,24 +461,28 @@ public class Main {
         <details class="entry header-entry" id="header-encoding-h">
           <summary>
             <div class="entry-title">
-              <code>encoding.h</code><span class="entry-count">2 types</span>
+              <code>encoding.h</code><span class="entry-count">1 fn · 3 types</span>
             </div>
             <span class="entry-symbols">#include &quot;encoding.h&quot;</span>
           </summary>
           <div class="entry-body">
             <h4>C types &amp; enums</h4>
-            <pre><code class="language-c">typedef enum { NONE, REG, MEM, IMM, MM, XMM, ST, KREG } Kind;
+            <pre><code class="language-c">typedef enum { NONE, REG, MEM, IMM, MM, XMM, ST, KREG, TMM, BNDREG, SEG, CTRLREG, DBGREG, TESTREG } Kind;
+typedef enum { RC_NONE, RC_RN, RC_RD, RC_RU, RC_RZ, RC_SAE } X86Rounding;
 typedef struct {
   Kind kind;
   int width, reg, base, index, scale, address;
   int mask, zero, broadcast, evex;
+  X86Rounding rounding;
   int64_t value;
   const char *symbol;
 } Operand;</code></pre>
+            <h4>C functions</h4>
+            <pre><code class="language-c">static inline int x86_special_kind(Kind kind);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/asm/src/commit/2262a675c56fe7b0595d17c68b6b2478fe929470/encoding.h"
+                href="https://git.waozi.xyz/ziran/asm/src/commit/df535ef17225c9af9374956b3d5c5350ee75b70f/encoding.h"
                 >Header · encoding.h ↗</a
               >
             </div>

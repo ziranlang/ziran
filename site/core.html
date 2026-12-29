@@ -111,7 +111,7 @@
           <div class="hero-stats">
             <div><strong>27</strong><span>C99 modules</span></div>
             <div><strong>102</strong><span>library entries</span></div>
-            <div><strong>325</strong><span>typed exports</span></div>
+            <div><strong>326</strong><span>typed exports</span></div>
           </div>
         </div>
       </header>
@@ -145,6 +145,7 @@
               <option>csv</option>
               <option>desktop</option>
               <option>device-secret</option>
+              <option>duckdb</option>
               <option>embedded-app</option>
               <option>files</option>
               <option>formula</option>
@@ -158,6 +159,7 @@
               <option>image-folders</option>
               <option>javascript</option>
               <option>json</option>
+              <option>libpq</option>
               <option>love</option>
               <option>lua</option>
               <option>marked</option>
@@ -165,6 +167,7 @@
               <option>mesh</option>
               <option>migrate</option>
               <option>mui</option>
+              <option>mysql</option>
               <option>namespace</option>
               <option>numpy</option>
               <option>ocr</option>
@@ -200,6 +203,7 @@
               <option>scroll</option>
               <option>server</option>
               <option>spreadsheet</option>
+              <option>sqlite</option>
               <option>statistics</option>
               <option>storage</option>
               <option>tasks</option>
@@ -256,7 +260,7 @@
           href="/core/asm"
           data-consumers=""
           data-category="Assembly"
-          data-search="asm assemble gnu x86-64 instructions, directives and macros into relocatable elf64 objects. assembly assemble a function that returns 42 asm assemble ziran_asm.h encoding.h"
+          data-search="asm assemble gnu x86-64 instructions, directives and macros into relocatable elf64 or amd64 coff objects. assembly assemble a function that returns 42 asm assemble assemblecoff ziran_asm.h encoding.h"
           ><div class="module-top">
             <span class="module-cat">Assembly</span
             ><span class="module-arrow" aria-hidden="true">→</span>
@@ -264,16 +268,16 @@
           <h2 class="module-name">asm</h2>
           <p class="module-desc">
             Assemble GNU x86-64 instructions, directives and macros into relocatable
-            ELF64 objects.
+            ELF64 or AMD64 COFF objects.
           </p>
           <div class="module-example">Assemble a function that returns 42</div>
-          <div class="module-meta"><span>1 API</span><span>2 C headers</span></div></a
+          <div class="module-meta"><span>2 APIs</span><span>2 C headers</span></div></a
         ><a
           class="module"
           href="/core/bytes"
-          data-consumers="argon2id asm crypto gdx graphics http javascript love math mesh numpy process python python-binascii python-codecs python-struct python-urllib raylib react requests server storage wasm4 websocket x25519 zip"
+          data-consumers="argon2id asm crypto gdx graphics http javascript libpq love math mesh mysql numpy process python python-binascii python-codecs python-struct python-urllib raylib react requests server storage wasm4 websocket x25519 zip"
           data-category="Encoding &amp; crypto"
-          data-search="bytes byte arrays, node&#x27;s buffer, and hex and base64url encoding. encoding &amp; crypto decode bytes and explicit-endian unicode array base64url buffer encoding hex validbytes encodebase64url decodebase64url buffer decodeutf32 decodeutf16 textdecoder textencoder encodehex ishex decodehex ieee754.h percent.h unicode.h utf8.h encoding.h ziran_bytes.h binary.h argon2id asm crypto gdx graphics http javascript love math mesh numpy process python python-binascii python-codecs python-struct python-urllib raylib react requests server storage wasm4 websocket x25519 zip"
+          data-search="bytes byte arrays, node&#x27;s buffer, and hex and base64url encoding. encoding &amp; crypto decode bytes and explicit-endian unicode array base64url buffer encoding hex validbytes encodebase64url decodebase64url buffer decodeutf32 decodeutf16 textdecoder textencoder encodehex ishex decodehex ieee754.h percent.h unicode.h utf8.h encoding.h ziran_bytes.h binary.h argon2id asm crypto gdx graphics http javascript libpq love math mesh mysql numpy process python python-binascii python-codecs python-struct python-urllib raylib react requests server storage wasm4 websocket x25519 zip"
           ><div class="module-top">
             <span class="module-cat">Encoding &amp; crypto</span
             ><span class="module-arrow" aria-hidden="true">→</span>
@@ -491,9 +495,9 @@
         ><a
           class="module"
           href="/core/namespace"
-          data-consumers="clipboard desktop"
+          data-consumers="clipboard desktop terminal"
           data-category="Network &amp; system"
-          data-search="namespace rooted directories, byte streams and cancellable file operations. network &amp; system read the current virtual directory namespace directory operations filesystem namespacerequest opendirectory tickdirectory refreshdirectory closedirectory sortfiles startfilejob stepfilejob cancelfilejob reversefilejob filesystem namespace.h filesystem-host.h path-codec.h trash-host.h clipboard desktop"
+          data-search="namespace rooted directories, byte streams and cancellable file operations. network &amp; system read the current virtual directory namespace directory operations filesystem namespacerequest opendirectory tickdirectory refreshdirectory closedirectory sortfiles startfilejob stepfilejob cancelfilejob reversefilejob filesystem namespace.h filesystem-host.h path-codec.h trash-host.h clipboard desktop terminal"
           ><div class="module-top">
             <span class="module-cat">Network &amp; system</span
             ><span class="module-arrow" aria-hidden="true">→</span>
@@ -625,9 +629,9 @@
         ><a
           class="module"
           href="/core/text"
-          data-consumers="bytes csv files formula gdx http i18n json lua marked mesh mui numpy python python-argparse python-codecs python-collections python-html python-io python-pathlib python-random python-re python-string python-urllib requests storage terminal time ui zip"
+          data-consumers="bytes csv files formula gdx http i18n json lua marked mesh mui mysql numpy python python-argparse python-codecs python-collections python-html python-io python-pathlib python-random python-re python-string python-urllib requests sqlite storage terminal time ui zip"
           data-category="Text &amp; UI"
-          data-search="text text helpers for trimming, formatting, utf-8, regular expressions and markdown. text &amp; ui parse markdown into a reusable document standards ascii concat fit format markdown_format markdown utf8 html_format casing pattern visualorder boundaries transform integer equalignoringcase trim concat choosetextfit filled renderhtml parseinline parsedocument markdownnext editablemarkdownlines markdownlines displaywidth cellwidth decodeutf8 encodeutf8 bytelength parsefragment uppercase lowercase matchat ziran_text.h value.h markdown_format.h markdown_document.h markdown_parser.h markdown_values.h markdown_policy.h markdown_blocks.h markdown_inline.h markdown_render.h regex.h uri.h rope.h diagnostic.h unicode.h standards.h standards_data.h boundaries.h paragraph.h cells.h encoding.h html/document.h html/internal.h html/reflected_strings.h html/foreign.h case.h unicode_lower.h pattern.h bytes csv files formula gdx http i18n json lua marked mesh mui numpy python python-argparse python-codecs python-collections python-html python-io python-pathlib python-random python-re python-string python-urllib requests storage terminal time ui zip"
+          data-search="text text helpers for trimming, formatting, utf-8, regular expressions and markdown. text &amp; ui parse markdown into a reusable document standards ascii concat fit format markdown_format markdown utf8 html_format casing pattern visualorder boundaries transform integer equalignoringcase trim concat choosetextfit filled renderhtml parseinline parsedocument markdownnext editablemarkdownlines markdownlines displaywidth cellwidth decodeutf8 encodeutf8 bytelength parsefragment uppercase lowercase matchat ziran_text.h value.h markdown_format.h markdown_document.h markdown_parser.h markdown_values.h markdown_policy.h markdown_blocks.h markdown_inline.h markdown_render.h regex.h uri.h rope.h diagnostic.h unicode.h standards.h standards_data.h boundaries.h paragraph.h cells.h encoding.h charset.h charset_data.h html/document.h html/internal.h html/reflected_strings.h html/foreign.h case.h unicode_lower.h pattern.h bytes csv files formula gdx http i18n json lua marked mesh mui mysql numpy python python-argparse python-codecs python-collections python-html python-io python-pathlib python-random python-re python-string python-urllib requests sqlite storage terminal time ui zip"
           ><div class="module-top">
             <span class="module-cat">Text &amp; UI</span
             ><span class="module-arrow" aria-hidden="true">→</span>
@@ -639,15 +643,15 @@
           </p>
           <div class="module-example">Parse Markdown into a reusable document</div>
           <div class="module-meta">
-            <span>24 APIs</span><span>28 C headers</span
+            <span>24 APIs</span><span>30 C headers</span
             ><span class="bench-chip">Benchmarked</span>
           </div></a
         ><a
           class="module"
           href="/core/time"
-          data-consumers="charts formula javascript lua mesh numpy python python-datetime ui"
+          data-consumers="charts duckdb formula javascript lua mesh numpy python python-datetime ui"
           data-category="Math &amp; time"
-          data-search="time dates, calendars, durations and time pickers. math &amp; time step across a leap day calendar civil instants clock duration month picker recurrence rfc3339 sky time utc weekday lastdayofmonth calendardate containsday dayordinal overlap occurrence isoweekdate addmonths adddays buddhistdate juliandate juliandaynumber dayofyear civilfields civildays zoneat parsezone readzone monotonicmilliseconds clockrequest durationtext monthstart monthgrid pickerclamp pickerpart pickerpick pickerstep pickeroffset expandrrule parserfc3339 normalizerfc3339 normalizeixdtf sunlongitude moonlongitude moonphase now localdate localminute today clocktext clockminute datetext fromlocalminute formatutc parseutc parseisodate gregorian.h zone.h tzif.h clock-host.h charts formula javascript lua mesh numpy python python-datetime ui"
+          data-search="time dates, calendars, durations and time pickers. math &amp; time step across a leap day calendar civil instants clock duration month picker recurrence rfc3339 sky time utc weekday lastdayofmonth calendardate containsday dayordinal overlap occurrence isoweekdate addmonths adddays buddhistdate juliandate juliandaynumber dayofyear civilfields civildays zoneat parsezone readzone monotonicmilliseconds clockrequest durationtext monthstart monthgrid pickerclamp pickerpart pickerpick pickerstep pickeroffset expandrrule parserfc3339 normalizerfc3339 normalizeixdtf sunlongitude moonlongitude moonphase now localdate localminute today clocktext clockminute datetext fromlocalminute formatutc parseutc parseisodate gregorian.h zone.h tzif.h clock-host.h charts duckdb formula javascript lua mesh numpy python python-datetime ui"
           ><div class="module-top">
             <span class="module-cat">Math &amp; time</span
             ><span class="module-arrow" aria-hidden="true">→</span>
@@ -680,14 +684,15 @@
           href="/core/zip"
           data-consumers="love python-compression raylib spreadsheet"
           data-category="Encoding &amp; crypto"
-          data-search="zip read and write zip archives and work with gzip, bzip2, xz and lzma streams. encoding &amp; crypto round-trip a bounded binary payload zlib zip gunzipsync gzipsync gunzip gzip open create beginbytes files.h codecs.h deflate.h archive.h build.h bzip.h xz.h love python-compression raylib spreadsheet"
+          data-search="zip read and write zip archives and work with gzip, bzip2, xz, lzma and zstandard streams. encoding &amp; crypto round-trip a bounded binary payload zlib zip gunzipsync gzipsync gunzip gzip open create beginbytes files.h codecs.h deflate.h archive.h build.h bzip.h xz.h love python-compression raylib spreadsheet"
           ><div class="module-top">
             <span class="module-cat">Encoding &amp; crypto</span
             ><span class="module-arrow" aria-hidden="true">→</span>
           </div>
           <h2 class="module-name">zip</h2>
           <p class="module-desc">
-            Read and write ZIP archives and work with gzip, bzip2, XZ and LZMA streams.
+            Read and write ZIP archives and work with gzip, bzip2, XZ, LZMA and
+            Zstandard streams.
           </p>
           <div class="module-example">Round-trip a bounded binary payload</div>
           <div class="module-meta">

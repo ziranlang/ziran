@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Read and write ZIP archives and work with gzip, bzip2, XZ and LZMA streams."
+      content="Read and write ZIP archives and work with gzip, bzip2, XZ, LZMA and Zstandard streams."
     />
     <link rel="canonical" href="https://ziran-lang.org/core/zip" />
     <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
@@ -108,7 +108,8 @@
           </div>
           <h1>zip</h1>
           <p class="lead">
-            Read and write ZIP archives and work with gzip, bzip2, XZ and LZMA streams.
+            Read and write ZIP archives and work with gzip, bzip2, XZ, LZMA and
+            Zstandard streams.
           </p>
           <nav class="jump-nav" aria-label="On this page">
             <a href="#example">Examples (6)</a><a href="#api">API reference</a
@@ -117,17 +118,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 6f24149b2</p>
+          <p class="eyebrow">C99 module · 099689735</p>
           <a
-            href="https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/deflate.c"
+            href="https://git.waozi.xyz/ziran/zip/src/commit/099689735d1ddf1c029982c672914ba5a8e332cf/deflate.c"
             >deflate.c ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/zx-package.json"
+            href="https://git.waozi.xyz/ziran/zip/src/commit/099689735d1ddf1c029982c672914ba5a8e332cf/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/zip/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705"
+            href="https://git.waozi.xyz/ziran/zip/commit/099689735d1ddf1c029982c672914ba5a8e332cf"
             >Pinned commit ↗</a
           >
         </div>
@@ -434,7 +435,7 @@ export type ZlibInput = string | Uint8Array;</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/zlib.c"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/099689735d1ddf1c029982c672914ba5a8e332cf/zlib.c"
                 >Source · zlib.c ↗</a
               >
               <div class="tags">
@@ -565,7 +566,7 @@ export interface ByteBuffer {
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/zip.ts"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/099689735d1ddf1c029982c672914ba5a8e332cf/zip.ts"
                 >Source · zip.ts ↗</a
               >
               <div class="tags">
@@ -632,7 +633,7 @@ ZxValue zip_archive_create(ZxRuntime *r, ZxValue request);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/files.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/099689735d1ddf1c029982c672914ba5a8e332cf/files.h"
                 >Header · files.h ↗</a
               >
             </div>
@@ -665,7 +666,7 @@ ZIRAN_ZIP_API uint8_t *zc_decompress(ZcFormat, const uint8_t *, size_t, size_t l
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/codecs.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/099689735d1ddf1c029982c672914ba5a8e332cf/codecs.h"
                 >Header · codecs.h ↗</a
               >
             </div>
@@ -689,7 +690,7 @@ ZIRAN_ZIP_API uint32_t ziran_zip_crc32(uint32_t crc, const unsigned char *bytes,
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/deflate.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/099689735d1ddf1c029982c672914ba5a8e332cf/deflate.h"
                 >Header · deflate.h ↗</a
               >
             </div>
@@ -742,7 +743,7 @@ int ziran_zip_stream(ZiranZipArchive *archive, size_t index, ZiranZipChunk chunk
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/archive.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/099689735d1ddf1c029982c672914ba5a8e332cf/archive.h"
                 >Header · archive.h ↗</a
               >
             </div>
@@ -782,7 +783,7 @@ void ziran_zip_abandon(ZiranZipBuild *build);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/build.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/099689735d1ddf1c029982c672914ba5a8e332cf/build.h"
                 >Header · build.h ↗</a
               >
             </div>
@@ -814,7 +815,7 @@ ZIRAN_ZIP_API uint8_t *zc_bzip_write(ZcBzWrite *, const uint8_t *, size_t, int f
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/bzip.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/099689735d1ddf1c029982c672914ba5a8e332cf/bzip.h"
                 >Header · bzip.h ↗</a
               >
             </div>
@@ -842,7 +843,7 @@ ZIRAN_ZIP_API uint8_t *zc_lz_encode(const uint8_t *, size_t, ZcLzFormat, const Z
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/zip/src/commit/6f24149b2c01d4f3bffba77da71279b5d79ef705/xz.h"
+                href="https://git.waozi.xyz/ziran/zip/src/commit/099689735d1ddf1c029982c672914ba5a8e332cf/xz.h"
                 >Header · xz.h ↗</a
               >
             </div>

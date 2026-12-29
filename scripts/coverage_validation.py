@@ -597,7 +597,19 @@ def python_build_rules(source):
 
 
 def script_build_rules(source):
-    """Only the two desktop window targets may consume the extra header list."""
+    """Compare every rule consumed by the script compiler and its three runners."""
+    # The standalone zx-core executable is not linked into any of them.
+    # Accept only the complete old and static-PIE blocks from d09b38b0b and
+    # its parent. Extra consumers of the link variable must still invalidate.
+    start = source.find(b'\n\n# Small, statically selected host for headless')
+    end = source.find(b'\n\n# A port supplies the context switches', start)
+    if start >= 0 and end > start and sha256(source[start:end]).hexdigest() in {
+            '5cb0533201c8232ac1c5966f2438ad1177db3a5e1e39552ea3627ab9075741a3',
+            '4bd7d4bd10148072c768814403870d038499aa9e492ee06bb89555e508c7bd1d'}:
+        remainder = source[:start] + source[end:]
+        if b'ZX_CORE_LINK' in remainder:
+            return None
+        source = source[:start] + b'\n\n# verified standalone zx-core block' + source[end:]
     lines = source.splitlines(keepends=True)
     uses = [line for line in lines if re.search(rb'\b(?:HDRS|ZX_VIEW_HEADERS)\b', line)
             and not line.startswith((b'HDRS := ', b'HDRS += '))]

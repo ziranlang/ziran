@@ -1981,3 +1981,20 @@ test("cookie events report trusted changes from writes and deletions", () => {
     /addEventListener.*await s.set.*await next.*await s.delete.*await pending.*added.isTrusted,removed.isTrusted/s
   );
 });
+
+test("image decoding reads pixels from a browser-encoded PNG and closes frames", () => {
+  const [p] = checkBrowserSelection(["ImageDecoder.decode"]);
+  assert.equal(p.secureContext, true);
+  assert.match(
+    p.source,
+    /fillRect.*convertToBlob.*image\/png.*ImageDecoder.*decoder.decode.*frame.copyTo.*pixels.slice.*frame.close.*decoder.close/s
+  );
+});
+test("image track selection is observed after decoding metadata", () => {
+  const [p] = checkBrowserSelection(["ImageTrackList.selectedIndex"]);
+  assert.equal(p.secureContext, true);
+  assert.match(
+    p.source,
+    /await decoder.tracks.ready.*tracks.selectedIndex.*track.selected=false.*tracks.selectedIndex/s
+  );
+});

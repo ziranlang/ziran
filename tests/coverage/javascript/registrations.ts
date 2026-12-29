@@ -112,6 +112,8 @@ import { cacheStorage } from "./cache-storage.ts";
 import { legacyFiles } from "./legacy-files.ts";
 import { cookieStore } from "./cookie-store.ts";
 
+import { imageDecoding } from "./image-decoding.ts";
+
 // These fixtures are TypeScript source. Each frontend runs its own compilation
 // and backend comparisons against the independently emitted reference.
 export function registerLibrary(probes: Probes) {
@@ -238,4 +240,5 @@ export function registerLibrary(probes: Probes) {
   cacheStorage(secure);
   legacyFiles(secure);
   cookieStore(secure);
+  imageDecoding(secure);
 }

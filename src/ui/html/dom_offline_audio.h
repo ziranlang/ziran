@@ -336,6 +336,9 @@ struct AudioUnit {
   ZxValue self, context, links, events, buffer, curve, wave, real, imag, type;
   AudioUnit *params[9], *custom;
   ZxValue handle, planes;
+  ZxValue script_input, script_output[2];
+  unsigned block, input_channels, output_channels;
+  uint64_t processed;
   int loop;
   double position, buffer_rate, buffer_duration, loop_start, loop_end;
   uint64_t stamp[32], advanced;
@@ -346,6 +349,9 @@ static void audio_trace_unit(void *data, void (*mark)(ZxValue)) {
   AudioUnit *u = data;
   mark(u->self);
   mark(u->planes);
+  mark(u->script_input);
+  mark(u->script_output[0]);
+  mark(u->script_output[1]);
   mark(u->context);
   mark(u->links);
   mark(u->events);
@@ -646,6 +652,14 @@ static ZxValue audio_make_unit(ZxRuntime *r, ZxValue context, int k,
     if (size < 256 || size > 16384 || (size & (size - 1))) {
       dom_exception(r, "IndexSizeError", "Invalid processor buffer size");
     }
+    u->block = size;
+    u->input_channels = n > 1 ? webidl_uint32(r, args[1]) : 2;
+    u->output_channels = n > 2 ? webidl_uint32(r, args[2]) : 2;
+    if (u->input_channels > 32 || u->output_channels > 32 ||
+        (!u->input_channels && !u->output_channels)) {
+      dom_exception(r, "IndexSizeError", "Invalid script processor channel count");
+    }
+    u->script_input = audio_channels(r, u->input_channels, size);
     define_hidden(r, node, "bufferSize", zx_number(size), 0);
     put(r, node, "onaudioprocess", zx_null());
     break;
@@ -1381,7 +1395,32 @@ static double audio_sample(AudioUnit *u, AudioClock clock) {
       }
     }
   } else {
-    x = audio_mix(u->links, clock, u->kind == AU_MERGE ? (int)ch : -1);
+    if (u->kind == AU_SCRIPT) {
+      size_t index = clock.frame % u->block;
+      if (u->processed != clock.frame + 1) {
+        u->processed = clock.frame + 1;
+        for (unsigned i = 0; i < u->input_channels; i++) {
+          AudioClock input = clock;
+          input.channel = i;
+          double sample = audio_mix(u->links, input, -1);
+          size_t length = 0;
+          int kind = 0;
+          float *plane = (float *)zx_numeric_elements(u->script_input.heap->items[i],
+                                                      &kind, &length);
+          if (plane && index < length) {
+            plane[index] = sample;
+          }
+        }
+      }
+      ZxValue output = u->script_output[(clock.frame / u->block) % 2];
+      if (output.type == ZX_ARRAY && output.heap->length &&
+          (output.heap->length == 1 || ch < output.heap->length)) {
+        x = audio_interpolate(output.heap->items[output.heap->length == 1 ? 0 : ch],
+                              index);
+      }
+    } else {
+      x = audio_mix(u->links, clock, u->kind == AU_MERGE ? (int)ch : -1);
+    }
     if (u->filter) {
       x = audio_filter_sample(u->filter, ch, x);
     }
@@ -1402,6 +1441,26 @@ static double audio_sample(AudioUnit *u, AudioClock clock) {
   }
   u->sample[ch] = x;
   return x;
+}
+
+/* Dispatch between quanta, after the graph walk. The output is consumed
+ * when the same slot in the double buffer is next played. */
+static void audio_script_block(ZxRuntime *r, OfflineContext *ctx, AudioUnit *u) {
+  ZxValue event = new_event(r, "AudioProcessingEvent", "audioprocess");
+  ZxRoots roots = {r->roots, &event, 1};
+  r->roots = &roots;
+  AudioFormat spec = {u->input_channels, u->block, ctx->rate};
+  set_part(r, event, "inputBuffer",
+           audio_buffer(r, ctx->buffer_proto, spec, u->script_input));
+  u->script_input = audio_channels(r, u->input_channels, u->block);
+  unsigned slot = (u->processed / u->block - 1) % 2;
+  spec.channels = u->output_channels;
+  u->script_output[slot] = audio_channels(r, u->output_channels, u->block);
+  set_part(r, event, "outputBuffer",
+           audio_buffer(r, ctx->buffer_proto, spec, u->script_output[slot]));
+  set_part(r, event, "playbackTime", zx_number((u->processed + u->block) / ctx->rate));
+  dispatch_event(r, u->self, event);
+  r->roots = roots.parent;
 }
 
 static void audio_render_graph(ZxRuntime *r, OfflineContext *ctx, size_t frames) {
@@ -1435,6 +1494,10 @@ static void audio_render_graph(ZxRuntime *r, OfflineContext *ctx, size_t frames)
   }
   for (size_t i = 0; i < ctx->graph.heap->length; i++) {
     AudioUnit *u = zx_userdata_data(ctx->graph.heap->items[i], &audio_unit_class);
+    if (u->kind == AU_SCRIPT && u->processed == ctx->frame + frames &&
+        !(u->processed % u->block)) {
+      audio_script_block(r, ctx, u);
+    }
     if (!u->started || u->ended) {
       continue;
     }

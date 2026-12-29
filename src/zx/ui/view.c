@@ -1315,7 +1315,7 @@ void zx_ui_scroll_page(int direction) {
 
 void zx_ui_scroll(int pixels) {
   if (platform_modifiers() & PlatformShift) {
-    zx_ui_scroll_delta(pixels, 0);
+    zx_ui_wheel_delta(pixels, 0, 1);
   } else {
     zx_ui_scroll_delta(0, pixels);
   }

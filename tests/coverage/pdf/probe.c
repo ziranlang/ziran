@@ -24,14 +24,22 @@ static void metadata(const PdfPage *page) {
   const PdfAnnotation *a = page->annotations;
   printf("{\"Rect\":[%g,%g,%g,%g],\"F\":%u,\"Border\":%g,\"CA\":%g", a->rect[0],
          a->rect[1], a->rect[2], a->rect[3], a->flags, a->border, a->opacity);
-  const char *keys[] = {"Subtype", "Contents", "NM",   "M",
-                        "C",       "T",        "Subj", "CreationDate"};
-  const char *values[] = {a->subtype, a->contents, a->name,    a->modified,
-                          a->color,   a->author,   a->subject, a->created};
+  const char *keys[] = {"Subtype", "Contents",     "NM",    "M",         "C",  "T",
+                        "Subj",    "CreationDate", "Lang",  "BM",        "RC", "IT",
+                        "RT",      "Name",         "State", "StateModel"};
+  const char *values[] = {
+      a->subtype,    a->contents,   a->name,          a->modified,
+      a->color,      a->author,     a->subject,       a->created,
+      a->language,   a->blend_mode, a->rich_contents, a->intent,
+      a->reply_type, a->icon,       a->state,         a->state_model};
   for (size_t i = 0; i < sizeof keys / sizeof *keys; ++i) {
     printf(",\"%s\":", keys[i]);
     quoted(values[i]);
   }
+  printf(",\"complete\":%d,\"Open\":%d,\"StructParent\":%d,\"ca\":%g,\"Popup\":%d,"
+         "\"Parent\":%d,\"IRT\":%d",
+         page->annotations_complete, a->open, a->structure_parent, a->fill_opacity,
+         a->popup, a->popup_parent, a->in_reply_to);
   puts("}");
 }
 

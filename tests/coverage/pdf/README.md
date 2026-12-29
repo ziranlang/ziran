@@ -39,8 +39,13 @@ Node. The test compares page and object data, checks image replacement and
 checks each provider's image type. It does not exercise browser display or an
 Android app. Integration assertions earn no extra inventory credit.
 
-Across 24 annotation subtypes, the fixtures change one field
+Across 28 annotation subtypes, the fixtures change one field
 at a time and compare decoded values, including original flags and PDF dates.
+Page tests cover inconsistent Type and P declarations, structure keys, language,
+blend mode and fill opacity. Markup cases decode compressed UTF-8 rich text,
+resolve forward references, reject stale generations and distinguish grouped
+annotations from ordinary replies. The client checks both directions of a
+popup link. Metadata assertions do not establish synthesis of appearances.
 Separate pixel comparisons vary normal appearance streams, selected states and
 optional content visibility. Highlight appearance forms include an explicit
 blend mode. These probes do not test interactive actions, attachment playback,

@@ -33,15 +33,17 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         tmp = Path(directory)
         notes = [b'<< /Type /Annot /Subtype /Text /Rect [10 10 30 30] /Contents <FEFF00430061006600E9> '
-                 b'/NM (review) /T (Ana) /Subj (Draft) /F 4 /CA 0.5 /C [0.5] /Border [0 0 2] >>',
-                 b'<< /Type /Annot /Subtype /Square /Rect [50 10 60 20] /BS << /W 3 >> /C [0 1 1 0] >>']
+                 b'/Lang (es) /StructParent 7 /ca 0.75 /BM /Multiply /Popup 11 0 R /Open true '
+                 b'/Name /Key /RC (<body>Draft</body>) /NM (review) /T (Ana) /Subj (Draft) /F 4 /CA 0.5 /C [0.5] /Border [0 0 2] >>',
+                 b'<< /Type /Annot /Subtype /Square /IRT 8 0 R /Rect [50 10 60 20] /BS << /W 3 >> /C [0 1 1 0] >>']
         notes.append(b'<< /Type /OCG /Name (Editor) /Usage << /Language << /Lang (es-PY) >> '
                      b'/User << /Type /Ind /Name (Ana) >> >> >>')
-        catalog = ('/OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
+        notes.append(b'<< /Type /Annot /Subtype /Popup /Parent 8 0 R /Rect [50 40 90 70] >>')
+        catalog = ('/Version /2.0 /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
         marks = 'BT /F1 16 Tf 8 40 Td (First) Tj /OC /Editor BDC (Edit) Tj EMC ET'
         (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/Properties << /Editor 10 0 R >>',
-                                                 attributes='/Annots [8 0 R 9 0 R]', extra=notes, catalog=catalog))
+                                                 attributes='/Annots [8 0 R 9 0 R 11 0 R]', extra=notes, catalog=catalog))
         entry, image = tmp / 'main.ts', tmp / 'main.zx'
         entry.write_text(CLIENT)
         subprocess.run([compiler, 'source', entry, '-o', image], cwd=ROOT, env=env, check=True)
@@ -79,10 +81,15 @@ def main():
         assert first['image']['__ziranImage'] != second['image']['__ziranImage'], output
         assert first['annotationsComplete'] and second['annotationsComplete'], output
         assert second['annotations'] == [], output
-        note, square = first['annotations']
+        note, square, popup = first['annotations']
         assert note == dict(subtype='Text', rect=[10, 10, 30, 30], name='review', contents='Café',
                             flags=4, author='Ana', subject='Draft', opacity=0.5, color='#808080',
-                            borderWidth=2, created='', modified=''), output
+                            borderWidth=2, created='', modified='', language='es', structureParent=7,
+                            fillOpacity=0.75, blendMode='Multiply', popup=2, popupParent=-1, open=True,
+                            richContents='<body>Draft</body>', inReplyTo=-1, replyType='', icon='Key',
+                            state='', stateModel='', intent=''), output
+        assert popup['popupParent'] == 0 and popup['popup'] == -1 and not popup['open'], popup
+        assert square['inReplyTo'] == 0 and square['replyType'] == 'R', square
         assert square['subtype'] == 'Square' and square['borderWidth'] == 3 and square['color'] == '#ff0000', output
         print('ZX PDF import, typed objects, page dimensions, text, annotations, image replacement and out-of-range rejection passed')
 

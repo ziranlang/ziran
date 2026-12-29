@@ -237,3 +237,10 @@ and 18. The compiler changed between runs, but all ten ZX images, Lua sources,
 ZX core, LuaJIT host and timer had identical hashes across runs. Compare
 medians within each capture because background load varied. These focused
 runs leave the historical multi-runtime results intact.
+
+The `zx01-linux-luajit-vector.json` and `zx01-linux-luajit-vector-repeat.json`
+runs use the four-word fill and sum implementation in `zx-runtime` d127532
+on CPUs 7 and 18 respectively. Each uses 96 pairs per case. The SDK compiler
+changed since the earlier captures, producing different ZX images for nine
+cases. Compare ZX01 with LuaJIT within each run. Differences from the earlier
+captures include both build changes and host load.

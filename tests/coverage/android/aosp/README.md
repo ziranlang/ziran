@@ -546,11 +546,12 @@ nine timed launches after one warmup. These numbers include process startup.
 | Rect | 26.95 | 3.37 | 83.29 | 4.89 |
 | Insets | 31.65 | 2.68 | 62.65 | 2.98 |
 
-## Floating-point graphics geometry
+## Floating-point graphics geometry and half precision
 
-The [five callers](../../../benchmarks/coverage/android-aosp-float_geometry.json)
-check 108 members against API 37. They cover 17 `PointF`, 39 `RectF`, all 16
-`ColorMatrix`, all 20 `android.opengl.Matrix` and 16 `Matrix44` members.
+The [seven callers](../../../benchmarks/coverage/android-aosp-float_geometry.json)
+check 157 members against API 37. They cover 17 `PointF`, 39 `RectF`, all 16
+`ColorMatrix`, all 20 `android.opengl.Matrix`, 16 `Matrix44` members and all
+49 public constructors and methods of `android.util.Half`.
 The point and rectangle classes still lack `CREATOR`, `writeToParcel` and
 `readFromParcel` coverage.
 
@@ -601,11 +602,49 @@ All outputs matched during one warmup and nine measured rounds in rotating order
 
 | Caller | Android source on JVM | ZX | Portable | Native |
 | --- | ---: | ---: | ---: | ---: |
-| PointF | 25.36 | 3.15 | 80.15 | 3.79 |
-| RectF | 28.78 | 3.97 | 100.57 | 4.50 |
-| ColorMatrix | 19.50 | 3.81 | 99.04 | 4.01 |
-| OpenGL Matrix | 19.02 | 4.98 | 160.80 | 3.99 |
-| Matrix44 | 19.21 | 5.42 | 182.53 | 4.71 |
+| PointF | 27.69 | 3.39 | 75.61 | 3.73 |
+| RectF | 27.77 | 3.65 | 100.77 | 3.91 |
+| ColorMatrix | 21.75 | 3.81 | 111.36 | 4.48 |
+| OpenGL Matrix | 21.74 | 5.44 | 173.62 | 4.54 |
+| Matrix44 | 21.27 | 6.31 | 195.38 | 4.42 |
+| HalfValues | 18.46 | 3.83 | 92.11 | 4.37 |
+| HalfBits | 22.20 | 3.39 | 89.93 | 4.09 |
+
+### Half precision
+
+`HalfValues` checks 19 constructors, factories and instance methods. `HalfBits`
+checks the other 30 methods, including signed zero, subnormals, infinities,
+signaling NaNs, ties to even, overflow and hexadecimal output. The 13 SDK
+constants already have separate coverage. The reference compiles both
+`android.util.Half` and `libcore.util.FP16` from Android 37 revision 2 with
+only platform annotations and their imports removed. The SDK jar is absent
+from the JVM runtime classpath.
+
+An additional comparison visits all 65,536 encodings on both Java profiles.
+It checks non-NaN float round trips and compares checksums for binary32
+bits, rounding, bit extraction and ordering with a second varying operand.
+It also exercises hexadecimal input, malformed numbers and nulls. The Java
+frontend uses its existing exact-integer range for `longValue()`, so converting
+infinities to the extrema of a Java long remains outside this comparison.
+
+The [paired portable runs](../../../benchmarks/coverage/android-half-cost.json)
+keep the output statements and vary only the exercise loop bound. The first
+caller boxes changing floats and reads their bits, integer values and hashes.
+The second converts, rounds and compares changing pairs. Each variant has
+its own Android-source JVM output check. The 256-iteration caller bytes and
+reference output match the four-executor run. Each capture records its own
+compiler and image hashes because the frozen SDK and working tree resolve
+`numeric.c` at different entry-relative paths. Timings include startup and
+printing, with one warmup and nine rotated samples. Frame counts come from
+separate instrumented runs.
+
+| Caller | 0 iterations (ms) | 256 (ms) | 1,024 (ms) | Frames at 0 / 256 / 1,024 |
+| --- | ---: | ---: | ---: | ---: |
+| HalfValues | 65.88 | 83.96 | 118.79 | 240 / 4,592 / 17,648 |
+| HalfBits | 65.87 | 77.26 | 120.15 | 251 / 5,627 / 21,693 |
+
+Run `python3 -B tests/benchmarks/coverage/android_half_cost.py OUTPUT.json`
+with a new output path to repeat the paired comparison.
 
 ### Matrix multiplication cost
 

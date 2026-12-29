@@ -63,7 +63,7 @@ def check_dispatch(report, suite, required):
 # Ordered caller IDs, source hash and expected output extracted from the pinned
 # SDK and source archive. The site builder has neither archive installed.
 SOURCE_FIXTURES = {
-    'float_geometry': 'debd644457a0d2afa79720998f7484fbc83582bacc88b590136db887bf45339c',
+    'float_geometry': '4f32e3f448fde5284f8200a39d31eb2aede14017c3b8b4a5f048efc7f169f95a',
     'sparse_objects': '93cc13ed7155d3fa30ae0f0bb4bdf26ec5945f20361053edac36cac45efe6cca',
     'sparse_arrays': 'c332e4e548c5bde34562511a65d89790b6f26ea1ba0d79fb48a54f20d9c66ee6',
     'spans': '187b0c88cf2c4a0e17ce1a864a8f79b2cbeca5e1747f5c548626bc2830c59123',
@@ -124,6 +124,7 @@ VALUE_CLASSES = {
 }
 VALUE_CLASSES['float_geometry'] = VALUE_CLASSES['graphics_geometry'] | {
     'android/graphics/PointF', 'android/graphics/RectF', 'android/graphics/ColorMatrix',
+    'android/util/Half', 'libcore/util/FP16',
     'android/graphics/Matrix44', 'android/opengl/Matrix', 'android/opengl/Matrix$1', 'com/android/internal/util/FastMath'}
 ANDROID_CLASSES = ('framework', 'camera', 'versions', *TEXT_FIXTURES, *VALUE_CLASSES, 'framework_dispatch')
 
@@ -141,8 +142,9 @@ def check_source_fixtures(suite, probes, artifacts):
             raise ValueError('Unexpected Android TextUtils dependencies or caller')
     if suite in VALUE_CLASSES:
         classes.update(key for key in artifacts if key.startswith('classes/com/'))
-        if suite == 'spans':
+        if suite in ('spans', 'float_geometry'):
             classes.update(key for key in artifacts if key.startswith('classes/libcore/'))
+        if suite == 'spans':
             if artifacts.get('aosp/SpanSelection.java') != artifacts.get('SpanSelection.java'):
                 raise ValueError('Unexpected Android span caller')
         if classes != {'classes/' + name + '.class' for name in VALUE_CLASSES[suite]}:

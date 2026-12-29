@@ -17,7 +17,7 @@ class FloatGeometry(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             probes = values.build(root, geometry.generate)['probes']
-            self.assertEqual([len(probe['ids']) for probe in probes.values()], [17, 39, 16, 20, 16])
+            self.assertEqual([len(probe['ids']) for probe in probes.values()], [17, 39, 16, 20, 16, 19, 30])
             rows = []
             for name, probe in probes.items():
                 path = root / (name + '.java')
@@ -29,7 +29,7 @@ class FloatGeometry(unittest.TestCase):
             self.assertEqual(sha256(summary.encode(rows)).hexdigest(), summary.SOURCE_FIXTURES['float_geometry'])
 
             for name, source in [('FloatEdges', EDGES), ('MatrixEdges', MATRIX_EDGES),
-                                 ('Matrix44Edges', MATRIX44_EDGES)]:
+                                 ('Matrix44Edges', MATRIX44_EDGES), ('HalfEdges', HALF_EDGES)]:
                 self.check_edges(root, name, source)
 
     def check_edges(self, root, name, source):
@@ -44,6 +44,33 @@ class FloatGeometry(unittest.TestCase):
         for profile in ('android-37.0-source', 'android-37.0'):
             with self.subTest(name=caller.stem, profile=profile):
                 self.assertEqual(zx.run_image(zx.compile_image(root, caller, profile)).decode(), expected)
+
+    def test_half_cost(self):
+        folder = values.ROOT / 'tests/benchmarks/coverage'
+        report = json.loads((folder / 'android-aosp-float_geometry.json').read_text())
+        cost = json.loads((folder / 'android-half-cost.json').read_text())
+        script = folder / 'android_half_cost.py'
+        self.assertEqual(cost['inputs'][str(script.relative_to(values.ROOT))], sha256(script.read_bytes()).hexdigest())
+        self.assertEqual(cost['source'], report['source_sha256'])
+        self.assertEqual(cost['sdk'], report['sdk_sha256'])
+        self.assertEqual(set(cost['runs']), {'HalfValues', 'HalfBits'})
+        for name, runs in cost['runs'].items():
+            with self.subTest(name=name):
+                self.assertEqual(runs['workload']['caller'], report['artifacts'][name + '.java'])
+                expected = report['probes'][name]['output'].encode()
+                self.assertEqual(runs['workload']['output'], sha256(expected).hexdigest())
+                for field in ('caller', 'image', 'output'):
+                    self.assertEqual(len({row[field] for row in runs.values()}), 3)
+                frames = []
+                for mode, count in [('baseline', 0), ('workload', 256), ('extended', 1024)]:
+                    row = runs[mode]
+                    self.assertEqual(row['iterations'], count)
+                    self.assertEqual(len(row['samples_ns']), 9)
+                    self.assertTrue(all(t > 0 for t in row['samples_ns']))
+                    self.assertEqual(row['median_ns'], median(row['samples_ns']))
+                    frames.append(row['frames'])
+                self.assertLess(frames[0], frames[1])
+                self.assertLess(frames[1], frames[2])
 
     def test_product_comparison(self):
         folder = values.ROOT / 'tests/benchmarks/coverage'
@@ -87,8 +114,11 @@ class FloatGeometry(unittest.TestCase):
                          'Matrix.translateM(a,0,1,2,3,4,5)', 'Matrix.rotateM(a,0,1,2,3,4.0)',
                          'new Matrix44(1)', 't.setValues(new int[16])', 't.getValues(new double[16])',
                          't.set(0,0,0.5)', 't.get(0.5f,1)', 't.scale(1,2)', 't.rotate(1)', 't.concat(m)',
-                         't.map(1,2,3)', 't.map(1,2,3,4,new int[4])', 't.map4(1,2,3,4)', 't.invert(a)']:
-                caller.write_text('import android.graphics.*; import android.opengl.Matrix; public class BadGeometry { '
+                         't.map(1,2,3)', 't.map(1,2,3,4,new int[4])', 't.map4(1,2,3,4)', 't.invert(a)',
+                         'new Half()', 'new Half(false)', 'Half.valueOf(1.0)', 'Half.toHalf(1.0)',
+                         'Half.min(1,2)', 'Half.parseHalf(1)', 'Half.round()', 'Half.toFloat((short)1,2)',
+                         'new Half(1).compareTo(r)', 'new Half(1).halfValue(2)']:
+                caller.write_text('import android.graphics.*; import android.opengl.Matrix; import android.util.Half; public class BadGeometry { '
                                   'public static void main(String[] args) { RectF r = new RectF(); '
                                   'PointF p = new PointF(); ColorMatrix m = new ColorMatrix(); '
                                   'Matrix44 t = new Matrix44(); float[] a = new float[16]; ' + stmt + '; }}')
@@ -249,5 +279,37 @@ public class Matrix44Edges {
         try { a.setValues(null); } catch (NullPointerException e) { System.out.println("input"); }
         try { a.concat(null); } catch (NullPointerException e) { System.out.println("other"); }
         dump(a);
+    }
+}'''
+
+
+HALF_EDGES = '''import android.util.*;
+import static android.util.Half.toFloat;
+public class HalfEdges {
+    public static void main(String[] args) {
+        int bits = 0, order = 0, integral = 0, floating = 0;
+        for (int i = 0; i < 65536; i++) {
+            short h = (short)i;
+            short k = (short)(i * 197 + 31);
+            bits = 31 * bits + Half.halfToIntBits(h) + Half.copySign(h,k) + Half.getExponent(h);
+            order = 31 * order + Half.compare(h,k) + Half.min(h,k) - Half.max(h,k);
+            integral = 31 * integral + Half.ceil(h) + 3 * Half.floor(h) + 5 * Half.round(h) + 7 * Half.trunc(h);
+            floating = 31 * floating + Float.floatToIntBits(toFloat(h));
+            if (!Half.isNaN(h) && Half.toHalf(toFloat(h)) != h) System.out.println(i);
+        }
+        System.out.println(bits + "/" + order + "/" + integral + "/" + floating);
+        Half a = new android.util.Half((short)0xbc00);
+        Object b = a;
+        System.out.println((b instanceof Half) + "/" + a.equals(b) + "/" + a.equals("-1.0"));
+        System.out.println(Half.toHexString(Half.MIN_NORMAL) + "/" + Half.toHexString((short)0x3c10));
+        System.out.println(Half.toHexString(Half.NaN) + "/" + Half.toHexString(Half.NEGATIVE_INFINITY));
+        System.out.println(Half.parseHalf("-2.75f") + "/" + Half.valueOf("NaN").isNaN());
+        System.out.println(Half.parseHalf("  -0x1.8p+2F ") + "/" + Half.parseHalf("0x.8P-23"));
+        String[] invalid = {"bad", "0x10", "0b10", "1e", "", "0x1p-", "Infinityf", "--2"};
+        for (String t : invalid) {
+            try { Half.parseHalf(t); } catch (NumberFormatException e) { System.out.println(t); }
+        }
+        try { new Half((String)null); } catch (NullPointerException e) { System.out.println("null"); }
+        try { a.compareTo(null); } catch (NullPointerException e) { System.out.println("compare"); }
     }
 }'''

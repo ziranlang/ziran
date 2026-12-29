@@ -1,4 +1,4 @@
-"""Android 37 floating-point graphics, excluding Parcel transport."""
+"""Android 37 half precision and floating-point graphics, excluding Parcel transport."""
 import json
 from pathlib import Path
 import re
@@ -239,6 +239,97 @@ HELPERS = {
 }
 
 
+HALF_VALUES = [
+    ('<init>(S)V', 'Half raw = new Half((short)0xc380);', 'raw.halfValue() + "/" + raw.toString()'),
+    ('<init>(F)V', 'Half f = new Half(1.00048828125f);', 'f.halfValue() + "/" + exercise()'),
+    ('<init>(D)V', 'Half d = new Half(1.00048829);', 'd.halfValue()'),
+    ('<init>(Ljava/lang/String;)V', 'Half s = new Half(" -32784.0 ");', 's.halfValue()'),
+    ('valueOf(S)Landroid/util/Half;', 'Half nan = Half.valueOf((short)0xfd53);', 'nan.halfValue()'),
+    ('valueOf(F)Landroid/util/Half;', 'Half big = Half.valueOf(65504f);', 'big.halfValue()'),
+    ('valueOf(Ljava/lang/String;)Landroid/util/Half;', 'Half z = Half.valueOf("-0.0");', 'z.halfValue()'),
+    ('halfValue()S', '', 'raw.halfValue() + "/" + new Half((short)1).halfValue()'),
+    ('byteValue()B', '', 'big.byteValue() + "/" + raw.byteValue()'),
+    ('shortValue()S', '', 's.shortValue() + "/" + big.shortValue()'),
+    ('intValue()I', '', 'raw.intValue() + "/" + nan.intValue() + "/" + new Half(Float.POSITIVE_INFINITY).intValue()'),
+    ('longValue()J', '', 'big.longValue() + "/" + raw.longValue()'),
+    ('floatValue()F', '', 'Float.floatToIntBits(raw.floatValue()) + "/" + Float.floatToIntBits(z.floatValue())'),
+    ('doubleValue()D', '', 'raw.doubleValue()'),
+    ('isNaN()Z', '', 'nan.isNaN() + "/" + big.isNaN()'),
+    ('equals(Ljava/lang/Object;)Z', '', 'nan.equals(new Half(Float.NaN)) + "/" + z.equals(new Half(0f)) + "/" + f.equals(d) + "/" + f.equals(null)'),
+    ('hashCode()I', '', 'nan.hashCode() + "/" + z.hashCode() + "/" + raw.hashCode()'),
+    ('compareTo(Landroid/util/Half;)I', '', 'nan.compareTo(big) + "/" + z.compareTo(new Half(0f)) + "/" + d.compareTo(f)'),
+    ('toString()Ljava/lang/String;', '', 'raw.toString() + "/" + nan.toString() + "/" + z.toString()'),
+]
+HALF_BITS = [
+    ('intBitsToHalf(I)S', 'short x = Half.intBitsToHalf(0x1234c100); short y = (short)0x4300; '
+     'short n = (short)0xfc17; short z = (short)0x8000; short p = 0;', 'x + "/" + exercise()'),
+    ('halfToIntBits(S)I', '', 'Half.halfToIntBits(n) + "/" + Half.halfToIntBits(x)'),
+    ('halfToRawIntBits(S)I', '', 'Half.halfToRawIntBits(n) + "/" + Half.halfToRawIntBits(x)'),
+    ('halfToShortBits(S)S', '', 'Half.halfToShortBits(n) + "/" + Half.halfToShortBits(x)'),
+    ('hashCode(S)I', '', 'Half.hashCode(n) + "/" + Half.hashCode(z)'),
+    ('getExponent(S)I', '', 'Half.getExponent(x) + "/" + Half.getExponent(z) + "/" + Half.getExponent(n)'),
+    ('getSign(S)I', '', 'Half.getSign(z) + "/" + Half.getSign(y)'),
+    ('getSignificand(S)I', '', 'Half.getSignificand(y) + "/" + Half.getSignificand(n)'),
+    ('abs(S)S', '', 'Half.abs(x) + "/" + Half.abs(n)'),
+    ('copySign(SS)S', '', 'Half.copySign(y,z) + "/" + Half.copySign(x,p)'),
+    ('isNormalized(S)Z', '', 'Half.isNormalized(x) + "/" + Half.isNormalized((short)1) + "/" + Half.isNormalized(n)'),
+    ('isNaN(S)Z', '', 'Half.isNaN(n) + "/" + Half.isNaN(y)'),
+    ('isInfinite(S)Z', '', 'Half.isInfinite((short)0xfc00) + "/" + Half.isInfinite(n)'),
+    ('round(S)S', '', 'Half.round(x) + "/" + Half.round(y) + "/" + Half.round((short)0xb800)'),
+    ('ceil(S)S', '', 'Half.ceil(x) + "/" + Half.ceil(y) + "/" + Half.ceil(n)'),
+    ('floor(S)S', '', 'Half.floor(x) + "/" + Half.floor(y) + "/" + Half.floor(n)'),
+    ('trunc(S)S', '', 'Half.trunc(x) + "/" + Half.trunc(y) + "/" + Half.trunc(n)'),
+    ('min(SS)S', '', 'Half.min(x,y) + "/" + Half.min(p,z) + "/" + Half.min(n,y)'),
+    ('max(SS)S', '', 'Half.max(x,y) + "/" + Half.max(z,p) + "/" + Half.max(n,y)'),
+    ('compare(SS)I', '', 'Half.compare(z,p) + "/" + Half.compare(n,y) + "/" + Half.compare(n,n)'),
+    *[(op + '(SS)Z', '', ' + "/" + '.join(f'Half.{op}({a},{b})' for a, b in
+                                           [('x','y'), ('y','x'), ('z','p'), ('n','n')]))
+      for op in ('less', 'lessEquals', 'greater', 'greaterEquals', 'equals')],
+    ('toHalf(F)S', '', 'Half.toHalf(-0.0f) + "/" + Half.toHalf(65520f) + "/" + Half.toHalf(0.33333334f)'),
+    ('toFloat(S)F', '', 'Float.floatToIntBits(Half.toFloat((short)1)) + "/" + Float.floatToIntBits(Half.toFloat(x))'),
+    ('parseHalf(Ljava/lang/String;)S', '', 'Half.parseHalf("6.1e-5") + "/" + Half.parseHalf("-Infinity")'),
+    ('toString(S)Ljava/lang/String;', '', 'Half.toString((short)1) + "/" + Half.toString((short)0x3555)'),
+    ('toHexString(S)Ljava/lang/String;', '', 'Half.toHexString(x) + "/" + Half.toHexString((short)1) + "/" + Half.toHexString(z)'),
+]
+
+
+def generate_half(archive, platform):
+    owner = 'android/util/Half'
+    sources = {}
+    for path in (owner, 'libcore/util/FP16'):
+        source = archive.read('src/' + path + '.java').decode()
+        # Strip only platform annotation imports and uses, retaining both class bodies.
+        source = re.sub(r'^import (?:static )?android\..*?;$', '', source, flags=re.M)
+        sources[path] = re.sub(r'@SystemApi\(client = MODULE_LIBRARIES\)|@(HalfFloat|NonNull|Nullable|RavenwoodKeepWholeClass)\b', '', source)
+    probes = {}
+    for name, cases, loop in [
+        ('HalfValues', HALF_VALUES, '''            Half h = Half.valueOf((i - 137) * 0.375f);
+            total += h.halfValue() + h.intValue() + h.hashCode();'''),
+        ('HalfBits', HALF_BITS, '''            short h = Half.toHalf((i - 143) * 0.31f);
+            short k = Half.intBitsToHalf(i * 97);
+            total += Half.round(h) + Half.min(h,k) + Half.compare(h,k) + (int)Half.toFloat(h);''')]:
+        lines = [f'''import android.util.Half;
+public class {name} {{
+    static int exercise() {{
+        int total = 0;
+        for (int i = 0; i < 256; i++) {{
+{loop}
+        }}
+        return total;
+    }}
+    public static void main(String[] args) {{''']
+        for _, setup, expression in cases:
+            if setup:
+                lines.append('        ' + setup)
+            lines.append(f'        System.out.println({expression});')
+        probes[name] = dict(ids=[owner + '#' + desc for desc, _, _ in cases],
+                            source='\n'.join([*lines, '    }', '}', '']))
+    api = values.members(platform.read(owner + '.class'), owner)
+    if {key for probe in probes.values() for key in probe['ids']} != {key for key in api if '(' in key}:
+        raise ValueError('Unexpected SDK surface for Half')
+    return sources, probes
+
+
 def generate(archive, platform):
     sources = geometry.sources(archive)
     fast = 'com/android/internal/util/FastMath'
@@ -282,7 +373,8 @@ def generate(archive, platform):
                 lines.append('        ' + setup)
             lines.append(f'        System.out.println({expression});')
         probes[name] = dict(ids=ids, source='\n'.join([*lines, '    }', '}', '']))
-    return sources, probes
+    half_sources, half_probes = generate_half(archive, platform)
+    return {**sources, **half_sources}, {**probes, **half_probes}
 
 
 if __name__ == '__main__':

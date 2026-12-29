@@ -357,6 +357,12 @@ public class SampleEdges {
         System.out.println(stage.hashCode() == new Stage(a, c, 7).hashCode());
         System.out.println(stage.getStartTime() == a);
         System.out.println(stage.getEndTime() == b);
+        try { new Stage(null, b, 0); } catch (NullPointerException e) { System.out.println("missing start"); }
+        try { new Stage(a, null, 0); } catch (NullPointerException e) { System.out.println("missing end"); }
+        try { new SkinTemperatureRecord.Delta(null, null); }
+        catch (NullPointerException e) { System.out.println("missing delta and time"); }
+        try { new SpeedRecord.SpeedRecordSample(speed, null); }
+        catch (NullPointerException e) { System.out.println("missing speed time"); }
         try { new Stage(a, a, -1); } catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
         try { new Stage(a, b, 8); } catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
         try { new Stage(b, a, 0); } catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
@@ -404,3 +410,93 @@ public class SampleEdges {
                                   'public static void main(String[] args) { Instant a = Instant.EPOCH; ' + expr + '; }}')
                 with self.subTest(expr=expr), self.assertRaises(subprocess.CalledProcessError):
                     zx.compile_image(root, caller)
+
+    def test_instant_order(self):
+        # The interval constructor uses Instant.compareTo. Check its exact result
+        # as well as the ordering predicates, including equal seconds and offsets.
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            caller = root / 'InstantOrder.java'
+            caller.write_text('''import java.time.Instant;
+import java.time.OffsetDateTime;
+public class InstantOrder {
+    static void check(Instant a, Instant b) {
+        if (a == null) return;
+        if (b == null) return;
+        System.out.println(a.compareTo(b));
+        System.out.println(b.compareTo(a));
+        System.out.println(a.isBefore(b));
+        System.out.println(a.isAfter(b));
+        System.out.println(a.equals(b));
+    }
+    public static void main(String[] args) {
+        check(Instant.MIN, Instant.MAX);
+        check(Instant.MAX.minusSeconds(1), Instant.MAX);
+        check(Instant.MIN.plusSeconds(1), Instant.MIN);
+        check(Instant.ofEpochSecond(-1, 999999999), Instant.EPOCH);
+        check(Instant.ofEpochSecond(-100, 999999999), Instant.ofEpochSecond(-100, 1));
+        check(Instant.ofEpochSecond(0, -1), Instant.ofEpochSecond(-1, 999999999));
+        check(Instant.parse("1999-12-31T23:59:59Z"), Instant.parse("2000-01-01T00:00:00Z"));
+        check(Instant.parse("2024-03-01T00:00:00Z"), Instant.parse("2024-02-29T23:59:59Z"));
+        check(Instant.parse("2024-03-29T00:00:00Z"), Instant.parse("2024-03-28T23:59:59Z"));
+        check(Instant.ofEpochSecond(2147483648L), Instant.ofEpochSecond(2147483647L));
+        String a = "2024-03-01T00:30:00+01:00";
+        String b = "2024-02-29T23:30:00Z";
+        System.out.println(OffsetDateTime.parse(a).isEqual(OffsetDateTime.parse(b)));
+        System.out.println(OffsetDateTime.parse(a).isBefore(OffsetDateTime.parse(b)));
+        System.out.println(OffsetDateTime.parse(a).isAfter(OffsetDateTime.parse(b)));
+        check(OffsetDateTime.parse(a).toInstant(), OffsetDateTime.parse(b).toInstant());
+    }
+}''')
+            jar = values.platform_jar()
+            subprocess.run(['javac', '-J-XX:ActiveProcessorCount=1', '-source', '8', '-target', '8', '-Xlint:none',
+                            '-bootclasspath', jar, '-cp', jar, '-d', root, caller], check=True)
+            expected = subprocess.check_output(['java', '-XX:ActiveProcessorCount=1', '-cp', root, caller.stem], timeout=20)
+            for profile in ('android-37.0-source', 'android-37.0'):
+                with self.subTest(profile=profile):
+                    self.assertEqual(zx.run_image(zx.compile_image(root, caller, profile)), expected)
+
+    def test_health_pairs(self):
+        folder = values.ROOT / 'tests/benchmarks/coverage'
+        cost = json.loads((folder / 'android-goal-cost.json').read_text())
+        original = json.loads((folder / 'android-aosp-health_units.json').read_text())
+        optimized = json.loads((folder / 'android-health-optimized.json').read_text())
+        pair = json.loads((folder / 'android-health-pair.json').read_text())
+        before, after = pair['before'], pair['after']
+        self.assertEqual(original['probes'], optimized['probes'])
+        ids = {key for probe in original['probes'].values() for key in probe['ids']}
+        self.assertEqual(summary.check(optimized, ids, 'health_units'), ids)
+        self.assertEqual(optimized['artifacts']['worker'], pair['worker'])
+        self.assertEqual(optimized['artifacts']['compiler'], after['inputs']['build/ziran-compile'])
+        for path in (folder / 'android_health_pair.py', folder / 'android-goal-cost.json', Path(units.__file__)):
+            self.assertEqual(before['inputs'][str(path.relative_to(values.ROOT))], values.sdk.sha256_of(path))
+        self.assertEqual(before['inputs'].keys(), after['inputs'].keys())
+        changed = {k for k, v in before['inputs'].items() if after['inputs'][k] != v}
+        self.assertEqual(changed, {'build/ziran-compile', 'src/compiler/frontends/java/calendar.h',
+                                   'src/compiler/frontends/java/health_exercises.h',
+                                   'src/compiler/frontends/java/health_samples.h', 'src/compiler/frontends/java/health_units.h'})
+        cases = {'RateSamples', 'UnitSamples', 'SleepStages', 'ExerciseLaps', 'ExerciseSegments', 'ExerciseRouteLocations'}
+        expected = {f'{name}-{n}' for name in cases for n in (0, 256, 1024)}
+        self.assertEqual(set(before['images']), expected)
+        self.assertEqual(set(after['images']), expected)
+        for name in cases:
+            for control in cost['runs'][name].values():
+                key = f"{name}-{control['iterations']}"
+                with self.subTest(case=key):
+                    old, new = before['images'][key], after['images'][key]
+                    for field in ('caller', 'output', 'image', 'frames'):
+                        self.assertEqual(old[field], control[field])
+                    for field in ('caller', 'output'):
+                        self.assertEqual(old[field], new[field])
+                    if control['iterations'] == 256:
+                        self.assertEqual(new['caller'], optimized['artifacts'][name + '.java'])
+                        self.assertEqual(new['output'], sha256(optimized['probes'][name]['output'].encode()).hexdigest())
+                    self.assertNotEqual(old['image'], new['image'])
+                    self.assertLess(new['frames'], old['frames'])
+                    for row in (old, new):
+                        self.assertEqual(len(row['samples_ns']), 12)
+                        self.assertTrue(all(t > 0 for t in row['samples_ns']))
+                        self.assertEqual(median(row['samples_ns']), row['median_ns'])
+                    savings = [a - b for a, b in zip(old['samples_ns'], new['samples_ns'])]
+                    self.assertEqual(median(savings), new['median_saved_ns'])
+                    self.assertEqual(sum(t > 0 for t in savings), new['faster_pairs'])

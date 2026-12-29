@@ -628,7 +628,7 @@ both ZX image hashes. The extra times measure loop cost on this host.
 
 ### Timestamped samples and sleep stages
 
-The [current capture](../../../benchmarks/coverage/android-aosp-health_units.json)
+The [initial sample capture](../../../benchmarks/coverage/android-aosp-health_units.json)
 covers 200 SDK members. The last 31 are all public members of six nested
 classes. `RateSamples` builds a heart rate and a step cadence sample on each
 iteration. `UnitSamples` creates power, speed and skin temperature delta
@@ -672,6 +672,41 @@ control. All nine rounds took longer than the control at each nonzero bound.
 The separate frame counts show three unit allocations and three sample
 constructions per `UnitSamples` iteration. Each `SleepStages` iteration
 checks endpoint order and converts both instants to epoch seconds.
+
+### Portable Health Connect comparison
+
+The [paired benchmark](../../../benchmarks/coverage/android-health-pair.json)
+compares two Java frontend builds on the same portable worker. The original
+18 images match the preceding cost capture byte for byte. The worker has
+changed since that capture, so the table uses only the alternating runs.
+Each pair used identical Java source and checked the same Android result.
+There were two warmup pairs and twelve measured pairs per row, with the
+first launch alternating between builds. Times include launch and output.
+
+| Caller | 256 before → after (ms) | 1,024 before → after (ms) | Faster pairs at 1,024 | Frames per iteration before → after |
+| --- | ---: | ---: | ---: | ---: |
+| RateSamples | 107.08 → 105.82 | 121.98 → 122.68 | 7/12 | 7 → 5 |
+| UnitSamples | 128.75 → 123.53 | 214.81 → 202.68 | 11/12 | 22 → 13 |
+| SleepStages | 113.24 → 107.16 | 186.46 → 129.75 | 12/12 | 17 → 4 |
+| ExerciseLaps | 129.14 → 106.07 | 235.20 → 179.15 | 12/12 | 28 → 14 |
+| ExerciseSegments | 129.73 → 108.10 | 241.73 → 179.00 | 12/12 | 28 → 15 |
+| ExerciseRouteLocations | 103.60 → 103.54 | 174.77 → 171.48 | 7/12 | 16 → 15 |
+
+At 1,024 iterations the median launch time fell 30.4% for sleep stages,
+23.8% for laps and 26.0% for segments. These constructors now check time
+order using the normalized UTC fields of `Instant`. Sample constructors
+call the null error helper only on failure, and unit getters read the stored
+scalar directly. Rate samples and route locations showed no consistent timing
+gain. Frame counts come from a separate worker with the zero-loop count
+subtracted. The [optimized four-executor run](../../../benchmarks/coverage/android-health-optimized.json)
+checks all 200 members against the same Android reference. The two harnesses
+use different relative paths for C imports and retain separate image hashes.
+
+To reproduce, run `python3 -B tests/benchmarks/coverage/android_health_pair.py BEFORE`
+with the original compiler, where `BEFORE` is a new temporary directory.
+After rebuilding, run the same command with an additional `RESULT.json`
+argument. For the four-executor check, pass `health_units` and a separate
+output file to `measure.ts` as described above.
 
 ## Integer graphics geometry
 

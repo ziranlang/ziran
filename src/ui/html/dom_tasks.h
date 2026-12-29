@@ -34,6 +34,7 @@ enum {
   HOST_REPORTING,
   HOST_RECT_KEY,
   HOST_GEOMETRY_KEY,
+  HOST_ANIMATION_KEY,
   HOST_TYPED_STYLE_KEY,
   HOST_SVG_KEY,
   HOST_QUERY_KEY,
@@ -151,6 +152,10 @@ double html_dom_timers(ZxRuntime *r, int run) {
     push(r, arguments, zx_number(now - state[3].number));
   }
   state[0] = task[TASK_DOCUMENT];
+  Node *page = zx_userdata_data(state[0], &node_class);
+  if (page) {
+    page->animation_time = now - state[3].number;
+  }
   ZxValue error;
   if (!zx_context_call(r, task[TASK_CONTEXT], task[TASK_CALLBACK],
                        arguments.heap->items, arguments.heap->length, &error)) {

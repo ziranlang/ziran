@@ -140,10 +140,16 @@ static int stands_alone(ZxRuntime *r, Node *node) {
          token_in("flex inline-flex grid inline-grid", display);
 }
 
+static int animation_style(ZxRuntime *, Node *, const char *, const char *,
+                           char[CSS_VALUE]);
+
 /* The value of the property KEY that a computed style shows. */
 static void computed_text(ZxRuntime *r, Node *node, const char *pseudo, const char *key,
                           char value[CSS_VALUE]) {
   char name[64];
+  if (animation_style(r, node, pseudo, key, value)) {
+    return;
+  }
   physical_name(key, name);
   key = name;
   if (custom_name(key)) {

@@ -170,3 +170,1060 @@ static ZxValue make_member(ZxRuntime *r, Node *doc, ZxValue accessor, ZxValue ke
   zx_set(r, accessor.heap->items[1], key, result);
   return result;
 }
+
+#include "../css/motion.h"
+
+/* Web Animations. Effects retain independent snapshots of their input. A
+ * document samples its timelines once per task, so seeks within a task are
+ * synchronous and all attached effects see the same clock. */
+enum { WA_ANIMATION, WA_EFFECT, WA_KEYFRAMES, WA_TIMELINE, WA_DOCUMENT };
+
+static const char *const wa_names[] = {"Animation", "AnimationEffect", "KeyframeEffect",
+                                       "AnimationTimeline", "DocumentTimeline"};
+
+enum { WA_KIND, WA_DOC, WA_ORIGIN };
+
+enum {
+  WE_TARGET = 2,
+  WE_TIMING,
+  WE_FRAMES,
+  WE_COMPOSITE,
+  WE_PSEUDO,
+  WE_OWNER,
+  WE_COUNT
+};
+
+enum {
+  WA_EFFECT_SLOT = 2,
+  WA_CLOCK,
+  WA_ID,
+  WA_START,
+  WA_TIME,
+  WA_RATE,
+  WA_STATE,
+  WA_PENDING,
+  WA_REPLACE,
+  WA_READY,
+  WA_FINISHED,
+  WA_ONFINISH,
+  WA_ONCANCEL,
+  WA_ONREMOVE,
+  WA_COUNT
+};
+
+enum { WA_IDLE, WA_RUNNING, WA_PAUSED, WA_DONE };
+
+static const char *const wa_states[] = {"idle", "running", "paused", "finished"};
+
+static _Noreturn void wa_error(ZxRuntime *r) {
+  dom_exception(r, "TypeError", "Invalid Web Animation value");
+}
+
+static ZxValue wa_get(ZxRuntime *r, ZxValue dict, const char *name) {
+  return webidl_object(dict) ? field(r, dict, name) : zx_void();
+}
+
+static ZxValue wa_enum(ZxRuntime *r, ZxValue v, const char *values) {
+  char name[64];
+  v = zx_text(r, v);
+  member_name(v, name);
+  if (!*name || !token_in(values, name)) {
+    wa_error(r);
+  }
+  return v;
+}
+
+static ZxValue *wa_data(ZxRuntime *r, ZxValue obj, int kind) {
+  if (kind == WA_ANIMATION) {
+    obj = hidden_state(r, obj);
+  }
+  ZxValue s = webidl_state(r, obj, HOST_ANIMATION_KEY);
+  if (s.heap->items[WA_KIND].number != kind) {
+    wa_error(r);
+  }
+  return s.heap->items;
+}
+
+static ZxValue wa_object(ZxRuntime *r, Node *doc, int kind, ZxValue state) {
+  const char *name = wa_names[kind];
+  ZxValue fields = doc->window.heap->items[0].heap->items[1],
+          proto = class_prototype(r, fields, name);
+  state.heap->items[WA_KIND] = zx_number(kind);
+  state.heap->items[WA_DOC] = doc->self;
+  if (kind == WA_ANIMATION) {
+    ZxValue registry = own_fields(r);
+    ZxValue slots[] = {registry, host_state(r).heap->items[HOST_ANIMATION_KEY],
+                       zx_utf8(r, "Object"), state};
+    zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_SET), slots, 4);
+    return with_state(r, name, registry, proto);
+  }
+  return webidl_instance(r, HOST_ANIMATION_KEY, name, state, proto);
+}
+
+static double wa_number(ZxRuntime *r, ZxValue v) {
+  double n = webidl_number(r, v).number;
+  if (!isfinite(n)) {
+    wa_error(r);
+  }
+  return n;
+}
+
+static ZxValue wa_timeline(ZxRuntime *r, Node *doc, double origin) {
+  ZxValue slots[] = {zx_void(), zx_void(), zx_number(origin)};
+  return wa_object(r, doc, WA_DOCUMENT, zx_array(r, slots, 3));
+}
+
+static ZxValue wa_now(ZxRuntime *r, ZxValue timeline) {
+  if (timeline.type == ZX_NULL) {
+    return zx_null();
+  }
+  ZxValue *s = wa_data(r, timeline, WA_DOCUMENT);
+  return zx_number(unwrap(s[WA_DOC])->animation_time - s[WA_ORIGIN].number);
+}
+
+static ZxValue wa_clock_get(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue self = args[1].heap->items[0];
+  if (zx_truth(args[0])) {
+    Node *doc = zx_userdata_data(self, &node_class);
+    if (!doc || doc->html.type != HTML_DOCUMENT) {
+      wa_error(r);
+    }
+    return doc->timeline;
+  }
+  return wa_now(r, self);
+}
+
+static double wa_ease(ZxRuntime *r, ZxValue easing, double progress, int before) {
+  char *text = zx_to_utf8(r, easing);
+  CssEasing parsed;
+  int valid = css_easing_read(text, &parsed);
+  free(text);
+  if (!valid) {
+    wa_error(r);
+  }
+  return css_easing_value(&parsed, progress, before);
+}
+
+/* Validate the complete dictionary before changing a live effect. */
+static ZxValue wa_timing(ZxRuntime *r, ZxValue old, ZxValue opts) {
+  const char *names[] = {"delay",      "endDelay", "fill",      "iterationStart",
+                         "iterations", "duration", "direction", "easing"};
+  ZxValue defaults[] = {zx_number(0),         zx_number(0),        zx_utf8(r, "auto"),
+                        zx_number(0),         zx_number(1),        zx_utf8(r, "auto"),
+                        zx_utf8(r, "normal"), zx_utf8(r, "linear")};
+  ZxValue out = zx_object(r, NULL, NULL, 0);
+  ZxRoots roots = {r->roots, &out, 1};
+  r->roots = &roots;
+  for (int i = 0; i < 8; i++) {
+    ZxValue v = i == 5 && opts.type == ZX_NUMBER ? opts : wa_get(r, opts, names[i]);
+    if (v.type == ZX_VOID) {
+      v = old.type == ZX_OBJECT ? field(r, old, names[i]) : defaults[i];
+    } else if (i == 2) {
+      v = wa_enum(r, v, "none forwards backwards both auto");
+    } else if (i == 6) {
+      v = wa_enum(r, v, "normal reverse alternate alternate-reverse");
+    } else if (i == 7) {
+      v = zx_text(r, v);
+      wa_ease(r, v, 0, 0);
+    } else if (i == 5 && v.type == ZX_STRING) {
+      v = wa_enum(r, v, "auto");
+    } else {
+      double d = webidl_number(r, v).number;
+      if (isnan(d) || (i >= 3 && d < 0) || (!isfinite(d) && i != 4 && i != 5)) {
+        wa_error(r);
+      }
+      v = zx_number(d);
+    }
+    put(r, out, names[i], v);
+  }
+  r->roots = roots.parent;
+  return out;
+}
+
+/* Work in seconds internally, converting only at Web IDL boundaries. */
+typedef struct {
+  double duration, span, delay, end, iterations;
+} WaInterval;
+
+static WaInterval wa_interval(ZxRuntime *r, ZxValue timing) {
+  ZxValue d = field(r, timing, "duration");
+  double duration = d.type == ZX_NUMBER ? d.number / 1000 : 0,
+         iterations = field(r, timing, "iterations").number,
+         span = duration && iterations ? duration * iterations : 0,
+         delay = field(r, timing, "delay").number / 1000;
+  return (WaInterval){
+      duration, span, delay,
+      fmax(0, delay + span + field(r, timing, "endDelay").number / 1000), iterations};
+}
+
+static double wa_end(ZxRuntime *r, ZxValue *s) {
+  if (s[WA_EFFECT_SLOT].type == ZX_NULL) {
+    return 0;
+  }
+  return wa_interval(r, wa_data(r, s[WA_EFFECT_SLOT], WA_KEYFRAMES)[WE_TIMING]).end *
+         1000;
+}
+
+static ZxValue wa_time(ZxRuntime *r, ZxValue *s) {
+  if (s[WA_STATE].number == WA_RUNNING && s[WA_START].type == ZX_NUMBER &&
+      s[WA_CLOCK].type != ZX_NULL && s[WA_RATE].number) {
+    return zx_number((wa_now(r, s[WA_CLOCK]).number - s[WA_START].number) *
+                     s[WA_RATE].number);
+  }
+  return s[WA_TIME];
+}
+
+static ZxValue wa_progress(ZxRuntime *r, ZxValue timing, WaInterval t, ZxValue local,
+                           ZxValue *iteration, int commit) {
+  *iteration = zx_null();
+  if (local.type != ZX_NUMBER) {
+    return zx_null();
+  }
+  char fill[64], direction[64];
+  member_name(field(r, timing, "fill"), fill);
+  member_name(field(r, timing, "direction"), direction);
+  double time = local.number / 1000;
+  int before = time < fmax(0, fmin(t.delay, t.end)),
+      after = time >= fmax(0, fmin(t.delay + t.span, t.end));
+  if (!commit && ((before && !token_in("backwards both", fill)) ||
+                  (after && !token_in("forwards both", fill)))) {
+    return zx_null();
+  }
+  double active = fmax(0, fmin(time - t.delay, t.span));
+  double overall =
+      field(r, timing, "iterationStart").number + (t.duration ? active / t.duration
+                                                   : before   ? 0
+                                                              : t.iterations);
+  double index = floor(overall), fraction = overall - index;
+  if (!fraction && active == t.span && t.iterations > 0 && !before) {
+    fraction = 1;
+    index--;
+  }
+  *iteration = zx_number(index);
+  int odd = fmod(index, 2) == 1;
+  if (!strcmp(direction, "reverse") || (!strcmp(direction, "alternate") && odd) ||
+      (!strcmp(direction, "alternate-reverse") && !odd)) {
+    fraction = 1 - fraction;
+  }
+  return zx_number(wa_ease(r, field(r, timing, "easing"), fraction, before));
+}
+
+static ZxValue wa_computed(ZxRuntime *r, ZxValue *e) {
+  ZxValue t = clone_value(r, e[WE_TIMING]);
+  WaInterval interval = wa_interval(r, t);
+  ZxValue local = e[WE_OWNER].type == ZX_NULL
+                      ? zx_null()
+                      : wa_time(r, wa_data(r, e[WE_OWNER], WA_ANIMATION)),
+          iteration;
+  ZxValue progress = wa_progress(r, t, interval, local, &iteration, 0);
+  put(r, t, "duration", zx_number(interval.duration * 1000));
+  put(r, t, "activeDuration", zx_number(interval.span * 1000));
+  put(r, t, "endTime", zx_number(interval.end * 1000));
+  put(r, t, "localTime", local);
+  put(r, t, "currentIteration", iteration);
+  put(r, t, "progress", progress);
+  if (zx_same_value(field(r, t, "fill"), zx_utf8(r, "auto"))) {
+    put(r, t, "fill", zx_utf8(r, "none"));
+  }
+  return t;
+}
+
+static ZxValue wa_keys(ZxRuntime *r, ZxValue o) {
+  return zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_KEYS), &o, 1);
+}
+
+static int wa_meta(const char *key) {
+  return token_in("offset easing composite computedOffset", key);
+}
+
+static ZxValue wa_frame(ZxRuntime *r, double offset) {
+  ZxValue o = zx_object(r, NULL, NULL, 0);
+  put(r, o, "offset", zx_null());
+  put(r, o, "computedOffset", zx_number(offset));
+  put(r, o, "composite", zx_utf8(r, "auto"));
+  put(r, o, "easing", zx_utf8(r, "linear"));
+  return o;
+}
+
+static void wa_frame_member(ZxRuntime *r, ZxValue frame, const char *name,
+                            ZxValue value) {
+  if (value.type == ZX_VOID) {
+    return;
+  }
+  if (!strcmp(name, "offset")) {
+    if (value.type != ZX_NULL) {
+      double d = wa_number(r, value);
+      if (d < 0 || d > 1) {
+        wa_error(r);
+      }
+      value = zx_number(d);
+    }
+  } else if (!strcmp(name, "composite")) {
+    value = wa_enum(r, value, "add accumulate replace auto");
+  } else if (!strcmp(name, "easing")) {
+    value = zx_text(r, value);
+    wa_ease(r, value, 0, 0);
+  } else {
+    char key[128];
+    property_name(name, key);
+    if (!known_property(key) || !strcmp(name, "computedOffset")) {
+      return;
+    }
+    value = zx_text(r, value);
+  }
+  put(r, frame, name, value);
+}
+
+/* Merge property-indexed sequences at their distributed offsets. */
+static ZxValue wa_frame_at(ZxRuntime *r, ZxValue frames, double offset) {
+  size_t at = 0;
+  while (at < frames.heap->length) {
+    ZxValue f = frames.heap->items[at];
+    double pos = field(r, f, "computedOffset").number;
+    if (pos == offset) {
+      return f;
+    }
+    if (pos > offset) {
+      break;
+    }
+    at++;
+  }
+  ZxValue f = wa_frame(r, offset);
+  push(r, frames, f);
+  ZxValue *a = frames.heap->items;
+  memmove(a + at + 1, a + at, (frames.heap->length - at - 1) * sizeof *a);
+  a[at] = f;
+  return f;
+}
+
+static void wa_indexed(ZxRuntime *r, ZxValue frames, ZxValue input) {
+  ZxValue keys = wa_keys(r, input);
+  ZxRoots roots = {r->roots, &keys, 1};
+  r->roots = &roots;
+  for (size_t i = 0; i < keys.heap->length; i++) {
+    char name[64], key[128];
+    member_name(keys.heap->items[i], name);
+    property_name(name, key);
+    if (wa_meta(name) || !known_property(key)) {
+      continue;
+    }
+    ZxValue values = field(r, input, name);
+    size_t n = values.type == ZX_ARRAY ? values.heap->length : 1;
+    for (size_t j = 0; j < n; j++) {
+      ZxValue f = wa_frame_at(r, frames, n == 1 ? 1 : (double)j / (n - 1));
+      wa_frame_member(r, f, name,
+                      values.type == ZX_ARRAY ? values.heap->items[j] : values);
+    }
+  }
+  const char *meta[] = {"offset", "easing", "composite"};
+  for (int i = 0; i < 3; i++) {
+    ZxValue v = field(r, input, meta[i]);
+    size_t n = v.type == ZX_ARRAY ? v.heap->length : 1;
+    for (size_t j = 0; n && j < frames.heap->length && (i || j < n); j++) {
+      wa_frame_member(r, frames.heap->items[j], meta[i],
+                      v.type == ZX_ARRAY ? v.heap->items[j % n] : v);
+    }
+  }
+  r->roots = roots.parent;
+}
+
+static ZxValue wa_frames(ZxRuntime *r, ZxValue input) {
+  ZxValue frames = zx_array(r, NULL, 0);
+  ZxRoots roots = {r->roots, &frames, 1};
+  r->roots = &roots;
+  if (input.type == ZX_ARRAY) {
+    for (size_t i = 0; i < input.heap->length; i++) {
+      ZxValue item = input.heap->items[i], f = wa_frame(r, 0);
+      push(r, frames, f);
+      if (item.type == ZX_NULL || item.type == ZX_VOID) {
+        continue;
+      }
+      if (!webidl_object(item)) {
+        wa_error(r);
+      }
+      ZxValue keys = wa_keys(r, item);
+      ZxRoots keep = {r->roots, &keys, 1};
+      r->roots = &keep;
+      for (size_t j = 0; j < keys.heap->length; j++) {
+        char name[64];
+        member_name(keys.heap->items[j], name);
+        wa_frame_member(r, f, name, field(r, item, name));
+      }
+      r->roots = keep.parent;
+    }
+  } else if (webidl_object(input)) {
+    wa_indexed(r, frames, input);
+  } else if (input.type != ZX_NULL && input.type != ZX_VOID) {
+    wa_error(r);
+  }
+  size_t n = frames.heap->length, last = 0;
+  double previous = 0;
+  for (size_t i = 0; i < n; i++) {
+    ZxValue frame = frames.heap->items[i], value = field(r, frame, "offset");
+    if (value.type == ZX_NULL && i && i + 1 < n) {
+      continue;
+    }
+    double offset = value.type == ZX_NULL ? (i + 1 == n ? 1 : 0) : value.number;
+    if (offset < previous) {
+      wa_error(r);
+    }
+    put(r, frame, "computedOffset", zx_number(offset));
+    for (size_t j = last + 1; j < i; j++) {
+      put(r, frames.heap->items[j], "computedOffset",
+          zx_number(previous + (offset - previous) * (j - last) / (i - last)));
+    }
+    last = i;
+    previous = offset;
+  }
+  r->roots = roots.parent;
+  return frames;
+}
+
+static ZxValue wa_target(ZxRuntime *r, ZxValue v) {
+  Node *node = zx_userdata_data(v, &node_class);
+  if (v.type != ZX_NULL && (!node || node->html.type != HTML_ELEMENT)) {
+    wa_error(r);
+  }
+  return v;
+}
+
+static ZxValue wa_pseudo(ZxRuntime *r, ZxValue v) {
+  if (v.type == ZX_NULL) {
+    return v;
+  }
+  v = zx_text(r, v);
+  if (v.heap->length < 3 || v.heap->text[0] != ':' || v.heap->text[1] != ':') {
+    throw_dom_exception(r, "SyntaxError", "Expected a pseudo-element");
+  }
+  return v;
+}
+
+static ZxValue wa_effect(ZxRuntime *r, Node *doc, ZxValue target, ZxValue frames,
+                         ZxValue options) {
+  ZxValue state = zx_array(r, NULL, WE_COUNT);
+  ZxRoots roots = {r->roots, &state, 1};
+  r->roots = &roots;
+  ZxValue *e = state.heap->items;
+  e[WE_TARGET] = wa_target(r, target);
+  e[WE_TIMING] = wa_timing(r, zx_void(), options);
+  e[WE_FRAMES] = wa_frames(r, frames);
+  ZxValue composite = wa_get(r, options, "composite"),
+          pseudo = wa_get(r, options, "pseudoElement");
+  e[WE_COMPOSITE] = composite.type == ZX_VOID
+                        ? zx_utf8(r, "replace")
+                        : wa_enum(r, composite, "replace add accumulate");
+  e[WE_PSEUDO] = pseudo.type == ZX_VOID ? zx_null() : wa_pseudo(r, pseudo);
+  e[WE_OWNER] = zx_null();
+  ZxValue obj = wa_object(r, doc, WA_KEYFRAMES, state);
+  r->roots = roots.parent;
+  return obj;
+}
+
+static ZxValue wa_effect_property(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                  size_t count) {
+  (void)fn;
+  (void)count;
+  int slot = (int)args[0].number;
+  ZxValue *a = args[1].heap->items, *e = wa_data(r, a[0], WA_KEYFRAMES);
+  if (args[1].heap->length > 1) {
+    e[slot] = slot == WE_TARGET   ? wa_target(r, a[1])
+              : slot == WE_PSEUDO ? wa_pseudo(r, a[1])
+                                  : wa_enum(r, a[1], "replace add accumulate");
+  }
+  return e[slot];
+}
+
+static ZxValue wa_effect_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                size_t count) {
+  (void)fn;
+  (void)count;
+  char op[64];
+  member_name(args[0], op);
+  ZxValue *a = args[1].heap->items, *e = wa_data(r, a[0], WA_KEYFRAMES),
+          v = args[1].heap->length > 1 ? a[1] : zx_void();
+  if (!strcmp(op, "getTiming")) {
+    return clone_value(r, e[WE_TIMING]);
+  }
+  if (!strcmp(op, "getComputedTiming")) {
+    return wa_computed(r, e);
+  }
+  if (!strcmp(op, "getKeyframes")) {
+    return clone_value(r, e[WE_FRAMES]);
+  }
+  if (!strcmp(op, "setKeyframes")) {
+    e[WE_FRAMES] = wa_frames(r, v);
+  } else {
+    e[WE_TIMING] = wa_timing(r, e[WE_TIMING], v);
+  }
+  return zx_void();
+}
+
+/* Interpolate matching numeric CSS units between the surrounding keyframes.
+ * Other values switch discretely at the middle of the eased segment. */
+static ZxValue wa_sample(ZxRuntime *r, ZxValue *e, const char *name, double progress) {
+  ZxValue frames = e[WE_FRAMES], from = zx_void(), to = zx_void(), ease = zx_void();
+  double start = 0, end = 1;
+  for (size_t i = 0; i < frames.heap->length; i++) {
+    ZxValue frame = frames.heap->items[i], value = field(r, frame, name);
+    if (value.type != ZX_STRING) {
+      continue;
+    }
+    double at = field(r, frame, "computedOffset").number;
+    if (at <= progress) {
+      from = value;
+      start = at;
+      ease = field(r, frame, "easing");
+    } else {
+      to = value;
+      end = at;
+      break;
+    }
+  }
+  if (from.type == ZX_VOID) {
+    return to;
+  }
+  if (to.type == ZX_VOID || end <= start) {
+    return from;
+  }
+  double p = wa_ease(r, ease, (progress - start) / (end - start), 0);
+  char a[CSS_VALUE], b[CSS_VALUE], *u, *v;
+  om_text(r, from, a);
+  om_text(r, to, b);
+  double x = strtod(a, &u), y = strtod(b, &v);
+  if (u == a || v == b || strcmp(u, v) || !isfinite(x) || !isfinite(y)) {
+    return p < .5 ? from : to;
+  }
+  double result = x + (y - x) * p;
+  if (!strcmp(name, "opacity")) {
+    result = fmax(0, fmin(1, result));
+  }
+  char number[64];
+  snprintf(number, sizeof number, "%.8g", result);
+  return zx_join_strings(r, zx_utf8(r, number), zx_utf8(r, u));
+}
+
+static ZxValue wa_sample_time(ZxRuntime *r, ZxValue *s, ZxValue *e, int commit) {
+  ZxValue t = e[WE_TIMING], iteration;
+  return wa_progress(r, t, wa_interval(r, t), wa_time(r, s), &iteration, commit);
+}
+
+static int animation_style(ZxRuntime *r, Node *node, const char *pseudo,
+                           const char *key, char value[CSS_VALUE]) {
+  ZxValue doc = tree_document(node);
+  if (doc.type != ZX_USERDATA) {
+    return 0;
+  }
+  ZxValue list = unwrap(doc)->animations;
+  if (list.type != ZX_ARRAY || !list.heap->length) {
+    return 0;
+  }
+  char name[64];
+  member_of(key, name);
+  for (size_t i = list.heap->length; i; i--) {
+    ZxValue *s = wa_data(r, list.heap->items[i - 1], WA_ANIMATION);
+    if (s[WA_EFFECT_SLOT].type == ZX_NULL) {
+      continue;
+    }
+    ZxValue *e = wa_data(r, s[WA_EFFECT_SLOT], WA_KEYFRAMES);
+    if (!zx_same_value(node->self, e[WE_TARGET])) {
+      continue;
+    }
+    if (e[WE_PSEUDO].type == ZX_NULL
+            ? (pseudo && *pseudo)
+            : !zx_same_value(e[WE_PSEUDO], zx_utf8(r, pseudo ? pseudo : ""))) {
+      continue;
+    }
+    ZxValue p = wa_sample_time(r, s, e, 0);
+    if (p.type == ZX_NULL) {
+      continue;
+    }
+    ZxValue result = wa_sample(r, e, name, p.number);
+    if (result.type == ZX_STRING) {
+      om_text(r, result, value);
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static void wa_commit(ZxRuntime *r, ZxValue *s) {
+  if (s[WA_EFFECT_SLOT].type == ZX_NULL) {
+    return;
+  }
+  ZxValue *e = wa_data(r, s[WA_EFFECT_SLOT], WA_KEYFRAMES);
+  if (e[WE_TARGET].type == ZX_NULL || e[WE_PSEUDO].type != ZX_NULL) {
+    throw_dom_exception(r, "NoModificationAllowedError",
+                        "Animation has no writable target");
+  }
+  ZxValue p = wa_sample_time(r, s, e, 1);
+  if (p.type != ZX_NUMBER) {
+    return;
+  }
+  ZxValue frames = e[WE_FRAMES], style = field(r, e[WE_TARGET], "style"),
+          done = own_fields(r);
+  ZxRoots roots = {r->roots, &done, 1};
+  r->roots = &roots;
+  for (size_t i = 0; i < frames.heap->length; i++) {
+    ZxValue keys = wa_keys(r, frames.heap->items[i]);
+    ZxRoots keep = {r->roots, &keys, 1};
+    r->roots = &keep;
+    for (size_t j = 0; j < keys.heap->length; j++) {
+      char name[64], key[128];
+      member_name(keys.heap->items[j], name);
+      if (wa_meta(name) || zx_truth(field(r, done, name))) {
+        continue;
+      }
+      put(r, done, name, zx_boolean(1));
+      property_name(name, key);
+      write_style(r, style, key, wa_sample(r, e, name, p.number), 0);
+    }
+    r->roots = keep.parent;
+  }
+  r->roots = roots.parent;
+}
+
+static void wa_track(ZxRuntime *r, ZxValue self, ZxValue *s, int active) {
+  Node *doc = unwrap(s[WA_DOC]);
+  ZxValue list = doc->animations;
+  for (size_t i = 0; i < list.heap->length; i++) {
+    if (zx_same_value(list.heap->items[i], self)) {
+      if (!active) {
+        remove_index(list, i);
+      }
+      return;
+    }
+  }
+  if (active) {
+    push(r, list, self);
+  }
+}
+
+static void wa_attach(ZxRuntime *r, ZxValue self, ZxValue *s, ZxValue effect) {
+  ZxValue *e = effect.type == ZX_NULL ? NULL : wa_data(r, effect, WA_KEYFRAMES);
+  if (s[WA_EFFECT_SLOT].type != ZX_NULL) {
+    wa_data(r, s[WA_EFFECT_SLOT], WA_KEYFRAMES)[WE_OWNER] = zx_null();
+  }
+  if (e) {
+    if (e[WE_OWNER].type != ZX_NULL) {
+      wa_data(r, e[WE_OWNER], WA_ANIMATION)[WA_EFFECT_SLOT] = zx_null();
+    }
+    e[WE_OWNER] = self;
+  }
+  s[WA_EFFECT_SLOT] = effect;
+}
+
+static ZxValue wa_new(ZxRuntime *r, Node *doc, ZxValue effect, ZxValue timeline) {
+  if (timeline.type == ZX_VOID) {
+    timeline = doc->timeline;
+  } else if (timeline.type != ZX_NULL) {
+    wa_data(r, timeline, WA_DOCUMENT);
+  }
+  ZxValue live[] = {zx_array(r, NULL, WA_COUNT), zx_void()};
+  ZxRoots roots = {r->roots, live, 2};
+  r->roots = &roots;
+  ZxValue *s = live[0].heap->items;
+  live[1] = wa_object(r, doc, WA_ANIMATION, live[0]);
+  s[WA_EFFECT_SLOT] = s[WA_TIME] = s[WA_START] = s[WA_ONFINISH] = s[WA_ONCANCEL] =
+      s[WA_ONREMOVE] = zx_null();
+  s[WA_CLOCK] = timeline;
+  s[WA_ID] = zx_utf8(r, "");
+  s[WA_RATE] = zx_number(1);
+  s[WA_STATE] = zx_number(WA_IDLE);
+  s[WA_PENDING] = zx_boolean(0);
+  s[WA_REPLACE] = zx_utf8(r, "active");
+  wa_attach(r, live[1], s, effect.type == ZX_VOID ? zx_null() : effect);
+  r->roots = roots.parent;
+  return live[1];
+}
+
+static void wa_event(ZxRuntime *r, ZxValue self, ZxValue *s, const char *type) {
+  ZxValue event = new_event(r, "AnimationPlaybackEvent", type);
+  set_part(r, event, "currentTime", wa_time(r, s));
+  set_part(r, event, "timelineTime", wa_now(r, s[WA_CLOCK]));
+  queue_event(r, self, event);
+}
+
+static void wa_ready(ZxRuntime *r, ZxValue self, ZxValue *s) {
+  s[WA_PENDING] = zx_boolean(0);
+  if (s[WA_READY].type != ZX_VOID) {
+    zx_promise_resolve(r, s[WA_READY], self);
+  }
+}
+
+static void wa_finish(ZxRuntime *r, ZxValue self, ZxValue *s) {
+  double end = wa_end(r, s), rate = s[WA_RATE].number;
+  if (!rate || (rate > 0 && !isfinite(end))) {
+    throw_dom_exception(r, "InvalidStateError", "No finite finish time");
+  }
+  int changed = s[WA_STATE].number != WA_DONE;
+  s[WA_TIME] = zx_number(rate < 0 ? 0 : end);
+  s[WA_STATE] = zx_number(WA_DONE);
+  wa_ready(r, self, s);
+  wa_track(r, self, s, 1);
+  if (changed) {
+    if (s[WA_FINISHED].type != ZX_VOID) {
+      zx_promise_resolve(r, s[WA_FINISHED], self);
+    }
+    wa_event(r, self, s, "finish");
+  }
+}
+
+static ZxValue wa_tick(ZxRuntime *, ZxValue, const ZxValue *, size_t);
+
+static void wa_schedule(ZxRuntime *r, Node *doc) {
+  if (doc->animation_queued) {
+    return;
+  }
+  doc->animation_queued = 1;
+  document_task(r, doc->self, zx_native_closure(r, wa_tick, &doc->self, 1),
+                zx_array(r, NULL, 0), 1000. / 60, 0, 1);
+}
+
+static void wa_align(ZxRuntime *r, ZxValue *s) {
+  ZxValue now = wa_now(r, s[WA_CLOCK]);
+  s[WA_START] =
+      now.type == ZX_NUMBER && s[WA_TIME].type == ZX_NUMBER && s[WA_RATE].number
+          ? zx_number(now.number - s[WA_TIME].number / s[WA_RATE].number)
+          : zx_null();
+}
+
+static ZxValue wa_tick(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)args;
+  (void)count;
+  Node *doc = unwrap(fn.heap->items[0]);
+  doc->animation_queued = 0;
+  ZxValue list = doc->animations;
+  for (size_t i = 0; i < list.heap->length; i++) {
+    ZxValue self = list.heap->items[i], *s = wa_data(r, self, WA_ANIMATION);
+    if (zx_truth(s[WA_PENDING])) {
+      if (s[WA_STATE].number == WA_RUNNING) {
+        wa_align(r, s);
+      }
+      wa_ready(r, self, s);
+    }
+    if (s[WA_STATE].number != WA_RUNNING || !s[WA_RATE].number ||
+        s[WA_CLOCK].type == ZX_NULL) {
+      continue;
+    }
+    double time = wa_time(r, s).number;
+    if (s[WA_RATE].number > 0 ? time >= wa_end(r, s) : time <= 0) {
+      wa_finish(r, self, s);
+    } else {
+      wa_schedule(r, doc);
+    }
+  }
+  return zx_void();
+}
+
+static void wa_play(ZxRuntime *r, ZxValue self, ZxValue *s, int pause) {
+  double rate = s[WA_RATE].number, end = wa_end(r, s);
+  ZxValue time = wa_time(r, s);
+  if (time.type == ZX_NULL ||
+      (!pause && (rate < 0 ? (time.number <= 0 || time.number > end)
+                           : (time.number < 0 || time.number >= end)))) {
+    if (rate < 0 && !isfinite(end)) {
+      throw_dom_exception(r, "InvalidStateError", "No finite start time");
+    }
+    time = zx_number(rate < 0 ? end : 0);
+  }
+  if (s[WA_STATE].number == WA_DONE) {
+    s[WA_FINISHED] = zx_void();
+  }
+  if (!zx_truth(s[WA_PENDING])) {
+    s[WA_READY] = zx_void();
+  }
+  s[WA_STATE] = zx_number(pause ? WA_PAUSED : WA_RUNNING);
+  s[WA_TIME] = time;
+  s[WA_START] = zx_null();
+  s[WA_PENDING] = zx_boolean(1);
+  wa_track(r, self, s, 1);
+  wa_schedule(r, unwrap(s[WA_DOC]));
+}
+
+static void wa_rate(ZxRuntime *r, ZxValue *s, double rate) {
+  s[WA_TIME] = wa_time(r, s);
+  s[WA_RATE] = zx_number(rate);
+  if (s[WA_STATE].number == WA_RUNNING && !zx_truth(s[WA_PENDING])) {
+    wa_align(r, s);
+    wa_schedule(r, unwrap(s[WA_DOC]));
+  }
+}
+
+static ZxValue wa_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)fn;
+  (void)count;
+  char op[64];
+  member_name(args[0], op);
+  ZxValue self = args[1].heap->items[0], *s = wa_data(r, self, WA_ANIMATION);
+  if (!strcmp(op, "finish")) {
+    wa_finish(r, self, s);
+  } else if (!strcmp(op, "cancel")) {
+    int active = s[WA_STATE].number != WA_IDLE;
+    if (active) {
+      ZxValue err = dom_error(r, "AbortError", "Animation cancelled");
+      if (s[WA_FINISHED].type != ZX_VOID) {
+        zx_promise_reject(r, s[WA_FINISHED], err);
+      }
+      if (zx_truth(s[WA_PENDING]) && s[WA_READY].type != ZX_VOID) {
+        zx_promise_reject(r, s[WA_READY], err);
+      }
+    }
+    s[WA_STATE] = zx_number(WA_IDLE);
+    s[WA_START] = s[WA_TIME] = zx_null();
+    s[WA_PENDING] = zx_boolean(0);
+    s[WA_READY] = s[WA_FINISHED] = zx_void();
+    wa_track(r, self, s, 0);
+    if (active) {
+      wa_event(r, self, s, "cancel");
+    }
+  } else if (!strcmp(op, "persist")) {
+    s[WA_REPLACE] = zx_utf8(r, "persisted");
+  } else if (!strcmp(op, "commitStyles")) {
+    wa_commit(r, s);
+  } else if (!strcmp(op, "updatePlaybackRate")) {
+    if (args[1].heap->length < 2) {
+      wa_error(r);
+    }
+    wa_rate(r, s, wa_number(r, args[1].heap->items[1]));
+  } else {
+    if (!strcmp(op, "reverse")) {
+      if (s[WA_CLOCK].type == ZX_NULL) {
+        throw_dom_exception(r, "InvalidStateError", "Animation has no timeline");
+      }
+      wa_rate(r, s, -s[WA_RATE].number);
+    }
+    wa_play(r, self, s, !strcmp(op, "pause"));
+  }
+  return zx_void();
+}
+
+static ZxValue wa_property(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  (void)fn;
+  (void)count;
+  int slot = (int)args[0].number;
+  ZxValue self = args[1].heap->items[0], *s = wa_data(r, self, WA_ANIMATION);
+  if (args[1].heap->length > 1) {
+    ZxValue v = args[1].heap->items[1];
+    switch (slot) {
+    case WA_ID:
+      s[slot] = zx_text(r, v);
+      break;
+    case WA_EFFECT_SLOT:
+      wa_attach(r, self, s, v);
+      break;
+    case WA_CLOCK:
+      if (v.type != ZX_NULL) {
+        wa_data(r, v, WA_DOCUMENT);
+      }
+      s[WA_TIME] = wa_time(r, s);
+      s[slot] = v;
+      if (s[WA_STATE].number == WA_RUNNING) {
+        wa_align(r, s);
+        wa_schedule(r, unwrap(s[WA_DOC]));
+      }
+      break;
+    case WA_TIME:
+      if (v.type == ZX_NULL) {
+        if (wa_time(r, s).type != ZX_NULL) {
+          wa_error(r);
+        }
+        break;
+      }
+      s[slot] = zx_number(wa_number(r, v));
+      if (s[WA_STATE].number == WA_DONE) {
+        s[WA_FINISHED] = zx_void();
+      }
+      if (s[WA_STATE].number != WA_RUNNING) {
+        s[WA_STATE] = zx_number(WA_PAUSED);
+      } else if (!zx_truth(s[WA_PENDING])) {
+        wa_align(r, s);
+      }
+      wa_track(r, self, s, 1);
+      break;
+    case WA_START: {
+      ZxValue time = wa_time(r, s);
+      s[slot] = v.type == ZX_NULL ? zx_null() : zx_number(wa_number(r, v));
+      s[WA_TIME] = time;
+      if (v.type != ZX_NULL) {
+        s[WA_STATE] = zx_number(WA_RUNNING);
+        wa_track(r, self, s, 1);
+        wa_schedule(r, unwrap(s[WA_DOC]));
+      } else {
+        s[WA_STATE] = zx_number(time.type == ZX_NULL ? WA_IDLE : WA_PAUSED);
+      }
+      wa_ready(r, self, s);
+      break;
+    }
+    case WA_RATE:
+      wa_rate(r, s, wa_number(r, v));
+      break;
+    default:
+      s[slot] = handler_value(v);
+      break;
+    }
+    return zx_void();
+  }
+  if (slot == WA_TIME) {
+    return wa_time(r, s);
+  }
+  if (slot == WA_STATE) {
+    return zx_utf8(r, wa_states[(int)s[WA_STATE].number]);
+  }
+  if ((slot == WA_READY || slot == WA_FINISHED) && s[slot].type == ZX_VOID) {
+    s[slot] = navigation_promise(r);
+    if (slot == WA_READY ? !zx_truth(s[WA_PENDING]) : s[WA_STATE].number == WA_DONE) {
+      zx_promise_resolve(r, s[slot], self);
+    }
+  }
+  return s[slot];
+}
+
+static ZxValue wa_element(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *a = args[1].heap->items;
+  size_t n = args[1].heap->length - 1;
+  Node *target = zx_userdata_data(a[0], &node_class);
+  if (!target ||
+      (target->html.type != HTML_ELEMENT && target->html.type != HTML_DOCUMENT)) {
+    wa_error(r);
+  }
+  Node *doc = unwrap(tree_document(target));
+  if (zx_truth(args[0])) {
+    if (!n || target->html.type != HTML_ELEMENT) {
+      wa_error(r);
+    }
+    ZxValue options = n >= 2 ? a[2] : zx_void();
+    ZxValue effect = wa_effect(r, doc, a[0], a[1], options);
+    ZxRoots roots = {r->roots, &effect, 1};
+    r->roots = &roots;
+    ZxValue id = wa_get(r, options, "id"), timeline = wa_get(r, options, "timeline"),
+            self = wa_new(r, doc, effect, timeline);
+    ZxValue *s = wa_data(r, self, WA_ANIMATION);
+    if (id.type != ZX_VOID) {
+      s[WA_ID] = zx_text(r, id);
+    }
+    wa_play(r, self, s, 0);
+    r->roots = roots.parent;
+    return self;
+  }
+  int subtree = target == doc || (n && zx_truth(wa_get(r, a[1], "subtree")));
+  ZxValue list = doc->animations, out = zx_array(r, NULL, 0);
+  if (list.type == ZX_ARRAY) {
+    for (size_t i = 0; i < list.heap->length; i++) {
+      ZxValue self = list.heap->items[i], *s = wa_data(r, self, WA_ANIMATION);
+      if (s[WA_EFFECT_SLOT].type == ZX_NULL) {
+        continue;
+      }
+      ZxValue *e = wa_data(r, s[WA_EFFECT_SLOT], WA_KEYFRAMES);
+      Node *node = zx_userdata_data(e[WE_TARGET], &node_class);
+      if (!node) {
+        continue;
+      }
+      if (subtree) {
+        while (node && node != target) {
+          node = parent(node);
+        }
+      }
+      if (node == target &&
+          (s[WA_STATE].number == WA_RUNNING || zx_truth(s[WA_PENDING]) ||
+           wa_sample_time(r, s, e, 0).type == ZX_NUMBER)) {
+        push(r, out, self);
+      }
+    }
+  }
+  return out;
+}
+
+static ZxValue animation_ctor(ZxRuntime *r, ZxValue fn, const ZxValue *a, size_t n) {
+  (void)fn;
+  (void)a;
+  (void)n;
+  wa_error(r);
+}
+
+static ZxValue construct_animation(ZxRuntime *r, ZxValue ctor, ZxValue args) {
+  int kind = (int)ctor.heap->items[0].number;
+  Node *doc = unwrap(ctor.heap->items[1]);
+  size_t n = args.heap->length;
+  ZxValue *a = args.heap->items;
+  if (kind == WA_DOCUMENT) {
+    ZxValue origin = n ? wa_get(r, a[0], "originTime") : zx_void();
+    return wa_timeline(r, doc, origin.type == ZX_VOID ? 0 : wa_number(r, origin));
+  }
+  if (kind == WA_ANIMATION) {
+    return wa_new(r, doc, n ? a[0] : zx_null(), n > 1 ? a[1] : zx_void());
+  }
+  if (kind == WA_KEYFRAMES) {
+    if (n == 1) {
+      ZxValue *e = wa_data(r, a[0], WA_KEYFRAMES);
+      ZxValue obj = wa_effect(r, doc, e[WE_TARGET], zx_null(), e[WE_TIMING]);
+      ZxValue *copy = wa_data(r, obj, WA_KEYFRAMES);
+      copy[WE_FRAMES] = clone_value(r, e[WE_FRAMES]);
+      copy[WE_COMPOSITE] = e[WE_COMPOSITE];
+      copy[WE_PSEUDO] = e[WE_PSEUDO];
+      return obj;
+    }
+    if (n >= 2) {
+      return wa_effect(r, doc, a[0], a[1], n > 2 ? a[2] : zx_void());
+    }
+  }
+  wa_error(r);
+}
+
+static void animation_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
+  ZxValue proto[5];
+  for (int k = 0; k < 5; k++) {
+    ZxValue captured[] = {zx_number(k), doc->self};
+    ZxValue ctor = zx_native_closure(r, animation_ctor, captured, 2);
+    put(r, fields, wa_names[k], ctor);
+    give_prototype(r, ctor, zx_utf8(r, wa_names[k]));
+    proto[k] = field(r, ctor, "prototype");
+    const char *parent = k == WA_ANIMATION   ? "EventTarget"
+                         : k == WA_KEYFRAMES ? "AnimationEffect"
+                         : k == WA_DOCUMENT  ? "AnimationTimeline"
+                                             : NULL;
+    if (parent) {
+      link_parent(r, proto[k], class_prototype(r, fields, parent));
+      ZxValue pair[] = {ctor, field(r, fields, parent)};
+      zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), pair, 2);
+    }
+  }
+  const char *props[] = {"effect",       "timeline",     "id",        "startTime",
+                         "currentTime",  "playbackRate", "playState", "pending",
+                         "replaceState", "ready",        "finished",  "onfinish",
+                         "oncancel",     "onremove"};
+  for (int i = WA_EFFECT_SLOT; i < WA_COUNT; i++) {
+    om_accessor(r, proto[WA_ANIMATION], props[i - WA_EFFECT_SLOT], wa_property, i,
+                i <= WA_RATE || i >= WA_ONFINISH);
+  }
+  const char *ops[] = {"play",   "pause",        "reverse", "finish",
+                       "cancel", "commitStyles", "persist", "updatePlaybackRate"};
+  for (size_t i = 0; i < sizeof ops / sizeof *ops; i++) {
+    om_method(r, proto[WA_ANIMATION], ops[i], wa_method, zx_utf8(r, ops[i]), i == 7);
+  }
+  const char *methods[] = {"getTiming", "getComputedTiming", "updateTiming",
+                           "getKeyframes", "setKeyframes"};
+  for (int i = 0; i < 5; i++) {
+    om_method(r, proto[i < 3 ? WA_EFFECT : WA_KEYFRAMES], methods[i], wa_effect_method,
+              zx_utf8(r, methods[i]), i == 4);
+  }
+  om_accessor(r, proto[WA_KEYFRAMES], "target", wa_effect_property, WE_TARGET, 1);
+  om_accessor(r, proto[WA_KEYFRAMES], "pseudoElement", wa_effect_property, WE_PSEUDO,
+              1);
+  om_accessor(r, proto[WA_KEYFRAMES], "composite", wa_effect_property, WE_COMPOSITE, 1);
+  doc->animations = zx_array(r, NULL, 0);
+  doc->animation_time = monotonic_ms() - host_state(r).heap->items[3].number;
+  doc->timeline = wa_timeline(r, doc, 0);
+  ZxValue element = node_prototype(r, doc, node_class_named("Element")),
+          document = node_prototype(r, doc, node_class_named("Document"));
+  om_accessor(r, proto[WA_TIMELINE], "currentTime", wa_clock_get, 0, 0);
+  om_accessor(r, document, "timeline", wa_clock_get, 1, 0);
+  om_method(r, element, "animate", wa_element, zx_boolean(1), 1);
+  om_method(r, element, "getAnimations", wa_element, zx_boolean(0), 0);
+  om_method(r, document, "getAnimations", wa_element, zx_boolean(0), 0);
+}

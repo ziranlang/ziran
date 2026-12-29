@@ -52,6 +52,61 @@ t('dq', dq); t('dqe', lambda: deque().pop()); t('dqe2', lambda: deque().popleft(
 def dq2():
     x = deque(range(10)); x.remove(4); del x[0]; x.insert(2, 'i'); x[1] = 'z'; x.reverse(); return x, x.index('i'), x.count(5), x + deque([1]), x * 2, x == deque(x), x < deque([99]), list(reversed(x)), bool(deque())
 t('dq2', dq2)
+
+# A bounded repeat keeps the suffix, including any partial first copy.
+class Copies:
+    def __init__(self, count):
+        self.count = count
+
+    def __index__(self):
+        return self.count
+
+
+def repeated(count):
+    marker = []
+    source = deque([0, marker, 2, 3], 5)
+    source.popleft()
+    right = source * count
+    left = count * source
+    alias = source
+    source *= count
+    marker.append('shared')
+    return right, right == left == source, alias is source, right is not source
+
+
+for factor in (Copies(4), Copies('bad'), True, False, -2, 1.5, 2.0, None,
+               10**9, 2**61, 2**62, 2**63, -(2**63), Copies(2**65)):
+    t('repeat', lambda: repeated(factor))
+
+
+def repeat_iter(size, limit, count):
+    items = deque(range(size), limit)
+    forward = iter(items)
+    backward = reversed(items)
+    items *= count
+    result = []
+    for it in (forward, backward):
+        for _ in range(2):
+            try:
+                result.append(next(it, 'stop'))
+            except RuntimeError as exc:
+                result.append(str(exc))
+    return items, result
+
+
+for size, limit in ((0, 0), (1, 1), (3, 3), (3, 5), (3, None)):
+    for count in (0, 1, 2):
+        print(repeat_iter(size, limit, count))
+
+
+# Existing iterators must see replacements in the live ring after a left pop.
+items = deque([0, 1, 2, 3])
+items.popleft()
+forward, backward = iter(items), reversed(items)
+items[0], items[-1] = 7, 9
+print(list(forward), list(backward))
+
+
 def mut():
     x = deque([1, 2]); 
     for i in x: x.append(i)

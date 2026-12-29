@@ -65,6 +65,32 @@ The largest absolute round-trip error rose from 1.11e-16 to 2.78e-16.
 The sums of squares matched at 12 significant digits. These measurements
 cover the C99 kernels only, excluding frontend and application overhead.
 
+## Bounded kernel quantiles
+
+Compile `tests/benchmarks/core/kernel-quantiles.c` with `cc -O2 -std=c99`
+and link with `-lm`. The benchmark measures process CPU time for 65,536
+midpoint probabilities per kernel, then checks strict ordering, symmetry
+and the forward CDF. These are C99 kernel timings on Omega, excluding the
+random generator and language adapters. The table gives median nanoseconds
+per call across seven alternating runs of statistics `2aa0a73` and `3168f81`.
+
+| Kernel | Before | After | Speedup |
+| --- | ---: | ---: | ---: |
+| Rectangular | 127.40 | 3.33 | 38.3× |
+| Triangular | 342.45 | 2.82 | 121.4× |
+| Parabolic | 352.16 | 13.73 | 25.6× |
+| Quartic | 422.29 | 21.84 | 19.3× |
+| Triweight | 497.06 | 21.71 | 22.9× |
+| Cosine | 764.36 | 7.60 | 100.6× |
+
+The largest absolute round-trip error was 2.22e-16 for both versions.
+The direct checks also cover extreme tails, where a small probability
+error can hide a large error in the sampled value. The reference values
+at 2⁻⁵³ come from 180 bisections at 90 decimal digits of precision. For
+parabolic, quartic and triweight, the reference CDF is the regularized
+incomplete beta integral at `(x + 1) / 2` with equal parameters 2, 3 and 4
+respectively.
+
 ## Check the current SDK
 
 `npm run check:core` checks each package role and the six example source paths for

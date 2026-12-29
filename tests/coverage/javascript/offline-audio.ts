@@ -1,3 +1,4 @@
+import { audioGraph } from "./audio-graph.ts";
 import { browserProbes } from "./browser.ts";
 import type { Probes } from "../typescript/probes.ts";
 
@@ -31,6 +32,7 @@ export function offlineAudio(p: Probes) {
   const browser = browserProbes(p);
   buffers(browser);
   contexts(browser);
+  audioGraph(p);
 }
 
 function buffers(browser: Browser) {

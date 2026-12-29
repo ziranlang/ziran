@@ -1149,3 +1149,26 @@ test("animations and font loading compare distinct browser observations", () => 
     assert.match(program.source, /print\(/);
   }
 });
+
+test("offline audio graphs compare rendered samples and scheduled events", () => {
+  const programs = checkBrowserSelection([
+    "AudioNode.connect",
+    "AudioNode.disconnect",
+    "AudioParam.linearRampToValueAtTime",
+    "AudioParam.cancelAndHoldAtTime",
+    "AudioScheduledSourceNode.onended",
+    "AudioScheduledSourceNodeEventMap.ended",
+    "AudioBufferSourceNode.start",
+    "PeriodicWaveConstraints.disableNormalization"
+  ]);
+  for (const program of programs) {
+    assert.match(program.source, /new window\.OfflineAudioContext/);
+    assert.match(program.source, /await c\.startRendering\(\)/);
+    assert.match(
+      program.source,
+      /n\.connect\(c\.destination\)|gain\.connect\(c\.destination\)/
+    );
+    assert.match(program.source, /await done|b\.getChannelData\(0\)/);
+    assert.equal(program.expected, undefined);
+  }
+});

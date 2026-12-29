@@ -42,11 +42,17 @@ static void check(int pass, const char *name) {
   }
 }
 
-#define SHOW(member, ...)                                                              \
+#define SHOW(member, ...) COMPARE(member, false, __VA_ARGS__)
+#define COMPARE(member, expand, ...)                                                   \
   do {                                                                                 \
     for (int pass = 0; pass < 3; pass++) {                                             \
       bool alt = pass == 1;                                                            \
-      for (int frame = 0; frame < 2; frame++) {                                        \
+      for (int frame = 0; frame < (expand ? 3 : 2); frame++) {                         \
+        if (expand) {                                                                  \
+          cui_input_mouse_move(ui, 120, 90);                                           \
+          if (frame)                                                                   \
+            cui_input_mouse_button(ui, CUI_MOUSE_LEFT, frame == 1);                    \
+        }                                                                              \
         begin(4 * __LINE__ + pass);                                                    \
         __VA_ARGS__;                                                                   \
         finish();                                                                      \
@@ -181,11 +187,119 @@ static void coverage(cui_ctx *ui) {
        "cui_coverage_result.lines cui_coverage cui_coverage_ex");
 }
 
+static void traces(cui_ctx *ui);
+static void endpoints(cui_ctx *ui);
+
 void panels(void) {
   assert(zx_cui_engine_init(&engine));
   cui_set_reduced_motion(engine.ui, true);
   jobs(engine.ui);
   diagnostics(engine.ui);
   coverage(engine.ui);
+  traces(engine.ui);
+  endpoints(engine.ui);
   zx_cui_engine_close(&engine);
+}
+
+static void traces(cui_ctx *ui) {
+  const char *source[] = {"int main() {", "  return 17;", "}"};
+  const char *other[] = {"int run() {", "  return 3;", "}"};
+  cui_stack_frame trace = {"main", "src/main.c", 12, 3, false, source, 3, 11};
+#define TRACE(field, v)                                                                \
+  SHOW(cui_stack_frame.field, cui_stack_frame t = trace; if (alt) t.field = v;         \
+       cui_stack_trace(ui, "trace", &t, 1))
+  TRACE(function, "run");
+  TRACE(file, "src/run.c");
+  TRACE(line, 11);
+  TRACE(column, 12);
+  TRACE(external, true);
+  TRACE(source, other);
+  TRACE(source_count, 2);
+  TRACE(source_first, 12);
+#define STACK(field, v)                                                                \
+  SHOW(cui_stack_trace_opts.field, cui_stack_trace_opts o = {0}; if (alt) o.field = v; \
+       cui_stack_trace(ui, "trace", &trace, 1, .field = o.field))
+  STACK(width, CUI_PX(370));
+  STACK(title, "Type error");
+  STACK(message, "Unexpected argument");
+  STACK(lang, "c");
+  puts("stack-source cui_stack_frame cui_stack_trace cui_stack_trace_ex "
+       "cui_stack_trace_opts");
+  const cui_blame_commit base = {"5d1a8e6", "Ada", "Return code", 1700000000};
+  const int map[] = {0, 0, 0};
+#define COMMIT_FIELD(field, v)                                                         \
+  SHOW(cui_blame_commit.field, cui_blame_commit c = base; if (alt) c.field = v;        \
+       cui_blame(ui, "blame", source, map, 3, &c, 1, .now = 1700003600))
+  COMMIT_FIELD(hash, "7869cfa");
+  COMMIT_FIELD(author, "Grace");
+  COMMIT_FIELD(time, 1699000000);
+#define BLAME(field, v)                                                                \
+  SHOW(cui_blame_opts.field, cui_blame_opts o = {.now = 1700003600};                   \
+       if (alt) o.field = v; cui_blame_ex(ui, "blame", source, map, 3, &base, 1, &o))
+  BLAME(width, CUI_PX(350));
+  BLAME(height, 120);
+  BLAME(first_line, 243);
+  BLAME(lang, "c");
+  BLAME(now, 1700300000);
+  puts("blame-source cui_blame_commit cui_blame_opts cui_blame cui_blame_ex");
+}
+
+static void endpoints(cui_ctx *ui) {
+  const char *envs[] = {"Test", "Live"};
+  cui_feature_flag flag = {.key = "editor",
+                           .description = "Edit sources",
+                           .on = {true, false},
+                           .rollout = {20, 0}};
+#define FLAG(field, v)                                                                 \
+  SHOW(cui_feature_flag.field, cui_feature_flag item = flag; if (alt) item.field = v;  \
+       cui_feature_flags(ui, "flags", &item, 1, envs, 2))
+  FLAG(key, "console");
+  FLAG(description, "Open terminal");
+  SHOW(cui_feature_flag.on, flag.on[1] = alt;
+       cui_feature_flags(ui, "flags", &flag, 1, envs, 2));
+  SHOW(cui_feature_flag.rollout, flag.rollout[0] = alt ? 75 : 20;
+       cui_feature_flags(ui, "flags", &flag, 1, envs, 2));
+  SHOW(cui_feature_flags_opts.width,
+       cui_feature_flags(ui, "flags", &flag, 1, envs, 2,
+                         .width = alt ? CUI_PX(300) : CUI_FILL));
+  SHOW(cui_feature_flags_opts.height,
+       cui_feature_flags(ui, "flags", &flag, 1, envs, 2, .height = alt ? 220 : 112));
+  puts("rollout cui_feature_flags cui_feature_flags_ex cui_feature_flags_opts "
+       "cui_feature_flag");
+  cui_set_click_on_press(ui, false);
+  const cui_api_param param = {"limit", "query", "number", false, "Result count"};
+  const cui_api_param other = {"page", "query", "number", false, "Page number"};
+  cui_api_endpoint entry = {"GET", "/files/{id}", "List files", "Files", false, &param,
+                            1};
+#define ENDPOINT(field, v)                                                             \
+  COMPARE(cui_api_endpoint.field, true, cui_api_endpoint item = entry;                 \
+          if (alt) item.field = v; int sel = 0;                                        \
+          cui_api_explorer(ui, "api", &item, 1, .selected = &sel))
+  ENDPOINT(method, "PUT");
+  ENDPOINT(path, "/source");
+  ENDPOINT(summary, "Open source");
+  ENDPOINT(tag, "Documents");
+  ENDPOINT(deprecated, true);
+  ENDPOINT(params, &other);
+  ENDPOINT(param_count, 0);
+#define PARAM(field, v)                                                                \
+  COMPARE(cui_api_param.field, true, cui_api_param arg = param;                        \
+          if (alt) arg.field = v; cui_api_endpoint item = entry; item.params = &arg;   \
+          int sel = 0; cui_api_explorer(ui, "api", &item, 1, .selected = &sel))
+  PARAM(name, "offset");
+  PARAM(in, "path");
+  PARAM(type, "string");
+  PARAM(required, true);
+  PARAM(description, "Starting offset");
+  SHOW(cui_api_explorer_opts.width,
+       cui_api_explorer(ui, "api", &entry, 1, .width = alt ? CUI_PX(410) : CUI_FILL));
+  SHOW(cui_api_explorer_opts.height,
+       cui_api_explorer(ui, "api", &entry, 1, .height = alt ? 180 : 300));
+  SHOW(cui_api_explorer_opts.selected, int sel = alt ? 0 : -1;
+       cui_api_explorer_result r =
+           cui_api_explorer(ui, "api", &entry, 1, .selected = &sel);
+       assert(r.selected == (alt ? 0 : -1)));
+  puts("endpoint-details cui_api_explorer cui_api_explorer_ex cui_api_explorer_opts "
+       "cui_api_endpoint cui_api_param cui_api_explorer_result "
+       "cui_api_explorer_result.selected");
 }

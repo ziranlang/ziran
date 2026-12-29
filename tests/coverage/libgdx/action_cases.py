@@ -10,7 +10,7 @@ TEMPORAL = PACKAGE + 'TemporalAction'
 CLASSES = tuple(n + 'Action' for n in ('Float', 'Int', 'MoveTo', 'ScaleTo', 'SizeTo', 'RotateTo',
                                          'MoveBy', 'ScaleBy', 'SizeBy', 'RotateBy', 'Alpha', 'Color',
                                          'Visible', 'Touchable', 'RemoveActor', 'Parallel', 'Sequence', 'Delay',
-                                         'TimeScale', 'After', 'Add', 'Remove'))
+                                         'TimeScale', 'After', 'Add', 'Remove', 'Repeat'))
 IMPORTS = [(PACKAGE + name, 'scene.c') for name in CLASSES]
 IMPORTS.append((PACKAGE + "Actions", "scene.c"))
 IMPORTS.extend([(ACTOR, 'scene.c'), (GROUP, 'scene.c'), (TOUCH, 'contracts.c'),
@@ -144,6 +144,7 @@ def fixtures():
     yield from colors()
     yield from compositions()
     yield from factories()
+    yield from repetitions()
 
 
 def cases():
@@ -259,3 +260,25 @@ def factories():
                       ('moveTo(float,float)', 'var t = Actions.moveTo(2,3); a.addAction(t); a.act(1); var v = Actions.moveTo(7,8); return t == v && v.getTarget() == null ? 1 : 0;'),
                       ('show()', 'var t = Actions.hide(); a.addAction(t); a.clearActions(); return t == Actions.show() ? 1 : 0;')]:
         yield owner, sig, setup + body
+
+
+def repetitions():
+    owner = PACKAGE + 'RepeatAction'
+    start = 'var r = new RepeatAction(); '
+    yield owner, '<init>()', start + 'return r.act(1);'
+    yield owner, 'getCount()', start + 'return r.getCount();'
+    child = 'var a = new Actor(); var m = new MoveByAction(); m.setAmount(6,0); m.setDuration(2); '
+    for count in ('0', '1', '3', 'RepeatAction.FOREVER', '-2'):
+        setup = child + start + f'r.setCount({count}); r.setAction(m); r.setActor(a); '
+        yield owner, 'setCount(int)', setup + 'return r.getCount();'
+        for ticks in (1, 2, 3, 6, 7):
+            prior = 'r.act(1); ' * (ticks - 1)
+            yield owner, 'setCount(int)', setup + prior + 'return r.act(1) ? a.getX() + 100 : a.getX();'
+            factory = child + f'var r = Actions.repeat({count},m); a.addAction(r); '
+            yield PACKAGE + 'Actions', f'repeat(int,{ACTION})', factory + 'a.act(1); ' * ticks + 'return a.hasActions() ? a.getX() : a.getX()+100;'
+        yield owner, 'finish()', setup + 'r.finish(); return r.act(1);'
+        yield owner, 'finish()', setup + 'r.act(1); r.finish(); return r.act(1);'
+        yield owner, 'restart()', setup + 'r.act(1); r.act(1); r.finish(); r.restart(); return r.act(2) ? a.getX()+100 : a.getX();'
+    for ticks in (1, 2, 5):
+        setup = child + 'var r = Actions.forever(m); a.addAction(r); '
+        yield PACKAGE + 'Actions', f'forever({ACTION})', setup + 'a.act(1); ' * ticks + 'return a.hasActions() ? a.getX() : -1;'

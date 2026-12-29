@@ -1158,3 +1158,8 @@ Scene2D action checks follow the Apache-2.0 libGDX 1.14.2 `scene2d/actions`
 hierarchy. Direct constructors and pooled factories share `scene_action_new`,
 so the adapter attaches the existing C99 class registry markers there. Probes
 reject another action class and change the target through a widened alias.
+
+`RepeatAction` follows the 1.14.2 JVM delegate bytecode. The existing portable
+composition code owns child attachment, restart and pool release. Repeat counts
+advance at child completion, with `finish()` taking effect at that boundary.
+The Scene2D constructor exposes the existing `FOREVER` value for Java and TS.

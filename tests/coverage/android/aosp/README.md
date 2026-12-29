@@ -382,9 +382,9 @@ the Java backend. `test_sparse_objects.py` checks invalid calls, overflow of
 the removal range, shallow copies and distinct objects with equal contents.
 Only SDK calls in the measured straight-line main methods contribute IDs.
 
-## RenderScript vectors and matrix transforms
+## RenderScript vectors, matrix transforms and field packing
 
-The [vector and matrix batches](../../../benchmarks/coverage/android-aosp-rs_vectors.json)
+The [RenderScript batches](../../../benchmarks/coverage/android-aosp-rs_vectors.json)
 compile 18 complete Android vector classes from the pinned archive. For each
 width from two through four, the caller tests byte, short, int, long, float and
 double components. It prints both constructors' results, writes every field
@@ -413,26 +413,58 @@ columns it just wrote when the destination aliases the left operand, while
 leaves the matrix unchanged. Separate tests check those cases, live arrays,
 flattened indices, exceptions and rejected overloads.
 
-Each caller also rotates and multiplies 64 times and sums a changing column
-sample. Times are median milliseconds from process launch through output,
+Four `FieldPacker` callers add 80 distinct signatures, bringing these batches
+to 227 members. The scalar caller covers both constructors, live backing bytes,
+alignment, cursor movement, booleans, signed and unsigned integers, floats and
+doubles. Each width from two through four has a caller that checks all ten
+vector writes, six reverse vector reads and the corresponding matrix write
+and read. They print the packed bytes before reading the values back, so a
+symmetric byte-order error cannot pass a round trip unnoticed.
+
+The JVM runs the pinned `FieldPacker` methods, original exception classes and
+Java `BitSet`. The source extraction omits hidden dispatch and resize helpers,
+the pointer-dependent `addObj` method and four platform log calls on invalid
+unsigned inputs. `addObj` is the only untested public member. Additional JVM
+comparisons cover partial writes, invalid ranges, signed zero, backing-array
+aliasing, reset with existing padding and the loss of padding information when
+constructing a new packer from bytes. Java long values stay between −(2⁵³−1)
+and 2⁵³−1. The frontend uses the existing vector and matrix representations
+and ZX `DataView` operations on signed bytes.
+
+Each matrix caller rotates and multiplies 64 times and sums a changing column
+sample. The scalar loop packs and pops an aligned record. The other packing
+loops write a changing integer vector and matrix and read both in reverse.
+Times are median milliseconds from process launch through output,
 with one warmup and nine measured launches per executor.
 
-| Class | SDK members | Android source on JVM | ZX | Portable | Native |
+| Caller | SDK members | Android source on JVM | ZX | Portable | Native |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Matrix2f | 14 | 17.75 | 3.19 | 80.06 | 3.48 |
-| Matrix3f | 20 | 26.87 | 3.55 | 98.37 | 3.82 |
-| Matrix4f | 23 | 22.24 | 4.54 | 157.18 | 4.26 |
+| Matrix2f | 14 | 20.94 | 3.64 | 77.04 | 3.63 |
+| Matrix3f | 20 | 31.45 | 4.31 | 95.72 | 4.00 |
+| Matrix4f | 23 | 20.55 | 4.61 | 141.00 | 4.35 |
+| PackScalars | 26 | 22.42 | 4.54 | 97.14 | 4.51 |
+| Pack2 | 18 | 22.81 | 5.57 | 101.31 | 4.50 |
+| Pack3 | 18 | 22.77 | 6.30 | 138.19 | 5.61 |
+| Pack4 | 18 | 21.96 | 7.06 | 175.24 | 6.55 |
 
 The [paired portable runs](../../../benchmarks/coverage/android-matrix-cost.json)
 vary only the loop bound and rotate launch order. Each variant matches its own
 Android source output. Zero iterations retain startup, the API checks and
-printing. A separate instrumented run counts calls to `java_f32`.
+printing. A separate instrumented run counts calls to `java_f32` for matrix
+operations and total frames for the packing callers.
 
 | Class | 0 iterations (ms) | 64 (ms) | 256 (ms) | Extra float conversions per iteration |
 | --- | ---: | ---: | ---: | ---: |
-| Matrix2f | 64.28 | 70.82 | 98.97 | 44 |
-| Matrix3f | 66.93 | 97.36 | 167.33 | 120 |
-| Matrix4f | 92.28 | 145.66 | 310.96 | 324 |
+| Matrix2f | 72.47 | 74.98 | 110.66 | 12 |
+| Matrix3f | 79.15 | 90.78 | 163.29 | 12 |
+| Matrix4f | 100.19 | 136.67 | 242.67 | 68 |
+
+| Caller | 0 iterations (ms) | 64 (ms) | 256 (ms) | Frames at 0 / 64 / 256 |
+| --- | ---: | ---: | ---: | ---: |
+| PackScalars | 66.03 | 82.01 | 143.46 | 301 / 2,029 / 7,213 |
+| Pack2 | 68.01 | 98.58 | 197.67 | 479 / 3,551 / 12,767 |
+| Pack3 | 72.93 | 138.16 | 326.52 | 742 / 5,350 / 19,174 |
+| Pack4 | 68.81 | 189.01 | 495.48 | 1,065 / 7,721 / 27,689 |
 
 To repeat the paired run from the repository root, supply a new output path
 with `python3 -B tests/benchmarks/coverage/android_matrix_cost.py OUTPUT.json`.

@@ -74,7 +74,7 @@ SOURCE_FIXTURES = {
     'graphics_geometry': '3726ca98bb692101b4e7ef85953cb1fac5a39b2b2fe3ae97fbbfae3592be929c',
     'health_units': '8c5efc5a39a7936c5326cd5d1bac131176754a50852cd734a607769ac8a864d6',
     'print_attributes': '876d68ef7e6383339013f3be7dd5eb1d0f5879a02de63345d8adedc4bbb4e025',
-    'rs_vectors': '64a3670c922ff0957702e1656dacf578480f71c2d515f785c5c3ebd493e7ba0c',
+    'rs_vectors': '4404d85e1e7c8c27130ebf56d2d461d25f244117a385ef8b18578678527770c0',
     'measure_units': '7b58f955b3ae9ec34a9091d01fb6fc60f4044819f183d3a5440ce15e49de2923',
     'text_classification': 'ed32095be82125efea7b864a9e3dec0dd5fab74af357416c210140acf30968b1',
     'text_utils': '15f472766e5e961c91d4aed503dd8372e7299d0d3b4c220634fa1deebc23f46d',
@@ -116,7 +116,9 @@ VALUE_CLASSES = {
                          'android/text/TextUtils', 'com/android/internal/util/Preconditions'},
     'rs_vectors': {f'android/renderscript/{kind}{width}' for width in (2, 3, 4)
                    for kind in ('Byte', 'Short', 'Int', 'Long', 'Float', 'Double')} |
-                  {f'android/renderscript/Matrix{width}f' for width in (2, 3, 4)},
+                  {f'android/renderscript/Matrix{width}f' for width in (2, 3, 4)} |
+                  {'android/renderscript/FieldPacker', 'android/renderscript/RSIllegalArgumentException',
+                   'android/renderscript/RSRuntimeException'},
     'measure_units': {'android/icu/' + name for name in (
         'impl/BMPSet', 'impl/units/MeasureUnitImpl', 'text/UTF16', 'text/UnicodeSet', 'util/Currency',
         'util/MeasureUnit', 'util/MeasureUnit$Factory', 'util/MeasureUnit$1', 'util/MeasureUnit$2',

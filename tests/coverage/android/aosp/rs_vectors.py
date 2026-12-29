@@ -1,4 +1,4 @@
-"""Exercise the complete public data surface of Android's RenderScript vectors and matrices."""
+"""Exercise Android RenderScript vectors, matrices and FieldPacker byte layout."""
 import json
 from pathlib import Path
 import sys
@@ -55,7 +55,8 @@ def generate(archive, platform):
                                       *lines, '}}', ''])
         probes[name] = dict(ids=ids, source=source)
     matrices, callers = generate_matrices(archive, platform)
-    return {**files, **matrices}, {**probes, **callers}
+    packers, packing = generate_packers(archive, platform)
+    return {**files, **matrices, **packers}, {**probes, **callers, **packing}
 
 
 def matrix_cases(kind, width):
@@ -149,6 +150,145 @@ public class {name} {{
                 lines.append('        ' + setup)
             lines.append(f'        System.out.println({expression});')
         probes[name] = dict(ids=ids, source='\n'.join([*lines, '    }', '}', '']))
+    return files, probes
+
+
+PACKER = PACKAGE + 'FieldPacker'
+SCALARS = [
+    ('<init>(I)V', 'FieldPacker p = new FieldPacker(64);', 'bytes(p, 4) + "/" + exercise()'),
+    ('<init>([B)V', 'byte[] input = {-1, 2, 3, 4}; FieldPacker q = new FieldPacker(input);', 'q.subI16()'),
+    ('getData()[B', 'byte[] live = q.getData(); live[1] = 7;', 'input[1] + "/" + q.subI16()'),
+    ('addI8(B)V', 'p.addI8((byte)-123);', 'bytes(p, 1)'),
+    ('addI16(S)V', 'p.addI16((short)-2345);', 'bytes(p, 4)'),
+    ('addI32(I)V', 'p.addI32(-16909061);', 'bytes(p, 8)'),
+    ('addI64(J)V', 'p.addI64(-4294967301L);', 'bytes(p, 16)'),
+    ('addBoolean(Z)V', 'p.addBoolean(false); p.addBoolean(true);', 'bytes(p, 18)'),
+    ('addF32(F)V', 'p.addF32(-1.25f);', 'bytes(p, 24)'),
+    ('addF64(D)V', 'p.addF64(16777217.125);', 'bytes(p, 32)'),
+    ('subF64()D', '', 'p.subF64()'),
+    ('subF32()F', '', 'Float.floatToIntBits(p.subF32())'),
+    ('subBoolean()Z', '', 'p.subBoolean() + "/" + p.subBoolean()'),
+    ('subI64()J', '', 'p.subI64()'),
+    ('subI32()I', '', 'p.subI32()'),
+    ('subI16()S', '', 'p.subI16()'),
+    ('subI8()B', '', 'p.subI8()'),
+    ('addU8(S)V', 'p.addU8((short)255);', 'bytes(p, 1)'),
+    ('addU16(I)V', 'p.addU16(65025);', 'bytes(p, 4)'),
+    ('addU32(J)V', 'p.addU32(4294967295L);', 'bytes(p, 8)'),
+    ('addU64(J)V', 'p.addU64(8589934601L);', 'bytes(p, 16)'),
+    ('reset()V', 'p.reset(); p.addI8((byte)42);', 'bytes(p, 4)'),
+    ('align(I)V', 'p.align(8); p.addI8((byte)-3);', 'bytes(p, 9)'),
+    ('subalign(I)V', 'p.subalign(8);', 'p.subI8()'),
+    ('reset(I)V', 'q.reset(3); q.addBoolean(true);', 'bytes(q, 4)'),
+    ('skip(I)V', 'q.skip(-3); q.addI8((byte)-7);', 'bytes(q, 4)'),
+]
+
+PACK_HELPERS = '''    static String bytes(FieldPacker p, int n) {
+        byte[] data = p.getData();
+        String out = "";
+        for (int k = 0; k < n; k++) out += ":" + data[k];
+        return out;
+    }'''
+SCALAR_LOOP = '''    static int exercise() {
+        FieldPacker p = new FieldPacker(32);
+        int sum = 0;
+        for (int i = 0; i < 64; i++) {
+            p.reset();
+            p.addI8((byte)i);
+            p.addF32((i - 13) * 0.25f);
+            p.addI64(4294967301L + i);
+            p.addBoolean(i % 3 == 0);
+            if (p.subBoolean()) sum++;
+            sum += (int)p.subI64() + (int)(p.subF32() * 4) + p.subI8();
+        }
+        return sum;
+    }'''
+
+
+def packed_values(width):
+    cases, helpers = [], []
+    fields = 'xyzw'[:width]
+    for kind, suffix, size in [('Byte', 'I8', 1), ('Short', 'I16', 2), ('Int', 'I32', 4),
+                               ('Long', 'I64', 8), ('Float', 'F32', 4), ('Double', 'F64', 8)]:
+        vector = kind + str(width)
+        args = ', '.join(CASES[kind][1][:width])
+        show = ' + "/" + '.join('v.' + f if kind != 'Float' else f'Float.floatToIntBits(v.{f})' for f in fields)
+        helpers.append(f'    static {vector} make{kind}() {{ return new {vector}({args}); }}')
+        helpers.append(f'    static String read{kind}({vector} v) {{ return {show}; }}')
+        setup = 'FieldPacker p = new FieldPacker(64);' if not cases else 'p.reset();'
+        cases.append((f'add{suffix}(L{PACKAGE}{vector};)V', f'{setup} p.add{suffix}(make{kind}());',
+                      f'bytes(p, {size * width})' + (' + "/" + exercise()' if not cases else '')))
+        cases.append((f'sub{vector}()L{PACKAGE}{vector};', '', f'read{kind}(p.sub{vector}())'))
+    for suffix, kind, size, numbers in [
+        ('U8', 'Short', 1, ['(short)255', '(short)0', '(short)128', '(short)17']),
+        ('U16', 'Int', 2, ['65535', '256', '32768', '3']),
+        ('U32', 'Long', 4, ['4294967295L', '2147483648L', '17L', '65537L']),
+        ('U64', 'Long', 8, ['4294967301L', '123L', '65535L', '1234567890123L'])]:
+        vector = kind + str(width)
+        args = ', '.join(numbers[:width])
+        helpers.append(f'    static {vector} make{suffix}() {{ return new {vector}({args}); }}')
+        cases.append((f'add{suffix}(L{PACKAGE}{vector};)V', f'p.reset(); p.add{suffix}(make{suffix}());',
+                      f'bytes(p, {size * width})'))
+    matrix = f'Matrix{width}f'
+    helpers.append(f'''    static {matrix} matrix() {{
+        {matrix} m = new {matrix}();
+        float[] a = m.getArray();
+        for (int k = 0; k < a.length; k++) a[k] = (k - 3) * 0.13f;
+        return m;
+    }}
+    static String readMatrix({matrix} m) {{
+        float[] a = m.getArray();
+        String out = "";
+        for (int k = 0; k < a.length; k++) out += ":" + Float.floatToIntBits(a[k]);
+        return out;
+    }}
+    static int exercise() {{
+        FieldPacker p = new FieldPacker(96);
+        {matrix} m = matrix();
+        Int{width} v = makeInt();
+        int sum = 0;
+        for (int i = 0; i < 64; i++) {{
+            p.reset();
+            v.x = i + 9;
+            m.set(0, 1, i * 0.125f);
+            p.addI32(v);
+            p.addMatrix(m);
+            sum += (int)(p.sub{matrix}().get(0, 1) * 8) + p.subInt{width}().x;
+        }}
+        return sum;
+    }}''')
+    cases.append((f'addMatrix(L{PACKAGE}{matrix};)V', 'p.reset(); p.addMatrix(matrix());',
+                  f'bytes(p, {width * width * 4})'))
+    cases.append((f'sub{matrix}()L{PACKAGE}{matrix};', '', f'readMatrix(p.sub{matrix}())'))
+    return cases, '\n'.join(helpers)
+
+
+def generate_packers(archive, platform):
+    # Omit the hidden object dispatcher, resizing helpers and pointer-dependent
+    # addObj. Preserve range checks and throws, removing just Android Log.e calls.
+    lines = archive.read('src/' + PACKER + '.java').decode().splitlines(keepends=True)
+    body = lines[:53] + lines[62:249] + lines[270:623] + lines[807:]
+    if sum('android.util.Log.e(' in line for line in body) != 4:
+        raise ValueError('Unexpected FieldPacker logging')
+    files = {PACKER: ''.join(line for line in body if 'android.util.Log.e(' not in line)}
+    for exception in ('RSIllegalArgumentException', 'RSRuntimeException'):
+        files[PACKAGE + exception] = archive.read('src/' + PACKAGE + exception + '.java').decode()
+    probes = {}
+    for suffix, cases, helpers in [('Scalars', SCALARS, SCALAR_LOOP),
+                                   *((str(n), *packed_values(n)) for n in (2, 3, 4))]:
+        name = 'Pack' + suffix
+        lines = ['import android.renderscript.*;', f'public class {name} {{', PACK_HELPERS, helpers,
+                 '    public static void main(String[] args) {']
+        for _, setup, expression in cases:
+            if setup:
+                lines.append('        ' + setup)
+            lines.append(f'        System.out.println({expression});')
+        probes[name] = dict(ids=[PACKER + '#' + desc for desc, _, _ in cases],
+                            source='\n'.join([*lines, '    }', '}', '']))
+    api = values.members(platform.read(PACKER + '.class'), PACKER)
+    api.remove(PACKER + '#addObj(Landroid/renderscript/BaseObj;)V')
+    if {key for probe in probes.values() for key in probe['ids']} != api:
+        raise ValueError('Unexpected FieldPacker surface')
     return files, probes
 
 

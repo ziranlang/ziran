@@ -17,8 +17,8 @@ def main():
         source, image = work / 'main.c', work / 'main.zx'
         (work / 'names.c').write_text('''
 #include <zx.h>
-static const char *const left[] = {"left-only", "shared-table", "shared-global"};
-static const char *const right[] = {"right-only", "shared-table", "shared-global"};
+static const char *const left[] = {"left-only", "shared-table", "left-tail", "shared-global", "shared-table"};
+static const char *const right[] = {"right-only", "shared-table", "right-tail", "shared-global", "shared-table"};
 static const char *global = "shared-global";
 static zx_value first(zx_value i) { return zxv_string(left[(int)zxv_as_number(i)]); }
 static zx_value second(zx_value i) { return zxv_string(right[(int)zxv_as_number(i)]); }
@@ -36,17 +36,20 @@ static void zx_module_init(void) {
 #include <stdio.h>
 int main(void) {
   zx_value fn = zxv_import("./names.c", "MEMBER");
-  for (int i = 0; i < 3; i++) puts(zxv_utf8(zxv_call1(fn, zxv_number(i))));
+  for (int i = 0; i < 5; i++) puts(zxv_utf8(zxv_call1(fn, zxv_number(i))));
   return 0;
 }
 '''.replace('MEMBER', member))
             run(ROOT / 'build/ziran-compile', 'build', source, '-o', image)
             run(ROOT / 'spec/zx-spec/build/zx01-check', image)
             lines = run(ROOT / 'build/zx-core', image).decode().splitlines()
-            assert lines == [expected, 'shared-table' if member != 'other' else expected,
-                             'shared-global'], (member, lines)
+            tail = 'left-tail' if member == 'first' else 'right-tail'
+            wanted = ([expected] * 5 if member == 'other' else
+                      [expected, 'shared-table', tail, 'shared-global', 'shared-table'])
+            assert lines == wanted, (member, lines)
             data = image.read_bytes()
-            for literal in ('left-only', 'right-only', 'shared-table', 'shared-global'):
+            for literal in ('left-only', 'right-only', 'left-tail', 'right-tail',
+                            'shared-table', 'shared-global'):
                 assert (literal.encode() in data) == (literal in lines), (member, literal)
         print('C99 table literal reachability passed')
 

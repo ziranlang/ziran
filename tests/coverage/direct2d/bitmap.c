@@ -92,6 +92,78 @@ static void tiled_brush(ID2D1RenderTarget *t, IWICBitmap *surface, ID2D1Bitmap *
   ID2D1BitmapBrush_Release(tile);
 }
 
+static void gradient_cases(ID2D1RenderTarget *t, IWICBitmap *surface) {
+  D2D1_GRADIENT_STOP stops[3] = {{0, {1, 0, 0, 1}},
+                                 {0.5f, {0, 1, 0, 1}},
+                                 {1, {0, 0, 1, 1}}},
+                     read[3] = {0};
+  ID2D1GradientStopCollection *c = NULL, *got = NULL;
+  HRESULT h = ID2D1RenderTarget_CreateGradientStopCollection(
+      t, stops, 3, D2D1_GAMMA_1_0, D2D1_EXTEND_MODE_CLAMP, &c);
+  bitmap_ok(h);
+  printf("ID2D1RenderTarget_CreateGradientStopCollection %d %d\n", (int)h, c != NULL);
+  stops[1].color.g = 0;
+  ID2D1GradientStopCollection_GetGradientStops(c, read, 3);
+  printf("ID2D1GradientStopCollection_GetGradientStops %d %d %d %d\n",
+         (int)read[0].color.r, (int)(read[1].position * 1000), (int)read[1].color.g,
+         (int)read[2].color.b);
+  printf("ID2D1GradientStopCollection_GetGradientStopCount %u\n",
+         (unsigned)ID2D1GradientStopCollection_GetGradientStopCount(c));
+  printf("ID2D1GradientStopCollection_GetColorInterpolationGamma %d\n",
+         ID2D1GradientStopCollection_GetColorInterpolationGamma(c));
+  printf("ID2D1GradientStopCollection_GetExtendMode %d\n",
+         ID2D1GradientStopCollection_GetExtendMode(c));
+  D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES props = {{2, 1}, {18, 1}};
+  ID2D1LinearGradientBrush *line = NULL;
+  bitmap_ok(ID2D1RenderTarget_CreateLinearGradientBrush(t, &props, NULL, c, &line));
+  ID2D1Brush *base = (ID2D1Brush *)line;
+  printf("ID2D1RenderTarget_CreateLinearGradientBrush %u\n",
+         brush_pixels(t, surface, base));
+  D2D1_POINT_2F a = ID2D1LinearGradientBrush_GetStartPoint(line),
+                b = ID2D1LinearGradientBrush_GetEndPoint(line);
+  printf("ID2D1LinearGradientBrush_GetStartPoint %d %d\n", (int)a.x, (int)a.y);
+  printf("ID2D1LinearGradientBrush_GetEndPoint %d %d\n", (int)b.x, (int)b.y);
+  ID2D1LinearGradientBrush_GetGradientStopCollection(line, &got);
+  printf("ID2D1LinearGradientBrush_GetGradientStopCollection %d\n", got == c);
+  ID2D1GradientStopCollection_Release(got);
+  D2D1_POINT_2F start = {10, 1}, end = {10, 9};
+  ID2D1LinearGradientBrush_SetStartPoint(line, start);
+  printf("ID2D1LinearGradientBrush_SetStartPoint %u\n", brush_pixels(t, surface, base));
+  ID2D1LinearGradientBrush_SetEndPoint(line, end);
+  printf("ID2D1LinearGradientBrush_SetEndPoint %u\n", brush_pixels(t, surface, base));
+  ID2D1LinearGradientBrush_Release(line);
+  D2D1_RADIAL_GRADIENT_BRUSH_PROPERTIES rp = {{9, 6}, {0, 0}, 9, 6};
+  ID2D1RadialGradientBrush *rad = NULL;
+  bitmap_ok(ID2D1RenderTarget_CreateRadialGradientBrush(t, &rp, NULL, c, &rad));
+  base = (ID2D1Brush *)rad;
+  printf("ID2D1RenderTarget_CreateRadialGradientBrush %u\n",
+         brush_pixels(t, surface, base));
+  ID2D1RadialGradientBrush_GetGradientStopCollection(rad, &got);
+  printf("ID2D1RadialGradientBrush_GetGradientStopCollection %d\n", got == c);
+  ID2D1GradientStopCollection_Release(got);
+  D2D1_POINT_2F center = {7, 5}, offset = {1, -1};
+  a = ID2D1RadialGradientBrush_GetCenter(rad);
+  printf("ID2D1RadialGradientBrush_GetCenter %d %d\n", (int)a.x, (int)a.y);
+  ID2D1RadialGradientBrush_SetCenter(rad, center);
+  printf("ID2D1RadialGradientBrush_SetCenter %u\n", brush_pixels(t, surface, base));
+  a = ID2D1RadialGradientBrush_GetGradientOriginOffset(rad);
+  printf("ID2D1RadialGradientBrush_GetGradientOriginOffset %d %d\n", (int)a.x,
+         (int)a.y);
+  ID2D1RadialGradientBrush_SetGradientOriginOffset(rad, offset);
+  printf("ID2D1RadialGradientBrush_SetGradientOriginOffset %u\n",
+         brush_pixels(t, surface, base));
+  printf("ID2D1RadialGradientBrush_GetRadiusX %d\n",
+         (int)ID2D1RadialGradientBrush_GetRadiusX(rad));
+  ID2D1RadialGradientBrush_SetRadiusX(rad, 7);
+  printf("ID2D1RadialGradientBrush_SetRadiusX %u\n", brush_pixels(t, surface, base));
+  printf("ID2D1RadialGradientBrush_GetRadiusY %d\n",
+         (int)ID2D1RadialGradientBrush_GetRadiusY(rad));
+  ID2D1RadialGradientBrush_SetRadiusY(rad, 4);
+  printf("ID2D1RadialGradientBrush_SetRadiusY %u\n", brush_pixels(t, surface, base));
+  ID2D1RadialGradientBrush_Release(rad);
+  ID2D1GradientStopCollection_Release(c);
+}
+
 static void bitmap_cases(ID2D1RenderTarget *t, IWICBitmap *surface) {
   D2D1_MATRIX_3X2_F identity = {1, 0, 0, 1, 0, 0};
   ID2D1RenderTarget_SetTransform(t, &identity);
@@ -186,6 +258,7 @@ static void bitmap_cases(ID2D1RenderTarget *t, IWICBitmap *surface) {
   printf("ID2D1BitmapRenderTarget_GetBitmap %u\n", bitmap_pixels(t, surface, live, 1));
   ID2D1Bitmap_Release(live);
   tiled_brush(t, surface, b, dest);
+  gradient_cases(t, surface);
   ID2D1Bitmap_Release(wic);
   ID2D1Bitmap_Release(dest);
   ID2D1Bitmap_Release(b);

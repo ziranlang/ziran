@@ -3153,40 +3153,40 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_bind_varchar_length"
       },
       "duckdb_cast_function_get_cast_mode": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_cast_function_get_cast_mode"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_cast_function_get_extra_info": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_cast_function_get_extra_info"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_cast_function_set_error": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_cast_function_set_error"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_cast_function_set_extra_info": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_cast_function_set_extra_info"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_cast_function_set_function": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_cast_function_set_function"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_cast_function_set_implicit_cast_cost": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_cast_function_set_implicit_cast_cost"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_cast_function_set_row_error": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_cast_function_set_row_error"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_cast_function_set_source_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_cast_function_set_source_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_cast_function_set_target_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_cast_function_set_target_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_clear_bindings": {
         "status": "fail",
@@ -3257,8 +3257,8 @@
         "reason": ""
       },
       "duckdb_create_cast_function": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_create_cast_function"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_config": {
         "status": "fail",
@@ -3493,8 +3493,8 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_destroy_arrow_stream"
       },
       "duckdb_destroy_cast_function": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_cast_function"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_destroy_config": {
         "status": "fail",

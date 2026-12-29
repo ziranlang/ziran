@@ -100,6 +100,8 @@ for (const map of [
   "XMLHttpRequestEventMap",
   "AnimationEventMap",
   "MediaQueryListEventMap",
+  "NavigationEventMap",
+  "NavigationHistoryEntryEventMap",
   "MediaStreamEventMap",
   "MediaStreamTrackEventMap",
   "MediaRecorderEventMap",
@@ -186,19 +188,33 @@ for (const name of [
   "ViewTimelineOptions",
   "SanitizerConfig",
   "SanitizerElementNamespaceWithAttributes",
+  "NavigationInterceptOptions",
+  "NavigationNavigateOptions",
   "StartViewTransitionOptions"
 ]) {
   initializers.add(name);
 }
 // DOM callbacks are callable interfaces. Render their call signature as a
 // function so contextual typing also applies inside options dictionaries.
-for (const name of ["ViewTransitionUpdateCallback", "VideoFrameRequestCallback"]) {
+for (const name of [
+  "ViewTransitionUpdateCallback",
+  "VideoFrameRequestCallback",
+  "NavigationInterceptHandler",
+  "NavigationPrecommitHandler"
+]) {
   const signature = declared(name).getCallSignatures()[0];
   lines.push(
     `{"${name}", 0, ${JSON.stringify(checker.signatureToString(signature, undefined, ts.TypeFormatFlags.WriteArrowStyleSignature))}},`
   );
 }
-for (const name of ["ViewTransition", "FontFace"]) {
+for (const name of [
+  "ViewTransition",
+  "FontFace",
+  "URL",
+  "NavigationActivation",
+  "NavigationDestination",
+  "NavigationPrecommitController"
+]) {
   record(
     name,
     interfaces.get(name)!.members.map((member) => member.getText())
@@ -207,6 +223,7 @@ for (const name of ["ViewTransition", "FontFace"]) {
 // Canvas tracks inherit the ordinary track members. Preserve the inherited
 // properties and narrow the listener callback to each interface's event map.
 for (const name of [
+  "NavigationHistoryEntry",
   "MediaStream",
   "MediaStreamTrack",
   "CanvasCaptureMediaStreamTrack",

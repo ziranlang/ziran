@@ -83,7 +83,7 @@ static const struct {
     {"HTMLLIElement", "HTMLElement", "li", ""},
     {"HTMLLinkElement", "HTMLElement", "link", ""},
     {"HTMLMapElement", "HTMLElement", "map", ""},
-    {"HTMLMarqueeElement", "HTMLElement", "marquee", ""},
+    {"HTMLMarqueeElement", "HTMLElement", "marquee", "start stop"},
     {"HTMLMenuElement", "HTMLElement", "menu", ""},
     {"HTMLMetaElement", "HTMLElement", "meta", ""},
     {"HTMLMeterElement", "HTMLElement", "meter", ""},

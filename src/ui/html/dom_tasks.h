@@ -95,6 +95,8 @@ enum {
   HOST_AUDIO_CONTEXT_KEY,
   HOST_VIEWPORTS,
   HOST_SCRIPT_TABLES,
+  HOST_NETWORK,
+  HOST_NETWORK_DUE,
   HOST_HIDDEN
 };
 
@@ -137,6 +139,7 @@ static ZxValue queue_task(ZxRuntime *r, ZxValue callback, ZxValue arguments,
 }
 
 static int viewport_changed(ZxRuntime *, int);
+static double network_changed(ZxRuntime *, double, int);
 
 double html_dom_timers(ZxRuntime *r, int run) {
   if (r->builtins[ZX_BUILTIN_DOCUMENT].type != ZX_FUNCTION) {
@@ -159,9 +162,15 @@ double html_dom_timers(ZxRuntime *r, int run) {
       first_due = due;
     }
   }
-  double now = monotonic_ms();
+  double now = monotonic_ms(), wake = INFINITY;
+  if (state[HOST_NETWORK].type == ZX_NUMBER) {
+    wake = network_changed(r, now, run);
+    if (!wake) {
+      return 0;
+    }
+  }
   if (now < first_due || !run) {
-    return fmax(0, first_due - now);
+    return fmin(wake, fmax(0, first_due - now));
   }
   ZxValue record = queue.heap->items[index];
   ZxValue live[] = {record, state[0]};

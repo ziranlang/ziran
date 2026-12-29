@@ -827,7 +827,7 @@ static size_t lay_out(ZxRuntime *r, Node *node, double x, double y, double avail
                .y = box.y + box.border[TOP] + box.padding[TOP],
                .width = fmax(0, box.width - edges(&box, 1)),
                .height = isfinite(auto_height) ? auto_height - around : NAN,
-               .wraps = 1,
+               .wraps = !element_in(node, "marquee") || marquee_vertical(node),
                .rtl = rtl,
                .first = page.box_count,
                .align =
@@ -890,6 +890,19 @@ static size_t lay_out(ZxRuntime *r, Node *node, double x, double y, double avail
     box.bottom = fmax(box.bottom, inner->y + inner->height);
   }
   page.boxes[slot] = box;
+  if (element_in(node, "marquee") && box.last > slot + 1) {
+    int down = marquee_vertical(node);
+    double start = INFINITY, end = -INFINITY;
+    for (size_t i = slot + 1; i < box.last; i++) {
+      const LayoutBox *inner = &page.boxes[i];
+      start = fmin(start, down ? inner->y : inner->x);
+      end = fmax(end, down ? inner->y + inner->height : inner->x + inner->width);
+    }
+    double room = down ? box.height - around : flow.width;
+    double move =
+        marquee_place(node, room, end - start) + (down ? flow.y : flow.x) - start;
+    shift_boxes(slot + 1, box.last, down ? 0 : move, down ? move : 0);
+  }
   if (node->scroll_x || (node->scroll_y && node->html.type == HTML_ELEMENT)) {
     shift_boxes(slot + 1, box.last, -node->scroll_x, -node->scroll_y);
   }

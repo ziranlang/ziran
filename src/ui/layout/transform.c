@@ -91,15 +91,17 @@ void ui_layout_clip_path(Bundle *b, int index, int first_paint, int end_paint,
       }
     }
   }
-  if (style->clip_shape != APP_SHAPE_CIRCLE) {
+  if (style->clip_path.kind != CSS_CLIP_CIRCLE) {
     return;
   }
-  double cx = n->x + shape_axis(style->clip_center_x_mode, style->clip_center_x, n->w);
-  double cy = n->y + shape_axis(style->clip_center_y_mode, style->clip_center_y, n->h);
-  double radius = style->clip_radius_mode == 2
+  double cx = n->x + shape_axis(style->clip_path.data.circle.center_x_mode,
+                                style->clip_path.data.circle.center_x, n->w);
+  double cy = n->y + shape_axis(style->clip_path.data.circle.center_y_mode,
+                                style->clip_path.data.circle.center_y, n->h);
+  double radius = style->clip_path.data.circle.radius_mode == 2
                       ? sqrt(n->w * (double)n->w + n->h * (double)n->h) *
-                            style->clip_radius / 100.0 / sqrt(2.0)
-                      : style->clip_radius;
+                            style->clip_path.data.circle.radius / 100.0 / sqrt(2.0)
+                      : style->clip_path.data.circle.radius;
   if (!(radius > 0)) {
     /* A circle without area excludes both pixels and pointer events. */
     n->shape = (AppShape){.kind = APP_SHAPE_CIRCLE};

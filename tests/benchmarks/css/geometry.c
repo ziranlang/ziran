@@ -32,7 +32,29 @@ int platform_text_width(int font, float size, int weight, int italic, float spac
   abort();
 }
 
+static void reference_inheritance(void) {
+  CssNode parent = {.tag = "div",
+                    .inline_style =
+                        "transform-box:content-box;clip-path:inset(10% 25%)"};
+  Style base, child;
+  css_compute(&parent, &base);
+  parent.computed = &base;
+  CssNode node = {.tag = "div", .parent = &parent};
+  css_compute(&node, &child);
+  assert(child.transform_box == CSS_BOX_VIEW && child.clip_path.kind == CSS_CLIP_NONE);
+  node.inline_style = "transform-box:inherit;clip-path:inherit";
+  css_compute(&node, &child);
+  assert(child.transform_box == CSS_BOX_CONTENT &&
+         child.clip_path.kind == CSS_CLIP_INSET);
+  AppClip rect;
+  Node box = {.x = 10, .y = 20, .w = 200, .h = 100};
+  assert(ui_node_clip_rect(&box, &child, &rect));
+  assert(rect.x == 60 && rect.y == 30 && rect.w == 100 && rect.h == 80);
+  css_reset();
+}
+
 int main(int argc, char **argv) {
+  reference_inheritance();
   Bundle *b = &bundle;
   char error[256] = {0};
   GpuRaster *raster = gpu_raster_create(error, sizeof error);

@@ -64,6 +64,38 @@ for value, x, y in [('content-box', 70, 60), ('content-box;transform-box:padding
 # The asymmetric content center is (88, 66) in scene coordinates.
 cases.append((base + 'padding:4px 0 12px 16px;transform-box:content-box;transform:scale(2)',
               (-48, -6, 240, 160)))
+# CSS Shapes 1 §3.1. Coordinates below use the 120x80 border box.
+for value, rect in [
+    ('inset(10px)', (30, 40, 100, 60)),
+    ('inset(25% 10%)', (32, 50, 96, 40)),
+    ('inset(5px 10% 15px)', (32, 35, 96, 60)),
+    ('inset(10% 25% 20% 5%)', (26, 38, 84, 56)),
+    ('inset(-10px 10px 0 -8px)', (20, 30, 110, 80)),
+    ('inset(75% 0 50%)', (20, 78, 120, 0)),
+    ('circle(500px at center);clip-path:inset(10px)', (30, 40, 100, 60)),
+    ('inset(10px);clip-path:circle(500px at center)', (20, 30, 120, 80)),
+    ('inset(10px);clip-path:circle(5px at bogus)', (30, 40, 100, 60)),
+    ('inset(10px);clip-path:none', (20, 30, 120, 80)),
+    ('inset(10px);clip-path:initial', (20, 30, 120, 80)),
+    ('inset(10px);clip-path:inset(3)', (30, 40, 100, 60)),
+    ('inset(10px);clip-path:inset(2px 3px 4px 5px 6px)', (30, 40, 100, 60)),
+    ('inset(10px);position:absolute;clip:rect(5px,80px,40px,0)', (30, 40, 70, 30)),
+    ('rect(10px 80px 50px 5px)', (25, 40, 75, 40)),
+    ('rect(auto 50% auto 10%)', (32, 30, 48, 80)),
+    ('rect(25% auto 75% auto)', (20, 50, 120, 40)),
+    ('rect(auto auto auto auto)', (20, 30, 120, 80)),
+    ('xywh(10px 5px 80px 60px)', (30, 35, 80, 60)),
+    ('xywh(10% 25% 50% 50%)', (32, 50, 60, 40)),
+    ('xywh(-10px 10px 50px 100px)', (20, 40, 40, 70)),
+    ('xywh(5px 10px 0 50px)', (25, 40, 0, 50)),
+    ('inset(10px);clip-path:xywh(0 0 -5px 4px)', (30, 40, 100, 60)),
+]:
+    x, y, w, h = rect
+    # app_transform_extent canonicalizes any zero-area group to an empty box.
+    scaled = (2*x-20, 2*y-30, 2*w, 2*h) if w and h else (0, 0, 0, 0)
+    for transform, want in [('', rect), (';transform:translate(20px,10px)', (x+20,y+10,w,h)),
+                            (';transform:scale(2);transform-origin:0 0', scaled)]:
+        cases.append((base + 'clip-path:' + value + transform, want))
 rows = subprocess.check_output([sys.argv[1], *(css for css, _ in cases)], text=True).splitlines()
 assert len(rows) == len(cases)
 errors = [(css, want, row) for (css, want), row in zip(cases, rows)

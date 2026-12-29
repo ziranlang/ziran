@@ -241,3 +241,17 @@ origin. The other three keywords use the border box. Cases cover both sizing
 modes, asymmetric padding, scaling, rotated translations and cascade resets.
 All 104 scenes passed, including 7,987,200 pixel comparisons and hit tests.
 SVG elements without CSS layout boxes are outside these checks.
+
+## Rectangular clip paths
+
+The same private geometry probe checks 69 more scenes against the [CSS Shapes
+rectangle definitions](https://www.w3.org/TR/css-shapes-1/#basic-shape-functions).
+The initial 60 scenes had 51 failures. Nine more exercise switching between
+circle and rectangular clips, including an invalid declaration. The harness
+also checks inherited percentages on a differently sized child. The full set
+of 173 scenes matched 13,286,400 pixels and as many hit tests. Transformed
+empty rectangles have canonical zero bounds in the scene API.
+
+These cases use the default border box and square corners. The renderer rounds
+clip edges to whole CSS pixels. Explicit geometry boxes, rounded clip paths and
+mixed length-percentage calculations are outside this set.

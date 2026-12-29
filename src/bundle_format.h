@@ -271,6 +271,21 @@ typedef struct {
  * taller or wider than any screen. */
 #define STYLE_SIZE_MAX 20000000
 
+enum { CSS_CLIP_NONE, CSS_CLIP_CIRCLE, CSS_CLIP_INSET, CSS_CLIP_RECT, CSS_CLIP_XYWH };
+
+typedef struct {
+  unsigned char kind, percent;
+
+  union {
+    float value[4];
+
+    struct {
+      unsigned char radius_mode, center_x_mode, center_y_mode;
+      float radius, center_x, center_y;
+    } circle;
+  } data;
+} CssClipPath;
+
 enum { CSS_BOX_VIEW, CSS_BOX_BORDER, CSS_BOX_STROKE, CSS_BOX_CONTENT, CSS_BOX_FILL };
 
 typedef struct {
@@ -382,9 +397,7 @@ typedef struct {
    * rect(auto,auto,auto,auto) from no clip. Low bits mark explicit edges. */
   unsigned char clip_rect;
   short clip_edge[4];
-  unsigned char clip_shape;
-  unsigned char clip_radius_mode, clip_center_x_mode, clip_center_y_mode;
-  float clip_radius, clip_center_x, clip_center_y;
+  CssClipPath clip_path;
   /* Runtime list presentation; serialized legacy style fields stay unchanged. */
   unsigned char list_type, list_position;
   unsigned char field_sizing;

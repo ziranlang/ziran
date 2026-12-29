@@ -240,6 +240,67 @@ int ui_form_implicit_target(const Bundle *b, int index) {
   return fields <= 1 ? form : UI_FORM_ENTER_BLOCKED;
 }
 
+static int legacy_clip(const Node *node, const Style *s, AppClip *out) {
+  unsigned mask = s->clip_rect;
+  if (!mask || (s->position != POSITION_ABSOLUTE && s->position != POSITION_FIXED)) {
+    return 0;
+  }
+  int top = mask & 1 ? s->clip_edge[0] : 0;
+  int right = mask & 2 ? s->clip_edge[1] : node->w;
+  int bottom = mask & 4 ? s->clip_edge[2] : node->h;
+  int left = mask & 8 ? s->clip_edge[3] : 0;
+  *out = (AppClip){node->x + left, node->y + top, right > left ? right - left : 0,
+                   bottom > top ? bottom - top : 0};
+  return 1;
+}
+
+/* CSS Shapes 1 §3.1. Reduce overlapping insets proportionally. Restrict
+ * extreme coordinates before rounding to the scene's integer pixel grid. */
+static int clip_pixel(double x) {
+  const int limit = 1 << 28;
+  return x < -limit ? -limit : x > limit ? limit : (int)round(x);
+}
+
+static void clip_axis(const CssClipPath *path, int axis, int size, int *offset,
+                      int *span) {
+  int xywh = path->kind == CSS_CLIP_XYWH;
+  int a = xywh ? axis : axis ? 0 : 3;
+  int b = xywh ? axis + 2 : axis + 1;
+  double start = path->data.value[a], end = path->data.value[b];
+  if (path->percent & (1u << a)) {
+    start *= size / 100.0;
+  }
+  if (path->percent & (1u << b)) {
+    end *= size / 100.0;
+  }
+  if (xywh) {
+    end += start;
+  } else if (path->kind == CSS_CLIP_INSET) {
+    end = size - end;
+  }
+  if (start > end) {
+    start *= size / (start + size - end);
+    end = start;
+  }
+  *offset = clip_pixel(start);
+  *span = clip_pixel(end) - *offset;
+}
+
+int ui_node_clip_rect(const Node *node, const Style *s, AppClip *out) {
+  int legacy = legacy_clip(node, s, out);
+  const CssClipPath *path = &s->clip_path;
+  if (path->kind < CSS_CLIP_INSET) {
+    return legacy;
+  }
+  AppClip rect;
+  clip_axis(path, 0, node->w, &rect.x, &rect.w);
+  clip_axis(path, 1, node->h, &rect.y, &rect.h);
+  rect.x += node->x;
+  rect.y += node->y;
+  *out = legacy ? app_clip_intersect(*out, rect) : rect;
+  return 1;
+}
+
 /* Window coordinates reach an element's own through every transformed
  * element from the root down. Each one's clip and outer shape apply first,
  * in its parent's coordinates. */

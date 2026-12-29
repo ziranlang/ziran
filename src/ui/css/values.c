@@ -794,14 +794,61 @@ static int clip_rect_parse(Style *style, const char *value) {
   return 1;
 }
 
+/* Keep percentages until the final border box is known. For rect(), auto
+ * means the start edge on top/left and the end edge on right/bottom. */
+static int rectangular_path(Style *style, const char *v, int kind) {
+  const char *start = strchr(v, '(') + 1;
+  const char *end = css_component_end(start, ")");
+  char body[512], parts[4][512];
+  if (*end != ')' || end[1] || end - start >= (int)sizeof body) {
+    return 0;
+  }
+  memcpy(body, start, (size_t)(end - start));
+  body[end - start] = 0;
+  int count = css_value_parts(body, parts, 4, 0);
+  if (!count || (kind != CSS_CLIP_INSET && count != 4)) {
+    return 0;
+  }
+  CssClipPath path = {.kind = kind};
+  for (int i = 0; i < 4; i++) {
+    const char *part = parts[i < count ? i : count == 1 ? 0 : i - 2];
+    if (kind == CSS_CLIP_RECT && !strcasecmp(part, "auto")) {
+      part = (i == 1 || i == 2) ? "100%" : "0";
+    }
+    int mode;
+    double value;
+    if (strlen(part) >= 256 || !css_value_matches(part, "<length-percentage>") ||
+        !css_parse_length_float(part, &mode, &value, 0, 1) ||
+        (mode != STYLE_PX && mode != STYLE_PERCENT) ||
+        (kind == CSS_CLIP_XYWH && i >= 2 && value < 0)) {
+      return 0;
+    }
+    path.data.value[i] = (float)value;
+    if (mode == STYLE_PERCENT) {
+      path.percent |= 1u << i;
+    }
+  }
+  style->clip_path = path;
+  return 1;
+}
+
 static int clip_path_parse(Style *style, const char *v) {
+  if (!strncasecmp(v, "inset(", 6)) {
+    return rectangular_path(style, v, CSS_CLIP_INSET);
+  }
+  if (!strncasecmp(v, "rect(", 5)) {
+    return rectangular_path(style, v, CSS_CLIP_RECT);
+  }
+  if (!strncasecmp(v, "xywh(", 5)) {
+    return rectangular_path(style, v, CSS_CLIP_XYWH);
+  }
   const char *cursor = v;
   CssLexeme token;
   if (!transform_read(&cursor, &token)) {
     return 0;
   }
-  if (token.kind == CSS_TOKEN_IDENT && !strcasecmp(token.text, "none")) {
-    style->clip_shape = APP_SHAPE_NONE;
+  if (!strcasecmp(v, "none")) {
+    style->clip_path = (CssClipPath){0};
     return 1;
   }
   if (token.kind != CSS_TOKEN_FUNCTION || strcasecmp(token.text, "circle")) {
@@ -813,26 +860,26 @@ static int clip_path_parse(Style *style, const char *v) {
       number < 0) {
     return 0;
   }
-  style->clip_radius = (float)number;
-  style->clip_radius_mode = unit == TRANSFORM_PERCENT ? 2 : 1;
+  CssClipPath path = {.kind = CSS_CLIP_CIRCLE};
+  path.data.circle.radius = (float)number;
+  path.data.circle.radius_mode = unit == TRANSFORM_PERCENT ? 2 : 1;
   if (!transform_read(&cursor, &token)) {
     return 0;
   }
-  if (token.kind == ')' || token.kind == CSS_TOKEN_EOF) {
-    style->clip_center_x_mode = style->clip_center_y_mode = 0;
-    style->clip_center_x = style->clip_center_y = 50;
-    style->clip_shape = APP_SHAPE_CIRCLE;
-    return 1;
-  }
-  if (token.kind != CSS_TOKEN_IDENT || strcasecmp(token.text, "at")) {
+  if (token.kind == CSS_TOKEN_IDENT && !strcasecmp(token.text, "at")) {
+    int count;
+    if (!position_pair(&cursor, &path.data.circle.center_x,
+                       &path.data.circle.center_x_mode, &path.data.circle.center_y,
+                       &path.data.circle.center_y_mode, &count, 1)) {
+      return 0;
+    }
+  } else if (token.kind != ')' && token.kind != CSS_TOKEN_EOF) {
     return 0;
   }
-  int count;
-  if (!position_pair(&cursor, &style->clip_center_x, &style->clip_center_x_mode,
-                     &style->clip_center_y, &style->clip_center_y_mode, &count, 1)) {
+  if (*cursor) {
     return 0;
   }
-  style->clip_shape = APP_SHAPE_CIRCLE;
+  style->clip_path = path;
   return 1;
 }
 
@@ -1579,7 +1626,9 @@ int css_property_inherits(const char *p) {
 static int inherit_property(const char *p, Style *style, const Style *parent) {
   static const Style initial;
   const Style *from = parent ? parent : &initial;
-  if (!strcasecmp(p, "clip")) {
+  if (!strcasecmp(p, "clip-path")) {
+    style->clip_path = from->clip_path;
+  } else if (!strcasecmp(p, "clip")) {
     style->clip_rect = from->clip_rect;
     memcpy(style->clip_edge, from->clip_edge, sizeof style->clip_edge);
   } else if (!strcasecmp(p, "flex-direction")) {
@@ -1888,7 +1937,7 @@ static int reset_property(const char *p, const char *v, Style *style,
     return 1;
   }
   if (!strcasecmp(p, "clip-path")) {
-    style->clip_shape = APP_SHAPE_NONE;
+    style->clip_path = (CssClipPath){0};
     return 1;
   }
   if (!strcasecmp(p, "visibility")) {

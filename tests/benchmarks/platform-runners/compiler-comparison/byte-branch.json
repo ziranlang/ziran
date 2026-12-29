@@ -1,0 +1,128 @@
+{
+  "baseline": "f92f238de50f2026805eb0b793d7aa986ff75472",
+  "runtime": "35e19362f2a5af619ac9cefdcb372a743573ef8c",
+  "method": "Linux x86-64 CPU 20, ZIRAN_HOT_CODE=0. Values are [wall_ms, cpu_ms]. arithbase is base, arithtrial is trial. Alternating order for byte-branch.c with stdout verified against Clang -std=c99 -O2. Separate instrumented execution counted STEP_BYTE_NE. Full portable rebuild ran trial then base under heavy load. Stable input hashes and byte-identical results against native Ziran. Independent ZX reader passed. One pair cannot establish a full-build speedup.",
+  "byte_branch": {
+    "source": "64362ae0835be69c58b4443b8bb820b87de91952df7dd963694fcfcc3da065b1",
+    "image": "7fe7db676e128f763086cc2ed4e627f06bd40176b2afb6371216b5ae90bb2d0e",
+    "output": "329255456\n",
+    "rows": [
+      {
+        "arithbase": [
+          361.181,
+          165.71
+        ],
+        "arithtrial": [
+          275.292,
+          136.536
+        ]
+      },
+      {
+        "arithtrial": [
+          805.197,
+          145.853
+        ],
+        "arithbase": [
+          354.425,
+          156.149
+        ]
+      },
+      {
+        "arithbase": [
+          330.307,
+          157.177
+        ],
+        "arithtrial": [
+          293.596,
+          140.371
+        ]
+      },
+      {
+        "arithtrial": [
+          312.183,
+          144.874
+        ],
+        "arithbase": [
+          311.772,
+          154.015
+        ]
+      },
+      {
+        "arithbase": [
+          363.227,
+          160.109
+        ],
+        "arithtrial": [
+          312.015,
+          147.624
+        ]
+      },
+      {
+        "arithtrial": [
+          285.111,
+          140.409
+        ],
+        "arithbase": [
+          271.67,
+          132.742
+        ]
+      },
+      {
+        "arithbase": [
+          327.535,
+          146.389
+        ],
+        "arithtrial": [
+          316.493,
+          124.787
+        ]
+      },
+      {
+        "arithtrial": [
+          308.069,
+          149.967
+        ],
+        "arithbase": [
+          493.985,
+          165.554
+        ]
+      }
+    ],
+    "median_ms": {
+      "arithbase": 342.366,
+      "arithtrial": 310.04200000000003
+    },
+    "median_cpu_ms": {
+      "arithbase": 156.663,
+      "arithtrial": 142.642
+    },
+    "instrumented_byte_ne_steps": 6406192
+  },
+  "self_build": {
+    "host": "1ee52df673daebefcae74fd0736f7f8d8ccbac234f9546e089801027fbf2adfa",
+    "runner": "9eb85965b11b918525b977d18f493f13bc6eae564bfcda6180951c484cff01b1",
+    "files": 67,
+    "image": "4569b64567ec2f25a0786b25d20201505949b885f4dbc4bee6af5c427296bda3",
+    "bytes": 16804388,
+    "baseline_image": "4569b64567ec2f25a0786b25d20201505949b885f4dbc4bee6af5c427296bda3",
+    "trial_runner": "aa388e2f9fee02f70e2d2b533129fa18cc92277d74148008ded05b0aae70d099",
+    "native": {
+      "ms": 7813.6078,
+      "cpu_ms": 5219.392,
+      "rss_kib": 972588,
+      "files": 67,
+      "bytes": 16804388,
+      "sha256": "4569b64567ec2f25a0786b25d20201505949b885f4dbc4bee6af5c427296bda3",
+      "host": "1ee52df673daebefcae74fd0736f7f8d8ccbac234f9546e089801027fbf2adfa"
+    },
+    "trial_image": "4569b64567ec2f25a0786b25d20201505949b885f4dbc4bee6af5c427296bda3",
+    "trial": [
+      46924.966,
+      38173.27
+    ],
+    "base": [
+      43804.253,
+      38351.853
+    ]
+  }
+}

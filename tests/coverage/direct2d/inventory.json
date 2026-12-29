@@ -71,6 +71,13 @@
       "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/layout-wine.txt",
       "sha256": "c7696df7e7618207223f54210486d099bb0ff62dbe30b579c3f0889f27ed8276",
       "license": "BSD-3-Clause"
+    },
+    {
+      "name": "Direct2D paths (Windows under Wine)",
+      "version": "Wine 10.0",
+      "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/paths-wine.txt",
+      "sha256": "a0cd79b7dec12f7376e19ebb943af2f288112b015e93d421eee7ea25a56c85d8",
+      "license": "BSD-3-Clause"
     }
   ],
   "features": [

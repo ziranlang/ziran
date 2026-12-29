@@ -10,10 +10,40 @@ ROOT = Path(__file__).resolve().parents[3]
 CORE = ('value', 'native', 'protect', 'frontend', 'number', 'load', 'resources', 'execute')
 
 
+def relocated(tmp):
+    """Each CI job builds the same sources under a different absolute path."""
+    job = tmp / 'first'
+    job.mkdir()
+    (job / 'value.h').write_text('#define VALUE 7\n')
+    (job / 'unit.c').write_text('#include "value.h"\nint value(void) { return VALUE; }\n')
+    env = dict(os.environ, CCACHE_DIR=str(tmp / 'jobs-cache'), CCACHE_NODIRECT='1',
+               CCACHE_COMPILERCHECK='content', EM_COMPILER_WRAPPER=str(ROOT / 'scripts/site_ccache.sh'))
+
+    def compile_unit():
+        env['CCACHE_BASEDIR'] = str(job)
+        obj = tmp / 'unit.o'
+        source = job / 'unit.c'
+        args = [env.get('EMCC', 'emcc'), '-MMD', '-MF', '-', '-MT', 'zx', '-O2',
+                '-I', job, '-c', source, '-o', obj]
+        rule = subprocess.check_output(args, cwd=job, env=env, text=True).split()
+        assert rule[0] == 'zx:' and [(job / name).resolve() for name in rule[1:]] == [source, job / 'value.h']
+        return obj.read_bytes()
+
+    first = compile_unit()
+    job = job.rename(tmp / 'second')
+    assert compile_unit() == first
+    stats = dict(line.split() for line in subprocess.check_output(
+        ['ccache', '--print-stats'], env=env, text=True).splitlines())
+    assert int(stats['preprocessed_cache_hit']) == 1, 'Identical job missed the object cache'
+    (job / 'value.h').write_text('#define VALUE 8\n')
+    assert compile_unit() != first, 'New job reused an object after a header change'
+    print('Reused the object across job paths, resolved both dependencies and rebuilt on header edit')
+
+
 def measure(tmp):
     env = dict(os.environ, CCACHE_DIR=str(tmp / 'cache'), EMCC_CORES='1')
     env.pop('EM_COMPILER_WRAPPER', None)
-    cached = dict(env, EM_COMPILER_WRAPPER=str(ROOT / 'scripts/site_ccache.sh'),
+    cached = dict(env, CCACHE_BASEDIR=str(ROOT), EM_COMPILER_WRAPPER=str(ROOT / 'scripts/site_ccache.sh'),
                   CCACHE_MAXSIZE='512M', CCACHE_NODIRECT='1', CCACHE_COMPILERCHECK='content')
     includes = tmp / 'include'
     includes.mkdir()
@@ -58,4 +88,5 @@ def measure(tmp):
 
 if __name__ == '__main__':
     with TemporaryDirectory(prefix='ziran-gallery-') as directory:
+        relocated(Path(directory))
         measure(Path(directory))

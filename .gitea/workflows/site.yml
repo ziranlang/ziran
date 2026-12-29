@@ -148,6 +148,9 @@ jobs:
           cache=${XDG_CACHE_HOME:-$HOME/.cache}/ziran-ci
           export CCACHE_DIR="$cache/$(printf '%s' "$GITHUB_REPOSITORY" | tr / _)-gallery"
           export CCACHE_MAXSIZE=512M CCACHE_NODIRECT=1 CCACHE_COMPILERCHECK=content
+          # The runner gives each checkout a different absolute path. The web
+          # builder resolves relative dependency rules from this same directory.
+          export CCACHE_BASEDIR="$PWD"
           export EM_COMPILER_WRAPPER="$PWD/scripts/site_ccache.sh"
           python3 scripts/site_assets.py
           ccache --show-stats

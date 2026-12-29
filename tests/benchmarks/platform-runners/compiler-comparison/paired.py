@@ -83,6 +83,19 @@ def signed_inputs(work):
         yield f'signed-{count}', source, b''
 
 
+def round_order(tools, index):
+    # Rotate through compiler positions, then balance the two portable builds.
+    # Rotating alone puts adjacent tools in the same order in all but one round.
+    order = list(tools)
+    start = index % len(order)
+    order = order[start:] + order[:start]
+    if 'reference-guest' in order:
+        a, b = order.index('guest'), order.index('reference-guest')
+        if (a > b) != bool(index % 2):
+            order[a], order[b] = order[b], order[a]
+    return order
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
@@ -133,6 +146,10 @@ def measure(args, host, parser):
     hashes = {key: digest(path) for key, path in files.items()}
     data = dict(sha256=hashes, cpu=sorted(os.sched_getaffinity(0)), load=os.getloadavg(),
                 hot_code=os.environ.get('ZIRAN_HOT_CODE'), pinned_host=True, cases={})
+    if args.reference_guest:
+        data['guest_order'] = 'alternating, guest first in round 1'
+    runner = files.get('runner')
+    runner_stat = runner.stat() if runner else None
     with tempfile.TemporaryDirectory() as folder:
         work = Path(folder)
         env = dict(os.environ, ZIRAN_ROOT=str(ROOT), XDG_CACHE_HOME=folder, ZIRAN_COMPILER_PROFILE='0')
@@ -143,9 +160,7 @@ def measure(args, host, parser):
             reference = None
             earlier = None
             for i in range(args.rounds):
-                order = list(tools)
-                start = i % len(order)
-                for key in order[start:] + order[:start]:
+                for key in round_order(tools, i):
                     portable = key in ('guest', 'reference-guest')
                     zx = portable or key in ('Ziran', 'reference')
                     target = 'Ziran ZX' if portable else ('Ziran' if zx else key)
@@ -174,6 +189,10 @@ def measure(args, host, parser):
                         if output != expected:
                             raise RuntimeError(f'{label} failed with {key}')
                     rows[key].append(row)
+                if runner and runner.stat() != runner_stat:
+                    runner_stat = runner.stat()
+                    if digest(runner) != hashes['runner']:
+                        raise RuntimeError(f'runner changed during {label} round {i + 1}')
             data['cases'][label] = dict(source=digest(source), image=reference, results=rows)
             if earlier is not None:
                 data['cases'][label]['reference_guest_image'] = earlier

@@ -926,6 +926,59 @@ class CoverageEvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
             verified()
 
+    def test_javascript_driver_only_accepts_unrelated_suite_bodies(self):
+        def snapshot(revision):
+            path = 'tests/coverage/run.ts'
+            source = (site.git('show', revision + ':' + path) + '\n').encode()
+            row = dict(path=path, tracked=True, modified=False, sha256=hashlib.sha256(source).hexdigest())
+            return dict(commit=revision, inputs=[row])
+
+        old = snapshot('65420f17db1c6bd3e4b1ef1c6d0060674cff6ae2')
+        new = snapshot('8178af6d21e985858a1aef5486cb31d57dfa3d17')
+        self.assertNotEqual(old['inputs'], new['inputs'])
+        self.assertTrue(evidence.javascript_driver_matches(old, new))
+        self.assertFalse(evidence.javascript_driver_matches(snapshot(site.git('rev-parse', old['commit'] + '^')), new))
+        for snap in old, new:
+            item, = snap['inputs']
+            for change in (dict(sha256='0' * 64), dict(modified=True), dict(tracked=False)):
+                self.assertFalse(evidence.javascript_driver_matches(snap, dict(snap, inputs=[item | change])))
+
+    def test_javascript_archive_proves_private_header_tree(self):
+        def snapshot(revision, *extra):
+            rows = []
+            for path in ('tests/coverage/freeze.ts', 'scripts/site_coverage.py', 'tools/runner/register.c',
+                         'src/bundle_format.h', *extra):
+                source = (site.git('show', revision + ':' + path) + '\n').encode()
+                rows.append(dict(path=path, tracked=True, modified=False, sha256=hashlib.sha256(source).hexdigest()))
+            return dict(suite='javascript', commit=revision, inputs=rows)
+
+        baseline = snapshot('40681e2776cb6607e95c5d47b9245f7772792ba9')
+        current = snapshot('4c07972ba206fb14d98b1fec0c8b09a7f3a8e6fb', 'src/ui/html/dom_origin.h')
+        self.assertNotEqual(baseline['inputs'][3], current['inputs'][3])
+        keys = ('compiler', 'runner', 'worker', 'reference', 'engine262', 'native_runtime',
+                'zx-html.so', 'zx-modules.so', 'web_worker', 'web_module', 'web_wasm')
+        artifacts = {key: 'c' * 64 for key in keys}
+        artifacts['native_headers'] = evidence.javascript_header_digest(baseline)
+
+        def verified():
+            digest = hashlib.sha256(json.dumps(baseline, separators=(',', ':')).encode()).hexdigest()
+            measurement = dict(capture=baseline, capture_sha256=digest, imports_stable=True, artifacts_stable=True,
+                               validated_before_and_after_freeze=True, artifacts=artifacts)
+            suite = dict(name='javascript', measurement=measurement, results=[])
+            return evidence.archived_toolchain(suite, baseline, current)
+
+        self.assertTrue(verified())
+        for row in baseline['inputs'][3:] + current['inputs'][3:]:
+            for key, value in [('tracked', False), ('modified', True), ('sha256', '0' * 64)]:
+                old, row[key] = row[key], value
+                self.assertFalse(verified(), row['path'])
+                row[key] = old
+        current['inputs'].append(snapshot(current['commit'], 'src/ui/html/dom_window.h')['inputs'][-1])
+        self.assertFalse(verified())
+        current['inputs'].pop()
+        artifacts['native_headers'] = '0' * 64
+        self.assertFalse(verified())
+
     def test_javascript_archive_checks_frozen_dependency_blobs(self):
         def capture(revision):
             pin = site.git('rev-parse', revision + ':modules/bytes')

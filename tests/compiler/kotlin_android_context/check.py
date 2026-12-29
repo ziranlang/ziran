@@ -13,6 +13,9 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
+# FTLC needs the portable runtime sources instead of the system compiler's archive.
+PORTABLE = [path for path in (ROOT / 'zx-runtime/portable.mk').read_text().split()
+            if path.endswith('.c')]
 ENV = dict(os.environ, ZIRAN_ROOT=str(ROOT))
 # A parent APK build may export its package ID. This probe requires an
 # unconfigured host and must never read or edit the caller's preferences.
@@ -45,9 +48,10 @@ def android_compile(directory, *sources):
 
 def host(directory):
     binary = directory / 'private-host'
-    run('cc', '-std=gnu11', '-Isrc', '-Imodules/host', HERE / 'register.c', 'tests/zx-image/run-native.c',
+    run(ROOT / 'tests/standalone-cc', '-std=gnu11', '-Isrc', '-Imodules/host',
+        HERE / 'register.c', 'tests/zx-image/run-native.c',
         'modules/private-storage/posix.c', 'modules/host/services.c', 'modules/json/host.c',
-        'src/zx/context.c', 'build/libzx.a', '-lm', '-ldl', '-lpthread', '-o', binary)
+        'src/zx/context.c', '-DZX_PORTABLE', *PORTABLE, '-lm', '-ldl', '-lpthread', '-o', binary)
     return binary
 
 

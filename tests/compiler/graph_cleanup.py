@@ -5,13 +5,15 @@ Also build spec/zx-spec/build/zx01-check from its owning Makefile.
 Artifacts use the SDK's normal build directory.
 """
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+# FTLC needs the portable runtime sources instead of the system compiler's archive.
+PORTABLE = [path for path in (ROOT / 'zx-runtime/portable.mk').read_text().split()
+            if path.endswith('.c')]
 
 
 def inspect_boundaries():
@@ -49,9 +51,9 @@ def run(*args):
 def main():
     inspect_boundaries()
     run('make', '-s', '-j1', '-C', 'zx-runtime', 'SPEC=../spec/zx-spec', 'build/libzx.a')
-    run(os.environ.get('CC', 'cc'), '-std=gnu11', '-O1', '-ffunction-sections',
+    run(ROOT / 'tests/standalone-cc', '-std=gnu11', '-O1', '-ffunction-sections',
         '-fdata-sections', '-Isrc', 'tests/compiler/graph_cleanup.c',
-        '-DZX_PORTABLE', 'src/zx/context.c', 'zx-runtime/build/libzx.a',
+        '-DZX_PORTABLE', 'src/zx/context.c', *PORTABLE,
         '-Wl,--gc-sections', '-lm', '-o', 'build/graph-cleanup')
     print(run('build/graph-cleanup').strip())
     for suffix, source in [('ts', 'graph_cleanup.ts'), ('c', 'graph_cleanup_guest.c'),

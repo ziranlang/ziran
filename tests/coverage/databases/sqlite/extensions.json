@@ -3,7 +3,7 @@
   "reference": "SQLite 3.50.4",
   "url": "https://sqlite.org/releaselog/3_50_4.html",
   "scope": "Linux ZX native adapter • public callables, SQL statements and clauses, functions by name and family, pragmas and virtual tables",
-  "utc": "2026-12-29T13:41:24Z",
+  "utc": "2026-12-29T13:46:16Z",
   "features": [
     {
       "id": "c-statement-provider-sqlite-statement",
@@ -3230,7 +3230,7 @@
       "name": "sqlite_dbpage",
       "category": "Virtual tables",
       "url": "https://sqlite.org/dbpage.html",
-      "status": "fail",
+      "status": "pass",
       "cases": [
         "linux-virtual-tables-sqlite-dbpage"
       ]
@@ -5229,8 +5229,8 @@
     },
     {
       "id": "linux-virtual-tables-sqlite-dbpage",
-      "status": "fail",
-      "detail": "CREATE TABLE t(x); SELECT ((SELECT length(data) FROM sqlite_dbpage WHERE pgno=1)=(SELECT page_size FROM pragma_page_size)) AS ok → ok = 1 | sqlite.query: no such table: sqlite_dbpage"
+      "status": "pass",
+      "detail": "CREATE TABLE t(x); SELECT ((SELECT length(data) FROM sqlite_dbpage WHERE pgno=1)=(SELECT page_size FROM pragma_page_size)) AS ok → ok = 1"
     },
     {
       "id": "linux-statements-rollback-to-savepoint",
@@ -5442,7 +5442,7 @@
     "modules/text/ziran_text.h": "9b5aa0083294ee8097d0ae4e2af77d890bd64b9d0f757bc49560a1ff700b97bb",
     "src/zx/context.c": "5942d45a8adb5470845d0cabc38f35b4bae46c1507a7a446c956f51a20b7ecff",
     "src/zx/runtime.h": "c70df563469823f53401135b6a09c4cc51fa79ed44dd3e4badc0e091511cc543",
-    "modules/sqlite/build-linux.py": "f0b77b8a826950111c4c37ba568d3574c6c4a2e5f5d519b8157008689f69a2d7",
+    "modules/sqlite/build-linux.py": "b96b51db891c41aad6cc7178957504001907bca2d96e2116c0ba8cbaaee82372",
     "tests/coverage/databases/sqlite/extensions.txt": "75ba31ada80978ef83266612cfe6ab6a577bde4ba2b773e66914167afa752922"
   }
 }

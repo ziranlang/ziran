@@ -154,28 +154,50 @@ static int match_attribute(const CssNode *node, const char **cursor) {
   if (!actual) {
     return 0;
   }
-  /* HTML's enumerated type attribute is ASCII case-insensitive by default. */
-  size_t length = strlen(actual);
-  if (op == '=') {
-    return length == n &&
-           !(insensitive ? strncasecmp(actual, value, n) : strncmp(actual, value, n));
-  }
-  if (!n) {
+  if (op == '~') {
+    /* Selectors 4 includes only whole words separated by CSS whitespace. */
+    const char *spaces = " \t\n\r\f";
+    if (!n || strpbrk(value, spaces)) {
+      return 0;
+    }
+    while (*actual) {
+      actual += strspn(actual, spaces);
+      size_t word = strcspn(actual, spaces);
+      if (word == n &&
+          !(insensitive ? strncasecmp(actual, value, n) : memcmp(actual, value, n))) {
+        return 1;
+      }
+      actual += word;
+    }
     return 0;
   }
-  for (size_t at = 0; at + n <= length; at++) {
-    if (insensitive ? strncasecmp(actual + at, value, n)
-                    : strncmp(actual + at, value, n)) {
-      continue;
-    }
-    if (op == '*' || (op == '^' && !at) || (op == '$' && at + n == length) ||
-        (op == '|' && !at && (at + n == length || actual[at + n] == '-')) ||
-        (op == '~' && (!at || isspace((unsigned char)actual[at - 1])) &&
-         (at + n == length || isspace((unsigned char)actual[at + n])))) {
-      return 1;
-    }
+  /* Empty strings are valid for exact and dash matches only. */
+  if (!n && op != '=' && op != '|') {
+    return 0;
   }
-  return 0;
+  if (op == '*') {
+    if (!insensitive) {
+      return strstr(actual, value) != NULL;
+    }
+    for (; *actual; actual++) {
+      if (!strncasecmp(actual, value, n)) {
+        return 1;
+      }
+    }
+    return 0;
+  }
+  if (op == '$') {
+    size_t length = strlen(actual);
+    if (length < n) {
+      return 0;
+    }
+    actual += length - n;
+  }
+  /* Each remaining operator has just one possible start position. */
+  if (insensitive ? strncasecmp(actual, value, n) : strncmp(actual, value, n)) {
+    return 0;
+  }
+  return op == '^' || !actual[n] || (op == '|' && actual[n] == '-');
 }
 
 /* Read one balanced argument of a functional pseudo-class. */

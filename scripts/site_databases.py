@@ -197,9 +197,11 @@ def refresh(site, catalog):
     suite = execution_suite(data, clients, calls)
     site_assembly.report(site, catalog, 'database-calls', suite, 'Databases', 'Database client calls',
         'C functions exercised on ZX', 'https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/databases',
+        'SQLite calls use the extended Linux build with column metadata. '
         'A pass means a test client directly called this function and exited successfully. '
         'Functions without a recorded call are untested here, including unavailable functions. '
         'See each database’s build report for missing symbols. These tests do not establish full API or server compatibility.',
+        'python3 -B modules/sqlite/build-linux.py\n'
         'python3 -B tests/coverage/databases/client.py\npython3 -B tests/coverage/databases/calls.py\n'
         'python3 -B scripts/site_databases.py')
 

@@ -1,5 +1,6 @@
 /* A host of libzx.a: no compiler, provider registry, display or file loader. */
 #include "zx/image.h"
+#include "zx/opcodes.h"
 #include "zx/runtime.h"
 #include <assert.h>
 #include <stdlib.h>
@@ -29,6 +30,26 @@ static void execute(ZxRuntime *r, const char *probe) {
   }
 }
 
+/* Compare discovery before any entry point runs, including unused functions. */
+static void providers(const ZxProgram *full, const unsigned char *bytes, size_t size) {
+  ZxRuntime scan = {0};
+  zx_load_providers(&scan, bytes, size);
+  assert(scan.program.function_count == full->function_count);
+  for (uint32_t i = 0; i < full->function_count; i++) {
+    const ZxFunction *source = &full->functions[i];
+    const ZxFunction *found = &scan.program.functions[i];
+    for (uint32_t j = 0; j < source->length; j++) {
+      const ZxInstruction *op = &source->code[j];
+      if (op->op == ZX_OP_NATIVE || op->op == ZX_OP_SERVICE ||
+          op->op == ZX_OP_VALUE_SERVICE || op->op == ZX_OP_BUILTIN) {
+        assert(!found->body && found->length == source->length);
+        assert(found->code[j].op == op->op && found->code[j].args[1] == op->args[1]);
+      }
+    }
+  }
+  zx_dispose(&scan);
+}
+
 int main(int argc, char **argv) {
   assert(argc >= 3);
   FILE *in = fopen(argv[1], "rb");
@@ -51,6 +72,12 @@ int main(int argc, char **argv) {
     return 0;
   }
   assert(valid && zx_image_is_current(bytes, size));
+  providers(&r.program, bytes, size);
+  if (!strcmp(argv[2], "providers")) {
+    zx_dispose(&r);
+    assert(!munmap(bytes, mapped));
+    return 0;
+  }
   execute(&r, argc > 3 ? argv[3] : NULL);
   zx_dispose(&r);
   /* Every short prefix must be classified without reading outside it. */

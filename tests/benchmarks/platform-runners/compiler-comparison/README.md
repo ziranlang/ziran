@@ -409,3 +409,7 @@ Routing verified numeric calls to the shared direct helper reduced static calls 
 `native-descriptor.json` repeats the same experiment against the numeric-call library. The generated code still reloads the current base address after calls. The number of static call sites for `zx_ir_typed_memory` dropped from 32,839 to 10,494. Preparing the library took 40.61 seconds. All five outputs matched the previous experiment byte for byte.
 
 On 2,048 calls the medians were 432.15 and 428.82 ms. On 512 calls they were 217.53 and 205.92 ms. Four of seven pairs improved in each test. Hello slowed from 263.57 to 293.06 ms and metadata from 168.06 to 169.47 ms. This experiment shows fewer helper calls in the machine code, with no consistent overall speedup.
+
+## Repeated field stores
+
+`field-stores.json` repeats the full seven-round comparison with the interpreter that combines constant offsets and C word or pointer stores. The same guest produced the same ZX output digests. On 2,048 calls, FTLC moved from 18.30 to 91.16 ms and native Ziran from 23.05 to 36.95 ms. FTLC median process CPU time also rose from 18.16 to 86.80 ms. The guest took 911.53 ms. These separate runs cannot isolate the effect of the interpreter change or establish a stable ranking between the native compilers.

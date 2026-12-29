@@ -258,7 +258,7 @@ static ZxValue webgl_program_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       text = zx_text(r, call[k + 1]);
     }
   }
-  WebGLObject *program = NULL;
+  WebGLObject *program = NULL, *shader = NULL;
   for (size_t k = 0; sig[k]; k++) {
     if (sig[k] != 'p' && sig[k] != 's') {
       continue;
@@ -273,6 +273,9 @@ static ZxValue webgl_program_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       return zx_null();
     }
     a[k] = o->id;
+    if (sig[k] == 's') {
+      shader = o;
+    }
     if (sig[k] == 'p') {
       program = o;
     }
@@ -295,9 +298,25 @@ static ZxValue webgl_program_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   case WP_SOURCE:
     dom_gl.ShaderSource(id, 1, (const char *const *)&input, NULL);
     break;
-  case WP_COMPILE:
+  case WP_COMPILE: {
+    /* A driver cache hit can leave the previous failed compilation's log
+     * intact. Suppress only that unchanged log, preserving new warnings. */
+    GLint success = 0;
+    dom_gl.GetShaderiv(id, GL_COMPILE_STATUS, &success);
+    char *prior = success && !shader->stale_log
+                      ? NULL
+                      : webgl_program_text(id, WP_SHADER_LOG, 0, NULL, NULL);
     dom_gl.CompileShader(id);
+    dom_gl.GetShaderiv(id, GL_COMPILE_STATUS, &success);
+    shader->stale_log = 0;
+    if (success && prior && *prior) {
+      char *current = webgl_program_text(id, WP_SHADER_LOG, 0, NULL, NULL);
+      shader->stale_log = current && !strcmp(prior, current);
+      free(current);
+    }
+    free(prior);
     break;
+  }
   case WP_SHADER_SOURCE:
   case WP_SHADER_LOG:
   case WP_PROGRAM_LOG:
@@ -305,7 +324,9 @@ static ZxValue webgl_program_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   case WP_ATTRIBUTE:
   case WP_UNIFORM:
   case WP_VARYING:
-    output = webgl_program_text(id, op, a[1], &type, &size);
+    if (op != WP_SHADER_LOG || !shader->stale_log) {
+      output = webgl_program_text(id, op, a[1], &type, &size);
+    }
     break;
   case WP_PROGRAM_PARAMETER:
   case WP_SHADER_PARAMETER:

@@ -968,3 +968,57 @@ dialog form button {
     font-size: 12px;
   }
 }
+.stage .tools {
+  flex-wrap: wrap;
+}
+body #main .stage:fullscreen {
+  border: 0;
+  border-radius: 0;
+  overflow: auto;
+  background: var(--canvas);
+}
+.stage:fullscreen .preview {
+  min-height: 0;
+  overflow: auto;
+  align-items: safe center;
+}
+.stage:fullscreen .tools {
+  flex: none;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+}
+.gallery-header .product {
+  font:
+    600 1.65rem Newsreader,
+    Georgia,
+    serif;
+  letter-spacing: -0.05em;
+}
+.library-nav details[open] > summary {
+  color: var(--accent);
+  font-weight: 800;
+}
+.library-nav details[open] {
+  border-left: 2px solid var(--site-line);
+  padding-inline-start: 0.5rem;
+}
+.gallery-header #find {
+  border-radius: 22px;
+}
+#main .stage .tools .plain:last-child {
+  background: var(--site-soft);
+  color: var(--site-ink);
+  border-radius: 20px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .preview iframe.ready {
+    animation: preview-in 0.24s ease-out;
+  }
+  @keyframes preview-in {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+}

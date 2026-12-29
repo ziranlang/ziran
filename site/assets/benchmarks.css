@@ -1002,3 +1002,65 @@ main table {
 #rows summary:is(:hover, :focus-visible) {
   background: var(--site-soft);
 }
+#comparison .hero h1 {
+  font-size: clamp(2.25rem, 4.4vw, 4.25rem);
+  letter-spacing: -0.055em;
+}
+#comparison .hero {
+  gap: 1.5rem;
+}
+#comparison #score {
+  padding: clamp(1rem, 2.5vw, 2.2rem);
+  border-top: 5px solid var(--zx);
+}
+#comparison :is(.sample-chart, .checks-chart, .workload-explorer) {
+  background-color: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+#comparison :is(.bar, .check-track) {
+  border-radius: 6px;
+}
+#comparison :is(td, th, .ratio-value) {
+  font-variant-numeric: tabular-nums;
+}
+#comparison tbody tr:hover {
+  background: var(--site-soft);
+}
+#paired-table caption {
+  text-align: left;
+  padding: 0.7rem 1rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+  background: var(--panel);
+}
+#paired-table td:is(.zx, .reference) {
+  position: relative;
+  font-variant-numeric: tabular-nums;
+  padding-bottom: 1rem;
+}
+#paired-table td:is(.zx, .reference)::after {
+  content: "";
+  position: absolute;
+  bottom: 0.4rem;
+  right: 10%;
+  height: 4px;
+  width: calc(var(--share, 0%) * 0.8);
+  border-radius: 4px;
+  background: currentColor;
+  transform-origin: right;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #paired-table td::after {
+    animation: measure 0.4s ease-out;
+  }
+  @keyframes measure {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}
+#paired-table :is(th, td):is(.zx, .reference) {
+  width: 23%;
+  min-width: 6rem;
+}

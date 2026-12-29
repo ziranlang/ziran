@@ -320,3 +320,45 @@ button {
     padding: 0.5rem 0.75rem;
   }
 }
+#apps button {
+  padding: 0 0 1.2rem;
+  overflow: hidden;
+  transition: box-shadow 0.25s;
+}
+#apps .art {
+  border-radius: 0;
+}
+#apps .card-title strong {
+  font:
+    550 1.8rem/1.1 Newsreader,
+    Georgia,
+    serif;
+  letter-spacing: -0.035em;
+}
+#apps button :is(.card-title, p) {
+  padding-inline: 1.2rem;
+}
+#apps button:is(:hover, :focus-visible) {
+  box-shadow: 0 15px 40px -24px #003e36aa;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #apps img {
+    transition: transform 0.4s;
+  }
+  #apps button:is(:hover, :focus-visible) img {
+    transform: scale(1.06);
+  }
+}
+@media (min-width: 1000px) {
+  #apps button:first-child {
+    grid-column: span 2;
+  }
+  #apps button:first-child .art {
+    aspect-ratio: 2.8;
+  }
+  #apps button:first-child img {
+    max-height: 245px;
+    object-fit: contain;
+    box-shadow: none;
+  }
+}

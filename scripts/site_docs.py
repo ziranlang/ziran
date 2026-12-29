@@ -93,6 +93,18 @@ def rewrite_links(html: str, source: Path) -> str:
     return pattern.sub(replace, html)
 
 
+def section_links(body: str) -> str:
+    headings = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', body, re.DOTALL)
+    if len(headings) < 2:
+        return ''
+    links = []
+    for anchor, title in headings:
+        label = re.sub(r'<[^>]+>', '', title).strip()
+        links.append(f'<a href="#{anchor}">{label}</a>')
+    return ('<nav class="page-toc guide-toc" aria-label="On this page">'
+            '<strong>On this page</strong>' + ''.join(links) + '</nav>')
+
+
 def render(sources: list[Path] | None = None) -> list[tuple[str, str, str]]:
     OUT.mkdir(parents=True, exist_ok=True)
     pages = []
@@ -115,7 +127,8 @@ def render(sources: list[Path] | None = None) -> list[tuple[str, str, str]]:
             copyfile(source.parent / image, OUT / image)
         body = rewrite_links(body, source)
         body = re.sub(r'^<h1[^>]*>.*?</h1>\n?', '', body, count=1, flags=re.DOTALL)
-        navigation = extra_styles = ''
+        extra_styles = ''
+        navigation = section_links(body)
         page = HEADER.format(
             navigation=navigation, extra_styles=extra_styles, header=site_header(f'docs/{name}'),
             title=title, name=name, heading=heading, heading_id=slugify(heading, '-'),

@@ -12,9 +12,9 @@
     <link rel="canonical" href="https://ziran-lang.org/ui" />
     <link rel="icon" href="assets/logo-capybara.png" type="image/png" />
     <script src="assets/header.js?v=454920813960"></script>
-    <link rel="stylesheet" href="assets/header.css?v=9316da5a7f80" />
+    <link rel="stylesheet" href="assets/header.css?v=4228c33edbd0" />
     <link rel="stylesheet" href="styles.css?v=797976bf60d7" />
-    <script defer src="assets/gallery.js?v=70e4d4bd6b20"></script>
+    <script defer src="assets/gallery.js?v=e37eced7371a"></script>
     <script defer src="assets/ui.js?v=132c9afdaa61"></script>
     <style>
       :root {
@@ -31,8 +31,13 @@
       }
       .ui-chooser {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 10px;
+      }
+      @media (max-width: 780px) {
+        .ui-chooser {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
       }
       .ui-card {
         display: grid;
@@ -371,11 +376,8 @@
     <main id="main" class="ui-page">
       <div class="ui-hero">
         <p class="eyebrow">Ziran UI</p>
-        <h1>Pick a <em>UI framework</em>.</h1>
-        <p>
-          Every card on this page runs live. Choose one to see its running example and
-          its code.
-        </p>
+        <h1>Live <em>UI gallery</em></h1>
+        <p>Choose a framework to try the demo and inspect its source.</p>
       </div>
       <div class="ui-chooser" role="tablist" aria-label="UI frameworks">
         <button
@@ -534,7 +536,7 @@
             <div
               class="preview"
               data-view="react"
-              data-runtime="/assets/framework-runtime/react-tsx-gallery.js?v=518c2eb80fc2"
+              data-runtime="/assets/framework-runtime/react-tsx-gallery.js?v=7f46afed1785"
               data-title="React"
             >
               <span role="status">Loading preview…</span>
@@ -647,7 +649,7 @@ export default (
                 tabindex="0"
                 hidden
               >
-                <pre><code class="language-jsx">import { createRoot, useState } from &quot;../../modules/react&quot;;
+                <pre><code class="language-jsx">import { createRoot, useState } from &quot;ziran/react&quot;;
 
 function Poll() {
   const [tea, setTea] = useState(0);
@@ -808,7 +810,7 @@ Value zx_view(void) {
             <div
               class="preview"
               data-view="Showcase"
-              data-runtime="/assets/mui-runtime/mui-gallery.js?v=90aa770efc1e"
+              data-runtime="/assets/mui-runtime/mui-gallery.js?v=c1b1ca405787"
               data-title="MUI"
             >
               <span role="status">Loading preview…</span>
@@ -1062,7 +1064,7 @@ Value zx_view(void) {
             <div
               class="preview"
               data-view="Wave"
-              data-runtime="/assets/cui-runtime/cui-gallery.js?v=76df5fc6cd83"
+              data-runtime="/assets/cui-runtime/cui-gallery.js?v=655aeb8435c1"
               data-title="CUI"
             >
               <span role="status">Loading preview…</span>
@@ -1316,7 +1318,7 @@ Value zx_view(void) {
             <div
               class="preview"
               data-view="three"
-              data-runtime="/assets/framework-runtime/three-tsx-gallery.js?v=350e97efd1e3"
+              data-runtime="/assets/framework-runtime/three-tsx-gallery.js?v=b0a1435a4819"
               data-title="Three.js"
             >
               <span role="status">Loading preview…</span>
@@ -1438,8 +1440,8 @@ export default (
                 tabindex="0"
                 hidden
               >
-                <pre><code class="language-jsx">import * as THREE from &quot;../../modules/three/three&quot;;
-import { Canvas } from &quot;../../modules/three/fiber&quot;;
+                <pre><code class="language-jsx">import * as THREE from &quot;ziran/three/three&quot;;
+import { Canvas } from &quot;ziran/three/fiber&quot;;
 
 const scene = new THREE.Scene();
 const stack = new THREE.Group();
@@ -1618,7 +1620,7 @@ Value zx_view(void) {
             <div
               class="preview"
               data-view="love"
-              data-runtime="/assets/framework-runtime/love-ts-gallery.js?v=072a93d67897"
+              data-runtime="/assets/framework-runtime/love-ts-gallery.js?v=ccce5c84f94d"
               data-title="LÖVE"
             >
               <span role="status">Loading preview…</span>
@@ -1891,7 +1893,7 @@ int main(void) {
             <div
               class="preview"
               data-view="xterm"
-              data-runtime="/assets/framework-runtime/xterm-tsx-gallery.js?v=3969eb4f526b"
+              data-runtime="/assets/framework-runtime/xterm-tsx-gallery.js?v=ffaacc5f91cf"
               data-title="xterm.js"
             >
               <span role="status">Loading preview…</span>
@@ -2037,7 +2039,7 @@ export default (
                 tabindex="0"
                 hidden
               >
-                <pre><code class="language-jsx">import { Terminal, unicode15 } from &quot;../../modules/terminal/xterm&quot;;
+                <pre><code class="language-jsx">import { Terminal, unicode15 } from &quot;ziran/terminal/xterm&quot;;
 
 const terminal = new Terminal({
   allowProposedApi: true,
@@ -2296,7 +2298,7 @@ Value zx_view(void) {
             <div
               class="preview"
               data-view="raylib"
-              data-runtime="/assets/framework-runtime/raylib-ts-gallery.js?v=04c4e9a5ae7f"
+              data-runtime="/assets/framework-runtime/raylib-ts-gallery.js?v=d4750d6cb372"
               data-title="raylib"
             >
               <span role="status">Loading preview…</span>
@@ -2491,7 +2493,7 @@ def sample(step):
             <div
               class="preview"
               data-view="raygui"
-              data-runtime="/assets/framework-runtime/raygui-ts-gallery.js?v=11b7a5212334"
+              data-runtime="/assets/framework-runtime/raygui-ts-gallery.js?v=2135a186df51"
               data-title="raygui"
             >
               <span role="status">Loading preview…</span>

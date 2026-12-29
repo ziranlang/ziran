@@ -2321,6 +2321,9 @@ function comparisonTable(headings, rows) {
     th.scope = "col";
     head.append(th);
   }
+  if (rows.some(([, values]) => values.length === 2)) {
+    table.createCaption().textContent = "Bar lengths compare values within each row.";
+  }
   const body = table.createTBody();
   for (const [label, values, format] of rows) {
     const tr = body.insertRow();
@@ -2331,6 +2334,9 @@ function comparisonTable(headings, rows) {
       const td = tr.insertCell();
       td.textContent = format(n);
       td.className = i === 0 ? "zx" : "reference";
+      if (values.length === 2 && Math.max(...values) > 0) {
+        td.style.setProperty("--share", `${(100 * n) / Math.max(...values)}%`);
+      }
       if (n < values[1 - i]) {
         td.classList.add("lower");
       }

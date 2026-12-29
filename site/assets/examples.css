@@ -208,3 +208,29 @@
     font-size: 0.82rem;
   }
 }
+.examples-grid article header {
+  background: var(--site-soft);
+  padding: 1rem 1.25rem;
+}
+.examples-grid article header h2,
+.live-title {
+  font:
+    550 2rem/1.1 Newsreader,
+    Georgia,
+    serif;
+  letter-spacing: -0.04em;
+}
+.examples-grid article header small {
+  font: 700 0.72rem monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.examples-grid article {
+  overflow: hidden;
+}
+.example-actions a {
+  background: var(--site-ink);
+  color: var(--site-bg);
+  border-radius: 32px;
+  padding: 0.65rem 1rem;
+}

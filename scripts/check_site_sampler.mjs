@@ -29,7 +29,7 @@ const server = createServer((request, response) => {
 const files = ["main.ts", "main.js", "main.py", "main.lua", "Main.java", "main.c"];
 const tasks = ["color", "time", "csv"];
 const outputs = new Map();
-for (const name of tasks)
+for (const name of tasks) {
   for (const file of files) {
     const path = `examples/core/${name}/${file}`;
     outputs.set(
@@ -37,6 +37,7 @@ for (const name of tasks)
       execFileSync("./ziran", ["run", path], { encoding: "utf8" }).trimEnd()
     );
   }
+}
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM ?? "/usr/bin/chromium"
 });
@@ -55,15 +56,15 @@ try {
       const picker = page.locator(".sampler");
       if (route !== "index") {
         assert.equal(await picker.locator("input:checked").inputValue(), "java");
-        assert.equal(await picker.locator("select").inputValue(), "csv");
+        assert.equal(await picker.locator("#sample-task").inputValue(), "csv");
       }
       for (const task of tasks) {
-        await picker.locator("select").selectOption(task);
+        await picker.locator("#sample-task").selectOption(task);
         for (const [i, file] of files.entries()) {
           await picker.locator("label span").nth(i).click();
           const path = `examples/core/${task}/${file}`;
           assert.equal(
-            await picker.locator("pre code").textContent(),
+            await picker.locator('pre[aria-label="Source code"] code').textContent(),
             readFileSync(path, "utf8").trimEnd(),
             path
           );
@@ -81,18 +82,30 @@ try {
           );
           for (const code of await page
             .locator("[data-command],[data-check],[data-build]")
-            .all())
+            .all()) {
             assert((await code.textContent()).includes(path));
+          }
           assert(
             await page.evaluate(
               () => document.documentElement.scrollWidth <= innerWidth
             )
           );
-          for (const link of await picker.locator(".sample-links a").all())
+          for (const link of await picker.locator(".sample-links a").all()) {
             assert(existsSync("site/" + (await link.getAttribute("href"))));
+          }
         }
       }
-      for (const [i, selector] of ["pre code", ".sample-run"].entries()) {
+      await picker.locator(".compare summary").click();
+      await picker.locator(".compare select").selectOption("python");
+      assert.equal(
+        await picker.locator(".compare code").textContent(),
+        readFileSync("examples/core/csv/main.py", "utf8").trimEnd()
+      );
+      await picker.locator(".sample-result summary").click();
+      for (const [i, selector] of [
+        'pre[aria-label="Source code"] code',
+        ".sample-run"
+      ].entries()) {
         await picker.locator("button").nth(i).click();
         assert.equal(
           await page.evaluate(() => navigator.clipboard.readText()),

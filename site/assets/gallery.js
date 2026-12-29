@@ -141,6 +141,10 @@ function mount(stage, configure) {
     let view = find();
     for (let tries = 0; !view && tries < 50; tries++) {
       await new Promise((resolve) => setTimeout(resolve, 100));
+      // Filtering, changing languages or stopping the demo can detach this frame.
+      if (!frame.isConnected) {
+        return;
+      }
       view = find();
     }
     if (!view) {
@@ -166,6 +170,29 @@ function mount(stage, configure) {
 }
 
 function previewTools(stage, configure) {
+  const panel = stage.closest(".stage");
+  if (panel && document.fullscreenEnabled) {
+    const expand = document.createElement("button");
+    expand.type = "button";
+    expand.className = "plain";
+    expand.textContent = "Full screen";
+    expand.addEventListener("click", async () => {
+      try {
+        if (document.fullscreenElement === panel) {
+          await document.exitFullscreen();
+        } else {
+          await panel.requestFullscreen();
+        }
+      } catch {
+        expand.textContent = "Full screen unavailable";
+      }
+    });
+    panel.addEventListener("fullscreenchange", () => {
+      expand.textContent =
+        document.fullscreenElement === panel ? "Exit full screen" : "Full screen";
+    });
+    panel.querySelector(".tools").append(expand);
+  }
   const reset = () => mount(stage, configure);
   byId("reset").onclick = reset;
   if (byId("tsx")) {

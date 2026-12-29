@@ -12,6 +12,9 @@ if (
   ![
     "framework",
     "camera",
+    "dispatch",
+    "boot_dispatch",
+    "xml_dispatch",
     "libcore",
     "libraries",
     "utilities",
@@ -28,10 +31,12 @@ if (
   !output
 ) {
   throw Error(
-    "Usage: node tests/coverage/android/aosp/measure.ts framework|camera|libcore|libraries|utilities|streams|archives|data|arithmetic|blocks|exceptions|collections|types|fields FILE"
+    "Usage: node tests/coverage/android/aosp/measure.ts framework|camera|dispatch|boot_dispatch|xml_dispatch|libcore|libraries|utilities|streams|archives|data|arithmetic|blocks|exceptions|collections|types|fields FILE"
   );
 }
-const profile = suite !== "framework" ? "android-37.0-source" : "android-37.0";
+const sdkDispatch = suite === "dispatch";
+const profile =
+  suite !== "framework" && !sdkDispatch ? "android-37.0-source" : "android-37.0";
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), "android-reference-"));
 let sourceRoot = root;
 
@@ -59,6 +64,9 @@ try {
     fields: "object_fields.py",
     blocks: "blocks.py",
     camera: "camera_keys.py",
+    dispatch: "../callbacks/dispatch_reference.py",
+    boot_dispatch: "boot_dispatch.py",
+    xml_dispatch: "xml_dispatch.py",
     framework: "reference.py"
   };
   const libcore = !Object.hasOwn(builders, suite);
@@ -70,8 +78,23 @@ try {
     "pin.json",
     "sleep-host/linkage.py"
   ];
-  if (patched) {
+  if (patched && !sdkDispatch) {
     inputs.push(`aosp/${builder}`);
+  }
+  if (suite.endsWith("dispatch")) {
+    inputs.push(
+      "callbacks/dispatch_reference.py",
+      "callbacks/generate.py",
+      "java-types/java_types.py",
+      "java-types/bootstrap.py",
+      "java-types/functions.py"
+    );
+    if (suite === "xml_dispatch") {
+      inputs.push("aosp/boot_dispatch.py");
+    }
+    if (sdkDispatch) {
+      inputs.push("SdkProbeLoader.java", "java-types/JavaTypeLoader.java");
+    }
   }
   if (libcore) {
     inputs.push("aosp/orders.py");
@@ -121,7 +144,13 @@ try {
   const result = JSON.parse(
     run(
       "python3",
-      ["-B", path.join(here, builder), directory, ...(libcore ? [suite] : [])],
+      [
+        "-B",
+        path.join(here, builder),
+        ...(sdkDispatch ? ["--prepare"] : []),
+        directory,
+        ...(libcore ? [suite] : [])
+      ],
       suite === "data"
         ? JSON.stringify([
             ...(await import("../../java/properties.ts")).properties,
@@ -164,10 +193,13 @@ try {
       : modules;
   }
   const probes: Record<string, Probe> = result.probes;
-  const folders = patched && suite !== "camera" ? [classes, patch] : [classes];
+  const folders =
+    patched && suite !== "camera" && !sdkDispatch ? [classes, patch] : [classes];
   const classpath =
     suite === "camera" ? [classes, result.jar].join(path.delimiter) : classes;
-  if (suite === "camera") {
+  const commands = result.commands;
+  delete result.commands;
+  if (suite === "camera" || sdkDispatch) {
     frozen.addArtifacts({ "android.jar": result.jar });
     delete result.jar;
   }
@@ -217,7 +249,9 @@ try {
           }
         : {})
     });
-    const javaArgs = [...referenceArgs(name), "-cp", classpath, name];
+    const javaArgs = sdkDispatch
+      ? commands[name]
+      : [...referenceArgs(name), "-cp", classpath, name];
     const targets = Object.entries({
       reference: () => run("java", javaArgs),
       zx: () => run(frozen.runner, [image]),

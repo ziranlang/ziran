@@ -67,3 +67,24 @@ class TimingEvidence(unittest.TestCase):
         artifacts['patch/utilities/java/util/Arrays.class'] = artifacts.pop(arrays)
         with self.assertRaisesRegex(ValueError, 'hashes'):
             summary.check(report, keys, 'utilities')
+
+    def test_dispatch_contract_and_class_origin(self):
+        path = summary.site_android.BENCHMARK.with_name('android-aosp-boot_dispatch.json')
+        report = json.loads(path.read_text())
+        ids = {key for probe in report['probes'].values() for key in probe['ids']}
+        self.assertEqual(len(ids), 107)
+        self.assertEqual(summary.check(report, ids, 'boot_dispatch'), ids)
+        for change in [dict(modules=['java.xml']), dict(profile='android-37.0')]:
+            with self.assertRaises(ValueError):
+                summary.check(dict(report, **change), ids, 'boot_dispatch')
+        name = next(iter(report['probes']))
+        probe = report['probes'][name]
+        probe['ids'].reverse()
+        with self.assertRaisesRegex(ValueError, 'method order'):
+            summary.check(report, ids, 'boot_dispatch')
+        probe['ids'].reverse()
+        artifacts = report['artifacts']
+        for key in [name + '.java', 'patch/java/util/Iterator.class', 'callbacks/dispatch_reference.py']:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                summary.check(dict(report, artifacts={k: v for k, v in artifacts.items() if k != key}),
+                              ids, 'boot_dispatch')

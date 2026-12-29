@@ -100,5 +100,8 @@ fixture implements the abstract methods and invokes them through its base
 class. No documents are parsed.
 
 The check requires 1,563 distinct method IDs across the three groups. It
-writes no coverage report. Timed coverage separately requires matching
-portable and native execution and a recorded measurement.
+writes no coverage report. For the timed comparison run the `dispatch`,
+`boot_dispatch` and `xml_dispatch` [measurement commands](../aosp/README.md#timed-comparisons).
+The first uses the SDK jar and both class loaders. The others use the Android
+source patches in separate JVMs. Each comparison checks all three Ziran
+executors and records the source and binary hashes for every batch.

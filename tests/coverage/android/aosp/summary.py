@@ -22,14 +22,48 @@ import site_android
 from coverage_shards import encode
 
 
+# Ordered [caller, declared method IDs, caller source hash] from the pinned
+# SDK. Boolean output alone cannot identify a method or distinguish overloads.
+DISPATCH = {
+    'dispatch': ([], 'ead4b17c0136a917f6aec478dbfb9fd234b68baba10a7166adb56f4cde9cb28a'),
+    'boot_dispatch': (['java.base'], 'd69d869402d6240279926c22d842f4edf3dbb4019dab132d0b63422021c660b3'),
+    'xml_dispatch': (['java.xml'], '54dda3693e3f9c8a875fd9e89258726d79fb4a062ed2e87c414483c6b2a29cd7'),
+}
+
+
+def check_dispatch(report, suite, required):
+    modules, digest = DISPATCH[suite]
+    artifacts = report['artifacts']
+    required.update(('callbacks/generate.py', 'callbacks/dispatch_reference.py', 'java-types/bootstrap.py',
+                     'java-types/functions.py', 'java-types/java_types.py'))
+    if modules:
+        required.add('aosp/boot_dispatch.py')
+        if suite == 'xml_dispatch':
+            required.add('aosp/xml_dispatch.py')
+    else:
+        required.update(('SdkProbeLoader.java', 'java-types/JavaTypeLoader.java',
+                         'classes/SdkProbeLoader.class', 'classes/JavaTypeLoader.class'))
+        if artifacts.get('android.jar') != report['sdk_sha256']:
+            raise ValueError('Unexpected dispatch jar')
+    contract = []
+    for name, probe in report['probes'].items():
+        if probe['output'] != 'true\n' * len(probe['ids']):
+            raise ValueError('Dispatch assertion failed')
+        contract.append([name, probe['ids'], artifacts.get(name + '.java')])
+    if report.get('modules', []) != modules or sha256(encode(contract)).hexdigest() != digest:
+        raise ValueError('Incorrect dispatch module, caller or method order')
+
+
 def check(report, inventory, suite):
     profiles = {'framework': 'android-37.0', 'camera': 'android-37.0-source', 'libcore': 'android-37.0-source',
                 'libraries': 'android-37.0-source', 'utilities': 'android-37.0-source',
                 'types': 'android-37.0-source', 'exceptions': 'android-37.0-source', 'collections': 'android-37.0-source',
                 'data': 'android-37.0-source', 'archives': 'android-37.0-source', 'fields': 'android-37.0-source',
                 'arithmetic': 'android-37.0-source', 'streams': 'android-37.0-source', 'blocks': 'android-37.0-source'}
+    profiles.update(dispatch='android-37.0', boot_dispatch='android-37.0-source', xml_dispatch='android-37.0-source')
+    source = None if suite == 'dispatch' else reference.SHA256
     if (report['suite'] != suite or report['profile'] != profiles[suite] or
-            report['source_sha256'] != reference.SHA256 or report['warmups'] != 1 or
+            report.get('source_sha256') != source or report['warmups'] != 1 or
             report['sdk_sha256'] != reference.sdk.load_pin()['sha256'] or
             not all(report[key] is True for key in ('artifacts_stable', 'imports_stable',
                                                    'validated_before_and_after_freeze'))):
@@ -126,6 +160,8 @@ def check(report, inventory, suite):
         expected = object_fields.batches(object_fields.field_ids(inventory))
         if {name: probe['ids'] for name, probe in probes.items()} != expected:
             raise ValueError('Unexpected Android object fields')
+    elif suite in DISPATCH:
+        check_dispatch(report, suite, required)
     elif suite != 'framework':
         required.update(('aosp/libcore.py', 'aosp/orders.py'))
     for name, probe in probes.items():
@@ -138,7 +174,7 @@ def check(report, inventory, suite):
             required.update(('sdk/' + name + '.class', 'reference/' + name + '.java'))
         for key in keys:
             owner = key.split('#')[0]
-            if key not in inventory or key in ids or (suite != 'blocks' and
+            if key not in inventory or key in ids or (suite not in ('blocks', 'dispatch') and
                     owner.startswith('android/') != (suite in ('framework', 'camera'))):
                 raise ValueError(f'Unexpected or duplicate SDK ID {key}')
             if suite == 'collections' and (owner not in libcore.COLLECTION_OWNERS or '#sort(' in key):
@@ -149,6 +185,13 @@ def check(report, inventory, suite):
                 raise ValueError(f'Unexpected Android utility owner {owner}')
             ids.add(key)
             prefix = 'classes/' if suite in ('framework', 'camera') or owner == blocks.ICU else 'patch/'
+            if suite == 'dispatch':
+                # Android and shared interfaces come directly from the pinned
+                # jar. Java interfaces need individual module patches.
+                if not owner.startswith('java/'):
+                    continue
+                prefix = ('classes/isolated-modules/' if owner == 'java/lang/Iterable'
+                          else 'classes/modules/') + site_android.type_module(owner) + '/'
             if suite == 'utilities':
                 arrays = owner == 'java/util/Arrays'
                 if arrays != name.startswith('ArrayProbe'):
@@ -197,10 +240,9 @@ def summary(paths):
                                kinds=Counter(inventory[key] for key in ids), sha256=report['capture_sha256'])
         passed.update(ids)
     pending = Counter(kind for key, kind in inventory.items() if key not in passed)
-    goal = (len(inventory) + 1) // 2
     return dict(captures=captures, distinct=len(passed), total=len(inventory),
                 remaining=len(inventory) - len(passed), remaining_by_kind=pending,
-                percent=round(100 * len(passed) / len(inventory), 3), remaining_to_half=max(0, goal - len(passed)))
+                percent=round(100 * len(passed) / len(inventory), 3))
 
 
 if __name__ == '__main__':

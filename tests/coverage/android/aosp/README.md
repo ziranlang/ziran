@@ -89,6 +89,9 @@ These host reference checks alone add no timed coverage.
 From the SDK checkout, run each command separately on a quiet host.
 
 ```sh
+node tests/coverage/android/aosp/measure.ts dispatch tests/benchmarks/coverage/android-aosp-dispatch.json
+node tests/coverage/android/aosp/measure.ts boot_dispatch tests/benchmarks/coverage/android-aosp-boot_dispatch.json
+node tests/coverage/android/aosp/measure.ts xml_dispatch tests/benchmarks/coverage/android-aosp-xml_dispatch.json
 node tests/coverage/android/aosp/measure.ts camera tests/benchmarks/coverage/android-aosp-camera.json
 node tests/coverage/android/aosp/measure.ts framework tests/benchmarks/coverage/android-aosp-framework.json
 node tests/coverage/android/aosp/measure.ts libcore tests/benchmarks/coverage/android-aosp-libcore.json
@@ -107,7 +110,7 @@ node tests/coverage/android/aosp/measure.ts blocks tests/benchmarks/coverage/and
 
 Each batch uses one warmup and nine rotating launch-to-exit rounds, including
 stdout and excluding compilation. Every launch must reproduce the reference
-bytes. The capture records the SDK and archive hashes, compiled class hashes,
+bytes. The capture records the SDK hash, source archive hash when used, compiled class hashes,
 ZX images, native executables, frozen compiler and runtime hashes, raw samples
 and per-batch medians. The captures have independent provenance and do
 not change the site's single-run SDK score.
@@ -202,7 +205,7 @@ in the same frozen capture.
 `python3 tests/coverage/android/aosp/summary.py tests/benchmarks/coverage/android-aosp-*.json`
 checks each supplied file, validates the existing full SDK benchmark against
 its report, and counts distinct passing IDs across captures. It prints each
-capture hash, the unverified count by kind and the remaining distance to 50%. It writes no site files.
+capture hash, the unverified count by kind and the remaining count across the full inventory. It writes no site files.
 
 `python3 tests/coverage/android/aosp/profiles.py` checks ordinary JDK 21 and
 Android source behavior with the current `build/ziran-compile` and

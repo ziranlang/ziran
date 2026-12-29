@@ -18,3 +18,23 @@ export const themeTools = [
     `JSON.stringify([darkScrollbar(),darkScrollbar({track:"black",thumb:"silver",active:"white"})])`
   )
 ];
+themeTools.push(
+  expression(
+    "createTheme",
+    `(() => {const t=createTheme({spacing:6,palette:{mode:"dark",primary:{main:"#336699"}},shape:{borderRadius:9}},{components:{MuiCard:{defaultProps:{square:true}}}});return JSON.stringify([t.palette.primary,t.palette.background.default,t.spacing(1,2),t.breakpoints.only("sm"),t.typography.h6.fontSize,t.shape.borderRadius,t.components.MuiCard.defaultProps.square]);})()`
+  ),
+  expression(
+    "unstable_createMuiStrictModeTheme",
+    `(() => {const t=unstable_createMuiStrictModeTheme({spacing:5,direction:"rtl"});return [t.unstable_strictMode,t.spacing(3),t.direction,t.palette.primary.main].join("/");})()`
+  ),
+  expression(
+    "createColorScheme",
+    `(() => {const d=createColorScheme({palette:{mode:"dark"},opacity:{switchTrack:0.7}});const l=createColorScheme({});return JSON.stringify([d.palette.primary.main,d.opacity,d.overlays.length,d.overlays[3],l.opacity,l.overlays]);})()`
+  ),
+  ...["extendTheme", "experimental_extendTheme"].map((key) =>
+    expression(
+      key,
+      `(() => {const t=${key}({cssVarPrefix:"app",colorSchemes:{light:true,dark:{palette:{primary:{main:"#224466"}}}}});return [t.defaultColorScheme,t.getCssVar("palette-primary-main"),t.colorSchemes.dark.palette.primary.main,t.vars.palette.primary.main,t.spacing(2),t.vars.shape.borderRadius].join("/");})()`
+    )
+  )
+);

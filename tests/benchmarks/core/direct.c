@@ -3,6 +3,7 @@
 #include "color/ziran_color.h"
 #include "crypto/sha512.h"
 #include "math/ziran_linalg.h"
+#include "statistics/density.h"
 #include "statistics/moments.h"
 #include "statistics/mt19937.h"
 #include "text/uri.h"
@@ -66,7 +67,22 @@ static void matrix(void) {
   }
 }
 
+static void gaussian_quantiles(void) {
+  assert(ziran_kernel_quantile(ZIRAN_KERNEL_GAUSSIAN, 0.5) == 0);
+  assert(fabs(ziran_kernel_quantile(ZIRAN_KERNEL_GAUSSIAN, 0x1p-1074) +
+              38.467405617144344) < 5e-14);
+  double previous = -INFINITY;
+  for (int i = 1; i < 65536; ++i) {
+    double p = i / 65536.0;
+    double q = ziran_kernel_quantile(ZIRAN_KERNEL_GAUSSIAN, p);
+    assert(q > previous && q == -ziran_kernel_quantile(ZIRAN_KERNEL_GAUSSIAN, 1 - p));
+    assert(fabs(0.5 * erfc(-q / sqrt(2)) - p) < 1e-15);
+    previous = q;
+  }
+}
+
 int main(void) {
+  gaussian_quantiles();
   binary16();
   calendar();
   colors();

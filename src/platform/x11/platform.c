@@ -769,7 +769,7 @@ int platform_window_control(const char *action) {
 /* Xdnd source and target share the window but own separate transfer state. */
 static struct {
   Atom aware, enter, position, status, leave, drop, finished, selection;
-  Atom action_copy, uri_list, types;
+  Atom action_copy, uri_list, types, direct_save, save_reply;
 } xdnd;
 
 static Window xdnd_source = None;
@@ -848,7 +848,18 @@ typedef struct {
 static FileDrop batches[8];
 static size_t batch_count;
 static int batch_mode;
-static int drop_x, drop_y, accept_uris, drop_allowed;
+static int drop_x, drop_y, accept_uris, accept_save, drop_allowed;
+
+/* A direct save (XdndDirectSave0): the source offers a file that does not exist yet
+ * and writes it where this window says. Its drag ends when the source has replied. */
+static int save_mode;
+
+static struct {
+  Window source;
+  Time time;
+  char *name;
+  int converting;
+} saving;
 
 static struct {
   Window target;
@@ -862,6 +873,12 @@ static struct {
 void platform_file_enable_drops(void) {
   pthread_mutex_lock(&pump.lock);
   batch_mode = 1;
+  pthread_mutex_unlock(&pump.lock);
+}
+
+void platform_file_enable_saves(void) {
+  pthread_mutex_lock(&pump.lock);
+  save_mode = 1;
   pthread_mutex_unlock(&pump.lock);
 }
 
@@ -943,10 +960,10 @@ static void send_dnd(Window to, Atom type, long one, long two, long three, long 
   XFlush(x11.d);
 }
 
-static int offers_uris(const XClientMessageEvent *message) {
+static int offers(const XClientMessageEvent *message, Atom wanted) {
   if (!(message->data.l[1] & 1)) {
     for (int i = 2; i <= 4; i++) {
-      if ((Atom)message->data.l[i] == xdnd.uri_list) {
+      if ((Atom)message->data.l[i] == wanted) {
         return 1;
       }
     }
@@ -961,7 +978,7 @@ static int offers_uris(const XClientMessageEvent *message) {
                          &format, &n, &left, &data) == Success &&
       type == XA_ATOM && format == 32 && !left) {
     for (unsigned long i = 0; i < n; i++) {
-      if (((Atom *)data)[i] == xdnd.uri_list) {
+      if (((Atom *)data)[i] == wanted) {
         found = 1;
       }
     }
@@ -1100,6 +1117,114 @@ static void send_drop(void) {
   drag.deadline = drag_clock() + 5000;
 }
 
+static int queue_save(int action) {
+  int stored = 0;
+  pthread_mutex_lock(&pump.lock);
+  if (batch_mode && batch_count < sizeof batches / sizeof *batches) {
+    char *name = strdup(saving.name);
+    if (name) {
+      batches[batch_count++] = (FileDrop){name, drop_x, drop_y, action};
+      stored = 1;
+    }
+  }
+  pthread_mutex_unlock(&pump.lock);
+  return stored;
+}
+
+static void finish_save(int ok) {
+  if (saving.source != None) {
+    send_dnd(saving.source, xdnd.finished, ok, ok ? (long)xdnd.action_copy : None, 0,
+             0);
+  }
+  free(saving.name);
+  memset(&saving, 0, sizeof saving);
+}
+
+/* Ask the application for a destination. Its answer continues in save_drop. */
+static int request_save(Window source, Time time) {
+  finish_save(0);
+  Atom type;
+  int format;
+  unsigned long n, left;
+  unsigned char *data = NULL;
+  if (XGetWindowProperty(x11.d, source, xdnd.direct_save, 0, 256, False,
+                         AnyPropertyType, &type, &format, &n, &left,
+                         &data) == Success &&
+      format == 8 && n && n < 256 && !left && !memchr(data, 0, n) &&
+      !memchr(data, '/', n) && strcmp((char *)data, ".") &&
+      strcmp((char *)data, "..")) {
+    saving.name = strdup((char *)data);
+  }
+  XFree(data);
+  if (!saving.name) {
+    return 0;
+  }
+  saving.source = source;
+  saving.time = time;
+  if (!queue_save(3)) {
+    saving.source = None;
+    finish_save(0);
+    return 0;
+  }
+  return 1;
+}
+
+typedef struct {
+  const char *uri;
+  int result;
+} SaveRequest;
+
+static void save_drop(void *payload) {
+  SaveRequest *request = payload;
+  if (!x11.d || saving.source == None || saving.converting) {
+    return;
+  }
+  if (!request->uri || XGetSelectionOwner(x11.d, xdnd.selection) != saving.source) {
+    request->result = !request->uri;
+    finish_save(0);
+    return;
+  }
+  XChangeProperty(x11.d, saving.source, xdnd.direct_save,
+                  XInternAtom(x11.d, "text/plain", False), 8, PropModeReplace,
+                  (const unsigned char *)request->uri, (int)strlen(request->uri));
+  XDeleteProperty(x11.d, x11.win, xdnd.save_reply);
+  XConvertSelection(x11.d, xdnd.selection, xdnd.direct_save, xdnd.save_reply, x11.win,
+                    saving.time);
+  XFlush(x11.d);
+  saving.converting = 1;
+  request->result = 1;
+}
+
+/* Answer the last direct save with a file URI, or decline it with NULL. */
+int platform_file_save(const char *uri) {
+  SaveRequest request = {uri, 0};
+  if (app.opened) {
+    x11_call(save_drop, &request);
+  }
+  return request.result;
+}
+
+/* The source replies S after saving, or F or E when it could not. */
+static int save_replied(const XSelectionEvent *reply) {
+  if (reply->target != xdnd.direct_save || saving.source == None ||
+      !saving.converting) {
+    return 0;
+  }
+  Atom type;
+  int format;
+  unsigned long n, left;
+  unsigned char *data = NULL;
+  int ok =
+      reply->property == xdnd.save_reply &&
+      XGetWindowProperty(x11.d, x11.win, xdnd.save_reply, 0, 1, True, AnyPropertyType,
+                         &type, &format, &n, &left, &data) == Success &&
+      format == 8 && n && data[0] == 'S';
+  XFree(data);
+  int report = !ok && queue_save(4);
+  finish_save(ok);
+  return report;
+}
+
 static int dnd_message(const XClientMessageEvent *message) {
   Atom type = message->message_type;
   Window peer = (Window)message->data.l[0];
@@ -1121,7 +1246,12 @@ static int dnd_message(const XClientMessageEvent *message) {
     xdnd_source = peer;
     drop_allowed = 0;
     int xdnd_version = (int)(((unsigned long)message->data.l[1] >> 24) & 255);
-    accept_uris = xdnd_version >= 3 && offers_uris(message);
+    accept_uris = xdnd_version >= 3 && offers(message, xdnd.uri_list);
+    pthread_mutex_lock(&pump.lock);
+    accept_save = save_mode;
+    pthread_mutex_unlock(&pump.lock);
+    accept_save = accept_save && !accept_uris && xdnd_version >= 3 &&
+                  offers(message, xdnd.direct_save);
   } else if (type == xdnd.position && peer == xdnd_source) {
     int x = (short)((unsigned long)message->data.l[2] >> 16);
     int y = (short)message->data.l[2];
@@ -1129,7 +1259,7 @@ static int dnd_message(const XClientMessageEvent *message) {
     pthread_mutex_lock(&pump.lock);
     int room = batch_count < sizeof batches / sizeof *batches;
     pthread_mutex_unlock(&pump.lock);
-    drop_allowed = accept_uris && room &&
+    drop_allowed = (accept_uris || accept_save) && room &&
                    XTranslateCoordinates(x11.d, DefaultRootWindow(x11.d), x11.win, x, y,
                                          &drop_x, &drop_y, &child);
     drop_x = dpi_point(drop_x, x11.dpi);
@@ -1138,6 +1268,14 @@ static int dnd_message(const XClientMessageEvent *message) {
              drop_allowed ? (long)xdnd.action_copy : None);
   } else if (type == xdnd.leave && peer == xdnd_source) {
     xdnd_source = None;
+  } else if (type == xdnd.drop && peer == xdnd_source && drop_allowed && accept_save) {
+    int asked = XGetSelectionOwner(x11.d, xdnd.selection) == peer &&
+                request_save(peer, (Time)message->data.l[2]);
+    if (!asked) {
+      send_dnd(peer, xdnd.finished, 0, None, 0, 0);
+    }
+    xdnd_source = None;
+    return asked;
   } else if (type == xdnd.drop && peer == xdnd_source) {
     int ok = drop_allowed && XGetSelectionOwner(x11.d, xdnd.selection) == peer &&
              store_drop(x11_drag_read((Time)message->data.l[2]));
@@ -1539,6 +1677,8 @@ static void open_display(void *payload) {
     xdnd.action_copy = atoms[8];
     xdnd.uri_list = atoms[9];
     xdnd.types = XInternAtom(x11.d, "XdndTypeList", False);
+    xdnd.direct_save = XInternAtom(x11.d, "XdndDirectSave0", False);
+    xdnd.save_reply = XInternAtom(x11.d, "ZIRAN_DIRECT_SAVE", False);
     long version = 5;
     XChangeProperty(x11.d, x11.win, xdnd.aware, XA_ATOM, 32, PropModeReplace,
                     (unsigned char *)&version, 1);
@@ -2241,6 +2381,11 @@ static void read_event(XEvent *e) {
     if ((Atom)e->xclient.data.l[0] == x11.wm_delete) {
       emit(PlatformQuit, 0, 0, 0, NULL);
     } else if (dnd_message(&e->xclient)) {
+      emit(PlatformWake, 0, 0, 0, NULL);
+    }
+  } else if (e->type == SelectionNotify && e->xselection.requestor == x11.win &&
+             e->xselection.selection == xdnd.selection) {
+    if (save_replied(&e->xselection)) {
       emit(PlatformWake, 0, 0, 0, NULL);
     }
   } else if (e->type == SelectionClear &&

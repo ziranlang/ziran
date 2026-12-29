@@ -1,4 +1,5 @@
 """Differential content-stream checks. Coordinates use PDF's bottom-left origin."""
+import zlib
 
 
 def stream(dictionary, content):
@@ -222,6 +223,60 @@ def compare(document, read, check):
              [(black, False, False, white), (black, True, True, white)])
     variants('XObjectImageMask/Interpolate', ['false', 'true'], lambda flag: transition(stencil, flag),
              [(red, False, False, white), (red, True, False, white)])
+
+    # A solid red texel over blue makes R = opacity and B = 255 - opacity.
+    # Mask resolution is independent of the color plane unless Matte is present.
+    def soft(data, w=2, h=1, bits=8, options='', source='\xff\x00\x00', enabled=True,
+             points=((0, 39), (39, 0), (40, 20)), state='', space='DeviceGray', subtype='Image', gray=False):
+        color = image_dict if gray else image_dict.replace('DeviceGray', 'DeviceRGB')
+        if enabled:
+            color += ' /SMask 9 0 R'
+        mask = (f'/Type /XObject /Subtype /{subtype} /Width {w} /Height {h} /BitsPerComponent {bits} '
+                f'/ColorSpace /{space} {options}')
+        return sample(background + state + draw, points,
+                      resources=resources + ' /ExtGState << /Half << /ca 0.5 >> >>',
+                      extra=[stream(color, source), stream(mask, data)])
+
+    key = 'XObjectImageSoftMask/'
+    ends = [blue, red, white]
+    half = ['80007f', '80007f', white]
+    check('XObjectImage/SMask',
+          [soft('\x00\xff', enabled=False), soft('\x00\xff'), soft('\x80\x80', state='/Half gs '),
+           soft('\x00\xff', source='\x00', gray=True), soft('\x80')],
+          [[red, red, white], ends, ['4000bf', '4000bf', white], [blue, black, white], [blue, blue, white]])
+    variants(key + 'Subtype', ['Image', 'Form'], lambda kind: soft('\x00\xff', subtype=kind),
+             [ends, [blue, blue, white]])
+    variants(key + 'Width', [1, 2], lambda w: soft('\x00\xff'[:w], w=w), [[blue, blue, white], ends])
+    variants(key + 'Height', [1, 2], lambda h: soft('\xff\x00'[:h], w=1, h=h),
+             [[red, red, white], [red, blue, white]])
+    variants(key + 'Decode', ['0 1', '1 0'], lambda d: soft('\x00\xff', options=f'/Decode [{d}]'),
+             [ends, [red, blue, white]])
+    variants(key + 'BitsPerComponent', [(1, '\x40'), (2, '\x60'), (4, '\x1e'), (8, '\x80\x80')],
+             lambda pair: soft(pair[1], bits=pair[0]),
+             [ends, ['5500aa', 'aa0055', white], ['1100ee', 'ee0011', white], half])
+    variants(key + 'Matte', ['', '/Matte [1 1 1]'],
+             lambda opt: soft('\x80', w=1, source='\xff\x7f\x7f', options=opt),
+             [['8040bf', '8040bf', white], half])
+    variants(key + 'Filter', ['', '/Filter /FlateDecode'],
+             lambda opt: soft(zlib.compress(b'\x00\xff').decode('latin1') if opt else '\x00\xff', options=opt),
+             [ends, ends])
+    variants(key + 'DecodeParms', [1, 2],
+             lambda pred: soft(zlib.compress(b'\x40\x40').decode('latin1'),
+                               options=f'/Filter /FlateDecode /DecodeParms << /Predictor {pred} /Columns 2 >>'),
+             [['4000bf', '4000bf', white], ['4000bf', '80007f', white]])
+
+    def ramp(flag):
+        left, mid, right, outside = soft('\x00\xff', options='/Interpolate ' + flag,
+                                         points=[(0, 20), (19, 20), (39, 20), (40, 20)])
+        r, g, b = bytes.fromhex(mid)
+        return left, 118 <= r <= 123, g, r + b, right, outside
+
+    variants(key + 'Interpolate', ['false', 'true'], ramp,
+             [(blue, False, 0, 255, red, white), (blue, True, 0, 255, red, white)])
+    variants(key + 'ColorSpace', ['DeviceGray', 'DeviceRGB'],
+             lambda space: soft('\x80\x80', space=space), [half, [blue, blue, white]])
+    variants(key + 'ImageMask', ['false', 'true'],
+             lambda flag: soft('\x40', bits=1, options='/ImageMask ' + flag), [ends, [blue, blue, white]])
 
     # Annotation appearance streams avoid host-dependent default annotation art.
     appearance = stream(form, '1 0 0 rg ' + rect)

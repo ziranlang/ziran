@@ -30,7 +30,9 @@ typedef struct {
 } ClipboardRead;
 
 static Atom clipboard, utf8, targets, property, sync_property, incremental;
+static Atom html_type, plain_utf8, plain;
 static Atom uri_list, copied_files, kde_cut, drag_selection, png;
+static char *owned_primary, *owned_html;
 static char *owned, *file_uris, *file_action, *drag_uris;
 static int file_cut;
 
@@ -59,6 +61,9 @@ void x11_clipboard_open(Display *d, Window w) {
   XSetWindowAttributes attributes = {.event_mask = PropertyChangeMask};
   sync_window = XCreateWindow(d, w, 0, 0, 1, 1, 0, 0, InputOnly, CopyFromParent,
                               CWEventMask, &attributes);
+  html_type = XInternAtom(d, "text/html", False);
+  plain_utf8 = XInternAtom(d, "text/plain;charset=utf-8", False);
+  plain = XInternAtom(d, "text/plain", False);
   png = XInternAtom(d, "image/png", False);
   uri_list = XInternAtom(d, "text/uri-list", False);
   copied_files = XInternAtom(d, "x-special/gnome-copied-files", False);
@@ -74,6 +79,8 @@ void x11_clipboard_open(Display *d, Window w) {
 
 static void clear_owned(void) {
   free(owned);
+  free(owned_html);
+  owned_html = NULL;
   free(file_uris);
   free(file_action);
   owned = file_uris = file_action = NULL;
@@ -98,6 +105,51 @@ static void write_text(void *payload) {
 
 void platform_clipboard_write(const char *text) {
   x11_call(write_text, (void *)text);
+}
+
+// A single CLIPBOARD owner advertises both representations. PRIMARY has
+// its own lifetime, independent of an explicit copy or file transfer.
+typedef struct {
+  const char *text, *html;
+  int result;
+} TextOffer;
+
+static void offer_text(void *payload) {
+  TextOffer *offer = payload;
+  if (!display) {
+    return;
+  }
+  char *text = strdup(offer->text);
+  if (!text) {
+    fail();
+  }
+  if (offer->html) {
+    clear_owned();
+    owned = text;
+    owned_html = strdup(offer->html);
+    if (!owned_html) {
+      fail();
+    }
+    claim();
+    offer->result = XGetSelectionOwner(display, clipboard) == window;
+  } else {
+    free(owned_primary);
+    owned_primary = text;
+    XSetSelectionOwner(display, XA_PRIMARY, window, CurrentTime);
+    offer->result = XGetSelectionOwner(display, XA_PRIMARY) == window;
+  }
+}
+
+int platform_clipboard_write_html(const char *text, const char *html) {
+  TextOffer offer = {text, html, 0};
+  x11_call(offer_text, &offer);
+  return offer.result;
+}
+
+int platform_primary_write(const char *text) {
+  TextOffer offer = {text, NULL, 0};
+  x11_call(offer_text, &offer);
+  return offer.result;
 }
 
 typedef struct {
@@ -169,8 +221,7 @@ static int clear_revision(unsigned long revision) {
     for (size_t i = 0, length = strlen(owned); i < length; i++) {
       text[i] = 0;
     }
-    free(owned);
-    owned = NULL;
+    clear_owned();
   }
   XUngrabServer(display);
   XFlush(display);
@@ -225,13 +276,22 @@ static void request(const XSelectionRequestEvent *request) {
                                        .time = request->time,
                                        .property = None};
   int drag = request->selection == drag_selection;
+  int primary = request->selection == XA_PRIMARY;
+  int text = request->target == utf8 || request->target == plain_utf8 ||
+             request->target == plain;
   const char *payload = NULL;
   if (drag) {
     if (request->target == uri_list) {
       payload = drag_uris;
     }
-  } else if (request->target == utf8) {
+  } else if (primary) {
+    if (text) {
+      payload = owned_primary;
+    }
+  } else if (text) {
     payload = owned;
+  } else if (request->target == html_type) {
+    payload = owned_html;
   } else if (request->target == uri_list) {
     payload = file_uris;
   } else if (request->target == copied_files) {
@@ -240,11 +300,24 @@ static void request(const XSelectionRequestEvent *request) {
     payload = file_cut ? "1" : "0";
   }
   if (request->target == targets) {
-    Atom supported[] = {targets, (drag || file_uris) ? uri_list : utf8, copied_files,
-                        kde_cut};
+    Atom supported[5] = {targets};
+    int count = 1;
+    if (drag || (!primary && file_uris)) {
+      supported[count++] = uri_list;
+      if (!drag) {
+        supported[count++] = copied_files;
+        supported[count++] = kde_cut;
+      }
+    } else {
+      supported[count++] = utf8;
+      supported[count++] = plain_utf8;
+      supported[count++] = plain;
+      if (!primary && owned_html) {
+        supported[count++] = html_type;
+      }
+    }
     XChangeProperty(display, request->requestor, destination, XA_ATOM, 32,
-                    PropModeReplace, (unsigned char *)supported,
-                    (!drag && file_uris) ? 4 : 2);
+                    PropModeReplace, (unsigned char *)supported, count);
     reply.xselection.property = destination;
   } else if (payload) {
     size_t length = strlen(payload);
@@ -429,23 +502,26 @@ static int read_selection(Atom selection, Atom target, Time time) {
   return done;
 }
 
-static const char *read_text(void) {
+static const char *read_text(int primary) {
   if (!display) {
     return "";
   }
-  Window owner = XGetSelectionOwner(display, clipboard);
+  Atom selection = primary ? XA_PRIMARY : clipboard;
+  Window owner = XGetSelectionOwner(display, selection);
   if (owner == window) {
-    return owned ? owned : "";
+    const char *text = primary ? owned_primary : owned;
+    return text ? text : "";
   }
-  return owner != None && read_selection(clipboard, utf8, CurrentTime) ? sync_read.text
-                                                                       : "";
+  return owner != None && read_selection(selection, utf8, CurrentTime) && sync_read.text
+             ? sync_read.text
+             : "";
 }
 
 typedef struct {
   const char *status;
   char *data;
   size_t length;
-  int format, measured;
+  int format, measured, primary;
 } Copy;
 
 static char *copy_bytes(const char *data, size_t length) {
@@ -460,8 +536,17 @@ static char *copy_bytes(const char *data, size_t length) {
 
 static void copy_text(void *payload) {
   Copy *copy = payload;
-  const char *text = read_text();
+  const char *text = read_text(copy->primary);
   copy->data = copy_bytes(text, strlen(text));
+}
+
+const char *platform_primary_read_sync(void) {
+  static char *text;
+  Copy copy = {.primary = 1};
+  x11_call(copy_text, &copy);
+  free(text);
+  text = copy.data;
+  return text;
 }
 
 const char *platform_clipboard_read_sync(void) {
@@ -610,9 +695,16 @@ const char *x11_drag_read(Time time) {
 
 int x11_clipboard_event(const XEvent *event) {
   if (event->type == SelectionRequest &&
-      (event->xselectionrequest.selection == clipboard ||
+      (event->xselectionrequest.selection == XA_PRIMARY ||
+       event->xselectionrequest.selection == clipboard ||
        event->xselectionrequest.selection == drag_selection)) {
     request(&event->xselectionrequest);
+  } else if (event->type == SelectionClear &&
+             event->xselectionclear.selection == XA_PRIMARY) {
+    if (XGetSelectionOwner(display, XA_PRIMARY) != window) {
+      free(owned_primary);
+      owned_primary = NULL;
+    }
   } else if (event->type == SelectionClear &&
              event->xselectionclear.selection == clipboard) {
     if (XGetSelectionOwner(display, clipboard) != window) {
@@ -661,6 +753,8 @@ int x11_clipboard_event(const XEvent *event) {
 
 void x11_clipboard_close(void) {
   XDestroyWindow(display, sync_window);
+  free(owned_primary);
+  owned_primary = NULL;
   clear_owned();
   x11_drag_clear();
   clear_read(&async_read);

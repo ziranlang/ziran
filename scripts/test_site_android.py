@@ -279,6 +279,51 @@ class AndroidShards(unittest.TestCase):
         failure_page = site_android.content(dict(report, failed=1), lambda *args, **kw: '', lambda *args, **kw: '')
         self.assertNotIn('android-sdk-benchmarks', failure_page)
 
+    def test_combined_download_and_rerender(self):
+        report = site_android.combined_report()
+        base = site_android.sdk_only(report)
+        passed = {row['id'] for row in base['results'] if row['status'] == 'pass'}
+        for capture in report['captures']:
+            for probe in capture['probes'].values():
+                passed.update(probe['ids'])
+        self.assertGreater(len(passed), base['verified'])
+        self.assertEqual(report['verified'], len(passed))
+        self.assertEqual(report['total'], base['total'])
+        self.assertEqual({r['id'] for r in report['results'] if r['status'] == 'pass'}, passed)
+        page = site_android.content(report, lambda *a, **k: '', lambda *a, **k: '')
+        self.assertIn(f"{base['verified']:,} passing entries", page)
+        self.assertIn('Additional Android comparisons', page)
+        with tempfile.TemporaryDirectory() as scratch:
+            site = Path(scratch)
+            manifest = site / 'assets/android-coverage.json'
+            with patch.object(coverage_shards, 'SITE', site), patch.object(site_android, 'REPORT', manifest):
+                site_android.publish(report)
+                self.assertEqual(coverage_shards.restore(json.loads(manifest.read_text())), report)
+                self.assertEqual(site_android.combined_report(), report)
+                for path in site.rglob('*.json'):
+                    self.assertLessEqual(path.stat().st_size, coverage_shards.LIMIT)
+        row = next(r for r in report['results'] if 'capture' in r)
+        row['backends']['native'] = 'fail'
+        with self.assertRaisesRegex(ValueError, 'Inconsistent Android capture'):
+            site_android.sdk_only(report)
+
+    def test_capture_does_not_overwrite_a_failure_or_double_count(self):
+        capture = json.loads(site_android.BENCHMARK.with_name('android-aosp-framework.json').read_text())
+        ids = [key for probe in capture['probes'].values() for key in probe['ids']]
+        rows = [dict(id=key, kind='method', status='untested') for key in ids]
+        rows[0]['status'] = 'fail'
+        rows[1]['status'] = 'pass'
+        base = dict(results=rows, verified=1, failed=1, untested=len(ids) - 2, scope='SDK')
+        combined = site_android.combine(base, [capture])
+        self.assertEqual(combined['verified'], len(ids) - 1)
+        self.assertEqual(combined['untested'], 0)
+        self.assertEqual(combined['results'][:2], rows[:2])
+        with self.assertRaisesRegex(ValueError, 'duplicate Android capture'):
+            site_android.combine(base, [capture, capture])
+        capture['probes']['ViewSizing']['ids'].reverse()
+        with self.assertRaisesRegex(ValueError, 'measured callers'):
+            site_android.combine(base, [capture])
+
     def test_measured_report_round_trip(self):
         report = site_android.read_report()
         with tempfile.TemporaryDirectory() as scratch:

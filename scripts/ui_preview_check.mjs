@@ -53,7 +53,7 @@ async function checkLanguages(page, path) {
   }
 }
 
-for (const path of pages) {
+async function checkPage(path) {
   const page = await browser.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -75,4 +75,15 @@ for (const path of pages) {
     await page.close();
   }
 }
-await browser.close();
+// Keep at most two isolated preview contexts alive on the shared runner.
+async function checkNextPages() {
+  while (pages.length) {
+    await checkPage(pages.shift());
+  }
+}
+
+try {
+  await Promise.all([checkNextPages(), checkNextPages()]);
+} finally {
+  await browser.close();
+}

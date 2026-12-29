@@ -2,6 +2,7 @@
 
 from collections import Counter
 from html import unescape
+import json
 import re
 import unittest
 from unittest.mock import patch
@@ -48,6 +49,24 @@ def inline_counts(card):
 
 
 class CoverageCatalog(unittest.TestCase):
+    def test_database_reports_preserve_export_inventories(self):
+        db = site.site_databases
+        inventory = json.loads((db.DATA / 'inventory.json').read_bytes())
+        clients = json.loads((db.DATA / 'client.json').read_bytes())
+        examples = {'sqlite-c': ('sqlite3_bind_parameter_count', 'Parameters'),
+                    'postgresql': ('PQgetvalue', 'Results and fields'),
+                    'mysql': ('mysql_stmt_execute', 'Prepared statements'),
+                    'duckdb': ('duckdb_from_timestamp', 'Date and time')}
+        for key, (symbol, group) in examples.items():
+            with self.subTest(key=key):
+                suite = site.read_snapshot(key)[key]
+                site.site_assembly.validate(suite)
+                rows = {row['id']: row for row in suite['features']}
+                self.assertCountEqual(rows, [name for name, _ in inventory[key]['functions']])
+                self.assertEqual(rows[symbol]['category'], group)
+                self.assertEqual({name: row['status'] for name, row in rows.items()},
+                                 {name: case['status'] for name, case in clients[key]['functions'].items()})
+
     def test_refresh_reads_only_the_selected_reports(self):
         saved = site.saved_cards()
         names = ['x-charts', 'go-stdlib', 'pdf', 'xlsx']

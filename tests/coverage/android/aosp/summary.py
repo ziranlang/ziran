@@ -66,7 +66,7 @@ SOURCE_FIXTURES = {
     'float_geometry': '4f32e3f448fde5284f8200a39d31eb2aede14017c3b8b4a5f048efc7f169f95a',
     'sparse_objects': '93cc13ed7155d3fa30ae0f0bb4bdf26ec5945f20361053edac36cac45efe6cca',
     'sparse_arrays': 'c332e4e548c5bde34562511a65d89790b6f26ea1ba0d79fb48a54f20d9c66ee6',
-    'spans': '187b0c88cf2c4a0e17ce1a864a8f79b2cbeca5e1747f5c548626bc2830c59123',
+    'spans': '4fc54eff1a053c0ae365ddaef4650108b5fdda4a386ab7d07b5179514301962c',
     'splitter': '00248078c809d85de5635dafe0879bd737bcff145b54816457a4c3b85c6655c1',
     'text_boundaries': '47a99670217b8f3e4a7f85a0efdcebca66f76ef62f62de9c86da19e41db56a85',
     'segments': '32960e28cddcb0ae35aec1c9b6697296469af940f7f17635ee8264b1c602867b',
@@ -93,7 +93,11 @@ VALUE_CLASSES = {
     'sparse_arrays': {'android/util/' + name for name in (
         'SparseIntArray', 'SparseLongArray', 'SparseBooleanArray', 'UtilConfig', 'EmptyArray', 'ContainerHelpers')} |
         {'com/android/internal/util/ArrayUtils', 'com/android/internal/util/GrowingArrayUtils'},
-    'spans': {'android/text/' + name for name in (
+    'spans': {'android/content/res/Configuration', 'android/text/Annotation'} |
+        {'android/text/style/' + name + 'Span' for name in (
+            'AbsoluteSize', 'BackgroundColor', 'ForegroundColor', 'Bullet', 'Quote', 'RelativeSize', 'ScaleX',
+            'Style', 'Strikethrough', 'Underline', 'Superscript', 'Subscript', 'NoWritingTools', 'URL',
+            'SuggestionRange')} | {'android/text/' + name for name in (
         'Selection', 'Selection$START', 'Selection$END', 'Selection$MEMORY', 'Selection$MemoryTextWatcher',
         'SpannableString', 'SpannedString', 'SpannableStringInternal', 'Spanned', 'Spannable', 'Spannable$Factory',
         'NoCopySpan', 'NoCopySpan$Concrete', 'SpanWatcher', 'TextWatcher', 'GetChars', 'TextUtils')} |

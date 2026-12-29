@@ -1,4 +1,7 @@
+from hashlib import sha256
+import json
 from pathlib import Path
+from statistics import median
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
@@ -9,6 +12,8 @@ import value_classes as values
 
 
 EDGES = r'''import android.text.*;
+import android.text.style.*;
+import android.text.style.ForegroundColorSpan;
 import android.text.Spanned;
 import android.text.Spannable;
 import android.text.SpanWatcher;
@@ -32,6 +37,27 @@ public class SpanEdges implements SpanWatcher {
     }
     public static void main(String[] args) {
         SpannableString s = new android.text.SpannableString("abc\n\nde");
+        ForegroundColorSpan first = new android.text.style.ForegroundColorSpan(0xffaa4700);
+        ForegroundColorSpan second = new ForegroundColorSpan(0xffaa4700);
+        SuggestionRangeSpan mark = new SuggestionRangeSpan();
+        s.setSpan(first, 0, 4, 33);
+        s.setSpan(second, 1, 3, 33);
+        s.setSpan(mark, 0, 2, 33);
+        SpannedString snapshot = new SpannedString(s);
+        s.removeSpan(first);
+        s.removeSpan(mark);
+        System.out.println(snapshot.getSpans(0, 4, ForegroundColorSpan.class).length);
+        System.out.println(s.getSpans(0, 4, ForegroundColorSpan.class).length);
+        System.out.println(snapshot.getSpans(0, 4, SuggestionRangeSpan.class).length);
+        System.out.println(snapshot.getSpans(0, 4, UnderlineSpan.class).length);
+        System.out.println(snapshot.getSpanStart(first) + "/" + snapshot.getSpanStart(second));
+        System.out.println(snapshot.getSpanStart(new ForegroundColorSpan(0xffaa4700)));
+        s.removeSpan(second);
+        System.out.println(new BulletSpan(7, -1, 2147483647).getLeadingMargin(true));
+        System.out.println(new QuoteSpan(-1, 2147483647, 4).getLeadingMargin(false));
+        System.out.println(new RelativeSizeSpan(1.1f).toString());
+        System.out.println(new ScaleXSpan(2).toString());
+        System.out.println(new URLSpan("https://waozi.xyz").getURL().length());
         System.out.println(s.charAt(1));
         System.out.println(s.toString().length());
         System.out.println(s.subSequence(1, 5).charAt(0));
@@ -107,8 +133,9 @@ class AndroidSpans(unittest.TestCase):
     def test_android_reference(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
-            probe = spans.build(root)['probes']['SpanSelection']
-            self.assertEqual(len(probe['ids']), 43)
+            probes = spans.build(root)['probes']
+            self.assertEqual({k: len(v['ids']) for k, v in probes.items()},
+                             {'SpanSelection': 43, 'CharacterSpans': 50, 'ParagraphSpans': 40})
             caller = root / 'SpanEdges.java'
             caller.write_text(EDGES)
             jar = values.platform_jar()
@@ -118,8 +145,9 @@ class AndroidSpans(unittest.TestCase):
             expected = subprocess.check_output(['java', '-XX:ActiveProcessorCount=1', '-cp', classes, caller.stem],
                                                text=True, timeout=20)
             self.assertIn('changed 1/4 to 1/3\nremoved 1/3\n', expected)
+            outputs = {root / (key + '.java'): probe['output'] for key, probe in probes.items()}
             for profile in ('android-37.0', 'android-37.0-source'):
-                for path, output in [(root / 'SpanSelection.java', probe['output']), (caller, expected)]:
+                for path, output in [*outputs.items(), (caller, expected)]:
                     with self.subTest(profile=profile, caller=path.name):
                         image = zx.compile_image(root, path, profile)
                         self.assertEqual(zx.run_image(image).decode(), output)
@@ -129,8 +157,42 @@ class AndroidSpans(unittest.TestCase):
             root = Path(tmp).resolve()
             caller = root / 'BadSpan.java'
             for call in ['new SpannableString()', 'new SpannedString("a").removeSpan("x")',
-                         'new SpannableString("b").removeSpan("x", 512)', 'Selection.setSelection(null)']:
-                caller.write_text('import android.text.*; public class BadSpan { '
+                         'new SpannableString("b").removeSpan("x", 512)', 'Selection.setSelection(null)',
+                         'new AbsoluteSizeSpan(3, 4)', 'new BulletSpan(1, 2, 3, 4)', 'new QuoteSpan(0, 2)',
+                         'new RelativeSizeSpan(1.0)', 'new StyleSpan()', 'new URLSpan(3)',
+                         'new SuggestionRangeSpan().setBackgroundColor(true)',
+                         'new QuoteSpan().getLeadingMargin(2)', 'new UnderlineSpan().getSpanTypeId(1)']:
+                caller.write_text('import android.text.*; import android.text.style.*; public class BadSpan { '
                                   'public static void main(String[] args) { ' + call + '; }}')
                 with self.subTest(call=call), self.assertRaises(subprocess.CalledProcessError):
                     zx.compile_image(root, caller)
+
+    def test_portable_cost(self):
+        folder = values.ROOT / 'tests/benchmarks/coverage'
+        receipt = folder / 'android-aosp-spans.json'
+        report = json.loads(receipt.read_text())
+        profile = json.loads((folder / 'android-span-cost.json').read_text())
+        for path in (receipt, folder / 'android_span_cost.py', Path(spans.__file__)):
+            self.assertEqual(profile['inputs'][str(path.relative_to(values.ROOT))], values.sdk.sha256_of(path))
+        artifacts = report['artifacts']
+        self.assertEqual(profile['worker'], artifacts['worker'])
+        self.assertEqual(profile['inputs']['build/ziran-compile'], artifacts['compiler'])
+        self.assertEqual(profile['source'], report['source_sha256'])
+        self.assertEqual(profile['sdk'], report['sdk_sha256'])
+        self.assertEqual(set(profile['runs']), {'CharacterSpans', 'ParagraphSpans'})
+        for name, runs in profile['runs'].items():
+            with self.subTest(name=name):
+                self.assertEqual(runs['workload']['caller'], artifacts[name + '.java'])
+                output = report['probes'][name]['output'].encode()
+                self.assertEqual(runs['workload']['output'], sha256(output).hexdigest())
+                for field in ('caller', 'image', 'output'):
+                    self.assertEqual(len({run[field] for run in runs.values()}), 3)
+                for mode, count in [('baseline', 0), ('workload', 256), ('extended', 1024)]:
+                    row = runs[mode]
+                    self.assertEqual(row['iterations'], count)
+                    self.assertEqual(len(row['samples_ns']), 9)
+                    self.assertTrue(all(t > 0 for t in row['samples_ns']))
+                    self.assertEqual(median(row['samples_ns']), row['median_ns'])
+                baseline, normal, extended = (runs[mode]['frames'] for mode in ('baseline', 'workload', 'extended'))
+                self.assertGreater(normal, baseline)
+                self.assertEqual(extended - baseline, 4 * (normal - baseline))

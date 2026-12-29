@@ -886,7 +886,7 @@ Android source on the JVM, 2.51 ms for ZX, 61.56 ms for portable and 2.99 ms
 for native. All four produced identical output during warmup and nine timed
 rounds with rotating executor order.
 
-## Spanned strings and selection
+## Spanned strings, selection and style metadata
 
 The [span caller](SpanSelection.java) covers the 16 public `SpannableString`
 members and 14 `SpannedString` members in the pinned SDK, 11 `Selection`
@@ -900,15 +900,45 @@ uses the selection and text methods that need no layout. It removes platform
 annotations and replaces two ART array allocation calls with Java reflection.
 The harness verifies the compiled superclass, SDK caller bytecode, runtime
 class origins and output. The [capture](../../../benchmarks/coverage/android-aosp-spans.json)
-records both caller hashes and the reference classes.
+records all three caller hashes and the reference classes.
+
+Two [style callers](spans.py) cover 23 constructors and 67 methods across
+16 classes. They check size and font weight defaults, colors, paragraph
+margins, URLs, annotations, suggestion updates through an alias, span type
+IDs, content descriptors and string representations. The reference compiles
+fields, constructors and methods from the pinned SDK sources with the
+corresponding `TextUtils` and `Configuration` constants. The source slices
+omit framework parents, painting, drawing, parcel I/O and click handling.
+Those operations receive no credit.
 
 Run `python3 -B -m unittest discover -s tests/coverage/android/aosp -p test_spans.py`
 for both Android profiles. Additional cases cover invalid ranges, partial
-selection updates, watcher callbacks, empty text, interface aliases and
-invalid calls. They add no SDK IDs.
+selection updates, watcher callbacks, empty text, identity and class filters
+across snapshots, margin overflow, interface aliases and invalid calls. They add no SDK IDs.
 
-The caller repeats 64 selection updates, paragraph moves and range queries
-per launch. All four executors agreed during warmup and nine timed rounds
-with rotating order. Median launch-to-exit times on the shared Linux host
-were 76.21 ms for Android source on the JVM, 15.64 ms for ZX, 301.19 ms for
-portable and 11.06 ms for native. These timings include process startup.
+The selection caller repeats 64 updates, moves and range queries. Each style
+caller performs 256 iterations and prints a checksum alongside the final ID.
+All four executors agreed during warmup and nine timed rounds with rotating
+order. Median launch-to-exit times in milliseconds include startup and stdout.
+
+| Caller | Android source on JVM | ZX | Portable | Native |
+| --- | ---: | ---: | ---: | ---: |
+| SpanSelection | 29.57 | 4.35 | 92.91 | 5.15 |
+| CharacterSpans | 29.81 | 2.76 | 62.87 | 3.40 |
+| ParagraphSpans | 37.69 | 3.16 | 79.99 | 2.83 |
+
+Run `python3 -B tests/benchmarks/coverage/android_span_cost.py "$TMPDIR/span-cost.json"`
+with a fresh output path after the capture. The [portable comparison](../../../benchmarks/coverage/android-span-cost.json)
+recompiles the callers with the same compiler and worker, changing only the
+loop bound. The 256-iteration caller hashes and output match the main capture.
+Each variant has its own Android reference. Frame counts are collected outside
+the timed runs.
+
+| Caller | 0 iterations | 256 iterations | 1,024 iterations | Extra frames per iteration |
+| --- | ---: | ---: | ---: | ---: |
+| CharacterSpans | 55.17 ms | 64.71 ms | 100.15 ms | 5 |
+| ParagraphSpans | 42.62 ms | 82.77 ms | 121.78 ms | 9 |
+
+Each loop creates two spans and reads three values. The paragraph loop also
+calls the integer multiplication helper four times per iteration. Its nine
+256-iteration samples ranged from 60.87 to 101.96 ms on this shared host.

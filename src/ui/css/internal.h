@@ -125,6 +125,7 @@ int css_selector_affects_descendants(const CssSelector *, const CssNode *,
 unsigned css_ancestor_states(void);
 void css_filter_node(const CssNode *, CssNodeFilter *);
 int css_filter_allows(const CssFilter *, const CssNodeFilter *);
+const char *css_property_name(const char *name);
 int css_declaration(const char **, CssDeclaration *);
 int css_property_inherits(const char *);
 int css_specified_value(const char *, const char *, char[512]);

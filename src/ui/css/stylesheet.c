@@ -151,6 +151,7 @@ static StyleFeature *style_features;
 static size_t style_feature_count;
 
 static StyleFeature *style_feature(const char *name) {
+  name = css_property_name(name);
   for (StyleFeature *f = style_features; f; f = f->next) {
     if (!strcasecmp(f->name, name)) {
       return f;
@@ -721,14 +722,15 @@ static CssProperty *parse_declarations(const char *text) {
   CssProperty *first = NULL, **tail = &first;
   CssDeclaration decl;
   while (text && css_declaration(&text, &decl)) {
-    size_t name = strlen(decl.name) + 1, value = strlen(decl.value) + 1;
+    const char *canonical = css_property_name(decl.name);
+    size_t name = strlen(canonical) + 1, value = strlen(decl.value) + 1;
     CssProperty *property = malloc(sizeof *property + name + value);
     if (!property) {
       css_die(NULL, "cannot allocate CSS declaration");
     }
     property->next = NULL;
     property->important = decl.important;
-    memcpy(property->name, decl.name, name);
+    memcpy(property->name, canonical, name);
     memcpy(property->name + name, decl.value, value);
     property->value = property->name + name;
     *tail = property;
@@ -1124,7 +1126,7 @@ static void watch_style_features(CP *p, const char *query) {
     if (!f) {
       css_die(p, "cannot allocate style query");
     }
-    strcpy(f->name, prop.text);
+    strcpy(f->name, css_property_name(prop.text));
     f->index = style_feature_count++;
     f->next = style_features;
     style_features = f;

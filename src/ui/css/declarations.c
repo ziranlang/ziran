@@ -1,52 +1,47 @@
 #include "internal.h"
 #include "syntax.h"
+#include <string.h>
 #include <strings.h>
 
 /* WHATWG Compat legacy name aliases and CSS Gaps legacy grid names.
  * Canonicalize only listed aliases, never arbitrary prefixed properties. */
 const char *css_property_name(const char *name) {
   if (*name == '-' && !strncasecmp(name, "-webkit-", 8)) {
-    static const char *const aliases[] = {"animation",
-                                          "animation-delay",
-                                          "animation-direction",
-                                          "animation-duration",
-                                          "animation-fill-mode",
-                                          "animation-iteration-count",
-                                          "animation-name",
-                                          "animation-play-state",
-                                          "animation-timing-function",
-                                          "transition",
-                                          "transition-delay",
-                                          "transition-duration",
-                                          "transition-property",
-                                          "transition-timing-function",
-                                          "background-clip",
-                                          "background-origin",
-                                          "background-size",
-                                          "align-content",
-                                          "align-items",
-                                          "align-self",
-                                          "justify-content",
-                                          "order",
-                                          "flex",
-                                          "flex-basis",
-                                          "flex-direction",
-                                          "flex-flow",
-                                          "flex-grow",
-                                          "flex-shrink",
-                                          "flex-wrap",
-                                          "box-sizing",
-                                          "transform",
-                                          "transform-origin",
-                                          "box-shadow",
-                                          "border-radius",
-                                          "border-top-left-radius",
-                                          "border-top-right-radius",
-                                          "border-bottom-left-radius",
-                                          "border-bottom-right-radius"};
-    for (size_t i = 0; i < sizeof aliases / sizeof *aliases; i++) {
-      if (!strcasecmp(name + 8, aliases[i])) {
-        return aliases[i];
+    /* Index by suffix length so unrelated prefixed names, including the
+     * legacy box mappings, do not scan every alias. */
+    static const char *const aliases[][5] = {
+        [4] = {"flex"},
+        [5] = {"order"},
+        [9] = {"animation", "flex-flow", "flex-grow", "flex-wrap", "transform"},
+        [10] = {"align-self", "box-shadow", "box-sizing", "flex-basis", "transition"},
+        [11] = {"align-items", "flex-shrink"},
+        [13] = {"align-content", "border-radius"},
+        [14] = {"animation-name", "flex-direction"},
+        [15] = {"animation-delay", "background-clip", "background-size",
+                "justify-content"},
+        [16] = {"transform-origin", "transition-delay"},
+        [17] = {"background-origin"},
+        [18] = {"animation-duration"},
+        [19] = {"animation-direction", "animation-fill-mode", "transition-duration",
+                "transition-property"},
+        [20] = {"animation-play-state"},
+        [22] = {"border-top-left-radius"},
+        [23] = {"border-top-right-radius"},
+        [25] = {"animation-iteration-count", "animation-timing-function",
+                "border-bottom-left-radius"},
+        [26] = {"border-bottom-right-radius", "transition-timing-function"},
+    };
+    const char *suffix = name + 8;
+    size_t length = strlen(suffix);
+    if (length < sizeof aliases / sizeof *aliases) {
+      for (size_t i = 0; i < sizeof aliases[0] / sizeof aliases[0][0]; i++) {
+        const char *entry = aliases[length][i];
+        if (!entry) {
+          break;
+        }
+        if ((*suffix | 0x20) == *entry && !strcasecmp(suffix, entry)) {
+          return entry;
+        }
       }
     }
   } else if ((*name == 'g' || *name == 'G') && !strncasecmp(name, "grid-", 5) &&

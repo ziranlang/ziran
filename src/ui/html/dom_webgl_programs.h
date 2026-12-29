@@ -325,7 +325,7 @@ static ZxValue webgl_program_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     break;
   case WP_LINK:
     dom_gl.LinkProgram(id);
-    program->generation++;
+    webgl_invalidate_locations(state, program);
     break;
   case WP_USE:
     dom_gl.UseProgram(id);
@@ -415,7 +415,6 @@ static ZxValue webgl_program_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                                      .id = id,
                                                      .location = location,
                                                      .target = type,
-                                                     .generation = program->generation,
                                                      .owner = program->object});
   }
   free(output);
@@ -432,5 +431,255 @@ static void webgl_program_methods(ZxRuntime *r, ZxValue proto, int second) {
     put(r, proto, name,
         receiver_function(r, webgl_program_call, zx_number(slot), name,
                           strlen(webgl_program_ops[i].sig)));
+  }
+}
+
+/* Convert sequences before looking up a location. A JS getter may have
+ * relinked the program or deleted it while the values were being converted. */
+typedef union {
+  GLfloat f[16];
+  GLint i[16];
+  GLuint u[16];
+} WebGLValues;
+
+static const void *webgl_sequence(ZxRuntime *r, ZxValue value, int kind,
+                                  size_t *length) {
+  if (value.type == ZX_ARRAY) {
+    ZxValue init[] = {zx_number(kind), zx_number(ZX_TA_NEW), value};
+    value = zx_call(r, zx_builtin(r, ZX_BUILTIN_NUMERIC_ARRAY), init, 3);
+  }
+  int actual = 0;
+  const void *data = zx_numeric_elements(value, &actual, length);
+  if (actual != kind || !zx_buffer_fixed_private(zx_view_storage(value)) ||
+      !zx_buffer_attached(zx_view_storage(value))) {
+    dom_exception(r, "TypeError", "Expected a compatible WebGL numeric sequence");
+  }
+  return data;
+}
+
+static void webgl_components(ZxRuntime *r, WebGLValues *v, int kind,
+                             const ZxValue *args, int n) {
+  for (int i = 0; i < n; i++) {
+    if (kind == ZX_TA_F32) {
+      v->f[i] = webidl_number(r, args[i]).number;
+    } else if (kind == ZX_TA_U32) {
+      v->u[i] = webidl_uint32(r, args[i]);
+    } else {
+      v->i[i] = (GLint)webidl_uint32(r, args[i]);
+    }
+  }
+}
+
+typedef struct {
+  const char *name;
+  GLenum type;
+  int kind, width, vector, matrix, modern;
+} WebGLUniform;
+
+static const WebGLUniform webgl_uniforms[] = {
+    {"getUniform", 0, 0, 0, 0, 0, 0},
+#define COMPONENTS(n, suffix, type, kind)                                              \
+  {"uniform" #n #suffix, type, kind, n, 0, 0, kind == ZX_TA_U32}, {                    \
+    "uniform" #n #suffix "v", type, kind, n, 1, 0, kind == ZX_TA_U32                   \
+  }
+    COMPONENTS(1, f, GL_FLOAT, ZX_TA_F32),
+    COMPONENTS(2, f, GL_FLOAT_VEC2, ZX_TA_F32),
+    COMPONENTS(3, f, GL_FLOAT_VEC3, ZX_TA_F32),
+    COMPONENTS(4, f, GL_FLOAT_VEC4, ZX_TA_F32),
+    COMPONENTS(1, i, GL_INT, ZX_TA_I32),
+    COMPONENTS(2, i, GL_INT_VEC2, ZX_TA_I32),
+    COMPONENTS(3, i, GL_INT_VEC3, ZX_TA_I32),
+    COMPONENTS(4, i, GL_INT_VEC4, ZX_TA_I32),
+    COMPONENTS(1, ui, GL_UNSIGNED_INT, ZX_TA_U32),
+    COMPONENTS(2, ui, GL_UNSIGNED_INT_VEC2, ZX_TA_U32),
+    COMPONENTS(3, ui, GL_UNSIGNED_INT_VEC3, ZX_TA_U32),
+    COMPONENTS(4, ui, GL_UNSIGNED_INT_VEC4, ZX_TA_U32),
+#undef COMPONENTS
+#define MATRIX(dim, n, modern)                                                         \
+  {"uniformMatrix" #dim "fv", GL_FLOAT_MAT##dim, ZX_TA_F32, n, 1, 1, modern}
+    MATRIX(2, 4, 0),
+    MATRIX(3, 9, 0),
+    MATRIX(4, 16, 0),
+    MATRIX(2x3, 6, 1),
+    MATRIX(2x4, 8, 1),
+    MATRIX(3x2, 6, 1),
+    MATRIX(3x4, 12, 1),
+    MATRIX(4x2, 8, 1),
+    MATRIX(4x3, 12, 1)
+#undef MATRIX
+};
+
+static void webgl_upload(GLenum type, GLint loc, GLsizei n, const void *data) {
+  switch (type) {
+  case GL_FLOAT:
+    dom_gl.Uniform1fv(loc, n, data);
+    break;
+  case GL_FLOAT_VEC2:
+    dom_gl.Uniform2fv(loc, n, data);
+    break;
+  case GL_FLOAT_VEC3:
+    dom_gl.Uniform3fv(loc, n, data);
+    break;
+  case GL_FLOAT_VEC4:
+    dom_gl.Uniform4fv(loc, n, data);
+    break;
+  case GL_INT:
+    dom_gl.Uniform1iv(loc, n, data);
+    break;
+  case GL_INT_VEC2:
+    dom_gl.Uniform2iv(loc, n, data);
+    break;
+  case GL_INT_VEC3:
+    dom_gl.Uniform3iv(loc, n, data);
+    break;
+  case GL_INT_VEC4:
+    dom_gl.Uniform4iv(loc, n, data);
+    break;
+  case GL_UNSIGNED_INT:
+    dom_gl.Uniform1uiv(loc, n, data);
+    break;
+  case GL_UNSIGNED_INT_VEC2:
+    dom_gl.Uniform2uiv(loc, n, data);
+    break;
+  case GL_UNSIGNED_INT_VEC3:
+    dom_gl.Uniform3uiv(loc, n, data);
+    break;
+  case GL_UNSIGNED_INT_VEC4:
+    dom_gl.Uniform4uiv(loc, n, data);
+    break;
+#define MATRIX(dim)                                                                    \
+  case GL_FLOAT_MAT##dim:                                                              \
+    dom_gl.UniformMatrix##dim##fv(loc, n, GL_FALSE, data);                             \
+    break
+    MATRIX(2);
+    MATRIX(3);
+    MATRIX(4);
+    MATRIX(2x3);
+    MATRIX(2x4);
+    MATRIX(3x2);
+    MATRIX(3x4);
+    MATRIX(4x2);
+    MATRIX(4x3);
+#undef MATRIX
+  }
+}
+
+static ZxValue webgl_read_uniform(ZxRuntime *r, WebGLDevice *d, WebGLObject *loc) {
+  int kind = ZX_TA_I32, n = 1,
+      boolean = loc->target >= GL_BOOL && loc->target <= GL_BOOL_VEC4;
+  if (boolean) {
+    n = loc->target - GL_BOOL + 1;
+  }
+  for (size_t j = 1; j < sizeof webgl_uniforms / sizeof *webgl_uniforms; j++) {
+    if (webgl_uniforms[j].type == loc->target) {
+      kind = webgl_uniforms[j].kind;
+      n = webgl_uniforms[j].width;
+      break;
+    }
+  }
+  WebGLValues v = {0};
+  WebGLBinding old;
+  if (!webgl_bind(d, &old)) {
+    return zx_null();
+  }
+  if (kind == ZX_TA_F32) {
+    dom_gl.GetUniformfv(loc->id, loc->location, v.f);
+  } else if (kind == ZX_TA_U32) {
+    dom_gl.GetUniformuiv(loc->id, loc->location, v.u);
+  } else {
+    dom_gl.GetUniformiv(loc->id, loc->location, v.i);
+  }
+  webgl_unbind(d, old);
+  if (boolean) {
+    ZxValue flags[4];
+    for (int i = 0; i < n; i++) {
+      flags[i] = zx_boolean(v.i[i]);
+    }
+    return n == 1 ? flags[0] : zx_array(r, flags, n);
+  }
+  if (n > 1) {
+    return zx_numeric_array(r, kind, &v, n);
+  }
+  if (kind == ZX_TA_F32) {
+    return zx_number(v.f[0]);
+  }
+  return kind == ZX_TA_U32 ? zx_number(v.u[0]) : zx_number(v.i[0]);
+}
+
+static int webgl_uniform_arity(const WebGLUniform *u) {
+  return !u->type ? 2 : u->vector ? 2 + u->matrix : u->width + 1;
+}
+
+static ZxValue webgl_uniform_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                  size_t count) {
+  (void)fn;
+  (void)count;
+  int slot = args[0].number, second = slot < 0, i = second ? -1 - slot : slot;
+  const WebGLUniform *u = &webgl_uniforms[i];
+  ZxValue *call = args[1].heap->items;
+  ZxValue state = webidl_state(r, call[0], second ? HOST_WEBGL2_KEY : HOST_WEBGL_KEY);
+  Canvas *c = zx_userdata_data(state.heap->items[0], &canvas_class);
+  WebGLDevice *d = c->gl;
+  size_t argc = args[1].heap->length - 1, required = webgl_uniform_arity(u);
+  need_arguments(r, second ? "WebGL2RenderingContext" : "WebGLRenderingContext",
+                 u->name, argc, required);
+  WebGLValues values = {0};
+  const void *data = &values;
+  size_t n = u->width;
+  if (i && call[1].type == ZX_NULL) {
+    return zx_void();
+  }
+  if (u->vector) {
+    size_t offset =
+        second && argc > required ? webidl_uint32(r, call[required + 1]) : 0;
+    size_t length =
+        second && argc > required + 1 ? webidl_uint32(r, call[required + 2]) : 0;
+    data = webgl_sequence(r, call[required], u->kind, &n);
+    if ((u->matrix && zx_truth(call[2])) || offset > n || length > n - offset) {
+      webgl_error(d, GL_INVALID_VALUE);
+      return zx_void();
+    }
+    n = length ? length : n - offset;
+    if (!n || n > INT_MAX || n % u->width) {
+      webgl_error(d, GL_INVALID_VALUE);
+      return zx_void();
+    }
+    data = (const unsigned char *)data + offset * 4;
+  } else if (i) {
+    webgl_components(r, &values, u->kind, call + 2, u->width);
+  }
+  WebGLObject *loc = webgl_find(state, WG_LOCATION, 0, call[i ? 1 : 2]);
+  WebGLObject *p = loc ? webgl_find(state, WG_PROGRAM, 0, loc->owner) : NULL;
+  if (!p || (!i && !zx_same_value(call[1], p->object))) {
+    webgl_error(d, GL_INVALID_OPERATION);
+    return i ? zx_void() : zx_null();
+  }
+  if (!i) {
+    return webgl_read_uniform(r, d, loc);
+  }
+  WebGLBinding old;
+  if (webgl_bind(d, &old)) {
+    GLint current = 0;
+    dom_gl.GetIntegerv(GL_CURRENT_PROGRAM, &current);
+    if ((GLuint)current != p->id) {
+      webgl_error(d, GL_INVALID_OPERATION);
+    } else {
+      webgl_upload(u->type, loc->location, n / u->width, data);
+    }
+    webgl_unbind(d, old);
+  }
+  return zx_void();
+}
+
+static void webgl_uniform_methods(ZxRuntime *r, ZxValue proto, int second) {
+  for (size_t i = 0; i < sizeof webgl_uniforms / sizeof *webgl_uniforms; i++) {
+    const WebGLUniform *u = &webgl_uniforms[i];
+    if (!second && u->modern) {
+      continue;
+    }
+    int slot = second ? -1 - (int)i : (int)i;
+    put(r, proto, u->name,
+        receiver_function(r, webgl_uniform_call, zx_number(slot), u->name,
+                          webgl_uniform_arity(u)));
   }
 }

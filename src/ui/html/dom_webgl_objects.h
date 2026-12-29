@@ -4,7 +4,6 @@
 typedef struct {
   ZxValue object;
   ZxValue owner;
-  unsigned generation;
   GLint location;
   int kind;
   GLuint id;
@@ -27,6 +26,15 @@ static WebGLObject *webgl_find(ZxValue state, int kind, GLuint id, ZxValue objec
     }
   }
   return NULL;
+}
+
+static void webgl_invalidate_locations(ZxValue state, WebGLObject *program) {
+  for (size_t i = state.heap->length; i > 2; i--) {
+    WebGLObject *loc = zx_userdata_data(state.heap->items[i - 1], &webgl_handle);
+    if (loc && loc->kind == WG_LOCATION && zx_same_value(loc->owner, program->object)) {
+      remove_index(state, i - 1);
+    }
+  }
 }
 
 static ZxValue webgl_lookup(ZxValue state, int kind, GLuint id) {
@@ -495,6 +503,9 @@ static ZxValue webgl_object_call(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (op == WG_DELETE) {
     if (!error) {
+      if (kind == WG_PROGRAM) {
+        webgl_invalidate_locations(state, o);
+      }
       for (size_t k = 2; k < state.heap->length; k++) {
         if (zx_userdata_data(state.heap->items[k], &webgl_handle) == o) {
           remove_index(state, k);

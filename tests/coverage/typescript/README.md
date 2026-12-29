@@ -34,3 +34,13 @@ interpreter and native hosts use the HTML provider. The portable host runs the
 compiled image with the browser document attached. All three outputs must agree
 with the independent reference. These cases measure the tested DOM operations,
 not layout, painting or visual equivalence.
+
+Both language suites register the API examples in `../javascript/registrations.ts`.
+The TypeScript frontend compiles the original `.ts` programs. The JavaScript
+frontend compiles the pinned checker's emitted modules. Each suite keeps its
+own example when both define the same case ID for the same feature. A passing
+result in either suite supplies no evidence for the other.
+
+The reference checker sees case-only filename pairs such as `Window` and
+`window` in separate projects. Both keep their exact case IDs in the output.
+Chromium runs bounded batches, still creating a fresh iframe for each example.

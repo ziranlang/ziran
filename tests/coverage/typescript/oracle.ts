@@ -43,7 +43,11 @@ export function prepareOracle(directory: string, probes: Probes, command: Comman
     }
     ids.add(id);
     const filename = id + (tsx ? ".tsx" : ".ts");
-    write(filename, 'import {print} from "ziran";\n' + source);
+    fs.writeFileSync(
+      path.join(directory, filename),
+      'import {print} from "ziran";\n' + source + "\n",
+      { flag: "wx" }
+    );
     return filename;
   }
   const files = probes.programs.map(({ id, source, dependency, tsx }) => {
@@ -84,11 +88,24 @@ export function prepareOracle(directory: string, probes: Probes, command: Comman
       directory
     );
   }
-  const checked = check(files, false);
-  if (!checked.ok) {
-    throw Error(
-      `Invalid TypeScript reference fixtures:\n${checked.stdout}${checked.stderr}`
-    );
+  // The checker rejects names differing only in case within one project
+  // (Window/window and WebGL viewport/VIEWPORT). Keep both real modules and
+  // their stable case IDs, checking each spelling in a separate invocation.
+  const occurrences = new Map<string, number>();
+  const projects: string[][] = [];
+  for (const file of files) {
+    const key = file.toLowerCase();
+    const index = occurrences.get(key) ?? 0;
+    occurrences.set(key, index + 1);
+    (projects[index] ??= []).push(file);
+  }
+  for (const project of projects) {
+    const checked = check(project, false);
+    if (!checked.ok) {
+      throw Error(
+        `Invalid TypeScript reference fixtures:\n${checked.stdout}${checked.stderr}`
+      );
+    }
   }
 
   // TypeScript suppresses semantic diagnostics in the presence of parse
@@ -201,8 +218,12 @@ export function oracle(
   }
   const results: Record<string, string> = JSON.parse(run.stdout);
   const browser = probes.programs.filter((p) => p.browser).map((p) => p.id);
-  if (browser.length) {
-    fs.writeFileSync(path.join(directory, "browser.json"), JSON.stringify(browser));
+  // Bound each browser process independently as the library grows. Each
+  // example still receives its own frame, print sink and module instance.
+  const batchSize = 512;
+  for (let start = 0; start < browser.length; start += batchSize) {
+    const batch = browser.slice(start, start + batchSize);
+    fs.writeFileSync(path.join(directory, "browser.json"), JSON.stringify(batch));
     const page = command(
       process.execPath,
       [path.join(import.meta.dirname, "browser.ts")],

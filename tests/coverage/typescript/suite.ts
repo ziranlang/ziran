@@ -1,3 +1,4 @@
+import { registerLibrary } from "../javascript/registrations.ts";
 import { attributeValues } from "./attributes.ts";
 import { eventValues } from "./events.ts";
 import { reflectionCases } from "./reflection.ts";
@@ -17,7 +18,7 @@ import { arrays, buffers } from "./arrays.ts";
 import { Probes } from "./probes.ts";
 import { syntax } from "./syntax.ts";
 
-export function suite() {
+export function baseProbes() {
   const probes = new Probes();
   syntax(probes);
   dom(probes);
@@ -43,5 +44,18 @@ export function suite() {
   temporal(probes);
   arrays(probes);
   buffers(probes);
+  return probes;
+}
+
+export function suite() {
+  const probes = baseProbes();
+  // Prefer the original TypeScript case for an ID shared by both frontends.
+  // Keep collisions for different features visible to the oracle's ID check.
+  const original = new Map(probes.programs.map(({ id, feature }) => [id, feature]));
+  const boundary = probes.programs.length;
+  registerLibrary(probes);
+  probes.programs = probes.programs.filter(
+    ({ id, feature }, index) => index < boundary || original.get(id) !== feature
+  );
   return probes;
 }

@@ -45,6 +45,8 @@ const liveInputs = (
         item.path.startsWith("modules/") ||
         item.path.startsWith("node_modules/playwright-core/") ||
         item.path.startsWith("src/compiler/frontends/c99/include/") ||
+        (suite === "typescript" &&
+          item.path.startsWith("tests/coverage/javascript/")) ||
         item.path.startsWith(`tests/coverage/${suite}/`)
     )
     .map((item) => [item.path, item.sha256]);

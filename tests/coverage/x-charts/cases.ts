@@ -1026,7 +1026,152 @@ const itemTip = `tooltipItem={row===1?null:{seriesId:"s",dataIndex:row}} slotPro
 const axisTip = `tooltipAxis={[{axisId:"t",dataIndex:row}]}`;
 const radarTip = `radar={{max:10,metrics:["Speed","Size","Price"]}} series={[{id:"s",label:"Wind",data:[8,8,8],fillArea:true}]}`;
 
+const focusClicks: Record<KeyboardChart, [string, [number, number], [number, number]]> =
+  {
+    BarChart: [
+      `${bandData} yAxis={[{min:0,max:10}]} series={[{id:"s",label:"Load",data:[4,7,8]}]}`,
+      [270, 150],
+      [408, 150]
+    ],
+    LineChart: [
+      `xAxis={[{scaleType:"point",data:["A","B","C"]}]} yAxis={[{min:0,max:10}]} series={[{id:"s",label:"Rate",showMark:true,data:[2,5,3]}]}`,
+      [272, 137],
+      [127, 185]
+    ],
+    ScatterChart: [
+      `${pickAxes} series={[{id:"s",label:"Dots",data:[{x:35,y:50},{x:200,y:100},{x:330,y:80}]}]}`,
+      [265, 155],
+      [100, 205]
+    ],
+    PieChart: [keyboardData.PieChart, [330, 190], [170, 150]],
+    RadarChart: [
+      `radar={{max:10,metrics:["Speed","Size","Price"]}} series={[{id:"s",label:"Wind",data:[8,7,6],fillArea:true}]}`,
+      [280, 180],
+      [250, 110]
+    ]
+  };
+
+function clickFocus(
+  chart: KeyboardChart,
+  visible: boolean,
+  data = focusClicks[chart],
+  suffix = ""
+): Probe {
+  const [props, first, last] = data;
+  const base = keyboardChart(
+    chart,
+    "click-focus-" + visible + suffix,
+    props,
+    [],
+    `${chart}.focusItemOnClick`
+  );
+  return {
+    ...base,
+    source: `function App(){return <div id="probe" style={{position:"absolute",left:0,top:0,width:500}}><${chart} ${size} hideLegend ${props} focusItemOnClick={${visible}}/><button id="after">After</button></div>;}`,
+    read: (node) => {
+      const surface = node.querySelector(".MuiChartsLayerContainer-root")!;
+      const tab = surface.querySelector('[tabindex="0"]');
+      const id = tab?.getAttribute("aria-labelledby");
+      const ring = surface.querySelector(
+        'rect[fill="none"][stroke-width="2"],path[stroke-width="3"][fill="transparent"]'
+      );
+      const box =
+        ring?.localName === "rect"
+          ? ["x", "y", "width", "height"]
+              .map((k) => Math.round(Number(ring.getAttribute(k)) * 100) / 100)
+              .join(",")
+          : (ring?.getAttribute("data-index") ?? "-");
+      return [
+        surface.contains(document.activeElement)
+          ? "chart"
+          : document.activeElement === node.querySelector("#after")
+            ? "after"
+            : "outside",
+        id ? document.getElementById(id)?.textContent : "",
+        box
+      ].join("/");
+    },
+    steps: [
+      { at: first },
+      { key: "ArrowRight" },
+      { at: last },
+      { key: "ArrowLeft" },
+      { key: "Tab" }
+    ]
+  };
+}
+
+function clickActivation(chart: KeyboardChart, visible: boolean): Probe {
+  const [props, first] = focusClicks[chart];
+  const callback =
+    chart === "LineChart"
+      ? "onMarkClick"
+      : chart === "RadarChart"
+        ? "onAxisClick"
+        : "onItemClick";
+  return {
+    ...clickFocus(chart, visible),
+    id: `x-charts-keyboard-${chart}-click-focus-activate-${visible}`,
+    imports: ["useState"],
+    source: `function App(){const [log,setLog]=useState("ready");return <div id="probe" style={{position:"absolute",left:0,top:0,width:500}}><${chart} ${size} hideLegend ${props} ${chart === "ScatterChart" ? "disableHitArea" : ""} focusItemOnClick={${visible}} experimentalFeatures={{keyboardActivation:true}} ${callback}={(event,item)=>setLog(old=>old+"/"+item.dataIndex)}/><span id="log">{log}</span></div>;}`,
+    steps: [{ at: first }, { key: "Enter" }, { key: "ArrowRight" }, { key: "Space" }],
+    read: (node) => node.querySelector("#log")!.textContent!
+  };
+}
+
 export const cases: Probe[] = [
+  clickFocus(
+    "BarChart",
+    true,
+    [
+      `${bandData} yAxis={[{min:0,max:10}]} series={[{id:"a",label:"Left",data:[4,5,6]},{id:"b",label:"Right",data:[7,8,9]}]}`,
+      [303, 150],
+      [105, 200]
+    ],
+    "-grouped"
+  ),
+  clickFocus(
+    "LineChart",
+    true,
+    [
+      `xAxis={[{scaleType:"point",data:["A","B","C"]}]} yAxis={[{min:0,max:10}]} series={[{id:"a",label:"Lower",data:[2,2,2]},{id:"b",label:"Upper",data:[5,5,5]}]}`,
+      [272, 137],
+      [181, 208]
+    ],
+    "-lines"
+  ),
+  clickFocus(
+    "RadarChart",
+    true,
+    [
+      `radar={{max:10,metrics:["Speed","Size","Price"]}} series={[{id:"a",label:"Outer",data:[9,9,9],fillArea:true},{id:"b",label:"Inner",data:[5,5,5],fillArea:true}]}`,
+      [280, 180],
+      [250, 60]
+    ],
+    "-areas"
+  ),
+  clickFocus(
+    "PieChart",
+    true,
+    [keyboardData.PieChart, [20, 20], [170, 150]],
+    "-outside"
+  ),
+  ...(Object.keys(focusClicks) as KeyboardChart[]).flatMap((chart) => [
+    clickFocus(chart, true),
+    clickFocus(chart, false),
+    clickActivation(chart, true),
+    clickActivation(chart, false),
+    clickFocus(
+      chart,
+      true,
+      [
+        focusClicks[chart][0] + " disableKeyboardNavigation",
+        focusClicks[chart][1],
+        focusClicks[chart][2]
+      ],
+      "-disabled"
+    )
+  ]),
   ...[
     [-10000, 10000, 1, 6],
     [-0.5, 0.5, 1, 5],

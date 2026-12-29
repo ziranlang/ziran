@@ -463,3 +463,23 @@ gave median batch times of 2.2465 ms before indexing and 0.1915 ms after
 `--optional-dense` doubles the tiles to 512. The linear scans exceeded the
 reader work limit on that page. Indexed reads passed at 0.271 ms with the
 same limit and all 262,144 pixels checked.
+
+The layer test also checks 40 configuration pages against analytical bands
+for 17 Arlington entries. These exercise intent intersection, View event
+selection, group targeting and category recommendations, including Print
+and Export states when explicitly selected by a View rule. The reader uses
+rendered pixels per page point for zoom. Four renders of one document check
+the inclusive minimum and exclusive maximum. Three additional pages check
+ignored operands in membership policies and visibility expressions.
+
+The configuration expectations follow [PDF Reference 1.7, section 4.10](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.7old.pdf#page=382).
+Poppler did not apply the automatic rules in these fixtures. Ghostscript
+with `-dPrinted=false` matched five of six explicit View comparisons exactly.
+It kept one 40-pixel band hidden when ViewState ON overrode an initial OFF.
+The test checks that specific difference separately. User identity and
+locale rules remain outside this reader's page inputs.
+
+`--optional-dense --compare 556e1b7` gave median batch times of 0.2845 ms
+before and 0.2805 ms after across six alternating pairs. `--optional-usage`
+starts all 512 groups disabled and applies View and Zoom to the indexed
+groups. The same 262,144 pixels passed at a median of 0.791 ms.

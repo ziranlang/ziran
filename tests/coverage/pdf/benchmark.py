@@ -14,6 +14,7 @@ modes = parser.add_mutually_exclusive_group()
 modes.add_argument('--lab', type=Path, help='PDF.js issue2761.pdf for a direct Lab image benchmark')
 modes.add_argument('--calibrated', type=Path, help='768x512 RGB photograph for calibrated color checks')
 modes.add_argument('--bilevel', action='store_true', help='Flate-compressed one-bit TIFF-predicted scan')
+modes.add_argument('--optional-usage', action='store_true', help='512 tiles with automatic layer states')
 modes.add_argument('--optional-dense', action='store_true', help='512-tile layer work-limit regression')
 modes.add_argument('--optional', action='store_true', help='Layer membership checks on a tiled plan')
 modes.add_argument('--groups', action='store_true', help='Layered chart and isolated knockout control')
@@ -78,21 +79,28 @@ with tempfile.TemporaryDirectory() as tmp:
         compare('bilevel', page)
         raise SystemExit(0)
 
-    if args.optional or args.optional_dense:
+    if args.optional or args.optional_dense or args.optional_usage:
         # Each floor has a 16-layer composite. Leave one layer disabled on
         # alternating floors, and reuse each composite across the row.
         groups = [f'<< /Type /OCG /Name (Layer {i}) >>'.encode() for i in range(512)]
         refs = [f'{i+8} 0 R' for i in range(512)]
         off = ' '.join(refs[31::32])
         catalog = '/OCProperties << /OCGs [' + ' '.join(refs) + f'] /D << /OFF [{off}] >> >>'
+        if args.optional_usage:
+            groups = [(f'<< /Type /OCG /Name (Layer {i}) /Intent [/Design /View] '
+                       f'/Usage << /View << /ViewState /{"OFF" if i%32 == 31 else "ON"} >> '
+                       '/Zoom << /min 1 /max 2 >> >> >>').encode() for i in range(512)]
+            targets = '[' + ' '.join(refs) + ']'
+            catalog = (f'/OCProperties << /OCGs {targets} /D << /BaseState /OFF '
+                       f'/AS [<< /Event /View /Category [/View /Zoom] /OCGs {targets} >>] >> >>')
         memberships = [('/F%d << /Type /OCMD /P /AllOn /OCGs [' % i +
                         ' '.join(refs[i*16:i*16+16]) + '] >>') for i in range(32)]
-        step = 32 if args.optional_dense else 64
+        step = 64 if args.optional else 32
         marks = [f'/OC /F{y} BDC {x} {16*y} {step-2} 14 re f EMC'
                  for y in range(32) for x in range(0, 512, step)]
         page = document(' '.join(marks), media='0 0 512 512', catalog=catalog, extra=groups,
                         resources='/Properties << ' + ' '.join(memberships) + ' >>')
-        compare('optional-dense' if args.optional_dense else 'optional', page)
+        compare('optional' if args.optional else 'optional-dense', page)
         raise SystemExit(0)
 
     if args.groups:

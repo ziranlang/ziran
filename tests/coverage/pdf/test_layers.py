@@ -34,6 +34,52 @@ def objects(document, group, kind):
     return page(document, marks='40 0 0 80 0 0 cm /Mark Do', resources='/XObject << /Mark 11 0 R >>', extra=[obj])
 
 
+def configured(document, config, a='', b='', c='', props=PROPS):
+    groups = [f'<< /Type /OCG /Name ({i}) {spec} >>'.encode() for i, spec in enumerate((a, b, c))]
+    return document(BANDS, resources=f'/Properties << {props} >>', extra=groups,
+                    catalog=f'/OCProperties << /OCGs [{ALL}] /D << {config} >> >>')
+
+
+def rule(category='View', event='View', groups=ALL):
+    return f'<< /Event /{event} /Category [/{category}] /OCGs [{groups}] >>'
+
+
+def configuration_cases(document):
+    off = '/BaseState /OFF '
+    design = '/Intent /Design'
+    both = '/Intent [/Design /View]'
+    yield 'OptContentConfig/Intent', [configured(document, off+'/Intent '+i, design, both)
+                                      for i in ('/View', '/Design', '[/View /Design]', '[]', '/All')], '100 001 000 111 000'
+    yield 'OptContentGroup/Intent', [configured(document, off, i) for i in (design, both)], '100 000'
+    hide = '/Usage << /View << /ViewState /OFF >> >>'
+    zoom = '/Usage << /Zoom << /min 1 /max 2 >> >>'
+    view = '/AS ['+rule()+']'
+    yield 'OptContentConfig/AS', [configured(document, cfg, hide) for cfg in ('', view)], '111 011'
+    yield 'ArrayOfOCUsage/*', [configured(document, '/AS ['+rule(groups='8 0 R')+r+']', hide, hide)
+                               for r in ('', rule(groups='9 0 R'))], '011 001'
+    yield 'OptContentUsageApplication/Event', [configured(document, '/AS ['+rule(event=e)+']', hide)
+                                               for e in ('Print', 'Export', 'View')], '111 111 011'
+    yield 'OptContentUsageApplication/OCGs', [configured(document, '/AS ['+rule(groups=g)+']', hide, hide)
+                                              for g in ('', '8 0 R', '9 0 R')], '111 011 101'
+    yield 'OptContentUsageApplication/Category', [configured(document, '/AS ['+rule(k)+']',
+                                                  '/Usage << /View << /ViewState /OFF >> /Zoom << /min 1 >> >>')
+                                                  for k in ('Zoom', 'View /Zoom', 'Zoom /View')], '111 011 011'
+    yield 'OptContentGroup/Usage', [configured(document, view, a) for a in ('', hide)], '111 011'
+    for category in ('View', 'Print', 'Export'):
+        cfg = '/AS ['+rule(category)+']'
+        def usage(state):
+            return f'/Usage << /{category} << /{category}State /{state} >> >>'
+        yield 'OptContentUsage/'+category, [configured(document, cfg, a) for a in ('/Usage << >>', usage('OFF'))], '111 011'
+        yield f'OptContent{category}/{category}State', [configured(document, '/OFF [8 0 R] '+cfg, usage(v))
+                                                       for v in ('ON', 'OFF')], '111 011'
+    cfg = off+'/AS ['+rule('Zoom')+']'
+    yield 'OptContentUsage/Zoom', [configured(document, cfg, a) for a in ('/Usage << >>', zoom)], '000 100'
+    yield 'OptContentZoom/min', [configured(document, cfg, zoom.replace('min 1', 'min '+v))
+                                 for v in ('1', '1.01')], '100 000'
+    yield 'OptContentZoom/max', [configured(document, cfg, zoom.replace('max 2', 'max '+v))
+                                 for v in ('1', '1.01')], '000 100'
+
+
 def compare_layers(document, read, check, reference=None):
     def bands(pdf):
         paint = read(pdf)[4]
@@ -47,6 +93,9 @@ def compare_layers(document, read, check, reference=None):
         else:
             check(key, [bands(pdf) for pdf in documents], wanted.split())
 
+    if not reference:
+        for case in configuration_cases(document):
+            compare(*case)
     compare('Catalog/OCProperties', [page(document, None), page(document)], '111 101')
     compare('OptContentProperties/D', [page(document, ''), page(document, '/OFF [8 0 R]')], '111 011')
     compare('OptContentProperties/OCGs', [page(document, '/BaseState /OFF', groups=g)
@@ -100,6 +149,36 @@ def verify(probe):
         totals[1] += len(bad)
 
     compare_layers(document, None, None, reference)
+    count = 0
+    for key, pages, patterns in configuration_cases(document):
+        assert len(pages) == len(patterns.split())
+        for pdf, pattern in zip(pages, patterns.split()):
+            expected = b''.join((b'\0' if bit == '1' else b'\xff')*120 for bit in pattern)*80
+            assert render(probe, pdf, 120, 80) == expected, (key, pattern)
+            # Ghostscript consults ViewState even without AS. Compare only
+            # explicit View rules targeting all groups for these paired cases.
+            if key in ('OptContentGroup/Usage', 'OptContentUsage/View', 'OptContentView/ViewState'):
+                ppm = subprocess.check_output(['gs', '-q', '-dBATCH', '-dNOPAUSE', '-sDEVICE=ppmraw',
+                                               '-dLastPage=1', '-dPrinted=false', '-sOutputFile=-', '-'],
+                                              input=pdf, timeout=10)
+                # Ghostscript keeps an explicit OFF despite ViewState ON.
+                other = ppm.split(b'\n255\n', 1)[1]
+                if key == 'OptContentView/ViewState' and pattern == '111':
+                    assert other == (b'\xff'*120 + b'\0'*240)*80
+                else:
+                    assert other == expected, (key, pattern)
+            count += 1
+    # Reuse the same file across scales, including both boundaries.
+    pdf = configured(document, '/AS ['+rule('Zoom')+']', '/Usage << /Zoom << /min 1 /max 2 >> >>')
+    for edge, visible in [(60, False), (120, True), (180, True), (240, False)]:
+        rgb = subprocess.check_output([probe, '0', str(edge)], input=pdf, timeout=10).split(b'\n', 2)[2]
+        assert rgb == ((b'\0' if visible else b'\xff')*edge + b'\0'*(2*edge))*(2*edge//3)
+    for spec, pattern in [('/P /AnyOn /OCGs [8 0 R 9 0 R]', '001'),
+                          ('/VE [/Not 8 0 R]', '101'), ('/VE [/Or 8 0 R 9 0 R]', '001')]:
+        props = f'/A << /Type /OCMD {spec} >> /B 9 0 R /C 8 0 R'
+        pdf = configured(document, '/OFF [9 0 R]', '/Intent /Design', props=props)
+        assert render(probe, pdf, 120, 80) == b''.join((b'\0' if x == '1' else b'\xff')*120 for x in pattern)*80
+    print(count, 'configuration pages')
     nested = '/OC /B BDC /Span BMC /OC /A BDC 0 0 40 80 re f EMC EMC 40 0 40 80 re f EMC 80 0 40 80 re f'
     reference('nested', page(document, marks=nested), '001')
     for state, pattern in [('8 0 R', '100'), ('9 0 R', '000')]:

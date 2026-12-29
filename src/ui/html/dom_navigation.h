@@ -16,6 +16,7 @@ enum {
   NAV_STATE,
   NAV_INTERCEPTED,
   NAV_TRAVERSE,
+  NAV_RELOAD,
   NAV_TRANSITION,
   NAV_FOCUS,
   NAV_KEEP_FOCUS,
@@ -158,8 +159,8 @@ static ZxValue precommit_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     push(r, s[NAV_HANDLERS], call[1]);
     return zx_void();
   }
-  if (s[NAV_TRAVERSE].type == ZX_ARRAY) {
-    dom_exception(r, "InvalidStateError", "cannot redirect a traversal");
+  if (s[NAV_TRAVERSE].type == ZX_ARRAY || zx_truth(s[NAV_RELOAD])) {
+    dom_exception(r, "InvalidStateError", "cannot redirect a traversal or reload");
   }
   Node *doc = unwrap(s[NAV_DOCUMENT]);
   ZxValue url = resolve_url(r, call[1], doc->address);
@@ -281,7 +282,12 @@ static void advance_navigation(ZxRuntime *r, ZxValue operation) {
     ZxRoots roots = {r->roots, live, 4};
     r->roots = &roots;
     int traverse = s[NAV_TRAVERSE].type == ZX_ARRAY;
-    if (traverse) {
+    int reload = zx_truth(s[NAV_RELOAD]);
+    if (reload) {
+      s[NAV_ENTRY] = from;
+      put(r, history_data(r, from, HOST_HISTORY_ENTRY_KEY), "state",
+          field(r, history_data(r, s[NAV_DESTINATION], HOST_DESTINATION_KEY), "state"));
+    } else if (traverse) {
       ZxValue *record = s[NAV_TRAVERSE].heap->items;
       double index = field(r, record[2], "index").number;
       if (index < 0) {
@@ -311,7 +317,11 @@ static void advance_navigation(ZxRuntime *r, ZxValue operation) {
     if (s[NAV_TRANSITION].type == ZX_OBJECT) {
       zx_promise_resolve(r, field(r, s[NAV_TRANSITION], "committed"), zx_void());
     }
-    entry_change(r, doc, from, traverse ? "traverse" : replace ? "replace" : "push");
+    entry_change(r, doc, from,
+                 reload     ? "reload"
+                 : traverse ? "traverse"
+                 : replace  ? "replace"
+                            : "push");
     if (traverse) {
       ZxValue pop = new_event(r, "PopStateEvent", "popstate");
       set_part(r, pop, "state", field(r, doc->history, "state"));
@@ -379,7 +389,7 @@ static ZxValue navigation_error(ZxRuntime *r, const char *name, const char *mess
  * Both APIs dispatch a cancelable navigate before mutating the entry list. */
 static ZxValue navigate_document(ZxRuntime *r, Node *doc, ZxValue url, int replace,
                                  int history, ZxValue state, ZxValue info,
-                                 ZxValue traversal) {
+                                 ZxValue traversal, int reload) {
   check_same_document(r, doc, url);
   ZxValue nav = history_data(r, doc->navigation, HOST_NAVIGATION_KEY);
   ZxValue active = field(r, nav, "active");
@@ -391,7 +401,7 @@ static ZxValue navigate_document(ZxRuntime *r, Node *doc, ZxValue url, int repla
   put(r, data, "index", zx_number(-1));
   put(r, data, "id", zx_utf8(r, ""));
   put(r, data, "key", zx_utf8(r, ""));
-  put(r, data, "sameDocument", zx_boolean(1));
+  put(r, data, "sameDocument", zx_boolean(!reload));
   int traverse = traversal.type == ZX_ARRAY;
   if (traverse) {
     ZxValue entry = traversal.heap->items[2];
@@ -423,6 +433,7 @@ static ZxValue navigate_document(ZxRuntime *r, Node *doc, ZxValue url, int repla
   state_slots[NAV_KEEP_FOCUS] = zx_boolean(0);
   state_slots[NAV_INTERCEPTED] = zx_boolean(0);
   state_slots[NAV_TRAVERSE] = traversal;
+  state_slots[NAV_RELOAD] = zx_boolean(reload);
   ZxValue op = zx_array(r, state_slots, NAV_SLOTS);
   ZxRoots roots = {r->roots, &op, 1};
   r->roots = &roots;
@@ -432,9 +443,10 @@ static ZxValue navigate_document(ZxRuntime *r, Node *doc, ZxValue url, int repla
            abort_signal(r, class_prototype(r, fields, "AbortSignal")));
   set_part(r, event, "info", info);
   set_part(r, event, "navigationType",
-           zx_utf8(r, traverse  ? "traverse"
-                      : replace ? "replace"
-                                : "push"));
+           zx_utf8(r, reload     ? "reload"
+                      : traverse ? "traverse"
+                      : replace  ? "replace"
+                                 : "push"));
   set_part(r, event, "hashChange",
            zx_boolean(!history && !zx_same_value(doc->address, url)));
   set_part(r, event, "destination", dest);
@@ -445,6 +457,13 @@ static ZxValue navigate_document(ZxRuntime *r, Node *doc, ZxValue url, int repla
   if (!dispatch_event(r, doc->navigation, event)) {
     abort_navigation(r, op);
   } else if (op.heap->items[NAV_STAGE].number == NAV_DISPATCH) {
+    if (reload && !zx_truth(op.heap->items[NAV_INTERCEPTED])) {
+      fail_navigation(r, op,
+                      dom_error(r, "NotSupportedError",
+                                "document reload requires a browsing host"));
+      r->roots = roots.parent;
+      return result;
+    }
     op.heap->items[NAV_STAGE] = zx_number(NAV_PREPARING);
     if (zx_truth(op.heap->items[NAV_INTERCEPTED])) {
       ZxValue transition = navigation_result(r);

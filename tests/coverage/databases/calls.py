@@ -16,7 +16,7 @@ from client import DATA, ENV, ROOT, HEADERS
 FIXTURES = {
     'sqlite-c': ('sqlite', ['portable', 'str', 'statement']),
     'postgresql': ('libpq', ['client', 'results', 'conninfo', 'encoding']),
-    'mysql': ('mysql', ['client', 'options', 'trace', 'statements']),
+    'mysql': ('mysql', ['client', 'options', 'trace', 'statements', 'results']),
     'duckdb': ('duckdb', ['values']),
 }
 

@@ -261,20 +261,20 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_commit_hook"
       },
       "sqlite3_compileoption_get": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_compileoption_get"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_compileoption_used": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_compileoption_used"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_complete": {
         "status": "pass",
         "reason": ""
       },
       "sqlite3_complete16": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_complete16"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_config": {
         "status": "fail",
@@ -353,8 +353,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_db_mutex"
       },
       "sqlite3_db_name": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_db_name"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_db_readonly": {
         "status": "pass",
@@ -397,8 +397,8 @@
         "reason": ""
       },
       "sqlite3_errmsg16": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_errmsg16"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_error_offset": {
         "status": "pass",
@@ -513,12 +513,12 @@
         "reason": ""
       },
       "sqlite3_libversion": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_libversion"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_libversion_number": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_libversion_number"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_limit": {
         "status": "pass",
@@ -553,8 +553,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_memory_used"
       },
       "sqlite3_mprintf": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_mprintf"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_msize": {
         "status": "fail",
@@ -849,8 +849,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_snapshot_recover"
       },
       "sqlite3_snprintf": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_snprintf"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_soft_heap_limit": {
         "status": "fail",
@@ -861,8 +861,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_soft_heap_limit64"
       },
       "sqlite3_sourceid": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_sourceid"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_sql": {
         "status": "pass",
@@ -973,8 +973,8 @@
         "reason": ""
       },
       "sqlite3_system_errno": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_system_errno"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_table_column_metadata": {
         "status": "fail",
@@ -989,8 +989,8 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_thread_cleanup"
       },
       "sqlite3_threadsafe": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_threadsafe"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_total_changes": {
         "status": "pass",
@@ -1133,12 +1133,12 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_vfs_unregister"
       },
       "sqlite3_vmprintf": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_vmprintf"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_vsnprintf": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_vsnprintf"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_vtab_collation": {
         "status": "fail",
@@ -1633,12 +1633,12 @@
         "reason": ""
       },
       "PQfinish": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQfinish"
+        "status": "pass",
+        "reason": ""
       },
       "PQfireResultCreateEvents": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQfireResultCreateEvents"
+        "status": "pass",
+        "reason": ""
       },
       "PQflush": {
         "status": "fail",
@@ -1757,8 +1757,8 @@
         "reason": "client.c:2: use of undeclared identifier PQinitSSL"
       },
       "PQinstanceData": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQinstanceData"
+        "status": "pass",
+        "reason": ""
       },
       "PQisBusy": {
         "status": "fail",
@@ -1881,8 +1881,8 @@
         "reason": "client.c:2: use of undeclared identifier PQputnbytes"
       },
       "PQregisterEventProc": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQregisterEventProc"
+        "status": "pass",
+        "reason": ""
       },
       "PQregisterThreadLock": {
         "status": "fail",
@@ -1921,16 +1921,16 @@
         "reason": ""
       },
       "PQresultInstanceData": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQresultInstanceData"
+        "status": "pass",
+        "reason": ""
       },
       "PQresultMemorySize": {
         "status": "pass",
         "reason": ""
       },
       "PQresultSetInstanceData": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQresultSetInstanceData"
+        "status": "pass",
+        "reason": ""
       },
       "PQresultStatus": {
         "status": "pass",
@@ -2001,8 +2001,8 @@
         "reason": "client.c:2: use of undeclared identifier PQsetErrorVerbosity"
       },
       "PQsetInstanceData": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier PQsetInstanceData"
+        "status": "pass",
+        "reason": ""
       },
       "PQsetNoticeProcessor": {
         "status": "fail",
@@ -2301,8 +2301,8 @@
         "reason": "client.c:2: use of undeclared identifier mysql_commit"
       },
       "mysql_data_seek": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_data_seek"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_debug": {
         "status": "fail",
@@ -2313,8 +2313,8 @@
         "reason": "client.c:2: use of undeclared identifier mysql_dump_debug_info"
       },
       "mysql_eof": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_eof"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_errno": {
         "status": "pass",
@@ -2329,24 +2329,24 @@
         "reason": ""
       },
       "mysql_fetch_field": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_fetch_field"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_fetch_field_direct": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_fetch_field_direct"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_fetch_fields": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_fetch_fields"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_fetch_lengths": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_fetch_lengths"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_fetch_row": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_fetch_row"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_fetch_row_nonblocking": {
         "status": "fail",
@@ -2357,12 +2357,12 @@
         "reason": "client.c:2: use of undeclared identifier mysql_field_count"
       },
       "mysql_field_seek": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_field_seek"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_field_tell": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_field_tell"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_free_result": {
         "status": "fail",
@@ -2481,12 +2481,12 @@
         "reason": "client.c:2: use of undeclared identifier mysql_next_result_nonblocking"
       },
       "mysql_num_fields": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_num_fields"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_num_rows": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_num_rows"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_options": {
         "status": "pass",
@@ -2561,20 +2561,20 @@
         "reason": "client.c:2: use of undeclared identifier mysql_reset_server_public_key"
       },
       "mysql_result_metadata": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_result_metadata"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_rollback": {
         "status": "fail",
         "reason": "client.c:2: use of undeclared identifier mysql_rollback"
       },
       "mysql_row_seek": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_row_seek"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_row_tell": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_row_tell"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_select_db": {
         "status": "fail",

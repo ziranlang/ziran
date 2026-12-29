@@ -88,6 +88,10 @@ import { indexedDatabase } from "./indexed-database.ts";
 import { mediaErrors } from "./media-errors.ts";
 import { eventOptions } from "./event-options.ts";
 import { resourceTiming } from "./resource-timing.ts";
+import { rtcStatistics } from "./rtc-statistics.ts";
+import { rtcTransports } from "./rtc-transports.ts";
+import { videoPresentation } from "./video-presentation.ts";
+import { rtcEncodedFrames } from "./rtc-encoded-frames.ts";
 import { navigatorProbes, viewport } from "./viewport.ts";
 import { transfer } from "./transfer.ts";
 import { frameState, realms } from "./realms.ts";
@@ -213,4 +217,8 @@ export function registerLibrary(probes: Probes) {
   mediaErrors(browser);
   eventOptions(browser);
   resourceTiming(browser);
+  rtcStatistics(browser);
+  rtcTransports(browser);
+  videoPresentation(browser);
+  rtcEncodedFrames(browser);
 }

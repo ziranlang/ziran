@@ -1836,3 +1836,95 @@ test("resource timing probes observe the buffer and preserve unrelated marks", (
     /setResourceTimingBufferSize\(0\).*resourcetimingbufferfull.*await request.*entries\(\).length/s
   );
 });
+
+test("WebRTC statistics use live tracks and follow the negotiated transport", () => {
+  const cases = checkBrowserSelection([
+    "RTCTransportStats.localCertificateId",
+    "RTCIceCandidatePairStats.localCandidateId",
+    "RTCOutboundRtpStreamStats.framesEncoded",
+    "RTCInboundRtpStreamStats.totalAudioEnergy"
+  ]);
+  for (const p of cases) {
+    assert.match(
+      p.source,
+      /iceServers:\[\].*setRemoteDescription.*connectionState.*getStats\(\).*finally.*track.stop\(\).*a.close\(\).*b.close\(\)/s
+    );
+    assert.doesNotMatch(p.source, /getUserMedia|stun:|turn:/);
+    assert.equal(p.expected, undefined);
+  }
+  assert.match(
+    cases[0].source,
+    /iceGatheringState!=='complete'\)throw Error.*return p.localDescription.*setRemoteDescription.*connectionState==='new'.*attempt<2\)continue.*throw Error/s
+  );
+  assert.match(cases[0].source, /localCertificateId.*stats.get\(v\)/s);
+  assert.match(cases[1].source, /selectedCandidatePairId.*localCandidateId/s);
+  assert.match(cases[2].source, /captureStream.*framesEncoded.*clearInterval/s);
+  assert.match(
+    cases[3].source,
+    /createOscillator.*totalAudioEnergy.*osc.stop\(\).*ac.close\(\)/s
+  );
+});
+
+test("WebRTC transport probes negotiate real local descriptions and channels", () => {
+  const [cert, restart, state, remote] = checkBrowserSelection([
+    "RTCPeerConnection.generateCertificate",
+    "RTCOfferOptions.iceRestart",
+    "RTCSctpTransport.state",
+    "RTCDtlsTransport.getRemoteCertificates"
+  ]);
+  assert.match(
+    cert.source,
+    /generateCertificate.*certificates:\[cert\].*getFingerprints/s
+  );
+  assert.match(restart.source, /setLocalDescription.*iceRestart:true.*next.sdp/s);
+  assert.match(
+    state.source,
+    /createDataChannel.*setRemoteDescription.*readyState.*a.sctp.*sctp.state/s
+  );
+  assert.match(remote.source, /getRemoteCertificates.*byteLength/s);
+});
+
+test("video presentation checks wait for actual frames and release the stream", () => {
+  const cases = checkBrowserSelection([
+    "HTMLVideoElement.cancelVideoFrameCallback",
+    "VideoFrameCallbackMetadata.width",
+    "VideoFrameCallbackMetadata.captureTime",
+    "VideoPlaybackQuality.totalVideoFrames"
+  ]);
+  for (const p of cases) {
+    assert.match(
+      p.source,
+      /captureStream.*cancelVideoFrameCallback.*requestVideoFrameCallback.*play\(\).*finally.*clearInterval.*stop\(\)/s
+    );
+  }
+  assert.match(
+    cases[2].source,
+    /setRemoteDescription.*getReceivers.*m.captureTime!==undefined/s
+  );
+  assert.match(cases[3].source, /getVideoPlaybackQuality.*totalVideoFrames>=1/);
+});
+
+test("encoded frame comparisons inspect actual worker output before teardown", () => {
+  const cases = checkBrowserSelection([
+    "RTCEncodedAudioFrame.data",
+    "RTCEncodedVideoFrame.type",
+    "RTCEncodedAudioFrameMetadata.sequenceNumber",
+    "RTCRtpReceiver.transform"
+  ]);
+  for (const p of cases) {
+    assert.match(
+      p.source,
+      /onrtctransform.*readable.getReader.*postMessage.*RTCRtpScriptTransform.*setRemoteDescription.*getMetadata.*worker.terminate.*revokeObjectURL/s
+    );
+    assert.equal(p.expected, undefined);
+  }
+  assert.match(cases[2].source, /ontrack.*receiver.transform.*sequenceNumber/s);
+});
+
+test("WebRTC stream identifiers correspond to negotiated encodings with sent frames", () => {
+  const [rid] = checkBrowserSelection(["RTCOutboundRtpStreamStats.rid"]);
+  assert.match(
+    rid.source,
+    /sendEncodings.*setRemoteDescription.*getParameters.*sender.getStats.*framesSent>0.*e.rid===sent.*close/s
+  );
+});

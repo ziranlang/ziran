@@ -29,6 +29,6 @@ if not features or len({f['id'] for f in features}) != len(features):
 inventory = {'$schema': '../inventory.schema.json', 'suite': 'go', 'sources': [
     dict(name='The Go Programming Language Specification', version=version,
          url=url, sha256=digest, license='BSD-3-Clause, grammar rule identifiers')],
-    'features': features}
+    'features': features, 'excluded': []}
 Path(__file__).with_name('inventory.json').write_text(json.dumps(inventory, indent=2) + '\n')
 print(len(features), 'Go grammar rules')

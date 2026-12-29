@@ -1007,5 +1007,6 @@
       "category": "grammar",
       "url": "https://github.com/golang/go/blob/go1.27.4/doc/go_spec.html#L8067"
     }
-  ]
+  ],
+  "excluded": []
 }

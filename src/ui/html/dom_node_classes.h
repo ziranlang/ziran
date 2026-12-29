@@ -263,7 +263,9 @@ static const struct {
     {"DOMRectReadOnly", "", "", ""},
     {"DOMRect", "DOMRectReadOnly", "", ""},
     {"NodeRange", "AbstractRange", "", ""},
-    /* The lists follow in the order of list_classes. */
+    {"FragmentDirective", "", "", ""},
+    /* This suffix is indexed from NODE_CLASSES - LIST_CLASSES. Only entries
+     * from list_classes belong here, in exactly that order. */
     {"HTMLCollection", "", "", "item namedItem"},
     {"NodeList", "", "", "entries forEach item keys values"},
     {"RadioNodeList", "NodeList", "", ""},
@@ -302,7 +304,6 @@ static const struct {
      "containsNode getComposedRanges "
      "deleteFromDocument toString"},
     {"CaretPosition", "", "", "getClientRect"},
-    {"FragmentDirective", "", "", ""},
     {"CSSStyleDeclaration", "", "",
      "getPropertyPriority getPropertyValue item removeProperty setProperty"},
     {"MediaList", "", "", "appendMedium deleteMedium item toString"},

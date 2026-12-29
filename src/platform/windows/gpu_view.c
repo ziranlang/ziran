@@ -1,5 +1,6 @@
 #include "gpu_view.h"
 #include "gpu_capture.h"
+#include "../../platform.h"
 #include "../../runtime/threading.h"
 #include "../gpu/pace.h"
 #include "../gpu/raster.h"
@@ -229,9 +230,9 @@ static void copy_error(char *error, size_t capacity, const char *message) {
   }
 }
 
-/* Whether the CPU draws: ZIRAN_RENDERER=cpu or gpu decides, else the program's own
- * setting. */
-static int cpu_renderer(void) {
+/* Whether the CPU draws: ZIRAN_RENDERER=cpu or gpu decides, else the image's [app]
+ * renderer (RENDERER), else the program's own setting. */
+static int cpu_renderer(int renderer) {
   const char *chosen = getenv("ZIRAN_RENDERER");
   if (chosen && *chosen) {
     if (!strcmp(chosen, "cpu") || !strcmp(chosen, "gpu")) {
@@ -239,13 +240,13 @@ static int cpu_renderer(void) {
     }
     fprintf(stderr, "windows: ZIRAN_RENDERER is gpu or cpu, not %s\n", chosen);
   }
-  return windows_renderer_cpu;
+  return renderer ? renderer == PlatformRendererCpu : windows_renderer_cpu;
 }
 
 WindowsGpuView *windows_gpu_view_open(HWND window, const GpuCapture *capture,
                                       const GpuRenderHost *host,
-                                      void (*render_close)(void), char *error,
-                                      size_t capacity) {
+                                      void (*render_close)(void), int renderer,
+                                      char *error, size_t capacity) {
   WindowsGpuView *view = calloc(1, sizeof *view);
   if (!view) {
     copy_error(error, capacity, "cannot allocate GPU view");
@@ -257,7 +258,7 @@ WindowsGpuView *windows_gpu_view_open(HWND window, const GpuCapture *capture,
   }
   view->render_close = render_close;
   view->window = window;
-  view->cpu = cpu_renderer();
+  view->cpu = cpu_renderer(renderer);
   if (!view->cpu && !windows_gpu_library()) {
     copy_error(error, capacity, "GPU rendering requires av_libglesv2.dll");
     free(view);

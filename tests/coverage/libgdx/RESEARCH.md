@@ -1276,3 +1276,9 @@ Compare their child actors, cell constraints, replacement labels, preferred
 sizes and style changes against 1.14.2. CheckBox does not retain the Skin.
 ButtonGroup's name lookup uses the first matching TextButton, including
 CheckBox and excluding ImageTextButton even when its caption matches.
+
+List shares GlyphLayout, BitmapFont, ArraySelection and InputListener with
+other widgets. Exercise both item overloads, selection validation, invalid
+index messages, item boundaries with insets, pointer events and keyboard
+navigation. Compare culled and aligned glyph positions and colors using the
+same Batch recorder as Label.

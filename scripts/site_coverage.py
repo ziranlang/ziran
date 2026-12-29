@@ -23,6 +23,7 @@ import coverage_shards
 from coverage_provenance import HISTORICAL_COMPILER, original_input, published_inputs
 import site_behavior
 import site_assembly
+import site_databases
 import site_network_text
 import site_numerics
 import site_dates
@@ -195,6 +196,7 @@ GROUPS = {
     'formats': ('Data formats', ('json', 'xml', 'yaml', 'csv', 'tsv', 'struct', *SPREADSHEET_FORMATS)),
     'compression': ('Compression', tuple(COMPRESSION)),
     'networking': ('Networking', ('requests', 'ip', 'tcpip', *site_network_text.GROUPS['networking'])),
+    'databases': ('Databases', tuple(site_databases.TAGS)),
     'storage': ('Storage & data', ('pathlib', 'collections', 'itertools')),
     'ui': ('UI', ('three', 'raylib', 'raygui', 'direct2d', 'cui', 'xterm', 'tkinter',
                   'love', 'libgdx', 'react', 'react-native', 'react-dom', 'mui', 'x-charts', 'html', 'css')),
@@ -229,6 +231,7 @@ REFERENCE_TAGS = {
 }
 
 
+REFERENCE_TAGS.update(site_databases.TAGS)
 REFERENCE_TAGS.update(dict.fromkeys(site_assembly.MODES, 'iced-x86 1.21.0'))
 REFERENCE_TAGS.update({key: value[2] for key, value in COMPRESSION.items()})
 REFERENCE_TAGS.update({key: value[1] for key, value in site_network_text.INFO.items()})
@@ -477,6 +480,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
     if inventories_only:
         return
     section([], lambda: update_export_cards(catalog, read_snapshot('react')['react']))
+    section(list(site_databases.TAGS), partial(site_databases.refresh, sys.modules[__name__], catalog))
     section(list(site_assembly.MODES), partial(site_assembly.refresh, sys.modules[__name__], catalog))
     for module in (site_network_text, site_numerics, site_dates):
         section(list(module.INFO), partial(module.publish, catalog, catalog_card, reference_tag_anchor,
@@ -506,7 +510,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         marker = '  <url><loc>https://ziran-lang.org/coverage</loc></url>\n'
         entries = ''.join(f'  <url><loc>https://ziran-lang.org/coverage/{name}</loc></url>\n'
                           for name in sorted(REPORTS.keys() | site_network_text.INFO.keys() |
-                                             site_numerics.INFO.keys() | site_dates.INFO.keys() | site_assembly.MODES.keys() |
+                                             site_numerics.INFO.keys() | site_dates.INFO.keys() | site_assembly.MODES.keys() | site_databases.TAGS.keys() |
                                              {'android-ndk', 'windows'}))
         text = text.replace(marker, marker + entries)
         text = re.sub(r'  <url><loc>https://ziran-lang.org/examples/[^<]+</loc></url>\n', '', text)
@@ -517,7 +521,8 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
 
 def date_kept_pages(kept):
     """Date every page whose numbers are older than the current sources."""
-    reports = {'site/assets/numerics.json': site_numerics.INFO,
+    reports = {'tests/coverage/databases/sqlite/results.json': ['sqlite'],
+               'site/assets/numerics.json': site_numerics.INFO,
                'tests/coverage/dates/results.json': site_dates.TOTALS,
                'tests/benchmarks/coverage/windows.json': ['windows']}
     for report, message in site_evidence.stale.items():

@@ -3,6 +3,7 @@ import { print } from "ziran";
 import { argv } from "ziran/process";
 import {
   close,
+  closePort,
   create,
   key,
   launch,
@@ -71,6 +72,26 @@ if (role === "message") {
     const end = Date.now() + 2500;
     while (Date.now() < end) {}
   }
+} else if (role === "refuse") {
+  const port = openPort(group);
+  let texts = 0;
+  if (!port) {
+    throw new Error("no port");
+  }
+  print("listening");
+  until("refusals", () => {
+    if (
+      receiveMessage(port, pool, (text) => {
+        texts += text === "tabs \u2713" || text === "tab \u2713" ? 1 : 0;
+        return false;
+      })
+    ) {
+      throw new Error("took a refused message");
+    }
+    return texts === 2;
+  });
+  closePort(port);
+  print("refused");
 } else if (role === "receive" || role === "relay") {
   const port = openPort(group);
   if (!port) {

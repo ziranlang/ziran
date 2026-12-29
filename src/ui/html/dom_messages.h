@@ -1,6 +1,6 @@
 /* A port's endpoint owns its queue. Transferring a port moves the endpoint
  * to a new wrapper, so the old wrapper can no longer send or receive. */
-enum { PORT_OWNER, PORT_PEER, PORT_PENDING, PORT_STARTED, PORT_SLOTS };
+enum { PORT_OWNER, PORT_PEER, PORT_PENDING, PORT_STARTED, PORT_RELAY, PORT_SLOTS };
 
 static const ZxClass port_class = {"MessagePort", NULL, NULL};
 static ZxValue wrap_port(ZxRuntime *r, ZxValue endpoint);
@@ -26,6 +26,11 @@ static ZxValue deliver_message(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 }
 
 static void send_message(ZxRuntime *r, ZxValue target, ZxValue event) {
+  /* Queue remote deliveries in the receiving realm, which can outlive the sender. */
+  if (target.type == ZX_ARRAY && target.heap->items[PORT_RELAY].type != ZX_VOID) {
+    zx_call(r, target.heap->items[PORT_RELAY], &event, 1);
+    return;
+  }
   ZxValue pair[] = {target, event};
   queue_task(r, zx_native_closure(r, deliver_message, pair, 2), zx_array(r, NULL, 0), 0,
              0, 0);
@@ -210,7 +215,7 @@ static ZxValue message_channel(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   (void)count;
   ZxValue channel = zx_object(r, NULL, NULL, 0);
   ZxValue state[PORT_SLOTS] = {zx_void(), zx_null(), zx_array(r, NULL, 0),
-                               zx_boolean(0)};
+                               zx_boolean(0), zx_void()};
   ZxValue first = zx_array(r, state, PORT_SLOTS);
   state[PORT_PEER] = first;
   state[PORT_PENDING] = zx_array(r, NULL, 0);

@@ -62,6 +62,10 @@ int host_copy(const char *from, const char *to, int preserve_mode);
 /* Returns the sorted count excluding . and .., or -1. Free names individually
    and then free the array. Tree operations do not traverse symbolic links. */
 int host_list(const char *path, char ***names);
+#if !defined(_WIN32) && !defined(ZX_PORTABLE)
+/* Free the parallel kind array after use. HOST_OTHER needs host_stat. */
+int host_list_kinds(const char *path, char ***names, unsigned char **kinds);
+#endif
 int host_remove_tree(const char *path);
 int host_prune_empty(const char *path);
 int host_copy_tree(const char *from, const char *to);

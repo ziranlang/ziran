@@ -238,18 +238,28 @@ static int include_child(const struct dirent *entry) {
   return strcmp(entry->d_name, ".") && strcmp(entry->d_name, "..");
 }
 
-int host_list(const char *path, char ***names) {
+int host_list_kinds(const char *path, char ***names, unsigned char **kinds) {
   struct dirent **entries;
   int count = scandir(path, &entries, include_child, alphasort);
   if (count < 0) {
     return -1;
   }
   char **out = calloc((size_t)count, sizeof *out);
-  int failed = 0;
+  unsigned char *types = kinds ? calloc((size_t)count, 1) : NULL;
+  int failed = count && kinds && !types;
   for (int i = 0; i < count; i++) {
     if (!out || !(out[i] = strdup(entries[i]->d_name))) {
       failed = 1;
     }
+#if defined(DT_REG) && defined(DT_LNK) && defined(DT_DIR)
+    if (types) {
+      unsigned type = entries[i]->d_type;
+      types[i] = type == DT_REG   ? HOST_FILE
+                 : type == DT_LNK ? HOST_LINK
+                 : type == DT_DIR ? HOST_DIRECTORY
+                                  : HOST_OTHER;
+    }
+#endif
     free(entries[i]);
   }
   free(entries);
@@ -257,11 +267,19 @@ int host_list(const char *path, char ***names) {
     for (int i = 0; out && i < count; i++) {
       free(out[i]);
     }
+    free(types);
     free(out);
     return -1;
   }
+  if (kinds) {
+    *kinds = types;
+  }
   *names = out;
   return count;
+}
+
+int host_list(const char *path, char ***names) {
+  return host_list_kinds(path, names, NULL);
 }
 
 void host_normalize(char *path) {

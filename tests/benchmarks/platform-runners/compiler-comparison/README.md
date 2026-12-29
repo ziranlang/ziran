@@ -180,3 +180,16 @@ cc -O2 -std=c11 -DZX_PORTABLE -Izx-runtime/src -Ispec/zx-spec/src -D_DEFAULT_SOU
 taskset -c 9 "$d/indexed-load" "$d/compiler.zx"
 ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B "$b/startup.py" "$d/compiler.zx" "$d/startup.json"
 ```
+
+## Per-function jump tokens
+
+The earlier compiler allocated a unique array for every C activation when the program included `setjmp`. The revised compiler allocates one only when the function saves a context. Calls in between still propagate a pending jump. Both images include the earlier graph writer and SDK `memcmp` optimizations. Other frontend work was in progress in the shared checkout, so these are observations of the two identified images. The guest hashes in `jump-heap.json` identify the same pair used across the four `jump-*.json` timing logs.
+
+`heap.py` measures the 2,048-call program separately, with fresh output and an independent reader and execution check. Cumulative allocation counts dropped from 7,774,767 to 12,306. Heap accounting excludes untracked native memory and does not measure peak RSS. Five rotating rounds per workload showed median elapsed reductions of 5–8% across the four builds. Shared system load varied. Each workload verifies compiler and runner hashes independently so a concurrent SDK rebuild invalidates only the affected run. Use separate output paths for each invocation.
+
+```sh
+taskset -c 9 python3 -B "$b/heap.py" "$earlier" "$current" "$d/jump-heap.json"
+for label in calls-2048 calls-512 metadata hello; do
+  ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B "$b/paired.py" "$d/jump-$label.json" --additional --case "$label" --guest "$current" --reference-guest "$earlier" --all-hosts --rounds 5
+done
+```

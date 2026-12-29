@@ -1,5 +1,18 @@
 # Coverage comparisons
 
+## Native CUI behavior checks
+
+Run `python3 -B tests/benchmarks/coverage/cui_native.py` from the SDK root with
+ccache on PATH. Each run compiles and links the native probes, executes the CUI
+engine and checks the reported case IDs against the cold run. The benchmark
+uses a private cache and alternates three pairs with caching disabled or warm.
+Preprocessing checks the current headers on each lookup. This includes the
+icon list generated from the pinned inventory.
+
+On Omega, the 756 checks took 8.142 s with an empty cache. Median time fell
+from 7.820 s uncached to 0.870 s warm (8.99×). All seven runs reported identical
+cases. These times exclude the ZX build and the Chromium binding checks.
+
 ## Browsing coverage reports
 
 Run `node tests/benchmarks/coverage/explorer.mjs 10e69f0e0` from the SDK root.

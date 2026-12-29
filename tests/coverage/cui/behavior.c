@@ -217,11 +217,13 @@ void actions(void);
 void widgets(void);
 void overlays(void);
 void drawing(void);
+void icon_sheet(void);
 void calendar(void);
 void pickers(void);
 
 int main(void) {
   drawing();
+  icon_sheet();
   calendar();
   pickers();
   overlays();

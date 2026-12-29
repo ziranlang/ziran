@@ -212,9 +212,11 @@ void editing(void);
 void interaction(void);
 void layout(void);
 void lifecycle(void);
+void palette(void);
 
 int main(void) {
   lifecycle();
+  palette();
   editing();
   interaction();
   layout();

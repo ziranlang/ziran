@@ -152,3 +152,32 @@ place(
 place("whole-grid", 7, 3, 0, [["1", "-1", "1", "-1"]], [[0, 0, 7, 3]], [7, 3]);
 place("invalid-flow", 2, 0, 4, [auto]);
 place("empty", 0, 0, 0, [], [], [0, 0]);
+
+// Unit auto-placement cannot leave holes, even with dense packing.
+place(
+  "dense-explicit-rows",
+  2,
+  5,
+  2,
+  [auto, auto, auto],
+  [
+    [0, 0, 1, 1],
+    [1, 0, 1, 1],
+    [0, 1, 1, 1]
+  ],
+  [2, 5]
+);
+place(
+  "dense-column-implicit",
+  0,
+  0,
+  3,
+  [auto, auto],
+  [
+    [0, 0, 1, 1],
+    [1, 0, 1, 1]
+  ],
+  [2, 1]
+);
+place("auto-row-overflow", 1, 0, 0, Array(65).fill(auto));
+place("auto-column-overflow", 0, 1, 3, Array(65).fill(auto));

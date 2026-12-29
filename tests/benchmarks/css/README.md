@@ -36,3 +36,29 @@ These isolate selector and ordering costs within CSS and layout.
 | 1, reversed | 49.931 → 0.906 |
 | 2, repeated keys | 26.633 → 0.865 |
 | 3, mixed signed keys | 32.005 → 1.022 |
+
+## Responsive grid workload
+
+`grid_order.c` runs the production ordering, auto-placement and both track sizing
+passes. It varies available width, assigns content heights and checks every tile
+rectangle against an independent priority-bucket and row-major calculation.
+The 50 iterations per sample include verification. This excludes text measurement,
+recursive child layout and painting. Keep assertions enabled.
+
+```sh
+flags='-O2 -std=gnu11 -Wall -Wextra -Werror -ffunction-sections -fdata-sections -Wl,--gc-sections -Isrc -Isrc/ui/layout -Isrc/ui/css'
+bench=tests/benchmarks/css
+git show 3707fc657^:src/ui/layout/flex.c | cc $flags -x c - -c -o "$TMPDIR/flex-old.o"
+git show 3707fc657^:src/ui/css/grid.c | cc $flags "$bench/grid_order.c" "$TMPDIR/flex-old.o" -x c - -lm -o "$TMPDIR/grid-old"
+cc $flags "$bench/grid_order.c" src/ui/css/grid.c src/ui/layout/flex.c -lm -o "$TMPDIR/grid-new"
+python3 "$bench/compare.py" "$TMPDIR/grid-old" "$TMPDIR/grid-new"
+```
+
+Five alternating local CPU medians in milliseconds, before ordering and placement
+optimizations versus both enabled. Mixed order uses 17 repeating priorities.
+
+| Columns × rows | Source order | Mixed order |
+| --- | --- | --- |
+| 5 × 48 | 0.435 → 0.127 (3.4×) | 1.137 → 0.216 (5.3×) |
+| 16 × 64 | 1.755 → 0.441 (4.0×) | 14.791 → 0.757 (19.5×) |
+| 32 × 64 | 3.427 → 0.802 (4.3×) | 51.595 → 1.464 (35.2×) |

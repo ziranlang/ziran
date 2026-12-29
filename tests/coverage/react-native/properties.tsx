@@ -11,7 +11,9 @@ const listen = () => {
   const mine = ++turn;
   calls = 0;
   told = () => {
-    if (mine === turn) calls++;
+    if (mine === turn) {
+      calls++;
+    }
   };
 };
 const child = (id = "child") => React.createElement(View, { nativeID: id });
@@ -19,16 +21,23 @@ type Try = [string, string, () => any, () => any[]];
 
 /* The elements as text, without names that count up, and what they listen to. */
 const plain = (node: any, handlers: any[]): any => {
-  if (typeof node === "function") return plain(node(), handlers);
-  if (Array.isArray(node)) return node.map((one: any) => plain(one, handlers));
-  if (!node || typeof node !== "object")
+  if (typeof node === "function") {
+    return plain(node(), handlers);
+  }
+  if (Array.isArray(node)) {
+    return node.map((one: any) => plain(one, handlers));
+  }
+  if (!node || typeof node !== "object") {
     return node === undefined ? null : String(node);
+  }
   const props: string[] = [];
   for (const name of Object.keys(node.props ?? {}).sort()) {
     const value = node.props[name];
     if (typeof value === "function") {
       props.push(name);
-      if (/^on/.test(name)) handlers.push([name, value]);
+      if (/^on/.test(name)) {
+        handlers.push([name, value]);
+      }
     } else if (value !== undefined) {
       if (name === "accessibilityActions" && typeof value?.perform === "function") {
         handlers.push([name, () => value.perform(value.items[0].name)]);
@@ -121,15 +130,20 @@ async function contacts(handler: any, held: boolean) {
   for (const phases of [
     ["start", "move", "end", "over"],
     ["start", "cancel", "over"]
-  ])
+  ]) {
     for (const phase of phases) {
-      if (held && phase === "end") await wait(560);
-      for (const capture of [true, false])
+      if (held && phase === "end") {
+        await wait(560);
+      }
+      for (const capture of [true, false]) {
         try {
           handler({ ...event, phase, capture, rank: 0 });
         } catch {}
+      }
     }
+  }
 }
+
 async function fire(handlers: any[], held: boolean) {
   handlers.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
   for (const [name, handler] of handlers) {
@@ -137,7 +151,9 @@ async function fire(handlers: any[], held: boolean) {
       await contacts(handler, held);
       continue;
     }
-    if (name === "onPointerUp" && held && !calls) await wait(560);
+    if (name === "onPointerUp" && held && !calls) {
+      await wait(560);
+    }
     const inputs =
       name === "onInput"
         ? ["new", event]
@@ -155,11 +171,14 @@ async function fire(handlers: any[], held: boolean) {
 async function main(tries: Try[]) {
   // Names that count up are left out of a comparison from three digits on.
   const counted = new Set<string>();
-  for (const [name, , base] of tries)
+  for (const [name, , base] of tries) {
     if (!counted.has(name)) {
       counted.add(name);
-      for (let i = 0; i < 100; i++) show(name, base());
+      for (let i = 0; i < 100; i++) {
+        show(name, base());
+      }
     }
+  }
   for (const [name, property, base, values] of tries) {
     let result = "nothing";
     try {
@@ -169,21 +188,39 @@ async function main(tries: Try[]) {
       for (const value of values()) {
         calls = 0;
         const { text, handlers } = show(name, { ...base(), [property]: value });
-        if (text !== before) result = "elements";
-        else if (calls) result = "call";
-        else if (JSON.stringify([value]).includes("null")) {
+        if (text !== before) {
+          result = "elements";
+        } else if (calls) {
+          result = "call";
+        } else if (JSON.stringify([value]).includes("null")) {
           const held = /^(onLongPress|onPressOut|onHideUnderlay)$/.test(property);
+          if (name === "ScrollView" && property.startsWith("onKeyboard")) {
+            const type = "keyboard" + property.slice("onKeyboard".length);
+            native.DeviceEventEmitter.emit(type, {
+              duration: 120,
+              easing: "keyboard",
+              endCoordinates: { screenX: 0, screenY: 360, width: 240, height: 120 }
+            });
+          }
           await fire(handlers, held);
           // Loading a missing image can outlast one timer tick on a busy host.
           if (
             property === "onError" &&
             (name === "Image" || name === "ImageBackground")
           ) {
-            for (let i = 0; i < 50 && !calls; i++) await wait(20);
-          } else if (!calls) await wait(held ? 200 : 20);
-          if (calls) result = "call";
+            for (let i = 0; i < 50 && !calls; i++) {
+              await wait(20);
+            }
+          } else if (!calls) {
+            await wait(held ? 200 : 20);
+          }
+          if (calls) {
+            result = "call";
+          }
         }
-        if (result !== "nothing") break;
+        if (result !== "nothing") {
+          break;
+        }
       }
     } catch (error: any) {
       result = "threw " + String(error?.message ?? error).slice(0, 90);

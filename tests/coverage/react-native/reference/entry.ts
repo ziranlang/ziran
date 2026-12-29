@@ -1,3 +1,4 @@
+import { keyboard, keyboardView } from "../keyboard.ts";
 import { pictures, requestTree } from "../image-requests.ts";
 import { listeners } from "../responders.ts";
 import { controls, eventControl, events } from "../events.ts";
@@ -42,6 +43,13 @@ components.forEach((component, index) => {
   });
 });
 
+const keyboardLog: any[] = [];
+renderElement({
+  element: keyboardView(native, createElement, keyboardLog),
+  rootTag: 3001,
+  useFabric: true,
+  useConcurrentRoot: true
+});
 const responses: any[] = [];
 const imageOrigin = "http://127.0.0.1";
 const loads: any = {};
@@ -65,6 +73,7 @@ measure(
   [
     ...values(native),
     ...animated(native),
+    ...keyboard(native, keyboardLog),
     ...platform(native),
     ...services(native, () => trees),
     ...notifications(native),

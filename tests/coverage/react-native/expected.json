@@ -96,6 +96,7 @@
     "Animated.delay.wait": "[\"waiting\",true]",
     "Animated.forkEvent": "[\"a1\",\"b1\",true,\"none\"]",
     "Animated.event.many": "[3,4]",
+    "ScrollView.keyboard notifications": "[[[\"showing\",150,\"keyboard\",3,480,360,240],[\"shown\",150,\"keyboard\",3,480,360,240],[\"hiding\",90,\"keyboard\",3,720,360,0],[\"hidden\",90,\"keyboard\",3,720,360,0],[\"showing\",150,\"keyboard\",3,540,360,180],[\"shown\",150,\"keyboard\",3,540,360,180],[\"hiding\",90,\"keyboard\",3,720,360,0],[\"hidden\",90,\"keyboard\",3,720,360,0]],[240],[[false,true,{\"height\":240,\"screenX\":3,\"screenY\":480,\"width\":360}],[true,false,null]],[[false,true,{\"height\":180,\"screenX\":3,\"screenY\":540,\"width\":360}],[true,false,null]]]",
     "Platform.select": "[\"mine\",\"n\",\"none\"]",
     "Platform.isTV": "false",
     "EventEmitter": "[3,\"second\",\"second\",1,0]",

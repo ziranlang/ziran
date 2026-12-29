@@ -1,3 +1,4 @@
+import { keyboard } from "./keyboard.ts";
 import { pictures } from "./image-requests.ts";
 import { imageServer } from "./image-server.ts";
 import { events } from "./events.ts";
@@ -175,6 +176,7 @@ export async function reactNative(
   const cases = [
     ...values({}),
     ...animated({}),
+    ...keyboard({}, []),
     ...platform({}),
     ...services({}, () => ({})),
     ...notifications({}),

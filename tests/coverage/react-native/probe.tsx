@@ -1,3 +1,4 @@
+import { keyboard, keyboardView } from "./keyboard.ts";
 import { env } from "ziran/process/command";
 import { pictures, requestTree } from "./image-requests.ts";
 import { events } from "./events.ts";
@@ -165,6 +166,7 @@ const native: any = {
   useWindowDimensions
 };
 
+const keyboardLog: any[] = [];
 const trees: any = {};
 const loads: any = {};
 const imageOrigin = env("RN_IMAGE_ORIGIN");
@@ -175,6 +177,7 @@ const images = requestTree(native, createElement, imageOrigin, loads);
 const Trees = component(() => (
   <View>
     {images}
+    {keyboardView(native, createElement, keyboardLog)}
     {components.map((name: any) => {
       trees[name] ??= {};
       return <View key={name}>{tree(createElement, native, name, trees[name])}</View>;
@@ -197,6 +200,7 @@ const Main = component(() => {
     const cases: any[] = [
       ...values(native),
       ...animated(native),
+      ...keyboard(native, keyboardLog),
       ...platform(native),
       ...services(native, () => trees),
       ...notifications(native),

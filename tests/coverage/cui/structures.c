@@ -123,12 +123,15 @@ static void hierarchy(void) {
 
 static void grids(cui_ctx *ui);
 
+static void tree_table(cui_ctx *ui);
+
 void structures(void) {
   hierarchy();
   assert(zx_cui_engine_init(&engine));
   cui_set_reduced_motion(engine.ui, true);
   graphs(engine.ui);
   grids(engine.ui);
+  tree_table(engine.ui);
   zx_cui_engine_close(&engine);
 }
 
@@ -242,4 +245,139 @@ static void grids(cui_ctx *ui) {
         cui_table_cell_textf(ui, "%d", 4);
       });
   puts("table-cells cui_table_cell_text cui_table_cell_textf");
+}
+
+static const char *const labels[] = {"Files", "Notes", "Zip"};
+
+static const char *lookup(void *user, int i) {
+  assert(user == labels && i >= 0 && i < 3);
+  return labels[i];
+}
+
+static int depth_rows(cui_ctx *ui) {
+  int mask = 0, n;
+  while ((n = cui_tree_table_row(ui)) >= 0) {
+    assert(n < 3 && !(mask & (1 << n)));
+    mask |= 1 << n;
+    assert(cui_tree_table_depth(ui) == (n == 1));
+    cui_tree_table_name(ui, labels[n], CUI_ICON_PLUS);
+    cui_data_grid_cell_text(ui, "12");
+  }
+  return mask;
+}
+
+static bool drop_allowed(void *user, int target, int where) {
+  assert(target == 0 && where == CUI_TREE_DROP_INSIDE);
+  int *calls = user;
+  (*calls)++;
+  return *calls > 0;
+}
+
+static void tree_table(cui_ctx *ui) {
+  cui_tree_node nodes[] = {{-1, 1, 2, CUI_TREE_OPEN}, {0, -1, -1, 0}, {-1, -1, -1, 0}};
+#define TREE(field, value)                                                             \
+  SHOW(cui_tree_table_opts.field, cui_tree_table_opts o = {0};                         \
+       if (alt) o.field = value;                                                       \
+       cui_tree_table_begin_ex(ui, "tree", columns, 2, nodes, 3, &o);                  \
+       int mask = depth_rows(ui); assert(mask == (o.root == 2 ? 4 : 7));               \
+       cui_tree_table_end(ui))
+  TREE(width, CUI_PX(500));
+  TREE(height, CUI_PX(200));
+  TREE(row_height, 45);
+  TREE(root, 2);
+  TREE(guides, true);
+  puts("tree-layout cui_tree_table_begin_ex cui_tree_table_row cui_tree_table_depth "
+       "cui_tree_table_name cui_tree_table_end cui_tree_table_opts CUI_TREE_OPEN");
+  cui_tree_node lazy[] = {
+      {-1, -1, 2, CUI_TREE_HAS_CHILDREN}, {0, -1, -1, 0}, {-1, -1, -1, 0}};
+  int cursor = -1;
+  cui_table_sort sort = {-1, false};
+  for (int f = 0; f < 13; f++) {
+    cui_input_mouse_move(ui, 90, f < 3 ? 18 : 56);
+    if (f >= 1 && f <= 4) {
+      cui_input_mouse_button(ui, CUI_MOUSE_LEFT, f % 2);
+    }
+    if (f == 5 || f == 6) {
+      cui_input_key(ui, CUI_KEY_RIGHT, f == 5, 0);
+    }
+    if (f == 7) {
+      lazy[0].flags &= ~CUI_TREE_LOADING;
+      lazy[0].first_child = 1;
+    }
+    if (f == 8 || f == 9) {
+      cui_input_key(ui, CUI_KEY_LEFT, f == 8, 0);
+    }
+    if (f == 10) {
+      cui_input_text(ui, "z");
+    }
+    if (f >= 11) {
+      cui_input_key(ui, CUI_KEY_ENTER, f == 11, 0);
+    }
+    begin(1450);
+    cui_tree_table_begin(ui, "files", columns, 2, lazy, 3, .sort = &sort,
+                         .cursor = &cursor, .label = lookup, .user = (void *)labels);
+    int mask = depth_rows(ui);
+    cui_tree_table_events e = cui_tree_table_end(ui);
+    assert(e.sort_changed == (f == 2));
+    if (f >= 2) {
+      assert(sort.column == 0);
+    }
+    if (f == 4) {
+      assert(e.selection_changed && (lazy[0].flags & CUI_TREE_SELECTED) && cursor == 0);
+    }
+    assert(e.expanded == (f == 5 ? 0 : -1));
+    assert(e.load_count == (f == 5));
+    if (f == 5) {
+      assert(e.load[0] == 0 && (lazy[0].flags & CUI_TREE_LOADING) &&
+             (lazy[0].flags & CUI_TREE_OPEN));
+    }
+    if (f == 6) {
+      assert(mask == 5);
+    }
+    if (f == 7) {
+      assert(mask == 7);
+    }
+    assert(e.collapsed == (f == 8 ? 0 : -1));
+    if (f == 9) {
+      assert(mask == 5);
+    }
+    if (f >= 10) {
+      assert(cursor == 2);
+    }
+    assert(e.activated == (f == 11 ? 2 : -1));
+    finish();
+  }
+  puts("tree-keys cui_tree_table_begin cui_tree_table_events "
+       "cui_tree_table_events.activated cui_tree_table_events.expanded "
+       "cui_tree_table_events.collapsed cui_tree_table_events.load "
+       "cui_tree_table_events.load_count cui_tree_table_events.selection_changed "
+       "cui_tree_table_events.sort_changed cui_tree_table_opts.sort "
+       "cui_tree_table_opts.cursor cui_tree_table_opts.label cui_tree_table_opts.user "
+       "CUI_TREE_HAS_CHILDREN CUI_TREE_SELECTED CUI_TREE_LOADING");
+  for (int allow = 0; allow <= 1; allow++) {
+    int calls = allow ? 0 : -100;
+    for (int f = 0; f < 6; f++) {
+      cui_input_mouse_move(ui, 90, f < 3 ? 120 : 56);
+      if (f == 2 || f == 5) {
+        cui_input_mouse_button(ui, CUI_MOUSE_LEFT, f == 2);
+      }
+      begin(1500 + allow);
+      cui_tree_table_begin(ui, "move", columns, 2, nodes, 3, .draggable = true,
+                           .can_drop = drop_allowed, .user = &calls);
+      depth_rows(ui);
+      cui_tree_table_events e = cui_tree_table_end(ui);
+      assert(e.drop_count == (allow && f == 5));
+      if (e.drop_count) {
+        assert(e.dropped[0] == 2 && e.drop_target == 0 &&
+               e.drop_where == CUI_TREE_DROP_INSIDE);
+      } else {
+        assert(e.drop_target == -1 && e.drop_where == -1);
+      }
+      finish();
+    }
+    assert(calls > (allow ? 0 : -100));
+  }
+  puts("tree-drag cui_tree_table_opts.draggable cui_tree_table_opts.can_drop "
+       "cui_tree_table_events.dropped cui_tree_table_events.drop_count "
+       "cui_tree_table_events.drop_target cui_tree_table_events.drop_where");
 }

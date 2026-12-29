@@ -205,7 +205,8 @@ static void create_window(ZxRuntime *r, Node *doc, ZxValue proxy, DocumentLoad *
   websocket_globals(r, fields, doc);
   window_events(r, doc, fields);
   put(r, fields, "VTTCue", zx_native_closure(r, vtt_cue, NULL, 0));
-  put(r, fields, "Sanitizer", zx_native_closure(r, sanitizer, NULL, 0));
+  sanitizer_globals(r, fields);
+  put(r, fields, "DOMParser", zx_builtin(r, ZX_BUILTIN_DOM_PARSER));
   put(r, fields, "DataTransfer", zx_native_closure(r, data_transfer, &fields, 1));
   put(r, fields, "DataTransferItem",
       zx_native_closure(r, illegal_constructor, NULL, 0));

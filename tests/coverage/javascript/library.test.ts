@@ -1516,7 +1516,11 @@ test("Web Crypto probes compare independent Node results without fixed key mater
     "SubtleCrypto.decrypt",
     "SubtleCrypto.unwrapKey",
     "EcdhKeyDeriveParams.public",
-    "JsonWebKey.d-roundtrip"
+    "JsonWebKey.d-roundtrip",
+    "JsonWebKey.oth",
+    "RsaOtherPrimesInfo.d-conversion",
+    "RsaOtherPrimesInfo.r",
+    "RsaOtherPrimesInfo.t"
   ];
   const { programs } = libraryProbes(1, new Set(ids.map((k) => "api/run-" + k)));
   assert.deepEqual(
@@ -1532,6 +1536,18 @@ test("Web Crypto probes compare independent Node results without fixed key mater
   assert.match(programs[1].source, /generateKey.*encrypt.*decrypt\(algorithm/s);
   assert.match(programs[2].source, /wrapKey\(.*unwrapKey\(.*every\(/s);
   assert.match(programs[3].source, /deriveBits\(left.*deriveBits\(right/s);
+  for (const [i, key] of ["oth", "d", "r", "t"].entries()) {
+    const example = programs[i + 5];
+    assert.equal(
+      example.feature,
+      key === "oth" ? "library/JsonWebKey.oth" : "library/RsaOtherPrimesInfo." + key
+    );
+    assert.ok(example.source.includes(`get ${key}()`));
+    assert.match(
+      example.source,
+      /importKey\('jwk',\{kty:'oct'\}.*reads\+\+;throw marker.*importKey\('jwk',input.*error===marker,reads/s
+    );
+  }
   assert.equal(programs[4].feature, "library/JsonWebKey.d");
   assert.match(
     programs[4].source,

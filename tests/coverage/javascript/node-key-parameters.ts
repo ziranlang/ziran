@@ -182,4 +182,23 @@ export function keyParameters(p: Probes) {
       }
     }
   }
+  // Dictionary conversion precedes key validation. The control lacks key bytes,
+  // so it reaches DataError. Each getter must instead propagate its own error.
+  for (const field of ["oth", "d", "r", "t"]) {
+    const member =
+      field === "oth"
+        ? `get oth():RsaOtherPrimesInfo[]{reads++;throw marker;}`
+        : `oth:[{get ${field}():string{reads++;throw marker;}}]`;
+    run(
+      field === "oth" ? "JsonWebKey.oth" : "RsaOtherPrimesInfo." + field,
+      `const algorithm={name:'HMAC',hash:'SHA-256'};
+try{await s.importKey('jwk',{kty:'oct'},algorithm,false,['verify']);}catch(error){print((error as Error).name);}
+const marker=new Error('conversion');let reads=0;
+const input={kty:'oct',${member}};
+try{await s.importKey('jwk',input,algorithm,false,['verify']);}catch(error){print(error===marker,reads);}`
+    );
+    if (field === "d") {
+      p.programs[p.programs.length - 1].id = "run-RsaOtherPrimesInfo.d-conversion";
+    }
+  }
 }

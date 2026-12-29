@@ -221,10 +221,12 @@ void icon_sheet(void);
 void calendar(void);
 void pickers(void);
 void renderer(void);
+void voice(void);
 
 int main(void) {
   drawing();
   renderer();
+  voice();
   icon_sheet();
   calendar();
   pickers();

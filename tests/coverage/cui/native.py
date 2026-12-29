@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory(prefix='cui-native-') as scratch:
     (directory / 'icon-list.inc').write_text(''.join(f'{{"{name}", {name}}},\n' for name in icons))
     units = [here / name for name in ('behavior.c', 'editing.c', 'interaction.c', 'layout.c',
              'lifecycle.c', 'palette.c', 'actions.c', 'widgets.c', 'overlays.c', 'drawing.c',
-             'calendar.c', 'pickers.c', 'icons.c', 'renderer.c')]
+             'calendar.c', 'pickers.c', 'icons.c', 'renderer.c', 'voice.c')]
     probe_count = len(units)
     units.extend(module / name for name in sources if name.startswith('upstream/') or
                  name in ('engine.c', 'actions.c', 'dates.c', 'pickers.c'))

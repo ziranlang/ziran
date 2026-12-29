@@ -1,0 +1,578 @@
+{
+  "sha256": {
+    "host": "ac8cb575d2b94f4c0a2f9f0cd9baf38ac85e9c2d58798164f10230b1389890c0",
+    "runner": "e2c4379471b92ac553321272d18e24a1ddc2cb2cf84324eb9f9bd1f9026d063c",
+    "guest": "ae2dacaa85357fd63cec7f72a87ec9189ede0ae57eba3fa96e6509273a1c9f80"
+  },
+  "cases": {
+    "none": {
+      "entries": 13001,
+      "hot": [
+        [
+          2778,
+          1688,
+          "__emit"
+        ],
+        [
+          1105,
+          350,
+          "strchr"
+        ],
+        [
+          1023,
+          5037,
+          "__emit"
+        ],
+        [
+          562,
+          5802,
+          "__c_static"
+        ],
+        [
+          405,
+          81,
+          "free"
+        ],
+        [
+          367,
+          5659,
+          "frontend_string_hash"
+        ],
+        [
+          361,
+          296,
+          "__c_va_next"
+        ],
+        [
+          256,
+          84,
+          "malloc"
+        ],
+        [
+          239,
+          5664,
+          "frontend_units"
+        ],
+        [
+          239,
+          5663,
+          "frontend_string"
+        ],
+        [
+          239,
+          5662,
+          "frontend_name"
+        ],
+        [
+          239,
+          5661,
+          "__c_static"
+        ],
+        [
+          166,
+          5774,
+          "push"
+        ],
+        [
+          160,
+          1261,
+          "__c_static"
+        ],
+        [
+          152,
+          1091,
+          "zx_heap_block"
+        ]
+      ],
+      "host_counts": {
+        "c99.tokens.lexed": 10,
+        "c99.macro.lookups": 1,
+        "c99.tokens.preprocessed": 10,
+        "c99.names.lookups": 3,
+        "c99.names.probes": 1,
+        "c99.modules.parsed": 1
+      },
+      "image": "ac49f4cfbb7349ef5ee911c7d7d2cb9783ce4bb4da18f5470b3f1ec6d421e965",
+      "bytes": 396
+    },
+    "stddef.h": {
+      "entries": 13676,
+      "hot": [
+        [
+          2948,
+          1688,
+          "__emit"
+        ],
+        [
+          1105,
+          350,
+          "strchr"
+        ],
+        [
+          1023,
+          5037,
+          "__emit"
+        ],
+        [
+          569,
+          5802,
+          "__c_static"
+        ],
+        [
+          407,
+          81,
+          "free"
+        ],
+        [
+          370,
+          296,
+          "__c_va_next"
+        ],
+        [
+          367,
+          5659,
+          "frontend_string_hash"
+        ],
+        [
+          256,
+          84,
+          "malloc"
+        ],
+        [
+          239,
+          5664,
+          "frontend_units"
+        ],
+        [
+          239,
+          5663,
+          "frontend_string"
+        ],
+        [
+          239,
+          5662,
+          "frontend_name"
+        ],
+        [
+          239,
+          5661,
+          "__c_static"
+        ],
+        [
+          166,
+          5774,
+          "push"
+        ],
+        [
+          160,
+          1261,
+          "__c_static"
+        ],
+        [
+          152,
+          1091,
+          "zx_heap_block"
+        ]
+      ],
+      "host_counts": {
+        "c99.tokens.lexed": 17,
+        "c99.header.lex.misses": 1,
+        "c99.header.lex.bytes_read": 389,
+        "c99.macro.lookups": 10,
+        "c99.tokens.preprocessed": 28,
+        "c99.names.lookups": 7,
+        "c99.names.probes": 15,
+        "c99.modules.parsed": 1
+      },
+      "image": "ac49f4cfbb7349ef5ee911c7d7d2cb9783ce4bb4da18f5470b3f1ec6d421e965",
+      "bytes": 396
+    },
+    "stdlib.h": {
+      "entries": 195828,
+      "hot": [
+        [
+          15044,
+          2146,
+          "token"
+        ],
+        [
+          13079,
+          2066,
+          "accept"
+        ],
+        [
+          8333,
+          1741,
+          "__c_static"
+        ],
+        [
+          8328,
+          1744,
+          "source_alloc"
+        ],
+        [
+          7788,
+          1688,
+          "__emit"
+        ],
+        [
+          7678,
+          2143,
+          "word_slot"
+        ],
+        [
+          7617,
+          1961,
+          "scope_var"
+        ],
+        [
+          6959,
+          2147,
+          "source_punctuation"
+        ],
+        [
+          6546,
+          2068,
+          "peek"
+        ],
+        [
+          6342,
+          1985,
+          "__c_static"
+        ],
+        [
+          4074,
+          2117,
+          "macro_find"
+        ],
+        [
+          3904,
+          2062,
+          "new_expr"
+        ],
+        [
+          3408,
+          356,
+          "str_digit"
+        ],
+        [
+          3376,
+          2063,
+          "node_memory"
+        ],
+        [
+          3317,
+          2038,
+          "qualifier_token"
+        ]
+      ],
+      "host_counts": {
+        "c99.tokens.lexed": 17,
+        "c99.header.lex.misses": 18,
+        "c99.header.lex.bytes_read": 86574,
+        "c99.header.storage.bytes_reused": 80317,
+        "c99.header.lex.hits": 11,
+        "c99.header.lex.bytes_reused": 80317,
+        "c99.header.guard.hits": 11,
+        "c99.header.guard.tokens_skipped": 8159,
+        "c99.macro.lookups": 4074,
+        "c99.macro.probes": 743,
+        "c99.tokens.preprocessed": 12016,
+        "c99.names.lookups": 7615,
+        "c99.names.probes": 10488,
+        "c99.modules.parsed": 1
+      },
+      "image": "1d406197ca555d2040da013ea4f8b0870f3808c3672ef1264846455aad2e8475",
+      "bytes": 396
+    },
+    "string.h": {
+      "entries": 28917,
+      "hot": [
+        [
+          3300,
+          1688,
+          "__emit"
+        ],
+        [
+          1327,
+          2146,
+          "token"
+        ],
+        [
+          1105,
+          350,
+          "strchr"
+        ],
+        [
+          1100,
+          2066,
+          "accept"
+        ],
+        [
+          1023,
+          5037,
+          "__emit"
+        ],
+        [
+          921,
+          1741,
+          "__c_static"
+        ],
+        [
+          916,
+          1744,
+          "source_alloc"
+        ],
+        [
+          790,
+          5802,
+          "__c_static"
+        ],
+        [
+          756,
+          2143,
+          "word_slot"
+        ],
+        [
+          666,
+          2147,
+          "source_punctuation"
+        ],
+        [
+          574,
+          81,
+          "free"
+        ],
+        [
+          561,
+          1985,
+          "__c_static"
+        ],
+        [
+          558,
+          1961,
+          "scope_var"
+        ],
+        [
+          482,
+          2068,
+          "peek"
+        ],
+        [
+          388,
+          296,
+          "__c_va_next"
+        ]
+      ],
+      "host_counts": {
+        "c99.tokens.lexed": 17,
+        "c99.header.lex.misses": 3,
+        "c99.header.lex.bytes_read": 4817,
+        "c99.macro.lookups": 337,
+        "c99.macro.probes": 75,
+        "c99.tokens.preprocessed": 1124,
+        "c99.names.lookups": 556,
+        "c99.names.probes": 632,
+        "c99.modules.parsed": 1
+      },
+      "image": "ac49f4cfbb7349ef5ee911c7d7d2cb9783ce4bb4da18f5470b3f1ec6d421e965",
+      "bytes": 396
+    },
+    "stddef.h stdarg.h stdlib.h string.h errno.h": {
+      "entries": 198165,
+      "hot": [
+        [
+          15218,
+          2146,
+          "token"
+        ],
+        [
+          13122,
+          2066,
+          "accept"
+        ],
+        [
+          8636,
+          1688,
+          "__emit"
+        ],
+        [
+          8416,
+          1741,
+          "__c_static"
+        ],
+        [
+          8411,
+          1744,
+          "source_alloc"
+        ],
+        [
+          7786,
+          2143,
+          "word_slot"
+        ],
+        [
+          7638,
+          1961,
+          "scope_var"
+        ],
+        [
+          7061,
+          2147,
+          "source_punctuation"
+        ],
+        [
+          6563,
+          2068,
+          "peek"
+        ],
+        [
+          6365,
+          1985,
+          "__c_static"
+        ],
+        [
+          4096,
+          2117,
+          "macro_find"
+        ],
+        [
+          3916,
+          2062,
+          "new_expr"
+        ],
+        [
+          3414,
+          356,
+          "str_digit"
+        ],
+        [
+          3389,
+          2063,
+          "node_memory"
+        ],
+        [
+          3334,
+          2038,
+          "qualifier_token"
+        ]
+      ],
+      "host_counts": {
+        "c99.tokens.lexed": 45,
+        "c99.header.lex.misses": 19,
+        "c99.header.lex.bytes_read": 87060,
+        "c99.header.storage.bytes_reused": 84374,
+        "c99.header.lex.hits": 15,
+        "c99.header.lex.bytes_reused": 84374,
+        "c99.header.guard.hits": 15,
+        "c99.header.guard.tokens_skipped": 9011,
+        "c99.macro.lookups": 4096,
+        "c99.macro.probes": 892,
+        "c99.tokens.preprocessed": 12060,
+        "c99.names.lookups": 7636,
+        "c99.names.probes": 10550,
+        "c99.modules.parsed": 1
+      },
+      "image": "1d406197ca555d2040da013ea4f8b0870f3808c3672ef1264846455aad2e8475",
+      "bytes": 396
+    },
+    "stdio.h": {
+      "entries": 478822,
+      "hot": [
+        [
+          34947,
+          2146,
+          "token"
+        ],
+        [
+          30259,
+          2066,
+          "accept"
+        ],
+        [
+          20048,
+          1741,
+          "__c_static"
+        ],
+        [
+          20043,
+          1744,
+          "source_alloc"
+        ],
+        [
+          20038,
+          1961,
+          "scope_var"
+        ],
+        [
+          19671,
+          1985,
+          "__c_static"
+        ],
+        [
+          16489,
+          2143,
+          "word_slot"
+        ],
+        [
+          16263,
+          2147,
+          "source_punctuation"
+        ],
+        [
+          15970,
+          2068,
+          "peek"
+        ],
+        [
+          12712,
+          2062,
+          "new_expr"
+        ],
+        [
+          11238,
+          1688,
+          "__emit"
+        ],
+        [
+          10102,
+          2117,
+          "macro_find"
+        ],
+        [
+          9168,
+          1996,
+          "c99_is_arithmetic"
+        ],
+        [
+          8483,
+          2022,
+          "cast_expression"
+        ],
+        [
+          8234,
+          2065,
+          "expect"
+        ]
+      ],
+      "host_counts": {
+        "c99.tokens.lexed": 17,
+        "c99.header.lex.misses": 28,
+        "c99.header.lex.bytes_read": 173033,
+        "c99.header.storage.bytes_reused": 117889,
+        "c99.header.lex.hits": 22,
+        "c99.header.lex.bytes_reused": 117889,
+        "c99.header.guard.hits": 22,
+        "c99.header.guard.tokens_skipped": 15806,
+        "c99.macro.lookups": 10102,
+        "c99.macro.probes": 1754,
+        "c99.tokens.preprocessed": 33360,
+        "c99.names.lookups": 20036,
+        "c99.names.probes": 29430,
+        "c99.modules.parsed": 1
+      },
+      "image": "829cef5261c6f4a6ec7fdbe9606b9e74f1c92b213d4c2cf7beebea2d0bf5e893",
+      "bytes": 400
+    }
+  }
+}

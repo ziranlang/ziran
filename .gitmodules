@@ -350,6 +350,10 @@
 	path = modules/direct2d
 	url = https://git.waozi.xyz/ziran/direct2d.git
 	branch = master
+[submodule "modules/duckdb"]
+	path = modules/duckdb
+	url = https://git.waozi.xyz/ziran/duckdb.git
+	branch = master
 [submodule "modules/numpy"]
 	path = modules/numpy
 	url = https://git.waozi.xyz/ziran/numpy.git

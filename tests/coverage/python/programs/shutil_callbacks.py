@@ -30,3 +30,42 @@ except TypeError as exc:
     print(type(exc).__name__, 'filter' in str(exc), 'multiple values' in str(exc))
 shutil.unregister_unpack_format('pkg')
 shutil.unregister_archive_format('pkg')
+
+
+class Writer:
+    @property
+    def supports_root_dir(self):
+        raise RuntimeError('cannot check root')
+
+    def __call__(self, name, base, **kwargs):
+        raise AssertionError('writer called before checking supports_root_dir')
+
+
+shutil.register_archive_format('custom', Writer())
+for root in (None, 'absent', 'data'):
+    try:
+        shutil.make_archive('out', 'custom', root_dir=root)
+    except RuntimeError as exc:
+        print(root, str(exc))
+shutil.unregister_archive_format('custom')
+
+
+class Log:
+    def debug(self, message, directory):
+        print(message, directory == start)
+
+
+class Output:
+    def __fspath__(self):
+        print('resolve output')
+        return 'name'
+
+
+def pack(name, base, **options):
+    print('write', os.path.basename(name), base)
+
+
+shutil.register_archive_format('logged', pack)
+shutil.make_archive(Output(), 'logged', root_dir='data', logger=Log())
+print(os.getcwd() == start)
+shutil.unregister_archive_format('logged')

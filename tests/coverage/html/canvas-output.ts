@@ -55,3 +55,15 @@ for (const space of ["srgb", "display-p3", "srgb-linear", "display-p3-linear"]) 
     `const a=new ImageData(2,1,{colorSpace:'${space}'});const b=new ImageData(a.data,2,1,{colorSpace:'${space}'});print(a.colorSpace==='${space}' && b.colorSpace===a.colorSpace && b.data===a.data);`
   );
 }
+
+verify(
+  [
+    "dict-member/CanvasRenderingContext2DSettings.toneMapping",
+    "dictionary/CanvasToneMapping",
+    "dict-member/CanvasToneMapping.mode",
+    "enum/CanvasToneMappingMode",
+    "enum-value/CanvasToneMappingMode.standard",
+    "enum-value/CanvasToneMappingMode.extended"
+  ],
+  `const a=document.createElement('canvas');let rejected=false;try{a.getContext('2d',{toneMapping:{mode:'invalid'}});}catch(e){rejected=e instanceof TypeError;}const c=a.getContext('2d',{toneMapping:{mode:'extended'}});const state=c.getContextAttributes();const before=state.toneMapping.mode;state.toneMapping.mode='standard';const b=document.createElement('canvas').getContext('2d',{toneMapping:{mode:'standard'}});print(rejected && before==='extended' && c.getContextAttributes().toneMapping.mode==='extended' && b.getContextAttributes().toneMapping.mode==='standard');`
+);

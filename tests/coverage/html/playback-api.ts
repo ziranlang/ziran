@@ -139,3 +139,15 @@ verify(
   v +
     `const a=document.createElement('track');a.src='data:text/vtt,bad';a.onerror=e=>print(e.target===a && a.readyState===3);v.append(a);a.track.mode='hidden';`
 );
+verify(
+  [
+    "TextTrack.oncuechange",
+    "TextTrackCue.onenter",
+    "TextTrackCue.onexit",
+    "event/TextTrackCue.enter",
+    "event/TextTrackCue.exit",
+    "event/TextTrack,HTMLTrackElement.cuechange"
+  ],
+  live +
+    `const track=v.addTextTrack('captions','en');track.mode='showing';let entered=false,changed=false,exited=false;const cue=new VTTCue(0.08,0.34,'hello');cue.onenter=e=>{entered=e.target===cue;};cue.onexit=e=>{exited=e.target===cue;};track.oncuechange=e=>{if(e.target===track && track.activeCues.length===1)changed=true;};track.addCue(cue);v.srcObject=stream;v.play().then(()=>{let i=0;const timer=setInterval(()=>{ctx.fillRect(0,0,1,1);t.requestFrame();if(++i===20){clearInterval(timer);print(entered && changed && exited && track.activeCues.length===0 && v.currentTime>0.34);t.stop();}},50);});ctx.fillRect(0,0,16,12);t.requestFrame();`
+);

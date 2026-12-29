@@ -27,7 +27,7 @@ typedef struct {
   int width, height, kind, mode, opaque, closed;
   /* An opaque element reads as transparent until its 2D backing store is used.
    * Cairo allocates eagerly, so track the browser-visible state separately. */
-  int pending_opaque, frequent_reads;
+  int pending_opaque, frequent_reads, extended_range;
   cairo_surface_t *surface;
   cairo_t *cr;
   CanvasState *state;
@@ -529,6 +529,23 @@ static ZxValue canvas_get_context(ZxRuntime *r, Canvas *c, ZxValue surface,
              : !strcmp(id, "bitmaprenderer") ? CANVAS_RENDERER
                                              : CANVAS_UNBOUND;
   free(id);
+  int extended = 0;
+  if (mode == CANVAS_2D && count > 1 && args[1].type == ZX_OBJECT) {
+    ZxValue mapping = field(r, args[1], "toneMapping");
+    if (mapping.type != ZX_VOID && mapping.type != ZX_NULL) {
+      if (!webidl_object(mapping)) {
+        dom_exception(r, "TypeError", "expected tone mapping options");
+      }
+      ZxValue value = field(r, mapping, "mode");
+      if (value.type != ZX_VOID) {
+        value = zx_text(r, value);
+        extended = zx_same_value(value, zx_utf8(r, "extended"));
+        if (!extended && !zx_same_value(value, zx_utf8(r, "standard"))) {
+          dom_exception(r, "TypeError", "invalid tone mapping mode");
+        }
+      }
+    }
+  }
   if (!mode || (c->mode && mode != c->mode)) {
     return zx_null();
   }
@@ -537,6 +554,7 @@ static ZxValue canvas_get_context(ZxRuntime *r, Canvas *c, ZxValue surface,
   }
   if (!c->mode) {
     c->mode = mode;
+    c->extended_range = extended;
     if (count > 1 && args[1].type == ZX_OBJECT) {
       if (mode == CANVAS_2D) {
         c->frequent_reads = zx_truth(field(r, args[1], "willReadFrequently"));
@@ -749,6 +767,9 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (!strcmp(name, "getContextAttributes")) {
     ZxValue object = zx_object(r, NULL, NULL, 0);
+    ZxValue mapping = zx_object(r, NULL, NULL, 0);
+    put(r, mapping, "mode", zx_utf8(r, c->extended_range ? "extended" : "standard"));
+    put(r, object, "toneMapping", mapping);
     put(r, object, "willReadFrequently", zx_boolean(c->frequent_reads));
     put(r, object, "desynchronized", zx_boolean(0));
     put(r, object, "colorType", zx_utf8(r, "unorm8"));

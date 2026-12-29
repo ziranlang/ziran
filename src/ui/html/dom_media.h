@@ -29,17 +29,46 @@ static ZxValue vtt_cue(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t cou
 static void update_active_cues(ZxRuntime *r, ZxValue track, double time) {
   ZxValue data = text_track_data(r, track);
   ZxValue cues = field(r, data, "cues"), active = field(r, data, "activeCues");
-  active.heap->length = 0;
-  if (zx_same_value(field(r, data, "mode"), zx_utf8(r, "disabled"))) {
-    return;
-  }
-  for (size_t i = 0; i < cues.heap->length; i++) {
+  int disabled = zx_same_value(field(r, data, "mode"), zx_utf8(r, "disabled"));
+  /* Both lists are ordered by cue start time. Keep activeCues live and queue
+   * transitions only when membership actually changes. */
+  int changed = 0;
+  ZxValue next = zx_array(r, NULL, 0);
+  ZxRoots keep = {r->roots, &next, 1};
+  r->roots = &keep;
+  for (size_t i = 0; !disabled && i < cues.heap->length; i++) {
     ZxValue cue = cues.heap->items[i];
     if (field(r, cue, "startTime").number <= time &&
         field(r, cue, "endTime").number > time) {
-      push(r, active, cue);
+      push(r, next, cue);
     }
   }
+  for (int entering = 0; entering <= 1; entering++) {
+    ZxValue from = entering ? next : active, other = entering ? active : next;
+    for (size_t i = 0; i < from.heap->length; i++) {
+      ZxValue cue = from.heap->items[i];
+      size_t j = 0;
+      while (j < other.heap->length && !zx_same_value(other.heap->items[j], cue)) {
+        j++;
+      }
+      if (j == other.heap->length) {
+        queue_event(r, cue, new_event(r, "Event", entering ? "enter" : "exit"));
+        changed = 1;
+      }
+    }
+  }
+  active.heap->length = 0;
+  for (size_t i = 0; i < next.heap->length; i++) {
+    push(r, active, next.heap->items[i]);
+  }
+  if (changed) {
+    queue_event(r, track, new_event(r, "Event", "cuechange"));
+    Node *owner = unwrap(field(r, data, "owner"));
+    if (element_in(owner, "track")) {
+      queue_event(r, owner->self, new_event(r, "Event", "cuechange"));
+    }
+  }
+  r->roots = keep.parent;
 }
 
 static ZxValue edit_cue(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {

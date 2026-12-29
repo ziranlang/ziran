@@ -421,11 +421,10 @@ def ancestor_capture(baseline, current):
             subprocess.run(['git', 'merge-base', '--is-ancestor', *revisions], cwd=ROOT).returncode == 0)
 
 
-def same_libgdx_inputs(suite, baseline, current):
-    # run.py verifies the source hashes before and after the six executions.
-    # Keep the original commit and require identical paths, hashes, tracking
-    # flags and module revisions if an unrelated SDK commit landed meanwhile.
-    return (suite['name'] == baseline['suite'] == 'libgdx'
+def same_standalone_inputs(suite, baseline, current):
+    # Compare the pre-run capture with the fresh capture made by update().
+    # Only HEAD can move. Keep every path, digest, tracking flag and module pin.
+    return (suite['name'] == baseline['suite'] in {'libgdx', 'love'}
             and dict(baseline, commit=current['commit']) == current
             and ancestor_capture(baseline, current))
 
@@ -662,7 +661,7 @@ def validate(report, suite, baseline, current, *, archive=False, runtime_revisio
             or not baseline['inputs']
             or (archive and not archived_toolchain(suite, baseline, current, runtime_revisions))
             or (not archive and baseline != current and not same_frozen_inputs(suite, baseline, current)
-                and not same_libgdx_inputs(suite, baseline, current))):
+                and not same_standalone_inputs(suite, baseline, current))):
         raise ValueError(f'{name}: invalid date, stale checkout or changed measurement inputs')
     if name in FROZEN | {'numpy', 'random'} and not suite.get('measurement'):
         raise ValueError(f'{name}: missing frozen artifacts')

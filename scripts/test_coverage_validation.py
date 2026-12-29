@@ -678,22 +678,28 @@ class CoverageEvidenceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'inconsistent feature'):
             evidence.validate_scores(dict(suite, results=[r for r in rest if r['feature'] != claimed['id']]))
 
-    def test_libgdx_only_allows_an_unrelated_descendant_commit(self):
-        snapshot = site.read_snapshot('libgdx')
-        suite = snapshot['libgdx']
-        measured = snapshot['measurements']['libgdx']
-        baseline = dict(suite='libgdx', commit=measured['commit'], inputs=measured['inputs'])
+    def test_standalone_runs_only_allow_an_unrelated_descendant_commit(self):
+        for name in ('libgdx', 'love'):
+            with self.subTest(suite=name):
+                self.check_standalone_capture(name)
+
+    def check_standalone_capture(self, name):
+        snapshot = site.read_snapshot(name)
+        suite = snapshot[name]
+        measured = snapshot['measurements'][name]
+        baseline = dict(suite=name, commit=measured['commit'], inputs=measured['inputs'])
         report = dict(format=1, commit=baseline['commit'], generated_at=measured['generated_at'])
         current = dict(baseline, commit=site.git('rev-parse', 'HEAD'))
         evidence.validate(report, suite, baseline, current)
         self.assertEqual(baseline['commit'], measured['commit'])
-        self.assertFalse(evidence.same_libgdx_inputs(suite, current, baseline))
-        self.assertFalse(evidence.same_libgdx_inputs(dict(name='java'), baseline, current))
+        self.assertFalse(evidence.same_standalone_inputs(suite, current, baseline))
+        self.assertFalse(evidence.same_standalone_inputs(dict(name='java'), baseline, current))
         with self.assertRaisesRegex(ValueError, 'stale checkout'):
             evidence.validate(dict(report, commit=current['commit']), suite, baseline, current)
         first, *rest = baseline['inputs']
         for changed in (rest, [first, first, *rest], [dict(first, sha256='0' * 64), *rest],
-                        [dict(first, modified=not first['modified']), *rest]):
+                        [dict(first, modified=not first['modified']), *rest],
+                        [dict(first, source_url='changed'), *rest]):
             with self.assertRaisesRegex(ValueError, 'changed measurement inputs'):
                 evidence.validate(report, suite, baseline, dict(current, inputs=changed))
 

@@ -20,5 +20,6 @@ import "./host-api.ts";
 import "./custom-api.ts";
 import "./sanitize-api.ts";
 import "./insert-api.ts";
+import "./agents-api.ts";
 
 export { programs };

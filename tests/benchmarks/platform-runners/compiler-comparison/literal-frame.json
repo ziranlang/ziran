@@ -1,0 +1,302 @@
+{
+  "hashes": {
+    "base": "e1793ddebd4c2224277633a8968b5fd0df14eb5763e239623dc3064b15ee9ffe",
+    "trial": "9e983e648fc76895a574af40fc304ef5826e7192672c2cca5a4d503b289c19c1",
+    "guest": "76e265b5bd7fd6828e1b5327d19f3a9392e08cf5fcc237671c4bde0452d8eb56"
+  },
+  "2048": {
+    "rows": [
+      {
+        "base": [
+          474.991,
+          474.257
+        ],
+        "trial": [
+          399.825,
+          399.555
+        ]
+      },
+      {
+        "trial": [
+          361.95,
+          361.787
+        ],
+        "base": [
+          401.618,
+          401.37
+        ]
+      },
+      {
+        "base": [
+          418.457,
+          418.104
+        ],
+        "trial": [
+          373.368,
+          373.16
+        ]
+      },
+      {
+        "trial": [
+          411.261,
+          410.916
+        ],
+        "base": [
+          413.867,
+          413.549
+        ]
+      },
+      {
+        "base": [
+          373.344,
+          373.02
+        ],
+        "trial": [
+          354.145,
+          353.94
+        ]
+      },
+      {
+        "trial": [
+          369.084,
+          368.929
+        ],
+        "base": [
+          371.21,
+          371.014
+        ]
+      },
+      {
+        "base": [
+          406.395,
+          406.15
+        ],
+        "trial": [
+          391.061,
+          390.674
+        ]
+      },
+      {
+        "trial": [
+          354.101,
+          353.883
+        ],
+        "base": [
+          369.638,
+          369.362
+        ]
+      },
+      {
+        "base": [
+          369.632,
+          369.271
+        ],
+        "trial": [
+          407.428,
+          406.972
+        ]
+      },
+      {
+        "trial": [
+          383.746,
+          383.453
+        ],
+        "base": [
+          438.503,
+          437.868
+        ]
+      }
+    ],
+    "output": "a1d7e8840766afe3ee39f92047e08bb6d90c15487f6be35ba1435903772d02c1",
+    "source": "e46d7e8f4b864e35a8da0f899605efa7ed13d43518430cf56fb2d562671487e8",
+    "median_ms": {
+      "base": [
+        404.0065,
+        403.76
+      ],
+      "trial": [
+        378.557,
+        378.3065
+      ]
+    }
+  },
+  "8192": {
+    "rows": [
+      {
+        "base": [
+          1342.631,
+          1339.706
+        ],
+        "trial": [
+          1509.816,
+          1507.171
+        ]
+      },
+      {
+        "trial": [
+          1516.849,
+          1515.932
+        ],
+        "base": [
+          1294.01,
+          1293.523
+        ]
+      },
+      {
+        "base": [
+          1190.776,
+          1190.288
+        ],
+        "trial": [
+          1079.672,
+          1079.537
+        ]
+      },
+      {
+        "trial": [
+          1132.502,
+          1132.153
+        ],
+        "base": [
+          1173.227,
+          1173.076
+        ]
+      },
+      {
+        "base": [
+          1119.194,
+          1119.002
+        ],
+        "trial": [
+          1155.332,
+          1155.079
+        ]
+      },
+      {
+        "trial": [
+          1141.679,
+          1141.525
+        ],
+        "base": [
+          1229.156,
+          1228.921
+        ]
+      },
+      {
+        "base": [
+          1465.361,
+          1409.168
+        ],
+        "trial": [
+          1300.913,
+          1297.756
+        ]
+      },
+      {
+        "trial": [
+          1182.008,
+          1181.811
+        ],
+        "base": [
+          1185.878,
+          1185.78
+        ]
+      },
+      {
+        "base": [
+          1046.102,
+          1046.018
+        ],
+        "trial": [
+          1302.317,
+          1290.718
+        ]
+      },
+      {
+        "trial": [
+          1201.282,
+          1198.105
+        ],
+        "base": [
+          1372.837,
+          1349.092
+        ]
+      }
+    ],
+    "output": "88bb84cbd1dab4e91fcab3d7b5e6525b55e46a7718357d41825ad80696bcdded",
+    "source": "9fbc7441e55b95f322e8a4703fe36a0c4ecbb8a63e086d444730fa2707fefbc6",
+    "median_ms": {
+      "base": [
+        1209.966,
+        1209.6045
+      ],
+      "trial": [
+        1191.645,
+        1189.958
+      ]
+    }
+  },
+  "runtime": {
+    "base": "50a772c07119df3d77924ff4e220305fbe550b51",
+    "trial": "8203ce0bd53b6a41ecbb6012caaf00d55074ef09"
+  },
+  "method": "Linux x86-64, CPU 20, ZIRAN_HOT_CODE=0 and ZIRAN_COMPILER_PROFILE=0. compare.py call_chain. Fixed compiler.zx, time and process providers. Fresh runner process and launch FD per compile. Alternating order, ten pairs per size on shared host. Each row gives elapsed ms then process CPU ms. Both runners matched their respective SDK build byte for byte. All 40 outputs matched native Ziran, passed the independent reader and printed the expected value when run by their producing runner. This does not time the full self-build.",
+  "baseline_counts_2048": {
+    "instrumented_direct_frame_entries": 2909202,
+    "ordered": 2907074,
+    "scratch_registers_cleared": 39641235,
+    "arguments": 6726397
+  },
+  "discarded_trials_cpu_ms": {
+    "SSE2 argument gathering": {
+      "2048": {
+        "base": 508.205,
+        "trial": 541.8115
+      },
+      "8192": {
+        "base": 1341.026,
+        "trial": 1361.207
+      }
+    },
+    "Direct closure retained on plan": {
+      "2048": {
+        "base": 396.961,
+        "trial": 496.983
+      },
+      "8192": {
+        "base": 1374.835,
+        "trial": 1232.785
+      }
+    },
+    "Overlapping four-slot tail clear": {
+      "2048": {
+        "base": 412.527,
+        "trial": 385.147
+      },
+      "8192": {
+        "base": 1094.2305,
+        "trial": 1112.7755
+      }
+    },
+    "Forced frame entry inlining": {
+      "2048": {
+        "base": 536.1895,
+        "trial": 544.0475
+      },
+      "8192": {
+        "base": 1248.103,
+        "trial": 1349.345
+      }
+    },
+    "Direct branches to number and stack entry handlers": {
+      "2048": {
+        "base": 381.227,
+        "trial": 381.6945
+      },
+      "8192": {
+        "base": 1441.4475,
+        "trial": 1506.13
+      }
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "header": "31e56c78bebbb7b1485fc289bd89c709ab467a0b051b2f3186c5d99ebd193491",
+  "input": "7fd468566b7cf1e686ce71fa3585d1f75a9daa6fcecaffa05c2237216ace6d70",
+  "image": "5e6880be800b34b0d81d1a5a74496eb13a8dee42b04c78f095e0404ab8dac817",
+  "expected": "3895179125\n",
+  "runner": "b445636a43b182cb19bf9e68127f147242259e390c8fa991f12279f211fb9cea",
+  "host": "2043162f56ed65f5929a380e4730aa54850356cf0cb03913364c290269a2902e",
+  "runs": [
+    {
+      "before": [
+        380.628,
+        304.93
+      ],
+      "after": [
+        396.174,
+        245.49
+      ]
+    },
+    {
+      "after": [
+        371.475,
+        241.046
+      ],
+      "before": [
+        349.848,
+        303.077
+      ]
+    },
+    {
+      "before": [
+        364.804,
+        309.949
+      ],
+      "after": [
+        278.73,
+        236.289
+      ]
+    },
+    {
+      "after": [
+        227.753,
+        220.982
+      ],
+      "before": [
+        345.926,
+        302.631
+      ]
+    }
+  ],
+  "before": {
+    "header": "1a62df3dba8f1cb3cab78459ded7e423b817094f8a5e4d4666dfedee6994ab8b",
+    "input": "7fd468566b7cf1e686ce71fa3585d1f75a9daa6fcecaffa05c2237216ace6d70",
+    "image": "1bee6182ab2e0403741d09d6a5b7478c6d2f6dcb129d1c39d340f8dddbd39ee4",
+    "expected": "3895179125\n",
+    "runner": "b445636a43b182cb19bf9e68127f147242259e390c8fa991f12279f211fb9cea",
+    "host": "563386f8b6432f35e212f6b6e5d9bdd1eca6ab60a449cf4729be3299fc58fd03",
+    "runs": [],
+    "spec": "b07a9af56d4e6f2496073012616bc457bd67fa0a"
+  },
+  "median": {
+    "before": 357.326,
+    "after": 325.1025
+  },
+  "method": "Linux x86-64 CPU 20. Four alternating pairs on the same ZX interpreter with hot code disabled. Each run matched Clang -O2. Each row is [elapsed_ms, cpu_ms]. Native compiler binaries changed between image builds in the shared checkout. Focused workload, not self-build speed.",
+  "spec": "355f43b7430dd44cf0acedb7c96d5ba01808edb5",
+  "median_cpu_ms": {
+    "before": 304.004,
+    "after": 238.667
+  }
+}

@@ -1249,3 +1249,8 @@ restored color for seven alignments, small centered crops and scaled tiles.
 The 1.14.2 NumberUtils float probes exercise libGDX's lossy alpha expansion
 and raw words using the same IEEE-754 helpers as Sprite. The two long/double
 conversions are outside this comparison.
+
+RunnableAction follows the 1.14.2 action lifecycle and reuses the Scene2D
+factory pools. A named Runnable moves an actor so repeated direct calls,
+act-once behavior, restart, callback replacement and detachment can be
+compared on both frontends without Java lambda syntax.

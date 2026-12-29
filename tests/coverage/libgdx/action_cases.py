@@ -10,7 +10,7 @@ TEMPORAL = PACKAGE + 'TemporalAction'
 CLASSES = tuple(n + 'Action' for n in ('Float', 'Int', 'MoveTo', 'ScaleTo', 'SizeTo', 'RotateTo',
                                          'MoveBy', 'ScaleBy', 'SizeBy', 'RotateBy', 'Alpha', 'Color',
                                          'Visible', 'Touchable', 'RemoveActor', 'Parallel', 'Sequence', 'Delay',
-                                         'TimeScale', 'After', 'Add', 'Remove', 'Repeat', 'AddListener', 'RemoveListener', 'Layout', 'CountdownEvent'))
+                                         'TimeScale', 'After', 'Add', 'Remove', 'Repeat', 'AddListener', 'RemoveListener', 'Layout', 'Runnable', 'CountdownEvent'))
 IMPORTS = [(PACKAGE + name, 'scene.c') for name in CLASSES]
 IMPORTS.append((PACKAGE + "Actions", "scene.c"))
 IMPORTS.extend([(ACTOR, 'scene.c'), (GROUP, 'scene.c'), (TOUCH, 'contracts.c'),
@@ -147,6 +147,7 @@ def fixtures():
     yield from repetitions()
     yield from listener_actions()
     yield from countdown_actions()
+    yield from runnable_actions()
 
 
 def cases():
@@ -351,3 +352,45 @@ def countdown_actions():
             yield parent, 'restart()', run + fire + 'r.restart(); return r.isActive() || r.act(0);'
         for target in ('a', 'b', 'null'):
             yield parent, f'setTarget({ACTOR})', setup + f'r.setTarget({target}); return a.getListeners().size + 10*b.getListeners().size;'
+
+
+def runnable_actions():
+    owner = PACKAGE+'RunnableAction'
+    start = 'var a = new Actor(); var r = new RunnableAction(); '
+    setup = start + 'r.setRunnable(new MoveTask(a,3,1)); '
+    yield owner, '<init>()', start + 'return r.getRunnable()==null;'
+    yield owner, 'setRunnable(java.lang.Runnable)', setup + 'r.setRunnable(new MoveTask(a,7,2)); r.act(0); return a.getX();'
+    yield owner, 'getRunnable()', setup + 'var callback=r.getRunnable(); r.restart(); return callback!=null && callback==r.getRunnable();'
+    for times in range(1,4):
+        yield owner, 'act(float)', setup + 'r.act(1); '*times + 'return a.getX();'
+        yield owner, 'run()', setup + 'r.run(); '*times + 'r.act(1); return a.getX();'
+    yield owner, 'act(float)', setup + 'return r.act(0) && r.act(0);'
+    yield owner, 'restart()', setup + 'r.act(1); r.restart(); r.act(1); return a.getX();'
+    yield owner, 'reset()', setup + 'r.act(0); r.reset(); return r.getRunnable()==null;'
+    yield owner, 'reset()', setup + 'r.act(0); r.reset(); r.setRunnable(new MoveTask(a,4,1)); r.act(0); return a.getX();'
+    factory = 'var a = new Actor(); var r=Actions.run(new MoveTask(a,3,1)); a.addAction(r); a.act(1); '
+    for expr in ['a.getX()', 'a.hasActions()', 'r.getRunnable()==null', 'r==Actions.run(new MoveTask(a,5,1))']:
+        yield PACKAGE+'Actions', 'run(java.lang.Runnable)', factory+'return '+expr+';'
+
+
+def task_imports(directory):
+    (directory/'fixture/MoveTask.java').write_text('''package probes;
+import com.badlogic.gdx.scenes.scene2d.Actor;
+public class MoveTask implements Runnable {
+    private final Actor actor;
+    private final float x, y;
+    public MoveTask(Actor actor, float x, float y) { this.actor=actor; this.x=x; this.y=y; }
+    public void run() { actor.moveBy(x,y); }
+}
+''')
+    (directory/'move-task.ts').write_text('''export class MoveTask {
+    actor:{moveBy(x:number,y:number):void};
+    x:number;
+    y:number;
+    constructor(actor:{moveBy(x:number,y:number):void}, x:number, y:number) { this.actor=actor; this.x=x; this.y=y; }
+    run() { this.actor.moveBy(this.x,this.y); }
+}
+''')
+    with (directory/'java.bindings').open('a') as bindings:
+        bindings.write('probes.MoveTask move-task.ts\n')
+    return 'import probes.MoveTask;\n', 'import {MoveTask} from "./move-task.ts";\n'

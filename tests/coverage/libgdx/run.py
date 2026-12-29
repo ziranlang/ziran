@@ -157,7 +157,7 @@ def jvm_command(jar, source, *, native, headless=False):
     directory = source.parent
     libraries = [str(jar), str(artifact('gdx-jnigen-loader', '', LOADER_SHA, '2.5.2'))]
     sources = [source]
-    for recorder in ('KeyTrace.java', 'ProfileTrace.java', 'ViewTrace.java', 'TextureTrace.java'):
+    for recorder in ('KeyTrace.java', 'MoveTask.java', 'ProfileTrace.java', 'ViewTrace.java', 'TextureTrace.java'):
         path = directory / 'fixture' / recorder
         if path.is_file():
             sources.append(path)
@@ -669,7 +669,8 @@ def client_sources(directory, probes):
     view_java, view_ts = viewport_cases.imports(directory)
     imports += view_java + ''.join(f'import {name};\n' for name in viewport_cases.GAME)
     keys_java, keys_ts = array_selection_cases.imports(directory)
-    imports += keys_java + f"import {button_cases.OWNER};\nimport {button_group_cases.GROUP};\nimport {touchpad_cases.OWNER};\nimport {stage_cases.STAGE};\nimport {skin_cases.OWNER};\nimport {number_utils_cases.OWNER};\n"
+    task_java, task_ts = action_cases.task_imports(Path(directory))
+    imports += keys_java + task_java + f"import {button_cases.OWNER};\nimport {button_group_cases.GROUP};\nimport {touchpad_cases.OWNER};\nimport {stage_cases.STAGE};\nimport {skin_cases.OWNER};\nimport {number_utils_cases.OWNER};\n"
     imports += selection_cases.java_import(Path(directory))
     imports += heap_cases.java_import(Path(directory))
     imports += ''.join(f'import {name};\n' for name, _ in panel_cases.IMPORTS if name.split('.')[-1] in ['Image', 'SplitPane'])
@@ -754,7 +755,7 @@ def client_sources(directory, probes):
                       + f'import {{ Intersector, MinimumTranslationVector, SplitTriangle }} from "{ROOT}/modules/gdx/geometry.c";\n'
                       + f'import {{ClassReflection}} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + f'import {{ TiledMapImageLayer, TiledMapTileMapObject, TiledMapTile }} from "{ROOT}/modules/gdx/contracts.c";\n'
-                      + keys_ts + spawn_ts + view_ts + texture_ts + shader_ts
+                      + keys_ts + task_ts + spawn_ts + view_ts + texture_ts + shader_ts
                       + f'import {{ {", ".join(name.split(".")[-1] for name in viewport_cases.GAME + texture_cases.GAME)} }} from "{ROOT}/modules/gdx/game.c";\n'
                       + ''.join(source for block in blocks for source in client_helpers('typescript', block))
                       + 'export function main() {\n' + ''.join(f'print({ts_expression(expr)});\n' for _, _, expr in probes) + '}\n')

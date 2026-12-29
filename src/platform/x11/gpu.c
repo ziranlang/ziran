@@ -13,7 +13,8 @@
 /* A window normally shares its buffers with the X server (DRI3). A nested server
  * such as Xephyr can't share any, and EGL would draw on the processor. With
  * ZIRAN_X11_GPU=device the GPU draws without the server instead. Only the changed
- * pixels then go to the window, through shared memory. */
+ * pixels then go to the window, through shared memory. Without a suitable GPU the
+ * window is drawn the normal way. */
 struct X11Gpu {
   Display *connection;
   EGLDisplay display;
@@ -268,12 +269,8 @@ static int fits(const X11Gpu *gpu, EGLConfig config, VisualID visual) {
   return 1;
 }
 
-X11Gpu *x11_gpu_open(const char *name, Window window, char *error, unsigned size) {
-  const char *mode = getenv("ZIRAN_X11_GPU");
-  if (mode && *mode && strcmp(mode, "device")) {
-    refused(error, size, "ZIRAN_X11_GPU must be \"device\" or unset");
-    return NULL;
-  }
+static X11Gpu *open_window(const char *name, Window window, int device, char *error,
+                           unsigned size) {
   X11Gpu *gpu = calloc(1, sizeof *gpu);
   if (!gpu) {
     failed(error, size, "cannot allocate X11 GPU provider");
@@ -282,7 +279,7 @@ X11Gpu *x11_gpu_open(const char *name, Window window, char *error, unsigned size
   gpu->display = EGL_NO_DISPLAY;
   gpu->context = EGL_NO_CONTEXT;
   gpu->surface = EGL_NO_SURFACE;
-  gpu->device = mode && *mode;
+  gpu->device = device;
   gpu->connection = XOpenDisplay(name);
   if (!gpu->connection) {
     failed(error, size, "cannot open render thread X11 connection");
@@ -396,6 +393,27 @@ X11Gpu *x11_gpu_open(const char *name, Window window, char *error, unsigned size
 fail:
   x11_gpu_close(gpu);
   return NULL;
+}
+
+X11Gpu *x11_gpu_open(const char *name, Window window, char *error, unsigned size) {
+  const char *mode = getenv("ZIRAN_X11_GPU");
+  int device = mode && *mode;
+  if (device && strcmp(mode, "device")) {
+    refused(error, size, "ZIRAN_X11_GPU must be \"device\" or unset");
+    return NULL;
+  }
+  if (device) {
+    char reason[256] = "";
+    X11Gpu *gpu = open_window(name, window, 1, reason, sizeof reason);
+    if (gpu) {
+      if (error && size) {
+        error[0] = 0;
+      }
+      return gpu;
+    }
+    fprintf(stderr, "x11: %s, drawing without it\n", reason);
+  }
+  return open_window(name, window, 0, error, size);
 }
 
 int x11_gpu_buffer_age(X11Gpu *gpu) {

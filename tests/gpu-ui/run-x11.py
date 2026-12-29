@@ -2,7 +2,7 @@
 """Build and exercise EGL window presentation on an isolated X server.
 
 With --device the computer's own GPU must also draw the windows of a server that
-shares no buffers. Without it a computer that has none must refuse.
+shares no buffers. A computer that has none draws them on the processor.
 """
 
 import os

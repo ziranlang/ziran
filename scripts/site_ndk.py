@@ -213,15 +213,27 @@ ARM64_DEVICE = dict(abi='arm64-v8a', machine='aarch64', api=33, model='Pixel 4a'
 ARM64_PROGRAMS = {'base': None, 'extensions': extensions, 'posix': posix, 'io': ndk_io}
 
 
-def validate(report, *, probe=None):
+def _inventory(rows):
     pin = json.loads((HERE / 'android-ndk.json').read_text())
-    rows = report['results']
-    entries = [row['id'] for row in rows]
-    if (report['name'] != 'android-ndk' or any(report[key] != value for key, value in pin.items())
-            or len(entries) != pin['total'] or len(set(entries)) != len(entries)
-            or sha256(('\n'.join(entries) + '\n').encode()).hexdigest() != pin['sha256']):
+    positions = {row['id']: index for index, row in enumerate(rows)}
+    if (len(rows) != pin['total'] or len(positions) != len(rows)
+            or sha256(('\n'.join(positions) + '\n').encode()).hexdigest() != pin['sha256']):
         raise ValueError('Incomplete or changed NDK inventory')
+    # The comparison routines select exports without their version suffix.
+    # A sparse capture must identify exactly the same row as a full scan.
+    if len({entry.partition('@@')[0] for entry in positions}) != len(rows):
+        raise ValueError('Ambiguous versioned NDK export')
+    return pin, positions
 
+
+def validate(report, *, probe=None):
+    _validate(report, probe, *_inventory(report['results']))
+
+
+def _validate(report, probe, pin, positions):
+    if report['name'] != 'android-ndk' or any(report[key] != value for key, value in pin.items()):
+        raise ValueError('Incomplete or changed NDK inventory')
+    rows = report['results']
     # Recompute statuses from each executor's measured values and the original
     # argument vectors. Importing the comparison code never builds or runs a probe.
     abis = report['abis']
@@ -246,7 +258,7 @@ def validate(report, *, probe=None):
         if abis != list(targets.HOST):
             raise ValueError('Shared memory requires both private x86 namespace references')
     elif probe is ndk_rawadvice:
-        probe.check_inventory(dict(symbols=entries))
+        probe.check_inventory(dict(symbols=positions))
         if (abis != [targets.X86] or any(key in report[section] for section in ('inputs', 'artifacts')
                 for key in (targets.X64, targets.ARM, 'aarch64-linux-android', 'moto_capture'))):
             raise ValueError('Raw file advice requires only the i686 reference')
@@ -608,7 +620,7 @@ def validate(report, *, probe=None):
                 raise ValueError(f'Inconsistent {backend} output for {name}')
     if any(set(table) != names for table in outputs.values()):
         raise ValueError('Incomplete NDK calls')
-    inventory = dict(symbols=entries, total=len(entries))
+    inventory = dict(symbols=[row['id'] for row in rows], total=len(rows))
     if probe:
         reconstructed = behavior.compare_checks(inventory, outputs, abis, probe.groups(), probe.LIBRARIES)
     else:
@@ -618,29 +630,34 @@ def validate(report, *, probe=None):
     if json.dumps(reconstructed, sort_keys=True) != json.dumps(rows, sort_keys=True):
         raise ValueError('NDK outcomes disagree with the measured calls')
     totals = Counter(row['status'] for row in rows)
+    totals['untested'] += len(positions) - len(rows)
     counts = (report['verified'], report['failed'], report['untested'], report['missing'])
     if (any(type(n) is not int for n in counts) or
-            counts != (totals['pass'], totals['fail'], totals['untested'], len(rows) - totals['pass'])):
+            counts != (totals['pass'], totals['fail'], totals['untested'], len(positions) - totals['pass'])):
         raise ValueError('NDK totals disagree with the measured calls')
 
 
-def merge_capture(rows, extra, probe):
-    """Add a disjoint capture after reconstructing the entire pinned inventory."""
-    by_id = {row['id']: row for row in extra['results']}
-    if len(by_id) != len(extra['results']) or any(r['status'] == 'untested' for r in by_id.values()):
-        raise ValueError('Duplicate or unmeasured extension row')
-    measured = []
-    combined = []
-    for row in rows:
+def _add_capture(combined, extra, probe, pin, positions):
+    # Reconstruct every measured call. Omitted rows are untested by definition.
+    additions = {}
+    for row in extra['results']:
         entry = row['id']
-        addition = by_id.pop(entry, None)
-        if addition and row['status'] != 'untested':
+        if entry not in positions:
+            raise ValueError('Unknown extension symbol')
+        index = positions[entry]
+        if index in additions or row['status'] == 'untested':
+            raise ValueError('Duplicate or unmeasured extension row')
+        if combined[index]['status'] != 'untested':
             raise ValueError('Overlapping NDK captures: ' + entry)
-        measured.append(addition or dict(id=entry, status='untested'))
-        combined.append(addition or row)
-    if by_id:
-        raise ValueError('Unknown extension symbol')
-    validate(dict(extra, results=measured), probe=probe)
+        additions[index] = row
+    _validate(extra, probe, pin, positions)
+    for index, row in additions.items():
+        combined[index] = row
+
+
+def merge_capture(rows, extra, probe):
+    combined = list(rows)
+    _add_capture(combined, extra, probe, *_inventory(rows))
     return combined
 
 
@@ -772,17 +789,18 @@ CAPTURES = {
 
 
 def combine(base, captures):
-    validate(base)
+    pin, positions = _inventory(base['results'])
+    _validate(base, None, pin, positions)
     if targets.ARM64 in base['abis'] or captures.keys() != CAPTURES.keys():
         raise ValueError('Missing or unexpected NDK capture')
-    combined = base['results']
+    combined = list(base['results'])
     device = base['device']
     targets_by_probe = {}
     for name, (_, probe, _) in CAPTURES.items():
         capture = captures[name]
         if name.startswith('arm64-') != (capture['abis'] == [targets.ARM64]):
             raise ValueError('Mislabeled ARM64 capture')
-        combined = merge_capture(combined, capture, probe)
+        _add_capture(combined, capture, probe, pin, positions)
         if targets.ARM in capture['abis']:
             if device is not None and device != capture['device']:
                 raise ValueError('Inconsistent physical ARM references across NDK captures')

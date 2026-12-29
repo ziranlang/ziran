@@ -731,6 +731,23 @@ class NativeReports(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Missing'):
             site_ndk.combine(base, captures)
 
+    def test_sparse_capture_keeps_inventory_order_and_total(self):
+        prior = json.loads(site_ndk.REPORT.read_text())['results']
+        path, probe, _ = site_ndk.CAPTURES['objects']
+        report = json.loads(path.read_text())
+        additions = {row['id']: row for row in report['results']}
+        report['results'].reverse()
+        merged = site_ndk.merge_capture(prior, report, probe)
+        self.assertEqual(merged, [additions.get(row['id'], row) for row in prior])
+        self.assertTrue(all(row['status'] == 'untested' for row in prior if row['id'] in additions))
+        for field in ('total', 'missing', 'untested'):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                site_ndk.merge_capture(prior, dict(report, **{field: len(additions)}), probe)
+        with self.assertRaisesRegex(ValueError, 'inventory'):
+            site_ndk.merge_capture(prior[::-1], report, probe)
+        with self.assertRaisesRegex(ValueError, 'inventory'):
+            site_ndk.merge_capture(prior[:-1] + prior[:1], report, probe)
+
     def test_extensions_reject_missing_or_relabelled_evidence(self):
         prior = json.loads(site_ndk.REPORT.read_text())['results']
         for path, probe, _ in site_ndk.CAPTURES.values():

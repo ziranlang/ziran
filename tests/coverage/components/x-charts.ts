@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Browser, Page } from "playwright-core";
-import { compileWeb, openWeb, settle } from "./browser.ts";
+import { compileWeb, serveAssets, settle } from "./browser.ts";
 import type { Probe } from "./run.ts";
 
 // Fixed-size, read-only charts can share one layout. Interactions, document-wide
@@ -93,11 +93,19 @@ export async function prepareCharts(
   const input = path.join(dir, "probe.tsx");
   fs.writeFileSync(input, program(chartProgram(views), dir));
   compileWeb(input, dir, env, compiler);
+  const files = new Map<string, Buffer>();
+  for (const name of fs.readdirSync(dir)) {
+    if (/^view(?:[.-][\w-]+)*\.(?:html|js|mjs|wasm|zx)$/.test(name)) {
+      files.set(name, fs.readFileSync(path.join(dir, name)));
+    }
+  }
+  const assets = await serveAssets(files);
+  browser.once("disconnected", assets.close);
   async function open(page: Page, id: string) {
     await page.addInitScript((id) => {
       localStorage.setItem("ziran:coverage:main:chart", JSON.stringify(id));
     }, id);
-    await openWeb(page, dir);
+    await page.goto(assets.url + "view.html");
   }
   const drawings = new Map<string, string[]>();
   for (const batch of batches) {

@@ -1,7 +1,9 @@
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { once } from "node:events";
 import fs from "node:fs";
+import { createServer } from "node:http";
 import path from "node:path";
 import { chromium, type Page } from "playwright-core";
 import { compilerBuild } from "../compiler.ts";
@@ -109,6 +111,42 @@ export function runNative(input: string, env: NodeJS.ProcessEnv) {
     }
   );
   return output.replace(/\r?\n$/, "");
+}
+
+// A run owns its bundle URLs. Serve just the immutable bytes in this map,
+// avoiding a transfer of the entire bundle over the automation pipe on every
+// navigation. Only scripts and binaries can be reused between documents.
+export async function serveAssets(files: Map<string, Buffer>) {
+  const mime = new Map([
+    [".js", "text/javascript"],
+    [".mjs", "text/javascript"],
+    [".html", "text/html; charset=utf-8"],
+    [".wasm", "application/wasm"],
+    [".zx", "application/octet-stream"]
+  ]);
+  const server = createServer((request, response) => {
+    const name = request.url?.split("?", 1)[0].slice(1) ?? "";
+    const body = files.get(name);
+    const type = mime.get(path.extname(name));
+    if (!body || !type || request.method !== "GET") {
+      response.writeHead(404).end();
+      return;
+    }
+    response
+      .writeHead(200, {
+        "Content-Type": type,
+        "Content-Length": body.length,
+        "Cache-Control": name.endsWith(".html")
+          ? "no-store"
+          : "private, max-age=3600, immutable"
+      })
+      .end(body);
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  assert(address && typeof address === "object");
+  return { url: `http://127.0.0.1:${address.port}/`, close: () => server.close() };
 }
 
 export async function openWeb(page: Page, dir: string) {

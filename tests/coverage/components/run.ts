@@ -9,8 +9,8 @@ import {
   openWeb,
   root,
   runNative,
+  serveAssets,
   settle,
-  target,
   verifyReference
 } from "./browser.ts";
 import type { Browser, Page } from "playwright-core";
@@ -346,25 +346,23 @@ export async function references(
   };
   const kind = (probe: Probe) =>
     !probe.run ? "view" : probe.development ? "development" : "entry";
-  let script = bundles.view;
+  const files = new Map<string, Buffer>();
+  for (const [name, bundle] of Object.entries(bundles)) {
+    files.set(`${name}.js`, bundle);
+    files.set(
+      `${name}.html`,
+      Buffer.from(
+        `<!doctype html><div id="root"></div><script src="/${name}.js"></script>`
+      )
+    );
+  }
   const onServer = nodeReferences(probes.filter((probe) => probe.node));
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.route(target + "**", (route) => {
-    const { pathname } = new URL(route.request().url());
-    if (pathname === "/reference.js") {
-      return route.fulfill({ contentType: "text/javascript", body: script });
-    }
-    if (pathname === "/") {
-      return route.fulfill({
-        contentType: "text/html",
-        body: '<!doctype html><div id="root"></div><script src="/reference.js"></script>'
-      });
-    }
-    return route.fulfill({ status: 404 });
-  });
+  const assets = await serveAssets(files);
+  page.once("close", assets.close);
   const observations = new Map<string, string[]>();
   const failures: string[] = [];
   function record(probe: Probe, expected: string[]) {
@@ -383,8 +381,9 @@ export async function references(
         observations.set(probe.id, probe.expected);
         continue;
       }
-      script = bundles[kind(probe)];
-      await page.goto(`${target}?case=${encodeURIComponent(probe.id)}`);
+      await page.goto(
+        `${assets.url}${kind(probe)}.html?case=${encodeURIComponent(probe.id)}`
+      );
       assert.deepEqual(errors, []);
       const batch = pages.get(probe);
       if (batch) {
@@ -539,11 +538,21 @@ export async function components(
     await browser.close();
   }
   if (frozen) {
-    return Object.assign(results, {
-      measurement: frozen.finish(
+    try {
+      const measurement = frozen.finish(
         results.map((row) => JSON.stringify([row.id, row.expected]))
-      )
-    });
+      );
+      return Object.assign(results, { measurement });
+    } catch (error) {
+      const failed = results.filter((row) => row.status === "fail");
+      console.error(
+        `${reference.suite}: uncertified comparison, ${failed.length} failures in ${results.length} cases`
+      );
+      for (const row of failed) {
+        console.error(`${row.id}: ${row.detail}`);
+      }
+      throw error;
+    }
   }
   return results;
 }

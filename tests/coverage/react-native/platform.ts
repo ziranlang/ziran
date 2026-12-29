@@ -251,14 +251,16 @@ export const platform = (R: any): Case[] => [
       return [Object.keys(w).sort(), Object.keys(s).sort(), w.width > 0, s.height > 0];
     }
   },
-  {
-    id: "Dimensions.scaledWindow",
-    covers: [
-      "ScaledSize.width",
-      "ScaledSize.height",
-      "ScaledSize.scale",
-      "ScaledSize.fontScale"
-    ],
+  ...[
+    "width",
+    "height",
+    "scale",
+    "fontScale",
+    "getPixelSizeForLayoutSize",
+    "getFontScale"
+  ].map((field) => ({
+    id: `Dimensions.scaledWindow.${field}`,
+    covers: [field.startsWith("get") ? `PixelRatio.${field}` : `ScaledSize.${field}`],
     run: () => {
       const old = R.Dimensions.get("window");
       const screen = R.Dimensions.get("screen");
@@ -267,20 +269,18 @@ export const platform = (R: any): Case[] => [
           window: { width: 357, height: 607, scale: 2.5, fontScale: 1.25 },
           screen
         });
-        const size = R.Dimensions.get("window");
-        return [
-          size.width,
-          size.height,
-          size.scale,
-          size.fontScale,
-          R.PixelRatio.getPixelSizeForLayoutSize(5),
-          R.PixelRatio.getFontScale()
-        ];
+        if (field === "getPixelSizeForLayoutSize") {
+          return R.PixelRatio.getPixelSizeForLayoutSize(5);
+        }
+        if (field === "getFontScale") {
+          return R.PixelRatio.getFontScale();
+        }
+        return R.Dimensions.get("window")[field];
       } finally {
         R.Dimensions.set({ window: old, screen });
       }
     }
-  },
+  })),
   {
     id: "Dimensions.missing",
     covers: ["Dimensions.get"],

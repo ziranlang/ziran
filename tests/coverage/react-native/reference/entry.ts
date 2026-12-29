@@ -50,4 +50,8 @@ measure(
     ...elements(() => trees)
   ],
   (line) => console.log(line)
-).then(() => (globalThis as any).process.exit(0));
+).then(() => {
+  // Flush the last case and completion marker before stopping native timers.
+  const process = (globalThis as any).process;
+  process.stdout.write("", () => process.exit(0));
+});

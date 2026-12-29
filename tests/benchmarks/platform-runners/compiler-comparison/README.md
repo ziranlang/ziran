@@ -705,3 +705,16 @@ Both runners linked the same archive with `execute.c` built separately at `-O2`.
 | 2,048 calls | 574.06 | 576.35 | 15.66 | 12.80 | 3.19 | 107.56 | 261.15 |
 
 The 45.0× ratio on 2,048 calls reflects a slower FTLC 0.5.0 measurement than in the previous run. Both Ziran variants produce ZX images. The other tools build Linux executables.
+
+### Bulk text and line-table encoding
+
+`line-launch.json` repeats the 11-round, six-toolchain comparison above with the two guests in `line-entries.json`. Only `codegen/zx01.c` changed between their input manifests. On little-endian systems the encoder leaves encoded text bytes in place and copies the padded line table with one reservation. Other byte orders retain word conversion. The separate execution profile on 2,048 calls recorded 68,313 calls to `zx_image_word` before and 61,603 after. Total interpreted entries fell from 4,379,879 to 4,371,629. The four pairs of output digests matched and the independent reader and execution checks passed.
+
+| Input | Before ms | After ms | Faster rounds | Median paired saving, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Hello | 171.23 | 175.09 | 5/11 | -3.15 |
+| Metadata | 306.68 | 303.65 | 7/11 | 4.39 |
+| 512 calls | 281.20 | 278.71 | 6/11 | 2.94 |
+| 2,048 calls | 579.00 | 576.08 | 5/11 | -0.65 |
+
+The paired results show no consistent overall speedup. At 2,048 calls, native Ziran took 20.67 ms, FTLC 0.5.0 took 9.57 ms, TCC 3.17 ms, Clang 113.79 ms and GCC 262.50 ms. Self-hosted Ziran took 60.2 times as long as FTLC.

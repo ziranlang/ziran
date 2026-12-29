@@ -139,6 +139,7 @@ def verified_reference():
         ('glyphs', 'glyphs'),
         ('drawtext', 'drawtext'),
         ('gdi', 'gdi'),
+        ('dc', 'dc'),
     ]
     for probe, label in probes:
         source = next(item for item in pinned['sources']

@@ -1,0 +1,4 @@
+ID2D1Factory_CreateDCRenderTarget 0 1
+ID2D1DCRenderTarget_BindDC 120 3296413944
+ID2D1GdiInteropRenderTarget_GetDC 255
+ID2D1GdiInteropRenderTarget_ReleaseDC 65280 255

@@ -1,4 +1,4 @@
-"""Execute API 37 print geometry with the SDK's own media resource IDs."""
+"""Execute API 37 print builders, page ranges and geometry with pinned media resource IDs."""
 import json
 from pathlib import Path
 import re
@@ -10,6 +10,8 @@ import value_classes as values
 
 OUTER = 'android/print/PrintAttributes'
 MEDIA = OUTER + '$MediaSize'
+DOCUMENT = 'android/print/PrintDocumentInfo'
+PAGES = 'android/print/PageRange'
 HEADER = values.ROOT / 'src/compiler/frontends/java/android_media.h'
 
 
@@ -33,7 +35,8 @@ def extract(archive, platform):
     def select(owner, *spans):
         lines = archive.read('src/' + owner + '.java').decode().splitlines(keepends=True)
         text = ''.join(''.join(lines[first-1:last]) for first, last in spans)
-        return re.sub(r'@(?:NonNull|Nullable|StringRes|CompileTimeConstant|IntRange\(from = 1\)) ', '', text)
+        return re.sub(r'@(?:NonNull|Nullable|StringRes|CompileTimeConstant|ColorMode|DuplexMode|ContentType|'
+                      r'IntRange\(from = (?:-1|0|1)\)) ', '', text)
 
     # Keep the original value methods and constructor validation. The private
     # registry is read only by hidden methods. Omit it and its put, parcel I/O
@@ -53,12 +56,23 @@ def extract(archive, platform):
         raise ValueError(f'Unexpected print media table ({len(fields)} entries)')
     # Resolve Android's private R constants directly from the pinned resources.arsc.
     sizes = re.sub(r'R\.string\.(\w+)', lambda m: str(resources[m[1]]), sizes)
+    # The source references generated proto constants. Resolve the five mode
+    # values from ConstantValue in the pinned SDK, as javac does for callers.
+    entry = OUTER + '.class'
+    _, _, constants, _ = values.sdk.parse_class(platform.read(entry), entry, with_constants=True)
+    modes = {name.decode(): value for _, name, desc, value in constants if desc == b'I' and value is not None}
+    attributes = select(OUTER, (60, 65), (80, 87), (91, 100), (116, 259), (362, 437), (1403, 1523))
+    attributes = re.sub(r'PrintAttributesProto\.(\w+)', lambda m: str(modes[m[1]]), attributes)
     files = {
         OUTER: 'package android.print; import android.text.TextUtils; import com.android.internal.util.Preconditions;\n'
-               'public final class PrintAttributes {\n' + sizes + select(OUTER, (1133, 1213), (1230, 1271),
+               'public final class PrintAttributes {\n' + attributes + sizes + select(OUTER, (1133, 1213), (1230, 1271),
                (1278, 1335), (1352, 1401)) + '}\n',
+        DOCUMENT: 'package android.print; import android.text.TextUtils; public final class PrintDocumentInfo {\n' +
+            select(DOCUMENT, (85, 85), (100, 100), (111, 111), (122, 148), (169, 204), (218, 220), (230, 373)) + '}\n',
+        PAGES: 'package android.print; public final class PageRange {\n' +
+            select(PAGES, (34, 34), (39, 63), (74, 85), (112, 114), (122, 164)) + '}\n',
         'android/text/TextUtils': 'package android.text; public class TextUtils {\n' +
-            select('android/text/TextUtils', (595, 597)) + '}\n',
+            select('android/text/TextUtils', (595, 597), (656, 670)) + '}\n',
         'com/android/internal/util/Preconditions': 'package com.android.internal.util; import android.text.TextUtils;\n'
             'public class Preconditions {\n' + select('com/android/internal/util/Preconditions', (62, 67), (115, 121),
             (429, 435), (855, 861)) + '}\n',
@@ -73,6 +87,101 @@ def header(fields):
         rows.append(f'{{"{name}","{identifier}",{width},{height},{resource}}},')
     return subprocess.check_output(['clang-format', '--assume-filename=' + str(HEADER)],
                                    input='\n'.join([*rows, '};', '']), text=True)
+
+
+# Each new caller observes every public non-Parcel operation in main. Mode
+# and content constants are inlined and already covered by the SDK inventory.
+SETTINGS = [
+    ('<init>', 'PrintAttributes.Builder b = new PrintAttributes.Builder();', 'b.build().toString()'),
+    ('build', 'PrintAttributes live = b.build();', 'live.hashCode()'),
+    ('setMediaSize', '', 'b.setMediaSize(MediaSize.ISO_A4.asLandscape()).build().getMediaSize().toString()'),
+    ('setResolution', 'Resolution dpi = new Resolution("std", "Standard", 600, 300);',
+     'b.setResolution(dpi).build().getResolution().toString()'),
+    ('setMinMargins', 'Margins m = new Margins(-3, 8, 4, 2);', 'b.setMinMargins(m).build().getMinMargins().toString()'),
+    ('setColorMode', '', 'b.setColorMode(PrintAttributes.COLOR_MODE_MONOCHROME).build().getColorMode()'),
+    ('setDuplexMode', '', 'b.setDuplexMode(PrintAttributes.DUPLEX_MODE_LONG_EDGE).build().getDuplexMode()'),
+    ('getColorMode', 'b.setColorMode(PrintAttributes.COLOR_MODE_COLOR);', 'live.getColorMode()'),
+    ('getDuplexMode', 'b.setDuplexMode(PrintAttributes.DUPLEX_MODE_SHORT_EDGE);', 'live.getDuplexMode()'),
+    ('getMediaSize', '', 'live.getMediaSize().getWidthMils()'),
+    ('getResolution', '', 'live.getResolution().getVerticalDpi()'),
+    ('getMinMargins', '', 'live.getMinMargins().getLeftMils()'),
+    ('hashCode', '', 'live.hashCode() + "/" + exercise(new PrintAttributes.Builder().setMediaSize(MediaSize.ISO_A4))'),
+    ('equals', 'PrintAttributes other = new PrintAttributes.Builder().setMediaSize(live.getMediaSize())'
+     '.setResolution(new Resolution("alt", "Alternate", 600, 300)).setMinMargins(m)'
+     '.setColorMode(live.getColorMode()).setDuplexMode(live.getDuplexMode()).build();',
+     'live.equals(other) + "/" + live.equals(null) + "/" + live.equals(dpi)'),
+    ('toString', '', 'live.toString()'),
+    ('describeContents', '', 'live.describeContents()'),
+]
+DOCUMENTS = [
+    ('<init>', 'PrintDocumentInfo.Builder b = new PrintDocumentInfo.Builder("résumé.pdf");', 'b.build().toString()'),
+    ('build', 'PrintDocumentInfo first = b.build();', 'first.getPageCount()'),
+    ('setPageCount', '', 'b.setPageCount(17).build().getPageCount()'),
+    ('setContentType', '', 'b.setContentType(PrintDocumentInfo.CONTENT_TYPE_PHOTO).build().getContentType()'),
+    ('getName', 'PrintDocumentInfo photo = b.build();', 'photo.getName()'),
+    ('getPageCount', 'b.setPageCount(0);', 'photo.getPageCount() + "/" + b.build().getPageCount()'),
+    ('getContentType', '', 'first.getContentType() + "/" + photo.getContentType()'),
+    ('getDataSize', '', 'photo.getDataSize()'),
+    ('equals', '', 'first.equals(photo) + "/" + photo.equals(b.setPageCount(17).build()) + "/" + photo.equals(null)'),
+    ('hashCode', '', 'first.hashCode() + "/" + photo.hashCode() + "/" + exercise(b)'),
+    ('toString', '', 'photo.toString() + "/" + b.setContentType(42).build().toString()'),
+    ('describeContents', '', 'photo.describeContents()'),
+]
+RANGES = [
+    ('ALL_PAGES', 'PageRange all = PageRange.ALL_PAGES;', 'all.toString() + "/" + all.hashCode()'),
+    ('<init>', 'PageRange r = new PageRange(5, 11);', 'r.toString()'),
+    ('getStart', '', 'r.getStart() + "/" + all.getStart()'),
+    ('getEnd', '', 'r.getEnd() + "/" + all.getEnd()'),
+    ('equals', '', 'r.equals(new PageRange(5,11)) + "/" + r.equals(all) + "/" + r.equals(null) + "/" + '
+     'all.equals(new PageRange(0,2147483647))'),
+    ('hashCode', '', 'r.hashCode() + "/" + exercise()'),
+    ('toString', '', 'new PageRange(2147483647,2147483647).toString()'),
+    ('describeContents', '', 'all.describeContents()'),
+]
+WORKLOADS = {
+    OUTER: '''static int exercise(PrintAttributes.Builder b) {
+        int sum = 0;
+        for (int i = 0; i < 256; i++) {
+            b.setColorMode(1 + i % 2).setDuplexMode(1 << (i % 3));
+            sum ^= b.build().hashCode() + i;
+        }
+        return sum;
+    }''',
+    DOCUMENT: '''static int exercise(PrintDocumentInfo.Builder b) {
+        int sum = 0;
+        for (int i = 0; i < 256; i++) {
+            PrintDocumentInfo doc = b.setPageCount(i).setContentType(i % 3 - 1).build();
+            sum ^= doc.hashCode() + i;
+        }
+        return sum;
+    }''',
+    PAGES: '''static int exercise() {
+        int sum = 0;
+        for (int i = 0; i < 256; i++) {
+            PageRange r = new PageRange(i, i * 3);
+            sum ^= r.hashCode() + r.getEnd() - r.getStart();
+        }
+        return sum;
+    }''',
+}
+
+
+def print_probe(platform, owner, name, cases):
+    owners = [owner] if owner == PAGES else [owner, owner + '$Builder']
+    api = {key for kind in owners for key in values.members(platform.read(kind + '.class'), kind)
+           if 'Landroid/os/Parcel' not in key and not key.endswith(':I')}
+    ids = []
+    lines = ['import android.print.*;', 'import android.print.PrintAttributes.*;', f'public class {name} {{',
+             WORKLOADS[owner], '    public static void main(String[] args) {']
+    for member, setup, observation in cases:
+        key, = [key for key in api if re.split('[:(]', key.split('#')[1])[0] == member]
+        ids.append(key)
+        if setup:
+            lines.append('        ' + setup)
+        lines.append(f'        System.out.println({observation});')
+    if set(ids) != api:
+        raise ValueError('Unexpected public print members for ' + owner)
+    return dict(ids=ids, source='\n'.join([*lines, '    }', '}', '']))
 
 
 def generate(archive, platform):
@@ -131,6 +240,9 @@ def generate(archive, platform):
     expected.remove(MEDIA + '#getLabel(Landroid/content/pm/PackageManager;)Ljava/lang/String;')
     if {key for probe in probes.values() for key in probe['ids']} != expected:
         raise ValueError('Unexpected public print geometry members')
+    for owner, name, cases in [(OUTER, 'PrintSettings', SETTINGS), (DOCUMENT, 'PrintDocuments', DOCUMENTS),
+                               (PAGES, 'PrintRanges', RANGES)]:
+        probes[name] = print_probe(platform, owner, name, cases)
     return files, probes
 
 

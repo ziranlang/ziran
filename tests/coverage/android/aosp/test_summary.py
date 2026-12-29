@@ -41,7 +41,7 @@ class TimingEvidence(unittest.TestCase):
 
     def test_value_class_evidence(self):
         for suite, count in [('measure_units', 166), ('rs_vectors', 90), ('health_units', 66),
-                             ('print_attributes', 122), ('graphics_geometry', 69), ('rfc822', 19), ('segments', 5),
+                             ('print_attributes', 158), ('graphics_geometry', 69), ('rfc822', 19), ('segments', 5),
                              ('text_boundaries', 3), ('splitter', 6), ('spans', 43), ('sparse_arrays', 52),
                              ('sparse_objects', 41), ('float_geometry', 72)]:
             with self.subTest(suite=suite):

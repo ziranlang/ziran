@@ -398,25 +398,49 @@ range of the Java backend. `test_rs_vectors.py` also checks qualified names,
 imports and rejection of invalid arity and components. These extra checks add
 no coverage credit.
 
-## Print geometry
+## Print attributes, document information and page ranges
 
-The [four print batches](../../../benchmarks/coverage/android-aosp-print_attributes.json)
-exercise 122 API 37 members. Three batches read 95 standard media sizes and
+The [seven print batches](../../../benchmarks/coverage/android-aosp-print_attributes.json)
+exercise 158 API 37 members. Three batches read 95 standard media sizes and
 check dimensions, IDs, orientation, rotation, hashes and complete string output.
 The fourth checks custom sizes, resolution and margins, including square media,
 negative margins, integer overflow and equality across different labels.
 
-`print_attributes.py` compiles selected `PrintAttributes` constructors and
-value methods with the platform's `Preconditions` and `TextUtils.isEmpty`.
+Three more callers observe 16 print settings members, 12 document members
+and eight page range members. Reusing a `PrintAttributes.Builder` updates the
+previously returned object. Each `PrintDocumentInfo.Builder.build()` returns
+an independent copy with a zero page count normalized to unknown. Builder
+results have zero data size before any print service writes the document.
+The range caller compares explicit bounds with `ALL_PAGES` and includes the
+largest valid page index.
+
+`print_attributes.py` compiles the selected Android method bodies with
+`Preconditions`, `TextUtils.isEmpty` and `TextUtils.equals`. It resolves the
+five generated color and duplex mode constants from the SDK class file.
+The existing inventory already counts the inlined integer constants.
 Build Tools 37.0.0 `aapt2` reads the 95 internal string resource IDs from the
 pinned `android.jar`. The host source omits annotations, the hidden media
 registry and its write, parcel methods and package manager access. Localized
-`MediaSize.getLabel` remains untested. No print service or hardware is used.
+`MediaSize.getLabel` and the six parcel members remain untested. No print
+service or hardware is used.
+
+Each new caller also runs a 256-iteration loop and prints its checksum. The
+loops change color and duplex modes, build documents with varying page counts
+and content types, or construct and read page ranges. The medians below include
+startup and output over nine timed launches after one warmup, with rotating
+executor order and identical inputs.
+
+| Caller | Android source on JVM | ZX | Portable | Native |
+| --- | ---: | ---: | ---: | ---: |
+| PrintSettings | 20.04 ms | 2.79 ms | 67.79 ms | 3.36 ms |
+| PrintDocuments | 17.90 ms | 2.67 ms | 79.66 ms | 3.34 ms |
+| PrintRanges | 17.73 ms | 2.36 ms | 60.41 ms | 2.52 ms |
 
 Regenerate the compiler table with
 `python3 -B tests/coverage/android/aosp/print_attributes.py --write-header`.
 `test_print_attributes.py` also compares object identity and exception messages
-against the source classes and checks rejection of the hidden constructor.
+against the source classes, including invalid modes, page counts and range
+bounds. It checks rejection of hidden constructors and invalid arities.
 Those extra tests add no coverage credit.
 
 ## Health Connect units

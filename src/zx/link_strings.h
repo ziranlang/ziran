@@ -19,28 +19,23 @@ static uint32_t zx_link_string_id(uint32_t *map, uint32_t count, uint32_t id,
   return map[id];
 }
 
+/* Zero means the instruction does not refer to the text pool. Object keys
+   repeat every two words starting at the indicated operand. */
+static const unsigned char zx_link_string_first[] = {
+    [ZX_OP_STRING] = 1, [ZX_OP_SERVICE] = 1, [ZX_OP_VALUE_SERVICE] = 1,
+    [ZX_OP_NATIVE] = 1, [ZX_OP_OBJECT] = 1,  [ZX_OP_METHOD] = 2,
+    [ZX_OP_METHOD_SPREAD] = 2};
+
 static inline void zx_link_strings(ZxInstruction op, uint32_t *map, uint32_t count,
                                    int relocate) {
-  uint32_t *a = op.args;
-#define STRING(i) a[i] = zx_link_string_id(map, count, a[i], relocate)
-  switch (op.op) {
-  case ZX_OP_STRING:
-  case ZX_OP_SERVICE:
-  case ZX_OP_VALUE_SERVICE:
-  case ZX_OP_NATIVE:
-    STRING(1);
-    break;
-  case ZX_OP_OBJECT:
-    for (uint32_t k = 1; k < op.count; k += 2) {
-      STRING(k);
-    }
-    break;
-  case ZX_OP_METHOD:
-  case ZX_OP_METHOD_SPREAD:
-    STRING(2);
-    break;
+  if (op.op >= sizeof zx_link_string_first || !zx_link_string_first[op.op]) {
+    return;
   }
-#undef STRING
+  uint32_t k = zx_link_string_first[op.op];
+  uint32_t end = op.op == ZX_OP_OBJECT ? op.count : k + 1;
+  for (; k < end; k += 2) {
+    op.args[k] = zx_link_string_id(map, count, op.args[k], relocate);
+  }
 }
 
 /* Debug records carry string ids beside the code: the function record holds

@@ -888,7 +888,131 @@ const multiKeys = [
   "Control+Home",
   "Control+End"
 ];
+const paletteData = {
+  BarChart: `series={[{label:"Sun",data:[1,3]},{label:"Moon",data:[4,2]},{label:"Fixed",data:[2,2],color:"#753159"}]}`,
+  LineChart: `series={[{label:"Sun",data:[1,3],showMark:true},{label:"Moon",data:[4,2],area:true},{label:"Fixed",data:[2,2],color:"#753159"}]}`,
+  PieChart: `series={[{data:[{label:"Sun",value:1},{label:"Moon",value:2},{label:"Fixed",value:3,color:"#753159"},{label:"Star",value:4}]}]}`,
+  ScatterChart: `series={[{label:"Sun",data:[{x:1,y:3}]},{label:"Moon",data:[{x:4,y:2}]},{label:"Fixed",data:[{x:2,y:2}],color:"#753159"}]}`,
+  RadarChart: `radar={{metrics:["A","B","C"],max:10}} series={[{label:"Sun",data:[1,3,5]},{label:"Moon",data:[4,2,6]},{label:"Fixed",data:[2,2,4],color:"#753159"}]}`
+};
+
+function paletteCases(chart: keyof typeof paletteData): Probe[] {
+  const probe = (
+    name: string,
+    props: string,
+    read: Probe["read"],
+    feature = `${chart}.colors`
+  ): Probe => ({
+    id: `x-charts-palette-${chart}-${name}`,
+    feature,
+    materialImports: [chart],
+    source: `function App(){return <div id="probe"><${chart} ${size} ${paletteData[chart]} ${props}/></div>;}`,
+    read,
+    expected: []
+  });
+  const dynamic = `colors={mode=>mode==="dark"?["#d65123","#af7811"]:["#113344","#434379"]}`;
+  const styles: Probe["read"] = (node) => {
+    const wrapper = node.querySelector(".MuiChartsLayerContainer-root")!.parentElement!;
+    const style = ((globalThis as any).ziranStyle ?? getComputedStyle)(wrapper);
+    return [
+      style.backgroundColor,
+      style.color,
+      style.opacity,
+      style.paddingTop,
+      style.paddingRight,
+      style.paddingBottom,
+      style.paddingLeft,
+      style.borderTopLeftRadius
+    ].join("/");
+  };
+  return [
+    {
+      id: `x-charts-palette-${chart}-update`,
+      feature: `${chart}.colors`,
+      imports: ["useState"],
+      materialImports: [chart],
+      source: `function App(){const [swap,setSwap]=useState(false);return <div id="probe"><button id="switch" onClick={()=>setSwap(!swap)}>Switch</button><${chart} ${size} ${paletteData[chart]} colors={()=>swap?["#337766"]:["#445599","#ee1111"]}/></div>;}`,
+      steps: ["#switch", "#switch"],
+      read: drawing,
+      expected: []
+    },
+    probe("callback-default", dynamic, drawing),
+    probe("legend", dynamic, legend),
+    probe(
+      "sx",
+      `sx={{bgcolor:"#223344",color:"#ddeeff",p:1.5,px:2,opacity:0.75,borderRadius:2}}`,
+      styles,
+      `${chart}.sx`
+    ),
+    probe(
+      "sx-array",
+      `sx={[{backgroundColor:"#778899",color:"#112233",padding:"3px",opacity:0.5},false,{py:1,pl:2.5,borderRadius:"5px",opacity:0.9}]}`,
+      styles,
+      `${chart}.sx`
+    ),
+    probe(
+      "sx-legend",
+      `slotProps={{legend:{sx:{bgcolor:"#221144",color:"#ccddee",gap:2.5,p:1,opacity:0.8}}}}`,
+      (node) => {
+        const list = node.querySelector("ul")!;
+        const style = ((globalThis as any).ziranStyle ?? getComputedStyle)(list);
+        return [
+          style.backgroundColor,
+          style.color,
+          style.gap,
+          style.paddingLeft,
+          style.opacity,
+          style.flexDirection
+        ].join("/");
+      },
+      "ChartsLegend.sx"
+    )
+  ];
+}
+
 export const cases: Probe[] = [
+  ...(["X", "Y"] as const).flatMap((axis) =>
+    [true, false].map((layered) =>
+      bars(
+        `${axis}Axis.sx`,
+        `palette-axis-${axis}-${layered}`,
+        `${axis.toLowerCase()}Axis={[{${axis === "X" ? 'data:["a","b","c"],' : ""}sx:${layered ? '[{opacity:0.2,color:"#ff0000"},false,{opacity:0.65,color:"#221144"}]' : '{opacity:0.4,color:"#346789"}'}}]} series={[{data:[4,7,3]}]}`,
+        {
+          read: (node) =>
+            [...node.querySelectorAll(".MuiChartsAxis-root")]
+              .map((el) => {
+                const css = ((globalThis as any).ziranStyle ?? getComputedStyle)(el);
+                const direction = el.classList.contains("MuiChartsAxis-directionX")
+                  ? "X"
+                  : "Y";
+                return (
+                  direction +
+                  "/" +
+                  css.opacity +
+                  (css.opacity === "1" ? "" : "/" + css.color)
+                );
+              })
+              .sort()
+              .join("|"),
+          expected: [
+            ["X", "Y"]
+              .map(
+                (d) =>
+                  d +
+                  "/" +
+                  (d !== axis
+                    ? "1"
+                    : layered
+                      ? "0.65/rgb(34, 17, 68)"
+                      : "0.4/rgb(52, 103, 137)")
+              )
+              .join("|")
+          ]
+        }
+      )
+    )
+  ),
+  ...(Object.keys(paletteData) as (keyof typeof paletteData)[]).flatMap(paletteCases),
   ...(Object.keys(keyboardData) as KeyboardChart[]).flatMap((chart) => [
     activateChart(chart, true),
     activateChart(chart, false)

@@ -73,6 +73,7 @@ import { storageLocks } from "./node-storage-locks.ts";
 import { fetchValues } from "./node-fetch-values.ts";
 import { xmlTransforms } from "./xml-transforms.ts";
 import { historyNavigation } from "./history-navigation.ts";
+import { liveNavigation } from "./navigation-live.ts";
 import { documentOperations } from "./document-operations.ts";
 import { embeddedSvg } from "./embedded-svg.ts";
 import { browserConsole } from "./browser-console.ts";
@@ -233,6 +234,7 @@ export function registerLibrary(probes: Probes) {
   videoPresentation(browser);
   rtcEncodedFrames(browser);
   const secure = secureBrowser(probes);
+  liveNavigation(secure);
   indexedSchema(secure);
   indexedRecords(secure);
   indexedTransactions(secure);

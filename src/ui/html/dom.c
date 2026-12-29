@@ -945,7 +945,7 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return node->window.type == ZX_VOID ? zx_null()
                                           : field(r, node->window, "location");
     }
-    if (!strcmp(name, "onvisibilitychange")) {
+    if (supports_handler(node, name)) {
       return node_handler(r, node, name);
     }
     if (token_in("hidden visibilityState", name)) {

@@ -243,6 +243,21 @@ static ZxValue signal_data(ZxRuntime *r, ZxValue signal) {
   return hidden_state(r, hidden_state(r, signal));
 }
 
+/* The same default applies to listener registrations and on... properties. */
+static int default_passive(const EventSite *site, const char *type) {
+  if (!site->page || !token_in("touchstart touchmove wheel mousewheel", type)) {
+    return 0;
+  }
+  Node *node = site->node;
+  if (!node || node->html.type == HTML_DOCUMENT) {
+    return 1;
+  }
+  Node *doc = tree_root(node);
+  return doc->html.type == HTML_DOCUMENT &&
+         ((element_in(node, "html") && node->html.parent == &doc->html) ||
+          page_body(doc) == node);
+}
+
 /* addEventListener and removeEventListener; the function keeps the target. */
 static ZxValue event_listen(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             size_t count) {
@@ -292,12 +307,8 @@ static ZxValue event_listen(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return zx_void();
   }
   if (passive.type == ZX_VOID && site.page) {
-    /* Scrolling does not wait for the listeners of a whole page. */
     char *name = zx_to_utf8(r, type);
-    int whole = !site.node || site.node->html.type == HTML_DOCUMENT ||
-                element_in(site.node, "html body");
-    passive =
-        zx_boolean(whole && token_in("touchstart touchmove wheel mousewheel", name));
+    passive = zx_boolean(default_passive(&site, name));
     free(name);
   }
   ZxValue record[LISTENER_SLOTS] = {
@@ -443,7 +454,8 @@ static void run_listeners(ZxRuntime *r, ZxValue target, ZxValue event, ZxValue s
     } else if (zx_truth(record[LISTENER_ONCE])) {
       drop_listener(list, record);
     }
-    values[EVENT_PASSIVE] = record[LISTENER_PASSIVE];
+    values[EVENT_PASSIVE] = handler ? zx_boolean(default_passive(&site, name + 2))
+                                    : record[LISTENER_PASSIVE];
     call_listener(r, &site, callback, target, event, state, handler, lost);
     values[EVENT_PASSIVE] = zx_boolean(0);
     if (zx_truth(values[EVENT_HALTED])) {

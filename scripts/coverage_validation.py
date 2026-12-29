@@ -691,6 +691,34 @@ def native_source_matches(revision, item):
         return False
 
 
+def javascript_dependency_matches(revision, item):
+    """Prove a frozen dependency against the submodule pinned by this SDK."""
+    path = item['path']
+    match = re.fullmatch(r'modules/(bytes|host|json|math|text|time)/([\w./-]+)', path)
+    if (not match or item.get('tracked') is not True or item.get('modified') is not False
+            or any(part in {'', '.', '..'} for part in match[2].split('/'))):
+        return False
+    name, source = match.groups()
+    repo = 'modules/' + name
+
+    def git(*args, cwd=ROOT):
+        return subprocess.check_output(['git', *args], cwd=cwd, stderr=subprocess.PIPE)
+
+    try:
+        entry = git('ls-tree', revision, '--', repo)
+        if not entry.startswith(b'160000 commit '):
+            return False
+        pin = entry.split()[2].decode()
+        if item.get('source_url') != f'https://git.waozi.xyz/ziran/{name}/src/commit/{pin}/{source}':
+            return False
+        if not git('ls-tree', pin, '--', source, cwd=ROOT / repo).startswith(b'100644 blob '):
+            return False
+        data = git('cat-file', 'blob', pin + ':' + source, cwd=ROOT / repo)
+        return sha256(data).hexdigest() == item['sha256']
+    except subprocess.CalledProcessError:
+        return False
+
+
 def archived_toolchain(suite, baseline, current, runtime_revisions=None):
     """Only for historical site snapshots. Never used by registry publication."""
     from site_coverage import validated_capture
@@ -772,6 +800,19 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
             if not archived_script_makefile(baseline, current, runtime_revisions):
                 return False
             pinned['Makefile'] = measured['Makefile']
+        # JavaScript executes from the frozen SDK. A dependency may move
+        # during the run. Require the complete frozen import digest and both
+        # exact SDK gitlinks. The tested runtime still needs its explicit pin.
+        if suite['name'] == 'javascript':
+            dependencies = [path for path in measured if path.startswith('modules/')
+                            and not path.startswith('modules/javascript/') and measured[path] != live[path]]
+            if dependencies:
+                verified_sdk_imports(suite, baseline)
+            for path in dependencies:
+                if not (javascript_dependency_matches(revisions[0], before[path])
+                        and javascript_dependency_matches(revisions[1], after[path])):
+                    return False
+                pinned[path] = measured[path]
         # CSS is linked into the frozen HTML provider. Window and scene
         # sources are captured by the SDK inventory but never run headlessly.
         for path in measured:

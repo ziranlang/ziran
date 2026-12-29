@@ -47,6 +47,16 @@ XML_OWNERS = ['javax/xml/' + name for name in (
     'validation/ValidatorHandler xpath/XPathFactory').split()]
 
 
+FRAMEWORK_OWNERS = ['android/' + owner for owner in (
+    'content/Context content/pm/PackageManager webkit/WebSettings app/FragmentTransaction '
+    'net/http/BidirectionalStream webkit/CookieManager net/http/UrlResponseInfo '
+    'webkit/ServiceWorkerWebSettings webkit/WebViewDatabase webkit/ClientCertRequest '
+    'app/job/JobScheduler net/http/UploadDataSink text/SegmentFinder webkit/PermissionRequest '
+    'hardware/BatteryState speech/tts/UtteranceProgressListener text/ClipboardManager '
+    'transition/TransitionPropagation webkit/SafeBrowsingResponse webkit/TracingController '
+    'app/FragmentContainer net/http/HeaderBlock').split()]
+
+
 def reference(t):
     return t.startswith(('Landroid/', 'Ljavax/', 'Lorg/', 'Ljava/'))
 
@@ -150,6 +160,16 @@ def xml_sets(types):
     if set(signatures) != set(XML_OWNERS):
         raise ValueError('Missing XML dispatch contract')
     return [(owner, signatures[owner]) for owner in XML_OWNERS]
+
+
+def framework_sets(types):
+    selected = {owner: types[owner] for owner in FRAMEWORK_OWNERS}
+    signatures = signatures_for(selected, False, parents=types, expanded=True, abstract_classes=True)
+    for owner, (_, parents, table) in selected.items():
+        if parents != ['java/lang/Object'] or not any(a & 5 and n == b'<init>' and d == b'()V'
+                                                     for a, n, d in table):
+            raise ValueError('Expected standalone Android class ' + owner)
+    return [(owner, signatures[owner]) for owner in FRAMEWORK_OWNERS]
 
 
 ITERABLE = 'java/lang/Iterable'
@@ -606,7 +626,7 @@ if __name__ == '__main__':
     interfaces, shared, java = interface_sets(types)
     boot, xml = boot_sets(types), xml_sets(types)
     additional = [row for _, rows in additional_sets(types) for row in rows]
-    text = header(interfaces + shared + java + boot + additional, pin['sha256'], xml)
+    text = header(interfaces + shared + java + boot + additional, pin['sha256'], xml + framework_sets(types))
     if args.write:
         HEADER.write_text(text)
     elif HEADER.read_text() != text:

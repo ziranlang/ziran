@@ -1,5 +1,11 @@
 # Android interface dispatch
 
+The generated contracts also support application subclasses of 22 public
+abstract Android framework classes. `aosp/framework_dispatch.py` checks their
+418 declared overrides through the framework base types against the pinned
+sources. Only measured application dispatch counts toward coverage. These
+checks do not invoke Android system services.
+
 The original callback suites use explicit imports of 535 public Android interfaces
 with 1,194 abstract methods. Selecting `ZIRAN_JAVA_ENUM_SDK=android-37.0` enables
 90 more interfaces with 695 abstract methods in `javax.*` and `org.*`, including

@@ -221,7 +221,7 @@ class ContractsTest(unittest.TestCase):
     def test_framework_and_shared_listener_types_stay_distinct(self):
         shared = self.shared
         contracts = (self.interfaces + shared + self.java +
-                     generate.boot_sets(self.types) + generate.xml_sets(self.types) +
+                     generate.boot_sets(self.types) + generate.xml_sets(self.types) + generate.framework_sets(self.types) +
                      [row for _, rows in generate.additional_sets(self.types) for row in rows])
         references = {t[1:-1] for _, methods in contracts for t in generate.references(methods)}
         for peer in ('org/w3c/dom/Node', 'org/w3c/dom/Document', 'android/content/DialogInterface',
@@ -258,6 +258,14 @@ class ContractsTest(unittest.TestCase):
         xml_ids = sum(desc is not None for _, methods in xml
                       for _, desc, _, _ in methods)
         self.assertEqual((boot_ids, xml_ids), (107, 125))
+
+    def test_framework_subclass_contracts(self):
+        contracts = generate.framework_sets(self.types)
+        self.assertEqual(len(contracts), 22)
+        self.assertEqual(sum(len(methods) for _, methods in contracts), 418)
+        listeners = generate.HEADER.read_text().split('android_callback_refs[]')[0]
+        for owner, _ in contracts:
+            self.assertIn('"' + owner.replace('/', '.') + '"', listeners)
 
     def test_java_dispatch_counts_only_declared_methods(self):
         batches = generate.batches(self.java, 'Java', types=self.types)

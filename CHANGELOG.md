@@ -1,6 +1,6 @@
 # Changelog
 ## [Unreleased]
-- Android coverage includes SDK and Android source comparisons and physical ARM64 NDK results with timings.
+- Java supports Android framework subclasses and qualified byte buffer factories. Android coverage adds timed SDK and physical ARM64 NDK comparisons.
 - Rebuild older `.zx` images for the new language adapters and shared type tables.
 - Open `.zx` files directly with ZX Runner on Linux, Windows, Android and the web.
 - Compile Kotlin programs and scripts to ZX, including coroutines, collection operations and Android callbacks.

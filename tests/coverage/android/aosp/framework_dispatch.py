@@ -9,24 +9,8 @@ from zipfile import ZipFile
 from boot_dispatch import g, sdk, reference
 from xml_dispatch import check_calls
 
-OWNERS = ['android/' + owner for owner in (
-    'content/Context content/pm/PackageManager webkit/WebSettings app/FragmentTransaction '
-    'net/http/BidirectionalStream webkit/CookieManager net/http/UrlResponseInfo '
-    'webkit/ServiceWorkerWebSettings webkit/WebViewDatabase webkit/ClientCertRequest '
-    'app/job/JobScheduler net/http/UploadDataSink text/SegmentFinder webkit/PermissionRequest '
-    'hardware/BatteryState speech/tts/UtteranceProgressListener text/ClipboardManager '
-    'transition/TransitionPropagation webkit/SafeBrowsingResponse webkit/TracingController '
-    'app/FragmentContainer net/http/HeaderBlock').split()]
-
-
-def contracts(types):
-    selected = {owner: types[owner] for owner in OWNERS}
-    signatures = g.signatures_for(selected, False, parents=types, expanded=True, abstract_classes=True)
-    for owner, (_, parents, table) in selected.items():
-        if parents != ['java/lang/Object'] or not any(a & 5 and n == b'<init>' and d == b'()V'
-                                                     for a, n, d in table):
-            raise ValueError('Expected standalone Android class ' + owner)
-    return [(owner, signatures[owner]) for owner in OWNERS]
+OWNERS = g.FRAMEWORK_OWNERS
+contracts = g.framework_sets
 
 
 def erase(text):

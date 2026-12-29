@@ -86,6 +86,38 @@ for (const type of [
   check(`remove(${obj})`, `a.remove("k")+"/"+a.remove("k")+"/"+${inspect}`);
   check(`equals(${obj})`, 'a.equals(b)+"/"+a.equals(a)', init + other);
   check("hashCode()", "a.hashCode()");
+  if (/^(Linked)?Hash(Map|Set)$/.test(name)) {
+    const factory = `${owner}.new${name}`;
+    check(
+      `new${name}(int)`,
+      `rejected+"/"+${inspect}`,
+      `var a=${factory}(3);` +
+        seed +
+        `boolean rejected=false;try{${factory}(-1);}catch(IllegalArgumentException e){rejected=true;}`
+    );
+  }
+  if (name === "ConcurrentHashMap") {
+    for (const size of ["", "4"]) {
+      check(
+        `newKeySet(${size ? "int" : ""})`,
+        'v.add("b")+"/"+v.add("z")+"/"+v.size()+"/"+v.getMappedValue()',
+        `var v=${owner}.newKeySet(${size});v.add("b");`
+      );
+    }
+    check(
+      `keySet(${obj})`,
+      'v.add("b")+"/"+v.add("x")+"/"+a.get("b")+"/"+a.get("x")',
+      init + 'var v=a.keySet("added");'
+    );
+  }
+  if (set) {
+    check(
+      "spliterator()",
+      'flags+"/"+size+"/"+seen[0]+"/"+s.tryAdvance(x->{seen[0]++;})',
+      init +
+        "var s=a.spliterator();int flags=s.characteristics();long size=s.getExactSizeIfKnown();int[] seen=new int[]{0};s.forEachRemaining(x->{seen[0]++;});"
+    );
+  }
   // Keep each observation tied to the overload declared by this owner.
   // Insert through the parent after obtaining the view, then mutate the view.
   const family = set ? "Set" : "Map";
@@ -151,6 +183,23 @@ for (const type of [
           `boolean rejected=false;try{a.${op}(${set ? '"x"' : '"x","test"'});}catch(UnsupportedOperationException e){rejected=true;}`
       );
     }
+    const custom =
+      "java.util.Comparator<String> c=(x,y)->y.length()-x.length();" +
+      create("c") +
+      insert("a", "a") +
+      insert("a", "bbbb") +
+      insert("a", "cc") +
+      insert("a", "dd");
+    check(
+      `${name}(java.util.Comparator)`,
+      `a.${first}+"/"+a.${last}+"/"+a.size()+"/"+a.${has}("ff")+"/"+a.head${family}("qq").size()`,
+      custom
+    );
+    check(
+      "comparator()",
+      '(a.comparator()==c)+"/"+a.comparator().compare("x","yyy")+"/"+(b.comparator()==null)',
+      custom + create("").replace(" a=", " b=")
+    );
     const sorted = `java.util.Sorted${family}`;
     check(
       `${name}(${sorted})`,
@@ -278,3 +327,45 @@ for (const type of [
   }
   check("toString()", "a.toString()", create("") + 'a.put("k","value");');
 }
+
+// Additions on a mapped concurrent key set must preserve existing values.
+const concurrent = "java.util.concurrent.ConcurrentHashMap";
+const keySetup = `var a=new ${concurrent}<String,String>();a.put("a","old");var v=a.keySet("new");`;
+
+function keyView(method: string, expression: string, setup = keySetup) {
+  const api = `${concurrent}.KeySetView.${method}`;
+  maps.push({ api, id: "map-" + api, section: "", setup, expression, batch: true });
+}
+
+keyView(`add(${obj})`, 'v.add("a")+"/"+v.add("x")+"/"+a.get("x")+"/"+a.get("a")');
+const extraKeys = 'var b=new java.util.HashSet<String>();b.add("a");b.add("b");';
+keyView(
+  "addAll(java.util.Collection)",
+  'v.addAll(b)+"/"+v.addAll(b)+"/"+a.get("b")+"/"+a.get("a")',
+  keySetup + extraKeys
+);
+keyView(`contains(${obj})`, 'v.contains("a")+"/"+v.contains("x")');
+keyView(
+  `equals(${obj})`,
+  'before+"/"+v.equals(b)',
+  keySetup + extraKeys + 'boolean before=v.equals(b);a.put("b","other");'
+);
+keyView("getMappedValue()", 'v.getMappedValue()+"/"+a.keySet().getMappedValue()');
+keyView("hashCode()", "v.hashCode()", keySetup + 'a.put("b","two");');
+keyView(
+  "iterator()",
+  'first+"/"+it.hasNext()+"/"+a.size()',
+  keySetup + "var it=v.iterator();var first=it.next();it.remove();"
+);
+keyView(`remove(${obj})`, 'v.remove("a")+"/"+v.remove("a")+"/"+a.size()');
+keyView(
+  "forEach(java.util.function.Consumer)",
+  "n[0]",
+  keySetup +
+    'a.put("bb","two");int[] n=new int[]{0};java.util.function.Consumer<String> f=x->{n[0]+=x.length();};v.forEach(f);'
+);
+keyView(
+  "spliterator()",
+  's.characteristics()+"/"+s.getExactSizeIfKnown()+"/"+n[0]',
+  `var v=${concurrent}.newKeySet();v.add("a");v.add("b");var s=v.spliterator();int[] n=new int[]{0};s.forEachRemaining(x->{n[0]++;});`
+);

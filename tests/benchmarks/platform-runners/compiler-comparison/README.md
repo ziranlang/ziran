@@ -657,3 +657,5 @@ Each generated row invokes a ten-argument macro, expanding the long last argumen
 | 2,048 rows | 722.92 | 712.30 | 7/11 | 10.62 | 6.23 |
 
 These results are mixed. On the largest macro workload median CPU time fell from 722.70 to 712.08 ms while median peak RSS rose from 129,600 to 131,432 KiB. The large call chain was slower in nine of eleven pairs. Self-hosted Ziran still took 44.9 times as long as FTLC 0.5.0 on that input. Each timing includes startup. Ziran produces a portable image and FTLC produces a native executable.
+
+`macro-startup.json` records nine rotations of `startup.py` on CPU 9 with the same guest and a freshly built host. The usage diagnostic took 72.97 ms at the median, including process startup, module initialization and error handling. Its first run with a fresh cache took 806.82 ms. Building an empty `main` took 98.31 ms. Including `stdio.h` increased the median to 163.44 ms. The 65.13 ms difference includes all work triggered by the header. Neither timing isolates parsing. Both successful builds passed the independent reader and ran in each round.

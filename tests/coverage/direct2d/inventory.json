@@ -57,6 +57,13 @@
       "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/fonts-wine.txt",
       "sha256": "159fbf2e6a968c6697eafe2a71273b10b9a2478378a5f103b08865d477417a75",
       "license": "BSD-3-Clause"
+    },
+    {
+      "name": "Direct2D collection (Windows under Wine)",
+      "version": "Wine 10.0",
+      "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/collection-wine.txt",
+      "sha256": "33a74b413a00ae019690fcc8ac368fb391f6406674c56f8f236399cd66c47a70",
+      "license": "BSD-3-Clause"
     }
   ],
   "features": [

@@ -454,6 +454,7 @@ static void text(void) {
 #include "bitmap.c"
 #include "format.c"
 #include "fonts.c"
+#include "collection.c"
 #include "declarations.c"
 #endif
 
@@ -488,6 +489,7 @@ int main(void) {
   bitmap_cases(target, bitmap);
   format_cases();
   fonts_cases();
+  collection_cases();
   declarations();
 #endif
   ID2D1SolidColorBrush_Release(brush);

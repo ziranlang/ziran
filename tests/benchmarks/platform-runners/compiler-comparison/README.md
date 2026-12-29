@@ -217,3 +217,20 @@ Concurrent host replacements invalidated two 2,048-call attempts. For that row a
 ## Rejected cross-unit guard experiment
 
 `guard.json` and `guard-heap.json` compare the batched parser with `4e388aa`, which remembered peer static addresses in private module slots. This experiment is **removed**. The extra checks increased compiler image size from 16,509,636 to 17,227,956 bytes including concurrent frontend changes. The number of interpreted calls fell by 327,034 on the largest input, but all four median wall times rose. Median CPU time for 2,048 calls rose from 1,051 to 1,194 ms. Timings use the same five-round procedure as above. The first-use and mutation tests for direct calls, function pointers and shared data remain in `test_c99_units.py`.
+
+## Linux runner builtin discovery
+
+`a1b2898` and `15affbf` limit repeated builtin scans to the deferred functions which contained a builtin in a checked scan. Imports and already decoded initializers still receive a complete visit. Each called body still goes through first-use validation. `zx-runner/tests/binding_index.c` compared 196 ordered visits across initial, repeated and shortened-index launches. Of 5,796 functions, 121 deferred functions required another scan. No build output is reused.
+
+`binding-reader.json` measures just loading the `headers.json` guest. In 31 alternating pairs on CPU 9, median process CPU time was 30.689 ms with a full builtin scan and 19.425 ms with its index. The median paired saving was 9.813 ms. All 31 pairs improved. The reader benchmark includes mapping, image hashing, header loading and binding visits. It excludes disposal and guest execution. An independent bootstrap was running concurrently.
+
+`bindings.json` and `bindings-repeat.json` measure whole builds with 15 and 31 alternating pairs on the same shared machine. `discovery.py --runner-bindings` removes only the runner builtin index before full scans. Every build creates a fresh image, checks its bytes against native Ziran, uses the independent reader and executes the result. Automatic native compilation was disabled. A driver replacement invalidated an intermediate run. The 31-pair repeat pinned its driver throughout, and the SDK path was replaced. The 31-pair median paired CPU savings were 3.416 ms for minimal C and 6.638 ms with stdio. Wall medians were mixed across runs. This isolates a reader improvement without establishing faster builds overall.
+
+From the SDK root after `make -j1 runner-portable build/ziran-run build/ziran-compile`, use a fresh private `$d` under `$TMPDIR` containing the portable compiler image.
+
+```sh
+b=tests/benchmarks/platform-runners/compiler-comparison
+cc -std=gnu11 -O2 -Wall -Wextra -Werror -Isrc "$b/binding-reader.c" src/zx/load.c src/zx/verified.c src/zx/context.c build/libzx.a -lm -o "$d/reader"
+ZIRAN_APPS_ROOT="$d/reader-apps" taskset -c 9 "$d/reader" "$d/compiler.zx"
+ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B "$b/discovery.py" "$d/compiler.zx" "$d/bindings.json" --runner-bindings --startup-only --rounds 31
+```

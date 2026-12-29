@@ -8,5 +8,6 @@ import "./graphics.ts";
 import "./document.ts";
 import "./navigation.ts";
 import "./events.ts";
+import "./properties.ts";
 
 export { programs };

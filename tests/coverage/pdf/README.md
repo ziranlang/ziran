@@ -329,3 +329,11 @@ pages with Poppler at 72 dpi. The third color starts at the second bound,
 including the bound itself. At exactly 0.75 the local `pdftoppm` kept the
 second color in one 16 × 24 swatch. The test reports those pixels separately
 and requires the reader to select blue. At 0.749 and 0.751 both readers agree.
+
+The comparison also draws three 240 × 32 axial gradients with joins at
+20% and 70%, forward, reversed and through a reversed parent encoding.
+Each reader pixel must match the analytic band color. Poppler blends the
+two adjacent colors in one column per join. Across all six documents,
+32,832 of 33,408 pixels matched exactly. The remaining 576 were the 384
+swatch pixels above and 192 transition pixels. The focused suite checks
+exact joins in both axial and radial shadings, including reversed domains.

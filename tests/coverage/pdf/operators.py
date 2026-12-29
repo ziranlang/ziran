@@ -459,9 +459,14 @@ def compare(document, read, check):
         return stitching(primaries, bounds, '0 1 0 1 0 1', **kw)
 
     variants('FunctionType3/FunctionType', [3, 6], lambda k: tint_marks(band_fn(kind=k)), [bands, clear])
-    variants('FunctionType3/Bounds', ['.25 .75', '.25 .5', '.75 .25', '.25 .25', '0 .75',
-                                     '.25 1', '.25', '.25 .75 .8', '/Bad .75'],
-             lambda b: tint_marks(band_fn(b)), [bands, [red]*2 + ['00ff00']*2 + [blue]*4] + [clear]*7)
+    invalid_bounds = ['.75 .25', '.25 .25', '0 .75', '.25 1', '.25', '.25 .75 .8', '/Bad .75']
+    # 52.5 and 60.5 are exactly on the joins. Check decreasing input too.
+    check('FunctionType3/Bounds',
+          [tint_marks(band_fn(b)) for b in ['.25 .75', '.25 .5', *invalid_bounds]] +
+          [gradient(k, domain=d, fn=band_fn()) for k in (2, 3) for d in ('0 1', '1 0')] +
+          [gradient(2, fn=stitching(band_fn(), '', '1 0'))],
+          [bands, [red]*2 + ['00ff00']*2 + [blue]*4] + [clear]*len(invalid_bounds) +
+          [[red, '00ff00', blue, blue], [blue, blue, '00ff00', red]]*2 + [[blue, blue, '00ff00', red]])
     variants('FunctionType3/Range', ['', '/Range [0 .4 0 .8 0 .2]', '/Range [0 1]',
                                      '/Range [1 0 0 1 0 1]'],
              lambda r: tint_marks(band_fn(limits=r)),
@@ -480,9 +485,13 @@ def compare(document, read, check):
              lambda e: strip(spot(stitching(pair_fn, '.5', e))),
              [[white, 'ff5555', 'ff5555', white], [red, 'ffaaaa', 'ffaaaa', red],
               ['ffcccc']*2 + ['ff3333']*2, blank, blank])
-    variants('FunctionType3/Domain', ['0 1', '.2 .8', '1 0', '.5 .5', '0 1 2 3'],
-             lambda d: strip(spot(stitching(ramp(), '', '0 1', domain=d))),
-             [pink, [white, 'ffc6c6', 'ff3939', red], blank, blank, blank])
+    single = stitching(ramp(), '', '0 1', domain='.25 .75')
+    check('FunctionType3/Domain',
+          [strip(spot(stitching(ramp(), '', '0 1', domain=d)))
+           for d in ('0 1', '.2 .8', '1 0', '.5 .5', '0 1 2 3')] +
+          [gradient(2, fn=single), gradient(3, fn=single, domain='1 0')],
+          [pink, [white, 'ffc6c6', 'ff3939', red], blank, blank, blank,
+           [white, white, red, red], [red, red, white, white]])
 
     variants('SeparationColorSpace/0', ['Separation', 'Unknown'],
              lambda family: strip(spot().replace('Separation', family)), [pink, blank])

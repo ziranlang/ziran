@@ -2,6 +2,7 @@
  * Direct2D recording. The additional checks exercise affine invariants. */
 #include <d2d1.h>
 #include <dwrite.h>
+#include <wincodec.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -14,6 +15,40 @@ static long scaled(double value) {
 static void matrix(const char *name, const D2D1_MATRIX_3X2_F *m) {
   printf("%s %ld %ld %ld %ld %ld %ld\n", name, scaled(m->_11), scaled(m->_12),
          scaled(m->_21), scaled(m->_22), scaled(m->_31), scaled(m->_32));
+}
+
+/* Check activation by using the factory and requesting an unrelated interface.
+ * COM initialization and teardown are setup only. */
+static void activation(void) {
+  if (FAILED(CoInitializeEx(NULL, COINIT_MULTITHREADED))) {
+    return;
+  }
+  IWICImagingFactory *factory = NULL;
+  IWICBitmap *bitmap = NULL;
+  UINT width = 0, height = 0;
+  HRESULT created =
+      CoCreateInstance(&CLSID_WICImagingFactory, NULL, CLSCTX_INPROC_SERVER,
+                       &IID_IWICImagingFactory, (void **)&factory);
+  if (factory) {
+    if (SUCCEEDED(IWICImagingFactory_CreateBitmap(factory, 7, 3,
+                                                  &GUID_WICPixelFormat32bppPBGRA,
+                                                  WICBitmapCacheOnLoad, &bitmap)) &&
+        bitmap) {
+      IWICBitmap_GetSize(bitmap, &width, &height);
+      IWICBitmap_Release(bitmap);
+    }
+    IWICImagingFactory_Release(factory);
+  }
+  IDWriteFactory *other = NULL;
+  HRESULT unsupported =
+      CoCreateInstance(&CLSID_WICImagingFactory, NULL, CLSCTX_INPROC_SERVER,
+                       &IID_IDWriteFactory, (void **)&other);
+  printf("CoCreateInstance %08lx %u %u %08lx %d\n", (unsigned long)(uint32_t)created,
+         width, height, (unsigned long)(uint32_t)unsupported, other == NULL);
+  if (other) {
+    IDWriteFactory_Release(other);
+  }
+  CoUninitialize();
 }
 
 static void factories(void) {
@@ -90,9 +125,18 @@ static void writes(void) {
   bytes("strncat", g, strncat(g, "xyz", 2));
 }
 
+#include "windows-crt.h"
+
 int main(void) {
   searches();
   writes();
+  characters();
+  wide_strings();
+  conversions();
+  arithmetic();
+  ordering();
+  collation();
+  activation();
   factories();
   D2D1_POINT_2F center = {10, 20};
   D2D1_MATRIX_3X2_F m;

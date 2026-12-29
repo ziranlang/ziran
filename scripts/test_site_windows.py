@@ -47,6 +47,21 @@ class WindowsPage(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'different windows-msvcrt-wine.txt'):
             windows.validate(self.report)
 
+    def test_extended_probe_is_bound_to_its_inputs(self):
+        for name in ('windows-extended-wine.txt', 'windows-crt.h', 'windows-imports.h'):
+            key = 'tests/coverage/compatibility/' + name
+            original = self.report['inputs'][key]
+            self.report['inputs'][key] = ''
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'different ' + name):
+                windows.validate(self.report)
+            self.report['inputs'][key] = original
+
+    def test_cannot_replace_wine_expectation_with_executor_output(self):
+        row = next(r for r in self.report['results'] if r['id'] == 'libmsvcrt.a:iswprint')
+        row['expected']['iswprint'] = '0000 0000 ffff ffff ffff ffff ffff 7fff'
+        with self.assertRaisesRegex(ValueError, 'Unexpected Windows evidence'):
+            windows.validate(self.report)
+
     def test_changed_probe_requires_remeasurement(self):
         self.report['inputs']['tests/coverage/compatibility/windows-cases.c'] = ''
         with self.assertRaisesRegex(ValueError, 'different windows-cases.c'):

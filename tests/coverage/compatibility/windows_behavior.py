@@ -39,7 +39,25 @@ WINE_SHA256 = '78328167231f09f4111a9de55e4c0e486be9a592542c9bc4d74190df7606e29b'
 CRT = ('strlen', 'strchr', 'strrchr', 'strstr', 'strpbrk', 'strspn', 'strcspn',
        'memchr', 'strcmp', 'strncmp', 'memcmp', 'memcpy', 'memmove', 'memset',
        'strcpy', 'strncpy', 'strcat', 'strncat')
-CASES = {**GRAPHICS, **{f'libmsvcrt.a:{name}': {} for name in CRT}}
+EXTENDED = HERE / 'windows-extended-wine.txt'
+EXTENDED_SHA256 = '518478e4cbf658d242c5ee42d56a37e87838951ac324d0f22083201acf148223'
+IMPORT_HEADER = HERE / 'windows-imports.h'
+PROBE_FILES = (SOURCE, HERE / 'windows-crt.h', IMPORT_HEADER, WINE, EXTENDED)
+ADDITIONAL_CRT = """
+    isalnum isalpha iscntrl isdigit isgraph islower isprint ispunct isspace isupper isxdigit
+    iswalnum iswalpha iswcntrl iswdigit iswgraph iswlower iswprint iswpunct iswspace iswupper iswxdigit
+    tolower toupper towlower towupper
+    wcslen wcschr wcsrchr wcsstr wcspbrk wcsspn wcscspn wcscmp wcsncmp wcscpy wcsncpy wcscat wcsncat
+    strtol strtoul strtod wcstol wcstoul wcstod atoi atol atof mbtowc mblen wctomb mbstowcs wcstombs
+    sin cos tan asin acos atan sinh cosh tanh exp log log10 sqrt fabs floor ceil atan2 fmod pow
+    sinf cosf tanf asinf acosf atanf sinhf coshf expf logf log10f sqrtf floorf ceilf atan2f fmodf powf
+    ldexp frexp modf modff abs labs div ldiv qsort bsearch strcoll wcscoll strxfrm wcsxfrm strtok
+""".split()
+CASES = {
+    **GRAPHICS,
+    **{f'libmsvcrt.a:{name}': {} for name in (*CRT, *ADDITIONAL_CRT)},
+    'libole32.a:CoCreateInstance': {},
+}
 
 
 def command(*args):
@@ -56,19 +74,28 @@ def observations(output):
     return values
 
 
+def wine_reference():
+    values = {}
+    for path, digest, names in [(WINE, WINE_SHA256, CRT),
+                                (EXTENDED, EXTENDED_SHA256, [*ADDITIONAL_CRT, 'CoCreateInstance'])]:
+        raw = path.read_bytes()
+        if sha256(raw).hexdigest() != digest:
+            raise ValueError(f'Changed Windows under Wine recording: {path.name}')
+        rows = observations(raw.decode())
+        if rows.keys() != set(names) or values.keys() & rows.keys():
+            raise ValueError(f'Unexpected Windows under Wine symbols: {path.name}')
+        values.update(rows)
+    return values
+
+
 def reference():
     # The Direct2D reader verifies the original Windows recording's SHA-256.
     recorded = observations(command('python3', DIRECT2D / 'reference.py'))
-    raw = WINE.read_bytes()
-    if sha256(raw).hexdigest() != WINE_SHA256:
-        raise ValueError('Changed Windows under Wine recording')
-    crt = observations(raw.decode())
-    if crt.keys() != set(CRT):
-        raise ValueError('Incomplete MSVCRT recording')
+    wine = wine_reference()
     expected = {}
     for entry, checks in CASES.items():
         name = entry.split(':')[1]
-        source = recorded if entry in GRAPHICS else crt
+        source = recorded if entry in GRAPHICS else wine
         expected[entry] = {name: source[name], **checks}
     return expected
 
@@ -108,7 +135,7 @@ def compare(symbols, expected, outputs):
 
 
 def inputs():
-    files = [SOURCE, WINE, Path(__file__), HERE / 'native.py', HERE / 'windows.json',
+    files = [*PROBE_FILES, Path(__file__), HERE / 'native.py', HERE / 'windows.json',
              DIRECT2D / 'inventory.json', DIRECT2D / 'reference.txt', DIRECT2D / 'reference.py',
              COMPILER, RUNNER, PORTABLE, ROOT / 'build/libzx.a',
              *sorted((ROOT / 'modules/direct2d').glob('*.h'))]
@@ -128,7 +155,7 @@ def measure(inventory, samples=0):
         folder = Path(scratch)
         pe, image, binary = (folder / f'calls{ext}' for ext in ('.exe', '.zx', ''))
         command(PREFIX + 'gcc', '-std=c99', '-O2', '-fno-builtin', '-include', 'modules/direct2d/system.h',
-                SOURCE, '-o', pe, '-ld2d1', '-ldwrite', '-luuid')
+                '-include', IMPORT_HEADER, SOURCE, '-o', pe, '-ld2d1', '-ldwrite', '-luuid', '-lole32')
         check_imports(command(PREFIX + 'objdump', '-p', pe))
         # Keep Wine and its services isolated from any existing desktop session.
         wine_version = command('wine', '--version').strip()
@@ -137,8 +164,9 @@ def measure(inventory, samples=0):
             '-u', 'DBUS_SESSION_BUS_ADDRESS', 'HARMONY_DESKTOP_RECOVERY=0',
             f'WINEPREFIX={folder}/wine', 'WINEDEBUG=-all', 'xvfb-run', '-a',
             'sh', '-c', 'wine "$1"; rc=$?; wineserver -w; exit "$rc"', 'probe', pe))
-        if {name: wine[name] for name in CRT} != observations(WINE.read_text()):
-            raise ValueError('MSVCRT execution disagrees with the pinned Wine recording')
+        changed = [name for name, value in wine_reference().items() if wine.get(name) != value]
+        if changed:
+            raise ValueError(f'Windows under Wine disagrees with the pinned observations: {changed}')
         command(COMPILER, 'source', SOURCE, '-o', image)
         command(COMPILER, 'build', image, '--target', 'native', '-o', binary)
         commands = {'zx': [RUNNER, image], 'portable': ['node', PORTABLE, image], 'native': [binary]}
@@ -165,11 +193,13 @@ def measure(inventory, samples=0):
     report.update(verified=count, failed=len(results) - count, untested=len(symbols) - len(results),
                   missing=len(symbols) - count, results=results, inputs=before, artifacts=artifacts,
                   wine_version=wine_version, imports=sorted(CASES),
-                  scope='Direct2D and DirectWrite use the pinned Windows recording. MSVCRT uses '
+                  scope='Direct2D and DirectWrite use the pinned Windows recording. MSVCRT and OLE32 use '
                         'Windows under Wine. Each PE import is checked against its DLL and each '
                         'case runs on ZX, portable and Linux native. Unlisted symbols are untested.')
-    if samples and not report['failed']:
-        report['benchmark'] = dict(host=platform.platform(), samples_ns=timings,
-                                   metric='Launch to exit including stdout, one warmup, rotating order',
-                                   median_ns={k: median(v) for k, v in timings.items()})
+    if samples:
+        # A repeatable mismatch still costs time. Keep it out of passing benchmarks.
+        key = 'diagnostic_timings' if report['failed'] else 'benchmark'
+        report[key] = dict(host=platform.platform(), samples_ns=timings,
+                           metric='Launch to exit including stdout, one warmup, rotating order',
+                           median_ns={k: median(v) for k, v in timings.items()})
     return report

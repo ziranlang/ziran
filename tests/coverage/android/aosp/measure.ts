@@ -16,6 +16,7 @@ const suites = [
   "framework",
   "camera",
   "versions",
+  "measure_units",
   ...Object.keys(textCallers),
   "framework_dispatch",
   "dispatch",
@@ -45,7 +46,8 @@ const relocated = ["arithmetic", "boxed", "heap_buffers"].includes(suite);
 const sdkDispatch = suite === "dispatch";
 const jarClasspath = suite === "camera" || suite === "framework_dispatch";
 const textCaller = textCallers[suite];
-const sourceClasses = jarClasspath || suite === "versions" || !!textCaller;
+const sourceClasses =
+  jarClasspath || suite === "versions" || suite === "measure_units" || !!textCaller;
 const profile =
   suite !== "framework" && !sdkDispatch ? "android-37.0-source" : "android-37.0";
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), "android-reference-"));
@@ -78,6 +80,7 @@ try {
     blocks: "blocks.py",
     camera: "camera_keys.py",
     versions: "versions.py",
+    measure_units: "measure_units.py",
     framework_dispatch: "framework_dispatch.py",
     dispatch: "../callbacks/dispatch_reference.py",
     boot_dispatch: "boot_dispatch.py",
@@ -122,6 +125,9 @@ try {
   }
   if (suite === "types") {
     inputs.push("java-types/java_types.py", "java-types/bootstrap.py");
+  }
+  if (suite === "measure_units") {
+    inputs.push("aosp/value_classes.py");
   }
   if (textCaller) {
     inputs.push(`aosp/${textCaller}.java`);

@@ -69,19 +69,22 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int transfer = !strcmp(mode, "transfer");
   int components = !strcmp(mode, "components");
   int stitching = !strcmp(mode, "stitching");
+  int mesh = !strcmp(mode, "mesh") || !strcmp(mode, "mesh-blank");
+  int blank_mesh = !strcmp(mode, "mesh-blank");
   int gradient = !strcmp(mode, "gradient");
   int spot = !strcmp(mode, "separation");
   int mixed = spot || !strcmp(mode, "mixed");
   int calibrated = !strcmp(mode, "calibrated");
   int lab = !strcmp(mode, "lab");
-  int edge =
-      destinations || columns || maps || profiles || external || requirements ? 120
-      : optional || groups || mask || transfer || components || stitching || gradient
-          ? 512
-      : lab                     ? 302
-      : calibrated              ? 768
-      : soft || binary || mixed ? 1024
-                                : 2048;
+  int edge = destinations || columns || maps || profiles || external || requirements
+                 ? 120
+             : optional || groups || mask || transfer || components || stitching ||
+                     gradient || mesh
+                 ? 512
+             : lab                     ? 302
+             : calibrated              ? 768
+             : soft || binary || mixed ? 1024
+                                       : 2048;
   int width = lab ? 298 : edge;
   double times[9], cpu[9], checks[9], totals[9];
   for (int i = -1; i < 9; i++) {
@@ -343,6 +346,12 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
         if (stitching) {
           static const unsigned bands[] = {0xff0000, 0x00ff00, 0x0000ff, 0xffff00};
           expected = bands[x / 2 % 4];
+        }
+        if (mesh) {
+          unsigned red = ((2 * x + 1) * 255 + 512) / 1024,
+                   green = ((1023 - 2 * y) * 255 + 512) / 1024;
+          unsigned blue = x > y ? ((x - y) * 255 + 256) / 512 : 0;
+          expected = blank_mesh ? 0xffffffu : (red << 16) | (green << 8) | blue;
         }
         if (gradient) {
           unsigned col = x % 256, extent = 64 + ((y / 4) * 17 + (x / 256) * 53) % 192;

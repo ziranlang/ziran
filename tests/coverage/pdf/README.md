@@ -645,6 +645,24 @@ solid interval from 65 stops to its two endpoints. Including pixel checks,
 times were 33.714 ms and 0.361 ms. These results apply to discrete bands.
 Sampled functions and varying ramps still need interior stops.
 
+### Triangle meshes
+
+`python3 tests/coverage/pdf/test_mesh.py` exercises 22 Type 4 and Type 5
+shading keys through the page reader. It tests packed vertices, both reuse
+flags, row layout, color functions, opacity, clipping, transforms, predictors
+and malformed streams. Eighteen independent triangles and a 4 × 4 lattice
+produced identical 384 × 384 pages. MuPDF agreed within three channel levels.
+Four 512 × 512 pages matched the analytical RGB field exactly and differed
+from MuPDF by at most one channel level.
+
+`python3 tests/coverage/pdf/test_mesh.py --compare f0d7eac` verifies every
+pixel outside the timer. That revision left the meshes blank and took 0.017 ms
+for either single draw. In six alternating runs, the new reader took 0.548 ms
+for free-form shading and 0.571 ms for a lattice. Before scanline interpolation,
+the first working implementation took 2.645 and 2.662 ms respectively. Painting
+16 clipped strips took 0.595 ms with a shared mesh and 5.964 ms with independent
+streams producing the same pixels.
+
 ### Component function arrays
 
 `ArrayOfFunctions/*` covers individual gray, RGB and CMYK functions in

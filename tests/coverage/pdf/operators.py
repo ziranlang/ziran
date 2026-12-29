@@ -31,7 +31,88 @@ def solid(rgb):
     return f'<< /FunctionType 2 /Domain [0 1] /N 1 /C0 [{rgb}] /C1 [{rgb}] >>'
 
 
+def mesh_stream(kind, coord=8, component=8, flag=8, columns=2, space='DeviceRGB', function='',
+                decode=None, options='', compress=False, predictor=False, reuse=1, truncate=0, size=120):
+    # Field boundaries may cross bytes. The next vertex starts on a new byte.
+    corners = [(0, 0), (1, 0), (0, 1), (1, 1)]
+    if kind == 4 and reuse == 2:
+        corners[0], corners[1] = corners[1], corners[0]
+    records = []
+    scalar = function or space == 'DeviceGray'
+    for i, (x, y) in enumerate(corners):
+        fields = [(reuse if i == 3 else 0, flag)] if kind == 4 else []
+        fields += [(x, coord), (y, coord)]
+        fields += [(v, component) for v in ([x] if scalar else [x, y, x*y])]
+        bits = ''.join(format(v if kind == 4 and j == 0 else v*((1 << n)-1), f'0{n}b')
+                       for j, (v, n) in enumerate(fields))
+        bits += '0'*(-len(bits) % 8)
+        records.append(int(bits, 2).to_bytes(len(bits)//8, 'big'))
+    raw = b''.join(records)
+    if truncate:
+        raw = raw[:-truncate]
+    if predictor:
+        options += f' /DecodeParms << /Predictor 12 /Columns {len(raw)} >>'
+        raw = b'\x02'+raw
+    if compress or predictor:
+        raw = zlib.compress(raw)
+        options += ' /Filter /FlateDecode'
+    layout = f'/BitsPerFlag {flag}' if kind == 4 else f'/VerticesPerRow {columns}'
+    if decode is None:
+        decode = f'0 {size} 0 {size} '+('0 1' if scalar else '0 1 0 1 0 1')
+    return stream(f'/ShadingType {kind} /ColorSpace /{space} {layout} /BitsPerCoordinate {coord} '
+                  f'/BitsPerComponent {component} /Decode [{decode}] {function} {options}', raw.decode('latin1'))
+
+
+def mesh_page(document, mesh, content='/S sh', size=120, resources=''):
+    return document(content, media=f'0 0 {size} {size}', resources='/Shading << /S 8 0 R >> '+resources, extra=[mesh])
+
+
+def compare_meshes(document, read, check):
+    points = [(29, 29), (90, 90), (29, 90), (90, 29)]
+    rgb = ['3f3f00', 'c0c082', '3fc000', 'c03f00']
+    white = ['ffffff']*4
+    for kind in (4, 5):
+        def sample(content='/S sh', resources='', change=None, **opts):
+            mesh = mesh_stream(kind, **opts)
+            if change:
+                assert change[0] in mesh
+                mesh = mesh.replace(*change, 1)
+            pixel = read(mesh_page(document, mesh, content, resources=resources))[4]
+            return [pixel(x, y) for x, y in points]
+
+        def verify(key, actual, expected):
+            check(f'ShadingType{kind}/'+key, actual, expected)
+
+        verify('ShadingType', [sample(), sample(change=(f'/ShadingType {kind}'.encode(), b'/ShadingType 9'))], [rgb, white])
+        verify('BitsPerCoordinate', [sample(coord=n) for n in (1, 2, 4, 8, 12, 16, 24, 32, 7)], [rgb]*8+[white])
+        verify('BitsPerComponent', [sample(component=n) for n in (1, 2, 4, 8, 12, 16, 3)], [rgb]*6+[white])
+        if kind == 4:
+            verify('BitsPerFlag', [sample(flag=n, reuse=k) for n, k in ((2, 1), (4, 2), (8, 2), (3, 1), (8, 3))],
+                   [rgb, rgb, rgb, white, white])
+            assert sample(truncate=6) == [rgb[0], 'ffffff', *rgb[2:]]
+        else:
+            verify('VerticesPerRow', [sample(columns=n) for n in (1, 2, 3, 4)], [white, rgb, white, white])
+        verify('Decode', [sample(decode=d) for d in ('120 0 0 120 0 1 0 1 0 1', '0 120 0 120 0 1')],
+               [[rgb[3], rgb[2], rgb[1], rgb[0]], white])
+        verify('ColorSpace', [sample(space=s) for s in ('DeviceGray', 'Bad')],
+               [['3f3f3f', 'c0c0c0', '3f3f3f', 'c0c0c0'], white])
+        square = '<< /FunctionType 2 /Domain [0 1] /N 2 >>'
+        curve = '/Function << /FunctionType 2 /Domain [0 1] /N 2 /C0 [0 0 0] /C1 [1 0 0] >>'
+        verify('Function', [sample(function=f) for f in (curve, '/Function ['+(' '+square)*3+']', '/Function 8 1 R')],
+               [['0f0000', '910000']*2, ['0f0f0f', '919191']*2, white])
+        verify('BBox', sample(content='20 20 20 20 re /S sh 0 g f', options='/BBox [0 0 60 120]'),
+               ['000000', 'ffffff', rgb[2], 'ffffff'])
+        length = b'/Length 24' if kind == 4 else b'/Length 20'
+        verify('Length', [sample(change=(length, b'/Length 10')), sample(truncate=1), sample()], [white, white, rgb])
+        verify('Filter', [sample(compress=True), sample(compress=True, change=(b'FlateDecode', b'WrongFilter'))], [rgb, white])
+        verify('DecodeParms', [sample(predictor=True), sample(predictor=True, change=(b'Predictor 12', b'Predictor 3'))],
+               [rgb, white])
+        assert sample('q 0 0 60 120 re W n /S sh Q q 1 0 0 1 60 0 cm /S sh Q') == [rgb[0], '41c002', rgb[2], '413f00']
+        assert sample('/G gs /S sh', resources='/ExtGState << /G << /ca .5 >> >>')[2] == '9fdf7f'
+
+
 def compare(document, read, check):
+    compare_meshes(document, read, check)
     black, white, red, blue = '000000', 'ffffff', 'ff0000', '0000ff'
 
     def render(content, **options):

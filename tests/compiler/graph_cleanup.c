@@ -10,17 +10,6 @@ static Graph graph(const uint32_t *words, size_t n) {
   return g;
 }
 
-static void clean_without_lines(Graph *g) {
-  Graph lines = {0};
-  Linkage link = {0};
-  memset(reserve(&link.control, 512), 0xff, 512 * sizeof(uint32_t));
-  memset(reserve(&link.scratch, 512), 0xff, 512 * sizeof(uint32_t));
-  clean_body(g, &lines, &link);
-  free(link.control.words);
-  free(link.scratch.words);
-  free(lines.words);
-}
-
 #define H(op, type, n) ((op) | ((type) << 8) | ((uint32_t)(n) << 16))
 #define CHECK(input, expected)                                                         \
   do {                                                                                 \
@@ -36,7 +25,7 @@ static void clean_without_lines(Graph *g) {
 
 /* Measure the same pass on inspector-reconstructed production graphs, without
  * compiling an alternate implementation or changing the saved applications. */
-static void composition(const Graph *g, uint64_t totals[7]) {
+static uint32_t composition(const Graph *g, uint64_t totals[7]) {
   const uint32_t *p = g->words;
   uint32_t blocks = *p++, next = 0;
   totals[0] += blocks;
@@ -77,6 +66,19 @@ static void composition(const Graph *g, uint64_t totals[7]) {
     totals[6] += (0u - prefix - bytes) & 3u;
   }
   assert(p == g->words + g->size);
+  return next;
+}
+
+static void clean_without_lines(Graph *g) {
+  Graph lines = {0};
+  Linkage link = {0};
+  memset(reserve(&link.control, 512), 0xff, 512 * sizeof(uint32_t));
+  memset(reserve(&link.scratch, 512), 0xff, 512 * sizeof(uint32_t));
+  uint64_t totals[7] = {0};
+  clean_body(g, &lines, &link, composition(g, totals));
+  free(link.control.words);
+  free(link.scratch.words);
+  free(lines.words);
 }
 
 /* Exhaust all five-instruction control-flow shapes with no falloff. Use
@@ -587,7 +589,7 @@ int main(int argc, char **argv) {
   }
   LineTable table = {0};
   Linkage link = {0};
-  emit_body(&image, &body, &table, &link);
+  emit_body(&image, &body, &table, &link, 0);
   free(link.control.words);
   free(link.scratch.words);
   free(table.lines.words);

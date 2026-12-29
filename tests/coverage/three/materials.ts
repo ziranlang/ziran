@@ -1090,5 +1090,50 @@ export function materials() {
       THREE.LinearSRGBColorSpace
     ).g * 1e6
   );
+  const finish: any = new THREE.MeshPhongMaterial();
+  finish.envMapRotation.set(0.25, 1, 2, "XYZ");
+  const savedFinish = finish.clone();
+  finish.envMapRotation.set(0, 0, 0);
+  result["MeshPhongMaterial.instance.envMapRotation"] = [
+    finish.envMapRotation !== savedFinish.envMapRotation,
+    savedFinish.envMapRotation.toArray()
+  ];
+  const serialMat: any = new THREE.Material();
+  serialMat.uuid = "base";
+  serialMat.name = "overlay";
+  serialMat.userData = { label: "draft" };
+  serialMat.blendColor.set(0x882211);
+  serialMat.transparent = true;
+  serialMat.depthWrite = false;
+  serialMat.opacity = 0.5;
+  serialMat.side = 2;
+  serialMat.alphaTest = 0.25;
+  const testProgram = { uniforms: { gain: { value: 3 } } };
+  result["Material.prototype.onBeforeCompile"] = [
+    serialMat.onBeforeCompile(testProgram, {}) === undefined,
+    testProgram
+  ];
+  result["Material.prototype.onBeforeRender"] = [
+    serialMat.onBeforeRender({}, null, null, null, null, null) === undefined,
+    serialMat.version,
+    serialMat.depthWrite
+  ];
+  result["Material.prototype.toJSON"] = JSON.parse(JSON.stringify(serialMat.toJSON()));
+  const serialShader: any = new THREE.ShaderMaterial({
+    vertexShader: "void main(){gl_Position=vec4(0.0);}",
+    fragmentShader: "void main(){gl_FragColor=vec4(1.0);}",
+    defines: { LAYERS: 3 },
+    uniforms: {
+      gain: { value: 2 },
+      tint: { value: new THREE.Color(0x996633) },
+      point: { value: new THREE.Vector3(4, 5, 6) },
+      transform: { value: new THREE.Matrix4().makeTranslation(1, 2, 3) }
+    }
+  });
+  serialShader.uuid = "testProgram";
+  serialShader.extensions.multiDraw = true;
+  result["ShaderMaterial.prototype.toJSON"] = JSON.parse(
+    JSON.stringify(serialShader.toJSON())
+  );
   return result;
 }

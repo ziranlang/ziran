@@ -483,5 +483,47 @@ export function audio() {
     levels
   ];
   result["AudioAnalyser.prototype.getAverageFrequency"] = meter.getAverageFrequency();
+  const originalAudio: any = new THREE.Audio(listener);
+  originalAudio.position.set(4, 2, 1);
+  originalAudio.setBuffer(clip).setFilters([low, high]);
+  originalAudio
+    .setLoop(true)
+    .setLoopStart(0.5)
+    .setLoopEnd(2.5)
+    .setDetune(25)
+    .setPlaybackRate(1.5);
+  originalAudio.duration = 2;
+  originalAudio.offset = 0.25;
+  originalAudio.add(new THREE.Group());
+  const copiedAudio: any = new THREE.Audio(listener);
+  const copySelf = copiedAudio.copy(originalAudio, false) === copiedAudio;
+  const clonedAudio = originalAudio.clone();
+  originalAudio.filters.pop();
+  originalAudio.position.setScalar(0);
+  result["Audio.prototype.copy"] = [
+    copySelf,
+    copiedAudio.children.length,
+    copiedAudio.position.toArray(),
+    copiedAudio.buffer === clip,
+    copiedAudio.filters.length,
+    copiedAudio.filters[0] === low,
+    copiedAudio.duration,
+    copiedAudio.offset,
+    copiedAudio.sourceType
+  ];
+  result["Audio.prototype.clone"] = [
+    clonedAudio.children.length,
+    clonedAudio.children[0] !== originalAudio.children[0],
+    clonedAudio.listener === listener,
+    clonedAudio.gain !== originalAudio.gain,
+    clonedAudio.buffer === clip,
+    clonedAudio.filters !== originalAudio.filters,
+    clonedAudio.loop,
+    clonedAudio.loopStart,
+    clonedAudio.loopEnd,
+    clonedAudio.detune,
+    clonedAudio.playbackRate,
+    clonedAudio.isPlaying
+  ];
   return result;
 }

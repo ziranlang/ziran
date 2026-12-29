@@ -1850,6 +1850,7 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_VALIDITY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_ENCODED_AUDIO_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_ENCODED_VIDEO_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_VIDEO_FRAME_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_VIDEO_COLOR_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_AUDIO_DATA_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_AUDIO_BUFFER_KEY] = zx_object(r, NULL, NULL, 0),

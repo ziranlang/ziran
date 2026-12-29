@@ -10,6 +10,7 @@ SOURCE = '''
 unsigned mix(unsigned x, unsigned y) { return (x ^ y) * 17u + 23u; }
 unsigned folded(unsigned x) { return (x ^ 0u) + 0u; }
 unsigned repeated(unsigned x) { return (x + 3u) * (x + 3u); }
+unsigned collide(unsigned x) { return (x + 3u) * (x + 35u); }
 unsigned choose(unsigned x, unsigned y) { return x > y ? x - y : y - x; }
 double widen(unsigned x) { return (double)x; }
 unsigned narrow(double x) { return (unsigned)x; }
@@ -33,7 +34,8 @@ int main(void) {
   struct pair (*make)(int,int,int,int,int,int,int) = endpoints;
   struct pair p = make(-2,2,3,4,5,6,13);
   return mix(x,y) != 91 || relay(y,x) != 91 || folded(x) != x ||
-         repeated(x) != 100 || choose(x,y) != 4 || choose(y,x) != 4 ||
+         repeated(x) != 100 || collide(x) != 420 ||
+         choose(x,y) != 4 || choose(y,x) != 4 ||
          short_call(1,2,3,4,5,6,7) != 28 || long_call(1,2,3,4,5,6,7,8) != 36 ||
          p.first != -2 || p.last != 13 || signed_word(-42.5) != -42 ||
          signed_real(-2147483647-1) != -2147483648.0 ||
@@ -54,6 +56,7 @@ def main():
         expected = {
             'mix': ['xor', 'const', 'mul', 'const', 'add', 'return'],
             'repeated': ['const', 'add', 'mul', 'return'],
+            'collide': ['const', 'add', 'const', 'add', 'mul', 'return'],
             'folded': ['return'],
             'relay': ['call', 'return'],
         }

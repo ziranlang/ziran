@@ -79,3 +79,7 @@ edges. They do not cover soft masks or embedded alpha channels.
 and page metadata outside the timed region, including the warm-up. With
 `cc -O3` on Linux the median of nine reads was 64.005 ms on PDF `3ecdd45`
 and 44.112 ms on `39675ce`. These are full page reads, excluding cleanup.
+On `c1290c3` the three run medians were 2.857, 28.799 and 14.171 ms.
+The middle of those medians gives 4.52× versus baseline. The spread does
+not establish a repeatable 10× gain. Separate full-raster checks vary both
+axes and verify Multiply, zero opacity and an even-odd clip with a hole.

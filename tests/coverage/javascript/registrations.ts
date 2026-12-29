@@ -115,6 +115,7 @@ import { cookieStore } from "./cookie-store.ts";
 import { imageDecoding } from "./image-decoding.ts";
 import { codecPipeline } from "./codec-pipeline.ts";
 import { codecConfig } from "./codec-config.ts";
+import { gpuBrowser } from "./gpu-browser.ts";
 
 // These fixtures are TypeScript source. Each frontend runs its own compilation
 // and backend comparisons against the independently emitted reference.
@@ -246,4 +247,5 @@ export function registerLibrary(probes: Probes) {
   imageDecoding(secure);
   codecPipeline(secure);
   codecConfig(secure);
+  gpuBrowser(secure);
 }

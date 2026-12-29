@@ -2040,3 +2040,23 @@ test("codec support probes inspect returned configurations for codec-specific op
     assert.ok(p.source.includes("." + key.split(".")[1]));
   }
 });
+
+test("WebGPU requests the default adapter and tests an unconfigured canvas", () => {
+  const [adapter, texture] = checkBrowserSelection([
+    "GPU.requestAdapter",
+    "GPUCanvasContext.getCurrentTexture"
+  ]);
+  assert.equal(adapter.secureContext, true);
+  assert.match(adapter.source, /await gpu.requestAdapter\(\).*adapter===null/s);
+  assert.match(
+    texture.source,
+    /getContext\('webgpu'\).*ctx.getCurrentTexture\(\).*catch/s
+  );
+});
+test("WebGPU uncaptured error events preserve the validation error object", () => {
+  const [p] = checkBrowserSelection(["GPUUncapturedErrorEvent.error"]);
+  assert.match(
+    p.source,
+    /GPUValidationError.*GPUUncapturedErrorEvent.*event.error===error.*event.error.message/s
+  );
+});

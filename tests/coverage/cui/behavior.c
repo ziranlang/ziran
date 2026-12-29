@@ -240,6 +240,7 @@ void diagrammer(void);
 void workspaces(void);
 void formfields(void);
 void appearance(void);
+void filesystem(void);
 
 int main(void) {
   tools();
@@ -253,6 +254,7 @@ int main(void) {
   workspaces();
   formfields();
   appearance();
+  filesystem();
   drawing();
   renderer();
   voice();

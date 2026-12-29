@@ -1169,3 +1169,24 @@ The phase savings did not hold up in full launches. `c-integer-leaf-confirm.json
 The launcher used to read every header below `src` and `modules/host` for each program with a native library, which includes the portable compiler. It now keeps the resulting key with the files' sizes and times and reads them again only after a change. Step timings with `strace --seccomp-bpf` put this work at about 30 ms before and 5 to 8 ms after.
 
 `header-stamps-launch.json` and `header-stamps-repeat.json` each record 25 rounds of `paired.py --additional --case calls-2048 --rounds 25` on logical CPU 9 with `ZIRAN_HOT_CODE=0`, runtime 4d41f61 and a compiler image from sources 3dbea5d. The portable compiler took 147.21 and 150.55 ms at the median from launch to exit, with one-minute load averages of 17.7 and 16.9. 23 and 24 of the 25 rounds were below 200 ms. The slowest round of each series, 1,296 and 1,064 ms, also filled the empty caches. There is no paired baseline for these two series. On the same day, before this change and at a load average near 32, three series had medians of 250.77, 176.45 and 255.92 ms.
+
+### Machine code kept between launches
+
+The runner keeps the machine code of large images in the compiler cache, so the next launch neither decodes nor compiles those functions. The launcher reads and hashes the image once and remembers its library references. `ZIRAN_HOT_CODE=0` turns off the separate compiled libraries, not this cache. `ZIRAN_KEEP_CODE=0` turns this cache off.
+
+`kept-code.json` and `kept-code-additional.json` record 25 rounds of `paired.py --all-hosts --rounds 25`, the second with `--additional`, on logical CPUs 9 and 13 with `ZIRAN_HOT_CODE=0`. The one-minute load averages were 31.4 to 28.2 and 51.7 to 44.9. The portable compiler's medians in milliseconds, from launch to exit:
+
+| Input | Portable compiler |
+| --- | ---: |
+| `loop` | 51.2 |
+| `chain` | 52.3 |
+| `hello` | 53.2 |
+| `metadata` | 59.4 |
+| `calls-512` | 63.0 |
+| `fixture` | 68.7 |
+| `calls-2048` | 89.1 |
+| `checker` | 91.8 |
+
+The geometric mean of the medians is 64.5 ms. For the other compilers it is 6.8 (Ziran), 8.8 (FTLC), 2.3 (TCC), 46.9 (Clang) and 41.8 (GCC). 198 of the 200 portable builds took less than 200 ms. The other two, 1,074 and 1,661 ms, came first in each series and filled the empty cache. The inputs repeat, so nearly all functions that a round needs were kept by an earlier round.
+
+`fixture.c` is a fixed copy of the C99 test from before it gained braced scalars, which one of the compared compilers rejects. It is the same file that the earlier results used.

@@ -34,24 +34,40 @@ def fetch(url, digest):
     return target
 
 
+# Only synchronous helpers that run unchanged inside the existing harness.
+SCRIPT_HELPERS = {'propertyHelper.js', 'isConstructor.js', 'testTypedArray.js', 'compareArray.js'}
+HARNESS_FILES = {'harness/' + name for name in SCRIPT_HELPERS | {'sta.js', 'assert.js'}}
+
+
 def javascript_case(name, source):
     """Return adapter options for a strict Test262 case, or its exclusion reason."""
     if not name.startswith(('test/built-ins/', 'test/language/')) or name.endswith('_FIXTURE.js'):
         return 'Other directories and fixtures'
     metadata = re.search(r'/\*---(.*?)---\*/', source, re.S)
-    if not metadata or re.search(r'^(?:flags|includes|negative):', metadata[1], re.M):
+    if not metadata or re.search(r'^(?:flags|negative):', metadata[1], re.M):
         return 'Special harness, flags, negative or missing metadata'
+    includes = []
+    fields = re.findall(r'^includes:([^\n]*)', metadata[1], re.M)
+    if fields:
+        match = re.fullmatch(r'\s*\[([^\]]+)\]\s*', fields[0])
+        if len(fields) != 1 or not match:
+            return 'Unsupported harness includes'
+        includes = [item.strip() for item in match[1].split(',')]
+        if not set(includes) <= SCRIPT_HELPERS:
+            return 'Unsupported harness includes'
     body = source[metadata.end():]
     if re.search(r'\$[A-Za-z]|\b(?:this|arguments|eval|Test262Error|globalThis)\b', body):
         return 'Outside the strict assertion adapter'
     call = r'(?:\.(?:sameValue|notSameValue|throws|compareArray))?\s*\('
-    if not re.search(r'\bassert' + call, body) or re.search(r'\bassert\b(?!' + call + ')', body):
+    # Descriptor checks call the counted assertions inside propertyHelper.js.
+    descriptor = 'propertyHelper.js' in includes and re.search(
+        r'\bverify(?:Property|CallableProperty|AccessorProperty)\s*\(', body)
+    if (not descriptor and not re.search(r'\bassert' + call, body)) or re.search(r'\bassert\b(?!' + call + ')', body):
         return 'Outside the strict assertion adapter'
-    if not re.search(r'\bassert\b(?!\.sameValue\s*\()', body):
+    if not includes and not re.search(r'\bassert\b(?!\.sameValue\s*\()', body):
         return {}
-    # An explicit empty include list selects the counted sta.js/assert.js
-    # harness on both sides. Keep the original strict function boundary.
-    return {'includes': [], 'strict': True, 'async': False}
+    # Even an empty list selects the counted harness on both sides.
+    return {'includes': includes, 'strict': True, 'async': False}
 
 
 def javascript(name, source):
@@ -82,7 +98,7 @@ def sample(key, seed, limit, harness, *, files=None):
             name = entry.name.partition('/')[2]
             if not entry.isfile():
                 continue
-            if js and name in ('harness/sta.js', 'harness/assert.js'):
+            if js and name in HARNESS_FILES:
                 harness[name] = archive.extractfile(entry).read().decode()
                 continue
             if not js and name.startswith('tests/cases/conformance/') and not name.endswith('.ts'):
@@ -150,6 +166,6 @@ if __name__ == '__main__':
     data['harness'] = {}
     for key in ('test262', 'typescript'):
         data[key] = sample(key, seed, int(limit) or None, data['harness'])
-    if len(data['harness']) != 2:
+    if set(data['harness']) != HARNESS_FILES:
         raise ValueError('Missing Test262 harness')
     Path(output).write_text(json.dumps(data))

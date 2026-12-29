@@ -6,7 +6,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { executionCounts } from "../scoring.ts";
 import { freezeWebEngine, freezeWorker } from "../freeze.ts";
-import { nativeCompiler } from "../native.ts";
+import { freezeNativeRuntime, nativeLinker } from "../native.ts";
 import { prepareReference, runtimeAdapter, type References } from "./adapter.ts";
 import { generate, interactions, invalid } from "./programs.ts";
 
@@ -44,6 +44,23 @@ const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "ziran-conformance-"));
 const compiler = path.join(scratch, "ziran-compile");
 const runner = path.join(scratch, "ziran-run");
 const worker = path.join(scratch, "execute.mjs");
+const pageWorker = path.join(scratch, "page.mjs");
+const htmlProvider = path.join(scratch, "zx-html.so");
+const modules = path.join(scratch, "zx-modules.so");
+const env: NodeJS.ProcessEnv = {
+  ...process.env,
+  ZIRAN_ROOT: root,
+  GOMAXPROCS: "2",
+  HARMONY_DESKTOP_RECOVERY: "0"
+};
+for (const key of [
+  "DISPLAY",
+  "WAYLAND_DISPLAY",
+  "XAUTHORITY",
+  "DBUS_SESSION_BUS_ADDRESS"
+]) {
+  delete env[key];
+}
 const cc = process.env.CC ?? "cc";
 const builtins = path.join(scratch, "reference-builtins.js");
 const engine262 = path.join(scratch, "reference-engine262.mjs");
@@ -117,7 +134,7 @@ function command(executable: string, args: string[], input?: string, timeout = 1
     timeout,
     killSignal: "SIGKILL",
     maxBuffer: 4 * 1024 * 1024,
-    env: { ...process.env, ZIRAN_ROOT: root, GOMAXPROCS: "2" }
+    env
   });
   if (result.error) {
     throw result.error;
@@ -277,7 +294,8 @@ function typeTests(profile: Sample) {
 
 function runtimeTests(
   corpus: Corpus,
-  build: ReturnType<typeof nativeCompiler>,
+  build: ReturnType<typeof nativeLinker>,
+  page: { worker: string; build: ReturnType<typeof nativeLinker> },
   references: References,
   engine: ReturnType<typeof freezeWebEngine>
 ) {
@@ -286,6 +304,7 @@ function runtimeTests(
     compiler,
     runner,
     worker,
+    page,
     engine,
     references,
     corpus,
@@ -324,12 +343,21 @@ function fingerprint(files: string[]) {
 function prepare() {
   requireCommand(
     "make",
-    ["-s", "-j1", "build/ziran-compile", "build/ziran-run"],
+    [
+      "-s",
+      "-j1",
+      "build/ziran-compile",
+      "build/ziran-run",
+      "build/zx-html.so",
+      "build/zx-modules.so"
+    ],
     undefined,
     600000
   );
   fs.copyFileSync("build/ziran-compile", compiler);
   fs.copyFileSync("build/ziran-run", runner);
+  fs.copyFileSync("build/zx-html.so", htmlProvider);
+  fs.copyFileSync("build/zx-modules.so", modules);
   const control = path.join(scratch, "control.ts");
   fs.writeFileSync(control, "const n: number = 42;");
   requireCommand(compiler, ["check", control]);
@@ -347,11 +375,30 @@ function prepare() {
     "references"
   ]);
   const css = probe("css", "color", ["color", "numeric", "syntax"]);
-  const build = nativeCompiler(root, scratch, requireCommand, compiler);
+  // A compiled helper can require the page host even when its caller does not.
+  // Use the same provider selection as the inventory adapter for each image.
+  freezeWorker(root, path.join(here, "../portable.ts"), pageWorker, true);
+  const runtime = freezeNativeRuntime(root, scratch, requireCommand, "src", [
+    "modules/host/services.c"
+  ])();
+  const build = nativeLinker(scratch, requireCommand, compiler, "src", runtime);
+  const page = {
+    worker: pageWorker,
+    build: nativeLinker(
+      scratch,
+      requireCommand,
+      compiler,
+      "src",
+      runtime,
+      undefined,
+      [],
+      true
+    )
+  };
   const engine = freezeWebEngine(root, scratch, compiler, (name, args) =>
     requireCommand(name, args, undefined, 600000)
   );
-  return { html, css, build, engine };
+  return { html, css, build, page, engine };
 }
 
 try {
@@ -395,7 +442,7 @@ try {
       .filter((file) => /\.(ts|py|json)$/.test(file))
       .map((file) => path.relative(root, path.join(here, file)))
   ];
-  const { html, css, build, engine } = prepare();
+  const { html, css, build, page, engine } = prepare();
   const files = [
     ...adapters,
     builtins,
@@ -403,6 +450,11 @@ try {
     compiler,
     runner,
     worker,
+    pageWorker,
+    htmlProvider,
+    modules,
+    path.join(scratch, "main-html.o"),
+    path.join(scratch, "compiled_main.o"),
     engine.worker,
     engine.module,
     engine.wasm,
@@ -413,7 +465,7 @@ try {
   const inputs = fingerprint(files);
   webTests(corpus, html, css);
   typeTests(corpus.typescript);
-  runtimeTests(corpus, build, references, engine);
+  runtimeTests(corpus, build, page, references, engine);
   const stable = inputs === fingerprint(files);
   const report = {
     base,

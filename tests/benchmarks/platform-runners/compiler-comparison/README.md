@@ -1121,3 +1121,23 @@ Compiler 026e5d9 reuses one register to publish successive closures. All three b
 - `c-closures-suite.json` records nine rounds of `paired.py --additional` with the new guest. Portable Ziran took 481.51 ms at the median on 2,048 calls. The independent reader and execution checks passed. Load averages varied substantially between runs.
 - `c-closures-startup.json` records nine rotations of `startup.py` including a cold first launch. Median usage, empty C and stdio times were 233.64, 282.31 and 265.86 ms. `c-closures-headers.json` separately counts interpreted calls with `header_cost.py`. Including stdio raised entries from 11,237 to 250,390.
 - `argument-reads.json` measures the runner alone with the same guest and fixed providers. The trial read ordered direct-call arguments with `zx_transfer_register` in place of a full value assignment. Over 21 alternating pairs, median elapsed time increased from 386.74 to 410.13 ms and CPU time from 382.35 to 409.24 ms. The trial won seven pairs and was discarded. These timings exclude driver startup.
+
+### Forward references and verification
+
+Runtime 2d904ba queues only function bodies that can contain forward references and uses each function's checked wire signature. The three bootstrap stages each produced 16,877,724 bytes with SHA-256 `f3ed1f4ce12a2b12787f52fd0a51149f738aafe0b8888d458addb20dadbb6c14`. The independent reader and bootstrap smoke tests passed. The old and new readers agreed on acceptance and diagnostics for 12,012 comparisons across four modes.
+
+`reader-references-launch.json` records 15 alternating pairs from `paired.py --additional --case calls-2048 --rounds 15` on CPU 9 with hot code disabled. The guests differed only in `read01.h`. Both produced the same 235,972 bytes and printed `127119377` when run. The median fell from 457.83 to 413.06 ms elapsed and from 445.02 to 412.42 ms CPU. The new guest won nine elapsed pairs. Separate profiles in `reader-references-phases.json` show the opposite trend for encoding, which rose from 96.66 to 108.97 ms and improved in only three of 13 pairs.
+
+`reader-references-verify.json` isolates the work with two instrumented guests. Each loaded and disposed of the same emitted image six times per build. `references` times the resolution loop and `verify` measures the rest of the six loads and disposals. `verification_ms` divides their sum by six. Resolution improved in all nine pairs with a median paired saving of 0.66 ms per load. Whole verification improved in only three pairs. The loop savings explain little of the observed launch difference. These profiles are separate from launch timings.
+
+### Discarded allocation, parser and interpreter trials
+
+These trials used CPU 9, hot code disabled and the same 2,048-call input. All comparisons checked the emitted bytes. Times are medians in milliseconds. The `-phases` files record separate instrumented runs.
+
+| Files | Trial | Elapsed wins | Elapsed | CPU | Phase |
+|---|---|---:|---:|---:|---:|
+| `c-reserve-launch.json`, `c-reserve-phases.json` | Reserve 512 bytes for packed instructions in numeric entries | 6/13 | 407.47 → 424.21 | 402.86 → 423.18 | Lower 32.53 → 32.88 |
+| `c-builtin-launch.json`, `c-builtin-phases.json` | Check the name prefix before testing for builtins | 7/15 | 378.58 → 388.23 | 375.78 → 384.01 | Parse 54.13 → 51.14 |
+| `store-fields-pairs.json` | Fold a dead temporary address into a checked field store | 7/21 | 345.80 → 344.27 | 345.18 → 335.17 | Runner only |
+
+The first two trials include driver startup. The field store trial held the guest and provider binaries fixed and omitted driver startup. Its median paired elapsed time increased by 17.99 ms. Runtime test 851164c retains coverage for unaligned field stores and bounds errors.

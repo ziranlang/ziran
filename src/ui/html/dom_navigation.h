@@ -46,6 +46,13 @@ static void end_transition(ZxRuntime *r, ZxValue operation, int success,
   }
 }
 
+static ZxValue navigation_message(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                  size_t count) {
+  (void)fn;
+  (void)count;
+  return zx_join_strings(r, zx_utf8(r, "Uncaught "), zx_text(r, args[0]));
+}
+
 static void fail_navigation(ZxRuntime *r, ZxValue operation, ZxValue reason) {
   ZxValue *s = operation.heap->items;
   if (s[NAV_STAGE].number == NAV_FINISHED) {
@@ -56,6 +63,20 @@ static void fail_navigation(ZxRuntime *r, ZxValue operation, ZxValue reason) {
   abort_with(r, field(r, s[NAV_EVENT], "signal"), reason);
   zx_promise_reject(r, field(r, s[NAV_RESULT], "committed"), reason);
   zx_promise_reject(r, field(r, s[NAV_RESULT], "finished"), reason);
+  Node *doc = unwrap(s[NAV_DOCUMENT]);
+  ZxValue error = new_event(r, "ErrorEvent", "navigateerror");
+  ZxValue held[] = {error, reason, operation};
+  ZxRoots keep = {r->roots, held, 3};
+  r->roots = &keep;
+  set_part(r, error, "cancelable", zx_boolean(1));
+  set_part(r, error, "error", reason);
+  ZxValue text;
+  if (zx_protected_call(r, zx_native_closure(r, navigation_message, NULL, 0), &reason,
+                        1, &text)) {
+    set_part(r, error, "message", text);
+  }
+  dispatch_event(r, doc->navigation, error);
+  r->roots = keep.parent;
 }
 
 static void abort_navigation(ZxRuntime *r, ZxValue operation) {
@@ -428,6 +449,7 @@ static ZxValue navigate_document(ZxRuntime *r, Node *doc, ZxValue url, int repla
     if (zx_truth(op.heap->items[NAV_INTERCEPTED])) {
       ZxValue transition = navigation_result(r);
       put(r, transition, "from", field(r, nav, "currentEntry"));
+      put(r, transition, "to", dest);
       put(r, transition, "navigationType", field(r, event, "navigationType"));
       op.heap->items[NAV_TRANSITION] = transition;
       put(r, nav, "transition",

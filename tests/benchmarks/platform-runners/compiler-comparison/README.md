@@ -812,3 +812,18 @@ Compiler be89e63 recognizes `uint32_t` assembly from four successive unsigned by
 | 2,048 calls | 532.82 | 544.41 | 4/11 | -6.66 |
 
 Full builds showed mixed results. The largest median regressed by 11.60 ms. On this case native Ziran took 17.60 ms, FTLC 0.5.0 took 9.00 ms, TCC took 3.09 ms, Clang took 107.02 ms and GCC took 256.40 ms. Self-hosted Ziran took 60.5 times as long as FTLC. The Ziran targets produced ZX images. The four C toolchains produced Linux executables.
+
+### Planned memory operations
+
+The 2,048-call build spent 1,090 of 1,524 sampled ticks in `zx_run_steps` over twelve runs. A separate instrumented run counted 632,011 copies totaling 29,396,014 bytes. Only 64 copies touched source pages flagged for references and none carried a live reference. Runtime 7c20bba resolves ordinary memory operations and result kinds during planning. A checked byte move handles sources without references. Overlapping copies with references still collect and restore dynamic values.
+
+`memory-steps.json` compares 9544005 and 7c20bba with the same archive and `execute.c` compiled at `-O2`. Both used the portable compiler from `word-load-launch.json`, CPU 9 and preselected providers. Automatic native compilation was disabled. Input order rotated, runner order alternated and each fresh output matched the expected digest, passed the independent reader and executed correctly. The profile predates the timed pairs and has its own build hashes.
+
+| Input | Previous CPU ms | Updated CPU ms | Faster pairs | Median paired saving in ms |
+| --- | ---: | ---: | ---: | ---: |
+| Hello | 138.28 | 138.35 | 8/17 | -0.17 |
+| Metadata | 178.81 | 177.87 | 11/17 | 0.80 |
+| 512 calls | 233.14 | 233.84 | 6/17 | -3.25 |
+| 2,048 calls | 517.31 | 509.14 | 13/17 | 4.30 |
+
+`memory-step-launch.json` includes the driver and provider discovery, with eleven rounds on CPU 9. On 2,048 calls, portable Ziran took 548.36 ms, native Ziran 24.26 ms, FTLC 0.5.0 11.39 ms, TCC 3.28 ms, Clang 114.56 ms and GCC 270.25 ms. Ziran emitted ZX and the other tools produced native executables. The 48.1× ratio reflects a slower FTLC run than the preceding comparison. Portable elapsed time rose from 544.41 ms. Only the paired runner test isolates the runtime change.

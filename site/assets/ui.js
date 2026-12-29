@@ -21,7 +21,7 @@
   };
 
   const LANG_KEY = "ziran-example-language";
-  const normalize = (raw) => ({ tsx: "ts", jsx: "js", py: "python" }[raw] || raw);
+  const normalize = (raw) => ({ tsx: "ts", jsx: "js", py: "python" })[raw] || raw;
   const loveFix = (doc) => {
     if (doc.documentElement.id === "love") {
       doc.querySelector("canvas").style.margin = "auto";
@@ -41,6 +41,7 @@
   }
 
   // Code blocks: a tab bar on each block, remembering the last language site-wide.
+  const languageSelectors = new Map();
   for (const block of document.querySelectorAll("[data-code-tabs]")) {
     const tabs = [...block.querySelectorAll('[role="tab"]')];
     const copy = block.querySelector("[data-copy]");
@@ -61,7 +62,7 @@
       if (persist && tab.dataset.lang) {
         const language = normalize(tab.dataset.lang);
         storage.set(LANG_KEY, language);
-        for (const other of document.querySelectorAll("[data-code-tabs]")) {
+        for (const [other, update] of languageSelectors) {
           if (other === block) {
             continue;
           }
@@ -69,7 +70,7 @@
             (item) => normalize(item.dataset.lang) === language
           );
           if (match) {
-            match.click();
+            update(match, false);
           }
         }
       }
@@ -92,6 +93,7 @@
         selectTab(target, true);
       });
     }
+    languageSelectors.set(block, selectTab);
     const saved = storage.get(LANG_KEY);
     selectTab(
       (saved && tabs.find((tab) => normalize(tab.dataset.lang) === saved)) || tabs[0],
@@ -144,7 +146,12 @@
   for (const [index, tab] of tabs.entries()) {
     tab.addEventListener("click", () => select(tab));
     tab.addEventListener("keydown", (event) => {
+      const columns = tabs.filter(
+        (item) => item.offsetTop === tabs[0].offsetTop
+      ).length;
       const next = {
+        ArrowDown: index + columns,
+        ArrowUp: index - columns,
         ArrowRight: index + 1,
         ArrowLeft: index - 1,
         Home: 0,

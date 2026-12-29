@@ -167,13 +167,27 @@ def codes(names):
             for name in names}
 
 
+# A small visual index of the interactions in the actual previews.
+GLYPHS = {
+    'react': 'M3 6h18v12H3z M3 12h18 M10 6v6 M15 12v6',
+    'mui': 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 17.5a3.5 3.5 0 1 0 7 0 3.5 3.5 0 1 0-7 0',
+    'cui': 'M2 12h4l3-9 5 18 3-9h5',
+    'three': 'M12 2 21 7v10l-9 5-9-5V7z M3 7l9 5 9-5 M12 12v10',
+    'love': 'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0 M2 18 22 6 M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+    'xterm': 'M3 5l7 7-7 7 M12 19h9',
+    'raylib': 'M4 19V5h6v14z M10 10l6-6 4 4-10 10 M10 14h11v6H7',
+    'raygui': 'M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11M9 4h4v4H9z M14 10h4v4h-4z M6 16h4v4H6z',
+}
+
+
 def card(name, label, scope, first):
     return f'''<button type="button" role="tab" id="ui-tab-{name}" class="ui-card" data-framework="{name}"
   aria-selected="{str(first).lower()}" aria-controls="ui-panel-{name}" tabindex="{0 if first else -1}"
   aria-label="{escape(f"{label}: {scope}")}">
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{GLYPHS[name]}"/></svg>
   <span class="ui-card-text">
     <span class="ui-card-name">{escape(label)}</span>
-    <span class="ui-card-scope">{escape(scope)}</span>
   </span>
 </button>'''
 
@@ -272,9 +286,8 @@ PAGE = Template('''<!doctype html>
     $header
     <main id="main" class="ui-page">
       <div class="ui-hero">
-        <p class="eyebrow">Ziran UI</p>
         <h1>Live <em>UI gallery</em></h1>
-        <p>Choose a framework to try the demo and inspect its source.</p>
+        <p>Try a demo. Read the code. Switch frameworks.</p>
       </div>
       <div class="ui-chooser" role="tablist" aria-label="UI frameworks">
 $cards
@@ -307,55 +320,38 @@ STYLES = '''
     .ui-page {
       width: min(1160px, calc(100% - 32px));
     }
-    .ui-hero {
-      padding: 2.2rem 0 1.4rem;
+    body #main.ui-page .ui-hero {
+      padding-block: clamp(1.25rem, 3vw, 2rem) 0;
+      border: 0;
     }
-    .ui-hero p {
-      max-width: 46rem;
-    }
+    .ui-hero h1 { margin-bottom: 0.65rem; }
+    .ui-hero p { margin-bottom: 0; color: var(--muted); }
     .ui-chooser {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: clamp(5px, 0.8vw, 10px);
     }
-    @media (max-width: 780px) { .ui-chooser {grid-template-columns: repeat(2, minmax(0, 1fr));} }
     .ui-card {
       display: grid;
-      align-content: center;
-      gap: 0.1rem;
-      padding: 0.7rem 0.85rem;
-      text-align: left;
+      place-items: center;
+      gap: 0.4rem;
+      padding: 0.85rem 0.1rem;
+      font-size: 0.95rem;
+      font-weight: 700;
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 12px;
-      transition: border-color 120ms, background 120ms, transform 120ms;
+      border-radius: 14px;
     }
-    .ui-card:hover {
-      border-color: var(--rust);
-      transform: translateY(-1px);
+    .ui-card svg { color: var(--site-accent); }
+    .ui-card:nth-child(3n + 1):not([aria-selected="true"]) svg { color: var(--rust); }
+    .ui-card:focus-visible { outline: 3px solid var(--site-accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: no-preference) {
+      .ui-card:hover { transform: translateY(-3px); }
     }
-    .ui-card[aria-selected="true"] {
-      background: var(--tint);
-      border-color: var(--accent);
-      box-shadow: 0 1px 6px color-mix(in srgb, var(--site-ink) 12%, transparent);
-    }
-    .ui-card-text {
-      display: grid;
-      gap: 0.05rem;
-      min-width: 0;
-    }
-    .ui-card-name {
-      font-weight: 700;
-      font-size: 0.98rem;
-    }
-    .ui-card-scope {
-      color: var(--muted);
-      font-size: 0.78rem;
-      line-height: 1.35;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+    @media (max-width: 800px) {
+      .ui-chooser { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .ui-card { font-size: clamp(0.75rem, 3.4vw, 0.9rem); padding-block: 0.55rem; }
+      .ui-card svg { width: 22px; height: 22px; }
     }
     .ui-detail {
       margin-top: 1.6rem;

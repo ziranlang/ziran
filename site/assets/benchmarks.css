@@ -918,11 +918,19 @@ dd {
     font-size: 0.85rem;
     overflow-wrap: anywhere;
   }
-  #paired-table :is(td, thead th) {
-    white-space: nowrap;
+  #paired-table thead th,
+  #paired-table td:last-child {
+    white-space: normal;
+    overflow-wrap: normal;
+    font-size: 0.75rem;
+    letter-spacing: normal;
   }
   #paired-table tbody th {
-    min-width: 9rem;
+    width: 30%;
+    hyphens: auto;
+  }
+  #paired-table td:is(.zx, .reference) {
+    white-space: nowrap;
   }
   #framework-label,
   #application-label {
@@ -1062,5 +1070,5 @@ main table {
 }
 #paired-table :is(th, td):is(.zx, .reference) {
   width: 23%;
-  min-width: 6rem;
+  min-width: min(6rem, 18vw);
 }

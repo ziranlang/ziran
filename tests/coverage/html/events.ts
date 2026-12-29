@@ -1,4 +1,7 @@
-import { api } from "./api.ts";
+import { api, programs } from "./api.ts";
+import { handlerPrograms } from "./handlers.ts";
+
+programs.push(...handlerPrograms());
 
 const interaction = api("interaction");
 interaction.element(

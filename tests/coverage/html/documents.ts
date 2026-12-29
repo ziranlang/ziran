@@ -1,3 +1,5 @@
+import { globalHandlers, mirrored, windowOnly } from "./handlers.ts";
+
 type Tree = {
   type: string;
   name?: string;
@@ -886,23 +888,7 @@ function doctypes() {
 // Both elements carry the same declaration. Only a body may expose the
 // Window-only handlers, and some global handlers have a different target there.
 function handlerCases() {
-  const global = `onauxclick onbeforeinput onbeforematch onbeforetoggle onblur
-    oncancel oncanplay oncanplaythrough onchange onclick onclose oncommand
-    oncontextlost oncontextmenu oncontextrestored oncopy oncuechange oncut
-    ondblclick ondrag ondragend ondragenter ondragleave ondragover ondragstart
-    ondrop ondurationchange onemptied onended onerror onfocus onformdata
-    oninput oninvalid onkeydown onkeypress onkeyup onload onloadeddata
-    onloadedmetadata onloadstart onmousedown onmouseenter onmouseleave onmousemove
-    onmouseout onmouseover onmouseup onpaste onpause onplay onplaying onprogress
-    onratechange onreset onresize onscroll onscrollend onsecuritypolicyviolation
-    onseeked onseeking onselect onslotchange onstalled onsubmit onsuspend
-    ontimeupdate ontoggle onvolumechange onwaiting onwheel`.split(/\s+/);
-  const windowOnly = `onafterprint onbeforeprint onbeforeunload onhashchange
-    onlanguagechange onmessage onmessageerror onoffline ononline onpagehide
-    onpagereveal onpageshow onpageswap onpopstate onrejectionhandled onstorage
-    onunhandledrejection onunload`.split(/\s+/);
-  const mirrored = ["onblur", "onerror", "onfocus", "onload", "onresize", "onscroll"];
-  const cases = [...global, ...windowOnly].map((name) => {
+  const cases = [...globalHandlers, ...windowOnly].map((name) => {
     const type = name.slice(2);
     const onlyBody = windowOnly.includes(name);
     const child = element("div", [], { [name]: "return 1 < 2" });

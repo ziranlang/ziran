@@ -23,13 +23,21 @@ static const char *handler_type(const char *name) {
 /* Event properties hold ZX callbacks. Mark the dispatch path before entering
  * application code, since a callback may detach a subtree or trigger GC. */
 static int supports_handler(Node *node, const char *name) {
-  if (node->html.type == HTML_DOCUMENT && !strcmp(name, "onvisibilitychange")) {
-    return 1;
+  if (strncmp(name, "on", 2)) {
+    return 0;
+  }
+  HtmlAttribute attr = {.name = name};
+  if (node->html.type == HTML_DOCUMENT) {
+    /* Document shares the global handlers of an ordinary element, without
+     * body/frameset forwarding or media-specific handlers. */
+    static const HtmlNode element = {.type = HTML_ELEMENT, .name = "div"};
+    return token_in("onvisibilitychange onreadystatechange", name) ||
+           (html_event_handler(&element, &attr).target == HTML_ELEMENT_HANDLER &&
+            handler_exposed(name));
   }
   if (token_in("onfullscreenchange onfullscreenerror", name)) {
     return 1;
   }
-  HtmlAttribute attr = {.name = name};
   return html_event_handler(&node->html, &attr).target != HTML_NO_HANDLER &&
          handler_exposed(name);
 }

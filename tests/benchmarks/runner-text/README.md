@@ -69,3 +69,10 @@ On Linux x86-64 with AVX, `float-search.ts` took 142.452 ms at `d41db40` and
 Float64 arrays in both directions, including misses and `includes(NaN)`.
 The separate `vector-views.ts` control took 10.042 ms and 9.444 ms respectively.
 These timings apply to the measured workloads only.
+
+Use `python3 tests/benchmarks/runner-text/vector_compare.py --avx512` after the
+same archive build to compare AVX with AVX-512F on a supported Linux x86-64 CPU.
+In one alternating run, `float-search.ts` took 22.090 ms at `109cbfd` and
+16.319 ms at `4210f75` (26.1% less time). The `vector-views.ts` control took
+3.309 ms and 3.249 ms. Compare medians within each run because system load and
+other runtime changes affect absolute times across runs.

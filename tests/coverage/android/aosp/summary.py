@@ -63,6 +63,7 @@ def check_dispatch(report, suite, required):
 # Ordered caller IDs, source hash and expected output extracted from the pinned
 # SDK and source archive. The site builder has neither archive installed.
 SOURCE_FIXTURES = {
+    'measure_units': '7b58f955b3ae9ec34a9091d01fb6fc60f4044819f183d3a5440ce15e49de2923',
     'text_classification': 'ed32095be82125efea7b864a9e3dec0dd5fab74af357416c210140acf30968b1',
     'text_utils': '15f472766e5e961c91d4aed503dd8372e7299d0d3b4c220634fa1deebc23f46d',
     'camera': 'cd6e8d45fe3bd60f669da99d6c8b663bb0417e210bdcb2325af4ce6ee2d96e00',
@@ -73,7 +74,13 @@ TEXT_FIXTURES = {
     'text_utils': ('TextOperations', 20, 46, ('GetChars', 'RunText', 'TextUtils')),
     'text_classification': ('TextClassification', 4, 30, ('InputType', 'TextUtils')),
 }
-ANDROID_CLASSES = ('framework', 'camera', 'versions', *TEXT_FIXTURES, 'framework_dispatch')
+VALUE_CLASSES = {
+    'measure_units': {'android/icu/' + name for name in (
+        'impl/BMPSet', 'impl/units/MeasureUnitImpl', 'text/UTF16', 'text/UnicodeSet', 'util/Currency',
+        'util/MeasureUnit', 'util/MeasureUnit$Factory', 'util/MeasureUnit$1', 'util/MeasureUnit$2',
+        'util/MeasureUnit$3', 'util/TimeUnit')},
+}
+ANDROID_CLASSES = ('framework', 'camera', 'versions', *TEXT_FIXTURES, *VALUE_CLASSES, 'framework_dispatch')
 
 
 def check_source_fixtures(suite, probes, artifacts):
@@ -87,6 +94,8 @@ def check_source_fixtures(suite, probes, artifacts):
         expected = {'classes/android/text/' + name + '.class' for name in dependencies}
         if classes != expected or artifacts.get(f'aosp/{caller}.java') != artifacts[caller + '.java']:
             raise ValueError('Unexpected Android TextUtils dependencies or caller')
+    if suite in VALUE_CLASSES and classes != {'classes/' + name + '.class' for name in VALUE_CLASSES[suite]}:
+        raise ValueError('Unexpected Android value class dependencies')
     if suite == 'versions' and classes != {'classes/' + versions.OWNER + '.class'}:
         raise ValueError('Unexpected Android ICU version dependencies')
     if suite == 'camera' and any(not key.startswith('classes/' + camera_keys.PACKAGE) for key in classes):
@@ -101,7 +110,7 @@ def check(report, inventory, suite):
                 'arithmetic': 'android-37.0-source', 'streams': 'android-37.0-source', 'blocks': 'android-37.0-source'}
     profiles.update(dispatch='android-37.0', boot_dispatch='android-37.0-source', xml_dispatch='android-37.0-source')
     profiles.update(framework_dispatch='android-37.0-source', versions='android-37.0-source')
-    profiles.update(dict.fromkeys(TEXT_FIXTURES, 'android-37.0-source'))
+    profiles.update(dict.fromkeys((*TEXT_FIXTURES, *VALUE_CLASSES), 'android-37.0-source'))
     profiles.update({key: 'android-37.0-source' for key in RELOCATED})
     source = None if suite == 'dispatch' else reference.SHA256
     if (report['suite'] != suite or report['profile'] != profiles[suite] or
@@ -175,6 +184,10 @@ def check(report, inventory, suite):
         required.update('classes/' + camera_keys.PACKAGE + owner + '$Key.class' for owner in camera_keys.KEYS)
         if artifacts.get('android.jar') != report['sdk_sha256']:
             raise ValueError('Camera SDK pin mismatch')
+        check_source_fixtures(suite, probes, artifacts)
+    elif suite in VALUE_CLASSES:
+        required.update(('aosp/value_classes.py', f'aosp/{suite}.py'))
+        required.update('classes/' + name + '.class' for name in VALUE_CLASSES[suite])
         check_source_fixtures(suite, probes, artifacts)
     elif suite in TEXT_FIXTURES:
         caller, _, _, dependencies = TEXT_FIXTURES[suite]

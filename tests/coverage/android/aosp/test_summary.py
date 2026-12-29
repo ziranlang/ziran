@@ -39,6 +39,25 @@ class TimingEvidence(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'source fixture'):
                 summary.check_source_fixtures(suite, fixtures, artifacts)
 
+    def test_value_class_evidence(self):
+        for suite, count in [('measure_units', 166)]:
+            with self.subTest(suite=suite):
+                path = summary.site_android.BENCHMARK.with_name(f'android-aosp-{suite}.json')
+                report = json.loads(path.read_text())
+                keys = {key for probe in report['probes'].values() for key in probe['ids']}
+                self.assertEqual(len(keys), count)
+                self.assertEqual(summary.check(report, keys, suite), keys)
+                name = next(iter(report['probes']))
+                for key in ('aosp/value_classes.py', name + '.native', name + '.java',
+                            'classes/' + min(summary.VALUE_CLASSES[suite]) + '.class'):
+                    changed = json.loads(path.read_text())
+                    del changed['artifacts'][key]
+                    with self.assertRaises(ValueError):
+                        summary.check(changed, keys, suite)
+                report['probes'][name]['ids'].reverse()
+                with self.assertRaisesRegex(ValueError, 'source fixture'):
+                    summary.check(report, keys, suite)
+
     def test_text_utils_evidence(self):
         file = summary.site_android.BENCHMARK.with_name('android-aosp-text_utils.json')
         saved = json.loads(file.read_text())

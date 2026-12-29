@@ -97,6 +97,7 @@ node tests/coverage/android/aosp/measure.ts xml_dispatch tests/benchmarks/covera
 node tests/coverage/android/aosp/measure.ts framework_dispatch tests/benchmarks/coverage/android-aosp-framework_dispatch.json
 node tests/coverage/android/aosp/measure.ts text_classification tests/benchmarks/coverage/android-aosp-text_classification.json
 node tests/coverage/android/aosp/measure.ts text_utils tests/benchmarks/coverage/android-aosp-text_utils.json
+node tests/coverage/android/aosp/measure.ts measure_units tests/benchmarks/coverage/android-aosp-measure_units.json
 node tests/coverage/android/aosp/measure.ts versions tests/benchmarks/coverage/android-aosp-versions.json
 node tests/coverage/android/aosp/measure.ts camera tests/benchmarks/coverage/android-aosp-camera.json
 node tests/coverage/android/aosp/measure.ts framework tests/benchmarks/coverage/android-aosp-framework.json
@@ -286,3 +287,22 @@ startup, exclude compilation and use nine timed launches after one warmup.
 compiler `f11acdb` checks ASCII directly. The caller and runner hashes match.
 Medians were 59.74 ms and 6.82 ms (8.75×). Shared host load varied across
 runs. The ratio applies only to this ASCII workload.
+
+## ICU measurement units
+
+The [three unit batches](../../../benchmarks/coverage/android-aosp-measure_units.json)
+read all 159 public `MeasureUnit` fields. Each read checks type, subtype, CLDR
+identifier, string form and hash. Two pairs of aliases share objects, leaving
+157 distinct values. The caller also checks equality with null, a different
+unit and a string, then mutates a `TimeUnit.values()` array and checks the
+order of a fresh one. This covers six `MeasureUnit` methods and one `TimeUnit`
+method. Unit parsing, arithmetic, formatting and resource loading remain outside
+these checks.
+
+`measure_units.py` compiles the pinned initializers, constructors, factories,
+cache and value methods. ICU validates the ASCII names with its range-pair
+constructor and frozen BMP lookup. Only the code paths used by the two string-free
+sets are included. Run `python3 -B tests/coverage/android/aosp/measure_units.py --write-header`
+to regenerate the compiler table. The reference and caller compile separately.
+`value_classes.py` checks the loaded classes, SDK descriptors, straight-line
+bytecode and output count. No SDK stub jar is on the runtime classpath.

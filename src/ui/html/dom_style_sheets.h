@@ -1436,3 +1436,508 @@ static ZxValue match_media(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       node_prototype(r, unwrap(fn.heap->items[0]), node_class_named("MediaQueryList")));
   return query;
 }
+
+/* Transform components use the same matrix representation and operations as
+ * DOMMatrix. A component owns a copy of its initializer. */
+static Node *active_document(ZxRuntime *);
+
+static const struct {
+  const char *name, *fields[4];
+  int dimensions[4];
+} om_transforms[] = {{"translate", {"x", "y", "z"}, {OM_LENGTH, OM_LENGTH, OM_LENGTH}},
+                     {"scale", {"x", "y", "z"}, {0}},
+                     {"rotate", {"x", "y", "z", "angle"}, {0, 0, 0, OM_ANGLE}},
+                     {"skew", {"ax", "ay"}, {OM_ANGLE, OM_ANGLE}},
+                     {"skewX", {"ax"}, {OM_ANGLE}},
+                     {"skewY", {"ay"}, {OM_ANGLE}},
+                     {"perspective", {"length"}, {OM_LENGTH}},
+                     {"matrix", {"matrix"}, {0}}};
+
+static ZxValue om_component_value(ZxRuntime *r, int kind, int slot, ZxValue value) {
+  if (kind == OM_MATRIX) {
+    geo_state(r, value, GEO_MATRIX);
+    return value;
+  }
+  int dim = om_transforms[kind - OM_TRANSLATE].dimensions[slot];
+  if (!dim) {
+    value = om_numeric(r, value);
+  }
+  OmType t = om_type(r, value);
+  if (kind == OM_TRANSLATE && slot < 2) {
+    om_hint(&t, OM_LENGTH);
+  }
+  for (int j = 1; j < OM_DIMS; j++) {
+    if (t.powers[j] != (j == dim)) {
+      om_error(r);
+    }
+  }
+  return value;
+}
+
+static void om_matrix_data(ZxRuntime *r, ZxValue matrix, double *m, int flat) {
+  ZxValue *s = geo_state(r, matrix, GEO_MATRIX_RO);
+  geo_identity(m);
+  for (int i = 0; i < (flat ? 6 : 16); i++) {
+    int j = flat ? geo_affine[i] : i;
+    m[j] = s[GEO_DATA + j].number;
+  }
+}
+
+static ZxValue om_component(ZxRuntime *r, int kind, const ZxValue *a, size_t n) {
+  int flat = 1;
+  ZxValue list = zx_array(r, NULL, 0);
+  ZxRoots roots = {r->roots, &list, 1};
+  r->roots = &roots;
+  if (kind == OM_MATRIX) {
+    double m[16];
+    om_matrix_data(r, a[0], m, 0);
+    flat = zx_truth(geo_state(r, a[0], GEO_MATRIX_RO)[GEO_2D]);
+    push(r, list, geo_make(r, active_document(r), GEO_MATRIX, m, flat, NULL));
+    ZxValue flag = n > 1 ? geo_member(r, a[1], "is2D") : zx_void();
+    if (flag.type != ZX_VOID) {
+      flat = zx_truth(flag);
+    }
+  } else {
+    if (kind == OM_ROTATE && n != 1 && n < 4) {
+      om_error(r);
+    }
+    flat = kind == OM_ROTATE                          ? n == 1
+           : kind == OM_PERSPECTIVE                   ? 0
+           : kind == OM_TRANSLATE || kind == OM_SCALE ? n < 3
+                                                      : 1;
+    for (int j = 0; j < 4 && om_transforms[kind - OM_TRANSLATE].fields[j]; j++) {
+      ZxValue v;
+      if (kind == OM_ROTATE && flat) {
+        v = j == 3 ? a[0] : zx_number(j == 2);
+      } else if ((size_t)j < n && a[j].type != ZX_VOID) {
+        v = a[j];
+      } else if (j < om_classes[kind].arity) {
+        om_error(r);
+      } else {
+        v = om_unit(r, kind == OM_SCALE,
+                    om_transforms[kind - OM_TRANSLATE].dimensions[j]);
+      }
+      push(r, list, om_component_value(r, kind, j, v));
+    }
+  }
+  ZxValue obj = om_create(r, kind, list, zx_void());
+  om_find(r, obj)[OM_FLAT] = zx_boolean(flat);
+  r->roots = roots.parent;
+  return obj;
+}
+
+static int om_flat(ZxRuntime *r, ZxValue *s) {
+  if (s[OM_KIND].number != OM_TRANSFORM) {
+    return zx_truth(s[OM_FLAT]);
+  }
+  ZxValue list = s[OM_VALUE];
+  for (size_t i = 0; i < list.heap->length; i++) {
+    if (!zx_truth(om_require(r, list.heap->items[i], OM_COMPONENT)[OM_FLAT])) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static void om_matrix(ZxRuntime *r, ZxValue *s, double m[16]) {
+  int k = (int)s[OM_KIND].number, flat = om_flat(r, s);
+  ZxValue list = s[OM_VALUE];
+  geo_identity(m);
+  if (k == OM_TRANSFORM) {
+    for (size_t j = 0; j < list.heap->length; j++) {
+      double part[16];
+      om_matrix(r, om_require(r, list.heap->items[j], OM_COMPONENT), part);
+      geo_product(m, m, part);
+    }
+    return;
+  }
+  if (k == OM_MATRIX) {
+    om_matrix_data(r, list.heap->items[0], m, flat);
+    return;
+  }
+  double x[4] = {0};
+  for (size_t j = 0; j < list.heap->length; j++) {
+    if (flat && j == 2 && (k == OM_SCALE || k == OM_TRANSLATE)) {
+      continue;
+    }
+    int dim = om_transforms[k - OM_TRANSLATE].dimensions[j];
+    ZxValue v = list.heap->items[j];
+    if (om_kind(r, v) != OM_UNIT) {
+      ZxValue unit = zx_utf8(r, om_units[dim].name);
+      v = om_sum_in(r, v, &unit, 1, 1);
+    }
+    x[j] = om_convert(r, v, dim);
+  }
+  double rad = acos(-1) / 180;
+  switch (k) {
+  case OM_TRANSLATE:
+    geo_translate(m, x[0], x[1], x[2]);
+    break;
+  case OM_SCALE:
+    m[0] = x[0];
+    m[5] = x[1];
+    m[10] = flat ? 1 : x[2];
+    break;
+  case OM_ROTATE:
+    geo_rotate(m, flat ? 0 : x[0], flat ? 0 : x[1], flat ? 1 : x[2], x[3]);
+    break;
+  case OM_SKEW:
+  case OM_SKEWX:
+    m[4] = tan(rad * x[0]);
+    m[1] = tan(rad * x[1]);
+    break;
+  case OM_SKEWY:
+    m[1] = tan(rad * x[0]);
+    break;
+  case OM_PERSPECTIVE:
+    m[11] = -1 / fmax(1, x[0]);
+    break;
+  default:
+    om_error(r);
+  }
+}
+
+static ZxValue om_to_matrix(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *s = om_require(r, args[1].heap->items[0], (int)args[0].number);
+  double m[16];
+  om_matrix(r, s, m);
+  return geo_make(r, active_document(r), GEO_MATRIX, m, om_flat(r, s), NULL);
+}
+
+static ZxValue om_keyword(ZxRuntime *r, ZxValue v, int variable) {
+  v = zx_text(r, v);
+  if (!v.heap->length || (variable && (v.heap->length < 2 || v.heap->text[0] != '-' ||
+                                       v.heap->text[1] != '-'))) {
+    om_error(r);
+  }
+  return v;
+}
+
+static ZxValue typed_style_ctor(ZxRuntime *r, ZxValue fn, const ZxValue *a, size_t n) {
+  (void)fn;
+  (void)a;
+  (void)n;
+  om_error(r);
+}
+
+static ZxValue construct_typed_style(ZxRuntime *r, ZxValue ctor, ZxValue args) {
+  int kind = (int)ctor.heap->items[0].number;
+  size_t n = args.heap->length;
+  const ZxValue *a = args.heap->items;
+  if (n < (size_t)om_classes[kind].arity) {
+    om_error(r);
+  }
+  if (kind == OM_UNIT) {
+    double x = om_double(r, a[0]);
+    return om_unit(r, x, om_unit_id(r, a[1]));
+  }
+  if (kind == OM_KEYWORD || kind == OM_VARIABLE) {
+    ZxValue name = om_keyword(r, a[0], kind == OM_VARIABLE), fallback = zx_null();
+    if (kind == OM_VARIABLE && n > 1 && a[1].type != ZX_VOID && a[1].type != ZX_NULL) {
+      om_require(r, a[1], OM_UNPARSED);
+      fallback = a[1];
+    }
+    return om_create(r, kind, name, fallback);
+  }
+  if (kind >= OM_TRANSLATE && kind <= OM_MATRIX) {
+    return om_component(r, kind, a, n);
+  }
+  if (kind >= OM_SUM && kind <= OM_CLAMP) {
+    if (kind >= OM_NEGATE) {
+      n = om_classes[kind].arity;
+    }
+    ZxValue list = zx_array(r, NULL, 0);
+    ZxRoots roots = {r->roots, &list, 1};
+    r->roots = &roots;
+    for (size_t i = 0; i < n; i++) {
+      push(r, list, om_numeric(r, a[i]));
+    }
+    ZxValue obj = om_math(r, kind, list);
+    r->roots = roots.parent;
+    return obj;
+  }
+  if (kind == OM_UNPARSED || kind == OM_TRANSFORM) {
+    if (!webidl_object(a[0]) ||
+        zx_get(r, a[0], well_known(r, "iterator")).type != ZX_FUNCTION) {
+      om_error(r);
+    }
+    ZxValue list = zx_call(r, zx_builtin(r, ZX_BUILTIN_ARRAY_FROM), a, 1);
+    ZxRoots roots = {r->roots, &list, 1};
+    r->roots = &roots;
+    if (kind == OM_TRANSFORM && !list.heap->length) {
+      om_error(r);
+    }
+    for (size_t i = 0; i < list.heap->length; i++) {
+      ZxValue *v = list.heap->items + i;
+      if (kind == OM_TRANSFORM) {
+        om_require(r, *v, OM_COMPONENT);
+      } else if (om_kind(r, *v) != OM_VARIABLE) {
+        *v = zx_text(r, *v);
+      }
+    }
+    ZxValue obj = om_list(r, kind, list);
+    r->roots = roots.parent;
+    return obj;
+  }
+  om_error(r);
+}
+
+static ZxValue om_property(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                           size_t count) {
+  (void)fn;
+  (void)count;
+  int id = (int)args[0].number, kind = id / 8, slot = id % 8;
+  ZxValue *a = args[1].heap->items, *s = om_require(r, a[0], kind);
+  int write = args[1].heap->length > 1;
+  if (kind == OM_UNIT) {
+    if (slot) {
+      return zx_utf8(r, om_units[(int)s[OM_EXTRA].number].name);
+    }
+    if (write) {
+      s[OM_VALUE] = zx_number(om_double(r, a[1]));
+    }
+    return s[OM_VALUE];
+  }
+  if (kind == OM_MATH) {
+    return zx_utf8(r, om_ops[(int)s[OM_KIND].number - OM_SUM]);
+  }
+  if (kind >= OM_SUM && kind <= OM_MAX) {
+    return s[OM_EXTRA];
+  }
+  if (kind >= OM_NEGATE && kind <= OM_CLAMP) {
+    return s[OM_VALUE].heap->items[slot];
+  }
+  if (kind == OM_KEYWORD || kind == OM_VARIABLE) {
+    if (slot) {
+      return s[OM_EXTRA];
+    }
+    if (write) {
+      s[OM_VALUE] = om_keyword(r, a[1], kind == OM_VARIABLE);
+    }
+    return s[OM_VALUE];
+  }
+  if (kind == OM_COMPONENT || kind == OM_TRANSFORM) {
+    if (write && s[OM_KIND].number <= OM_ROTATE) {
+      s[OM_FLAT] = zx_boolean(zx_truth(a[1]));
+    }
+    return zx_boolean(om_flat(r, s));
+  }
+  if (kind == OM_READONLY) {
+    char key[64];
+    return zx_number(style_names(r, s[OM_VALUE], 0, key));
+  }
+  if (write) {
+    s[OM_VALUE].heap->items[slot] = om_component_value(r, kind, slot, a[1]);
+  }
+  return s[OM_VALUE].heap->items[slot];
+}
+
+static ZxValue om_join(ZxRuntime *r, ZxValue s, const char *text) {
+  return zx_join_strings(r, s, zx_utf8(r, text));
+}
+
+static ZxValue om_serialize(ZxRuntime *r, ZxValue v, int nested, int depth) {
+  if (depth > 128) {
+    dom_exception(r, "RangeError", "CSS expression is too deep");
+  }
+  ZxValue *s = om_find(r, v);
+  if (!s) {
+    return zx_text(r, v);
+  }
+  int k = (int)s[OM_KIND].number;
+  ZxValue data = s[OM_VALUE];
+  char buf[96];
+  if (k == OM_UNIT) {
+    int u = (int)s[OM_EXTRA].number;
+    snprintf(buf, sizeof buf, "%.6g%s", data.number ? data.number : 0,
+             u == OM_NUMBER    ? ""
+             : u == OM_PERCENT ? "%"
+                               : om_units[u].name);
+    return zx_utf8(r, buf);
+  }
+  if (k == OM_IMAGE || k == OM_STYLE) {
+    return data;
+  }
+  if (k == OM_KEYWORD) {
+    char name[64];
+    member_name(data, name);
+    for (char *c = name; *c; c++) {
+      *c = (char)tolower((unsigned char)*c);
+    }
+    if (token_in("auto none initial inherit unset revert revert-layer normal block "
+                 "inline flex grid contents inline-block hidden visible absolute "
+                 "relative fixed static sticky",
+                 name)) {
+      return zx_utf8(r, name);
+    }
+    return escape_css(r, zx_void(), &data, 1);
+  }
+  if (k == OM_VARIABLE) {
+    ZxValue text = zx_join_strings(r, zx_utf8(r, "var("), data);
+    if (s[OM_EXTRA].type != ZX_NULL) {
+      text = zx_join_strings(r, om_join(r, text, ","),
+                             om_serialize(r, s[OM_EXTRA], 0, depth + 1));
+    }
+    return om_join(r, text, ")");
+  }
+  int flat = om_flat(r, s);
+  if (k == OM_MATRIX) {
+    double m[16];
+    om_matrix(r, s, m);
+    return geo_string(r, m, flat);
+  }
+  const char *prefix = "", *sep = ", ", *suffix = ")";
+  size_t start = 0, end = data.heap->length;
+  if (k == OM_TRANSFORM || k == OM_UNPARSED) {
+    sep = k == OM_TRANSFORM ? " " : "";
+    suffix = "";
+  } else if (k >= OM_TRANSLATE && k <= OM_PERSPECTIVE) {
+    snprintf(buf, sizeof buf, "%s%s(", om_transforms[k - OM_TRANSLATE].name,
+             !flat && k <= OM_ROTATE ? "3d" : "");
+    prefix = buf;
+    if (flat && k == OM_ROTATE) {
+      start = 3;
+    } else if (flat && (k == OM_TRANSLATE || k == OM_SCALE)) {
+      end = 2;
+    }
+  } else if (k == OM_MIN || k == OM_MAX || k == OM_CLAMP) {
+    snprintf(buf, sizeof buf, "%s(", om_ops[k - OM_SUM]);
+    prefix = buf;
+  } else {
+    prefix = nested ? "(" : "calc(";
+    sep = k == OM_PRODUCT ? " * " : " + ";
+  }
+  ZxValue text = zx_utf8(r, prefix);
+  ZxRoots roots = {r->roots, &text, 1};
+  r->roots = &roots;
+  if (k == OM_NEGATE || k == OM_INVERT) {
+    text = om_join(r, text, k == OM_NEGATE ? "-" : "1 / ");
+  }
+  for (size_t i = start; i < end; i++) {
+    ZxValue item = data.heap->items[i];
+    const char *delim = sep;
+    if (i > start && k == OM_PRODUCT && om_kind(r, item) == OM_INVERT) {
+      delim = " / ";
+      item = om_find(r, item)[OM_VALUE].heap->items[0];
+    }
+    if (i > start) {
+      text = om_join(r, text, delim);
+    }
+    text = zx_join_strings(
+        r, text, om_serialize(r, item, k >= OM_SUM && k <= OM_CLAMP, depth + 1));
+  }
+  text = om_join(r, text, suffix);
+  r->roots = roots.parent;
+  return text;
+}
+
+static ZxValue om_string(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue self = args[1].heap->items[0];
+  om_require(r, self, (int)args[0].number);
+  return om_serialize(r, self, 0, 0);
+}
+
+static ZxValue om_walk(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *a = args[1].heap->items, result = zx_void();
+  char name[64];
+  member_name(args[0], name);
+  int k = om_kind(r, a[0]);
+  if (k != OM_UNPARSED && k != OM_TRANSFORM && k != OM_ARRAY) {
+    om_error(r);
+  }
+  list_walk(r, a[0], name, a + 1, args[1].heap->length - 1, &result);
+  return result;
+}
+
+static void om_method(ZxRuntime *r, ZxValue proto, const char *name, ZxNative fn,
+                      ZxValue id, int arity) {
+  define_with(r, proto, zx_utf8(r, name),
+              property_of(r, receiver_function(r, fn, id, name, arity), 1, 1));
+}
+
+static void om_iterable(ZxRuntime *r, ZxValue proto, ZxNative fn, int map) {
+  const char *names[] = {"entries", "keys", "values", "forEach"};
+  for (int i = 0; i < 4; i++) {
+    om_method(r, proto, names[i], fn, zx_utf8(r, names[i]), i == 3);
+  }
+  define_with(r, proto, well_known(r, "iterator"),
+              property_of(r, field(r, proto, map ? "entries" : "values"), 1, 0));
+}
+
+static void typed_style_globals(ZxRuntime *r, ZxValue fields, ZxValue css) {
+  define_with(r, css, well_known(r, "toStringTag"),
+              property_of(r, zx_utf8(r, "CSS"), 0, 0));
+  for (size_t i = 0; i < OM_UNITS; i++) {
+    const char *u = om_units[i].name, *name = !strcmp(u, "q")     ? "Q"
+                                              : !strcmp(u, "hz")  ? "Hz"
+                                              : !strcmp(u, "khz") ? "kHz"
+                                                                  : u;
+    om_method(r, css, name, om_factory, zx_number(i), 1);
+  }
+  for (int k = 0; k < OM_COUNT; k++) {
+    const char *name = om_classes[k].name;
+    int parent = om_classes[k].parent;
+    ZxValue id = zx_number(k), ctor = zx_native_closure(r, typed_style_ctor, &id, 1);
+    put(r, fields, name, ctor);
+    give_prototype(r, ctor, zx_utf8(r, name));
+    define_hidden(r, ctor, "length", zx_number(om_classes[k].arity), 0);
+    ZxValue proto = field(r, ctor, "prototype");
+    if (parent >= 0) {
+      link_parent(r, proto, class_prototype(r, fields, om_classes[parent].name));
+      ZxValue pair[] = {ctor, field(r, fields, om_classes[parent].name)};
+      zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), pair, 2);
+    }
+    if (k == OM_STYLE || k == OM_COMPONENT) {
+      om_method(r, proto, "toString", om_string, id, 0);
+    }
+    if (k == OM_NUMERIC) {
+      const char *ops[] = {"add", "sub",    "mul", "div",   "min",
+                           "max", "equals", "to",  "toSum", "type"};
+      for (size_t i = 0; i < sizeof ops / sizeof *ops; i++) {
+        om_method(r, proto, ops[i], om_arithmetic, zx_utf8(r, ops[i]),
+                  !strcmp(ops[i], "to"));
+      }
+      om_method(r, ctor, "parse", om_parse_number, id, 1);
+    }
+    if (k == OM_UNIT || k == OM_KEYWORD || k == OM_VARIABLE) {
+      om_accessor(r, proto, k == OM_VARIABLE ? "variable" : "value", om_property, k * 8,
+                  1);
+      if (k != OM_KEYWORD) {
+        om_accessor(r, proto, k == OM_UNIT ? "unit" : "fallback", om_property,
+                    k * 8 + 1, 0);
+      }
+    }
+    if (k == OM_MATH) {
+      om_accessor(r, proto, "operator", om_property, k * 8, 0);
+    }
+    if (k >= OM_SUM && k <= OM_INVERT) {
+      om_accessor(r, proto, k <= OM_MAX ? "values" : "value", om_property, k * 8, 0);
+    }
+    if (k == OM_CLAMP) {
+      const char *parts[] = {"lower", "value", "upper"};
+      for (int i = 0; i < 3; i++) {
+        om_accessor(r, proto, parts[i], om_property, k * 8 + i, 0);
+      }
+    }
+    if (k == OM_ARRAY || k == OM_UNPARSED || k == OM_TRANSFORM) {
+      om_iterable(r, proto, om_walk, 0);
+    }
+    if (k == OM_TRANSFORM || k == OM_COMPONENT) {
+      om_accessor(r, proto, "is2D", om_property, k * 8, k == OM_COMPONENT);
+      om_method(r, proto, "toMatrix", om_to_matrix, id, 0);
+    }
+    if (k >= OM_TRANSLATE && k <= OM_MATRIX) {
+      for (int i = 0; i < 4 && om_transforms[k - OM_TRANSLATE].fields[i]; i++) {
+        om_accessor(r, proto, om_transforms[k - OM_TRANSLATE].fields[i], om_property,
+                    k * 8 + i, 1);
+      }
+    }
+  }
+}

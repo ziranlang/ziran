@@ -699,8 +699,8 @@ static void hyperlink_audit(ZxRuntime *, Node *);
 #include "dom_raster.h"
 #include "dom_style.h"
 #include "dom_layout.h"
-#include "dom_style_objects.h"
 #include "dom_webidl.h"
+#include "dom_style_objects.h"
 #include "dom_exception.h"
 #include "dom_geometry.h"
 #include "dom_inner_text.h"
@@ -1707,6 +1707,7 @@ static int html_constructor(ZxNative entry) {
                                           mark_constructor,
                                           exception_constructor,
                                           rtc_value_ctor,
+                                          typed_style_ctor,
                                           timing_observer_ctor,
                                           event_source,
                                           xml_serializer,
@@ -1789,6 +1790,7 @@ void html_dom_install(ZxRuntime *r) {
                        zx_boolean(0),
                        [HOST_RECT_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_GEOMETRY_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_TYPED_STYLE_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_SVG_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_QUERY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_DISPLAY_KEY] = zx_object(r, NULL, NULL, 0),

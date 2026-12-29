@@ -213,7 +213,7 @@ benchmark evidence belongs with the benchmark, not in temporary directories.
 
 ### Window operations
 
-The linker and the saved-image runner recognize eight exact window imports.
+The linker and the saved-image runner recognize an explicit list of window imports.
 Linux resolves even cold imports before initialization. Android binds
 them to the activity. For Linux and browser UI images, the capability query
 `window.pictureInPictureAvailable` returns false. The host also returns
@@ -227,6 +227,13 @@ window's font, or nothing while it opens. Tilt and accessibility require real
 sensor or accessibility state. These bindings are unavailable to headless
 Linux and browser images and to downloaded guests. Windows runs UI images
 ([Windows](windows.md)) but registers none of these bindings.
+On an open X11 window, `native("window.control")` accepts an action string and
+returns whether the host accepted the request. Check `available` before using
+`clientFrame` to hide system decorations. Use `systemFrame` to restore them.
+Call `move` or `resize` from a primary pointer press to start a desktop move or
+bottom-right resize. `minimize` and `toggleMaximize` ask the window manager to
+change state. Embedded windows and unsupported hosts return false.
+
 Run `python3 tests/window-host/run.py` for the [Linux contract](../tests/window-host/run.py)
 and add `--web` to check the [same image in Chromium](../tests/window-host/web.mjs).
 

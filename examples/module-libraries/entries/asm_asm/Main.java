@@ -3,6 +3,23 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
+        var win = Library.assembleCoff(((".seh_proc addone\naddone: push"
+                                            + " %rbp\n.s")
+            + ("eh_pushreg %rbp\n.seh_endprolo"
+                + "gue\npop ")
+            + "%rbp\nret\n.seh_endproc"));
+        if (!(Values.equal(Values.get(win, 0), 100))) {
+            throw new RuntimeException("win[0]");
+        };
+        if (!(Values.equal(Values.get(win, 1), 134))) {
+            throw new RuntimeException("win[1]");
+        };
+        if (!(Values.equal(Values.get(win, 2), 3))) {
+            throw new RuntimeException("win[2]");
+        };
+        if (!(Values.equal(Values.get(win, 3), 0))) {
+            throw new RuntimeException("win[3]");
+        };
         var obj = Library.assemble(((".globl answer\nanswer: mov $42"
                                         + ", %eax\nj")
             + "mp 1f\n.byte 0\n1: ret\n"));

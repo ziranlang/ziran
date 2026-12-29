@@ -1,6 +1,8 @@
-"""Check ELF identity, instruction encoding, PC-relative fixups and data bytes."""
+"""Check ELF and COFF identity, instruction encoding, PC-relative fixups and data bytes."""
 CASES = {
     'asm/asm': [
+        (r'win = m.assembleCoff(".seh_proc addone\naddone: push %rbp\n.seh_pushreg %rbp\n.seh_endprologue\npop %rbp\nret\n.seh_endproc")', None),
+        ('win[0]', 100), ('win[1]', 134), ('win[2]', 3), ('win[3]', 0),
         (r'obj = m.assemble(".globl answer\nanswer: mov $42, %eax\njmp 1f\n.byte 0\n1: ret\n")', None),
         ('obj[0]', 127), ('obj[1]', 69), ('obj[2]', 76), ('obj[3]', 70),
         ('obj[16]', 1), ('obj[18]', 62), ('obj[64]', 184), ('obj[65]', 42),
@@ -22,5 +24,5 @@ CASES = {
 }
 FIXTURES = {'asm/asm': ['modules/asm/' + path for path in (
     'encoding.h', 'encoding.inc', 'vector.inc', 'x87.inc', 'evex.inc', 'expand.inc',
-    'ziran_asm.h', 'ziran_asm.c')]
+    'coff.inc', 'seh.inc', 'vsib.inc', 'mvex.inc', 'xop.inc', 'ziran_asm.h', 'ziran_asm.c')]
     + ['modules/elf/ziran_elf.c', 'modules/elf/ziran_elf.h', 'modules/bytes/ieee754.h']}

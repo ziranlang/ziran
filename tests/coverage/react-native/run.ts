@@ -47,7 +47,9 @@ async function windowed(env: NodeJS.ProcessEnv) {
     let errors = "";
     try {
       await new Promise<void>((done, fail) => {
-        const limit = setTimeout(done, 90000);
+        // The compiler may rebuild the graphical runner before the probe starts.
+        let started = false;
+        let limit = setTimeout(done, 300000);
         const finish = () => {
           clearTimeout(limit);
           done();
@@ -57,6 +59,11 @@ async function windowed(env: NodeJS.ProcessEnv) {
         app.stderr.on("data", (data) => (errors += data));
         app.stdout.on("data", (data) => {
           output += data;
+          if (!started && /^case /m.test(output)) {
+            started = true;
+            clearTimeout(limit);
+            limit = setTimeout(done, 90000);
+          }
           if (/^complete$/m.test(output)) {
             finish();
           }
@@ -166,7 +173,7 @@ export async function reactNative(
     ...values({}),
     ...animated({}),
     ...platform({}),
-    ...services({}),
+    ...services({}, () => ({})),
     ...notifications({}),
     ...hooks({}, []),
     ...elements(() => ({})),

@@ -252,6 +252,36 @@ export const platform = (R: any): Case[] => [
     }
   },
   {
+    id: "Dimensions.scaledWindow",
+    covers: [
+      "ScaledSize.width",
+      "ScaledSize.height",
+      "ScaledSize.scale",
+      "ScaledSize.fontScale"
+    ],
+    run: () => {
+      const old = R.Dimensions.get("window");
+      const screen = R.Dimensions.get("screen");
+      try {
+        R.Dimensions.set({
+          window: { width: 357, height: 607, scale: 2.5, fontScale: 1.25 },
+          screen
+        });
+        const size = R.Dimensions.get("window");
+        return [
+          size.width,
+          size.height,
+          size.scale,
+          size.fontScale,
+          R.PixelRatio.getPixelSizeForLayoutSize(5),
+          R.PixelRatio.getFontScale()
+        ];
+      } finally {
+        R.Dimensions.set({ window: old, screen });
+      }
+    }
+  },
+  {
     id: "Dimensions.missing",
     covers: ["Dimensions.get"],
     run: () => {

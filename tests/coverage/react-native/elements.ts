@@ -1,3 +1,4 @@
+import { textNodes } from "./text-nodes.ts";
 import type { Case } from "./case.ts";
 
 /* Every box has a fixed place, so that reference/fabric.cjs can add positions up. */
@@ -210,8 +211,8 @@ function coverage(type: string, component: string, member: string) {
 }
 
 /** TREES returns, by component name, the references of one mounted tree. */
-export const elements = (trees: () => any): Case[] =>
-  Object.entries(types).flatMap(([type, component]) =>
+export const elements = (trees: () => any): Case[] => [
+  ...Object.entries(types).flatMap(([type, component]) =>
     Object.entries(readings).map(([member, read]) => ({
       id: `${type}.${member}`,
       covers: coverage(type, component, member),
@@ -224,4 +225,38 @@ export const elements = (trees: () => any): Case[] =>
         return read(refs, name);
       }
     }))
-  );
+  ),
+  ...textNodes(trees),
+  {
+    id: "TextInputInstance.getNativeRef",
+    covers: ["TextInputInstance.getNativeRef"],
+    run: () => {
+      const { first } = trees().TextInput;
+      return first.getNativeRef() === first;
+    }
+  },
+  {
+    id: "ScrollViewInstance.getNativeScrollRef",
+    covers: ["ScrollViewInstance.getNativeScrollRef"],
+    run: () => {
+      const { first } = trees().ScrollView;
+      return first.getNativeScrollRef() === first;
+    }
+  },
+  {
+    id: "TextInputInstance.focus cycle",
+    covers: [
+      "TextInputInstance.focus",
+      "TextInputInstance.isFocused",
+      "TextInputInstance.blur"
+    ],
+    run: () => {
+      const { first } = trees().TextInput;
+      const before = first.isFocused();
+      first.focus();
+      const focused = first.isFocused();
+      first.blur();
+      return [before, focused, first.isFocused()];
+    }
+  }
+];

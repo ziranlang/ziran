@@ -1,6 +1,6 @@
 import { fails, type Case } from "./case.ts";
 
-export const services = (R: any): Case[] => [
+export const services = (R: any, trees: () => any): Case[] => [
   {
     id: "DeviceEventEmitter.listeners",
     covers: [
@@ -178,6 +178,32 @@ export const services = (R: any): Case[] => [
     id: "Linking.getInitialURL",
     covers: ["Linking.getInitialURL"],
     run: () => R.Linking.getInitialURL()
+  },
+  {
+    id: "unstable_VirtualColumnGenerator.next",
+    covers: [
+      "unstable_VirtualColumnGenerator.next",
+      "ModeChangeEvent.targetRect",
+      "ModeChangeEvent.thresholdRect"
+    ],
+    run: () => {
+      // No preceding virtual items. Compare fractions of the host window so
+      // the same overlap is exercised at both reference and probe sizes.
+      const height = R.Dimensions.get("window").height;
+      const target = trees().View.first;
+      const sample = (start: number, extent: number, threshold: number) => {
+        const result = R.unstable_VirtualColumnGenerator.next({
+          target,
+          targetRect: { y: start * height, height: extent * height },
+          thresholdRect: { y: threshold * height, height: height / 2 }
+        });
+        return [
+          result.itemCount.toFixed(6),
+          (result.spacerStyle(3).height / height).toFixed(6)
+        ];
+      };
+      return [sample(0, 1, 0.25), sample(0.25, 0.25, 0), sample(0, 0.25, 0.25)];
+    }
   },
   {
     id: "unstable_VirtualColumnGenerator.initial",

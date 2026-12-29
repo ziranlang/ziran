@@ -44,7 +44,7 @@ measure(
     ...values(native),
     ...animated(native),
     ...platform(native),
-    ...services(native),
+    ...services(native, () => trees),
     ...notifications(native),
     ...hooks(native, renders),
     ...elements(() => trees)

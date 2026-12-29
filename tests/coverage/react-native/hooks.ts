@@ -8,6 +8,24 @@ export const useHooks = (R: any, log: any[]): any => ({
   size: R.useWindowDimensions(),
   scheme: R.useColorScheme(),
   log,
+  disabled: R.usePressability({ disabled: true }),
+  exclusive: R.usePressability({
+    blockNativeResponder: true,
+    cancelable: false,
+    minPressDuration: 0,
+    onPressMove: (event: any) => log.push(["move", event.nativeEvent.timestamp]),
+    onPressIn: () => log.push("in"),
+    onPressOut: () => log.push("out")
+  }),
+  delayed: R.usePressability({
+    delayPressIn: 40,
+    delayLongPress: 50,
+    delayPressOut: 60,
+    minPressDuration: 0,
+    onPressIn: () => log.push("in"),
+    onPressOut: () => log.push("out"),
+    onLongPress: () => log.push("long")
+  }),
   handlers: R.usePressability({
     onPressIn: () => log.push("in"),
     onPressOut: () => log.push("out"),
@@ -62,8 +80,56 @@ export const hooks = (R: any, renders: any): Case[] => {
       run: () => (first.scheme ?? "none") === (R.Appearance.getColorScheme() ?? "none")
     },
     {
+      id: "usePressability.disabled",
+      covers: ["PressabilityConfig.disabled"],
+      run: () => [
+        first.handlers.onStartShouldSetResponder(),
+        first.disabled.onStartShouldSetResponder()
+      ]
+    },
+    {
+      id: "usePressability.exclusive",
+      covers: [
+        "PressabilityConfig.cancelable",
+        "PressabilityConfig.blockNativeResponder",
+        "PressabilityConfig.onPressMove",
+        "PressabilityConfig.minPressDuration"
+      ],
+      run: () => {
+        const { exclusive, log } = first;
+        const blocks = exclusive.onResponderGrant(touch(1));
+        exclusive.onResponderMove(touch(2));
+        const yields = exclusive.onResponderTerminationRequest();
+        exclusive.onResponderTerminate(touch(3));
+        return [blocks, yields, log.splice(0, log.length)];
+      }
+    },
+    {
+      id: "usePressability.delayed",
+      covers: [
+        "PressabilityConfig.delayPressIn",
+        "PressabilityConfig.delayLongPress",
+        "PressabilityConfig.delayPressOut"
+      ],
+      run: async () => {
+        const { delayed, log } = first;
+        delayed.onResponderGrant(touch(1));
+        const immediate = log.splice(0, log.length);
+        await wait(250);
+        delayed.onResponderRelease(touch(2));
+        const released = log.splice(0, log.length);
+        await wait(200);
+        return [immediate, released, log.splice(0, log.length)];
+      }
+    },
+    {
       id: "usePressability.press",
-      covers: ["usePressability"],
+      covers: [
+        "usePressability",
+        "PressabilityConfig.onPressIn",
+        "PressabilityConfig.onPressOut",
+        "PressabilityConfig.onPress"
+      ],
       run: async () => {
         const { handlers, log } = first;
         const accepted: any = handlers.onStartShouldSetResponder();
@@ -75,7 +141,7 @@ export const hooks = (R: any, renders: any): Case[] => {
     },
     {
       id: "usePressability.longPress",
-      covers: ["usePressability"],
+      covers: ["usePressability", "PressabilityConfig.onLongPress"],
       run: async () => {
         const { handlers, log } = first;
         handlers.onResponderGrant(touch(1));

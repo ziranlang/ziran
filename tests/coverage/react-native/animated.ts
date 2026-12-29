@@ -405,6 +405,9 @@ export const animated = (R: any): Case[] => [
       const v: any = new R.Animated.Value(0),
         log: any[] = [],
         seen: any[] = [];
+      // The first listener notification can be one or more milliseconds into
+      // the animation. Read the start synchronously and check the trajectory.
+      const initial = v.__getValue();
       v.addListener((e: any) => seen.push(e.value));
       await new Promise((done: any) =>
         R.Animated.spring(v, {
@@ -418,7 +421,13 @@ export const animated = (R: any): Case[] => [
           done();
         })
       );
-      return [log, seen[0], seen[seen.length - 1], seen.some((x: any) => x > 1)];
+      return [
+        log,
+        initial,
+        seen[seen.length - 1],
+        seen.some((x: any) => x > 0 && x < 1),
+        seen.some((x: any) => x > 1)
+      ];
     }
   },
   {

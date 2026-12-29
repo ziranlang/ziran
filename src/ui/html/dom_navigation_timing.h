@@ -8,6 +8,8 @@ typedef struct {
   int status;
   const char *protocol;
   ZxValue server_timing, readings[2];
+  int traversed;
+  ZxValue not_restored; /* the blocking details of the document that was left */
 } DocumentLoad;
 
 static DocumentLoad begin_document_load(void) {
@@ -219,6 +221,88 @@ static void document_response(ZxRuntime *r, DocumentLoad *load, int complete) {
   document_phase(r, load, "responseEnd", complete ? load->received : 0);
 }
 
+static ZxValue restore_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                              size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *member = args[0].heap->items;
+  return zx_get(r, webidl_state(r, args[1].heap->items[0], (int)member[0].number),
+                member[1]);
+}
+
+static ZxValue restore_json(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                            size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue state = webidl_state(r, args[1].heap->items[0], (int)args[0].number);
+  ZxValue result = zx_object(r, NULL, NULL, 0);
+  ZxRoots roots = {r->roots, &result, 1};
+  r->roots = &roots;
+  for (size_t i = 0; i < state.heap->length; i++) {
+    ZxValue value = state.heap->items[i];
+    if (value.type == ZX_ARRAY) {
+      ZxValue list = zx_array(r, NULL, 0);
+      zx_set(r, result, state.heap->keys[i], list);
+      for (size_t j = 0; j < value.heap->length; j++) {
+        ZxValue item = value.heap->items[j];
+        push(r, list, zx_call(r, field(r, item, "toJSON"), NULL, 0));
+      }
+    } else {
+      zx_set(r, result, state.heap->keys[i], value);
+    }
+  }
+  r->roots = roots.parent;
+  return result;
+}
+
+static void restore_interface(ZxRuntime *r, ZxValue fields, const char *name, int key,
+                              const char *const *members) {
+  ZxValue proto = webidl_interface(r, fields, name);
+  for (; *members; members++) {
+    ZxValue info[] = {zx_number(key), zx_utf8(r, *members)};
+    webidl_accessor(r, proto, *members, restore_member, zx_array(r, info, 2));
+  }
+  put(r, proto, "toJSON",
+      receiver_function(r, restore_json, zx_number(key), "toJSON", 0));
+}
+
+/* The page sees objects of its own window for what blocking_details() collected. */
+static ZxValue not_restored_reasons(ZxRuntime *r, ZxValue fields, ZxValue details) {
+  static const char *const members[] = {"src", "id", "url", "name"};
+  ZxValue state = own_fields(r), reasons = field(r, details, "reasons"),
+          children = field(r, details, "children");
+  ZxValue live[] = {state, zx_null(), zx_null()};
+  ZxRoots roots = {r->roots, live, 3};
+  r->roots = &roots;
+  for (size_t i = 0; i < sizeof members / sizeof *members; i++) {
+    put(r, state, members[i], field(r, details, members[i]));
+  }
+  if (reasons.type == ZX_ARRAY) {
+    live[1] = zx_array(r, NULL, 0);
+    for (size_t i = 0; i < reasons.heap->length; i++) {
+      ZxValue reason = own_fields(r);
+      put(r, reason, "reason", reasons.heap->items[i]);
+      push(r, live[1],
+           webidl_instance(r, HOST_RESTORE_DETAIL_KEY, "NotRestoredReasonDetails",
+                           reason,
+                           class_prototype(r, fields, "NotRestoredReasonDetails")));
+    }
+    live[1] = frozen_list(r, live[1]);
+  }
+  if (children.type == ZX_ARRAY) {
+    live[2] = zx_array(r, NULL, 0);
+    for (size_t i = 0; i < children.heap->length; i++) {
+      push(r, live[2], not_restored_reasons(r, fields, children.heap->items[i]));
+    }
+    live[2] = frozen_list(r, live[2]);
+  }
+  put(r, state, "reasons", live[1]);
+  put(r, state, "children", live[2]);
+  r->roots = roots.parent;
+  return webidl_instance(r, HOST_RESTORE_KEY, "NotRestoredReasons", state,
+                         class_prototype(r, fields, "NotRestoredReasons"));
+}
+
 static ZxValue document_timing(ZxRuntime *r, Node *doc, ZxValue fields,
                                ZxValue performance, DocumentLoad *load) {
   ZxValue timing = webidl_interface(r, fields, "PerformanceTiming");
@@ -232,7 +316,13 @@ static ZxValue document_timing(ZxRuntime *r, Node *doc, ZxValue fields,
   ZxRoots roots = {r->roots, kept, 4};
   r->roots = &roots;
   ZxValue summary = kept[2], aliases = kept[3];
-  put(r, summary, "type", zx_number(0));
+  static const char *const restore[] = {"src",     "id",       "url", "name",
+                                        "reasons", "children", NULL},
+                           *const detail[] = {"reason", NULL};
+  restore_interface(r, fields, "NotRestoredReasons", HOST_RESTORE_KEY, restore);
+  restore_interface(r, fields, "NotRestoredReasonDetails", HOST_RESTORE_DETAIL_KEY,
+                    detail);
+  put(r, summary, "type", zx_number(load->traversed ? 2 : 0));
   put(r, summary, "redirectCount", zx_number(0));
   put(r, legacy, "navigationStart", zx_number(floor(load->origin)));
   put(r, legacy, "domLoading",
@@ -242,9 +332,12 @@ static ZxValue document_timing(ZxRuntime *r, Node *doc, ZxValue fields,
   put(r, entry, "entryType", zx_utf8(r, "navigation"));
   put(r, entry, "startTime", zx_number(0));
   put(r, entry, "duration", zx_number(0));
-  put(r, entry, "type", zx_utf8(r, "navigate"));
+  put(r, entry, "type", zx_utf8(r, load->traversed ? "back_forward" : "navigate"));
   put(r, entry, "redirectCount", zx_number(0));
-  put(r, entry, "notRestoredReasons", zx_null());
+  put(r, entry, "notRestoredReasons",
+      load->not_restored.type == ZX_OBJECT
+          ? not_restored_reasons(r, fields, load->not_restored)
+          : zx_null());
   put(r, entry, "initiatorType", zx_utf8(r, "navigation"));
   put(r, entry, "nextHopProtocol", zx_utf8(r, load->protocol ? load->protocol : ""));
   put(r, entry, "workerStart", zx_number(0));

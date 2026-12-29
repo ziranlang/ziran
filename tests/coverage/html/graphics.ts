@@ -268,7 +268,7 @@ maps.element(
 maps.element(
   "image-map-processing-model",
   `<img usemap=#m width=30 height=30 src='${small}'><map name=m><area shape=rect coords='0,0,10,10' href=#a></map>`,
-  "document.elementFromPoint(rect.x+4,rect.y+4).localName",
+  "document.elementFromPoint(rect.x+4,rect.y+4)?.localName",
   "area",
   "const rect=el.getBoundingClientRect();"
 );

@@ -10,6 +10,38 @@ static int isolated_frame(Node *frame) {
 }
 
 static void frame_removed(ZxRuntime *, Node *);
+static void frame_load(ZxRuntime *, Node *, int);
+
+static int network_address(const char *text) {
+  return !strncasecmp(text, "http://", 7) || !strncasecmp(text, "https://", 8);
+}
+
+/* The frames that a page came with, except one that shows a page around it. */
+static void load_markup_frame(ZxRuntime *r, Node *frame) {
+  Node *owner = tree_root(frame);
+  const char *src = attribute(frame, "src");
+  if (!attribute(frame, "srcdoc") && src && *src && strcmp(src, "about:blank")) {
+    ZxValue url = try_url(r, zx_utf8(r, src), document_base(r, owner));
+    if (url.type == ZX_NULL) {
+      return;
+    }
+    char *address = zx_to_utf8(r, url);
+    int loads = network_address(address);
+    free(address);
+    for (Node *doc = owner; loads; doc = tree_root(unwrap(doc->frame))) {
+      if (zx_same_value(document_url(r, doc), url)) {
+        return;
+      }
+      if (doc->frame.type != ZX_USERDATA) {
+        break;
+      }
+    }
+    if (!loads) {
+      return;
+    }
+  }
+  frame_load(r, frame, 1);
+}
 
 static void frame_load(ZxRuntime *r, Node *frame, int notify) {
   if (frame->content.type == ZX_USERDATA && unwrap(frame->content)->unloading) {
@@ -46,7 +78,7 @@ static void frame_load(ZxRuntime *r, Node *frame, int notify) {
     child = parse_html_document(r, text);
     child->address = zx_utf8(r, src);
     child->opaque_origin = child->isolated = 1;
-  } else if (!strncasecmp(src, "http://", 7) || !strncasecmp(src, "https://", 8)) {
+  } else if (network_address(src)) {
     child = network_document(r, owner, src, 0, &load);
   } else if (!strncmp(src, "blob:", 5)) {
     ZxValue resource = lookup_blob(r, src);
@@ -54,7 +86,14 @@ static void frame_load(ZxRuntime *r, Node *frame, int notify) {
     load.body_size = ((BlobData *)zx_userdata_data(resource, &blob_class))->size;
     child->address = zx_utf8(r, src);
   } else {
-    zx_error("unsupported frame resource");
+    ZxValue url = try_url(r, zx_utf8(r, src), document_base(r, owner));
+    char *address = url.type == ZX_NULL ? NULL : zx_to_utf8(r, url);
+    if (!address || !network_address(address)) {
+      free(address);
+      zx_error("unsupported frame resource");
+    }
+    child = network_document(r, owner, address, 0, &load);
+    free(address);
   }
   ZxValue previous = frame->content;
   child->frame = frame->self;
@@ -125,30 +164,37 @@ static ZxValue frame_window(ZxRuntime *r, Node *frame) {
                                             : zx_null();
 }
 
+/* Ends CHILD. The events of an isolated document stay QUIET for the page around it. */
+static void leave_document(ZxRuntime *r, Node *child, int quiet) {
+  int visible = !child->closed && !zx_truth(host_state(r).heap->items[HOST_HIDDEN]);
+  ZxValue window = child->window;
+  ZxRoots roots = {r->roots, &window, 1};
+  r->roots = &roots;
+  if (!quiet) {
+    dispatch_event(r, window, new_event(r, "PageTransitionEvent", "pagehide"));
+  }
+  child->closed = 1;
+  if (visible && !quiet) {
+    ZxValue event = new_event(r, "Event", "visibilitychange");
+    set_part(r, event, "bubbles", zx_boolean(1));
+    dispatch_event(r, child->self, event);
+  }
+  if (!quiet) {
+    dispatch_event(r, window, new_event(r, "Event", "unload"));
+  }
+  r->roots = roots.parent;
+}
+
 static void frame_removed(ZxRuntime *r, Node *node) {
   if (!element_in(node, "iframe") || node->content.type != ZX_USERDATA) {
     return;
   }
   Node *child = unwrap(node->content);
-  int visible = !child->closed && !zx_truth(host_state(r).heap->items[HOST_HIDDEN]);
-  ZxValue window = child->window;
-  ZxRoots roots = {r->roots, &window, 1};
-  r->roots = &roots;
   node->content = zx_void();
-  if (!child->isolated) {
-    dispatch_event(r, window, new_event(r, "PageTransitionEvent", "pagehide"));
-  }
-  child->closed = 1;
-  if (visible && !child->isolated) {
-    ZxValue event = new_event(r, "Event", "visibilitychange");
-    set_part(r, event, "bubbles", zx_boolean(1));
-    dispatch_event(r, child->self, event);
-  }
-  if (!child->isolated) {
-    dispatch_event(r, window, new_event(r, "Event", "unload"));
-  }
-  r->roots = roots.parent;
+  leave_document(r, child, child->isolated);
 }
+
+#include "dom_session.h"
 
 static ZxValue named_frame(ZxRuntime *r, Node *doc, const char *name, double index) {
   int count = 0;
@@ -252,6 +298,7 @@ static ZxValue window_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       popup->is_popup = popup_requested(features);
       free(features);
     }
+    session_begin(r, popup);
     create_window(r, popup, zx_void(), &load);
     ZxValue fields = popup->window.heap->items[0].heap->items[1];
     if (!popup->separate_group) {

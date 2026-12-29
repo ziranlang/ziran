@@ -51,6 +51,7 @@ struct Node {
   int hide_focus_ring;
   ZxValue dataset, handlers, checked, focus, stream, implementation;
   ZxValue window, frame, style, listeners;
+  ZxValue session; /* the documents of a popup */
   ZxValue address, inherited_base, history, navigation, entries;
   ZxValue media, image_url, svg_values;
   ZxValue registry, definition, internals, states, form_value, node_classes;
@@ -121,6 +122,7 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->toggle_event);
   mark(node->window);
   mark(node->address);
+  mark(node->session);
   mark(node->inherited_base);
   mark(node->history);
   mark(node->navigation);
@@ -2070,6 +2072,8 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_LEGACY_TIMING_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_LEGACY_NAVIGATION_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_NAVIGATION_ENTRY_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_RESTORE_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_RESTORE_DETAIL_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_HISTORY_ENTRY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_DESTINATION_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_NAVIGATION_KEY] = zx_object(r, NULL, NULL, 0),

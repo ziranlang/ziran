@@ -39,3 +39,24 @@ verify(
   ["event/HTMLMediaElement.stalled"],
   `let turns=0;const timer=setInterval(()=>{turns++;},50);const media=document.createElement('audio');let log='';let done=false;for(const type of ['loadstart','stalled','error','loadedmetadata'])media.addEventListener(type,()=>{log+=type+media.networkState+';';});function tone(){const other=document.createElement('audio');other.addEventListener('error',()=>{log+='failed';});other.addEventListener('loadedmetadata',()=>{done=true;clearInterval(timer);print(log==='loadstart2;stalled2;' && turns>40 && Math.abs(other.duration-0.1)<0.001);});const missing=document.createElement('source');missing.src='http://127.0.0.1:0/none.wav';const source=document.createElement('source');source.src='http://127.0.0.1:0/tone.wav';other.append(missing,source);}media.addEventListener('stalled',()=>{setTimeout(()=>{media.removeAttribute('src');media.load();tone();},100);});media.crossOrigin='anonymous';media.preload='auto';media.src='http://127.0.0.1:0/stalled.wav';setTimeout(()=>{clearInterval(timer);if(!done)print('missing '+log);},8000);`
 );
+verify(
+  [
+    "interface/NotRestoredReasons",
+    "interface/NotRestoredReasonDetails",
+    "NotRestoredReasonDetails.reason",
+    "NotRestoredReasons.reasons",
+    "NotRestoredReasons.url"
+  ],
+  `window.onmessage=e=>{const d=e.data;print(d.type==='2back_forward' && d.length===2 && d.interfaces && d.frozen && d.json && d.texts.includes('non-trivial-browsing-context-group') && d.src===null && d.id===null && d.name===null && d.url==='http://127.0.0.1:0/session' && d.children.length===0);};window.open('http://127.0.0.1:0/session','_blank');`
+);
+// Chromium leaves the list of frames empty for a page it never meant to keep. The
+// standard lists each frame, and hides the document of one from another origin.
+verify(
+  [
+    "NotRestoredReasons.children",
+    "NotRestoredReasons.src",
+    "NotRestoredReasons.id",
+    "NotRestoredReasons.name"
+  ],
+  `window.onmessage=e=>{const [part,other]=e.data.children;print(e.data.children.length===2 && part.src==='/leaf' && part.id==='part' && part.name==='child' && part.url==='http://127.0.0.1:0/leaf' && part.reasons===0 && part.children===0 && other.src.endsWith('/leaf') && other.id==='other' && other.name===null && other.url===null && other.reasons===null && other.children===null);};window.open('http://127.0.0.1:0/session-frames','_blank');`
+);

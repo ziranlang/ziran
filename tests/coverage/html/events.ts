@@ -176,8 +176,8 @@ interactive.element(
   "the-dialog-element",
   "<div><button id=out>0</button><dialog id=d></dialog></div>",
   "told.join()",
-  "a out a,a out a,b out b,a out a,d out d,false yes",
-  `const d = el.lastChild, told = [], at = () => document.activeElement.id || "body";
+  "a out a,a out a,b out b,b out b,d out d,false yes",
+  `const d = el.lastChild, told = [], at = () => document.activeElement?.id || "body";
     for (const markup of [
       "<button id=a>1</button><button id=b>2</button>",
       "<button id=a>1</button><input id=b>",

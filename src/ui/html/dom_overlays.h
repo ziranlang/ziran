@@ -216,7 +216,7 @@ static void open_overlay(ZxRuntime *r, Node *node, Node *source, int dialog,
         target = n;
         break;
       }
-      if (dialog && !target) {
+      if (dialog && !target && tab_reaches(n)) {
         target = n;
       }
     }

@@ -62,6 +62,26 @@ const server = createServer((req, res) => {
       setTimeout(() => res.end(wave.subarray(800)), 200);
       break;
     }
+    case "/session":
+    case "/session-frames":
+      // The page goes forward once. Coming back, it says why it was loaded again.
+      res.end(
+        `${route === "/session" ? "" : `<iframe id=part name=child src=/leaf></iframe><iframe id=other src="http://localhost:${req.headers.host!.split(":")[1]}/leaf"></iframe>`}
+<script>onload=()=>{const entry=performance.getEntriesByType('navigation')[0];
+if(entry.type==='navigate'){setTimeout(()=>{location.href='/onward';},50);return;}
+const why=entry.notRestoredReasons,texts=why.reasons.map(x=>x.reason);
+opener.postMessage({type:performance.navigation.type+entry.type,length:history.length,
+interfaces:why instanceof NotRestoredReasons && why.reasons.every(x=>x instanceof NotRestoredReasonDetails),
+frozen:Object.isFrozen(why.reasons) && Object.isFrozen(why.children),json:JSON.stringify(why.reasons)===JSON.stringify(texts.map(reason=>({reason}))),
+texts,src:why.src,id:why.id,name:why.name,url:why.url,
+children:why.children.map(x=>({src:x.src,id:x.id,name:x.name,url:x.url,reasons:x.reasons && x.reasons.length,children:x.children && x.children.length}))},'*');};</script>`
+      );
+      break;
+    case "/onward":
+      res.end(
+        "<script>onload=()=>{setTimeout(()=>{if(performance.getEntriesByType('navigation')[0].notRestoredReasons===null && history.length===2)history.back();},50);};</script>"
+      );
+      break;
     case "/pixel.svg":
       res.setHeader("Content-Type", "image/svg+xml");
       res.end('<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>');

@@ -579,6 +579,9 @@ def capture(name):
              "scripts/site_coverage.py", "modules/crypto/sha256.h"}
     directories = [f"tests/coverage/{name}"]
     if name == "go-stdlib":
+        paths.update({"tools/native-env", "tools/runner/register.c", "tools/runner/sources.py", "src/platform/posix/node-host.ts"})
+        paths.update(f"modules/time/{file}" for file in ("clock-host.c", "clock-host.h", "zone-file.h", "native.json",
+            "gregorian.h", "tzif.h", "zone.h", "instants.c", "clock.c", "clock.c.d.ts", "clock.d.ts"))
         paths.update({"modules/math/special.c", "modules/math/special.h", "modules/math/ziran_bessel.h"})
     if name == 'typescript' or (name == 'javascript' and (ROOT / 'tests/coverage/console.ts').exists()):
         paths.update({'tests/coverage/console.ts', 'tests/coverage/web-engine.ts'})
@@ -2331,6 +2334,9 @@ def validated_capture(suite):
         if "tests/coverage/web-engine.ts" in inputs and python_uses_input_engine(
                 suite["results"], measurement["capture"]["inputs"]):
             expected_artifacts.update({"web_worker", "web_module", "web_wasm"})
+    if suite["name"] == "go-stdlib" and any(item["path"] == "modules/time/instants.c"
+            for item in measurement.get("capture", {}).get("inputs", [])):
+        expected_artifacts.add("zx-modules.so")
     if suite["name"] == "typescript":
         # Use the frozen build inputs to identify older runs. A missing artifact
         # must never downgrade a measurement to an earlier set of requirements.

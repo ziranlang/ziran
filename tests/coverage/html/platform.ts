@@ -16,5 +16,6 @@ import "./page-api.ts";
 import "./media-api.ts";
 import "./interaction-api.ts";
 import "./canvas-pixels.ts";
+import "./host-api.ts";
 
 export { programs };

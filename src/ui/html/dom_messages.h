@@ -44,6 +44,14 @@ static ZxValue transfer_ports(ZxRuntime *r, ZxValue transfer, ZxValue sender) {
   }
   for (size_t i = 0; i < transfer.heap->length; i++) {
     ZxValue port = transfer.heap->items[i];
+    for (size_t j = 0; j < i; j++) {
+      if (zx_same_value(transfer.heap->items[j], port)) {
+        dom_exception(r, "DataCloneError", "duplicate transfer");
+      }
+    }
+    if (zx_buffer_transferable(port)) {
+      continue;
+    }
     if (port.type != ZX_USERDATA || port.heap->userdata_class != &port_class ||
         port.heap == sender.heap) {
       dom_exception(r, "DataCloneError", "invalid transfer");
@@ -52,14 +60,15 @@ static ZxValue transfer_ports(ZxRuntime *r, ZxValue transfer, ZxValue sender) {
     if (state.heap->items[PORT_OWNER].heap != port.heap) {
       dom_exception(r, "DataCloneError", "port already transferred");
     }
-    for (size_t j = 0; j < i; j++) {
-      if (transfer.heap->items[j].heap == port.heap) {
-        dom_exception(r, "DataCloneError", "duplicate transfer");
-      }
-    }
   }
+  // Serialization and validation must finish before any sender loses ownership.
   for (size_t i = 0; i < transfer.heap->length; i++) {
-    ZxValue state = transfer.heap->items[i].heap->items[0].heap->items[0];
+    ZxValue item = transfer.heap->items[i];
+    if (zx_buffer_transferable(item)) {
+      zx_buffer_detach(item);
+      continue;
+    }
+    ZxValue state = item.heap->items[0].heap->items[0];
     push(r, ports, wrap_port(r, state));
   }
   return ports;

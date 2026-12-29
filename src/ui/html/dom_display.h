@@ -95,8 +95,11 @@ static ZxValue display_read(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     return s[slot];
   }
-  if (member.kind == DISPLAY_BAR || !strcmp(name, "isExtended")) {
-    /* The standalone host has no browser chrome or extended desktop. */
+  if (member.kind == DISPLAY_BAR) {
+    // HTML exposes the top-level popup flag, independent of physical chrome.
+    return zx_boolean(!display_root(doc)->is_popup);
+  }
+  if (!strcmp(name, "isExtended")) {
     return zx_boolean(0);
   }
   if (!strcmp(name, "orientation")) {
@@ -140,7 +143,24 @@ static ZxValue display_object(ZxRuntime *r, Node *doc, ZxValue proto, int kind,
   return with_state(r, display_types[kind], registry, proto);
 }
 
+// The obsolete search-provider operations are specified to do nothing.
+static ZxValue external_search(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t count) {
+  (void)fn;
+  (void)count;
+  webidl_state(r, args[1].heap->items[0], HOST_EXTERNAL_KEY);
+  return zx_void();
+}
+
 static void display_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
+  ZxValue external = webidl_interface(r, fields, "External");
+  const char *methods[] = {"AddSearchProvider", "IsSearchProviderInstalled"};
+  for (int i = 0; i < 2; i++) {
+    put(r, external, methods[i],
+        receiver_function(r, external_search, zx_void(), methods[i], 0));
+  }
+  put(r, fields, "external",
+      webidl_instance(r, HOST_EXTERNAL_KEY, "External", doc->self, external));
   ZxValue protos[4];
   for (size_t i = 0; i < sizeof display_types / sizeof *display_types; i++) {
     protos[i] = webidl_interface(r, fields, display_types[i]);

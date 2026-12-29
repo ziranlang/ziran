@@ -40,6 +40,9 @@ const server = createServer((req, res) => {
       res.setHeader("Content-Type", "image/svg+xml");
       res.end('<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>');
       break;
+    case "/bars":
+      res.end('<script>opener.postMessage(window.toolbar.visible,"*")</script>');
+      break;
     case "/report":
       res.setHeader(
         "Cross-Origin-Opener-Policy-Report-Only",

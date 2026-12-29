@@ -2,7 +2,7 @@
  * of the language itself, and what a browser says about its screen. */
 
 static const char window_values[] =
-    "clientInformation devicePixelRatio external name offscreenBuffering outerHeight "
+    "clientInformation devicePixelRatio name offscreenBuffering outerHeight "
     "outerWidth pageXOffset screenLeft screenTop screenX screenY scrollX status";
 static const char window_functions[] =
     "alert blur cancelIdleCallback captureEvents close focus moveBy moveTo prompt "
@@ -144,7 +144,7 @@ static ZxValue window_value(ZxRuntime *r, Node *doc, const char *name) {
                           : NULL;
     return zx_utf8(r, own ? own : "");
   }
-  return !strcmp(name, "external") ? zx_object(r, NULL, NULL, 0) : zx_number(0);
+  return zx_number(0);
 }
 
 /* The member NAME of the window of DOC that nobody has asked for or written before. */

@@ -549,3 +549,9 @@ taskset -c 9 python3 -B "$b/text_load.py" "$d/compiler.zx" "$d/loads.json" "$d/t
 ### Linker dependency tracing
 
 `trace-filter.json` repeats the previous procedure with 11 pairs per case on CPU 9. `trace-filter-entries.json` compares interpreted entries with the same input and runner. Only `src/compiler/codegen/link.c` and `src/zx/ops01.h` changed between compiler source manifests. The four ZX outputs matched. Skipping instructions that cannot introduce dependencies and indexing function operands reduced interpreted entries from 4,941,926 to 4,816,707 on 2,048 calls. Elapsed time fell from 611.30 to 608.50 ms, winning eight pairs. The median within-pair ratio was 0.992. Hello rose from 168.40 to 170.56 ms and won three pairs. These small elapsed differences are within run-to-run variation. FTLC took 10.03 ms for 2,048 calls.
+
+### Checked loads with a constant offset
+
+`last-pairs.json` isolates runner CPU time with the portable compiler from `trace-filter.json`. Two runners linked against the same compiler archive differed in the execution loop and its register liveness pass. Eleven pairs on CPU 9 alternated launch order, passing the image and provider descriptors directly. Every output matched the earlier image digest, passed the independent reader and ran correctly. On 2,048 calls the CPU median fell from 611.15 to 592.86 ms, with nine wins. On 512 calls it rose from 261.37 to 262.61 ms, with five wins.
+
+`last-load.json` measures the full command with runtime `608b62a` using `ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B paired.py OUTPUT --additional --guest COMPILER.zx --all-hosts --rounds 11`. The large case took 614.77 ms through ZX, 14.61 ms through the host compiler and 8.94 ms through FTLC 0.5.0. The two Ziran commands emitted identical portable images. FTLC, TCC, Clang and GCC produced Linux executables. Separate full-command runs include variations in machine load and do not establish an end-to-end speedup.

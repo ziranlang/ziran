@@ -900,7 +900,7 @@ uses the selection and text methods that need no layout. It removes platform
 annotations and replaces two ART array allocation calls with Java reflection.
 The harness verifies the compiled superclass, SDK caller bytecode, runtime
 class origins and output. The [capture](../../../benchmarks/coverage/android-aosp-spans.json)
-records all three caller hashes and the reference classes.
+records all five caller hashes and the reference classes.
 
 Two [style callers](spans.py) cover 23 constructors and 67 methods across
 16 classes. They check size and font weight defaults, colors, paragraph
@@ -911,21 +911,35 @@ corresponding `TextUtils` and `Configuration` constants. The source slices
 omit framework parents, painting, drawing, parcel I/O and click handling.
 Those operations receive no credit.
 
+`SpeechArguments` and `SpeechNumbers` add 109 SDK members across `TtsSpan`,
+its 16 nested builders, `BaseBundle` and `PersistableBundle`. The exact member
+lists are the two callers' `ids` arrays in the capture. The reference runs the
+pinned Android builder bodies and in-memory bundle accessors. It uses the JDK
+`HashMap` for `ArrayMap` storage and omits unparcelling and type-warning logging.
+The checks cover typed reads, default values, numeric strings with leading zeros,
+long arguments above 32 bits, omitted date fields, grammatical attributes and
+shared updates after `build()`. Long inputs stay within the frontend's exact
+integer range. The two `DecimalBuilder` overloads taking a double, parcel I/O,
+other bundle types and speech synthesis remain outside the comparison.
+
 Run `python3 -B -m unittest discover -s tests/coverage/android/aosp -p test_spans.py`
 for both Android profiles. Additional cases cover invalid ranges, partial
 selection updates, watcher callbacks, empty text, identity and class filters
-across snapshots, margin overflow, interface aliases and invalid calls. They add no SDK IDs.
+across snapshots, margin overflow, interface aliases, null and mistyped bundle
+values and invalid calls. They add no SDK IDs.
 
 The selection caller repeats 64 updates, moves and range queries. Each style
-caller performs 256 iterations and prints a checksum alongside the final ID.
+and speech caller performs 256 iterations and prints a checksum alongside the final ID.
 All four executors agreed during warmup and nine timed rounds with rotating
 order. Median launch-to-exit times in milliseconds include startup and stdout.
 
 | Caller | Android source on JVM | ZX | Portable | Native |
 | --- | ---: | ---: | ---: | ---: |
-| SpanSelection | 29.57 | 4.35 | 92.91 | 5.15 |
-| CharacterSpans | 29.81 | 2.76 | 62.87 | 3.40 |
-| ParagraphSpans | 37.69 | 3.16 | 79.99 | 2.83 |
+| SpanSelection | 33.36 | 4.73 | 112.42 | 5.49 |
+| CharacterSpans | 32.77 | 3.38 | 69.06 | 3.77 |
+| ParagraphSpans | 38.73 | 3.00 | 76.21 | 3.01 |
+| SpeechArguments | 21.49 | 4.36 | 94.95 | 3.62 |
+| SpeechNumbers | 28.35 | 4.03 | 89.11 | 3.77 |
 
 Run `python3 -B tests/benchmarks/coverage/android_span_cost.py "$TMPDIR/span-cost.json"`
 with a fresh output path after the capture. The [portable comparison](../../../benchmarks/coverage/android-span-cost.json)
@@ -936,9 +950,19 @@ the timed runs.
 
 | Caller | 0 iterations | 256 iterations | 1,024 iterations | Extra frames per iteration |
 | --- | ---: | ---: | ---: | ---: |
-| CharacterSpans | 55.17 ms | 64.71 ms | 100.15 ms | 5 |
-| ParagraphSpans | 42.62 ms | 82.77 ms | 121.78 ms | 9 |
+| CharacterSpans | 51.87 ms | 66.55 ms | 105.33 ms | 5 |
+| ParagraphSpans | 40.68 ms | 73.39 ms | 112.31 ms | 9 |
+| SpeechArguments | 58.88 ms | 89.83 ms | 175.47 ms | 20 |
+| SpeechNumbers | 67.98 ms | 87.16 ms | 167.91 ms | 15 |
 
-Each loop creates two spans and reads three values. The paragraph loop also
-calls the integer multiplication helper four times per iteration. Its nine
-256-iteration samples ranged from 60.87 to 101.96 ms on this shared host.
+The character and paragraph loops each create two spans and read three values.
+The speech loops build a time span and update its seconds through the builder,
+or build a measurement and read back its numeric string. Both also read the
+argument count. The time loop adds 20 frames per iteration and the measurement
+loop adds 15, with the same frame counts per iteration at both nonzero bounds.
+
+All three earlier callers retained identical ZX images and output. Compared
+with the preceding capture, portable selection and character medians rose 21.0%
+and 9.8%, while the paragraph median fell 4.7%. The runner and portable worker
+hashes changed between captures. These shared-host measurements do not isolate
+the cause of the timing changes.

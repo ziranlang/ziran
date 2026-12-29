@@ -20,7 +20,8 @@ def measure(root):
     inputs = [script, receipt, script.with_name('android_text_offsets.py'), ROOT / 'build/ziran-compile',
               *(Path(module.__file__) for module in (cost, cost.values, zx, spans)),
               *(ROOT / 'src/compiler/frontends/java' / name for name in (
-                  'parser.c', 'android_styles.h', 'android_float_geometry.h', 'numeric.c'))]
+                  'parser.c', 'android_styles.h', 'android_speech.h', 'android_constants.h',
+                  'android_float_geometry.h', 'numeric.c'))]
     hashes = {str(path.relative_to(ROOT)): digest(path) for path in inputs}
     worker, counter, entry = (root / filename for filename in ('portable.mjs', 'counter.mjs', 'count.js'))
     entry.write_text(COUNTER.replace('@ROOT@', str(ROOT)))

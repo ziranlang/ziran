@@ -36,7 +36,28 @@ public class SpanEdges implements SpanWatcher {
         catch (RuntimeException e) { System.out.println(e.getMessage()); }
     }
     public static void main(String[] args) {
+        TtsSpan.TimeBuilder time = new TtsSpan.TimeBuilder(10, 30);
+        TtsSpan before = time.build();
+        TtsSpan after = time.setGender(TtsSpan.GENDER_NEUTRAL).setMinutes(12).build();
+        System.out.println(before == after);
+        System.out.println(before.getArgs() == after.getArgs());
+        System.out.println(before.getArgs().getInt(TtsSpan.ARG_MINUTES));
+        System.out.println(before.getArgs().getString(TtsSpan.ARG_GENDER));
+        System.out.println(before.getArgs().getLong(TtsSpan.ARG_HOURS, 999L));
+        time.setLongArgument("n", 12345678901L);
+        System.out.println(after.getArgs().getInt("n", 42));
+        time.setStringArgument("n", null);
+        System.out.println(after.getArgs().getString("n", "absent"));
+        System.out.println(after.getArgs().containsKey("n"));
+        System.out.println(new TtsSpan.DateBuilder(null, null, 0, null).build().getArgs().size());
+        Integer year = Integer.valueOf(2024);
+        System.out.println(new TtsSpan.DateBuilder(null, 1, 0, year).build().getArgs().getInt(TtsSpan.ARG_YEAR));
+        System.out.println(before.getArgs().getString("missing") == null);
+        System.out.println(new TtsSpan.TextBuilder("á文").setCase(TtsSpan.CASE_DATIVE).build().getType().length());
         SpannableString s = new android.text.SpannableString("abc\n\nde");
+        s.setSpan(before, 0, 2, 33);
+        System.out.println(s.getSpans(0, 4, TtsSpan.class).length);
+        s.removeSpan(before);
         ForegroundColorSpan first = new android.text.style.ForegroundColorSpan(0xffaa4700);
         ForegroundColorSpan second = new ForegroundColorSpan(0xffaa4700);
         SuggestionRangeSpan mark = new SuggestionRangeSpan();
@@ -135,7 +156,8 @@ class AndroidSpans(unittest.TestCase):
             root = Path(tmp).resolve()
             probes = spans.build(root)['probes']
             self.assertEqual({k: len(v['ids']) for k, v in probes.items()},
-                             {'SpanSelection': 43, 'CharacterSpans': 50, 'ParagraphSpans': 40})
+                             {'SpanSelection': 43, 'CharacterSpans': 50, 'ParagraphSpans': 40,
+                              'SpeechArguments': 69, 'SpeechNumbers': 40})
             caller = root / 'SpanEdges.java'
             caller.write_text(EDGES)
             jar = values.platform_jar()
@@ -161,7 +183,11 @@ class AndroidSpans(unittest.TestCase):
                          'new AbsoluteSizeSpan(3, 4)', 'new BulletSpan(1, 2, 3, 4)', 'new QuoteSpan(0, 2)',
                          'new RelativeSizeSpan(1.0)', 'new StyleSpan()', 'new URLSpan(3)',
                          'new SuggestionRangeSpan().setBackgroundColor(true)',
-                         'new QuoteSpan().getLeadingMargin(2)', 'new UnderlineSpan().getSpanTypeId(1)']:
+                         'new QuoteSpan().getLeadingMargin(2)', 'new UnderlineSpan().getSpanTypeId(1)',
+                         'new TtsSpan.TimeBuilder(10)', 'new TtsSpan.TimeBuilder().setYear(2027)',
+                         'new TtsSpan.MeasureBuilder().setNumber(true)', 'new TtsSpan.TextBuilder(3)',
+                         'new TtsSpan.FractionBuilder(1, 2, "3")', 'new TtsSpan.DateBuilder(1, 2, 3, false)',
+                         'new TtsSpan("bad", 3)', 'new android.os.PersistableBundle().putInt("k", 5L)']:
                 caller.write_text('import android.text.*; import android.text.style.*; public class BadSpan { '
                                   'public static void main(String[] args) { ' + call + '; }}')
                 with self.subTest(call=call), self.assertRaises(subprocess.CalledProcessError):
@@ -179,7 +205,7 @@ class AndroidSpans(unittest.TestCase):
         self.assertEqual(profile['inputs']['build/ziran-compile'], artifacts['compiler'])
         self.assertEqual(profile['source'], report['source_sha256'])
         self.assertEqual(profile['sdk'], report['sdk_sha256'])
-        self.assertEqual(set(profile['runs']), {'CharacterSpans', 'ParagraphSpans'})
+        self.assertEqual(set(profile['runs']), {'CharacterSpans', 'ParagraphSpans', 'SpeechArguments', 'SpeechNumbers'})
         for name, runs in profile['runs'].items():
             with self.subTest(name=name):
                 self.assertEqual(runs['workload']['caller'], artifacts[name + '.java'])

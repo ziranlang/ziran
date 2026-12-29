@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """tools/check_committed.py on a miniature SDK: what the folder hides, Git shows."""
 import os
+import runpy
 import shutil
 import subprocess
 import sys
@@ -22,7 +23,36 @@ def commit(folder, *paths):
     return git(folder, 'rev-parse', 'HEAD')
 
 
+def check_guest():
+    checker = runpy.run_path(str(TOOL))
+    with tempfile.TemporaryDirectory(prefix='zx-guest-check-') as temp:
+        root = Path(temp).resolve()
+        header = checker['VALUE_HEADER']
+        (root / header).parent.mkdir(parents=True)
+        (root / header).symlink_to(checker['ROOT'] / header)
+        unit = 'src/adapter.c'
+        (root / unit).write_text('#include <ziran_value.h>\n#include "codec.h"\n'
+                                 'static void zx_module_init(void) { codec(); }\n')
+        codec = root / 'src/codec.h'
+        codec.write_text('static void codec(void) {}\n')
+        for changed in (header, 'src/codec.h'):
+            assert checker['including'](root, {changed}) == [unit]
+        result = checker['check_unit'](root, unit)
+        if result is None:
+            print('SKIP guest compilation until ziran-compile is built')
+            return
+        assert result == {}, result
+        codec.write_text('static void codec(void) { missing_guest_value; }\n')
+        failed = checker['check_unit'](root, unit)
+        assert any(path == 'src/codec.h' and 'missing_guest_value' in message
+                   for path, message in failed), failed
+        codec.write_text('\n' + codec.read_text())
+        assert checker['check_unit'](root, unit).keys() == failed.keys()
+        print('PASS guest adapter checks include dependency errors and ignore line moves')
+
+
 def main():
+    check_guest()
     with tempfile.TemporaryDirectory(prefix='zx-committed-test-') as temp:
         runtime, sdk = Path(temp, 'runtime'), Path(temp, 'sdk')
         for folder in (runtime, sdk):
@@ -62,7 +92,7 @@ def main():
         check(0, 'PASS', args=['--staged'])
         commit(sdk, 'src/keys.h')
         # old.c includes the header and never compiled: said, but no reason to stop.
-        check(0, 'has too: src/old.c')
+        check(0, 'has too: src/old.c', 'PASS 1 unit')
 
         # A new runtime header without its link in src/.
         (runtime / 'step.h').write_text('int step(void);\n')

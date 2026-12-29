@@ -162,7 +162,7 @@
         <div class="suite-overview">
           <div>
             <h1>DuckDB</h1>
-            <p><strong>44 / 408 passed</strong> · C API build checks · 2026-12-29</p>
+            <p><strong>101 / 408 passed</strong> · C API build checks · 2026-12-29</p>
             <p>
               This report checks whether a ZX application can include &lt;duckdb.h&gt;
               and link each function from DuckDB 1.2.2. It does not execute calls or
@@ -183,7 +183,7 @@
             aria-labelledby="duckdb-diagram-title"
           >
             <title id="duckdb-diagram-title">
-              DuckDB · 44 passed, 364 failing, 0 untested
+              DuckDB · 101 passed, 307 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -191,7 +191,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="29.81433 276.46015"
+              stroke-dasharray="68.43744 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -199,11 +199,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="246.64582 276.46015"
-              stroke-dashoffset="-29.81433"
+              stroke-dasharray="208.02271 276.46015"
+              stroke-dashoffset="-68.43744"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">10.8%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">24.8%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -256,15 +256,10 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/duckdb?state=pass&amp;category=Date+and+time#duckdb-features"
-                    >29</a
+                    >31</a
                   >
                 </td>
-                <td data-label="Failing">
-                  <a
-                    href="/coverage/duckdb?state=fail&amp;category=Date+and+time#duckdb-features"
-                    >2</a
-                  >
-                </td>
+                <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
@@ -291,22 +286,27 @@
               </tr>
               <tr>
                 <th scope="row">General utilities</th>
-                <td data-label="Passed">0</td>
-                <td data-label="Failing">
+                <td data-label="Passed">
                   <a
-                    href="/coverage/duckdb?state=fail&amp;category=General+utilities#duckdb-features"
+                    href="/coverage/duckdb?state=pass&amp;category=General+utilities#duckdb-features"
                     >2</a
                   >
                 </td>
+                <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">Logical types</th>
-                <td data-label="Passed">0</td>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/duckdb?state=pass&amp;category=Logical+types#duckdb-features"
+                    >11</a
+                  >
+                </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/duckdb?state=fail&amp;category=Logical+types#duckdb-features"
-                    >28</a
+                    >17</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -316,15 +316,10 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/duckdb?state=pass&amp;category=Numeric+conversions#duckdb-features"
-                    >4</a
+                    >9</a
                   >
                 </td>
-                <td data-label="Failing">
-                  <a
-                    href="/coverage/duckdb?state=fail&amp;category=Numeric+conversions#duckdb-features"
-                    >5</a
-                  >
-                </td>
+                <td data-label="Failing">0</td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
@@ -354,13 +349,13 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/duckdb?state=pass&amp;category=Values#duckdb-features"
-                    >7</a
+                    >44</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/duckdb?state=fail&amp;category=Values#duckdb-features"
-                    >46</a
+                    >9</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -489,8 +484,8 @@ python3 -B scripts/site_databases.py</code></pre>
             "features": 408
           },
           "shards": {
-            "features": ["/assets/coverage/duckdb/features-0.json?v=24d151a97894c910"],
-            "results": ["/assets/coverage/duckdb/results-0.json?v=b57e9684eae51156"]
+            "features": ["/assets/coverage/duckdb/features-0.json?v=705baaade5d077c8"],
+            "results": ["/assets/coverage/duckdb/results-0.json?v=2c8aec1dce5368dc"]
           }
         },
         "groups": {}

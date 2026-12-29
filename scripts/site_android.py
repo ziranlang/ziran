@@ -272,7 +272,7 @@ CAPTURES = {
     'collections': 'Collections', 'dispatch': 'SDK interface calls', 'exceptions': 'Exception constructors',
     'framework': 'Colors, view sizes and Bluetooth values', 'libcore': 'Java core libraries',
     'libraries': 'SQL, JavaBeans and XML', 'streams': 'Streams',
-    'types': 'Bootstrap types', 'utilities': 'Java utilities',
+    'types': 'Bootstrap types', 'utilities': 'Java utilities', 'xml_dispatch': 'Abstract XML calls',
 }
 
 

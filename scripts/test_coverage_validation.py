@@ -1060,6 +1060,14 @@ class CoverageEvidenceTest(unittest.TestCase):
             return dict(suite='javascript', commit=revision, inputs=rows)
 
         baseline, current = snapshot(old), snapshot(new)
+        # The SDK links this file to the pinned runner.
+        linked = 'src/zx/ui/timers.c'
+        pin = site.git('rev-parse', old + ':zx-runner')
+        data = subprocess.check_output(['git', 'show', pin + ':' + linked], cwd=site.ROOT / 'zx-runner')
+        row = dict(path=linked, tracked=True, modified=False, sha256=hashlib.sha256(data).hexdigest())
+        self.assertTrue(evidence.javascript_source_matches(old, row))
+        for change in (dict(sha256='0' * 64), dict(modified=True), dict(path='src/../' + linked)):
+            self.assertFalse(evidence.javascript_source_matches(old, row | change))
         artifacts = {key: 'c' * 64 for key in (
             'compiler', 'runner', 'worker', 'reference', 'engine262', 'native_runtime', 'native_headers',
             'zx-html.so', 'zx-modules.so', 'web_worker', 'web_module', 'web_wasm')}

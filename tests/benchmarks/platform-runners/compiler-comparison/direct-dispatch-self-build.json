@@ -1,0 +1,23 @@
+{
+  "bootstrap": {
+    "ms": 3850.1908,
+    "cpu_ms": 3786.589,
+    "rss_kib": 977964,
+    "files": 67,
+    "bytes": 16930016,
+    "sha256": "81ee0c1a167c894b5d09693945bad235803dc970a5e9f27719949e5d211e54c7",
+    "host": "da8d161ae0e5e25ee3f73bd8ba1cbeab06eab276a6c95a32abb8ff01acd334af"
+  },
+  "rebuild": {
+    "ms": 78070.8699,
+    "cpu_ms": 76518.48,
+    "rss_kib": 1251744,
+    "files": 67,
+    "bytes": 16930016,
+    "sha256": "81ee0c1a167c894b5d09693945bad235803dc970a5e9f27719949e5d211e54c7",
+    "host": "da8d161ae0e5e25ee3f73bd8ba1cbeab06eab276a6c95a32abb8ff01acd334af"
+  },
+  "runtime": "4b038cab65c1a1b13a37b9da34baefbf6894a3e3",
+  "runner": "e73588b1f17fd2ba153ba79d5fb69f9dd8384c3aa3c20855fc6a539ce37ea955",
+  "method": "Omega Linux x86-64 CPU 20, 2026-12-29. Single compare.py bootstrap and rebuild with ZIRAN_HOT_CODE=0 and ZIRAN_COMPILER_PROFILE=0 under high shared load. bootstrap.py input_digests stayed stable across both builds, and host and runner hashes were unchanged. Both images passed the independent reader and matched byte for byte. Refer to direct-dispatch.json for alternating pairs with a fixed guest. Load and compiler revisions differ between historical runs."
+}

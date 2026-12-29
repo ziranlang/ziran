@@ -11,7 +11,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 FROZEN = {'c', 'java', 'kotlin', 'javascript', 'python', 'typescript'}
-FRONTENDS = FROZEN | {'lua'}
+FRONTENDS = FROZEN | {'lua', 'pascalscript'}
 UI_SUITES = {'css', 'html', 'react'}
 OUTCOMES = (('pass', 'passed'), ('fail', 'failed'), ('reject', 'rejected'),
             ('unresolved', 'unresolved'))
@@ -310,6 +310,12 @@ def validate_scores(suite):
             if not valid_console_result(row):
                 raise ValueError(f"Inconsistent TypeScript console evidence for {row['id']}")
             continue
+        if name == 'pascalscript':
+            required = {'compile', 'source', 'zx'}
+            attempted = required if targets.get('compile') == 'pass' else {'compile', 'source'}
+            if (set(targets) != attempted or not states <= {'pass', 'fail'} or
+                    row['status'] != ('fail' if 'fail' in states else 'pass')):
+                raise ValueError(f"Inconsistent Pascal Script stages for {row['id']}")
         if name in {'java', 'kotlin', 'python'}:
             required.add('compile')
         if name == 'python' and 'portable' not in targets:
@@ -365,6 +371,12 @@ def validate_scores(suite):
         if (row['status'] not in {'pass', 'fail', 'unresolved'} or
                 (row['status'] == 'pass' and states != {'pass'} and not negative)):
             raise ValueError(f'{name}: unsupported outcome for {row["id"]}')
+    if name == 'pascalscript':
+        for row in results:
+            fixture, separator, suffix = row['id'].partition('.')
+            other = {'ps': 'script', 'script': 'ps'}.get(suffix.split('/')[0])
+            if not separator or not other or f"{fixture}.{other}/{row['feature']}" not in seen:
+                raise ValueError(f"Missing paired Pascal Script fixture for {row['id']}")
     categories = defaultdict(Counter)
     for feature in features:
         members = cases[feature['id']]
@@ -666,7 +678,7 @@ def validate_publication(report):
             if frozen:
                 validate(report, suite, frozen, site.capture(name))
             else:
-                # The live Lua runner has no artifact freeze. Only its
+                # Live CLI runners have no artifact freeze. Only its
                 # behavior scores can be checked against the clean publish tree.
                 validate_scores(suite)
         else:

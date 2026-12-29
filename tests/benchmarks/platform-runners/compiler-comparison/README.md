@@ -193,3 +193,11 @@ for label in calls-2048 calls-512 metadata hello; do
   ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B "$b/paired.py" "$d/jump-$label.json" --additional --case "$label" --guest "$current" --reference-guest "$earlier" --all-hosts --rounds 5
 done
 ```
+
+## Scalar predicates
+
+`predicate-*.json` compares the preceding jump-token image with an image including `cfeced0` and `e7e1f8a`. Repeat the jump-token commands with this pair and new output paths. `heap.py` now counts interpreted and compiled function entries from the same untimed execution. The 2,048-call workload dropped from 8,206,703 to 7,213,452 interpreted calls (12.1%). Neither run entered compiled code. The independent reader accepted both outputs and their bytes and execution results agreed.
+
+The machine was heavily loaded during this series. Compare medians within each row and inspect the individual wall and CPU samples. Host and runner digests are checked per workload. The images also include concurrent frontend work. The call reduction is measurable, but elapsed time did not improve consistently. This series does not establish FTLC parity.
+
+Concurrent host replacements invalidated two 2,048-call attempts. For that row and future runs, `paired.py` opens the Linux host once and executes the same inode through `/proc` throughout the comparison. The final digest check still covers the actual executable, runner and guest images. `host_at_end` identifies the SDK path at exit. A replacement can cause additional runner freshness checks, so inspect raw samples before attributing elapsed differences to the compiler. The other three rows used the original path-based checks.

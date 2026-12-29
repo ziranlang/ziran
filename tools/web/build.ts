@@ -57,6 +57,13 @@ export async function buildWeb(
   const selected = webServices(program, directories, cExecutor, unbound);
   const nativeServices = selected.filter((s) => s.native);
   const nativeStringServices = nativeServices.filter((s) => s.native!.adapter);
+  // The program promises that no call of it waits for the browser, so its engine needs
+  // neither Asyncify nor a way to leave a call. A call that would wait stops it.
+  const waitSetting = process.env.ZIRAN_WEB_WAITS;
+  if (waitSetting !== undefined && waitSetting !== "0" && waitSetting !== "1") {
+    throw Error("ZIRAN_WEB_WAITS must be 0 or 1 when set");
+  }
+  const noWaits = waitSetting === "0" && cExecutor && !runner;
   const natives: NativeBuild = {
     ...linked,
     initializers: [
@@ -89,9 +96,10 @@ export async function buildWeb(
         // An engine that receives images later needs the scheduler for any of them.
         ...(cExecutor ? ["c-executor"] : []),
         ...(cExecutor && (opens || usesAsync(program, bindings)) ? ["async"] : []),
-        ...(view ? ["webgl2", "view"] : [])
+        ...(view ? ["webgl2", "view"] : []),
+        ...(noWaits ? ["no-waits"] : [])
       ])
-    ],
+    ].filter((feature) => !noWaits || feature !== "host-suspension"),
     libraries: [
       ...(linked.libraries ?? []),
       ...nativeStringServices.map((s) => s.native!.adapter!),
@@ -147,6 +155,7 @@ export async function buildWeb(
   // the functions of such a program itself.
   const waits =
     natives.features?.includes("async") &&
+    !noWaits &&
     !natives.features.includes("host-suspension");
   const ahead = process.env.ZIRAN_WEB_AOT === "1";
   let units: string[] = [];

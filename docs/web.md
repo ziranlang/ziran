@@ -56,6 +56,24 @@ calls without host suspension and selective native profiles are incompatible.
 The complete module can increase download size and compilation time. Compare
 startup and steady frame times on the target device before enabling it for an app.
 
+## Build a game that never waits
+
+    ZIRAN_WEB_WAITS=0 ./ziran build game/main.lua --target web -o build/game
+
+Some calls of LÖVE wait for the browser, such as `love.timer.sleep`, a message box or
+the clipboard. To stop inside such a call, the whole engine is built with Asyncify,
+which makes it much slower and larger. A game that uses none of them can do without:
+with `ZIRAN_WEB_WAITS=0` its engine is about a third smaller, and its frames take about
+a third less time on a slow phone.
+
+- The page loads the save folder before the game starts.
+- `love.filesystem.flush()` starts to store the changes and returns at once. It returns
+  false when the browser refused the changes before, so call it again a little later to
+  learn whether the last ones were stored.
+- WebP pictures of `love/ui` appear when the browser has decoded them.
+- Coroutines and calls that have to wait stop the program with an error that names the
+  call. Persistent `ziran/files` libraries do not open.
+
 ## Round-trip a website through ZX
 
     ./ziran build public/index.html -o build/site.zx

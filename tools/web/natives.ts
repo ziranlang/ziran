@@ -269,6 +269,7 @@ export function buildNatives(
     const usesDeriveWorker = libraries.includes("crypto_worker");
     const hostSuspension = natives.features?.includes("host-suspension");
     const asyncTasks = natives.features?.includes("async");
+    const noWaits = natives.features?.includes("no-waits");
     // A call of the program that waits leaves the C stack. Only a service that waits
     // itself needs Asyncify to keep that stack.
     const asyncify = hostSuspension;
@@ -388,7 +389,7 @@ export function buildNatives(
       "execute",
       path.join(root, "src/platform/web/apps.c"),
       ...(asyncTasks ? ["async", "fiber"] : []),
-      ...(asyncTasks && asyncify ? ["context"] : []),
+      ...(asyncTasks && (asyncify || noWaits) ? ["context"] : []),
       // The compiler has seen whether anything in the program uses patterns.
       ...(natives.features?.includes("no-patterns")
         ? ["pattern_missing"]
@@ -437,7 +438,8 @@ export function buildNatives(
       ...(asyncify
         ? ["-sSUPPORT_LONGJMP=emscripten", ...(live ? ["-DZX_WASM_ASYNCIFY"] : [])]
         : ["-fwasm-exceptions", "-sSUPPORT_LONGJMP=wasm"]),
-      ...(asyncTasks && !asyncify ? ["-DZX_RESUMABLE"] : []),
+      ...(asyncTasks && !asyncify && !noWaits ? ["-DZX_RESUMABLE"] : []),
+      ...(noWaits ? ["-DZX_NO_WAITS"] : []),
       ...(hostSuspension ? ["-DZIRAN_WEB_HOST_SUSPENSION"] : []),
       ...(live ? ["-DZX_LIVE_CODE=512"] : []),
       ...(parts ? ["-DZX_PARTS"] : []),

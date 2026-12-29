@@ -100,6 +100,9 @@ for (const map of [
   "XMLHttpRequestEventMap",
   "AnimationEventMap",
   "MediaQueryListEventMap",
+  "MediaStreamEventMap",
+  "MediaStreamTrackEventMap",
+  "MediaRecorderEventMap",
   "WebSocketEventMap",
   "MessagePortEventMap",
   "MessageEventTargetEventMap",
@@ -145,6 +148,7 @@ for (const name of [
   "PageRevealEvent",
   "PromiseRejectionEvent",
   "DOMException",
+  "OverconstrainedError",
   "DOMPointReadOnly",
   "DOMPoint",
   "DOMMatrixReadOnly",
@@ -161,6 +165,16 @@ for (const name of [
   "EventModifierInit",
   "AddEventListenerOptions",
   "AudioBufferSourceOptions",
+  "AudioDataInit",
+  "MediaStreamAudioSourceOptions",
+  "EncodedAudioChunkInit",
+  "EncodedVideoChunkInit",
+  "VideoFrameBufferInit",
+  "VideoFrameCopyToOptions",
+  "VideoFrameInit",
+  "MediaTrackCapabilities",
+  "MediaTrackConstraintSet",
+  "MediaTrackConstraints",
   "OscillatorOptions",
   "WaveShaperOptions",
   "EffectTiming",
@@ -178,15 +192,46 @@ for (const name of [
 }
 // DOM callbacks are callable interfaces. Render their call signature as a
 // function so contextual typing also applies inside options dictionaries.
-const update = declared("ViewTransitionUpdateCallback").getCallSignatures()[0];
-lines.push(
-  `{"ViewTransitionUpdateCallback", 0, ${JSON.stringify(checker.signatureToString(update, undefined, ts.TypeFormatFlags.WriteArrowStyleSignature))}},`
-);
+for (const name of ["ViewTransitionUpdateCallback", "VideoFrameRequestCallback"]) {
+  const signature = declared(name).getCallSignatures()[0];
+  lines.push(
+    `{"${name}", 0, ${JSON.stringify(checker.signatureToString(signature, undefined, ts.TypeFormatFlags.WriteArrowStyleSignature))}},`
+  );
+}
 for (const name of ["ViewTransition", "FontFace"]) {
   record(
     name,
     interfaces.get(name)!.members.map((member) => member.getText())
   );
+}
+// Canvas tracks inherit the ordinary track members. Preserve the inherited
+// properties and narrow the listener callback to each interface's event map.
+for (const name of [
+  "MediaStream",
+  "MediaStreamTrack",
+  "CanvasCaptureMediaStreamTrack",
+  "MediaRecorder"
+]) {
+  const base = name === "CanvasCaptureMediaStreamTrack" ? "MediaStreamTrack" : name;
+  const members = [...new Set([base, name])].flatMap((owner) =>
+    interfaces
+      .get(owner)!
+      .members.filter((m) => !m.name?.getText().endsWith("EventListener"))
+      .map((m) => m.getText())
+  );
+  const eventTypes = [
+    ...new Set(
+      declared(`${base}EventMap`)
+        .getProperties()
+        .map((event) => checker.typeToString(checker.getTypeOfSymbol(event)))
+    )
+  ].join(" | ");
+  record(name, [
+    ...members,
+    "dispatchEvent(event: Event): boolean;",
+    `addEventListener(type: string, listener: (ev: ${eventTypes}) => void, options?: boolean | AddEventListenerOptions): void;`,
+    `removeEventListener(type: string, listener: (ev: ${eventTypes}) => void, options?: boolean | EventListenerOptions): void;`
+  ]);
 }
 // lib.dom merges the event target with an iterable Set<FontFace>. Preserve
 // the DOM forEach receiver and the event type shared by all three handlers.
@@ -232,6 +277,12 @@ for (const node of statements) {
       [
         "CSSNumberish",
         "BufferSource",
+        "AllowSharedBufferSource",
+        "ConstrainBoolean",
+        "ConstrainBooleanOrDOMString",
+        "ConstrainDOMString",
+        "ConstrainDouble",
+        "ConstrainULong",
         "SanitizerAttribute",
         "SanitizerElement",
         "SanitizerElementWithAttributes"

@@ -27,7 +27,7 @@ export function documentOperations({ run, group }: ReturnType<typeof browserProb
   );
   run(
     "DocumentOrShadowRoot.getAnimations",
-    `const host=document.createElement('div');document.body.appendChild(host);const root=host.attachShadow({mode:'open'});const el=document.createElement('span');el.textContent='animate';root.appendChild(el);const a=el.animate([{opacity:0},{opacity:1}],10000);a.pause();print(root.getAnimations().includes(a));a.cancel();print(root.getAnimations().length);`
+    `const host=document.createElement('div');document.body.appendChild(host);const root=host.attachShadow({mode:'open'});const el=document.createElement('span');el.textContent='animate';root.appendChild(el);const a=el.animate([{opacity:0},{opacity:1}],10000);a.pause();const outside=host.animate([{opacity:1},{opacity:0}],10000);outside.pause();try{const list=root.getAnimations();print(list.includes(a),list.includes(outside));a.cancel();print(root.getAnimations().length,list.length);}finally{outside.cancel();}`
   );
   run(
     "HTMLInputElement.webkitEntries",

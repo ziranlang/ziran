@@ -186,7 +186,9 @@ tasks. The browser C executor used for Lua bindings still rejects async code.
 
 Standalone programs can use `eval` and `Function` with literal source strings.
 The compiler parses those strings when it builds the program. It cannot compile
-source assembled at runtime. Other limits include delegation through `yield*`,
+source assembled at runtime. In sloppy JavaScript a direct `eval` declares its
+variables and functions in the function that calls it, and a function declared in
+a block is also a variable of its function. Other limits include delegation through `yield*`,
 destructured generator locals and some implicit type conversions.
 Declarations alone do not supply runtime implementations.
 

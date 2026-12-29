@@ -9,7 +9,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 NAMES = ('arguments_object.mjs', 'new_target.mjs', 'generator_scopes.mjs',
          'generator_turns.ts', 'conditional_templates.ts', 'numeric_views.mjs',
-         'lookbehind.mjs')
+         'lookbehind.mjs', 'sloppy_code.mjs')
 ENV = {**os.environ, 'ZIRAN_ROOT': str(ROOT)}
 
 

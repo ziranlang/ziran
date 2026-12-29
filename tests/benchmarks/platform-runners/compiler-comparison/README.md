@@ -763,3 +763,20 @@ Separate instrumented runs counted 142,145,763 and 139,653,721 dispatches on 2,0
 For 2,048 calls, instrumented dispatch counts went from 139,653,721 (`address-after`) to 136,893,205 with only repeat-to-triple transitions (`repeat-count`) and 133,003,789 with the complete change (`repeat-final-count`). Both runners matched native C for `address-load.c`, and the bounds fault and traceback in `memory.c` were unchanged. The timing benefit was strongest for the largest input. Hello regressed and the 512-call medians were essentially unchanged.
 
 `transfer-launch.json` repeats `address-launch.json` with the new production runner. On 2,048 calls, full-command medians were 563.70 ms for self-hosted Ziran, 17.69 ms for native Ziran, 17.51 ms for FTLC 0.5.0, 3.13 ms for TCC, 110.96 ms for Clang and 269.24 ms for GCC. Self-hosted Ziran took 32.2 times as long as FTLC in this run. These are ZX images versus native Linux executables. Use the paired measurements above for attribution.
+
+### Straight-line graph cleanup
+
+Compiler 071d7b4 marks live inputs in reverse for a single terminal block or a bare entry edge to a terminal block without parameters. These shapes need no dominator tree. The graph regression folds two aliases and checks that an unused division by zero still executes.
+
+`single-launch.json` repeats the 11-round launch protocol with `--reference-guest` for the original compiler. Only `codegen/zx01.c` changed in the portable source manifests. The native driver used to produce the two compilers changed between builds. The timed pairs use one pinned host. Each output matched its control byte for byte, passed the independent reader and ran with the expected result.
+
+| Input | Previous elapsed ms | Updated elapsed ms | Faster pairs | Median paired saving in ms |
+| --- | ---: | ---: | ---: | ---: |
+| Hello | 176.36 | 188.76 | 2/11 | -11.87 |
+| Metadata | 215.79 | 214.71 | 8/11 | 4.58 |
+| 512 calls | 271.07 | 270.18 | 6/11 | 4.24 |
+| 2,048 calls | 578.92 | 571.80 | 7/11 | 18.85 |
+
+`single-entries.json` counts 4,322,483 interpreted calls before and 4,267,179 after on 2,048 calls. `single-phases.json` records five separate profiles per compiler and input in nanoseconds after a profile-disabled check. The control ran first. Median encoding time on 2,048 calls fell from 272.40 to 250.64 ms. Hello encoding stayed near 11.3 ms and internal time fell from 100.27 to 98.01 ms. The separate profiles do not isolate the cause of the Hello launch regression. Timing gains vary across inputs and runs.
+
+For 2,048 calls the other elapsed medians were 22.15 ms for native Ziran, 18.48 ms for FTLC 0.5.0, 3.19 ms for TCC, 115.09 ms for Clang and 272.86 ms for GCC. Portable Ziran took 30.9 times as long as FTLC. Ziran produced ZX images and the four C tools produced native Linux executables.

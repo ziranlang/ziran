@@ -1236,11 +1236,16 @@ static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key
       return video_read(r, node, name);
     }
     if (element_in(node, "audio video") &&
-        token_in("currentTime buffered seekable played audioTracks videoTracks "
-                 "textTracks addTextTrack networkState readyState duration currentSrc "
-                 "paused load canPlayType error",
-                 name)) {
+        token_in(
+            "currentTime buffered seekable played audioTracks videoTracks "
+            "textTracks addTextTrack networkState readyState duration currentSrc "
+            "paused load canPlayType error seeking ended volume muted preservesPitch "
+            "playbackRate defaultPlaybackRate remote disableRemotePlayback",
+            name)) {
       return read_media(r, node, name);
+    }
+    if (element_in(node, "track") && !strcmp(name, "readyState")) {
+      return zx_number(0);
     }
     if (element_in(node, "track") && !strcmp(name, "track")) {
       return element_track(r, node);
@@ -1512,6 +1517,11 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (!strcmp(name, "srcdoc")) {
       frame_load(r, node, 1);
     }
+  } else if (element_in(node, "audio video") &&
+             token_in("volume muted preservesPitch playbackRate defaultPlaybackRate "
+                      "disableRemotePlayback",
+                      name)) {
+    media_settings(r, node, name, args[2]);
   } else if (!strcmp(name, "srcObject") && element_in(node, "audio video")) {
     video_source(r, node, args[2]);
   } else if (!strcmp(name, "currentTime") && element_in(node, "audio video")) {
@@ -1871,6 +1881,8 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_MEDIA_TRACK_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_MEDIA_STREAM_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_VIDEO_QUALITY_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_TIME_RANGES_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_REMOTE_PLAYBACK_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_VIDEO_COLOR_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_AUDIO_DATA_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_AUDIO_BUFFER_KEY] = zx_object(r, NULL, NULL, 0),

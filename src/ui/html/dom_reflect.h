@@ -417,10 +417,10 @@ static int host_object_method(ZxRuntime *r, int operation, const ZxValue *args,
       return result->type != ZX_VOID;
     }
     Node *node = zx_userdata_data(args[0], &node_class);
-    /* The document has a host accessor for expandos. Reflect.set must still
-     * respect inherited getter-only IDL attributes before creating one. */
-    if (node && node->html.type == HTML_DOCUMENT && operation == ZX_OPERATION_SET &&
-        count >= 3) {
+    /* Documents and media elements have host accessors for expandos. Reflect.set must
+     * still respect inherited getter-only IDL attributes before creating one. */
+    if (node && (node->html.type == HTML_DOCUMENT || element_in(node, "audio video")) &&
+        operation == ZX_OPERATION_SET && count >= 3) {
       ZxValue desc = class_descriptor(r, object_parent(r, args[0]), zx_null(), args[1]);
       if (desc.type == ZX_OBJECT && field(r, desc, "get").type == ZX_FUNCTION &&
           field(r, desc, "set").type == ZX_VOID) {

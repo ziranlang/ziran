@@ -547,6 +547,13 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
   } else if (!strcmp(name, "Node")) {
     node_constants(r, type);
     node_constants(r, proto);
+  } else if (token_in("HTMLMediaElement HTMLTrackElement", name)) {
+    int track = !strcmp(name, "HTMLTrackElement");
+    media_constants(r, type, proto, track);
+    if (!track) {
+      webidl_accessor(r, proto, "sinkId", media_sink, zx_boolean(0));
+      om_method(r, proto, "setSinkId", media_sink, zx_boolean(1), 1);
+    }
   } else if (!strcmp(name, "Range")) {
     const char *names[] = {"START_TO_START", "START_TO_END", "END_TO_END",
                            "END_TO_START"};

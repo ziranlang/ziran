@@ -1,0 +1,42 @@
+{
+  "sha256": {
+    "reference-guest": "97af2bbbf978bc43ac961d7d5f7d0b6aa08f0e6e67437bb3bc0aa4fe0ea52f1c",
+    "guest": "5762828d3015ba2612167eac5c6c24a4e415e15ae9ec037cbfee4639c160b8ff",
+    "host": "c30a9ae433e823108946300a2d3351d50e716d9265dd9741e0d2f2d1aa651d5d",
+    "runner": "1109ade899d3a28a0bdbe4c93455224160e3274b49cc171e4f3304517a3a4db4"
+  },
+  "source": "e46d7e8f4b864e35a8da0f899605efa7ed13d43518430cf56fb2d562671487e8",
+  "heap": {
+    "reference-guest": {
+      "schema": 1,
+      "allocated_objects": 12257,
+      "accounted_bytes": 16004975,
+      "peak_objects": 12257,
+      "end_objects": 12257,
+      "collections": 1,
+      "gc_ns": 231751,
+      "longest_gc_ns": 231751
+    },
+    "guest": {
+      "schema": 1,
+      "allocated_objects": 12259,
+      "accounted_bytes": 16015061,
+      "peak_objects": 12259,
+      "end_objects": 12259,
+      "collections": 1,
+      "gc_ns": 779272,
+      "longest_gc_ns": 779272
+    }
+  },
+  "calls": {
+    "reference-guest": {
+      "interpreted": 7213452,
+      "compiled": 0
+    },
+    "guest": {
+      "interpreted": 7026560,
+      "compiled": 0
+    }
+  },
+  "image": "5241c3cf7f2e3cad11eed219a573bee911070ff110d061e97e56ceb9492bd1b2"
+}

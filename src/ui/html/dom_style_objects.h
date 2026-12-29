@@ -140,6 +140,8 @@ static int stands_alone(ZxRuntime *r, Node *node) {
          token_in("flex inline-flex grid inline-grid", display);
 }
 
+static void wa_css_update(ZxRuntime *, Node *);
+static void wa_transition(ZxRuntime *, Node *, const char *, const char *);
 static int animation_style(ZxRuntime *, Node *, const char *, const char *,
                            char[CSS_VALUE]);
 
@@ -355,6 +357,7 @@ static ZxValue read_style(ZxRuntime *r, ZxValue style, const char *key) {
   if (zx_truth(list_state(style)[STYLE_COMPUTED])) {
     if (known_property(key) && in_page(node)) {
       page_open();
+      wa_css_update(r, node);
       computed_text(r, node, style_part(style, part), key, value);
       page_close();
     }
@@ -455,7 +458,20 @@ static void write_style(ZxRuntime *r, ZxValue style, const char *key, ZxValue va
   declarations_free(&given);
   free(text);
   if (changed) {
+    Node *node = zx_userdata_data(list_state(style)[STYLE_NODE], &node_class);
+    int observe = node && node->style_observed && in_page(node) &&
+                  known_property(key) && !shorthand_named(key) &&
+                  strncmp(key, "transition", 10) && strncmp(key, "animation", 9);
+    char before[CSS_VALUE];
+    if (observe) {
+      page_open();
+      style_value(r, node, key, before);
+      page_close();
+    }
     store_style(r, style, &list);
+    if (observe) {
+      wa_transition(r, node, key, before);
+    }
   } else {
     declarations_free(&list);
   }

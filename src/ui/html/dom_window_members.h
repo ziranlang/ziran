@@ -184,12 +184,15 @@ enum {
   WA_DOCUMENT,
   WA_SCROLL,
   WA_VIEW,
+  WA_CSS,
+  WA_TRANSITION,
   WA_CLASSES
 };
 
 static const char *const wa_names[] = {
-    "Animation",        "AnimationEffect", "KeyframeEffect", "AnimationTimeline",
-    "DocumentTimeline", "ScrollTimeline",  "ViewTimeline"};
+    "Animation",         "AnimationEffect",  "KeyframeEffect",
+    "AnimationTimeline", "DocumentTimeline", "ScrollTimeline",
+    "ViewTimeline",      "CSSAnimation",     "CSSTransition"};
 
 enum { WA_KIND, WA_DOC, WA_ORIGIN };
 
@@ -220,6 +223,7 @@ enum {
   WA_ONREMOVE,
   WA_RANGE_START,
   WA_RANGE_END,
+  WA_CSS_NAME,
   WA_COUNT
 };
 
@@ -251,7 +255,9 @@ static ZxValue *wa_data(ZxRuntime *r, ZxValue obj, int kind) {
   }
   ZxValue s = webidl_state(r, obj, HOST_ANIMATION_KEY);
   int actual = (int)s.heap->items[WA_KIND].number;
-  if (actual != kind && !(kind == WA_SCROLL && actual == WA_VIEW) &&
+  if (actual != kind &&
+      !(kind == WA_ANIMATION && (actual == WA_CSS || actual == WA_TRANSITION)) &&
+      !(kind == WA_SCROLL && actual == WA_VIEW) &&
       !(kind == WA_TIMELINE &&
         (actual == WA_DOCUMENT || actual == WA_SCROLL || actual == WA_VIEW))) {
     wa_error(r);
@@ -265,7 +271,7 @@ static ZxValue wa_object(ZxRuntime *r, Node *doc, int kind, ZxValue state) {
           proto = class_prototype(r, fields, name);
   state.heap->items[WA_KIND] = zx_number(kind);
   state.heap->items[WA_DOC] = doc->self;
-  if (kind == WA_ANIMATION) {
+  if (kind == WA_ANIMATION || kind == WA_CSS || kind == WA_TRANSITION) {
     ZxValue registry = own_fields(r);
     ZxValue slots[] = {registry, host_state(r).heap->items[HOST_ANIMATION_KEY],
                        zx_utf8(r, "Object"), state};
@@ -1127,7 +1133,8 @@ static void wa_attach(ZxRuntime *r, ZxValue self, ZxValue *s, ZxValue effect) {
   s[WA_EFFECT_SLOT] = effect;
 }
 
-static ZxValue wa_new(ZxRuntime *r, Node *doc, ZxValue effect, ZxValue timeline) {
+static ZxValue wa_new(ZxRuntime *r, Node *doc, ZxValue effect, ZxValue timeline,
+                      int kind) {
   if (timeline.type == ZX_VOID) {
     timeline = doc->timeline;
   } else if (timeline.type != ZX_NULL) {
@@ -1137,7 +1144,7 @@ static ZxValue wa_new(ZxRuntime *r, Node *doc, ZxValue effect, ZxValue timeline)
   ZxRoots roots = {r->roots, live, 2};
   r->roots = &roots;
   ZxValue *s = live[0].heap->items;
-  live[1] = wa_object(r, doc, WA_ANIMATION, live[0]);
+  live[1] = wa_object(r, doc, kind, live[0]);
   s[WA_EFFECT_SLOT] = s[WA_TIME] = s[WA_START] = s[WA_ONFINISH] = s[WA_ONCANCEL] =
       s[WA_ONREMOVE] = zx_null();
   s[WA_CLOCK] = timeline;
@@ -1268,6 +1275,27 @@ static void wa_rate(ZxRuntime *r, ZxValue *s, double rate) {
   }
 }
 
+static void wa_cancel(ZxRuntime *r, ZxValue self, ZxValue *s) {
+  int active = s[WA_STATE].number != WA_IDLE;
+  if (active) {
+    ZxValue err = dom_error(r, "AbortError", "Animation cancelled");
+    if (s[WA_FINISHED].type != ZX_VOID) {
+      zx_promise_reject(r, s[WA_FINISHED], err);
+    }
+    if (zx_truth(s[WA_PENDING]) && s[WA_READY].type != ZX_VOID) {
+      zx_promise_reject(r, s[WA_READY], err);
+    }
+  }
+  s[WA_STATE] = zx_number(WA_IDLE);
+  s[WA_START] = s[WA_TIME] = zx_null();
+  s[WA_PENDING] = zx_boolean(0);
+  s[WA_READY] = s[WA_FINISHED] = zx_void();
+  wa_track(r, self, s, 0);
+  if (active) {
+    wa_event(r, self, s, "cancel");
+  }
+}
+
 static ZxValue wa_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   (void)fn;
   (void)count;
@@ -1277,24 +1305,7 @@ static ZxValue wa_method(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t c
   if (!strcmp(op, "finish")) {
     wa_finish(r, self, s);
   } else if (!strcmp(op, "cancel")) {
-    int active = s[WA_STATE].number != WA_IDLE;
-    if (active) {
-      ZxValue err = dom_error(r, "AbortError", "Animation cancelled");
-      if (s[WA_FINISHED].type != ZX_VOID) {
-        zx_promise_reject(r, s[WA_FINISHED], err);
-      }
-      if (zx_truth(s[WA_PENDING]) && s[WA_READY].type != ZX_VOID) {
-        zx_promise_reject(r, s[WA_READY], err);
-      }
-    }
-    s[WA_STATE] = zx_number(WA_IDLE);
-    s[WA_START] = s[WA_TIME] = zx_null();
-    s[WA_PENDING] = zx_boolean(0);
-    s[WA_READY] = s[WA_FINISHED] = zx_void();
-    wa_track(r, self, s, 0);
-    if (active) {
-      wa_event(r, self, s, "cancel");
-    }
+    wa_cancel(r, self, s);
   } else if (!strcmp(op, "persist")) {
     s[WA_REPLACE] = zx_utf8(r, "persisted");
   } else if (!strcmp(op, "commitStyles")) {
@@ -1402,6 +1413,241 @@ static ZxValue wa_property(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return s[slot];
 }
 
+/* Materialize CSS effects from the same declarations and keyframe rules
+ * used by the style objects. Cancellation keeps the matched animation name
+ * until the declaration changes, so a read cannot restart a cancelled effect. */
+static ZxValue wa_css_frames(ZxRuntime *r, Node *root, ZxValue name) {
+  ZxValue live[] = {tree_sheets(r, root), zx_void()};
+  ZxRoots keep = {r->roots, live, 2};
+  r->roots = &keep;
+  ZxValue match = zx_void();
+  for (int pass = 0; pass < 2; pass++) {
+    ZxValue sheets = pass ? root->adopted : live[0];
+    if (sheets.type != ZX_ARRAY) {
+      continue;
+    }
+    for (size_t i = 0; i < sheets.heap->length; i++) {
+      ZxValue sheet = sheets.heap->items[i];
+      if (list_class(sheet) != CSS_SHEET) {
+        continue;
+      }
+      char *css = sheet_css(r, sheet, root);
+      if (!css) {
+        continue;
+      }
+      free(css);
+      ZxValue rules = list_state(sheet_rules(r, sheet))[LIST_ITEMS];
+      for (size_t j = 0; j < rules.heap->length; j++) {
+        ZxValue rule = rules.heap->items[j];
+        if (list_class(rule) == KEYFRAMES_RULE &&
+            zx_same_value(name, rule_member(r, rule, "name"))) {
+          match = rule;
+        }
+      }
+    }
+  }
+  if (match.type != ZX_VOID) {
+    live[1] = zx_array(r, NULL, 0);
+    ZxValue frames = rule_items(match);
+    for (size_t i = 0; i < frames.heap->length; i++) {
+      ZxValue rule = frames.heap->items[i];
+      char keys[CSS_VALUE];
+      om_text(r, list_state(rule)[RULE_HEAD], keys);
+      Declarations list = {0};
+      rule_declarations(r, rule, &list);
+      size_t count = list_length(keys);
+      for (size_t j = 0; j < count; j++) {
+        char selector[CSS_VALUE];
+        list_entry(keys, j, selector);
+        double offset = !strcmp(selector, "from") ? 0
+                        : !strcmp(selector, "to") ? 1
+                                                  : ascii_strtod(selector, NULL) / 100;
+        if (!(offset >= 0 && offset <= 1)) {
+          continue;
+        }
+        ZxValue frame = wa_frame_at(r, live[1], offset);
+        put(r, frame, "offset", zx_number(offset));
+        for (size_t k = 0; k < list.count; k++) {
+          const Declaration *d = &list.items[k];
+          if (d->important) {
+            continue;
+          }
+          char key[64];
+          member_of(d->name, key);
+          put(r, frame, !strcmp(d->name, "animation-timing-function") ? "easing" : key,
+              zx_utf8(r, d->value));
+        }
+      }
+      declarations_free(&list);
+    }
+  }
+  r->roots = keep.parent;
+  return live[1];
+}
+
+static double wa_css_time(const char *v) {
+  char *end;
+  double n = ascii_strtod(v, &end);
+  return !strcmp(end, "ms") ? n : !strcmp(end, "s") ? n * 1000 : 0;
+}
+
+static void wa_css_play(ZxRuntime *r, Node *node, int kind, ZxValue name,
+                        ZxValue frames, size_t index) {
+  int css = kind == WA_CSS;
+  char text[CSS_VALUE], value[CSS_VALUE];
+  Node *doc = tree_root(node);
+  if (doc->html.type != HTML_DOCUMENT) {
+    return;
+  }
+  ZxValue live[] = {frames, name, zx_void(), zx_void(), zx_void()};
+  ZxRoots keep = {r->roots, live, 5};
+  r->roots = &keep;
+  live[2] = own_fields(r);
+  const char *properties[] = {"duration",  "delay",     "timing-function",
+                              "direction", "fill-mode", "iteration-count",
+                              "play-state"};
+  const char *options[] = {"duration",  "delay", "easing",
+                           "direction", "fill",  "iterations"};
+  int pause = 0;
+  for (int i = 0; i < (css ? 7 : 3); i++) {
+    char prop[64];
+    snprintf(prop, sizeof prop, "%s-%s", css ? "animation" : "transition",
+             properties[i]);
+    style_value(r, node, prop, text);
+    list_entry(text, index, value);
+    if (i == 6) {
+      pause = !strcmp(value, "paused");
+    } else if (i < 2) {
+      put(r, live[2], options[i], zx_number(wa_css_time(value)));
+    } else if (i == 5) {
+      put(r, live[2], options[i],
+          zx_number(!strcmp(value, "infinite") ? INFINITY : ascii_strtod(value, NULL)));
+    } else {
+      put(r, live[2], options[i], zx_utf8(r, value));
+    }
+  }
+  double duration = field(r, live[2], "duration").number,
+         delay = field(r, live[2], "delay").number;
+  if (css || duration + delay > 0) {
+    if (!css) {
+      put(r, live[2], "fill", zx_utf8(r, "backwards"));
+    }
+    live[3] = wa_effect(r, doc, node->self, frames, live[2]);
+    live[4] = wa_new(r, doc, live[3], doc->timeline, kind);
+    ZxValue *s = wa_data(r, live[4], WA_ANIMATION);
+    s[WA_CSS_NAME] = name;
+    wa_play(r, live[4], s, pause);
+  }
+  r->roots = keep.parent;
+}
+
+static void wa_css_remove(ZxRuntime *r, Node *node, int kind, ZxValue name) {
+  ZxValue list = tree_root(node)->animations;
+  if (list.type != ZX_ARRAY) {
+    return;
+  }
+  for (size_t i = list.heap->length; i; i--) {
+    ZxValue self = list.heap->items[i - 1], *s = wa_data(r, self, WA_ANIMATION);
+    if (s[WA_KIND].number != kind || s[WA_EFFECT_SLOT].type == ZX_NULL ||
+        (name.type != ZX_VOID && !zx_same_value(name, s[WA_CSS_NAME]))) {
+      continue;
+    }
+    ZxValue *e = wa_data(r, s[WA_EFFECT_SLOT], WA_KEYFRAMES);
+    if (zx_same_value(node->self, e[WE_TARGET])) {
+      wa_cancel(r, self, s);
+    }
+  }
+}
+
+static void wa_css_update(ZxRuntime *r, Node *node) {
+  if (node->html.type != HTML_ELEMENT || !in_page(node)) {
+    return;
+  }
+  node->style_observed = 1;
+  char names[CSS_VALUE];
+  style_value(r, node, "animation-name", names);
+  int none = !strcmp(names, "none") || !*names;
+  if (none && node->css_animation.type == ZX_VOID) {
+    return;
+  }
+  ZxValue current = none ? zx_void() : zx_utf8(r, names);
+  if (zx_same_value(node->css_animation, current)) {
+    return;
+  }
+  if (node->css_animation.type != ZX_VOID) {
+    wa_css_remove(r, node, WA_CSS, zx_void());
+  }
+  node->css_animation = current;
+  if (none) {
+    return;
+  }
+  int matched = 0;
+  size_t n = list_length(names);
+  for (size_t i = 0; i < n; i++) {
+    char name[CSS_VALUE];
+    list_entry(names, i, name);
+    if (!strcmp(name, "none")) {
+      continue;
+    }
+    ZxValue key = zx_utf8(r, name);
+    ZxRoots keep = {r->roots, &key, 1};
+    r->roots = &keep;
+    ZxValue frames = wa_css_frames(r, tree_root(node), key);
+    if (frames.type == ZX_ARRAY) {
+      matched = 1;
+      wa_css_play(r, node, WA_CSS, key, frames, i);
+    }
+    r->roots = keep.parent;
+  }
+  if (!matched) {
+    node->css_animation = zx_void();
+  }
+}
+
+static void wa_transition(ZxRuntime *r, Node *node, const char *key,
+                          const char *before) {
+  char properties[CSS_VALUE], after[CSS_VALUE];
+  page_open();
+  style_value(r, node, "transition-property", properties);
+  size_t n = list_length(properties);
+  for (size_t i = n; i; i--) {
+    char name[CSS_VALUE];
+    list_entry(properties, i - 1, name);
+    if (strcmp(name, "all") && strcmp(name, key)) {
+      continue;
+    }
+    style_value(r, node, key, after);
+    if (!strcmp(before, after)) {
+      break;
+    }
+    ZxValue pair[] = {zx_void(), zx_void(), zx_utf8(r, key)};
+    ZxRoots keep = {r->roots, pair, 3};
+    r->roots = &keep;
+    ZxValue property = pair[2];
+    wa_css_remove(r, node, WA_TRANSITION, property);
+    pair[0] = own_fields(r);
+    pair[1] = own_fields(r);
+    char member[64];
+    member_of(key, member);
+    put(r, pair[0], member, zx_utf8(r, before));
+    put(r, pair[1], member, zx_utf8(r, after));
+    wa_css_play(r, node, WA_TRANSITION, property, zx_array(r, pair, 2), i - 1);
+    r->roots = keep.parent;
+    break;
+  }
+  page_close();
+}
+
+static ZxValue wa_css_name(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t n) {
+  (void)fn;
+  (void)n;
+  ZxValue *s = wa_data(r, args[1].heap->items[0], WA_ANIMATION);
+  if (s[WA_KIND].number != args[0].number) {
+    wa_error(r);
+  }
+  return s[WA_CSS_NAME];
+}
+
 static ZxValue wa_element(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   (void)fn;
   (void)count;
@@ -1422,7 +1668,7 @@ static ZxValue wa_element(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     ZxRoots roots = {r->roots, &effect, 1};
     r->roots = &roots;
     ZxValue id = wa_get(r, options, "id"), timeline = wa_get(r, options, "timeline"),
-            self = wa_new(r, doc, effect, timeline);
+            self = wa_new(r, doc, effect, timeline, WA_ANIMATION);
     ZxValue *s = wa_data(r, self, WA_ANIMATION);
     s[WA_RANGE_START] = wa_range(r, wa_get(r, options, "rangeStart"), 0);
     s[WA_RANGE_END] = wa_range(r, wa_get(r, options, "rangeEnd"), 1);
@@ -1434,6 +1680,14 @@ static ZxValue wa_element(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     return self;
   }
   int subtree = target == doc || (n && zx_truth(wa_get(r, a[1], "subtree")));
+  page_open();
+  wa_css_update(r, target);
+  if (subtree) {
+    for (Node *p = first(target); p; p = following(target, p)) {
+      wa_css_update(r, p);
+    }
+  }
+  page_close();
   ZxValue list = doc->animations, out = zx_array(r, NULL, 0);
   if (list.type == ZX_ARRAY) {
     for (size_t i = 0; i < list.heap->length; i++) {
@@ -1481,7 +1735,7 @@ static ZxValue construct_animation(ZxRuntime *r, ZxValue ctor, ZxValue args) {
     return wa_timeline(r, doc, origin.type == ZX_VOID ? 0 : wa_number(r, origin));
   }
   if (kind == WA_ANIMATION) {
-    return wa_new(r, doc, n ? a[0] : zx_null(), n > 1 ? a[1] : zx_void());
+    return wa_new(r, doc, n ? a[0] : zx_null(), n > 1 ? a[1] : zx_void(), WA_ANIMATION);
   }
   if (kind == WA_KEYFRAMES) {
     if (n == 1) {
@@ -1510,6 +1764,7 @@ static void animation_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
     proto[k] = field(r, ctor, "prototype");
     const char *parent = k == WA_ANIMATION                    ? "EventTarget"
                          : k == WA_KEYFRAMES                  ? "AnimationEffect"
+                         : k == WA_CSS || k == WA_TRANSITION  ? "Animation"
                          : k == WA_VIEW                       ? "ScrollTimeline"
                          : k == WA_DOCUMENT || k == WA_SCROLL ? "AnimationTimeline"
                                                               : NULL;
@@ -1519,11 +1774,14 @@ static void animation_globals(ZxRuntime *r, Node *doc, ZxValue fields) {
       zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), pair, 2);
     }
   }
+  om_accessor(r, proto[WA_CSS], "animationName", wa_css_name, WA_CSS, 0);
+  om_accessor(r, proto[WA_TRANSITION], "transitionProperty", wa_css_name, WA_TRANSITION,
+              0);
   const char *props[] = {"effect",       "timeline",     "id",         "startTime",
                          "currentTime",  "playbackRate", "playState",  "pending",
                          "replaceState", "ready",        "finished",   "onfinish",
                          "oncancel",     "onremove",     "rangeStart", "rangeEnd"};
-  for (int i = WA_EFFECT_SLOT; i < WA_COUNT; i++) {
+  for (int i = WA_EFFECT_SLOT; i < WA_CSS_NAME; i++) {
     om_accessor(r, proto[WA_ANIMATION], props[i - WA_EFFECT_SLOT], wa_property, i,
                 i <= WA_RATE || i >= WA_ONFINISH);
   }

@@ -38,3 +38,11 @@ themeTools.push(
     )
   )
 );
+themeTools.push(
+  expression(
+    "responsiveFontSizes",
+    `(() => {const t=createTheme({typography:{h4:{fontSize:"36px"}}});const r=responsiveFontSizes(t);const s=responsiveFontSizes(t,{variants:["h4"],factor:3,disableAlign:true,breakpoints:["sm","xl"]});return JSON.stringify([r.typography.h4,r.typography.h6,r.typography.body1===t.typography.body1,s.typography.h4,t.typography.h4.fontSize]);})()`,
+    "",
+    ["createTheme"]
+  )
+);

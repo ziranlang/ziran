@@ -124,6 +124,55 @@ export function curves() {
     shape.subPaths.length,
     shape.subPaths[1].getPoints(2)[1].toArray()
   ];
+  function polygon(points: number[][]) {
+    return points.map((p) => new THREE.Vector2(p[0], p[1]));
+  }
+  const outerRing = polygon([
+    [0, 0],
+    [8, 0],
+    [8, 8],
+    [0, 8],
+    [0, 0]
+  ]);
+  const innerRing = polygon([
+    [2, 2],
+    [2, 4],
+    [4, 4],
+    [4, 2],
+    [2, 2]
+  ]);
+  const notch = polygon([
+    [0, 0],
+    [0, 5],
+    [2, 5],
+    [2, 2],
+    [5, 2],
+    [5, 0]
+  ]);
+  result["ShapeUtils.triangulateShape"] = [
+    THREE.ShapeUtils.triangulateShape(outerRing, [innerRing]),
+    outerRing.length,
+    innerRing.length,
+    THREE.ShapeUtils.triangulateShape(outerRing, [
+      polygon([
+        [5, 5],
+        [5, 7],
+        [7, 7],
+        [7, 5]
+      ]),
+      innerRing
+    ]),
+    THREE.ShapeUtils.triangulateShape(notch, []),
+    THREE.ShapeUtils.triangulateShape(notch.reverse(), []),
+    THREE.ShapeUtils.triangulateShape(
+      polygon([
+        [0, 0],
+        [1, 0],
+        [2, 0]
+      ]),
+      []
+    )
+  ];
   result.ShapeUtils = [
     THREE.ShapeUtils.area([a, b, c]),
     THREE.ShapeUtils.isClockWise([a, b, c]),

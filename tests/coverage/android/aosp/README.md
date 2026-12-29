@@ -485,5 +485,22 @@ for both compiler profiles, including unpaired surrogates, null and invalid
 indices, custom `CharSequence` access order and rejected constructor calls.
 
 Median launch-to-exit times over nine rotating rounds after one warmup were
-30.38 ms for Android source on the JVM, 5.14 ms for ZX, 194.46 ms for portable
-and 4.63 ms for native. Every launch produced the same output.
+28.06 ms for Android source on the JVM, 3.62 ms for ZX, 125.72 ms for portable
+and 3.44 ms for native. Every launch produced the same output. The original
+portable median for this caller was 194.46 ms.
+
+Run `python3 -B tests/benchmarks/coverage/android_text_offsets.py` to profile
+portable launches separately. The [before](../../../benchmarks/coverage/android-text-offsets-before.json)
+and [after](../../../benchmarks/coverage/android-text-offsets.json) runs use the
+same worker and compare every launch with pinned Android source. A separate
+instrumented launch counts function entries. With 128 walks, one code-point
+lookup per string step reduced `$charUnit` calls from 6,278 to 3 and total
+frame entries from 22,314 to 9,252. Mutable sequences retain their `charAt`
+access order. All 309 edge observations matched.
+
+| Portable launch | Before | After |
+| --- | ---: | ---: |
+| No walk | 61.58 ms | 60.80 ms |
+| 128 walks | 183.82 ms | 137.93 ms |
+| 1,024 walks | 666.34 ms | 527.55 ms |
+| Edge cases | 78.73 ms | 72.93 ms |

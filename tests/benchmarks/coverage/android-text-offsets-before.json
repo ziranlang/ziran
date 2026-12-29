@@ -1,0 +1,161 @@
+{
+  "inputs": {
+    "tests/benchmarks/coverage/android_text_offsets.py": "04e4b4170099caabf1f364873bc5e6f78dd55f41a68006e2c7aff39e42542e08",
+    "tests/coverage/android/aosp/text_boundaries.py": "fc988082ff27d5a7729df3e7c31182777cc1f37f64a50a4b35aff63ea14b53cd",
+    "tests/coverage/android/aosp/test_text_boundaries.py": "130530e7af80818711bbd5fd657a9ce00a1cc171f6050f0eb3f88d5d2e697f4d",
+    "build/ziran-compile": "61feecfeaa1cb1c5018856d5e5b21339622a629abcb474c28c732b66a525ffa6",
+    "src/compiler/frontends/java/android_text.h": "b0452078f45f0af45513fabcbf9aa47bc7f491b3f61b927ee8a337a61af31bf7",
+    "src/compiler/frontends/java/java_text.h": "f3a4801d9e6938abe816eb91489d3f97c61e92f58e01188a5defb0fb5bc394b9",
+    "src/compiler/frontends/java/parser.c": "5995fce18d9c6c0faaa4f18706bd50b5f27db2508f6f507d25ddb6fa05737ae3"
+  },
+  "host": "Linux-7.2.12+deb13-amd64-x86_64-with-glibc2.41",
+  "node": "v22.24.0",
+  "sdk": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "source": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+  "worker": "4aa96abb1473d5c38660686225069ec7486a9f4fcc95cd27bcc26a29410a2a6d",
+  "metric": "Portable launch to exit with stdout, one warmup. Frame counts collected separately.",
+  "runs": {
+    "0": {
+      "caller": "d8866f3fcec258b1fb749f2500536d702d9522c1a8ecd204d7071e3d9f66ae99",
+      "image": "f31e0cb8fac5a3d7fe446297938c0ac8d432798782fde0986334a615b1a93475",
+      "output": "ed555e9808b4218c3d61d467b9dd81fae4ecb6f4468570515b4989f5b84c76b4",
+      "lines": 3,
+      "frames": 42,
+      "calls": {
+        "__c_init": 5,
+        "zx_module_init": 2,
+        "installOperators": 2,
+        "$text_getOffsetBefore": 2,
+        "$javaPrevious": 2,
+        "$charUnit": 6,
+        "<lambda>charAt": 3,
+        "<lambda>check": 3,
+        "$text_getOffsetAfter": 2,
+        "$textLength": 2,
+        "$javaPoint": 2
+      },
+      "samples_ns": [
+        84601162,
+        57287413,
+        58493577,
+        62313509,
+        58523877,
+        63901563,
+        63231220,
+        61225036,
+        61583165
+      ],
+      "median_ns": 61583165
+    },
+    "128": {
+      "caller": "1ab1c90e7a198bd37f720cc16aaeb2daf619b7dbcb313484cec383f3214a34bf",
+      "image": "fba2f5c77dec27e54e8c5193943331f51c14e3394635672a37efc82f27d78773",
+      "output": "cf4be3dc4a74e55c66c69918c2744d44ff2d60a93be4ea6c1edcd5155cb4271c",
+      "lines": 3,
+      "frames": 22314,
+      "calls": {
+        "__c_init": 5,
+        "zx_module_init": 2,
+        "installOperators": 2,
+        "<lambda>nextEndBoundary": 2304,
+        "$text_getOffsetAfter": 2306,
+        "$textLength": 2306,
+        "$javaPoint": 2306,
+        "$charUnit": 6278,
+        "<lambda>previousStartBoundary": 2304,
+        "$text_getOffsetBefore": 2306,
+        "$javaPrevious": 2178,
+        "<lambda>charAt": 3,
+        "<lambda>check": 3
+      },
+      "samples_ns": [
+        193641544,
+        186571903,
+        194870247,
+        175323981,
+        174630389,
+        178245680,
+        188415189,
+        178694030,
+        183823595
+      ],
+      "median_ns": 183823595
+    },
+    "1024": {
+      "caller": "737d3ffc74d5c72f95a823ce384f8b006452e4cd9533b0c180f42528a87addf5",
+      "image": "e4b3b8f8dcab059fdc399826b61e0b46e198dcb26a99166306b12ea1453d63f6",
+      "output": "a3887e2ceef96cc43cc7e0bda83b7e8c09ac2c10f1c9e900648ab1204c769928",
+      "lines": 3,
+      "frames": 178218,
+      "calls": {
+        "__c_init": 5,
+        "zx_module_init": 2,
+        "installOperators": 2,
+        "<lambda>nextEndBoundary": 18432,
+        "$text_getOffsetAfter": 18434,
+        "$textLength": 18434,
+        "$javaPoint": 18434,
+        "$charUnit": 50182,
+        "<lambda>previousStartBoundary": 18432,
+        "$text_getOffsetBefore": 18434,
+        "$javaPrevious": 17410,
+        "<lambda>charAt": 3,
+        "<lambda>check": 3
+      },
+      "samples_ns": [
+        666344665,
+        643700789,
+        642796548,
+        617546465,
+        640683403,
+        745721521,
+        687063884,
+        725111672,
+        676739155
+      ],
+      "median_ns": 666344665
+    },
+    "edges": {
+      "caller": "25f3aff3bd787aa5f2439b6601c3ee4651ce7c567d9f4788b8c8d9a1b0779dfc",
+      "image": "3e80296c0b59a9c2596bb862e22afe55ec65c510d182c9b08b3640be66f97edd",
+      "output": "c28733786f2a999f10efe48f035ab61d5cf35519aac59833272b97bf18e0c986",
+      "lines": 309,
+      "frames": 2076,
+      "calls": {
+        "__c_init": 9,
+        "zx_module_init": 3,
+        "installOperators": 2,
+        "<lambda>check": 289,
+        "<try>": 276,
+        "$text_getOffsetBefore": 137,
+        "$text_getOffsetAfter": 137,
+        "$textLength": 137,
+        "$javaPoint": 101,
+        "$charUnit": 256,
+        "$javaPrevious": 102,
+        "<catch>": 66,
+        "$javaCatches": 66,
+        "<lambda>checkNull": 3,
+        "<lambda>scan": 7,
+        "<lambda>": 148,
+        "<lambda>length": 151,
+        "<lambda>charAt": 168,
+        "$builderText": 2,
+        "<lambda>value": 2,
+        "$characterOp": 4
+      },
+      "samples_ns": [
+        99592574,
+        83175399,
+        81391902,
+        78733935,
+        77358661,
+        77261991,
+        77271681,
+        83282488,
+        74228213
+      ],
+      "median_ns": 78733935
+    }
+  }
+}

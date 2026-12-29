@@ -25,9 +25,25 @@ for prefix in ['', '-webkit-']:
             (t + 'rotate(0) translateY(7px)', (x, y + 7, width, height)),
         ]:
             cases.append((base + sizing + css, rect))
+# CSS 2.2 §11.1.2 offsets are from the top and left border edges.
+for positioning in ['absolute', 'fixed']:
+    prefix = base + 'position:' + positioning + ';clip:'
+    for value, rect in [
+        ('rect(5px, 90px, 55px, 10px)', (30, 35, 80, 50)),
+        ('rect(auto 50px auto 5px)', (25, 30, 45, 80)),
+        ('rect(-5px,auto,40px,-10px)', (20, 30, 120, 40)),
+        ('rect(5px,10px,60px,40px)', (60, 35, 0, 55)),
+        ('rect(5px,90px,55px,10px);clip:auto', (20, 30, 120, 80)),
+        ('rect(5px,90px,55px,10px);clip:rect(5%,auto,5px,0)', (30, 35, 80, 50)),
+        ('rect(5px,90px,55px,10px);transform:translateX(12px)', (42, 35, 80, 50)),
+        ('rect(5px,90px,55px,10px);transform:scale(2);transform-origin:0 0', (40, 40, 160, 100)),
+    ]:
+        cases.append((prefix + value, rect))
+for positioning in ['static','relative']:
+    cases.append((base + 'position:' + positioning + ';clip:rect(0,20px,10px,0)', (20,30,120,80)))
 rows = subprocess.check_output([sys.argv[1], *(css for css, _ in cases)], text=True).splitlines()
 assert len(rows) == len(cases)
 errors = [(css, want, row) for (css, want), row in zip(cases, rows)
           if tuple(map(int, row.split())) != (*want, 0)]
-print(len(cases), 'scene bounds and', len(rows)*320*240, 'pixels,', len(errors), 'mismatches', errors[:3])
+print(len(cases), 'scene bounds and', len(rows)*320*240, 'pixels and hit tests,', len(errors), 'mismatches', errors[:3])
 sys.exit(bool(errors))

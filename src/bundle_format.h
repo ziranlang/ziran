@@ -369,6 +369,10 @@ typedef struct {
   float translate_percent[4];
   unsigned char origin_x_mode, origin_y_mode;
   float origin_x, origin_y;
+  /* CSS 2 rect() offsets in border-box coordinates. Bit 4 distinguishes
+   * rect(auto,auto,auto,auto) from no clip. Low bits mark explicit edges. */
+  unsigned char clip_rect;
+  short clip_edge[4];
   unsigned char clip_shape;
   unsigned char clip_radius_mode, clip_center_x_mode, clip_center_y_mode;
   float clip_radius, clip_center_x, clip_center_y;

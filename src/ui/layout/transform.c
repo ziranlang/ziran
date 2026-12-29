@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "../tree.h"
 #include <math.h>
 #include <string.h>
 
@@ -78,6 +79,17 @@ void ui_layout_clip_path(Bundle *b, int index, int first_paint, int end_paint,
                          LayoutMark all_from) {
   Node *n = &b->node[index];
   const Style *style = &b->style[n->style_id];
+  AppClip rect;
+  if (ui_node_clip_rect(n, style, &rect)) {
+    for (int at = first_paint; at < end_paint; at++) {
+      AppPaint *p = &b->scene.paint[at];
+      p->clip = p->clipped ? app_clip_intersect(p->clip, rect) : rect;
+      p->clipped = 1;
+      if (app_transform_group(p)) {
+        at = layout_group_end(b, at);
+      }
+    }
+  }
   if (style->clip_shape != APP_SHAPE_CIRCLE) {
     return;
   }

@@ -111,7 +111,7 @@ This covers integer edges and quarter turns, without GPU or antialiasing checks.
 
 ```sh
 bench=tests/benchmarks/css
-cc -O1 -std=gnu11 -Wall -Wextra -Werror -ffunction-sections -fdata-sections -Wl,--gc-sections -Isrc "$bench/geometry.c" src/ui/layout/box.c src/ui/layout/scene.c src/ui/layout/transform.c src/ui/css/*.c src/platform/gpu/scene.c src/platform/gpu/raster.c src/platform/gpu/pace.c src/ui/glide.c src/ui/masks.c -lm -o "$TMPDIR/geometry"
+cc -O1 -std=gnu11 -Wall -Wextra -Werror -ffunction-sections -fdata-sections -Wl,--gc-sections -Isrc "$bench/geometry.c" src/ui/layout/box.c src/ui/layout/scene.c src/ui/layout/transform.c src/ui/css/*.c src/ui/tree.c src/platform/gpu/scene.c src/platform/gpu/raster.c src/platform/gpu/pace.c src/ui/glide.c src/ui/masks.c -lm -o "$TMPDIR/geometry"
 python3 "$bench/geometry.py" "$TMPDIR/geometry"
 ```
 
@@ -197,3 +197,13 @@ At 768 variants the same 2 MiB cache went from zero to 25,344 hits in 27,648
 lookups. That yielded 8.0× including the first pass and 19.8× on repeats. Both
 larger working sets still evicted every entry before reuse. Smaller sets already
 fit and gained 1.3–1.6× overall.
+
+## Positioned rectangular clips
+
+The geometry command above also checks 18 cases against [CSS 2.2 clipping](https://www.w3.org/TR/CSS22/visufx.html#clipping).
+The rect offsets resolve from the top and left border edges before transforms.
+The harness checks CPU pixels and native box hit tests at every pixel center.
+With the 40 earlier geometry controls, 14 of 58 cases failed before the change.
+All 58 passed afterward, covering 4,454,400 pixels and as many hit tests.
+These are integer-edge fixtures. Rect offsets use the layout engine's signed
+16-bit CSS pixel length range and round fractional values to whole pixels.

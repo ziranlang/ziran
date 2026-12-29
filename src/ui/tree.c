@@ -251,19 +251,24 @@ static int map_into(const Bundle *b, int index, int clipped, double *x, double *
   if (!map_into(b, n->parent, clipped, x, y)) {
     return 0;
   }
-  if (!n->transformed) {
-    return 1;
+  if (n->transformed) {
+    if (clipped && n->clipped &&
+        !(*x >= n->clip.x && *y >= n->clip.y && *x < (double)n->clip.x + n->clip.w &&
+          *y < (double)n->clip.y + n->clip.h)) {
+      return 0;
+    }
+    if (clipped && n->outer_shape_count &&
+        !app_shape_contains(&n->outer_shape, (float)*x, (float)*y)) {
+      return 0;
+    }
+    if (!app_transform_inverse_point(n->transform, *x, *y, x, y)) {
+      return 0;
+    }
   }
-  if (clipped && n->clipped &&
-      !(*x >= n->clip.x && *y >= n->clip.y && *x < (double)n->clip.x + n->clip.w &&
-        *y < (double)n->clip.y + n->clip.h)) {
-    return 0;
-  }
-  if (clipped && n->outer_shape_count &&
-      !app_shape_contains(&n->outer_shape, (float)*x, (float)*y)) {
-    return 0;
-  }
-  return app_transform_inverse_point(n->transform, *x, *y, x, y);
+  AppClip rect;
+  return !clipped || !ui_node_clip_rect(n, &b->style[n->style_id], &rect) ||
+         (*x >= rect.x && *x < (double)rect.x + rect.w && *y >= rect.y &&
+          *y < (double)rect.y + rect.h);
 }
 
 int ui_node_local_point(const Bundle *b, int index, int x, int y, int *out_x,

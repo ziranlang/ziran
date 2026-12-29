@@ -664,7 +664,26 @@ def archived_makefile(baseline, current, build_rules):
         if sha256(source).hexdigest() != rows[0]['sha256']:
             return False
         rules.append(build_rules(source))
-    return rules[0] is not None and rules[0] == rules[1]
+    if None in rules:
+        return False
+    if rules[0] == rules[1]:
+        return True
+    if build_rules is not script_build_rules or baseline.get('suite') != 'javascript':
+        return False
+    # dffedc9a5 moved publication of the completed file from Make to the
+    # per-target lock holder. fb6134528 fixed its locale-dependent timestamp.
+    # Compare both complete rule sets and the publication scripts to those
+    # revisions. Never drop a compiler command, option or prerequisite.
+    def blob(revision, path):
+        return subprocess.check_output(['git', 'cat-file', 'blob', revision + ':' + path], cwd=ROOT)
+
+    before = 'f93e81fdf409d63e9d483f49261bc65f01a4af89'
+    after = 'dffedc9a54e83b50b120b5fc5032399f7237ff05'
+    locale = 'fb613452866760c4eb4fab928791fab750b43767'
+    script = 'tools/build-steady.sh'
+    return (rules == [script_build_rules(blob(rev, 'Makefile')) for rev in (before, after)]
+            and blob(baseline['commit'], script) == blob(before, script)
+            and blob(current['commit'], script) in (blob(after, script), blob(locale, script)))
 
 
 def native_source_matches(revision, item):

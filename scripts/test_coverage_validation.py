@@ -1102,6 +1102,21 @@ class CoverageEvidenceTest(unittest.TestCase):
                        new + b'ZX_RUN_FLAGS += -O0\n', new.replace(b'$(ZX_CORE_LINK)', b'$(LDFLAGS)')):
             self.assertNotEqual(rules(old), rules(change))
 
+    def test_javascript_archive_proves_shared_build_publication(self):
+        def snapshot(commit):
+            source = (site.git('show', commit + ':Makefile') + '\n').encode()
+            row = dict(path='Makefile', tracked=True, modified=False, sha256=hashlib.sha256(source).hexdigest())
+            return dict(suite='javascript', commit=commit, inputs=[row])
+
+        old = snapshot('8c99c79c5aee897d47c23aa116c9eec07da3dd55')
+        for commit in ('dffedc9a54e83b50b120b5fc5032399f7237ff05', 'fb613452866760c4eb4fab928791fab750b43767'):
+            new = snapshot(commit)
+            self.assertTrue(evidence.archived_makefile(old, new, evidence.script_build_rules))
+            self.assertFalse(evidence.archived_makefile(new, old, evidence.script_build_rules))
+            self.assertFalse(evidence.archived_makefile(dict(old, suite='python'), new, evidence.script_build_rules))
+            new['inputs'][0]['modified'] = True
+            self.assertFalse(evidence.archived_makefile(old, new, evidence.script_build_rules))
+
     def test_script_archive_proves_dom_rebuild_dependency(self):
         compiler = 'a2946dcb99f72e5ffcc7777a3418db19f475f08a'
         def snapshot(commit, revision):

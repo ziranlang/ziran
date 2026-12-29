@@ -222,6 +222,76 @@ const chartProbes = [
 const allCharts = [...chartProbes, ["Bar", bars, one]] as const;
 
 export const cases: Probe[] = [
+  scatters(
+    "ScatterChart.dataset",
+    "rows-mixed",
+    `dataset={[{u:2,v:7},{u:6,v:3}]} series={[{data:[{x:1,y:2},{x:4,y:6}]},{datasetKeys:{x:"u",y:"v"}}]}`
+  ),
+  scatters(
+    "ScatterSeries.datasetKeys",
+    "rows-keys",
+    `dataset={[{a:1,b:6,key:"low"},{a:2,b:8,key:"high"}]} series={[{datasetKeys:{x:"b",y:"a",id:"key"},colorGetter:(item)=>item.value.id==="high"?"#134567":"#ba1234"}]}`
+  ),
+  scatters(
+    "ScatterSeries.valueGetter",
+    "rows-transform",
+    `dataset={[{a:1,b:6},{a:2,b:8},{a:5,b:2}]} series={[{valueGetter:(row)=>({x:row.a*3,y:row.b-5})}]}`
+  ),
+  scatters(
+    "ScatterSeries.valueGetter",
+    "rows-priority",
+    `dataset={[{a:1,b:6},{a:2,b:8},{a:5,b:2}]} series={[{datasetKeys:{x:"a",y:"b"},valueGetter:(row)=>({x:row.b,y:row.a})}]}`
+  ),
+  scatters(
+    "ScatterSeries.colorGetter",
+    "rows-color",
+    `series={[{data:[{x:1,y:3},{x:3,y:3},{x:2,y:7}],colorGetter:(item)=>item.dataIndex===0?"#123456":item.value.y>4?"#00bb00":"#332211"}]}`
+  ),
+  bars(
+    "BarSeries.colorGetter",
+    "rows-bars-color",
+    `series={[{data:[2,null,-4,6],colorGetter:(item)=>item.dataIndex===3?"#123456":(item.value ?? 0)<0?"#cd1234":"#12cd34"}]}`
+  ),
+  lines(
+    "LineSeries.colorGetter",
+    "rows-line-color",
+    `series={[{data:[2,null,-4,6],colorGetter:(item)=>item.dataIndex===3?"#123456":(item.value ?? 0)<0?"#cd1234":"#12cd34"}]}`
+  ),
+  radars(
+    "RadarSeries.colorGetter",
+    "rows-radar-color",
+    `radar={{metrics:["A","B","C"]}} series={[{data:[2,4,6],colorGetter:(item)=>item.dataIndex===2?"#123456":item.value===4?"#cd1234":"#12cd34"}]}`
+  ),
+  scatters(
+    "ScatterChart.yAxis",
+    "rows-y-domain",
+    `yAxis={[{min:-5,max:15,reverse:true}]} series={[{data:[{x:1,y:2},{x:4,y:6}]}]}`
+  ),
+  scatters(
+    "ScatterSeries.xAxisId",
+    "rows-x-id",
+    `xAxis={[{id:"first",min:0,max:10},{id:"other",min:0,max:100,position:"top"}]} series={[{data:[{x:1,y:2},{x:4,y:6}]},{xAxisId:"other",data:[{x:30,y:4},{x:70,y:5}]}]}`
+  ),
+  scatters(
+    "ScatterSeries.yAxisId",
+    "rows-y-id",
+    `yAxis={[{id:"first",min:0,max:10},{id:"other",min:0,max:100,position:"right"}]} series={[{data:[{x:1,y:2},{x:4,y:6}]},{yAxisId:"other",data:[{x:2,y:40},{x:3,y:75}]}]}`
+  ),
+  bars(
+    "BarChart.axesGap",
+    "rows-bars-gap",
+    `axesGap={14} yAxis={[{id:"a",position:"left"},{id:"b",position:"left"}]} series={[{data:[1,3,5]},{data:[10,15,30],yAxisId:"b"}]}`
+  ),
+  lines(
+    "LineChart.axesGap",
+    "rows-lines-gap",
+    `axesGap={12} xAxis={[{id:"a",data:[0,1,2],position:"bottom"},{id:"b",data:[0,2,4],position:"bottom"}]} series={[{data:[1,3,5]},{data:[4,2,3],xAxisId:"b"}]}`
+  ),
+  scatters(
+    "ScatterChart.axesGap",
+    "rows-scatter-gap",
+    `axesGap={11} yAxis={[{id:"a",position:"right"},{id:"b",position:"right"}]} series={[{data:[{x:1,y:2},{x:4,y:6}]},{yAxisId:"b",data:[{x:2,y:40},{x:3,y:75}]}]}`
+  ),
   ...allCharts.flatMap(([name, probe, data]) => [
     probe(
       `${name}Chart.localeText`,

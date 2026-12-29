@@ -29,7 +29,7 @@ async function markedFull() {
   let before = "# Journal\n\n";
   let after = "";
   for (let i = 0; i < 12; i++) {
-    before += `Part ${i} has **bold** text and [a link](https://ziran-lang.org/).\n\n`;
+    before += `Part ${i} has **bold** text and [a link](https://ziran.run/).\n\n`;
     after += `Section ${i} has \`code\`, *emphasis* and 界.\n\n`;
   }
   const first = `${before}The **old** paragraph.\n\n${after}`;

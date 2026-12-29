@@ -315,165 +315,201 @@ print("PASS gzip -> modules/python-compression/gzip.c")
 end
 
 do
-local m36 = require("ziran/python-binascii/binascii")
-assert(values.get(m36.unhexlify("5a58"), 0) == 90, "m36.unhexlify(\"5a58\")[0]")
+local m36 = require("ziran/python/builtin_io")
+local stream = m36.open("sdk-example.txt", "w+")
+assert(stream.write("ZX shared file example\n") == 23, "stream.write(\"ZX shared file example\\n\")")
+assert(stream.seek(0) == 0, "stream.seek(0)")
+assert(stream.read() == "ZX shared file example\n", "stream.read()")
+stream.close()
+print("PASS _archive_fs -> modules/python/builtin_io.c")
+end
+
+do
+local m37 = require("ziran/python-compression/bzip")
+local blob = m37.pack(values.bytes(table.array(90, 88, 33)), 1)
+assert(values.get(blob, 0) == 66, "blob[0]")
+assert(values.get(blob, 1) == 90, "blob[1]")
+local plain = values.get(m37.unpack(blob), 0)
+assert(values.get(plain, 0) == 90, "plain[0]")
+assert(values.get(plain, 1) == 88, "plain[1]")
+assert(values.get(plain, 2) == 33, "plain[2]")
+print("PASS _bz_core -> modules/python-compression/bzip.c")
+end
+
+do
+local m38 = require("ziran/python-compression/lzma")
+local options = table.array(4096, 3, 0, 2, 0, 0, 0, 0, 0)
+local blob = m38.encode(values.bytes(table.array(90, 88, 33)), 1, options, 1, 0)
+assert(values.get(blob, 0) == 253, "blob[0]")
+assert(values.get(blob, 1) == 55, "blob[1]")
+local decoded = m38.decode(blob, 1, options, 32, 1048576, 0)
+assert(values.get(decoded, 2) == 0, "decoded[2]")
+assert(values.get(values.get(decoded, 0), 0) == 90, "decoded[0][0]")
+assert(values.get(values.get(decoded, 0), 1) == 88, "decoded[0][1]")
+assert(values.get(values.get(decoded, 0), 2) == 33, "decoded[0][2]")
+print("PASS _lz_core -> modules/python-compression/lzma.c")
+end
+
+do
+local m39 = require("ziran/python-binascii/binascii")
+assert(values.get(m39.unhexlify("5a58"), 0) == 90, "m39.unhexlify(\"5a58\")[0]")
 print("PASS binascii -> modules/python-binascii/binascii.c")
 end
 
 do
-local m37 = require("ziran/pillow/pil")
-local im = m37.Image.new("L", table.array(2, 2), 17)
+local m40 = require("ziran/pillow/pil")
+local im = m40.Image.new("L", table.array(2, 2), 17)
 im.putpixel(table.array(1, 1), 42)
 assert(im.getpixel(table.array(1, 1)) == 42, "im.getpixel([1, 1])")
 print("PASS PIL -> modules/pillow/pil.c")
 end
 
 do
-local m38 = require("ziran/pyyaml/yaml")
-assert(values.get(m38.safe_load("count: 42\n"), "count") == 42, "m38.safe_load(\"count: 42\\n\")[\"count\"]")
+local m41 = require("ziran/pyyaml/yaml")
+assert(values.get(m41.safe_load("count: 42\n"), "count") == 42, "m41.safe_load(\"count: 42\\n\")[\"count\"]")
 print("PASS yaml -> modules/pyyaml/yaml.c")
 end
 
 do
-local m39 = require("ziran/python-re/re")
-assert(values.get(m39.findall("[0-9]+", "ports 8080 443"), 1) == "443", "m39.findall(\"[0-9]+\", \"ports 8080 443\")[1]")
+local m42 = require("ziran/python-re/re")
+assert(values.get(m42.findall("[0-9]+", "ports 8080 443"), 1) == "443", "m42.findall(\"[0-9]+\", \"ports 8080 443\")[1]")
 print("PASS re -> modules/python-re/re.c")
 end
 
 do
-local m40 = require("ziran/python-pathlib/pathlib")
-assert(m40.Path("/var/log").joinpath("server.log").stem == "server", "m40.Path(\"/var/log\").joinpath(\"server.log\").stem")
+local m43 = require("ziran/python-pathlib/pathlib")
+assert(m43.Path("/var/log").joinpath("server.log").stem == "server", "m43.Path(\"/var/log\").joinpath(\"server.log\").stem")
 print("PASS pathlib -> modules/python-pathlib/pathlib.c")
 end
 
 do
-local m41 = require("ziran/python-pathlib/os_path")
-assert(m41.normpath("/var/./log/../lib") == "/var/lib", "m41.normpath(\"/var/./log/../lib\")")
+local m44 = require("ziran/python-pathlib/os_path")
+assert(m44.normpath("/var/./log/../lib") == "/var/lib", "m44.normpath(\"/var/./log/../lib\")")
 print("PASS os.path -> modules/python-pathlib/os_path.c")
 end
 
 do
-local m42 = require("ziran/python-pathlib/os_path")
-assert(m42.normpath("/var/./log/../lib") == "/var/lib", "m42.normpath(\"/var/./log/../lib\")")
+local m45 = require("ziran/python-pathlib/os_path")
+assert(m45.normpath("/var/./log/../lib") == "/var/lib", "m45.normpath(\"/var/./log/../lib\")")
 print("PASS posixpath -> modules/python-pathlib/os_path.c")
 end
 
 do
-local m43 = require("ziran/python-collections/heapq")
+local m46 = require("ziran/python-collections/heapq")
 local h = table.array(4, 1, 3)
-m43.heapify(h)
-assert(m43.heappop(h) == 1, "m43.heappop(h)")
-assert(m43.heappop(h) == 3, "m43.heappop(h)")
+m46.heapify(h)
+assert(m46.heappop(h) == 1, "m46.heappop(h)")
+assert(m46.heappop(h) == 3, "m46.heappop(h)")
 print("PASS heapq -> modules/python-collections/heapq.c")
 end
 
 do
-local m44 = require("ziran/python-collections/bisect")
-assert(m44.bisect_left(table.array(1, 3, 3, 7), 3) == 1, "m44.bisect_left([1, 3, 3, 7], 3)")
-assert(m44.bisect_right(table.array(1, 3, 3, 7), 3) == 3, "m44.bisect_right([1, 3, 3, 7], 3)")
+local m47 = require("ziran/python-collections/bisect")
+assert(m47.bisect_left(table.array(1, 3, 3, 7), 3) == 1, "m47.bisect_left([1, 3, 3, 7], 3)")
+assert(m47.bisect_right(table.array(1, 3, 3, 7), 3) == 3, "m47.bisect_right([1, 3, 3, 7], 3)")
 print("PASS bisect -> modules/python-collections/bisect.c")
 end
 
 do
-local m45 = require("ziran/python-datetime/datetime")
-assert(m45.datetime(2026, 12, 14, 15, 0, 0).isoformat() == "2026-12-14T15:00:00", "m45.datetime(2026, 12, 14, 15, 0, 0).isoformat()")
+local m48 = require("ziran/python-datetime/datetime")
+assert(m48.datetime(2026, 12, 14, 15, 0, 0).isoformat() == "2026-12-14T15:00:00", "m48.datetime(2026, 12, 14, 15, 0, 0).isoformat()")
 print("PASS datetime -> modules/python-datetime/datetime.c")
 end
 
 do
-local m46 = require("ziran/python-datetime/datetime")
-assert(m46._dateutil.parser.isoparse("2024-02-29T23:45:00Z").isoformat() == "2024-02-29T23:45:00+00:00", "m46._dateutil.parser.isoparse(\"2024-02-29T23:45:00Z\").isoformat()")
+local m49 = require("ziran/python-datetime/datetime")
+assert(m49._dateutil.parser.isoparse("2024-02-29T23:45:00Z").isoformat() == "2024-02-29T23:45:00+00:00", "m49._dateutil.parser.isoparse(\"2024-02-29T23:45:00Z\").isoformat()")
 print("PASS dateutil -> modules/python-datetime/datetime.c")
 end
 
 do
-local m47 = require("ziran/python-datetime/datetime")
-local start = m47.date(2024, 1, 31)
-local delta = m47._dateutil.relativedelta.relativedelta(table.torecord({["$keywords"] = table.torecord({["months"] = 1})}))
+local m50 = require("ziran/python-datetime/datetime")
+local start = m50.date(2024, 1, 31)
+local delta = m50._dateutil.relativedelta.relativedelta(table.torecord({["$keywords"] = table.torecord({["months"] = 1})}))
 assert(start.__add__(delta).isoformat() == "2024-02-29", "start.__add__(delta).isoformat()")
 print("PASS dateutil.relativedelta -> modules/python-datetime/datetime.c")
 end
 
 do
-local m48 = require("ziran/python-datetime/datetime")
-assert(m48._dateutil.parser.parse("2000-02-29").weekday() == 1, "m48._dateutil.parser.parse(\"2000-02-29\").weekday()")
-assert(m48._dateutil.parser.isoparse("2024-01-01T00:00:00+05:30").isoformat() == "2024-01-01T00:00:00+05:30", "m48._dateutil.parser.isoparse(\"2024-01-01T00:00:00+05:30\").isoformat()")
+local m51 = require("ziran/python-datetime/datetime")
+assert(m51._dateutil.parser.parse("2000-02-29").weekday() == 1, "m51._dateutil.parser.parse(\"2000-02-29\").weekday()")
+assert(m51._dateutil.parser.isoparse("2024-01-01T00:00:00+05:30").isoformat() == "2024-01-01T00:00:00+05:30", "m51._dateutil.parser.isoparse(\"2024-01-01T00:00:00+05:30\").isoformat()")
 print("PASS dateutil.parser -> modules/python-datetime/datetime.c")
 end
 
 do
-local m49 = require("ziran/python-datetime/datetime")
-assert(m49._dateutil.easter.easter(2024).isoformat() == "2024-03-31", "m49._dateutil.easter.easter(2024).isoformat()")
-assert(m49._dateutil.easter.easter(2024, m49._dateutil.easter.EASTER_ORTHODOX).isoformat() == "2024-05-05", "m49._dateutil.easter.easter(2024, m49._dateutil.easter.EASTER_ORTHODOX).isoformat()")
+local m52 = require("ziran/python-datetime/datetime")
+assert(m52._dateutil.easter.easter(2024).isoformat() == "2024-03-31", "m52._dateutil.easter.easter(2024).isoformat()")
+assert(m52._dateutil.easter.easter(2024, m52._dateutil.easter.EASTER_ORTHODOX).isoformat() == "2024-05-05", "m52._dateutil.easter.easter(2024, m52._dateutil.easter.EASTER_ORTHODOX).isoformat()")
 print("PASS dateutil.easter -> modules/python-datetime/datetime.c")
 end
 
 do
-local m50 = require("ziran/python-datetime/datetime")
-assert(m50._dateutil.tz.tzoffset("NPT", 20700).utcoffset(values.nullValue).total_seconds() == 20700, "m50._dateutil.tz.tzoffset(\"NPT\", 20700).utcoffset(None).total_seconds()")
-assert(m50._dateutil.tz.tzutc().tzname(values.nullValue) == "UTC", "m50._dateutil.tz.tzutc().tzname(None)")
+local m53 = require("ziran/python-datetime/datetime")
+assert(m53._dateutil.tz.tzoffset("NPT", 20700).utcoffset(values.nullValue).total_seconds() == 20700, "m53._dateutil.tz.tzoffset(\"NPT\", 20700).utcoffset(None).total_seconds()")
+assert(m53._dateutil.tz.tzutc().tzname(values.nullValue) == "UTC", "m53._dateutil.tz.tzutc().tzname(None)")
 print("PASS dateutil.tz -> modules/python-datetime/datetime.c")
 end
 
 do
-local m51 = require("ziran/python-datetime/datetime")
-assert(m51._dateutil.rrule.DAILY == 3, "m51._dateutil.rrule.DAILY")
-assert(m51._dateutil.rrule.FR(-1).weekday == 4, "m51._dateutil.rrule.FR(-1).weekday")
+local m54 = require("ziran/python-datetime/datetime")
+assert(m54._dateutil.rrule.DAILY == 3, "m54._dateutil.rrule.DAILY")
+assert(m54._dateutil.rrule.FR(-1).weekday == 4, "m54._dateutil.rrule.FR(-1).weekday")
 print("PASS dateutil.rrule -> modules/python-datetime/datetime.c")
 end
 
 do
-local m52 = require("ziran/python-datetime/datetime")
-assert(m52._dateutil.utils.today().hour == 0, "m52._dateutil.utils.today().hour")
-assert(m52._dateutil.utils.today().microsecond == 0, "m52._dateutil.utils.today().microsecond")
+local m55 = require("ziran/python-datetime/datetime")
+assert(m55._dateutil.utils.today().hour == 0, "m55._dateutil.utils.today().hour")
+assert(m55._dateutil.utils.today().microsecond == 0, "m55._dateutil.utils.today().microsecond")
 print("PASS dateutil.utils -> modules/python-datetime/datetime.c")
 end
 
 do
-local m53 = require("ziran/python-datetime/datetime")
-assert(m53._dateutil.zoneinfo.get_zonefile_instance().get("Unknown/Zone", "missing") == "missing", "m53._dateutil.zoneinfo.get_zonefile_instance().get(\"Unknown/Zone\", \"missing\")")
-assert(m53._dateutil.zoneinfo.get_zonefile_instance().get("Unknown/Other", 7) == 7, "m53._dateutil.zoneinfo.get_zonefile_instance().get(\"Unknown/Other\", 7)")
+local m56 = require("ziran/python-datetime/datetime")
+assert(m56._dateutil.zoneinfo.get_zonefile_instance().get("Unknown/Zone", "missing") == "missing", "m56._dateutil.zoneinfo.get_zonefile_instance().get(\"Unknown/Zone\", \"missing\")")
+assert(m56._dateutil.zoneinfo.get_zonefile_instance().get("Unknown/Other", 7) == 7, "m56._dateutil.zoneinfo.get_zonefile_instance().get(\"Unknown/Other\", 7)")
 print("PASS dateutil.zoneinfo -> modules/python-datetime/datetime.c")
 end
 
 do
-local m54 = require("ziran/python-datetime/datetime")
-assert(m54._pendulum.date(2024, 1, 31).add(0, 1).to_date_string() == "2024-02-29", "m54._pendulum.date(2024, 1, 31).add(0, 1).to_date_string()")
-assert(m54._pendulum.date(2100, 2, 1).end_of("month").format("YYYYMMDD") == "21000228", "m54._pendulum.date(2100, 2, 1).end_of(\"month\").format(\"YYYYMMDD\")")
+local m57 = require("ziran/python-datetime/datetime")
+assert(m57._pendulum.date(2024, 1, 31).add(0, 1).to_date_string() == "2024-02-29", "m57._pendulum.date(2024, 1, 31).add(0, 1).to_date_string()")
+assert(m57._pendulum.date(2100, 2, 1).end_of("month").format("YYYYMMDD") == "21000228", "m57._pendulum.date(2100, 2, 1).end_of(\"month\").format(\"YYYYMMDD\")")
 print("PASS pendulum -> modules/python-datetime/datetime.c")
 end
 
 do
-local m55 = require("ziran/python-datetime/zoneinfo")
-assert(m55.ZoneInfo("Asia/Kathmandu").key == "Asia/Kathmandu", "m55.ZoneInfo(\"Asia/Kathmandu\").key")
-assert(m55.ZoneInfo("UTC").key == "UTC", "m55.ZoneInfo(\"UTC\").key")
+local m58 = require("ziran/python-datetime/zoneinfo")
+assert(m58.ZoneInfo("Asia/Kathmandu").key == "Asia/Kathmandu", "m58.ZoneInfo(\"Asia/Kathmandu\").key")
+assert(m58.ZoneInfo("UTC").key == "UTC", "m58.ZoneInfo(\"UTC\").key")
 print("PASS zoneinfo -> modules/python-datetime/zoneinfo.c")
 end
 
 do
-local m56 = require("ziran/python-datetime/zoneinfo")
-assert(m56.ZoneInfo("Asia/Kathmandu").key == "Asia/Kathmandu", "m56.ZoneInfo(\"Asia/Kathmandu\").key")
-assert(m56.ZoneInfo("UTC").key == "UTC", "m56.ZoneInfo(\"UTC\").key")
+local m59 = require("ziran/python-datetime/zoneinfo")
+assert(m59.ZoneInfo("Asia/Kathmandu").key == "Asia/Kathmandu", "m59.ZoneInfo(\"Asia/Kathmandu\").key")
+assert(m59.ZoneInfo("UTC").key == "UTC", "m59.ZoneInfo(\"UTC\").key")
 print("PASS _zoneinfo -> modules/python-datetime/zoneinfo.c")
 end
 
 do
-local m57 = require("ziran/python-struct/struct")
-local blob = m57.pack(">HI", 7, 1024)
-assert(values.get(m57.unpack(">HI", blob), 1) == 1024, "m57.unpack(\">HI\", blob)[1]")
-assert(m57.calcsize(">HI") == 6, "m57.calcsize(\">HI\")")
+local m60 = require("ziran/python-struct/struct")
+local blob = m60.pack(">HI", 7, 1024)
+assert(values.get(m60.unpack(">HI", blob), 1) == 1024, "m60.unpack(\">HI\", blob)[1]")
+assert(m60.calcsize(">HI") == 6, "m60.calcsize(\">HI\")")
 print("PASS struct -> modules/python-struct/struct.c")
 end
 
 do
-local m58 = require("ziran/python-binascii/base64")
-assert(values.get(m58.b64decode(m58.b64encode(values.bytes(table.array(90, 88)))), 1) == 88, "m58.b64decode(m58.b64encode(raw([90, 88])))[1]")
+local m61 = require("ziran/python-binascii/base64")
+assert(values.get(m61.b64decode(m61.b64encode(values.bytes(table.array(90, 88)))), 1) == 88, "m61.b64decode(m61.b64encode(raw([90, 88])))[1]")
 print("PASS base64 -> modules/python-binascii/base64.c")
 end
 
 do
-local m59 = require("ziran/python-random/random")
-local r = m59.Random(42)
+local m62 = require("ziran/python-random/random")
+local r = m62.Random(42)
 assert(r.random() == 0.6394267984578837, "r.random()")
 assert(r.randint(7, 7) == 7, "r.randint(7, 7)")
 assert(r.choice(table.array("only")) == "only", "r.choice([\"only\"])")
@@ -481,63 +517,63 @@ print("PASS random -> modules/python-random/random.c")
 end
 
 do
-local m60 = require("ziran/python-statistics/statistics")
-assert(m60.mean(table.array(2, 4, 6, 8)) == 5, "m60.mean([2, 4, 6, 8])")
+local m63 = require("ziran/python-statistics/statistics")
+assert(m63.mean(table.array(2, 4, 6, 8)) == 5, "m63.mean([2, 4, 6, 8])")
 print("PASS statistics -> modules/python-statistics/statistics.c")
 end
 
 do
-local m61 = require("ziran/requests/requests")
-local prepared = m61.Request("GET", "https://ziran-lang.org/api").prepare()
+local m64 = require("ziran/requests/requests")
+local prepared = m64.Request("GET", "https://ziran.run/api").prepare()
 assert(prepared.method == "GET", "prepared.method")
-assert(prepared.url == "https://ziran-lang.org/api", "prepared.url")
-assert(m61.codes.ok == 200, "m61.codes.ok")
-assert(m61.codes.not_found == 404, "m61.codes.not_found")
+assert(prepared.url == "https://ziran.run/api", "prepared.url")
+assert(m64.codes.ok == 200, "m64.codes.ok")
+assert(m64.codes.not_found == 404, "m64.codes.not_found")
 print("PASS requests -> modules/requests/requests.c")
 end
 
 do
-local m62 = require("ziran/python-urllib/urllib_parse")
-assert(m62.quote("c99 rocks", "") == "c99%20rocks", "m62.quote(\"c99 rocks\", \"\")")
+local m65 = require("ziran/python-urllib/urllib_parse")
+assert(m65.quote("c99 rocks", "") == "c99%20rocks", "m65.quote(\"c99 rocks\", \"\")")
 print("PASS urllib.parse -> modules/python-urllib/urllib_parse.c")
 end
 
 do
-local m63 = require("ziran/numpy/numpy")
-assert(values.get(values.get(m63.matmul(m63.array(table.array(table.array(1, 2), table.array(3, 4))), m63.array(table.array(table.array(2, 0), table.array(1, 2)))).tolist(), 1), 0) == 10, "m63.matmul(m63.array([[1, 2], [3, 4]]), m63.array([[2, 0], [1, 2]])).tolist()[1][0]")
+local m66 = require("ziran/numpy/numpy")
+assert(values.get(values.get(m66.matmul(m66.array(table.array(table.array(1, 2), table.array(3, 4))), m66.array(table.array(table.array(2, 0), table.array(1, 2)))).tolist(), 1), 0) == 10, "m66.matmul(m66.array([[1, 2], [3, 4]]), m66.array([[2, 0], [1, 2]])).tolist()[1][0]")
 print("PASS numpy -> modules/numpy/numpy.c")
 end
 
 do
-local m64 = require("ziran/numpy/numpy_linalg")
-assert(math.abs(m64.det(table.array(table.array(1, 2), table.array(3, 4))) - (-2)) < 1e-9)
+local m67 = require("ziran/numpy/numpy_linalg")
+assert(math.abs(m67.det(table.array(table.array(1, 2), table.array(3, 4))) - (-2)) < 1e-9)
 print("PASS numpy.linalg -> modules/numpy/numpy_linalg.c")
 end
 
 do
-local m65 = require("ziran/python-itertools/itertools")
-assert(values.get(values.get(m65.combinations(table.array(1, 2, 3), 2), 2), 1) == 3, "m65.combinations([1, 2, 3], 2)[2][1]")
+local m68 = require("ziran/python-itertools/itertools")
+assert(values.get(values.get(m68.combinations(table.array(1, 2, 3), 2), 2), 1) == 3, "m68.combinations([1, 2, 3], 2)[2][1]")
 print("PASS itertools -> modules/python-itertools/itertools.c")
 end
 
 do
-local m66 = require("ziran/python-itertools/functools")
-local f = m66.partial(add, 7)
+local m69 = require("ziran/python-itertools/functools")
+local f = m69.partial(add, 7)
 assert(f(5) == 12, "f(5)")
 print("PASS functools -> modules/python-itertools/functools.c")
 end
 
 do
-local m67 = require("ziran/python-argparse/argparse")
-local p = m67.ArgumentParser("demo")
+local m70 = require("ziran/python-argparse/argparse")
+local p = m70.ArgumentParser("demo")
 p.add_argument("target")
 assert(p.parse_args(table.array("build")).target == "build", "p.parse_args([\"build\"]).target")
 print("PASS argparse -> modules/python-argparse/argparse.c")
 end
 
 do
-local m68 = require("ziran/tkinter/tkinter")
-local root = m68.Tk()
+local m71 = require("ziran/tkinter/tkinter")
+local root = m71.Tk()
 root.title("Ziran example")
 root.update_idletasks()
 assert(root.title() == "Ziran example", "root.title()")
@@ -546,9 +582,9 @@ print("PASS tkinter -> modules/tkinter/tkinter.c")
 end
 
 do
-local m69 = require("ziran/tkinter/tkinter_ttk")
+local m72 = require("ziran/tkinter/tkinter_ttk")
 local root = tk.Tk()
-local b = m69.Button(root, table.torecord({["text"] = "Build"}))
+local b = m72.Button(root, table.torecord({["text"] = "Build"}))
 b.pack()
 root.update_idletasks()
 assert(b.cget("text") == "Build", "b.cget(\"text\")")
@@ -557,44 +593,44 @@ print("PASS tkinter.ttk -> modules/tkinter/tkinter_ttk.c")
 end
 
 do
-local m70 = require("ziran/tkinter/tkinter_messagebox")
-assert(m70.OK == "ok", "m70.OK")
-assert(m70.CANCEL == "cancel", "m70.CANCEL")
-assert(m70.askquestion("ZX question", "Choose No to continue.") == "no", "m70.askquestion(\"ZX question\", \"Choose No to continue.\")")
-assert(m70.askokcancel("ZX confirmation", "Choose Cancel to finish.") == false, "m70.askokcancel(\"ZX confirmation\", \"Choose Cancel to finish.\")")
+local m73 = require("ziran/tkinter/tkinter_messagebox")
+assert(m73.OK == "ok", "m73.OK")
+assert(m73.CANCEL == "cancel", "m73.CANCEL")
+assert(m73.askquestion("ZX question", "Choose No to continue.") == "no", "m73.askquestion(\"ZX question\", \"Choose No to continue.\")")
+assert(m73.askokcancel("ZX confirmation", "Choose Cancel to finish.") == false, "m73.askokcancel(\"ZX confirmation\", \"Choose Cancel to finish.\")")
 print("PASS tkinter.messagebox -> modules/tkinter/tkinter_messagebox.c")
 end
 
 do
-local m71 = require("ziran/python/hashlib")
-local s = m71.sha256(values.bytes(table.array(97)))
+local m74 = require("ziran/python/hashlib")
+local s = m74.sha256(values.bytes(table.array(97)))
 s.update(values.bytes(table.array(98, 99)))
 assert(s.hexdigest() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "s.hexdigest()")
 print("PASS hashlib -> modules/python/hashlib.c")
 end
 
 do
-local m72 = require("ziran/python/sha3")
-local s = m72.sha3_256(values.bytes(table.array(97)))
+local m75 = require("ziran/python/sha3")
+local s = m75.sha3_256(values.bytes(table.array(97)))
 s.update(values.bytes(table.array(98, 99)))
 assert(s.hexdigest() == "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532", "s.hexdigest()")
 local fork = s.copy()
 fork.update(values.bytes(table.array(100)))
 assert(s.hexdigest() == "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532", "s.hexdigest()")
-local x = m72.shake_128(values.bytes(table.array(97, 98, 99)))
+local x = m75.shake_128(values.bytes(table.array(97, 98, 99)))
 assert(x.hexdigest(32) == "5881092dd818bf5cf8a3ddb793fbcba74097d5c526a6d35f97b83351940f2cc8", "x.hexdigest(32)")
 assert(values.get(x.digest(200), 0) == 88, "x.digest(200)[0]")
 print("PASS _sha3 -> modules/python/sha3.c")
 end
 
 do
-local m73 = require("ziran/python/mimetypes")
-local db = m73.MimeTypes()
-local other = m73.MimeTypes()
-assert(values.get(m73.guess_type("https://ziran-lang.org/files/BOOK.TGZ?x=1#part"), 0) == "application/x-tar", "m73.guess_type(\"https://ziran-lang.org/files/BOOK.TGZ?x=1#part\")[0]")
-assert(values.get(m73.guess_file_type("BOOK.TGZ"), 1) == "gzip", "m73.guess_file_type(\"BOOK.TGZ\")[1]")
-assert(values.get(m73.guess_type("data:text/café😀;charset=utf-8,body"), 0) == "text/café😀", "m73.guess_type(\"data:text/café😀;charset=utf-8,body\")[0]")
-assert(values.get(m73.guess_type("data:,hello"), 0) == "text/plain", "m73.guess_type(\"data:,hello\")[0]")
+local m76 = require("ziran/python/mimetypes")
+local db = m76.MimeTypes()
+local other = m76.MimeTypes()
+assert(values.get(m76.guess_type("https://ziran.run/files/BOOK.TGZ?x=1#part"), 0) == "application/x-tar", "m76.guess_type(\"https://ziran.run/files/BOOK.TGZ?x=1#part\")[0]")
+assert(values.get(m76.guess_file_type("BOOK.TGZ"), 1) == "gzip", "m76.guess_file_type(\"BOOK.TGZ\")[1]")
+assert(values.get(m76.guess_type("data:text/café😀;charset=utf-8,body"), 0) == "text/café😀", "m76.guess_type(\"data:text/café😀;charset=utf-8,body\")[0]")
+assert(values.get(m76.guess_type("data:,hello"), 0) == "text/plain", "m76.guess_type(\"data:,hello\")[0]")
 assert(values.get(db.guess_type("file.pic", false), 0) == "image/pict", "db.guess_type(\"file.pic\", False)[0]")
 assert(values.get(db.guess_type("file.txt.Z", true), 1) == "compress", "db.guess_type(\"file.txt.Z\", True)[1]")
 db.add_type("text/café😀", ".café😀")
@@ -613,108 +649,108 @@ assert(values.get(exts, 0) == ".txt", "exts[0]")
 assert(values.get(exts, 1) == ".second", "exts[1]")
 assert(values.get(exts, 2) == ".common", "exts[2]")
 assert(values.get(other.guess_file_type("a.TXT"), 0) == "text/plain", "other.guess_file_type(\"a.TXT\")[0]")
-assert(values.get(m73.guess_file_type("a.TXT"), 0) == "text/plain", "m73.guess_file_type(\"a.TXT\")[0]")
+assert(values.get(m76.guess_file_type("a.TXT"), 0) == "text/plain", "m76.guess_file_type(\"a.TXT\")[0]")
 print("PASS mimetypes -> modules/python/mimetypes.c")
 end
 
 do
-local m74 = require("ziran/python/blake2")
-assert(m74.BLAKE2B_MAX_DIGEST_SIZE == 64, "m74.BLAKE2B_MAX_DIGEST_SIZE")
-assert(m74.BLAKE2S_SALT_SIZE == 8, "m74.BLAKE2S_SALT_SIZE")
-local s = m74.blake2b(values.bytes(table.array(97)))
+local m77 = require("ziran/python/blake2")
+assert(m77.BLAKE2B_MAX_DIGEST_SIZE == 64, "m77.BLAKE2B_MAX_DIGEST_SIZE")
+assert(m77.BLAKE2S_SALT_SIZE == 8, "m77.BLAKE2S_SALT_SIZE")
+local s = m77.blake2b(values.bytes(table.array(97)))
 s.update(values.bytes(table.array(98, 99)))
 assert(s.hexdigest() == "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923", "s.hexdigest()")
 local fork = s.copy()
 fork.update(values.bytes(table.array(100)))
 assert(values.get(s.digest(), 0) == 186, "s.digest()[0]")
 assert(fork.digest_size == 64, "fork.digest_size")
-local x = m74.blake2s(values.bytes(table.array(97, 98, 99)))
+local x = m77.blake2s(values.bytes(table.array(97, 98, 99)))
 assert(x.hexdigest() == "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982", "x.hexdigest()")
 assert(x.block_size == 64, "x.block_size")
 assert(x.digest_size == 32, "x.digest_size")
-assert(m74.blake2s(values.bytes(table.array(99, 97, 102, 195, 169, 32, 240, 159, 152, 128))).hexdigest() == "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7", "m74.blake2s(raw([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest()")
+assert(m77.blake2s(values.bytes(table.array(99, 97, 102, 195, 169, 32, 240, 159, 152, 128))).hexdigest() == "91ca88188db963cfc6ada35381bbcd242c8b131d1fb882edf0e839c791bdfca7", "m77.blake2s(raw([99, 97, 102, 195, 169, 32, 240, 159, 152, 128])).hexdigest()")
 print("PASS _blake2 -> modules/python/blake2.c")
 end
 
 do
-local m75 = require("ziran/python/hmac")
-local mac = m75.HMAC(values.bytes(table.array(107, 101, 121)), values.bytes(table.array(97, 98, 99)), "sha256")
-assert(m75.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab") == true, "m75.compare_digest(mac.hexdigest(), \"9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab\")")
+local m78 = require("ziran/python/hmac")
+local mac = m78.HMAC(values.bytes(table.array(107, 101, 121)), values.bytes(table.array(97, 98, 99)), "sha256")
+assert(m78.compare_digest(mac.hexdigest(), "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab") == true, "m78.compare_digest(mac.hexdigest(), \"9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab\")")
 print("PASS hmac -> modules/python/hmac.c")
 end
 
 do
-local m76 = require("ziran/python-random/secrets")
-assert(m76.randbelow(1) == 0, "m76.randbelow(1)")
-assert(m76.choice(table.array(7)) == 7, "m76.choice([7])")
-local token = m76.token_urlsafe(24)
-assert(m76.compare_digest(token, token) == true, "m76.compare_digest(token, token)")
-assert(m76.compare_digest(token, "") == false, "m76.compare_digest(token, \"\")")
-assert(m76.token_hex(0) == "", "m76.token_hex(0)")
+local m79 = require("ziran/python-random/secrets")
+assert(m79.randbelow(1) == 0, "m79.randbelow(1)")
+assert(m79.choice(table.array(7)) == 7, "m79.choice([7])")
+local token = m79.token_urlsafe(24)
+assert(m79.compare_digest(token, token) == true, "m79.compare_digest(token, token)")
+assert(m79.compare_digest(token, "") == false, "m79.compare_digest(token, \"\")")
+assert(m79.token_hex(0) == "", "m79.token_hex(0)")
 print("PASS secrets -> modules/python-random/secrets.c")
 end
 
 do
-local m77 = require("ziran/python/os")
-assert(m77.WIFEXITED(1792) == true, "m77.WIFEXITED(1792)")
-assert(m77.WEXITSTATUS(1792) == 7, "m77.WEXITSTATUS(1792)")
-assert(m77.waitstatus_to_exitcode(9) == -9, "m77.waitstatus_to_exitcode(9)")
-assert(m77.fspath("dir/data") == "dir/data", "m77.fspath(\"dir/data\")")
-assert(m77.O_RDWR == 2, "m77.O_RDWR")
+local m80 = require("ziran/python/os")
+assert(m80.WIFEXITED(1792) == true, "m80.WIFEXITED(1792)")
+assert(m80.WEXITSTATUS(1792) == 7, "m80.WEXITSTATUS(1792)")
+assert(m80.waitstatus_to_exitcode(9) == -9, "m80.waitstatus_to_exitcode(9)")
+assert(m80.fspath("dir/data") == "dir/data", "m80.fspath(\"dir/data\")")
+assert(m80.O_RDWR == 2, "m80.O_RDWR")
 print("PASS os -> modules/python/os.c")
 end
 
 do
-local m78 = require("ziran/python-collections/collections")
-assert(m78.Counter("banana").total() == 6, "m78.Counter(\"banana\").total()")
-local q = m78.deque(table.array(1, 2), 2)
+local m81 = require("ziran/python-collections/collections")
+assert(m81.Counter("banana").total() == 6, "m81.Counter(\"banana\").total()")
+local q = m81.deque(table.array(1, 2), 2)
 q.append(3)
 assert(q.popleft() == 2, "q.popleft()")
 print("PASS collections -> modules/python-collections/collections.c")
 end
 
 do
-local m79 = require("ziran/python-collections/collections")
-assert(m79.Counter("banana").total() == 6, "m79.Counter(\"banana\").total()")
-local q = m79.deque(table.array(1, 2), 2)
+local m82 = require("ziran/python-collections/collections")
+assert(m82.Counter("banana").total() == 6, "m82.Counter(\"banana\").total()")
+local q = m82.deque(table.array(1, 2), 2)
 q.append(3)
 assert(q.popleft() == 2, "q.popleft()")
 print("PASS _collections -> modules/python-collections/collections.c")
 end
 
 do
-local m80 = require("ziran/python-itertools/operator")
-assert(m80.mul(6, 7) == 42, "m80.mul(6, 7)")
-assert(m80.itemgetter(1)(table.array(3, 7)) == 7, "m80.itemgetter(1)([3, 7])")
+local m83 = require("ziran/python-itertools/operator")
+assert(m83.mul(6, 7) == 42, "m83.mul(6, 7)")
+assert(m83.itemgetter(1)(table.array(3, 7)) == 7, "m83.itemgetter(1)([3, 7])")
 print("PASS operator -> modules/python-itertools/operator.c")
 end
 
 do
-local m81 = require("ziran/python-itertools/operator")
-assert(m81.mul(6, 7) == 42, "m81.mul(6, 7)")
-assert(m81.itemgetter(1)(table.array(3, 7)) == 7, "m81.itemgetter(1)([3, 7])")
+local m84 = require("ziran/python-itertools/operator")
+assert(m84.mul(6, 7) == 42, "m84.mul(6, 7)")
+assert(m84.itemgetter(1)(table.array(3, 7)) == 7, "m84.itemgetter(1)([3, 7])")
 print("PASS _operator -> modules/python-itertools/operator.c")
 end
 
 do
-local m82 = require("ziran/python-difflib/difflib")
-assert(m82.SequenceMatcher(values.nullValue, "abcd", "abXY").ratio() == 0.5, "m82.SequenceMatcher(None, \"abcd\", \"abXY\").ratio()")
+local m85 = require("ziran/python-difflib/difflib")
+assert(m85.SequenceMatcher(values.nullValue, "abcd", "abXY").ratio() == 0.5, "m85.SequenceMatcher(None, \"abcd\", \"abXY\").ratio()")
 print("PASS difflib -> modules/python-difflib/difflib.c")
 end
 
 do
-local m83 = require("ziran/python/buffers")
-local buffer = m83.bytearray(table.array(65))
+local m86 = require("ziran/python/buffers")
+local buffer = m86.bytearray(table.array(65))
 buffer.append(66)
-local view = m83.memoryview(buffer)
+local view = m86.memoryview(buffer)
 assert(view.__getitem__(1) == 66, "view.__getitem__(1)")
 view.release()
 print("PASS builtins.buffers -> modules/python/buffers.c")
 end
 
 do
-local m84 = require("ziran/python/builtin_io")
-local stream = m84.open("sdk-example.txt", "w+")
+local m87 = require("ziran/python/builtin_io")
+local stream = m87.open("sdk-example.txt", "w+")
 assert(stream.write("ZX shared file example\n") == 23, "stream.write(\"ZX shared file example\\n\")")
 assert(stream.seek(0) == 0, "stream.seek(0)")
 assert(stream.read() == "ZX shared file example\n", "stream.read()")
@@ -723,41 +759,41 @@ print("PASS builtins.io -> modules/python/builtin_io.c")
 end
 
 do
-local m85 = require("ziran/python/exceptions")
-assert(values.get(m85.types.ValueError("example").args, 0) == "example", "m85.types.ValueError(\"example\").args[0]")
+local m88 = require("ziran/python/exceptions")
+assert(values.get(m88.types.ValueError("example").args, 0) == "example", "m88.types.ValueError(\"example\").args[0]")
 print("PASS builtins.exceptions -> modules/python/exceptions.c")
 end
 
 do
-local m86 = require("ziran/python/slices")
-local s = m86.slice(1, 7, 2)
+local m89 = require("ziran/python/slices")
+local s = m89.slice(1, 7, 2)
 assert(s.start == 1, "s.start")
 assert(s.stop == 7, "s.stop")
 assert(s.step == 2, "s.step")
 assert(values.get(s.indices(8), 1) == 7, "s.indices(8)[1]")
 assert(values.get(s.indices(4), 1) == 4, "s.indices(4)[1]")
-assert((m86.slice(5).start == values.nullValue) == true, "m86.slice(5).start is None")
-assert(m86.slice(5).stop == 5, "m86.slice(5).stop")
-assert(values.get(m86.slice(values.nullValue, values.nullValue, -1).indices(5), 0) == 4, "m86.slice(None, None, -1).indices(5)[0]")
-assert(m86.slice("café 😀").stop == "café 😀", "m86.slice(\"café 😀\").stop")
+assert((m89.slice(5).start == values.nullValue) == true, "m89.slice(5).start is None")
+assert(m89.slice(5).stop == 5, "m89.slice(5).stop")
+assert(values.get(m89.slice(values.nullValue, values.nullValue, -1).indices(5), 0) == 4, "m89.slice(None, None, -1).indices(5)[0]")
+assert(m89.slice("café 😀").stop == "café 😀", "m89.slice(\"café 😀\").stop")
 print("PASS builtins.slices -> modules/python/slices.c")
 end
 
 do
-local m87 = require("ziran/python/descriptors")
-local p = m87.property(add)
+local m90 = require("ziran/python/descriptors")
+local p = m90.property(add)
 assert(p.fget(6, 7) == 13, "p.fget(6, 7)")
 local q = p.setter(add)
 assert(q.fset(7, 8) == 15, "q.fset(7, 8)")
 assert((p.fset == values.nullValue) == true, "p.fset is None")
-assert(m87.staticmethod(add).__func__(3, 4) == 7, "m87.staticmethod(add).__func__(3, 4)")
-assert(m87.classmethod(add).__func__(4, 5) == 9, "m87.classmethod(add).__func__(4, 5)")
+assert(m90.staticmethod(add).__func__(3, 4) == 7, "m90.staticmethod(add).__func__(3, 4)")
+assert(m90.classmethod(add).__func__(4, 5) == 9, "m90.classmethod(add).__func__(4, 5)")
 print("PASS builtins.descriptors -> modules/python/descriptors.c")
 end
 
 do
-local m88 = require("ziran/python/dictionary")
-local d = m88.create((function(key) return key end), (function(stored, query) return (stored == query) end), values.nullValue, (function(value) return "value" end), (function(value) return value end), values.nullValue, (function(source) return source end), (function(source, key) return values.get(source, key) end))
+local m91 = require("ziran/python/dictionary")
+local d = m91.create((function(key) return key end), (function(stored, query) return (stored == query) end), values.nullValue, (function(value) return "value" end), (function(value) return value end), values.nullValue, (function(source) return source end), (function(source, key) return values.get(source, key) end))
 d.__setitem__(7, "none")
 assert(d.__len__() == 1, "d.__len__()")
 assert(d.__contains__(7) == true, "d.__contains__(7)")
@@ -770,8 +806,8 @@ assert(iterator.__next__() == 7, "iterator.__next__()")
 local copy = d.copy()
 d.__setitem__(7, 19)
 assert((copy.get(7) == "none") == true, "copy.get(7) == \"none\"")
-local mapping = m88.mapping(d)
-local alias = m88.adopt(m88.create((function(key) return key end), (function(stored, query) return (stored == query) end), values.nullValue, (function(value) return "value" end), (function(value) return value end), values.nullValue, (function(source) return source end), (function(source, key) return values.get(source, key) end)), mapping)
+local mapping = m91.mapping(d)
+local alias = m91.adopt(m91.create((function(key) return key end), (function(stored, query) return (stored == query) end), values.nullValue, (function(value) return "value" end), (function(value) return value end), values.nullValue, (function(source) return source end), (function(source, key) return values.get(source, key) end)), mapping)
 alias.__setitem__(7, 41)
 assert(d.get(7) == 41, "d.get(7)")
 assert(d.pop(7) == 41, "d.pop(7)")
@@ -782,52 +818,52 @@ print("PASS builtins.dictionary -> modules/python/dictionary.c")
 end
 
 do
-local m89 = require("ziran/python/floats")
-assert(m89.repr(0.1) == "0.1", "m89.repr(0.1)")
-assert(m89.repr(123.0) == "123.0", "m89.repr(123.0)")
-assert(m89.repr(1e+16) == "1e+16", "m89.repr(1e16)")
-assert(m89.repr(1.5e-05) == "1.5e-05", "m89.repr(1.5e-05)")
-assert(m89.repr(-0.0) == "-0.0", "m89.repr(-0.0)")
-assert(m89.repr(2.2250738585072014e-308) == "2.2250738585072014e-308", "m89.repr(2.2250738585072014e-308)")
+local m92 = require("ziran/python/floats")
+assert(m92.repr(0.1) == "0.1", "m92.repr(0.1)")
+assert(m92.repr(123.0) == "123.0", "m92.repr(123.0)")
+assert(m92.repr(1e+16) == "1e+16", "m92.repr(1e16)")
+assert(m92.repr(1.5e-05) == "1.5e-05", "m92.repr(1.5e-05)")
+assert(m92.repr(-0.0) == "-0.0", "m92.repr(-0.0)")
+assert(m92.repr(2.2250738585072014e-308) == "2.2250738585072014e-308", "m92.repr(2.2250738585072014e-308)")
 print("PASS builtins.floats -> modules/python/floats.c")
 end
 
 do
-local m90 = require("ziran/python/system")
-assert(m90.write_error("") == 0, "m90.write_error(\"\")")
-assert(m90.write_error("café\n") == 5, "m90.write_error(\"café\\n\")")
+local m93 = require("ziran/python/system")
+assert(m93.write_error("") == 0, "m93.write_error(\"\")")
+assert(m93.write_error("café\n") == 5, "m93.write_error(\"café\\n\")")
 print("PASS builtins.system -> modules/python/system.c")
 end
 
 do
-local m91 = require("ziran/python/string_methods")
-local high = m91.character(55296)
-local low = m91.character(56320)
-assert(m91.ordinal(high) == 55296, "m91.ordinal(high)")
-assert(m91.ordinal(low) == 56320, "m91.ordinal(low)")
-assert(m91.ordinal(m91.character(65536)) == 65536, "m91.ordinal(m91.character(65536))")
-assert(m91.compare(high, m91.character(65536)) == -1, "m91.compare(high, m91.character(65536))")
-assert(m91.scalarLength("😀a") == 2, "m91.scalarLength(\"😀a\")")
-assert(m91.compare("😀", "Ａ") == 1, "m91.compare(\"😀\", \"Ａ\")")
-local points = m91.characters("😀b")
+local m94 = require("ziran/python/string_methods")
+local high = m94.character(55296)
+local low = m94.character(56320)
+assert(m94.ordinal(high) == 55296, "m94.ordinal(high)")
+assert(m94.ordinal(low) == 56320, "m94.ordinal(low)")
+assert(m94.ordinal(m94.character(65536)) == 65536, "m94.ordinal(m94.character(65536))")
+assert(m94.compare(high, m94.character(65536)) == -1, "m94.compare(high, m94.character(65536))")
+assert(m94.scalarLength("😀a") == 2, "m94.scalarLength(\"😀a\")")
+assert(m94.compare("😀", "Ａ") == 1, "m94.compare(\"😀\", \"Ａ\")")
+local points = m94.characters("😀b")
 assert(values.get(points, 0) == "😀", "points[0]")
 assert(values.get(points, 1) == "b", "points[1]")
-assert(m91.method(" \028a  ", "strip", table.array()) == "a", "m91.method(\" \\028a\\u2000 \", \"strip\", [])")
-local parts = m91.method(" a  b c ", "split", table.array(values.nullValue, 1))
+assert(m94.method(" \028a  ", "strip", table.array()) == "a", "m94.method(\" \\028a\\u2000 \", \"strip\", [])")
+local parts = m94.method(" a  b c ", "split", table.array(values.nullValue, 1))
 assert(values.get(parts, 0) == "a", "parts[0]")
 assert(values.get(parts, 1) == "b c ", "parts[1]")
-assert(m91.method("😀abc", "find", table.array("b", 1)) == 2, "m91.method(\"😀abc\", \"find\", [\"b\", 1])")
-assert(m91.method("😀abc", "startswith", table.array("a", 1)) == true, "m91.method(\"😀abc\", \"startswith\", [\"a\", 1])")
-assert(m91.method("😀abc", "endswith", table.array("bc")) == true, "m91.method(\"😀abc\", \"endswith\", [\"bc\"])")
+assert(m94.method("😀abc", "find", table.array("b", 1)) == 2, "m94.method(\"😀abc\", \"find\", [\"b\", 1])")
+assert(m94.method("😀abc", "startswith", table.array("a", 1)) == true, "m94.method(\"😀abc\", \"startswith\", [\"a\", 1])")
+assert(m94.method("😀abc", "endswith", table.array("bc")) == true, "m94.method(\"😀abc\", \"endswith\", [\"bc\"])")
 print("PASS builtins.string_methods -> modules/python/string_methods.c")
 end
 
 do
-local m92 = require("ziran/python/special_math")
-assert(m92.fma(134217729.0, 134217727.0, -1.8014398509481984e+16) == -1.0, "m92.fma(134217729.0, 134217727.0, -18014398509481984.0)")
-assert(m92.gamma(6.0) == 120.0, "m92.gamma(6.0)")
-assert(m92.lgamma(1.0) == 0.0, "m92.lgamma(1.0)")
-assert(m92.erf(0.0) == 0.0, "m92.erf(0.0)")
-assert(m92.erfc(0.0) == 1.0, "m92.erfc(0.0)")
+local m95 = require("ziran/python/special_math")
+assert(m95.fma(134217729.0, 134217727.0, -1.8014398509481984e+16) == -1.0, "m95.fma(134217729.0, 134217727.0, -18014398509481984.0)")
+assert(m95.gamma(6.0) == 120.0, "m95.gamma(6.0)")
+assert(m95.lgamma(1.0) == 0.0, "m95.lgamma(1.0)")
+assert(m95.erf(0.0) == 0.0, "m95.erf(0.0)")
+assert(m95.erfc(0.0) == 1.0, "m95.erfc(0.0)")
 print("PASS math -> modules/python/special_math.c")
 end

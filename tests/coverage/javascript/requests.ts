@@ -8,12 +8,12 @@ export function requests(p: Probes) {
     `const answer=await fetch('data:text/plain,one%00two');print(answer.status,answer.ok,Array.from(new Uint8Array(await answer.arrayBuffer())).join(','));const controller=new AbortController();controller.abort('stop');try{await fetch('data:text/plain,unused',{signal:controller.signal});}catch(e){print(e==='stop');}`,
     true
   );
-  const url = `const url='https://ZIRAN-LANG.org:443/old/../docs?a=1#section';`;
+  const url = `const url='https://ZIRAN.run:443/old/../docs?a=1#section';`;
   const base = url + `const req=new Request(url);`;
   run(
     "Request",
     base +
-      `print(req.url,req.method,req.bodyUsed,req instanceof Request);const local=await fetch(new Request('data:text/plain,hello%20world'));print(local.status,await local.text());try{new Request('https://u:p@ziran-lang.org/');}catch(e){print((e as Error).name);}`,
+      `print(req.url,req.method,req.bodyUsed,req instanceof Request);const local=await fetch(new Request('data:text/plain,hello%20world'));print(local.status,await local.text());try{new Request('https://u:p@ziran.run/');}catch(e){print((e as Error).name);}`,
     true
   );
   run(

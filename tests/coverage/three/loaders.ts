@@ -5,7 +5,7 @@ export function loaders() {
   result.LoaderUtils = [
     THREE.LoaderUtils.extractUrlBase("media/models/scene.json"),
     THREE.LoaderUtils.extractUrlBase("plane.json"),
-    THREE.LoaderUtils.resolveURL("/maps/soil", "https://ziran-lang.org/scenes/"),
+    THREE.LoaderUtils.resolveURL("/maps/soil", "https://ziran.run/scenes/"),
     THREE.LoaderUtils.resolveURL("sky", "assets/")
   ];
   let started = 0;
@@ -172,10 +172,10 @@ export function loaders() {
     THREE.LoaderUtils.extractUrlBase("folder/a/scene")
   ];
   result["LoaderUtils.resolveURL"] = [
-    THREE.LoaderUtils.resolveURL("/maps/soil", "HTTPS://ziran-lang.org/scenes/"),
+    THREE.LoaderUtils.resolveURL("/maps/soil", "HTTPS://ziran.run/scenes/"),
     THREE.LoaderUtils.resolveURL("data:text/plain,value", "local/"),
     THREE.LoaderUtils.resolveURL("data:draft", "local/"),
-    THREE.LoaderUtils.resolveURL("//ziran-lang.org/map", "local/"),
+    THREE.LoaderUtils.resolveURL("//ziran.run/map", "local/"),
     THREE.LoaderUtils.resolveURL("blob:local", "local/")
   ];
   const trace: string[] = [];

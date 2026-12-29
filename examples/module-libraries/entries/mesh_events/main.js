@@ -5,10 +5,8 @@ import * as m from "ziran/mesh/events";
 const add = (a, b) => a + b;
 
 export function main() {
-  if (
-    !(m.eventUrl("https://ziran-lang.org") == "wss://ziran-lang.org/api/v1/sync/ws")
-  ) {
-    throw new Error('m.eventUrl("https://ziran-lang.org")');
+  if (!(m.eventUrl("https://ziran.run") == "wss://ziran.run/api/v1/sync/ws")) {
+    throw new Error('m.eventUrl("https://ziran.run")');
   }
   const event = m.parseRemoteEvent(
     '{"type": "sync_changed", "user_id_hash": "00c890ef20309f03a932e6120d5a8d2a1508adbf9a39a8c00629b16a9415f07f", "server_version": 7}',

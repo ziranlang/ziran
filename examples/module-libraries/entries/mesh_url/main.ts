@@ -5,25 +5,22 @@ import * as m from "ziran/mesh/url";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
-  if (!(m.urlValid("https://ziran-lang.org") == true)) {
-    throw new Error('m.urlValid("https://ziran-lang.org")');
+  if (!(m.urlValid("https://ziran.run") == true)) {
+    throw new Error('m.urlValid("https://ziran.run")');
   }
-  if (!(m.urlValid("http://ziran-lang.org") == false)) {
-    throw new Error('m.urlValid("http://ziran-lang.org")');
+  if (!(m.urlValid("http://ziran.run") == false)) {
+    throw new Error('m.urlValid("http://ziran.run")');
   }
   if (!(m.normalizeUrl("localhost:8080") == "http://localhost:8080")) {
     throw new Error('m.normalizeUrl("localhost:8080")');
   }
-  if (!(m.joinUrl("https://ziran-lang.org", "/api") == "https://ziran-lang.org/api")) {
-    throw new Error('m.joinUrl("https://ziran-lang.org", "/api")');
+  if (!(m.joinUrl("https://ziran.run", "/api") == "https://ziran.run/api")) {
+    throw new Error('m.joinUrl("https://ziran.run", "/api")');
   }
   if (
-    !(
-      m.joinWebSocketUrl("https://ziran-lang.org", "/events") ==
-      "wss://ziran-lang.org/events"
-    )
+    !(m.joinWebSocketUrl("https://ziran.run", "/events") == "wss://ziran.run/events")
   ) {
-    throw new Error('m.joinWebSocketUrl("https://ziran-lang.org", "/events")');
+    throw new Error('m.joinWebSocketUrl("https://ziran.run", "/events")');
   }
   print("PASS mesh/url -> modules/mesh/url.ts");
 }

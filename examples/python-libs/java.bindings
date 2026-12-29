@@ -93,3 +93,6 @@ examples.Module89 ./bridge.c
 examples.Module90 ./bridge.c
 examples.Module91 ./bridge.c
 examples.Module92 ./bridge.c
+examples.Module93 ./bridge.c
+examples.Module94 ./bridge.c
+examples.Module95 ./bridge.c

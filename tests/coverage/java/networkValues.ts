@@ -19,20 +19,20 @@ function add(type: string, sig: string, setup: string, expression: string) {
   });
 }
 
-const address = '"https://u%20s@ziran-lang.org:8443/docs/a%20b?q=blue%20sky#ch%202"';
+const address = '"https://u%20s@ziran.run:8443/docs/a%20b?q=blue%20sky#ch%202"';
 const u = `var a=new ${uri}(${address});`,
   v = `var a=new ${url}(${address});`;
 for (const [sig, args] of [
   [str, address],
-  [[str, str, str].join(","), '"mailto","user name@ziran-lang.org","fragment"'],
-  [[str, str, str, str].join(","), '"https","ziran-lang.org","/a b","part one"'],
+  [[str, str, str].join(","), '"mailto","user name@ziran.run","fragment"'],
+  [[str, str, str, str].join(","), '"https","ziran.run","/a b","part one"'],
   [
     [str, str, str, str, str].join(","),
-    '"https","ziran-lang.org:80","/a b","x=5","part"'
+    '"https","ziran.run:80","/a b","x=5","part"'
   ],
   [
     [str, str, str, "int", str, str, str].join(","),
-    '"https","user name","ziran-lang.org",8040,"/docs","k=a b","end"'
+    '"https","user name","ziran.run",8040,"/docs","k=a b","end"'
   ]
 ]) {
   add(uri, `URI(${sig})`, "", `new ${uri}(${args}).toString()`);
@@ -58,13 +58,13 @@ for (const op of [
 ]) {
   add(uri, op + "()", u, `a.${op}()`);
 }
-add(uri, "isOpaque()", "", `${uri}.create("mailto:dev@ziran-lang.org").isOpaque()`);
+add(uri, "isOpaque()", "", `${uri}.create("mailto:dev@ziran.run").isOpaque()`);
 add(uri, `create(${str})`, "", `${uri}.create(${address}).getPath()`);
 add(
   uri,
   "toASCIIString()",
   "",
-  `${uri}.create("https://ziran-lang.org/café").toASCIIString()`
+  `${uri}.create("https://ziran.run/café").toASCIIString()`
 );
 add(uri, "parseServerAuthority()", u, "a.parseServerAuthority().getHost()");
 add(uri, "toURL()", u, "a.toURL().getFile()");
@@ -87,7 +87,7 @@ add(
   uri,
   `equals(${obj})`,
   "",
-  `${uri}.create("HTTP://ZIRAN-LANG.ORG/%7e").equals(${uri}.create("http://ziran-lang.org/%7E"))`
+  `${uri}.create("HTTP://ZIRAN.RUN/%7e").equals(${uri}.create("http://ziran.run/%7E"))`
 );
 add(
   uri,
@@ -98,9 +98,9 @@ add(
 const handler = "java.net.URLStreamHandler";
 for (const [sig, args] of [
   [str, address],
-  [`${str},${str},${str}`, '"https","ziran-lang.org","/a?q=2"'],
-  [`${str},${str},int,${str}`, '"http","ziran-lang.org",8081,"/p#b"'],
-  [`${str},${str},int,${str},${handler}`, '"https","ziran-lang.org",8443,"/p",null'],
+  [`${str},${str},${str}`, '"https","ziran.run","/a?q=2"'],
+  [`${str},${str},int,${str}`, '"http","ziran.run",8081,"/p#b"'],
+  [`${str},${str},int,${str},${handler}`, '"https","ziran.run",8443,"/p",null'],
   [`${url},${str}`, 'a,"../q"'],
   [`${url},${str},${handler}`, 'a,"/q",null']
 ]) {
@@ -153,12 +153,12 @@ add(
   cookie,
   `domainMatches(${str},${str})`,
   "",
-  `${cookie}.domainMatches(".ziran-lang.org","docs.ziran-lang.org")`
+  `${cookie}.domainMatches(".ziran.run","docs.ziran.run")`
 );
 for (const [key, type, value] of [
   ["Comment", str, '"user choice"'],
-  ["CommentURL", str, '"https://ziran-lang.org/"'],
-  ["Domain", str, '".ZIRAN-LANG.ORG"'],
+  ["CommentURL", str, '"https://ziran.run/"'],
+  ["Domain", str, '".ZIRAN.RUN"'],
   ["Path", str, '"/docs"'],
   ["Value", str, '"C99"'],
   ["Portlist", str, '"80,443"'],
@@ -178,7 +178,7 @@ add(cookie, "hashCode()", c + 'a.setPath("/docs");', "a.hashCode()");
 add(
   cookie,
   "toString()",
-  c + 'a.setDomain("ziran-lang.org");a.setPath("/");',
+  c + 'a.setDomain("ziran.run");a.setPath("/");',
   "a.toString()"
 );
 add(cookie, `equals(${obj})`, c, `a.equals(new ${cookie}("language","C99"))`);

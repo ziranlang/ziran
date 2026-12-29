@@ -125,7 +125,7 @@ export const workflows: Journey[] = [
       record("members", String(await page.locator("#member-list li").count()), "8");
       await click("#btn-open-dialog");
       await fill("#dialog-name", "Alex");
-      await fill("#dialog-email", "alex@ziran-lang.org");
+      await fill("#dialog-email", "alex@ziran.run");
       await click("#btn-cancel");
       await dismissed();
       await click("#btn-open-dialog");
@@ -158,7 +158,7 @@ export const workflows: Journey[] = [
       await fill("#input-name", "Joana");
       await fill("#input-email", "joana");
       record("invalid helper", await description("#input-email"), "Email needs an @");
-      await fill("#input-email", "joana@ziran-lang.org");
+      await fill("#input-email", "joana@ziran.run");
       record("valid helper", await description("#input-email"), "Looks good");
       await click("#opt-done");
       await click("#opt-subscribe");
@@ -168,7 +168,7 @@ export const workflows: Journey[] = [
       record(
         "controlled summary",
         await text("#form-summary"),
-        "Joana - joana@ziran-lang.org - done - unsubscribed - size l - volume 45"
+        "Joana - joana@ziran.run - done - unsubscribed - size l - volume 45"
       );
     }
   },

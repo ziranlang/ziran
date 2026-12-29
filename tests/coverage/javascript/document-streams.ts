@@ -73,7 +73,7 @@ function documentHosts(p: Probes) {
   run(
     "HTMLFrameElement.src",
     `const f=document.createElement('frame');print(f.src==='');
-    f.src='https://ziran-lang.org/a/../b';print(f.getAttribute('src'),f.src);
+    f.src='https://ziran.run/a/../b';print(f.getAttribute('src'),f.src);
     f.removeAttribute('src');print(f.src==='');`
   );
   run(

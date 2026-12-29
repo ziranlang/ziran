@@ -135,7 +135,7 @@ function semantics(view: unknown) {
     view,
     "a",
     "href",
-    "https://ziran-lang.org/docs?mode=read&lang=en"
+    "https://ziran.run/docs?mode=read&lang=en"
   );
   check(
     guide !== undefined && guide.props.title === "SDK guide" && text(guide) === "Guide",
@@ -229,7 +229,7 @@ export function verify() {
     source: readme,
     resolveUrl: (href, kind) =>
       href.startsWith("./")
-        ? "https://ziran-lang.org/repository/" + href.slice(2)
+        ? "https://ziran.run/repository/" + href.slice(2)
         : href,
     onLink: (href) => {
       opened = href;
@@ -239,7 +239,7 @@ export function verify() {
     resolved,
     "a",
     "href",
-    "https://ziran-lang.org/repository/docs/start.md#install"
+    "https://ziran.run/repository/docs/start.md#install"
   );
   check(
     link !== undefined && typeof link.props.onClick === "function",
@@ -247,7 +247,7 @@ export function verify() {
   );
   link!.props.onClick();
   check(
-    opened === "https://ziran-lang.org/repository/docs/start.md#install",
+    opened === "https://ziran.run/repository/docs/start.md#install",
     "link callback destination"
   );
   check(
@@ -255,7 +255,7 @@ export function verify() {
       resolved,
       "img",
       "src",
-      "https://ziran-lang.org/repository/images/mark.svg"
+      "https://ziran.run/repository/images/mark.svg"
     ) !== undefined,
     "relative image resolver"
   );
@@ -289,7 +289,7 @@ export function verify() {
   const repeated = MarkdownView({
     source: readme,
     resolveUrl: (href) =>
-      href.startsWith("./") ? "https://ziran-lang.org/second/" + href.slice(2) : href,
+      href.startsWith("./") ? "https://ziran.run/second/" + href.slice(2) : href,
     resolveImage: () => {
       imageCalls++;
       return mark;
@@ -303,17 +303,17 @@ export function verify() {
     repeated,
     "a",
     "href",
-    "https://ziran-lang.org/second/docs/start.md#install"
+    "https://ziran.run/second/docs/start.md#install"
   );
   check(secondLink !== undefined, "repeated source applies fresh URL resolver");
   secondLink!.props.onClick();
   check(
-    secondOpened === "https://ziran-lang.org/second/docs/start.md#install" &&
-      opened === "https://ziran-lang.org/repository/docs/start.md#install",
+    secondOpened === "https://ziran.run/second/docs/start.md#install" &&
+      opened === "https://ziran.run/repository/docs/start.md#install",
     "repeated source applies fresh link callback"
   );
   const redirected = MarkdownView({
-    source: "[Link](https://ziran-lang.org/)",
+    source: "[Link](https://ziran.run/)",
     resolveUrl: () => "javascript:alert(1)",
     onLink: () => {
       opened = "unsafe";

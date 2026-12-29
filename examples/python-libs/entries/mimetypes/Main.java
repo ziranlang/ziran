@@ -7,13 +7,13 @@ public class Main {
         var db = Library.MimeTypes();
         var other = Library.MimeTypes();
         if (!(Values.equal(
-                Values.get(Library.guess_type(("https://ziran-lang.org/files/B"
-                               + "OOK.TGZ?x=1#part")),
+                Values.get(Library.guess_type(("https://ziran.run/files/BOOK.T"
+                               + "GZ?x=1#part")),
                     0),
                 "application/x-tar"))) {
-            throw new RuntimeException(("Library.guess_type(\"https://ziran-l"
-                + "ang.org/files/BOOK.TGZ?x=1#par"
-                + "t\")[0]"));
+            throw new RuntimeException(("Library.guess_type(\"https://ziran.r"
+                + "un/files/BOOK.TGZ?x=1#part\")["
+                + "0]"));
         };
         if (!(Values.equal(
                 Values.get(Library.guess_file_type("BOOK.TGZ"), 1), "gzip"))) {

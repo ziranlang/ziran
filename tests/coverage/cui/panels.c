@@ -1206,12 +1206,12 @@ static void conversation(cui_ctx *ui) {
   PERSON(color, CUI_RGB(0x1244ee));
   PERSON(idle, true);
   SHOW(cui_source.title,
-       cui_source item = {alt ? "Docs" : "Help", "https://ziran-lang.org", NULL};
+       cui_source item = {alt ? "Docs" : "Help", "https://ziran.run", NULL};
        cui_source_list(ui, "source", &item, 1));
-  SHOW(cui_source.url,
-       cui_source item = {"Docs", alt ? "https://waozi.xyz" : "https://ziran-lang.org",
-                          NULL};
-       cui_source_list(ui, "source", &item, 1));
+  SHOW(
+      cui_source.url,
+      cui_source item = {"Docs", alt ? "https://waozi.xyz" : "https://ziran.run", NULL};
+      cui_source_list(ui, "source", &item, 1));
   puts("content-data cui_presence cui_presence_user cui_source cui_source_list "
        "cui_plan_step cui_check_step cui_prompt_suggestion");
 #define PLAYER(field, v)                                                               \

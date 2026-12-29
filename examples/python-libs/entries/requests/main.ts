@@ -5,11 +5,11 @@ import * as m from "ziran/requests/requests";
 const add = (a: number, b: number) => a + b;
 
 export function main() {
-  const prepared = m.Request("GET", "https://ziran-lang.org/api").prepare();
+  const prepared = m.Request("GET", "https://ziran.run/api").prepare();
   if (!(prepared.method == "GET")) {
     throw new Error("prepared.method");
   }
-  if (!(prepared.url == "https://ziran-lang.org/api")) {
+  if (!(prepared.url == "https://ziran.run/api")) {
     throw new Error("prepared.url");
   }
   if (!(m.codes.ok == 200)) {

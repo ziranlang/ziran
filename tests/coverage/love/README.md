@@ -47,8 +47,10 @@ Drawing cases sample RGBA8 canvas pixels after geometry, blending,
 texture uploads, wrapping, filtering, scissoring, and mesh draws. They check
 cropped readback, nested render targets, callback arguments and restoration
 after errors. Samples away from shape edges avoid device-specific raster
-rounding. These cases cover 2D single-level textures, with no claim about
-other formats, multisampling, every argument variant or other hosts.
+rounding. A shader distinguishes adjacent RGBA16 channel values before and
+after a one-pixel update to a mipmapped 2D texture. It checks the updated
+pixel and its untouched neighbor at the base level. These samples do not
+establish support for every texture format, mip level or multisampling mode.
 
 Particle cases check individual controls, cloning, buffer limits, emitter states,
 quad lists and emission modes. Canvas samples check a moving emitter trail,

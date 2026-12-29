@@ -516,7 +516,9 @@ static int add_rule(CP *p, const char *selector) {
                 (length == 5 && !strncmp(name, "after", 5)) ||
                 (length == 8 && !strncmp(name, "backdrop", 8)) ||
                 (length == 9 && !strncmp(name, "selection", 9)) ||
-                (length == 11 && !strncmp(name, "placeholder", 11)))) {
+                (length == 11 && !strncasecmp(name, "placeholder", 11)) ||
+                (length == 25 &&
+                 !strncasecmp(name, "-webkit-input-placeholder", 25)))) {
             if (!forgiving_argument(s, q)) {
               css_die(p, "unsupported pseudo-element in '%s'", s);
             }

@@ -1682,6 +1682,8 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
     style->list_position = from->list_position;
   } else if (!strcasecmp(p, "pointer-events")) {
     style->pointer_events = from->pointer_events;
+  } else if (!strcasecmp(p, "appearance")) {
+    style->native_appearance = from->native_appearance;
   } else if (!strcasecmp(p, "user-select")) {
     style->user_select = from->user_select;
   } else if (!strcasecmp(p, "scrollbar-width")) {
@@ -1701,6 +1703,11 @@ static int inherit_property(const char *p, Style *style, const Style *parent) {
 static int reset_property(const char *p, const char *v, Style *style,
                           const Style *parent) {
   static const Style initial;
+  if (!strcasecmp(p, "user-select")) {
+    /* The initial auto value follows the parent at used-value time. */
+    style->user_select = USER_SELECT_INHERIT;
+    return 1;
+  }
   if (!strcasecmp(v, "unset") && css_property_inherits(p)) {
     return inherit_property(p, style, parent);
   }
@@ -4400,16 +4407,15 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     }
     style->flags |= STYLE_TEXT_ALIGN;
   } else if (!strcasecmp(p, "user-select")) {
-    static const char *const names[] = {"none", "text", "all", "contain", "inherit"};
+    static const char *const names[] = {"none", "text", "all", "contain", "auto"};
     int value = 0;
-    while (value < 5 && strcasecmp(v, names[value])) {
+    while (value <= USER_SELECT_INHERIT && strcasecmp(v, names[value])) {
       value++;
     }
-    /* Auto follows the parent, and text is not selectable without a declaration. */
-    style->user_select =
-        (unsigned char)(value < 5                   ? value
-                        : !strcasecmp(v, "initial") ? USER_SELECT_NONE
-                                                    : USER_SELECT_INHERIT);
+    if (value > USER_SELECT_INHERIT) {
+      goto bad;
+    }
+    style->user_select = (unsigned char)value;
   } else if (strcasecmp(p, "cursor") == 0) {
     if (!strcmp(v, "auto") || !strcmp(v, "default")) {
       style->cursor = CURSOR_AUTO;
@@ -4501,9 +4507,9 @@ static int apply_prop(const char *prop, const char *value, Style *style,
     style->outline_color = color;
     style->flags |= STYLE_OUTLINE;
   } else if (strcasecmp(p, "appearance") == 0) {
-    if (!strcmp(v, "auto")) {
+    if (!strcasecmp(v, "auto")) {
       style->native_appearance = STYLE_NATIVE_AUTO;
-    } else if (!strcmp(v, "none")) {
+    } else if (!strcasecmp(v, "none")) {
       style->native_appearance = STYLE_NATIVE_NONE;
     } else if (!strcmp(v, "-ziran-primary-button")) {
       style->native_appearance = STYLE_NATIVE_PRIMARY;

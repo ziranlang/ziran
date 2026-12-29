@@ -6,7 +6,7 @@ type Case = readonly [
   string,
   string,
   Record<string, unknown>,
-  ("inline" | "sheet")?
+  ("inline" | "sheet" | "placeholder")?
 ];
 export const aliasCases: Case[] = [];
 
@@ -351,6 +351,184 @@ aliasCases.push(
     "properties/-webkit-box-ordinal-group",
     ".container{order:5;align-items:end;justify-content:center;flex-grow:2;-webkit-box-orient:vertical}#target{-webkit-box-ordinal-group:inherit;-webkit-box-align:inherit;-webkit-box-pack:inherit;-webkit-box-flex:inherit;-webkit-box-orient:inherit}",
     { order: 5, align: 2, justify: 1, grow: 2, direction: 1, old_vertical: 1 },
+    "sheet"
+  ]
+);
+
+// CSS UI 4 §§6.1 and 7.1, CSS Text 3 §5.4 and WHATWG Compat §3.6.1.
+const hint = "selectors/::-webkit-input-placeholder";
+const select = "properties/-webkit-user-select";
+const appearance = "properties/-webkit-appearance";
+const wrap = "properties/word-wrap";
+for (const [keyword, value] of [
+  ["none", 0],
+  ["text", 1],
+  ["all", 2],
+  ["contain", 3]
+] as const) {
+  aliasCases.push([
+    `field-select-${keyword}`,
+    select,
+    `user-select:text;-webkit-user-select:${keyword};-webkit-user-select:garbage`,
+    { user_select: value }
+  ]);
+}
+for (const [keyword, value] of [
+  ["normal", 0],
+  ["break-word", 1],
+  ["anywhere", 2]
+] as const) {
+  aliasCases.push([
+    `field-wrap-${keyword}`,
+    wrap,
+    `overflow-wrap:break-word;word-wrap:${keyword};word-wrap:invalid`,
+    { overflow_wrap: value }
+  ]);
+}
+aliasCases.push(
+  [
+    "field-select-inherit",
+    select,
+    ".container{user-select:all}.card{user-select:none;-webkit-user-select:inherit}",
+    { user_select: 2 },
+    "sheet"
+  ],
+  [
+    "field-select-auto",
+    select,
+    ".container{user-select:all}.card{user-select:text;-webkit-user-select:auto}",
+    { user_select: 2 },
+    "sheet"
+  ],
+  [
+    "field-select-important",
+    select,
+    "-webkit-user-select:all!important;user-select:none",
+    { user_select: 2 }
+  ],
+  [
+    "field-select-invalid",
+    select,
+    "user-select:all;user-select:invalid",
+    { user_select: 2 }
+  ],
+  ["field-appearance-auto", appearance, "-WEBKIT-APPEARANCE:AUTO", { appearance: 1 }],
+  [
+    "field-appearance-none",
+    appearance,
+    "appearance:auto;-webkit-appearance:none",
+    { appearance: 0 }
+  ],
+  [
+    "field-appearance-inherit",
+    appearance,
+    ".container{appearance:auto}.card{-webkit-appearance:inherit}",
+    { appearance: 1 },
+    "sheet"
+  ],
+  [
+    "field-appearance-reset",
+    appearance,
+    "appearance:auto;-webkit-appearance:initial",
+    { appearance: 0 }
+  ],
+  [
+    "field-wrap-inherit",
+    wrap,
+    ".container{word-wrap:anywhere}.card{overflow-wrap:normal;word-wrap:unset}",
+    { overflow_wrap: 2 },
+    "sheet"
+  ],
+  [
+    "field-wrap-order",
+    wrap,
+    "word-wrap:anywhere;overflow-wrap:break-word",
+    { overflow_wrap: 1 }
+  ],
+  [
+    "field-hint-color",
+    hint,
+    "input{color:#123456}input::-webkit-input-placeholder{color:#abcdef}",
+    { color: 0xabcdef },
+    "placeholder"
+  ],
+  [
+    "field-hint-case",
+    hint,
+    ".card::-WEBKIT-INPUT-PLACEHOLDER{color:#334455}",
+    { color: 0x334455 },
+    "placeholder"
+  ],
+  [
+    "field-hint-order",
+    hint,
+    "input::placeholder{color:red}input::-webkit-input-placeholder{color:blue}",
+    { color: 255 },
+    "placeholder"
+  ],
+  [
+    "field-hint-specificity",
+    hint,
+    "#target::placeholder{color:red}.card::-webkit-input-placeholder{color:blue}",
+    { color: 0xff0000 },
+    "placeholder"
+  ],
+  [
+    "field-hint-origin",
+    hint,
+    "#target{color:red}#target::-webkit-input-placeholder{color:blue}",
+    { color: 0xff0000 },
+    "sheet"
+  ],
+  [
+    "field-hint-scope",
+    hint,
+    "textarea::-webkit-input-placeholder{color:red}input{color:#234567}",
+    { color: 0x234567 },
+    "placeholder"
+  ],
+  [
+    "field-hint-supports",
+    hint,
+    "@supports selector(input::-webkit-input-placeholder){#target{width:43px}}@supports selector(input::-webkit-input-placeholder(x)){#target{width:99px}}",
+    { width: 43 },
+    "sheet"
+  ]
+);
+for (const [name, value] of [
+  ["-webkit-user-select", "all"],
+  ["-webkit-appearance", "none"],
+  ["word-wrap", "anywhere"],
+  ["user-select", "text"]
+]) {
+  aliasCases.push([
+    `field-supports-${name}`,
+    `properties/${name}`,
+    `@supports (${name}:${value}){#target{width:43px}}@supports (${name}:garbage){#target{width:99px}}`,
+    { width: 43 },
+    "sheet"
+  ]);
+}
+aliasCases.push(
+  [
+    "field-select-initial",
+    select,
+    ".container{user-select:all}.card{user-select:text;-webkit-user-select:initial}",
+    { user_select: 2 },
+    "sheet"
+  ],
+  [
+    "field-wrap-query",
+    wrap,
+    ".container{word-wrap:anywhere}@container style(overflow-wrap:anywhere){#target{width:37px}}",
+    { width: 37 },
+    "sheet"
+  ],
+  [
+    "field-wrap-query-reverse",
+    wrap,
+    ".container{overflow-wrap:break-word}@container style(word-wrap:break-word){#target{width:37px}}",
+    { width: 37 },
     "sheet"
   ]
 );

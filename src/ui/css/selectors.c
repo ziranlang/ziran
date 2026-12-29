@@ -613,7 +613,9 @@ static int match_compound(const CssNode *node, const Compound *c, const CssNode 
   while (*q) {
     if (q[0] == ':' && q[1] == ':') {
       q += 2;
-      if (!node->pseudo_element || strcmp(q, node->pseudo_element)) {
+      const char *name =
+          !strcasecmp(q, "-webkit-input-placeholder") ? "placeholder" : q;
+      if (!node->pseudo_element || strcasecmp(name, node->pseudo_element)) {
         return 0;
       }
       pseudo = 1;
@@ -948,7 +950,7 @@ static int pseudo_element(const char *name, const char *args, unsigned depth,
     return css_value_matches(
         name,
         "after|before|first-letter|first-line|backdrop|marker|column|selection|"
-        "placeholder|"
+        "placeholder|-webkit-input-placeholder|"
         "spelling-error|grammar-error|target-text|search-text|view-transition|cue|cue-"
         "region|"
         "details-content|file-selector-button|picker-icon|checkmark|clear-icon|color-"

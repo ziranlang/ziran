@@ -71,7 +71,10 @@ int main(int argc, char **argv) {
       parent.state = CSS_FOCUS_WITHIN;
     }
     int backdrop = !strcmp(argv[1], "backdrop");
-    CssNode node = {.tag = backdrop ? "dialog" : "div",
+    int hint = !strcmp(argv[1], "placeholder");
+    CssNode node = {.tag = backdrop ? "dialog"
+                           : hint   ? "input"
+                                    : "div",
                     .id = "target",
                     .classes = "card selected",
                     .parent = &parent,
@@ -144,10 +147,10 @@ int main(int argc, char **argv) {
     css_viewport(!strcmp(argv[1], "narrow") ? 360 : 1000, 760);
     css_compute(&parent, &parent_style);
     parent.computed = &parent_style;
-    if (backdrop) {
+    if (backdrop || hint) {
       css_compute(&node, &origin_style);
       node.computed = &origin_style;
-      node.pseudo_element = "backdrop";
+      node.pseudo_element = hint ? "placeholder" : "backdrop";
     }
     css_compute(&node, &style);
     if (!strcmp(argv[1], "tree-cache")) {
@@ -324,6 +327,8 @@ int main(int argc, char **argv) {
          style.edge_width[1], style.edge_width[2], style.edge_width[3],
          style.edge_color[0], style.edge_color[1], style.edge_color[2],
          style.edge_color[3]);
+  printf("\"user_select\":%u,\"overflow_wrap\":%u,", style.user_select,
+         style.overflow_wrap);
   printf("\"appearance\":%u,\"pointer_events\":%u,\"opacity\":%g,"
          "\"opacity_set\":%u,\"basis\":%d,\"basis_mode\":%u,\"text_overflow\":%u,"
          "\"line_clamp\":%u,\"clamp_kind\":%u,\"old_box\":%u,\"old_vertical\":%u,",

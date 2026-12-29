@@ -1,3 +1,4 @@
+import { events } from "./events.ts";
 import { strict as assert } from "node:assert";
 import fs from "node:fs";
 import path from "node:path";
@@ -177,6 +178,7 @@ export async function reactNative(
     ...notifications({}),
     ...hooks({}, []),
     ...elements(() => ({})),
+    ...events(() => []),
     ...layout(() => ({}))
   ];
   assert.deepEqual(

@@ -108,3 +108,18 @@ for (const [name, value] of Object.entries(timers)) {
   });
 }
 console.warn = console.error = () => {};
+
+// Dispatch from the native side into React Native's actual Fabric event plugin.
+globalThis.sendControlEvent = (tag, id, type) => {
+  const find = (node) => {
+    if (node.props.nativeID === id) return node.family;
+    for (const child of node.children) {
+      const target = find(child);
+      if (target) return target;
+    }
+    return null;
+  };
+  const target = find(fabric.roots.get(tag).node);
+  if (!target) throw Error(`Missing mounted ${id}`);
+  fabric.send(target, type, { target: target.tag, text: "input", pageX: 6, pageY: 9 });
+};

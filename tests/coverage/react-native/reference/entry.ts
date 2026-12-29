@@ -1,3 +1,4 @@
+import { controls, eventControl, events } from "../events.ts";
 import { measure } from "../case.ts";
 import { animated } from "../animated.ts";
 import { elements, tree, types } from "../elements.ts";
@@ -39,6 +40,16 @@ const trees: any = {};
   });
 });
 
+const eventLog: string[] = [];
+controls.forEach((component, index) => {
+  renderElement({
+    element: eventControl(native, createElement, component, eventLog),
+    rootTag: 1001 + index * 10,
+    useFabric: true,
+    useConcurrentRoot: true
+  });
+});
+
 measure(
   [
     ...values(native),
@@ -47,7 +58,16 @@ measure(
     ...services(native, () => trees),
     ...notifications(native),
     ...hooks(native, renders),
-    ...elements(() => trees)
+    ...elements(() => trees),
+    ...events((component, action) => {
+      eventLog.length = 0;
+      (globalThis as any).sendControlEvent(
+        1001 + controls.indexOf(component) * 10,
+        `event-${component}`,
+        `top${action}`
+      );
+      return eventLog.slice();
+    })
   ],
   (line) => console.log(line)
 ).then(() => {

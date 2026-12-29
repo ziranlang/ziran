@@ -696,11 +696,11 @@ export const animated = (R: any): Case[] => [
           return false;
         }
       });
-      const s: any = R.Animated.stagger(30, [mk(1), mk(2)]);
+      const s: any = R.Animated.stagger(200, [mk(1), mk(2)]);
       s.start();
       await wait(10);
       log.push("first");
-      await wait(80);
+      await wait(300);
       return log;
     }
   },

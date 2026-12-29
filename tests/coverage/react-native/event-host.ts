@@ -1,0 +1,63 @@
+import { controls, eventControl } from "./events.ts";
+
+// AppRegistry returns a deferred root. Resolve it exactly once, retaining the
+// mounted element through focus, blur and click, then release the surface.
+const resolve = (node: any, id: string): any => {
+  if (typeof node === "function") {
+    return resolve(node(), id);
+  }
+  if (!node || typeof node !== "object") {
+    return null;
+  }
+  if (node.props?.id === id) {
+    return node.props;
+  }
+  const children = Array.isArray(node) ? node : [node.children];
+  for (const child of children) {
+    const found = resolve(child, id);
+    if (found) {
+      return found;
+    }
+  }
+  return null;
+};
+
+export function eventHost(native: any, create: any, render: any) {
+  const log: string[] = [];
+  const registry = native.AppRegistry;
+  let props: any;
+  return (component: string, action: string) => {
+    const rootTag = 1001 + controls.indexOf(component) * 10;
+    const id = `event-${component}`;
+    if (action === "Focus") {
+      registry.registerComponent(
+        id,
+        () => () => eventControl(native, create, component, log)
+      );
+      registry.runApplication(id, { rootTag });
+      props = resolve(render(rootTag), id);
+    }
+    if (!props) {
+      throw Error(`Missing mounted ${id}`);
+    }
+    log.length = 0;
+    const event = {
+      target: { id },
+      currentTarget: { id },
+      clientX: 6,
+      clientY: 9,
+      offsetX: 2,
+      offsetY: 3
+    };
+    if (action !== "Click") {
+      props[`on${action}Capture`]?.(event);
+    }
+    props[`on${action}`]?.(
+      action !== "Click" && component === "TextInput" ? "input" : event
+    );
+    if (action === "Click") {
+      registry.unmountApplicationComponentAtRootTag(rootTag);
+    }
+    return log.slice();
+  };
+}

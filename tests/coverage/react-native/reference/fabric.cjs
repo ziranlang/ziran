@@ -168,7 +168,8 @@ const dom = {
     current(typeof node === "number" ? roots.get(node).node : node).children.map(
       (child) => child.family.handle
     ),
-  getParentNode: (node) => handle(current(node).family.parent),
+  getParentNode: (node) =>
+    typeof node === "number" ? null : handle(current(node).family.parent),
   isConnected: connected,
   getBorderWidth: (node) => border(current(node).props),
   getBoundingClientRect: rect,

@@ -1,3 +1,5 @@
+import { events } from "./events.ts";
+import { eventHost } from "./event-host.ts";
 import {
   component,
   createElement,
@@ -10,6 +12,10 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   ProgressBarAndroid,
+  ImageBackground,
+  KeyboardAvoidingView,
+  DrawerLayoutAndroid,
+  RefreshControl,
   ScrollView,
   Switch,
   ActionSheetIOS,
@@ -60,6 +66,7 @@ import {
   Vibration,
   View,
   VirtualViewMode,
+  renderApplication,
   findNodeHandle,
   processColor,
   registerCallableModule,
@@ -88,6 +95,10 @@ const native: any = {
   AccessibilityInfo,
   ActivityIndicator,
   ProgressBarAndroid,
+  ImageBackground,
+  KeyboardAvoidingView,
+  DrawerLayoutAndroid,
+  RefreshControl,
   ScrollView,
   Switch,
   ActionSheetIOS,
@@ -183,6 +194,7 @@ const Main = component(() => {
       ...notifications(native),
       ...hooks(native, renders.current),
       ...elements(() => trees),
+      ...events(eventHost(native, createElement, renderApplication)),
       ...layout(async () => {
         // Many boxes slow the frames that the animation cases need, so they come last.
         setBoxes(true);

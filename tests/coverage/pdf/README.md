@@ -50,8 +50,8 @@ also checks multiple annotations, Unicode text, border styles and empty pages.
 ## Interpreting the Linux score
 
 `npm run coverage:pdf -- --require-complete --output "$TMPDIR/pdf.json"`
-checks 4,046 distinct entries. The 469 page checks overlap 387 of the 3,964
-structural checks. The other 3,577 entries have evidence for typed object
+checks 4,046 distinct entries. The 476 page checks overlap 394 of the 3,964
+structural checks. The other 3,570 entries have evidence for typed object
 reading only. The report separates `page_behavior_cases` and
 `object_structure_cases`. A full inventory score leaves
 `requirement_inventory_complete` false.
@@ -69,6 +69,11 @@ no playback, password handling or signature verification behavior.
 
 The separately compiled ZX client also checks `readObject` against reachable
 objects, missing required fields, the wrong container and invalid requests.
+
+The indexed color checks compare packed samples, device base spaces,
+string and compressed stream palettes, reversed Decode, raw color keys,
+clamping and named color resources for vector fills and strokes. Device
+spaces are checked as both names and single-element arrays.
 
 The image checks include one-bit stencils over a contrasting background,
 reversed Decode, padded scanlines, inline abbreviations and interpolated

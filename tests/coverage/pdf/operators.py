@@ -186,6 +186,51 @@ def compare(document, read, check):
                                  extra=[stream(image_dict.replace('Component 8', f'Component {bits}'), '\x80')])(10, 10),
              [white, '808080'])
 
+    # Four source samples in one byte, most significant pair first. The
+    # palette deliberately contains zero bytes and non-monotone colors.
+    swatches = 'ff000000ff000000ffffff00'
+    indexed = f'[/Indexed /DeviceRGB 3 <{swatches}>]'
+    points = [(5, 20), (15, 20), (25, 20), (35, 20)]
+    colors = [red, '00ff00', blue, 'ffff00']
+
+    def strip(space, data='\x1b', bits=2, options='', extra=(), names=''):
+        spec = (f'/Type /XObject /Subtype /Image /Width 4 /Height 1 /BitsPerComponent {bits} '
+                f'/ColorSpace {space} {options}')
+        return sample(draw, points, resources=resources + names, extra=[stream(spec, data), *extra])
+
+    for device, data, expected in [
+        ('DeviceGray', '\x40', '404040'),
+        ('DeviceRGB', '\x10\x80\xf0', '1080f0'),
+        ('DeviceCMYK', '\x00\xff\xff\x00', red),
+    ]:
+        variants(device + 'ColorSpace/0', [f'[/{device}]', f'/{device}', '[/Unknown]'],
+                 lambda space: strip(space, data * 4, 8), [[expected] * 4] * 2 + [[white] * 4])
+
+    inline = 'q 40 0 0 40 0 0 cm BI /W 4 /H 1 /BPC 2 /CS [/I /RGB 3 <' + swatches + '>] ID \x1b EI Q'
+    vector = ('/P cs 0 0 10 40 re f q 1 scn 10 0 10 40 re f Q '
+              '/P CS 2 SC 6 w 25 0 m 25 40 l S 3 sc 30 0 10 40 re f')
+    names = f' /ColorSpace << /P {indexed} >>'
+    check('IndexedColorSpace/0',
+          [strip(indexed), strip('/P', names=names), sample(inline, points),
+           sample(vector, points, resources=names), strip(indexed.replace('/Indexed', '/Unknown'))],
+          [colors, colors, colors, colors, [white] * 4])
+    check('IndexedColorSpace/1',
+          [strip('[/Indexed /DeviceGray 3 <004080ff>]'),
+           strip('[/Indexed [/DeviceCMYK] 3 <00ffff00ff00ffff00000000ffff0000>]'),
+           strip(indexed, '\x00\x01\x02\x03', 8)],
+          [[black, '404040', '808080', white], [red, black, white, blue], colors])
+    check('IndexedColorSpace/2',
+          [strip('[/Indexed /DeviceRGB 1 <ff000000ff00>]'),
+           strip(indexed, options='/Decode [3 0] /Mask [1 1]'),
+           strip(indexed, '\x01\x23', 4), strip(indexed.replace(' 3 ', ' 256 '))],
+          [[red, '00ff00', '00ff00', '00ff00'], ['ffff00', white, '00ff00', red], colors, [white] * 4])
+    compressed_lut = stream('/Filter /FlateDecode', zlib.compress(bytes.fromhex(swatches)).decode('latin1'))
+    check('IndexedColorSpace/3',
+          [strip('[/Indexed /DeviceRGB 3 9 0 R]', extra=[compressed_lut]),
+           strip(r'[/Indexed /DeviceGray 1 (\000\377)]', '\x50', 1),
+           strip(indexed.replace(swatches, 'ff0000'))],
+          [colors, [black, white, black, white], [white] * 4])
+
     # Each row starts on a byte boundary. Zero bits paint with the current
     # nonstroking color, while holes reveal the blue rectangle underneath.
     stencil = '/Type /XObject /Subtype /Image /Width 2 /Height 2 /ImageMask true'

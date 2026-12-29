@@ -218,6 +218,9 @@ for (const name of [
 }
 for (const name of [
   "DocumentOrShadowRoot",
+  "CaretPosition",
+  "CaretPositionFromPointOptions",
+  "FragmentDirective",
   "MutationRecord",
   "CustomElementRegistry",
   "CustomElementConstructor",

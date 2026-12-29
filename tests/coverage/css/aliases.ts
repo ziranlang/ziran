@@ -196,3 +196,73 @@ aliasCases.push(
     { bg_size: [50, 20] }
   ]
 );
+
+// CSS Transforms 1 §§4–5, 9. Percentages stay relative to the reference box.
+alias("box-sizing", "border-box", { box_sizing: 1 });
+alias("transform", "scale(2,3) translate(25%,4px)", {
+  transform_set: 1,
+  matrix: [2, 0, 0, 3, 0, 12],
+  translation_percent: [50, 0, 0, 0]
+});
+alias("transform-origin", "center 10px", { origin: [0, 50, 1, 10] });
+for (const prefix of ["", "-webkit-"]) {
+  const t = prefix + "transform",
+    o = t + "-origin";
+  for (const [id, value] of [
+    ["unitless", "translate(7)"],
+    ["trailing", "none scale(2)"],
+    ["wrong-angle", "rotate(2)"],
+    ["wrong-length", "translateY(3deg)"]
+  ]) {
+    aliasCases.push([
+      `geometry-${t}-${id}`,
+      `properties/${t}`,
+      `transform:translateX(5px);${t}:${value}`,
+      { transform_set: 1, matrix: [1, 0, 0, 1, 5, 0] }
+    ]);
+  }
+  for (const [id, value] of [
+    ["wrong-axis", "top 20px"],
+    ["unitless", "4 5"],
+    ["both-x", "left right"]
+  ]) {
+    aliasCases.push([
+      `geometry-${o}-${id}`,
+      `properties/${o}`,
+      `transform-origin:right bottom;${o}:${value}`,
+      { origin: [2, 100, 2, 100] }
+    ]);
+  }
+  aliasCases.push(
+    [
+      `geometry-${t}-zero`,
+      `properties/${t}`,
+      `${t}:rotate(0) skew(0,0) translate(0,7px)`,
+      { transform_set: 1, matrix: [1, 0, 0, 1, 0, 7] }
+    ],
+    [
+      `geometry-${o}-reversed`,
+      `properties/${o}`,
+      `${o}:bottom left`,
+      { origin: [2, 0, 2, 100] }
+    ],
+    [
+      `geometry-${t}-inherit`,
+      `properties/${t}`,
+      `.container{transform:scale(3) translateY(10%)}#target{${t}:inherit}`,
+      {
+        transform_set: 1,
+        matrix: [3, 0, 0, 3, 0, 0],
+        translation_percent: [0, 0, 0, 30]
+      },
+      "sheet"
+    ],
+    [
+      `geometry-${o}-inherit`,
+      `properties/${o}`,
+      `.container{transform-origin:10px 80%}#target{${o}:inherit}`,
+      { origin: [1, 10, 2, 80] },
+      "sheet"
+    ]
+  );
+}

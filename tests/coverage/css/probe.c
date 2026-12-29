@@ -311,6 +311,13 @@ int main(int argc, char **argv) {
              css_easing_value(&transition.easing, .5, 0));
     }
   }
+  printf("\"box_sizing\":%u,\"transform_set\":%u,\"matrix\":[%g,%g,%g,%g,%g,%g],"
+         "\"translation_percent\":[%g,%g,%g,%g],\"origin\":[%u,%g,%u,%g],",
+         style.box_sizing, style.transform_set, style.transform[0], style.transform[1],
+         style.transform[2], style.transform[3], style.transform[4], style.transform[5],
+         style.translate_percent[0], style.translate_percent[1],
+         style.translate_percent[2], style.translate_percent[3], style.origin_x_mode,
+         style.origin_x, style.origin_y_mode, style.origin_y);
   printf("\"writing_mode\":%u,\"text_direction\":%u,"
          "\"edge_width\":[%u,%u,%u,%u],\"edge_color\":[%lu,%lu,%lu,%lu],",
          style.writing_mode, style.text_direction, style.edge_width[0],

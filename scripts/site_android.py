@@ -5,6 +5,7 @@ from html import escape
 from hashlib import sha256
 import json
 import re
+import sys
 from pathlib import Path
 from statistics import median
 
@@ -21,6 +22,8 @@ KINDS = {'type': 'Types', 'constructor': 'Constructors', 'method': 'Methods', 'f
 def publish(report):
     # Probe IDs alone approach the asset limit once class batches are included.
     keys = ('results', 'probes') if any(p.get('types') or p.get('enums') for p in report['probes']) else ('results',)
+    if 'captures' in report:
+        keys += ('captures',)
     manifest = coverage_shards.publish('android', report, keys=keys)
     REPORT.write_bytes(coverage_shards.encode(manifest))
 
@@ -262,8 +265,104 @@ def check_imports(measurement):
         raise ValueError('Android SDK import digest mismatch')
 
 
+# These are separate frozen comparisons against the same SDK inventory. Keep
+# their original hashes, batch timings and references in the download.
+CAPTURES = {
+    'blocks': 'Unicode blocks', 'boot_dispatch': 'Bootstrap interface calls',
+    'collections': 'Collections', 'exceptions': 'Exception constructors',
+    'framework': 'Colors, view sizes and Bluetooth values', 'libcore': 'Java core libraries',
+    'libraries': 'SQL, JavaBeans and XML', 'streams': 'Streams',
+    'types': 'Bootstrap types', 'utilities': 'Java utilities',
+}
+
+
+# Bind the original ordered inventory and generated Java callers together.
+# Several batches have identical output, so stdout alone cannot identify them.
+CALLER_HASHES = {
+    'blocks': '88a801f996ca3267fb571ed90042cf1dd248064ec33ccee62765a622a4cd011c',
+    'collections': '6faecb374c13908558418e7dbdf988ddabf49ee9342b10caa548288576f52f7f',
+    'exceptions': '510b7ed1d34616d600e99e043e10715466ba82c64e28c80c13f555e47c23d3f0',
+    'framework': '1a5d114c3f20744d0abe9cf30b54ac0a0e89d51ca90977fabe9ae45ae2e9400d',
+    'libcore': '837f7bd16c1a37ac960e79ee562772c88197bfdeb9e5b378a1b09eebeec8a4a5',
+    'libraries': 'a5daf6a7e890ba0f52319353b25ac00a859126c14b7b7c7082b3248bcc08782f',
+    'streams': '3439a96ce7a7a81304bdf5304fb760ef6294ec7083766e120a1c7587297761fc',
+    'types': '906930c7ff5109ba74021b6f19fe4d00d438090a44c711976951a756adb64261',
+    'utilities': '021e16980da8ec6a1086f3fcbcc970a1e2cafbe3ca144f3e76567dacf8557e58',
+}
+
+
+def combine(base, captures):
+    # The SDK fixture builders use sibling imports. Keep their search paths
+    # out of the rest of the site renderer.
+    paths = sys.path[:]
+    try:
+        sys.path.insert(0, str(ROOT / 'tests/coverage/android/aosp'))
+        import summary
+    finally:
+        sys.path[:] = paths
+    inventory = {row['id']: row['kind'] for row in base['results']}
+    sources = {}
+    seen = set()
+    for capture in captures:
+        suite = capture['suite']
+        if suite in seen or suite not in CAPTURES:
+            raise ValueError('Unknown or duplicate Android capture')
+        seen.add(suite)
+        ids = summary.check(capture, inventory, suite)
+        if suite not in summary.DISPATCH:
+            callers = [[name, probe['ids'], capture['artifacts'][name + '.java']]
+                       for name, probe in capture['probes'].items()]
+            if sha256(coverage_shards.encode(callers)).hexdigest() != CALLER_HASHES[suite]:
+                raise ValueError('Android methods do not match the measured callers')
+        for key in ids:
+            sources.setdefault(key, suite)
+    # Preserve every SDK outcome, including failures. A repeated check of a
+    # passing entry contributes no additional credit.
+    results = []
+    added = 0
+    for row in base['results']:
+        suite = sources.get(row['id'])
+        if suite and row['status'] == 'untested':
+            row = dict(row, status='pass', capture=suite, backends=dict.fromkeys(EXECUTORS, 'pass'),
+                       detail=f'{CAPTURES[suite]} compared with the pinned Android reference.')
+            added += 1
+        results.append(row)
+    return dict(base, results=results, verified=base['verified'] + added, untested=base['untested'] - added,
+                captures=captures, sdk_verified=base['verified'], sdk_scope=base['scope'],
+                scope=base['scope'] + ' Additional host comparisons use the pinned SDK and Android sources.')
+
+
+def sdk_only(report):
+    # Rendering again must start from the original SDK measurement. Reject
+    # changed attribution, totals or outcomes before extracting that input.
+    if 'captures' not in report:
+        return report
+    base = dict(report)
+    captures = base.pop('captures')
+    base['scope'] = base.pop('sdk_scope')
+    base['verified'] = base.pop('sdk_verified')
+    base['untested'] = base['total'] - base['verified'] - base['failed']
+    base['results'] = [dict(id=r['id'], name=r['name'], kind=r['kind'], status='untested')
+                       if 'capture' in r else r for r in report['results']]
+    if combine(base, captures) != report:
+        raise ValueError('Inconsistent Android capture results')
+    return base
+
+
+def combined_report():
+    base = read_report()
+    captures = []
+    for key in CAPTURES:
+        path = BENCHMARK.with_name(f'android-aosp-{key}.json')
+        capture = json.loads(path.read_text())
+        if capture['suite'] != key:
+            raise ValueError(f'Unexpected Android capture in {path.name}')
+        captures.append(capture)
+    return combine(base, captures)
+
+
 def read_report():
-    report = coverage_shards.restore(json.loads(REPORT.read_text()))
+    report = sdk_only(coverage_shards.restore(json.loads(REPORT.read_text())))
     pin = json.loads((ROOT / 'tests/coverage/android/pin.json').read_text())
     if report['pin'] != pin or report['total'] != sum(pin['reference'].values()):
         raise ValueError('Android measurement does not match the pinned SDK')
@@ -406,6 +505,25 @@ def benchmark_table(report, benchmark):
             f'<th scope="col">Median time (ms)</th></tr></thead><tbody>{rows}</tbody></table></div>')
 
 
+def capture_table(captures):
+    rows = []
+    for capture in captures:
+        samples = capture['samples_ns']
+        cells = []
+        for executor in EXECUTORS:
+            rounds = zip(*(batch[executor] for batch in samples.values()), strict=True)
+            cells.append(f'<td>{median(map(sum, rounds)) / 1_000_000:,.3f}</td>')
+        label = CAPTURES[capture['suite']]
+        rows.append(f'<tr><th scope="row">{label}</th><td>{capture["verified"]:,}</td>{"".join(cells)}</tr>')
+    headings = ''.join(f'<th scope="col">{label}</th>' for label in EXECUTORS.values())
+    return ('<h2>Additional Android comparisons</h2>'
+            '<p>Each row is a separate build. Times are median round totals in milliseconds across nine '
+            'rounds after one warmup. They include startup and output. The download includes each build’s '
+            'input hashes, individual samples and API identifiers.</p>'
+            '<div class="table-wrap"><table class="inventory"><thead><tr><th scope="col">Comparison</th>'
+            f'<th scope="col">APIs</th>{headings}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>')
+
+
 def content(report, scorecard, explorer):
     counts = (report['verified'], report['failed'], report['untested'])
     card = scorecard('android', 'Android', counts, scope='Java APIs')
@@ -423,7 +541,14 @@ def content(report, scorecard, explorer):
                  'Device behavior, constructors and other methods remain untested.'
                  if any(p.get('enums') for p in report['probes']) else
                  'Constructors, methods and other fields remain untested.')
-    timings = '' if report['failed'] else benchmark_table(report, json.loads(BENCHMARK.read_text()))
+    timings = ''
+    if report.get('captures'):
+        remaining = ('Additional host checks exercise Android source implementations and app overrides. '
+                     'Each API counts once across independent builds. Device services remain untested.')
+    if not report['failed']:
+        timings = benchmark_table(sdk_only(report), json.loads(BENCHMARK.read_text()))
+        if report.get('captures'):
+            timings += capture_table(report['captures'])
     return (f'<section id="android"><h1>Android APIs</h1><div class="standards-grid">{card}</div>'
             '<p>Passing entries match the pinned Android SDK in ZX, native and portable execution. '
             'Probes exercise compile-time constants, including shared Java fields when selected. '
@@ -436,8 +561,8 @@ def content(report, scorecard, explorer):
             + '<details><summary>Reproduce / source hashes</summary>'
             '<pre><code>npm run coverage:android -- --report site/assets/android-coverage.json\n'
             'python3 scripts/site_coverage.py render</code></pre>'
-            '<p>javac compiles each probe against android.jar. Class and enum probes load the jar at runtime. An isolated loader checks each SDK class source. '
-            'No SDK stub methods are executed. Inventory decoding adds no passing credit.</p>'
+            '<p>The SDK comparison compiles probes against android.jar. Class and enum probes load the jar at runtime. An isolated loader checks each SDK class source. '
+            'The additional comparisons are documented in tests/coverage/android/aosp/README.md. No SDK stub methods are executed. Inventory decoding adds no passing credit.</p>'
             f'<p>Android {escape(report["pin"]["android_version"])} · API {escape(report["pin"]["api_level"])}</p>'
             f'<p class="digest">android.jar SHA-256 {report["pin"]["sha256"]}</p>'
             '<p><a id="android-download" href="/assets/android-coverage.json" download>Download measured results and source hashes</a></p>'

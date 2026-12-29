@@ -112,8 +112,11 @@ Each batch uses one warmup and nine rotating launch-to-exit rounds, including
 stdout and excluding compilation. Every launch must reproduce the reference
 bytes. The capture records the SDK hash, source archive hash when used, compiled class hashes,
 ZX images, native executables, frozen compiler and runtime hashes, raw samples
-and per-batch medians. The captures have independent provenance and do
-not change the site's single-run SDK score.
+and per-batch medians. The site counts the union of verified API IDs across the SDK run and the
+independent comparisons listed in `scripts/site_android.py`. The SDK timing
+table retains its own count. The download identifies the capture for each
+additional entry and includes its raw results. Previously failing entries
+stay failed until the main SDK check is repeated successfully.
 
 `libcore.py` compiles complete selected Android Java library classes from the
 same archive into a `java.base` patch for `libcore`. The `libraries` suite

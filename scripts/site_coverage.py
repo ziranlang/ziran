@@ -399,7 +399,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
 
         def build():
             if key == 'android':
-                report = site_android.read_report()
+                report = site_android.combined_report()
                 site_android.publish(report)
                 counts = (report['verified'], report['failed'], report['untested'])
                 catalog[key] = catalog_card(key, label, counts, tag_anchor=tag_anchor,
@@ -407,7 +407,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
                                             url='/coverage/android',
                                             link=lambda state, text: f'<a href="/coverage/android?state={state}#android-features">{text}</a>',
                                             blob=blob)
-                write_page(key, 'Android API coverage', 'Measured Android SDK constant access through Java and ZX.',
+                write_page(key, 'Android API coverage', 'Android SDK and source comparisons across ZX, portable and native execution.',
                            site_android.content(report, platform_card, explorer),
                            {'android_report': '/assets/android-coverage.json?v=' + hashlib.sha256(site_android.REPORT.read_bytes()).hexdigest()[:12]})
             elif key == 'linux':

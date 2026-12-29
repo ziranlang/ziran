@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Android coverage includes separate SDK and Android source comparisons, with timings and downloadable results.
 - Rebuild older `.zx` images for the new language adapters and shared type tables.
 - Open `.zx` files directly with ZX Runner on Linux, Windows, Android and the web.
 - Compile Kotlin programs and scripts to ZX, including coroutines, collection operations and Android callbacks.

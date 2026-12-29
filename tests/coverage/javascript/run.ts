@@ -238,6 +238,14 @@ export async function javascript(
       !afterExecution || liveInput(file, imports.isImport);
     const before = baseline.filter(live);
     const current = hashes(capture(name)).filter(live);
+    if (afterExecution) {
+      requireCommand("python3", [
+        "-B",
+        path.join(import.meta.dirname, "verify_capture.py"),
+        path.join(scratch, "javascript-inputs-before.json"),
+        path.join(scratch, name)
+      ]);
+    }
     if (isDeepStrictEqual(before, current)) {
       return;
     }

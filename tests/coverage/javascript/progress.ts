@@ -3,10 +3,17 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Result } from "../conformance/adapter.ts";
 
-// Only omit native sources used exclusively by the preprocessed runtime,
-// copied headers and providers. The archive checks their exact Git pins.
+// After the freeze, execution uses the preprocessed native runtime, copied
+// headers and CSS/DOM providers. Build and capture tools are checked again
+// by the site against the recorded Git revision. The before/after capture
+// still compares every live input and the full contents of frozen artifacts.
 export function liveInput(file: string, frozenImport?: (file: string) => boolean) {
-  if (frozenImport?.(file) || /^src\/(?:ui\/html\/dom\w*|zx\/\w+)\.[ch]$/.test(file)) {
+  if (
+    frozenImport?.(file) ||
+    file === "Makefile" ||
+    file === "scripts/site_coverage.py" ||
+    /^src\/(?:ui\/html\/dom\w*|ui\/css\/\w+|zx\/\w+)\.[ch]$/.test(file)
+  ) {
     return false;
   }
   return (

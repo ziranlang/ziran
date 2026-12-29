@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { checkTest262Inputs, test262Log } from "./progress.ts";
+import { checkTest262Inputs, liveInput, test262Log } from "./progress.ts";
 
 test("interrupted Test262 diagnostics retain case identity and frozen inputs", () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "test262-log-"));
@@ -75,5 +75,30 @@ test("Test262 stops on changed live inputs before running the API suite", () => 
     assert.throws(() => checkTest262Inputs(root, inputs), /app\.h, src.*test\.h\)/);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("post-freeze checks distinguish built providers from live case inputs", () => {
+  for (const source of [
+    "src/ui/css/color.c",
+    "src/ui/css/grid.h",
+    "src/ui/html/dom.c",
+    "Makefile",
+    "scripts/site_coverage.py"
+  ]) {
+    assert.equal(liveInput(source), false, source);
+  }
+  for (const source of [
+    "src/platform/web/execution.ts",
+    "tests/coverage/javascript/cases.ts",
+    "tests/coverage/typescript/browser.ts",
+    "tests/coverage/run.ts",
+    "tests/coverage/javascript/inventory.json",
+    "src/ui/css/rules.ts",
+    "src/ui/css/../other.c",
+    "tests/coverage/native.ts",
+    "tools/native-env"
+  ]) {
+    assert.equal(liveInput(source), true, source);
   }
 });

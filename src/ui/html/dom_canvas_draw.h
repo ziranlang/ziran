@@ -371,10 +371,13 @@ static ZxValue canvas_text(ZxRuntime *r, Canvas *c, const char *method,
   raster.font_extents(cr, &font);
   cairo_text_extents_t ext;
   raster.text_extents(cr, text, &ext);
+  Node *owner = zx_userdata_data(c->owner, &node_class);
+  int rtl = !strcmp(c->state->direction, "rtl") ||
+            (!strcmp(c->state->direction, "inherit") && owner && text_rtl(r, owner));
   double dx = 0;
   if (!strcmp(c->state->align, "center")) {
     dx = ext.x_advance / 2;
-  } else if (token_in("right end", c->state->align)) {
+  } else if (token_in(rtl ? "right start" : "right end", c->state->align)) {
     dx = ext.x_advance;
   }
   double dy = canvas_baseline(c->state->baseline, &font, size);

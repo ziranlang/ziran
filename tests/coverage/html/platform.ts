@@ -10,5 +10,6 @@ import "./navigation.ts";
 import "./events.ts";
 import "./properties.ts";
 import "./event-init.ts";
+import "./canvas-state.ts";
 
 export { programs };

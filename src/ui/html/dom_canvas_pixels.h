@@ -164,9 +164,12 @@ static void canvas_draw_image(Canvas *c, Canvas *source, double sx, double sy,
   raster.translate(cr, x, y);
   raster.scale(cr, w / sw, h / sh);
   raster.set_source_surface(cr, image, -sx, -sy);
-  raster.pattern_set_filter(raster.get_source(cr), c->state->smooth
-                                                       ? CAIRO_FILTER_BILINEAR
-                                                       : CAIRO_FILTER_NEAREST);
+  cairo_filter_t filter = !c->state->smooth                    ? CAIRO_FILTER_NEAREST
+                          : !strcmp(c->state->quality, "high") ? CAIRO_FILTER_BEST
+                          : !strcmp(c->state->quality, "medium")
+                              ? CAIRO_FILTER_GOOD
+                              : CAIRO_FILTER_BILINEAR;
+  raster.pattern_set_filter(raster.get_source(cr), filter);
   raster.paint_with_alpha(cr, c->state->alpha);
   raster.restore(cr);
   raster.append_path(cr, path);

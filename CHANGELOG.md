@@ -13,7 +13,7 @@
 - Rebuild older `.zx` images, then open them with ZX Runner on Linux, Windows, Android or the web.
 - Build Kotlin and Compose apps, use more Android classes from Java, and access more of the Python and C99 standard libraries.
 - Package Windows apps with `zx2exe` and use Android widgets, alarms, Bluetooth, camera and health data.
-- Edit spreadsheets with charts and pivot tables. Web and React apps gain more consistent layout, gestures and accessibility.
+- Edit spreadsheets with charts and pivot tables. Web and React apps gain more consistent layout, gestures and accessibility. Layout callbacks keep their event data during garbage collection, fixing intermittent chart startup failures.
 ### All changes
 - Compile single-file Go programs and compare examples for all 166 Go grammar rules with Go 1.27.4 on three executors.
 - Check Pascal Script coverage for `.ps` and `.script` programs in the language catalog.

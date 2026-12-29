@@ -4,7 +4,14 @@
 
 ZxValue zx_event_call(ZxRuntime *r, ZxValue handler, ZxValue payload) {
   int empty = handler.heap->builtin >= 0 && !zx_builtin_arity(handler.heap->builtin);
-  return zx_call(r, handler, empty ? NULL : &payload, empty ? 0 : 1);
+  /* Native handlers have no frame. Variadic handlers can collect before
+   * copying the event from the caller's argument list into their own. */
+  ZxValue values[] = {handler, payload};
+  ZxRoots roots = {r->roots, values, empty ? 1 : 2};
+  r->roots = &roots;
+  ZxValue result = zx_call(r, handler, empty ? NULL : &values[1], empty ? 0 : 1);
+  r->roots = roots.parent;
+  return result;
 }
 
 static ZxValue event(ZxRuntime *r, const char **names, ZxValue *values, size_t count) {

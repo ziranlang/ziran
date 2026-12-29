@@ -278,6 +278,13 @@ int main(int argc, char **argv) {
   zx_register_native(&r, "test.root", root);
   zx_register_native(&r, "test.stamp", stamp);
   zx_start(&r);
+  /* A layout listener can trigger collection before reading its argument. */
+  ZxRoots *prior_roots = r.roots;
+  ZxValue listener = zx_native_closure(&r, collect, NULL, 0);
+  ZxValue place = zx_event_call(&r, listener, zx_layout_event(&r, 1, 2, 320, 180));
+  assert(r.roots == prior_roots);
+  assert(zx_get(&r, place, zx_utf8(&r, "width")).number == 320);
+  assert(zx_get(&r, place, zx_utf8(&r, "height")).number == 180);
   css_reset();
   zx_ui.runtime = &r;
   zx_ui.bundle = calloc(1, sizeof *zx_ui.bundle);

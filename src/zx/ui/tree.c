@@ -1813,18 +1813,25 @@ static void build_inner(ZxValue *root, Node *parent, int depth,
         !zx_ui_image_resource(icon, &zx_ui.bundle->scene.window_icon)) {
       zx_error("windowIcon requires an image handle");
     }
-    ZxValue identity = zx_ui_evaluate(zx_ui_get(props, "windowClass"));
-    if (identity.type != ZX_VOID) {
-      if (identity.type != ZX_STRING || !identity.heap->length) {
-        zx_error("windowClass requires a nonempty string");
+    static const char *const names[] = {"windowClass", "windowRole", "startupId",
+                                        "display"};
+    char **texts[] = {&zx_ui.window_options.window_class, &zx_ui.window_options.role,
+                      &zx_ui.window_options.startup_id, &zx_ui.window_options.display};
+    for (size_t i = 0; i < sizeof names / sizeof *names; i++) {
+      ZxValue text = zx_ui_evaluate(zx_ui_get(props, names[i]));
+      if (text.type != ZX_VOID) {
+        if (text.type != ZX_STRING || !text.heap->length) {
+          zx_error("window %s requires a nonempty string", names[i]);
+        }
+        *texts[i] = zx_to_utf8(zx_ui.runtime, text);
       }
-      zx_ui.window_options.window_class = zx_to_utf8(zx_ui.runtime, identity);
     }
-    static const char *const options[] = {"decorated", "maximized", "fullscreen",
-                                          "alwaysOnTop"};
-    int *values[] = {&zx_ui.window_options.decorated, &zx_ui.window_options.maximized,
-                     &zx_ui.window_options.fullscreen,
-                     &zx_ui.window_options.always_on_top};
+    static const char *const options[] = {"decorated",   "maximized", "fullscreen",
+                                          "alwaysOnTop", "minimized", "utility"};
+    int *values[] = {
+        &zx_ui.window_options.decorated,  &zx_ui.window_options.maximized,
+        &zx_ui.window_options.fullscreen, &zx_ui.window_options.always_on_top,
+        &zx_ui.window_options.minimized,  &zx_ui.window_options.utility};
     for (size_t i = 0; i < sizeof options / sizeof *options; i++) {
       ZxValue option = zx_ui_evaluate(zx_ui_get(props, options[i]));
       if (option.type != ZX_VOID) {
@@ -2382,8 +2389,12 @@ static void clear_tree(int keep) {
     region_count = 0;
   }
   App *scene = &b->scene;
-  free(zx_ui.window_options.window_class);
-  zx_ui.window_options.window_class = NULL;
+  PlatformWindowOptions *window = &zx_ui.window_options;
+  free(window->window_class);
+  free(window->role);
+  free(window->startup_id);
+  free(window->display);
+  window->window_class = window->role = window->startup_id = window->display = NULL;
   free(scene->title);
   scene->title = NULL;
   scene->w = scene->h = scene->cursor = scene->nfontstacks = 0;

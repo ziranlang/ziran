@@ -40,7 +40,7 @@ typedef struct {
   ZxValue events;
   ZxUiFrames frames;
   PlatformWindowOptions window_options;
-  int maximized;
+  int window_state; /* PlatformState bits. */
   int close_event, close_requested, close_accepted;
   int measures_text; /* The platform is open, so its fonts can be asked. */
   size_t stylesheet_count;

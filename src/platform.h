@@ -20,17 +20,25 @@ enum {
   PlatformWake = 8192,
   PlatformCompose = 16384,
   PlatformPictureClose = 32768,
-  PlatformVisibility = 262144, /* x is nonzero while hidden. */
-  PlatformMaximized = 524288, /* x is nonzero while maximized. */
+  PlatformVisibility = 262144,  /* x is nonzero while hidden. */
+  PlatformWindowState = 524288, /* x holds the PlatformState bits. */
   /* Keep last. Host queues allocate internal event bits starting here. */
-  PlatformFirstPrivate = PlatformMaximized << 1,
+  PlatformFirstPrivate = PlatformWindowState << 1,
+};
+
+enum {
+  PlatformStateMaximized = 1,
+  PlatformStateFullscreen = 2,
+  PlatformStateFocused = 4
 };
 
 enum { PlatformShift = 1, PlatformControl = 2, PlatformAlt = 4 };
 
 typedef struct {
-  int decorated, maximized, fullscreen, always_on_top;
-  char *window_class; /* Borrowed through platform_open. */
+  int decorated, maximized, fullscreen, always_on_top, minimized;
+  int utility; /* Outside task lists and on every workspace. */
+  /* Borrowed through platform_open. */
+  char *window_class, *role, *startup_id, *display;
 } PlatformWindowOptions;
 
 /* Initial desktop window options; mobile hosts retain their window policy. */

@@ -232,7 +232,20 @@ returns whether the host accepted the request. Check `available` before using
 `clientFrame` to hide system decorations. Use `systemFrame` to restore them.
 Call `move` or `resize` from a primary pointer press to start a desktop move or
 bottom-right resize. `minimize` and `toggleMaximize` ask the window manager to
-change state. Embedded windows and unsupported hosts return false.
+change state. Check `fullscreenAvailable` before offering `toggleFullscreen`.
+`keepAbove` and `keepNormal` change the stacking layer. `hide` withdraws the
+window while the app keeps running. `show` returns it with the same state,
+raises it and asks for the focus. Read the resulting state from `viewport()`.
+Embedded windows and unsupported hosts return false.
+
+`<window>` takes the initial state of an X11 window: `minimized`, `maximized`,
+`fullscreen`, `alwaysOnTop` and `utility`, which keeps it on every workspace and
+out of task lists. `windowRole` sets `WM_WINDOW_ROLE`. `display` names the X11
+display to open on, and programs started by the app inherit it. The window
+completes the startup notification in `startupId` or `DESKTOP_STARTUP_ID`, and
+removes the variable so that child programs do not repeat it. Run
+`python3 tests/window-states/run.py` to check these under xfwm4 on a private
+display.
 
 Run `python3 tests/window-host/run.py` for the [Linux contract](../tests/window-host/run.py)
 and add `--web` to check the [same image in Chromium](../tests/window-host/web.mjs).

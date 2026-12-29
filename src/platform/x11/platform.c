@@ -87,8 +87,9 @@ static struct {
   int cursor;
   char *committed_text;
   int committed_capacity;
-  Atom wm_delete, wm_state, wm_hidden, wm_wide, wm_tall, wm_full;
-  int unmapped, maximized;
+  Atom wm_delete, wm_state, wm_hidden, wm_wide, wm_tall, wm_full, wm_above;
+  int unmapped, focused;
+  int state; /* PlatformState bits, kept while the window is hidden. */
   Colormap cmap;
   Visual *visual;
   int w, h;             /* layout units */
@@ -345,10 +346,16 @@ static int window_states(void) {
 static void update_hidden(void) {
   int states = window_states();
   int hidden = x11.unmapped || (states & StateHidden);
-  int maximized = (states & (StateWide | StateTall)) == (StateWide | StateTall);
-  if (!hidden && maximized != x11.maximized) {
-    x11.maximized = maximized;
-    emit(PlatformMaximized, maximized, 0, 0, NULL);
+  int state = x11.state & ~PlatformStateFocused;
+  if (!hidden) {
+    int wide = (states & (StateWide | StateTall)) == (StateWide | StateTall);
+    state = (wide ? PlatformStateMaximized : 0) |
+            (states & StateFull ? PlatformStateFullscreen : 0);
+  }
+  state |= x11.focused ? PlatformStateFocused : 0;
+  if (state != x11.state) {
+    x11.state = state;
+    emit(PlatformWindowState, state, 0, 0, NULL);
   }
   pthread_mutex_lock(&pump.lock);
   int changed = pump.hidden != hidden;
@@ -494,6 +501,107 @@ static void window_frame(int decorated) {
                   (unsigned char *)hints, 5);
 }
 
+/* The window manager reads these before mapping. It clears them on withdrawal. */
+static void initial_states(void) {
+  Atom states[7];
+  int count = 0;
+  if (window_options.maximized) {
+    states[count++] = x11.wm_tall;
+    states[count++] = x11.wm_wide;
+  }
+  if (window_options.fullscreen) {
+    states[count++] = x11.wm_full;
+  }
+  if (window_options.always_on_top) {
+    states[count++] = x11.wm_above;
+  }
+  if (window_options.utility) {
+    states[count++] = XInternAtom(x11.d, "_NET_WM_STATE_STICKY", False);
+    states[count++] = XInternAtom(x11.d, "_NET_WM_STATE_SKIP_TASKBAR", False);
+    states[count++] = XInternAtom(x11.d, "_NET_WM_STATE_SKIP_PAGER", False);
+  }
+  XChangeProperty(x11.d, x11.win, x11.wm_state, XA_ATOM, 32, PropModeReplace,
+                  (unsigned char *)states, count);
+}
+
+static int root_message(Atom type, const long words[5]) {
+  XEvent event = {0};
+  XClientMessageEvent *message = &event.xclient;
+  message->type = ClientMessage;
+  message->window = x11.win;
+  message->message_type = type;
+  message->format = 32;
+  memcpy(message->data.l, words, 5 * sizeof *words);
+  return XSendEvent(x11.d, DefaultRootWindow(x11.d), False,
+                    SubstructureRedirectMask | SubstructureNotifyMask, &event);
+}
+
+/* Complete launch feedback as the startup notification specification defines it:
+ * one message in parts of 20 bytes, ending in a NUL byte. */
+static void finish_startup(const char *id) {
+  char *quoted = g_strescape(id, NULL);
+  char *text = g_strdup_printf("remove: ID=\"%s\"", quoted);
+  XEvent event = {0};
+  XClientMessageEvent *message = &event.xclient;
+  message->type = ClientMessage;
+  message->window = x11.win;
+  message->message_type = XInternAtom(x11.d, "_NET_STARTUP_INFO_BEGIN", False);
+  message->format = 8;
+  size_t length = strlen(text) + 1;
+  for (size_t at = 0; at < length; at += sizeof message->data.b) {
+    memset(message->data.b, 0, sizeof message->data.b);
+    memcpy(message->data.b, text + at, MIN(length - at, sizeof message->data.b));
+    XSendEvent(x11.d, DefaultRootWindow(x11.d), False, PropertyChangeMask, &event);
+    message->message_type = XInternAtom(x11.d, "_NET_STARTUP_INFO", False);
+  }
+  g_free(text);
+  g_free(quoted);
+}
+
+/* The user action that started the program, for focus stealing prevention. */
+static unsigned long startup_time(const char *id) {
+  const char *time = id ? g_strrstr(id, "_TIME") : NULL;
+  return time ? strtoul(time + 5, NULL, 10) : 0;
+}
+
+static int supports(const Atom *wanted, int count) {
+  Atom type;
+  int format, found = 0;
+  unsigned long length = 0, left;
+  unsigned char *data = NULL;
+  if (XGetWindowProperty(x11.d, DefaultRootWindow(x11.d),
+                         XInternAtom(x11.d, "_NET_SUPPORTED", False), 0, 4096, False,
+                         XA_ATOM, &type, &format, &length, &left, &data) == Success &&
+      type == XA_ATOM && format == 32) {
+    for (int i = 0; i < count; i++) {
+      for (unsigned long n = 0; n < length; n++) {
+        if (((Atom *)data)[n] == wanted[i]) {
+          found++;
+          break;
+        }
+      }
+    }
+  }
+  XFree(data);
+  return found == count;
+}
+
+static int show_or_hide(int visible) {
+  if (visible) {
+    if (x11.unmapped) {
+      initial_states();
+    }
+    XMapRaised(x11.d, x11.win);
+    /* A request without a time counts as a direct user action. */
+    long words[5] = {0};
+    return root_message(XInternAtom(x11.d, "_NET_ACTIVE_WINDOW", False), words);
+  }
+  window_options.minimized = 0;
+  window_options.maximized = (x11.state & PlatformStateMaximized) != 0;
+  window_options.fullscreen = (x11.state & PlatformStateFullscreen) != 0;
+  return XWithdrawWindow(x11.d, x11.win, DefaultScreen(x11.d));
+}
+
 typedef struct {
   const char *action;
   int accepted;
@@ -505,47 +613,34 @@ static void control_window(void *payload) {
   if (!x11.d || !x11.win || embed_parent != None) {
     return;
   }
-  Window root = DefaultRootWindow(x11.d);
+  Atom moveresize = XInternAtom(x11.d, "_NET_WM_MOVERESIZE", False);
   if (!strcmp(action, "available")) {
-    Atom type;
-    int format;
-    unsigned long count, left;
-    unsigned char *data = NULL;
-    Atom moveresize = XInternAtom(x11.d, "_NET_WM_MOVERESIZE", False);
-    int move = 0, wide = 0, tall = 0;
-    if (XGetWindowProperty(x11.d, root, XInternAtom(x11.d, "_NET_SUPPORTED", False), 0,
-                           4096, False, XA_ATOM, &type, &format, &count, &left,
-                           &data) == Success &&
-        type == XA_ATOM && format == 32) {
-      for (unsigned long i = 0; i < count; i++) {
-        Atom atom = ((Atom *)data)[i];
-        move |= atom == moveresize;
-        wide |= atom == x11.wm_wide;
-        tall |= atom == x11.wm_tall;
-      }
-    }
-    XFree(data);
-    request->accepted = move && wide && tall;
+    Atom needed[] = {moveresize, x11.wm_wide, x11.wm_tall};
+    request->accepted = supports(needed, 3);
+    return;
+  }
+  if (!strcmp(action, "fullscreenAvailable")) {
+    request->accepted = supports(&x11.wm_full, 1);
     return;
   }
   if (!strcmp(action, "minimize")) {
     request->accepted = XIconifyWindow(x11.d, x11.win, DefaultScreen(x11.d));
+  } else if (!strcmp(action, "show") || !strcmp(action, "hide")) {
+    request->accepted = show_or_hide(!strcmp(action, "show"));
   } else if (!strcmp(action, "clientFrame") || !strcmp(action, "systemFrame")) {
     window_frame(!strcmp(action, "systemFrame"));
     request->accepted = 1;
   } else {
-    XEvent event = {0};
-    XClientMessageEvent *message = &event.xclient;
-    message->type = ClientMessage;
-    message->window = x11.win;
-    message->format = 32;
-    long *words = message->data.l;
+    Atom type = x11.wm_state;
+    long words[5] = {2, 0, 0, 1, 0}; /* _NET_WM_STATE_TOGGLE */
     if (!strcmp(action, "toggleMaximize")) {
-      message->message_type = x11.wm_state;
-      words[0] = 2; /* _NET_WM_STATE_TOGGLE */
-      words[1] = x11.wm_wide;
-      words[2] = x11.wm_tall;
-      words[3] = 1;
+      words[1] = (long)x11.wm_wide;
+      words[2] = (long)x11.wm_tall;
+    } else if (!strcmp(action, "toggleFullscreen")) {
+      words[1] = (long)x11.wm_full;
+    } else if (!strcmp(action, "keepAbove") || !strcmp(action, "keepNormal")) {
+      window_options.always_on_top = words[0] = !strcmp(action, "keepAbove");
+      words[1] = (long)x11.wm_above;
     } else if (!strcmp(action, "move") || !strcmp(action, "resize")) {
       Window child, parent;
       int x, y, local_x, local_y;
@@ -555,7 +650,7 @@ static void control_window(void *payload) {
           !(state & Button1Mask)) {
         return;
       }
-      message->message_type = XInternAtom(x11.d, "_NET_WM_MOVERESIZE", False);
+      type = moveresize;
       words[0] = x;
       words[1] = y;
       words[2] = !strcmp(action, "move") ? 8 : 4; /* Move or bottom right. */
@@ -565,8 +660,7 @@ static void control_window(void *payload) {
     } else {
       return;
     }
-    request->accepted = XSendEvent(
-        x11.d, root, False, SubstructureRedirectMask | SubstructureNotifyMask, &event);
+    request->accepted = root_message(type, words);
   }
   XFlush(x11.d);
 }
@@ -720,8 +814,8 @@ static int queue_drop(const char *uris) {
   }
   /* Only the window that initiated this drag can request a local move.
    * External Xdnd peers continue to negotiate copy, never source deletion. */
-  int local = xdnd_source == x11.win && drag.target == x11.win && drag.released &&
-              !drag.active;
+  int local =
+      xdnd_source == x11.win && drag.target == x11.win && drag.released && !drag.active;
   batches[batch_count++] = (FileDrop){copy, drop_x, drop_y, local ? drag.action : 0};
   return 1;
 }
@@ -1314,6 +1408,7 @@ static void open_display(void *payload) {
   x11.wm_wide = XInternAtom(x11.d, "_NET_WM_STATE_MAXIMIZED_HORZ", False);
   x11.wm_tall = XInternAtom(x11.d, "_NET_WM_STATE_MAXIMIZED_VERT", False);
   x11.wm_full = XInternAtom(x11.d, "_NET_WM_STATE_FULLSCREEN", False);
+  x11.wm_above = XInternAtom(x11.d, "_NET_WM_STATE_ABOVE", False);
   {
     static const char *names[] = {"XdndAware",    "XdndEnter",     "XdndPosition",
                                   "XdndStatus",   "XdndLeave",     "XdndDrop",
@@ -1339,20 +1434,29 @@ static void open_display(void *payload) {
   {
     /* Motif decoration policy and EWMH initial state are read before mapping. */
     window_frame(window_options.decorated);
-    Atom states[4];
-    int count = 0;
-    if (window_options.maximized) {
-      states[count++] = x11.wm_tall;
-      states[count++] = x11.wm_wide;
+    initial_states();
+    XWMHints hints = {.flags = InputHint | StateHint,
+                      .input = True,
+                      .initial_state =
+                          window_options.minimized ? IconicState : NormalState};
+    XSetWMHints(x11.d, x11.win, &hints);
+    if (window_options.role) {
+      XChangeProperty(x11.d, x11.win, XInternAtom(x11.d, "WM_WINDOW_ROLE", False),
+                      XA_STRING, 8, PropModeReplace,
+                      (unsigned char *)window_options.role,
+                      (int)strlen(window_options.role));
     }
-    if (window_options.fullscreen) {
-      states[count++] = x11.wm_full;
+    if (window_options.startup_id) {
+      XChangeProperty(x11.d, x11.win, XInternAtom(x11.d, "_NET_STARTUP_ID", False),
+                      XInternAtom(x11.d, "UTF8_STRING", False), 8, PropModeReplace,
+                      (unsigned char *)window_options.startup_id,
+                      (int)strlen(window_options.startup_id));
+      unsigned long time = startup_time(window_options.startup_id);
+      if (time) {
+        XChangeProperty(x11.d, x11.win, XInternAtom(x11.d, "_NET_WM_USER_TIME", False),
+                        XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&time, 1);
+      }
     }
-    if (window_options.always_on_top) {
-      states[count++] = XInternAtom(x11.d, "_NET_WM_STATE_ABOVE", False);
-    }
-    XChangeProperty(x11.d, x11.win, XInternAtom(x11.d, "_NET_WM_STATE", False), XA_ATOM,
-                    32, PropModeReplace, (unsigned char *)states, count);
   }
   if (embed_parent != None) {
     Window root_return;
@@ -1378,6 +1482,10 @@ static void open_display(void *payload) {
   XChangeProperty(x11.d, x11.win, XInternAtom(x11.d, "_NET_WM_PID", False), XA_CARDINAL,
                   32, PropModeReplace, (unsigned char *)&pid, 1);
   XMapWindow(x11.d, x11.win);
+  if (window_options.startup_id) {
+    finish_startup(window_options.startup_id);
+  }
+  window_options.role = window_options.startup_id = window_options.display = NULL;
   WindowState state = {a->cursor, a->w, a->h, a->bg, (char *)a->title, 1};
   apply_window(&state);
   XSync(x11.d, False);
@@ -1440,6 +1548,14 @@ int platform_open(const App *a) {
   if (pump.commands_fd < 0 || pump.events_fd < 0) {
     die_x11("cannot create event descriptors");
   }
+  if (window_options.display) {
+    setenv("DISPLAY", window_options.display, 1);
+  }
+  /* The launch notification belongs to this window and not to its child programs. */
+  char *startup = g_strdup(window_options.startup_id ? window_options.startup_id
+                                                     : getenv("DESKTOP_STARTUP_ID"));
+  unsetenv("DESKTOP_STARTUP_ID");
+  window_options.startup_id = startup && *startup ? startup : NULL;
   pump.stop = pump.first = pump.count = pump.hidden = 0;
   pump.head = pump.tail = NULL;
   if (pthread_create(&pump.thread, NULL, x_main, NULL)) {
@@ -1448,6 +1564,7 @@ int platform_open(const App *a) {
   pump.started = 1;
   OpenRequest request = {.app = a};
   x11_call(open_display, &request);
+  g_free(startup);
   if (!request.ok) {
     stop_pump();
     return 0;
@@ -1838,13 +1955,8 @@ static void show_window(void *payload) {
   if (!x11.d || embed_parent != None) {
     return;
   }
-  if (request->visible) {
-    XMapRaised(x11.d, x11.win);
-  } else if (!XWithdrawWindow(x11.d, x11.win, DefaultScreen(x11.d))) {
-    return;
-  }
+  request->result = show_or_hide(request->visible);
   XFlush(x11.d);
-  request->result = 1;
 }
 
 int platform_window_visible(int visible) {
@@ -1901,6 +2013,15 @@ static void read_key(XEvent *e) {
     end_drag(1);
   }
   emit(PlatformKey, 0, 0, symbol, x11.committed_text);
+}
+
+/* A global shortcut grabs the keyboard without taking the focus. */
+static void window_focus(const XFocusChangeEvent *event, int focused) {
+  if (event->mode != NotifyGrab && event->mode != NotifyUngrab &&
+      event->detail != NotifyInferior && event->detail != NotifyPointer) {
+    x11.focused = focused;
+    update_hidden();
+  }
 }
 
 static void read_event(XEvent *e) {
@@ -2036,11 +2157,13 @@ static void read_event(XEvent *e) {
     emit_at(PlatformMove, e->xmotion.x, e->xmotion.y);
   } else if (e->type == FocusIn) {
     emit(PlatformWindowFocus, 1, 0, 0, NULL);
+    window_focus(&e->xfocus, 1);
     if (x11.ic) {
       XSetICFocus(x11.ic);
     }
   } else if (e->type == FocusOut) {
     emit(PlatformWindowFocus, 0, 0, 0, NULL);
+    window_focus(&e->xfocus, 0);
     if (x11.ic) {
       XUnsetICFocus(x11.ic);
     }

@@ -120,7 +120,8 @@ class CoverageCatalog(unittest.TestCase):
                      'modules/sqlite/session_provider.h', 'modules/sqlite/vtab.h',
                      'modules/duckdb/callback_provider.h', 'modules/duckdb/build-linux.py',
                      'modules/libpq/engine.c', 'modules/libpq/tests/server.py',
-                     'modules/mysql/mysql_charset.h'):
+                     'modules/mysql/mysql_charset.h', 'modules/mysql/my_getopt.h',
+                     'modules/mysql/engine.c', 'modules/mysql/tests/service.py'):
             with self.subTest(path=path):
                 self.assertIn(path, calls['inputs'])
                 with patch.dict(calls['inputs'], {path: 'stale'}), self.assertRaisesRegex(ValueError, 'client inputs'):

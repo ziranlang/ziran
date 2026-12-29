@@ -513,7 +513,28 @@ def python_build_rules(source):
     return None
 
 
+def script_build_rules(source):
+    """Only the two desktop window targets may consume the extra header list."""
+    lines = source.splitlines(keepends=True)
+    uses = [line for line in lines if re.search(rb'\b(?:HDRS|ZX_VIEW_HEADERS)\b', line)
+            and not line.startswith((b'HDRS := ', b'HDRS += '))]
+    if (len(uses) != 3 or not uses[0].startswith(b'ZX_VIEW_HEADERS := ')
+            or uses[0].count(b'$(HDRS)') != 1
+            or not uses[1].startswith(b'$(BUILD_DIR)/ziran-ui: ')
+            or not uses[2].startswith(b'$(BUILD_DIR)/zx-view.so: ')
+            or any(b'$(ZX_VIEW_HEADERS)' not in line for line in uses[1:])):
+        return None
+    # Never strip make expressions, compiler flags, recipes or continuations.
+    return b''.join(line for index, line in enumerate(lines) if
+                    not re.fullmatch(rb'HDRS \+= modules/[\w-]+/[\w-]+\.h\n', line)
+                    or not index or lines[index - 1].rstrip().endswith(b'\\'))
+
+
 def archived_python_makefile(baseline, current):
+    return archived_makefile(baseline, current, python_build_rules)
+
+
+def archived_makefile(baseline, current, build_rules):
     """Prove a changed Makefile from both Git revisions before comparing build rules."""
     rules = []
     for snapshot in (baseline, current):
@@ -523,15 +544,15 @@ def archived_python_makefile(baseline, current):
         source = subprocess.check_output(['git', 'cat-file', 'blob', snapshot['commit'] + ':Makefile'], cwd=ROOT)
         if sha256(source).hexdigest() != rows[0]['sha256']:
             return False
-        rules.append(python_build_rules(source))
+        rules.append(build_rules(source))
     return rules[0] is not None and rules[0] == rules[1]
 
 
 def native_source_matches(revision, item):
-    """Verify DOM sources and linked ZX files against the SDK's exact Git pins."""
+    """Verify native sources and linked ZX files against the SDK's exact Git pins."""
     path = item['path']
     if (item.get('tracked') is not True or item.get('modified') is not False
-            or not re.fullmatch(r'src/(?:ui/html/dom\w*|zx/\w+)\.[ch]', path)):
+            or not re.fullmatch(r'src/(?:ui/html/dom\w*|ui/css/\w+|ui/scene3d_\w+|platform/x11/\w+|zx/\w+)\.[ch]', path)):
         return False
     def git(*args, cwd=ROOT):
         return subprocess.check_output(['git', *args], cwd=cwd, stderr=subprocess.PIPE)
@@ -638,8 +659,14 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
         if measured.keys() != live.keys():
             return False
         before, after = ({row['path']: row for row in snap['inputs']} for snap in (baseline, current))
+        if measured.get('Makefile') != live.get('Makefile'):
+            if not archived_makefile(baseline, current, script_build_rules):
+                return False
+            pinned['Makefile'] = measured['Makefile']
+        # CSS is linked into the frozen HTML provider. Window and scene
+        # sources are captured by the SDK inventory but never run headlessly.
         for path in measured:
-            if measured[path] != live[path] and path.startswith(('src/ui/html/', 'src/zx/')):
+            if measured[path] != live[path] and path.startswith(('src/ui/', 'src/zx/', 'src/platform/x11/')):
                 if not (native_source_matches(revisions[0], before[path])
                         and native_source_matches(revisions[1], after[path])):
                     return False

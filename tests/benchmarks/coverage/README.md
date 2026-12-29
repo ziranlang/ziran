@@ -5,14 +5,15 @@
 Run `python3 -B tests/benchmarks/coverage/gallery.py` with `emcc` and `ccache`
 on PATH. The benchmark compiles eight shared ZX runtime files and one tiny
 variant into a relocatable WebAssembly object. Every build must reproduce the
-uncached object and all nine dependency rules. Changing the variant header
-must change the object and match a fresh compile.
+uncached object and all nine dependency rules. Editing the variant header or
+adding a higher-priority header must change the object and match a fresh compile.
 
-On Omega with Emscripten 6.0.6 and ccache 4.11.2, the empty cache took 4.402 s.
-Across three alternating pairs, median wall time was 4.243 s without caching
-and 0.122 s with a warm cache (34.87×). The final header edit reused eight
+On Omega with Emscripten 6.0.6 and ccache 4.11.2, the empty cache took 4.652 s.
+Across three alternating pairs, median wall time was 4.539 s without caching
+and 0.234 s with a warm cache (19.36×). Each header change reused eight
 objects and rebuilt one. These timings exclude final linking, browser checks
-and publication. CI starts with an empty cache for each website job.
+and publication. Website builds on the same runner share a 512 MB repository
+cache. Each lookup checks compiler contents and preprocesses current headers.
 
 ## Updating one language card
 

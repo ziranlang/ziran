@@ -122,8 +122,11 @@ jobs:
       - name: Build the galleries and previews
         run: |
           set -eu
-          # Reuse unchanged C objects across the gallery's language variants.
-          export CCACHE_DIR="$RUNNER_TEMP/gallery-objects"
+          # Keep objects across master builds on this runner. Preprocess on each
+          # lookup so a newly added header can shadow an older include.
+          cache=${XDG_CACHE_HOME:-$HOME/.cache}/ziran-ci
+          export CCACHE_DIR="$cache/$(printf '%s' "$GITHUB_REPOSITORY" | tr / _)-gallery"
+          export CCACHE_MAXSIZE=512M CCACHE_NODIRECT=1 CCACHE_COMPILERCHECK=content
           export EM_COMPILER_WRAPPER="$PWD/scripts/site_ccache.sh"
           python3 scripts/site_assets.py
           ccache --show-stats

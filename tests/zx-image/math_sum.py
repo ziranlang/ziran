@@ -53,7 +53,7 @@ def main():
         unsupported.write_text('#include <float.h>\n#undef DBL_MANT_DIG\n'
                                '#define DBL_MANT_DIG 64\n'
                                f'#include "{ROOT}/modules/math/sum.h"\n')
-        rejection = subprocess.run([cc, '-std=c99', '-c', str(unsupported),
+        rejection = subprocess.run([ROOT / 'tests/standalone-cc', '-std=c99', '-c', str(unsupported),
                                     '-o', str(work / 'unsupported.o')],
                                    capture_output=True, text=True, env=env)
         assert rejection.returncode and 'ZiranSumBinary64' in rejection.stderr

@@ -9,6 +9,9 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
+# FTLC needs the portable runtime sources instead of the system compiler's archive.
+PORTABLE = [path for path in (ROOT / 'zx-runtime/portable.mk').read_text().split()
+            if path.endswith('.c')]
 CACHE = Path(os.environ.get('GRADLE_USER_HOME', Path.home() / '.gradle')) / 'caches'
 
 
@@ -43,10 +46,10 @@ void zx_files_register(ZxRuntime *, void *);
 void zx_native_bind(ZxRuntime *runtime) { zx_files_register(runtime, NULL); }
 ''')
     runner = directory / 'run-datastore'
-    subprocess.run(['cc', '-std=c11', '-D_GNU_SOURCE', '-Isrc', register,
+    subprocess.run([ROOT / 'tests/standalone-cc', '-std=c11', '-D_GNU_SOURCE', '-Isrc', register,
                     'tests/zx-image/run-native.c', 'modules/files/workspace-native.c',
                     'modules/files/writer-native.c', 'modules/files/workspace.c',
-                    'modules/files/writer.c', 'src/zx/context.c', 'build/libzx.a',
+                    'modules/files/writer.c', 'src/zx/context.c', '-DZX_PORTABLE', *PORTABLE,
                     '-lm', '-ldl', '-lpthread', '-o', runner], cwd=ROOT, check=True)
     return runner
 

@@ -107,7 +107,7 @@ def main():
     with tempfile.TemporaryDirectory(dir=scratch) as temporary:
         work = Path(temporary)
         emitter = work / 'emitter'
-        run(cc, '-std=gnu11', '-O2', '-ffunction-sections', '-fdata-sections',
+        run(ROOT / 'tests/standalone-cc', '-std=gnu11', '-O2', '-ffunction-sections', '-fdata-sections',
             str(COMPILER / 'tools/native-units.c'), '-Wl,--gc-sections', '-lm', '-o', str(emitter))
         for mode in ('scalar', 'typed', 'direct', 'large-args', 'regions', 'duplicates'):
             units = []

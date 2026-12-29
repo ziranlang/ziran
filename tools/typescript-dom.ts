@@ -221,6 +221,8 @@ for (const name of [
   "MutationRecord",
   "CustomElementRegistry",
   "CustomElementConstructor",
+  "ValidityState",
+  "ARIAMixin",
   "TimeRanges",
   "MediaKeySystemAccess",
   "MediaKeys",
@@ -260,6 +262,16 @@ function mediaMember(member: ts.TypeElement) {
 for (const name of ["StyleSheetList", "TextTrackCueList", "MediaKeyStatusMap"]) {
   record(name, listMembers(name).map(mediaMember));
 }
+// ElementInternals includes the ARIA reflection properties. CustomStateSet
+// combines its own callback signature with the iterable Set declaration.
+record(
+  "ElementInternals",
+  [...listMembers("ARIAMixin"), ...listMembers("ElementInternals")].map(mediaMember)
+);
+const stateMembers = listMembers("CustomStateSet").map(mediaMember).join(" ");
+lines.push(
+  `{"CustomStateSet", 0, ${JSON.stringify(`{ ${stateMembers} } & Set<string>`)}},`
+);
 // Canvas tracks inherit the ordinary track members. Preserve the inherited
 // properties and narrow the listener callback to each interface's event map.
 for (const name of [

@@ -76,6 +76,26 @@ class CoverageCatalog(unittest.TestCase):
                 self.assertEqual({name: row['status'] for name, row in rows.items()},
                                  {name: case['status'] for name, case in clients[key]['functions'].items()})
 
+    def test_database_build_reports_link_to_matching_client_evidence(self):
+        root = site.SITE / 'coverage'
+        calls = site.read_snapshot('database-calls')['database-calls']['features']
+        overview = (root / 'database-calls.html').read_text()
+        for key, (title, *_) in site.site_databases.inventory.SOURCES.items():
+            with self.subTest(database=key):
+                self.assertIn(f'href="/coverage/{key}"', overview)
+                page = (root / (key + '.html')).read_text()
+                links = re.findall(r'href="(/coverage/database-calls\?[^"]+)"\s*>([^<]+)', page)
+                self.assertEqual(len(links), 1)
+                target, label = links[0]
+                url = urlsplit(unescape(target))
+                self.assertEqual(parse_qs(url.query), {'category': [title]})
+                self.assertEqual(url.fragment, 'database-calls-features')
+                rows = [r for r in calls if r['category'] == title]
+                self.assertEqual({r['id'] for r in rows},
+                                 {key + '/' + f['id'] for f in site.read_snapshot(key)[key]['features']})
+                observed = sum(r['status'] == 'pass' for r in rows)
+                self.assertEqual(' '.join(label.split()), f'{observed} of {len(rows)} called on ZX')
+
     def test_database_examples(self):
         cards = site.saved_cards()
         for key in site.site_databases.TAGS:

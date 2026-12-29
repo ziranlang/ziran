@@ -162,7 +162,7 @@
         <div class="suite-overview">
           <div>
             <h1>PostgreSQL</h1>
-            <p><strong>57 / 205 passed</strong> · C API build checks · 2026-12-29</p>
+            <p><strong>68 / 205 passed</strong> · C API build checks · 2026-12-29</p>
             <p>
               This report checks whether a ZX application can include &lt;libpq-fe.h&gt;
               and link each function from libpq 17.4. It does not execute calls or
@@ -173,6 +173,9 @@
               <a
                 href="https://github.com/postgres/postgres/blob/REL_17_4/src/interfaces/libpq/exports.txt"
                 >libpq 17.4 reference</a
+              ><a
+                href="/coverage/database-calls?category=PostgreSQL#database-calls-features"
+                >68 of 205 called on ZX</a
               >
             </nav>
           </div>
@@ -183,7 +186,7 @@
             aria-labelledby="postgresql-diagram-title"
           >
             <title id="postgresql-diagram-title">
-              PostgreSQL · 57 passed, 148 failing, 0 untested
+              PostgreSQL · 68 passed, 137 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -191,7 +194,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="76.86941 276.46015"
+              stroke-dasharray="91.70386 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -199,11 +202,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="199.59074 276.46015"
-              stroke-dashoffset="-76.86941"
+              stroke-dasharray="184.75630 276.46015"
+              stroke-dashoffset="-91.70386"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">27.8%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">33.2%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -369,13 +372,13 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/postgresql?state=pass&amp;category=libpq#postgresql-features"
-                    >4</a
+                    >15</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/postgresql?state=fail&amp;category=libpq#postgresql-features"
-                    >14</a
+                    >3</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -460,6 +463,8 @@
         <h2>Reproduce locally</h2>
         <pre><code>python3 tests/coverage/databases/inventory.py
 python3 tests/coverage/databases/client.py
+python3 -B modules/sqlite/build-linux.py
+python3 -B tests/coverage/databases/calls.py
 python3 -B scripts/site_databases.py</code></pre>
       </section>
     </main>
@@ -491,9 +496,9 @@ python3 -B scripts/site_databases.py</code></pre>
           },
           "shards": {
             "features": [
-              "/assets/coverage/postgresql/features-0.json?v=d7c43282ffb3a660"
+              "/assets/coverage/postgresql/features-0.json?v=58f98e09ea2aa4d5"
             ],
-            "results": ["/assets/coverage/postgresql/results-0.json?v=a80d99c5859b0e93"]
+            "results": ["/assets/coverage/postgresql/results-0.json?v=1ea3c5857aaa0756"]
           }
         },
         "groups": {}

@@ -4,6 +4,7 @@ from importlib.util import module_from_spec, spec_from_file_location
 import json
 from pathlib import Path
 import re
+from urllib.parse import urlencode
 
 import site_assembly
 import site_evidence
@@ -158,11 +159,17 @@ def refresh(site, catalog):
     clients = json.loads((DATA / 'client.json').read_bytes())
     if data.keys() != inventory.SOURCES.keys() or clients.keys() != data.keys():
         raise ValueError('Database inventory mismatch')
+    # Verify all evidence before writing pages, so stale inputs cannot leave
+    # new build scores alongside old client results.
+    calls = json.loads((DATA / 'calls.json').read_bytes())
+    execution = execution_suite(data, clients, calls)
+    site_assembly.validate(execution)
     suite = sqlite()
     site_assembly.report(site, catalog, 'sqlite', suite, 'Databases', 'SQLite', 'Linux ZX adapter and SQL', suite['url'],
         'Each row measures a Ziran database method, the C statement provider, a SQL statement or expression, a named function, a pragma or a selected virtual table. '
         'Overloads share a row. An unavailable optional extension can fail a query. Results apply to this Linux build.',
-        'python3 tests/coverage/databases/sqlite/run.py\npython3 -B scripts/site_databases.py')
+        'python3 tests/coverage/databases/sqlite/run.py\npython3 -B scripts/site_databases.py',
+        related=[('Extended SQL checks', '/coverage/sqlite-extensions'), ('C API builds', '/coverage/sqlite-c')])
     extended = sqlite(extended=True)
     base = [row['id'] for row in suite['features']]
     if base != [row['id'] for row in extended['features'][:len(base)]]:
@@ -173,7 +180,9 @@ def refresh(site, catalog):
         'standard Linux report and adds queries for full-text search, R-Tree and Geopoly. '
         'The totals overlap. Other SQLite installations may enable different extensions.',
         'python3 -B modules/sqlite/build-linux.py\npython3 -B tests/coverage/databases/sqlite/run.py --extensions\n'
-        'python3 -B scripts/site_databases.py')
+        'python3 -B scripts/site_databases.py',
+        related=[('Standard SQL checks', '/coverage/sqlite'), ('C API builds', '/coverage/sqlite-c')])
+    builds = []
     for key, (title, release, path, digest) in inventory.SOURCES.items():
         row = data[key]
         if row['sha256'] != digest:
@@ -189,13 +198,20 @@ def refresh(site, catalog):
         if client['diagnostic']:
             note += (f' The SDK could not find <{client["header"]}>. All {len(row["functions"])} entries fail '
                      'this shared prerequisite. Individual symbols remain untested.')
+        builds.append((title + ' builds', '/coverage/' + key))
+        observed = sum(f['status'] == 'pass' for f in execution['features'] if f['category'] == title)
+        query = urlencode({'category': title})
+        related = [(f'{observed} of {len(row["functions"])} called on ZX',
+                    f'/coverage/database-calls?{query}#database-calls-features')]
+        if key == 'sqlite-c':
+            related.extend([('Standard SQL checks', '/coverage/sqlite'),
+                            ('Extended SQL checks', '/coverage/sqlite-extensions')])
         site_assembly.report(site, catalog, key, suite, 'Databases', title, 'C API build checks', url, note,
             'python3 tests/coverage/databases/inventory.py\npython3 tests/coverage/databases/client.py\n'
-            'python3 -B scripts/site_databases.py')
+            'python3 -B modules/sqlite/build-linux.py\npython3 -B tests/coverage/databases/calls.py\n'
+            'python3 -B scripts/site_databases.py', related=related)
 
-    calls = json.loads((DATA / 'calls.json').read_bytes())
-    suite = execution_suite(data, clients, calls)
-    site_assembly.report(site, catalog, 'database-calls', suite, 'Databases', 'Database client calls',
+    site_assembly.report(site, catalog, 'database-calls', execution, 'Databases', 'Database client calls',
         'C functions exercised on ZX', 'https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/databases',
         'SQLite calls use the extended Linux build with column metadata. '
         'A pass means a test client directly called this function and exited successfully. '
@@ -203,7 +219,7 @@ def refresh(site, catalog):
         'See each database’s build report for missing symbols. These tests do not establish full API or server compatibility.',
         'python3 -B modules/sqlite/build-linux.py\n'
         'python3 -B tests/coverage/databases/client.py\npython3 -B tests/coverage/databases/calls.py\n'
-        'python3 -B scripts/site_databases.py')
+        'python3 -B scripts/site_databases.py', related=builds)
 
 
 if __name__ == '__main__':

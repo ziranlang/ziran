@@ -11,9 +11,10 @@
     "modules/libpq/conninfo.h": "52fb9cfe74882b0a8d2e312df3c1f3106da5d8c077236a8c31892d75e0269c3b",
     "modules/libpq/encoding.h": "71babd0c763cda55e7cf5b81eae37844101de188748296e4ff1189550f863807",
     "modules/libpq/libpq-events.h": "b6c81bcd000e9c87b689a5a75cfe3f5e0f3a32081025f477cc0ea0d95b42e7c9",
-    "modules/libpq/libpq-fe.h": "3dc0c85d71f92e485d156c61055288fbb8c113f8f19b6153b237ee7490d5a5c3",
+    "modules/libpq/libpq-fe.h": "b0de59bd20f7b02c222a7335c235bef67de7d2483ab8c2088e2762809d99292b",
+    "modules/libpq/pqexpbuffer.h": "84c369d654325d7e413a820553a43176b45c3174bb484a25afc8409e9f2392f3",
     "modules/libpq/print.h": "64d0d55c69d17ab0e18a63df99347c0793e11ddbf7be65bedcc8cbf142e72e38",
-    "modules/libpq/tests/client.c": "bc17588d71040f5f9c592c672b4d849d165ed0d9b0c356dcccff7f5723e20751",
+    "modules/libpq/tests/client.c": "29a6fd858693f3705b9ca2777c97af8cd5ec7422c16c292b33b293d2c61139db",
     "modules/libpq/tests/conninfo.c": "a87205a8f1dc4b181f2c1c46a3d2f59f9fa5788e8358821f28d8260097713d59",
     "modules/libpq/tests/encoding.c": "101238cc483a550e2c784447aeeadd9efde2754ec3302446fc44db7a58e50e28",
     "modules/libpq/tests/results.c": "323d8e09dd96bbc3e10ba29b4a752e0008d4c5f547702654a432100b14fc6011",
@@ -33,11 +34,11 @@
     "modules/sqlite/keywords.h": "99a6bcdce986d8fdde312525d459997cdab25b93151be249317f85e903f8b381",
     "modules/sqlite/posix.c": "15e73f905461148bbbde6d6cf8076e53c74ee708ec455df97741ada52d05378e",
     "modules/sqlite/sql_text.h": "85f8ca42356426293b57fe5da6f472d37246fd9ebfa500f1e3cb7e2495d72991",
-    "modules/sqlite/statement.h": "c325034ed0ad3256bc9c0b426355d82d4eba5afa6b413560b6fd8854ed4b8fed",
-    "modules/sqlite/statement_ops.h": "c5913a63863836fd4ce88dfddadb92c241b7d692b64b3a6d9e63bed7ca8fe2dc",
-    "modules/sqlite/statement_provider.h": "038abadfa599416bdbfe0f9ae0b8d14a5ded2b52c11fb5cc8d48cd0c3efe0047",
+    "modules/sqlite/statement.h": "016b8e089631aef1b70b3755bd59d316090ea9cbb8b190bda224fda5ac04f4bf",
+    "modules/sqlite/statement_ops.h": "708987efe97d44f10d875a6dec0c6e5a62a27ad7127775155b0b256454230d41",
+    "modules/sqlite/statement_provider.h": "4f4e0284f28d09f13616c4d87a0a75d1820b603b709edb01b3b04079eec70c6a",
     "modules/sqlite/tests/portable.c": "5e396477b6524024f25d2a60c15cf5bdcecdf387c50979a53a073e64d2955523",
-    "modules/sqlite/tests/statement.c": "bc3ade62a5ecdfcf47abe504806a44c6b6be6636e9bb614c419caa600ff77393",
+    "modules/sqlite/tests/statement.c": "5c674935379ce7c354473c3c7500897b9abe76d14572b8c15cb78e5dc5d943c4",
     "modules/sqlite/tests/str.c": "9e72866cd90eed9902d05efc98c2508400de5bfd21f846d49ec341ca6c6e949f",
     "modules/sqlite/ziran_sqlite.h": "c5bd0c52318e287e20312bc15794658cfa2ac73f2451addcfd1b0e1cff6a507a",
     "modules/sqlite/ziran_sqlite_filename.h": "2fdb9f671dec40f53c54481dbd4b5839e653d2d781183873d684aebcd12a141e",
@@ -50,7 +51,7 @@
     "src/compiler/frontends/c99/include/libpq-fe.h": "0f61172b5cb32ac45ac8cb20396c3649dd4d99f79d15813fe601d4cbd9929d9c",
     "src/compiler/frontends/c99/include/mysql.h": "55002e44430eee08608663182eda227714119bd1ac6b5e90f0ce6c65bf2ac7f3",
     "src/compiler/frontends/c99/include/sqlite3.h": "8990b76bb7f45ba86f77e2e6d7abb1020ce434aab5ac1ada6062fd80fd4862b4",
-    "tests/coverage/databases/calls.py": "5ff65c42c274441da18e6c7eca7eb4a85089a5d2bac1699fbb48151a5064ae77",
+    "tests/coverage/databases/calls.py": "487ee0dc162d1843cfe2c8f864f9841d9d8c751eb7832e2bbc45755f8961af7f",
     "tests/coverage/databases/example.c": "80f8037af81ba602b865c0a06e77073ecac1a337fd9b93da545a8ddb056c050f"
   },
   "clients": {
@@ -98,7 +99,7 @@
         ]
       },
       "modules/sqlite/tests/statement.c": {
-        "sha256": "bc3ade62a5ecdfcf47abe504806a44c6b6be6636e9bb614c419caa600ff77393",
+        "sha256": "5c674935379ce7c354473c3c7500897b9abe76d14572b8c15cb78e5dc5d943c4",
         "calls": [
           "sqlite3_backup_finish",
           "sqlite3_backup_init",
@@ -210,8 +211,12 @@
           "sqlite3_status64",
           "sqlite3_step",
           "sqlite3_stmt_busy",
+          "sqlite3_stmt_explain",
           "sqlite3_stmt_isexplain",
           "sqlite3_stmt_readonly",
+          "sqlite3_stmt_scanstatus",
+          "sqlite3_stmt_scanstatus_reset",
+          "sqlite3_stmt_scanstatus_v2",
           "sqlite3_stmt_status",
           "sqlite3_str_appendchar",
           "sqlite3_str_errcode",
@@ -245,7 +250,7 @@
     },
     "postgresql": {
       "modules/libpq/tests/client.c": {
-        "sha256": "bc17588d71040f5f9c592c672b4d849d165ed0d9b0c356dcccff7f5723e20751",
+        "sha256": "29a6fd858693f3705b9ca2777c97af8cd5ec7422c16c292b33b293d2c61139db",
         "calls": [
           "PQconndefaults",
           "PQconninfoFree",
@@ -254,7 +259,18 @@
           "PQlibVersion",
           "PQmblen",
           "PQmblenBounded",
-          "PQunescapeBytea"
+          "PQunescapeBytea",
+          "appendBinaryPQExpBuffer",
+          "appendPQExpBuffer",
+          "appendPQExpBufferChar",
+          "appendPQExpBufferStr",
+          "createPQExpBuffer",
+          "destroyPQExpBuffer",
+          "enlargePQExpBuffer",
+          "initPQExpBuffer",
+          "printfPQExpBuffer",
+          "resetPQExpBuffer",
+          "termPQExpBuffer"
         ]
       },
       "modules/libpq/tests/results.c": {

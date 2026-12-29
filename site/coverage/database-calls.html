@@ -163,7 +163,7 @@
           <div>
             <h1>Database client calls</h1>
             <p>
-              <strong>443 / 1,099 passed</strong> · C functions exercised on ZX ·
+              <strong>458 / 1,099 passed</strong> · C functions exercised on ZX ·
               2026-12-29
             </p>
             <p>
@@ -178,7 +178,10 @@
               <a
                 href="https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/databases"
                 >C client tests reference</a
-              >
+              ><a href="/coverage/sqlite-c">SQLite C API builds</a
+              ><a href="/coverage/postgresql">PostgreSQL builds</a
+              ><a href="/coverage/mysql">MySQL builds</a
+              ><a href="/coverage/duckdb">DuckDB builds</a>
             </nav>
           </div>
           <svg
@@ -188,7 +191,7 @@
             aria-labelledby="database-calls-diagram-title"
           >
             <title id="database-calls-diagram-title">
-              Database client calls · 443 passed, 0 failing, 656 untested
+              Database client calls · 458 passed, 0 failing, 641 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -196,7 +199,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="111.43935 276.46015"
+              stroke-dasharray="115.21269 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -205,10 +208,10 @@
               cy="60"
               r="44"
               stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-111.43935"
+              stroke-dashoffset="-115.21269"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">40.3%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">41.7%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -260,14 +263,14 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/database-calls?state=pass&amp;category=PostgreSQL#database-calls-features"
-                    >57</a
+                    >68</a
                   >
                 </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">
                   <a
                     href="/coverage/database-calls?state=untested&amp;category=PostgreSQL#database-calls-features"
-                    >148</a
+                    >137</a
                   >
                 </td>
               </tr>
@@ -276,14 +279,14 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/database-calls?state=pass&amp;category=SQLite+C+API#database-calls-features"
-                    >168</a
+                    >172</a
                   >
                 </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">
                   <a
                     href="/coverage/database-calls?state=untested&amp;category=SQLite+C+API#database-calls-features"
-                    >181</a
+                    >177</a
                   >
                 </td>
               </tr>
@@ -323,7 +326,7 @@
             <label
               >Case coverage<select id="database-calls-depth">
                 <option value="all">All cases</option>
-                <option value="single">With one registered case (427)</option>
+                <option value="single">With one registered case (442)</option>
               </select></label
             >
             <label
@@ -377,10 +380,10 @@ python3 -B scripts/site_databases.py</code></pre>
           },
           "shards": {
             "features": [
-              "/assets/coverage/database-calls/features-0.json?v=3aeca01333f9136c"
+              "/assets/coverage/database-calls/features-0.json?v=835cfb9737f86c99"
             ],
             "results": [
-              "/assets/coverage/database-calls/results-0.json?v=4d44e5771502320b"
+              "/assets/coverage/database-calls/results-0.json?v=177ad3890d4b192a"
             ]
           }
         },

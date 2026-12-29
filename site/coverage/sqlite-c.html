@@ -162,7 +162,7 @@
         <div class="suite-overview">
           <div>
             <h1>SQLite C API</h1>
-            <p><strong>168 / 349 passed</strong> · C API build checks · 2026-12-29</p>
+            <p><strong>172 / 349 passed</strong> · C API build checks · 2026-12-29</p>
             <p>
               This report checks whether a ZX application can include &lt;sqlite3.h&gt;
               and link each function from SQLite 3.50.4. It does not execute calls or
@@ -172,7 +172,11 @@
               <a href="/coverage?category=Databases">Databases</a>
               <a href="https://sqlite.org/c3ref/funclist.html"
                 >SQLite 3.50.4 reference</a
-              >
+              ><a
+                href="/coverage/database-calls?category=SQLite+C+API#database-calls-features"
+                >172 of 349 called on ZX</a
+              ><a href="/coverage/sqlite">Standard SQL checks</a
+              ><a href="/coverage/sqlite-extensions">Extended SQL checks</a>
             </nav>
           </div>
           <svg
@@ -182,7 +186,7 @@
             aria-labelledby="sqlite-c-diagram-title"
           >
             <title id="sqlite-c-diagram-title">
-              SQLite C API · 168 passed, 181 failing, 0 untested
+              SQLite C API · 172 passed, 177 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -190,7 +194,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="133.08111 276.46015"
+              stroke-dasharray="136.24970 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -198,11 +202,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="143.37905 276.46015"
-              stroke-dashoffset="-133.08111"
+              stroke-dasharray="140.21045 276.46015"
+              stroke-dashoffset="-136.24970"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">48.1%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">49.3%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -340,13 +344,13 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/sqlite-c?state=pass&amp;category=Statements+and+queries#sqlite-c-features"
-                    >21</a
+                    >25</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/sqlite-c?state=fail&amp;category=Statements+and+queries#sqlite-c-features"
-                    >6</a
+                    >2</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -499,6 +503,8 @@
         <h2>Reproduce locally</h2>
         <pre><code>python3 tests/coverage/databases/inventory.py
 python3 tests/coverage/databases/client.py
+python3 -B modules/sqlite/build-linux.py
+python3 -B tests/coverage/databases/calls.py
 python3 -B scripts/site_databases.py</code></pre>
       </section>
     </main>
@@ -532,9 +538,9 @@ python3 -B scripts/site_databases.py</code></pre>
           },
           "shards": {
             "features": [
-              "/assets/coverage/sqlite-c/features-0.json?v=c44b87b000b2352c"
+              "/assets/coverage/sqlite-c/features-0.json?v=dd65c115530fef7e"
             ],
-            "results": ["/assets/coverage/sqlite-c/results-0.json?v=9bb7d1eb8dc7f05e"]
+            "results": ["/assets/coverage/sqlite-c/results-0.json?v=35dec2015370b273"]
           }
         },
         "groups": {}

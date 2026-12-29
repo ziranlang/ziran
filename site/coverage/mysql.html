@@ -173,6 +173,8 @@
               <a
                 href="https://github.com/mysql/mysql-server/blob/mysql-8.4.4/libmysql/CMakeLists.txt"
                 >libmysqlclient 8.4.4 reference</a
+              ><a href="/coverage/database-calls?category=MySQL#database-calls-features"
+                >40 of 137 called on ZX</a
               >
             </nav>
           </div>
@@ -439,6 +441,8 @@
         <h2>Reproduce locally</h2>
         <pre><code>python3 tests/coverage/databases/inventory.py
 python3 tests/coverage/databases/client.py
+python3 -B modules/sqlite/build-linux.py
+python3 -B tests/coverage/databases/calls.py
 python3 -B scripts/site_databases.py</code></pre>
       </section>
     </main>

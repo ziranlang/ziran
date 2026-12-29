@@ -74,6 +74,7 @@ def main():
         engine = work / 'engine.c'
         engine.write_text('#include <sqlite3.h>\nint main(void) { return sqlite3_libversion_number() != 3050004 '
                           '|| !sqlite3_compileoption_used("ENABLE_COLUMN_METADATA") '
+                          '|| !sqlite3_compileoption_used("ENABLE_STMT_SCANSTATUS") '
                           '|| !sqlite3_compileoption_used("ENABLE_UPDATE_DELETE_LIMIT"); }\n')
         subprocess.run([ROOT / 'ziran', 'run', engine], cwd=ROOT, env=env, check=True, timeout=90)
         control = work / 'control.c'

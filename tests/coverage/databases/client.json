@@ -885,8 +885,8 @@
         "reason": ""
       },
       "sqlite3_stmt_explain": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_stmt_explain"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_stmt_isexplain": {
         "status": "pass",
@@ -897,16 +897,16 @@
         "reason": ""
       },
       "sqlite3_stmt_scanstatus": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_stmt_scanstatus"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_stmt_scanstatus_reset": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_stmt_scanstatus_reset"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_stmt_scanstatus_v2": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_stmt_scanstatus_v2"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_stmt_status": {
         "status": "pass",
@@ -2093,36 +2093,36 @@
         "reason": "client.c:2: use of undeclared identifier PQuser"
       },
       "appendBinaryPQExpBuffer": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier appendBinaryPQExpBuffer"
+        "status": "pass",
+        "reason": ""
       },
       "appendPQExpBuffer": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier appendPQExpBuffer"
+        "status": "pass",
+        "reason": ""
       },
       "appendPQExpBufferChar": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier appendPQExpBufferChar"
+        "status": "pass",
+        "reason": ""
       },
       "appendPQExpBufferStr": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier appendPQExpBufferStr"
+        "status": "pass",
+        "reason": ""
       },
       "createPQExpBuffer": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier createPQExpBuffer"
+        "status": "pass",
+        "reason": ""
       },
       "destroyPQExpBuffer": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier destroyPQExpBuffer"
+        "status": "pass",
+        "reason": ""
       },
       "enlargePQExpBuffer": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier enlargePQExpBuffer"
+        "status": "pass",
+        "reason": ""
       },
       "initPQExpBuffer": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier initPQExpBuffer"
+        "status": "pass",
+        "reason": ""
       },
       "lo_close": {
         "status": "fail",
@@ -2217,16 +2217,16 @@
         "reason": "client.c:2: use of undeclared identifier pqsignal"
       },
       "printfPQExpBuffer": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier printfPQExpBuffer"
+        "status": "pass",
+        "reason": ""
       },
       "resetPQExpBuffer": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier resetPQExpBuffer"
+        "status": "pass",
+        "reason": ""
       },
       "termPQExpBuffer": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier termPQExpBuffer"
+        "status": "pass",
+        "reason": ""
       }
     },
     "utc": "2026-12-29"

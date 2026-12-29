@@ -929,5 +929,79 @@ export function spatial() {
     sh.zero().toArray(),
     lightCopy.zero().coefficients[1].toArray()
   ];
+  const triProbe = new THREE.Triangle(
+    new THREE.Vector3(),
+    new THREE.Vector3(4, 0, 0),
+    new THREE.Vector3(0, 4, 0)
+  );
+  const probes = [
+    new THREE.Vector3(-1, -1, 2),
+    new THREE.Vector3(6, -1, 1),
+    new THREE.Vector3(-1, 5, 0),
+    new THREE.Vector3(2, -1, 0),
+    new THREE.Vector3(-1, 2, 0),
+    new THREE.Vector3(3, 3, 2),
+    new THREE.Vector3(1, 1, 5)
+  ];
+  result["Triangle.prototype.closestPointToPoint"] = probes.map((point) => [
+    triProbe.closestPointToPoint(point, p) === p,
+    p.toArray()
+  ]);
+  const regions = [
+    new THREE.Box3(),
+    new THREE.Box3(new THREE.Vector3(1, 1, -1), new THREE.Vector3(2, 2, 1)),
+    new THREE.Box3(new THREE.Vector3(3, 3, -1), new THREE.Vector3(4, 4, 1)),
+    new THREE.Box3(new THREE.Vector3(2, 2, 0), new THREE.Vector3(3, 3, 1)),
+    new THREE.Box3(new THREE.Vector3(0, 0, 1), new THREE.Vector3(4, 4, 2))
+  ];
+  result["Box3.prototype.intersectsTriangle"] = regions.map((box) =>
+    box.intersectsTriangle(triProbe)
+  );
+  result["Triangle.prototype.intersectsBox"] = regions.map((box) =>
+    triProbe.intersectsBox(box)
+  );
+  function castFace(x: number, z: number, dz: number, cull: boolean) {
+    const beam = new THREE.Ray(
+      new THREE.Vector3(x, 1, z),
+      new THREE.Vector3(dz === 0 ? 1 : 0, 0, dz)
+    );
+    p.set(9, 8, 7);
+    const contact = beam.intersectTriangle(triProbe.a, triProbe.b, triProbe.c, cull, p);
+    return [contact === p, contact === null, p.toArray()];
+  }
+  result["Ray.prototype.intersectTriangle"] = [
+    castFace(1, 3, -1, true),
+    castFace(3, -3, 1, false),
+    castFace(1, -3, 1, true),
+    castFace(4, 1, -1, false),
+    castFace(1, -1, -1, false),
+    castFace(1, 2, 0, false)
+  ];
+  const baseLine = new THREE.Line3(triProbe.a, triProbe.b);
+  const crossing = new THREE.Line3(
+    new THREE.Vector3(2, -2, 3),
+    new THREE.Vector3(2, 2, 3)
+  );
+  const parallel = new THREE.Line3(
+    new THREE.Vector3(5, 1, 0),
+    new THREE.Vector3(7, 1, 0)
+  );
+  const dotLine = new THREE.Line3(triProbe.c, triProbe.c);
+  const otherPoint = new THREE.Vector3();
+  function lineGap(first: any, second: any) {
+    return [
+      first.distanceSqToLine3(second, p, otherPoint),
+      p.toArray(),
+      otherPoint.toArray(),
+      first.distanceSqToLine3(second)
+    ];
+  }
+  result["Line3.prototype.distanceSqToLine3"] = [
+    lineGap(baseLine, crossing),
+    lineGap(baseLine, parallel),
+    lineGap(dotLine, baseLine),
+    lineGap(crossing, dotLine),
+    lineGap(dotLine, new THREE.Line3())
+  ];
   return result;
 }

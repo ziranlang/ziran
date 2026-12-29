@@ -10,12 +10,16 @@ export function curves() {
     q = new THREE.Vector3(2, 3, 4),
     r = new THREE.Vector3(-1, 2, 3),
     s = new THREE.Vector3(3, 2, -1);
+  const target = new THREE.Vector2();
   const custom: any = new THREE.Curve();
+  result["Curve.prototype.getPoint"] = [
+    custom.getPoint(0.5, target) === undefined,
+    target.toArray()
+  ];
   custom.getPoint = (t: number) => new THREE.Vector2(3 * t, 4 * t);
   result.Curve = [custom.getPoints(4)[3].toArray(), custom.getLengths(4)];
   const line = new THREE.LineCurve(a, b);
   line.arcLengthDivisions = 4;
-  const target = new THREE.Vector2();
   result.LineCurve = [
     line.getPoint(0.5, target) === target,
     target.toArray(),
@@ -434,8 +438,38 @@ export function curves() {
   track.add(change);
   const prior = track.getLength();
   change.v2.set(6, 8);
+  const cached = track.getCurveLengths();
+  const dirty: any = change;
+  const initial = dirty.needsUpdate;
+  dirty.needsUpdate = true;
+  const revised = change.getLength();
+  const stale = track.getLength();
+  const reused = cached === track.getCurveLengths();
   track.updateArcLengths();
-  result["CurvePath.prototype.updateArcLengths"] = [prior, track.getLength()];
+  result["Curve.instance.needsUpdate"] = [
+    initial,
+    revised,
+    dirty.needsUpdate,
+    (track as any).needsUpdate
+  ];
+  result["CurvePath.prototype.updateArcLengths"] = [
+    prior,
+    stale,
+    reused,
+    cached === track.getCurveLengths(),
+    track.getLength()
+  ];
+  const stepped = new THREE.CurvePath();
+  stepped.add(new THREE.LineCurve(new THREE.Vector2(), new THREE.Vector2(2, 0)));
+  const beforeAdd = stepped.getLength();
+  stepped.add(new THREE.LineCurve(new THREE.Vector2(8, 0), new THREE.Vector2(8, 0)));
+  stepped.add(new THREE.LineCurve(new THREE.Vector2(8, 0), new THREE.Vector2(8, 2)));
+  result["CurvePath.prototype.getPoint"].push(
+    beforeAdd,
+    stepped.getPoint(0.5, target) === target,
+    target.toArray(),
+    stepped.getPoint(0.75).toArray()
+  );
   function persist(name: string, original: any, dest: any) {
     const json = original.toJSON();
     result[name + ".prototype.toJSON"] = json;

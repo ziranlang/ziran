@@ -129,8 +129,10 @@ globalThis.sendControlEvent = (tag, id, type, layout) => {
   }
   if (type.startsWith("topPointer")) {
     const move = type === "topPointerMove";
-    const x = move ? 23 : 6,
-      y = move ? 27 : 9;
+    const start = type === "topPointerDown";
+    const finish = type === "topPointerUp" || type === "topPointerCancel";
+    const x = move ? 23 : finish ? 10 : 6,
+      y = move ? 27 : finish ? 13 : 9;
     fabric.send(target, type, {
       target: target.tag,
       clientX: x,
@@ -141,11 +143,11 @@ globalThis.sendControlEvent = (tag, id, type, layout) => {
       pageY: y,
       offsetX: x - 4,
       offsetY: y - 6,
-      pointerType: "mouse",
+      pointerType: start || finish ? "touch" : "mouse",
       button: 0,
       detail: 0,
       ctrlKey: move,
-      shiftKey: !move,
+      shiftKey: !move && !finish,
       altKey: move
     });
     return;

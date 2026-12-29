@@ -24,6 +24,7 @@ export const resolve = (node: any, id: string): any => {
 
 export function eventHost(native: any, create: any, render: any) {
   const log: any[] = [];
+  let pointerContact: any[] = [];
   const responses: any[] = [];
   const registry = native.AppRegistry;
   let props: any;
@@ -68,6 +69,11 @@ export function eventHost(native: any, create: any, render: any) {
       layoutOwner.onLayout({ x: 12, y: 9, width: 103, height: 48 });
       return log.slice();
     }
+    // ZX delivers pointer and touch notifications from the same contact.
+    // Compare each stream with the corresponding Fabric event.
+    if (["PointerDown", "PointerUp", "PointerCancel"].includes(action)) {
+      return pointerContact;
+    }
     if (action.startsWith("Pointer")) {
       const move = action === "PointerMove";
       props[`on${action}`]?.({
@@ -92,6 +98,12 @@ export function eventHost(native: any, create: any, render: any) {
         ...event,
         phase,
         rank: 0,
+        pointerType: "touch",
+        button: 0,
+        detail: 0,
+        ctrlKey: false,
+        shiftKey: phase === "start",
+        altKey: false,
         clientX: 6 + shift,
         clientY: 9 + shift,
         offsetX: 2 + shift,
@@ -101,14 +113,16 @@ export function eventHost(native: any, create: any, render: any) {
         props.onResponder?.({ ...packet, capture });
       }
       for (const capture of [true, false]) {
-        props.onTouch?.({ ...packet, capture });
+        Object.assign(packet, { capture });
+        props.onTouch?.(packet);
       }
       if (phase === "end" || phase === "cancel") {
         for (const capture of [true, false]) {
           props.onResponder?.({ ...packet, capture, phase: "over" });
         }
       }
-      return log.slice();
+      pointerContact = log.filter((row) => row[0].startsWith("onPointer"));
+      return log.filter((row) => !row[0].startsWith("onPointer"));
     }
     if (action !== "Click") {
       props[`on${action}Capture`]?.(event);

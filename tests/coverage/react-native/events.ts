@@ -20,6 +20,9 @@ export const controls = [
 ];
 const contacts = ["TouchStart", "TouchMove", "TouchEnd", "TouchCancel"];
 export const pointerPhases = {
+  PointerDown: ["PointerDown"],
+  PointerUp: ["PointerUp"],
+  PointerCancel: ["PointerCancel"],
   PointerEnter: ["PointerOver", "PointerEnter"],
   PointerMove: ["PointerMove"],
   PointerLeave: ["PointerOut", "PointerLeave"]
@@ -40,7 +43,21 @@ const coordinates = [
   "shiftKey",
   "altKey"
 ];
-const actions = ["Focus", "Blur", ...contacts, ...Object.keys(pointerPhases), "Click"];
+const actions = [
+  "Focus",
+  "Blur",
+  "TouchStart",
+  "PointerDown",
+  "TouchMove",
+  "TouchEnd",
+  "PointerUp",
+  "TouchCancel",
+  "PointerCancel",
+  "PointerEnter",
+  "PointerMove",
+  "PointerLeave",
+  "Click"
+];
 export const eventControl = (
   native: any,
   create: any,

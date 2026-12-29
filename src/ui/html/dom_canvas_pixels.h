@@ -5,27 +5,108 @@ static ZxValue canvas_bytes(ZxRuntime *r, int kind, size_t size) {
   return zx_call(r, zx_builtin(r, ZX_BUILTIN_NUMERIC_ARRAY), args, 3);
 }
 
-static ZxValue canvas_image_data(ZxRuntime *r, int w, int h, ZxValue bytes) {
+static ZxValue canvas_image_data(ZxRuntime *r, int w, int h, ZxValue bytes,
+                                 ZxValue settings) {
+  ZxValue space = zx_text(r, init_field(r, settings, "colorSpace", zx_utf8(r, "srgb")));
+  ZxValue format =
+      zx_text(r, init_field(r, settings, "pixelFormat", zx_utf8(r, "rgba-unorm8")));
+  char key[64];
+  member_name(space, key);
+  if (!token_in("srgb display-p3 srgb-linear display-p3-linear", key)) {
+    dom_exception(r, "TypeError", "Unknown ImageData color space");
+  }
+  member_name(format, key);
+  if (!token_in("rgba-unorm8 rgba-float16", key)) {
+    dom_exception(r, "TypeError", "Unknown ImageData pixel format");
+  }
+  int kind = !strcmp(key, "rgba-float16") ? ZX_TA_F16 : ZX_TA_CLAMPED;
   canvas_dimensions(r, w, h);
   if (!w || !h) {
     dom_exception(r, "IndexSizeError", "ImageData needs positive dimensions");
   }
   size_t size = (size_t)w * h * 4;
   if (bytes.type == ZX_VOID) {
-    bytes = canvas_bytes(r, ZX_TA_CLAMPED, size);
+    bytes = canvas_bytes(r, kind, size);
   } else if (field(r, bytes, "length").number != size) {
     dom_exception(r, "IndexSizeError", "ImageData buffer size mismatch");
+  }
+  int actual = 0;
+  size_t length = 0;
+  (void)zx_numeric_elements(bytes, &actual, &length);
+  if (actual != kind) {
+    dom_exception(r, "InvalidStateError", "Pixel format and array type disagree");
   }
   ZxValue image = zx_object(r, NULL, NULL, 0);
   canvas_prototype(r, image, "ImageData");
   put(r, image, "width", zx_number(w));
   put(r, image, "height", zx_number(h));
-  put(r, image, "colorSpace", zx_utf8(r, "srgb"));
+  put(r, image, "colorSpace", space);
+  put(r, image, "pixelFormat", format);
   put(r, image, "data", bytes);
   return image;
 }
 
-static ZxValue canvas_read_pixels(ZxRuntime *r, Canvas *c, int x, int y, int w, int h) {
+// The backing store uses sRGB. Transform straight RGB components in linear
+// light, leaving alpha alone. Both P3 and sRGB use a D65 white point.
+typedef struct {
+  int p3, linear, floating;
+} PixelFormat;
+
+static PixelFormat pixel_format(ZxRuntime *r, ZxValue image) {
+  ZxValue space = field(r, image, "colorSpace");
+  char name[64] = "srgb";
+  if (space.type == ZX_STRING) {
+    member_name(space, name);
+  }
+  return (PixelFormat){
+      !strncmp(name, "display-p3", 10), strstr(name, "-linear") != NULL,
+      zx_same_value(field(r, image, "pixelFormat"), zx_utf8(r, "rgba-float16"))};
+}
+
+static double linear_component(double v) {
+  double a = fabs(v);
+  return a <= 0.04045 ? v / 12.92 : copysign(pow((a + 0.055) / 1.055, 2.4), v);
+}
+
+static double encoded_component(double v) {
+  double a = fabs(v);
+  return a <= 0.0031308 ? 12.92 * v : copysign(1.055 * pow(a, 1.0 / 2.4) - 0.055, v);
+}
+
+static void convert_pixels(double rgb[3], PixelFormat format, int to_canvas) {
+  if (!format.p3 && !format.linear) {
+    return;
+  }
+  if (!to_canvas || !format.linear) {
+    for (int k = 0; k < 3; k++) {
+      rgb[k] = linear_component(rgb[k]);
+    }
+  }
+  if (format.p3) {
+    double a = rgb[0], b = rgb[1], c = rgb[2];
+    if (to_canvas) {
+      rgb[0] = 1.22494018 * a - 0.22494018 * b;
+      rgb[1] = -0.04205695 * a + 1.04205695 * b;
+      rgb[2] = -0.01963755 * a - 0.07863605 * b + 1.09827360 * c;
+    } else {
+      rgb[0] = 0.82246197 * a + 0.17753803 * b;
+      rgb[1] = 0.03319420 * a + 0.96680580 * b;
+      rgb[2] = 0.01708263 * a + 0.07239744 * b + 0.91051993 * c;
+    }
+  }
+  if (to_canvas || !format.linear) {
+    for (int k = 0; k < 3; k++) {
+      rgb[k] = encoded_component(rgb[k]);
+    }
+  }
+}
+
+static unsigned pixel_byte(double v) {
+  return (unsigned)round(fmin(1, fmax(0, v)) * 255);
+}
+
+static ZxValue canvas_read_pixels(ZxRuntime *r, Canvas *c, int x, int y, int w, int h,
+                                  ZxValue settings) {
   int64_t left = x, top = y;
   if (w < 0) {
     left += w;
@@ -35,7 +116,8 @@ static ZxValue canvas_read_pixels(ZxRuntime *r, Canvas *c, int x, int y, int w, 
     top += h;
     h = -h;
   }
-  ZxValue image = canvas_image_data(r, w, h, zx_void());
+  ZxValue image = canvas_image_data(r, w, h, zx_void(), settings);
+  PixelFormat format = pixel_format(r, image);
   if (c->pending_opaque) {
     return image;
   }
@@ -60,12 +142,17 @@ static ZxValue canvas_read_pixels(ZxRuntime *r, Canvas *c, int x, int y, int w, 
       unsigned alpha = c->opaque ? 255 : pixel >> 24;
       size_t offset = ((size_t)j * w + i) * 4;
       if (alpha) {
+        double rgb[3];
         for (int k = 0; k < 3; k++) {
-          unsigned channel = (pixel >> (16 - 8 * k)) & 255;
-          zx_set(r, bytes, zx_number(offset + k),
-                 zx_number((channel * 255 + alpha / 2) / alpha));
+          rgb[k] = ((pixel >> (16 - 8 * k)) & 255) / (double)alpha;
         }
-        zx_set(r, bytes, zx_number(offset + 3), zx_number(alpha));
+        convert_pixels(rgb, format, 0);
+        for (int k = 0; k < 3; k++) {
+          zx_set(r, bytes, zx_number(offset + k),
+                 zx_number(format.floating ? rgb[k] : pixel_byte(rgb[k])));
+        }
+        zx_set(r, bytes, zx_number(offset + 3),
+               zx_number(format.floating ? alpha / 255.0 : alpha));
       }
     }
   }
@@ -90,6 +177,7 @@ static void canvas_write_pixels(ZxRuntime *r, Canvas *c, ZxValue image, int x, i
     w = canvas_integer(fmin(w, fmax(dirty[0], dirty[0] + dirty[2])));
     h = canvas_integer(fmin(h, fmax(dirty[1], dirty[1] + dirty[3])));
   }
+  PixelFormat format = pixel_format(r, image);
   int pitch = canvas_integer(field(r, image, "width").number);
   raster.surface_flush(c->surface);
   unsigned char *data = raster.image_surface_get_data(c->surface);
@@ -106,15 +194,17 @@ static void canvas_write_pixels(ZxRuntime *r, Canvas *c, ZxValue image, int x, i
         continue;
       }
       size_t offset = ((size_t)j * pitch + i) * 4;
+      double scale = format.floating ? 1 : 255;
       unsigned alpha =
-          (unsigned)canvas_integer(zx_get(r, bytes, zx_number(offset + 3)).number) &
-          255;
-      uint32_t pixel = alpha << 24;
+          pixel_byte(zx_get(r, bytes, zx_number(offset + 3)).number / scale);
+      double rgb[3];
       for (int k = 0; k < 3; k++) {
-        unsigned channel =
-            (unsigned)canvas_integer(zx_get(r, bytes, zx_number(offset + k)).number) &
-            255;
-        pixel |= ((channel * alpha + 127) / 255) << (16 - k * 8);
+        rgb[k] = zx_get(r, bytes, zx_number(offset + k)).number / scale;
+      }
+      convert_pixels(rgb, format, 1);
+      uint32_t pixel = (c->opaque ? 255u : alpha) << 24;
+      for (int k = 0; k < 3; k++) {
+        pixel |= ((pixel_byte(rgb[k]) * alpha + 127) / 255) << (16 - k * 8);
       }
       row[dx] = pixel;
     }

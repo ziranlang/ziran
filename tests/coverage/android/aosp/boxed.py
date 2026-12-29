@@ -1,7 +1,9 @@
 """Compile Android's integral wrappers independently of the JVM bootstrap classes."""
+import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 from zipfile import ZipFile
 
 import libcore
@@ -123,3 +125,7 @@ def build(directory, cases):
             raise ValueError('Incorrect Android wrapper results')
         probe['output'] = result
     return dict(source_sha256=reference.SHA256, sdk_sha256=pin['sha256'], probes=probes, modules=['java.base'])
+
+
+if __name__ == '__main__':
+    print(json.dumps(build(Path(sys.argv[1]).resolve(), json.load(sys.stdin))))

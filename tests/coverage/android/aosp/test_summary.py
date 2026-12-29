@@ -41,6 +41,13 @@ class TimingEvidence(unittest.TestCase):
     def test_framework(self):
         self.assertEqual(len(self.check_report()), 18)
 
+    def test_relocated_suites_require_all_batches(self):
+        file = summary.site_android.BENCHMARK.with_name('android-aosp-arithmetic.json')
+        report = json.loads(file.read_text())
+        for suite in ('boxed', 'heap_buffers'):
+            with self.subTest(suite=suite), self.assertRaisesRegex(ValueError, f'Incomplete {suite} batches'):
+                summary.check(dict(report, suite=suite), self.inventory, suite)
+
     def test_sample_count(self):
         self.report['samples_ns']['PackedColor']['portable'].pop()
         with self.assertRaisesRegex(ValueError, 'timing samples'):

@@ -10,7 +10,9 @@ import sys
 import arithmetic
 import blocks
 import boot_types
+import boxed
 import camera_keys
+import heap_buffers
 import libcore
 import object_fields
 import reference
@@ -64,6 +66,7 @@ SOURCE_FIXTURES = {
     'camera': 'cd6e8d45fe3bd60f669da99d6c8b663bb0417e210bdcb2325af4ce6ee2d96e00',
     'versions': '926b2fd3db8d32d2b75e2e585145140f312f549ff48bbbad39d340e359d77ac4',
 }
+RELOCATED = {'boxed': boxed, 'heap_buffers': heap_buffers, 'arithmetic': arithmetic}
 ANDROID_CLASSES = ('framework', 'camera', 'versions', 'framework_dispatch')
 
 
@@ -87,6 +90,7 @@ def check(report, inventory, suite):
                 'arithmetic': 'android-37.0-source', 'streams': 'android-37.0-source', 'blocks': 'android-37.0-source'}
     profiles.update(dispatch='android-37.0', boot_dispatch='android-37.0-source', xml_dispatch='android-37.0-source')
     profiles.update(framework_dispatch='android-37.0-source', versions='android-37.0-source')
+    profiles.update({key: 'android-37.0-source' for key in RELOCATED})
     source = None if suite == 'dispatch' else reference.SHA256
     if (report['suite'] != suite or report['profile'] != profiles[suite] or
             report.get('source_sha256') != source or report['warmups'] != 1 or
@@ -96,7 +100,7 @@ def check(report, inventory, suite):
         raise ValueError('Invalid SDK capture or reference pin')
     if suite == "libraries" and report.get("modules") != list(LIBRARIES):
         raise ValueError("Unexpected Android library modules")
-    if suite in ('utilities', 'streams', 'archives', 'data', 'arithmetic', 'blocks', 'collections', 'types') and report.get('modules') != ['java.base']:
+    if suite in ('utilities', 'streams', 'archives', 'data', *RELOCATED, 'blocks', 'collections', 'types') and report.get('modules') != ['java.base']:
         raise ValueError('Unexpected Android base module')
     probes = report['probes']
     if not probes or set(probes) != set(report['samples_ns']) or set(probes) != set(report['median_ns']):
@@ -124,6 +128,16 @@ def check(report, inventory, suite):
             raise ValueError('Bootstrap math class replaced')
         if {name: len(probe['ids']) for name, probe in probes.items()} != {'Arithmetic0': 80, 'Arithmetic80': 69}:
             raise ValueError('Incomplete arithmetic batches')
+    if suite in ('boxed', 'heap_buffers'):
+        module = RELOCATED[suite]
+        prefix, total = ('Boxed', 164) if suite == 'boxed' else ('HeapBuffers', 340)
+        expected = {prefix + str(i): min(80, total - i) for i in range(0, total, 80)}
+        if {name: len(probe['ids']) for name, probe in probes.items()} != expected:
+            raise ValueError(f'Incomplete {suite} batches')
+        required.add(f'aosp/{suite}.py')
+        required.update(('java/buffers.ts', 'java/nioViews.ts') if suite == 'heap_buffers' else ('java/wrappers.ts',))
+        if any('patch/' + owner + '.class' in artifacts for owner in module.OWNERS):
+            raise ValueError('Bootstrap class replaced')
     if suite == 'data':
         required.update(('java/properties.ts', 'java/archives.ts'))
         required.update('patch/' + owner + '.class' for owner in libcore.DATA_SUPPORT)
@@ -194,7 +208,7 @@ def check(report, inventory, suite):
         if not keys or len(keys) != count or len(probe['output'].splitlines()) != lines:
             raise ValueError(f'Invalid output count for {name}')
         required.update((name + '.java', name + '.zx', name + '.native', 'classes/' + name + '.class'))
-        if suite == 'arithmetic':
+        if suite in RELOCATED:
             required.update(('sdk/' + name + '.class', 'reference/' + name + '.java'))
         for key in keys:
             owner = key.split('#')[0]
@@ -227,10 +241,11 @@ def check(report, inventory, suite):
                 prefix += object_fields.MODULE[owner] + '/'
             if suite == 'libraries':
                 prefix += LIBRARY_MODULE[owner] + '/'
-            if suite == 'arithmetic':
-                if owner not in arithmetic.OWNERS or '(' not in key:
-                    raise ValueError('Unexpected arithmetic method')
-                owner = arithmetic.relocate(owner)
+            if suite in RELOCATED:
+                module = RELOCATED[suite]
+                if owner not in module.OWNERS or '(' not in key:
+                    raise ValueError(f'Unexpected {suite} method')
+                owner = module.relocate(owner)
             required.add(prefix + owner + '.class')
         samples = report['samples_ns'][name]
         if (set(samples) != set(site_android.EXECUTORS) or

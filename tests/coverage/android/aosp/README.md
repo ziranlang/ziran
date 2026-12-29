@@ -49,7 +49,9 @@ constructors, getters and comparison logic. The diagnostic entry point and
 hidden timezone lookup are excluded. The reference JVM runs with the
 compiled source class and verifies that the SDK caller links every member.
 The checks include alias identity, high unsigned major versions and all
-five factory overloads. This reference check alone adds no timed coverage.
+five factory overloads. Regenerate the compiler's public field table with
+`python3 -B tests/coverage/android/aosp/versions.py --write-header`.
+The reference check alone adds no timed coverage.
 
 `framework_dispatch.py` checks 418 abstract methods across 22 framework
 classes. The reference compiles the public abstract declarations from the
@@ -100,6 +102,8 @@ node tests/coverage/android/aosp/measure.ts libcore tests/benchmarks/coverage/an
 node tests/coverage/android/aosp/measure.ts libraries tests/benchmarks/coverage/android-aosp-libraries.json
 node tests/coverage/android/aosp/measure.ts utilities tests/benchmarks/coverage/android-aosp-utilities.json
 node tests/coverage/android/aosp/measure.ts arithmetic tests/benchmarks/coverage/android-aosp-arithmetic.json
+node tests/coverage/android/aosp/measure.ts boxed tests/benchmarks/coverage/android-aosp-boxed.json
+node tests/coverage/android/aosp/measure.ts heap_buffers tests/benchmarks/coverage/android-aosp-heap_buffers.json
 node tests/coverage/android/aosp/measure.ts data tests/benchmarks/coverage/android-aosp-data.json
 node tests/coverage/android/aosp/measure.ts archives tests/benchmarks/coverage/android-aosp-archives.json
 node tests/coverage/android/aosp/measure.ts streams tests/benchmarks/coverage/android-aosp-streams.json

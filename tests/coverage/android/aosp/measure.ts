@@ -24,6 +24,8 @@ if (
     "archives",
     "data",
     "arithmetic",
+    "boxed",
+    "heap_buffers",
     "blocks",
     "exceptions",
     "collections",
@@ -33,9 +35,10 @@ if (
   !output
 ) {
   throw Error(
-    "Usage: node tests/coverage/android/aosp/measure.ts framework|camera|versions|framework_dispatch|dispatch|boot_dispatch|xml_dispatch|libcore|libraries|utilities|streams|archives|data|arithmetic|blocks|exceptions|collections|types|fields FILE"
+    "Usage: node tests/coverage/android/aosp/measure.ts framework|camera|versions|framework_dispatch|dispatch|boot_dispatch|xml_dispatch|libcore|libraries|utilities|streams|archives|data|arithmetic|boxed|heap_buffers|blocks|exceptions|collections|types|fields FILE"
   );
 }
+const relocated = ["arithmetic", "boxed", "heap_buffers"].includes(suite);
 const sdkDispatch = suite === "dispatch";
 const jarClasspath = suite === "camera" || suite === "framework_dispatch";
 const sourceClasses = jarClasspath || suite === "versions";
@@ -64,6 +67,8 @@ try {
   const patched = suite !== "framework";
   const builders: Record<string, string> = {
     arithmetic: "arithmetic.py",
+    boxed: "boxed.py",
+    heap_buffers: "heap_buffers.py",
     types: "boot_types.py",
     fields: "object_fields.py",
     blocks: "blocks.py",
@@ -108,7 +113,7 @@ try {
   if (libcore) {
     inputs.push("aosp/orders.py");
   }
-  if (suite === "arithmetic") {
+  if (relocated) {
     inputs.push("aosp/libcore.py", "aosp/orders.py");
   }
   if (suite === "types") {
@@ -124,6 +129,15 @@ try {
     frozen.addArtifacts({
       "java/mathCalls.ts": path.join(android, "../java/mathCalls.ts")
     });
+  }
+  if (suite === "boxed" || suite === "heap_buffers") {
+    const fixtures =
+      suite === "boxed" ? ["wrappers.ts"] : ["buffers.ts", "nioViews.ts"];
+    frozen.addArtifacts(
+      Object.fromEntries(
+        fixtures.map((file) => [`java/${file}`, path.join(android, "../java", file)])
+      )
+    );
   }
   if (suite === "data") {
     frozen.addArtifacts({
@@ -165,19 +179,28 @@ try {
             ...(await import("../../java/properties.ts")).properties,
             ...(await import("../../java/archives.ts")).archives
           ])
-        : libcore
-          ? JSON.stringify(
-              (await import("../../java/methods.ts")).methods.filter((t) =>
-                suite === "exceptions"
-                  ? t.id.startsWith("throwable-")
-                  : pattern.test(t.api ?? "")
-              )
-            )
-          : suite === "fields"
-            ? JSON.stringify((await import("../../java/descriptors.ts")).descriptors)
-            : suite === "arithmetic"
-              ? JSON.stringify((await import("../../java/mathCalls.ts")).mathCalls)
-              : undefined
+        : suite === "boxed"
+          ? JSON.stringify((await import("../../java/wrappers.ts")).wrappers)
+          : suite === "heap_buffers"
+            ? JSON.stringify([
+                ...(await import("../../java/buffers.ts")).buffers,
+                ...(await import("../../java/nioViews.ts")).nioViews
+              ])
+            : libcore
+              ? JSON.stringify(
+                  (await import("../../java/methods.ts")).methods.filter((t) =>
+                    suite === "exceptions"
+                      ? t.id.startsWith("throwable-")
+                      : pattern.test(t.api ?? "")
+                  )
+                )
+              : suite === "fields"
+                ? JSON.stringify(
+                    (await import("../../java/descriptors.ts")).descriptors
+                  )
+                : suite === "arithmetic"
+                  ? JSON.stringify((await import("../../java/mathCalls.ts")).mathCalls)
+                  : undefined
     )
   );
   function referenceArgs(name: string): string[] {
@@ -211,7 +234,7 @@ try {
     frozen.addArtifacts({ "android.jar": result.jar });
     delete result.jar;
   }
-  if (suite === "arithmetic") {
+  if (relocated) {
     folders.push(path.join(directory, "sdk"));
   }
   for (const folder of folders) {
@@ -247,7 +270,7 @@ try {
       [`${name}.zx`]: image,
       [`${name}.native`]: binary,
       ...(patched ? { [`${name}.java`]: source } : {}),
-      ...(suite === "arithmetic"
+      ...(relocated
         ? {
             [`reference/${name}.java`]: path.join(
               directory,

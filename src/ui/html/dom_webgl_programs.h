@@ -463,21 +463,6 @@ typedef union {
   GLuint u[16];
 } WebGLValues;
 
-static const void *webgl_sequence(ZxRuntime *r, ZxValue value, int kind,
-                                  size_t *length) {
-  if (value.type == ZX_ARRAY) {
-    ZxValue init[] = {zx_number(kind), zx_number(ZX_TA_NEW), value};
-    value = zx_call(r, zx_builtin(r, ZX_BUILTIN_NUMERIC_ARRAY), init, 3);
-  }
-  int actual = 0;
-  const void *data = zx_numeric_elements(value, &actual, length);
-  if (actual != kind || !zx_buffer_fixed_private(zx_view_storage(value)) ||
-      !zx_buffer_attached(zx_view_storage(value))) {
-    dom_exception(r, "TypeError", "Expected a compatible WebGL numeric sequence");
-  }
-  return data;
-}
-
 static void webgl_components(ZxRuntime *r, WebGLValues *v, int kind,
                              const ZxValue *args, int n) {
   for (int i = 0; i < n; i++) {

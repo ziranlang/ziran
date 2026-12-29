@@ -56,7 +56,19 @@
   X(EnableVertexAttribArray) X(GetVertexAttribIiv) X(GetVertexAttribIuiv) \
   X(GetVertexAttribPointerv) X(GetVertexAttribfv) X(GetVertexAttribiv) \
   X(VertexAttrib4fv) X(VertexAttribDivisor) X(VertexAttribI4iv) \
-  X(VertexAttribI4uiv) X(VertexAttribIPointer) X(VertexAttribPointer)
+  X(VertexAttribI4uiv) X(VertexAttribIPointer) X(VertexAttribPointer) \
+  X(BlitFramebuffer) X(CheckFramebufferStatus) X(ClearBufferfi) \
+  X(ClearBufferfv) X(ClearBufferiv) X(ClearBufferuiv) X(CopyTexImage2D) \
+  X(CopyTexSubImage2D) X(CopyTexSubImage3D) X(DrawBuffers) \
+  X(FramebufferRenderbuffer) X(FramebufferTexture2D) \
+  X(FramebufferTextureLayer) X(GenerateMipmap) \
+  X(GetFramebufferAttachmentParameteriv) X(GetInternalformativ) \
+  X(GetRenderbufferParameteriv) X(GetSamplerParameterfv) X(GetTexParameterfv) \
+  X(InvalidateFramebuffer) X(InvalidateSubFramebuffer) X(PixelStorei) \
+  X(ReadBuffer) X(RenderbufferStorage) X(RenderbufferStorageMultisample) \
+  X(SamplerParameterf) X(SamplerParameteri) X(TexImage2D) X(TexImage3D) \
+  X(TexParameterf) X(TexParameteri) X(TexStorage2D) X(TexStorage3D) \
+  X(TexSubImage2D) X(TexSubImage3D)
 // clang-format on
 
 static struct {

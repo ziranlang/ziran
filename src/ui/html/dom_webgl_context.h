@@ -164,7 +164,7 @@ static ZxValue webgl_attributes(ZxRuntime *r, WebGLOptions o) {
 }
 
 /* GL has its origin at bottom left. Read only the intersection, leaving
- * skipped destination bytes intact. The packing alignment is four bytes. */
+ * skipped destination bytes intact. Account for padding between packed rows. */
 static void webgl_pixels(WebGLDevice *d, const GLint *a, unsigned char *out,
                          size_t size) {
   if (d->second) {
@@ -180,12 +180,28 @@ static void webgl_pixels(WebGLDevice *d, const GLint *a, unsigned char *out,
     webgl_error(d, GL_INVALID_VALUE);
     return;
   }
-  if (a[4] != GL_RGBA || a[5] != GL_UNSIGNED_BYTE) {
+  int integer = d->second && a[4] == GL_RGBA_INTEGER &&
+                (a[5] == GL_INT || a[5] == GL_UNSIGNED_INT);
+  if (!integer && (a[4] != GL_RGBA || a[5] != GL_UNSIGNED_BYTE)) {
     webgl_error(d, GL_INVALID_ENUM);
     return;
   }
-  if ((uint64_t)w * h > size / 4) {
+  if (!w || !h) {
+    return;
+  }
+  GLint align = 4, fb = 0;
+  dom_gl.GetIntegerv(GL_PACK_ALIGNMENT, &align);
+  dom_gl.GetIntegerv(d->second ? GL_READ_FRAMEBUFFER_BINDING : GL_FRAMEBUFFER_BINDING,
+                     &fb);
+  size_t bpp = integer ? 16 : 4, row = w * bpp,
+         stride = (row + align - 1) & ~(size_t)(align - 1);
+  if (row > size || (size_t)(h - 1) > (size - row) / stride) {
     webgl_error(d, GL_INVALID_OPERATION);
+    return;
+  }
+  /* User framebuffers have their own dimensions. GLES clips their reads. */
+  if (fb) {
+    dom_gl.ReadPixels(x, y, w, h, a[4], a[5], out);
     return;
   }
   int64_t left = x < 0 ? 0 : x, bottom = y < 0 ? 0 : y, right = x + w, top = y + h;
@@ -199,12 +215,12 @@ static void webgl_pixels(WebGLDevice *d, const GLint *a, unsigned char *out,
     return;
   }
   if (left == x && right == x + w) {
-    dom_gl.ReadPixels(left, bottom, w, top - bottom, GL_RGBA, GL_UNSIGNED_BYTE,
-                      out + 4 * w * (bottom - y));
+    dom_gl.ReadPixels(left, bottom, w, top - bottom, a[4], a[5],
+                      out + stride * (bottom - y));
   } else {
     for (int64_t i = bottom; i < top; i++) {
-      dom_gl.ReadPixels(left, i, right - left, 1, GL_RGBA, GL_UNSIGNED_BYTE,
-                        out + 4 * ((i - y) * w + left - x));
+      dom_gl.ReadPixels(left, i, right - left, 1, a[4], a[5],
+                        out + stride * (i - y) + bpp * (left - x));
     }
   }
 }
@@ -346,6 +362,15 @@ static ZxValue webgl_parameter(ZxRuntime *r, WebGLDevice *d, GLenum key, int sec
     case GL_MAX_VERTEX_UNIFORM_VECTORS:
     case GL_MAX_FRAGMENT_UNIFORM_VECTORS:
     case GL_MAX_VARYING_VECTORS:
+    case GL_READ_BUFFER:
+    case GL_DRAW_BUFFER0:
+      if (!second) {
+        webgl_unbind(d, old);
+        webgl_error(d, GL_INVALID_ENUM);
+        return zx_null();
+      }
+      kind = ZX_TA_I32;
+      break;
     case GL_PACK_ALIGNMENT:
     case GL_UNPACK_ALIGNMENT:
       kind = ZX_TA_I32;
@@ -606,14 +631,19 @@ static ZxValue webgl_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
     if (!kind || !zx_buffer_fixed_private(zx_view_storage(call[7]))) {
       dom_exception(r, "TypeError", "Expected a fixed, unshared array view");
     }
-    if (kind != ZX_TA_U8 || offset > length || (!out && length)) {
+    int expected = second && a[4] == GL_RGBA_INTEGER
+                       ? (a[5] == GL_INT ? ZX_TA_I32 : ZX_TA_U32)
+                       : ZX_TA_U8;
+    if (kind != expected || offset > length || (!out && length) ||
+        !zx_buffer_attached(zx_view_storage(call[7]))) {
       webgl_error(d, GL_INVALID_OPERATION);
       return zx_void();
     }
     if (offset) {
-      out += offset;
+      out += offset * zx_typed_bytes(kind);
       length -= offset;
     }
+    length *= zx_typed_bytes(kind);
   }
   WebGLBinding old;
   if (!webgl_bind(d, &old)) {
@@ -760,6 +790,7 @@ static void webgl_prototype(ZxRuntime *r, ZxValue proto, int second) {
   webgl_program_methods(r, proto, second);
   webgl_uniform_methods(r, proto, second);
   webgl_attribute_methods(r, proto, second);
+  webgl_image_methods(r, proto, second);
   for (int i = 0; i < W_SET_COLOR_SPACE; i++) {
     int slot = second ? -1 - i : i;
     const char *name = webgl_members[i].name, *sig = webgl_members[i].signature;

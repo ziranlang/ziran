@@ -2,7 +2,9 @@
 # Calls: stdlib.statistics.kde stdlib.statistics.kde_random
 import statistics as s
 
-for kernel in ('normal', 'triangular', 'uniform', 'epanechnikov'):
+for kernel in ('normal', 'gauss', 'logistic', 'sigmoid', 'rectangular', 'uniform',
+               'triangular', 'parabolic', 'epanechnikov', 'quartic', 'biweight',
+               'triweight', 'cosine'):
     data = [-1, 0, 2, 3]
     density = s.kde(data, 0.75, kernel)
     cdf = s.kde(data, 0.75, kernel, cumulative=True)

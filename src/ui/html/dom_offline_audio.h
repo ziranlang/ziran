@@ -320,7 +320,17 @@ static const struct {
                    {"AudioParam", NULL}};
 typedef struct AudioUnit AudioUnit;
 
+/* Direct form II transposed state and the frequency response use the same
+ * normalized polynomials. The low/high-pass Q parameter is specified in dB. */
+typedef struct {
+  double a[20], b[20], memory[32][20];
+  int n;
+} AudioFilter;
+
 struct AudioUnit {
+  AudioFilter *filter;
+  double *history;
+  size_t cursor;
   int kind, inputs, outputs, started, ended, assigned, fixed, krate, fft;
   double value, min, max, start, stop, offset, duration, phase, scale;
   ZxValue self, context, links, events, buffer, curve, wave, real, imag, type;
@@ -347,7 +357,15 @@ static void audio_trace_unit(void *data, void (*mark)(ZxValue)) {
   mark(u->type);
 }
 
-static const ZxClass audio_unit_class = {"Audio graph unit", free, audio_trace_unit};
+static void audio_free_unit(void *data) {
+  AudioUnit *u = data;
+  free(u->filter);
+  free(u->history);
+  free(u);
+}
+
+static const ZxClass audio_unit_class = {"Audio graph unit", audio_free_unit,
+                                         audio_trace_unit};
 
 static AudioUnit *audio_unit(ZxRuntime *r, ZxValue object) {
   ZxValue state = hidden_state(r, object);
@@ -503,6 +521,12 @@ static ZxValue audio_property(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       if (n < 32 || n > 32768 || (n & (n - 1))) {
         dom_exception(r, "IndexSizeError", "Invalid FFT size");
       }
+      free(u->history);
+      u->history = calloc(2 * n, sizeof(double));
+      if (!u->history) {
+        zx_error("out of memory");
+      }
+      u->cursor = 0;
       u->fft = n;
     }
     return zx_number(u->fft);
@@ -1021,6 +1045,223 @@ static ZxValue audio_control(ZxRuntime *r, ZxValue fn, const ZxValue *args,
 
 /* A source advances once per sample, including when its output fans out.
  * Each channel caches the current frame and breaks zero-delay cycles. */
+static void audio_coefficients(ZxRuntime *r, AudioUnit *u, double rate) {
+  if (!u->filter) {
+    u->filter = calloc(1, sizeof(AudioFilter));
+    if (!u->filter) {
+      zx_error("out of memory");
+    }
+  }
+  AudioFilter *f = u->filter;
+  double *a = f->a, *b = f->b;
+  if (u->kind == AU_IIR) {
+    int kind = 0;
+    size_t n = 0, m = 0;
+    const float *ff = zx_numeric_elements(u->real, &kind, &n),
+                *fb = zx_numeric_elements(u->imag, &kind, &m);
+    f->n = n > m ? n : m;
+    for (size_t i = 0; i < n; i++) {
+      b[i] = ff[i];
+    }
+    for (size_t i = 0; i < m; i++) {
+      a[i] = fb[i];
+    }
+  } else {
+    f->n = 3;
+    char type[64];
+    member_name(field(r, u->self, "type"), type);
+    double w = 6.283185307179586 *
+               fmin(0.5, u->params[0]->value * exp2(u->params[1]->value / 1200) / rate),
+           c = cos(w), s = sin(w), q = u->params[3]->value,
+           A = pow(10, u->params[2]->value / 40);
+    double alpha = s / (2 * (token_in("lowpass highpass", type) ? pow(10, q / 20)
+                                                                : fmax(q, 1e-12)));
+    a[0] = 1 + alpha;
+    a[1] = -2 * c;
+    a[2] = 1 - alpha;
+    if (!strcmp(type, "bandpass")) {
+      b[0] = alpha;
+      b[1] = 0;
+      b[2] = -alpha;
+    } else if (!strcmp(type, "notch")) {
+      b[0] = b[2] = 1;
+      b[1] = -2 * c;
+    } else if (!strcmp(type, "allpass")) {
+      b[0] = a[2];
+      b[1] = a[1];
+      b[2] = a[0];
+    } else if (!strcmp(type, "peaking")) {
+      b[0] = 1 + alpha * A;
+      b[1] = -2 * c;
+      b[2] = 1 - alpha * A;
+      a[0] = 1 + alpha / A;
+      a[2] = 1 - alpha / A;
+    } else if (token_in("lowshelf highshelf", type)) {
+      int sign = !strcmp(type, "highshelf") ? 1 : -1;
+      double t = s * sqrt(2 * A), p = A + 1, m = A - 1;
+      b[0] = A * (p + sign * m * c + t);
+      b[1] = -2 * A * (sign * m + p * c);
+      b[2] = A * (p + sign * m * c - t);
+      a[0] = p - sign * m * c + t;
+      a[1] = 2 * (sign * m - p * c);
+      a[2] = p - sign * m * c - t;
+    } else {
+      int sign = !strcmp(type, "highpass") ? 1 : -1;
+      b[0] = b[2] = (1 + sign * c) / 2;
+      b[1] = -sign * 2 * b[0];
+    }
+  }
+  double divisor = a[0];
+  for (int j = 0; j < f->n; j++) {
+    a[j] /= divisor;
+    b[j] /= divisor;
+  }
+}
+
+static double audio_filter_sample(AudioFilter *f, unsigned channel, double x) {
+  double *mem = f->memory[channel];
+  double y = f->b[0] * x + mem[0];
+  for (int i = 1; i < f->n; i++) {
+    mem[i - 1] = mem[i] + f->b[i] * x - f->a[i] * y;
+  }
+  return y;
+}
+
+static ZxValue audio_response(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                              size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *a = args[1].heap->items;
+  AudioUnit *u = audio_unit(r, a[0]);
+  if (!u || (u->kind != AU_IIR && u->kind != AU_BIQUAD) || args[1].heap->length < 4) {
+    dom_exception(r, "TypeError", "Expected filter and three arrays");
+  }
+  double rate = audio_context_data(r, u->context)->rate;
+  audio_coefficients(r, u, rate);
+  AudioFilter *f = u->filter;
+  float *views[3];
+  size_t n = 0;
+  for (int i = 0; i < 3; i++) {
+    int kind = 0;
+    size_t length = 0;
+    views[i] = (float *)zx_numeric_elements(a[i + 1], &kind, &length);
+    if (kind != ZX_TA_F32 || !zx_buffer_fixed_private(zx_view_storage(a[i + 1])) ||
+        (!views[i] && length)) {
+      dom_exception(r, "TypeError", "Expected Float32Array");
+    }
+    if (i && n != length) {
+      dom_exception(r, "InvalidAccessError", "Array lengths must match");
+    }
+    n = length;
+  }
+  for (size_t i = 0; i < n; i++) {
+    double hz = views[0][i];
+    if (!(hz >= 0 && hz <= rate / 2)) {
+      views[1][i] = views[2][i] = NAN;
+      continue;
+    }
+    double ar = 0, ai = 0, br = 0, bi = 0;
+    for (int j = 0; j < f->n; j++) {
+      double w = -6.283185307179586 * hz * j / rate, c = cos(w), s = sin(w);
+      ar += f->a[j] * c;
+      ai += f->a[j] * s;
+      br += f->b[j] * c;
+      bi += f->b[j] * s;
+    }
+    views[1][i] = hypot(br, bi) / hypot(ar, ai);
+    views[2][i] = atan2(bi * ar - br * ai, br * ar + bi * ai);
+  }
+  return zx_void();
+}
+
+/* Blackman window and in-place radix-two transform of the last fftSize samples. */
+static void audio_fft(double *re, double *im, size_t n) {
+  for (size_t i = 1, j = 0; i < n; i++) {
+    size_t k = n >> 1;
+    while (j & k) {
+      j ^= k;
+      k >>= 1;
+    }
+    j |= k;
+    if (j > i) {
+      double tmp = re[i];
+      re[i] = re[j];
+      re[j] = tmp;
+    }
+  }
+  for (size_t step = 2; step <= n; step *= 2) {
+    for (size_t j = 0; j < step / 2; j++) {
+      double w = -6.283185307179586 * j / step, c = cos(w), s = sin(w);
+      for (size_t i = j; i < n; i += step) {
+        size_t k = i + step / 2;
+        double x = c * re[k] - s * im[k], y = s * re[k] + c * im[k];
+        re[k] = re[i] - x;
+        im[k] = im[i] - y;
+        re[i] += x;
+        im[i] += y;
+      }
+    }
+  }
+}
+
+static ZxValue audio_analyse(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)fn;
+  (void)count;
+  int op = args[0].number, frequency = !(op & 1), bytes = op < 2;
+  ZxValue *a = args[1].heap->items;
+  AudioUnit *u = audio_unit(r, a[0]);
+  if (!u || u->kind != AU_ANALYSER || args[1].heap->length < 2) {
+    dom_exception(r, "TypeError", "Expected analyser and output view");
+  }
+  double min = field(r, u->self, "minDecibels").number,
+         max = field(r, u->self, "maxDecibels").number,
+         smoothing = field(r, u->self, "smoothingTimeConstant").number;
+  size_t n = u->fft, length = 0;
+  int kind = 0;
+  void *out = (void *)zx_numeric_elements(a[1], &kind, &length);
+  if (kind != (bytes ? ZX_TA_U8 : ZX_TA_F32) ||
+      !zx_buffer_fixed_private(zx_view_storage(a[1])) || (!out && length)) {
+    dom_exception(r, "TypeError", "Invalid analyser output");
+  }
+  size_t limit = frequency ? n / 2 : n;
+  if (length > limit) {
+    length = limit;
+  }
+  double *re = calloc(2 * n, sizeof *re);
+  if (!re) {
+    zx_error("out of memory");
+  }
+  double *im = re + n;
+  for (size_t i = 0; i < n; i++) {
+    double phase = 6.283185307179586 * i / n;
+    re[i] = u->history[(u->cursor + i) % n];
+    if (frequency) {
+      re[i] *= 0.42 - 0.5 * cos(phase) + 0.08 * cos(2 * phase);
+    }
+  }
+  if (frequency) {
+    audio_fft(re, im, n);
+  }
+  for (size_t i = 0; i < length; i++) {
+    double v = re[i];
+    if (frequency) {
+      double amp =
+          smoothing * u->history[n + i] + (1 - smoothing) * hypot(re[i], im[i]) / n;
+      u->history[n + i] = amp;
+      v = 20 * log10(amp);
+    }
+    if (bytes) {
+      ((unsigned char *)out)[i] =
+          fmax(0, fmin(255, frequency ? 255 * (v - min) / (max - min) : 128 * (v + 1)));
+    } else {
+      ((float *)out)[i] = v;
+    }
+  }
+  free(re);
+  return zx_void();
+}
+
 static double audio_fourier(AudioUnit *w, double phase) {
   int kind = 0;
   size_t n = 0, m = 0;
@@ -1141,6 +1382,13 @@ static double audio_sample(AudioUnit *u, AudioClock clock) {
     }
   } else {
     x = audio_mix(u->links, clock, u->kind == AU_MERGE ? (int)ch : -1);
+    if (u->filter) {
+      x = audio_filter_sample(u->filter, ch, x);
+    }
+    if (u->kind == AU_ANALYSER && !ch && u->history) {
+      u->history[u->cursor] = x;
+      u->cursor = (u->cursor + 1) % u->fft;
+    }
     if (u->kind == AU_GAIN) {
       x *= audio_sample(u->params[0], clock);
     }
@@ -1159,6 +1407,9 @@ static double audio_sample(AudioUnit *u, AudioClock clock) {
 static void audio_render_graph(ZxRuntime *r, OfflineContext *ctx, size_t frames) {
   for (size_t i = 0; i < ctx->graph.heap->length; i++) {
     AudioUnit *u = zx_userdata_data(ctx->graph.heap->items[i], &audio_unit_class);
+    if (u->kind == AU_IIR || u->kind == AU_BIQUAD) {
+      audio_coefficients(r, u, ctx->rate);
+    }
     if (u->kind == AU_BUFFER && u->buffer.type != ZX_NULL) {
       ZxValue data = audio_buffer_data(r, u->buffer);
       if (data.type != ZX_ARRAY) {
@@ -1261,7 +1512,17 @@ static ZxValue audio_interfaces(ZxRuntime *r, ZxValue fields, ZxValue base,
     if (k == AU_SHAPER) {
       audio_accessor(r, proto, "curve", AP_CURVE);
     }
+    if (k == AU_IIR || k == AU_BIQUAD) {
+      put(r, proto, "getFrequencyResponse",
+          receiver_function(r, audio_response, id, "getFrequencyResponse", 3));
+    }
     if (k == AU_ANALYSER) {
+      const char *methods[] = {"getByteFrequencyData", "getByteTimeDomainData",
+                               "getFloatFrequencyData", "getFloatTimeDomainData"};
+      for (int j = 0; j < 4; j++) {
+        put(r, proto, methods[j],
+            receiver_function(r, audio_analyse, zx_number(j), methods[j], 1));
+      }
       audio_accessor(r, proto, "fftSize", AP_FFT);
       audio_accessor(r, proto, "frequencyBinCount", AP_BINS);
     }

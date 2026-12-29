@@ -11,6 +11,77 @@ Both sizes use the same saved ZX image. Times below are fresh-process wall
 milliseconds, including startup and excluding compilation. The harness reverses
 run order each round and discards one warmup per runtime and size.
 
+## One task per request
+
+The initial profile counted 16,386 entries into each of two resume functions
+and 32,776 calls to the Python awaitable adapter. The private iterator ran in
+its own task and the Python wrapper protected each step a second time.
+Compiler `4a96deb` runs the iterator in the request task. Its existing handler
+reports an uncaught error to the wrapper after generator cleanup. Generated
+switches also test suspension points before internal jump targets.
+
+A second consumer, `async_stream.py`, drains a generator with `async for`. It
+pauses every 64 items and awaits cleanup on exhaustion. Run it with
+`python3 -B tests/benchmarks/python/measure_queue.py async_stream`. The expected
+sums and delivery counts are `523776 [1024]` and `134209536 [16384]`.
+
+### Paired replay
+
+The runner changed during development. The comparison below used one runner
+for both saved images. For each size, one warmup and seven measured rounds
+alternated CPython 3.13.5, the previous ZX image and the new image with the
+reverse order. Each fresh process had to match the isolated CPython output
+and produce no stderr. Times are wall-clock medians in milliseconds.
+
+| Consumer | Items | CPython | Previous ZX | New ZX | ZX time reduction | New ZX / CPython |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Send and throw | 1,024 | 38.335 | 13.948 | 12.003 | 13.9% | 0.31× |
+| Send and throw | 16,384 | 43.040 | 81.453 | 66.446 | 18.4% | 1.54× |
+| Async for | 1,024 | 41.629 | 14.816 | 13.312 | 10.2% | 0.32× |
+| Async for | 16,384 | 38.264 | 86.572 | 72.903 | 15.8% | 1.91× |
+
+The standard two-runtime harness separately measured ZX and CPython at
+12.978 and 36.000 ms for 1,024 round trips, then 66.714 and 40.908 ms for
+16,384 (1.63×). For the stream it measured 14.089 and 38.675 ms at 1,024,
+then 70.065 and 42.750 ms at 16,384 (1.64×). Host load varied across runs.
+
+<details>
+<summary>Paired samples and image identifiers</summary>
+
+| Consumer | Items | Runtime | Seven samples (ms) |
+| --- | ---: | --- | --- |
+| Send and throw | 1,024 | CPython | 40.642, 36.480, 37.565, 38.335, 43.154, 39.241, 38.024 |
+| Send and throw | 1,024 | Previous ZX | 14.300, 13.402, 14.042, 13.693, 17.606, 13.323, 13.948 |
+| Send and throw | 1,024 | New ZX | 13.632, 12.003, 11.726, 12.173, 12.593, 11.235, 11.308 |
+| Send and throw | 16,384 | CPython | 37.971, 40.572, 42.520, 43.040, 80.602, 48.985, 46.413 |
+| Send and throw | 16,384 | Previous ZX | 81.453, 79.639, 77.979, 77.164, 117.181, 87.288, 110.692 |
+| Send and throw | 16,384 | New ZX | 64.844, 61.958, 69.166, 66.318, 66.446, 90.008, 84.236 |
+| Async for | 1,024 | CPython | 38.501, 46.126, 44.521, 45.455, 41.629, 39.861, 37.449 |
+| Async for | 1,024 | Previous ZX | 14.046, 18.954, 14.816, 14.743, 15.828, 16.441, 14.519 |
+| Async for | 1,024 | New ZX | 12.904, 13.980, 14.165, 14.805, 12.739, 12.804, 13.312 |
+| Async for | 16,384 | CPython | 38.264, 34.646, 38.957, 38.062, 43.307, 41.915, 36.758 |
+| Async for | 16,384 | Previous ZX | 95.762, 95.615, 84.466, 84.063, 108.560, 86.572, 85.154 |
+| Async for | 16,384 | New ZX | 95.141, 65.145, 65.808, 75.782, 73.693, 72.250, 72.903 |
+
+Runner SHA-256 was `5a51557e06fcd44e60491c511dc948314ac064d22700669b1021d4cba47c50aa`.
+
+| Consumer | Previous image SHA-256 | New image SHA-256 |
+| --- | --- | --- |
+| Send and throw | `ec499213376310248620cf2f4b573ae7020dc25bc409ba6b3d2846e50c977f59` | `e7e640d45adb534f5e9736e87a81cfc19e4580c34a9c4fe357b054fbbac4d6ff` |
+| Async for | `eed84db71b08b61755b09479f202fcf87bfb5b9edf7ed4f4e451e417324edb90` | `c338e586708f3e81278fd81545d2e7f7108ac4212dee27be14834fe258210a43` |
+
+</details>
+
+Separate execution and heap profiles on that runner showed no native function
+entries. For send and throw, calls to the awaitable adapter fell to 16,390.
+
+| 16,384 items | Send and throw, previous | Send and throw, new | Async for, previous | Async for, new |
+| --- | ---: | ---: | ---: | ---: |
+| Interpreted entries | 331,585 | 266,040 | 370,719 | 305,179 |
+| Allocated objects | 340,629 | 209,439 | 482,473 | 351,360 |
+| Accounted bytes | 44,069,312 | 29,612,632 | 63,208,352 | 48,718,624 |
+| Collections | 16 | 11 | 23 | 18 |
+
 ## Immediately awaited requests
 
 Compiler `e0a56a6` and Python module `222fc92` produced the same checksums and

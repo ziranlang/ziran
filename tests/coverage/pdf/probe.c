@@ -144,6 +144,15 @@ static void metadata(const PdfPage *page) {
          a->rect[1], a->rect[2], a->rect[3], a->flags, a->border, a->opacity);
   printf(",\"IC\":\"%s\",\"L\":", a->interior_color);
   coordinates(&a->line);
+#ifndef BEFORE_BORDER_DETAILS
+  const PdfBorderDetails *b = a->border_details;
+  if (b) {
+    printf(",\"style\":\"%s\",\"radii\":[%g,%g],\"effect\":\"%s\",\"intensity\":%g,"
+           "\"dashes\":",
+           b->style, b->horizontal_radius, b->vertical_radius, b->effect, b->intensity);
+    coordinates(&b->dashes);
+  }
+#endif
 #ifndef BEFORE_LINE_DETAILS
   printf(",\"LE\":[");
   if (a->start_ending) {

@@ -11,7 +11,7 @@ static double milliseconds(void) {
   return now.tv_sec * 1000.0 + now.tv_nsec / 1e6;
 }
 
-static int verify(const PdfPage *page, int count) {
+static int verify(const PdfPage *page, int count, int borders) {
   if (page->count != 2 || page->width != 120 || page->height != 80 ||
       page->annotation_count != (size_t)count || !page->annotations_complete ||
       page->text[0] || cairo_image_surface_get_width(page->surface) != 120 ||
@@ -24,6 +24,18 @@ static int verify(const PdfPage *page, int count) {
   }
 #endif
   for (int i = 0; i < count; i++) {
+    const PdfAnnotation *note = &page->annotations[i];
+    if (note->border != (borders ? 2 : -1)) {
+      return 0;
+    }
+#ifndef BEFORE_BORDER_DETAILS
+    const PdfBorderDetails *b = note->border_details;
+    if (borders ? (!b || strcmp(b->style, "D") || b->dashes.count != 2 ||
+                   b->dashes.values[0] != 4 || b->dashes.values[1] != 2)
+                : b != NULL) {
+      return 0;
+    }
+#endif
     if (strcmp(page->annotations[i].subtype, "Widget") ||
         page->annotations[i].rect[0] != i % 32 * 3 ||
         page->annotations[i].rect[1] != i / 32 * 2) {
@@ -61,7 +73,7 @@ static int verify(const PdfPage *page, int count) {
 int main(int argc, char **argv) {
   static unsigned char input[1024 * 1024];
   size_t length = fread(input, 1, sizeof input, stdin);
-  if (argc != 2 || length == sizeof input) {
+  if (argc != 3 || length == sizeof input) {
     return 2;
   }
   for (int i = -1; i < 9; i++) {
@@ -69,7 +81,7 @@ int main(int argc, char **argv) {
     double start = milliseconds();
     int ok = pdf_read_page(input, length, 0, 120, &page);
     double elapsed = milliseconds() - start;
-    if (!ok || !verify(&page, atoi(argv[1]))) {
+    if (!ok || !verify(&page, atoi(argv[1]), atoi(argv[2]))) {
       return 1;
     }
     pdf_page_clear(&page);

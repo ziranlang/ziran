@@ -36,7 +36,7 @@ def main():
         notes = [b'<< /Type /Annot /Subtype /Text /Rect [10 10 30 30] /Contents <FEFF00430061006600E9> '
                  b'/Lang (es) /StructParent 7 /ca 0.75 /BM /Multiply /Popup 11 0 R /Open true '
                  b'/Name /Key /RC (<body>Draft</body>) /NM (review) /T (Ana) /Subj (Draft) /F 4 /CA 0.5 /C [0.5] /Border [0 0 2] >>',
-                 b'<< /Type /Annot /Subtype /Square /AF [12 0 R] /IRT 8 0 R /Rect [50 10 60 20] /RD [1 2 3 1] /IC [0 1 0] /BS << /W 3 >> /C [0 1 1 0] >>']
+                 b'<< /Type /Annot /Subtype /Square /AF [12 0 R] /IRT 8 0 R /Rect [50 10 60 20] /RD [1 2 3 1] /IC [0 1 0] /BS << /W 3 /S /D /D [4 2] >> /BE << /S /C /I 1.5 >> /C [0 1 1 0] >>']
         notes.append(b'<< /Type /OCG /Name (Editor) /Usage << /Language << /Lang (es-PY) >> '
                      b'/User << /Type /Ind /Name (Ana) >> >> >>')
         notes.append(b'<< /Type /Annot /Subtype /Popup /Parent 8 0 R /Rect [50 40 90 70] >>')
@@ -131,7 +131,9 @@ def main():
         note, square, popup = first['annotations'][:3]
         assert note == dict(subtype='Text', rect=[10, 10, 30, 30], name='review', contents='Café',
                             flags=4, author='Ana', subject='Draft', opacity=0.5, color='#808080',
-                            borderWidth=2, created='', modified='', language='es', structureParent=7,
+                            borderWidth=2, borderDetails=dict(style='S', horizontalRadius=0, verticalRadius=0,
+                                                             dashes=[], effect='S', intensity=0),
+                            created='', modified='', language='es', structureParent=7,
                             fillOpacity=0.75, blendMode='Multiply', popup=2, popupParent=-1, open=True,
                             richContents='<body>Draft</body>', inReplyTo=-1, replyType='', icon='Key',
                             state='', stateModel='', intent='', quadPoints=[], line=[], vertices=[],
@@ -142,6 +144,9 @@ def main():
         assert (line['startEnding'], line['endEnding']) == ('Circle', 'ClosedArrow')
         assert (line['leaderLength'], line['leaderExtension'], line['leaderOffset']) == (-5, 2, 1.5)
         assert line['showCaption'] and line['captionPosition'] == 'Top' and line['captionOffset'] == [-2, 3]
+        assert square['borderDetails'] == dict(style='D', horizontalRadius=0, verticalRadius=0,
+                                               dashes=[4, 2], effect='C', intensity=1.5)
+        assert popup['borderDetails'] is None
         assert square['insets'] == [1, 2, 3, 1] and square['interiorColor'] == '#00ff00'
         assert first['annotations'][3]['quadPoints'] == [1, 1, 19, 1, 19, 9, 1, 9]
         assert first['annotations'][5]['inkList'] == [[2, 3, 4, 5], [6, 7, 8, 9, 10, 11]]

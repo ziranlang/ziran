@@ -97,6 +97,7 @@ def compare_annotations(document, read, check):
     compare_appearances(document, read, check)
     compare_geometry(document, read, check)
     compare_line_details(document, read, check)
+    compare_borders(document, read, check)
     for kind in TYPES:
         prefix = 'Annot' + ('TrapNetwork' if kind == 'TrapNet' else kind) + '/'
 
@@ -187,6 +188,61 @@ def shape(document, kind, fields, extra=(), refs='8 0 R'):
     required = {'FreeText': '/DA (/F1 12 Tf 0 g) /IT /FreeTextCallout', 'Link': '/Dest [3 0 R /Fit]'}
     note = f'<< /Type /Annot /Subtype /{kind} /Rect [-5 0 40 40] {required.get(kind, "")} {fields} >>'
     return document('', attributes=f'/Annots [{refs}]', extra=[note.encode(), *extra])
+
+
+EFFECT_KINDS = ('Square', 'Circle', 'FreeText', 'Polygon', 'PolyLine')
+
+
+def border_cases(document):
+    for kind in EFFECT_KINDS:
+        base = '' if kind == 'FreeText' else TYPES[kind]
+        yield kind, shape(document, kind, base+' /Border [2 3 4 [1 2]]')
+        for style in 'SBDIU':
+            dash = '/D [5 2]' if style == 'D' else ''
+            bs = f'<< /Type /Border /W 2 /S /{style} {dash} >>'.encode()
+            yield kind, shape(document, kind, base+' /BS 9 0 R /BE 10 0 R', [bs, b'<< /S /C /I 2 >>'])
+
+
+def compare_borders(document, read, check):
+    def note(fields, extra=(), kind='Square'):
+        base = '' if kind == 'FreeText' else TYPES[kind]
+        return read(shape(document, kind, base+' '+fields, extra), annotations=True)[0]
+
+    for index, (replacement, expected) in enumerate([('6', 6), ('7', 7), ('8', 8), ('[4 5]', [4, 5])]):
+        values = ['1', '2', '3', '[2 1]']
+        def legacy():
+            item = note('/Border ['+' '.join(values)+']', [replacement.encode()])
+            assert item['complete']
+            return [*item['radii'], item['Border'], item['dashes']][index]
+        first = legacy()
+        values[index] = '9 0 R'
+        check(f'ArrayOf_4AnnotBorderCharacteristics/{index}', [first, legacy()],
+              [[1, 2, 3, [2, 1]][index], expected])
+    check('BorderStyle/Type', [note('/BS << /Type /'+t+' >>')['complete'] for t in ('Border', 'Other')], [1, 0])
+    check('BorderStyle/S', [note(f'/BS << /S /{t} >>')['style'] for t in 'SBDIU'], list('SBDIU'))
+    check('BorderStyle/D', [note(f'/BS << /S /D {d} >>')['dashes'] for d in ('', '/D [2.5 0 3]')],
+          [[3], [2.5, 0, 3]])
+    for kind in EFFECT_KINDS:
+        got = [note('/BE 9 0 R', [value], kind) for value in (b'<< >>', b'<< /S /C /I 1.5 >>')]
+        check(f'Annot{kind}/BE', [(r['complete'], r['effect'], r['intensity']) for r in got],
+              [(1, 'S', 0), (1, 'C', 1.5)])
+    check('BorderEffect/S', [note(f'/BE << /S /{t} /I 1 >>')['effect'] for t in 'SC'], ['S', 'C'])
+    check('BorderEffect/I', [note('/BE << /S /C /I 9 0 R >>', [v])['intensity'] for v in (b'0.5', b'2')], [0.5, 2])
+    item = note('/Border [1 2 8 [2]] /BS << /W 0 /S /U /D [4] >>')
+    assert (item['Border'], item['style'], item['radii'], item['dashes']) == (0, 'U', [0, 0], [])
+    assert note('/Border [2 3 1 []]')['style'] == 'S'
+    assert note('/BE /Invalid', kind='Line')['complete']
+    for bad in ('/BS << /S /X >>', '/BS << /W -1 >>', '/BS << /S /D /D [0 0] >>',
+                '/BS << /S /D /D [1 -2] >>', '/BS << /S /D /D 9 1 R >>', '/BE << /S /C /I 3 >>',
+                '/BE << /S /Cloud >>', '/Border [1 2]', '/Border [1 2 3 4]', '/Border [0 0 1 [/X]]'):
+        item = note(bad+' /RD [1 2 3 4]')
+        assert not item['complete'] and item['RD'] == [1, 2, 3, 4] and not item['dashes']
+    for count in (64, 65):
+        data = shape(document, 'Square', '/BS << /S /D /D 9 0 R >>', [b'['+b'1 '*1024+b']'], '8 0 R '*count)
+        assert read(data, annotations=True)[0]['complete'] == (count == 64)
+    for style in ('D', 'U'):
+        item, pixel = read(fixture(document, 'Square', BS=f'<< /S /{style} >>'), annotations=True)
+        assert item['style'] == style and pixel(20, 20) == 'ff0000'
 
 
 ENDING_NAMES = ['None', 'Square', 'Circle', 'Diamond', 'OpenArrow', 'ClosedArrow',
@@ -311,6 +367,22 @@ def independent_geometry():
             assert note['complete']
             return note, PdfReader(BytesIO(data)).pages[0]['/Annots'][0].get_object()
 
+        for kind, data in border_cases(document):
+            note, obj = inspect(data)
+            with pymupdf.open(stream=bytes(data), filetype='pdf') as pdf:
+                page = pdf[0]
+                border = page.first_annot.border
+                assert note['Border'] == border['width'] and note['dashes'] == list(border['dashes'])
+                if '/BS' in obj:
+                    bs, be = obj['/BS'], obj['/BE']
+                    assert note['style'] == bs['/S'][1:] == border['style']
+                    assert note['intensity'] == be['/I'] == border['clouds']
+                    assert note['effect'] == be['/S'][1:] and note['dashes'] == bs.get('/D', [])
+                else:
+                    assert [*note['radii'], note['Border'], note['dashes']] == obj['/Border']
+        note, obj = inspect(shape(document, 'Square', '/BE << /S /C /I 1.5 >>'))
+        assert note['intensity'] == obj['/BE']['/I'] == 1.5
+        print('30 border fixtures matched MuPDF and pypdf. Fractional cloud intensity matched pypdf.')
         for kind, data, expected in ending_cases(document):
             note, obj = inspect(data)
             raw = [obj['/LE']] if kind == 'FreeText' else obj['/LE']

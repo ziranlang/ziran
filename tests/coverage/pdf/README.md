@@ -88,6 +88,11 @@ pre-widget reader. At 512 and 1,024 widgets, times went from 0.312781 to
 0.341711 ms and 0.631917 to 0.702387 ms. That revision only supports the
 annotation and raster checks and cannot supply equivalent widget records.
 
+Use `python3 tests/coverage/pdf/benchmark_widgets.py --compare 8c2bc04` with
+and without `--borders` to measure dashed and plain widgets. Both revisions
+check width, widget records and RGB. The new reader also checks each dashed
+style and pattern outside the timer.
+
 Run `python3 tests/coverage/pdf/annotations.py` with pypdf and PyMuPDF for
 an independent comparison of the optimized C99 probe against 54 geometry fixtures.
 pypdf checks the stored values, including Link quadrilaterals. MuPDF checks
@@ -95,6 +100,9 @@ non-link vertices, pen strokes, rectangle differences and fill channels.
 A further 40 fixtures cover all ten ending styles. MuPDF confirms paired
 endings for Line, PolyLine and Polygon. pypdf checks those pairs, the single
 FreeText callout ending and a separate line with leader and caption fields.
+Thirty more fixtures compare widths, dashes, styles and integer cloud effects
+with MuPDF and pypdf. pypdf independently checks the legacy corner radii and
+fractional intensity because MuPDF rounds the cloud value.
 The page suite also checks stale references, malformed arrays and the shared
 coordinate limit. These checks measure metadata extraction only.
 

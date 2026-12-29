@@ -1,6 +1,6 @@
 # Changelog
 ## [Unreleased]
-- ZX Runner speeds up C stack operations, small copies and frees, typed calls, cached native startup, scope cleanup, array searches, reversal and text conversion. The x86-64 software renderer blends translucent solid spans with SSE2. Web array searches no longer trigger extra `getPrototypeOf` calls on proxy prototypes.
+- ZX Runner speeds up indexed C loads, stack operations, small copies and frees, typed calls, cached native startup, scope cleanup, array searches, reversal and text conversion. The x86-64 software renderer blends translucent solid spans with SSE2. Web array searches no longer trigger extra `getPrototypeOf` calls on proxy prototypes.
 - Read desktop window maximization with `viewport()` on X11 and Windows and customize X11 icons, title bars and window controls.
 - Speed up Python FIFO queues and bounded deque repetition, inverse error functions and kernel sampling. Improve sampling accuracy near distribution limits. Check queue arguments and deque mutations, and expose module names, frame tracing settings, field descriptors and coroutine state. Control Python coroutines with `send`, `throw` and `close`, and async generators with `asend`, `athrow` and `aclose`.
 - Native builds call verified numeric functions directly. C builds use ZX byte comparisons for direct `memcmp` calls and write instruction operands in batches. Repeated Linux launches skip decoding functions that only use runtime builtins during provider discovery. The portable compiler reports output paths and errors when a write fails.

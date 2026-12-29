@@ -11,7 +11,51 @@ TREE = ('var a=new Actor(); a.setBounds(4,7,28,12); var b=new Actor(); var g=new
         'g.setPosition(12,14); g.addActor(a); s.addActor(g); s.addActor(b); ')
 
 
+def input_fixtures():
+    buttons = ('var a=new Button(); a.setBounds(40,20,40,40); s.addActor(a); '
+               'var l=a.getClickListener(); ')
+    down = buttons + 's.touchDown(320,180,0,0); '
+    for x,y,button in [(320,180,0),(320,180,1),(22,33,0),(80,80,0)]:
+        yield STAGE, 'touchDown(int,int,int,int)', buttons + f'return s.touchDown({x},{y},0,{button});'
+    for pointer in (0,1):
+        for x in (320,620):
+            move = down + f's.touchDragged({x},180,{pointer}); '
+            yield STAGE, 'touchDragged(int,int,int)', move + 'return l.isPressed();'
+            for button in (0,1):
+                up = move + f's.touchUp({x},180,{pointer},{button}); '
+                yield STAGE, 'touchUp(int,int,int,int)', up + 'return a.isChecked();'
+                yield ACTOR, 'isTouchFocusListener()', up + 'return a.isTouchFocusListener();'
+                yield ACTOR, 'isTouchFocusTarget()', up + 'return a.isTouchFocusTarget();'
+    for method, action in [('touchCancelled(int,int,int,int)', 'touchCancelled(320,180,0,0)'),
+                           ('cancelTouchFocus()', 'cancelTouchFocus()'),
+                           (f'cancelTouchFocus({ACTOR})', 'cancelTouchFocus(a)'),
+                           (f'cancelTouchFocus({ACTOR})', 'cancelTouchFocus(s.getRoot())'),
+                           (f'cancelTouchFocusExcept({P}EventListener,{ACTOR})', 'cancelTouchFocusExcept(l,a)'),
+                           (f'cancelTouchFocusExcept({P}EventListener,{ACTOR})', 'cancelTouchFocusExcept(l,s.getRoot())'),
+                           ('unfocusAll()', 'unfocusAll()'), (f'unfocus({ACTOR})', 'unfocus(a)')]:
+        run = down + 's.touchDragged(325,170,0); s.' + action + '; '
+        yield STAGE, method, run + 'return l.isPressed();'
+        yield STAGE, method, run + 'return s.touchUp(320,180,0,0);'
+    pair = (down + 'var second=new Button(); second.setBounds(80,20,30,40); '
+            's.addActor(second); s.touchDown(470,180,1,0); s.cancelTouchFocusExcept(l,a); ')
+    yield STAGE, f'cancelTouchFocusExcept({P}EventListener,{ACTOR})', pair + 'return a.isTouchFocusTarget() && !second.isTouchFocusTarget();'
+    yield STAGE, 'touchUp(int,int,int,int)', pair + 's.touchUp(470,180,1,0); s.touchUp(320,180,0,0); return a.isChecked() && !second.isChecked();'
+    params = f'({P}EventListener,{ACTOR},{ACTOR},int,int)'
+    focus = TREE + 'var l=new InputListener(); s.addTouchFocus(l,g,a,3,1); '
+    yield STAGE, 'addTouchFocus'+params, focus + 'return g.isTouchFocusListener() && a.isTouchFocusTarget() && !a.isTouchFocusListener();'
+    for fields in ('g,a,3,1', 'g,b,3,1', 'g,a,2,1', 'g,a,3,0', 'b,a,3,1'):
+        yield STAGE, 'removeTouchFocus'+params, focus + f's.removeTouchFocus(l,{fields}); return a.isTouchFocusTarget();'
+    for method, call in [('keyDown(int)', 'keyDown(64)'), ('keyUp(int)', 'keyUp(64)'),
+                         ('keyTyped(char)', "keyTyped('X')"), ('scrolled(float,float)', 'scrolled(2,-3)'),
+                         ('mouseMoved(int,int)', 'mouseMoved(320,180)'), ('mouseMoved(int,int)', 'mouseMoved(3,10)')]:
+        for target in ('a', 's.getRoot()'):
+            for focused in ('', 's.setKeyboardFocus(a); s.setScrollFocus(a); '):
+                run = buttons + focused + f'{target}.addListener(new CancelChanges()); '
+                yield STAGE, method, run + 'return s.' + call + ';'
+
+
 def fixtures():
+    yield from input_fixtures()
     ctor = f'<init>({view.VIEW},{BATCH})'
     for expr in ('v.getScreenWidth()', 'v.getScreenHeight()', 's.getRoot().getStage()==s', 'viewTrace.log'):
         yield STAGE, ctor, 'return '+expr+';'

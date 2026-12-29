@@ -1209,3 +1209,9 @@ Event and viewport implementations. Compare root replacement, focus gain and
 loss cancellation, subtree removal, listeners and local/screen coordinates.
 Actor and Group share their public member declarations so the recursive
 Stage.getRoot and Actor.getStage types expose the entire actor API.
+
+Stage input checks use actual actor hit tests and ClickListener capture,
+including two simultaneous pointers, releases outside the viewport, selective
+cancellation and focus removal by listener, actor, target, pointer and button.
+Both implementations deliver keyboard and scroll events to focused actors or
+the root. ZX uses the existing SnapshotArray for concurrent focus removal.

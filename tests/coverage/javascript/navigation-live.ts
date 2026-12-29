@@ -110,10 +110,16 @@ export function liveNavigation({ run, group }: ReturnType<typeof secureBrowser>)
       prototype: `print(Object.getPrototypeOf(t)===w.NavigationTransition.prototype,Object.prototype.toString.call(t));`,
       from: `print(t.from===first,t.from!==n.currentEntry,Reflect.set(t,'from',null));`,
       navigationType: `print(t.navigationType,Reflect.set(t,'navigationType','traverse'),t.navigationType);`,
-      committed: `print(t.committed===t.committed,await t.committed,n.currentEntry!==first);`,
-      finished: `print(t.finished===t.finished,n.transition===t);t.finished.then(v=>print(v,n.transition===null));`
+      committed: `print(t.committed===t.committed,await t.committed,n.currentEntry!==first);`
     },
     finish
+  );
+  // The oracle runs in a child realm. Check the transition's own lifetime
+  // explicitly, without racing a foreign result promise against its callbacks.
+  run(
+    "NavigationTransition.finished",
+    transition +
+      `let settled=false;const done=t.finished.then(value=>{settled=true;print(value,n.transition===null)});await t.committed;print(t.finished===t.finished,n.transition===t,settled);release();await done;print(settled,(await result.finished)===n.currentEntry);`
   );
   const prepare =
     page +

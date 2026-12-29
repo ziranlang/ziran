@@ -129,6 +129,9 @@ import { transportClient } from "./transport-client.ts";
 import { secureCapabilities } from "./secure-capabilities.ts";
 import { credentialValidation } from "./credential-validation.ts";
 import { secureGlobals } from "./secure-globals.ts";
+import { presentationWindow } from "./presentation-window.ts";
+import { mediaEnumeration } from "./media-enumeration.ts";
+import { platformBoundaries } from "./platform-boundaries.ts";
 
 // These fixtures are TypeScript source. Each frontend runs its own compilation
 // and backend comparisons against the independently emitted reference.
@@ -274,4 +277,7 @@ export function registerLibrary(probes: Probes) {
   secureCapabilities(secure);
   credentialValidation(secure);
   secureGlobals(secure);
+  presentationWindow(secure);
+  mediaEnumeration(secure);
+  platformBoundaries(secure);
 }

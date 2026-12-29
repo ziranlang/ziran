@@ -2278,3 +2278,49 @@ test("shared worker comparisons wait for actual postMessage output and initializ
     /throw Error.*SharedWorker.*removeEventListener.*worker.onerror.*print\(calls/s
   );
 });
+
+test("picture-in-picture cases use a playing track and exit the native window before disposal", () => {
+  for (const key of [
+    "PictureInPictureEvent.pictureInPictureWindow",
+    "PictureInPictureWindow.width",
+    "PictureInPictureWindow.removeEventListener"
+  ]) {
+    const [p] = checkBrowserSelection([key]);
+    assert.equal(p.secureContext, true);
+    assert.match(
+      p.source,
+      /window.parent.*canvas.captureStream.*await video.play.*enterpictureinpicture.*await video.requestPictureInPicture.*await entered.*finally.*exitPictureInPicture.*clearInterval.*video.remove.*stop\(/s
+    );
+  }
+});
+
+test("audio input comparisons read permission-limited descriptors without capturing or reporting identifiers", () => {
+  for (const key of [
+    "MediaDeviceInfo.deviceId",
+    "MediaDeviceInfo.groupId",
+    "MediaDeviceInfo.label",
+    "InputDeviceInfo.getCapabilities"
+  ]) {
+    const [p] = checkBrowserSelection([key]);
+    assert.equal(p.secureContext, true);
+    assert.match(
+      p.source,
+      /await window.navigator.mediaDevices.enumerateDevices.*audioinput/s
+    );
+    assert.doesNotMatch(
+      p.source,
+      /getUserMedia|print\(input\.(label|groupId|deviceId)\)/
+    );
+  }
+});
+
+test("clipboard permission checks use a policy-restricted child and dispose it", () => {
+  for (const key of ["read", "readText", "write", "writeText"]) {
+    const [p] = checkBrowserSelection(["Clipboard." + key]);
+    assert.equal(p.secureContext, true);
+    assert.match(
+      p.source,
+      /clipboard-read 'none'; clipboard-write 'none'.*child.navigator.clipboard.*const result=clipboard\..*await result.*child.DOMException.*finally.*frame.remove/s
+    );
+  }
+});

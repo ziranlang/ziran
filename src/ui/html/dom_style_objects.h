@@ -766,3 +766,756 @@ static ZxValue escape_css(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
   free(out);
   return result;
 }
+
+/* CSS Typed OM. Keep the operands as objects: editing a CSSUnitValue must
+ * affect subsequent serialization of every expression containing it. */
+enum {
+  OM_STYLE,
+  OM_NUMERIC,
+  OM_UNIT,
+  OM_MATH,
+  OM_SUM,
+  OM_PRODUCT,
+  OM_MIN,
+  OM_MAX,
+  OM_NEGATE,
+  OM_INVERT,
+  OM_CLAMP,
+  OM_ARRAY,
+  OM_KEYWORD,
+  OM_IMAGE,
+  OM_VARIABLE,
+  OM_UNPARSED,
+  OM_COMPONENT,
+  OM_TRANSLATE,
+  OM_SCALE,
+  OM_ROTATE,
+  OM_SKEW,
+  OM_SKEWX,
+  OM_SKEWY,
+  OM_PERSPECTIVE,
+  OM_MATRIX,
+  OM_TRANSFORM,
+  OM_READONLY,
+  OM_MAP,
+  OM_COUNT
+};
+
+static const struct {
+  const char *name;
+  int parent, arity;
+} om_classes[] = {{"CSSStyleValue", -1, 0},
+                  {"CSSNumericValue", OM_STYLE, 0},
+                  {"CSSUnitValue", OM_NUMERIC, 2},
+                  {"CSSMathValue", OM_NUMERIC, 0},
+                  {"CSSMathSum", OM_MATH, 0},
+                  {"CSSMathProduct", OM_MATH, 0},
+                  {"CSSMathMin", OM_MATH, 0},
+                  {"CSSMathMax", OM_MATH, 0},
+                  {"CSSMathNegate", OM_MATH, 1},
+                  {"CSSMathInvert", OM_MATH, 1},
+                  {"CSSMathClamp", OM_MATH, 3},
+                  {"CSSNumericArray", -1, 0},
+                  {"CSSKeywordValue", OM_STYLE, 1},
+                  {"CSSImageValue", OM_STYLE, 0},
+                  {"CSSVariableReferenceValue", -1, 1},
+                  {"CSSUnparsedValue", OM_STYLE, 1},
+                  {"CSSTransformComponent", -1, 0},
+                  {"CSSTranslate", OM_COMPONENT, 2},
+                  {"CSSScale", OM_COMPONENT, 2},
+                  {"CSSRotate", OM_COMPONENT, 1},
+                  {"CSSSkew", OM_COMPONENT, 1},
+                  {"CSSSkewX", OM_COMPONENT, 1},
+                  {"CSSSkewY", OM_COMPONENT, 1},
+                  {"CSSPerspective", OM_COMPONENT, 1},
+                  {"CSSMatrixComponent", OM_COMPONENT, 1},
+                  {"CSSTransformValue", OM_STYLE, 1},
+                  {"StylePropertyMapReadOnly", -1, 0},
+                  {"StylePropertyMap", OM_READONLY, 0}};
+
+static const char *const om_ops[] = {"sum",    "product", "min",  "max",
+                                     "negate", "invert",  "clamp"};
+
+enum { OM_KIND, OM_VALUE, OM_EXTRA, OM_FLAT, OM_SLOTS };
+
+static _Noreturn void om_error(ZxRuntime *r) {
+  dom_exception(r, "TypeError", "Invalid CSS value");
+}
+
+static ZxValue *om_find(ZxRuntime *r, ZxValue v) {
+  if (v.type != ZX_OBJECT || !v.heap->data) {
+    return NULL;
+  }
+  ZxValue a[] = {v, host_state(r).heap->items[HOST_TYPED_STYLE_KEY]};
+  ZxValue s = zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), a, 2);
+  return s.type == ZX_ARRAY ? s.heap->items : NULL;
+}
+
+static int om_kind(ZxRuntime *r, ZxValue v) {
+  ZxValue *s = om_find(r, v);
+  return s ? (int)s[OM_KIND].number : -1;
+}
+
+static ZxValue *om_require(ZxRuntime *r, ZxValue v, int type) {
+  ZxValue *s = om_find(r, v);
+  for (int k = s ? (int)s[OM_KIND].number : -1; k >= 0; k = om_classes[k].parent) {
+    if (k == type) {
+      return s;
+    }
+  }
+  om_error(r);
+}
+
+static ZxValue om_create(ZxRuntime *r, int kind, ZxValue data, ZxValue extra) {
+  const char *name = om_classes[kind].name;
+  ZxValue a[] = {zx_number(kind), data, extra, zx_boolean(1)};
+  ZxRoots roots = {r->roots, a, OM_SLOTS};
+  r->roots = &roots;
+  ZxValue proto = class_prototype(r, class_fields(r), name);
+  ZxValue obj =
+      webidl_instance(r, HOST_TYPED_STYLE_KEY, name, zx_array(r, a, OM_SLOTS), proto);
+  r->roots = roots.parent;
+  return obj;
+}
+
+enum {
+  OM_NUMBER,
+  OM_LENGTH,
+  OM_ANGLE,
+  OM_TIME,
+  OM_FREQUENCY,
+  OM_RESOLUTION,
+  OM_FLEX,
+  OM_PERCENT,
+  OM_DIMS
+};
+
+static const char *const om_dims[] = {"number",    "length",     "angle", "time",
+                                      "frequency", "resolution", "flex",  "percent"};
+
+/* A zero factor means the unit needs layout context to convert. */
+static const struct {
+  const char *name;
+  int dim;
+  double factor;
+} om_units[] = {
+    {"number", OM_NUMBER, 1},
+    {"px", OM_LENGTH, 1},
+    {"deg", OM_ANGLE, 1},
+    {"s", OM_TIME, 1},
+    {"hz", OM_FREQUENCY, 1},
+    {"dppx", OM_RESOLUTION, 1},
+    {"fr", OM_FLEX, 1},
+    {"percent", OM_PERCENT, 1},
+    {"cm", OM_LENGTH, 96 / 2.54},
+    {"mm", OM_LENGTH, 96 / 25.4},
+    {"q", OM_LENGTH, 96 / 101.6},
+    {"in", OM_LENGTH, 96},
+    {"pt", OM_LENGTH, 96 / 72.0},
+    {"pc", OM_LENGTH, 16},
+    {"grad", OM_ANGLE, 0.9},
+    {"turn", OM_ANGLE, 360},
+    {"rad", OM_ANGLE, 57.29577951308232},
+    {"ms", OM_TIME, 0.001},
+    {"khz", OM_FREQUENCY, 1000},
+    {"dpi", OM_RESOLUTION, 1. / 96},
+    {"dpcm", OM_RESOLUTION, 2.54 / 96},
+    {"x", OM_RESOLUTION, 1},
+    {"cap", OM_LENGTH, 0},
+    {"ch", OM_LENGTH, 0},
+    {"em", OM_LENGTH, 0},
+    {"ex", OM_LENGTH, 0},
+    {"ic", OM_LENGTH, 0},
+    {"lh", OM_LENGTH, 0},
+    {"rcap", OM_LENGTH, 0},
+    {"rch", OM_LENGTH, 0},
+    {"rem", OM_LENGTH, 0},
+    {"rex", OM_LENGTH, 0},
+    {"ric", OM_LENGTH, 0},
+    {"rlh", OM_LENGTH, 0},
+    {"vw", OM_LENGTH, 0},
+    {"vh", OM_LENGTH, 0},
+    {"vi", OM_LENGTH, 0},
+    {"vb", OM_LENGTH, 0},
+    {"vmin", OM_LENGTH, 0},
+    {"vmax", OM_LENGTH, 0},
+    {"svw", OM_LENGTH, 0},
+    {"svh", OM_LENGTH, 0},
+    {"svi", OM_LENGTH, 0},
+    {"svb", OM_LENGTH, 0},
+    {"svmin", OM_LENGTH, 0},
+    {"svmax", OM_LENGTH, 0},
+    {"lvw", OM_LENGTH, 0},
+    {"lvh", OM_LENGTH, 0},
+    {"lvi", OM_LENGTH, 0},
+    {"lvb", OM_LENGTH, 0},
+    {"lvmin", OM_LENGTH, 0},
+    {"lvmax", OM_LENGTH, 0},
+    {"dvw", OM_LENGTH, 0},
+    {"dvh", OM_LENGTH, 0},
+    {"dvi", OM_LENGTH, 0},
+    {"dvb", OM_LENGTH, 0},
+    {"dvmin", OM_LENGTH, 0},
+    {"dvmax", OM_LENGTH, 0},
+    {"cqw", OM_LENGTH, 0},
+    {"cqh", OM_LENGTH, 0},
+    {"cqi", OM_LENGTH, 0},
+    {"cqb", OM_LENGTH, 0},
+    {"cqmin", OM_LENGTH, 0},
+    {"cqmax", OM_LENGTH, 0},
+};
+
+#define OM_UNITS (sizeof om_units / sizeof *om_units)
+
+static int om_lookup(const char *name) {
+  if (!strcmp(name, "%")) {
+    return OM_PERCENT;
+  }
+  for (size_t i = 0; i < OM_UNITS; i++) {
+    if (!strcasecmp(name, om_units[i].name)) {
+      return (int)i;
+    }
+  }
+  return -1;
+}
+
+static int om_unit_id(ZxRuntime *r, ZxValue text) {
+  char name[64];
+  member_name(zx_text(r, text), name);
+  int id = om_lookup(name);
+  if (id < 0) {
+    om_error(r);
+  }
+  return id;
+}
+
+static double om_double(ZxRuntime *r, ZxValue v) {
+  double d = webidl_number(r, v).number;
+  if (!isfinite(d)) {
+    om_error(r);
+  }
+  return d;
+}
+
+static ZxValue om_unit(ZxRuntime *r, double d, int unit) {
+  return om_create(r, OM_UNIT, zx_number(d), zx_number(unit));
+}
+
+static ZxValue om_factory(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)fn;
+  (void)count;
+  if (args[1].heap->length < 2) {
+    om_error(r);
+  }
+  return om_unit(r, om_double(r, args[1].heap->items[1]), (int)args[0].number);
+}
+
+static ZxValue om_numeric(ZxRuntime *r, ZxValue v) {
+  if (om_find(r, v)) {
+    om_require(r, v, OM_NUMERIC);
+    return v;
+  }
+  return om_unit(r, om_double(r, v), OM_NUMBER);
+}
+
+static int om_compatible(int a, int b) {
+  return a == b || (om_units[a].dim == om_units[b].dim && om_units[a].factor &&
+                    om_units[b].factor);
+}
+
+static double om_convert(ZxRuntime *r, ZxValue v, int to) {
+  ZxValue *s = om_require(r, v, OM_UNIT);
+  int from = (int)s[OM_EXTRA].number;
+  if (!om_compatible(from, to)) {
+    om_error(r);
+  }
+  return from == to ? s[OM_VALUE].number
+                    : s[OM_VALUE].number * om_units[from].factor / om_units[to].factor;
+}
+
+/* Array-like Web IDL interfaces expose a live indexed sequence. */
+static ZxValue om_index(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue *a = args[1].heap->items;
+  ZxValue *s = om_find(r, a[0]);
+  if (!s || (s[OM_KIND].number != OM_ARRAY && s[OM_KIND].number != OM_TRANSFORM &&
+             s[OM_KIND].number != OM_UNPARSED)) {
+    om_error(r);
+  }
+  ZxValue list = s[OM_VALUE];
+  size_t i = (size_t)args[0].number;
+  if (i >= list.heap->length) {
+    return zx_void();
+  }
+  if (args[1].heap->length > 1) {
+    if (s[OM_KIND].number == OM_TRANSFORM) {
+      om_require(r, a[1], OM_COMPONENT);
+      list.heap->items[i] = a[1];
+    } else if (s[OM_KIND].number == OM_UNPARSED) {
+      list.heap->items[i] = om_kind(r, a[1]) == OM_VARIABLE ? a[1] : zx_text(r, a[1]);
+    }
+  }
+  return list.heap->items[i];
+}
+
+static void om_accessor(ZxRuntime *r, ZxValue obj, const char *name, ZxNative entry,
+                        int id, int write) {
+  ZxValue d = zx_object(r, NULL, NULL, 0);
+  char label[64];
+  snprintf(label, sizeof label, "get %s", name);
+  put(r, d, "get", receiver_function(r, entry, zx_number(id), label, 0));
+  if (write) {
+    label[0] = 's';
+    put(r, d, "set", receiver_function(r, entry, zx_number(id), label, 1));
+  }
+  put(r, d, "configurable", zx_boolean(1));
+  put(r, d, "enumerable", zx_boolean(1));
+  define_with(r, obj, zx_utf8(r, name), d);
+}
+
+static ZxValue om_list(ZxRuntime *r, int kind, ZxValue list) {
+  ZxValue obj = om_create(r, kind, list, zx_void());
+  ZxRoots roots = {r->roots, &obj, 1};
+  r->roots = &roots;
+  define_hidden(r, obj, "length", zx_number(list.heap->length), 0);
+  for (size_t i = 0; i < list.heap->length; i++) {
+    char key[32];
+    snprintf(key, sizeof key, "%zu", i);
+    om_accessor(r, obj, key, om_index, (int)i, 1);
+  }
+  r->roots = roots.parent;
+  return obj;
+}
+
+typedef struct {
+  int powers[OM_DIMS], hint;
+} OmType;
+
+static void om_hint(OmType *type, int dim) {
+  type->powers[dim] += type->powers[OM_PERCENT];
+  type->powers[OM_PERCENT] = 0;
+  type->hint = dim;
+}
+
+static OmType om_type(ZxRuntime *r, ZxValue v) {
+  ZxValue *s = om_require(r, v, OM_NUMERIC);
+  int kind = (int)s[OM_KIND].number;
+  OmType result = {0};
+  if (kind == OM_UNIT) {
+    int dim = om_units[(int)s[OM_EXTRA].number].dim;
+    if (dim) {
+      result.powers[dim] = 1;
+    }
+    return result;
+  }
+  ZxValue list = s[OM_VALUE];
+  for (size_t i = 0; i < list.heap->length; i++) {
+    OmType term = om_type(r, list.heap->items[i]);
+    if (kind == OM_INVERT || kind == OM_PRODUCT) {
+      for (int j = 1; j < OM_DIMS; j++) {
+        result.powers[j] += term.powers[j] * (kind == OM_INVERT ? -1 : 1);
+      }
+      if (term.hint) {
+        result.hint = term.hint;
+      }
+    } else if (!i) {
+      result = term;
+    } else if (memcmp(result.powers, term.powers, sizeof result.powers)) {
+      int hint = result.hint ? result.hint : term.hint;
+      if (!hint && result.powers[OM_PERCENT] != term.powers[OM_PERCENT]) {
+        for (int j = 1; j < OM_PERCENT; j++) {
+          if (result.powers[j] != term.powers[j]) {
+            hint = j;
+            break;
+          }
+        }
+      }
+      if (hint) {
+        om_hint(&result, hint);
+        om_hint(&term, hint);
+      }
+      if (memcmp(result.powers, term.powers, sizeof result.powers)) {
+        om_error(r);
+      }
+    }
+  }
+  return result;
+}
+
+static ZxValue om_math(ZxRuntime *r, int kind, ZxValue list) {
+  if (!list.heap->length) {
+    throw_dom_exception(r, "SyntaxError", "Expected at least one operand");
+  }
+  ZxValue obj = om_create(r, kind, list, zx_void());
+  ZxRoots roots = {r->roots, &obj, 1};
+  r->roots = &roots;
+  om_type(r, obj);
+  if (kind <= OM_MAX) {
+    om_find(r, obj)[OM_EXTRA] = om_list(r, OM_ARRAY, list);
+  }
+  r->roots = roots.parent;
+  return obj;
+}
+
+/* Fold compatible operands without changing the caller's values. Parsing
+ * can canonicalize absolute units, while arithmetic preserves their spelling. */
+static ZxValue om_reduce(ZxRuntime *r, int kind, ZxValue list, int canonical) {
+  int unit = -1;
+  double value = 0;
+  for (size_t i = 0; i < list.heap->length; i++) {
+    ZxValue v = list.heap->items[i], *s = om_require(r, v, OM_NUMERIC);
+    if (s[OM_KIND].number != OM_UNIT) {
+      return om_math(r, kind, list);
+    }
+    int u = (int)s[OM_EXTRA].number;
+    double x = s[OM_VALUE].number;
+    if (canonical && om_units[u].factor) {
+      x *= om_units[u].factor;
+      u = om_units[u].dim;
+    }
+    if (!i) {
+      unit = u;
+      value = x;
+      continue;
+    }
+    if (kind == OM_PRODUCT) {
+      if (unit && u) {
+        return om_math(r, kind, list);
+      }
+      if (u) {
+        unit = u;
+      }
+      value *= x;
+    } else if (u != unit) {
+      return om_math(r, kind, list);
+    } else if (kind == OM_MIN) {
+      value = fmin(value, x);
+    } else if (kind == OM_MAX) {
+      value = fmax(value, x);
+    } else {
+      value += x;
+    }
+  }
+  if (unit < 0) {
+    om_error(r);
+  }
+  return om_unit(r, value, unit);
+}
+
+static ZxValue om_unary(ZxRuntime *r, int kind, ZxValue v) {
+  ZxValue *s = om_require(r, v, OM_NUMERIC);
+  if (s[OM_KIND].number == OM_UNIT) {
+    double n = s[OM_VALUE].number;
+    int unit = (int)s[OM_EXTRA].number;
+    if (kind == OM_NEGATE) {
+      return om_unit(r, -n, unit);
+    }
+    if (unit == OM_NUMBER) {
+      if (!n) {
+        dom_exception(r, "RangeError", "Division by zero");
+      }
+      return om_unit(r, 1 / n, unit);
+    }
+  }
+  if (s[OM_KIND].number == kind) {
+    return s[OM_VALUE].heap->items[0];
+  }
+  return om_math(r, kind, zx_array(r, &v, 1));
+}
+
+static int om_equal(ZxRuntime *r, ZxValue a, ZxValue b) {
+  ZxValue *x = om_require(r, a, OM_NUMERIC), *y = om_require(r, b, OM_NUMERIC);
+  if (x[OM_KIND].number != y[OM_KIND].number) {
+    return 0;
+  }
+  if (x[OM_KIND].number == OM_UNIT) {
+    return x[OM_EXTRA].number == y[OM_EXTRA].number &&
+           x[OM_VALUE].number == y[OM_VALUE].number;
+  }
+  ZxValue l = x[OM_VALUE], m = y[OM_VALUE];
+  if (l.heap->length != m.heap->length) {
+    return 0;
+  }
+  for (size_t i = 0; i < l.heap->length; i++) {
+    if (!om_equal(r, l.heap->items[i], m.heap->items[i])) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static void om_accumulate(ZxRuntime *r, ZxValue v, double totals[], int seen[],
+                          double scale) {
+  ZxValue *s = om_require(r, v, OM_NUMERIC);
+  int k = (int)s[OM_KIND].number;
+  if (k == OM_UNIT) {
+    int u = (int)s[OM_EXTRA].number;
+    seen[u] = 1;
+    totals[u] += s[OM_VALUE].number * scale;
+    return;
+  }
+  ZxValue a = s[OM_VALUE];
+  if (k == OM_NEGATE || k == OM_SUM) {
+    for (size_t i = 0; i < a.heap->length; i++) {
+      om_accumulate(r, a.heap->items[i], totals, seen, k == OM_SUM ? scale : -scale);
+    }
+    return;
+  }
+  if (k == OM_PRODUCT) {
+    ZxValue term = zx_void();
+    for (size_t i = 0; i < a.heap->length; i++) {
+      ZxValue v2 = a.heap->items[i], *p = om_require(r, v2, OM_NUMERIC);
+      if (p[OM_KIND].number == OM_UNIT && !p[OM_EXTRA].number) {
+        scale *= p[OM_VALUE].number;
+      } else if (term.type == ZX_VOID) {
+        term = v2;
+      } else {
+        om_error(r);
+      }
+    }
+    if (term.type == ZX_VOID) {
+      seen[0] = 1;
+      totals[0] += scale;
+    } else {
+      om_accumulate(r, term, totals, seen, scale);
+    }
+    return;
+  }
+  om_error(r);
+}
+
+static ZxValue om_sum_in(ZxRuntime *r, ZxValue v, const ZxValue *units, size_t n,
+                         int single) {
+  double totals[OM_UNITS] = {0};
+  int seen[OM_UNITS] = {0};
+  om_accumulate(r, v, totals, seen, 1);
+  ZxValue out = zx_array(r, NULL, 0);
+  ZxRoots roots = {r->roots, &out, 1};
+  r->roots = &roots;
+  for (size_t i = 0; i < (n ? n : OM_UNITS); i++) {
+    int to = n ? om_unit_id(r, units[i]) : (int)i;
+    if (!n && !seen[to]) {
+      continue;
+    }
+    double value = 0;
+    for (size_t j = 0; j < OM_UNITS; j++) {
+      if (seen[j] && om_compatible((int)j, to)) {
+        value += totals[j] *
+                 (j == (size_t)to ? 1 : om_units[j].factor / om_units[to].factor);
+        seen[j] = 0;
+      }
+    }
+    push(r, out, om_unit(r, value, to));
+  }
+  for (size_t i = 0; i < OM_UNITS; i++) {
+    if (seen[i]) {
+      om_error(r);
+    }
+  }
+  ZxValue result = single ? out.heap->items[0] : om_math(r, OM_SUM, out);
+  r->roots = roots.parent;
+  return result;
+}
+
+static ZxValue om_arithmetic(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                             size_t count) {
+  (void)fn;
+  (void)count;
+  const ZxValue *a = args[1].heap->items;
+  size_t n = args[1].heap->length - 1;
+  ZxValue self = *a++;
+  om_require(r, self, OM_NUMERIC);
+  char op[64];
+  member_name(args[0], op);
+  if (!strcmp(op, "type")) {
+    OmType type = om_type(r, self);
+    ZxValue out = zx_object(r, NULL, NULL, 0);
+    for (int i = 1; i < OM_DIMS; i++) {
+      if (type.powers[i]) {
+        put(r, out, om_dims[i], zx_number(type.powers[i]));
+      }
+    }
+    if (type.hint) {
+      put(r, out, "percentHint", zx_utf8(r, om_dims[type.hint]));
+    }
+    return out;
+  }
+  if (!strcmp(op, "to")) {
+    if (!n) {
+      om_error(r);
+    }
+    return om_sum_in(r, self, a, 1, 1);
+  }
+  if (!strcmp(op, "toSum")) {
+    return om_sum_in(r, self, a, n, 0);
+  }
+  if (!strcmp(op, "equals")) {
+    int same = 1;
+    for (size_t i = 0; i < n; i++) {
+      same &= om_equal(r, self, om_numeric(r, a[i]));
+    }
+    return zx_boolean(same);
+  }
+  int kind = token_in("mul div", op) ? OM_PRODUCT
+             : !strcmp(op, "min")    ? OM_MIN
+             : !strcmp(op, "max")    ? OM_MAX
+                                     : OM_SUM;
+  ZxValue list = zx_array(r, NULL, 0);
+  ZxRoots roots = {r->roots, &list, 1};
+  r->roots = &roots;
+  if (om_kind(r, self) == kind) {
+    ZxValue terms = om_find(r, self)[OM_VALUE];
+    for (size_t j = 0; j < terms.heap->length; j++) {
+      push(r, list, terms.heap->items[j]);
+    }
+  } else {
+    push(r, list, self);
+  }
+  for (size_t i = 0; i < n; i++) {
+    ZxValue v = om_numeric(r, a[i]);
+    if (!strcmp(op, "sub")) {
+      v = om_unary(r, OM_NEGATE, v);
+    }
+    if (!strcmp(op, "div")) {
+      v = om_unary(r, OM_INVERT, v);
+    }
+    push(r, list, v);
+  }
+  ZxValue result = om_reduce(r, kind, list, 0);
+  r->roots = roots.parent;
+  return result;
+}
+
+/* Recursive descent over CSS math functions and their sum/product grammar. */
+static const char *om_space(const char *p) {
+  return p + strspn(p, " \t\r\n\f");
+}
+
+static _Noreturn void om_syntax(ZxRuntime *r) {
+  throw_dom_exception(r, "SyntaxError", "Invalid CSS numeric expression");
+}
+
+static ZxValue om_expression(ZxRuntime *, const char **, int, int);
+
+static ZxValue om_atom(ZxRuntime *r, const char **at, int depth) {
+  if (depth > 64) {
+    om_syntax(r);
+  }
+  const char *p = om_space(*at);
+  char *end;
+  if (isdigit((unsigned char)*p) || *p == '.' || *p == '+' || *p == '-') {
+    double x = strtod(p, &end);
+    if (end == p || !isfinite(x)) {
+      om_syntax(r);
+    }
+    size_t n = strspn(end, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz%");
+    char name[32];
+    if (n >= sizeof name) {
+      om_syntax(r);
+    }
+    memcpy(name, end, n);
+    name[n] = 0;
+    int unit = n ? om_lookup(name) : OM_NUMBER;
+    if (unit < 0) {
+      om_syntax(r);
+    }
+    *at = end + n;
+    return om_unit(r, x, unit);
+  }
+  int kind = 0;
+  if (!strncasecmp(p, "calc(", 5)) {
+    p += 5;
+  } else if (!strncasecmp(p, "min(", 4)) {
+    kind = OM_MIN;
+    p += 4;
+  } else if (!strncasecmp(p, "max(", 4)) {
+    kind = OM_MAX;
+    p += 4;
+  } else if (!strncasecmp(p, "clamp(", 6)) {
+    kind = OM_CLAMP;
+    p += 6;
+  } else if (depth && *p == '(') {
+    p++;
+  } else {
+    om_syntax(r);
+  }
+  ZxValue list = zx_array(r, NULL, 0);
+  ZxRoots roots = {r->roots, &list, 1};
+  r->roots = &roots;
+  for (;;) {
+    push(r, list, om_expression(r, &p, 0, depth + 1));
+    p = om_space(p);
+    if (!kind || *p != ',') {
+      break;
+    }
+    p++;
+  }
+  if (*p != ')' || (kind == OM_CLAMP && list.heap->length != 3)) {
+    om_syntax(r);
+  }
+  *at = p + 1;
+  ZxValue out = !kind              ? list.heap->items[0]
+                : kind == OM_CLAMP ? om_math(r, kind, list)
+                                   : om_reduce(r, kind, list, 1);
+  r->roots = roots.parent;
+  return out;
+}
+
+static ZxValue om_expression(ZxRuntime *r, const char **at, int product, int depth) {
+  ZxValue list = zx_array(r, NULL, 0);
+  ZxRoots roots = {r->roots, &list, 1};
+  r->roots = &roots;
+  char op = 0;
+  for (;;) {
+    ZxValue v = product ? om_atom(r, at, depth) : om_expression(r, at, 1, depth);
+    if (op == '-' || op == '/') {
+      v = om_unary(r, op == '-' ? OM_NEGATE : OM_INVERT, v);
+    }
+    push(r, list, v);
+    const char *p = om_space(*at);
+    op = *p;
+    if (!op || !strchr(product ? "*/" : "+-", op)) {
+      break;
+    }
+    if (!product && (p == *at || !isspace((unsigned char)p[1]))) {
+      om_syntax(r);
+    }
+    *at = p + 1;
+  }
+  ZxValue v = list.heap->length == 1
+                  ? list.heap->items[0]
+                  : om_reduce(r, product ? OM_PRODUCT : OM_SUM, list, 1);
+  r->roots = roots.parent;
+  return v;
+}
+
+static void om_text(ZxRuntime *r, ZxValue value, char buf[CSS_VALUE]) {
+  ZxValue text = zx_text(r, value);
+  char *str = zx_to_utf8(r, text);
+  size_t n = strlen(str);
+  if (n < CSS_VALUE) {
+    memcpy(buf, str, n + 1);
+  }
+  free(str);
+  if (n >= CSS_VALUE) {
+    om_error(r);
+  }
+}
+
+static ZxValue om_parse_number(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t count) {
+  (void)fn;
+  (void)count;
+  if (args[1].heap->length < 2) {
+    om_error(r);
+  }
+  char buf[CSS_VALUE];
+  om_text(r, args[1].heap->items[1], buf);
+  const char *p = buf;
+  ZxValue value = om_atom(r, &p, 0);
+  if (*om_space(p)) {
+    om_syntax(r);
+  }
+  return value;
+}

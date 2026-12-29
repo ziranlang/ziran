@@ -522,6 +522,32 @@ def archived_python_makefile(baseline, current):
     return rules[0] is not None and rules[0] == rules[1]
 
 
+def native_source_matches(revision, item):
+    """Verify the SDK's DOM sources and the exact ZX runtime pinned by that SDK."""
+    path = item['path']
+    if (item.get('tracked') is not True or item.get('modified') is not False
+            or not re.fullmatch(r'src/(?:ui/html/dom\w*|zx/\w+)\.[ch]', path)):
+        return False
+    def git(*args, cwd=ROOT):
+        return subprocess.check_output(['git', *args], cwd=cwd, stderr=subprocess.PIPE)
+    try:
+        entry = git('ls-tree', revision, '--', path)
+        data = git('cat-file', 'blob', revision + ':' + path)
+        if path.startswith('src/zx/'):
+            if not entry.startswith(b'120000 blob ') or data != ('../../zx-runtime/' + path).encode():
+                return False
+            runtime = git('ls-tree', revision, '--', 'zx-runtime')
+            if not runtime.startswith(b'160000 commit '):
+                return False
+            pin = runtime.split()[2].decode()
+            data = git('cat-file', 'blob', pin + ':' + path, cwd=ROOT / 'zx-runtime')
+        elif not entry.startswith(b'100644 blob '):
+            return False
+        return sha256(data).hexdigest() == item['sha256']
+    except subprocess.CalledProcessError:
+        return False
+
+
 def archived_toolchain(suite, baseline, current, runtime_revisions=None):
     """Only for historical site snapshots. Never used by registry publication."""
     from site_coverage import validated_capture
@@ -585,6 +611,19 @@ def archived_toolchain(suite, baseline, current, runtime_revisions=None):
             result[path] = item['sha256']
         return result
     measured, live = checked_inputs(baseline), checked_inputs(current)
+    # The TypeScript runner preprocesses the native runtime before measuring
+    # and hashes the resulting object, copied headers and providers at both
+    # ends. Only accept drift between two independently verifiable Git blobs.
+    if suite['name'] == 'typescript' and {'zx-html.so', 'zx-modules.so'} <= artifacts.keys():
+        if measured.keys() != live.keys():
+            return False
+        before, after = ({row['path']: row for row in snap['inputs']} for snap in (baseline, current))
+        for path in measured:
+            if measured[path] != live[path] and path.startswith(('src/ui/html/', 'src/zx/')):
+                if not (native_source_matches(revisions[0], before[path])
+                        and native_source_matches(revisions[1], after[path])):
+                    return False
+                pinned[path] = measured[path]
     if suite['name'] == 'python' and measured.get('Makefile') != live.get('Makefile'):
         if not archived_python_makefile(baseline, current):
             return False

@@ -373,3 +373,11 @@ Runtime `bf2a4f3` combines a move or pair of moves with the following scratch re
 | 2,048 calls | 842.54 | 806.54 | 31.48 | 5/5 |
 
 `transfers.json` repeats the seven-round `providers.json` procedure with the same guest and identical result images. The 2,048-call production medians were 930.9 ms for portable Ziran, 47.6 ms for native Ziran and 34.2 ms for FTLC. Ziran emitted ZX and the C tools emitted Linux executables. Large variations in FTLC timing and concurrent changes to the runner and driver limit comparisons across runs. The paired results show a benefit on the largest input and mixed outcomes elsewhere.
+
+## Precompiled functions on repeat runs
+
+`native-startup.json` measures the guest from `transfers.json` on CPU 9. We collected interpreted entry counts on `calls-2048` with `ZIRAN_EXECUTION_PROFILE`. The 197 functions entered at least 5,000 times accounted for 5,718,914 of 6,230,134 calls. The broader profile included all 848 functions with positive counts. Each profile selected those IDs in `ziran-native-counts-v1` format with the exact guest digest. `ZIRAN_NATIVE_PROFILE` and `build --target aot` with the AOT cache disabled produced the libraries in 5.19 and 32.43 seconds respectively.
+
+Each experiment used a private cache with the matching library linked at the runner's hot-code path. A trace confirmed loading before and after measurement. We alternated `ZIRAN_HOT_CODE=0` and `100` to compare interpretation against the prepared library without further compilation. After one warmup pair we measured three pairs per input for each profile and five more for the broad profile with runtime eeee76e. Each build started fresh, passed the independent reader, matched its paired output digest and ran with expected output. The four shared cases also matched `transfers.json` byte for byte.
+
+With lazy decoding the 2,048-call medians were 810.1 ms interpreted and 476.1 ms with the broad profile. Setup alone costs about 98 such savings, excluding profile collection. This is a trained repeat-build experiment. Driver digests changed across experiments and the earlier broad profile measured 441.5 ms, so the data cannot isolate the effect of lazy decoding.

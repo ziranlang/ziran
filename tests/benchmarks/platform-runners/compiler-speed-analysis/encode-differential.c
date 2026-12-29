@@ -18,15 +18,25 @@ static void joins(void) {
   for (unsigned x = 0; x < 256; x++) {
     for (unsigned y = 0; y < 256; y++) {
       size_t n = 16 + (x + y) % 49;
-      int changed = 0;
-      for (size_t i = 0; i < n; i++) {
-        target[i + 1] = (x + i) % 256;
-        state[i + 2] = (y + 3 * i) % 256;
-        expected[i] = merge_states(target[i + 1], state[i + 2]);
-        changed |= expected[i] != target[i + 1];
+      /* Full, empty and sparse rows, including the high bit of each word
+         and partial words. Dead positions must keep their original type. */
+      for (unsigned mode = 0; mode < 3; ++mode) {
+        uint32_t live[2] = {0};
+        int changed = 0;
+        for (size_t i = 0; i < n; i++) {
+          target[i + 1] = (x + i) % 256;
+          state[i + 2] = (y + 3 * i) % 256;
+          expected[i] = target[i + 1];
+          if (!mode || (mode == 2 && (i + x) % 7 == 0)) {
+            live[i / 32] |= 1u << (i % 32);
+            expected[i] = merge_states(target[i + 1], state[i + 2]);
+            changed |= expected[i] != target[i + 1];
+          }
+        }
+        assert(merge_row(target + 1, state + 2, live, n) == changed);
+        assert(!memcmp(target + 1, expected, n));
+        assert(!merge_row(target + 1, state + 2, live, n));
       }
-      assert(merge_row(target + 1, state + 2, n) == changed);
-      assert(!memcmp(target + 1, expected, n));
     }
   }
 }
@@ -66,7 +76,7 @@ static void graphs(void) {
       args[j + 3][0] = ops[j + 3].op == ZX_OP_JUMP ? 4 * (rand() % n) : 2;
       args[j + 3][1] = 4 * (rand() % n);
     }
-    unsigned char *a = original_words(&f, blocks, n, end);
+    unsigned char *a = original_counter_words(&f, blocks, n, end);
     unsigned char *b = counter_words(&f, blocks, n, end);
     assert(a && b && !memcmp(a, b, f.length + 1));
     free(a);

@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -16,10 +17,11 @@ def main():
     original = subprocess.check_output(['git', '-C', ROOT / 'src/compiler', 'show', BASE + ':' + HEADER])
     reference = json.loads((HERE / 'encode-historical.json').read_text())['compiler_source_sha256']
     assert hashlib.sha256(original).hexdigest() == reference[BASE][HEADER]
-    # Only the propagation loop changed. Share the actual instruction transfer,
-    # candidate and range helpers with the old solver in a single translation unit.
-    start = original.index(b'static unsigned char *counter_words(')
-    solver = original[start:original.rindex(b'#endif')].replace(b'counter_words(', b'original_words(')
+    # The current solver indexes a compact column map. Keep the historical
+    # solver's original transfer functions and state layout together.
+    body = original[original.index(b'#define COUNTER_INFINITY'):original.rindex(b'#endif')]
+    solver = re.sub(rb'\b(counter_\w+|CounterRange|CounterFlow|COUNTER_\w+)\b',
+                    rb'original_\1', body)
     test = (HERE / 'encode-differential.c').read_bytes().replace(b'/* BASELINE_SOLVER */', solver)
     with tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')) as tmp:
         for name, flags in [('scalar', ['-U__SSE2__']), ('sse2', ['-msse2', '-DTEST_SSE2'])]:

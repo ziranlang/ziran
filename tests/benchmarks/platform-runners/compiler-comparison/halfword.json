@@ -1,0 +1,78 @@
+{
+  "input": "0df5ed36fbd5c9cda0e36bc95c40b27f90a99a9957a40a5fa136e1bc7bea803d",
+  "output": "98285751db7d84fd722067b059d4f6068d59a8fa55c8a474a1be578c1822ff45",
+  "expected": "905969665 2550136839\n",
+  "runs": [
+    {
+      "halfOld": [
+        1165.273,
+        903.887
+      ],
+      "halfNew": [
+        835.911,
+        799.225
+      ]
+    },
+    {
+      "halfNew": [
+        828.935,
+        777.37
+      ],
+      "halfOld": [
+        872.953,
+        863.635
+      ]
+    },
+    {
+      "halfOld": [
+        863.895,
+        854.477
+      ],
+      "halfNew": [
+        597.75,
+        597.106
+      ]
+    },
+    {
+      "halfNew": [
+        618.069,
+        615.885
+      ],
+      "halfOld": [
+        857.029,
+        850.208
+      ]
+    },
+    {
+      "halfOld": [
+        921.041,
+        885.404
+      ],
+      "halfNew": [
+        721.911,
+        714.886
+      ]
+    },
+    {
+      "halfNew": [
+        807.615,
+        799.613
+      ],
+      "halfOld": [
+        894.322,
+        877.436
+      ]
+    }
+  ],
+  "runners": {
+    "halfOld": "2b3e9772ea9681b784385ce4968fc0a9ebc0d7ff34cf4131cc34736100a6a1e9",
+    "halfNew": "b445636a43b182cb19bf9e68127f147242259e390c8fa991f12279f211fb9cea"
+  },
+  "median_ms": {
+    "halfOld": 883.638,
+    "halfNew": 764.763
+  },
+  "method": "Omega Linux x86-64 CPU 20. Six alternating pairs, [elapsed_ms, cpu_ms]. Hot code disabled. Both interpreters ran the same ZX image checked by the independent reader. Each result matched Clang -std=c99 -O2. Measures signed and unsigned 16-bit reads and word XOR, not end-to-end compilation.",
+  "baseline": "1c0c020897a4163366f61ad81157fd405ef7d883",
+  "trial": "5dc66c2746460c9a8c33d757e192c29ad0bb2cc1"
+}

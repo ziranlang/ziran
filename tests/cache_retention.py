@@ -219,6 +219,19 @@ class Retention(unittest.TestCase):
         self.assertEqual(scanner.stdout.readline().strip(), "ready")
         return scanner
 
+    def test_batch_lease_and_low_water_mark(self):
+        lease = self.root / ".retention.lock"
+        lease.touch(mode=0o600)
+        files = [self.data(f"objects/{i:064x}.zo") for i in range(36)]
+        if any(p.stat().st_blocks != 16 for p in files):
+            self.skipTest("fixture requires 8 KiB allocations")
+        count = subprocess.check_output([self.binary, "leases", lease], env=self.env,
+                                        text=True, timeout=10)
+        # Two full groups and two more removals. Stop halfway through the last
+        # group when the remaining two files reach the 16 KiB low-water mark.
+        self.assertEqual(int(count), 3)
+        self.assertEqual(sum(p.exists() for p in files), 2)
+
     def test_deletion_revalidates_recent_writes(self):
         files = self.populate()
         scanner = self.paused_deletion()

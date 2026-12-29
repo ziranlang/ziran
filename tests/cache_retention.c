@@ -46,14 +46,18 @@ static int pause_scan;
 static int slow_scan;
 static int fail_scan;
 static struct stat pause_directory;
-static int pause_delete;
+static int pause_delete, count_leases, leases;
 static struct stat pause_lease;
 
 /* Suspend between candidate discovery and exclusive acquisition. */
 static int retention_flock(int fd, int operation) {
   struct stat st;
-  if (pause_delete && (operation & LOCK_EX) && !fstat(fd, &st) &&
+  if ((pause_delete || count_leases) && (operation & LOCK_EX) && !fstat(fd, &st) &&
       st.st_dev == pause_lease.st_dev && st.st_ino == pause_lease.st_ino) {
+    ++leases;
+    if (!pause_delete) {
+      return flock(fd, operation);
+    }
     pause_delete = 0;
     puts("ready");
     fflush(stdout);
@@ -124,14 +128,18 @@ int main(int argc, char **argv) {
     }
     fail_scan = 1;
   }
-  if (argc > 2 && !strcmp(argv[1], "pause-delete")) {
+  if (argc > 2 && (!strcmp(argv[1], "pause-delete") || !strcmp(argv[1], "leases"))) {
     if (stat(argv[2], &pause_lease)) {
       return 1;
     }
-    pause_delete = 1;
+    count_leases = !strcmp(argv[1], "leases");
+    pause_delete = !count_leases;
     cache_force = 1;
   }
   cache_begin();
+  if (count_leases) {
+    printf("%d\n", leases);
+  }
   cache_force = 0;
   if (argc > 1 && (!strcmp(argv[1], "once") || !strcmp(argv[1], "fail-once"))) {
     _exit(0);

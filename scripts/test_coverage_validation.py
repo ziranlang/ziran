@@ -62,7 +62,7 @@ class CoverageEvidenceTest(unittest.TestCase):
         self.assertFalse(suite['summary']['inventory_complete'])
 
     def test_ui_measurements_check_scores_and_executions(self):
-        for name in ('css', 'html', 'react'):
+        for name in sorted(evidence.UI_SUITES):
             snapshot = site.read_snapshot(name)
             suite = snapshot[name]
             measured = snapshot['measurements'][name]
@@ -107,14 +107,25 @@ class CoverageEvidenceTest(unittest.TestCase):
                         {'compile': 'pass', 'native': 'fail'}]:
             evidence.validate_ui_result('react', dict(row, status='fail', backends=targets))
 
-    def test_chart_pass_requires_matching_browser_observations(self):
-        suite = site.read_snapshot('x-charts')['x-charts']
-        row, *rest = suite['results']
-        for changes, reason in [({'backends': {'compile': 'pass'}}, 'targets'),
-                                ({'backends': {'compile': 'pass', 'native': 'pass'}}, 'targets'),
-                                ({'actual': row['actual'] + ['unexpected']}, 'reference comparison')]:
-            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, reason):
-                evidence.validate_scores(dict(suite, results=[{**row, **changes}, *rest]))
+    def test_component_pass_requires_matching_observations(self):
+        for name in ('mui', 'react-native', 'x-charts'):
+            suite = site.read_snapshot(name)[name]
+            row, *rest = suite['results']
+            for changes, reason in [({'backends': {'compile': 'pass'}}, 'targets'),
+                                    ({'backends': {'compile': 'pass', 'native': 'pass'}}, 'targets'),
+                                    ({'actual': row['actual'] + ['unexpected']}, 'reference comparison'),
+                                    ({'actual': [], 'expected': []}, 'reference comparison'),
+                                    ({'actual': [None], 'expected': [None]}, 'reference comparison')]:
+                with self.subTest(name=name, changes=changes), self.assertRaisesRegex(ValueError, reason):
+                    evidence.validate_scores(dict(suite, results=[{**row, **changes}, *rest]))
+
+    def test_cui_distinguishes_engine_from_browser_bindings(self):
+        for feature, target, wrong in [('upstream/cui_init', 'native', 'browser'), ('create', 'browser', 'native')]:
+            for status in ('pass', 'fail'):
+                row = dict(id='probe', feature=feature, status=status)
+                evidence.validate_ui_result('cui', dict(row, backends={target: status}))
+                with self.assertRaisesRegex(ValueError, 'targets'):
+                    evidence.validate_ui_result('cui', dict(row, backends={wrong: status}))
 
     def test_partial_document_report(self):
         from unittest.mock import Mock, patch

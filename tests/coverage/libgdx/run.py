@@ -104,6 +104,7 @@ import button_group_cases
 import touchpad_cases
 import stage_cases
 import skin_cases
+import number_utils_cases
 import sprite_cases
 import spatial_cases
 import heap_cases
@@ -294,7 +295,7 @@ def probe_blocks():
         (vector_rectangle_cases, arrays_cases, vector3_cases, gl_cases, geometry_cases,
          polygon_cases, math_cases, interpolation_cases, counter_cases, distribution_cases,
          contracts_cases, collections_cases, array_extra_cases, color_cases),
-        (scene_type_cases, array_selection_cases, button_cases, button_group_cases, touchpad_cases, skin_cases),
+        (scene_type_cases, array_selection_cases, button_cases, button_group_cases, touchpad_cases, skin_cases, number_utils_cases),
         (records_cases, scene_cases, action_cases, layout_cases, asset_cases, light_cases,
          listener_cases, xml_cases, dispatch_cases, input_cases),
         (material_cases, surface_cases, bundle_cases, mesh_cases, tree_cases, instance_cases, camera_cases,
@@ -654,7 +655,7 @@ def client_sources(directory, probes):
     imports += spawn_java
     imports += profile_cases.java_import(Path(directory))
     imports += f'import {type_cases.REFLECT};\n'
-    imports += ''.join(f'import {drawable_cases.UTIL}{name};\n' for name in (*drawable_cases.TYPES, 'TransformDrawable'))
+    imports += ''.join(f'import {drawable_cases.UTIL}{name};\n' for name in (*drawable_cases.TYPES, 'TransformDrawable', 'TiledDrawable'))
     imports += ''.join(f'import {name};\n' for name, _ in font_cases.IMPORTS[:3] + bitmap_cases.IMPORTS[:3] + atlas_cases.IMPORTS[:4])
     imports += f'import {mesh_data_cases.MESH};\n'
     imports += f'import {builder_cases.INTERFACE};\n'
@@ -668,7 +669,7 @@ def client_sources(directory, probes):
     view_java, view_ts = viewport_cases.imports(directory)
     imports += view_java + ''.join(f'import {name};\n' for name in viewport_cases.GAME)
     keys_java, keys_ts = array_selection_cases.imports(directory)
-    imports += keys_java + f"import {button_cases.OWNER};\nimport {button_group_cases.GROUP};\nimport {touchpad_cases.OWNER};\nimport {stage_cases.STAGE};\nimport {skin_cases.OWNER};\n"
+    imports += keys_java + f"import {button_cases.OWNER};\nimport {button_group_cases.GROUP};\nimport {touchpad_cases.OWNER};\nimport {stage_cases.STAGE};\nimport {skin_cases.OWNER};\nimport {number_utils_cases.OWNER};\n"
     imports += selection_cases.java_import(Path(directory))
     imports += heap_cases.java_import(Path(directory))
     imports += ''.join(f'import {name};\n' for name, _ in panel_cases.IMPORTS if name.split('.')[-1] in ['Image', 'SplitPane'])
@@ -719,7 +720,7 @@ def client_sources(directory, probes):
                       + f'import {{Affine2, Matrix3, Matrix4, Quaternion, MathUtils, RandomXS128, WindowedMean, CumulativeDistribution, FloatCounter, {interpolation_cases.exports()}}} from "{ROOT}/modules/gdx/math.c";\n'
                       + f'import {{ {contracts_cases.exports().replace("ModelTexture, ", "").replace("MeshBuilder, ", "")} }} from "{ROOT}/modules/gdx/contracts.c";\n'
                       + f'import {{Pool, Poolable, PoolSupplier, DefaultPool, ReflectionPool, PoolManager, ArrayMap, Keys as ArrayMapKeys, Entries, Values, PooledLinkedList, OrderedSet, OrderedSetIterator, OrderedMap, OrderedMapKeys, OrderedMapValues, OrderedMapEntries, ObjectSet, ObjectSetIterator, IntSet, IntSetIterator, LongSet, LongSetIterator, SnapshotArray, DelayedRemovalArray, LongMap, ObjectLongMap, LongQueue, SortedIntList, Node as SortedListNode, Bits, Sort, Select, QuickSelect, Collections, ArrayIterator, ArrayIterable, Queue, QueueIterator, QueueIterable, ObjectMap, ObjectIntMap, ObjectFloatMap, IntMap, IntIntMap, IntFloatMap, Array as GdxArray}} from "{ROOT}/modules/gdx/collections.c";\n'
-                      + f'import {{ Color }} from "{ROOT}/modules/gdx/color.c";\n'
+                      + f'import {{ Color, NumberUtils }} from "{ROOT}/modules/gdx/color.c";\n'
                       + f'import {{ JsonValue, {records_cases.exports()} }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Actor, Group, Stage, Skin, UIUtils, Event, InputEvent, FocusEvent, Type, {", ".join(listener_cases.CLASSES)}, Value, Fixed, Cell as LayoutCell, Table, Button, ButtonGroup, Touchpad, ScrollPane, Widget, WidgetGroup, Container, HorizontalGroup, VerticalGroup, {", ".join(action_cases.CLASSES)}, Actions }} from "{ROOT}/modules/gdx/scene.c";\n'
                       + f'import {{ {", ".join(asset_cases.OWNERS)} }} from "{ROOT}/modules/gdx/records.c";\n'
@@ -727,7 +728,7 @@ def client_sources(directory, probes):
                       + f'import {{ {", ".join(particle_cases.CLASSES)} }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Element }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Vector }} from "{ROOT}/modules/gdx/gdx.c";\n'
-                      + f'import {{ Drawable, TransformDrawable, SpriteDrawable, TextureRegionDrawable, NinePatchDrawable }} from "{ROOT}/modules/gdx/records.c";\n'
+                      + f'import {{ Drawable, TransformDrawable, SpriteDrawable, TextureRegionDrawable, NinePatchDrawable, TiledDrawable }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Layout }} from "{ROOT}/modules/gdx/scene.c";\n'
                       + f'import {{ NativeInputConfiguration, TextInputWrapper, InputStringValidator, NativeInputCloseCallback }} from "{ROOT}/modules/gdx/records.c";\n'
                       + f'import {{ Attribute, ColorAttribute, FloatAttribute, IntAttribute, BlendingAttribute, DepthTestAttribute }} from "{ROOT}/modules/gdx/records.c";\n'
@@ -798,7 +799,7 @@ def probe_key(owner, method):
 def inventory_probes(api):
     """Resolve each executable probe to a pinned public member before building."""
     type_checks = {(owner, expr) for owner, method, expr in type_cases.cases() if method == type_cases.TYPE}
-    for group in (scene_type_cases, array_selection_cases, button_group_cases, stage_cases, skin_cases, collection_type_cases, math_type_cases, clip_cases, pool_cases, point_set_cases, tiled_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
+    for group in (scene_type_cases, array_selection_cases, button_group_cases, stage_cases, skin_cases, number_utils_cases, collection_type_cases, math_type_cases, clip_cases, pool_cases, point_set_cases, tiled_cases, texture_cases, polygon_sprite_cases, nine_patch_cases, drawable_cases, shader_cases, mesh_data_cases, builder_cases, uniform_cases, font_cases, bitmap_cases, atlas_cases):
         type_checks.update((owner, expr) for owner, _, expr in group.type_checks())
     for name, method, expr in cases():
         owner = name if '.' in name else PACKAGE + name

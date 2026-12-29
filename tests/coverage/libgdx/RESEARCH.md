@@ -1242,3 +1242,10 @@ TextureRegion, AtlasSprite and NinePatch implementations. They check named
 Table backgrounds and Image sizing, distinguish packed regions with and
 without split metadata, and compare all six copy and tint overloads after
 mutating the original drawable.
+
+TiledDrawable reuses TextureRegionDrawable and the Batch recorder. Compare
+ordered draws with positions and UVs rounded to four decimals, draw tint and
+restored color for seven alignments, small centered crops and scaled tiles.
+The 1.14.2 NumberUtils float probes exercise libGDX's lossy alpha expansion
+and raw words using the same IEEE-754 helpers as Sprite. The two long/double
+conversions are outside this comparison.

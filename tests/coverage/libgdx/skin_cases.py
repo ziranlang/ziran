@@ -6,6 +6,7 @@ from button_cases import SCENE, DRAWABLE
 
 UI = SCENE + 'ui.'
 OWNER = UI + 'Skin'
+TILE = SCENE+'utils.TiledDrawable'
 ACTOR = SCENE + 'Actor'
 NAMED = 'java.lang.String,java.lang.Class'
 START = 'var s=new Skin(); var c=new Color(1,0,0,1); var d=new BaseDrawable(); '
@@ -126,11 +127,37 @@ def backgrounds():
         yield UI+'Image',f'<init>({OWNER},java.lang.String)',setup+f'var w=new Image(s,"red"); return {expr};'
 
 
+def tiles():
+    patch = drawable_cases.patch
+    start = 'var trace=new TextureTrace(); trace.prepare(); ' + patch.BASE
+    tile = start + 'var d=new TiledDrawable(r); '
+    yield TILE,'<init>()','var d=new TiledDrawable(); return d.getRegion()==null;'
+    yield TILE,f'<init>({patch.REGION})',tile+'return d.getRegion()==r && d.getMinWidth()==16;'
+    yield TILE,f'<init>({SCENE}utils.TextureRegionDrawable)',start+'var src=new TextureRegionDrawable(r); src.setPadding(5); var d=new TiledDrawable(src); src.setPadding(1); return d.getLeftWidth();'
+    for field, typ, value in [('Align','int','18'),('Scale','float','0.5f')]:
+        yield TILE,f'get{field}()',tile+f'return d.get{field}();'
+        yield TILE,f'set{field}({typ})',tile+f'd.set{field}({value}); return d.get{field}();'
+    yield TILE,'getColor()',tile+'d.getColor().set(c); return d.getColor().toString();'
+    for expr in ['q.getColor().toString()', 'q.getLeftWidth()', 'q.getScale()', 'q.getAlign()', 'q.getRegion()==r']:
+        yield TILE,f'tint({patch.COLOR})',tile+'d.setPadding(7); d.setScale(2); d.setAlign(1); var q=d.tint(c); c.set(0,0,0,0); '+f'return {expr};'
+    for expr in ['item.getName()', 'item.getScale()', 'item.getMinWidth()', 'item==s.getTiledDrawable("tile")']:
+        yield OWNER,'getTiledDrawable(java.lang.String)',start+'var s=new Skin(); s.add("tile",r,TextureRegion.class); s.setScale(2); var item=s.getTiledDrawable("tile"); '+f'return {expr};'
+    setup = tile + drawable_cases.BATCH + 'trace.log=""; '
+    for align in (1,12,18,10,20,8,2):
+        for w,h,scale in [(37,19,'1'),(7,5,'1'),(25,12,'0.5f')]:
+            call = setup + f'd.setAlign({align}); d.setScale({scale}); d.getColor().set(c); d.draw(b,3,4,{w},{h}); '
+            yield TILE,f'draw({patch.BATCH},float,float,float,float)',call+'return trace.log+"/"+b.getColor().toString();'
+            static = setup + f'TiledDrawable.draw(b,r,3,4,{w},{h},{scale},{align}); '
+            yield TILE,f'draw({patch.BATCH},{patch.REGION},float,float,float,float,float,int)',static+'return trace.log;'
+    yield TILE,'draw('+patch.BATCH+',float'*9+')',setup+'try { d.draw(b,1,2,3,4,5,6,7,8,9); } catch (Exception e) { return true; } return false;'
+
+
 def fixtures():
     for method,body in resources():
         yield OWNER, method, body
     yield from widgets()
     yield from backgrounds()
+    yield from tiles()
     for method,body in drawables():
         yield OWNER,method,body
     for method,body in regions():
@@ -139,6 +166,7 @@ def fixtures():
 
 def type_checks():
     yield OWNER, '@type', 'skinIdentity()'
+    yield TILE, '@type', 'tileIdentity()'
 
 
 def cases():
@@ -156,6 +184,10 @@ def helpers(language):
         yield (f'function skinIdentity() {{ {START} const wide:unknown=s; '
                'if (!ClassReflection.isInstance(Skin,wide) || ClassReflection.isInstance(Skin,d)) return false; '
                'const alias=wide as Skin; alias.add("r",c); return s.getColor("r")==c; }\n')
+    if language=='java':
+        yield 'static Object tileIdentity() { var d=new TiledDrawable(); Object wide=d; Object other=new TextureRegionDrawable(); if (!(wide instanceof TiledDrawable) || other instanceof TiledDrawable) return false; var alias=(TiledDrawable)wide; alias.setScale(3); return d.getScale()==3; }\n'
+    else:
+        yield 'function tileIdentity() { var d=new TiledDrawable(); const wide:unknown=d; const other=new TextureRegionDrawable(); if (!ClassReflection.isInstance(TiledDrawable,wide) || ClassReflection.isInstance(TiledDrawable,other)) return false; const alias=wide as TiledDrawable; alias.setScale(3); return d.getScale()==3; }\n'
     for i,(_,_,body) in enumerate(fixtures()):
         if language=='java':
             yield f'static Object skinCase{i}() {{ {body} }}\n'

@@ -160,6 +160,9 @@ public class TextureTrace {
         return (Batch)java.lang.reflect.Proxy.newProxyInstance(Batch.class.getClassLoader(),new Class<?>[]{Batch.class},(p,m,a)->{
             if(m.getName().equals("getTransformMatrix")) return new com.badlogic.gdx.math.Matrix4();
             if(m.getName().equals("getColor")) return tint;
+            if(m.getName().equals("getPackedColor")) return tint.toFloatBits();
+            if(m.getName().equals("setPackedColor")) { Color.abgr8888ToColor(tint,(Float)a[0]); return null; }
+            if(m.getName().equals("setColor") && a.length==1) { tint.set((Color)a[0]); return null; }
             if(m.getName().equals("setColor") && a.length==4) {
                 tint.set((Float)a[0],(Float)a[1],(Float)a[2],(Float)a[3]); return null;
             }
@@ -168,6 +171,12 @@ public class TextureTrace {
                 region=(com.badlogic.gdx.graphics.g2d.TextureRegion)a[0];
                 values=new float[a.length-1];
                 for(int i=1;i<a.length;i++) values[i-1]=(Float)a[i];
+                return null;
+            }
+            if(a.length==9) {
+                drawn=(Texture)a[0];
+                log+="/"+tint.toString();
+                for(int i=1;i<a.length;i++) log+=","+Math.round((Float)a[i]*10000);
                 return null;
             }
             if(a.length!=4) throw new AssertionError(m);
@@ -190,7 +199,7 @@ public class TextureTrace {
     }
 }
 ''')
-    (directory/'textures.ts').write_text(f'import {{Matrix4}} from "{ROOT}/modules/gdx/math.c";\nimport {{Gdx}} from "{ROOT}/modules/gdx/game.c";\n'+'''
+    (directory/'textures.ts').write_text(f'import {{Color,NumberUtils}} from "{ROOT}/modules/gdx/color.c";\nimport {{Matrix4}} from "{ROOT}/modules/gdx/math.c";\nimport {{Gdx}} from "{ROOT}/modules/gdx/game.c";\n'+'''
 export class TextureTrace {
     log="";
     drawn:unknown=null;
@@ -204,9 +213,15 @@ export class TextureTrace {
         return {
             getTransformMatrix(){return new Matrix4();},
             getColor(){return tint;},
-            setColor(r:number,g:number,b:number,a:number){tint.set(r,g,b,a);},
+            getPackedColor(){return tint.toFloatBits();},
+            setPackedColor(bits:number){Color.abgr8888ToColor(tint,NumberUtils.floatToIntColor(bits));},
+            setColor(r:any,g?:number,b?:number,a?:number){if(g===undefined)tint.set(r);else tint.set(r,g,b,a);},
             draw(texture:unknown,...args:any[]){
-                if(args.length==3){
+                if(args.length==8){
+                    trace.drawn=texture;
+                    trace.log+="/"+tint.toString();
+                    for(const value of args)trace.log+=","+Math.round(value*10000);
+                }else if(args.length==3){
                     trace.drawn=texture;trace.vertices=args[0].slice();trace.offset=args[1];trace.count=args[2];
                 }else{
                     trace.region=texture;trace.values=args;

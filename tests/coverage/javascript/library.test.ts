@@ -2558,3 +2558,52 @@ test("platform receivers distinguish a cross-frame throw from a rejected promise
     );
   }
 });
+
+test("touch globals use a fresh context and observe the rotated viewport", () => {
+  const programs = checkBrowserSelection([
+    "ontouchstart",
+    "ontouchmove",
+    "ontouchend",
+    "ontouchcancel",
+    "orientation",
+    "Window.orientation",
+    "onorientationchange"
+  ]);
+  for (const probe of programs) {
+    assert.equal(probe.secureContext, true);
+    assert.match(
+      probe.source,
+      /await rotate\('portrait'\).*createElement\('iframe'\).*finally.*frame.remove/s
+    );
+    if (probe.feature.startsWith("library/ontouch")) {
+      assert.match(
+        probe.source,
+        /new child.TouchEvent.*changedTouches.*dispatchEvent.*=null.*dispatchEvent/s
+      );
+    } else {
+      assert.match(probe.source, /await rotate\('landscape'\)/);
+    }
+  }
+});
+
+test("platform listener overloads exercise inherited operations with typed events", () => {
+  for (const [owner, event] of [
+    ["PaymentResponse", "payerdetailchange"],
+    ["GPUDevice", "uncapturederror"]
+  ]) {
+    const programs = checkBrowserSelection([
+      owner + ".addEventListener",
+      owner + ".removeEventListener",
+      owner + "EventMap." + event
+    ]);
+    for (const probe of programs) {
+      assert.equal(probe.secureContext, true);
+      assert.ok(probe.source.includes(`child.${owner}.prototype`));
+      assert.ok(probe.source.includes(`${owner}EventMap['${event}']`));
+      assert.match(
+        probe.source,
+        /Reflect.apply\(proto\..*receiver.dispatchEvent.*finally.*frame.remove/s
+      );
+    }
+  }
+});

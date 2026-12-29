@@ -1,6 +1,6 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
-import type { Page } from "playwright-core";
+import type { CDPSession, Page } from "playwright-core";
 
 // Chromium exposes shared memory only in a cross-origin isolated document.
 // Keep ordinary library and document.all cases on their original blank page.
@@ -15,7 +15,14 @@ export async function secureWindow(page: Page) {
   // Only an explicit request from this private page can trigger browser input or
   // device permission. Neither action is exposed on the listening HTTP server.
   const origin = new URL(page.url()).origin;
-  for (const action of ["keydown", "midi", "audio-capabilities"]) {
+  let viewport: CDPSession | undefined;
+  for (const action of [
+    "keydown",
+    "midi",
+    "audio-capabilities",
+    "touch-portrait",
+    "touch-landscape"
+  ]) {
     await page.route(`${origin}/probe/${action}`, async (route) => {
       const request = route.request();
       if (
@@ -29,6 +36,25 @@ export async function secureWindow(page: Page) {
       try {
         if (action === "keydown") {
           await page.keyboard.press("a");
+        } else if (action === "touch-portrait" || action === "touch-landscape") {
+          // The session and viewport live only as long as this private page.
+          const landscape = action === "touch-landscape";
+          if (!viewport) {
+            viewport = await page.context().newCDPSession(page);
+            await viewport.send("Emulation.setTouchEmulationEnabled", {
+              enabled: true,
+              maxTouchPoints: 3
+            });
+          }
+          await viewport.send("Emulation.setDeviceMetricsOverride", {
+            mobile: true,
+            width: landscape ? 720 : 360,
+            height: landscape ? 360 : 720,
+            deviceScaleFactor: 1,
+            screenOrientation: landscape
+              ? { type: "landscapePrimary", angle: 90 }
+              : { type: "portraitPrimary", angle: 0 }
+          });
         } else if (action === "audio-capabilities") {
           await page.context().grantPermissions(["microphone"], { origin });
         } else {

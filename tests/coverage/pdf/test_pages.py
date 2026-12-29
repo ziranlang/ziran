@@ -20,7 +20,81 @@ def nested(document, fields='', leaf='', node_type='Pages', node_parent='2 0 R',
                     resources=f'/XObject << /Mark {root_color} 0 R >>', extra=extra, **options)
 
 
+def presentation_document(document, prefs='', catalog='', title='<FEFF00430061006600E9>', info='9 0 R'):
+    data = document('1 0 0 rg 10 10 50 60 re f', attributes=CROP+' '+BOXES,
+                    catalog=catalog+' /ViewerPreferences 8 0 R',
+                    extra=[f'<< {prefs} >>'.encode(), f'<< /Title {title} >>'.encode()])
+    # Inserting into the trailer leaves all object and xref offsets intact.
+    return data.replace(b'trailer\n<<', b'trailer\n<< /Info '+info.encode()) if info else data
+
+
+def compare_presentation(document, read, check):
+    def result(*args, page=0, **kwargs):
+        data = presentation_document(document, *args, **kwargs)
+        meta, pixel = read(data, page=page, boxes=True)
+        if page == 0:
+            assert pixel(20, 20) == 'ff0000' and pixel(100, 20) == 'ffffff'
+        return meta
+
+    def view(*args, **kwargs):
+        return result(*args, **kwargs)['presentation']
+
+    def spread(layout, direction='', page=0):
+        p = view(direction, '/PageLayout /'+layout, page=page)
+        assert p['complete'] and p['layout'] == layout
+        return p['side'], p['facingPage']
+
+    layouts = ['SinglePage', 'OneColumn', 'TwoColumnLeft', 'TwoColumnRight', 'TwoPageLeft', 'TwoPageRight']
+    check('Catalog/PageLayout', [spread(layout) for layout in layouts],
+          [('single', -1), ('single', -1), ('left', 1), ('right', -1), ('left', 1), ('right', -1)])
+    check('ViewerPreferences/Direction', [spread('TwoPageRight', '/Direction /'+direction, page)
+          for direction in ('L2R', 'R2L') for page in (0, 1)],
+          [('right', -1), ('left', -1), ('right', 1), ('left', 0)])
+    modes = ['UseNone', 'UseOutlines', 'UseThumbs', 'UseOC', 'UseAttachments', 'FullScreen']
+    check('Catalog/PageMode', [view('/NonFullScreenPageMode /UseThumbs', '/PageMode /'+m)['windowMode']
+                               for m in modes], modes[:-1]+['UseThumbs'])
+    check('ViewerPreferences/NonFullScreenPageMode', [view('/NonFullScreenPageMode /'+m, '/PageMode /FullScreen')['windowMode']
+                                                     for m in modes[:-1]], modes[:-1])
+    assert not view('/NonFullScreenPageMode /FullScreen', '/PageMode /FullScreen')['complete']
+    assert not view(catalog='/PageLayout /Unexpected')['complete']
+    preferences = [read(document('', catalog=c, extra=[b'<< /Direction /R2L >>']), boxes=True)[0]['presentation']
+                   for c in ('', '/ViewerPreferences 8 0 R', '/ViewerPreferences 8 1 R')]
+    check('Catalog/ViewerPreferences', [(p['complete'], p['rightToLeft']) for p in preferences],
+          [(1, 0), (1, 1), (0, 0)])
+    for key in ['HideToolbar', 'HideMenubar', 'HideWindowUI', 'CenterWindow', 'FitWindow']:
+        check('ViewerPreferences/'+key, [(v[key], v['complete']) for v in
+              (view(), view('/'+key+' true'), view('/'+key+' 1'))], [(0, 1), (1, 1), (0, 0)])
+    display = '/DisplayDocTitle true'
+    check('ViewerPreferences/DisplayDocTitle', [view(flag)['windowTitle'] for flag in ('', display)], [None, 'Café'])
+    check('DocInfo/Title', [view(display, title=t)['windowTitle'] for t in ('(Opening)', '<FEFF00430061006600E9>')],
+          ['Opening', 'Café'])
+    check('FileTrailer/Info', [(v['complete'], v['windowTitle']) for v in
+          (view(display, info=''), view(display), view(display, info='9 1 R'))], [(1, None), (1, 'Café'), (0, None)])
+    for key in ('ViewArea', 'ViewClip', 'PrintArea', 'PrintClip'):
+        boxes = ['MediaBox', 'CropBox', 'BleedBox', 'TrimBox', 'ArtBox']
+        check('ViewerPreferences/'+key, [view('/'+key+' /'+box)[key] for box in boxes],
+              [[0, 0, 120, 80], [10, 10, 110, 70], [11, 11, 109, 69], [12, 12, 108, 68], [15, 15, 105, 65]])
+        assert view()[key] == [10, 10, 110, 70] and not view('/'+key+' /Unknown')['complete']
+        assert view('/'+key+' /ArtBox', page=1)[key] == [0, 0, 40, 60]
+    direct = '/OpenAction [3 0 R /XYZ null 36 1]'
+    chain = '/OpenAction << /S /Named /N /NextPage /Next << /S /Named /N /PrevPage >> >>'
+    check('Catalog/OpenAction', [[(a['page'], a['parent'], a['args']) for a in result(catalog=c)['openActions']]
+          for c in ('', direct, chain)], [[], [(1, -1, [None, 36, 1])], [(1, -1, []), (0, 0, [])]])
+    for bad in ('[3 1 R /Fit]', '<< /S /Launch /F (never) >>', '<< /S /JavaScript /JS (never) >>', '9 1 R', '/Bad'):
+        meta = result(catalog='/OpenAction '+bad)
+        assert not meta['openActionsComplete'] and not meta['openActions'] and meta['presentation']['complete']
+    data = document('', catalog='/OpenAction 8 0 R', extra=[b'<< /S /Named /N /PrevPage /Next 8 0 R >>'])
+    meta = read(data, page=1, boxes=True)[0]
+    assert not meta['openActionsComplete'] and [a['page'] for a in meta['openActions']] == [0]
+    for ascending in (False, True):
+        data = linked_index(document, 480, ascending=ascending, branched=True)
+        links = read(data, links=True)[0]
+        assert links['complete'] and [a['page'] for a in links['links']] == list(range(1020, 1500))[::1 if ascending else -1]
+
+
 def compare_pages(document, read, check):
+    compare_presentation(document, read, check)
+
     def size(**opts):
         page = read(nested(document, **opts))
         return page[1] if page else None
@@ -108,6 +182,27 @@ def compare_references():
         flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'zlib'], text=True)
         subprocess.run(['cc', '-std=c99', '-O3', '-Wall', '-Wextra', '-Werror', '-I', MODULE,
                         HERE/'probe.c', MODULE/'reader.c', '-o', probe, *flags.split(), '-lm'], check=True)
+        prefs = ('/Direction /R2L /NonFullScreenPageMode /UseThumbs /ViewArea /ArtBox /ViewClip /TrimBox '
+                 '/PrintArea /BleedBox /PrintClip /MediaBox /HideToolbar true /HideMenubar true '
+                 '/HideWindowUI true /FitWindow true /CenterWindow true /DisplayDocTitle true')
+        data = presentation_document(document, prefs, '/PageLayout /TwoPageRight /PageMode /FullScreen /OpenAction [3 0 R /Fit]')
+        header, note, pixels = subprocess.check_output([probe, '--boxes', '0'], input=data).split(b'\n', 2)
+        meta = json.loads(note)
+        p = meta['presentation']
+        ref = PdfReader(BytesIO(data))
+        root = ref.trailer['/Root']
+        declared = root['/ViewerPreferences']
+        assert p['complete'] and p['layout'] == root['/PageLayout'][1:] and p['mode'] == root['/PageMode'][1:]
+        assert p['windowMode'] == declared['/NonFullScreenPageMode'][1:] and p['windowTitle'] == ref.metadata.title
+        assert p['rightToLeft'] == (declared['/Direction'] == '/R2L')
+        for field in ('HideToolbar', 'HideMenubar', 'HideWindowUI', 'FitWindow', 'CenterWindow', 'DisplayDocTitle'):
+            assert p[field] == declared['/'+field].value
+        for field in ('ViewArea', 'ViewClip', 'PrintArea', 'PrintClip'):
+            assert p[field] == ref.pages[0][declared['/'+field]]
+        assert meta['openActions'][0]['page'] == ref.get_destination_page_number(ref.open_destination) == 1
+        with pymupdf.open(stream=bytes(data), filetype='pdf') as pdf:
+            assert pixels == pdf[0].get_pixmap(matrix=pymupdf.Matrix(1.2, 1.2)).samples
+        print('pypdf matched viewer preferences and opening destination. MuPDF matched the requested raster.')
         total = 0
         for rotation in (0, 90, 180, 270):
             for unit in (1, 1.5):

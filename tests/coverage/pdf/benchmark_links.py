@@ -28,6 +28,8 @@ def build(binary, revision=None, timer=HERE/'benchmark.c'):
             outlines = subprocess.check_output([*args, 'show', revision+':outlines.h'])
             reader = reader.replace(b'#include "outlines.h"', outlines)
         timer_body = timer.read_bytes()
+        if b'PdfPresentation' not in header:
+            timer_body = b'#define BEFORE_PRESENTATION 1\n' + timer_body
         if b'PdfArticle' not in header:
             timer_body = b'#define BEFORE_ARTICLES 1\n' + timer_body
         if b'PdfOutline' not in header:
@@ -67,9 +69,10 @@ if __name__ == '__main__':
         if args.compare:
             build(baseline, args.compare)
         for mode, count in [('single', 1), ('destinations', 480), ('ascending', 480), ('screens', 480),
-                            ('named', 480), ('repeated', 480), ('articles', 480)]:
+                            ('named', 480), ('branched', 480), ('repeated', 480), ('articles', 480)]:
             pdf = linked_index(document, count, ascending=mode == 'ascending', screens=mode == 'screens',
-                               named=mode == 'named', repeated=mode == 'repeated', articles=mode == 'articles')
+                               named=mode == 'named', branched=mode == 'branched',
+                               repeated=mode == 'repeated', articles=mode == 'articles')
             samples = {baseline: [], current: []} if args.compare else {current: []}
             for batch in range(6):
                 for binary in list(samples)[::(-1 if batch%2 else 1)]:

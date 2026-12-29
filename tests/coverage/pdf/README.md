@@ -70,6 +70,19 @@ Reading 480 article regions alongside 480 descending links took 0.4500 ms
 versus 0.3355 ms when the older reader ignored the article. The benchmark
 checks every new rectangle and page position outside the timed interval.
 
+`test_pages.py` compares the opening destination, title, viewer preferences
+and selected page boxes with pypdf. MuPDF verifies that requesting page zero
+still gives the same pixels when the opening destination points to page one.
+Spread checks cover both binding directions. `test_links.py` exercises
+out-of-order ranges, overlapping keys and malformed limits after valid hits.
+
+`python3 tests/coverage/pdf/benchmark_links.py --compare 01d8b51` measured
+480 links across 240 destination branches in a 1,500-page document. Across
+six alternating pairs the median fell from 0.8370 to 0.3640 ms (2.30×).
+Each run checks all 480 targets and 14,400 pixels. Single, ascending,
+descending, Screen, flat named, repeated and article controls changed by
+at most 0.009 ms.
+
 Every content operator has an observation. The operator checks cover visible
 output and extracted text. For non-painting marked-content points, rendering
 intent, flatness and compatibility sections, the assertion is limited to safe

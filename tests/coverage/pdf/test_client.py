@@ -71,7 +71,9 @@ def main():
         notes.extend([b'<< /Type /Thread /F 34 0 R /I << /Title (Feature) /Author (Ana) >> >>',
                       b'<< /Type /Bead /T 33 0 R /P 4 0 R /R [1 2 11 12] /N 35 0 R /V 35 0 R >>',
                       b'<< /P 3 0 R /R [4 5 20 30] /N 34 0 R /V 34 0 R >>'])
-        catalog = ('/Threads [33 0 R] /Outlines 30 0 R /AcroForm << /Fields [22 0 R 25 0 R 26 0 R] /Q 2 /DA (/F1 10 Tf 0 g) /DR << /Font << /F1 7 0 R /Button 27 0 R >> >> >> /Version /2.0 /URI << /Base (https://pdfa.org/) >> /StructTreeRoot 15 0 R /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
+        catalog = ('/PageMode /FullScreen /PageLayout /TwoPageRight /OpenAction [3 0 R /XYZ null 36 1] '
+                   '/ViewerPreferences << /Direction /R2L /NonFullScreenPageMode /UseOutlines /ViewArea /ArtBox '
+                   '/HideToolbar true /FitWindow true /DisplayDocTitle true >> /Threads [33 0 R] /Outlines 30 0 R /AcroForm << /Fields [22 0 R 25 0 R 26 0 R] /Q 2 /DA (/F1 10 Tf 0 g) /DR << /Font << /F1 7 0 R /Button 27 0 R >> >> >> /Version /2.0 /URI << /Base (https://pdfa.org/) >> /StructTreeRoot 15 0 R /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
         marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td /Span << /MCID 0 /ActualText (First) >> BDC (1st) Tj EMC /OC /Editor BDC /Span << /ActualText (Edit) >> BDC (E) Tj EMC EMC ET'
         (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/XObject << /Stamp 14 0 R >> /Properties << /Editor 10 0 R >>',
@@ -158,6 +160,14 @@ def main():
                 metadataNumber=0, metadataGeneration=0, beads=[
                     dict(objectNumber=34, generation=0, page=0, pageOrder=order, rect=[1, 2, 11, 12]),
                     dict(objectNumber=35, generation=0, page=1, pageOrder=-1, rect=[4, 5, 20, 30])])]
+        for current, side, other in [(first, 'right', 1), (second, 'left', 0)]:
+            assert current['presentation'] == dict(layout='TwoPageRight', mode='FullScreen', windowMode='UseOutlines',
+                side=side, facingPage=other, rightToLeft=True, hideToolbar=True, hideMenubar=False, hideWindowUI=False,
+                fitWindow=True, centerWindow=False, displayDocTitle=True, windowTitle=None, complete=True,
+                viewArea=current['artBox'], viewClip=current['cropBox'], printArea=current['cropBox'], printClip=current['cropBox'])
+            opening, = current['openActions']
+            assert current['openActionsComplete'] and opening['page'] == 1 and opening['args'] == [None, 36, 1]
+            assert opening['annotation'] == -1 and opening['parent'] == -1 and 'trigger' not in opening
         assert first['outlinesComplete'] and second['outlinesComplete'] and first['outlines'] == second['outlines']
         root, child = first['outlines']
         assert root == dict(title='Contents', parent=-1, visible=True, expanded=False, color='#0080ff',

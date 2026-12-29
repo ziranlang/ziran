@@ -384,6 +384,31 @@ static int run(const char *first, const char *second, unsigned char *input,
       printf(",\"%s\":", keys[i]);
       coordinates(&(PdfCoordinates){values[i], 4});
     }
+#ifndef BEFORE_PRESENTATION
+    const PdfPresentation *p = &page.presentation;
+    printf(",\"presentation\":{\"layout\":\"%s\",\"mode\":\"%s\",\"windowMode\":\"%s\","
+           "\"side\":\"%s\",\"facingPage\":%d,\"rightToLeft\":%d,\"complete\":%d,",
+           p->layout, p->mode, p->window_mode, p->side, p->facing_page,
+           p->right_to_left, p->complete);
+    printf("\"HideToolbar\":%d,\"HideMenubar\":%d,\"HideWindowUI\":%d,\"FitWindow\":%d,"
+           "\"CenterWindow\":%d,\"DisplayDocTitle\":%d,\"windowTitle\":",
+           p->hide_toolbar, p->hide_menubar, p->hide_window_ui, p->fit_window,
+           p->center_window, p->display_doc_title);
+    if (p->window_title) {
+      quoted(p->window_title);
+    } else {
+      fputs("null", stdout);
+    }
+    const char *names[] = {"ViewArea", "ViewClip", "PrintArea", "PrintClip"};
+    const double *rects[] = {p->view_area, p->view_clip, p->print_area, p->print_clip};
+    for (int i = 0; i < 4; i++) {
+      const double *box = rects[i];
+      printf(",\"%s\":[%.17g,%.17g,%.17g,%.17g]", names[i], box[0], box[1], box[2],
+             box[3]);
+    }
+    printf("},\"openActionsComplete\":%d,\"openActions\":", page.open_actions_complete);
+    action_list(page.open_actions, page.open_action_count);
+#endif
     puts("}");
   } else if (label) {
     if (page.label) {

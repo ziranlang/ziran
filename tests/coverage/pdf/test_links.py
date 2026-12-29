@@ -132,8 +132,26 @@ def compare_embedded(link, rejected, inspect, check):
     assert not unsafe['complete'] and [a['action'] for a in unsafe['links']] == ['GoToE']
 
 
+def check_range_order(document, read):
+    # An overlapping child must lose to the first match. A later child can
+    # still fill a gap, and malformed limits affect only searches reaching them.
+    def leaf(k, page):
+        return f'<< /Limits [(k{k:02}) (k{k:02})] /Names [(k{k:02}) [{page} 0 R /Fit]] >>'.encode()
+
+    leaves = [leaf(k, 3) for k in range(0, 32, 2)] + [leaf(20, 4), leaf(19, 4), b'<< /Limits [17 23] >>']
+    notes = [f'<< /Subtype /Link /Rect [0 0 10 10] /Dest (k{k:02}) >>'.encode() for k in (0, 30, 20, 19, 40, 4)]
+    kids = ' '.join(f'{8+i} 0 R' for i in range(len(leaves)))
+    refs = ' '.join(f'{8+len(leaves)+i} 0 R' for i in range(len(notes)))
+    data = document('', catalog=f'/Names << /Dests << /Kids [{kids}] >> >>',
+                    attributes=f'/Annots [{refs}]', extra=leaves+notes)
+    meta = read(data, links=True)[0]
+    assert not meta['complete']
+    assert [(a['annotation'], a['page']) for a in meta['links']] == [(0, 1), (1, 1), (2, 1), (3, 0), (5, 1)]
+
+
 def compare_links(document, read, check):
     compare_events(document, read, check)
+    check_range_order(document, read)
 
     def inspect(target, catalog='', extra=()):
         result, pixel = read(fixture(document, target, catalog, extra), links=True)
@@ -278,7 +296,7 @@ if __name__ == '__main__':
     print('pypdf verified the named page and fit. Poppler confirmed the URI with its base.')
 
 
-def linked_index(document, links, pages=1500, ascending=False, screens=False, named=False, repeated=False, articles=False):
+def linked_index(document, links, pages=1500, ascending=False, screens=False, named=False, repeated=False, articles=False, branched=False):
     # The first page is an index. Follow distinct destinations in reverse order.
     leaves = [b'<< /Type /Page /Parent 2 0 R >>'] * (pages-2)
     targets = range(pages+6-links, pages+6)[::1 if ascending else -1]
@@ -290,11 +308,20 @@ def linked_index(document, links, pages=1500, ascending=False, screens=False, na
         notes = [note.replace(b'/Link', b'/Screen').replace(b'/Dest', b'/A << /S /GoTo /D') + b' >>'
                  for note in notes]
     catalog = ''
-    if named:
-        pairs = ' '.join(f'(p{target:05}) [{target} 0 R /Fit]' for target in sorted(targets))
-        catalog = f'/Names << /Dests << /Names [{pairs}] >> >>'
+    if named or branched:
+        entries = [f'(p{target:05}) [{target} 0 R /Fit]' for target in sorted(targets)]
+        if branched:
+            children = []
+            for i in range(0, links, 2):
+                group = entries[i:i+2]
+                limits = ' '.join(pair.split()[0] for pair in (group[0], group[-1]))
+                children.append(f'{pages+6+len(notes)} 0 R')
+                notes.append(f'<< /Limits [{limits}] /Names [{" ".join(group)}] >>'.encode())
+            catalog = f'/Names << /Dests << /Kids [{" ".join(children)}] >> >>'
+        else:
+            catalog = f'/Names << /Dests << /Names [{" ".join(entries)}] >> >>'
         notes = [note.replace(f'[{target} 0 R /Fit]'.encode(), f'(p{target:05})'.encode())
-                 for note, target in zip(notes, targets)]
+                 for note, target in zip(notes, targets)] + notes[links:]
     order = ''
     if articles:
         from test_outlines import article_ring

@@ -81,6 +81,7 @@ static void composition(const Graph *g, uint64_t totals[7]) {
  * repeated set union as an independent oracle for reachability and splits. */
 static void check_leaders(void) {
   enum { N = 5, choices = 2 * N + 4 };
+
   ZxInstruction code[N];
   ZxFunction f = {.code = code, .length = N};
   uint32_t args[N][2];
@@ -92,7 +93,7 @@ static void check_leaders(void) {
       digits /= choices;
       unsigned target = kind % N;
       args[i][0] = args[i][1] = target;
-      unsigned op = kind < N       ? ZX_OP_JUMP
+      unsigned op = kind < N        ? ZX_OP_JUMP
                     : kind == N     ? ZX_OP_RETURN
                     : kind == N + 1 ? ZX_OP_THROW
                     : kind == N + 2 ? ZX_OP_MOVE
@@ -131,9 +132,11 @@ static void check_leaders(void) {
 /* Dropping one constant slides the extended call across its own arguments.
  * Check both the function index and every renumbered SSA operand. */
 static void check_wide_compaction(void) {
-  const uint32_t prefix[] = {1, 0, 4, H(ZX01_CONST, ZX01_I32, 1), 11,
-                             H(ZX01_CONST, ZX01_I32, 1), 23,
-                             H(ZX01_CALL, 0, UINT16_MAX), UINT16_MAX, 17};
+  const uint32_t prefix[] = {1,          0,
+                             4,          H(ZX01_CONST, ZX01_I32, 1),
+                             11,         H(ZX01_CONST, ZX01_I32, 1),
+                             23,         H(ZX01_CALL, 0, UINT16_MAX),
+                             UINT16_MAX, 17};
   Graph g = graph(prefix, sizeof prefix / sizeof *prefix);
   uint32_t *args = reserve(&g, UINT16_MAX - 1);
   for (uint32_t i = 0; i < UINT16_MAX - 1; i++) {
@@ -165,11 +168,16 @@ static void check_pruning(void) {
                            {.op = ZX_OP_GLOBAL_GET, .args = get, .count = 3},
                            {.op = ZX_OP_ARITH, .args = arithmetic, .count = 5},
                            {.op = ZX_OP_UNARY, .args = unary, .count = 4}};
-  ZxFunction functions[7] = {{.code = calls, .length = 5}, {0},
-                             {.code = calls + 2, .length = 1}, {.module = 1}};
+  ZxFunction functions[7] = {{.code = calls, .length = 5},
+                             {0},
+                             {.code = calls + 2, .length = 1},
+                             {.module = 1}};
   ZxModule modules[] = {{.init = 0}, {.init = 3}, {.init = 6}};
-  ZxProgram p = {.functions = functions, .function_count = 7,
-                 .modules = modules, .module_count = 3, .root = 2};
+  ZxProgram p = {.functions = functions,
+                 .function_count = 7,
+                 .modules = modules,
+                 .module_count = 3,
+                 .root = 2};
   PrunedProgram *out = prune_program(&p);
   assert(out && out->program.function_count == 6 && out->program.module_count == 3);
   assert(out->program.root == 2 && out->program.modules[2].init == 5);
@@ -180,6 +188,45 @@ static void check_pruning(void) {
   assert(!prune_program(&out->program));
   free_pruned_program(out);
   assert(direct[1] == 4 && closure[1] == 2 && arithmetic[4] == 5 && unary[3] == 4);
+}
+
+/* A smaller function can inherit storage, never the previous function's
+ * facts. Keep its reserved edge registers even when word analysis runs. */
+static void check_analysis_rows(void) {
+  Linkage link = {0};
+  uint32_t blocks[] = {1, NONE, NONE, 2}, end[] = {0, 2, 3};
+  uint32_t literal[] = {0, ZX01_I32, 3, 0}, add[] = {1, ZX01_ADD, 0, 0, 0};
+  uint32_t jump[] = {3}, result[] = {1};
+  ZxInstruction code[] = {{ZX_OP_TYPED_CONST, 4, literal},
+                          {ZX_OP_I32, 5, add},
+                          {ZX_OP_JUMP, 1, jump},
+                          {ZX_OP_RETURN, 1, result}};
+  ZxFunction fn = {.code = code, .length = 4};
+  const unsigned widths[] = {65, 2, 33};
+  for (unsigned i = 0; i < 3; ++i) {
+    fn.registers = widths[i];
+    uint32_t named[65] = {0}, spill[65] = {0}, flow[65] = {0}, edge[65] = {0};
+    uint32_t live[9] = {0};
+    Lower l = {.fn = &fn,
+               .link = &link,
+               .blocks = blocks,
+               .width = (fn.registers + 31) / 32,
+               .live = live,
+               .flow = flow,
+               .named = named,
+               .spill = spill,
+               .edge_words = edge};
+    live[2 * l.width] = 3;
+    typed_flow(&l, 2, end, 1);
+    word_flow(&l, 2, end);
+    assert(l.edge_words == edge && word_input(&l, 2, 1) && !word_input(&l, 2, 0));
+    assert(l.entry_types[2 * fn.registers] == ZX01_I32);
+    assert(!l.entry_words[2 * fn.registers] && !l.edge_raw[0]);
+    memset(link.typed.words, 0xff, link.typed.size * sizeof(uint32_t));
+    memset(link.words.words, 0xff, link.words.size * sizeof(uint32_t));
+  }
+  free(link.typed.words);
+  free(link.words.words);
 }
 
 int main(int argc, char **argv) {
@@ -203,6 +250,7 @@ int main(int argc, char **argv) {
     }
     return 0;
   }
+  check_analysis_rows();
   check_leaders();
   check_wide_compaction();
   check_pruning();

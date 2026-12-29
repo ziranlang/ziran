@@ -13,7 +13,45 @@ SETUP=FONT+('var clip=new ClipTrace(); clip.begin(); var bg=new BaseDrawable(); 
 START=SETUP+'var field=new TextField("ABBA",style); clip.end(); '
 
 
+LISTENER=OWNER+'$TextFieldListener'
+CLICK=OWNER+'$TextFieldClickListener'
+STAGED=SETUP+('var field=new TextField("ABBA",style); var other=new TextField("AA",style); '
+              'var third=new TextField("BA",style); clip.end(); var viewTrace=new ViewTrace(); viewTrace.prepare(); '
+              'var batch=trace.batch(new Color()); var stage=new Stage(new FitViewport(120,80),batch); '
+              'var group=new Group(); group.setPosition(8,4); field.setPosition(4,20); other.setPosition(10,16); '
+              'third.setPosition(22,4); stage.addActor(field); group.addActor(other); stage.addActor(group); '
+              'stage.addActor(third); stage.setKeyboardFocus(field); ')
+
+
+def input_cases():
+    yield OWNER,'next(boolean)',START+'return field.next(false)==null;'
+    for reverse in ('true','false'):
+        for edit in ('','other.setDisabled(true);','group.setVisible(false);','third.setFocusTraversal(false);',
+                     'other.setFocusTraversal(false); third.setDisabled(true);','group.setPosition(0,60);'):
+            run=STAGED+edit+f'var found=field.next({reverse}); '
+            for expr in ('found==other','stage.getKeyboardFocus()==third','other.getSelection()','third.getSelection()'):
+                yield OWNER,'next(boolean)',run+'return '+expr+';'
+    yield OWNER,'getDefaultInputListener()',START+'return field.getDefaultInputListener()==field.getListeners().get(0);'
+    for edit in ('','field.setDisabled(true);','stage.setKeyboardFocus(other);','field.setCursorPosition(2);',
+                 'field.setSelection(1,3);','field.addListener(new CancelChanges()); field.selectAll();'):
+        for char in ('A','?','\\b','\\t'):
+            run=STAGED+edit+f"var handled=field.getDefaultInputListener().keyTyped(new InputEvent(),'{char}'); "
+            for expr in ('handled','field.getText()','field.getCursorPosition()','field.getSelection()','stage.getKeyboardFocus()==other'):
+                yield CLICK,f'keyTyped({UI[:-3]}InputEvent,char)',run+'return '+expr+';'
+    for key in (3,123,77):
+        for edit in ('','field.setDisabled(true);','stage.setKeyboardFocus(other);'):
+            for action in ('keyDown','keyUp'):
+                run=STAGED+'field.setSelection(1,3); '+edit+f'var handled=field.getDefaultInputListener().{action}(new InputEvent(),{key}); '
+                for expr in ('handled','field.getCursorPosition()','field.getSelection()'):
+                    yield CLICK,f'{action}({UI[:-3]}InputEvent,int)',run+'return '+expr+';'
+    for char in ('A','?','B'):
+        run=STAGED+f"field.setTextFieldListener(clip); stage.keyTyped('{char}'); "
+        yield OWNER,f'setTextFieldListener({LISTENER})',run+'return clip.last;'
+        yield LISTENER,f'keyTyped({OWNER},char)',run+'return clip.after;'
+
+
 def fixtures():
+    yield from input_cases()
     for value in ('null','""','"A?B"','"A\\r\\nBA"','"ABA"'):
         for expr in ('getText()', 'getCursorPosition()', 'getHeight()'):
             yield OWNER,f'<init>({STRING},{STYLE})',SETUP+f'var field=new TextField({value},style); clip.end(); return field.{expr};'
@@ -103,7 +141,10 @@ def helpers(language):
 
 def imports(directory):
     (directory/'fixture/ClipTrace.java').write_text('''package probes;
-public class ClipTrace implements com.badlogic.gdx.utils.Clipboard {
+public class ClipTrace implements com.badlogic.gdx.utils.Clipboard, com.badlogic.gdx.scenes.scene2d.ui.TextField.TextFieldListener {
+    public int last=-1;
+    public String after="";
+    public void keyTyped(com.badlogic.gdx.scenes.scene2d.ui.TextField field,char ch){last=ch; after=field.getText();}
     private String value="";
     public void begin(){
         saved=com.badlogic.gdx.Gdx.app;
@@ -122,6 +163,9 @@ public class ClipTrace implements com.badlogic.gdx.utils.Clipboard {
 ''')
     (directory/'clip.ts').write_text(f'import {{Gdx}} from "{ROOT}/modules/gdx/game.c";\n'+'''
 export class ClipTrace {
+    last=-1;
+    after="";
+    keyTyped(field:{getText():string},ch:number){this.last=ch;this.after=field.getText();}
     value="";
     saved:any=null;
     begin(){this.saved=Gdx.app; const clip=this; Gdx.app={getClipboard(){return clip;}} as any;}

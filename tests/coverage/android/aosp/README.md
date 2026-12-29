@@ -105,6 +105,7 @@ node tests/coverage/android/aosp/measure.ts rfc822 tests/benchmarks/coverage/and
 node tests/coverage/android/aosp/measure.ts graphics_geometry tests/benchmarks/coverage/android-aosp-graphics_geometry.json
 node tests/coverage/android/aosp/measure.ts health_units tests/benchmarks/coverage/android-aosp-health_units.json
 node tests/coverage/android/aosp/measure.ts print_attributes tests/benchmarks/coverage/android-aosp-print_attributes.json
+node tests/coverage/android/aosp/measure.ts sparse_arrays tests/benchmarks/coverage/android-aosp-sparse_arrays.json
 node tests/coverage/android/aosp/measure.ts rs_vectors tests/benchmarks/coverage/android-aosp-rs_vectors.json
 node tests/coverage/android/aosp/measure.ts measure_units tests/benchmarks/coverage/android-aosp-measure_units.json
 node tests/coverage/android/aosp/measure.ts versions tests/benchmarks/coverage/android-aosp-versions.json
@@ -342,6 +343,23 @@ for 2,048 calls and from 190.76 to 20.37 ms for 65,536 calls. The caller,
 runner, SDK and Android reference hashes matched between runs. The compiler
 was rebuilt in an active checkout. These measurements apply to the repeated
 hash workload only and contribute no additional SDK members.
+
+## Primitive sparse arrays
+
+The [three sparse array batches](../../../benchmarks/coverage/android-aosp-sparse_arrays.json)
+cover all 52 public constructors and methods of `SparseIntArray`,
+`SparseLongArray` and `SparseBooleanArray`. The SDK callers exercise sorted
+insertion, replacement, missing keys and insertion positions, first matching
+values, deletion, clone independence and boolean content equality and hashing.
+Each batch also runs 16 rounds of 64 out-of-order appends, deletion and lookup.
+The timings include process startup, the workload and output.
+
+`sparse_arrays.py` compiles the original Android classes, binary search,
+bounds policy and primitive growth methods. JVM array allocation replaces the
+ART unpadded allocation intrinsic. The tests use long values beyond 32 bits
+within the exact integer range of the Java backend. `test_sparse_arrays.py`
+checks both Android profiles against the same sources, including invalid
+indices and negative capacities. These extra checks add no IDs.
 
 ## RenderScript vectors
 

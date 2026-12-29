@@ -1,0 +1,279 @@
+{
+  "suite": "sparse_arrays",
+  "profile": "android-37.0-source",
+  "host": "linux 7.2.12+deb13-amd64 x64",
+  "java": "openjdk 21.0.13.1 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)",
+  "verified": 52,
+  "source_sha256": "a853f452b8ba94933eb56ed4e0f622991f9d6de6e0ac19923aa47414d79b9129",
+  "sdk_sha256": "bf1b4387cc7ca94fc6ef684f040d9d16fbf16248e181819f020736ea2053f177",
+  "probes": {
+    "CheckSparseInt": {
+      "ids": [
+        "android/util/SparseIntArray#<init>()V",
+        "android/util/SparseIntArray#<init>(I)V",
+        "android/util/SparseIntArray#get(I)I",
+        "android/util/SparseIntArray#get(II)I",
+        "android/util/SparseIntArray#put(II)V",
+        "android/util/SparseIntArray#append(II)V",
+        "android/util/SparseIntArray#size()I",
+        "android/util/SparseIntArray#keyAt(I)I",
+        "android/util/SparseIntArray#valueAt(I)I",
+        "android/util/SparseIntArray#indexOfKey(I)I",
+        "android/util/SparseIntArray#indexOfValue(I)I",
+        "android/util/SparseIntArray#clone()Landroid/util/SparseIntArray;",
+        "android/util/SparseIntArray#setValueAt(II)V",
+        "android/util/SparseIntArray#delete(I)V",
+        "android/util/SparseIntArray#removeAt(I)V",
+        "android/util/SparseIntArray#toString()Ljava/lang/String;",
+        "android/util/SparseIntArray#clear()V"
+      ],
+      "output": "{}\n0/12462\n0\n2147483647\n73/2147483647/2\n{-2147483648=-2147483648, -4=2147483647, 0=-2147483648, 10=2147483647, 2147483647=2147483647}\n5\n-2147483648/2147483647\n-2147483648/2147483647\n1/-4/-5\n1/0\n{-2147483648=-2147483648, -4=2147483647, 0=-2147483648, 10=2147483647, 2147483647=2147483647}\n-2147483648/2147483647\n-2147483648/-2/5\n10/3\n{-2147483648=-2147483648, 10=2147483647, 2147483647=2147483647}/{-2147483648=-2147483648, -4=2147483647, 0=-2147483648, 10=2147483647, 2147483647=2147483647}\n{}/-1/5\n"
+    },
+    "CheckSparseLong": {
+      "ids": [
+        "android/util/SparseLongArray#<init>()V",
+        "android/util/SparseLongArray#<init>(I)V",
+        "android/util/SparseLongArray#get(I)J",
+        "android/util/SparseLongArray#get(IJ)J",
+        "android/util/SparseLongArray#put(IJ)V",
+        "android/util/SparseLongArray#append(IJ)V",
+        "android/util/SparseLongArray#size()I",
+        "android/util/SparseLongArray#keyAt(I)I",
+        "android/util/SparseLongArray#valueAt(I)J",
+        "android/util/SparseLongArray#indexOfKey(I)I",
+        "android/util/SparseLongArray#indexOfValue(J)I",
+        "android/util/SparseLongArray#clone()Landroid/util/SparseLongArray;",
+        "android/util/SparseLongArray#delete(I)V",
+        "android/util/SparseLongArray#removeAt(I)V",
+        "android/util/SparseLongArray#toString()Ljava/lang/String;",
+        "android/util/SparseLongArray#clear()V"
+      ],
+      "output": "{}\n0/12462\n0\n4294967303\n73/4294967303/2\n{-2147483648=-4294967301, -4=4294967303, 0=-4294967301, 10=4294967303, 2147483647=4294967303}\n5\n-2147483648/2147483647\n-4294967301/4294967303\n1/-4/-5\n1/0\n{-2147483648=-4294967301, -4=4294967303, 0=-4294967301, 10=4294967303, 2147483647=4294967303}\n-4294967301/-2/5\n10/3\n{-2147483648=-4294967301, 10=4294967303, 2147483647=4294967303}/{-2147483648=-4294967301, -4=4294967303, 0=-4294967301, 10=4294967303, 2147483647=4294967303}\n{}/-1/5\n"
+    },
+    "CheckSparseBoolean": {
+      "ids": [
+        "android/util/SparseBooleanArray#<init>()V",
+        "android/util/SparseBooleanArray#<init>(I)V",
+        "android/util/SparseBooleanArray#get(I)Z",
+        "android/util/SparseBooleanArray#get(IZ)Z",
+        "android/util/SparseBooleanArray#put(IZ)V",
+        "android/util/SparseBooleanArray#append(IZ)V",
+        "android/util/SparseBooleanArray#size()I",
+        "android/util/SparseBooleanArray#keyAt(I)I",
+        "android/util/SparseBooleanArray#valueAt(I)Z",
+        "android/util/SparseBooleanArray#indexOfKey(I)I",
+        "android/util/SparseBooleanArray#indexOfValue(Z)I",
+        "android/util/SparseBooleanArray#clone()Landroid/util/SparseBooleanArray;",
+        "android/util/SparseBooleanArray#setValueAt(IZ)V",
+        "android/util/SparseBooleanArray#equals(Ljava/lang/Object;)Z",
+        "android/util/SparseBooleanArray#hashCode()I",
+        "android/util/SparseBooleanArray#delete(I)V",
+        "android/util/SparseBooleanArray#removeAt(I)V",
+        "android/util/SparseBooleanArray#toString()Ljava/lang/String;",
+        "android/util/SparseBooleanArray#clear()V"
+      ],
+      "output": "{}\n0/12462\nfalse\ntrue\ntrue/true/2\n{-2147483648=false, -4=true, 0=false, 10=true, 2147483647=true}\n5\n-2147483648/2147483647\nfalse/true\n1/-4/-5\n1/0\n{-2147483648=false, -4=true, 0=false, 10=true, 2147483647=true}\nfalse/true\nfalse/true/false/false\n143026901/143026901/1004353187\nfalse/-2/5\n10/3\n{-2147483648=false, 10=true, 2147483647=true}/{-2147483648=false, -4=true, 0=false, 10=true, 2147483647=true}\n{}/-1/5\n"
+    }
+  },
+  "frozen_imports_sha256": "acecb5eb7da98a3aec5f54e8acb65beabfe18b47d88886890fa48baaf120c2d7",
+  "capture_sha256": "ed7d25b6223081f7f9559bc2bcd688ce6ef902a7181d70a4a227e949285ca658",
+  "artifacts": {
+    "compiler": "915774e95b9afbcecbc4f16cdcc7fca5bc97e3c6069f8d84e6e5593ad0ef83c2",
+    "runner": "2f2aee91ab55e6e29663bfcc826a11aa15a223e9b149f052a8894a8dbf21a088",
+    "worker": "1e7a3ee842d866ba8b6286227a2a97aa3a7cef4a18069b6e088d7923405989dc",
+    "native_runtime": "e529282c2689a5c63a87ea0792024a9eeb835de058b114404c9f5c20521efdb4",
+    "native_headers": "ccf73775ea4d16094f042faf0cb93b2a58e91aa801291c31c44d2875ba6d4953",
+    "aosp/measure.ts": "b8ab2b382f0700c60fc3c7842d0c30c4a79ad03906089e6c86649e6a2ed02431",
+    "aosp/reference.py": "a483d5973710e7a2250d365dd41b0e26039661ec21d31cb7ad30b0f297b0edfe",
+    "run.py": "d1c63e8c87e89ee44630c48d9b8ef23372607b6574c68e7d193ab89ed7c4ca8e",
+    "pin.json": "d7e78be813c69b4338f82053ac127b96ad263a080e2ac17e75653cf7d951a8c3",
+    "sleep-host/linkage.py": "d1a5d69c057593f63046fa738da82505c740caf4a1875aac05f7b388f4f466a0",
+    "aosp/sparse_arrays.py": "3ab15d0c586c2c99a9047a5ba2366e67c1c65b4e21696b9c22f96841472768bc",
+    "aosp/value_classes.py": "36f9dd16099816ca5e846e3c4d47d840be13af97a29932ec5a072e4e42dde479",
+    "classes/CheckSparseBoolean.class": "42718a7216a6c49905bc61f7f2c7262022399f1896b459b1940d177f09330436",
+    "classes/CheckSparseInt.class": "1fcad2771d62bb08be40695d583cc17fdae0be2669ac4ad06d13f3747eb0ad99",
+    "classes/CheckSparseLong.class": "aa6969c9c800444abc824810bc8be9dbdd4607654715344e890aeb20ebbfc0fe",
+    "classes/android/util/ContainerHelpers.class": "6760172b0452191a9ff4efc7b632a424f4671954a5bef2c2054041d6f8fef6a9",
+    "classes/android/util/EmptyArray.class": "5d5fd7d1c68ccec74daa891eba3c82669de77d1c43b8a3ffb790fd4d9ef800b7",
+    "classes/android/util/SparseBooleanArray.class": "658af743e94c6379863ab13f900819d00c1b420e16541a7192a6363c02a98cf7",
+    "classes/android/util/SparseIntArray.class": "f0c001419262788216ce04d1fbb8828e394c191d06806cc367ef7af52c707910",
+    "classes/android/util/SparseLongArray.class": "c292bc739e4393fd406b67c8044aa6e82c5c6775ae90eebe8a9519f783906071",
+    "classes/android/util/UtilConfig.class": "b11d28132940c0adfc0bef92e6e520fe932a275999305cf451db9277ff63cf08",
+    "classes/com/android/internal/util/ArrayUtils.class": "13dae5eaf9ba105a55e61bbf81403f5e69084f04d9a3e4ba7fd5798eaf387470",
+    "classes/com/android/internal/util/GrowingArrayUtils.class": "8ea71009ae8b1fe10e24c0758c2b496aae7745b68519b4cb516fe087e4c3ab58",
+    "CheckSparseInt.zx": "045b52167aa37822e3b1d1a1c5f4ace442b7abf1d390fd13a1412c5054fef845",
+    "CheckSparseInt.native": "8b0642cccb263a7a672a71da5fa7dcec91cd837e23ce061ba2acfd5cae1177de",
+    "CheckSparseInt.java": "42534fdcb4f463da05f622f7b4fe3c2ab5f182aca1f7228285e008ec26b995fb",
+    "CheckSparseLong.zx": "fabbeb59218d396749a8e614dafbff43b13e72c703b20ded404621223e2af2fd",
+    "CheckSparseLong.native": "46525b1e493c319d2fcfdb4a77df8b37a071ea5318ae0649cb672b1b2b4990a1",
+    "CheckSparseLong.java": "bfbfc11cc80739fef310dafad4c1a65459897bf4e9de58313383586f4423bb9e",
+    "CheckSparseBoolean.zx": "481e567c2604ef9d68c8db643dafe5683939d57dc7b784427928378a79f2462d",
+    "CheckSparseBoolean.native": "32f095c1d0124f8b46077fde8f9c3d52f2ad450f77fa733dc5ee42b1280fb80a",
+    "CheckSparseBoolean.java": "6da70c1179b34603abe351d23ac844ecce453bb5a0f9cb62256a7100f182cd7e",
+    "reference": "a9e2a446430d42fedb6f72c11d73d2fbf74d8856d4a83e3bc4dcc17dd9281ec7"
+  },
+  "validated_before_and_after_freeze": true,
+  "artifacts_stable": true,
+  "imports_stable": true,
+  "warmups": 1,
+  "samples_ns": {
+    "CheckSparseInt": {
+      "zx": [
+        3503827,
+        4233279,
+        4222429,
+        4377069,
+        3111426,
+        3824018,
+        3621529,
+        3643368,
+        3166147
+      ],
+      "portable": [
+        147130507,
+        149264462,
+        143434220,
+        142613218,
+        152173409,
+        146242316,
+        136214954,
+        132815087,
+        131354014
+      ],
+      "native": [
+        3155457,
+        3482027,
+        2812196,
+        3228797,
+        3641577,
+        3275306,
+        2332644,
+        2848677,
+        2728366
+      ],
+      "reference": [
+        18578039,
+        20071222,
+        28851500,
+        19630982,
+        20130982,
+        17519278,
+        16868205,
+        17794337,
+        15783383
+      ]
+    },
+    "CheckSparseLong": {
+      "zx": [
+        3074507,
+        3406048,
+        3600408,
+        4194869,
+        3495388,
+        3779827,
+        3899957,
+        3572238,
+        3112006
+      ],
+      "portable": [
+        129415160,
+        136101514,
+        133796540,
+        139969182,
+        141154695,
+        145278103,
+        134652402,
+        137378287,
+        131244215
+      ],
+      "native": [
+        2783026,
+        2765526,
+        2276035,
+        3399727,
+        3093026,
+        3317777,
+        2351295,
+        2912306,
+        3423127
+      ],
+      "reference": [
+        16465455,
+        15721472,
+        15167941,
+        17845627,
+        17110227,
+        16644375,
+        16535296,
+        17698987,
+        17910078
+      ]
+    },
+    "CheckSparseBoolean": {
+      "zx": [
+        4090339,
+        3796387,
+        3771938,
+        3635458,
+        3625997,
+        3660778,
+        4373430,
+        4656360,
+        3934119
+      ],
+      "portable": [
+        141529396,
+        144734223,
+        136016354,
+        149654013,
+        141760157,
+        155194265,
+        138682019,
+        150910895,
+        148698101
+      ],
+      "native": [
+        3439047,
+        3519207,
+        2366315,
+        3696948,
+        2979186,
+        3462407,
+        2995736,
+        3452257,
+        3214797
+      ],
+      "reference": [
+        18828759,
+        17054417,
+        17609297,
+        17741167,
+        19379770,
+        18423299,
+        17365996,
+        17563427,
+        20050971
+      ]
+    }
+  },
+  "median_ns": {
+    "CheckSparseInt": {
+      "zx": 3643368,
+      "portable": 143434220,
+      "native": 3155457,
+      "reference": 18578039
+    },
+    "CheckSparseLong": {
+      "zx": 3572238,
+      "portable": 136101514,
+      "native": 2912306,
+      "reference": 16644375
+    },
+    "CheckSparseBoolean": {
+      "zx": 3796387,
+      "portable": 144734223,
+      "native": 3439047,
+      "reference": 17741167
+    }
+  }
+}

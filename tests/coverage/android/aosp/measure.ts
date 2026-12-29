@@ -15,6 +15,7 @@ const textCallers: Record<string, string> = {
 const valueSuites = [
   "measure_units",
   "rs_vectors",
+  "sparse_arrays",
   "print_attributes",
   "health_units",
   "graphics_geometry",

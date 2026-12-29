@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Use Go slice views, map lookups and updates, multiple results and floating-point division in ZX programs.
 - Build several Go package files together and use selected strings, strconv and math functions in portable ZX images.
 
 ## [0.12.0] - 2026-12-28

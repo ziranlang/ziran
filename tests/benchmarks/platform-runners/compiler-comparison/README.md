@@ -381,3 +381,9 @@ Runtime `bf2a4f3` combines a move or pair of moves with the following scratch re
 Each experiment used a private cache with the matching library linked at the runner's hot-code path. A trace confirmed loading before and after measurement. We alternated `ZIRAN_HOT_CODE=0` and `100` to compare interpretation against the prepared library without further compilation. After one warmup pair we measured three pairs per input for each profile and five more for the broad profile with runtime eeee76e. Each build started fresh, passed the independent reader, matched its paired output digest and ran with expected output. The four shared cases also matched `transfers.json` byte for byte.
 
 With lazy decoding the 2,048-call medians were 810.1 ms interpreted and 476.1 ms with the broad profile. Setup alone costs about 98 such savings, excluding profile collection. This is a trained repeat-build experiment. Driver digests changed across experiments and the earlier broad profile measured 441.5 ms, so the data cannot isolate the effect of lazy decoding.
+
+## In-place frames for checked arguments
+
+`native-frames.json` compares the 848-function library from `native-startup.json` against a fresh build with the same profile and checked frame entry. Both run under the same driver and runner. After one warmup pair per input, seven pairs alternate which library runs first on CPU 9. The test switches the private cache link before each new process, verifies both library loads and checks driver and runner digests. All five outputs match the prior result images, pass the independent reader and execute correctly.
+
+The 2,048-call median went from 416.34 to 409.66 ms. The median of the seven paired savings was 6.81 ms, with five pairs faster. The 512-call medians were 247.49 and 212.29 ms with median paired savings of 13.34 ms. Hello rose from 222.03 to 224.04 ms. Library preparation took 34.49 seconds, excluded from repeat runs.

@@ -50,8 +50,8 @@ also checks multiple annotations, Unicode text, border styles and empty pages.
 ## Interpreting the Linux score
 
 `npm run coverage:pdf -- --require-complete --output "$TMPDIR/pdf.json"`
-checks 4,046 distinct entries. The 476 page checks overlap 394 of the 3,964
-structural checks. The other 3,570 entries have evidence for typed object
+checks 4,046 distinct entries. The 485 page checks overlap 403 of the 3,964
+structural checks. The other 3,561 entries have evidence for typed object
 reading only. The report separates `page_behavior_cases` and
 `object_structure_cases`. A full inventory score leaves
 `requirement_inventory_complete` false.
@@ -69,6 +69,13 @@ no playback, password handling or signature verification behavior.
 
 The separately compiled ZX client also checks `readObject` against reachable
 objects, missing required fields, the wrong container and invalid requests.
+
+`python3 tests/coverage/pdf/cal_reference.py` regenerates fixed swatches
+with Little CMS 2 chromatic adaptation and the [W3C sRGB transform](https://www.w3.org/TR/css-color-4/#color-conversion-code).
+The focused suite uses the fixed bytes without linking Little CMS. CalGray
+adapts neutral values to neutral output for both D50 and D65. CalRGB checks
+vary the illuminant independently of the matrix. Nonzero BlackPoint images
+are skipped and receive no behavior credit for black-point compensation.
 
 The indexed color checks compare packed samples, device base spaces,
 string and compressed stream palettes, reversed Decode, raw color keys,
@@ -151,4 +158,4 @@ The optimized revision won all six pairs, with a 6.76× read speedup and
 4.79× including checks. Combined medians use per-read totals. Timing excludes
 PDF construction, compilation and cleanup. This synthetic workload emphasizes
 large palette images. It does not establish 10× or predict general document
-performance. ICC profiles and calibrated palette bases remain unverified.
+performance. ICC profiles remain unverified.

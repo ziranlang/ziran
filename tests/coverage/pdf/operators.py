@@ -198,6 +198,58 @@ def compare(document, read, check):
                 f'/ColorSpace {space} {options}')
         return sample(draw, points, resources=resources + names, extra=[stream(spec, data), *extra])
 
+    # Fixed swatches from cal_reference.py using Little CMS adaptation.
+    d65 = '[.950455927052 1 1.089057750760]'
+    d50 = '[.96422 1 .82521]'
+    matrix = ('[.412390799266 .212639005872 .019330818716 '
+              '.357584339384 .715168678768 .119194779795 '
+              '.180480788402 .072192315361 .950532152250]')
+    gray_data = '\x00\x40\x80\xff'
+    rgb_data = bytes.fromhex('4080c0808080c06040204080').decode('latin1')
+    neutral = [black, '898989', 'bcbcbc', white]
+    squared = [black, '474747', '898989', white]
+    linear = ['89bce1', 'bcbcbc', 'e1a589', '6389bc']
+    blank = [white] * 4
+
+    def calgray(whitepoint=d65, options=''):
+        return f'[/CalGray << /WhitePoint {whitepoint} {options} >>]'
+
+    def calrgb(whitepoint=d65, options='', transform=matrix):
+        transform = '/Matrix ' + transform if transform else ''
+        return f'[/CalRGB << /WhitePoint {whitepoint} {transform} {options} >>]'
+
+    def gray_strip(space):
+        return strip(space, gray_data, 8)
+
+    def rgb_strip(space):
+        return strip(space, rgb_data, 8)
+
+    check('CalGrayColorSpace/0', [gray_strip(calgray()), gray_strip('/DeviceGray')],
+          [neutral, [black, '404040', '808080', white]])
+    check('CalGrayColorSpace/1',
+          [strip('[/CalGray 9 0 R]', gray_data, 8, extra=[f'<< /WhitePoint {d50} /Gamma 2 >>'.encode()]),
+           gray_strip('[/CalGray << >>]'), gray_strip(calgray(options='/BlackPoint [0 .1 0]')),
+           strip(f'[/Indexed {calgray()} 3 <004080ff>]')], [squared, blank, blank, neutral])
+    variants('CalGrayDict/WhitePoint', [d50, d65, '[1 .9 1]', '[0 1 1]'],
+             lambda wp: gray_strip(calgray(wp)), [neutral, neutral, blank, blank])
+    variants('CalGrayDict/Gamma', ['1', '2', '0'],
+             lambda g: gray_strip(calgray(options='/Gamma ' + g)), [neutral, squared, blank])
+    check('CalRGBColorSpace/0', [rgb_strip(calrgb()), rgb_strip('/DeviceRGB')],
+          [linear, ['4080c0', '808080', 'c06040', '204080']])
+    check('CalRGBColorSpace/1',
+          [strip('/Photo', rgb_data, 8, names=f' /ColorSpace << /Photo {calrgb()} >>'),
+           rgb_strip('[/CalRGB << /Gamma [1 1 1] >>]'), rgb_strip(calrgb(options='/BlackPoint [.1 0 0]')),
+           sample('/G cs .5 sc 0 0 20 40 re f /R CS 1 0 0 SCN 8 w 30 0 m 30 40 l S',
+                  [(10, 20), (30, 20)], resources=f'/ColorSpace << /G {calgray()} /R {calrgb()} >>')],
+          [linear, blank, blank, ['bcbcbc', red]])
+    variants('CalRGBDict/WhitePoint', [d65, d50, '[1 1 -1]'], lambda wp: rgb_strip(calrgb(wp)),
+             [linear, ['74bdff', 'adbed8', 'd5a7a0', '528ad7'], blank])
+    variants('CalRGBDict/Gamma', ['[1 1 1]', '[2 1 3]', '[1 0 1]'],
+             lambda g: rgb_strip(calrgb(options='/Gamma ' + g)),
+             [linear, ['47bcaf', '89bc64', 'c6a522', '228964'], blank])
+    variants('CalRGBDict/Matrix', [matrix, '', '[1 2 3]'], lambda m: rgb_strip(calrgb(transform=m)),
+             [linear, ['00dedb', 'ccb7b4', 'ff0084', '00a4b9'], blank])
+
     for device, data, expected in [
         ('DeviceGray', '\x40', '404040'),
         ('DeviceRGB', '\x10\x80\xf0', '1080f0'),

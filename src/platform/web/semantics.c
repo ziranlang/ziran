@@ -201,7 +201,10 @@ static void record(const Bundle *b, const A11yNode *a) {
   number(box.y);
   number(box.w > 0 && box.h > 0 ? box.w : 0);
   number(box.w > 0 && box.h > 0 ? box.h : 0);
-  unsigned flags = a->flags;
+  // Only transmit the states read by semantics.ts. Other accessibility bits
+  // can overlap the web layout flags, e.g. A11Y_PRESSED and visibility:hidden.
+  unsigned flags = a->flags & (A11Y_DISABLED | A11Y_CHECKED | A11Y_SELECTED |
+                               A11Y_CLICKABLE | A11Y_RANGE | A11Y_MIXED | A11Y_INERT);
   if (s && b->style[s->style_id].visibility == VISIBILITY_HIDDEN) {
     flags |= 1u << 20;
   }

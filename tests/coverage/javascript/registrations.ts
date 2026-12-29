@@ -117,6 +117,7 @@ import { codecPipeline } from "./codec-pipeline.ts";
 import { codecConfig } from "./codec-config.ts";
 import { gpuBrowser } from "./gpu-browser.ts";
 import { mediaDevices } from "./media-devices.ts";
+import { audioWorklets } from "./audio-worklets.ts";
 
 // These fixtures are TypeScript source. Each frontend runs its own compilation
 // and backend comparisons against the independently emitted reference.
@@ -250,4 +251,5 @@ export function registerLibrary(probes: Probes) {
   codecConfig(secure);
   gpuBrowser(secure);
   mediaDevices(secure);
+  audioWorklets(secure);
 }

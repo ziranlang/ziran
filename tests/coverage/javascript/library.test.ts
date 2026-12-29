@@ -2077,3 +2077,20 @@ test("media devices query browser constraints and reject empty capture requests"
   const [user] = checkBrowserSelection(["MediaDevices.getUserMedia"]);
   assert.match(user.source, /const request=devices.getUserMedia\(\{\}\).*catch/s);
 });
+
+test("audio worklet cases load a real processor and read its stereo samples", () => {
+  const [p] = checkBrowserSelection(["Worklet.addModule"]);
+  assert.equal(p.secureContext, true);
+  assert.match(
+    p.source,
+    /OfflineAudioContext.*registerProcessor.*await worklet.addModule.*AudioWorkletNode.*connect.*startRendering.*getChannelData\(0\).*getChannelData\(1\).*port.close.*revokeObjectURL/s
+  );
+});
+test("worklet processor failures originate in the rendering callback", () => {
+  const [p] = checkBrowserSelection(["AudioWorkletNode.removeEventListener"]);
+  assert.match(
+    p.source,
+    /process\(inputs.*throw Error.*broken:true.*onprocessorerror.*removeEventListener.*await ctx.startRendering.*await error.*print\(calls\)/s
+  );
+  assert.doesNotMatch(p.source, /dispatchEvent/);
+});

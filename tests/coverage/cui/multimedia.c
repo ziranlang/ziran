@@ -59,7 +59,7 @@ static void messages(cui_ctx *ui) {
                                                   .duration = 8};
        cui_voice_note(ui, "clip", &n));
   HOVER(cui_source.snippet, 410, 10,
-        cui_source src = {"Docs", "https://ziran-lang.org", alt ? "Read more" : NULL};
+        cui_source src = {"Docs", "https://ziran.run", alt ? "Read more" : NULL};
         cui_citation(ui, 1, &src));
   puts("reference cui_citation");
   cui_viz_item parts[] = {{.label = "Notes", .value = 30},
@@ -81,14 +81,14 @@ static void documents(cui_ctx *ui) {
       }
       begin(100 + mode);
       cui_markdown_result r = cui_markdown(
-          ui, "doc", mode == 2 ? "- [ ] Publish" : "[Open](https://ziran-lang.org)",
+          ui, "doc", mode == 2 ? "- [ ] Publish" : "[Open](https://ziran.run)",
           .fit_content = mode == 1);
       if (f >= 2) {
         cui_rect box = cui_last_rect(ui);
         assert(r.height == box.h && r.height > 0);
         if (mode < 2) {
           assert(mode ? box.w < 100 : box.w == W);
-          assert(r.hovered_link && !strcmp(r.hovered_link, "https://ziran-lang.org"));
+          assert(r.hovered_link && !strcmp(r.hovered_link, "https://ziran.run"));
           assert(!!r.link == (f == 3));
           if (r.link) {
             assert(!strcmp(r.link, r.hovered_link));

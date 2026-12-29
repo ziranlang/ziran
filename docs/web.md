@@ -99,8 +99,8 @@ declaration runs raises `ReferenceError`. Static namespace imports and
 `import()` share live exports in the browser.
 
 A `.js` or `.jsx` entry can use JSX and import the same modules as a TSX
-entry. The live examples for [React](https://ziran-lang.org/examples/react),
-[Material UI](https://ziran-lang.org/mui) and the other frameworks include a
+entry. The live examples for [React](https://ziran.run/examples/react),
+[Material UI](https://ziran.run/mui) and the other frameworks include a
 JavaScript source next to TypeScript, Lua and C.
 
 The compiler packages local `import()` targets as ZX. The expression
@@ -118,7 +118,7 @@ remain the site's responsibility. Rebuild earlier website images from HTML
 to compile their scripts. A standalone `.js` entry can also be built to ZX
 and exported with `--target web` for use in an existing document.
 
-The [JavaScript coverage report](https://ziran-lang.org/coverage/javascript)
+The [JavaScript coverage report](https://ziran.run/coverage/javascript)
 shows a sample of Test262 cases across the ZX interpreter, native executables
 and the portable interpreter. See
 [how the sample is selected](../tests/coverage/README.md#javascript--test262).

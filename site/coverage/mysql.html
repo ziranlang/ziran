@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="C API build checks" />
-    <link rel="canonical" href="https://ziran-lang.org/coverage/mysql" />
+    <link rel="canonical" href="https://ziran.run/coverage/mysql" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
     <title>MySQL coverage · Ziran</title>
     <script src="../assets/header.js?v=454920813960"></script>
@@ -447,6 +447,8 @@
         <pre><code>python3 tests/coverage/databases/inventory.py
 python3 tests/coverage/databases/client.py
 python3 -B modules/sqlite/build-linux.py
+python3 -B modules/duckdb/build-linux.py
+python3 -B modules/libpq/build-linux.py --server
 python3 -B tests/coverage/databases/calls.py
 python3 -B scripts/site_databases.py</code></pre>
       </section>
@@ -478,7 +480,7 @@ python3 -B scripts/site_databases.py</code></pre>
           },
           "shards": {
             "features": ["/assets/coverage/mysql/features-0.json?v=51726629baec1790"],
-            "results": ["/assets/coverage/mysql/results-0.json?v=84f51347d28f5799"]
+            "results": ["/assets/coverage/mysql/results-0.json?v=d0a4512142b33cfa"]
           }
         },
         "groups": {}

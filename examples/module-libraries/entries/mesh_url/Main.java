@@ -4,27 +4,30 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
-        if (!(Values.equal(Library.urlValid("https://ziran-lang.org"), true))) {
-            throw new RuntimeException("Library.urlValid(\"https://ziran-lang.org\")");
+        if (!(Values.equal(Library.urlValid("https://ziran.run"), true))) {
+            throw new RuntimeException(("m.urlValid(\"https://ziran.run"
+                + "\")"));
         };
-        if (!(Values.equal(Library.urlValid("http://ziran-lang.org"), false))) {
-            throw new RuntimeException("Library.urlValid(\"http://ziran-lang.org\")");
+        if (!(Values.equal(Library.urlValid("http://ziran.run"), false))) {
+            throw new RuntimeException(("m.urlValid(\"http://ziran.run"
+                + "\")"));
         };
         if (!(Values.equal(
                 Library.normalizeUrl("localhost:8080"), "http://localhost:8080"))) {
-            throw new RuntimeException("Library.normalizeUrl(\"localhost:8080\")");
+            throw new RuntimeException(("m.normalizeUrl(\"localhost:808"
+                + "0\")"));
         };
-        if (!(Values.equal(Library.joinUrl("https://ziran-lang.org", "/api"),
-                "https://ziran-lang.org/api"))) {
-            throw new RuntimeException(
-                "Library.joinUrl(\"https://ziran-lang.org\", \"/api\")");
+        if (!(Values.equal(Library.joinUrl("https://ziran.run", "/api"),
+                "https://ziran.run/api"))) {
+            throw new RuntimeException(("m.joinUrl(\"https://ziran.run"
+                + "\", \"/api\")"));
         };
-        if (!(Values.equal(
-                Library.joinWebSocketUrl("https://ziran-lang.org", "/events"),
-                "wss://ziran-lang.org/events"))) {
-            throw new RuntimeException(
-                "Library.joinWebSocketUrl(\"https://ziran-lang.org\", \"/events\")");
+        if (!(Values.equal(Library.joinWebSocketUrl("https://ziran.run", "/events"),
+                "wss://ziran.run/events"))) {
+            throw new RuntimeException(("m.joinWebSocketUrl(\"https://z"
+                + "iran.run\", \"/events\")"));
         };
-        System.out.println("PASS mesh/url -> modules/mesh/url.ts");
+        System.out.println(("PASS mesh/url -> modules/mesh/"
+            + "url.ts"));
     }
 }

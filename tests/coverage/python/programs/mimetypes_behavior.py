@@ -11,7 +11,7 @@ db = m.MimeTypes()
 other = m.MimeTypes()
 for path in ['plain.TXT', 'book.TGZ', 'x.unknown.gz', 'x.tar.Z', 'x.txt.GZ', '.txt', 'folder.txt/noext']:
     print(db.guess_file_type(path))
-for url in ['https://ziran-lang.org/a.TGZ?query=1#part', 'data:,hello', 'data:text/café😀;charset=utf-8,body', 'data:no-comma', 'file.pic']:
+for url in ['https://ziran.run/a.TGZ?query=1#part', 'data:,hello', 'data:text/café😀;charset=utf-8,body', 'data:no-comma', 'file.pic']:
     print(m.guess_type(url), m.guess_type(url, False))
 db.add_type('text/café😀', '.café😀')
 print(db.guess_file_type('x.CAFÉ😀.gz'))

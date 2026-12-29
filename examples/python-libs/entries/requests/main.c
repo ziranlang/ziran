@@ -9,13 +9,13 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value prepared = zx_method(zx_call(zx_import("ziran/requests/requests", "Request"),
-                                     "GET", "https://ziran-lang.org/api"),
+                                     "GET", "https://ziran.run/api"),
                              "prepare");
   if (!zx_equal(zx_get(prepared, "method"), "GET")) {
     zxv_print(zx("FAIL requests: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_get(prepared, "url"), "https://ziran-lang.org/api")) {
+  if (!zx_equal(zx_get(prepared, "url"), "https://ziran.run/api")) {
     zxv_print(zx("FAIL requests: assertion"));
     return 1;
   };

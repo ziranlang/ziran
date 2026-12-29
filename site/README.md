@@ -1,11 +1,11 @@
 # Ziran website
 
-Maintained sources for https://ziran-lang.org/. Deployed to the Cloudflare
+Maintained sources for https://ziran.run/. Deployed to the Cloudflare
 Pages project `ziran` from this directory.
 
 ## Pages
 
-The [showcase](https://ziran-lang.org/showcase) reads `apps.json` and WebP previews from
+The [showcase](https://ziran.run/showcase) reads `apps.json` and WebP previews from
 [the gallery repository](https://github.com/ziranlang/showcase) through `_worker.js`.
 Use the Pages worker for local gallery previews. Merged pull requests from either host
 reach the gallery after the five-minute mirror cycle and CDN cache interval.
@@ -300,4 +300,4 @@ committed page names a runtime file that doesn't exist or `scripts/site_links.py
 `python3 scripts/site_deploy.py --check` runs the checks without deploying.
 
 Then verify the production asset matches the deployed file, for example
-`https://ziran-lang.org/assets/logo-capybara.png`.
+`https://ziran.run/assets/logo-capybara.png`.

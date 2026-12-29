@@ -9,8 +9,8 @@ static Value add(double a, double b) {
 
 int main(void) {
   if (!zx_equal(
-          zx_call(zx_import("ziran/mesh/events", "eventUrl"), "https://ziran-lang.org"),
-          "wss://ziran-lang.org/api/v1/sync/ws")) {
+          zx_call(zx_import("ziran/mesh/events", "eventUrl"), "https://ziran.run"),
+          "wss://ziran.run/api/v1/sync/ws")) {
     zxv_print(zx("FAIL mesh/events: assertion"));
     return 1;
   };

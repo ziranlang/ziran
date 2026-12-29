@@ -43,8 +43,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'site'
-BUILD_RECORD = 'https://ziran-lang.org/build.json'
-COVERAGE = 'https://ziran-lang.org/coverage'
+BUILD_RECORD = 'https://ziran.run/build.json'
+COVERAGE = 'https://ziran.run/coverage'
 WRANGLER = 'wrangler@4.152.0'
 # Written by scripts/site_assets.py and ignored by Git.
 GENERATED = ['mui.html', 'cui.html', 'mui', 'cui', 'examples',
@@ -164,7 +164,7 @@ def verify_publication(head, expected):
             reason = 'different public scores for ' + ', '.join(changed)
         except (OSError, HTTPException, ValueError) as error:
             reason = str(error)
-    sys.exit(f'Upload completed but could not verify {head} on ziran-lang.org: {reason}')
+    sys.exit(f'Upload completed but could not verify {head} on ziran.run: {reason}')
 
 
 def is_ancestor(older, newer):

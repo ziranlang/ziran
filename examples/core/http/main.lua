@@ -2,7 +2,7 @@ local http = require("http.text")
 local proc = require("process.process")
 
 local request = http.start(table.torecord({
-  url = "https://ziran-lang.org/core",
+  url = "https://ziran.run/core",
   method = "GET",
   headers = table.array(),
   body = "",

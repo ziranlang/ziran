@@ -376,7 +376,7 @@ FIELDS = {
     'sender-street': '15 Elm St', 'sender-city': 'Asunción', 'sender-country': 'Paraguay',
     'sender-postal-code': '001001', 'sender-state-or-province': 'Central',
     'sender-phone-work': '+595 21 000', 'sender-phone-private': '+595 22 001',
-    'sender-email': 'contact@ziran-lang.org', 'sender-fax': '+595 23 002',
+    'sender-email': 'contact@ziran.run', 'sender-fax': '+595 23 002',
     'date': 'Monday, 6 June', 'time': '8:30 pm', 'text-input': 'Edited response',
     'placeholder': '<Recipient>', 'user-defined': 'Draft B', 'variable-get': '€12.50',
     'variable-input': 'New input', 'variable-set': 'Visible assignment',
@@ -417,7 +417,7 @@ def reader_cases(name):
         yield inline(paragraph + field, 'saved-display-text', markup, value)
 
     yield inline('text-a/element:text:a', 'link-label',
-                 '<t:a xlink:type="simple" xlink:href="https://ziran-lang.org/">Visit <t:span>Ziran</t:span></t:a>', 'Visit Ziran')
+                 '<t:a xlink:type="simple" xlink:href="https://ziran.run/">Visit <t:span>Ziran</t:span></t:a>', 'Visit Ziran')
     yield inline(paragraph + 'script', 'omit-script-source',
                  '<t:script>Private source</t:script>', '')
     yield inline('text-soft-page-break/element:text:soft-page-break', 'flow-across-break',

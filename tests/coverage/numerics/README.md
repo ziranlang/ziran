@@ -1,6 +1,6 @@
 # Numbers and math checks
 
-The [coverage page](https://ziran-lang.org/coverage?category=Numbers%20%26%20math)
+The [coverage page](https://ziran.run/coverage?category=Numbers%20%26%20math)
 counts numerical comparisons separately from Python-compatible library APIs.
 A percentage on a numerical report describes the listed inputs. For example,
 the IEEE 754 tests exercise every binary16 bit pattern in both byte orders.

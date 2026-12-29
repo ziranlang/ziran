@@ -4,9 +4,9 @@ int main(void) {
   Value start = zx_import("ziran/http/text.c", "start");
   Value poll = zx_import("ziran/http/text.c", "poll");
   Value sleep_ms = zx_import("ziran/process/process.ts", "sleep");
-  Value request = zx_call(
-      start, zx_props("url", "https://ziran-lang.org/core", "method", "GET", "headers",
-                      zx_array(), "body", "", "timeout", 10000, "maxBytes", 524288));
+  Value request = zx_call(start, zx_props("url", "https://ziran.run/core", "method",
+                                          "GET", "headers", zx_array(), "body", "",
+                                          "timeout", 10000, "maxBytes", 524288));
   if (!zx_equal(zx_get(request, "state"), "started")) {
     zxv_print(zx_get(request, "state"));
     return 0;

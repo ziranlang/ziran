@@ -5,8 +5,11 @@ source also runs as a native C program, and both must print the same text.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack, contextmanager
 from datetime import UTC, datetime
 from hashlib import sha256
+from importlib.machinery import SourceFileLoader
+from importlib.util import module_from_spec, spec_from_loader
 import json
 import os
 from pathlib import Path
@@ -17,11 +20,19 @@ from tempfile import TemporaryDirectory
 from client import DATA, ENV, ROOT
 from inventory import FIXTURES, HEADERS, call_inputs
 
-# Library names and definitions for native builds, such as the parts of a header that need a request.
+# Library names and compiler options for native builds, such as the parts of a header that need a request.
 NATIVE = {
-    'sqlite-c': ('sqlite3', ['NATIVE_REFERENCE', 'TEST_SQLITE_REFERENCE', 'SQLITE_ENABLE_SESSION',
-                             'SQLITE_ENABLE_PREUPDATE_HOOK', 'SQLITE_ENABLE_SNAPSHOT', 'SQLITE_ENABLE_NORMALIZE']),
+    'sqlite-c': ('sqlite3', ['-DNATIVE_REFERENCE', '-DTEST_SQLITE_REFERENCE', '-DSQLITE_ENABLE_SESSION',
+                             '-DSQLITE_ENABLE_PREUPDATE_HOOK', '-DSQLITE_ENABLE_SNAPSHOT',
+                             '-DSQLITE_ENABLE_NORMALIZE']),
+    'duckdb': ('duckdb', ['-DREFERENCE']),
+    'postgresql': ('pq', ['-DREFERENCE', '--include=libpq-events.h']),
 }
+# Clients of the portable reader, which the original library does not have, and clients that need
+# private headers. The reference scripts of the module compare those with a build from source.
+ZX_ONLY = {('duckdb', 'result_errors'), ('postgresql', 'client'), ('postgresql', 'results')}
+# Modules with a tests/server.py that starts a private server for their clients.
+SERVERS = {'postgresql': 'libpq'}
 TRACE = b'\nZX-CALLS '
 
 
@@ -32,20 +43,44 @@ def client_environment():
     lib = home / 'lib'
     if not (lib / 'libsqlite3.so.0').is_file():
         raise SystemExit('Build SQLite with python3 -B modules/sqlite/build-linux.py')
-    paths = [str(lib)]
-    if ENV.get('LD_LIBRARY_PATH'):
-        paths.append(ENV['LD_LIBRARY_PATH'])
-    return dict(ENV, SQLITE_HOME=str(home), LD_LIBRARY_PATH=os.pathsep.join(paths))
+    packages = []
+    for module, options in (('duckdb', ''), ('libpq', ' --server')):
+        packages.append(str(ROOT / 'modules' / module / 'build/linux/lib/pkgconfig'))
+        if not Path(packages[-1], module + '.pc').is_file():
+            raise SystemExit(f'Get {module} with python3 -B modules/{module}/build-linux.py{options}')
+
+    def first(path, name):
+        return os.pathsep.join([str(path), *filter(None, [ENV.get(name)])])
+    return dict(ENV, SQLITE_HOME=str(home), LD_LIBRARY_PATH=first(lib, 'LD_LIBRARY_PATH'),
+                PKG_CONFIG_PATH=first(os.pathsep.join(packages), 'PKG_CONFIG_PATH'))
+
+
+@contextmanager
+def servers(env):
+    """Run the private servers and yield the environment for the clients of each database."""
+    with ExitStack() as stack:
+        found = dict.fromkeys(FIXTURES, env)
+        for key, module in SERVERS.items():
+            loader = SourceFileLoader(module + '_server', str(ROOT / 'modules' / module / 'tests/server.py'))
+            loaded = module_from_spec(spec_from_loader(loader.name, loader))
+            loader.exec_module(loaded)
+            found[key] = dict(env, **stack.enter_context(loaded.server()))
+        yield found
 
 
 def output(source, command, directory, env):
     """Run one client with its own empty directory for database files."""
     directory.mkdir()
-    proc = subprocess.run(command, cwd=ROOT, env=dict(env, SQLITE_TEST_DIR=str(directory)),
-                          capture_output=True, timeout=90)
+    env = dict(env, SQLITE_TEST_DIR=str(directory), DUCKDB_TEST_DIR=str(directory),
+               PQ_TEST_DIR=str(directory))
+    proc = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, timeout=90)
     if proc.returncode:
         raise RuntimeError(f'{source.name} failed: {proc.stderr[-1000:]!r} {proc.stdout[-200:]!r}')
     return proc.stdout
+
+
+def native(key, source):
+    return key in NATIVE and (key, source.stem) not in ZX_ONLY
 
 
 def run(work, key, names, source, env):
@@ -76,12 +111,12 @@ int main(void) {{
     subprocess.run([ROOT / 'build/ziran-compile', 'build', wrapper, '--target', 'zx', '-o', image],
                    cwd=ROOT, env=env, check=True, stdout=subprocess.DEVNULL, timeout=90)
     text = output(source, [ROOT / 'ziran', 'run', image], work / 'zx', env)
-    if key in NATIVE:
-        library, defines = NATIVE[key]
+    if native(key, source):
+        library, options = NATIVE[key]
         home = ROOT / 'modules' / FIXTURES[key][0] / 'build/linux'
         binary = work / 'native'
-        subprocess.run(['cc', '-std=c99', '-D_GNU_SOURCE', '-w', *('-D' + d for d in defines), wrapper, '-I', home / 'include', '-L', home / 'lib', f'-Wl,-rpath,{home / "lib"}',
-                        '-l' + library, '-o', binary], check=True, timeout=90)
+        subprocess.run(['cc', '-std=c99', '-D_GNU_SOURCE', '-w', *options, wrapper, '-I', home / 'include', '-L', home / 'lib', f'-Wl,-rpath,{home / "lib"}',
+                        '-l' + library, '-lm', '-o', binary], check=True, timeout=90)
         reference = output(source, [binary], work / 'reference', env)
         # A test can call more on the native side, for example to check the library version.
         if reference.partition(TRACE)[0] != text.partition(TRACE)[0]:
@@ -118,9 +153,9 @@ def main():
             raise RuntimeError('The inactive branch was counted or the executed call was lost')
         linked = {key: [name for name, row in client['functions'].items() if row['status'] == 'pass']
                   for key, client in clients.items()}
-        with ThreadPoolExecutor(4) as pool:
-            jobs = {(key, filename): pool.submit(run, work / f'{key}-{filename}', key, linked[key],
-                                                 ROOT / 'modules' / module / 'tests' / (filename + '.c'), env)
+        with servers(env) as environments, ThreadPoolExecutor(4) as pool:
+            jobs = {(key, filename): pool.submit(run, work / f'{key}-{filename}', key, linked[key], ROOT / 'modules' /
+                                                 module / 'tests' / (filename + '.c'), environments[key])
                     for key, (module, files) in FIXTURES.items() for filename in files}
         for key, (module, files) in FIXTURES.items():
             tests = {}
@@ -128,7 +163,7 @@ def main():
                 source = ROOT / 'modules' / module / 'tests' / (filename + '.c')
                 hits = jobs[key, filename].result()
                 tests[source.relative_to(ROOT).as_posix()] = {
-                    'sha256': sha256(source.read_bytes()).hexdigest(), 'native': key in NATIVE, 'calls': hits}
+                    'sha256': sha256(source.read_bytes()).hexdigest(), 'native': native(key, source), 'calls': hits}
                 print(source.name, len(hits), 'calls')
             records[key] = tests
             print(key, len({f for fixture in tests.values() for f in fixture['calls']}), '/',

@@ -197,12 +197,12 @@ function reflectedAttributes(p: Probes) {
       `
       for(const tag of ['a','area'] as const){
         const link=document.createElement(tag);link.${key}='ignored';print(link.hasAttribute('href'),link.${key}==='');
-        link.href='https://one:two@ziran-lang.org:8443/a?q=1#f';print(link.${key},link.hostname,link.origin);
+        link.href='https://one:two@ziran.run:8443/a?q=1#f';print(link.${key},link.hostname,link.origin);
         link.${key}='x y@/?:#é';print(link.${key},link.getAttribute('href'));
         link.${key}='';print(link.href);
-        link.href='mailto:info@ziran-lang.org';link.${key}='ignored';print(link.href);
+        link.href='mailto:info@ziran.run';link.${key}='ignored';print(link.href);
       }
-      const url=new URL('https://ziran-lang.org/path?x=1#hash');const params=url.searchParams;
+      const url=new URL('https://ziran.run/path?x=1#hash');const params=url.searchParams;
       url.${key}='a:b@';print(url.${key},url.href,url.searchParams===params,params.get('x'));
       url.${key}='';print(url.href);`
     );
@@ -223,7 +223,7 @@ function reflectedAttributes(p: Probes) {
     run(
       `HTMLHyperlinkElementUtils.${key}`,
       `const link=document.createElement("a");
-    link.href="https://ziran-lang.org:8443/docs/start?q=1#top";print(${read});
+    link.href="https://ziran.run:8443/docs/start?q=1#top";print(${read});
     link.setAttribute("href","http://git.waozi.xyz/ziran/ziran");print(JSON.stringify(${read}));`
     );
   }

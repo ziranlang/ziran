@@ -136,7 +136,7 @@ for (const [key, value] of Object.entries({
       `HyperlinkElementUtils.${key}`,
       ...(key === "origin" ? ["interface/HyperlinkElementUtils"] : [])
     ],
-    `const a=document.createElement("a");a.href="https://user:pass@waozi.xyz:8443/a/../b?q=3#c";const first=a.${key}==="${value}";a.href="http://ziran-lang.org/";print(first && a.${key}!=="${value}");`
+    `const a=document.createElement("a");a.href="https://user:pass@waozi.xyz:8443/a/../b?q=3#c";const first=a.${key}==="${value}";a.href="http://ziran.run/";print(first && a.${key}!=="${value}");`
   );
 }
 for (const key of ["type", "hreflang"]) {

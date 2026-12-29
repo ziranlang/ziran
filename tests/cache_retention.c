@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #define CACHE_HIGH UINT64_C(32768)
+#define CACHE_SCAN_PAUSE (getenv("RETENTION_PAUSE") ? 3600 : 0)
 #define CACHE_LOW UINT64_C(16384)
 #define CACHE_COMPILER_NAME "retention-legacy"
 #define CACHE_BOOTSTRAP_NAME "retention-bootstrap.py"

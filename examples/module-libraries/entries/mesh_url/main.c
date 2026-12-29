@@ -8,15 +8,13 @@ static Value add(double a, double b) {
 }
 
 int main(void) {
-  if (!zx_equal(
-          zx_call(zx_import("ziran/mesh/url", "urlValid"), "https://ziran-lang.org"),
-          zx_bool(1))) {
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/url", "urlValid"), "https://ziran.run"),
+                zx_bool(1))) {
     zxv_print(zx("FAIL mesh/url: assertion"));
     return 1;
   };
-  if (!zx_equal(
-          zx_call(zx_import("ziran/mesh/url", "urlValid"), "http://ziran-lang.org"),
-          zx_bool(0))) {
+  if (!zx_equal(zx_call(zx_import("ziran/mesh/url", "urlValid"), "http://ziran.run"),
+                zx_bool(0))) {
     zxv_print(zx("FAIL mesh/url: assertion"));
     return 1;
   };
@@ -25,15 +23,15 @@ int main(void) {
     zxv_print(zx("FAIL mesh/url: assertion"));
     return 1;
   };
-  if (!zx_equal(zx_call(zx_import("ziran/mesh/url", "joinUrl"),
-                        "https://ziran-lang.org", "/api"),
-                "https://ziran-lang.org/api")) {
+  if (!zx_equal(
+          zx_call(zx_import("ziran/mesh/url", "joinUrl"), "https://ziran.run", "/api"),
+          "https://ziran.run/api")) {
     zxv_print(zx("FAIL mesh/url: assertion"));
     return 1;
   };
   if (!zx_equal(zx_call(zx_import("ziran/mesh/url", "joinWebSocketUrl"),
-                        "https://ziran-lang.org", "/events"),
-                "wss://ziran-lang.org/events")) {
+                        "https://ziran.run", "/events"),
+                "wss://ziran.run/events")) {
     zxv_print(zx("FAIL mesh/url: assertion"));
     return 1;
   };

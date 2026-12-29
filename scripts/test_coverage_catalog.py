@@ -118,6 +118,8 @@ class CoverageCatalog(unittest.TestCase):
         for path in ('modules/duckdb/tests/scalars.h', 'modules/libpq/conninfo.h',
                      'modules/sqlite/statement_provider.h', 'modules/sqlite/build-linux.py',
                      'modules/sqlite/session_provider.h', 'modules/sqlite/vtab.h',
+                     'modules/duckdb/callback_provider.h', 'modules/duckdb/build-linux.py',
+                     'modules/libpq/engine.c', 'modules/libpq/tests/server.py',
                      'modules/mysql/mysql_charset.h'):
             with self.subTest(path=path):
                 self.assertIn(path, calls['inputs'])
@@ -141,6 +143,10 @@ class CoverageCatalog(unittest.TestCase):
         linked = {f'{key}/{name}' for key, client in clients.items()
                   for name, row in client['functions'].items() if row['status'] == 'pass'}
         self.assertEqual(observed, linked, 'Add direct client calls for each new public function')
+        # Reading a rejected or destroyed result does not show that a function works.
+        for row in suite['features']:
+            if row['cases']:
+                self.assertTrue(any('/result_errors/' not in case for case in row['cases']), row['id'])
         self.assertEqual(len(suite['features']), sum(len(row['functions']) for row in inventory.values()))
         # Functions that cannot apply stay listed with their reason and earn no credit.
         excluded = {f'{key}/{name}': reason for key, rows in db.inventory.NOT_APPLICABLE.items()

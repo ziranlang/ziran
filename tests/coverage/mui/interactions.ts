@@ -95,7 +95,7 @@ export const interactions = [
         "#send",
         { fill: "#email", value: "incomplete" },
         { key: "Enter" },
-        { fill: "#email", value: "test@ziran-lang.org" },
+        { fill: "#email", value: "test@ziran.run" },
         { key: "Enter" }
       ]
     }

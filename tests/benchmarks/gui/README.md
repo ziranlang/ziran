@@ -113,7 +113,7 @@ execution mode of the other ZX suites and of `ziran run`.
 - `web.mjs` — the Chromium leg, invoked by `run.py` per app.
 
 Results are recorded per commit under `tests/benchmarks/suites/` and published to
-ziran-lang.org/benchmarks, where each app shows the available native measurements and
+ziran.run/benchmarks, where each app shows the available native measurements and
 the web build.
 
 ## Native scene and event costs

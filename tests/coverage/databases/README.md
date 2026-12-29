@@ -1,6 +1,6 @@
 # Database coverage
 
-Run `python3 tests/coverage/databases/sqlite/run.py` for the Linux adapter and SQL probes. See [the SQLite test requirements](sqlite/README.md). Build the extended SQLite engine with `python3 -B modules/sqlite/build-linux.py`. Run `python3 -B tests/coverage/databases/calls.py` after the build inventory, then `python3 -B scripts/site_databases.py` to validate and render the saved results. The catalog keeps SQL behavior separate from upstream C function inventories.
+Run `python3 tests/coverage/databases/sqlite/run.py` for the Linux adapter and SQL probes. See [the SQLite test requirements](sqlite/README.md). Build the extended SQLite engine with `python3 -B modules/sqlite/build-linux.py`, get DuckDB with `python3 -B modules/duckdb/build-linux.py` and get libpq and its test server with `python3 -B modules/libpq/build-linux.py --server`. Run `python3 -B tests/coverage/databases/calls.py` after the build inventory, then `python3 -B scripts/site_databases.py` to validate and render the saved results. The catalog keeps SQL behavior separate from upstream C function inventories.
 
 `python3 tests/coverage/databases/inventory.py` refreshes the latter from pinned versions. It checks SHA-256 before extraction. The local SQLite header comes from the same SQLite 3.50.4 installation used by the probes. The other three sources are upstream release files. Each distinct name counts once, including optional declarations. A listed function alone carries no passing credit.
 
@@ -32,16 +32,21 @@ These settings apply only to the client processes. The two SQL behavior reports
 keep their own engine profiles.
 
 Each test client is compiled to a saved ZX image, and the image runs with an
-empty directory in `SQLITE_TEST_DIR` for database files. For the databases in
+empty directory in `SQLITE_TEST_DIR`, `DUCKDB_TEST_DIR` and `PQ_TEST_DIR` for files. For the databases in
 `NATIVE` of `calls.py`, the same source also runs as a native C program with the
 pinned library. Both must print the same text, or the run stops. That covers
-SQLite now. Compare the other databases with the scripts in their modules.
+SQLite, DuckDB and PostgreSQL now. `ZX_ONLY` names the clients without a native
+run. Compare those and MySQL with the scripts in their modules.
+
+The PostgreSQL clients use a private server that `modules/libpq/tests/server.py`
+starts in a temporary folder, with a test certificate authority and a Kerberos
+service. It stops when the run ends.
 
 The Database client calls report keeps one row for every function in all four inventories. Each test client includes the SDK header before enabling call recording. A function-like macro marks each directly executed call and then invokes the actual function with its original arguments. A control checks that a call in a dead branch remains unrecorded. The runner rejects malformed traces, timeouts, failed assertions and nonzero exit codes. It writes a new snapshot only after every client succeeds. `python3 -B tests/coverage/databases/calls.py --check` repeats the executions and compares their results with the saved snapshot.
 
 The snapshot fingerprints the runner, integration example, expected test clients,
-C99 database include files, their quoted module headers and the Linux SQLite
-provider. The catalog rejects changed inputs or missing test clients. This check
+C99 database include files, their quoted module headers and the Linux SQLite,
+DuckDB and PostgreSQL providers. The catalog rejects changed inputs or missing test clients. This check
 does not fingerprint the whole toolchain or host libraries.
 
 A call counts once per test program. Indirect calls and internal helpers earn no credit. The report marks unobserved functions untested, including functions which fail to link. A recorded call establishes execution on the tested inputs. It cannot establish exhaustive behavior, signature compatibility or server connectivity. The separate build reports show missing implementations. Run `python3 -B scripts/test_coverage_catalog.py` to check that every linked entry has at least one recorded call.
@@ -49,6 +54,6 @@ A call counts once per test program. Indirect calls and internal helpers earn no
 
 The DuckDB `result_errors.c` client exercises the portable result reader after a
 rejected transfer, an interruption and destruction. Its calls count only as ZX
-error and cleanup checks. The native `modules/duckdb/tests/reference.sh` suite
-compares successful queries with DuckDB 1.2.2. Those queries do not count toward
-ZX call coverage.
+error and cleanup checks, and it has no native counterpart. Every function also
+needs a successful call in another client. The other DuckDB programs open real
+databases on ZX and natively and compare the text.

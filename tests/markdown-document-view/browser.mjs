@@ -63,7 +63,7 @@ try {
   assert.equal(await page.locator("#readme td").count(), 4);
   assert.equal(
     await page.locator("#readme a", { hasText: "Guide" }).getAttribute("href"),
-    "https://ziran-lang.org/docs?mode=read&lang=en"
+    "https://ziran.run/docs?mode=read&lang=en"
   );
   assert.equal(
     await page.locator("#readme a", { hasText: "relative" }).getAttribute("href"),

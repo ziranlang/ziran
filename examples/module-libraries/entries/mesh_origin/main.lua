@@ -2,6 +2,6 @@
 local m = require("ziran/mesh/origin")
 local values = require("../../../python-libs/values.c")
 local function add(a, b) return a + b end
-assert(m.nodeOrigin("https://ziran-lang.org") == "https://ziran-lang.org", "m.nodeOrigin(\"https://ziran-lang.org\")")
-assert(m.nodeOrigin("http://ziran-lang.org") == "", "m.nodeOrigin(\"http://ziran-lang.org\")")
+assert(m.nodeOrigin("https://ziran.run") == "https://ziran.run", "m.nodeOrigin(\"https://ziran.run\")")
+assert(m.nodeOrigin("http://ziran.run") == "", "m.nodeOrigin(\"http://ziran.run\")")
 print("PASS mesh/origin -> modules/mesh/origin.ts")

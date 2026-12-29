@@ -103,10 +103,8 @@ P = asserted behavior passed; C = limited checks only; F = failed.
 | `_bz_core` | [python-compression/bzip.c](../../modules/python-compression/bzip.c) | P | P | P | P | P | P |
 | `_lz_core` | [python-compression/lzma.c](../../modules/python-compression/lzma.c) | P | P | P | P | P | P |
 
-The six complete entry points: python passed (93 entries), ts passed (93 entries), js passed (93 entries), lua passed (93 entries), c99 passed (93 entries), java passed (93 entries).
+The six complete entry points: python passed (96 entries), ts passed (96 entries), js passed (96 entries), lua passed (96 entries), c99 passed (96 entries), java passed (96 entries).
 
 The Tk examples verify No and Cancel responses from real dialogs on a private display.
 
 The descriptor row comes from a separate focused six-frontend run. Earlier individual rows retain their original hashes and run scope.
-
-The complete entry-point results above retain their earlier input hashes. The current inventory contains 96 entries. This focused update did not rerun the aggregate programs.

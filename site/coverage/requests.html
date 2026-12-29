@@ -8,7 +8,7 @@
       name="description"
       content="Ziran requests test results, searchable inventory, case evidence and pinned sources."
     />
-    <link rel="canonical" href="https://ziran-lang.org/coverage/requests" />
+    <link rel="canonical" href="https://ziran.run/coverage/requests" />
     <link rel="icon" href="../assets/logo-capybara.png" type="image/png" />
     <title>requests coverage · Ziran</title>
     <script src="../assets/header.js?v=454920813960"></script>
@@ -459,9 +459,9 @@ import requests as m
 def add(a, b):
     return a + b
 
-prepared = m.Request(&quot;GET&quot;, &quot;https://ziran-lang.org/api&quot;).prepare()
+prepared = m.Request(&quot;GET&quot;, &quot;https://ziran.run/api&quot;).prepare()
 assert prepared.method == &quot;GET&quot;, &quot;prepared.method&quot;
-assert prepared.url == &quot;https://ziran-lang.org/api&quot;, &quot;prepared.url&quot;
+assert prepared.url == &quot;https://ziran.run/api&quot;, &quot;prepared.url&quot;
 assert m.codes.ok == 200, &quot;m.codes.ok&quot;
 assert m.codes.not_found == 404, &quot;m.codes.not_found&quot;
 print(&quot;PASS requests -&gt; modules/requests/requests.c&quot;)</code></pre>
@@ -480,11 +480,11 @@ import * as m from &quot;ziran/requests/requests&quot;;
 const add = (a: number, b: number) =&gt; a + b;
 
 export function main() {
-  const prepared = m.Request(&quot;GET&quot;, &quot;https://ziran-lang.org/api&quot;).prepare();
+  const prepared = m.Request(&quot;GET&quot;, &quot;https://ziran.run/api&quot;).prepare();
   if (!(prepared.method == &quot;GET&quot;)) {
     throw new Error(&quot;prepared.method&quot;);
   }
-  if (!(prepared.url == &quot;https://ziran-lang.org/api&quot;)) {
+  if (!(prepared.url == &quot;https://ziran.run/api&quot;)) {
     throw new Error(&quot;prepared.url&quot;);
   }
   if (!(m.codes.ok == 200)) {
@@ -510,11 +510,11 @@ import * as m from &quot;ziran/requests/requests&quot;;
 const add = (a, b) =&gt; a + b;
 
 export function main() {
-  const prepared = m.Request(&quot;GET&quot;, &quot;https://ziran-lang.org/api&quot;).prepare();
+  const prepared = m.Request(&quot;GET&quot;, &quot;https://ziran.run/api&quot;).prepare();
   if (!(prepared.method == &quot;GET&quot;)) {
     throw new Error(&quot;prepared.method&quot;);
   }
-  if (!(prepared.url == &quot;https://ziran-lang.org/api&quot;)) {
+  if (!(prepared.url == &quot;https://ziran.run/api&quot;)) {
     throw new Error(&quot;prepared.url&quot;);
   }
   if (!(m.codes.ok == 200)) {
@@ -537,9 +537,9 @@ export function main() {
 local m = require(&quot;ziran/requests/requests&quot;)
 local values = require(&quot;../../values.c&quot;)
 local function add(a, b) return a + b end
-local prepared = m.Request(&quot;GET&quot;, &quot;https://ziran-lang.org/api&quot;).prepare()
+local prepared = m.Request(&quot;GET&quot;, &quot;https://ziran.run/api&quot;).prepare()
 assert(prepared.method == &quot;GET&quot;, &quot;prepared.method&quot;)
-assert(prepared.url == &quot;https://ziran-lang.org/api&quot;, &quot;prepared.url&quot;)
+assert(prepared.url == &quot;https://ziran.run/api&quot;, &quot;prepared.url&quot;)
 assert(m.codes.ok == 200, &quot;m.codes.ok&quot;)
 assert(m.codes.not_found == 404, &quot;m.codes.not_found&quot;)
 print(&quot;PASS requests -&gt; modules/requests/requests.c&quot;)</code></pre>
@@ -557,11 +557,11 @@ import examples.Library;
 import examples.Values;
 public class Main {
     public static void main(String[] args) {
-        var prepared = Library.Request(&quot;GET&quot;, &quot;https://ziran-lang.org/api&quot;).prepare();
+        var prepared = Library.Request(&quot;GET&quot;, &quot;https://ziran.run/api&quot;).prepare();
         if (!(Values.equal(prepared.method, &quot;GET&quot;))) {
             throw new RuntimeException(&quot;prepared.method&quot;);
         };
-        if (!(Values.equal(prepared.url, &quot;https://ziran-lang.org/api&quot;))) {
+        if (!(Values.equal(prepared.url, &quot;https://ziran.run/api&quot;))) {
             throw new RuntimeException(&quot;prepared.url&quot;);
         };
         if (!(Values.equal(Library.codes.ok, 200))) {
@@ -593,13 +593,13 @@ static Value add(double a, double b) {
 
 int main(void) {
   Value prepared = zx_method(zx_call(zx_import(&quot;ziran/requests/requests&quot;, &quot;Request&quot;),
-                                     &quot;GET&quot;, &quot;https://ziran-lang.org/api&quot;),
+                                     &quot;GET&quot;, &quot;https://ziran.run/api&quot;),
                              &quot;prepare&quot;);
   if (!zx_equal(zx_get(prepared, &quot;method&quot;), &quot;GET&quot;)) {
     zxv_print(zx(&quot;FAIL requests: assertion&quot;));
     return 1;
   };
-  if (!zx_equal(zx_get(prepared, &quot;url&quot;), &quot;https://ziran-lang.org/api&quot;)) {
+  if (!zx_equal(zx_get(prepared, &quot;url&quot;), &quot;https://ziran.run/api&quot;)) {
     zxv_print(zx(&quot;FAIL requests: assertion&quot;));
     return 1;
   };

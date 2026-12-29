@@ -8,7 +8,7 @@
       name="description"
       content="HTTP text and byte transfers with explicit host providers."
     />
-    <link rel="canonical" href="https://ziran-lang.org/core/http" />
+    <link rel="canonical" href="https://ziran.run/core/http" />
     <link rel="icon" href="/assets/logo-capybara.png" type="image/png" />
     <title>http · Core modules · Ziran</title>
     <script src="/assets/header.js?v=454920813960"></script>
@@ -248,7 +248,7 @@ import { sleep } from &quot;ziran/process/process.ts&quot;;
 
 export function main() {
   const request = start({
-    url: &quot;https://ziran-lang.org/core&quot;,
+    url: &quot;https://ziran.run/core&quot;,
     method: &quot;GET&quot;,
     headers: [],
     body: &quot;&quot;,
@@ -284,7 +284,7 @@ import { sleep } from &quot;ziran/process/process.ts&quot;;
 
 export function main() {
   const request = start({
-    url: &quot;https://ziran-lang.org/core&quot;,
+    url: &quot;https://ziran.run/core&quot;,
     method: &quot;GET&quot;,
     headers: [],
     body: &quot;&quot;,
@@ -321,7 +321,7 @@ int main(void) {
   Value poll = zx_import(&quot;ziran/http/text.c&quot;, &quot;poll&quot;);
   Value sleep_ms = zx_import(&quot;ziran/process/process.ts&quot;, &quot;sleep&quot;);
   Value request = zx_call(
-      start, zx_props(&quot;url&quot;, &quot;https://ziran-lang.org/core&quot;, &quot;method&quot;, &quot;GET&quot;, &quot;headers&quot;,
+      start, zx_props(&quot;url&quot;, &quot;https://ziran.run/core&quot;, &quot;method&quot;, &quot;GET&quot;, &quot;headers&quot;,
                       zx_array(), &quot;body&quot;, &quot;&quot;, &quot;timeout&quot;, 10000, &quot;maxBytes&quot;, 524288));
   if (!zx_equal(zx_get(request, &quot;state&quot;), &quot;started&quot;)) {
     zxv_print(zx_get(request, &quot;state&quot;));
@@ -351,7 +351,7 @@ int main(void) {
 local proc = require(&quot;process.process&quot;)
 
 local request = http.start(table.torecord({
-  url = &quot;https://ziran-lang.org/core&quot;,
+  url = &quot;https://ziran.run/core&quot;,
   method = &quot;GET&quot;,
   headers = table.array(),
   body = &quot;&quot;,
@@ -382,7 +382,7 @@ end</code></pre>
               >
                 <pre><code class="language-python">import requests
 
-response = requests.get(&quot;https://ziran-lang.org/core&quot;, timeout=10)
+response = requests.get(&quot;https://ziran.run/core&quot;, timeout=10)
 print(response.status_code)</code></pre>
               </div>
               <div
@@ -397,7 +397,7 @@ import ziran.Values;
 
 public class Main {
     public static void main(String[] args) {
-        var req = Values.record(&quot;url&quot;, &quot;https://ziran-lang.org/core&quot;, &quot;method&quot;, &quot;GET&quot;,
+        var req = Values.record(&quot;url&quot;, &quot;https://ziran.run/core&quot;, &quot;method&quot;, &quot;GET&quot;,
             &quot;headers&quot;, Values.array(), &quot;body&quot;, &quot;&quot;, &quot;timeout&quot;, 10000, &quot;maxBytes&quot;,
             524288);
         var started = Http.start(req);

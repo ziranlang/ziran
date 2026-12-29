@@ -816,7 +816,7 @@ export function probes(lang: Language, inventory: { id: string; category: string
         })
       );
     }
-    write(oscLink ? "\x1b]8;;mailto:help@ziran-lang.org\x07docs\x1b]8;;\x07" : "docs");
+    write(oscLink ? "\x1b]8;;mailto:help@ziran.run\x07docs\x1b]8;;\x07" : "docs");
     if (ref) {
       statement("await frame()");
     }
@@ -1097,7 +1097,7 @@ export function probes(lang: Language, inventory: { id: string; category: string
         prefix = base === 4 ? "3;" : "";
       data = osc(n, "new title");
       if (n === 8) {
-        data = osc(8, ";https://ziran-lang.org") + "H" + osc(8, ";");
+        data = osc(8, ";https://ziran.run") + "H" + osc(8, ";");
       }
       if (color) {
         data =

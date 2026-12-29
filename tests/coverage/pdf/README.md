@@ -442,3 +442,15 @@ Isolated knockout marks replace their predecessors in one pass.
 Four additional analytical pages exercise image and shading knockout in
 both isolation modes. A keyed image and an unextended shading must replace
 only the same 32-pixel strip. All 16,384 pixels match exactly.
+
+### Optional content
+
+`python3 tests/coverage/pdf/test_layers.py` compares all 432,000 pixels
+of 45 layer fixtures with independently specified black and white bands.
+Poppler matched 431,840 pixels exactly and included one extra black column
+on two enlarged one-pixel images. The test accepts only that exact edge
+variation. The cases exercise registered groups, default states, ON and
+OFF overrides, membership policies, visibility expressions, resource names,
+nested marked content, forms, images, stencils and annotation appearances.
+A text control also checks that hidden glyphs advance the text position
+without painting or leaking into extracted text.

@@ -17,6 +17,7 @@ MODULE = ROOT / 'modules/pdf'
 sys.path.insert(0, str(ROOT / 'scripts'))
 import coverage_validation as validation
 from operators import compare
+from test_layers import compare_layers
 import object_cases
 from annotations import compare_annotations
 
@@ -232,6 +233,7 @@ def measure(invoke):
     for op, args in [('Tj', '(Hello)'), ('TJ', '[(He) 0 (llo)]'), ("'", '(Hello)'), ('"', '0 0 (Hello)')]:
         check('operator/' + op, read(document(f'BT /F1 12 Tf 14 TL 10 50 Td {args} {op} ET'))[3], 'Hello')
     compare(document, read, check)
+    compare_layers(document, read, check)
     compare_annotations(document, read, check)
     results.extend(object_cases.measure(invoke, document))
     return results
@@ -243,7 +245,7 @@ def git(folder, *args):
 
 def inputs():
     items = []
-    for folder, names in [(HERE, ['run.py', 'object_cases.py', 'constraints.json', 'annotations.py', 'operators.py', 'refresh.py', 'inventory.json', 'probe.c']),
+    for folder, names in [(HERE, ['run.py', 'object_cases.py', 'constraints.json', 'annotations.py', 'operators.py', 'test_layers.py', 'refresh.py', 'inventory.json', 'probe.c']),
                           (MODULE, ['reader.h', 'reader.c', 'annotations.h', 'dictionary.h', 'object_model.inc', 'objects.h', 'generate_model.py', 'pdf_text.h', 'glyphs.inc']), (ROOT / 'scripts', ['coverage_validation.py'])]:
         for name in names:
             path = folder / name

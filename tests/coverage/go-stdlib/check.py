@@ -12,15 +12,25 @@ with tempfile.TemporaryDirectory() as tmp:
     calls = json.loads(subprocess.check_output(['go', 'run', here / 'calls.go'], cwd=root))
     for name, ids in calls.items():
         file = here / 'programs' / (name + '.go')
-        expected = subprocess.check_output(['go', 'run', file], cwd=root, timeout=60)
+        fixture = file.with_suffix('.stdin')
+        stdin = fixture.read_bytes() if fixture.exists() else b''
+        status = 0
+        if any(key == 'os.Exit' or key.startswith('log.Fatal') for key in ids):
+            binary = Path(tmp) / 'reference'
+            subprocess.run(['go', 'build', '-o', binary, file], cwd=root, check=True, timeout=60)
+            ref = subprocess.run([binary], input=stdin, cwd=root, capture_output=True, timeout=60)
+            assert ref.returncode > 0 and not ref.stderr, file
+            expected, status = ref.stdout, ref.returncode
+        else:
+            expected = subprocess.check_output(['go', 'run', file], input=stdin, cwd=root, timeout=60)
         image = Path(tmp) / (file.stem + '.zx')
         build = subprocess.run(['./ziran', 'build', file, '-o', image], cwd=root, capture_output=True, timeout=120)
         if build.returncode:
             print(file.name, build.stderr.decode()[:180])
             failed.update(ids)
             continue
-        result = subprocess.run(['./ziran', 'run', image], cwd=root, capture_output=True, timeout=30)
-        if result.returncode or result.stdout != expected:
+        result = subprocess.run(['./ziran', 'run', image], input=stdin, cwd=root, capture_output=True, timeout=30)
+        if result.returncode != status or result.stdout != expected or (status and result.stderr):
             print(file.name, 'expected', expected, 'got', result.stdout[:250], result.stderr[:180])
             failed.update(ids)
         else:

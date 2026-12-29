@@ -579,6 +579,7 @@ def capture(name):
              "scripts/site_coverage.py", "modules/crypto/sha256.h"}
     directories = [f"tests/coverage/{name}"]
     if name == "go-stdlib":
+        paths.add("modules/process/streams.c")
         paths.update({"tools/native-env", "tools/runner/register.c", "tools/runner/sources.py", "src/platform/posix/node-host.ts"})
         paths.update(f"modules/time/{file}" for file in ("clock-host.c", "clock-host.h", "zone-file.h", "native.json",
             "gregorian.h", "tzif.h", "zone.h", "instants.c", "clock.c", "clock.c.d.ts", "clock.d.ts"))

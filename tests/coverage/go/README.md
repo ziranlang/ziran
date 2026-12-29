@@ -64,7 +64,7 @@ The [examples](../go-stdlib/programs) run directly with Go. The quick check
 builds and runs saved ZX images. The full suite also compares portable and
 native stdout. `calls.go` parses direct calls and omits the `fmt.Println`
 output harness outside the formatting examples. Every associated program
-must pass for a function to earn credit. The current 398 checks cover 387
+must pass for a function to earn credit. The current 437 checks cover 418
 distinct functions. The grammar score stays independent.
 
 Before the expansion, the Go frontend at `1742fa1` accepted four example

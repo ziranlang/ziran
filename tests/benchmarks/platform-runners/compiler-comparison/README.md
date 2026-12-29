@@ -915,3 +915,18 @@ Metadata improved by 3.4%. The largest input regressed by 0.2% at the median and
 | Repeat | 2,048 calls | 448.26 | 27.39 | 22.30 | 3.40 | 118.68 | 288.51 |
 
 FTLC varied from 12 to 116 ms on the largest case in `result-launch-first.json`, prompting the repeat in `result-launch.json`. The guest stayed fixed, but the host and runner hashes changed between runs in the shared checkout. The largest guest build took 12.5 and 20.1 times the respective FTLC medians. The earlier FTLC median was 8.82 ms. These changes in the comparison baseline make the ratios unreliable measures of progress. Use the fixed-image pairs above to assess the decoder change.
+
+### Checking ZX operands in one pass
+
+Runtime `bbfb4d9` collects scalar call counts and the highest resource index during operand resolution. It checks the index after reading the resource table and still validates every cold body on first use. The portable compiler uses this reader to verify the bytes it produces. The two 67-unit compiler input manifests differed only in `src/zx/read01.h`.
+
+`checks-launch.json` records `paired.py --additional --all-hosts --rounds 11` with both guest images on CPU 9 and `ZIRAN_HOT_CODE=0`. Both used the same host and runner. Median launch times include startup. All times below are milliseconds. Faster pairs count full builds where the updated guest won. The last column shows median encoding times from the separate instrumented `checks-pairs.json` run, following the `prefix-pairs.json` protocol. All four inputs produced identical native Ziran and portable Ziran images, verified by the independent reader and execution. The other compilers produced Linux executables.
+
+| Input | Prior ZX | Updated ZX | Ziran host | FTLC 0.5.0 | TCC | Clang | GCC | Faster pairs | Encode before / after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hello | 251.83 | 244.74 | 7.30 | 18.62 | 2.71 | 79.81 | 25.66 | 6/11 | 10.087 / 9.715 |
+| Metadata | 268.81 | 258.94 | 16.50 | 13.80 | 3.40 | 74.25 | 41.82 | 8/11 | 37.560 / 39.942 |
+| 512 calls | 310.77 | 275.17 | 10.22 | 20.18 | 2.88 | 81.37 | 92.11 | 7/11 | 44.914 / 43.188 |
+| 2,048 calls | 506.31 | 489.94 | 61.97 | 42.65 | 3.84 | 146.57 | 356.08 | 6/11 | 137.291 / 136.990 |
+
+The largest build improved in six of eleven launch pairs. Encoding improved in eight of eleven pairs on that input, but regressed on Metadata. FTLC took 42.65 ms on 2,048 calls in this run, compared with 8.82 ms in `prefix-launch.json`. The 11.5× gap here reflects substantial timing variation across runs. It does not establish a sustained narrowing of the gap.

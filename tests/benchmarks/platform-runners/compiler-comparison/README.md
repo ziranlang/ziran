@@ -1112,3 +1112,12 @@ Each comparison built two portable compilers from the same 67 sources with one h
 | `c-arithmetic.json`, lowering in ff38ad2 | 7/15 | 964.49 → 828.37 | 709.70 → 692.21 | Lower 69.11 → 75.77 | 107.3 → 120.1 |
 
 Neither trial showed a consistent launch improvement. The median paired elapsed times increased by 13.57 and 70.11 ms respectively. The arithmetic change reduced interpreted entries from 2,080,683 to 2,015,043 in separate execution profiles. In particular, calls to `linear_special` fell from 20,532 to 4,105.
+
+### C closure initialization and startup
+
+Compiler 026e5d9 reuses one register to publish successive closures. All three bootstrap stages produced the same 16,854,852-byte image (`74e576fb0713549fb31474c9cedda0e3656547dc9000fff57fb3ab9ac963d86e`). The independent reader and bootstrap smoke test passed. The following runs used logical CPU 9 and disabled hot code.
+
+- `c-closures.json` alternates 13 pairs of 67-source guests differing only in C lowering. Both compiled the 2,048-call input to identical bytes and the result printed `127119377`. Interpreted entries fell from 2,014,593 to 2,012,546. Median launch time rose from 733.84 to 747.60 ms and CPU time from 613.25 to 635.97 ms. The new guest won five pairs. This change bounds register use without demonstrating a speedup. The output differs from earlier runs by one byte due to an SDK header change, confirmed by compiling with both header versions.
+- `c-closures-suite.json` records nine rounds of `paired.py --additional` with the new guest. Portable Ziran took 481.51 ms at the median on 2,048 calls. The independent reader and execution checks passed. Load averages varied substantially between runs.
+- `c-closures-startup.json` records nine rotations of `startup.py` including a cold first launch. Median usage, empty C and stdio times were 233.64, 282.31 and 265.86 ms. `c-closures-headers.json` separately counts interpreted calls with `header_cost.py`. Including stdio raised entries from 11,237 to 250,390.
+- `argument-reads.json` measures the runner alone with the same guest and fixed providers. The trial read ordered direct-call arguments with `zx_transfer_register` in place of a full value assignment. Over 21 alternating pairs, median elapsed time increased from 386.74 to 410.13 ms and CPU time from 382.35 to 409.24 ms. The trial won seven pairs and was discarded. These timings exclude driver startup.

@@ -1,16 +1,4 @@
-import { programs } from "./api.ts";
-
-function page(members: string[], body: string) {
-  programs.push({
-    features: members.map((m) =>
-      m.startsWith("sections/")
-        ? m
-        : `DOM ${/^[a-z-]+\//.test(m) ? m : (m.includes("(") ? "method/" : "attribute/") + m}`
-    ),
-    body,
-    expected: "true"
-  });
-}
+import { verify as page } from "./api.ts";
 
 const obsolete = "sections/obsolete.html#";
 page(

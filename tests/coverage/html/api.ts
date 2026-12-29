@@ -42,3 +42,16 @@ export function api(chapter: string) {
   }
   return { check, script, element };
 }
+
+// Members sharing one program each have an observable assertion in its body.
+export function verify(members: string[], body: string) {
+  programs.push({
+    features: members.map((m) =>
+      m.startsWith("sections/")
+        ? m
+        : `DOM ${/^[a-z-]+\//.test(m) ? m : (m.includes("(") ? "method/" : "attribute/") + m}`
+    ),
+    body,
+    expected: "true"
+  });
+}

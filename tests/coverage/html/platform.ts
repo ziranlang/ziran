@@ -13,5 +13,6 @@ import "./event-init.ts";
 import "./canvas-state.ts";
 import "./form-api.ts";
 import "./page-api.ts";
+import "./media-api.ts";
 
 export { programs };

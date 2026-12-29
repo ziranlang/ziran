@@ -40,6 +40,58 @@ static unsigned bitmap_pixels(ID2D1RenderTarget *t, IWICBitmap *surface, ID2D1Bi
   return hash;
 }
 
+static unsigned brush_pixels(ID2D1RenderTarget *t, IWICBitmap *surface,
+                             ID2D1Brush *brush) {
+  D2D1_RECT_F box = {0, 0, 19, 13};
+  ID2D1RenderTarget_BeginDraw(t);
+  ID2D1RenderTarget_Clear(t, NULL);
+  ID2D1RenderTarget_FillRectangle(t, &box, brush);
+  bitmap_ok(ID2D1RenderTarget_EndDraw(t, NULL, NULL));
+  BYTE bytes[64 * 64 * 4];
+  bitmap_ok(IWICBitmap_CopyPixels(surface, NULL, 256, sizeof bytes, bytes));
+  unsigned hash = 2166136261u;
+  for (int i = 0; i < 64 * 64 * 4; i++) {
+    hash = (hash ^ bytes[i]) * 16777619u;
+  }
+  return hash;
+}
+
+static void tiled_brush(ID2D1RenderTarget *t, IWICBitmap *surface, ID2D1Bitmap *b,
+                        ID2D1Bitmap *other) {
+  ID2D1BitmapBrush *tile = NULL;
+  ID2D1Bitmap *got = NULL;
+  bitmap_ok(ID2D1RenderTarget_CreateBitmapBrush(t, b, NULL, NULL, &tile));
+  ID2D1Brush *base = (ID2D1Brush *)tile;
+  printf("ID2D1RenderTarget_CreateBitmapBrush %u\n", brush_pixels(t, surface, base));
+  printf("ID2D1BitmapBrush_GetExtendModeX %d\n", ID2D1BitmapBrush_GetExtendModeX(tile));
+  printf("ID2D1BitmapBrush_GetExtendModeY %d\n", ID2D1BitmapBrush_GetExtendModeY(tile));
+  printf("ID2D1BitmapBrush_GetInterpolationMode %d\n",
+         ID2D1BitmapBrush_GetInterpolationMode(tile));
+  ID2D1BitmapBrush_GetBitmap(tile, &got);
+  printf("ID2D1BitmapBrush_GetBitmap %d\n", got == b);
+  ID2D1Bitmap_Release(got);
+  D2D1_MATRIX_3X2_F transform = {2, 0, 0, 2, 3, 3};
+  ID2D1Brush_SetTransform(base, &transform);
+  ID2D1BitmapBrush_SetInterpolationMode(
+      tile, D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
+  printf("ID2D1BitmapBrush_SetInterpolationMode %d %u\n",
+         ID2D1BitmapBrush_GetInterpolationMode(tile), brush_pixels(t, surface, base));
+  ID2D1BitmapBrush_SetExtendModeX(tile, D2D1_EXTEND_MODE_WRAP);
+  printf("ID2D1BitmapBrush_SetExtendModeX %d %u\n",
+         ID2D1BitmapBrush_GetExtendModeX(tile), brush_pixels(t, surface, base));
+  ID2D1BitmapBrush_SetExtendModeY(tile, D2D1_EXTEND_MODE_MIRROR);
+  printf("ID2D1BitmapBrush_SetExtendModeY %d %u\n",
+         ID2D1BitmapBrush_GetExtendModeY(tile), brush_pixels(t, surface, base));
+  ID2D1BitmapBrush_SetBitmap(tile, other);
+  ID2D1BitmapBrush_GetBitmap(tile, &got);
+  unsigned nearest = brush_pixels(t, surface, base);
+  ID2D1BitmapBrush_SetInterpolationMode(tile, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+  printf("ID2D1BitmapBrush_SetBitmap %d %u %u\n", got == other, nearest,
+         brush_pixels(t, surface, base));
+  ID2D1Bitmap_Release(got);
+  ID2D1BitmapBrush_Release(tile);
+}
+
 static void bitmap_cases(ID2D1RenderTarget *t, IWICBitmap *surface) {
   D2D1_MATRIX_3X2_F identity = {1, 0, 0, 1, 0, 0};
   ID2D1RenderTarget_SetTransform(t, &identity);
@@ -113,8 +165,11 @@ static void bitmap_cases(ID2D1RenderTarget *t, IWICBitmap *surface) {
   }
   D2D1_RECT_U crop = {1, 1, 4, 3};
   D2D1_POINT_2U offset = {1, 0};
-  bitmap_ok(ID2D1Bitmap_CopyFromRenderTarget(dest, &offset, rt, &crop));
-  bitmap_pixels(t, surface, dest, 0);
+  ID2D1Bitmap *transfer = NULL;
+  bitmap_ok(ID2D1RenderTarget_CreateBitmap(t, size, pixels, 20, &props, &transfer));
+  bitmap_ok(ID2D1Bitmap_CopyFromRenderTarget(transfer, &offset, rt, &crop));
+  bitmap_pixels(t, surface, transfer, 0);
+  ID2D1Bitmap_Release(transfer);
   WICRect check = {1, 0, 3, 2};
   BYTE area[24];
   bitmap_ok(IWICBitmap_CopyPixels(surface, &check, 12, sizeof area, area));
@@ -130,6 +185,7 @@ static void bitmap_cases(ID2D1RenderTarget *t, IWICBitmap *surface) {
   ID2D1BitmapRenderTarget_Release(off);
   printf("ID2D1BitmapRenderTarget_GetBitmap %u\n", bitmap_pixels(t, surface, live, 1));
   ID2D1Bitmap_Release(live);
+  tiled_brush(t, surface, b, dest);
   ID2D1Bitmap_Release(wic);
   ID2D1Bitmap_Release(dest);
   ID2D1Bitmap_Release(b);

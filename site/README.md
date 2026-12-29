@@ -15,9 +15,10 @@ UI gallery generators use `scripts/site_header.py` to mark the active section.
 `assets/header.js` before the stylesheets so the saved theme is applied before
 first paint. The site theme and exported Material UI theme are independent.
 
-- `index.html`, `get-started.html`, `examples.html`, `ui.html`: hand-written
+- `index.html`, `get-started.html`, `examples.html`: hand-written
   pages. Every command, code sample and printed output on them was verified
   with this checkout's `./ziran`.
+- `scripts/site_ui.py` builds `ui.html` from the live preview pages and their source examples.
 - Mark code blocks with a language, for example `<pre><code class="language-c">`
   in HTML or `c` after the opening Markdown fence. Keep the source as plain text.
   The asset build bundles the Prism grammars in `scripts/site-syntax.js` into
@@ -147,13 +148,15 @@ first paint. The site theme and exported Material UI theme are independent.
   Use `xterm` and `coverage:xterm` for the terminal API and VT sequences. It
   compares all three languages with xterm.js in Node and headless Chromium.
 
-  For JavaScript, use `npm run coverage:javascript -- --limit 6633 --seed 262`
-  to measure every file eligible for the strict adapter. This runs the
-  selected Test262 files on the C ZX interpreter, native executable and portable
-  interpreter. All pinned Test262 files and global API entries count. Files outside
-  the adapter, unsampled cases and unresolved references stay untested. JavaScript reports embed source hashes validated around artifact
-  freeze, plus unchanged tool/runtime/header hashes, so subsequent checkout
-  edits do not invalidate that measured snapshot. See [the coverage workflow](../tests/coverage/README.md#javascript--test262).
+  For JavaScript, run
+  `npm run coverage:javascript -- --limit 54293 --seed 262 --output "$TMPDIR/javascript-report.json"`
+  to select every eligible Test262 file and all registered library probes.
+  The inventory includes every pinned Test262 file and global API entry. Helper
+  modules, unsampled cases and unresolved references stay untested. A runtime
+  pass requires agreement with the reference on the ZX interpreter, native
+  executable and portable interpreter. The runner verifies the frozen tools,
+  headers and runtime and checks live inputs through the end of the run.
+  See [the coverage workflow](../tests/coverage/README.md#javascript--test262).
   For React and Material UI, use `react` and `mui` with `coverage:react` and
   `coverage:mui`. Both compare the pinned packages and ZX views in headless
   Chromium. Set `CHROMIUM` when the executable is outside PATH.

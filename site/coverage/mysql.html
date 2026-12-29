@@ -162,7 +162,7 @@
         <div class="suite-overview">
           <div>
             <h1>MySQL</h1>
-            <p><strong>2 / 137 passed</strong> · C API build checks · 2026-12-29</p>
+            <p><strong>10 / 137 passed</strong> · C API build checks · 2026-12-29</p>
             <p>
               This report checks whether a ZX application can include &lt;mysql.h&gt;
               and link each function from libmysqlclient 8.4.4. It does not execute
@@ -183,7 +183,7 @@
             aria-labelledby="mysql-diagram-title"
           >
             <title id="mysql-diagram-title">
-              MySQL · 2 passed, 135 failing, 0 untested
+              MySQL · 10 passed, 127 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -191,7 +191,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="4.03591 276.46015"
+              stroke-dasharray="20.17957 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -199,11 +199,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="272.42424 276.46015"
-              stroke-dashoffset="-4.03591"
+              stroke-dasharray="256.28058 276.46015"
+              stroke-dashoffset="-20.17957"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">1.5%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">7.3%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -220,22 +220,32 @@
             <tbody>
               <tr>
                 <th scope="row">Connections</th>
-                <td data-label="Passed">0</td>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/mysql?state=pass&amp;category=Connections#mysql-features"
+                    >5</a
+                  >
+                </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/mysql?state=fail&amp;category=Connections#mysql-features"
-                    >19</a
+                    >14</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
                 <th scope="row">Diagnostics</th>
-                <td data-label="Passed">0</td>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/mysql?state=pass&amp;category=Diagnostics#mysql-features"
+                    >3</a
+                  >
+                </td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/mysql?state=fail&amp;category=Diagnostics#mysql-features"
-                    >8</a
+                    >5</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -448,8 +458,8 @@ python3 -B scripts/site_databases.py</code></pre>
             "features": 137
           },
           "shards": {
-            "features": ["/assets/coverage/mysql/features-0.json?v=b76d7c55ecfd0257"],
-            "results": ["/assets/coverage/mysql/results-0.json?v=7171a5e26b9f760a"]
+            "features": ["/assets/coverage/mysql/features-0.json?v=8abf73780e7c5aa8"],
+            "results": ["/assets/coverage/mysql/results-0.json?v=401b88cee815d9d6"]
           }
         },
         "groups": {}

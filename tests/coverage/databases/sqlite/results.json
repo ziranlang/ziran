@@ -3,7 +3,7 @@
   "reference": "SQLite 3.50.4",
   "url": "https://sqlite.org/releaselog/3_50_4.html",
   "scope": "Linux ZX native adapter • public callables, SQL statements and clauses, functions by name and family, pragmas and virtual tables",
-  "utc": "2026-12-29T12:08:16Z",
+  "utc": "2026-12-29T12:28:03Z",
   "features": [
     {
       "id": "c-statement-provider-sqlite-statement",
@@ -5014,8 +5014,8 @@
     "modules/sqlite/file.c": "fc76184705724996d6fecc55a073e4d68de96d9917ccfdb0f5feaa63d187a3b2",
     "modules/sqlite/posix.c": "15e73f905461148bbbde6d6cf8076e53c74ee708ec455df97741ada52d05378e",
     "modules/sqlite/native.json": "e03054b212f48742c36fd550032b63febf29b616ba740610bc0e6b874e071894",
-    "modules/sqlite/statement_ops.h": "a38efd49a5e3ff14c2b56795ed71e704979d2271eca19e76f884e666fe5bf23e",
-    "modules/sqlite/statement_provider.h": "1df7e4925d199b95f313ada2b0ef612443baaea1540b82addbe18404228e4691",
+    "modules/sqlite/statement_ops.h": "0977464fc3e1ddd9df2c9dde57eef7b5837660f7574104be0a87b54306306461",
+    "modules/sqlite/statement_provider.h": "f7f90cb46739703fa99434ee4d691f1245ce9398f083e10ebbdfcf54724b8361",
     "src/zx/context.c": "5942d45a8adb5470845d0cabc38f35b4bae46c1507a7a446c956f51a20b7ecff",
     "src/zx/runtime.h": "c70df563469823f53401135b6a09c4cc51fa79ed44dd3e4badc0e091511cc543"
   }

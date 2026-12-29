@@ -109,28 +109,28 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_bind_zeroblob64"
       },
       "sqlite3_blob_bytes": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_blob_bytes"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_blob_close": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_blob_close"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_blob_open": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_blob_open"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_blob_read": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_blob_read"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_blob_reopen": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_blob_reopen"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_blob_write": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_blob_write"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_busy_handler": {
         "status": "fail",
@@ -2293,8 +2293,8 @@
         "reason": "client.c:2: use of undeclared identifier mysql_client_register_plugin"
       },
       "mysql_close": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_close"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_commit": {
         "status": "fail",
@@ -2317,12 +2317,12 @@
         "reason": "client.c:2: use of undeclared identifier mysql_eof"
       },
       "mysql_errno": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_errno"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_error": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_error"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_escape_string": {
         "status": "pass",
@@ -2397,8 +2397,8 @@
         "reason": "client.c:2: use of undeclared identifier mysql_get_host_info"
       },
       "mysql_get_option": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_get_option"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_get_proto_info": {
         "status": "fail",
@@ -2433,8 +2433,8 @@
         "reason": "client.c:2: use of undeclared identifier mysql_info"
       },
       "mysql_init": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_init"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_insert_id": {
         "status": "fail",
@@ -2489,12 +2489,12 @@
         "reason": "client.c:2: use of undeclared identifier mysql_num_rows"
       },
       "mysql_options": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_options"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_options4": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_options4"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_ping": {
         "status": "fail",
@@ -2625,8 +2625,8 @@
         "reason": "client.c:2: use of undeclared identifier mysql_shutdown"
       },
       "mysql_sqlstate": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier mysql_sqlstate"
+        "status": "pass",
+        "reason": ""
       },
       "mysql_ssl_set": {
         "status": "fail",
@@ -2989,12 +2989,12 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_appender_flush"
       },
       "duckdb_array_type_array_size": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_array_type_array_size"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_array_type_child_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_array_type_child_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_array_vector_get_child": {
         "status": "fail",
@@ -3237,8 +3237,8 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_create_aggregate_function_set"
       },
       "duckdb_create_array_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_create_array_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_array_value": {
         "status": "fail",
@@ -3325,8 +3325,8 @@
         "reason": ""
       },
       "duckdb_create_list_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_create_list_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_list_value": {
         "status": "fail",
@@ -3337,8 +3337,8 @@
         "reason": ""
       },
       "duckdb_create_map_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_create_map_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_null_value": {
         "status": "pass",
@@ -3353,8 +3353,8 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_create_scalar_function_set"
       },
       "duckdb_create_struct_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_create_struct_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_struct_value": {
         "status": "fail",
@@ -3421,8 +3421,8 @@
         "reason": ""
       },
       "duckdb_create_union_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_create_union_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_uuid": {
         "status": "pass",
@@ -3889,8 +3889,8 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_library_version"
       },
       "duckdb_list_type_child_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_list_type_child_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_list_vector_get_child": {
         "status": "fail",
@@ -3921,12 +3921,12 @@
         "reason": ""
       },
       "duckdb_map_type_key_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_map_type_key_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_map_type_value_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_map_type_value_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_nparams": {
         "status": "fail",
@@ -4181,16 +4181,16 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_string_t_length"
       },
       "duckdb_struct_type_child_count": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_struct_type_child_count"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_struct_type_child_name": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_struct_type_child_name"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_struct_type_child_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_struct_type_child_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_struct_vector_get_child": {
         "status": "fail",
@@ -4273,16 +4273,16 @@
         "reason": ""
       },
       "duckdb_union_type_member_count": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_union_type_member_count"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_union_type_member_name": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_union_type_member_name"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_union_type_member_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_union_type_member_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_validity_row_is_valid": {
         "status": "pass",

@@ -107,19 +107,44 @@ static void strokes_cases(void) {
   }
   UINT32 max = ID2D1RenderTarget_GetMaximumBitmapSize(t);
   printf("ID2D1RenderTarget_GetMaximumBitmapSize %u\n", (unsigned)max);
-  /* Wine reports false even for the WIC target's own format. */
-#ifndef _WIN32
-  BOOL base = ID2D1RenderTarget_IsSupported(t, &props);
-  props.pixelFormat.format = DXGI_FORMAT_B8G8R8A8_UNORM;
-  props.pixelFormat.alphaMode = D2D1_ALPHA_MODE_PREMULTIPLIED;
-  BOOL bgra = ID2D1RenderTarget_IsSupported(t, &props);
-  props.pixelFormat.alphaMode = D2D1_ALPHA_MODE_STRAIGHT;
-  BOOL straight = ID2D1RenderTarget_IsSupported(t, &props);
-  props.pixelFormat.format = (DXGI_FORMAT)999;
-  if (!base || !bgra || straight || ID2D1RenderTarget_IsSupported(t, &props)) {
-    abort();
-  }
+  /* Wine 10 reports false for IsSupported even on the target it just
+   * created. Test WIC creation for the same formats as an unscored check. */
+  for (int i = 0; i < 4; i++) {
+    if (i == 1) {
+      props.pixelFormat.format = DXGI_FORMAT_B8G8R8A8_UNORM;
+      props.pixelFormat.alphaMode = D2D1_ALPHA_MODE_PREMULTIPLIED;
+    } else if (i == 2) {
+      props.pixelFormat.alphaMode = D2D1_ALPHA_MODE_STRAIGHT;
+    } else if (i == 3) {
+      props.pixelFormat.format = (DXGI_FORMAT)999;
+    }
+#ifdef _WIN32
+    ID2D1RenderTarget *candidate = NULL;
+    HRESULT made =
+        ID2D1Factory_CreateWicBitmapRenderTarget(f, bitmap, &props, &candidate);
+    // Wine accepts straight alpha on PBGRA storage, so creation cannot
+    // establish the portable straight-alpha support policy.
+    if (i == 3) {
+      if ((unsigned)made != 0x88982f80u || candidate) {
+        abort();
+      }
+    } else {
+      if (made != S_OK || !candidate) {
+        abort();
+      }
+      D2D1_PIXEL_FORMAT actual = ID2D1RenderTarget_GetPixelFormat(candidate);
+      if (actual.format != DXGI_FORMAT_B8G8R8A8_UNORM ||
+          actual.alphaMode != props.pixelFormat.alphaMode) {
+        abort();
+      }
+      ID2D1RenderTarget_Release(candidate);
+    }
+#else
+    if (!!ID2D1RenderTarget_IsSupported(t, &props) != (i < 2)) {
+      abort();
+    }
 #endif
+  }
   ID2D1RenderTarget_Release(t);
   IWICBitmap_Release(bitmap);
   IWICImagingFactory_Release(wic);

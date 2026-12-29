@@ -19,6 +19,42 @@ SOURCES = {
 }
 
 
+HEADERS = {'sqlite-c': 'sqlite3.h', 'postgresql': 'libpq-fe.h',
+           'mysql': 'mysql.h', 'duckdb': 'duckdb.h'}
+FIXTURES = {
+    'sqlite-c': ('sqlite', ['portable', 'str', 'statement']),
+    'postgresql': ('libpq', ['client', 'results', 'conninfo', 'encoding']),
+    'mysql': ('mysql', ['client', 'options', 'trace', 'statements', 'results']),
+    'duckdb': ('duckdb', ['values']),
+}
+
+
+def call_inputs(root):
+    """Hash client wrappers, local headers and Linux SQLite provider sources."""
+    modules = root / 'modules'
+    include = root / 'src/compiler/frontends/c99/include'
+    directory = root / 'tests/coverage/databases'
+    files = [directory / name for name in ('calls.py', 'example.c')]
+    files.extend(include / header for header in HEADERS.values())
+    files.extend(modules / 'sqlite' / name for name in ('database.c', 'posix.c', 'file.c'))
+    for module, fixtures in FIXTURES.values():
+        files.extend(modules / module / 'tests' / (name + '.c') for name in fixtures)
+    inputs = {}
+    while files:
+        path = files.pop()
+        key = path.relative_to(root).as_posix()
+        if key in inputs:
+            continue
+        source = path.read_bytes()
+        inputs[key] = sha256(source).hexdigest()
+        # Quoted includes can form cycles, e.g. libpq-fe.h and libpq-events.h.
+        for name in re.findall(rb'^\s*#\s*include\s*"([^"]+)"', source, re.M):
+            target = (path.parent / name.decode()).resolve()
+            if target.is_relative_to(modules) and target.is_file():
+                files.append(target)
+    return dict(sorted(inputs.items()))
+
+
 def functions(db, text):
     if db == 'sqlite-c':
         for declaration in re.findall(r'^SQLITE_API\s+([^;]+);', text, re.M):

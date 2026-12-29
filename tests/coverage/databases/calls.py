@@ -9,21 +9,14 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
-from client import DATA, ENV, ROOT, HEADERS
-
-# The fixture performs its own assertions. Measure calls at the caller boundary,
-# after including the public header, so implementation helpers cannot add hits.
-FIXTURES = {
-    'sqlite-c': ('sqlite', ['portable', 'str', 'statement']),
-    'postgresql': ('libpq', ['client', 'results', 'conninfo', 'encoding']),
-    'mysql': ('mysql', ['client', 'options', 'trace', 'statements', 'results']),
-    'duckdb': ('duckdb', ['values']),
-}
+from client import DATA, ENV, ROOT
+from inventory import FIXTURES, HEADERS, call_inputs
 
 
 def run(work, header, names, source):
     if not names or any(not re.fullmatch(r'[A-Za-z_]\w*', name) for name in names):
         raise ValueError('Invalid API names')
+    # Record calls after public headers so implementation helpers earn no hits.
     wrapper = work / 'instrument.c'
     defines = '\n'.join(f'#define {name}(...) (zx_coverage_hit({i}), {name}(__VA_ARGS__))'
                         for i, name in enumerate(names))
@@ -57,6 +50,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
+    inputs = call_inputs(ROOT)
     subprocess.run([ROOT / 'ziran', 'run', DATA / 'example.c'], cwd=ROOT, env=ENV, check=True, timeout=90)
     clients = json.loads((DATA / 'client.json').read_bytes())
     output = DATA / 'calls.json'
@@ -80,11 +74,14 @@ def main():
                 print(source.name, len(hits), 'calls')
             records[key] = tests
             print(key, len({f for fixture in tests.values() for f in fixture['calls']}), '/', len(rows))
+    if inputs != call_inputs(ROOT):
+        raise SystemExit('Database client inputs changed during execution')
     if args.check:
-        if json.loads(output.read_bytes())['clients'] != records:
+        saved = json.loads(output.read_bytes())
+        if saved['clients'] != records or saved.get('inputs') != inputs:
             raise SystemExit('Client execution coverage changed. Rerun calls.py.')
     else:
-        snapshot = dict(utc=datetime.now(UTC).date().isoformat(), clients=records)
+        snapshot = dict(utc=datetime.now(UTC).date().isoformat(), inputs=inputs, clients=records)
         output.write_text(json.dumps(snapshot, indent=2) + '\n')
 
 

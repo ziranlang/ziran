@@ -14,11 +14,11 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
+from inventory import HEADERS
+
 DATA = Path(__file__).resolve().parent
 ROOT = DATA.parents[2]
 ENV = dict(os.environ, ZIRAN_ROOT=str(ROOT), MAKEFLAGS='-j1')
-HEADERS = {'sqlite-c': 'sqlite3.h', 'postgresql': 'libpq-fe.h',
-           'mysql': 'mysql.h', 'duckdb': 'duckdb.h'}
 
 
 def build(work, header, name=None, declaration=''):

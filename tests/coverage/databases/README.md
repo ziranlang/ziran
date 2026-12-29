@@ -26,4 +26,9 @@ This integration check does not add extra hits to the individual API reports.
 
 The Database client calls report keeps one row for every function in all four inventories. Each test client includes the SDK header before enabling call recording. A function-like macro marks each directly executed call and then invokes the actual function with its original arguments. A control checks that a call in a dead branch remains unrecorded. The runner rejects malformed traces, timeouts, failed assertions and nonzero exit codes. It writes a new snapshot only after every client succeeds. `python3 -B tests/coverage/databases/calls.py --check` repeats the executions and compares their results with the saved snapshot.
 
+The snapshot fingerprints the runner, integration example, expected test clients,
+C99 database include files, their quoted module headers and the Linux SQLite
+provider. The catalog rejects changed inputs or missing test clients. This check
+does not fingerprint the whole toolchain or host libraries.
+
 A call counts once per test program. Indirect calls and internal helpers earn no credit. The report marks unobserved functions untested, including functions which fail to link. A recorded call establishes execution on the tested inputs. It cannot establish exhaustive behavior, signature compatibility or server connectivity. The separate build reports show missing implementations. Run `python3 -B scripts/test_coverage_catalog.py` to check that every linked entry has at least one recorded call.

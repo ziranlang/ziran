@@ -1537,6 +1537,14 @@
     "example": true
   },
   {
+    "module": "process/streams",
+    "source": "process/streams.c",
+    "package": "ziran/process",
+    "entry": "streams",
+    "example": true,
+    "limitations": "Checks byte counts for stdout and stderr. Input, process termination and output contents are untested."
+  },
+  {
     "module": "process/async-hooks",
     "source": "process/async-hooks.c",
     "package": "ziran/process",
@@ -2113,6 +2121,14 @@
     "package": "ziran/time",
     "entry": "civil",
     "example": true
+  },
+  {
+    "module": "time/instants",
+    "source": "time/instants.c",
+    "package": "ziran/time",
+    "entry": "instants",
+    "example": true,
+    "limitations": "Zone file loading, parsing and offset lookup are outside this calendar example."
   },
   {
     "module": "time/clock",

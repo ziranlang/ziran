@@ -5,6 +5,11 @@ No transports are substituted and no network or desktop operations are used.
 """
 
 CASES = {
+    'process/streams': [
+        ('m.writeBytes([90, 88, 10], 1)', 3),
+        ('m.writeBytes([195, 169, 10], 2)', 3),
+        ('m.writeBytes([], 1)', 0),
+    ],
     'process/command': [
         ('m.env("ZX_EXAMPLE_TOKEN")', 'ZX environment example'),
         ('equal(m.env("ZX_EXAMPLE_EMPTY"), None)', True),
@@ -126,6 +131,7 @@ CASES = {
 
 # These have not been authored yet; none is counted as a passing example.
 UNEXERCISED = {
+    'process/streams': 'Checks byte counts for stdout and stderr. Input, process termination and output contents are untested.',
     'process/timers-promises': 'Needs await rendering to observe real settlement.',
     'process/fs-promises': 'Needs await rendering to observe completed file I/O.',
     'process/os': 'Needs a portable assertion for real host identity/path facts.',

@@ -227,6 +227,12 @@ CASES = {
                    ('m.overlap(0, 10, 8, 14)', 2)],
     'time/clock': [('before = m.monotonicMilliseconds()', None), ('before >= 0', True), ('m.monotonicMilliseconds() >= before', True)],
     'time/duration': [('m.durationText(3661)', '1h 01m')],
+    'time/instants': [
+        ('m.civilDays(1970, 1, 1)', 0), ('m.civilDays(1969, 13, 1)', 0),
+        ('m.civilDays(2000, 2, 29)', 11016),
+        ('previous = m.civilFields(-1)', None),
+        ('previous[0]', 1969), ('previous[1]', 12), ('previous[2]', 31), ('previous[3]', 3),
+    ],
     'time/month': [('m.monthStart(20240229, 1)', 20240301), ('grid = m.monthGrid(20240229, 0, 1)', None), ('grid.days', 29), ('grid.month', 2)],
     'time/rfc3339': [('m.normalizeRfc3339("2016-12-31T23:59:60.123456789Z")', '2016-12-31T23:59:60.123456789Z'),
                      ('m.normalizeIxdtf("2024-03-01T00:01:00+01:00[Europe/Paris]")', '2024-02-29T23:01:00Z'),
@@ -266,7 +272,9 @@ CASES['json/members'] += [
     ('unicode[0].name', '😀'), ('unicode[0].text', '"café"'),
 ]
 
-FIXTURES = {'time/sky': [
+UNEXERCISED = {'time/instants': 'Zone file loading, parsing and offset lookup are outside this calendar example.'}
+
+FIXTURES = {'time/instants': ['modules/time/gregorian.h', 'modules/time/tzif.h'], 'time/sky': [
     'examples/module-libraries/entries/time_sky/round.ts',
     'modules/time/sky.c', 'modules/time/sky.h', 'modules/time/gregorian.h',
 ]}

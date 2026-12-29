@@ -31,8 +31,10 @@ import json
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
+from http.client import HTTPException
 import site_evidence
 import site_network_text
 import site_numerics
@@ -41,6 +43,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'site'
 BUILD_RECORD = 'https://ziran-lang.org/build.json'
+COVERAGE = 'https://ziran-lang.org/coverage'
 WRANGLER = 'wrangler@4.152.0'
 # Written by scripts/site_assets.py and ignored by Git.
 GENERATED = ['mui.html', 'cui.html', 'mui', 'cui', 'examples',
@@ -103,13 +106,17 @@ def problems(from_commit=False):
     return found
 
 
+def public_file(url):
+    request = urllib.request.Request(url, headers={'User-Agent': 'ziran-site-deploy',
+                                                   'Cache-Control': 'no-cache'})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return response.read()
+
+
 def live_commit():
     """The commit the live site was built from, or None before the first record."""
-    request = urllib.request.Request(BUILD_RECORD, headers={'User-Agent': 'ziran-site-deploy',
-                                                            'Cache-Control': 'no-cache'})
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            body = response.read()
+        body = public_file(BUILD_RECORD)
     except urllib.error.HTTPError as error:
         if error.code == 404:
             return None
@@ -117,10 +124,43 @@ def live_commit():
     # A missing file is answered with an HTML page.
     if body.lstrip().startswith(b'<'):
         return None
-    commit = json.loads(body)['commit']
-    if not re.fullmatch('[0-9a-f]{40}', commit):
+    record = json.loads(body)
+    commit = record.get('commit') if isinstance(record, dict) else None
+    if not isinstance(commit, str) or not re.fullmatch('[0-9a-f]{40}', commit):
         raise ValueError(f'Invalid commit in {BUILD_RECORD}')
     return commit
+
+
+def coverage_scores(html):
+    ids = re.findall(r'<article\s+id="([\w-]+)-card"\s+class="standard-card catalog-card"', html)
+    scores = re.findall(r'<title id="([\w-]+)-diagram-title">([^<]+)</title>', html)
+    cards = {key: ' '.join(text.split()) for key, text in scores}
+    if (not cards or not all(cards.values()) or len(cards) != len(scores)
+            or len(ids) != len(cards) or set(ids) != cards.keys()):
+        raise ValueError('Missing or duplicate coverage scores')
+    return cards
+
+
+def verify_publication(head, expected):
+    """Allow the public routes to converge. Only repeat reads, never uploads."""
+    for delay in (0, 3, 6, 12, 24, 45):
+        if delay:
+            time.sleep(delay)
+        try:
+            live = live_commit()
+            if live != head:
+                reason = f'public build is {live or "missing"}'
+                continue
+            actual = coverage_scores(public_file(COVERAGE).decode())
+            if actual == expected:
+                print(f'Verified {head} and all {len(actual)} public coverage scores')
+                return
+            changed = sorted(key for key in actual.keys() | expected.keys()
+                             if actual.get(key) != expected.get(key))
+            reason = 'different public scores for ' + ', '.join(changed)
+        except (OSError, HTTPException, ValueError) as error:
+            reason = str(error)
+    sys.exit(f'Upload completed but could not verify {head} on ziran-lang.org: {reason}')
 
 
 def is_ancestor(older, newer):
@@ -152,6 +192,7 @@ def main():
     found = problems(args.from_commit)
     if found:
         sys.exit('Not deploying:\n- ' + '\n- '.join(found))
+    expected = coverage_scores((SITE / 'coverage.html').read_text())
     print('site/ is complete')
     if args.check:
         return
@@ -161,6 +202,7 @@ def main():
     (SITE / 'build.json').write_text(json.dumps({'commit': head}) + '\n')
     subprocess.run(['npx', '--yes', WRANGLER, 'pages', 'deploy', str(SITE), '--project-name=ziran',
                     '--branch=master', f'--commit-hash={head}'], cwd=ROOT, check=True)
+    verify_publication(head, expected)
 
 
 if __name__ == '__main__':

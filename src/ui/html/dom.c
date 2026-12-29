@@ -47,7 +47,7 @@ struct Node {
   ZxValue dataset, handlers, checked, focus, stream, implementation;
   ZxValue window, frame, style, listeners;
   ZxValue address, inherited_base, history, navigation, entries;
-  ZxValue media, image_url;
+  ZxValue media, image_url, svg_values;
   ZxValue registry, definition, internals, states, form_value, node_classes;
   ZxValue shadow, shadow_host, associated_form, custom_validity, validity_state;
   int shadow_closed, form_associated, custom_connected, custom_disabled, initializing;
@@ -125,6 +125,7 @@ static void trace_node(void *data, void (*mark)(ZxValue)) {
   mark(node->custom_validity);
   mark(node->validity_state);
   mark(node->image_url);
+  mark(node->svg_values);
   mark(node->frame);
   mark(node->style);
   mark(node->canvas);
@@ -901,6 +902,12 @@ static ZxValue text_or_null(ZxRuntime *, const char *);
 static ZxValue whole_text(ZxRuntime *, Node *);
 
 static ZxValue read_node(ZxRuntime *r, Node *node, const char *name, ZxValue key) {
+  if (node->html.type == HTML_ELEMENT && node->html.ns == HTML_NS_SVG) {
+    ZxValue value = svg_attribute_value(r, node, name);
+    if (value.type != ZX_VOID) {
+      return value;
+    }
+  }
   if (node->html.type == HTML_DOCUMENT || node->shadow_host.type == ZX_USERDATA) {
     if (!strcmp(name, "styleSheets")) {
       return list_of(r, node, SHEET_LIST, CHILD_NODES, zx_utf8(r, name), zx_void());
@@ -1782,6 +1789,7 @@ void html_dom_install(ZxRuntime *r) {
                        zx_boolean(0),
                        [HOST_RECT_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_GEOMETRY_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_SVG_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_QUERY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_DISPLAY_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_XPATH_KEY] = zx_object(r, NULL, NULL, 0),

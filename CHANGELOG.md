@@ -1,6 +1,6 @@
 # Changelog
 ## [Unreleased]
-- Read desktop window maximization with `viewport()` on X11 and Windows and set X11 window icons with `windowIcon`.
+- Read desktop window maximization with `viewport()` on X11 and Windows and customize X11 icons, title bars and window controls.
 - Speed up Python FIFO queues and bounded deque repetition, check queue arguments and deque mutations, and expose module names and frame tracing settings.
 - C builds use ZX byte comparisons for direct `memcmp` calls and write instruction operands in batches.
 - Clip positioned elements with `rect()`, apply WebKit text fills and support legacy WebKit form controls, placeholders, flexbox, layout, transform, background, animation and transition aliases, fix attribute matching and speed up queries, grid layout and horizontal gradients.

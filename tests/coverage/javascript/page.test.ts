@@ -325,3 +325,43 @@ test("native pages keep callbacks from successive inline scripts", (t) => {
   const link = nativeLinker(dir, run, compiler, include, runtime, undefined, [], true);
   assert.equal(run(link(image), []), "parent-one-two caller\n");
 });
+
+test("callable carriers expose fixed descriptors and reject false claims on backed objects", (t) => {
+  const root = path.resolve(import.meta.dirname, "../../..");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fixed-descriptor-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const worker = path.join(dir, "page.mjs"),
+    file = path.join(dir, "fixed.js"),
+    image = path.join(dir, "fixed.zx");
+  const run = (command: string, args: string[]) =>
+    execFileSync(command, args, {
+      cwd: root,
+      env: { ...process.env, ZIRAN_ROOT: root },
+      encoding: "utf8",
+      timeout: 30000
+    });
+  const body = `
+    const d = Object.getOwnPropertyDescriptor(RegExp, "prototype");
+    print(d.value === RegExp.prototype, d.configurable, d.enumerable, d.writable);
+    Object.defineProperty(RegExp,"fixed",{value:17,configurable:false,writable:true});
+    Object.defineProperty(RegExp,"fixed",{writable:false});
+    print(RegExp.fixed, Reflect.defineProperty(RegExp,"fixed",{value:18}));
+    const target = {};
+    const invalid = new Proxy(target, {getOwnPropertyDescriptor(){ return {value:42,configurable:false}; }});
+    try { Object.getOwnPropertyDescriptor(invalid,"absent"); throw Error("accepted a false descriptor"); }
+    catch(error) { print(error instanceof TypeError, Object.hasOwn(target,"absent")); }
+  `;
+  const expected = "true false false false\n17 false\ntrue false\n";
+  assert.equal(
+    run(process.execPath, ["-e", `const print=console.log;${body}`]),
+    expected
+  );
+  fs.writeFileSync(
+    file,
+    `import {print} from "ziran";export function main(){if(globalThis){${body}}}`
+  );
+  run(path.join(root, "build/ziran-compile"), ["source", file, "-o", image]);
+  freezeWorker(root, path.join(root, "tests/coverage/portable.ts"), worker, true);
+  assert.equal(run(path.join(root, "build/ziran-run"), [image]), expected);
+  assert.equal(run(process.execPath, [worker, image]), expected);
+});

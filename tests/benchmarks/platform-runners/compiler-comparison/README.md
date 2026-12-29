@@ -827,3 +827,18 @@ The 2,048-call build spent 1,090 of 1,524 sampled ticks in `zx_run_steps` over t
 | 2,048 calls | 517.31 | 509.14 | 13/17 | 4.30 |
 
 `memory-step-launch.json` includes the driver and provider discovery, with eleven rounds on CPU 9. On 2,048 calls, portable Ziran took 548.36 ms, native Ziran 24.26 ms, FTLC 0.5.0 11.39 ms, TCC 3.28 ms, Clang 114.56 ms and GCC 270.25 ms. Ziran emitted ZX and the other tools produced native executables. The 48.1× ratio reflects a slower FTLC run than the preceding comparison. Portable elapsed time rose from 544.41 ms. Only the paired runner test isolates the runtime change.
+
+### Decoding shared values in two passes
+
+On Hello, 24 runs collected 843 CPU samples. `blocks01`, `body01`, `define01`, `input01` and `emit01` accounted for 172. When register compaction changed the scratch range, the decoder previously read every block a third time to relocate shared definitions. With runtime b421eb3 shared registers follow the arguments. Scratch registers come after both. The decoder initializes scratch lifetimes as it allocates each slot and needs only one replay after discovery. `tests/decoder_graph.py` includes an argument, an entry value and a shared definition live across a scope exit.
+
+`decode-pairs.json` compares 7c20bba and b421eb3 with the same runner archive, separately compiling `load.c` at `-O2`. It follows the `memory-steps.json` protocol with the same portable guest. The sample profile comes from a separate run before the change. All 136 fresh outputs matched the expected digests, passed the independent reader and ran correctly.
+
+| Input | Previous CPU ms | Updated CPU ms | Faster pairs | Median paired saving in ms |
+| --- | ---: | ---: | ---: | ---: |
+| Hello | 144.688 | 133.051 | 15/17 | 10.330 |
+| Metadata | 184.621 | 173.194 | 14/17 | 10.055 |
+| 512 calls | 239.265 | 233.538 | 11/17 | 8.660 |
+| 2,048 calls | 531.192 | 527.344 | 11/17 | 8.160 |
+
+`decode-launch.json` includes driver startup and provider discovery in eleven rounds with the same guest on CPU 9. Median elapsed times on 2,048 calls were 527.02 ms for portable Ziran, 15.31 ms for native Ziran, 9.20 ms for FTLC 0.5.0, 3.15 ms for TCC, 108.29 ms for Clang and 266.07 ms for GCC. The 57.3× portable-to-FTLC ratio includes the different output formats. Ziran emits ZX while the four C tools produce Linux executables. Compare runner changes using pairs because machine load varied across runs.

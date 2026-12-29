@@ -1266,3 +1266,31 @@ test("WebCodecs compares plane data, copy layout and ownership transfer", () => 
   assert.match(programs[0].source, /bytes\.byteLength/);
   assert.match(programs[4].source, /layout\[0\]\.stride/);
 });
+
+test("SVG geometry and speech synthesis use live document and utterance state", () => {
+  const [box, speech] = checkBrowserSelection([
+    "SVGGraphicsElement.getBBox",
+    "SpeechSynthesis.speak"
+  ]);
+  assert.match(box.source, /document\.body\.appendChild\(svg\)/);
+  assert.match(box.source, /box\.width,n\.getBBox\(\)\.width/);
+  assert.match(speech.source, /s\.speak\(u\).*s\.cancel\(\)/);
+  assert.equal(box.expected, undefined);
+  assert.equal(speech.expected, undefined);
+});
+
+test("MediaSource comparisons open a buffer and release its object URL", () => {
+  const programs = checkBrowserSelection([
+    "MediaSource.addSourceBuffer",
+    "SourceBufferList.length",
+    "SourceBuffer.appendBuffer",
+    "SourceBuffer.remove"
+  ]);
+  for (const p of programs) {
+    assert.match(p.source, /await opened;.*m\.addSourceBuffer\(/);
+    assert.match(p.source, /finally\{.*window\.URL\.revokeObjectURL\(url\)/);
+    assert.equal(p.expected, undefined);
+  }
+  assert.match(programs[2].source, /b\.appendBuffer\(.*await done/);
+  assert.match(programs[3].source, /b\.remove\(1,2\).*await done/);
+});

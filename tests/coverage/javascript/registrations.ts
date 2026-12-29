@@ -40,6 +40,10 @@ import { cssom } from "./cssom.ts";
 import { media } from "./media.ts";
 import { mediaStreams } from "./media-streams.ts";
 import { mediaData } from "./media-data.ts";
+import { browserProbes } from "./browser.ts";
+import { svgGeometry } from "./svg-geometry.ts";
+import { speechEvents } from "./speech-events.ts";
+import { mediaSource } from "./media-source.ts";
 import { navigatorProbes, viewport } from "./viewport.ts";
 import { transfer } from "./transfer.ts";
 import { frameState, realms } from "./realms.ts";
@@ -117,4 +121,8 @@ export function registerLibrary(probes: Probes) {
   mediaStreams(probes);
   peerConnections(probes);
   mediaData(probes);
+  const browser = browserProbes(probes);
+  svgGeometry(browser);
+  speechEvents(browser);
+  mediaSource(browser);
 }

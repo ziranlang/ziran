@@ -49,22 +49,22 @@
   "unexercised_entries": 33,
   "matrix": {
     "python": {
-      "passed": 300
+      "passed": 301
     },
     "ts": {
-      "passed": 300
+      "passed": 301
     },
     "js": {
-      "passed": 300
+      "passed": 301
     },
     "lua": {
-      "passed": 300
+      "passed": 301
     },
     "c99": {
-      "passed": 300
+      "passed": 301
     },
     "java": {
-      "passed": 300
+      "passed": 301
     }
   },
   "modules": [
@@ -16668,6 +16668,222 @@
       "assertions": 1,
       "operations": [
         "m.DWriteIncrementalTabStop(12)"
+      ]
+    },
+    {
+      "module": "duckdb/duckdb",
+      "language": "c99",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/duckdb_duckdb/main.c",
+      "source_sha256": "4abd0eeb06c6425d36b04b7afa2a9e17cb97287fd1e4a6222a7b7cd36bda1aee",
+      "runner_entry": "examples/module-libraries/entries/duckdb_duckdb/main.c",
+      "module_sha256": "2f74ba9c7e04df44d82fcffeb9c27e1a145544bb8488f7cf51d4b2ea93e78e5c",
+      "inputs": {
+        "examples/module-libraries/entries/duckdb_duckdb/main.c": "4abd0eeb06c6425d36b04b7afa2a9e17cb97287fd1e4a6222a7b7cd36bda1aee",
+        "examples/module-libraries/entries/duckdb_duckdb/binding.c": "14788fee704d9882394cf85a52bdb7bef8201f44a35e0a6b2c53e317919830cb",
+        "examples/module-libraries/entries/duckdb_duckdb/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/duckdb/duckdb.h": "e99f48c6c14580cbce9668e236f592af2aa72824ad9b40192b3da40dee0a9675",
+        "modules/time/gregorian.h": "ca9069ad3cfdd1a4cd058df9a35392fbada923d82bfce4581ccc2cb4f7c2d93b"
+      },
+      "compiler_sha256": "04660358e72e2d1ba4aee743b14266c905ae19384e79723e2cb8cc62e9f2965e",
+      "runner_sha256": "8427d78421d7b94a11b0d20dec0417c6a8b036ea571d9d864ba9daa6ecdceee2",
+      "prepared_fixture": {},
+      "seconds": 0.174,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:57:53.206878+00:00",
+      "package": "ziran/duckdb",
+      "entry": "duckdb",
+      "module_source": "modules/duckdb/duckdb.c",
+      "assertions": 6,
+      "operations": [
+        "m.dateDays(2000, 2, 29)",
+        "m.timeMicros(1, 2, 3, 456)",
+        "m.timestampDays(-1)",
+        "m.hugeHigh(-42)",
+        "m.rowValid(5, 1)",
+        "m.rowValid(5, 2)"
+      ]
+    },
+    {
+      "module": "duckdb/duckdb",
+      "language": "java",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/duckdb_duckdb/Main.java",
+      "source_sha256": "667908720924f3977d38425c653e3b7d954efc76a5c8b1cedd0291139c42c4ee",
+      "runner_entry": "examples/module-libraries/entries/duckdb_duckdb/Main.java",
+      "module_sha256": "2f74ba9c7e04df44d82fcffeb9c27e1a145544bb8488f7cf51d4b2ea93e78e5c",
+      "inputs": {
+        "examples/module-libraries/entries/duckdb_duckdb/Main.java": "667908720924f3977d38425c653e3b7d954efc76a5c8b1cedd0291139c42c4ee",
+        "examples/module-libraries/entries/duckdb_duckdb/binding.c": "14788fee704d9882394cf85a52bdb7bef8201f44a35e0a6b2c53e317919830cb",
+        "examples/module-libraries/entries/duckdb_duckdb/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/duckdb/duckdb.h": "e99f48c6c14580cbce9668e236f592af2aa72824ad9b40192b3da40dee0a9675",
+        "modules/time/gregorian.h": "ca9069ad3cfdd1a4cd058df9a35392fbada923d82bfce4581ccc2cb4f7c2d93b"
+      },
+      "compiler_sha256": "04660358e72e2d1ba4aee743b14266c905ae19384e79723e2cb8cc62e9f2965e",
+      "runner_sha256": "8427d78421d7b94a11b0d20dec0417c6a8b036ea571d9d864ba9daa6ecdceee2",
+      "prepared_fixture": {},
+      "seconds": 0.124,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:57:53.207258+00:00",
+      "package": "ziran/duckdb",
+      "entry": "duckdb",
+      "module_source": "modules/duckdb/duckdb.c",
+      "assertions": 6,
+      "operations": [
+        "m.dateDays(2000, 2, 29)",
+        "m.timeMicros(1, 2, 3, 456)",
+        "m.timestampDays(-1)",
+        "m.hugeHigh(-42)",
+        "m.rowValid(5, 1)",
+        "m.rowValid(5, 2)"
+      ]
+    },
+    {
+      "module": "duckdb/duckdb",
+      "language": "js",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/duckdb_duckdb/main.js",
+      "source_sha256": "9bdd8d8cf11797df3d82c7316ac43f578325dddad85fe20c5dede77d198ff307",
+      "runner_entry": "examples/module-libraries/entries/duckdb_duckdb/main.js",
+      "module_sha256": "2f74ba9c7e04df44d82fcffeb9c27e1a145544bb8488f7cf51d4b2ea93e78e5c",
+      "inputs": {
+        "examples/module-libraries/entries/duckdb_duckdb/main.js": "9bdd8d8cf11797df3d82c7316ac43f578325dddad85fe20c5dede77d198ff307",
+        "examples/module-libraries/entries/duckdb_duckdb/binding.c": "14788fee704d9882394cf85a52bdb7bef8201f44a35e0a6b2c53e317919830cb",
+        "examples/module-libraries/entries/duckdb_duckdb/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/duckdb/duckdb.h": "e99f48c6c14580cbce9668e236f592af2aa72824ad9b40192b3da40dee0a9675",
+        "modules/time/gregorian.h": "ca9069ad3cfdd1a4cd058df9a35392fbada923d82bfce4581ccc2cb4f7c2d93b"
+      },
+      "compiler_sha256": "04660358e72e2d1ba4aee743b14266c905ae19384e79723e2cb8cc62e9f2965e",
+      "runner_sha256": "8427d78421d7b94a11b0d20dec0417c6a8b036ea571d9d864ba9daa6ecdceee2",
+      "prepared_fixture": {},
+      "seconds": 0.175,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:57:53.207363+00:00",
+      "package": "ziran/duckdb",
+      "entry": "duckdb",
+      "module_source": "modules/duckdb/duckdb.c",
+      "assertions": 6,
+      "operations": [
+        "m.dateDays(2000, 2, 29)",
+        "m.timeMicros(1, 2, 3, 456)",
+        "m.timestampDays(-1)",
+        "m.hugeHigh(-42)",
+        "m.rowValid(5, 1)",
+        "m.rowValid(5, 2)"
+      ]
+    },
+    {
+      "module": "duckdb/duckdb",
+      "language": "lua",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/duckdb_duckdb/main.lua",
+      "source_sha256": "3eb391fb447b2e827aec4fd556792caf5fa020589817d25a9ffbfd85625eab77",
+      "runner_entry": "examples/module-libraries/entries/duckdb_duckdb/main.lua",
+      "module_sha256": "2f74ba9c7e04df44d82fcffeb9c27e1a145544bb8488f7cf51d4b2ea93e78e5c",
+      "inputs": {
+        "examples/module-libraries/entries/duckdb_duckdb/main.lua": "3eb391fb447b2e827aec4fd556792caf5fa020589817d25a9ffbfd85625eab77",
+        "examples/module-libraries/entries/duckdb_duckdb/binding.c": "14788fee704d9882394cf85a52bdb7bef8201f44a35e0a6b2c53e317919830cb",
+        "examples/module-libraries/entries/duckdb_duckdb/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/duckdb/duckdb.h": "e99f48c6c14580cbce9668e236f592af2aa72824ad9b40192b3da40dee0a9675",
+        "modules/time/gregorian.h": "ca9069ad3cfdd1a4cd058df9a35392fbada923d82bfce4581ccc2cb4f7c2d93b"
+      },
+      "compiler_sha256": "04660358e72e2d1ba4aee743b14266c905ae19384e79723e2cb8cc62e9f2965e",
+      "runner_sha256": "8427d78421d7b94a11b0d20dec0417c6a8b036ea571d9d864ba9daa6ecdceee2",
+      "prepared_fixture": {},
+      "seconds": 0.275,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:57:53.207468+00:00",
+      "package": "ziran/duckdb",
+      "entry": "duckdb",
+      "module_source": "modules/duckdb/duckdb.c",
+      "assertions": 6,
+      "operations": [
+        "m.dateDays(2000, 2, 29)",
+        "m.timeMicros(1, 2, 3, 456)",
+        "m.timestampDays(-1)",
+        "m.hugeHigh(-42)",
+        "m.rowValid(5, 1)",
+        "m.rowValid(5, 2)"
+      ]
+    },
+    {
+      "module": "duckdb/duckdb",
+      "language": "python",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/duckdb_duckdb/main.py",
+      "source_sha256": "eb9819be98c17d09dbefca3c7546c40cab8e5cb0e7a2466c8295f1f729e36361",
+      "runner_entry": "examples/module-libraries/entries/duckdb_duckdb/main.py",
+      "module_sha256": "2f74ba9c7e04df44d82fcffeb9c27e1a145544bb8488f7cf51d4b2ea93e78e5c",
+      "inputs": {
+        "examples/module-libraries/entries/duckdb_duckdb/main.py": "eb9819be98c17d09dbefca3c7546c40cab8e5cb0e7a2466c8295f1f729e36361",
+        "examples/module-libraries/entries/duckdb_duckdb/binding.c": "14788fee704d9882394cf85a52bdb7bef8201f44a35e0a6b2c53e317919830cb",
+        "examples/module-libraries/entries/duckdb_duckdb/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/duckdb/duckdb.h": "e99f48c6c14580cbce9668e236f592af2aa72824ad9b40192b3da40dee0a9675",
+        "modules/time/gregorian.h": "ca9069ad3cfdd1a4cd058df9a35392fbada923d82bfce4581ccc2cb4f7c2d93b"
+      },
+      "compiler_sha256": "04660358e72e2d1ba4aee743b14266c905ae19384e79723e2cb8cc62e9f2965e",
+      "runner_sha256": "8427d78421d7b94a11b0d20dec0417c6a8b036ea571d9d864ba9daa6ecdceee2",
+      "prepared_fixture": {},
+      "seconds": 0.632,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:57:53.207566+00:00",
+      "package": "ziran/duckdb",
+      "entry": "duckdb",
+      "module_source": "modules/duckdb/duckdb.c",
+      "assertions": 6,
+      "operations": [
+        "m.dateDays(2000, 2, 29)",
+        "m.timeMicros(1, 2, 3, 456)",
+        "m.timestampDays(-1)",
+        "m.hugeHigh(-42)",
+        "m.rowValid(5, 1)",
+        "m.rowValid(5, 2)"
+      ]
+    },
+    {
+      "module": "duckdb/duckdb",
+      "language": "ts",
+      "status": "passed",
+      "exit_code": 0,
+      "source": "examples/module-libraries/entries/duckdb_duckdb/main.ts",
+      "source_sha256": "376c3b26922e6e57c99bc9f7d9e8b402a37a70f8f4c61db0bf4978c14efd601c",
+      "runner_entry": "examples/module-libraries/entries/duckdb_duckdb/main.ts",
+      "module_sha256": "2f74ba9c7e04df44d82fcffeb9c27e1a145544bb8488f7cf51d4b2ea93e78e5c",
+      "inputs": {
+        "examples/module-libraries/entries/duckdb_duckdb/main.ts": "376c3b26922e6e57c99bc9f7d9e8b402a37a70f8f4c61db0bf4978c14efd601c",
+        "examples/module-libraries/entries/duckdb_duckdb/binding.c": "14788fee704d9882394cf85a52bdb7bef8201f44a35e0a6b2c53e317919830cb",
+        "examples/module-libraries/entries/duckdb_duckdb/java.bindings": "b2160e1657e7624e5f8c8c8b18e54049f765d1adfdae99953e66b3486c8bb821",
+        "examples/python-libs/values.c": "cdd4b1d8bd15376aa822c1e5dd96f24967ae4ecc32bd140674fad8d55e435157",
+        "modules/duckdb/duckdb.h": "e99f48c6c14580cbce9668e236f592af2aa72824ad9b40192b3da40dee0a9675",
+        "modules/time/gregorian.h": "ca9069ad3cfdd1a4cd058df9a35392fbada923d82bfce4581ccc2cb4f7c2d93b"
+      },
+      "compiler_sha256": "04660358e72e2d1ba4aee743b14266c905ae19384e79723e2cb8cc62e9f2965e",
+      "runner_sha256": "8427d78421d7b94a11b0d20dec0417c6a8b036ea571d9d864ba9daa6ecdceee2",
+      "prepared_fixture": {},
+      "seconds": 0.228,
+      "diagnostic": "",
+      "verified_at": "2026-12-29T11:57:53.207656+00:00",
+      "package": "ziran/duckdb",
+      "entry": "duckdb",
+      "module_source": "modules/duckdb/duckdb.c",
+      "assertions": 6,
+      "operations": [
+        "m.dateDays(2000, 2, 29)",
+        "m.timeMicros(1, 2, 3, 456)",
+        "m.timestampDays(-1)",
+        "m.hugeHigh(-42)",
+        "m.rowValid(5, 1)",
+        "m.rowValid(5, 2)"
       ]
     },
     {
@@ -75231,12 +75447,10 @@
       ]
     }
   ],
-  "pending_evidence": [
-    "duckdb/duckdb"
-  ],
-  "updated_at": "2026-12-29T11:57:30.690043+00:00",
+  "pending_evidence": [],
+  "updated_at": "2026-12-29T11:57:53.221156+00:00",
   "refreshed_modules": [
-    "libpq/libpq"
+    "duckdb/duckdb"
   ],
   "retained_evidence": "Rows without verified_at retain the full matrix verified_at date; their inputs were not reverified in this update."
 }

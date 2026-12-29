@@ -163,19 +163,20 @@
           <div>
             <h1>Database client calls</h1>
             <p>
-              <strong>1,001 / 1,099 passed</strong> · C functions exercised on ZX ·
+              <strong>1,085 / 1,099 passed</strong> · C functions exercised on ZX ·
               2026-12-29
             </p>
             <p>
               SQLite calls use the extended Linux build with column metadata. DuckDB
               result readers on ZX cover error handling and cleanup. Successful SQL
               queries use the native provider. PostgreSQL programs use a private server
-              with TLS and Kerberos. A pass means a test client directly called this
-              function and exited successfully. Functions without a recorded call are
-              untested here, including unavailable functions. The table below names the
-              functions that cannot apply to this library or to ZX, with the reason. See
-              each database’s build report for missing symbols. These tests do not
-              establish full API or server compatibility.
+              with TLS and Kerberos. MySQL programs use two private servers with TLS. A
+              pass means a test client directly called this function and exited
+              successfully. Functions without a recorded call are untested here,
+              including unavailable functions. The table below names the functions that
+              cannot apply to this library or to ZX, with the reason. See each
+              database’s build report for missing symbols. These tests do not establish
+              full API or server compatibility.
             </p>
             <nav class="report-links">
               <a href="/coverage?category=Databases">Databases</a>
@@ -195,7 +196,7 @@
             aria-labelledby="database-calls-diagram-title"
           >
             <title id="database-calls-diagram-title">
-              Database client calls · 1,001 passed, 0 failing, 98 untested
+              Database client calls · 1,085 passed, 0 failing, 14 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -203,7 +204,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="251.80766 276.46015"
+              stroke-dasharray="272.93837 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -212,10 +213,10 @@
               cy="60"
               r="44"
               stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-251.80766"
+              stroke-dashoffset="-272.93837"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">91.1%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">98.7%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -246,14 +247,14 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/database-calls?state=pass&amp;category=MySQL#database-calls-features"
-                    >51</a
+                    >135</a
                   >
                 </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">
                   <a
                     href="/coverage/database-calls?state=untested&amp;category=MySQL#database-calls-features"
-                    >86</a
+                    >2</a
                   >
                 </td>
               </tr>
@@ -325,7 +326,7 @@
             <label
               >Case coverage<select id="database-calls-depth">
                 <option value="all">All cases</option>
-                <option value="single">With one registered case (740)</option>
+                <option value="single">With one registered case (780)</option>
               </select></label
             >
             <label
@@ -427,6 +428,21 @@
                   A table of texts, not a function. PQresStatus reads it.
                 </td>
               </tr>
+              <tr>
+                <th scope="row">MySQL</th>
+                <td data-label="Functions"><code>mysql_debug</code></td>
+                <td data-label="Reason">
+                  Writes a trace only in debug builds of the library. The pinned release
+                  library does nothing.
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">MySQL</th>
+                <td data-label="Functions"><code>mysql_stmt_param_metadata</code></td>
+                <td data-label="Reason">
+                  Never written upstream. The library always returns NULL.
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -434,6 +450,7 @@
         <pre><code>python3 -B modules/sqlite/build-linux.py
 python3 -B modules/duckdb/build-linux.py
 python3 -B modules/libpq/build-linux.py --server
+python3 -B modules/mysql/build-linux.py --server
 python3 -B tests/coverage/databases/client.py
 python3 -B tests/coverage/databases/calls.py
 python3 -B scripts/site_databases.py</code></pre>
@@ -453,10 +470,10 @@ python3 -B scripts/site_databases.py</code></pre>
           },
           "shards": {
             "features": [
-              "/assets/coverage/database-calls/features-0.json?v=cd0fdb9cc7338898"
+              "/assets/coverage/database-calls/features-0.json?v=755aaeebec2193d2"
             ],
             "results": [
-              "/assets/coverage/database-calls/results-0.json?v=40c3a0c3b7c0ab4d"
+              "/assets/coverage/database-calls/results-0.json?v=bede6872ffe3a3ed"
             ]
           }
         },

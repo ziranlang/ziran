@@ -107,6 +107,7 @@ def client_suite(key, row, client, url):
     diagnostic = client['diagnostic']
     if diagnostic and diagnostic != f'client.c:1: cannot find included file {header}':
         raise ValueError(f'Unexpected header failure for {key}')
+    includes = ', '.join(f'<{name}>' for name in client['headers'])
     features, results = [], []
     for name, export in row['functions']:
         group = client_group(key, name, export)
@@ -124,7 +125,7 @@ def client_suite(key, row, client, url):
             raise ValueError(f'Inconsistent build result for {name}')
         case_id = 'zx-' + name
         features.append(dict(id=name, name=name + '()', url=url, category=group, cases=[case_id], status=status))
-        detail = diagnostic or reason or f'Built a ZX image referencing &{name} with <{header}>.'
+        detail = diagnostic or reason or f'Built a ZX image referencing &{name} with {includes}.'
         results.append(dict(id=case_id, status=status, detail=detail))
     return dict(features=features, results=results, utc=client['utc'], source_sha256=row['sha256'])
 
@@ -244,7 +245,8 @@ def refresh(site, catalog):
         site_assembly.report(site, catalog, key, suite, 'Databases', title, 'C API build checks', url, note,
             'python3 tests/coverage/databases/inventory.py\npython3 tests/coverage/databases/client.py\n'
             'python3 -B modules/sqlite/build-linux.py\npython3 -B modules/duckdb/build-linux.py\n'
-            'python3 -B modules/libpq/build-linux.py --server\npython3 -B tests/coverage/databases/calls.py\n'
+            'python3 -B modules/libpq/build-linux.py --server\npython3 -B modules/mysql/build-linux.py --server\n'
+            'python3 -B tests/coverage/databases/calls.py\n'
             'python3 -B scripts/site_databases.py', related=related, details=exclusions([key]))
 
     site_assembly.report(site, catalog, 'database-calls', execution, 'Databases', 'Database client calls',
@@ -252,12 +254,13 @@ def refresh(site, catalog):
         'SQLite calls use the extended Linux build with column metadata. '
         'DuckDB result readers on ZX cover error handling and cleanup. Successful SQL queries use the native provider. '
         'PostgreSQL programs use a private server with TLS and Kerberos. '
+        'MySQL programs use two private servers with TLS. '
         'A pass means a test client directly called this function and exited successfully. '
         'Functions without a recorded call are untested here, including unavailable functions. '
         'The table below names the functions that cannot apply to this library or to ZX, with the reason. '
         'See each database’s build report for missing symbols. These tests do not establish full API or server compatibility.',
         'python3 -B modules/sqlite/build-linux.py\npython3 -B modules/duckdb/build-linux.py\n'
-        'python3 -B modules/libpq/build-linux.py --server\n'
+        'python3 -B modules/libpq/build-linux.py --server\npython3 -B modules/mysql/build-linux.py --server\n'
         'python3 -B tests/coverage/databases/client.py\npython3 -B tests/coverage/databases/calls.py\n'
         'python3 -B scripts/site_databases.py', related=builds, details=exclusions(inventory.SOURCES))
 

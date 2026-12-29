@@ -15,10 +15,11 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 
 from client import DATA, ENV, ROOT
-from inventory import FIXTURES, HEADERS, call_inputs
+from inventory import FIXTURES, call_inputs, headers
 
 # Library names and compiler options for native builds, such as the parts of a header that need a request.
 NATIVE = {
@@ -27,12 +28,16 @@ NATIVE = {
                              '-DSQLITE_ENABLE_NORMALIZE']),
     'duckdb': ('duckdb', ['-DREFERENCE']),
     'postgresql': ('pq', ['-DREFERENCE', '--include=libpq-events.h']),
+    # Two headers belong to the library, but only the module has them.
+    'mysql': ('mysqlclient', ['-DREFERENCE', '-idirafter', str(ROOT / 'modules/mysql')]),
 }
 # Clients of the portable reader, which the original library does not have, and clients that need
 # private headers. The reference scripts of the module compare those with a build from source.
 ZX_ONLY = {('duckdb', 'result_errors'), ('postgresql', 'client'), ('postgresql', 'results')}
 # Modules with a tests/server.py that starts a private server for their clients.
-SERVERS = {'postgresql': 'libpq'}
+SERVERS = {'postgresql': 'libpq', 'mysql': 'mysql'}
+# Clients that run in the private network of a script.
+WRAPPERS = {'modules/mysql/tests/service.c': 'modules/mysql/tests/service.py'}
 TRACE = b'\nZX-CALLS '
 
 
@@ -44,9 +49,10 @@ def client_environment():
     if not (lib / 'libsqlite3.so.0').is_file():
         raise SystemExit('Build SQLite with python3 -B modules/sqlite/build-linux.py')
     packages = []
-    for module, options in (('duckdb', ''), ('libpq', ' --server')):
+    for module, library, options in (('duckdb', 'duckdb', ''), ('libpq', 'libpq', ' --server'),
+                                     ('mysql', 'mysqlclient', ' --server')):
         packages.append(str(ROOT / 'modules' / module / 'build/linux/lib/pkgconfig'))
-        if not Path(packages[-1], module + '.pc').is_file():
+        if not Path(packages[-1], library + '.pc').is_file():
             raise SystemExit(f'Get {module} with python3 -B modules/{module}/build-linux.py{options}')
 
     def first(path, name):
@@ -73,7 +79,11 @@ def output(source, command, directory, env):
     directory.mkdir()
     env = dict(env, SQLITE_TEST_DIR=str(directory), DUCKDB_TEST_DIR=str(directory),
                PQ_TEST_DIR=str(directory))
-    proc = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, timeout=90)
+    if wrapper := WRAPPERS.get(os.path.relpath(source, ROOT)):
+        command = [sys.executable, '-B', ROOT / wrapper, *command]
+    # Without a terminal, a client that asks for a password reads it from its input.
+    proc = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, timeout=90, input=b'typed secret\n',
+                          start_new_session=True)
     if proc.returncode:
         raise RuntimeError(f'{source.name} failed: {proc.stderr[-1000:]!r} {proc.stdout[-200:]!r}')
     return proc.stdout
@@ -91,7 +101,8 @@ def run(work, key, names, source, env):
     wrapper = work / 'instrument.c'
     defines = '\n'.join(f'#define {name}(...) (zx_coverage_hit({i}), {name}(__VA_ARGS__))'
                         for i, name in enumerate(names))
-    wrapper.write_text(f'''#include <{HEADERS[key]}>
+    includes = '\n'.join(f'#include <{header}>' for header in headers(key))
+    wrapper.write_text(f'''{includes}
 #include <stdio.h>
 static unsigned char zx_hits[{len(names)}];
 static void zx_coverage_hit(int i) {{ zx_hits[i] = 1; }}
@@ -115,7 +126,8 @@ int main(void) {{
         library, options = NATIVE[key]
         home = ROOT / 'modules' / FIXTURES[key][0] / 'build/linux'
         binary = work / 'native'
-        subprocess.run(['cc', '-std=c99', '-D_GNU_SOURCE', '-w', *options, wrapper, '-I', home / 'include', '-L', home / 'lib', f'-Wl,-rpath,{home / "lib"}',
+        subprocess.run(['cc', '-std=c99', '-D_GNU_SOURCE', '-w', *options, wrapper, '-I', home / 'include',
+                        '-L', home / 'lib', f'-Wl,-rpath,{home / "lib"}',
                         '-l' + library, '-lm', '-o', binary], check=True, timeout=90)
         reference = output(source, [binary], work / 'reference', env)
         # A test can call more on the native side, for example to check the library version.

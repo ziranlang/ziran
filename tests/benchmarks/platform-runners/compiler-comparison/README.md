@@ -297,3 +297,23 @@ On the 2,048-call build, temporary dispatcher counters found 9,914,532 constant 
 | 2,048 calls | 983.02 | 922.65 |
 
 The paired 2,048-call median fell 6.1%. Hello and the 512-call program regressed. These mixed results do not establish a general speedup.
+
+## Block transfers
+
+With the fixed `e56b921c…` compiler image, `bba6878` schedules copies by dependency and `671b361` matches parameter registers to the first forward edge. All 27 three-register mappings execute both with flexible and fixed destination layouts in the runtime graph test.
+
+| Runtime | Decoded instructions | Moves | Sum of frame slots |
+| --- | ---: | ---: | ---: |
+| 5c20946 | 1,663,938 | 512,346 | 93,600 |
+| bba6878 | 1,663,836 | 512,244 | 93,592 |
+| 671b361 | 1,658,708 | 507,116 | 93,599 |
+
+These are static counts across 5,842 functions before execution. The 2,048-call output remained at 36,949 instructions and 2,060 moves. To count an image after building the runtime from the SDK root, run
+
+```sh
+b=tests/benchmarks/platform-runners/compiler-comparison
+cc -std=c11 -D_DEFAULT_SOURCE -DZX_PORTABLE -Izx-runtime/src -Ispec/zx-spec/src -O2 "$b/edge-counts.c" zx-runtime/src/zx/context.c zx-runtime/build/libzx.a -lm -o "$TMPDIR/edge-counts"
+"$TMPDIR/edge-counts" "$image"
+```
+
+`edges.json` repeats the seven-round `scale.json` procedure on CPU 9 with automatic native compilation disabled. All four output digests match the earlier run. The portable median for 2,048 calls was 1,008.9 ms versus 34.3 ms for native Ziran and 27.0 ms for FTLC. Hello and the 512-call workload slowed down, while metadata and 2,048 calls improved. The machine load and host binaries changed between runs. The measurements do not establish a general speedup.

@@ -12,11 +12,12 @@ const textCallers: Record<string, string> = {
   text_utils: "TextOperations",
   text_classification: "TextClassification"
 };
+const valueSuites = ["measure_units", "rs_vectors"];
 const suites = [
   "framework",
   "camera",
   "versions",
-  "measure_units",
+  ...valueSuites,
   ...Object.keys(textCallers),
   "framework_dispatch",
   "dispatch",
@@ -47,7 +48,7 @@ const sdkDispatch = suite === "dispatch";
 const jarClasspath = suite === "camera" || suite === "framework_dispatch";
 const textCaller = textCallers[suite];
 const sourceClasses =
-  jarClasspath || suite === "versions" || suite === "measure_units" || !!textCaller;
+  jarClasspath || suite === "versions" || valueSuites.includes(suite) || !!textCaller;
 const profile =
   suite !== "framework" && !sdkDispatch ? "android-37.0-source" : "android-37.0";
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), "android-reference-"));
@@ -80,14 +81,17 @@ try {
     blocks: "blocks.py",
     camera: "camera_keys.py",
     versions: "versions.py",
-    measure_units: "measure_units.py",
     framework_dispatch: "framework_dispatch.py",
     dispatch: "../callbacks/dispatch_reference.py",
     boot_dispatch: "boot_dispatch.py",
     xml_dispatch: "xml_dispatch.py",
     framework: "reference.py"
   };
-  const builder = textCaller ? "text_utils.py" : (builders[suite] ?? "libcore.py");
+  const builder = textCaller
+    ? "text_utils.py"
+    : valueSuites.includes(suite)
+      ? `${suite}.py`
+      : (builders[suite] ?? "libcore.py");
   const libcore = builder === "libcore.py";
   const inputs = [
     "aosp/measure.ts",
@@ -126,7 +130,7 @@ try {
   if (suite === "types") {
     inputs.push("java-types/java_types.py", "java-types/bootstrap.py");
   }
-  if (suite === "measure_units") {
+  if (valueSuites.includes(suite)) {
     inputs.push("aosp/value_classes.py");
   }
   if (textCaller) {

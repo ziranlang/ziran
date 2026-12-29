@@ -307,6 +307,27 @@ class AndroidShards(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Inconsistent Android capture'):
             site_android.sdk_only(report)
 
+    def test_refresh_replaces_old_fixtures_but_still_checks_sdk_probes(self):
+        current = site_android.combined_report()
+        saved = dict(current, captures=list(current['captures']), results=list(current['results']))
+        # Simulate a superseded caller and label in the last download. Neither
+        # may be credited to the next measurement or prevent a fresh run.
+        saved['captures'][0] = dict(saved['captures'][0], probes={})
+        index = next(i for i, row in enumerate(saved['results']) if 'capture' in row)
+        saved['results'][index] = dict(saved['results'][index], detail='Old comparison')
+        with self.assertRaises(ValueError):
+            site_android.sdk_only(saved)
+        with patch.object(coverage_shards, 'restore', return_value=saved):
+            self.assertEqual(site_android.combined_report(), current)
+            # Attributing an SDK pass to a source capture cannot hide it from
+            # the independent check of the SDK probe list and totals.
+            index = next(i for i, row in enumerate(saved['results'])
+                         if row['status'] == 'pass' and 'capture' not in row)
+            saved['results'][index] = dict(saved['results'][index], capture='framework')
+            saved['sdk_verified'] -= 1
+            with self.assertRaisesRegex(ValueError, 'probes do not match'):
+                site_android.combined_report()
+
     def test_capture_does_not_overwrite_a_failure_or_double_count(self):
         capture = json.loads(site_android.BENCHMARK.with_name('android-aosp-framework.json').read_text())
         ids = [key for probe in capture['probes'].values() for key in probe['ids']]

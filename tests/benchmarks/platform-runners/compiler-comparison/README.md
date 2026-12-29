@@ -395,3 +395,11 @@ The 2,048-call median went from 416.34 to 409.66 ms. The median of the seven pai
 All seven pairs improved for both call-chain inputs. The 2,048-call medians went from 422.23 to 391.16 ms, with median paired savings of 35.95 ms. The 512-call medians went from 209.17 to 200.99 ms. Results were mixed on the smallest programs.
 
 `page-filter.json` uses the same runner and guest with `--additional --all-hosts --rounds 7` on CPU 9 and `ZIRAN_HOT_CODE=0`. The driver stayed fixed. FTLC 0.5.0 took 8.35 to 9.84 ms across the seven 2,048-call builds, with median 9.04 ms. Native Ziran took 15.61 ms and interpreted Ziran took 746.96 ms. The earlier 34.17 ms FTLC median is unsuitable as a baseline for this run. The C tools produced Linux executables and Ziran produced ZX images. The independent reader accepted the images and all outputs ran correctly.
+
+## C stack operations and direct numeric calls
+
+`native-shadow.json` and `native-numeric.json` repeat the seven alternating pairs above with the same guest and 848-function profile. Each uses the preceding library as its control. Specializing C stack entry and exit reduced the 2,048-call median from 390.66 to 377.67 ms. Five pairs improved, with median paired savings of 10.51 ms. The 512-call median rose from 218.89 to 219.77 ms.
+
+Routing verified numeric calls to the shared direct helper reduced static calls to `zx_op_DIRECT` from 4,425 to 1,377 in the prepared library. These are disassembly counts, not execution frequencies. The 512-call median fell from 209.44 to 199.10 ms and five pairs improved. For 2,048 calls the medians were 402.38 and 387.12 ms, but only four pairs improved and the median paired saving was 2.72 ms. The small inputs also gave mixed results. Preparation took 33.00 and 35.88 seconds respectively, excluding training.
+
+`numeric-hosts.json` repeats `page-filter.json` separately. On 2,048 calls the interpreted guest took 754.91 ms, native Ziran 23.05 ms and FTLC 18.30 ms. FTLC took 9.04 ms in the previous experiment. Shared machine load and driver revisions vary, so use within-run comparisons. Neither prepared nor interpreted guest measurements demonstrate parity.

@@ -568,6 +568,25 @@ JVM and rotates the launch order after each round. After the four-executor
 capture, regenerate the paired data at a new path with
 `python3 -B tests/benchmarks/coverage/android_goal_cost.py OUTPUT.json`.
 
+The [initial profile](https://git.waozi.xyz/ziran/ziran/src/commit/730ef2c58430ac1902c7660ac03856e346fda500/tests/benchmarks/coverage/android-goal-cost.json)
+used exponent and power calls to reconstruct the bits of every length being
+hashed. Java now reads the two 32-bit words with a reusable `DataView` and
+canonicalizes NaN. The same portable worker ran identical Java callers with
+identical JVM output in both profiles. The separate instrumented worker is
+excluded from the times. Each cell shows a nine-run median in milliseconds.
+
+| Portable workload | 0 iterations | 256 iterations | 1,024 iterations |
+| --- | ---: | ---: | ---: |
+| Distance and rest, initial | 75.90 | 186.09 | 512.96 |
+| Distance and rest, direct bits | 73.29 | 160.16 | 354.14 |
+| Heart rate, initial | 68.73 | 66.88 | 83.26 |
+| Heart rate, direct bits | 68.85 | 69.52 | 85.20 |
+
+Distance and rest took 31% less time at 1,024 iterations. Heart rate uses
+integer bounds and took 2.3% longer at that count. These are separate runs
+on a shared host. The four-executor capture has its own timing samples and
+showed higher launch times across all four executors in the second run.
+
 ## Integer graphics geometry
 
 The [geometry batches](../../../benchmarks/coverage/android-aosp-graphics_geometry.json)

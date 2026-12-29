@@ -99,6 +99,17 @@ public class GoalEdges {
         System.out.println(nan.hashCode());
         System.out.println(new CadenceGoal(0, -1).equals(new CadenceGoal(-0.0, -1)));
         System.out.println(new CadenceGoal(0, -1).hashCode() == new CadenceGoal(-0.0, -1).hashCode());
+        double[] samples = {Double.MIN_VALUE, -Double.MIN_NORMAL, 0.1, -0.0, Double.NaN,
+                            Double.NEGATIVE_INFINITY, Double.MAX_VALUE, 1.0000000000000002};
+        for (int i = 0; i < samples.length; i++) {
+            double v = samples[i];
+            System.out.println(new CadenceGoal(v, 0.1).hashCode());
+            System.out.println(Double.hashCode(v));
+            System.out.println(Float.hashCode((float)v));
+            System.out.println(Length.fromMeters(v).hashCode());
+        }
+        System.out.println(Float.hashCode(Float.MIN_VALUE));
+        System.out.println(Float.hashCode(-Float.MAX_VALUE));
         try { new RateOfPerceivedExertionGoal(-1); }
         catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
         try { new RateOfPerceivedExertionGoal(11); }

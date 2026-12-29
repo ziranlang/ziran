@@ -7,3 +7,5 @@ ID2D1RenderTarget_DrawBitmap 1836843026 2506902893 2025307077
 ID2D1Bitmap_CopyFromMemory 3337866426
 ID2D1Bitmap_CopyFromBitmap 1741703186
 ID2D1RenderTarget_CreateBitmapFromWicBitmap 2447940306
+ID2D1RenderTarget_CreateCompatibleRenderTarget 8 4 192 192
+ID2D1BitmapRenderTarget_GetBitmap 2466538807

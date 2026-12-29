@@ -84,6 +84,52 @@ static void bitmap_cases(ID2D1RenderTarget *t, IWICBitmap *surface) {
                                                         NULL, &wic));
   printf("ID2D1RenderTarget_CreateBitmapFromWicBitmap %u\n",
          bitmap_pixels(t, surface, wic, 1));
+  ID2D1BitmapRenderTarget *off = NULL;
+  D2D1_SIZE_F desired = {4, 2};
+  D2D1_SIZE_U physical = {8, 4};
+  bitmap_ok(ID2D1RenderTarget_CreateCompatibleRenderTarget(
+      t, &desired, &physical, NULL, D2D1_COMPATIBLE_RENDER_TARGET_OPTIONS_NONE, &off));
+  ID2D1RenderTarget *rt = (ID2D1RenderTarget *)off;
+  ID2D1RenderTarget_GetDpi(rt, &x, &y);
+  D2D1_SIZE_U actual = ID2D1RenderTarget_GetPixelSize(rt);
+  printf("ID2D1RenderTarget_CreateCompatibleRenderTarget %u %u %d %d\n",
+         (unsigned)actual.width, (unsigned)actual.height, (int)x, (int)y);
+  ID2D1Bitmap *live = NULL;
+  bitmap_ok(ID2D1BitmapRenderTarget_GetBitmap(off, &live));
+  D2D1_COLOR_F green = {0, 1, 0, 1}, red = {1, 0, 0, 1};
+  ID2D1RenderTarget_BeginDraw(rt);
+  ID2D1RenderTarget_Clear(rt, &green);
+  D2D1_RECT_F band = {1, 0, 3, 1};
+  ID2D1RenderTarget_PushAxisAlignedClip(rt, &band, D2D1_ANTIALIAS_MODE_ALIASED);
+  ID2D1RenderTarget_Clear(rt, &red);
+  ID2D1RenderTarget_PopAxisAlignedClip(rt);
+#ifdef D2D_CHECK_TRANSFER
+  // Wine 10 reports E_NOTIMPL for both calls. Check the portable surface
+  // independently, without adding these methods to the Wine recording.
+  D2D1_TAG first = 22, second = 33;
+  bitmap_ok(ID2D1RenderTarget_Flush(rt, &first, &second));
+  if (first || second) {
+    abort();
+  }
+  D2D1_RECT_U crop = {1, 1, 4, 3};
+  D2D1_POINT_2U offset = {1, 0};
+  bitmap_ok(ID2D1Bitmap_CopyFromRenderTarget(dest, &offset, rt, &crop));
+  bitmap_pixels(t, surface, dest, 0);
+  WICRect check = {1, 0, 3, 2};
+  BYTE area[24];
+  bitmap_ok(IWICBitmap_CopyPixels(surface, &check, 12, sizeof area, area));
+  for (int i = 0; i < 6; i++) {
+    int is_red = i == 1 || i == 2;
+    if (area[4 * i] || area[4 * i + 1] != 255 * !is_red ||
+        area[4 * i + 2] != 255 * is_red || area[4 * i + 3] != 255) {
+      abort();
+    }
+  }
+#endif
+  bitmap_ok(ID2D1RenderTarget_EndDraw(rt, NULL, NULL));
+  ID2D1BitmapRenderTarget_Release(off);
+  printf("ID2D1BitmapRenderTarget_GetBitmap %u\n", bitmap_pixels(t, surface, live, 1));
+  ID2D1Bitmap_Release(live);
   ID2D1Bitmap_Release(wic);
   ID2D1Bitmap_Release(dest);
   ID2D1Bitmap_Release(b);

@@ -87,7 +87,7 @@ static struct {
   char *committed_text;
   int committed_capacity;
   Atom wm_delete, wm_state, wm_hidden, wm_wide, wm_tall, wm_full;
-  int unmapped;
+  int unmapped, maximized;
   Colormap cmap;
   Visual *visual;
   int w, h;             /* layout units */
@@ -306,7 +306,9 @@ static int pop(EventRecord *record) {
   return found;
 }
 
-static int has_state(Atom one, Atom two, Atom three) {
+enum { StateHidden = 1, StateWide = 2, StateTall = 4, StateFull = 8 };
+
+static int window_states(void) {
   Atom type;
   int format, found = 0;
   unsigned long count = 0, rest;
@@ -317,7 +319,18 @@ static int has_state(Atom one, Atom two, Atom three) {
   }
   for (unsigned long i = 0; type == XA_ATOM && format == 32 && i < count; i++) {
     Atom state = ((Atom *)data)[i];
-    found |= state == one || state == two || state == three;
+    if (state == x11.wm_hidden) {
+      found |= StateHidden;
+    }
+    if (state == x11.wm_wide) {
+      found |= StateWide;
+    }
+    if (state == x11.wm_tall) {
+      found |= StateTall;
+    }
+    if (state == x11.wm_full) {
+      found |= StateFull;
+    }
   }
   if (data) {
     XFree(data);
@@ -328,7 +341,13 @@ static int has_state(Atom one, Atom two, Atom three) {
 /* The app keeps running while its window is hidden, but draws nothing. A minimized
  * window can stay mapped under a compositing window manager. */
 static void update_hidden(void) {
-  int hidden = x11.unmapped || has_state(x11.wm_hidden, x11.wm_hidden, x11.wm_hidden);
+  int states = window_states();
+  int hidden = x11.unmapped || (states & StateHidden);
+  int maximized = (states & (StateWide | StateTall)) == (StateWide | StateTall);
+  if (!hidden && maximized != x11.maximized) {
+    x11.maximized = maximized;
+    emit(PlatformMaximized, maximized, 0, 0, NULL);
+  }
   pthread_mutex_lock(&pump.lock);
   int changed = pump.hidden != hidden;
   pump.hidden = hidden;
@@ -1050,7 +1069,7 @@ static void rescale(void) {
     return;
   }
   x11.dpi = dpi;
-  if (embed_parent != None || has_state(x11.wm_wide, x11.wm_tall, x11.wm_full)) {
+  if (embed_parent != None || (window_states() & (StateWide | StateTall | StateFull))) {
     emit_size(x11.pixel_w, x11.pixel_h);
     return;
   }

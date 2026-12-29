@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Read desktop window maximization with `viewport()` on X11 and Windows.
 - Drain Python FIFO queues faster and validate timeouts and nonblocking arguments before changing queue contents.
 - C builds use ZX byte comparisons for direct `memcmp` calls and write instruction operands in batches.
 - Support legacy WebKit flexbox, layout, transform, background, animation and transition aliases, fix attribute matching and speed up queries, grid layout and horizontal gradients.
@@ -10,7 +11,6 @@
 - Build Kotlin and Compose apps, use more Android classes from Java, and access more of the Python and C99 standard libraries.
 - Package Windows apps with `zx2exe` and use Android widgets, alarms, Bluetooth, camera and health data.
 - Edit spreadsheets with charts and pivot tables. Web and React apps gain more consistent layout, gestures and accessibility.
-
 ### All changes
 - Compile single-file Go programs and compare examples for all 166 Go grammar rules with Go 1.27.4 on three executors.
 - Check Pascal Script coverage for `.ps` and `.script` programs in the language catalog.

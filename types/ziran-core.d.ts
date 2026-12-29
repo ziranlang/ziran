@@ -160,7 +160,7 @@ declare module "ziran" {
     anchor: number;
     caret: number;
   }
-  export function viewport(): { width: number; height: number };
+  export function viewport(): { width: number; height: number; maximized: boolean };
   /** Active desktop monitor in screen pixels; undefined on unsupported hosts. */
   export function monitorBounds():
     { x: number; y: number; width: number; height: number } | undefined;

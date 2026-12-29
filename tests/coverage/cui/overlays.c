@@ -162,12 +162,137 @@ static void modal(CuiEngine *e) {
        "cui_dialog_footer_end");
 }
 
+static void menus(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  cui_theme_get(ui)->colors[CUI_TOKEN_SURFACE_RAISED] = CUI_RGB(0xffffff);
+  cui_theme_get(ui)->colors[CUI_TOKEN_DANGER] = CUI_RGB(0xff0000);
+  for (int f = 0; f < 8; f++) {
+    if (f == 1 || f == 2) {
+      cui_input_mouse_move(ui, 12, 16);
+      cui_input_mouse_button(ui, CUI_MOUSE_LEFT, f == 1);
+    }
+    begin(e, f == 4 || f == 6   ? CUI_KEY_ENTER
+             : f == 3 || f == 5 ? CUI_KEY_DOWN
+                                : CUI_KEY_NONE);
+    cui_id disabled = 0, remove = 0;
+    bool chosen = false;
+    cui_menu(ui, "Actions", .width = 212, .icon_only = true, .icon = CUI_ICON_PLUS,
+             .placement = CUI_PLACE_RIGHT_START) {
+      cui_menu_label(ui, "Items");
+      disabled = cui_make_id(ui, "Unavailable");
+      assert(!cui_menu_item(ui, "Unavailable", .disabled = true));
+      cui_menu_separator(ui);
+      remove = cui_make_id(ui, "Remove");
+      chosen =
+          cui_menu_item(ui, "Remove", .danger = true, .text_size = 18, .checked = true);
+    }
+    paint(e);
+    assert(!!remove == (f >= 2 && f <= 6) && chosen == (f == 6));
+    if (remove) {
+      cui_rect a = cui_get_rect(ui, disabled), b = cui_get_rect(ui, remove);
+      assert(a.x == 48 && a.y > 30 && a.w == 200 && b.h == 38 && b.y == a.y + a.h + 9);
+      int red = 0, check = 0;
+      for (int y = b.y; y < b.y + b.h; y++) {
+        for (int x = b.x; x < b.x + b.w; x++) {
+          unsigned char *p = rgba[y][x];
+          if (p[0] > 200 && p[1] < 100) {
+            red++;
+          }
+          if (x > b.x + b.w - 30 && p[0] < 150) {
+            check++;
+          }
+        }
+      }
+      assert(red > 20 && check > 4);
+    }
+  }
+  puts("dropdown cui_menu cui_menu_begin cui_menu_end cui_menu_opts.icon_only "
+       "cui_menu_opts.width cui_menu_opts.placement cui_menu_label cui_menu_separator "
+       "cui_menu_item cui_menu_item_ex cui_menu_item_opts.disabled "
+       "cui_menu_item_opts.danger cui_menu_item_opts.checked "
+       "cui_menu_item_opts.text_size");
+  for (int f = 0; f < 4; f++) {
+    if (f == 1 || f == 2) {
+      cui_input_mouse_move(ui, 86, 22);
+      cui_input_mouse_button(ui, CUI_MOUSE_RIGHT, f == 1);
+    }
+    begin(e, f == 3 ? CUI_KEY_ESCAPE : CUI_KEY_NONE);
+    cui_button(ui, "Target", .width = CUI_PX(160));
+    cui_id option = 0;
+    cui_context_menu(ui, "context") {
+      option = cui_make_id(ui, "Copy");
+      assert(!cui_menu_item(ui, "Copy", .shortcut = "Ctrl C", .icon = CUI_ICON_PLUS));
+    }
+    paint(e);
+    assert(!!option == (f == 1 || f == 2));
+    if (option) {
+      cui_rect r = cui_get_rect(ui, option);
+      assert(r.x >= 86 && r.x < 100 && r.y >= 22 && r.y < 36);
+      int icon = 0, hint = 0;
+      for (int y = r.y; y < r.y + r.h; y++) {
+        for (int x = r.x; x < r.x + r.w; x++) {
+          if (rgba[y][x][1] < 190) {
+            if (x < r.x + 27) {
+              icon++;
+            }
+            if (x > r.x + 100) {
+              hint++;
+            }
+          }
+        }
+      }
+      assert(icon > 5 && hint > 10);
+    }
+  }
+  puts("context cui_context_menu cui_context_menu_begin cui_context_menu_end "
+       "CUI_MOUSE_RIGHT cui_menu_item_opts.shortcut cui_menu_item_opts.icon");
+}
+
+static void combo(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  const char *cities[] = {"Lisbon", "Kyoto", "Asunción"};
+  int index = 0;
+  for (int f = 0; f < 10; f++) {
+    cui_id trigger = cui_make_id(ui, "city");
+    if (f == 1 || f == 8) {
+      cui_focus_id(ui, trigger);
+    }
+    if (f == 3) {
+      cui_input_text(ui, "yOt");
+    }
+    begin(e, f == 1 || f == 4 || f == 5 || f == 8 ? CUI_KEY_ENTER
+             : f == 7                             ? CUI_KEY_ESCAPE
+                                                  : CUI_KEY_NONE);
+    bool changed =
+        cui_select(ui, "city", cities, 3, &index, .label = "Destination",
+                   .searchable = true, .width = CUI_PX(240), .disabled = f >= 8);
+    paint(e);
+    cui_rect r = cui_get_rect(ui, trigger);
+    assert(r.w == 240 && r.y > 16);
+    assert(changed == (f == 4) && index == (f >= 4));
+    if (f == 2 || f == 6) {
+      assert(cui_focused_id(ui) && cui_focused_id(ui) != trigger);
+    }
+    if (f == 4 || f == 7) {
+      assert(cui_focused_id(ui) == trigger);
+    }
+    if (f == 9) {
+      assert(!cui_focused_id(ui));
+    }
+  }
+  puts("filter cui_select cui_select_ex cui_select_opts.searchable "
+       "cui_select_opts.width cui_select_opts.label cui_select_opts.disabled");
+}
+
 void overlays(void) {
   CuiEngine e = {0};
   assert(zx_cui_engine_init(&e));
   cui_set_reduced_motion(e.ui, true);
+  cui_set_click_on_press(e.ui, false);
   placements(&e);
   sheets(&e);
   modal(&e);
+  menus(&e);
+  combo(&e);
   zx_cui_engine_close(&e);
 }

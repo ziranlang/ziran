@@ -11,6 +11,57 @@ Both sizes use the same saved ZX image. Times below are fresh-process wall
 milliseconds, including startup and excluding compilation. The harness reverses
 run order each round and discards one warmup per runtime and size.
 
+## Direct generator transitions
+
+The compiler now jumps directly between known states inside one protected call.
+Python rejects concurrent requests before entering the iterator, so the private
+iterator no longer needs a second queue. Each single-use awaitable holds its own
+operation and input until awaited.
+
+The same harness on CPython 3.13.5, compiler `6ad0976` and Python module `222fc92`
+produced `1508644 [2943]` and `385898428 [47098]` on every run.
+
+| Round trips | Runtime | Median (ms) | Seven samples (ms) |
+| ---: | --- | ---: | --- |
+| 1,024 | CPython | 33.511 | 32.880, 33.294, 33.976, 33.379, 34.638, 33.511, 37.236 |
+| 1,024 | ZX | 15.914 | 15.260, 15.914, 15.237, 17.039, 15.155, 16.552, 17.215 |
+| 16,384 | CPython | 36.182 | 38.279, 34.001, 35.618, 37.039, 33.251, 36.182, 36.644 |
+| 16,384 | ZX | 107.212 | 105.894, 109.154, 107.212, 110.701, 105.757, 105.643, 112.484 |
+
+At the larger size ZX still took 2.96 times as long as CPython. The new image
+SHA-256 was `78fadf6846bc72d81c082097e02dfff7d46a92d9c8273c4478b47d2db6823052`.
+The runner SHA-256 was `0144a880a0b5f188563b80a9783f1aaa0f5dd0ce78d140a3484e5533168f7d72`.
+
+The runner changed between the original and current measurements. To isolate
+image changes, a separate replay interleaved CPython, the original image, the
+compiler change alone and both changes on that same new runner. Each size used
+one warmup and seven measured rounds, alternating forward and reverse order and
+checking output against CPython. At 16,384 round trips the combined changes
+reduced median wall time by 42.6% compared with the original image.
+
+| Round trips | CPython (ms) | Original ZX (ms) | Compiler only (ms) | Both changes (ms) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,024 | 36.745 | 20.951 | 17.039 | 15.606 |
+| 16,384 | 34.887 | 184.899 | 112.016 | 106.122 |
+
+Before editing, the execution profile identified 146,450 entries into the
+counter's protected dispatch body for 16,386 resumes. Replaying both images
+with `ZIRAN_EXECUTION_PROFILE` and `ZIRAN_HEAP_PROFILE` separately from timing
+confirmed the reduction. Both images ran entirely in the interpreter. The
+profile runner SHA-256 was `97031aca51175077ed96e8f3a86674c7a65b979751046614af02497da0837530`.
+
+| 16,384 round trips | Original ZX | Both changes |
+| --- | ---: | ---: |
+| Protected dispatch entries | 146,450 | 16,901 |
+| All interpreted entries | 717,678 | 522,585 |
+| Allocated objects | 1,117,877 | 549,219 |
+| Collections | 71 | 26 |
+| Peak object count | 21,956 | 28,033 |
+
+The peak object count increased even though cumulative allocations fell.
+
+## Original measurement
+
 | Round trips | Runtime | Median (ms) | Seven samples (ms) |
 | ---: | --- | ---: | --- |
 | 1,024 | CPython | 37.957 | 37.760, 47.546, 41.392, 36.711, 37.028, 37.957, 44.864 |

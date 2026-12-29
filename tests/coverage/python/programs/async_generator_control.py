@@ -26,7 +26,31 @@ async def show(action):
         print(type(error).__name__, str(error))
 
 
+async def accumulate():
+    total = 0
+    try:
+        while True:
+            try:
+                delta = yield total
+            except LookupError:
+                continue
+            total += delta
+    finally:
+        await asyncio.sleep(0)
+        print('final total', total)
+
+
 async def main():
+    # Several requests may coexist. Only the one being awaited owns the frame.
+    pending = accumulate()
+    first = pending.asend(2)
+    recover = pending.athrow(LookupError('retry'))
+    second = pending.asend(5)
+    close = pending.aclose()
+    print(await pending.__anext__())
+    for request in (second, recover, first, first, close, close):
+        await show(request)
+
     gen = exchange()
     for call, args in ((gen.asend, ()), (gen.asend, (1, 2)), (gen.aclose, (1,))):
         try:

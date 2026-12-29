@@ -31,4 +31,18 @@ uint64_t gpu_three_frame_serial(const GpuThreeFrame *);
 int gpu_three_frame_usable(const GpuThreeFrame *);
 GpuThreeFrame *gpu_three_frame_retain(GpuThreeFrame *);
 void gpu_three_frame_release(GpuThreeFrame *);
+
+/* The frame that each canvas of a window shows. A canvas keeps its frame when the
+ * others around it come and go, as in a carousel. Canvases without an id go by
+ * their order. */
+typedef struct {
+  GpuThreeFrame **frames;
+  uint64_t *ids;
+  size_t count, next;
+} GpuThreeShown;
+
+/* The place for the next canvas in paint order, or NULL without memory. */
+GpuThreeFrame **gpu_three_shown_next(GpuThreeShown *, uint64_t canvas);
+/* After the last canvas: lets go of those that were not there. */
+void gpu_three_shown_end(GpuThreeShown *);
 #endif

@@ -164,6 +164,7 @@ typedef struct Scene3d {
    * scene, since a copy can be edited. */
   uint64_t frame_hash;
   const struct Scene3d *hashed;
+  uint64_t canvas; /* The canvas's id, 0 without one. Not part of the picture. */
   float view[16];
   float projection[16];
   float camera_world[16];

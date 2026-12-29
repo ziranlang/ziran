@@ -580,3 +580,37 @@ GpuThreeFrame *gpu_three_frame(GpuThreeCache *cache, const Scene3d *src) {
   __atomic_add_fetch(&frame->references, 1, __ATOMIC_RELAXED);
   return frame;
 }
+
+GpuThreeFrame **gpu_three_shown_next(GpuThreeShown *shown, uint64_t canvas) {
+  size_t at = shown->next;
+  while (at < shown->count && shown->ids[at] != canvas) {
+    at++;
+  }
+  if (at == shown->count) {
+    GpuThreeFrame **frames = realloc(shown->frames, (at + 1) * sizeof *frames);
+    if (!frames) {
+      return NULL;
+    }
+    shown->frames = frames;
+    uint64_t *ids = realloc(shown->ids, (at + 1) * sizeof *ids);
+    if (!ids) {
+      return NULL;
+    }
+    shown->ids = ids;
+    frames[shown->count++] = NULL;
+  }
+  size_t to = shown->next++;
+  GpuThreeFrame *frame = shown->frames[at];
+  shown->frames[at] = shown->frames[to];
+  shown->ids[at] = shown->ids[to];
+  shown->frames[to] = frame;
+  shown->ids[to] = canvas;
+  return &shown->frames[to];
+}
+
+void gpu_three_shown_end(GpuThreeShown *shown) {
+  while (shown->count > shown->next) {
+    gpu_three_frame_release(shown->frames[--shown->count]);
+  }
+  shown->next = 0;
+}

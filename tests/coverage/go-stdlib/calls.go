@@ -5,12 +5,13 @@ package main
 import (
 	"encoding/json"
 	"go/ast"
+	"go/importer"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"strings"
 )
 
@@ -20,23 +21,17 @@ func main() {
 		panic("missing Go library examples")
 	}
 	result := map[string][]string{}
+	conf := types.Config{Importer: importer.Default()}
 	for _, file := range files {
 		id := strings.TrimSuffix(filepath.Base(file), ".go")
-		parsed, e := parser.ParseFile(token.NewFileSet(), file, nil, 0)
+		fset := token.NewFileSet()
+		parsed, e := parser.ParseFile(fset, file, nil, parser.SkipObjectResolution)
 		if e != nil {
 			panic(e)
 		}
-		imports := map[string]string{}
-		for _, imp := range parsed.Imports {
-			path, e := strconv.Unquote(imp.Path.Value)
-			if e != nil {
-				panic(e)
-			}
-			name := filepath.Base(path)
-			if imp.Name != nil {
-				name = imp.Name.Name
-			}
-			imports[name] = path
+		info := types.Info{Uses: map[*ast.Ident]types.Object{}}
+		if _, err := conf.Check("main", fset, []*ast.File{parsed}, &info); err != nil {
+			panic(err)
 		}
 		seen := map[string]bool{}
 		ast.Inspect(parsed, func(n ast.Node) bool {
@@ -44,19 +39,29 @@ func main() {
 			if !ok {
 				return true
 			}
-			sel, ok := call.Fun.(*ast.SelectorExpr)
+			fun := call.Fun
+			switch inst := fun.(type) {
+			case *ast.IndexExpr:
+				fun = inst.X
+			case *ast.IndexListExpr:
+				fun = inst.X
+			}
+			sel, ok := fun.(*ast.SelectorExpr)
 			if !ok {
 				return true
 			}
 			obj, ok := sel.X.(*ast.Ident)
-			if !ok || obj.Obj != nil {
+			if !ok {
 				return true
 			}
-			pkg := imports[obj.Name]
-			if pkg == "" {
+			pkg, ok := info.Uses[obj].(*types.PkgName)
+			if !ok {
 				return true
 			}
-			key := pkg + "." + sel.Sel.Name
+			if _, ok := info.Uses[sel.Sel].(*types.Func); !ok {
+				return true
+			}
+			key := pkg.Imported().Path() + "." + sel.Sel.Name
 			if key == "fmt.Println" && id != "fmt" && id != "format" {
 				return true
 			}

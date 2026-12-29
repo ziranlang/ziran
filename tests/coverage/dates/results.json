@@ -25,7 +25,7 @@
     "modules/time/clock.c": "66727e3eaf1c2be5b96a26b7d6d4d9b9527ddce634034659cf32d91a960cd5ff",
     "modules/time/clock-host.c": "2fef2b83f868e72e77a68c8ddb7bef81873a116bc53d6117a54d49eaab8ed8d2",
     "modules/time/clock-host.h": "6bc94a1f20251925f97508cc7a80399da6cda265d718a68dbc249b2c1b4ec3c8",
-    "modules/time/zone-file.h": "15ef825af13a66ace1ff4a5e2f8b5c589f8fe52ee65b7c37857e2464c2d94e64",
+    "modules/time/zone-file.h": "e46eeb0f8b8742c8fe83e0bd9e3771bf407ece981841a1edfae1fd31f2574b8b",
     "modules/time/tzif.h": "7f116d936e906e3fa30e312e4afd09300499966c8aaf8db43b62bce0590f95c9"
   },
   "engines": {

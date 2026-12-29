@@ -14,6 +14,7 @@ modes = parser.add_mutually_exclusive_group()
 modes.add_argument('--lab', type=Path, help='PDF.js issue2761.pdf for a direct Lab image benchmark')
 modes.add_argument('--calibrated', type=Path, help='768x512 RGB photograph for calibrated color checks')
 modes.add_argument('--bilevel', action='store_true', help='Flate-compressed one-bit TIFF-predicted scan')
+modes.add_argument('--groups', action='store_true', help='Layered chart and isolated knockout control')
 modes.add_argument('--soft-mask', action='store_true', help='Chart under alpha and luminosity masks')
 modes.add_argument('--transfer', action='store_true', help='RGB image with per-channel transfer curves')
 modes.add_argument('--components', action='store_true', help='Three 4096-sample discrete color scales')
@@ -73,6 +74,24 @@ with tempfile.TemporaryDirectory() as tmp:
         page = document('2048 0 0 2048 0 0 cm /Scan Do', media='0 0 2048 2048',
                         resources='/XObject << /Scan 8 0 R >>', extra=[image])
         compare('bilevel', page)
+        raise SystemExit(0)
+
+    if args.groups:
+        # Page-coordinate layers with a common viewport. Each layer carries
+        # an observed bar and an overlapping forecast under Multiply.
+        for mode, flag in [('layers', 'false'), ('knockout', 'true')]:
+            forms = []
+            for i in range(64):
+                x, h = i*8, 80+i*53%420
+                forms.append(stream('/Type /XObject /Subtype /Form /BBox [0 0 512 512] '
+                                    f'/Group << /S /Transparency /I {flag} /K {flag} >> '
+                                    '/Resources << /ExtGState << /F << /ca .6 /BM /Multiply >> >> >>',
+                                    f'/F gs 1 0 0 rg {x} 0 5 {h} re f 0 0 1 rg {x+2} 0 5 256 re f'))
+            names = ' '.join(f'/L{i} {8+i} 0 R' for i in range(64))
+            marks = ' '.join(f'/L{i} Do' for i in range(64))
+            page = document('0 1 0 rg 0 0 512 512 re f ' + marks, media='0 0 512 512',
+                            resources=f'/XObject << {names} >>', extra=forms)
+            compare(mode, page)
         raise SystemExit(0)
 
     if args.soft_mask:

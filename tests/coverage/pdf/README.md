@@ -429,3 +429,12 @@ Splash matched ordinary groups within two levels except at the two right
 edges (up to 19 levels). On this build all six knockout cases rendered like
 the corresponding ordinary group. The reader must match the independent
 knockout formula even where Splash retains an earlier sibling's color.
+
+`python3 tests/coverage/pdf/benchmark.py --groups --compare b42d7fc`
+checks two 512 × 512 charts, each with 64 transparency forms containing
+pairs of translucent Multiply bars. Six alternating pairs of nine timed
+reads after warmup gave median batch times of 4.029 ms to 1.351 ms for
+non-isolated groups (2.98×) and 3.1965 ms to 2.086 ms for isolated knockout
+(1.53×). Both builds must match all 262,144 independently calculated pixels
+per page. Eligible non-isolated groups paint directly into their backdrop.
+Isolated knockout marks replace their predecessors in one pass.

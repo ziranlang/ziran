@@ -40,6 +40,8 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int soft = !strcmp(mode, "masked");
   int bilevel = !strcmp(mode, "bilevel");
   int binary = !strcmp(mode, "key") || !strcmp(mode, "explicit");
+  int knockout = !strcmp(mode, "knockout");
+  int groups = knockout || !strcmp(mode, "layers");
   int mask = !strcmp(mode, "Alpha") || !strcmp(mode, "Luminosity");
   int transfer = !strcmp(mode, "transfer");
   int components = !strcmp(mode, "components");
@@ -49,11 +51,11 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int mixed = spot || !strcmp(mode, "mixed");
   int calibrated = !strcmp(mode, "calibrated");
   int lab = !strcmp(mode, "lab");
-  int edge = mask || transfer || components || stitching || gradient ? 512
-             : lab                                                   ? 302
-             : calibrated                                            ? 768
-             : soft || binary || mixed                               ? 1024
-                                                                     : 2048;
+  int edge = groups || mask || transfer || components || stitching || gradient ? 512
+             : lab                                                             ? 302
+             : calibrated                                                      ? 768
+             : soft || binary || mixed                                         ? 1024
+                                                                               : 2048;
   int width = lab ? 298 : edge;
   double times[9], cpu[9], checks[9], totals[9];
   for (int i = -1; i < 9; i++) {
@@ -88,6 +90,17 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
         }
         if (mixed) {
           expected = mixed_pixel(x, y, spot);
+        }
+        if (groups) {
+          int first = x % 8 < 5 && 511 - y < 80 + (x / 8) * 53 % 420;
+          int second = x % 8 >= 2 && x % 8 < 7 && y >= 256;
+          if (knockout) {
+            expected = second ? 0x006699 : first ? 0x996600 : 0x00ff00;
+          } else {
+            expected = first && second   ? 0x002900
+                       : first || second ? 0x006600
+                                         : 0x00ff00;
+          }
         }
         if (mask) {
           static const unsigned levels[] = {255, 153, 51, 0};

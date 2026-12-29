@@ -89,8 +89,8 @@ export async function javascript(
   ) {
     throw Error("Refresh the JavaScript inventory for the pinned Test262 revision");
   }
-  // Exact reruns must also find files outside the default random sample.
-  const sampleSize = only ? reference.features.length : limit;
+  const selected = only && new Set(only);
+  const exact = selected && [...selected].filter((id) => id.startsWith("test/"));
   const corpusPath = path.join(scratch, "javascript-corpus.json");
   requireCommand(
     "python3",
@@ -99,11 +99,12 @@ export async function javascript(
       "--sample",
       corpusPath,
       "--limit",
-      String(sampleSize),
+      String(limit),
       "--seed",
-      String(seed)
+      String(seed),
+      ...(exact ? ["--only"] : [])
     ],
-    undefined,
+    exact && JSON.stringify(exact),
     360000
   );
   const corpus = JSON.parse(fs.readFileSync(corpusPath, "utf8"));
@@ -112,7 +113,7 @@ export async function javascript(
       reference.features.filter(
         (f) => f.id.startsWith("test/") && f.category !== "Outside adapter"
       ).length ||
-    corpus.cases.length !== Math.min(sampleSize, corpus.eligible) ||
+    (!exact && corpus.cases.length !== Math.min(limit, corpus.eligible)) ||
     JSON.stringify(
       Object.fromEntries(
         reference.excluded.map((item) => [item.reason, item.count]).sort()
@@ -139,10 +140,11 @@ export async function javascript(
       throw Error(`JavaScript syntax profile mismatch for ${item.id}`);
     }
   }
-  const selected = only && new Set(only);
   const probes = libraryProbes(limit, selected);
   if (selected) {
-    corpus.cases = corpus.cases.filter(({ id }: { id: string }) => selected.has(id));
+    if (corpus.cases.some(({ id }: { id: string }) => !selected.has(id))) {
+      throw Error("Unexpected Test262 case outside exact selection");
+    }
     const found = new Set(corpus.cases.map(({ id }: { id: string }) => id));
     for (const program of probes.programs) {
       found.add(`api/${program.id}`);

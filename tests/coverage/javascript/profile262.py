@@ -141,19 +141,27 @@ def classify(name, source):
     return mode
 
 
-def sample(seed, limit):
+def sample(seed, limit, only=None):
     resources = {}
     files, harness_files = read(original=True, resources=resources)
     excluded, cases = Counter(), []
+    eligible = 0
     for name, source in files.items():
         mode = classify(name, source)
         if isinstance(mode, str):
             excluded[mode] += 1
         else:
-            if 'module' in mode:
-                mode['dependencies'] = helpers(name, source, files, resources)
-            cases.append(dict(id=name, source=source, **mode))
+            eligible += 1
+            if only is None or name in only:
+                cases.append(dict(id=name, source=source, **mode))
     cases.sort(key=lambda item: hashlib.sha256(f"{seed}:{item['id']}".encode()).digest())
+    # Keep the complete inventory check above. Resolve graphs and transport
+    # harness files only for selected cases, with all fixtures still available.
+    if only is None:
+        cases = cases[:limit]
+    for item in cases:
+        if 'module' in item:
+            item['dependencies'] = helpers(item['id'], item['source'], files, resources)
     names = {'sta.js', 'assert.js'} | {n for item in cases for n in item.get('includes', [])}
     harness = {'harness/' + n: harness_files[n] for n in sorted(names)}
-    return dict(excluded=excluded, eligible=len(cases), cases=cases[:limit], harness=harness), files.keys()
+    return dict(excluded=excluded, eligible=eligible, cases=cases, harness=harness), files.keys()

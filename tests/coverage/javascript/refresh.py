@@ -52,12 +52,16 @@ def inventory(profile, files):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--sample', type=Path)
+    parser.add_argument('--only', action='store_true', help='Read exact sample IDs as JSON on stdin')
     parser.add_argument('--seed', type=int, default=262)
     parser.add_argument('--limit', type=int, default=256)
     args = parser.parse_args()
     if args.limit < 1 or not 0 <= args.seed <= 0xffffffff:
         parser.error('Use a positive limit and an unsigned 32-bit seed')
-    profile, files = sample(args.seed, args.limit if args.sample else None)
+    if args.only and not args.sample:
+        parser.error('--only requires --sample')
+    only = set(json.load(sys.stdin)) if args.only else None
+    profile, files = sample(args.seed, args.limit if args.sample else None, only)
     if args.sample:
         if args.sample.resolve().is_relative_to(HERE.parents[2]):
             parser.error('Write sampled source outside the checkout')

@@ -28,6 +28,6 @@ for prefix in ['', '-webkit-']:
 rows = subprocess.check_output([sys.argv[1], *(css for css, _ in cases)], text=True).splitlines()
 assert len(rows) == len(cases)
 errors = [(css, want, row) for (css, want), row in zip(cases, rows)
-          if tuple(map(int, row.split())) != want]
-print(len(cases), 'scene bounds,', len(errors), 'mismatches', errors[:3])
+          if tuple(map(int, row.split())) != (*want, 0)]
+print(len(cases), 'scene bounds and', len(rows)*320*240, 'pixels,', len(errors), 'mismatches', errors[:3])
 sys.exit(bool(errors))

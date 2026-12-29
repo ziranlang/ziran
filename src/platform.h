@@ -55,6 +55,8 @@ int platform_open(const App *a);
 void platform_raise_window(void);
 #if defined(__linux__) && !defined(__ANDROID__)
 int platform_window_control(const char *action);
+/* The client area on the desktop, in the units of platform_monitor_bounds. */
+int platform_window_position(int *x, int *y);
 #endif
 void platform_open_url(const char *url);
 /* Map and raise (VISIBLE 1) or withdraw (0) the desktop window while the UI

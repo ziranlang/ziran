@@ -88,6 +88,10 @@ def check():
         app.has('_NET_WM_STATE_ABOVE')
         press('n')
         app.lacks('_NET_WM_STATE_ABOVE')
+        press('p')
+        app.has('_NET_WM_WINDOW_OPACITY(CARDINAL) = 2147483647')
+        place = re.findall(r'Absolute upper-left [XY]: +(-?\d+)', output('xwininfo', '-id', app.window))
+        wait_for(app.title, lambda text: text.endswith(f' at {",".join(place)}'))
         press('i')
         app.has('window state: Iconic')
     with App('plain', 'minimized', DESKTOP_STARTUP_ID='launch_TIME88') as app:

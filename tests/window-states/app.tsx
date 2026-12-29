@@ -3,6 +3,8 @@ import type { KeyEvent } from "ziran";
 import { argv, env } from "ziran/process";
 
 const control = native("window.control") as (action: string) => boolean;
+const position = native("window.position") as () =>
+  { x: number; y: number } | undefined;
 const state = signal("Opening");
 const actions: Record<string, string> = {
   f: "toggleFullscreen",
@@ -15,16 +17,17 @@ const actions: Record<string, string> = {
 };
 const plain = argv().indexOf("plain") >= 0;
 let shownAt = 0;
+let place = "";
 
 function frame(time: number) {
   const { maximized, fullscreen, focused } = viewport();
   const text = `State ${Number(maximized)}${Number(fullscreen)}${Number(focused)} ${
     control("fullscreenAvailable") ? "full" : "none"
-  } ${env("DESKTOP_STARTUP_ID") ?? "clean"} ${env("DISPLAY")}`;
+  } ${env("DESKTOP_STARTUP_ID") ?? "clean"} ${env("DISPLAY")}${place}`;
   // A hidden window has no keyboard focus, so it comes back by itself.
   if (shownAt && time >= shownAt) {
     shownAt = 0;
-    control("show");
+    control("show again_TIME99");
   }
   if (text === state.value) {
     return { nextFrame: time + 30 };
@@ -58,6 +61,13 @@ export default function App() {
           if (event.key === "h") {
             shownAt = clock + 700;
             return control("hide");
+          }
+          if (event.key === "p") {
+            const at = position();
+            place = at ? ` at ${at.x},${at.y}` : " hidden";
+            return (
+              control("opacity 50") && !control("opacity 101") && !control("opacity ")
+            );
           }
           return event.key in actions && control(actions[event.key]);
         }}

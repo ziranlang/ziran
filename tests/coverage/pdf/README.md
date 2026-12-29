@@ -438,3 +438,7 @@ non-isolated groups (2.98×) and 3.1965 ms to 2.086 ms for isolated knockout
 (1.53×). Both builds must match all 262,144 independently calculated pixels
 per page. Eligible non-isolated groups paint directly into their backdrop.
 Isolated knockout marks replace their predecessors in one pass.
+
+Four additional analytical pages exercise image and shading knockout in
+both isolation modes. A keyed image and an unextended shading must replace
+only the same 32-pixel strip. All 16,384 pixels match exactly.

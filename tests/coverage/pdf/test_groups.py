@@ -52,6 +52,25 @@ def oracle(isolated, knockout, blend, opacity):
     return bytes(row)*32
 
 
+def raster_knockout(probe):
+    # A transparent key in the left half of the image has no shape.
+    # Only the opaque right half can replace the previous red mark.
+    image = stream('/Type /XObject /Subtype /Image /Width 2 /Height 1 /BitsPerComponent 8 '
+                   '/ColorSpace /DeviceRGB /Mask [0 0 0 0 0 0]', '\0\0\0\0\0\xff')
+    shading = ('/Shading << /Bar << /ShadingType 2 /ColorSpace /DeviceRGB /Coords [64 0 96 0] '
+               '/Function << /FunctionType 2 /Domain [0 1] /N 1 /C0 [0 0 1] /C1 [0 0 1] >> >> >>')
+    for isolated in ('true', 'false'):
+        for mark in ('64 0 0 32 32 0 cm /I Do', '/Bar sh'):
+            form = stream('/Type /XObject /Subtype /Form /BBox [0 0 128 32] '
+                          f'/Group << /S /Transparency /I {isolated} /K true >> '
+                          '/Resources << /ExtGState << /F << /ca .6 >> >> /XObject << /I 9 0 R >> '
+                          + shading + ' >>', '1 0 0 rg 0 0 128 32 re f /F gs ' + mark)
+            pdf = document('0 1 0 rg 0 0 128 32 re f /F Do', media='0 0 128 32',
+                           resources='/XObject << /F 8 0 R >>', extra=[form, image])
+            row = bytes.fromhex('ff0000')*64 + bytes.fromhex('006699')*32 + bytes.fromhex('ff0000')*32
+            assert render(probe, pdf, 128, 32) == row*32, (mark, isolated)
+
+
 def verify(probe):
     for spec in examples():
         pdf = example(*spec)
@@ -80,3 +99,4 @@ if __name__ == '__main__':
         subprocess.run(['cc', '-std=c99', '-O3', '-I', MODULE, HERE / 'probe.c', MODULE / 'reader.c',
                         '-o', probe, *flags.split(), '-lm'], check=True)
         verify(probe)
+        raster_knockout(probe)

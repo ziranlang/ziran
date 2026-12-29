@@ -1,0 +1,4430 @@
+{
+  "sqlite-c": {
+    "sha256": "abd1514e0351f79393d1be882830afdb40a8099e8257f311f0bfdf8486f11bea",
+    "header": "sqlite3.h",
+    "diagnostic": "client.c:1: cannot find included file sqlite3.h",
+    "functions": {
+      "sqlite3_activate_cerod": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_aggregate_context": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_aggregate_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_auto_extension": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_autovacuum_pages": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_backup_finish": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_backup_init": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_backup_pagecount": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_backup_remaining": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_backup_step": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_bind_blob": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_bind_blob64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_bind_double": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_bind_int": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_bind_int64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_bind_null": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_bind_parameter_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_bind_parameter_index": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_bind_parameter_name": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_bind_pointer": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_bind_text": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_bind_text16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_bind_text64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_bind_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_bind_zeroblob": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_bind_zeroblob64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_blob_bytes": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_blob_close": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_blob_open": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_blob_read": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_blob_reopen": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_blob_write": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_busy_handler": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_busy_timeout": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_cancel_auto_extension": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_changes": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_changes64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_clear_bindings": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_close": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_close_v2": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_collation_needed": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_collation_needed16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_blob": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_bytes": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_bytes16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_database_name": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_database_name16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_decltype": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_decltype16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_double": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_int": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_int64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_name": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_name16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_origin_name": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_origin_name16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_table_name": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_table_name16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_text": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_text16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_column_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_commit_hook": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_compileoption_get": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_compileoption_used": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_complete": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_complete16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_config": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_context_db_handle": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_create_collation": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_create_collation16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_create_collation_v2": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_create_filename": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_create_function": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_create_function16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_create_function_v2": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_create_module": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_create_module_v2": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_create_window_function": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_data_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_database_file_object": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_db_cacheflush": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_db_config": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_db_filename": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_db_handle": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_db_mutex": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_db_name": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_db_readonly": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_db_release_memory": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_db_status": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_declare_vtab": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_deserialize": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_drop_modules": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_enable_load_extension": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_enable_shared_cache": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_errcode": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_errmsg": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_errmsg16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_error_offset": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_errstr": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_exec": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_expanded_sql": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_expired": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_extended_errcode": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_extended_result_codes": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_file_control": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_filename_database": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_filename_journal": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_filename_wal": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_finalize": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_free": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_free_filename": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_free_table": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_get_autocommit": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_get_auxdata": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_get_clientdata": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_get_table": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_global_recover": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_hard_heap_limit64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_initialize": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_interrupt": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_is_interrupted": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_keyword_check": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_keyword_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_keyword_name": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_last_insert_rowid": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_libversion": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_libversion_number": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_limit": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_load_extension": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_log": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_malloc": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_malloc64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_memory_alarm": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_memory_highwater": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_memory_used": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_mprintf": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_msize": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_mutex_alloc": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_mutex_enter": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_mutex_free": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_mutex_held": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_mutex_leave": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_mutex_notheld": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_mutex_try": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_next_stmt": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_normalized_sql": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_open": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_open16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_open_v2": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_os_end": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_os_init": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_overload_function": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_prepare": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_prepare16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_prepare16_v2": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_prepare16_v3": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_prepare_v2": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_prepare_v3": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_preupdate_blobwrite": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_preupdate_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_preupdate_depth": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_preupdate_hook": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_preupdate_new": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_preupdate_old": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_profile": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_progress_handler": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_randomness": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_realloc": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_realloc64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_release_memory": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_reset": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_reset_auto_extension": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_blob": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_blob64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_double": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_error": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_error16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_error_code": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_error_nomem": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_error_toobig": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_int": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_int64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_null": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_pointer": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_subtype": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_text": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_text16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_text16be": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_text16le": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_text64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_zeroblob": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_result_zeroblob64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_rollback_hook": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_rtree_geometry_callback": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_rtree_query_callback": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_serialize": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_set_authorizer": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_set_auxdata": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_set_clientdata": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_set_last_insert_rowid": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_setlk_timeout": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_shutdown": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_sleep": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_snapshot_cmp": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_snapshot_free": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_snapshot_get": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_snapshot_open": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_snapshot_recover": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_snprintf": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_soft_heap_limit": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_soft_heap_limit64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_sourceid": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_sql": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_status": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_status64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_step": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_stmt_busy": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_stmt_explain": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_stmt_isexplain": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_stmt_readonly": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_stmt_scanstatus": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_stmt_scanstatus_reset": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_stmt_scanstatus_v2": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_stmt_status": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_str_append": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_str_appendall": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_str_appendchar": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_str_appendf": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_str_errcode": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_str_finish": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_str_length": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_str_new": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_str_reset": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_str_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_str_vappendf": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_strglob": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_stricmp": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_strlike": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_strnicmp": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_system_errno": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_table_column_metadata": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_test_control": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_thread_cleanup": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_threadsafe": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_total_changes": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_total_changes64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_trace": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_trace_v2": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_transfer_bindings": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_txn_state": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_unlock_notify": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_update_hook": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_uri_boolean": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_uri_int64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_uri_key": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_uri_parameter": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_user_data": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_blob": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_bytes": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_bytes16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_double": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_dup": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_encoding": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_free": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_frombind": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_int": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_int64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_nochange": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_numeric_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_pointer": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_subtype": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_text": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_text16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_text16be": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_text16le": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_value_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_vfs_find": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_vfs_register": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_vfs_unregister": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_vmprintf": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_vsnprintf": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_vtab_collation": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_vtab_config": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_vtab_distinct": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_vtab_in": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_vtab_in_first": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_vtab_in_next": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_vtab_nochange": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_vtab_on_conflict": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_vtab_rhs_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_wal_autocheckpoint": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_wal_checkpoint": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_wal_checkpoint_v2": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_wal_hook": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_win32_set_directory": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_win32_set_directory16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3_win32_set_directory8": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changegroup_add": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changegroup_add_change": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changegroup_add_strm": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changegroup_delete": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changegroup_new": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changegroup_output": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changegroup_output_strm": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changegroup_schema": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_apply": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_apply_strm": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_apply_v2": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_apply_v2_strm": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_concat": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_concat_strm": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_conflict": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_finalize": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_fk_conflicts": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_invert": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_invert_strm": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_new": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_next": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_old": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_op": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_pk": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_start": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_start_strm": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_start_v2": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3changeset_start_v2_strm": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3rebaser_configure": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3rebaser_create": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3rebaser_delete": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3rebaser_rebase": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3rebaser_rebase_strm": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3session_attach": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3session_changeset": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3session_changeset_size": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3session_changeset_strm": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3session_config": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3session_create": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3session_delete": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3session_diff": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3session_enable": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3session_indirect": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3session_isempty": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3session_memory_used": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3session_object_config": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3session_patchset": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3session_patchset_strm": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "sqlite3session_table_filter": {
+        "status": "fail",
+        "reason": "missing-header"
+      }
+    },
+    "utc": "2026-12-29"
+  },
+  "postgresql": {
+    "sha256": "859f8735a7105202f9aec9c5c394d00ad144f9236245fcf5ff294171626f61ca",
+    "header": "libpq-fe.h",
+    "diagnostic": "client.c:1: cannot find included file libpq-fe.h",
+    "functions": {
+      "PQbackendPID": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQbinaryTuples": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQcancel": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQcancelBlocking": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQcancelCreate": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQcancelErrorMessage": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQcancelFinish": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQcancelPoll": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQcancelReset": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQcancelSocket": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQcancelStart": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQcancelStatus": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQchangePassword": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQclear": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQclientEncoding": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQclosePortal": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQclosePrepared": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQcmdStatus": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQcmdTuples": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQconndefaults": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQconnectPoll": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQconnectStart": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQconnectStartParams": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQconnectdb": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQconnectdbParams": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQconnectionNeedsPassword": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQconnectionUsedGSSAPI": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQconnectionUsedPassword": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQconninfo": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQconninfoFree": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQconninfoParse": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQconsumeInput": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQcopyResult": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQdb": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQdefaultSSLKeyPassHook_OpenSSL": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQdescribePortal": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQdescribePrepared": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQdisplayTuples": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQdsplen": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQencryptPassword": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQencryptPasswordConn": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQendcopy": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQenterPipelineMode": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQenv2encoding": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQerrorMessage": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQescapeBytea": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQescapeByteaConn": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQescapeIdentifier": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQescapeLiteral": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQescapeString": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQescapeStringConn": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQexec": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQexecParams": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQexecPrepared": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQexitPipelineMode": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQfformat": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQfinish": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQfireResultCreateEvents": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQflush": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQfmod": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQfn": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQfname": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQfnumber": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQfreeCancel": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQfreeNotify": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQfreemem": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQfsize": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQftable": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQftablecol": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQftype": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQgetCancel": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQgetCopyData": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQgetCurrentTimeUSec": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQgetResult": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQgetSSLKeyPassHook_OpenSSL": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQgetgssctx": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQgetisnull": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQgetlength": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQgetline": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQgetlineAsync": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQgetssl": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQgetvalue": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQgssEncInUse": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQhost": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQhostaddr": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQinitOpenSSL": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQinitSSL": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQinstanceData": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQisBusy": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQisnonblocking": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQisthreadsafe": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQlibVersion": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQmakeEmptyPGresult": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQmblen": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQmblenBounded": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQnfields": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQnotifies": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQnparams": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQntuples": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQoidStatus": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQoidValue": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQoptions": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQparameterStatus": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQparamtype": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQpass": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQping": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQpingParams": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQpipelineStatus": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQpipelineSync": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQport": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQprepare": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQprint": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQprintTuples": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQprotocolVersion": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQputCopyData": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQputCopyEnd": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQputline": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQputnbytes": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQregisterEventProc": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQregisterThreadLock": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQrequestCancel": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQresStatus": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQreset": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQresetPoll": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQresetStart": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQresultAlloc": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQresultErrorField": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQresultErrorMessage": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQresultInstanceData": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQresultMemorySize": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQresultSetInstanceData": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQresultStatus": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQresultVerboseErrorMessage": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsendClosePortal": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsendClosePrepared": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsendDescribePortal": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsendDescribePrepared": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsendFlushRequest": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsendPipelineSync": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsendPrepare": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsendQuery": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsendQueryParams": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsendQueryPrepared": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQserverVersion": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsetChunkedRowsMode": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsetClientEncoding": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsetErrorContextVisibility": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsetErrorVerbosity": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsetInstanceData": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsetNoticeProcessor": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsetNoticeReceiver": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsetResultAttrs": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsetSSLKeyPassHook_OpenSSL": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsetSingleRowMode": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsetTraceFlags": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsetdbLogin": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsetnonblocking": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsetvalue": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsocket": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsocketPoll": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsslAttribute": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsslAttributeNames": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsslInUse": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQsslStruct": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQstatus": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQtrace": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQtransactionStatus": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQtty": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQunescapeBytea": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQuntrace": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "PQuser": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "appendBinaryPQExpBuffer": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "appendPQExpBuffer": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "appendPQExpBufferChar": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "appendPQExpBufferStr": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "createPQExpBuffer": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "destroyPQExpBuffer": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "enlargePQExpBuffer": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "initPQExpBuffer": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "lo_close": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "lo_creat": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "lo_create": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "lo_export": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "lo_import": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "lo_import_with_oid": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "lo_lseek": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "lo_lseek64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "lo_open": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "lo_read": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "lo_tell": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "lo_tell64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "lo_truncate": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "lo_truncate64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "lo_unlink": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "lo_write": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "pg_char_to_encoding": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "pg_encoding_to_char": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "pg_utf_mblen": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "pg_valid_server_encoding": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "pg_valid_server_encoding_id": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "pgresStatus": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "pqsignal": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "printfPQExpBuffer": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "resetPQExpBuffer": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "termPQExpBuffer": {
+        "status": "fail",
+        "reason": "missing-header"
+      }
+    },
+    "utc": "2026-12-29"
+  },
+  "mysql": {
+    "sha256": "887bbee56fcbd15b8c825582df079393107aeaeab1ac38b0c7d913e3a709ae33",
+    "header": "mysql.h",
+    "diagnostic": "client.c:1: cannot find included file mysql.h",
+    "functions": {
+      "get_tty_password": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "handle_options": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "my_load_defaults": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "my_make_scrambled_password": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_affected_rows": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_autocommit": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_bind_param": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_binlog_close": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_binlog_fetch": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_binlog_open": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_change_user": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_character_set_name": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_client_find_plugin": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_client_register_plugin": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_close": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_commit": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_data_seek": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_debug": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_dump_debug_info": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_eof": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_errno": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_error": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_escape_string": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_fetch_field": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_fetch_field_direct": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_fetch_fields": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_fetch_lengths": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_fetch_row": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_fetch_row_nonblocking": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_field_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_field_seek": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_field_tell": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_free_result": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_free_result_nonblocking": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_free_ssl_session_data": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_get_character_set_info": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_get_client_info": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_get_client_version": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_get_connect_nonblocking_stage": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_get_host_info": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_get_option": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_get_proto_info": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_get_server_info": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_get_server_version": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_get_ssl_cipher": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_get_ssl_session_data": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_get_ssl_session_reused": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_hex_string": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_info": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_init": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_insert_id": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_kill": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_list_dbs": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_list_fields": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_list_processes": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_list_tables": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_load_plugin": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_load_plugin_v": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_more_results": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_next_result": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_next_result_nonblocking": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_num_fields": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_num_rows": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_options": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_options4": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_ping": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_plugin_get_option": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_plugin_options": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_query": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_read_query_result": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_real_connect": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_real_connect_dns_srv": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_real_connect_nonblocking": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_real_escape_string": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_real_escape_string_quote": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_real_query": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_real_query_nonblocking": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_refresh": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_reset_connection": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_reset_connection_nonblocking": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_reset_server_public_key": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_result_metadata": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_rollback": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_row_seek": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_row_tell": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_select_db": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_send_query": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_send_query_nonblocking": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_server_end": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_server_init": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_session_track_get_first": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_session_track_get_next": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_set_character_set": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_set_local_infile_default": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_set_local_infile_handler": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_set_server_option": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_shutdown": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_sqlstate": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_ssl_set": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stat": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_affected_rows": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_attr_get": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_attr_set": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_bind_named_param": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_bind_param": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_bind_result": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_close": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_data_seek": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_errno": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_error": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_execute": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_fetch": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_fetch_column": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_field_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_free_result": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_init": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_insert_id": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_next_result": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_num_rows": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_param_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_param_metadata": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_prepare": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_reset": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_result_metadata": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_row_seek": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_row_tell": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_send_long_data": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_sqlstate": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_stmt_store_result": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_store_result": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_store_result_nonblocking": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_thread_end": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_thread_id": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_thread_init": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_thread_safe": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_use_result": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "mysql_warning_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      }
+    },
+    "utc": "2026-12-29"
+  },
+  "duckdb": {
+    "sha256": "0ee9d5f57be00e0965fa5f0d35a4bb32b8c634a286f3709c33a8cf76100582c2",
+    "header": "duckdb.h",
+    "diagnostic": "client.c:1: cannot find included file duckdb.h",
+    "functions": {
+      "duckdb_add_aggregate_function_to_set": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_add_replacement_scan": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_add_scalar_function_to_set": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_aggregate_function_add_parameter": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_aggregate_function_get_extra_info": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_aggregate_function_set_destructor": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_aggregate_function_set_error": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_aggregate_function_set_extra_info": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_aggregate_function_set_functions": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_aggregate_function_set_name": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_aggregate_function_set_return_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_aggregate_function_set_special_handling": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_blob": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_bool": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_data_chunk": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_date": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_default": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_default_to_chunk": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_double": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_float": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_hugeint": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_int16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_int32": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_int64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_int8": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_interval": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_null": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_time": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_timestamp": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_uhugeint": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_uint16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_uint32": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_uint64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_uint8": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_varchar": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_append_varchar_length": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_appender_add_column": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_appender_begin_row": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_appender_clear_columns": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_appender_close": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_appender_column_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_appender_column_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_appender_create": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_appender_create_ext": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_appender_destroy": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_appender_end_row": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_appender_error": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_appender_flush": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_array_type_array_size": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_array_type_child_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_array_vector_get_child": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_arrow_array_scan": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_arrow_column_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_arrow_row_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_arrow_rows_changed": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_arrow_scan": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_add_result_column": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_blob": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_boolean": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_date": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_decimal": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_double": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_float": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_get_extra_info": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_get_named_parameter": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_get_parameter": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_get_parameter_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_hugeint": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_int16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_int32": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_int64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_int8": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_interval": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_null": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_parameter_index": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_set_bind_data": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_set_cardinality": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_set_error": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_time": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_timestamp": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_timestamp_tz": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_uhugeint": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_uint16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_uint32": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_uint64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_uint8": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_varchar": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_bind_varchar_length": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_cast_function_get_cast_mode": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_cast_function_get_extra_info": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_cast_function_set_error": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_cast_function_set_extra_info": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_cast_function_set_function": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_cast_function_set_implicit_cast_cost": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_cast_function_set_row_error": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_cast_function_set_source_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_cast_function_set_target_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_clear_bindings": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_close": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_column_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_column_data": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_column_has_default": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_column_logical_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_column_name": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_column_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_config_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_connect": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_aggregate_function": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_aggregate_function_set": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_array_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_array_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_bit": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_blob": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_bool": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_cast_function": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_config": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_data_chunk": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_date": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_decimal": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_decimal_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_double": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_enum_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_enum_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_float": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_hugeint": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_instance_cache": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_int16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_int32": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_int64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_int8": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_interval": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_list_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_list_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_logical_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_map_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_null_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_scalar_function": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_scalar_function_set": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_struct_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_struct_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_table_function": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_task_state": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_time": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_time_tz": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_time_tz_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_timestamp": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_timestamp_ms": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_timestamp_ns": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_timestamp_s": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_timestamp_tz": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_uhugeint": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_uint16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_uint32": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_uint64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_uint8": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_union_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_uuid": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_varchar": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_varchar_length": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_create_varint": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_data_chunk_get_column_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_data_chunk_get_size": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_data_chunk_get_vector": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_data_chunk_reset": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_data_chunk_set_size": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_decimal_internal_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_decimal_scale": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_decimal_to_double": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_decimal_width": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_destroy_aggregate_function": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_destroy_aggregate_function_set": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_destroy_arrow": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_destroy_arrow_stream": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_destroy_cast_function": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_destroy_config": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_destroy_data_chunk": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_destroy_extracted": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_destroy_instance_cache": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_destroy_logical_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_destroy_pending": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_destroy_prepare": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_destroy_result": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_destroy_scalar_function": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_destroy_scalar_function_set": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_destroy_table_function": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_destroy_task_state": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_destroy_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_disconnect": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_double_to_decimal": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_double_to_hugeint": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_double_to_uhugeint": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_enum_dictionary_size": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_enum_dictionary_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_enum_internal_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_execute_n_tasks_state": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_execute_pending": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_execute_prepared": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_execute_prepared_arrow": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_execute_prepared_streaming": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_execute_tasks": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_execute_tasks_state": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_execution_is_finished": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_extract_statements": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_extract_statements_error": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_fetch_chunk": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_finish_execution": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_free": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_from_date": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_from_time": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_from_time_tz": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_from_timestamp": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_function_get_bind_data": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_function_get_extra_info": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_function_get_init_data": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_function_get_local_init_data": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_function_set_error": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_bit": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_blob": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_bool": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_config_flag": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_date": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_decimal": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_double": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_enum_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_float": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_hugeint": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_int16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_int32": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_int64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_int8": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_interval": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_list_child": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_list_size": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_map_key": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_map_size": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_map_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_or_create_from_cache": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_profiling_info": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_struct_child": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_time": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_time_tz": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_timestamp": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_timestamp_ms": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_timestamp_ns": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_timestamp_s": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_timestamp_tz": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_type_id": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_uhugeint": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_uint16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_uint32": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_uint64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_uint8": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_uuid": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_value_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_varchar": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_get_varint": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_hugeint_to_double": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_init_get_bind_data": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_init_get_column_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_init_get_column_index": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_init_get_extra_info": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_init_set_error": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_init_set_init_data": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_init_set_max_threads": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_interrupt": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_is_finite_date": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_is_finite_timestamp": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_is_finite_timestamp_ms": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_is_finite_timestamp_ns": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_is_finite_timestamp_s": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_is_null_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_library_version": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_list_type_child_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_list_vector_get_child": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_list_vector_get_size": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_list_vector_reserve": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_list_vector_set_size": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_logical_type_get_alias": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_logical_type_set_alias": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_malloc": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_map_type_key_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_map_type_value_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_nparams": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_nullmask_data": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_open": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_open_ext": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_param_logical_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_param_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_parameter_name": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_pending_error": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_pending_execute_check_state": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_pending_execute_task": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_pending_execution_is_finished": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_pending_prepared": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_pending_prepared_streaming": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_prepare": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_prepare_error": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_prepare_extracted_statement": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_prepared_arrow_schema": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_prepared_statement_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_profiling_info_get_child": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_profiling_info_get_child_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_profiling_info_get_metrics": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_profiling_info_get_value": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_query": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_query_arrow": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_query_arrow_array": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_query_arrow_error": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_query_arrow_schema": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_query_progress": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_register_aggregate_function": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_register_aggregate_function_set": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_register_cast_function": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_register_logical_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_register_scalar_function": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_register_scalar_function_set": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_register_table_function": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_replacement_scan_add_parameter": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_replacement_scan_set_error": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_replacement_scan_set_function_name": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_result_arrow_array": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_result_chunk_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_result_error": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_result_error_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_result_get_chunk": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_result_is_streaming": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_result_return_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_result_statement_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_row_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_rows_changed": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_scalar_function_add_parameter": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_scalar_function_get_extra_info": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_scalar_function_set_error": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_scalar_function_set_extra_info": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_scalar_function_set_function": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_scalar_function_set_name": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_scalar_function_set_return_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_scalar_function_set_special_handling": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_scalar_function_set_varargs": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_scalar_function_set_volatile": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_set_config": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_stream_fetch_chunk": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_string_is_inlined": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_string_t_data": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_string_t_length": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_struct_type_child_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_struct_type_child_name": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_struct_type_child_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_struct_vector_get_child": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_table_description_create": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_table_description_create_ext": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_table_description_destroy": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_table_description_error": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_table_description_get_column_name": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_table_function_add_named_parameter": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_table_function_add_parameter": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_table_function_set_bind": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_table_function_set_extra_info": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_table_function_set_function": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_table_function_set_init": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_table_function_set_local_init": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_table_function_set_name": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_table_function_supports_projection_pushdown": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_task_state_is_finished": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_to_date": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_to_time": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_to_timestamp": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_uhugeint_to_double": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_union_type_member_count": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_union_type_member_name": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_union_type_member_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_validity_row_is_valid": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_validity_set_row_invalid": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_validity_set_row_valid": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_validity_set_row_validity": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_blob": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_boolean": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_date": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_decimal": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_double": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_float": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_hugeint": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_int16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_int32": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_int64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_int8": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_interval": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_is_null": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_string": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_string_internal": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_time": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_timestamp": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_uhugeint": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_uint16": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_uint32": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_uint64": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_uint8": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_varchar": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_value_varchar_internal": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_vector_assign_string_element": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_vector_assign_string_element_len": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_vector_ensure_validity_writable": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_vector_get_column_type": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_vector_get_data": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_vector_get_validity": {
+        "status": "fail",
+        "reason": "missing-header"
+      },
+      "duckdb_vector_size": {
+        "status": "fail",
+        "reason": "missing-header"
+      }
+    },
+    "utc": "2026-12-29"
+  }
+}

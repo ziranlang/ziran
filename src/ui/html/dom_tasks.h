@@ -102,6 +102,7 @@ enum {
   HOST_NETWORK,
   HOST_NETWORK_DUE,
   HOST_INPUT,
+  HOST_POPUPS, /* the windows that pages opened */
   HOST_LANGUAGES,
   HOST_HIDDEN
 };

@@ -27,6 +27,7 @@ enum {
   INPUT_TARGET,  /* the current target element */
   INPUT_ITEMS,   /* the drag data store */
   INPUT_RANGE,   /* the dragged selection */
+  INPUT_FIELD,   /* the text control with the dragged selection */
   INPUT_SLOTS
 };
 
@@ -37,6 +38,7 @@ static struct {
   double ready, turn, activation;
   double x, y, press_x, press_y;
   int buttons, tried, dragging;
+  size_t from, to; /* the dragged part of a text control */
   char operation[8], allowed[16];
   char languages[256];
   unsigned generation;
@@ -185,7 +187,9 @@ static const char *default_effect(ZxRuntime *r) {
   const char *allowed = user_input.allowed;
   Node *source = input_node(r, INPUT_SOURCE);
   if (!strcmp(allowed, "uninitialized")) {
-    return element_in(source, "a") && attribute(source, "href") ? "link" : "copy";
+    return input_values(r)[INPUT_FIELD].type == ZX_USERDATA       ? "move"
+           : element_in(source, "a") && attribute(source, "href") ? "link"
+                                                                  : "copy";
   }
   return token_in("none move", allowed) ? allowed
          : !strncmp(allowed, "link", 4) ? "link"
@@ -236,6 +240,62 @@ static int drag_event(ZxRuntime *r, const char *name, Hit hit, Node *related,
   return done;
 }
 
+/* The place in the text of a control that is nearest to a place of the window. */
+static size_t field_offset(ZxRuntime *r, Hit hit) {
+  Node *node = hit.node, *doc = node_page(node);
+  ZxValue text = control_value(r, node);
+  size_t length = text.heap->length, best = 0;
+  ZxRoots roots = {r->roots, &text, 1};
+  r->roots = &roots;
+  page_open();
+  layout(r, doc);
+  const LayoutBox *box = box_of(node);
+  cairo_t *cr = box ? text_font(r, node, NULL, 1) : NULL;
+  if (cr) {
+    int lines = element_in(node, "textarea");
+    double x = hit.x - box->x - box->border[LEFT] - box->padding[LEFT];
+    double y = hit.y + doc->scroll_y - box->y - box->border[TOP] - box->padding[TOP];
+    double room = box->width - edges(box, 1), line = text_line(r, node);
+    double left = lines ? fmax(0, floor(y / line)) : 0;
+    hb_font_t *face = shape_font(cr, font_size_of(r, node, NULL));
+    const uint16_t *units = text.heap->text;
+    for (size_t start = 0;; left--) {
+      /* A line ends at a break, or before the word that does not fit. */
+      size_t end = start, space = 0;
+      while (end < length && units[end] != '\n') {
+        if (lines && end > start && shape_word(face, units, start, end + 1, 0) > room) {
+          break;
+        }
+        end++;
+        space = units[end - 1] == ' ' ? end : space;
+      }
+      int hard = end < length && units[end] == '\n';
+      size_t after = hard ? end + 1 : end;
+      if (end < length && !hard && space > start) {
+        end = after = space;
+      }
+      if (left < 1 || after >= length) {
+        double nearest = INFINITY;
+        for (size_t i = start; i <= end; i++) {
+          double away =
+              fabs(x - (i > start ? shape_word(face, units, start, i, 0) : 0));
+          if (away < nearest) {
+            nearest = away;
+            best = i;
+          }
+        }
+        break;
+      }
+      start = after;
+    }
+    shaper.font_destroy(face);
+    raster.destroy(cr);
+  }
+  page_close();
+  r->roots = roots.parent;
+  return best;
+}
+
 static int text_target(Node *node) {
   return editable(node) || element_in(node, "textarea") ||
          (element_in(node, "input") &&
@@ -266,8 +326,20 @@ static int input_change(ZxRuntime *r, Node *node, const char *type, const char *
   return send_input(r, node, event, 0);
 }
 
-/* Puts dropped text into NODE: at the end of what is selected in a control, and at
- * the place of the mouse in a page that can be edited. */
+/* Changes a part of the text of a control. */
+static void field_edit(ZxRuntime *r, Node *node, size_t from, size_t to, ZxValue text,
+                       const char *select) {
+  if (selectable_text(node)) {
+    ZxValue edit[] = {node->self, zx_utf8(r, "setRangeText")};
+    ZxValue args[] = {text, zx_number((double)from), zx_number((double)to),
+                      zx_utf8(r, select)};
+    zx_call(r, zx_native_closure(r, edit_range, edit, 2), args, 4);
+  } else {
+    set_control_value(r, node, zx_join_strings(r, control_value(r, node), text));
+  }
+}
+
+/* Puts dropped text at the place of the mouse. */
 static void drop_text(ZxRuntime *r, Hit hit, ZxValue text) {
   Node *node = hit.node, *doc = node_page(node);
   ZxValue place[] = {zx_number(hit.x), zx_number(hit.y)};
@@ -277,13 +349,11 @@ static void drop_text(ZxRuntime *r, Hit hit, ZxValue text) {
   if (!disabled(node) && !attribute(node, "readonly") &&
       input_change(r, node, "beforeinput", "insertFromDrop", text)) {
     if (element_in(node, "input textarea")) {
-      if (selectable_text(node)) {
-        ZxValue edit[] = {node->self, zx_utf8(r, "setRangeText")};
-        ZxValue at = zx_number(node->selection_end);
-        ZxValue args[] = {text, at, at, zx_utf8(r, "select")};
-        zx_call(r, zx_native_closure(r, edit_range, edit, 2), args, 4);
-      } else {
-        set_control_value(r, node, zx_join_strings(r, control_value(r, node), text));
+      size_t at = field_offset(r, hit);
+      field_edit(r, node, at, at, text, "select");
+      if (node == input_node(r, INPUT_FIELD) && at <= user_input.from) {
+        user_input.from += text.heap->length;
+        user_input.to += text.heap->length;
       }
     } else {
       live[1] = zx_call(r, zx_native_closure(r, caret_from_point, which, 2), place, 2);
@@ -305,6 +375,11 @@ static void drag_finish(ZxRuntime *r, Hit hit, int given_up) {
   ZxValue *state = input_values(r);
   Node *target = input_node(r, INPUT_TARGET), *source = input_node(r, INPUT_SOURCE);
   char *operation = user_input.operation;
+  Node *field = input_node(r, INPUT_FIELD);
+  if (field && field == target && !given_up) {
+    size_t at = field_offset(r, (Hit){target, hit.x, hit.y});
+    given_up = at >= user_input.from && at <= user_input.to; /* back where it was */
+  }
   int dropped = !given_up && target && strcmp(operation, "none");
   Hit at = {target, hit.x, hit.y};
   if (!dropped) {
@@ -333,6 +408,12 @@ static void drag_finish(ZxRuntime *r, Hit hit, int given_up) {
       input_change(r, start, "beforeinput", "deleteByDrag", zx_null())) {
     range_contents(r, list_state(range), 0, 1);
     input_change(r, start, "input", "deleteByDrag", zx_null());
+  }
+  if (dropped && target && text_target(target) && !strcmp(operation, "move") && field &&
+      !disabled(field) && !attribute(field, "readonly") &&
+      input_change(r, field, "beforeinput", "deleteByDrag", zx_null())) {
+    field_edit(r, field, user_input.from, user_input.to, zx_utf8(r, ""), "preserve");
+    input_change(r, field, "input", "deleteByDrag", zx_null());
   }
   user_input.dragging = 0;
   for (int i = INPUT_PRESSED; i < INPUT_SLOTS; i++) {
@@ -382,9 +463,11 @@ static void drag_turn(ZxRuntime *r, Hit hit) {
   char effect[8];
   if (drag_event(r, "dragover", (Hit){target, hit.x, hit.y}, NULL, effect)) {
     int text = text_target(target) && dragged_text(r).type == ZX_STRING;
-    strcpy(operation, !text                                    ? "none"
-                      : state[INPUT_RANGE].type == ZX_USERDATA ? "move"
-                                                               : "copy");
+    strcpy(operation, !text ? "none"
+                      : state[INPUT_RANGE].type == ZX_USERDATA ||
+                              state[INPUT_FIELD].type == ZX_USERDATA
+                          ? "move"
+                          : "copy");
     return;
   }
   const char *allowed = user_input.allowed;
@@ -437,6 +520,63 @@ static int draggable(Node *node) {
   return element_in(node, "img") || (element_in(node, "a") && attribute(node, "href"));
 }
 
+/* Adds the microdata and the addresses of the dragged nodes: of the source, or of all
+ * that a selection has a part of. Microdata goes along only if there is some. */
+static void drag_nodes(ZxRuntime *r, Node *source, ZxValue range) {
+  char *json = NULL;
+  size_t size = 0;
+  FILE *out = open_memstream(&json, &size);
+  if (!out) {
+    zx_error("out of memory");
+  }
+  int selected = range.type == ZX_USERDATA, items = 0;
+  Node *doc = node_page(source);
+  ZxValue urls = zx_void();
+  ZxRoots roots = {r->roots, &urls, 1};
+  r->roots = &roots;
+  fputs("{\"items\":[", out);
+  for (Node *n = selected ? first(doc) : source; n; n = following(doc, n)) {
+    if (n->html.type != HTML_ELEMENT) {
+      continue;
+    }
+    if (selected) {
+      Boundary a = endpoint(list_state(range), 0), b = endpoint(list_state(range), 1),
+               here = {n, 0};
+      if (!mutation_within(a.node, n) && !mutation_within(b.node, n) &&
+          (compare_points(here, a) < 0 || compare_points(here, b) >= 0)) {
+        continue;
+      }
+    }
+    if (micro_top(n)) {
+      fputs(items++ ? "," : "", out);
+      micro_item(r, out, n, NULL);
+    }
+    const char *link = element_in(n, "a")     ? attribute(n, "href")
+                       : element_in(n, "img") ? attribute(n, "src")
+                                              : NULL;
+    ZxValue url =
+        link ? try_url(r, zx_utf8(r, link), document_base(r, tree_root(n))) : zx_null();
+    if (url.type == ZX_STRING) {
+      urls = urls.type == ZX_STRING
+                 ? zx_join_strings(r, zx_join_strings(r, urls, zx_utf8(r, "\r\n")), url)
+                 : url;
+    }
+    if (!selected) {
+      break;
+    }
+  }
+  fputs("]}", out);
+  fclose(out);
+  if (items) {
+    drag_item(r, "application/microdata+json", zx_utf8(r, json));
+  }
+  free(json);
+  if (urls.type == ZX_STRING) {
+    drag_item(r, "text/uri-list", urls);
+  }
+  r->roots = roots.parent;
+}
+
 static void drag_begin(ZxRuntime *r, Hit hit) {
   ZxValue *state = input_values(r);
   Hit press = {input_node(r, INPUT_PRESSED), user_input.press_x, user_input.press_y};
@@ -446,7 +586,17 @@ static void drag_begin(ZxRuntime *r, Hit hit) {
   }
   ZxValue range = pressed_selection(r, press);
   Node *source = press.node;
-  if (range.type == ZX_USERDATA) {
+  int field = selectable_text(source) &&
+              source->selection_start < source->selection_end &&
+              !(element_in(source, "input") && !strcmp(input_type(source), "password"));
+  if (field) {
+    size_t at = field_offset(r, press);
+    field = at >= source->selection_start && at < source->selection_end;
+  }
+  if (field) {
+    user_input.from = source->selection_start;
+    user_input.to = source->selection_end;
+  } else if (range.type == ZX_USERDATA) {
     ZxValue *points = list_state(range);
     Node *root = range_common(unwrap(points[0]), unwrap(points[2]));
     Node *stop = range_limit(root, endpoint(points, 1), 1);
@@ -463,28 +613,27 @@ static void drag_begin(ZxRuntime *r, Hit hit) {
     return;
   }
   state[INPUT_SOURCE] = source->self;
-  state[INPUT_RANGE] = range;
+  state[INPUT_RANGE] = field ? zx_void() : range;
+  state[INPUT_FIELD] = field ? source->self : zx_void();
   state[INPUT_ITEMS] = zx_array(r, NULL, 0);
   state[INPUT_CHOSEN] = zx_void();
   state[INPUT_TARGET] = zx_null();
   strcpy(user_input.allowed, "uninitialized");
   strcpy(user_input.operation, "none");
-  if (range.type == ZX_USERDATA) {
+  if (field) {
+    ZxValue text = control_value(r, source);
+    drag_item(r, "text/plain",
+              zx_string(r, text.heap->text + user_input.from,
+                        user_input.to - user_input.from));
+  } else if (range.type == ZX_USERDATA) {
     ZxValue *points = list_state(range);
     drag_item(r, "text/plain",
               range_string(r, endpoint(points, 0), endpoint(points, 1)));
-  } else {
-    const char *link = attribute(source, element_in(source, "a") ? "href" : "src");
-    ZxValue url =
-        link && element_in(source, "a img")
-            ? try_url(r, zx_utf8(r, link), document_base(r, node_page(source)))
-            : zx_null();
-    if (url.type == ZX_STRING) {
-      drag_item(r, "text/uri-list", url);
-    }
   }
+  drag_nodes(r, source, state[INPUT_RANGE]);
   if (!drag_event(r, "dragstart", (Hit){source, press.x, press.y}, NULL, NULL)) {
-    state[INPUT_SOURCE] = state[INPUT_ITEMS] = state[INPUT_RANGE] = zx_void();
+    state[INPUT_SOURCE] = state[INPUT_ITEMS] = state[INPUT_RANGE] = state[INPUT_FIELD] =
+        zx_void();
     return;
   }
   user_input.dragging = 1;

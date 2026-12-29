@@ -124,3 +124,62 @@ public class TextNulls {
             caller.write_text(source.replace(line, '').rstrip()[:-1] + 'static void unused() {\n' + line + '\n}}')
             with self.assertRaisesRegex(ValueError, 'Unexecuted'):
                 text.reference(root, caller)
+
+    def test_classification(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            caller = text.HERE / 'TextClassification.java'
+            ids, expected = text.reference(root, caller)
+            self.assertEqual(len(ids), 4)
+            self.assertEqual(expected.decode().splitlines(), [
+                'false', 'true', 'false', 'false', 'true', 'false', 'false', 'false', 'false', 'true', 'true',
+                'true', 'true', 'false', 'true', 'false', 'true', 'false',
+                '0', '8192', '4096', '8192', '0', '0', '16384', '0', '20480', '8192', '16384', '4096'])
+            for profile in ('android-37.0-source', 'android-37.0'):
+                with self.subTest(profile=profile):
+                    self.assertEqual(text.run_image(text.compile_image(root, caller, profile)), expected)
+
+    def test_digit_boundaries_and_offsets(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            caller = root / 'TextEdges.java'
+            caller.write_text('''import static android.text.TextUtils.*;
+@SuppressWarnings("deprecation")
+public class TextEdges {
+    public static void main(String[] args) {
+        System.out.println(isDigitsOnly("٠9𝟠"));
+        System.out.println(isDigitsOnly("٠9/"));
+        System.out.println(isDigitsOnly("0:"));
+        System.out.println(isDigitsOnly(new StringBuilder("9𝟠x")));
+        System.out.println(isGraphic('\\ue000'));
+        System.out.println(getCapsMode(null, 0, 16384));
+        try {
+            System.out.println(getCapsMode("ab", 3, 8192));
+        } catch (IndexOutOfBoundsException e) {
+            System.out.println("invalid offset");
+        }
+        try {
+            System.out.println(getCapsMode("ab", 3, 16384));
+        } catch (StringIndexOutOfBoundsException e) {
+            System.out.println("string offset");
+        }
+        try {
+            try {
+                System.out.println(getCapsMode(null, 3, 16384));
+            } catch (IndexOutOfBoundsException e) {
+                System.out.println("wrong catch");
+            }
+        } catch (NullPointerException e) {
+            System.out.println("null text");
+        }
+        try {
+            throw new ArrayIndexOutOfBoundsException("array");
+        } catch (IndexOutOfBoundsException e) {
+            System.out.println("array offset");
+        }
+    }
+}''')
+            _, expected = text.reference(root, caller, classification=True)
+            self.assertEqual(expected, b'true\nfalse\nfalse\nfalse\ntrue\n8192\ninvalid offset\n'
+                             b'string offset\nnull text\narray offset\n')
+            self.assertEqual(text.run_image(text.compile_image(root, caller)), expected)

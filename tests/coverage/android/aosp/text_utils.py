@@ -14,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 OWNER = 'android/text/TextUtils'
 NAME = 'TextOperations'
+CLASSIFICATION = 'TextClassification'
 # The original methods reuse a temporary char[] in the platform process.
 # Prime it through Android's own recycle method. Any unexpected attempt to
 # allocate through ART's native VMRuntime must fail on this host.
@@ -26,28 +27,37 @@ public class RunText {
 }'''
 
 
-def sources(archive, root):
+def sources(archive, root, classification):
     def extract(owner, *spans):
         lines = archive.read('src/' + owner + '.java').decode().splitlines(keepends=True)
         return ''.join(''.join(lines[first-1:last]) for first, last in spans)
 
-    body = extract(OWNER, (150, 357), (415, 427), (438, 450), (470, 476),
-                   (495, 501), (595, 597), (632, 646), (656, 670),
-                   (1691, 1712), (1719, 1749), (2617, 2619))
-    files = {
-        'TextUtils': 'package android.text; import com.android.internal.util.ArrayUtils;\n'
-                     'import java.util.Iterator; import java.util.regex.Pattern; import libcore.util.EmptyArray;\n'
-                     'public class TextUtils {\n' + body.replace('@Nullable ', '').replace('@NonNull ', '') + '}\n',
-        'EmptyArray': 'package libcore.util; public final class EmptyArray {\n' +
-                      extract('libcore/util/EmptyArray', (79, 79)).replace('@NonNull ', '') + '}\n',
-        'GetChars': archive.read('src/android/text/GetChars.java').decode().replace(
-            '@android.ravenwood.annotation.RavenwoodKeepWholeClass', ''),
-        'ArrayUtils': 'package com.android.internal.util; import dalvik.system.VMRuntime;\n'
-                      'public class ArrayUtils {\n' + extract('com/android/internal/util/ArrayUtils', (61, 63)) + '}\n',
-        'VMRuntime': 'package dalvik.system; public class VMRuntime {\n' +
-                     extract('dalvik/system/VMRuntime', (60, 60), (251, 253), (630, 630)) + '}\n',
-        'RunText': LAUNCHER,
-    }
+    if classification:
+        body = extract(OWNER, (1805, 1821), (1831, 1840), (1845, 1854), (1884, 1885),
+                       (1892, 1893), (1900, 1901), (1920, 2007))
+        flags = extract('android/text/InputType', (110, 110), (119, 119), (130, 130))
+        files = {
+            'TextUtils': 'package android.text; public class TextUtils {\n' + body + '}\n',
+            'InputType': 'package android.text; public interface InputType {\n' + flags + '}\n',
+        }
+    else:
+        body = extract(OWNER, (150, 357), (415, 427), (438, 450), (470, 476),
+                       (495, 501), (595, 597), (632, 646), (656, 670),
+                       (1691, 1712), (1719, 1749), (2617, 2619))
+        files = {
+            'TextUtils': 'package android.text; import com.android.internal.util.ArrayUtils;\n'
+                         'import java.util.Iterator; import java.util.regex.Pattern; import libcore.util.EmptyArray;\n'
+                         'public class TextUtils {\n' + body.replace('@Nullable ', '').replace('@NonNull ', '') + '}\n',
+            'EmptyArray': 'package libcore.util; public final class EmptyArray {\n' +
+                          extract('libcore/util/EmptyArray', (79, 79)).replace('@NonNull ', '') + '}\n',
+            'GetChars': archive.read('src/android/text/GetChars.java').decode().replace(
+                '@android.ravenwood.annotation.RavenwoodKeepWholeClass', ''),
+            'ArrayUtils': 'package com.android.internal.util; import dalvik.system.VMRuntime;\n'
+                          'public class ArrayUtils {\n' + extract('com/android/internal/util/ArrayUtils', (61, 63)) + '}\n',
+            'VMRuntime': 'package dalvik.system; public class VMRuntime {\n' +
+                         extract('dalvik/system/VMRuntime', (60, 60), (251, 253), (630, 630)) + '}\n',
+            'RunText': LAUNCHER,
+        }
     for name, body in files.items():
         path = root / (name + '.java')
         path.write_text(body)
@@ -75,7 +85,9 @@ def main_calls(path):
             re.findall(r'invokestatic +#\d+ +// Method android/text/TextUtils\.(\w+):(\S+)', main)]
 
 
-def reference(root, caller=HERE / (NAME + '.java')):
+def reference(root, caller=HERE / (NAME + '.java'), *, classification=False):
+    measured = caller.stem in (NAME, CLASSIFICATION)
+    classification = classification or caller.stem == CLASSIFICATION
     pin = sdk.load_pin()
     jar = sdk.resolve_jar(pin)
     if sdk.sha256_of(ARCHIVE) != SHA256 or sdk.sha256_of(jar) != pin['sha256']:
@@ -84,26 +96,27 @@ def reference(root, caller=HERE / (NAME + '.java')):
     javac = ['javac', '-J-XX:ActiveProcessorCount=1', '-J-Xmx192m', '-d', classes]
     with ZipFile(ARCHIVE) as archive, ZipFile(jar) as platform:
         api = declarations(platform.read(OWNER + '.class'))
-        subprocess.run([*javac, *sources(archive, root)], check=True)
+        subprocess.run([*javac, *sources(archive, root, classification)], check=True)
     subprocess.run([*javac, '-source', '8', '-target', '8', '-Xlint:none', '-bootclasspath', jar,
                     '-classpath', jar, caller], check=True)
     refs = {linkage.symbol(*ref) for ref in linkage.references((classes / (caller.stem + '.class')).read_bytes())
             if ref[0].startswith('android/')}
     implementation = declarations((classes / (OWNER + '.class')).read_bytes())
-    if not refs or not refs <= api & implementation or (caller.stem == NAME and refs != implementation):
+    if not refs or not refs <= api & implementation or (measured and refs != implementation):
         raise ValueError('Unexpected TextUtils call sites or missing implementations')
-    if caller.stem == NAME:
-        calls = main_calls(classes / (NAME + '.class'))
+    if measured:
+        calls = main_calls(classes / (caller.stem + '.class'))
         if set(calls) != refs:
             raise ValueError('Unexecuted TextUtils method reference')
+    launcher = [] if classification else ['android.text.RunText']
     log = root / 'origin.log'
     output = subprocess.check_output(['java', '-XX:ActiveProcessorCount=1', f'-Xlog:class+load=info:file={log}',
-                                      '-cp', classes, 'android.text.RunText', caller.stem], timeout=20)
+                                      '-cp', classes, *launcher, caller.stem], timeout=20)
     loaded = log.read_text().splitlines()
     origin = ' android.text.TextUtils source: ' + classes.as_uri().replace('file:///', 'file:/') + '/'
     if not any(line.endswith(origin) for line in loaded) or any(' dalvik.system.VMRuntime ' in line for line in loaded):
         raise ValueError('Unexpected TextUtils source or ART dependency')
-    if caller.stem == NAME and len(calls) != len(output.splitlines()):
+    if measured and len(calls) != len(output.splitlines()):
         raise ValueError('Expected one observation per TextUtils invocation')
     return sorted(refs), output
 
@@ -119,14 +132,15 @@ def run_image(image):
     return subprocess.check_output([ROOT / 'build/ziran-run', image], timeout=20)
 
 
-def prepare(directory):
-    ids, output = reference(directory)
+def prepare(directory, name=NAME):
+    ids, output = reference(directory, HERE / (name + '.java'))
     return dict(source_sha256=SHA256, sdk_sha256=sdk.load_pin()['sha256'],
-                probes={NAME: dict(ids=ids, output=output.decode())})
+                probes={name: dict(ids=ids, output=output.decode())})
 
 
-if __name__ == '__main__' and len(sys.argv) == 2 and sys.argv[1] != '--reference':
-    print(json.dumps(prepare(Path(sys.argv[1]).resolve())))
+if __name__ == '__main__' and sys.argv[1:] and sys.argv[1] != '--reference':
+    name = CLASSIFICATION if sys.argv[2:] == ['text_classification'] else NAME
+    print(json.dumps(prepare(Path(sys.argv[1]).resolve(), name)))
 elif __name__ == '__main__':
     with TemporaryDirectory() as tmp:
         directory = Path(tmp).resolve()

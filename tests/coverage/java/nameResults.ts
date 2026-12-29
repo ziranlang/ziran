@@ -1,4 +1,5 @@
 import type { Case } from "./cases.ts";
+
 export const nameResults: Case[] = [];
 const pkg = "javax.naming.",
   name = pkg + "Name",
@@ -14,6 +15,7 @@ const pkg = "javax.naming.",
   state = pkg + "spi.DirStateFactory.Result",
   str = "java.lang.String",
   obj = "java.lang.Object";
+
 function group(owner: string, init: string, rows: string[][]) {
   for (const [sig, expr, op = ""] of rows) {
     const api = owner + "." + sig;
@@ -27,6 +29,7 @@ function group(owner: string, init: string, rows: string[][]) {
     });
   }
 }
+
 const path = `var n=new ${composite}("one/two");`,
   tail = "a.setRemainingName(n);",
   resolved = 'a.setResolvedObj("found");';
@@ -138,12 +141,13 @@ group(
     ["toString()", "a.toString()"]
   ]
 );
-for (const owner of [basic, control])
+for (const owner of [basic, control]) {
   group(owner, `${owner} a=new ${basic}("1.2.3",true,new byte[]{7,8});`, [
     ["getEncodedValue()", "a.getEncodedValue()[1]"],
     ["getID()", "a.getID()"],
     ["isCritical()", "a.isCritical()"]
   ]);
+}
 group(basic, "", [
   ["BasicControl(java.lang.String)", `new ${basic}("a").isCritical()`],
   [
@@ -168,5 +172,80 @@ group(
     ],
     ["getObject()", "a.getObject()"],
     ["getAttributes()", 'a.getAttributes().get("code").get()']
+  ]
+);
+
+// Construction through a concrete class must retain its name when the error
+// is caught by a base type. Mutate the original name after assigning it.
+for (const [parent, children] of [
+  [
+    problem,
+    [
+      "Communication",
+      "Configuration",
+      "ContextNotEmpty",
+      "InsufficientResources",
+      "InterruptedNaming",
+      "InvalidName",
+      "LimitExceeded",
+      "NameAlreadyBound",
+      "NameNotFound",
+      "NoInitialContext",
+      "NotContext",
+      "OperationNotSupported",
+      "PartialResult",
+      "ServiceUnavailable",
+      "directory.AttributeInUse",
+      "directory.InvalidAttributeIdentifier",
+      "directory.InvalidAttributeValue",
+      "directory.InvalidAttributes",
+      "directory.InvalidSearchControls",
+      "directory.InvalidSearchFilter",
+      "directory.NoSuchAttribute",
+      "directory.SchemaViolation"
+    ]
+  ],
+  [
+    pkg + "NamingSecurityException",
+    ["Authentication", "AuthenticationNotSupported", "NoPermission"]
+  ],
+  [pkg + "LimitExceededException", ["SizeLimitExceeded", "TimeLimitExceeded"]],
+  [link, ["MalformedLink", "LinkLoop"]]
+] as const) {
+  for (const child of children) {
+    const owner = pkg + child + "Exception";
+    const ctor = owner.split(".").at(-1)!;
+    const caught = `boolean caught=false;try{throw a;}catch(${parent} expected){caught=expected==a;}`;
+    group(owner, path, [
+      [
+        `${ctor}()`,
+        'caught+"/"+(a.getExplanation()==null)+"/"+a.toString()',
+        `var a=new ${owner}();${caught}a.setRemainingName(n);n.add("later");`
+      ],
+      [
+        `${ctor}(${str})`,
+        'a.getExplanation()+"/"+(a.getCause()==c)+"/"+a.toString()',
+        `var a=new ${owner}("lookup");${cause}a.setRootCause(c);` +
+          (parent === link ? "a.setLinkRemainingName(n);" : "a.setRemainingName(n);")
+      ]
+    ]);
+  }
+}
+const enumeration = pkg + "NamingEnumeration";
+group(
+  enumeration,
+  `var attr=new javax.naming.directory.BasicAttribute("color","red",true);attr.add("green");${enumeration} a=attr.getAll();`,
+  [
+    [
+      "hasMore()",
+      'before+"/"+a.hasMore()',
+      "boolean before=a.hasMore();a.next();a.next();"
+    ],
+    ["next()", 'a.next()+"/"+a.next()'],
+    [
+      "close()",
+      'closed+"/"+attr.getAll().next()',
+      "a.next();a.close();a.close();boolean closed=false;try{a.hasMore();}catch(NullPointerException e){closed=true;}"
+    ]
   ]
 );

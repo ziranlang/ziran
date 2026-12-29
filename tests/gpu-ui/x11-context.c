@@ -80,16 +80,32 @@ static void *render_device(void *argument) {
   X11Gpu *gpu = x11_gpu_open(test->display, test->window, error, sizeof error);
   if (!gpu) {
     puts(error);
-    assert(!strcmp(error, "ZIRAN_X11_GPU=device found no hardware GPU"));
-    test->missing = 1;
-    return NULL;
+    abort();
   }
+  assert(!error[0]);
   const char *renderer = (const char *)glGetString(GL_RENDERER);
   printf("Device renderer: %s\n", renderer);
-  assert(!strstr(renderer, "llvmpipe") && !strstr(renderer, "softpipe"));
   Display *display = XOpenDisplay(test->display);
   assert(display);
   int width = test->width, height = test->height;
+  if (strstr(renderer, "llvmpipe") || strstr(renderer, "softpipe")) {
+    /* No GPU: the processor draws the window. */
+    assert(x11_gpu_size(gpu, width, height, error, sizeof error));
+    glClearColor(1, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    assert(x11_gpu_present(gpu, error, sizeof error));
+    /* The server shows the picture some time after the swap. */
+    double start = milliseconds();
+    while (at(display, test->window, width - 1, height - 1) != 0xff0000) {
+      assert(milliseconds() - start < 5000);
+    }
+    assert(at(display, test->window, 0, 0) == 0xff0000);
+    test->missing = 1;
+    XCloseDisplay(display);
+    x11_gpu_close(gpu);
+    assert(eglGetCurrentContext() == EGL_NO_CONTEXT);
+    return NULL;
+  }
   glEnable(GL_SCISSOR_TEST);
 
   /* The whole picture: red at the top, blue at the bottom. */
@@ -189,7 +205,7 @@ static int device(int width, int height, int frames) {
   assert(!strcmp(error, "ZIRAN_X11_GPU must be \"device\" or unset"));
   XCloseDisplay(display);
   if (missing) {
-    puts("A display without its own GPU was refused");
+    puts("Two windows without a GPU were drawn by the processor");
     return 3;
   }
   puts("Device pictures, damage, sizes and two windows passed");

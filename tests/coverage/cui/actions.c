@@ -351,6 +351,82 @@ static void faces(void) {
   CHECK_FACE(cui_badge_opts, icon, CUI_ICON_PLUS,
              cui_badge(ui, "New", .icon = opts.icon));
   CHECK_FACE(cui_reaction, icon, CUI_ICON_PLUS, cui_reactions(ui, "vote", &opts, 1));
+#define LIST(field, v)                                                                 \
+  CHECK_FACE(cui_list_item_opts, field, v,                                             \
+             cui_list_item(ui, "Release", .field = opts.field))
+  LIST(icon, CUI_ICON_CHECK);
+  LIST(subtitle, "Public");
+  LIST(trailing, "15:30");
+  LIST(selected, true);
+  LIST(avatar, "Grace Hopper");
+  bool open = false;
+#define TREE(field, v)                                                                 \
+  CHECK_FACE(cui_tree_opts, field, v,                                                  \
+             assert(!cui_tree_begin(ui, "Folder", &open, &opts)))
+  TREE(icon, CUI_ICON_PLUS);
+  TREE(leaf, true);
+  TREE(selected, true);
+  const char *source = "int main() {\n  return 37;\n}\n";
+#define CODE(field, v)                                                                 \
+  CHECK_FACE(cui_code_opts, field, v,                                                  \
+             cui_code_block(ui, "src", source, .field = opts.field))
+  CODE(lang, "c");
+  CODE(title, "main.c");
+  CODE(line_numbers, true);
+  CODE(size, 21);
+  CODE(max_height, 40);
+  CHECK_FACE(
+      cui_code_opts, no_header, true,
+      cui_code_block(ui, "src", source, .lang = "c", .no_header = opts.no_header));
+  CHECK_FACE(cui_code_opts, highlight_from, 1,
+             cui_code_block(ui, "src", source, .highlight_to = 2,
+                            .highlight_from = opts.highlight_from));
+  CHECK_FACE(cui_code_opts, highlight_to, 2,
+             cui_code_block(ui, "src", source, .highlight_from = 1,
+                            .highlight_to = opts.highlight_to));
+  const char *doc = "{\"items\":[1,2,3],\"active\":true}";
+#define JSON_VIEW(field, v)                                                            \
+  CHECK_FACE(cui_json_opts, field, v,                                                  \
+             cui_json_view(ui, "data", doc, .field = opts.field))
+  JSON_VIEW(expand_depth, 1);
+  JSON_VIEW(max_nodes, 2);
+  JSON_VIEW(plain, true);
+  JSON_VIEW(max_height, 50);
+  char code[64] = "int n = 3;\n\treturn n;\n";
+#define EDITOR(field, v)                                                               \
+  CHECK_FACE(cui_code_editor_opts, field, v,                                           \
+             cui_code_editor(ui, "edit", code, sizeof code, .field = opts.field))
+  EDITOR(width, CUI_PX(190));
+  EDITOR(height, 60);
+  EDITOR(size, 20);
+  EDITOR(tab_size, 8);
+  EDITOR(no_line_numbers, true);
+  EDITOR(lang, "c");
+  CHECK_FACE(cui_code_editor_opts, placeholder, "Type here",
+             cui_code_editor(ui, "edit", empty, sizeof empty,
+                             .placeholder = opts.placeholder));
+  cui_text_mark marks[] = {{1, 6, 2}, {12, 18, 4}};
+  CHECK_FACE(cui_code_editor_opts, mark_count, 2,
+             cui_code_editor(ui, "edit", code, sizeof code, .marks = marks,
+                             .mark_count = opts.mark_count));
+  CHECK_FACE(cui_code_editor_opts, marks, marks,
+             cui_code_editor(ui, "edit", code, sizeof code, .marks = opts.marks,
+                             .mark_count = 2));
+  CHECK_FACE(cui_text_mark, start, 3, {
+    opts.end = 7;
+    cui_code_editor(ui, "edit", code, sizeof code, .marks = &opts, .mark_count = 1);
+  });
+  CHECK_FACE(
+      cui_text_mark, end, 6,
+      cui_code_editor(ui, "edit", code, sizeof code, .marks = &opts, .mark_count = 1));
+  CHECK_FACE(cui_text_mark, color, 3, {
+    opts.end = 7;
+    cui_code_editor(ui, "edit", code, sizeof code, .marks = &opts, .mark_count = 1);
+  });
+  puts("code-faces cui_code_opts cui_code_block cui_code_block_ex cui_json_opts "
+       "cui_json_view cui_json_view_ex cui_text_mark cui_code_editor_opts "
+       "cui_code_editor cui_code_editor_ex cui_tree_opts cui_tree_begin "
+       "cui_list_item_opts cui_list_item cui_list_item_ex");
   assert(value == 37.5f && amount == 1234.567 && !empty[0] && !combo.key);
   puts("control-faces cui_status_button cui_status_button_ex cui_status_button_opts "
        "cui_split_button cui_split_button_ex cui_split_button_opts cui_money_input "

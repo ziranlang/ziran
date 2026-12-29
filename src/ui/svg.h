@@ -9,11 +9,23 @@ typedef struct {
 } SvgPoint;
 
 typedef struct {
+  double offset;
+  uint32_t color;
+} SvgColorStop;
+
+typedef struct {
+  double x1, y1, x2, y2;
+  size_t count;
+  SvgColorStop stops[];
+} SvgGradient;
+
+typedef struct {
   SvgPoint *points;
   size_t count;
   uint32_t fill, stroke;
   float stroke_width;
   int closed, ellipse, cap, join;
+  SvgGradient *fill_gradient, *stroke_gradient;
 } SvgPath;
 
 typedef struct SvgImage {

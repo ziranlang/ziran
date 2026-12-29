@@ -38,6 +38,7 @@ static unsigned char reference[768 * 768 * 3];
 
 static int measure(const unsigned char *input, size_t length, const char *mode) {
   int soft = !strcmp(mode, "masked");
+  int bilevel = !strcmp(mode, "bilevel");
   int binary = !strcmp(mode, "key") || !strcmp(mode, "explicit");
   int gradient = !strcmp(mode, "gradient");
   int spot = !strcmp(mode, "separation");
@@ -75,6 +76,9 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
         unsigned alpha = (x + y) % 256;
         unsigned expected =
             soft ? 0xff0000u | (255 - alpha) * 0x0101u : (x % 256) * 0x010101u;
+        if (bilevel) {
+          expected = ((x + y) / 16) % 2 ? 0xffffffu : 0;
+        }
         if (binary) {
           expected = (x + y) % 2 ? 0xffffffu : 0xff0000u;
         }

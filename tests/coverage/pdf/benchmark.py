@@ -13,6 +13,7 @@ parser.add_argument('--compare', help='PDF commit with matching reader headers f
 modes = parser.add_mutually_exclusive_group()
 modes.add_argument('--lab', type=Path, help='PDF.js issue2761.pdf for a direct Lab image benchmark')
 modes.add_argument('--calibrated', type=Path, help='768x512 RGB photograph for calibrated color checks')
+modes.add_argument('--bilevel', action='store_true', help='Flate-compressed one-bit TIFF-predicted scan')
 modes.add_argument('--gradient', action='store_true', help='Two columns of clipped sampled gradient bars')
 modes.add_argument('--separation', action='store_true', help='Mixed page with an exponential spot tint map')
 modes.add_argument('--mixed', action='store_true', help='Run only the mixed indexed page benchmark')
@@ -33,9 +34,12 @@ with tempfile.TemporaryDirectory() as tmp:
         baseline = Path(tmp) / 'baseline'
         revision = subprocess.check_output(['git', '-C', MODULE, 'rev-parse', '--verify', '--end-of-options',
                                             args.compare + '^{commit}'], text=True).strip()
-        subprocess.run(['git', '-C', MODULE, 'diff', '--exit-code', '--quiet', revision, '--', '*.h', '*.inc'],
+        subprocess.run(['git', '-C', MODULE, 'diff', '--exit-code', '--quiet', revision, '--', '*.h', '*.inc', ':(exclude)dictionary.h'],
                        check=True)
         source = subprocess.check_output(['git', '-C', MODULE, 'show', revision + ':reader.c'])
+        # Include the matching stream decoder first. Its include guard
+        # prevents a later include from using the working-tree decoder.
+        source = subprocess.check_output(['git', '-C', MODULE, 'show', revision + ':dictionary.h']) + b'\n' + source
         subprocess.run(['cc', '-std=c99', '-O3', '-I', MODULE, HERE / 'benchmark.c', '-x', 'c', '-',
                         '-o', baseline, *flags.split(), '-lm'], input=source, check=True)
 
@@ -48,6 +52,24 @@ with tempfile.TemporaryDirectory() as tmp:
             for binary in order:
                 print(batch + 1, 'before' if binary == baseline else 'after', end=' ', flush=True)
                 subprocess.run([binary, mode, *files, 'once'], input=pdf, check=True)
+
+    if args.bilevel:
+        # Each line shifts a two-tone hatch by one pixel. Differences
+        # restart at each row, with no delta against the previous line.
+        def row(y):
+            levels = [((x + y) // 16) & 1 for x in range(2048)]
+            deltas = ''.join(str(a ^ b) for a, b in zip(levels, [0] + levels))
+            return int(deltas, 2).to_bytes(256, 'big')
+
+        raw = b''.join(row(i) for i in range(32))*64
+        image = stream('/Type /XObject /Subtype /Image /Width 2048 /Height 2048 '
+                       '/BitsPerComponent 1 /ColorSpace /DeviceGray /Filter /FlateDecode '
+                       '/DecodeParms << /Predictor 2 /BitsPerComponent 1 /Columns 2048 >>',
+                       zlib.compress(raw).decode('latin1'))
+        page = document('2048 0 0 2048 0 0 cm /Scan Do', media='0 0 2048 2048',
+                        resources='/XObject << /Scan 8 0 R >>', extra=[image])
+        compare('bilevel', page)
+        raise SystemExit(0)
 
     if args.gradient:
         # A shared 257-entry color scale with a triangular green peak.

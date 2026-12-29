@@ -290,3 +290,13 @@ Flate tests compare decoded image pixels while varying row width, channels,
 predictor and component depth. The packed strips exercise 1, 2 and 4 bits,
 and a 16-bit carry is visible in two adjacent gray bytes. The predictor
 geometry belongs to the compressed stream and can differ from the image.
+
+`python3 tests/coverage/pdf/benchmark.py --bilevel --compare f466939`
+reads a 2048 × 2048 Flate-compressed one-bit hatch with horizontal TIFF
+differencing. Both builds check 4,194,304 pixels on every read against the
+original diagonal bands. The baseline includes its own `dictionary.h`.
+Six alternating pairs with one warmup and nine timed reads per batch gave
+median wall times of 50.672 → 2.5685 ms (19.73×), CPU 50.593 → 2.5555 ms,
+and 54.766 → 7.250 ms including verification (7.55×). All 4,494 focused
+records matched at this milestone. The speedup is specific to an opaque,
+pixel-aligned full-page scan. Odd-width tests cover partial final bytes.

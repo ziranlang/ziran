@@ -266,11 +266,6 @@ def compare(document, read, check):
     ]:
         variants('XObjectImage/' + key, [(image_dict, '\x00'), (spec, data)],
                  lambda args: render(draw, resources=resources, extra=[stream(*args)])(*point), [black, expected])
-    variants('XObjectImage/BitsPerComponent', [1, 8],
-             lambda bits: render(draw, resources=resources,
-                                 extra=[stream(image_dict.replace('Component 8', f'Component {bits}'), '\x80')])(10, 10),
-             [white, '808080'])
-
     # Four source samples in one byte, most significant pair first. The
     # palette deliberately contains zero bytes and non-monotone colors.
     swatches = 'ff000000ff000000ffffff00'
@@ -316,6 +311,25 @@ def compare(document, read, check):
                                 bytes.fromhex(pair[1]), pair[0]),
              [[black, white, white, black], ['555555', 'aaaaaa', white, black],
               ['111111', '222222', '333333', '444444']])
+
+    # An odd-width native scan exercises both complete bytes and the tail.
+    # Force all unused bits high to make row padding mistakes observable.
+    def scan(bits):
+        rows = []
+        for y in range(3):
+            values = [((x + 3*y) % (1 << bits)) for x in range(13)]
+            packed = ''.join(format(v, f'0{bits}b') for v in values)
+            packed += '1' * (-len(packed) % 8)
+            rows.append(int(packed, 2).to_bytes(len(packed)//8, 'big'))
+        spec = (f'/Type /XObject /Subtype /Image /Width 13 /Height 3 /BitsPerComponent {bits} '
+                '/ColorSpace /DeviceGray')
+        result = read(document('13 0 0 3 0 0 cm /Box Do', media='0 0 13 3', resources=resources,
+                               extra=[stream(spec, b''.join(rows).decode('latin1'))]), edge=13)
+        return [result[4](x, 2-y) for y in range(3) for x in range(13)]
+
+    variants('XObjectImage/BitsPerComponent', [1, 2, 4, 8], scan,
+             [[f'{((x+3*y) % (1 << bits)) * (255 // ((1 << bits)-1)):02x}' * 3
+               for y in range(3) for x in range(13)] for bits in (1, 2, 4, 8)])
 
     # Fixed swatches from cal_reference.py using Little CMS adaptation.
     d65 = '[.950455927052 1 1.089057750760]'

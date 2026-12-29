@@ -61,6 +61,74 @@ def compare_files(document, read, check):
     assert graphics([stream(form+link+' /OC 11 0 R', paint), b'<< /Type /OCG /Name (Hidden) >>'],
                     catalog='/OCProperties << /OCGs [11 0 R] /D << /OFF [11 0 R] >> >>', color='ffffff') == []
 
+    # Objects 10..12 are the structure root, a section and a leaf.
+    # An unrelated page or an unused resource must not publish the leaf's files.
+    objr = '<< /Type /OBJR /Pg 4 0 R /Obj 13 0 R >>'
+    tagged = '/Span << /MCID 0 >> BDC 10 10 20 20 re f EMC'
+    def structure(*, root_af='', section_af='', leaf_af=link, root_k='[11 0 R]', parent='11 0 R',
+                  section_k='12 0 R', section_parent='10 0 R', role='/Span', marks=tagged, obj='', ref=objr, key=3,
+                  complete=True, replacement='', text=''):
+        attrs, resources = '/StructParents 3', ''
+        owner = '12 0 R' if obj else '[12 0 R]'
+        root = f'<< /Type /StructTreeRoot /K {root_k} /ParentTree << /Nums [3 {owner}] >> {root_af} >>'
+        section = f'<< /Type /StructElem /S /Sect /P {section_parent} /K {section_k} {section_af} {replacement} >>'
+        leaf = f'<< /Type /StructElem /S {role} /P {parent} /Pg 4 0 R /K {ref if obj else 0} {leaf_af} >>'
+        extra = [('<< '+SPEC+' >>').encode(), stream(EMBEDDED, 'hello'), root.encode(), section.encode(), leaf.encode()]
+        if obj:
+            attrs = ''
+            field = f' /StructParent {key}'
+            if obj == 'Annot':
+                attrs = '/Annots [13 0 R]'
+                extra.append(('<< /Type /Annot /Subtype /Text /Rect [0 0 5 5]'+field+' >>').encode())
+                marks = '10 10 20 20 re f'
+            else:
+                dictionary = {'Image': gray, 'ImageMask': image+'/ImageMask true /BitsPerComponent 1 '}.get(obj, form)
+                extra.append(stream(dictionary+field, paint if dictionary == form else '\0'))
+                if obj in ('PrinterMark', 'TrapNet'):
+                    detail = '/MN /Registration' if obj == 'PrinterMark' else '/LastModified (D:20240101)'
+                    extra.append((f'<< /Type /Annot /Subtype /{obj} {detail} /Rect [10 10 30 30] '
+                                  '/F 4 /AP << /N 13 0 R >> >>').encode())
+                    attrs, marks = '/Annots [14 0 R]', ''
+                else:
+                    resources, marks = '/XObject << /Mark 13 0 R >>', invoke
+        catalog = '/Version /2.0 /StructTreeRoot 10 0 R /MarkInfo << /Marked true >>'
+        if '/Hidden BDC' in marks:
+            resources = '/Properties << /Hidden 13 0 R >>'
+            extra.append(b'<< /Type /OCG /Name (Hidden) >>')
+            catalog += ' /OCProperties << /OCGs [13 0 R] /D << /OFF [13 0 R] >> >>'
+        data = document(marks, catalog=catalog,
+                        attributes=attrs, resources=resources, extra=extra)
+        result, pixel = read(data, files=True)
+        assert result['complete'] == complete and pixel(20, 20) == '000000', result
+        if replacement:
+            assert read(data)[3] == text
+        return [(f['source'], f['structureNumber'], f['structureGeneration'], f['filename']) for f in result['files']]
+
+    root_file, section_file, leaf_file = [('structureRoot' if n == 10 else 'structureElement', n, 0, 'notes.txt')
+                                          for n in (10, 11, 12)]
+    check('StructTreeRoot/AF', [structure(root_af=af, leaf_af='') for af in ('', link)], [[], [root_file]])
+    check('StructElem/AF', [structure(leaf_af=af) for af in ('', link)], [[], [leaf_file]])
+    for feature, change in [('StructTreeRoot/K', dict(root_k='12 0 R')), ('StructElem/P', dict(parent='10 0 R')),
+                            ('StructElem/S', dict(role='42')), ('ArrayOfStructElem/*', dict(root_k='[11 1 R]'))]:
+        check(feature, [structure(), structure(**change, complete=False)], [[leaf_file], []])
+    assert structure(marks=tagged+' '+tagged, section_af=link, root_af=link, replacement='/ActualText (Section)',
+                     text='Section') == [root_file, section_file, leaf_file]
+    assert structure(marks='/Span << /ActualText (Inline) >> BDC '+tagged+' EMC', replacement='/ActualText (Section)',
+                     text='Inline') == [leaf_file]
+    assert structure(marks='10 10 20 20 re f') == []
+    assert structure(marks='/OC /Hidden BDC '+tagged+' EMC 10 10 20 20 re f') == []
+    assert structure(marks=tagged.replace('MCID 0', 'MCID 1'), complete=False) == []
+    assert structure(parent='12 0 R', complete=False) == []
+    assert structure(section_parent='11 0 R', section_k='[12 0 R 11 0 R]', complete=False) == []
+    assert structure(leaf_af='/AF [8 1 R]', complete=False) == []
+    for field, old, new in [('Type', '/OBJR', '/MCR'), ('Pg', '4 0 R', '3 0 R'), ('Obj', '13 0 R', '13 1 R')]:
+        check('ObjectReference/'+field, [structure(obj='Annot'), structure(obj='Annot', ref=objr.replace(old, new),
+                                                                          complete=False)], [[leaf_file], []])
+    for obj in ('Image', 'ImageMask', 'FormType1', 'FormPrinterMark', 'FormTrapNet'):
+        kind = obj.removeprefix('Form')
+        check('XObject'+obj+'/StructParent', [structure(obj=kind), structure(obj=kind, key=4, complete=False)],
+              [[leaf_file], []])
+
     def inspect(**options):
         metadata, pixel = read(page(document, **options), files=True)
         assert pixel(20, 20) == '000000'

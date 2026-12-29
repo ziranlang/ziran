@@ -69,6 +69,8 @@ using Poppler `pdfdetach -list`. The reader suite varies file specification,
 stream and parameter metadata and checks associated files on all 28 annotation
 subtypes. Pixel and ownership checks cover invoked forms, annotation appearances,
 images and masks, including nested, repeated, unused and hidden forms.
+Structure fixtures exercise root and ancestor associations, reciprocal links,
+object references, hidden tags, cycles and ownership across page boundaries.
 Repeated links preserve their source and order. Broken references,
 cycles, conflicting streams and the association limit exercise `filesComplete`.
 These checks cover discovery and metadata only. They do not verify payloads.

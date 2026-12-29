@@ -45,11 +45,14 @@ def main():
         notes.append(stream('/Type /EmbeddedFile /Subtype /text#2Fplain /Params << /Size 5 '
                             '/ModDate (D:20240102030405Z) >>', 'hello'))
         notes.append(stream('/Type /XObject /Subtype /Form /BBox [0 0 4 4] /AF [12 0 R]', '0 0 4 4 re f'))
-        catalog = ('/Version /2.0 /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
+        notes.extend([b'<< /Type /StructTreeRoot /K 16 0 R /AF [12 0 R] /ParentTree << /Nums [3 [16 0 R] 7 17 0 R] >> >>',
+                      b'<< /Type /StructElem /S /Span /Pg 4 0 R /P 15 0 R /K [0 17 0 R] /AF [12 0 R] >>',
+                      b'<< /Type /StructElem /S /Annot /Pg 4 0 R /P 16 0 R /K << /Type /OBJR /Obj 8 0 R >> >>'])
+        catalog = ('/Version /2.0 /StructTreeRoot 15 0 R /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
-        marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td /Span << /ActualText (First) >> BDC (1st) Tj EMC /OC /Editor BDC /Span << /ActualText (Edit) >> BDC (E) Tj EMC EMC ET'
+        marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td /Span << /MCID 0 /ActualText (First) >> BDC (1st) Tj EMC /OC /Editor BDC /Span << /ActualText (Edit) >> BDC (E) Tj EMC EMC ET'
         (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/XObject << /Stamp 14 0 R >> /Properties << /Editor 10 0 R >>',
-                                                 attributes='/Annots [8 0 R 9 0 R 11 0 R]', extra=notes, catalog=catalog))
+                                                 attributes='/StructParents 3 /Annots [8 0 R 9 0 R 11 0 R]', extra=notes, catalog=catalog))
         entry, image = tmp / 'main.ts', tmp / 'main.zx'
         entry.write_text(CLIENT)
         subprocess.run([compiler, 'source', entry, '-o', image], cwd=ROOT, env=env, check=True)
@@ -94,10 +97,12 @@ def main():
                      filename='Cafe.txt', unicodeName='Café.txt', description='Notes', relationship='Data',
                      fileSystem='', streamNumber=13, streamGeneration=0, mime='text/plain', size=5,
                      encodedLength=5, decodedLength=-1, volatile=False, created='', modified='D:20240102030405Z',
-                     checksum='', xobjectNumber=0, xobjectGeneration=0)
-        assert first['files'] == [entry, dict(entry, source='annotation', annotation=1, key=''),
+                     checksum='', xobjectNumber=0, xobjectGeneration=0, structureNumber=0, structureGeneration=0)
+        root_file = dict(entry, source='structureRoot', structureNumber=15, key='')
+        assert first['files'] == [entry, root_file, dict(entry, source='structureElement', structureNumber=16, key=''),
+                                  dict(entry, source='annotation', annotation=1, key=''),
                                   dict(entry, source='xobject', xobjectNumber=14, key='')], first['files']
-        assert second['files'] == [entry], second['files']
+        assert second['files'] == [entry, root_file], second['files']
         note, square, popup = first['annotations']
         assert note == dict(subtype='Text', rect=[10, 10, 30, 30], name='review', contents='Café',
                             flags=4, author='Ana', subject='Draft', opacity=0.5, color='#808080',

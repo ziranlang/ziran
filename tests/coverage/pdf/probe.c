@@ -33,6 +33,8 @@ static void files(const PdfPage *page) {
       quoted(values[j]);
       putchar(',');
     }
+    printf("\"structureNumber\":%d,\"structureGeneration\":%d,", file->structure_number,
+           file->structure_generation);
     printf("\"xobjectNumber\":%d,\"xobjectGeneration\":%d,", file->xobject_number,
            file->xobject_generation);
     printf("\"annotation\":%d,\"objectNumber\":%d,\"generation\":%d,\"streamNumber\":%"

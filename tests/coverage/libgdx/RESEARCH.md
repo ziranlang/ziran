@@ -1308,3 +1308,9 @@ tints and region bounds, followed by the scissor calls. Compare nested groups
 with and without transforms, culling edges, empty and offscreen clips, button
 offsets, bar rounding and scroll bar fades. ZX hosts draw continuously, so
 Button does not request a frame. `drawDebug` still needs ShapeRenderer.
+
+Tree nodes keep the hierarchy, while the actor list holds only visible rows.
+Tree.Node is abstract, so both clients build a concrete TreeItem. Compare row
+order after inserting, moving and removing nodes in open and closed branches,
+row positions, hover rows and Shift or Control ranges across nested nodes.
+`findExpandedValues` returns every expanded node in 1.14.2, not only leaves.

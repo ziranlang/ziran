@@ -1,0 +1,23 @@
+{
+  "bootstrap": {
+    "ms": 2589.9626,
+    "cpu_ms": 2569.849,
+    "rss_kib": 1006232,
+    "files": 67,
+    "bytes": 16917556,
+    "sha256": "436c6069b259df2e84e3abe7472c29cb94f76ef14bdac61d8d7e25f29391d29c",
+    "host": "2af73358b017ec8bbb661072f3a687bb1ba876de6af0896602be6e2f187461a4"
+  },
+  "rebuild": {
+    "ms": 64404.9987,
+    "cpu_ms": 64087.44,
+    "rss_kib": 1256232,
+    "files": 67,
+    "bytes": 16917556,
+    "sha256": "436c6069b259df2e84e3abe7472c29cb94f76ef14bdac61d8d7e25f29391d29c",
+    "host": "2af73358b017ec8bbb661072f3a687bb1ba876de6af0896602be6e2f187461a4"
+  },
+  "runtime": "bbb451c5a928b1f0eceda95f4ac16919b3d10c5b",
+  "runner": "81f33cb18cf48d7aea0757cb19c92ab9084c197b6df71ea6094c9ba16403932e",
+  "method": "Omega Linux x86-64 CPU 20, 2026-12-29. One compare.py bootstrap and rebuild with ZIRAN_HOT_CODE=0 and ZIRAN_COMPILER_PROFILE=0. The working tree stayed stable under bootstrap.py input_digests across both builds. Runner and host hashes were unchanged. Both images passed the independent reader and matched byte for byte. Historical builds used different compiler revisions. See branch-predicates.json for a paired comparison with a fixed guest."
+}

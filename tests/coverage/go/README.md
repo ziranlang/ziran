@@ -65,8 +65,10 @@ builds and runs saved ZX images. The full suite also compares portable and
 native stdout. Stream examples use the same input fixtures on each runner.
 Exit and fatal logging examples also compare the child process exit status. `calls.go` parses direct calls and omits the `fmt.Println`
 output harness outside the formatting examples. Every associated program
-must pass for a function to earn credit. The current 579 checks cover 542
+must pass for a function to earn credit. The current 590 checks cover 542
 distinct functions. The grammar score stays independent.
+The logging example checks caller depth, file names, line numbers and prefix
+placement for both package functions and individual loggers.
 
 Before the expansion, the Go frontend at `1742fa1` accepted four example
 programs exercising 30 functions. Two of those functions also appeared in

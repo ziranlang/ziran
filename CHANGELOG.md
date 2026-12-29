@@ -5,7 +5,7 @@
 - Speed up Python FIFO queues and bounded deque repetition, inverse error functions and Gaussian quantiles. Check queue arguments and deque mutations, and expose module names, frame tracing settings, field descriptors and coroutine state. Control Python coroutines with `send`, `throw` and `close`.
 - C builds use ZX byte comparisons for direct `memcmp` calls and write instruction operands in batches.
 - Resolve `transform-box`, `clip-path` shapes and geometry boxes with per-corner radii, and positioned `clip`, apply WebKit text fills and support legacy WebKit form controls, placeholders, flexbox, layout, transform, background, animation and transition aliases, fix attribute matching and speed up queries, grid layout and horizontal gradients.
-- Use Go slice views, map lookups and updates, multiple results and floating-point division in multi-file Go programs and check portable ZX support for 542 functions across 20 standard packages.
+- Use Go log source locations, slice views, map updates, multiple results and floating-point division in multi-file Go programs and check portable ZX support for 542 functions across 20 standard packages.
 ## [0.12.0] - 2026-12-28
 ### Highlights
 - Rebuild older `.zx` images, then open them with ZX Runner on Linux, Windows, Android or the web.

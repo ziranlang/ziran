@@ -74,5 +74,46 @@
   },
   "method": "Omega Linux x86-64 CPU 20. Six alternating pairs, [elapsed_ms, cpu_ms]. Hot code disabled. Both interpreters ran the same ZX image checked by the independent reader. Each result matched Clang -std=c99 -O2. Measures signed and unsigned 16-bit reads and word XOR, not end-to-end compilation.",
   "baseline": "1c0c020897a4163366f61ad81157fd405ef7d883",
-  "trial": "5dc66c2746460c9a8c33d757e192c29ad0bb2cc1"
+  "trial": "5dc66c2746460c9a8c33d757e192c29ad0bb2cc1",
+  "self_build": {
+    "method": "Same CPU and runners as the loop above. Each portable compiler rebuilt 67 sources with hot code disabled, warming time, process and host providers before timing. Source digests stable within each pair. All outputs passed the independent reader and matched native Ziran byte for byte. Timings under concurrent machine load are illustrative only.",
+    "mean_elapsed_ms": {
+      "base": 33643.0,
+      "trial": 32773.275
+    },
+    "pairs": [
+      {
+        "host": "7852adfb9cb2ee078381f48d94e3588e5bcfeb02f1322ea657cd84c959e95397",
+        "runner": "2b3e9772ea9681b784385ce4968fc0a9ebc0d7ff34cf4131cc34736100a6a1e9",
+        "files": 67,
+        "image": "beafa62f745ce279f5f76b212b5e83a7c7540c0179b6fc3fbd06d041e436a91d",
+        "bytes": 17021760,
+        "baseline_image": "beafa62f745ce279f5f76b212b5e83a7c7540c0179b6fc3fbd06d041e436a91d",
+        "trial_runner": "b445636a43b182cb19bf9e68127f147242259e390c8fa991f12279f211fb9cea",
+        "native": {
+          "ms": 7180.2135,
+          "cpu_ms": 6063.706,
+          "rss_kib": 1018748,
+          "files": 67,
+          "bytes": 17021760,
+          "sha256": "beafa62f745ce279f5f76b212b5e83a7c7540c0179b6fc3fbd06d041e436a91d",
+          "host": "7852adfb9cb2ee078381f48d94e3588e5bcfeb02f1322ea657cd84c959e95397"
+        },
+        "trial_image": "beafa62f745ce279f5f76b212b5e83a7c7540c0179b6fc3fbd06d041e436a91d",
+        "trial": [
+          32773.275,
+          32332.96
+        ],
+        "base": [
+          33643.0,
+          32636.311
+        ],
+        "order": [
+          "trial",
+          "base"
+        ]
+      }
+    ],
+    "limitations": "One valid pair. Excluded the reverse run after the baseline image differed from native bootstrap during changes to the C and Java frontend inputs. No end-to-end speedup inferred."
+  }
 }

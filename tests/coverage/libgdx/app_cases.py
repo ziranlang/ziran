@@ -158,6 +158,7 @@ public class AppTrace implements ApplicationListener {
         host.join();
     }
     public void end() { Gdx.app = app; Gdx.files = files; Gdx.net = net; Gdx.audio = audio; Gdx.graphics = graphics; Gdx.input = input; }
+    public boolean finish(boolean value) { end(); return value; }
     private void host(ApplicationListener listener) {
         app = Gdx.app; files = Gdx.files; net = Gdx.net; audio = Gdx.audio; graphics = Gdx.graphics; input = Gdx.input;
         var config = new HeadlessApplicationConfiguration();
@@ -220,6 +221,7 @@ export class AppTrace {
     add(text:string){ this.log+=text+";"; this.count++; }
     begin(){ this.app=Gdx.app; closeViewHost(); createApplication(new ApplicationAdapter()).dispose(); }
     end(){ Gdx.app=this.app; }
+    finish(value:boolean){ this.end(); return value; }
     host(listener:ApplicationListener){
         this.app=Gdx.app;
         closeViewHost();

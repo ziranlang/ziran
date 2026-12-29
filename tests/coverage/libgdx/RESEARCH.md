@@ -1330,3 +1330,9 @@ never pauses, so there is no reference yet for `LifecycleListener.resume`.
 
 Tooltip probes hold an application that no longer renders. Delayed work then
 stays queued, and `instant` or `setInstant` shows a tooltip without waiting.
+
+Gesture probes set the event time themselves, so velocities are exact. Only the
+long press waits on a real timer. Drag probes enter through Stage input and
+record every source and target callback with its local coordinates. Set the drag
+time to zero or far in the future, because it is compared with the wall clock.
+Edge scrolling uses equal speeds and compares where the pane stops.

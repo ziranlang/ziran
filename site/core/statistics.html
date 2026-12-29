@@ -117,17 +117,17 @@
           </nav>
         </div>
         <div class="source">
-          <p class="eyebrow">C99 module · 2aa0a731b</p>
+          <p class="eyebrow">C99 module · 3168f81cf</p>
           <a
-            href="https://git.waozi.xyz/ziran/statistics/src/commit/2aa0a731b8a255920342e9cf905a7f4e921f2140/moments.h"
+            href="https://git.waozi.xyz/ziran/statistics/src/commit/3168f81cf1a8fbc813507822ee9bff2d7dcb68cf/moments.h"
             >moments.h ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/statistics/src/commit/2aa0a731b8a255920342e9cf905a7f4e921f2140/zx-package.json"
+            href="https://git.waozi.xyz/ziran/statistics/src/commit/3168f81cf1a8fbc813507822ee9bff2d7dcb68cf/zx-package.json"
             >zx-package.json ↗</a
           >
           <a
-            href="https://git.waozi.xyz/ziran/statistics/commit/2aa0a731b8a255920342e9cf905a7f4e921f2140"
+            href="https://git.waozi.xyz/ziran/statistics/commit/3168f81cf1a8fbc813507822ee9bff2d7dcb68cf"
             >Pinned commit ↗</a
           >
         </div>
@@ -402,7 +402,7 @@ circularCut: (values: number[], period: number) =&gt; number</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/statistics/src/commit/2aa0a731b8a255920342e9cf905a7f4e921f2140/samples.ts"
+                href="https://git.waozi.xyz/ziran/statistics/src/commit/3168f81cf1a8fbc813507822ee9bff2d7dcb68cf/samples.ts"
                 >Source · samples.ts ↗</a
               >
               <div class="tags">
@@ -447,7 +447,7 @@ circularCut: (values: number[], period: number) =&gt; number</code></pre>
         <details class="entry header-entry" id="header-density-h">
           <summary>
             <div class="entry-title">
-              <code>density.h</code><span class="entry-count">3 fns · 1 type</span>
+              <code>density.h</code><span class="entry-count">6 fns · 1 type</span>
             </div>
             <span class="entry-symbols">#include &quot;density.h&quot;</span>
           </summary>
@@ -465,13 +465,16 @@ circularCut: (values: number[], period: number) =&gt; number</code></pre>
   ZIRAN_KERNEL_COSINE
 };</code></pre>
             <h4>C functions</h4>
-            <pre><code class="language-c">static inline double ziran_kernel_value(int kind, double x, int cdf);
+            <pre><code class="language-c">static inline double ziran_kernel_tail(int kind, double t);
+static inline double ziran_kernel_center(int kind, double x);
+static inline double ziran_kernel_value(int kind, double x, int cdf);
+static inline double ziran_kernel_distance(int kind, double p);
 static inline double ziran_kernel_quantile(int kind, double p);
 static inline double ziran_normal_overlap(double m, double s, double u, double v);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/statistics/src/commit/2aa0a731b8a255920342e9cf905a7f4e921f2140/density.h"
+                href="https://git.waozi.xyz/ziran/statistics/src/commit/3168f81cf1a8fbc813507822ee9bff2d7dcb68cf/density.h"
                 >Header · density.h ↗</a
               >
             </div>
@@ -501,7 +504,7 @@ static inline double ziran_pair_sqrt(ZiranPair a);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/statistics/src/commit/2aa0a731b8a255920342e9cf905a7f4e921f2140/exact.h"
+                href="https://git.waozi.xyz/ziran/statistics/src/commit/3168f81cf1a8fbc813507822ee9bff2d7dcb68cf/exact.h"
                 >Header · exact.h ↗</a
               >
             </div>
@@ -522,7 +525,7 @@ static inline void ziran_covariance_matrix(const double *x, size_t rows, size_t 
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/statistics/src/commit/2aa0a731b8a255920342e9cf905a7f4e921f2140/moments.h"
+                href="https://git.waozi.xyz/ziran/statistics/src/commit/3168f81cf1a8fbc813507822ee9bff2d7dcb68cf/moments.h"
                 >Header · moments.h ↗</a
               >
             </div>
@@ -543,7 +546,7 @@ static uint32_t ziran_mt_temper(uint32_t x);</code></pre>
             <div class="entry-footer">
               <a
                 class="source-pill"
-                href="https://git.waozi.xyz/ziran/statistics/src/commit/2aa0a731b8a255920342e9cf905a7f4e921f2140/mt19937.h"
+                href="https://git.waozi.xyz/ziran/statistics/src/commit/3168f81cf1a8fbc813507822ee9bff2d7dcb68cf/mt19937.h"
                 >Header · mt19937.h ↗</a
               >
             </div>

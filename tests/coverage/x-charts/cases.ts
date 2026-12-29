@@ -714,7 +714,144 @@ function scatterChanges(
   };
 }
 
+function markChanges(
+  chart: "PieChart" | "BarChart",
+  name: string,
+  props: string,
+  points: [number, number][],
+  items: string[]
+): Probe[] {
+  return ["onHighlightChange", "onTooltipItemChange"].map((prop) => ({
+    id: `x-charts-mark-changes-${chart}-${prop}-${name}`,
+    feature: `${chart}.${prop}`,
+    imports: ["useState"],
+    materialImports: [chart],
+    source: `function App(){const [log,setLog]=useState("ready");return <div id="probe" style={{position:"absolute",left:0,top:0,width:500}}><${chart} ${size} hideLegend ${props} ${prop}={item=>setLog(item?item.type+":"+item.seriesId+":"+item.dataIndex:"clear")}/><button id="outside">Outside</button><span id="log">{log}</span></div>;}`,
+    steps: [...points.map((at) => ({ at })), { hover: "#outside" }],
+    read: (node) => node.querySelector("#log")!.textContent!,
+    expected: ["ready", ...items, "clear"]
+  }));
+}
+
 export const cases: Probe[] = [
+  ...(["PieChart", "BarChart"] as const).flatMap((chart) =>
+    [false, true].map((controlled): Probe => {
+      const pie = chart === "PieChart";
+      const data = pie ? "[{value:1},{value:1}]" : "[8,7]";
+      const axis = pie ? "" : "yAxis={[{min:0,max:10}]}";
+      const selection = controlled
+        ? 'highlightedItem={{seriesId:"a",dataIndex:1}}'
+        : "";
+      return {
+        id: `x-charts-mark-changes-${chart}-scope-${controlled}`,
+        feature: pie ? "PieSeries.highlightScope" : "BarSeries.highlightScope",
+        materialImports: [chart],
+        source: `function App(){return <div id="probe" style={{position:"absolute",left:0,top:0,width:500}}><${chart} ${size} hideLegend ${axis} ${selection} series={[{id:"a",highlightScope:{highlight:"item",fade:"global"},data:${data}}]}/><button id="outside">Outside</button></div>;}`,
+        steps: [
+          { at: pie ? [330, 130] : [155, 180] },
+          { at: pie ? [170, 130] : [390, 180] },
+          { hover: "#outside" }
+        ],
+        read: emphasis,
+        expected: []
+      };
+    })
+  ),
+  ...markChanges(
+    "PieChart",
+    "rotated",
+    `series={[{id:"m",startAngle:90,endAngle:450,data:Array.from({length:8},()=>({value:1}))}]}`,
+    [
+      [320, 175],
+      [215, 220],
+      [180, 125],
+      [285, 80]
+    ],
+    ["pie:m:0", "pie:m:2", "pie:m:4", "pie:m:6"]
+  ),
+  ...markChanges(
+    "BarChart",
+    "stack",
+    `yAxis={[{min:0,max:10}]} series={[{id:"low",stack:"s",data:[3,5]},{id:"high",stack:"s",data:[4,1]}]}`,
+    [
+      [150, 220],
+      [150, 130],
+      [380, 60],
+      [380, 120]
+    ],
+    ["bar:low:0", "bar:high:0", "clear", "bar:high:1"]
+  ),
+  ...markChanges(
+    "PieChart",
+    "sorted",
+    `hiddenItems={[{seriesId:"p",dataIndex:2}]} series={[{${orderedPie},sortingValues:"asc"}]}`,
+    [
+      [280, 100],
+      [300, 180],
+      [250, 150],
+      [190, 150]
+    ],
+    ["pie:p:1", "pie:p:3", "clear", "pie:p:0"]
+  ),
+  ...markChanges(
+    "PieChart",
+    "reverse",
+    `series={[{id:"rim",startAngle:0,endAngle:-270,innerRadius:55,outerRadius:115,cornerRadius:6,paddingAngle:4,data:[{value:1},{value:1},{value:1}]}]}`,
+    [
+      [190, 90],
+      [190, 210],
+      [310, 90],
+      [310, 210]
+    ],
+    ["pie:rim:0", "pie:rim:1", "clear", "pie:rim:2"]
+  ),
+  ...markChanges(
+    "PieChart",
+    "rings",
+    `series={[{id:"inner",outerRadius:48,data:[{value:1}]},{id:"outer",innerRadius:64,outerRadius:115,data:[{value:1},{value:1}]}]}`,
+    [
+      [280, 150],
+      [306, 150],
+      [340, 150],
+      [160, 150]
+    ],
+    ["pie:inner:0", "clear", "pie:outer:0", "pie:outer:1"]
+  ),
+  ...markChanges(
+    "BarChart",
+    "vertical",
+    `yAxis={[{min:0,max:10}]} series={[{id:"a",data:[8,null,6]}]}`,
+    [
+      [135, 150],
+      [270, 190],
+      [411, 180]
+    ],
+    ["bar:a:0", "clear", "bar:a:2"]
+  ),
+  ...markChanges(
+    "BarChart",
+    "rounded",
+    `borderRadius={10} yAxis={[{min:0,max:10}]} series={[{id:"a",data:[8,6]},{id:"b",data:[5,9]}]}`,
+    [
+      [120, 170],
+      [215, 170],
+      [215, 60],
+      [425, 120]
+    ],
+    ["bar:a:0", "bar:b:0", "clear", "bar:b:1"]
+  ),
+  ...markChanges(
+    "BarChart",
+    "horizontal",
+    `layout="horizontal" xAxis={[{min:0,max:10}]} series={[{id:7,data:[8,4]}]}`,
+    [
+      [130, 70],
+      [350, 185],
+      [135, 185]
+    ],
+    ["bar:7:0", "clear", "bar:7:1"]
+  ),
+
   ...[false, true].map((controlled) => ({
     id: `x-charts-scatter-pick-highlight-${controlled}`,
     feature: "ScatterSeries.highlightScope",

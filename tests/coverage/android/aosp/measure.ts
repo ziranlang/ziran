@@ -16,6 +16,7 @@ const valueSuites = [
   "measure_units",
   "rs_vectors",
   "sparse_arrays",
+  "sparse_objects",
   "print_attributes",
   "health_units",
   "graphics_geometry",

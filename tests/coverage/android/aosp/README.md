@@ -106,6 +106,7 @@ node tests/coverage/android/aosp/measure.ts graphics_geometry tests/benchmarks/c
 node tests/coverage/android/aosp/measure.ts health_units tests/benchmarks/coverage/android-aosp-health_units.json
 node tests/coverage/android/aosp/measure.ts print_attributes tests/benchmarks/coverage/android-aosp-print_attributes.json
 node tests/coverage/android/aosp/measure.ts sparse_arrays tests/benchmarks/coverage/android-aosp-sparse_arrays.json
+node tests/coverage/android/aosp/measure.ts sparse_objects tests/benchmarks/coverage/android-aosp-sparse_objects.json
 node tests/coverage/android/aosp/measure.ts rs_vectors tests/benchmarks/coverage/android-aosp-rs_vectors.json
 node tests/coverage/android/aosp/measure.ts measure_units tests/benchmarks/coverage/android-aosp-measure_units.json
 node tests/coverage/android/aosp/measure.ts versions tests/benchmarks/coverage/android-aosp-versions.json
@@ -360,6 +361,25 @@ ART unpadded allocation intrinsic. The tests use long values beyond 32 bits
 within the exact integer range of the Java backend. `test_sparse_arrays.py`
 checks both Android profiles against the same sources, including invalid
 indices and negative capacities. These extra checks add no IDs.
+
+## Object sparse arrays
+
+The [two object batches](../../../benchmarks/coverage/android-aosp-sparse_objects.json)
+exercise all 23 public members of `SparseArray<E>` and all 18 of
+`LongSparseArray<E>`. The callers distinguish null values from missing keys,
+compare objects by identity for lookup, clone arrays with pending deletions,
+remove entries by their original indices and print self-references. They also
+check int-keyed range removal, content equality and hashing. Both timed callers
+catch negative capacity and four index errors and run 16 rounds of mixed
+insertion, removal and lookup. Times include process launch and output.
+
+`sparse_objects.py` compiles the pinned Android logic, including binary
+search, capacity growth, deleted slot reuse and compaction. It omits the
+hidden predicate and parcel adapter and uses JVM array allocation in place of
+ART's unpadded allocation. Wide keys stay within the exact integer range of
+the Java backend. `test_sparse_objects.py` checks invalid calls, overflow of
+the removal range, shallow copies and distinct objects with equal contents.
+Only SDK calls in the measured straight-line main methods contribute IDs.
 
 ## RenderScript vectors
 

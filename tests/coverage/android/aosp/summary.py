@@ -63,6 +63,7 @@ def check_dispatch(report, suite, required):
 # Ordered caller IDs, source hash and expected output extracted from the pinned
 # SDK and source archive. The site builder has neither archive installed.
 SOURCE_FIXTURES = {
+    'sparse_objects': '93cc13ed7155d3fa30ae0f0bb4bdf26ec5945f20361053edac36cac45efe6cca',
     'sparse_arrays': 'c332e4e548c5bde34562511a65d89790b6f26ea1ba0d79fb48a54f20d9c66ee6',
     'spans': '187b0c88cf2c4a0e17ce1a864a8f79b2cbeca5e1747f5c548626bc2830c59123',
     'splitter': '00248078c809d85de5635dafe0879bd737bcff145b54816457a4c3b85c6655c1',
@@ -85,6 +86,9 @@ TEXT_FIXTURES = {
     'text_classification': ('TextClassification', 4, 30, ('InputType', 'TextUtils')),
 }
 VALUE_CLASSES = {
+    'sparse_objects': {'android/util/' + name for name in (
+        'SparseArray', 'LongSparseArray', 'UtilConfig', 'EmptyArray', 'ContainerHelpers')} |
+        {'com/android/internal/util/ArrayUtils', 'com/android/internal/util/GrowingArrayUtils'},
     'sparse_arrays': {'android/util/' + name for name in (
         'SparseIntArray', 'SparseLongArray', 'SparseBooleanArray', 'UtilConfig', 'EmptyArray', 'ContainerHelpers')} |
         {'com/android/internal/util/ArrayUtils', 'com/android/internal/util/GrowingArrayUtils'},

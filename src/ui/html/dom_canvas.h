@@ -12,6 +12,7 @@ typedef struct CanvasState {
   double *dash;
   size_t dash_count;
   int smooth;
+  char direction[8], quality[8], kerning[8], stretch[20], caps[20], rendering[24];
   char composite[32], align[12], baseline[16], cap[8], join[8], font[128], filter[256];
 } CanvasState;
 
@@ -109,6 +110,12 @@ static void canvas_resize(ZxRuntime *r, Canvas *c, int w, int h) {
   s->alpha = s->line_width = s->smooth = 1;
   s->miter = 10;
   raster.set_line_width(c->cr, 1);
+  strcpy(s->direction, "inherit");
+  strcpy(s->quality, "low");
+  strcpy(s->kerning, "auto");
+  strcpy(s->stretch, "normal");
+  strcpy(s->caps, "normal");
+  strcpy(s->rendering, "auto");
   strcpy(s->align, "start");
   strcpy(s->baseline, "alphabetic");
   strcpy(s->font, "10px sans-serif");
@@ -350,6 +357,40 @@ static ZxValue context_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     }
     return zx_number(*number);
   }
+
+  // Enum setters ignore unknown values. Keep the selected values on the
+  // drawing state so save/restore and a surface reset affect them together.
+  const struct {
+    const char *name, *values;
+    char *slot;
+  } enums[] = {{"direction", "inherit ltr rtl", s->direction},
+               {"imageSmoothingQuality", "low medium high", s->quality},
+               {"fontKerning", "auto normal none", s->kerning},
+               {"fontStretch",
+                "ultra-condensed extra-condensed condensed semi-condensed normal "
+                "semi-expanded expanded extra-expanded ultra-expanded",
+                s->stretch},
+               {"fontVariantCaps",
+                "normal small-caps all-small-caps petite-caps all-petite-caps unicase "
+                "titling-caps",
+                s->caps},
+               {"textRendering",
+                "auto optimizeSpeed optimizeLegibility geometricPrecision",
+                s->rendering}};
+
+  for (size_t i = 0; i < sizeof enums / sizeof *enums; ++i) {
+    if (strcmp(name, enums[i].name)) {
+      continue;
+    }
+    if (set) {
+      char *text = zx_to_utf8(r, input);
+      if (token_in(enums[i].values, text)) {
+        strcpy(enums[i].slot, text);
+      }
+      free(text);
+    }
+    return zx_utf8(r, enums[i].slot);
+  }
   if (token_in("textAlign textBaseline font filter lineCap lineJoin "
                "globalCompositeOperation",
                name)) {
@@ -406,7 +447,8 @@ static ZxValue context_access(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   }
   if (!set &&
       token_in(
-          "getContextAttributes reset save restore getTransform setTransform transform "
+          "getContextAttributes isContextLost reset save restore getTransform "
+          "setTransform transform "
           "resetTransform translate rotate scale getLineDash setLineDash "
           "createImageData getImageData putImageData drawImage fillRect strokeRect "
           "clearRect beginPath closePath rect roundRect moveTo lineTo arc arcTo "
@@ -587,6 +629,9 @@ static ZxValue canvas_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   if (!strcmp(name, "addPath")) {
     canvas_add_path(r, cr, args, count);
     return zx_void();
+  }
+  if (!strcmp(name, "isContextLost")) {
+    return zx_boolean(raster.status(cr) || raster.surface_status(c->surface));
   }
   if (!strcmp(name, "getContextAttributes")) {
     ZxValue object = zx_object(r, NULL, NULL, 0);

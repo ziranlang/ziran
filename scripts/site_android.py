@@ -285,7 +285,7 @@ CAPTURES = {
     'spans': 'Spanned strings, selection, text styles and speech arguments',
     'sparse_arrays': 'Primitive sparse arrays, ordered lookup and cloning',
     'sparse_objects': 'Object sparse arrays, deferred removal and content comparison',
-    'health_units': 'Health Connect units, value methods and exercise goals',
+    'health_units': 'Health Connect units, values, exercise goals, laps, segments and route locations',
     'print_attributes': 'Print attributes, document information and page ranges',
     'rs_vectors': 'RenderScript vectors, matrix transforms and field packing',
     'measure_units': 'ICU measurement units, aliases and time unit order',

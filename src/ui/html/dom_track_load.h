@@ -1,4 +1,4 @@
-#include "webvtt.h"
+#include "dom_webvtt.h"
 
 typedef struct {
   ZxRuntime *runtime;

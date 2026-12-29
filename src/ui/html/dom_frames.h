@@ -73,6 +73,9 @@ static void frame_load(ZxRuntime *r, Node *frame, int notify) {
       set_part(r, event, "cancelable", zx_boolean(1));
       old->unloading = 1;
       dispatch_event(r, old->window, event);
+      if (frame->content.heap == previous.heap) {
+        dispatch_event(r, old->window, new_event(r, "PageSwapEvent", "pageswap"));
+      }
       old->unloading = 0;
       if (frame->content.heap == previous.heap) {
         frame_removed(r, frame);
@@ -102,6 +105,9 @@ static void frame_load(ZxRuntime *r, Node *frame, int notify) {
   }
   if (!child->isolated) {
     dispatch_event(r, child->window, new_event(r, "PageTransitionEvent", "pageshow"));
+    if (frame->content.heap == child->self.heap) {
+      dispatch_event(r, child->window, new_event(r, "PageRevealEvent", "pagereveal"));
+    }
   }
   if (notify) {
     fire_event(r, frame, "onload", 0, 0);

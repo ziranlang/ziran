@@ -2,8 +2,12 @@ import { programs } from "./api.ts";
 
 // Exercise both directions on a single live node. The parser cases in
 // attributes.ts separately cover initial values from static markup.
-function reflect(element: string, strings: string[], flags: string[] = []) {
-  const tag = element.toLowerCase();
+function reflect(
+  element: string,
+  strings: string[],
+  flags: string[] = [],
+  tag = element.toLowerCase()
+) {
   for (const spec of [...strings, ...flags]) {
     const [property, attr = property.toLowerCase()] = spec.split("=");
     const member = `el.${property}`;
@@ -32,7 +36,11 @@ function reflect(element: string, strings: string[], flags: string[] = []) {
 
 reflect("Button", ["formTarget", "name", "value"], ["disabled", "formNoValidate"]);
 reflect("FieldSet", ["name"], ["disabled"]);
-reflect("Form", ["acceptCharset=accept-charset", "name", "target"], ["noValidate"]);
+reflect(
+  "Form",
+  ["acceptCharset=accept-charset", "name", "rel", "target"],
+  ["noValidate"]
+);
 reflect(
   "Input",
   [
@@ -68,3 +76,55 @@ reflect(
   ["dirName", "name", "placeholder", "wrap"],
   ["disabled", "readOnly", "required"]
 );
+
+// Interface names can differ from the element used to exercise the property.
+reflect("", ["accessKey", "lang", "title"], ["inert"], "div");
+reflect(
+  "Anchor",
+  ["charset", "coords", "download", "name", "ping", "rel", "rev", "shape"],
+  [],
+  "a"
+);
+reflect("Area", ["alt", "coords", "download", "ping", "rel", "shape"], ["noHref"]);
+reflect("Base", ["target"]);
+reflect("Data", ["value"]);
+reflect("Details", ["name"], ["open"]);
+reflect("Dialog", [], ["open"]);
+reflect("Embed", ["height", "name", "type", "width"]);
+reflect("IFrame", ["allow", "height", "name", "srcdoc", "width"], ["allowFullscreen"]);
+reflect("Image", ["alt", "name", "sizes", "srcset", "useMap"], ["isMap"], "img");
+reflect("Link", [
+  "charset",
+  "hreflang",
+  "imageSizes",
+  "imageSrcset",
+  "integrity",
+  "media",
+  "rel",
+  "rev",
+  "target",
+  "type"
+]);
+reflect("Map", ["name"]);
+reflect("Media", [], ["autoplay", "controls", "loop", "defaultMuted=muted"], "audio");
+reflect("Meta", ["content", "httpEquiv=http-equiv", "media", "name", "scheme"]);
+reflect("Mod", ["dateTime"], [], "ins");
+reflect("Object", ["height", "name", "type", "useMap", "width"]);
+reflect("OList", ["type"], ["reversed"], "ol");
+reflect(
+  "Script",
+  ["charset", "event", "htmlFor=for", "integrity", "type"],
+  ["async", "defer", "noModule"]
+);
+reflect("Slot", ["name"]);
+reflect("Source", ["media", "sizes", "srcset", "type"]);
+reflect("Style", ["media", "type"]);
+reflect("TableCell", ["abbr"], [], "th");
+reflect(
+  "Template",
+  [],
+  ["shadowRootClonable", "shadowRootDelegatesFocus", "shadowRootSerializable"]
+);
+reflect("Time", ["dateTime"]);
+reflect("Track", ["label", "srclang"], ["default"]);
+reflect("Video", [], ["playsInline"]);

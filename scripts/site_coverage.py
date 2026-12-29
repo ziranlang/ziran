@@ -741,6 +741,7 @@ def capture(name):
         # Both compilers load the ECMAScript library and its transitive C99
         # imports when lowering user programs, after building the host tools.
         paths.update(package_sources(["javascript"]))
+        paths.update({"tools/web/reader.mjs", "tools/web/reader.flags"})
         directories.append("src/compiler/frontends/c99/include")
         paths.update({"tests/coverage/conformance/corpus.py", "tools/native-env",
                       "tools/runner/register.c", "tools/runner/sources.py"})
@@ -2394,6 +2395,9 @@ def validated_capture(suite):
                         "tests/coverage/typescript/oracle.ts", "tests/coverage/portable.ts"}
             if not required <= inputs:
                 raise ValueError("Missing JavaScript API measurement inputs")
+    if suite["name"] in {"javascript", "typescript"} and any(
+            row["path"] == "tools/web/reader.mjs" for row in measurement.get("capture", {}).get("inputs", [])):
+        expected_artifacts.add("image_reader")
     if suite["name"] == "python":
         # Input fixtures use the bundled web engine. Older captures and runs
         # limited to other fixtures did not build these three artifacts.

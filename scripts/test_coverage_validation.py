@@ -924,7 +924,8 @@ class CoverageEvidenceTest(unittest.TestCase):
                     'tools/runner/register.c', 'modules/time/clock-host.c', 'modules/host/clib.c'}
         self.assertFalse(required - paths)
         artifacts = ('compiler', 'runner', 'worker', 'reference', 'engine262', 'native_runtime',
-                     'native_headers', 'library_worker', 'zx-html.so', 'zx-modules.so', 'web_worker', 'web_module', 'web_wasm')
+                     'native_headers', 'library_worker', 'zx-html.so', 'zx-modules.so', 'web_worker', 'web_module',
+                     'web_wasm', 'image_reader')
         data = json.dumps(capture, separators=(',', ':'), ensure_ascii=False).encode()
         measurement = dict(capture=capture, capture_sha256=hashlib.sha256(data).hexdigest(),
                            validated_before_and_after_freeze=True, artifacts_stable=True,
@@ -937,7 +938,7 @@ class CoverageEvidenceTest(unittest.TestCase):
         encoded = json.dumps(imports, separators=(',', ':'), ensure_ascii=False).encode()
         measurement['frozen_imports_sha256'] = hashlib.sha256(encoded).hexdigest()
         self.assertEqual(site.validated_capture(suite), capture)
-        for key in ('zx-html.so', 'zx-modules.so', 'library_worker'):
+        for key in ('zx-html.so', 'zx-modules.so', 'library_worker', 'image_reader'):
             value = measurement['artifacts'].pop(key)
             with self.assertRaisesRegex(ValueError, 'Invalid frozen'):
                 site.validated_capture(suite)

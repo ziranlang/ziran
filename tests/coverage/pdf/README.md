@@ -159,3 +159,35 @@ The optimized revision won all six pairs, with a 6.76× read speedup and
 PDF construction, compilation and cleanup. This synthetic workload emphasizes
 large palette images. It does not establish 10× or predict general document
 performance. ICC profiles remain unverified.
+
+### Calibrated photograph
+
+Run `python3 tests/coverage/pdf/benchmark.py --calibrated "$PHOTO" --compare a1f818d`
+with a 768 × 512 RGB photograph, Pillow and Little CMS 2. The Linux run used
+Elle Stone's 2016 apple orchard truck photograph (CC BY-SA 3.0 Unported) at
+`/usr/share/gimp/3.0/help/sv/images/tutorials/tone-mapping/apple-orchard-truck-from-camera.jpg`.
+Input SHA-256 was `4d456ec2069d1ef543489e0f503d2eaa6bb0b17654e2029928a0d8ffdb4341b3`.
+The benchmark reads it locally and stores no photograph in Git.
+
+Pillow decodes the source before timing. The generated PDF embeds Flate
+samples in a D65 CalRGB photograph with sRGB primaries and gamma 2.2, plus
+a D50 CalGray panel with gamma 1.8. Independent scalar transfer curves
+predict all 589,824 pixels because the primary and inverse matrices cancel.
+Expected RGB SHA-256 was `5aea8bc6ff34d9c7f8a5f84b228892845208be1a60edf90deb5eaedc5af928dd`.
+The separate D50 RGB chart checks cross-channel adaptation and color keys.
+
+Six alternating pairs, each with one warm-up and nine measured reads, gave
+these medians of batch medians in milliseconds using `cc -O3` on Linux.
+
+| Measurement | `a1f818d` | `f84af4c` |
+| --- | ---: | ---: |
+| Page read, elapsed | 52.995 | 6.535 |
+| Page read, process CPU | 48.460 | 6.204 |
+| Exact checks, elapsed | 1.524 | 0.856 |
+| Read plus checks, elapsed | 54.368 | 7.608 |
+
+All six pairs improved. Read time improved 8.11× and combined time 7.15×.
+CPU and wall times differed under contention. Per-channel tables apply only
+when other input components cannot change the rounded output. Coupled
+matrices still use the full conversion. These results do not measure JPEG
+decoding, ICC processing or general page speed.

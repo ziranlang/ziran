@@ -10,7 +10,9 @@ from run import HERE, MODULE, document
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--compare', help='PDF commit with matching reader headers for alternating checkerboard runs')
-parser.add_argument('--mixed', action='store_true', help='Run only the mixed indexed page benchmark')
+modes = parser.add_mutually_exclusive_group()
+modes.add_argument('--calibrated', type=Path, help='768x512 RGB photograph for calibrated color checks')
+modes.add_argument('--mixed', action='store_true', help='Run only the mixed indexed page benchmark')
 args = parser.parse_args()
 
 pixels = bytes(range(256)) * 16384
@@ -34,15 +36,46 @@ with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(['cc', '-std=c99', '-O3', '-I', MODULE, HERE / 'benchmark.c', '-x', 'c', '-',
                         '-o', baseline, *flags.split(), '-lm'], input=source, check=True)
 
-    def compare(mode, pdf):
+    def compare(mode, pdf, *files):
         if not args.compare:
-            subprocess.run([exe, mode], input=pdf, check=True)
+            subprocess.run([exe, mode, *files], input=pdf, check=True)
             return
         for batch in range(6):
             order = (baseline, exe) if batch % 2 == 0 else (exe, baseline)
             for binary in order:
                 print(batch + 1, 'before' if binary == baseline else 'after', end=' ', flush=True)
-                subprocess.run([binary, mode, 'once'], input=pdf, check=True)
+                subprocess.run([binary, mode, *files, 'once'], input=pdf, check=True)
+
+    if args.calibrated:
+        from PIL import Image
+        from cal_reference import encode
+        from hashlib import sha256
+
+        with Image.open(args.calibrated) as photo:
+            if photo.size != (768, 512) or photo.mode != 'RGB':
+                raise ValueError('Expected a 768 by 512 RGB photograph')
+            rgb = photo.tobytes()
+            gray = photo.convert('L').tobytes()[:768*256]
+        # With sRGB primaries and their D65 white the XYZ round trip cancels.
+        # The oracle only needs independent scalar gamma and sRGB encoding.
+        table = bytes(encode((i/255)**2.2) for i in range(256))
+        mono = bytes(encode((i/255)**1.8) for i in range(256))
+        expected = rgb.translate(table) + b''.join(bytes([v])*3 for v in gray.translate(mono))
+        reference = Path(tmp) / 'expected.rgb'
+        reference.write_bytes(expected)
+        print('Expected RGB SHA256', sha256(expected).hexdigest(), flush=True)
+        spec = '/Type /XObject /Subtype /Image /Width 768 /BitsPerComponent 8 /Filter /FlateDecode '
+        color = stream(spec + '/Height 512 /ColorSpace [/CalRGB << /WhitePoint [.950455927052 1 1.089057750760] '
+                       '/Gamma [2.2 2.2 2.2] /Matrix [.412390799266 .212639005872 .019330818716 '
+                       '.357584339384 .715168678768 .119194779795 .180480788402 .072192315361 .950532152250] >>]',
+                       zlib.compress(rgb).decode('latin1'))
+        neutral = stream(spec + '/Height 256 /ColorSpace [/CalGray << /WhitePoint [.96422 1 .82521] /Gamma 1.8 >>]',
+                         zlib.compress(gray).decode('latin1'))
+        page = document('q 768 0 0 512 0 256 cm /Photo Do Q q 768 0 0 256 0 0 cm /Proof Do Q',
+                        media='0 0 768 768', resources='/XObject << /Photo 8 0 R /Proof 9 0 R >>',
+                        extra=[color, neutral])
+        compare('calibrated', page, reference)
+        raise SystemExit(0)
 
     if args.mixed:
         # A compressed false-color map with contour bands, a packed legend,

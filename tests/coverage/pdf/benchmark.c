@@ -30,11 +30,14 @@ static unsigned mixed_pixel(int x, int y) {
   return gray * 0x010101u;
 }
 
+static unsigned char reference[768 * 768 * 3];
+
 static int measure(const unsigned char *input, size_t length, const char *mode) {
   int soft = !strcmp(mode, "masked");
   int binary = !strcmp(mode, "key") || !strcmp(mode, "explicit");
   int mixed = !strcmp(mode, "mixed");
-  int edge = soft || binary || mixed ? 1024 : 2048;
+  int calibrated = !strcmp(mode, "calibrated");
+  int edge = calibrated ? 768 : soft || binary || mixed ? 1024 : 2048;
   double times[9], cpu[9], checks[9], totals[9];
   for (int i = -1; i < 9; i++) {
     PdfPage page = {0};
@@ -65,6 +68,10 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
         if (mixed) {
           expected = mixed_pixel(x, y);
         }
+        if (calibrated) {
+          const unsigned char *rgb = reference + 3 * (y * edge + x);
+          expected = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
+        }
         if ((row[x] & 0xffffff) != expected) {
           fprintf(stderr, "Pixel %d,%d expected %06x observed %06x\n", x, y, expected,
                   row[x] & 0xffffff);
@@ -91,7 +98,19 @@ int main(int argc, char **argv) {
 
   static unsigned char input[5 * 1024 * 1024];
   size_t length = fread(input, 1, sizeof input, stdin);
-  for (int i = 0; i < (argc == 2 ? 3 : 1); i++) {
+  int calibrated = argc > 1 && !strcmp(argv[1], "calibrated");
+  if (calibrated) {
+    FILE *file = argc >= 3 ? fopen(argv[2], "rb") : NULL;
+    if (!file) {
+      return 3;
+    }
+    size_t bytes = fread(reference, 1, sizeof reference, file);
+    fclose(file);
+    if (bytes != sizeof reference) {
+      return 3;
+    }
+  }
+  for (int i = 0; i < (argc == 2 + calibrated ? 3 : 1); i++) {
     int result = measure(input, length, argc > 1 ? argv[1] : "gray");
     if (result) {
       return result;

@@ -242,8 +242,20 @@ def compare(document, read, check):
            sample('/G cs .5 sc 0 0 20 40 re f /R CS 1 0 0 SCN 8 w 30 0 m 30 40 l S',
                   [(10, 20), (30, 20)], resources=f'/ColorSpace << /G {calgray()} /R {calrgb()} >>')],
           [linear, blank, blank, ['bcbcbc', red]])
-    variants('CalRGBDict/WhitePoint', [d65, d50, '[1 1 -1]'], lambda wp: rgb_strip(calrgb(wp)),
-             [linear, ['74bdff', 'adbed8', 'd5a7a0', '528ad7'], blank])
+    # Exercise both the independent-channel path and a coupled D50 matrix
+    # on the same large image. The mask must compare the raw RGB bytes.
+    def chart(wp):
+        space = calrgb(wp)
+        spec = (f'/Type /XObject /Subtype /Image /Width 64 /Height 32 /BitsPerComponent 8 '
+                f'/ColorSpace {space} /Mask [128 128 128 128 128 128]')
+        row = ''.join(rgb_data[i:i+3] * 16 for i in range(0, 12, 3))
+        return sample(draw, points, resources=resources, extra=[stream(spec, row * 32)])
+
+    adapted = ['74bdff', 'adbed8', 'd5a7a0', '528ad7']
+    check('CalRGBDict/WhitePoint',
+          [rgb_strip(calrgb(d65)), rgb_strip(calrgb(d50)), rgb_strip(calrgb('[1 1 -1]')),
+           chart(d65), chart(d50)],
+          [linear, adapted, blank, [linear[0], white, *linear[2:]], [adapted[0], white, *adapted[2:]]])
     variants('CalRGBDict/Gamma', ['[1 1 1]', '[2 1 3]', '[1 0 1]'],
              lambda g: rgb_strip(calrgb(options='/Gamma ' + g)),
              [linear, ['47bcaf', '89bc64', 'c6a522', '228964'], blank])

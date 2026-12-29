@@ -14,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 RUNNER = ROOT / 'build/ziran-run'
 ADAPTERS = {
+    'async_generator': ROOT / 'modules/python/awaiting.c',
     'queue_fifo': ROOT / 'modules/python-collections/queue.c',
     'deque_repeat': ROOT / 'src/compiler/frontends/python/collections_module.h',
 }
@@ -26,14 +27,19 @@ def digest(path):
 def measure(case='queue_fifo'):
     source = HERE / (case + '.py')
     with tempfile.TemporaryDirectory() as scratch:
-        image = Path(scratch) / 'queue.zx'
+        image = Path(scratch) / (case + '.zx')
         inputs = (source, ADAPTERS[case], RUNNER)
+        if case == 'async_generator':
+            inputs += (ROOT / 'src/compiler/frontends/python/module_support.h',
+                       ROOT / 'modules/python/py_coroutine.h')
         hashes = {file.name: digest(file) for file in inputs}
         subprocess.run([ROOT / 'ziran', 'source', source, '-o', image], cwd=ROOT,
                        stdout=subprocess.DEVNULL, check=True, timeout=120)
         commands = {'CPython': [sys.executable, '-I', source], 'ZX': [RUNNER, image]}
         modes = ['']
-        if case == 'deque_repeat':
+        if case == 'async_generator':
+            modes = ['1024', '16384']
+        elif case == 'deque_repeat':
             modes = [f'{op} {n}' for n in (16384, 65536) for op in ('deque', 'list')]
         runs = {}
         expected = {}
@@ -62,7 +68,7 @@ def measure(case='queue_fifo'):
             raise RuntimeError('Benchmark inputs changed during measurement')
         return {'python': sys.version.split()[0], 'sha256': hashes, 'image': digest(image),
                 'output': {k: expected[k].decode() for k in runs if k.startswith('ZX')}
-                          if case == 'deque_repeat' else expected['ZX'].decode(),
+                          if len(modes) > 1 else expected['ZX'].decode(),
                 'samples_ms': samples,
                 'median_ms': {k: statistics.median(v) for k, v in samples.items()}}
 

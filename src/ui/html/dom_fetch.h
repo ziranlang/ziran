@@ -1133,6 +1133,8 @@ static void script_connected(ZxRuntime *r, Node *script) {
   }
 }
 
+static void load_markup_frame(ZxRuntime *, Node *);
+
 static void scan_resources(ZxRuntime *r, Node *doc) {
   for (Node *n = first(doc); n; n = following(doc, n)) {
     if (element_in(n, "img")) {
@@ -1143,6 +1145,8 @@ static void scan_resources(ZxRuntime *r, Node *doc) {
       }
     } else if (element_in(n, "script link")) {
       script_connected(r, n);
+    } else if (element_in(n, "iframe") && n->content.type == ZX_VOID) {
+      load_markup_frame(r, n);
     }
   }
 }

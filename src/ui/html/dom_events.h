@@ -100,6 +100,12 @@ static int focusable(Node *node) {
          (element_in(node, "summary") && element_in(parent(node), "details"));
 }
 
+/* Whether Tab reaches NODE. A negative tabindex leaves it to a click or to focus(). */
+static int tab_reaches(Node *node) {
+  const char *index = attribute(node, "tabindex");
+  return focusable(node) && (!index || strtol(index, NULL, 10) >= 0);
+}
+
 /* Tells NODE that the focus comes from or goes to OTHER. */
 static void focus_event(ZxRuntime *r, Node *node, const char *type, Node *other) {
   ZxValue event = new_event(r, "FocusEvent", type);

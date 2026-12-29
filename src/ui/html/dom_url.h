@@ -229,13 +229,15 @@ static ZxValue url_query(ZxRuntime *r, ZxValue url, ZxValue search) {
   return zx_join_strings(r, zx_join_strings(r, head, search), tail);
 }
 
+static int session_leaves(ZxRuntime *, Node *, ZxValue, int);
+
 static void location_navigate(ZxRuntime *r, Node *doc, ZxValue url, int replace) {
   char *scheme = zx_to_utf8(r, url_part(r, url, "protocol"));
   int script = !strcasecmp(scheme, "javascript:");
   free(scheme);
   if (script) {
     javascript_navigation(r, doc, url);
-  } else {
+  } else if (!session_leaves(r, doc, url, replace)) {
     navigate_fragment(r, doc, url, replace);
   }
 }

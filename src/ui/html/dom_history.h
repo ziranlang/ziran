@@ -218,7 +218,9 @@ static ZxValue history_entry(ZxRuntime *r, Node *doc, ZxValue url, ZxValue state
   ZxValue record[] = {entry, state, data};
   zx_set(r, entries, zx_number((double)doc->index), zx_array(r, record, 3));
   doc->address = url;
-  put(r, doc->history, "length", zx_number((double)entries.heap->length));
+  size_t others =
+      doc->session.type == ZX_ARRAY ? doc->session.heap->items[0].heap->length - 1 : 0;
+  put(r, doc->history, "length", zx_number((double)(entries.heap->length + others)));
   put(r, doc->history, "state", clone_value(r, state));
   set_current_entry(r, doc, entry);
   return entry;
@@ -269,6 +271,8 @@ static void navigate_fragment(ZxRuntime *r, Node *doc, ZxValue url, int replace)
 }
 
 #include "dom_navigation.h"
+
+static int session_traverse(ZxRuntime *, Node *, double);
 
 static ZxValue history_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                               size_t count) {
@@ -370,6 +374,10 @@ static ZxValue history_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
         break;
       }
     }
+  }
+  if (!navigation && !(next >= 0 && next < (double)entries.heap->length) &&
+      session_traverse(r, doc, delta)) {
+    return zx_void();
   }
   if (!(next >= 0 && next < (double)entries.heap->length) ||
       (navigation && !navigation_enabled(doc))) {

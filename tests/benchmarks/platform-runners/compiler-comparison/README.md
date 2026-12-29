@@ -859,3 +859,16 @@ The larger call chain took 21.6% less time. Neither small input improved in the 
 `scalar-phases.json` records five separate instrumented runs per input and guest with `ZIRAN_COMPILER_PROFILE=1`. These measure work inside the compiler and exclude launch time. Median encoding time fell from 73.69 to 43.52 ms at 512 calls and from 252.98 to 130.36 ms at 2,048 calls.
 
 On 2,048 calls the native Ziran host took 19.28 ms, FTLC 0.5.0 took 10.41 ms, TCC 3.13 ms, Clang 107.56 ms and GCC 258.96 ms. Portable Ziran took 39.6 times as long as FTLC. Both Ziran compilers emit ZX while the other compilers produce Linux executables.
+
+### Scanning C source for line splices
+
+`splice-pairs.json` compares two 67-unit portable compiler builds differing only in `frontends/c99/lexer.c` (compiler c25bd33). The lexer checks eight bytes at a time for question marks and backslashes before translating trigraphs and joining lines. The SDK header lexer runs inside preprocessing.
+
+Each input from `paired.py`'s `additional_inputs` ran once per guest without profiling, then eleven times with `ZIRAN_COMPILER_PROFILE=1`, alternating which guest went first. CPU 9, a fixed host executable and `ZIRAN_HOT_CODE=0` were used throughout. All 96 fresh images matched the corresponding `decode-launch.json` digest, passed the independent reader and ran with expected output. The two arrays per case contain the previous and updated samples in round order. Times below are medians inside the compiler, excluding startup.
+
+| Input | Lexer ms before / after | Preprocessing ms before / after | Compiler ms before / after | Faster compiler pairs |
+| --- | ---: | ---: | ---: | ---: |
+| Hello | 0.648 / 0.662 | 32.636 / 31.259 | 92.106 / 91.138 | 8/11 |
+| Metadata | 1.290 / 1.278 | 38.295 / 36.589 | 129.472 / 127.342 | 8/11 |
+| 512 calls | 6.438 / 6.121 | 33.661 / 32.378 | 155.999 / 156.130 | 7/11 |
+| 2,048 calls | 23.976 / 22.514 | 37.959 / 36.197 | 349.308 / 344.805 | 9/11 |

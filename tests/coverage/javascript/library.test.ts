@@ -2344,3 +2344,22 @@ test("browser option conversions stop before authentication, worker installation
     /get device.*reads\+\+.*ctx.configure.*ctx.getConfiguration/s
   );
 });
+
+test("platform-created interface cases invoke the constructor and compare separate realm prototypes", () => {
+  for (const name of [
+    "AuthenticatorResponse",
+    "GPUDevice",
+    "MIDIInput",
+    "ServiceWorkerRegistration"
+  ]) {
+    const [ctor, proto] = checkBrowserSelection([name, name + ".prototype"]);
+    assert.match(
+      ctor.source,
+      /C.name.*Reflect.construct.*window.TypeError.*Reflect.apply/s
+    );
+    assert.match(
+      proto.source,
+      /frame.contentWindow.*Object.getPrototypeOf.*base.isPrototypeOf.*Reflect.set.*finally.*frame.remove/s
+    );
+  }
+});

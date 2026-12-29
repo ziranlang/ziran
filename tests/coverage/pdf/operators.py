@@ -8,6 +8,20 @@ def stream(dictionary, content):
             + data + b'\nendstream')
 
 
+def lzw_codes(codes, early=1):
+    # Fixed bit boundaries for a literal run after a clear. The first
+    # code after the clear emits one byte without growing the dictionary.
+    chunks = []
+    position = 0
+    for code in codes:
+        width = 9 + sum(position >= boundary - early for boundary in (255, 767, 1791))
+        chunks.append(format(code, f'0{width}b'))
+        position = 0 if code == 256 else position + 1
+    digits = ''.join(chunks)
+    digits += '0' * (-len(digits) % 8)
+    return int(digits, 2).to_bytes(len(digits)//8, 'big')
+
+
 def compare(document, read, check):
     black, white, red, blue = '000000', 'ffffff', 'ff0000', '0000ff'
 
@@ -311,6 +325,42 @@ def compare(document, read, check):
                                 bytes.fromhex(pair[1]), pair[0]),
              [[black, white, white, black], ['555555', 'aaaaaa', white, black],
               ['111111', '222222', '333333', '444444']])
+
+    predictor_cases('LZW', lambda raw: lzw_codes([256, *raw, 257]))
+
+    def lzw_scan(early):
+        # Traverse all code widths and clear at 12 bits before emitting a
+        # short dictionary reference. Check every byte, including the tail.
+        levels = bytes(range(256))*8
+        data = lzw_codes([256, *levels, 256, 17, 38, 258, 257], early)
+        spec = ('/Type /XObject /Subtype /Image /Width 2052 /Height 1 /BitsPerComponent 8 '
+                f'/ColorSpace /DeviceGray /Filter /LZWDecode /DecodeParms << /EarlyChange {early} >>')
+        result = read(document('2052 0 0 1 0 0 cm /Box Do', media='0 0 2052 1', resources=resources,
+                               extra=[stream(spec, data.decode('latin1'))]), edge=2052)
+        return all(result[4](x, 0) == f'{v:02x}'*3
+                   for x, v in enumerate(levels + bytes([17, 38, 17, 38])))
+
+    variants('FilterLZWDecode/EarlyChange', [0, 1], lzw_scan, [True, True])
+    variants('XObjectImage/Filter', [[256, 16, 32, 258, 257], [256, 16, 258, 32, 257],
+                                     [256, 16, 32, 258], [256, 16, 259, 257]],
+             lambda codes: strip('/DeviceGray', lzw_codes(codes).decode('latin1'), 8, '/Filter /LZWDecode'),
+             [['101010', '202020']*2, ['101010']*3 + ['202020'], [white]*4, [white]*4])
+
+    # The inner filter uses TIFF prediction on a single row of drawing
+    # commands. Swapping either array must change the result.
+    command = b'1 0 0 rg 0 0 20 20 re f'
+    delta = bytes((a-b) % 256 for a, b in zip(command, b'\0' + command))
+    encoded = zlib.compress(lzw_codes([256, *delta, 257])).decode('latin1')
+    predict = f'<< /Predictor 2 /Columns {len(command)} >>'
+
+    def filtered_form(filters='/FlateDecode /LZWDecode', params=f'null {predict}'):
+        spec = f'{form} /Filter [{filters}] /DecodeParms [{params}]'
+        return sample('/Box Do', [(10, 10)], resources=resources, extra=[stream(spec, encoded)])
+
+    variants('XObjectFormType1/Filter', ['/FlateDecode /LZWDecode', '/LZWDecode /FlateDecode'],
+             lambda names: filtered_form(filters=names), [[red], [white]])
+    variants('XObjectFormType1/DecodeParms', [f'null {predict}', f'{predict} null', 'null'],
+             lambda params: filtered_form(params=params), [[red], [white], [white]])
 
     # An odd-width native scan exercises both complete bytes and the tail.
     # Force all unused bits high to make row padding mistakes observable.

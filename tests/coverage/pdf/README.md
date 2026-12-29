@@ -50,8 +50,8 @@ also checks multiple annotations, Unicode text, border styles and empty pages.
 ## Interpreting the Linux score
 
 `npm run coverage:pdf -- --require-complete --output "$TMPDIR/pdf.json"`
-checks 4,046 distinct entries. The 530 page checks overlap 448 of the 3,964
-structural checks. The other 3,516 entries have evidence for typed object
+checks 4,046 distinct entries. The 538 page checks overlap 456 of the 3,964
+structural checks. The other 3,508 entries have evidence for typed object
 reading only. The report separates `page_behavior_cases` and
 `object_structure_cases`. A full inventory score leaves
 `requirement_inventory_complete` false.
@@ -300,3 +300,10 @@ median wall times of 50.672 → 2.5685 ms (19.73×), CPU 50.593 → 2.5555 ms,
 and 54.766 → 7.250 ms including verification (7.55×). All 4,494 focused
 records matched at this milestone. The speedup is specific to an opaque,
 pixel-aligned full-page scan. Odd-width tests cover partial final bytes.
+
+LZW fixtures use explicit codes and independently specified width boundaries.
+Both EarlyChange settings traverse 9 through 12 bits, clear the dictionary and
+then reuse a phrase. Poppler `pdfimages` recovered all 2,052 source pixels for
+each setting. Checks also exercise the next-code case, invalid references,
+missing end markers, predictor geometry and a Form XObject with successive
+Flate and LZW filters. Changing either array order prevents the red mark.

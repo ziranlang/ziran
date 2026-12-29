@@ -1226,3 +1226,13 @@ left, right, middle, Alt and Shift press/release traces. The JVM input proxy
 keeps raw key and mouse states separate. ZX tracks simultaneous mouse buttons
 in the game host and exposes them to the Scene2D input queries. Platform flags
 and the platform-specific Ctrl mapping remain outside these probes.
+
+Skin probes use the 1.14.2 resource registry and real widget constructors.
+ZX reuses ObjectMap for both the type index and live per-type resource maps.
+The comparisons distinguish implicit concrete types from explicit interfaces,
+identity from equal colors, and default orientation styles from named styles.
+They also exercise style changes through Styleable and reflection and compare
+all six drawable dimensions after scaling.
+The existing TextureTrace supplies the GL context for atlas import, contiguous
+indexed region sequences, and texture-to-region caching. The two child Button
+constructors differ in whether the selected skin stays attached to the table.

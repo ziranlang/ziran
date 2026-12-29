@@ -6,6 +6,7 @@ export type Program = {
   source: string;
   expected?: string;
   browser?: boolean;
+  secureContext?: boolean;
   dependency?: string;
   tsx?: boolean;
 };

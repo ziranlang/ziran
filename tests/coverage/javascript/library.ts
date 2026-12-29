@@ -73,10 +73,10 @@ export function prepareLibrary(
   // Hash both the independently generated modules and their actual observations.
   const evidence = () =>
     JSON.stringify(
-      probes.programs.map(({ id, feature, browser }) => [
+      probes.programs.map(({ id, feature, browser, secureContext }) => [
         id,
         feature,
-        browser ? "chromium" : "node",
+        secureContext ? "chromium-secure" : browser ? "chromium" : "node",
         fs.readFileSync(path.join(sources, id + ".js"), "utf8"),
         expected[id]
       ])

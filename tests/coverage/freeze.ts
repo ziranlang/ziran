@@ -308,7 +308,8 @@ export function webArguments(
     whole: string[];
     nativeBindings?: string[];
   },
-  pageHost = false
+  pageHost = false,
+  secureContext = false
 ) {
   const program = decode(fs.readFileSync(image));
   const bindings = webBindings(program);
@@ -323,14 +324,14 @@ export function webArguments(
   // can run ordinary timers, but the display must supply animation frames.
   if (
     pageHost &&
-    bindings.builtins.has(56) &&
-    program.strings.includes("requestAnimationFrame")
+    (secureContext ||
+      (bindings.builtins.has(56) && program.strings.includes("requestAnimationFrame")))
   ) {
     const wasm = whole.length
       ? path.join(path.dirname(module), "native-module.wasm")
       : engine.wasm;
     if (!wasm) {
-      throw Error("Missing WebAssembly engine for browser animation frames");
+      throw Error("Missing WebAssembly engine for browser execution");
     }
     return [...worker, image, "--web-engine", module, wasm];
   }

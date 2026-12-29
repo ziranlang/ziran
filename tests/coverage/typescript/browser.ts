@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
+import { secureWindow } from "../javascript/isolated-window.ts";
 
 const directory = process.cwd();
 const env = { ...process.env };
@@ -17,17 +18,21 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM ?? "/usr/bin/chromium"
 });
 try {
-  const page = await browser.newPage();
+  const blank = await browser.newPage();
   const sink = fs.readFileSync(
     path.join(directory, "node_modules/ziran/index.js"),
     "utf8"
   );
   const results: Record<string, string> = {};
-  for (const id of JSON.parse(
+  for (const { id, secureContext } of JSON.parse(
     fs.readFileSync(path.join(directory, "browser.json"), "utf8")
   )) {
     const source = fs.readFileSync(path.join(directory, "oracle", id + ".js"), "utf8");
+    const page = secureContext ? await browser.newPage() : blank;
     try {
+      if (secureContext) {
+        await secureWindow(page);
+      }
       results[id] = await page.evaluate(
         async ({ source, sink }) => {
           const frame = document.createElement("iframe");
@@ -58,6 +63,10 @@ try {
       );
     } catch (error) {
       throw Error(`Browser reference failed for ${id}: ${error}`);
+    } finally {
+      if (secureContext) {
+        await page.close();
+      }
     }
   }
   console.log(JSON.stringify(results));

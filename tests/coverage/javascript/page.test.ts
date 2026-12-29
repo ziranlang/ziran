@@ -4,6 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { prepareLibrary } from "./library.ts";
+import { Probes } from "../typescript/probes.ts";
 import { decode } from "../../../src/zx/format.ts";
 import {
   useCExecutor,
@@ -364,4 +366,62 @@ test("callable carriers expose fixed descriptors and reject false claims on back
   freezeWorker(root, path.join(root, "tests/coverage/portable.ts"), worker, true);
   assert.equal(run(path.join(root, "build/ziran-run"), [image]), expected);
   assert.equal(run(process.execPath, [worker, image]), expected);
+});
+
+test("secure library windows use isolated storage without enabling shared memory", (t) => {
+  const root = path.resolve(import.meta.dirname, "../../..");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "secure-window-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const probes = new Probes();
+  probes.rejections = [];
+  probes.programs = [];
+  for (const id of ["ordinary", "first", "second"]) {
+    const secureContext = id !== "ordinary";
+    probes.programs.push({
+      id,
+      feature: `library/${id}`,
+      browser: true,
+      secureContext,
+      source: `export function main(){print(window.isSecureContext,window.crossOriginIsolated);${secureContext ? 'print(window.localStorage.getItem("probe")===null);window.localStorage.setItem("probe","written");' : ""}}`,
+      expected: secureContext ? "true false\ntrue" : "false false"
+    });
+  }
+  const version = JSON.parse(
+    fs.readFileSync(
+      path.join(root, "node_modules/typescript-reference/package.json"),
+      "utf8"
+    )
+  ).version;
+  const env = { ...process.env, ZIRAN_ROOT: root };
+  const library = prepareLibrary(
+    path.join(dir, "api"),
+    env,
+    process.execPath,
+    version,
+    probes
+  );
+  const worker = path.join(dir, "portable.mjs");
+  freezeWorker(root, path.join(root, "tests/coverage/portable.ts"), worker, true);
+  for (const p of probes.programs) {
+    const image = path.join(dir, p.id + ".zx");
+    execFileSync(
+      path.join(root, "build/ziran-compile"),
+      ["source", path.join(library.sources, p.id + ".js"), "-o", image],
+      { cwd: root, env }
+    );
+    assert.equal(
+      execFileSync(
+        process.execPath,
+        [worker, image, ...(p.secureContext ? ["--secure-window"] : [])],
+        { cwd: root, env, encoding: "utf8", timeout: 30000 }
+      ),
+      p.expected + "\n"
+    );
+  }
+  probes.programs[1].browser = false;
+  assert.throws(
+    () =>
+      prepareLibrary(path.join(dir, "invalid"), env, process.execPath, version, probes),
+    /requires a browser/
+  );
 });

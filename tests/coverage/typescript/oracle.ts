@@ -51,13 +51,18 @@ export function prepareOracle(directory: string, probes: Probes, command: Comman
     );
     return filename;
   }
-  const files = probes.programs.map(({ id, source, dependency, tsx }) => {
-    const filename = fixture(id, source, tsx);
-    if (dependency !== undefined) {
-      write(id + "-module.ts", dependency);
+  const files = probes.programs.map(
+    ({ id, source, dependency, tsx, browser, secureContext }) => {
+      if (secureContext && !browser) {
+        throw Error(`Secure context requires a browser program: ${id}`);
+      }
+      const filename = fixture(id, source, tsx);
+      if (dependency !== undefined) {
+        write(id + "-module.ts", dependency);
+      }
+      return filename;
     }
-    return filename;
-  });
+  );
   for (const { id, valid } of probes.contracts) {
     files.push(fixture(id, valid));
   }
@@ -218,7 +223,9 @@ export function oracle(
     throw Error(`Reference runtime failed: ${run.stderr}`);
   }
   const results: Record<string, string> = JSON.parse(run.stdout);
-  const browser = probes.programs.filter((p) => p.browser).map((p) => p.id);
+  const browser = probes.programs
+    .filter((p) => p.browser)
+    .map(({ id, secureContext }) => ({ id, secureContext }));
   // Bound each browser process independently as the library grows. Each
   // example still receives its own frame, print sink and module instance.
   const batchSize = 512;

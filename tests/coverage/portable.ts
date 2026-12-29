@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { createRequire } from "node:module";
-import { isolateWindow } from "./javascript/isolated-window.ts";
+import { isolateWindow, secureWindow } from "./javascript/isolated-window.ts";
 import { usesPage, webBindings } from "../../src/platform/web/execution.ts";
 
 import { nodeNative, nodeValueService } from "../../src/platform/posix/node-host.ts";
@@ -26,7 +26,7 @@ if (engine && typeof __ZIRAN_PAGE_RUNTIME__ !== "string") {
 }
 if (
   typeof __ZIRAN_PAGE_RUNTIME__ === "string" &&
-  (engine || usesPage(webBindings(image)))
+  (engine || process.argv.includes("--secure-window") || usesPage(webBindings(image)))
 ) {
   const { chromium } = createRequire(path.resolve("package.json"))("playwright-core");
   // Keep the Linux singleton socket below the Unix path limit, even
@@ -45,6 +45,8 @@ if (
     const page = await browser.newPage();
     if (process.argv.includes("--test262-isolated")) {
       await isolateWindow(page);
+    } else if (process.argv.includes("--secure-window")) {
+      await secureWindow(page);
     }
     await page.addScriptTag({ type: "module", content: __ZIRAN_PAGE_RUNTIME__ });
     await page.waitForFunction(

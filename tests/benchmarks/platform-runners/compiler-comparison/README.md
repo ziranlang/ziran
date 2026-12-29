@@ -872,3 +872,18 @@ Each input from `paired.py`'s `additional_inputs` ran once per guest without pro
 | Metadata | 1.290 / 1.278 | 38.295 / 36.589 | 129.472 / 127.342 | 8/11 |
 | 512 calls | 6.438 / 6.121 | 33.661 / 32.378 | 155.999 / 156.130 | 7/11 |
 | 2,048 calls | 23.976 / 22.514 | 37.959 / 36.197 | 349.308 / 344.805 | 9/11 |
+
+### Direct block prefix emission
+
+Compiler 3ebc564 writes a block prefix directly when the buffer has room. ZX specification implementation e785045 writes both counts as single bytes when each is below 128. The wire format is unchanged. The portable builds used the same host and differed only in `src/compiler/codegen/zx01.c` and `src/zx/wire.h`. Both compiled the same current inputs, including the expanded Metadata test and its updated header. Compare Metadata within this run because the source changed since earlier runs.
+
+`prefix-launch.json` records eleven fresh builds per input and tool using `paired.py --additional --all-hosts` with both guest images, CPU 9 and `ZIRAN_HOT_CODE=0`. All outputs ran with expected results. The native Ziran compiler and both guests emitted byte-identical images checked by the independent reader. The C toolchains emit Linux executables. Times are median milliseconds including launch.
+
+| Input | Previous guest | Updated guest | Faster pairs | Native Ziran | FTLC 0.5.0 | TCC | Clang | GCC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hello | 159.84 | 157.95 | 8/11 | 3.77 | 4.52 | 1.70 | 33.11 | 15.95 |
+| Metadata | 189.43 | 187.90 | 7/11 | 5.06 | 3.66 | 2.67 | 37.35 | 28.91 |
+| 512 calls | 224.89 | 223.15 | 7/11 | 5.62 | 3.68 | 2.01 | 48.78 | 74.82 |
+| 2,048 calls | 412.33 | 409.43 | 10/11 | 15.81 | 8.82 | 3.02 | 106.33 | 263.19 |
+
+`prefix-pairs.json` follows the separate instrumented `splice-pairs.json` protocol. Its reference digests were generated with the native host and match all four launch digests. Median encoding times fell from 10.071 to 9.918 ms on Hello, 35.721 to 35.525 ms on Metadata, 42.431 to 41.893 ms on 512 calls and 127.502 to 124.982 ms on 2,048 calls. The largest build still took 46.4 times as long as FTLC including launch.

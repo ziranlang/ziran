@@ -255,6 +255,131 @@ static void cards(CuiEngine *e) {
        "cui_card_opts.selected cui_dir cui_align");
 }
 
+static void scrolling(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  const int offsets[] = {0, 24, 42, 42, 4, 0};
+  for (int i = 0; i < 6; i++) {
+    if (i == 1) {
+      cui_scroll_to(ui, "list", 24);
+    }
+    if (i == 2 || i == 3) {
+      cui_scroll_reveal(ui, "list", cui_make_id(ui, "four"));
+    }
+    if (i == 4) {
+      cui_scroll_reveal(ui, "list", cui_make_id(ui, "one"));
+    }
+    if (i == 5) {
+      cui_scroll_to(ui, "list", -10);
+    }
+    zx_cui_engine_begin(e, 320, 200, .016f, false);
+    cui_scroll(ui, .id = "list", .width = CUI_PX(120), .height = CUI_PX(54), .pad = 4,
+               .gap = 4, .fade_edges = i == 1, .fade_color = CUI_RGB(0xff0000)) {
+      const char *ids[] = {"one", "two", "three", "four", "five"};
+      for (int j = 0; j < 5; j++) {
+        cui_box(ui, .id = ids[j], .height = CUI_PX(20), .bg = CUI_RGB(0x000000)) {
+        }
+      }
+    }
+    finish(e);
+    box(ui, "list", 0, 0, 120, 54);
+    box(ui, "one", 4, 4 - offsets[i], 112, 20);
+    box(ui, "four", 4, 76 - offsets[i], 112, 20);
+    if (i == 1) {
+      assert(frame[5][50][0] > 60 && !frame[5][50][1] && !frame[5][50][2]);
+    }
+    assert(frame[60][50][1] > 200);
+  }
+  puts("reveal cui_scroll cui_scroll_begin cui_scroll_end cui_scroll_to "
+       "cui_scroll_reveal cui_scroll_opts cui_scroll_opts.id cui_scroll_opts.width "
+       "cui_scroll_opts.height cui_scroll_opts.pad cui_scroll_opts.gap "
+       "cui_scroll_opts.fade_edges cui_scroll_opts.fade_color");
+  for (int i = 0; i < 3; i++) {
+    if (i) {
+      cui_input_mouse_move(ui, 35, 25);
+      cui_input_scroll(ui, -1, 0);
+    }
+    zx_cui_engine_begin(e, 320, 200, .016f, false);
+    cui_scroll(ui, .id = "wide", .width = CUI_PX(120), .height = CUI_PX(70),
+               .horizontal = true) {
+      cui_box(ui, .id = "strip", .width = CUI_PX(200), .height = CUI_PX(30)) {
+      }
+    }
+    finish(e);
+    box(ui, "strip", i == 0 ? 0 : i == 1 ? -44 : -80, 0, 200, 30);
+  }
+  puts("sideways cui_scroll_opts.horizontal");
+  for (int i = 0; i < 4; i++) {
+    if (i % 2) {
+      cui_input_mouse_move(ui, 35, 25);
+      cui_input_scroll(ui, -1, -1);
+    }
+    zx_cui_engine_begin(e, 320, 200, .016f, false);
+    cui_box(ui, .id = i < 2 ? "vertical" : "both", .scroll_y = i < 2,
+            .scroll_x = i >= 2, .width = CUI_PX(100), .height = CUI_PX(60)) {
+      cui_box(ui, .id = "overflow", .width = CUI_PX(180), .height = CUI_PX(160)) {
+      }
+    }
+    finish(e);
+    box(ui, "overflow", i == 3 ? -44 : 0, i % 2 ? -44 : 0, 180, 160);
+  }
+  for (int clip = 0; clip < 2; clip++) {
+    zx_cui_engine_begin(e, 320, 200, .016f, false);
+    cui_box(ui, .width = CUI_PX(80), .height = CUI_PX(60), .clip = clip) {
+      cui_box(ui, .width = CUI_PX(120), .height = CUI_PX(40), .bg = CUI_RGB(0x162132)) {
+      }
+    }
+    finish(e);
+    assert(frame[20][79][0] == 22 && (frame[20][80][0] == 22) == !clip);
+  }
+  puts("overflow cui_box.scroll_x cui_box.scroll_y cui_box.clip");
+}
+
+static void decoration(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  for (int i = 0; i < 6; i++) {
+    zx_cui_engine_begin(e, 320, 200, .016f, false);
+    cui_box(ui, .width = CUI_PX(100), .height = CUI_PX(100), .bg = CUI_RGB(0x134578),
+            .border = 4, .border_color = CUI_RGB(0xe51c64), .radius = i == 4 ? 24 : 0,
+            .radius_tl = i == 0 ? 24 : 0, .radius_tr = i == 1 ? 24 : 0,
+            .radius_br = i == 2 ? 24 : 0, .radius_bl = i == 3 ? 24 : 0,
+            .opacity = i == 5 ? .5f : 1) {
+    }
+    finish(e);
+    if (i == 5) {
+      assert(frame[50][50][0] > 125 && frame[50][50][0] < 140);
+      continue;
+    }
+    assert(!memcmp(frame[50][50], "\x13\x45\x78\xff", 4));
+    assert(!memcmp(frame[2][50], "\xe5\x1c\x64\xff", 4));
+    assert(!memcmp(frame[5][50], frame[50][50], 4));
+    for (int corner = 0; corner < 4; corner++) {
+      int x = corner == 1 || corner == 2 ? 98 : 1, y = corner >= 2 ? 98 : 1;
+      assert((memcmp(frame[y][x], frame[2][50], 4) != 0) == (i == 4 || i == corner));
+    }
+  }
+  puts("corners cui_box.bg cui_box.border cui_box.border_color cui_box.radius "
+       "cui_box.radius_tl cui_box.radius_tr cui_box.radius_br cui_box.radius_bl "
+       "cui_box.opacity");
+  cui_elevation levels[] = {CUI_ELEVATION_NONE, CUI_ELEVATION_RESTING,
+                            CUI_ELEVATION_RAISED, CUI_ELEVATION_FLOATING};
+  int previous = -1;
+  for (int i = 0; i < 4; i++) {
+    zx_cui_engine_begin(e, 320, 200, .016f, false);
+    cui_box(ui, .width = CUI_PX(100), .height = CUI_PX(100), .bg = CUI_RGB(0xffffff),
+            .elevation = levels[i]) {
+    }
+    finish(e);
+    int shadow = 0;
+    for (int y = 100; y < 180; y++) {
+      shadow += frame[y][300][0] - frame[y][50][0];
+    }
+    assert((shadow == 0) == (i == 0) && shadow > previous);
+    previous = shadow;
+  }
+  puts("shadow-depth cui_box.elevation cui_elevation CUI_ELEVATION_NONE "
+       "CUI_ELEVATION_RESTING CUI_ELEVATION_RAISED CUI_ELEVATION_FLOATING");
+}
+
 void containers(void) {
   CuiEngine engine = {0};
   assert(zx_cui_engine_init(&engine));
@@ -262,5 +387,7 @@ void containers(void) {
   cui_set_accent(engine.ui, CUI_ACCENT_BLUE);
   sizes(&engine);
   cards(&engine);
+  scrolling(&engine);
+  decoration(&engine);
   zx_cui_engine_close(&engine);
 }

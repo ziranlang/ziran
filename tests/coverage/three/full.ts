@@ -14,17 +14,23 @@ try {
   for (const row of observations) {
     strictEqual(row.status, "pass", row.feature + " " + row.detail);
   }
-  const portable = new Set(observations.map((row) => row.feature));
-  const missing = inventory.features
-    .map((item: { id: string }) => item.id)
-    .filter((id: string) => !portable.has(id));
-  console.log(`${portable.size} portable members passed on ZX and native`);
-  const { webglMembers } = await import("./webgl.ts");
-  deepStrictEqual([...webglMembers].sort(), missing.sort());
-  const total = new Set([...portable, ...webglMembers]).size;
-  strictEqual(total, inventory.features.length);
+  const portable = observations.filter((row) => "zx" in row.backends);
+  const graphics = observations.filter((row) => "webgl2" in row.backends);
+  for (const row of portable) {
+    deepStrictEqual(row.backends, { zx: "pass", native: "pass" });
+  }
+  for (const row of graphics) {
+    deepStrictEqual(row.backends, { webgl2: "pass" });
+  }
+  strictEqual(graphics.length, 8);
+  strictEqual(portable.length + graphics.length, observations.length);
+  deepStrictEqual(
+    observations.map((row) => row.feature).sort(),
+    inventory.features.map((item: { id: string }) => item.id).sort()
+  );
+  console.log(`${portable.length} portable members passed on ZX and native`);
   console.log(
-    `${webglMembers.length} additional WebGL2 members passed, ${total}/${inventory.features.length} combined`
+    `${graphics.length} additional WebGL2 members passed, ${observations.length}/${inventory.features.length} combined`
   );
 } finally {
   fs.rmSync(scratch, { recursive: true, force: true });

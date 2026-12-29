@@ -84,6 +84,18 @@ export function prepare(root: string, dir: string, run: Run) {
     if (!isDeepStrictEqual(artifacts, fingerprint())) {
       throw Error("Three measurement artifacts changed during execution");
     }
+    // Check the SDK imports and probe sources again after execution. A later
+    // unrelated commit can then be distinguished from a changed input.
+    for (const item of before.inputs) {
+      if (
+        (item.path.startsWith("modules/") ||
+          item.path.startsWith("node_modules/") ||
+          item.path.startsWith("tests/coverage/three/")) &&
+        digest(path.join(root, item.path)) !== item.sha256
+      ) {
+        throw Error(`Three import changed during execution: ${item.path}`);
+      }
+    }
     return {
       zx,
       native,
@@ -92,6 +104,7 @@ export function prepare(root: string, dir: string, run: Run) {
         capture_sha256: hash(JSON.stringify(before)),
         artifacts,
         validated_before_and_after_freeze: true,
+        imports_stable: true,
         artifacts_stable: true
       }
     };

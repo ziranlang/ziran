@@ -1,4 +1,6 @@
-// Run under a private Xvfb display. Both scenes draw into real WebGL2 canvases.
+// Both scenes draw into real WebGL2 canvases in an offline browser.
+import { createHash } from "node:crypto";
+import { pathToFileURL } from "node:url";
 import { readerSetup } from "../../../src/zx/reader.ts";
 import { deepStrictEqual, strictEqual } from "node:assert";
 import { execFileSync } from "node:child_process";
@@ -6,7 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { buildSync } from "esbuild";
-import { chromium } from "playwright-core";
+import { withBrowser } from "./oracle.ts";
 
 async function exercise(THREE: any) {
   const canvas = document.createElement("canvas");
@@ -263,17 +265,10 @@ async function exercise(THREE: any) {
   };
 }
 
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "three-webgl-"));
-try {
-  const image = path.join(scratch, "three.zx");
-  execFileSync("./ziran", [
-    "build",
-    "modules/three/three.ts",
-    "--target",
-    "zx",
-    "-o",
-    image
-  ]);
+const hash = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");
+
+export async function webgl(image: string) {
+  const bytes = fs.readFileSync(image);
   const bundle = buildSync({
     stdin: {
       contents: `${readerSetup()}import {Runtime} from './src/platform/web/runtime.ts';import {decode} from './src/zx/format.ts';import * as reference from 'three';
@@ -295,14 +290,7 @@ try {
     target: "es2022",
     format: "esm"
   }).outputFiles[0].text;
-  const browser = await chromium.launch({
-    executablePath:
-      process.env.CHROMIUM ??
-      execFileSync("which", ["chromium"], { encoding: "utf8" }).trim(),
-    headless: false,
-    args: ["--enable-unsafe-swiftshader", "--mute-audio"]
-  });
-  try {
+  return withBrowser(async (browser) => {
     const page = await browser.newPage({ offline: true });
     await page.route("**/*", (route) => {
       const url = route.request().url();
@@ -310,7 +298,7 @@ try {
         return route.fulfill({ contentType: "text/html", body: "<!doctype html>" });
       }
       if (url === "https://three.invalid/three.zx") {
-        return route.fulfill({ path: image });
+        return route.fulfill({ body: bytes, contentType: "application/octet-stream" });
       }
       return route.abort();
     });
@@ -357,25 +345,79 @@ try {
     deepStrictEqual(actual.before.slice(544, 548), [255, 0, 0, 255]);
     deepStrictEqual(actual.changed.slice(544, 548), [0, 255, 0, 255]);
     deepStrictEqual(actual, expected);
-    console.log(
-      "WebGL2 passed loss, restoration, external attachments and four shader preparations with 6144 exact RGBA bytes and 48 exact half-float components"
-    );
-  } finally {
-    await browser.close();
-  }
-} finally {
-  fs.rmSync(scratch, { recursive: true, force: true });
+    // Emit observations only after the entire comparison succeeds. A missing
+    // context, timeout or mismatched pixel cannot earn a WebGL2 pass.
+    const evidence = {
+      "WebGLRenderer.instance.forceContextLoss": [actual.loss],
+      "WebGLRenderer.instance.forceContextRestore": [
+        actual.recovered,
+        actual.after.slice(544, 548),
+        actual.changed.slice(544, 548)
+      ],
+      "WebGLRenderer.instance.setRenderTargetFramebuffer": [
+        actual.bindings[0],
+        actual.framebuffer.slice(544, 548),
+        actual.preserved
+      ],
+      "WebGLRenderer.instance.setRenderTargetTextures": [
+        actual.bindings.slice(1),
+        actual.textures.slice(544, 548)
+      ],
+      "WebGLRenderer.instance.compile": [
+        actual.compiled.slice(0, 6),
+        actual.before.slice(544, 548)
+      ],
+      "WebGLRenderer.instance.compileAsync": [
+        actual.compiled.slice(6),
+        actual.asyncFrame.slice(544, 548)
+      ],
+      "PMREMGenerator.prototype.compileCubemapShader": [
+        actual.projections[0],
+        actual.projections[2],
+        actual.faces
+      ],
+      "PMREMGenerator.prototype.compileEquirectangularShader": [
+        actual.projections[1],
+        actual.projections[4],
+        actual.hemispheres
+      ]
+    };
+    const cases = Object.entries(evidence).map(([feature, values]) => ({
+      id: `three.${feature}.webgl2`,
+      feature,
+      status: "pass" as const,
+      backends: { webgl2: "pass" as const },
+      detail: `WebGL2 only, Three.js r180 reference matched ${JSON.stringify(values)}`
+    }));
+    return {
+      cases,
+      measurement: {
+        module_sha256: hash(bytes),
+        bundle_sha256: hash(bundle),
+        observations_sha256: hash(JSON.stringify(actual)),
+        browser: browser.version(),
+        rgba_bytes: 6 * actual.before.length,
+        half_float_components: actual.faces.length + actual.hemispheres.length
+      }
+    };
+  });
 }
 
-// This module completes only after both implementations have been exercised
-// and all direct observations, GL identities and pixels have matched.
-export const webglMembers = [
-  "WebGLRenderer.instance.forceContextLoss",
-  "WebGLRenderer.instance.forceContextRestore",
-  "WebGLRenderer.instance.setRenderTargetFramebuffer",
-  "WebGLRenderer.instance.setRenderTargetTextures",
-  "WebGLRenderer.instance.compile",
-  "WebGLRenderer.instance.compileAsync",
-  "PMREMGenerator.prototype.compileCubemapShader",
-  "PMREMGenerator.prototype.compileEquirectangularShader"
-];
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "three-webgl-"));
+  try {
+    const image = path.join(scratch, "three.zx");
+    execFileSync("./ziran", [
+      "build",
+      "modules/three/three.ts",
+      "--target",
+      "zx",
+      "-o",
+      image
+    ]);
+    const result = await webgl(image);
+    console.log(result.cases.length, "WebGL2 members passed", result.measurement);
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+}

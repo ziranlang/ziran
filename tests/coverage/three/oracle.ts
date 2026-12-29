@@ -1,11 +1,10 @@
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
-import { chromium } from "playwright-core";
+import os from "node:os";
+import { chromium, type Browser } from "playwright-core";
 import { providers } from "./providers.ts";
 
-// Only the upstream reference needs a browser graphics context.
-// Load the same locked npm files as the Node reference, entirely offline.
-export async function providerReference() {
+export async function withBrowser<T>(use: (browser: Browser) => Promise<T>) {
   const env = { ...process.env, HARMONY_DESKTOP_RECOVERY: "0" } as NodeJS.ProcessEnv;
   for (const key of [
     "DISPLAY",
@@ -17,14 +16,39 @@ export async function providerReference() {
   ]) {
     delete env[key];
   }
-  const browser = await chromium.launch({
-    headless: true,
-    executablePath:
-      env.CHROMIUM ?? execFileSync("which", ["chromium"], { encoding: "utf8" }).trim(),
-    env,
-    args: ["--mute-audio", "--enable-unsafe-swiftshader"]
-  });
+  // Chromium uses a short Unix socket path. Keep its temporary files in
+  // the managed directory even when the absolute name exceeds that limit.
+  const fd =
+    process.platform === "linux" && os.tmpdir().length > 55
+      ? fs.openSync(os.tmpdir(), "r")
+      : undefined;
+  if (fd !== undefined) {
+    env.TMPDIR = `/proc/${process.pid}/fd/${fd}`;
+  }
   try {
+    const browser = await chromium.launch({
+      headless: true,
+      executablePath:
+        env.CHROMIUM ??
+        execFileSync("which", ["chromium"], { encoding: "utf8" }).trim(),
+      env,
+      args: ["--mute-audio", "--enable-unsafe-swiftshader"]
+    });
+    try {
+      return await use(browser);
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    if (fd !== undefined) {
+      fs.closeSync(fd);
+    }
+  }
+}
+
+// Load the same locked npm files as the Node reference, entirely offline.
+export async function providerReference() {
+  return withBrowser(async (browser) => {
     const page = await browser.newPage({ offline: true });
     const read = (file: string) =>
       fs.readFileSync(
@@ -47,7 +71,5 @@ export async function providerReference() {
         operation: providers.toString()
       }
     );
-  } finally {
-    await browser.close();
-  }
+  });
 }

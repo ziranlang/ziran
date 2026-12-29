@@ -4,11 +4,13 @@ The focused audit passed 3,088 of 3,088 public inventory entries. It closed the 
 
 ## WebGL2 checks
 
-Run the [combined audit](https://git.waozi.xyz/ziran/ziran/commit/01ad7459a41a56af974caaf84c8397f41da5b799) from the Ziran root on a private display. It verifies that the WebGL2 list exactly matches the portable gaps. Use `webgl.ts` in place of `full.ts` for the graphics checks alone.
+The regular Three suite runs both sets of checks. It uses one `three.zx` module for the portable clients and the offline WebGL2 comparison. The eight graphics cases have only a `webgl2` backend. A missing context or failed comparison aborts measurement. The report includes the source capture, portable artifact hashes and separate WebGL2 module, bundle and observation hashes.
 
 ```sh
-env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 xvfb-run -a node --experimental-transform-types tests/coverage/three/full.ts
+npm run coverage:three -- --require-complete --output "$HOME/.local/share/ziran/coverage/three.json"
 ```
+
+Run `node --experimental-transform-types tests/coverage/three/full.ts` to check the exact inventory and backend split, or use `webgl.ts` for the graphics checks alone.
 
 The same script exercised Three r180 and the compiled module on separate Chromium WebGL2 canvases using SwiftShader. It checked 6,144 RGBA bytes across six frames and 48 half-float components across twelve projection samples exactly.
 

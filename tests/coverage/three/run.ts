@@ -2,6 +2,7 @@ import { base, baseSource, constants } from "./base.ts";
 import { observe } from "./observe.ts";
 import { createHash } from "node:crypto";
 import { shaderSources } from "./shaderSources.ts";
+import { webgl } from "./webgl.ts";
 import { prepare } from "./freeze.ts";
 import { providers } from "./providers.ts";
 import { providerReference } from "./oracle.ts";
@@ -142,7 +143,11 @@ export async function three(
     }
   }
   const results: Record<string, Record<string, unknown>> = {};
+  const graphicsOnly = await webgl(path.join(directory, "build", "three.zx"));
   const { zx, native, measurement } = execute(source, expected);
+  if (graphicsOnly.measurement.module_sha256 !== measurement.artifacts.module) {
+    throw Error("WebGL2 used a different Three module");
+  }
   results.zx = observe(zx);
   results.native = observe(native);
   const cases = Object.entries(expected).map(([feature, value]) => {
@@ -171,5 +176,12 @@ export async function three(
       detail: [`Three.js r180 observation ${detail}`, ...mismatches].join(", ")
     };
   });
-  return Object.assign(cases, { measurement });
+  for (const row of graphicsOnly.cases) {
+    if (Object.hasOwn(expected, row.feature)) {
+      throw Error(`Duplicate portable and WebGL2 observation for ${row.feature}`);
+    }
+  }
+  return Object.assign([...cases, ...graphicsOnly.cases], {
+    measurement: { ...measurement, webgl2: graphicsOnly.measurement }
+  });
 }

@@ -718,3 +718,18 @@ The 45.0× ratio on 2,048 calls reflects a slower FTLC 0.5.0 measurement than in
 | 2,048 calls | 579.00 | 576.08 | 5/11 | -0.65 |
 
 The paired results show no consistent overall speedup. At 2,048 calls, native Ziran took 20.67 ms, FTLC 0.5.0 took 9.57 ms, TCC 3.17 ms, Clang 113.79 ms and GCC 262.50 ms. Self-hosted Ziran took 60.2 times as long as FTLC.
+
+### Direct instruction and source-line writes
+
+`emit-entries.json` compares portable builds that differ only in `src/compiler/codegen/emit.h`. The compiler writes instruction fields and source lines directly and calls a helper when the line buffer grows. On 2,048 calls the interpreted function count fell from 4,371,714 to 4,322,458. The output hashes matched on every workload, and every image passed independent validation and execution.
+
+`emit-launch.json` records 11 rounds on CPU 9 with automatic native compilation disabled. Times are medians in milliseconds. The last column measures the median of the individual round differences, with positive values favoring the new build.
+
+| Workload | Previous ZX | Updated ZX | Native Ziran | FTLC | TCC | Clang | GCC | ZX wins | Paired savings |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hello | 172.44 | 177.01 | 3.73 | 3.71 | 1.69 | 34.27 | 16.15 | 3/11 | -3.08 |
+| Metadata | 226.23 | 215.29 | 10.16 | 8.07 | 2.89 | 48.99 | 31.02 | 7/11 | 5.10 |
+| 512 calls | 268.62 | 269.98 | 6.88 | 6.92 | 1.99 | 54.18 | 75.35 | 5/11 | -1.47 |
+| 2,048 calls | 627.58 | 580.03 | 21.10 | 12.33 | 3.25 | 117.37 | 284.49 | 3/11 | -15.81 |
+
+The lower median for 2,048 calls did not hold across paired rounds. The portable build took 47.0 times as long as FTLC 0.5.0 in this run. FTLC itself took longer here than in the preceding comparison, so the smaller ratio alone does not show progress.

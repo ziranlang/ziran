@@ -765,6 +765,117 @@ static void hex_layout(cui_ctx *ui) {
   puts("hex-highlights cui_hex_range");
 }
 
+static void capacity_meter(cui_ctx *ui) {
+  const cui_meter_part parts[] = {{"Audio", 20, CUI_RGB(0xff0000), 1},
+                                  {"Photos", 40, CUI_RGB(0x0000ff), .5f}};
+  cui_input_mouse_leave(ui);
+#define METER(field, value)                                                            \
+  SHOW(cui_pattern_meter_opts.field, cui_pattern_meter_opts o = {.total = 100};        \
+       if (alt) o.field = value; cui_pattern_meter_ex(ui, "meter", parts, 2, &o))
+  METER(label, "Storage");
+  METER(unit, "GB");
+  METER(format, "%.2f");
+  METER(free_label, "Available");
+  METER(no_legend, true);
+  METER(grayscale, true);
+#undef METER
+#define PART(field, value_)                                                            \
+  SHOW(cui_meter_part.field, cui_meter_part p[] = {parts[0], parts[1]};                \
+       if (alt) p[0].field = value_;                                                   \
+       cui_pattern_meter(ui, "meter", p, 2, .total = 100))
+  PART(name, "Music");
+  PART(color, CUI_RGB(0x00ff00));
+  PART(density, .1f);
+  PART(value, 35);
+#undef PART
+  /* A 500 point bar at 100 GB has boundaries at 100 and 300 points.
+     Without an explicit capacity, the two shares occupy the entire bar. */
+  cui_rect bar = {0};
+  const int x[] = {-1, 70, 120, 275, 325, 325, 120};
+  const int expected[] = {-1, 0, 1, 1, -1, 1, 0};
+  for (int i = 0; i < 7; i++) {
+    if (i) {
+      cui_input_mouse_move(ui, bar.x + x[i], bar.y + 10);
+    }
+    begin(11000);
+    int part = cui_pattern_meter(ui, "shares", parts, 2, .width = CUI_PX(500),
+                                 .height = 32, .total = i < 5 ? 100 : 0);
+    cui_id id = cui_last_id(ui);
+    finish();
+    bar = cui_get_rect(ui, id);
+    assert(bar.w == 500 && bar.h == 32 && part == expected[i]);
+  }
+  puts("capacity cui_pattern_meter cui_pattern_meter_ex cui_meter_part "
+       "cui_pattern_meter_opts cui_pattern_meter_opts.total "
+       "cui_pattern_meter_opts.width cui_pattern_meter_opts.height");
+}
+
+static void curve_editor(cui_ctx *ui) {
+  cui_input_mouse_leave(ui);
+  cui_curve_key keys[3] = {{.x = 0, .y = 0, .mode = CUI_CURVE_LINEAR},
+                           {.x = 1, .y = 1}};
+  int count = 2, selected = 1;
+#define CURVE(field, value)                                                            \
+  SHOW(cui_curve_opts.field, cui_curve_opts o = {.selected = &selected};               \
+       if (alt) o.field = value; cui_curve_editor_ex(ui, "line", keys, &count, 3, &o))
+  CURVE(x_min, -1);
+  CURVE(x_max, 2);
+  CURVE(y_min, -1);
+  CURVE(y_max, 2);
+  CURVE(width, CUI_PX(520));
+  CURVE(height, 148);
+  CURVE(x_format, "%.3f");
+  CURVE(y_format, "%.3f");
+  CURVE(x_label, "Time");
+  CURVE(y_label, "Speed");
+  CURVE(show_playhead, true);
+#undef CURVE
+  SHOW(cui_curve_opts.playhead,
+       cui_curve_editor(ui, "line", keys, &count, 3, .show_playhead = true,
+                        .playhead = alt ? .7f : .2f));
+  for (int snap = 0; snap < 2; snap++) {
+    selected = 0;
+    float hover = 0;
+    for (int frame = 0; frame < 8; frame++) {
+      /* Separate the two double clicks while keeping the same x coordinate. */
+      cui_input_mouse_move(ui, 347, snap ? 35 : 45);
+      if (frame >= 2 && frame <= 5) {
+        cui_input_mouse_button(ui, CUI_MOUSE_LEFT, !(frame % 2));
+      }
+      if (frame == 6) {
+        press(ui, cui_focused_id(ui), CUI_KEY_DELETE, 0);
+      }
+      begin(12000 + snap);
+      cui_curve_result r = cui_curve_editor(ui, "edit", keys, &count, 3, .snap = snap,
+                                            .selected = &selected);
+      finish();
+      assert(r.selected == selected);
+      assert(r.changed == (frame == 4 || frame == 6));
+      assert(r.added == (frame == 4 ? 1 : -1) && r.removed == (frame == 6 ? 1 : -1));
+      if (frame == 1) {
+        assert(r.hovered && r.hover_x > .3f && r.hover_x < .5f);
+        assert(fabsf(r.hover_y - r.hover_x) < .0001f);
+        hover = r.hover_x;
+      } else if (frame == 4) {
+        assert(selected == 1 && count == 3 && keys[1].y > .7f);
+        if (snap) {
+          assert(fabsf(keys[1].x - .4f) < .0001f && fabsf(hover - .4f) > .001f);
+          assert(fabsf(keys[1].y - .875f) < .0001f);
+        } else {
+          assert(fabsf(keys[1].x - hover) < .0001f);
+        }
+      } else if (frame == 6) {
+        assert(count == 2 && keys[0].x == 0 && keys[1].x == 1 && selected == 1);
+      }
+    }
+  }
+  puts("curve-edits cui_curve_editor cui_curve_editor_ex cui_curve_opts "
+       "cui_curve_opts.snap cui_curve_opts.selected cui_curve_result "
+       "cui_curve_result.changed cui_curve_result.added cui_curve_result.removed "
+       "cui_curve_result.selected cui_curve_result.hovered cui_curve_result.hover_x "
+       "cui_curve_result.hover_y");
+}
+
 void drawing(void) {
   assert(zx_cui_engine_init(&engine));
   scale(&engine);
@@ -782,5 +893,7 @@ void drawing(void) {
   readout(&engine);
   hex_editor(&engine);
   hex_layout(engine.ui);
+  capacity_meter(engine.ui);
+  curve_editor(engine.ui);
   zx_cui_engine_close(&engine);
 }

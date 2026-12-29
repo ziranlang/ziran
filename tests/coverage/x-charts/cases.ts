@@ -187,7 +187,122 @@ const lineValues = (settings: string) =>
 const lineStack = (area = "", more = "") =>
   `series={[{ data: [4, 3, 5], stack: "a"${area}${more} }, { data: [1, 6, 3], stack: "a"${area} }, { data: [2, 2, null], stack: "a"${area} }]} ${lineNames}`;
 
+const legendMarks: Probe["read"] = (node) =>
+  [...node.querySelectorAll("li svg")]
+    .map((svg) =>
+      [
+        svg.getAttribute("viewBox"),
+        ...[...svg.children].map((shape) =>
+          [
+            shape.localName,
+            ...[
+              "width",
+              "height",
+              "r",
+              "cx",
+              "cy",
+              "fill",
+              "d",
+              "stroke",
+              "stroke-width"
+            ].map((name) => shape.getAttribute(name))
+          ].join(" ")
+        )
+      ].join(" ")
+    )
+    .join("\n");
+
+const chartProbes = [
+  ["Line", lines, one],
+  ["Scatter", scatters, `series={[{ data: [{x:1,y:2},{x:3,y:4}] }]}`],
+  ["Pie", pies, `series={[{ data: [{value:2},{value:3}] }]}`],
+  ["Radar", radars, `radar={{ metrics: ["A","B","C"] }} ${one}`]
+] as const;
+
 export const cases: Probe[] = [
+  ...chartProbes.flatMap(([name, probe, data]) => [
+    probe(`${name}Chart.desc`, `${name}-description`, `desc="Monthly totals" ${data}`, {
+      read: (node) => {
+        const surface = node.querySelector(".MuiChartsLayerContainer-root")!;
+        return document.getElementById(surface.getAttribute("aria-describedby")!)!
+          .textContent!;
+      }
+    }),
+    probe(`${name}Chart.height`, `${name}-tall`, `width={310} height={525} ${data}`),
+    ...(name === "Radar"
+      ? []
+      : [
+          probe(
+            `${name}Chart.width`,
+            `${name}-wide`,
+            `width={643} height={245} ${data}`
+          ),
+          probe(
+            `${name}Chart.className`,
+            `${name}-wrapper`,
+            `className="monthly" ${data}`,
+            {
+              read: (node) =>
+                String(!!node.querySelector(".monthly .MuiChartsLayerContainer-root"))
+            }
+          )
+        ])
+  ]),
+  bars(
+    "BarSeries.labelMarkType",
+    "bar-legend-marks",
+    `series={[{data:[1],label:"A",labelMarkType:"circle"},{data:[2],label:"B",labelMarkType:"line"},{data:[3],label:"C",labelMarkType:"line+mark"}]}`,
+    { read: legendMarks }
+  ),
+  lines(
+    "LineSeries.labelMarkType",
+    "line-legend-marks",
+    `series={[{data:[1],label:"A",labelMarkType:"square"},{data:[2],label:"B",labelMarkType:"circle"}]}`,
+    { read: legendMarks }
+  ),
+  scatters(
+    "ScatterSeries.labelMarkType",
+    "scatter-legend-marks",
+    `series={[{data:[{x:1,y:2}],label:"A",labelMarkType:"line"}]}`,
+    { read: legendMarks }
+  ),
+  radars(
+    "RadarSeries.labelMarkType",
+    "radar-legend-marks",
+    `radar={{metrics:["A","B"]}} series={[{data:[1,2],label:"A",labelMarkType:"circle"}]}`,
+    { read: legendMarks }
+  ),
+  pies(
+    "PieSeries.labelMarkType",
+    "pie-legend-marks",
+    `series={[{labelMarkType:"line",data:[{value:1,label:"A"},{value:2,label:"B",labelMarkType:"line"},{value:3,label:"C",labelMarkType:"square"}]}]}`,
+    { read: legendMarks }
+  ),
+  bars(
+    "BarSeries.stackOrder",
+    "stable-large-stack",
+    `series={[${Array.from({ length: 33 }, (_, i) => `{data:[${((i * 5) % 7) + 1}],stack:"a",stackOrder:"ascending"}`).join(",")}]}`
+  ),
+
+  ...([...chartProbes, ["Bar", bars, one]] as const).map(([name, probe, data]) => {
+    const test = probe(`${name}Chart.children`, `${name}-children`, data, {
+      read: (node) =>
+        [...node.querySelectorAll(".MuiChartsSvgLayer-root > .annotation")]
+          .map((shape) =>
+            [shape.localName, shape.getAttribute("fill"), shape.getAttribute("r")].join(
+              " "
+            )
+          )
+          .join(",")
+    });
+    return {
+      ...test,
+      source: test.source.replace(
+        "/></div>",
+        `><circle className="annotation" fill="red" r={7} /><circle className="annotation" fill="blue" r={3} /></${name}Chart></div>`
+      )
+    };
+  }),
   bars("BarChart", "bars", one),
   bars("BarChart.series", "bars-side-by-side", `${two} ${names}`),
   bars("BarChart.layout", "bars-level", `${two} layout="horizontal"`),

@@ -92,8 +92,18 @@ def listed(commit, moved):
     return found
 
 
+@lru_cache
+def archive_reads_paths():
+    # Probe once, before starting the workers, instead of failing once per pin.
+    help_text = subprocess.run(['git', 'archive', '-h'], stdout=subprocess.PIPE,
+                               stderr=subprocess.STDOUT).stdout
+    return b'pathspec-from-file' in help_text
+
+
 def export(commit, folder, moved):
     """The C and Java sources of COMMIT and its pins, as Git has them."""
+    from_file = archive_reads_paths()
+
     def unpack(item):
         path, revision = item
         source = ROOT / path if path else ROOT
@@ -103,13 +113,10 @@ def export(commit, folder, moved):
                  and not name.startswith(('tests/', 'examples/', 'node_modules/'))]
         if not names:
             return
+        paths = ['--pathspec-from-file=-'] if from_file else ['--', *names]
         data = subprocess.run(['git', '-C', str(source), 'archive', '--format=tar', revision,
-                               '--pathspec-from-file=-'], input='\n'.join(names).encode(),
-                              capture_output=True)
-        if data.returncode:
-            # Git before 2.50 has no list of paths for archive.
-            data = subprocess.run(['git', '-C', str(source), 'archive', '--format=tar', revision,
-                                   '--', *names], capture_output=True, check=True)
+                               *paths], input='\n'.join(names).encode() if from_file else None,
+                              stdout=subprocess.PIPE, check=True)
         target = folder / path
         target.mkdir(parents=True, exist_ok=True)
         with tarfile.open(fileobj=io.BytesIO(data.stdout)) as archive:
@@ -135,7 +142,7 @@ def including(folder, files):
         if not target.is_file():
             continue
         source = target.read_bytes()
-        if GUEST.search(source):
+        if b'ziran_value.h' in source and GUEST.search(source):
             users.setdefault(folder / VALUE_HEADER, set()).add(path)
         for match in INCLUDE.findall(source):
             ref = match.decode()

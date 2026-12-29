@@ -486,6 +486,56 @@ export function nodes() {
     arrow.cone.scale.toArray(),
     arrow.cone.position.y
   ];
+  result["ArrowHelper.instance.type"] = arrow.type;
+  result["ArrowHelper.instance.line"] = [
+    arrow.line.type,
+    arrow.line.matrixAutoUpdate,
+    (arrow.line.material as any).toneMapped,
+    arrow.line.matrix.elements[5]
+  ];
+  result["ArrowHelper.instance.cone"] = [
+    arrow.cone.type,
+    arrow.cone.matrixAutoUpdate,
+    (arrow.cone.material as any).toneMapped,
+    arrow.cone.matrix.elements[13]
+  ];
+  const arrowDirection = (x: number, y: number, z: number) => {
+    arrow.setDirection(new THREE.Vector3(x, y, z));
+    return arrow.quaternion.toArray().map((n) => n + 0);
+  };
+  result["ArrowHelper.prototype.setDirection"] = [
+    arrowDirection(0, -1, 0),
+    arrowDirection(0, 1, 0),
+    arrowDirection(0.6, 0, 0.8)
+  ];
+  arrow.setLength(1, 2, 3);
+  const short = arrow.line.matrix.elements[5];
+  arrow.setLength(5);
+  result["ArrowHelper.prototype.setLength"] = [
+    short,
+    arrow.line.matrix.elements[5],
+    arrow.cone.matrix.elements[13],
+    arrow.cone.scale.toArray()
+  ];
+  arrow.setColor(0xaabbcc);
+  result["ArrowHelper.prototype.setColor"] = [
+    (arrow.line.material as any).color.getHex(),
+    (arrow.cone.material as any).color.getHex(),
+    arrow.line.material !== arrow.cone.material
+  ];
+  const replica = new THREE.ArrowHelper();
+  const copied = replica.copy(arrow) === replica;
+  arrow.setLength(10);
+  result["ArrowHelper.prototype.copy"] = [
+    copied,
+    replica.children.length,
+    replica.position.toArray(),
+    replica.line !== arrow.line,
+    replica.line.material === arrow.line.material,
+    replica.cone.material === arrow.cone.material,
+    replica.cone.position.y,
+    replica.line.scale.y
+  ];
   const bounds = new THREE.Box3Helper(
     new THREE.Box3(new THREE.Vector3(-1, -2, -3), new THREE.Vector3(3, 6, 9))
   );
@@ -778,6 +828,31 @@ export function nodes() {
     helper.dispose();
     return events;
   };
+  function releasePair(helper: any, first: any, second: any) {
+    const events: string[] = [];
+    first.geometry.addEventListener("dispose", () => events.push("first geometry"));
+    first.material.addEventListener("dispose", () => events.push("first material"));
+    second.geometry.addEventListener("dispose", () => events.push("second geometry"));
+    second.material.addEventListener("dispose", () => events.push("second material"));
+    helper.dispose();
+    return events;
+  }
+  result["ArrowHelper.prototype.dispose"] = releasePair(arrow, arrow.line, arrow.cone);
+  const fill = plane.children.find((child: any) => child.isMesh);
+  result["PlaneHelper.prototype.dispose"] = releasePair(plane, plane, fill);
+  const twoTone = new THREE.HemisphereLightHelper(sky, 3);
+  const panel: any = twoTone.children[0];
+  const paint = panel.geometry.getAttribute("color");
+  result["HemisphereLightHelper.instance.material"] = [
+    panel.material === twoTone.material,
+    twoTone.material.type,
+    (twoTone.material as any).wireframe,
+    twoTone.material.vertexColors,
+    paint.count,
+    paint.getX(0),
+    paint.getX(23)
+  ];
+  result["HemisphereLightHelper.prototype.dispose"] = release(twoTone, panel);
   result["AxesHelper.instance.type"] = axes.type;
   result["AxesHelper.prototype.dispose"] = release(axes, axes);
   result["GridHelper.instance.type"] = grid.type;

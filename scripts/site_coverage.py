@@ -97,6 +97,7 @@ SUITES.update({
 })
 
 DOCUMENT_FORMATS = ('txt', 'pdf', 'docx', 'pptx', 'odt', 'odp')
+DOCUMENT_SUITES = (*DOCUMENT_FORMATS, 'csv', 'tsv', 'commonmark', 'gfm', 'ods', 'xlsx')
 SUITES.update({
     'txt': ('Plain text', 'UTF-8 decoding and encoding',
             'RFC 3629 grammar boundaries, mixed-width text and malformed input. Each valid input must decode to the reference text, round-trip byte for byte and report its exact byte length.'),
@@ -2431,11 +2432,14 @@ def validated_capture(suite):
     return capture
 
 
-def update_documents(report_path):
+def update_documents(report_path, only=None):
     """Check every document observation before replacing any saved page."""
     suites = json.loads(report_path.read_text())['suites']
-    expected = set(DOCUMENT_FORMATS) | {'csv', 'tsv', 'commonmark', 'gfm', 'ods', 'xlsx'}
-    if len(suites) != len(expected) or {s['name'] for s in suites} != expected:
+    expected = {only} if only is not None else set(DOCUMENT_SUITES)
+    if (len(suites) != len(expected) or {s['name'] for s in suites} != expected
+            or not expected.issubset(DOCUMENT_SUITES)):
+        if only is not None:
+            raise ValueError(f'Expected a single {only} document report')
         raise ValueError('Expected a complete coverage:documents report')
     for suite in suites:
         name = suite['name']
@@ -2501,6 +2505,7 @@ def main():
     before.add_argument("--output", type=Path, required=True)
     documents = commands.add_parser("documents", help="Refresh reader pages from coverage:documents")
     documents.add_argument("--report", type=Path, required=True)
+    documents.add_argument("--suite", choices=DOCUMENT_SUITES, help="Require exactly this reader in the report")
     after = commands.add_parser("update", help="Refresh one suite, preserving other saved measurements")
     after.add_argument("--report", type=Path, required=True)
     after.add_argument("--inputs", type=Path)
@@ -2514,7 +2519,7 @@ def main():
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(capture(args.suite), indent=2) + "\n")
     elif args.command == "documents":
-        refresh_catalog(update_documents(args.report))
+        refresh_catalog(update_documents(args.report, args.suite))
     elif args.command == "render":
         site_evidence.keep_stale = args.keep_stale
         render(seed_history=args.seed_history, inventories_only=args.inventories_only)

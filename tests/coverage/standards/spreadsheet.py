@@ -233,8 +233,10 @@ def execute(name, rows, scratch, tools):
     # A provider assertion must never earn a pass from otherwise valid JSON.
     env['G_DEBUG'] = ','.join(filter(None, [env.get('G_DEBUG'), 'fatal-criticals']))
     output = subprocess.check_output(args, cwd=ROOT, env=env, timeout=180, text=True)
-    if freeze() != before:
-        raise ValueError(f'{name}: execution inputs changed')
+    after = freeze()
+    changed = [key for key in before if after[key] != before[key]]
+    if changed:
+        raise ValueError(f'{name}: execution inputs changed: {", ".join(changed)}')
     result = json.loads(output)
     observations = {'import': result['observed'], 'export': None}
     if result['saved'] and target.exists():

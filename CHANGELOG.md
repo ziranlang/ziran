@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Web array searches no longer trigger extra `getPrototypeOf` calls on proxy prototypes.
 - Read desktop window maximization with `viewport()` on X11 and Windows and customize X11 icons, title bars and window controls.
 - Speed up Python FIFO queues and bounded deque repetition, inverse error functions and Gaussian quantiles. Check queue arguments and deque mutations, and expose module names, frame tracing settings, field descriptors and coroutine state. Control Python coroutines with `send`, `throw` and `close`.
 - C builds use ZX byte comparisons for direct `memcmp` calls and write instruction operands in batches.
@@ -46,8 +47,7 @@
 - C99 adds alignment, file and memory operations, scheduling, DNS and regular expressions on supported hosts.
 - C programs copy whole file blocks, preserve flushed output on exit and skip unused prototype libraries.
 - Python adds compressed streams and archives, CSV dialects, package discovery and file management with `shutil`. Custom archive writers follow CPython’s callback order. Missing inputs report the path and leave readable archives.
-- Python supports more socket protocols, asyncio transports, XML processing, logging and command-line parsing.
-- Python expands Unicode, regular expressions, numeric conversions, enums, collections and testing support.
+- Python supports more socket protocols, asyncio transports, XML processing, logging and command-line parsing. Python expands Unicode, regular expressions, numeric conversions, enums, collections and testing support.
 - TypeScript checks frozen values, returns, overloads and collections more precisely and narrows iterator results.
 - JavaScript supports variable-length lookbehind and more URL, promise, typed array and browser APIs.
 - Lua coroutines work again and counted method calls run faster.

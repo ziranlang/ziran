@@ -1,0 +1,117 @@
+/* Read every BGRA byte back through WIC after each bitmap operation. */
+#include <d2d1.h>
+#include <wincodec.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+
+static void bitmap_ok(HRESULT h) {
+  if (FAILED(h)) {
+    printf("bitmap failure %08x\n", (unsigned)h);
+    fflush(stdout);
+    abort();
+  }
+}
+
+static unsigned bitmap_pixels(ID2D1RenderTarget *t, IWICBitmap *surface, ID2D1Bitmap *b,
+                              int mode) {
+  BYTE buf[64 * 64 * 4];
+  D2D1_RECT_F dst = {3, 5, 19, 13}, src = {1, 0, 3, 2}, clip = {5, 6, 16, 12};
+  D2D1_COLOR_F bg = {0, 0, 1, 1};
+  ID2D1RenderTarget_BeginDraw(t);
+  ID2D1RenderTarget_Clear(t, &bg);
+  if (mode == 1) {
+    ID2D1RenderTarget_PushAxisAlignedClip(t, &clip, D2D1_ANTIALIAS_MODE_ALIASED);
+  }
+  ID2D1RenderTarget_DrawBitmap(t, b, mode ? &dst : NULL, mode == 3 ? 0.5f : 1.0f,
+                               mode == 2
+                                   ? D2D1_BITMAP_INTERPOLATION_MODE_LINEAR
+                                   : D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR,
+                               mode == 1 ? &src : NULL);
+  if (mode == 1) {
+    ID2D1RenderTarget_PopAxisAlignedClip(t);
+  }
+  bitmap_ok(ID2D1RenderTarget_EndDraw(t, NULL, NULL));
+  bitmap_ok(IWICBitmap_CopyPixels(surface, NULL, 256, sizeof buf, buf));
+  unsigned hash = 2166136261u;
+  for (int i = 0; i < 64 * 64 * 4; i++) {
+    hash = (hash ^ buf[i]) * 16777619u;
+  }
+  return hash;
+}
+
+static void bitmap_cases(ID2D1RenderTarget *t, IWICBitmap *surface) {
+  D2D1_MATRIX_3X2_F identity = {1, 0, 0, 1, 0, 0};
+  ID2D1RenderTarget_SetTransform(t, &identity);
+  ID2D1RenderTarget_SetDpi(t, 96, 96);
+  ID2D1RenderTarget_SetAntialiasMode(t, D2D1_ANTIALIAS_MODE_ALIASED);
+  D2D1_BITMAP_PROPERTIES props = {
+      {DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 192, 96};
+  D2D1_SIZE_U size = {4, 2};
+  BYTE pixels[40] = {0, 0, 240, 255, 0,  160, 0,  255, 80, 0,   0,  255, 0,  0,
+                     0, 0, 1,   2,   3,  4,   0,  0,   0,  255, 32, 64,  96, 128,
+                     0, 0, 128, 128, 96, 96,  96, 255, 1,  2,   3,  4};
+  ID2D1Bitmap *b = NULL, *dest = NULL, *wic = NULL;
+  bitmap_ok(ID2D1RenderTarget_CreateBitmap(t, size, pixels, 20, &props, &b));
+  D2D1_SIZE_F dips = ID2D1Bitmap_GetSize(b);
+  D2D1_SIZE_U px = ID2D1Bitmap_GetPixelSize(b);
+  D2D1_PIXEL_FORMAT fmt = ID2D1Bitmap_GetPixelFormat(b);
+  FLOAT x, y;
+  ID2D1Bitmap_GetDpi(b, &x, &y);
+  printf("ID2D1Bitmap_GetSize %d %d\n", (int)dips.width, (int)dips.height);
+  printf("ID2D1Bitmap_GetPixelSize %u %u\n", (unsigned)px.width, (unsigned)px.height);
+  printf("ID2D1Bitmap_GetPixelFormat %d %d\n", fmt.format, fmt.alphaMode);
+  printf("ID2D1Bitmap_GetDpi %d %d\n", (int)x, (int)y);
+  ID2D1Bitmap_Release(b);
+  props.dpiX = 96;
+  bitmap_ok(ID2D1RenderTarget_CreateBitmap(t, size, pixels, 20, &props, &b));
+  pixels[2] = 0;
+  printf("ID2D1RenderTarget_CreateBitmap %u\n", bitmap_pixels(t, surface, b, 0));
+  unsigned nearest = bitmap_pixels(t, surface, b, 1),
+           linear = bitmap_pixels(t, surface, b, 2),
+           half = bitmap_pixels(t, surface, b, 3);
+  printf("ID2D1RenderTarget_DrawBitmap %u %u %u\n", nearest, linear, half);
+  D2D1_RECT_U rect = {1, 0, 3, 2};
+  BYTE patch[20] = {16, 32, 48, 255, 64, 80,  96, 255, 0,  0,
+                    0,  0,  0,  48,  96, 128, 16, 32,  48, 64};
+  bitmap_ok(ID2D1Bitmap_CopyFromMemory(b, &rect, patch, 12));
+  printf("ID2D1Bitmap_CopyFromMemory %u\n", bitmap_pixels(t, surface, b, 0));
+  bitmap_ok(ID2D1RenderTarget_CreateBitmap(t, size, pixels, 20, &props, &dest));
+  D2D1_POINT_2U pt = {2, 0};
+  bitmap_ok(ID2D1Bitmap_CopyFromBitmap(dest, &pt, b, &rect));
+  printf("ID2D1Bitmap_CopyFromBitmap %u\n", bitmap_pixels(t, surface, dest, 0));
+  bitmap_ok(ID2D1RenderTarget_CreateBitmapFromWicBitmap(t, (IWICBitmapSource *)surface,
+                                                        NULL, &wic));
+  printf("ID2D1RenderTarget_CreateBitmapFromWicBitmap %u\n",
+         bitmap_pixels(t, surface, wic, 1));
+  ID2D1Bitmap_Release(wic);
+  ID2D1Bitmap_Release(dest);
+  ID2D1Bitmap_Release(b);
+}
+#ifndef D2D_SUITE
+int main(void) {
+  ID2D1Factory *f = NULL;
+  IWICImagingFactory *wic = NULL;
+  IWICBitmap *bitmap = NULL;
+  ID2D1RenderTarget *t = NULL;
+  D2D1_RENDER_TARGET_PROPERTIES props = {0};
+  CoInitializeEx(NULL, COINIT_MULTITHREADED);
+  if (FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, &IID_ID2D1Factory,
+                               NULL, (void **)&f)) ||
+      FAILED(CoCreateInstance(&CLSID_WICImagingFactory, NULL, CLSCTX_INPROC_SERVER,
+                              &IID_IWICImagingFactory, (void **)&wic)) ||
+      FAILED(IWICImagingFactory_CreateBitmap(wic, 64, 64,
+                                             &GUID_WICPixelFormat32bppPBGRA,
+                                             WICBitmapCacheOnLoad, &bitmap)) ||
+      FAILED(ID2D1Factory_CreateWicBitmapRenderTarget(f, bitmap, &props, &t))) {
+    return 1;
+  }
+  bitmap_cases(t, bitmap);
+  ID2D1RenderTarget_Release(t);
+  IWICBitmap_Release(bitmap);
+  IWICImagingFactory_Release(wic);
+  ID2D1Factory_Release(f);
+  CoUninitialize();
+  return 0;
+}
+#endif

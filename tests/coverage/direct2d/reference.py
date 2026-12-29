@@ -4,9 +4,9 @@ The inventory lists every method each Direct2D 1.0 and DirectWrite 1.0 C
 interface declares, plus exported functions, public types, fields and constants, from the MinGW-w64 14.0.0
 headers. The reference is cases.c compiled against system Direct2D on Windows;
 its output is recorded in reference.txt and pinned by SHA-256 in the
-inventory, so measurement does not need Windows. state.c is separately compiled
+inventory, so measurement does not need Windows. state.c and bitmap.c are separately compiled
 with MinGW -include modules/direct2d/system.h and the same link flags, then run
-on a private display under Wine 10.0. state-wine.txt holds only that probe.
+on a private display under Wine 10.0. The two *-wine.txt files hold their results.
 
   reference.py                      print the pinned observations
   reference.py --record [--cc GCC]  Windows only: rebuild and record them
@@ -111,12 +111,17 @@ def verified_reference():
     data = OBSERVED.read_bytes()
     if digest(data) != recording['sha256']:
         raise ValueError('reference.txt differs from its pinned SHA-256')
-    state = next(source for source in pinned['sources']
-                 if source['name'] == 'Direct2D drawing state (Windows under Wine)')
-    extra = (HERE / 'state-wine.txt').read_bytes()
-    if digest(extra) != state['sha256']:
-        raise ValueError('state-wine.txt differs from its pinned SHA-256')
-    return [recording, state], data + extra
+    recordings = [recording]
+    for probe, label in [('state', 'drawing state'), ('bitmap', 'bitmaps')]:
+        source = next(item for item in pinned['sources']
+                      if item['name'] == f'Direct2D {label} (Windows under Wine)')
+        path = HERE / f'{probe}-wine.txt'
+        extra = path.read_bytes()
+        if digest(extra) != source['sha256']:
+            raise ValueError(f'{path.name} differs from its pinned SHA-256')
+        recordings.append(source)
+        data += extra
+    return recordings, data
 
 
 def record(cc):

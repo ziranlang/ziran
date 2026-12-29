@@ -1,0 +1,9 @@
+ID2D1Bitmap_GetSize 2 2
+ID2D1Bitmap_GetPixelSize 4 2
+ID2D1Bitmap_GetPixelFormat 87 1
+ID2D1Bitmap_GetDpi 192 96
+ID2D1RenderTarget_CreateBitmap 3771404682
+ID2D1RenderTarget_DrawBitmap 1836843026 2506902893 2025307077
+ID2D1Bitmap_CopyFromMemory 3337866426
+ID2D1Bitmap_CopyFromBitmap 1741703186
+ID2D1RenderTarget_CreateBitmapFromWicBitmap 2447940306

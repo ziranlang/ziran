@@ -5,7 +5,7 @@ import path from "node:path";
 import { freeze } from "../freeze.ts";
 import { agrees, observations } from "../graphics.ts";
 
-// Windows observations and the separate Windows under Wine state probe
+// Windows observations and the separate Windows under Wine probes
 // are pinned in the inventory. Drawings compare "ink"
 // statistics with shared raster tolerances. Other results must match exactly.
 export function direct2d(root: string, scratch: string, env: NodeJS.ProcessEnv) {
@@ -55,7 +55,11 @@ export function direct2d(root: string, scratch: string, env: NodeJS.ProcessEnv) 
       throw Error("Unexpected Direct2D observation");
     }
   }
-  const program = [source, "tests/coverage/direct2d/state.c"]
+  const program = [
+    source,
+    "tests/coverage/direct2d/state.c",
+    "tests/coverage/direct2d/bitmap.c"
+  ]
     .map((file) => fs.readFileSync(path.join(root, file), "utf8"))
     .join("\n");
   const results = Array.from(expected, ([feature, value]) => {

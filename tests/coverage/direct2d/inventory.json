@@ -29,6 +29,13 @@
       "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/state-wine.txt",
       "sha256": "12492e44bdfdd3cfec894fd82c3993a80b9a0aafae6f127861aa12f42e30bd69",
       "license": "BSD-3-Clause"
+    },
+    {
+      "name": "Direct2D bitmaps (Windows under Wine)",
+      "version": "Wine 10.0",
+      "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/bitmap-wine.txt",
+      "sha256": "c59012fdab4bec9845b165561f3de4c0d85285d1f26adf0b450969d6b1e76788",
+      "license": "BSD-3-Clause"
     }
   ],
   "features": [

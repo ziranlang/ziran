@@ -1135,7 +1135,7 @@ export const cases: Probe[] = [
         const policy={${type}:{
           getSeriesWithDefaultValues:(s:any,i:number,colors:string[])=>({...s,id:s.id??i,color:s.color??colors[i]}),
           seriesProcessor:(group:any)=>{
-            const order=group.seriesOrder.filter((id:string)=>group.series[id].data.length>=5);
+            const order=group.seriesOrder.filter((id:string|number)=>group.series[id].data.length>=5);
             const series:any={};
             for(const id of order){series[id]=group.series[id];}
             return {series,seriesOrder:order,stackingGroups:[]};

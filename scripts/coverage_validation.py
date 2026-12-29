@@ -319,7 +319,7 @@ def validate_scores(suite):
             if (set(targets) != attempted or not states <= {'pass', 'fail'} or
                     row['status'] != ('fail' if 'fail' in states else 'pass')):
                 raise ValueError(f"Inconsistent Pascal Script stages for {row['id']}")
-        if name in {'java', 'go', 'go-stdlib', 'kotlin', 'python'}:
+        if name in {'java', 'go', 'go-stdlib', 'kotlin', 'python', 'direct2d'}:
             required.add('compile')
         if name == 'python' and 'portable' not in targets:
             # GUI cases run only on ZX and native. Programs that need the Wasm
@@ -601,7 +601,7 @@ def validate(report, suite, baseline, current, *, archive=False, runtime_revisio
         raise ValueError(f'{name}: missing frozen artifacts')
     if name in {'javascript', 'typescript'} and suite['measurement'].get('imports_stable') is not True:
         raise ValueError(f'{name}: missing proof of stable imports')
-    if name in FRONTENDS | UI_SUITES | {'libgdx', 'ip', 'tcpip', 'requests', 're', 'random', 'numpy'}:
+    if name in FRONTENDS | UI_SUITES | {'direct2d', 'libgdx', 'ip', 'tcpip', 'requests', 're', 'random', 'numpy'}:
         validate_scores(suite)
     elif (ROOT / 'tests/coverage' / name / 'inventory.json').is_file():
         inventory = json.loads((ROOT / 'tests/coverage' / name / 'inventory.json').read_text())
@@ -684,7 +684,7 @@ def validate_publication(report):
         name = suite['name']
         if suite['summary'].get('backends', {}) != backends(suite):
             raise ValueError(f'{name}: backend totals disagree with observations')
-        if name in UI_SUITES:
+        if name in UI_SUITES or name == 'direct2d':
             validate_scores(suite)
         elif name in FRONTENDS:
             frozen = site.validated_capture(suite)

@@ -36,6 +36,18 @@ class CoverageEvidenceTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'duplicate inventory'):
                 site.expand_for_render(suite, measured, cards, catalog)
 
+    def test_direct2d_requires_compile_and_all_three_runtimes(self):
+        suite = site.read_snapshot('direct2d')['direct2d']
+        evidence.validate_scores(suite)
+        first, *rest = suite['results']
+        for key in ('compile', 'zx', 'native', 'portable'):
+            targets = dict(first['backends'])
+            del targets[key]
+            partial = dict(suite, results=[dict(first, backends=targets), *rest])
+            partial['summary'] = dict(suite['summary'], backends=evidence.backends(partial))
+            with self.subTest(missing=key), self.assertRaisesRegex(ValueError, 'execution targets'):
+                evidence.validate_scores(partial)
+
     def test_complete_unchanged_inventory(self):
         inventory = json.loads((site.ROOT / 'tests/coverage/txt/inventory.json').read_text())
         results = [dict(id=f['id'], feature=f['id'], status='pass') for f in inventory['features']]

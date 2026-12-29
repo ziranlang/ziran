@@ -46,3 +46,17 @@ themeTools.push(
     ["createTheme"]
   )
 );
+themeTools.push(
+  expression(
+    "css",
+    `(() => {const c=css({backgroundColor:"red",marginLeft:8,opacity:0.5,"--gap":2,"&:hover":{padding:0,color:"navy"}});return [c.name,c.styles,css("display:flex;").name].join("/");})()`
+  ),
+  expression(
+    "keyframes",
+    `(() => {const k=keyframes({from:{opacity:0},to:{opacity:1,transform:"scale(2)"}});return [k.name,k.styles,k.anim,k.toString()].join("/");})()`
+  ),
+  expression(
+    "unstable_memoTheme",
+    `(() => {let n=0;const f=unstable_memoTheme(({theme}:any)=>{n++;return {color:theme.color,padding:6,variants:[{props:{active:true},style:{opacity:0.5}}]}});const theme={color:"red"};const a=f({theme});const b=f({theme});const c=f({theme:{color:"black"}});return [n,a===b,b===c,a.style.styles,c.style.name,c.isProcessed,c.variants[0].style.styles].join("/");})()`
+  )
+);

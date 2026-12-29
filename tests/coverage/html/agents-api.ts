@@ -150,7 +150,10 @@ for (const name of [
   );
 }
 verify(
-  ["event/Window.unhandledrejection", "event/Window.rejectionhandled"],
+  [
+    "event/Window,WorkerGlobalScope.unhandledrejection",
+    "event/Window,WorkerGlobalScope.rejectionhandled"
+  ],
   `let seen=false;window.onunhandledrejection=e=>{e.preventDefault();seen=e.reason==='fail' && e.promise===p;setTimeout(()=>{p.catch(()=>{});},5);};window.onrejectionhandled=e=>print(seen && e.promise===p && e.reason==='fail');const p=Promise.reject('fail');`
 );
 verify(

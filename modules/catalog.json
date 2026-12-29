@@ -65,6 +65,7 @@
   "compatibility": [
     "cui",
     "direct2d",
+    "duckdb",
     "gdx",
     "javascript",
     "libpq",

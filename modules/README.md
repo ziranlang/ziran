@@ -29,6 +29,7 @@ Habits, and UI components use the optional UI host.
 | `cpp/` | Preprocess assembly sources with target defines, conditional groups and nested header includes. See the [C99 API](cpp/cpp.h) and [ZX example](../examples/core/cpp). |
 | `crypto/` | SHA-256, HMAC/HKDF-SHA-256, IETF/XChaCha20, Poly1305 and authenticated encryption |
 | `csv/` | Delimited text in C: CSV and tab-separated clipboard cells, with quoted fields, doubled quotes and embedded line breaks |
+| `duckdb/` | DuckDB date, time, timestamp, HUGEINT and SQL null operations through [duckdb.h](duckdb/duckdb.h) |
 | `charts/` | Optional bars, lines, scatter plots, daily averages, target bands, selectable normalized series and shared hover/tap labels |
 | `clipboard/` | Text clipboard, file lists with copy or cut intent and file drag and drop through the UI platform |
 | `desktop/` | Rooted file handlers, URI launch, system icons, thumbnails, volumes and independent windows |

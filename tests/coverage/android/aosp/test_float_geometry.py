@@ -15,7 +15,7 @@ class FloatGeometry(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             probes = values.build(root, geometry.generate)['probes']
-            self.assertEqual([len(probe['ids']) for probe in probes.values()], [17, 39])
+            self.assertEqual([len(probe['ids']) for probe in probes.values()], [17, 39, 16])
             rows = []
             for name, probe in probes.items():
                 path = root / (name + '.java')
@@ -44,15 +44,19 @@ class FloatGeometry(unittest.TestCase):
             caller = root / 'BadGeometry.java'
             for stmt in ['new PointF(1, 2, 3)', 'new RectF(1, 2)', 'new PointF(1.5, 2)', 'p.offset(2)',
                          'p.set(r)', 'PointF.length(1)', 'RectF.intersects(r)', 'r.inset(1,2,3,4)',
-                         'r.round(p)', 'r.union()', 'r.contains(1,2,3)', 'r.exactCenterX()']:
+                         'r.round(p)', 'r.union()', 'r.contains(1,2,3)', 'r.exactCenterX()',
+                         'new ColorMatrix(1,2,3,4)', 'new ColorMatrix(new int[20])', 'm.set(new double[20])',
+                         'm.setRotate(1.5f, 2)', 'm.setRotate(0, 2.5)', 'm.setConcat(m)', 'm.setScale(1,2,3)',
+                         'm.getArray(0)', 'm.setSaturation()', 'm.postConcat(r)', 'm.setYUV2RGB(1)']:
                 caller.write_text('import android.graphics.*; public class BadGeometry { '
                                   'public static void main(String[] args) { RectF r = new RectF(); '
-                                  'PointF p = new PointF(); ' + stmt + '; }}')
+                                  'PointF p = new PointF(); ColorMatrix m = new ColorMatrix(); ' + stmt + '; }}')
                 with self.subTest(stmt=stmt), self.assertRaises(subprocess.CalledProcessError):
                     zx.compile_image(root, caller)
 
 
 EDGES = '''import android.graphics.PointF;
+import android.graphics.ColorMatrix;
 import android.graphics.RectF;
 import android.graphics.Rect;
 import static android.graphics.PointF.length;
@@ -84,5 +88,22 @@ public class FloatEdges {
         System.out.println(r.toString());
         RectF disjoint = new RectF(10,10,20,20);
         System.out.println(r.setIntersect(r, disjoint) + "/" + r.toString());
+        float[] source = new float[22];
+        for (int i = 0; i < source.length; i++) source[i] = (i - 9) * 0.13f;
+        ColorMatrix m = new android.graphics.ColorMatrix(source);
+        float[] held = m.getArray();
+        m.setConcat(m, m);
+        System.out.println(held == m.getArray());
+        for (int i = 0; i < held.length; i++) System.out.println(Float.floatToIntBits(held[i]));
+        m.set(held); m.set(m);
+        System.out.println(m.equals(new ColorMatrix(held)) + "/" + m.equals(source));
+        held[0] = Float.NaN;
+        System.out.println(m.equals(m));
+        held[0] = -0.0f; ColorMatrix other = new ColorMatrix(m); held[0] = 0.0f;
+        System.out.println(m.equals(other));
+        ColorMatrix missingMatrix = null;
+        try { new ColorMatrix(missingMatrix); } catch (NullPointerException e) { System.out.println("matrix"); }
+        try { new ColorMatrix(new float[0]); }
+        catch (ArrayIndexOutOfBoundsException e) { System.out.println("empty"); }
     }
 }'''

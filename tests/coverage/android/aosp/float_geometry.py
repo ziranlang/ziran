@@ -69,7 +69,52 @@ RECT = [
     ('describeContents()I', '', 'r.describeContents()'),
 ]
 
+MATRIX = [
+    ('<init>()V', 'ColorMatrix a = new ColorMatrix();', 'bits(a) + "/" + exercise()'),
+    ('getArray()[F', 'float[] live = a.getArray(); live[4] = 3.25f; live[19] = -2;', 'bits(a)'),
+    ('<init>([F)V', 'ColorMatrix b = new ColorMatrix(live); live[4] = -7;', 'bits(b)'),
+    ('<init>(Landroid/graphics/ColorMatrix;)V', 'ColorMatrix c = new ColorMatrix(a); live[9] = 17;', 'bits(c)'),
+    ('setScale(FFFF)V', 'c.setScale(2, -1, 0.125f, 0.75f);', 'bits(c)'),
+    ('setConcat(Landroid/graphics/ColorMatrix;Landroid/graphics/ColorMatrix;)V', 'a.setConcat(c,b);', 'bits(a)'),
+    ('preConcat(Landroid/graphics/ColorMatrix;)V', 'a.preConcat(b);', 'bits(a)'),
+    ('postConcat(Landroid/graphics/ColorMatrix;)V', 'a.postConcat(b);', 'bits(a)'),
+    ('set([F)V', 'c.set(live); live[1] = 0.5f;', 'bits(c)'),
+    ('set(Landroid/graphics/ColorMatrix;)V', 'b.set(a); live[2] = 1.25f;', 'bits(b)'),
+    ('equals(Ljava/lang/Object;)Z', '', 'a.equals(b) + "/" + c.equals(new ColorMatrix(c)) + "/" + c.equals(null)'),
+    ('setRotate(IF)V', 'a.setRotate(2, -30);', 'bits(a) + "/" + errors()'),
+    ('setSaturation(F)V', 'a.setSaturation(0.375f);', 'bits(a)'),
+    ('setRGB2YUV()V', 'a.setRGB2YUV();', 'bits(a)'),
+    ('setYUV2RGB()V', 'b.setYUV2RGB();', 'bits(b)'),
+    ('reset()V', 'a.reset();', 'bits(a) + "/" + Float.floatToIntBits(live[4])'),
+]
+
 HELPERS = {
+    'ColorMatrix': '''    static String bits(ColorMatrix m) {
+        float[] data = m.getArray();
+        String result = "";
+        for (int k = 0; k < 20; k++) result += ":" + Float.floatToIntBits(data[k]);
+        return result;
+    }
+    static int exercise() {
+        ColorMatrix m = new ColorMatrix();
+        int total = 0;
+        for (int i = 0; i < 256; i++) {
+            m.setRotate(i % 3, i - 128);
+            float[] a = m.getArray();
+            total += (int)((a[0] + a[7] + a[10] + a[5]) * 4096);
+        }
+        return total;
+    }
+    static String errors() {
+        ColorMatrix m = new ColorMatrix();
+        String result = "";
+        m.setScale(2, 3, 4, 5);
+        try { m.set(new float[19]); }
+        catch (ArrayIndexOutOfBoundsException e) { result += "short/" + m.getArray()[0]; }
+        try { m.setRotate(3, 90); }
+        catch (RuntimeException e) { result += "/axis/" + m.getArray()[0]; }
+        return result;
+    }''',
     'PointF': '''    static Point integerPoint() { return new Point(16777217, -9); }
     static int exercise(PointF p) {
         int total = 0;
@@ -103,12 +148,17 @@ def generate(archive, platform):
     lines = archive.read('src/' + fast + '.java').decode().splitlines(keepends=True)
     sources[fast] = lines[16] + ''.join(lines[24:31] + lines[32:37])
     probes = {}
-    for kind, cases, start, end in [('PointF', POINT, 28, 133), ('RectF', RECT, 37, 550)]:
+    for kind, cases, start, end in [('PointF', POINT, 28, 133), ('RectF', RECT, 37, 550),
+                                    ('ColorMatrix', MATRIX, None, None)]:
         owner = geometry.PACKAGE + kind
-        lines = archive.read('src/' + owner + '.java').decode().splitlines(keepends=True)
-        body = re.sub(r'@(NonNull|Nullable|Override)\b', '', ''.join(lines[start-1:end]))
-        sources[owner] = ('package android.graphics; import com.android.internal.util.FastMath; import java.io.PrintWriter;\n'
-                          f'public class {kind} {{\n' + body + '}\n')
+        source = archive.read('src/' + owner + '.java').decode()
+        if start is None:
+            sources[owner] = source
+        else:
+            lines = source.splitlines(keepends=True)
+            body = re.sub(r'@(NonNull|Nullable|Override)\b', '', ''.join(lines[start-1:end]))
+            sources[owner] = ('package android.graphics; import com.android.internal.util.FastMath; '
+                              'import java.io.PrintWriter;\n' + f'public class {kind} {{\n' + body + '}\n')
         ids = [owner + '#' + desc for desc, _, _ in cases]
         api = values.members(platform.read(owner + '.class'), owner)
         if set(ids) != {key for key in api if 'Landroid/os/Parcel' not in key}:

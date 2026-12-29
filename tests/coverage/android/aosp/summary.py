@@ -63,7 +63,7 @@ def check_dispatch(report, suite, required):
 # Ordered caller IDs, source hash and expected output extracted from the pinned
 # SDK and source archive. The site builder has neither archive installed.
 SOURCE_FIXTURES = {
-    'float_geometry': '26c231d74ef72cdbc0f692b89e9f4fbe8260c4e3f1b35a00c1639daa4fc44bfb',
+    'float_geometry': 'dc88e909ab907ea7544923023cd9a2fcd11597b17a8caebe8765b012fa7a9c62',
     'sparse_objects': '93cc13ed7155d3fa30ae0f0bb4bdf26ec5945f20361053edac36cac45efe6cca',
     'sparse_arrays': 'c332e4e548c5bde34562511a65d89790b6f26ea1ba0d79fb48a54f20d9c66ee6',
     'spans': '187b0c88cf2c4a0e17ce1a864a8f79b2cbeca5e1747f5c548626bc2830c59123',
@@ -120,7 +120,7 @@ VALUE_CLASSES = {
         'util/MeasureUnit$3', 'util/TimeUnit')},
 }
 VALUE_CLASSES['float_geometry'] = VALUE_CLASSES['graphics_geometry'] | {
-    'android/graphics/PointF', 'android/graphics/RectF', 'com/android/internal/util/FastMath'}
+    'android/graphics/PointF', 'android/graphics/RectF', 'android/graphics/ColorMatrix', 'com/android/internal/util/FastMath'}
 ANDROID_CLASSES = ('framework', 'camera', 'versions', *TEXT_FIXTURES, *VALUE_CLASSES, 'framework_dispatch')
 
 

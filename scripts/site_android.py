@@ -276,7 +276,7 @@ CAPTURES = {
     'framework': 'Colors, view sizes and Bluetooth values', 'libcore': 'Java core libraries',
     'heap_buffers': 'Heap buffers and byte order',
     'libraries': 'SQL, JavaBeans and XML', 'streams': 'Streams',
-    'float_geometry': 'PointF distances, RectF clipping and rounding',
+    'float_geometry': 'PointF distances, RectF bounds and ColorMatrix transforms',
     'graphics_geometry': 'Points, rectangles and insets',
     'rfc822': 'Email address tokens and cursor boundaries',
     'segments': 'Prescribed text segment boundaries',

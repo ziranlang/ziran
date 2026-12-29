@@ -464,14 +464,23 @@ nine timed launches after one warmup. These numbers include process startup.
 
 ## Floating-point graphics geometry
 
-The [two callers](../../../benchmarks/coverage/android-aosp-float_geometry.json)
-check 17 `PointF` and 39 `RectF` members against API 37. Only `CREATOR`,
-`writeToParcel` and `readFromParcel` on each class remain untested.
+The [three callers](../../../benchmarks/coverage/android-aosp-float_geometry.json)
+check 17 `PointF`, 39 `RectF` and all 16 `ColorMatrix` members against API 37.
+Only `CREATOR`, `writeToParcel` and `readFromParcel` on the point and rectangle
+classes remain untested.
 `float_geometry.py` uses the pinned Android classes and `FastMath.round`
 with the integer geometry sources above. The SDK jar supplies the caller
 signatures. Every counted member has a direct reference in `main` and a
 printed observation. The loops add 256 point translations and distance
-calculations or 256 rectangle transformations and clipping tests.
+calculations, 256 rectangle transformations and clipping tests, or 256
+rotations distributed across all three color axes.
+
+The JVM executes the complete, unmodified `ColorMatrix.java` from the archive.
+The caller prints the binary32 bits of all 20 coefficients after changes,
+including RGB/YUV conversion, saturation, and multiplication in both orders.
+It checks that copies stay independent, `getArray()` remains live and invalid
+rotations reset the matrix before throwing. A separate test multiplies a
+matrix by itself in place and compares every result with Android.
 
 Run `python3 -B -m unittest discover -s tests/coverage/android/aosp -p test_float_geometry.py`
 for both profiles, invalid calls and additional Android comparisons covering
@@ -483,13 +492,15 @@ All outputs matched during one warmup and nine measured rounds in rotating order
 
 | Caller | Android source on JVM | ZX | Portable | Native |
 | --- | ---: | ---: | ---: | ---: |
-| PointF | 25.63 | 3.39 | 74.10 | 3.68 |
-| RectF | 30.74 | 3.95 | 105.85 | 4.20 |
+| PointF | 24.79 | 3.52 | 72.92 | 3.62 |
+| RectF | 28.95 | 3.94 | 104.32 | 4.51 |
+| ColorMatrix | 19.65 | 3.88 | 106.99 | 4.18 |
 
-### Portable workload cost
+### Portable workload cost before sparse array optimization
 
 Run `python3 -B tests/benchmarks/coverage/android_portable_cost.py` with a new
-output path to save a [portable profile](../../../benchmarks/coverage/android-portable-cost.json).
+output path. The [original profile](../../../benchmarks/coverage/android-portable-cost.json)
+predates the addition of the color matrix caller.
 The script verifies the normal Java caller hashes against both four-executor
 captures. It varies only the exercise loop bound, recompiles each variant and
 checks each launch against that variant's Android source output. Zero iterations
@@ -509,6 +520,25 @@ add 147 and 152 ms for 16 rounds. Separate instrumented launches show 4,096
 extra `java_f32` entries for points and 9,712 for rectangles. Each sparse
 array workload enters `compact` about 3,000 times, including checks that
 return immediately. Entry counts do not measure time inside those functions.
+
+### Sparse array insertion and compaction
+
+The [before](../../../benchmarks/coverage/android-sparse-before.json) and
+[after](../../../benchmarks/coverage/android-sparse-after.json) captures use
+the same portable worker, caller hashes and Android outputs. The compiler
+now moves parallel array suffixes with `splice` and checks for pending
+deletions before entering compaction. The upper bound check still runs
+before compaction. Tests cover insertions into previously compacted arrays,
+null values, pending removals and a negative index on a dirty array.
+
+| Portable caller | 16 rounds before | 16 rounds after | 64 rounds before | 64 rounds after |
+| --- | ---: | ---: | ---: | ---: |
+| SparseArray | 226.60 ms | 175.23 ms | 563.65 ms | 473.18 ms |
+| LongSparseArray | 216.52 ms | 160.92 ms | 566.47 ms | 472.14 ms |
+
+The 16-round `SparseArray` launch entered `compact` 19 times, down from
+3,071. `LongSparseArray` went from 3,050 entries to 18. The two changes
+were measured together. The figures include startup and output.
 
 ## Email address tokens
 

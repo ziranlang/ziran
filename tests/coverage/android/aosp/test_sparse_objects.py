@@ -1,5 +1,7 @@
 from hashlib import sha256
+import json
 from pathlib import Path
+from statistics import median
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
@@ -44,10 +46,36 @@ class ObjectSparseArrays(unittest.TestCase):
                                                text=True, timeout=20)
             self.assertEqual(expected.splitlines(), ['true/true/-1/0', '8/7', 'false/true', 'true/false',
                                                      '{1=a, 2=b, 4=d}', '{1=a, 2=b}', 'range', '{}',
-                                                     '{-2=x, 4294967298=y}', 'true/false'])
+                                                     '{-2=x, 4294967298=y}', 'true/false',
+                                                     '{-1=null, 2=b, 3=c, 4=d, 5=e, 6=f}',
+                                                     '{2=b, 4=d, 6=f}', '{1=a, 2=b, 3=c, 4=d, 5=e}', 'negative/2'])
             for profile in ('android-37.0-source', 'android-37.0'):
                 with self.subTest(profile=profile):
                     self.assertEqual(zx.run_image(zx.compile_image(root, path, profile)).decode(), expected)
+
+    def test_portable_comparison(self):
+        folder = summary.site_android.BENCHMARK.parent
+        before, after = [json.loads((folder / f'android-sparse-{stage}.json').read_text())
+                         for stage in ('before', 'after')]
+        report = json.loads((folder / 'android-aosp-sparse_objects.json').read_text())
+        for key in ('worker', 'node', 'sdk', 'source', 'metric'):
+            self.assertEqual(before[key], after[key])
+        self.assertEqual(after['sdk'], report['sdk_sha256'])
+        self.assertEqual(after['source'], report['source_sha256'])
+        for name, probe in report['probes'].items():
+            normal = after['runs'][name]['workload']
+            self.assertEqual(normal['caller'], report['artifacts'][name + '.java'])
+            self.assertEqual(normal['output'], sha256(probe['output'].encode()).hexdigest())
+            for mode, count in [('baseline', 0), ('workload', 16), ('extended', 64)]:
+                a, b = before['runs'][name][mode], after['runs'][name][mode]
+                for key in ('caller', 'output'):
+                    self.assertEqual(a[key], b[key])
+                for row in (a, b):
+                    self.assertEqual(row['iterations'], count)
+                    self.assertEqual(len(row['samples_ns']), 9)
+                    self.assertEqual(row['median_ns'], median(row['samples_ns']))
+                if count:
+                    self.assertLess(b['calls']['<lambda>compact'], a['calls']['<lambda>compact'])
 
     def test_invalid_calls(self):
         with TemporaryDirectory() as tmp:
@@ -102,5 +130,20 @@ public class SparseEdges {
         System.out.println(wide.toString());
         Object w = wide;
         System.out.println((w instanceof LongSparseArray) + "/" + (w instanceof SparseArray));
+        // An interior insert after compaction must shift only the live prefix.
+        s.clear();
+        s.append(1, "a"); s.append(2, "b"); s.append(4, "d"); s.append(6, "f");
+        s.removeAt(0); s.size();
+        s.put(3, "c"); s.put(5, "e"); s.put(-1, null);
+        System.out.println(s.toString());
+        s.removeAt(0); s.removeAt(2); s.removeAt(4);
+        System.out.println(s.toString());
+        wide.clear();
+        wide.append(2, "b"); wide.append(5, "e"); wide.append(6, "f");
+        wide.removeAt(2); wide.size(); wide.put(4, "d"); wide.put(1, "a"); wide.put(3, "c");
+        System.out.println(wide.toString());
+        wide.delete(1);
+        try { wide.keyAt(-1); }
+        catch (ArrayIndexOutOfBoundsException e) { System.out.println("negative/" + wide.keyAt(0)); }
     }
 }'''

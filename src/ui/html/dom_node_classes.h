@@ -1,6 +1,15 @@
 /* The classes of a page's nodes: each with its parent, the tags of its elements and the
  * methods that its prototype adds. A window makes one when a script or a node first
  * needs it. */
+#define HTML_CONTENT_METHODS                                                           \
+  "setHTML setHTMLUnsafe appendHTML appendHTMLUnsafe prependHTML prependHTMLUnsafe "   \
+  "streamHTML streamHTMLUnsafe streamAppendHTML streamAppendHTMLUnsafe "               \
+  "streamPrependHTML streamPrependHTMLUnsafe"
+#define HTML_SIBLING_METHODS                                                           \
+  "beforeHTML beforeHTMLUnsafe afterHTML afterHTMLUnsafe replaceWithHTML "             \
+  "replaceWithHTMLUnsafe streamBeforeHTML streamBeforeHTMLUnsafe streamAfterHTML "     \
+  "streamAfterHTMLUnsafe streamReplaceWithHTML streamReplaceWithHTMLUnsafe"
+
 static const struct {
   const char *name, *parent, *tags, *methods;
 } node_classes[] = {
@@ -18,8 +27,9 @@ static const struct {
      "querySelectorAll releasePointerCapture remove removeAttribute "
      "removeAttributeNS removeAttributeNode replaceChildren replaceWith "
      "requestFullscreen scroll scrollBy scrollIntoView scrollIntoViewIfNeeded "
-     "scrollTo setAttribute setAttributeNS setAttributeNode setAttributeNodeNS "
-     "setHTML setHTMLUnsafe setPointerCapture toggleAttribute"},
+     "scrollTo setAttribute setAttributeNS setAttributeNode "
+     "setAttributeNodeNS " HTML_CONTENT_METHODS " " HTML_SIBLING_METHODS
+     " setPointerCapture toggleAttribute"},
     {"HTMLElement", "Element",
      "abbr acronym address article aside b basefont bdi bdo big center cite code dd "
      "dfn dt em figcaption figure footer header hgroup i kbd main mark nav nobr "
@@ -189,7 +199,7 @@ static const struct {
     {"MathMLElement", "Element", "", "blur focus"},
     {"CharacterData", "Node", "",
      "after appendData before deleteData insertData remove replaceData replaceWith "
-     "substringData"},
+     "substringData " HTML_SIBLING_METHODS},
     {"Text", "CharacterData", "", "splitText"},
     {"CDATASection", "Text", "", ""},
     {"DOMImplementation", "", "", ""},
@@ -216,7 +226,7 @@ static const struct {
     {"DocumentFragment", "Node", "",
      "append getElementById moveBefore prepend querySelector querySelectorAll "
      "replaceChildren"},
-    {"ShadowRoot", "DocumentFragment", "", "getHTML setHTML setHTMLUnsafe"},
+    {"ShadowRoot", "DocumentFragment", "", "getHTML " HTML_CONTENT_METHODS},
     {"MediaQueryList", "EventTarget", "", "addListener removeListener"},
     {"DOMPointReadOnly", "", "", ""},
     {"DOMPoint", "DOMPointReadOnly", "", ""},

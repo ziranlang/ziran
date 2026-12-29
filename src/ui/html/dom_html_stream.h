@@ -6,7 +6,9 @@ enum {
   STREAM_OPTIONS,
   STREAM_CHUNKS,
   STREAM_WRITER,
-  STREAM_CLOSED
+  STREAM_CLOSED,
+  STREAM_PLACEMENT,
+  STREAM_SLOTS
 };
 
 enum { STREAM_LOCK, STREAM_WRITE, STREAM_CLOSE, STREAM_ABORT, STREAM_RELEASE };
@@ -19,7 +21,8 @@ static ZxValue commit_html_stream(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   ZxValue sep = zx_utf8(r, "");
   ZxValue markup = zx_array_join(r, state[STREAM_CHUNKS], sep);
   ZxValue input[] = {markup, state[STREAM_OPTIONS]};
-  set_html(r, unwrap(state[STREAM_TARGET]), input, 2, zx_truth(state[STREAM_SAFE]));
+  set_html(r, unwrap(state[STREAM_TARGET]), input, 2, zx_truth(state[STREAM_SAFE]),
+           (enum HtmlPlacement)state[STREAM_PLACEMENT].number);
   return zx_void();
 }
 
@@ -74,10 +77,12 @@ static ZxValue html_stream_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
   return zx_promise_resolve(r, promise, zx_void());
 }
 
-static ZxValue html_stream(ZxRuntime *r, Node *node, int safe, ZxValue options) {
+static ZxValue html_stream(ZxRuntime *r, Node *node, int safe, ZxValue options,
+                           enum HtmlPlacement where) {
   ZxValue state[] = {node->self,           zx_boolean(safe), options,
-                     zx_array(r, NULL, 0), zx_void(),        zx_boolean(0)};
-  ZxValue captures[] = {zx_array(r, state, 6), zx_number(STREAM_LOCK)};
+                     zx_array(r, NULL, 0), zx_void(),        zx_boolean(0),
+                     zx_number(where)};
+  ZxValue captures[] = {zx_array(r, state, STREAM_SLOTS), zx_number(STREAM_LOCK)};
   ZxValue stream = zx_object(r, NULL, NULL, 0);
   put(r, stream, "getWriter", zx_native_closure(r, html_stream_action, captures, 2));
   return stream;

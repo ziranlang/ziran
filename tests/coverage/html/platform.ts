@@ -19,5 +19,6 @@ import "./canvas-pixels.ts";
 import "./host-api.ts";
 import "./custom-api.ts";
 import "./sanitize-api.ts";
+import "./insert-api.ts";
 
 export { programs };

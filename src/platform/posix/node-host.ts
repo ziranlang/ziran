@@ -1,5 +1,11 @@
 import { closeSync, openSync, readdirSync, readFileSync, readSync } from "node:fs";
-import { constants, endianness, getPriority, machine as kernelMachine } from "node:os";
+import {
+  hostname,
+  constants,
+  endianness,
+  getPriority,
+  machine as kernelMachine
+} from "node:os";
 import { CompatibilityModuleUnavailable } from "../web/execution.ts";
 
 const { EINVAL, EIO, ENOENT, ENOSYS, ESRCH } = constants.errno;
@@ -422,10 +428,20 @@ export function nodeValueService(name: string, request: unknown) {
     name === "process" &&
     request !== null &&
     typeof request === "object" &&
-    "fact" in request &&
-    request.fact === "environment"
+    "fact" in request
   ) {
-    return { ...process.env };
+    switch (request.fact) {
+      case "environment":
+        return { ...process.env };
+      case "cwd":
+        return process.cwd();
+      case "hostname":
+        return hostname();
+      case "execPath":
+        return process.execPath;
+      case "pid":
+        return process.pid;
+    }
   }
 }
 

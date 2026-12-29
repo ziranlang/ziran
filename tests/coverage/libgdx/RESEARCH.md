@@ -1254,3 +1254,8 @@ RunnableAction follows the 1.14.2 action lifecycle and reuses the Scene2D
 factory pools. A named Runnable moves an actor so repeated direct calls,
 act-once behavior, restart, callback replacement and detachment can be
 compared on both frontends without Java lambda syntax.
+
+ImageButton uses Button's listener and table, a fit-scaled Image and an actual
+Cell. Probe each constructor and compare cell layout, content ownership, names,
+invalid styles and disabled, checked, hovered, pressed and focused states.
+Drawable selection follows the 1.14.2 Button and ImageButton source.

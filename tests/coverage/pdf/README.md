@@ -141,6 +141,19 @@ dense direct links 0.307 versus 0.299 ms and ascending links 0.3195 versus
 0.3055 ms. pypdf also checks all targets at 1,024 entries per leaf, where the
 previous reader failed verification. The index still uses at most 4,096 slots.
 
+`python3 tests/coverage/pdf/test_pages.py --output-only` checks page and catalog
+output intent selection, partial results and embedded ICC headers. The reference
+checks use pypdf, Pillow with Little CMS, and MuPDF to compare profile attributes,
+stream bytes and full-page pixels for raw and compressed gray and sRGB profiles.
+The coverage driver builds a deterministic gray profile without Pillow.
+
+`python3 tests/coverage/pdf/benchmark_links.py --profiles --compare 8b5c4b2`
+checks all pixels in both versions and the newly exposed profile in the current
+reader. In two runs of six alternating pairs each, raw profile inspection added
+0–0.5 µs and compressed inspection added 1.0–1.1 µs to the rounded median.
+The 480-link control went from 0.2946 to 0.3132 ms in the first run and stayed
+at 0.3024 ms in the second. Single-link medians increased by 1.3–2.3 µs.
+
 `python3 tests/coverage/pdf/test_pages.py --geo-only` checks rectilinear and
 geospatial viewports. pypdf provides the registration points for independent
 page interpolation and row-vector multiplication. The tests vary each matrix
@@ -418,7 +431,7 @@ The optimized revision won all six pairs, with a 6.76× read speedup and
 4.79× including checks. Combined medians use per-read totals. Timing excludes
 PDF construction, compilation and cleanup. This synthetic workload emphasizes
 large palette images. It does not establish 10× or predict general document
-performance. ICC profiles remain unverified.
+performance. This benchmark does not exercise ICC color transforms.
 
 ### Calibrated photograph
 

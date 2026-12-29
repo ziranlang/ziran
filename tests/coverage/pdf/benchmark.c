@@ -37,6 +37,7 @@ static unsigned mixed_pixel(int x, int y, int spot) {
 static unsigned char reference[768 * 768 * 3];
 
 static int measure(const unsigned char *input, size_t length, const char *mode) {
+  int profiles = !strcmp(mode, "profile") || !strcmp(mode, "compressed-profile");
   int maps = !strcmp(mode, "map") ? 1 : !strcmp(mode, "atlas") ? 16 : 0;
   int columns = !strcmp(mode, "portfolio") ? 64 : !strcmp(mode, "narrow") ? 4 : 0;
   int articles = !strcmp(mode, "articles");
@@ -70,7 +71,7 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int calibrated = !strcmp(mode, "calibrated");
   int lab = !strcmp(mode, "lab");
   int edge =
-      destinations || columns || maps ? 120
+      destinations || columns || maps || profiles ? 120
       : optional || groups || mask || transfer || components || stitching || gradient
           ? 512
       : lab                     ? 302
@@ -94,6 +95,22 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
         cairo_image_surface_get_height(page.surface) != edge) {
       return 1;
     }
+#ifndef BEFORE_OUTPUT_INTENTS
+    if (profiles) {
+      if (!page.output_intents_complete || !page.page_output_intents ||
+          page.output_intent_count != 1) {
+        return 1;
+      }
+      const PdfOutputIntent *o = page.output_intents;
+      if (strcmp(o->identifier, "Press") || o->profile.number != 9 ||
+          o->profile.components != 1 || strcmp(o->profile.space, "GRAY") ||
+          strcmp(o->profile.version, "2.1.0") ||
+          o->profile.decoded_length != o->profile.declared_length ||
+          o->profile.decoded_length <= 132) {
+        return 1;
+      }
+    }
+#endif
     if (maps) {
 #ifndef BEFORE_GEO
       if (!page.viewports_complete || page.viewport_count != (size_t)maps) {
@@ -253,7 +270,7 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
           const unsigned char *rgb = reference + 3 * (y * width + x);
           expected = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
         }
-        if (destinations || columns || maps) {
+        if (destinations || columns || maps || profiles) {
           expected = x < 60 ? 0xff0000 : 0xffffff;
         }
         if ((row[x] & 0xffffff) != expected) {
@@ -272,7 +289,7 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
       insert(totals, i, elapsed + checked);
     }
   }
-  printf("%s median wall %.3f ms (min %.3f, max %.3f), CPU %.3f ms, verify %.3f ms, "
+  printf("%s median wall %.5f ms (min %.3f, max %.3f), CPU %.3f ms, verify %.3f ms, "
          "combined %.3f ms\n",
          mode, times[4], times[0], times[8], cpu[4], checks[4], totals[4]);
   return 0;

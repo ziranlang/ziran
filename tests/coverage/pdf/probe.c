@@ -519,6 +519,46 @@ static int run(const char *first, const char *second, unsigned char *input,
       printf(",\"%s\":", keys[i]);
       coordinates(&(PdfCoordinates){values[i], 4});
     }
+#ifndef BEFORE_OUTPUT_INTENTS
+    printf(",\"outputIntentsComplete\":%d,\"pageOutputIntents\":%d,\"outputIntents\":[",
+           page.output_intents_complete, page.page_output_intents);
+    for (size_t i = 0; i < page.output_intent_count; i++) {
+      PdfOutputIntent *o = page.output_intents + i;
+      printf("%s{\"subtype\":\"%s\",\"identifier\":", i ? "," : "", o->subtype);
+      quoted(o->identifier);
+      const char *keys[] = {"condition", "registry", "info"},
+                 *fields[] = {o->condition, o->registry, o->info};
+      for (int k = 0; k < 3; k++) {
+        printf(",\"%s\":", keys[k]);
+        if (fields[k]) {
+          quoted(fields[k]);
+        } else {
+          printf("null");
+        }
+      }
+      printf(",\"profile\":");
+      PdfOutputProfile *p = &o->profile;
+      if (!p->number) {
+        printf("null}");
+        continue;
+      }
+      printf("{\"objectNumber\":%d,\"generation\":%d,\"components\":%d,\"colorSpace\":"
+             "\"%s\",\"version\":\"%s\",\"deviceClass\":",
+             p->number, p->generation, p->components, p->space, p->version);
+      quoted(p->device_class);
+      printf(",\"alternate\":\"%s\",\"range\":", p->alternate);
+      coordinates(&(PdfCoordinates){p->range, 2 * (size_t)p->components});
+      printf(",\"encodedLength\":%d,\"decodedLength\":%d,\"declaredLength\":",
+             p->encoded_length, p->decoded_length);
+      if (p->declared_length < 0) {
+        printf("null");
+      } else {
+        printf("%d", p->declared_length);
+      }
+      printf("}}");
+    }
+    printf("]");
+#endif
 #ifndef BEFORE_VIEWPORTS
     printf(",\"viewportsComplete\":%d,\"viewports\":[", page.viewports_complete);
     for (size_t i = 0; i < page.viewport_count; i++) {

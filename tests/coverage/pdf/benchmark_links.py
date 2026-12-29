@@ -35,6 +35,8 @@ def build(binary, revision=None, timer=HERE/'benchmark.c'):
             timer_body = b'#define BEFORE_FOLDERS 1\n' + timer_body
         if b'PdfCollection' not in header:
             timer_body = b'#define BEFORE_COLLECTION 1\n' + timer_body
+        if b'PdfOutputIntent' not in header:
+            timer_body = b'#define BEFORE_OUTPUT_INTENTS 1\n' + timer_body
         if b'PdfGeospatial' not in header:
             timer_body = b'#define BEFORE_GEO 1\n' + timer_body
         if b'PdfBoxGuide' not in header:
@@ -90,6 +92,7 @@ def map_sheet(count):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--compare')
+    parser.add_argument('--profiles', action='store_true')
     parser.add_argument('--maps', action='store_true')
     parser.add_argument('--portfolio', action='store_true')
     args = parser.parse_args()
@@ -105,8 +108,19 @@ if __name__ == '__main__':
             cases = [('narrow', 4), ('portfolio', 64), ('single', 1), ('destinations', 480)]
         if args.maps:
             cases = [('map', 1), ('atlas', 16), ('single', 1), ('destinations', 480)]
+        if args.profiles:
+            cases = [('profile', 1), ('compressed-profile', 1), ('single', 1), ('destinations', 480)]
         for mode, count in cases:
-            if mode in ('map', 'atlas'):
+            if mode in ('profile', 'compressed-profile'):
+                import zlib
+                from test_pages import gray_profile, output_document
+                raw = gray_profile()
+                attrs = f'/N 1 /DL {len(raw)}'
+                if mode == 'compressed-profile':
+                    attrs += ' /Filter /FlateDecode'
+                    raw = zlib.compress(raw)
+                pdf = output_document(document, attrs=attrs, raw=raw, media='0 0 120 120', content='1 0 0 rg 0 0 60 120 re f')
+            elif mode in ('map', 'atlas'):
                 pdf = map_sheet(count)
             elif mode in ('portfolio', 'narrow'):
                 pdf = dense_portfolio(document, count)

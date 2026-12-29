@@ -73,7 +73,10 @@ def main():
                       b'<< /P 3 0 R /R [4 5 20 30] /N 34 0 R /V 34 0 R >>'])
         notes.append(b'<< /Author (Ana) /CreationDate (D:20240229) /AAPL:Keywords [(one) (two)] /Trapped /False >>')
         notes.append(b'<< /Type /Folder /ID 0 /Name (Root) /CI << /Rank 7 >> >>')
-        catalog = ('/Collection << /Folders 37 0 R /Split << /Direction /V /Position 35 >> /Colors << /CardBorder [1 .5 0] >> '
+        from test_pages import gray_profile
+        gray = gray_profile()
+        notes.append(stream('/N 1', gray.decode('latin1')))
+        catalog = ('/OutputIntents [<< /S /GTS_PDFA1 /OutputConditionIdentifier (Archive) >>] /Collection << /Folders 37 0 R /Split << /Direction /V /Position 35 >> /Colors << /CardBorder [1 .5 0] >> '
                    '/View /T /D (<0>review) /Schema << /Rank << /Subtype /N /N (Rank) /E true >> >> '
                    '/Sort << /S /Rank /A false >> >> /Lang (es-PY) /PageMode /FullScreen /PageLayout /TwoPageRight /OpenAction [3 0 R /XYZ null 36 1] '
                    '/ViewerPreferences << /PrintScaling /None /Enforce [/PrintScaling] /NumCopies 3 /PrintPageRange [2 2] /Duplex /DuplexFlipShortEdge /PickTrayByPDFSize true /Direction /R2L /NonFullScreenPageMode /UseOutlines /ViewArea /ArtBox '
@@ -81,7 +84,7 @@ def main():
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
         marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td /Span << /MCID 0 /ActualText (First) >> BDC (1st) Tj EMC /OC /Editor BDC /Span << /ActualText (Edit) >> BDC (E) Tj EMC EMC ET'
         (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/XObject << /Stamp 14 0 R >> /Properties << /Editor 10 0 R >>',
-                                                 attributes='/BoxColorInfo << /ArtBox << /C [0 .5 1] /S /D /D [5 2] >> >> /VP [<< /BBox [5 6 25 16] /Measure << /R (1:2) /X [<< /U (cm) /C .5 >>] /D [<< /U (cm) /C 1 >>] /A [<< /U (cm2) /C 1 >>] >> >> << /BBox [10 5 110 65] /Measure << /Subtype /GEO /GCS << /Type /GEOGCS /EPSG 4326 >> /GPTS [10 20 12 20 12 21 10 21] /LPTS [0 0 0 1 1 1 1 0] >> >>] /LastModified (D:20250102123456Z) /Dur 3.5 /Trans << /S /Fly /M /O /Di /None /SS .5 /B true /D .25 >> /B [34 0 R] /UserUnit 1.5 /Rotate -90 /ArtBox [4 5 72 60] /StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R 20 0 R 21 0 R 23 0 R 25 0 R 26 0 R 29 0 R] /AA << /O << /S /Named /N /NextPage >> >>', extra=notes, catalog=catalog).replace(b'trailer\n<<', b'trailer\n<< /Info 36 0 R'))
+                                                 attributes='/OutputIntents [<< /S /GTS_PDFX /OutputConditionIdentifier (Press) /DestOutputProfile 38 0 R >>] /BoxColorInfo << /ArtBox << /C [0 .5 1] /S /D /D [5 2] >> >> /VP [<< /BBox [5 6 25 16] /Measure << /R (1:2) /X [<< /U (cm) /C .5 >>] /D [<< /U (cm) /C 1 >>] /A [<< /U (cm2) /C 1 >>] >> >> << /BBox [10 5 110 65] /Measure << /Subtype /GEO /GCS << /Type /GEOGCS /EPSG 4326 >> /GPTS [10 20 12 20 12 21 10 21] /LPTS [0 0 0 1 1 1 1 0] >> >>] /LastModified (D:20250102123456Z) /Dur 3.5 /Trans << /S /Fly /M /O /Di /None /SS .5 /B true /D .25 >> /B [34 0 R] /UserUnit 1.5 /Rotate -90 /ArtBox [4 5 72 60] /StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R 20 0 R 21 0 R 23 0 R 25 0 R 26 0 R 29 0 R] /AA << /O << /S /Named /N /NextPage >> >>', extra=notes, catalog=catalog).replace(b'trailer\n<<', b'trailer\n<< /Info 36 0 R'))
         entry, image = tmp / 'main.ts', tmp / 'main.zx'
         entry.write_text(CLIENT)
         subprocess.run([compiler, 'source', entry, '-o', image], cwd=ROOT, env=env, check=True)
@@ -119,6 +122,13 @@ def main():
         assert first['image']['__ziranImage'] != second['image']['__ziranImage'], output
         assert first['userUnit'] == 1.5 and first['rotation'] == 270
         assert first['mediaBox'] == first['cropBox'] == first['bleedBox'] == first['trimBox'] == [0, 0, 120, 80]
+        assert first['outputIntentsComplete'] and second['outputIntentsComplete']
+        assert first['pageOutputIntents'] and not second['pageOutputIntents']
+        assert first['outputIntents'] == [dict(subtype='GTS_PDFX', identifier='Press', condition=None, registry=None,
+            info=None, profile=dict(objectNumber=38, generation=0, components=1, colorSpace='GRAY', deviceClass='mntr',
+            version='2.1.0', alternate='DeviceGray', range=[0, 1], encodedLength=len(gray), decodedLength=len(gray), declaredLength=None))]
+        assert second['outputIntents'] == [dict(subtype='GTS_PDFA1', identifier='Archive', condition=None, registry=None,
+                                            info=None, profile=None)]
         assert first['viewportsComplete'] and second['viewportsComplete'] and second['viewports'] == []
         unit = dict(unit='cm', factor=.5, fraction='D', denominator=16, fixed=False,
                     thousands=',', decimal='.', prefix=' ', suffix=' ', unitFirst=False)

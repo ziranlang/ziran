@@ -394,6 +394,104 @@ def compare_geo(document, read, check):
     assert geo(source=PROJECTED, matrix=MATRIX, fields=GEO.replace('10 21]', '10 null]')) is None
 
 
+def gray_profile():
+    # ICC v2 gray display profile with a D50 white point and a linear tone curve.
+    from struct import pack, pack_into
+    white = pack('>III', 63190, 65536, 54061)
+    name = b'Linear gray\0'
+    tags = [(b'desc', b'desc'+bytes(4)+pack('>I', len(name))+name+bytes(78)),
+            (b'cprt', b'text'+bytes(4)+b'Public domain\0'),
+            (b'wtpt', b'XYZ '+bytes(4)+white), (b'kTRC', b'curv'+bytes(8))]
+    data = bytearray(132+12*len(tags))
+    data[8:24] = b'\x02\x10\0\0mntrGRAYXYZ '
+    pack_into('>6H', data, 24, 2025, 1, 1, 0, 0, 0)
+    data[36:40] = b'acsp'
+    data[68:80] = white
+    pack_into('>I', data, 128, len(tags))
+    for i, (sig, value) in enumerate(tags):
+        pack_into('>4sII', data, 132+12*i, sig, len(data), len(value))
+        data.extend(value+bytes(-len(value) % 4))
+    pack_into('>I', data, 0, len(data))
+    return bytes(data)
+
+
+INTENT = ('/Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier (Press) '
+          '/OutputCondition (Proof) /RegistryName (https://www.color.org) /Info <FEFF004100F1> /DestOutputProfile 9 0 R')
+
+
+def output_document(document, fields=INTENT, attrs='/N 1', raw=None, page='[8 0 R]', catalog='[10 0 R]',
+                    content=MARK, media='0 0 120 80'):
+    profile = stream(attrs, (gray_profile() if raw is None else raw).decode('latin1'))
+    return document(content, attributes='/OutputIntents '+page, media=media,
+                    catalog='/Version /2.0 /OutputIntents '+catalog, extra=[f'<< {fields} >>'.encode(), profile,
+                    b'<< /S /GTS_PDFA1 /OutputConditionIdentifier (Archive) >>', b'<FEFF004F00F1>'])
+
+
+def compare_output(document, read, check):
+    import zlib
+    def result(index=0, **opts):
+        meta, pixel = read(output_document(document, **opts), boxes=True, page=index)
+        if not index:
+            assert pixel(20, 20) == '000000' and pixel(90, 20) == 'ffffff'
+        return meta['outputIntentsComplete'], meta['pageOutputIntents'], meta['outputIntents']
+
+    def ids(**opts):
+        ok, local, intents = result(**opts)
+        return ok, local, [i['identifier'] for i in intents]
+
+    check('Catalog/OutputIntents', [ids(index=1, catalog=a) for a in ('null', '[10 0 R]', '10 1 R')],
+          [(1, 0, []), (1, 0, ['Archive']), (0, 0, [])])
+    check('PageObject/OutputIntents', [ids(page=a) for a in ('null', '[8 0 R]', '[]', '8 1 R')],
+          [(1, 0, ['Archive']), (1, 1, ['Press']), (1, 1, []), (0, 0, [])])
+    check('ArrayOfOutputIntents/*', ids(page='[10 0 R 8 1 R 8 0 R]'), (0, 1, ['Archive', 'Press']))
+    check('OutputIntents/Type', [ids(fields=INTENT.replace('/OutputIntent', t)) for t in ('null', '/OutputIntent', '/Bad')],
+          [(1, 1, ['Press']), (1, 1, ['Press']), (0, 1, [])])
+    choices = ['GTS_PDFA1', 'GTS_PDFX', 'ISO_PDFE1']
+    check('OutputIntents/S', [[i['subtype'] for i in result(fields=INTENT.replace('GTS_PDFX', t))[2]]
+          for t in choices+['Wrong']], [[t] for t in choices]+[[]])
+    check('OutputIntents/OutputConditionIdentifier', [ids(fields=INTENT.replace('(Press)', v)) for v in ('11 0 R', 'null', '42')],
+          [(1, 1, ['Oñ']), (0, 1, []), (0, 1, [])])
+    for key, field, token, value in [('OutputCondition', 'condition', '(Proof)', 'Proof'),
+              ('RegistryName', 'registry', '(https://www.color.org)', 'https://www.color.org'), ('Info', 'info', '<FEFF004100F1>', 'Añ')]:
+        cases = [result(fields=INTENT.replace(token, v)) for v in (token, 'null', '11 0 R', '11 1 R')]
+        check('OutputIntents/'+key, [(ok, items[0][field]) for ok, _, items in cases], [(1, value), (1, None), (1, 'Oñ'), (0, None)])
+
+    def profile(attrs='/N 1', **opts):
+        ok, _, items = result(attrs=attrs, **opts)
+        assert items[0]['identifier'] == 'Press'
+        p = items[0]['profile']
+        assert ok == (p is not None)
+        return p
+
+    gray = gray_profile()
+    p = profile()
+    check('OutputIntents/DestOutputProfile', [p['objectNumber'], p['deviceClass'], p['version'],
+          profile(fields=INTENT.replace('9 0 R', '9 1 R')), profile(raw=gray.replace(b'acsp', b'xxxx'))], [9, 'mntr', '2.1.0', None, None])
+    check('ICCProfileStream/N', [p['components'], p['colorSpace'], profile('/N 3'), profile('')], [1, 'GRAY', None, None])
+    check('ICCProfileStream/Alternate', [p['alternate'], profile('/N 1 /Alternate /DeviceGray') == p,
+          profile('/N 1 /Alternate /DeviceRGB')], ['DeviceGray', True, None])
+    check('ICCProfileStream/Range', [p['range'], profile('/N 1 /Range [.1 .9]')['range'],
+          profile('/N 1 /Range [1 0]'), profile('/N 1 /Range [0]')], [[0, 1], [.1, .9], None, None])
+    packed = zlib.compress(gray)
+    flate = '/N 1 /Filter /FlateDecode'
+    q = profile(flate, raw=packed)
+    check('ICCProfileStream/Length', [p['encodedLength'], q['encodedLength'], profile(raw=gray[:-1])], [len(gray), len(packed), None])
+    check('ICCProfileStream/Filter', [q['decodedLength'], q['version'], profile(flate, raw=gray)], [len(gray), '2.1.0', None])
+    predicted = zlib.compress(b'\0'+gray)
+    params = f' /DecodeParms << /Predictor 12 /Columns {len(gray)} >>'
+    check('ICCProfileStream/DecodeParms', [profile(flate+params, raw=predicted)['decodedLength'], profile(flate, raw=predicted)],
+          [len(gray), None])
+    dl = profile(flate+' /DL 123', raw=packed)
+    check('ICCProfileStream/DL', [p['declaredLength'], dl['declaredLength'], dl['decodedLength'], profile('/N 1 /DL -1')],
+          [None, 123, len(gray), None])
+    assert profile('/N 1 /F (outside.icc)') is None
+    assert profile('/N 1 /Filter 11 1 R') is None
+    for raw, complete in [(gray, True), (gray[:-1], False)]:
+        ok, _, items = result(raw=raw, page='[8 0 R 10 0 R 8 0 R]')
+        assert ok == complete and items[0]['profile'] == items[2]['profile'] and items[1]['profile'] is None
+    assert ids(page='['+'8 0 R '*65+']') == (0, 1, [])
+
+
 def compare_pages(document, read, check):
     compare_presentation(document, read, check)
     compare_print(document, read, check)
@@ -401,6 +499,7 @@ def compare_pages(document, read, check):
     compare_metadata(document, read, check)
     compare_viewports(document, read, check)
     compare_geo(document, read, check)
+    compare_output(document, read, check)
 
     def size(**opts):
         page = read(nested(document, **opts))
@@ -474,7 +573,7 @@ def compare_pages(document, read, check):
         assert [link['page'] for link in result['links']] == list(range(5720, 6200))[::1 if ascending else -1]
 
 
-def compare_references(geo_only=False):
+def compare_references(geo_only=False, output_only=False):
     from io import BytesIO
     import json
     from pathlib import Path
@@ -490,6 +589,66 @@ def compare_references(geo_only=False):
         flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'zlib'], text=True)
         subprocess.run(['cc', '-std=c99', '-O3', '-Wall', '-Wextra', '-Werror', '-I', MODULE,
                         HERE/'probe.c', MODULE/'reader.c', '-o', probe, *flags.split(), '-lm'], check=True)
+        if geo_only or output_only:
+            def read(data, boxes, page=0):
+                header, body = subprocess.check_output([probe, '--boxes', str(page)], input=data).split(b'\n', 1)
+                note, pixels = body[int(header.split()[-1]):].split(b'\n', 1)
+                def rgb(x, y):
+                    start = 3*((79-y)*120+x)
+                    return pixels[start:start+3].hex()
+                return json.loads(note), rgb
+            seen = set()
+            def check(key, actual, expected):
+                assert actual == expected and key not in seen, (key, actual, expected)
+                seen.add(key)
+            if output_only:
+                compare_output(document, read, check)
+            else:
+                compare_viewports(document, read, check)
+                compare_geo(document, read, check)
+            assert seen <= {f['id'] for f in json.loads((HERE/'inventory.json').read_text())['features']}
+            print(len(seen), 'focused page checks passed')
+        if not geo_only:
+            import zlib
+            from PIL import ImageCms
+            srgb = ImageCms.ImageCmsProfile(ImageCms.createProfile('sRGB')).tobytes()
+            for raw, channels in [(gray_profile(), 1), (srgb, 3)]:
+                for compressed in (False, True):
+                    attrs = f'/N {channels} /DL {len(raw)}'
+                    encoded = raw
+                    if compressed:
+                        encoded = zlib.compress(raw)
+                        attrs += ' /Filter /FlateDecode'
+                    data = output_document(document, attrs=attrs, raw=encoded)
+                    ref = PdfReader(BytesIO(data))
+                    for index, page in enumerate(ref.pages):
+                        header, body = subprocess.check_output([probe, '--boxes', str(index)], input=data).split(b'\n', 1)
+                        note, pixels = body[int(header.split()[-1]):].split(b'\n', 1)
+                        result = json.loads(note)
+                        assert result['outputIntentsComplete'] and result['pageOutputIntents'] == ('/OutputIntents' in page)
+                        owner = page if '/OutputIntents' in page else ref.trailer['/Root']
+                        declared = owner['/OutputIntents'][0].get_object()
+                        intent, = result['outputIntents']
+                        assert intent['identifier'] == declared['/OutputConditionIdentifier'] and intent['subtype'] == declared['/S'][1:]
+                        if index:
+                            assert intent['profile'] is None
+                            continue
+                        for key, field in [('OutputCondition', 'condition'), ('Info', 'info'), ('RegistryName', 'registry')]:
+                            assert intent[field] == declared['/'+key]
+                        icc = declared['/DestOutputProfile']
+                        assert icc.get_data() == raw
+                        cms = ImageCms.ImageCmsProfile(BytesIO(icc.get_data())).profile
+                        profile = intent['profile']
+                        assert profile['objectNumber'] == icc.indirect_reference.idnum and profile['components'] == icc['/N']
+                        assert profile['colorSpace'] == cms.xcolor_space.strip() and profile['deviceClass'] == cms.device_class
+                        assert profile['version'] == f'{cms.version:.1f}.0' and profile['range'] == [0, 1]*channels
+                        assert profile['decodedLength'] == len(raw) and profile['encodedLength'] == len(encoded)
+                        with pymupdf.open(stream=bytes(data), filetype='pdf') as pdf:
+                            assert pdf.xref_stream(profile['objectNumber']) == raw
+                            assert pixels == pdf[0].get_pixmap().samples
+            print('pypdf, Little CMS and MuPDF matched raw and compressed gray and RGB output profiles and page pixels.')
+            if output_only:
+                return
         for source, matrix in [(GEOGRAPHIC, MATRIX), (PROJECTED, None), (PROJECTED, MATRIX)]:
             data = geo_document(document, source=source, matrix=matrix, local='[.25 .5 0 1 1 1 1 0]')
             _, note, pixels = subprocess.check_output([probe, '--boxes', '0'], input=data).split(b'\n', 2)
@@ -512,21 +671,6 @@ def compare_references(geo_only=False):
                 assert pixels == pdf[0].get_pixmap().samples
         print('pypdf and analytical transforms matched three map registrations. MuPDF matched every pixel.')
         if geo_only:
-            def read(data, boxes, page=0):
-                header, body = subprocess.check_output([probe, '--boxes', str(page)], input=data).split(b'\n', 1)
-                note, pixels = body[int(header.split()[-1]):].split(b'\n', 1)
-                def rgb(x, y):
-                    start = 3*((79-y)*120+x)
-                    return pixels[start:start+3].hex()
-                return json.loads(note), rgb
-            seen = set()
-            def check(key, actual, expected):
-                assert actual == expected and key not in seen, (key, actual, expected)
-                seen.add(key)
-            compare_viewports(document, read, check)
-            compare_geo(document, read, check)
-            assert seen <= {f['id'] for f in json.loads((HERE/'inventory.json').read_text())['features']}
-            print(len(seen), 'viewport checks passed')
             return
         data = print_document(document)
         ref = PdfReader(BytesIO(data))
@@ -682,5 +826,7 @@ def compare_references(geo_only=False):
 if __name__ == '__main__':
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument('--geo-only', action='store_true')
-    compare_references(parser.parse_args().geo_only)
+    focus = parser.add_mutually_exclusive_group()
+    focus.add_argument('--geo-only', action='store_true')
+    focus.add_argument('--output-only', action='store_true')
+    compare_references(**vars(parser.parse_args()))

@@ -535,7 +535,7 @@ against the source classes, including invalid modes, page counts and range
 bounds. It checks rejection of hidden constructors and invalid arities.
 Those extra tests add no coverage credit.
 
-## Health Connect units
+## Health Connect units and exercise goals
 
 The [three unit batches](../../../benchmarks/coverage/android-aosp-health_units.json)
 compare all 66 public methods on the 11 API 37 scalar unit classes. Each class
@@ -549,6 +549,24 @@ considers the two zeros equal but orders and hashes them differently. The
 benchmarks time whole processes with one warmup and nine measured runs per
 batch and executor. `test_health_units.py` also checks imports, object identity,
 null comparisons and rejection of invalid calls without adding coverage credit.
+
+The same suite compares 61 more SDK members across all 17 nested types in
+`ExerciseCompletionGoal` and `ExercisePerformanceGoal`. The two callers check
+constructor identity, getters, equality, hashes and four singletons. The JVM
+uses both complete Android goal classes with annotations removed, the Android
+units above and the JDK's `java.time.Duration`. The tests cover each bound of
+two-value goals separately. Additional cases verify null rejection, exertion
+limits, distinct goal types, signed zeros, NaN and invalid calls.
+
+The [paired measurements](../../../benchmarks/coverage/android-goal-cost.json)
+keep the callers and their output checks intact while varying only the loop
+bound. The completion caller constructs a distance goal with variable rest,
+reads its length and duration and hashes the pair. The performance caller
+builds a heart-rate range, reads both limits and hashes it. Times include
+portable process startup and output. The harness checks every run against the
+JVM and rotates the launch order after each round. After the four-executor
+capture, regenerate the paired data at a new path with
+`python3 -B tests/benchmarks/coverage/android_goal_cost.py OUTPUT.json`.
 
 ## Integer graphics geometry
 

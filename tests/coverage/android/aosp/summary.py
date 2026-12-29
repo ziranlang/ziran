@@ -72,7 +72,7 @@ SOURCE_FIXTURES = {
     'segments': '32960e28cddcb0ae35aec1c9b6697296469af940f7f17635ee8264b1c602867b',
     'rfc822': '38e3b9253e4b883b4bd5044359e7d4a8d1c6436e8910a4232a99bc25f1a4fdab',
     'graphics_geometry': '3726ca98bb692101b4e7ef85953cb1fac5a39b2b2fe3ae97fbbfae3592be929c',
-    'health_units': '8c5efc5a39a7936c5326cd5d1bac131176754a50852cd734a607769ac8a864d6',
+    'health_units': '57a02f805682c2a6006e5ac3f0a35fe9081365683ff3743d0655e7984cca0df6',
     'print_attributes': '876d68ef7e6383339013f3be7dd5eb1d0f5879a02de63345d8adedc4bbb4e025',
     'rs_vectors': '4404d85e1e7c8c27130ebf56d2d461d25f244117a385ef8b18578678527770c0',
     'measure_units': '7b58f955b3ae9ec34a9091d01fb6fc60f4044819f183d3a5440ce15e49de2923',
@@ -124,6 +124,14 @@ VALUE_CLASSES = {
         'util/MeasureUnit', 'util/MeasureUnit$Factory', 'util/MeasureUnit$1', 'util/MeasureUnit$2',
         'util/MeasureUnit$3', 'util/TimeUnit')},
 }
+for outer, nested in [
+        ('ExerciseCompletionGoal', ('Distance', 'DistanceWithVariableRest', 'Steps', 'Duration', 'Repetitions',
+                                    'TotalCaloriesBurned', 'ActiveCaloriesBurned', 'Unknown', 'Unspecified')),
+        ('ExercisePerformanceGoal', ('Power', 'Speed', 'Cadence', 'HeartRate', 'Weight', 'RateOfPerceivedExertion',
+                                     'Amrap', 'Unknown'))]:
+    owner = 'android/health/connect/datatypes/' + outer
+    VALUE_CLASSES['health_units'].add(owner)
+    VALUE_CLASSES['health_units'].update(owner + '$' + name + 'Goal' for name in nested)
 VALUE_CLASSES['float_geometry'] = VALUE_CLASSES['graphics_geometry'] | {
     'android/graphics/PointF', 'android/graphics/RectF', 'android/graphics/ColorMatrix',
     'android/util/Half', 'libcore/util/FP16',

@@ -1,9 +1,13 @@
+from hashlib import sha256
+import json
 from pathlib import Path
+from statistics import median
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 
 import health_units as units
+import summary
 import text_utils as zx
 import value_classes as values
 
@@ -13,7 +17,12 @@ class HealthUnits(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             probes = values.build(root, units.generate)['probes']
-            self.assertEqual([len(probe['ids']) for probe in probes.values()], [24, 24, 18])
+            self.assertEqual([len(probe['ids']) for probe in probes.values()], [24, 24, 18, 31, 30])
+            fixtures = [[name, probe['ids'], values.sdk.sha256_of(root / (name + '.java')), probe['output']]
+                        for name, probe in probes.items()]
+            self.assertEqual(sha256(summary.encode(fixtures)).hexdigest(), summary.SOURCE_FIXTURES['health_units'])
+            for name in ('ExerciseCompletionGoals', 'ExercisePerformanceGoals'):
+                self.assertEqual(probes[name]['output'].splitlines()[-2:], ['true/false/false'] * 2)
             self.assertEqual(probes['HealthUnits8']['output'].splitlines()[1:4], [
                 '-0.0/NaN/Infinity', '-1/1/0/-1/1/0/-1', 'true/false/false/false/true/true/false/false'])
             for name, probe in probes.items():
@@ -57,3 +66,104 @@ public class HealthEdges { public static void main(String[] args) {
                                   'TemperatureDelta delta = TemperatureDelta.fromCelsius(2); System.out.println(' + expr + '); }}')
                 with self.subTest(expr=expr), self.assertRaises(subprocess.CalledProcessError):
                     zx.compile_image(root, caller)
+
+    def test_goal_edges(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            values.build(root, units.generate)
+            caller = root / 'GoalEdges.java'
+            caller.write_text('''import android.health.connect.datatypes.ExerciseCompletionGoal;
+import android.health.connect.datatypes.ExercisePerformanceGoal;
+import android.health.connect.datatypes.ExercisePerformanceGoal.CadenceGoal;
+import android.health.connect.datatypes.ExercisePerformanceGoal.RateOfPerceivedExertionGoal;
+import android.health.connect.datatypes.units.*;
+import static android.health.connect.datatypes.ExercisePerformanceGoal.AmrapGoal.INSTANCE;
+import java.time.Duration;
+public class GoalEdges {
+    static boolean same(Object a, Object b) { return a == b; }
+    public static void main(String[] args) {
+        ExerciseCompletionGoal g = new ExerciseCompletionGoal.StepsGoal(9);
+        ExercisePerformanceGoal p = INSTANCE;
+        System.out.println(g instanceof ExerciseCompletionGoal.StepsGoal);
+        System.out.println(g.equals(new ExerciseCompletionGoal.StepsGoal(9)));
+        System.out.println(g.equals(new ExerciseCompletionGoal.RepetitionsGoal(9)));
+        System.out.println(p instanceof ExercisePerformanceGoal);
+        System.out.println(same(p, ExercisePerformanceGoal.AmrapGoal.INSTANCE));
+        System.out.println(same(ExercisePerformanceGoal.UnknownGoal.INSTANCE, ExerciseCompletionGoal.UnknownGoal.INSTANCE));
+        android.health.connect.datatypes.ExerciseCompletionGoal.DistanceGoal d =
+            new android.health.connect.datatypes.ExerciseCompletionGoal.DistanceGoal(Length.fromMeters(7));
+        System.out.println(d.getDistance().getInMeters() / 2);
+        CadenceGoal nan = new CadenceGoal(Double.NaN, Double.POSITIVE_INFINITY);
+        System.out.println(nan.equals(nan));
+        System.out.println(nan.equals(new CadenceGoal(Double.NaN, Double.POSITIVE_INFINITY)));
+        System.out.println(nan.hashCode());
+        System.out.println(new CadenceGoal(0, -1).equals(new CadenceGoal(-0.0, -1)));
+        System.out.println(new CadenceGoal(0, -1).hashCode() == new CadenceGoal(-0.0, -1).hashCode());
+        try { new RateOfPerceivedExertionGoal(-1); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { new RateOfPerceivedExertionGoal(11); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { new ExerciseCompletionGoal.DistanceGoal(null); }
+        catch (NullPointerException e) { System.out.println("missing length"); }
+        Duration missing = null;
+        try { new ExerciseCompletionGoal.DistanceWithVariableRestGoal(Length.fromMeters(2), missing); }
+        catch (NullPointerException e) { System.out.println("missing duration"); }
+        try { new ExercisePerformanceGoal.PowerGoal(Power.fromWatts(0), null); }
+        catch (NullPointerException e) { System.out.println("missing power"); }
+    }
+}''')
+            jar = values.platform_jar()
+            classes = root / 'classes'
+            subprocess.run(['javac', '-J-XX:ActiveProcessorCount=1', '-source', '8', '-target', '8', '-Xlint:none',
+                            '-bootclasspath', jar, '-cp', jar, '-d', classes, caller], check=True)
+            expected = subprocess.check_output(['java', '-XX:ActiveProcessorCount=1', '-cp', classes, caller.stem], timeout=20)
+            self.assertEqual(expected.splitlines()[-3:], [b'missing length', b'missing duration', b'missing power'])
+            for profile in ('android-37.0-source', 'android-37.0'):
+                with self.subTest(profile=profile):
+                    self.assertEqual(zx.run_image(zx.compile_image(root, caller, profile)), expected)
+
+    def test_invalid_goals(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            caller = root / 'BadGoal.java'
+            for expr in ('new StepsGoal()', 'new StepsGoal(2L)', 'new StepsGoal(1.5)', 'new StepsGoal(null)',
+                         'new HeartRateGoal(40)', 'new RepetitionsGoal(1, 2)', 'new AmrapGoal()',
+                         'new SpeedGoal(1, 2)', 'new WeightGoal(Length.fromMeters(1))',
+                         'new DistanceWithVariableRestGoal(Length.fromMeters(1), Mass.fromGrams(42))',
+                         'new StepsGoal(1).getSteps(3)', 'new StepsGoal(1).getRepetitions()'):
+                caller.write_text('import android.health.connect.datatypes.ExerciseCompletionGoal.*; '
+                                  'import android.health.connect.datatypes.ExercisePerformanceGoal.*; '
+                                  'import android.health.connect.datatypes.units.*; public class BadGoal { '
+                                  'public static void main(String[] args) { ' + expr + '; }}')
+                with self.subTest(expr=expr), self.assertRaises(subprocess.CalledProcessError):
+                    zx.compile_image(root, caller)
+
+    def test_goal_measurement(self):
+        folder = values.ROOT / 'tests/benchmarks/coverage'
+        receipt = folder / 'android-aosp-health_units.json'
+        report = json.loads(receipt.read_text())
+        profile = json.loads((folder / 'android-goal-cost.json').read_text())
+        for path in (receipt, folder / 'android_goal_cost.py', Path(units.__file__)):
+            self.assertEqual(profile['inputs'][str(path.relative_to(values.ROOT))], values.sdk.sha256_of(path))
+        artifacts = report['artifacts']
+        self.assertEqual(profile['worker'], artifacts['worker'])
+        self.assertEqual(profile['inputs']['build/ziran-compile'], artifacts['compiler'])
+        self.assertEqual(profile['source'], report['source_sha256'])
+        self.assertEqual(profile['sdk'], report['sdk_sha256'])
+        self.assertEqual(set(profile['runs']), {'ExerciseCompletionGoals', 'ExercisePerformanceGoals'})
+        for name, runs in profile['runs'].items():
+            with self.subTest(name=name):
+                self.assertEqual(runs['workload']['caller'], artifacts[name + '.java'])
+                output = report['probes'][name]['output'].encode()
+                self.assertEqual(runs['workload']['output'], sha256(output).hexdigest())
+                for field in ('caller', 'image', 'output'):
+                    self.assertEqual(len({run[field] for run in runs.values()}), 3)
+                for mode, count in [('baseline', 0), ('workload', 256), ('extended', 1024)]:
+                    row = runs[mode]
+                    self.assertEqual(row['iterations'], count)
+                    self.assertEqual(len(row['samples_ns']), 9)
+                    self.assertTrue(all(t > 0 for t in row['samples_ns']))
+                    self.assertEqual(median(row['samples_ns']), row['median_ns'])
+                baseline, normal, extended = (runs[mode]['frames'] for mode in ('baseline', 'workload', 'extended'))
+                self.assertGreater(normal, baseline)
+                self.assertEqual(extended - baseline, 4 * (normal - baseline))

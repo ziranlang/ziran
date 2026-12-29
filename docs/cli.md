@@ -16,6 +16,23 @@ JavaScript, Python, Java and HTML. If two extensions match, specify the source e
 When `ziran.toml` is missing, running a directory creates an `[entries]` table
 for the discovered file. Running a file directly leaves the project unchanged.
 
+## Assemble a Linux x86-64 object
+
+```sh
+./ziran asm -Iinclude -DLEVEL=2 example.S -o build/example.o
+printf 'mov eax, 42\nret\n' | ./ziran asm --intel - -o build/answer.o
+```
+
+`asm` writes a relocatable ELF64 object. Use `.S` for the Ziran preprocessor
+with optional `-D` definitions and `-I` include paths. `.s` and standard input
+(`-`) take raw assembly. `-o -` writes binary data to standard output. The
+default syntax is GNU AT&T. `--intel` starts in Intel mode without register
+prefixes. Source directives can switch syntax within the file.
+
+See the [assembler module](../modules/asm/README.md) for supported directives
+and [instruction coverage](../tests/coverage/assembly/README.md) for how to
+measure opcode support. The object needs a native linker to create an executable.
+
 ## Build a Go main package
 
 Pass the source files together to `check` or `build`. The files share package

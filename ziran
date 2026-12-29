@@ -22,6 +22,11 @@ fi
 BUILD_DIR=${BUILD_DIR:-build}
 case "$BUILD_DIR" in /*) ;; *) BUILD_DIR=$ZIRAN_ROOT/$BUILD_DIR ;; esac
 export BUILD_DIR
+if [ "${1:-}" = asm ]; then
+    shift
+    make -s -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-asm"
+    exec "$BUILD_DIR/ziran-asm" "$@"
+fi
 if [ "${1:-}" = icons ]; then
     shift
     make -s -C "$ZIRAN_ROOT" "$BUILD_DIR/ziran-icons"

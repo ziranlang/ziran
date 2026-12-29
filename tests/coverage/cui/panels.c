@@ -9,6 +9,7 @@ enum { W = 820, H = 360 };
 
 typedef unsigned char Raster[H][W][4];
 static Raster surface, reference;
+
 static CuiEngine engine;
 
 static void begin(int scope) {
@@ -42,14 +43,14 @@ static void check(int pass, const char *name) {
   }
 }
 
-#define SHOW(member, ...) COMPARE(member, false, __VA_ARGS__)
-#define COMPARE(member, expand, ...)                                                   \
+#define SHOW(member, ...) COMPARE(member, 0, __VA_ARGS__)
+#define COMPARE(member, click_y, ...)                                                  \
   do {                                                                                 \
     for (int pass = 0; pass < 3; pass++) {                                             \
       bool alt = pass == 1;                                                            \
-      for (int frame = 0; frame < (expand ? 3 : 2); frame++) {                         \
-        if (expand) {                                                                  \
-          cui_input_mouse_move(ui, 120, 90);                                           \
+      for (int frame = 0; frame < (click_y ? 3 : 2); frame++) {                        \
+        if (click_y) {                                                                 \
+          cui_input_mouse_move(ui, 120, click_y);                                      \
           if (frame)                                                                   \
             cui_input_mouse_button(ui, CUI_MOUSE_LEFT, frame == 1);                    \
         }                                                                              \
@@ -192,6 +193,7 @@ static void endpoints(cui_ctx *ui);
 
 static void profiler(cui_ctx *ui);
 static void figures(cui_ctx *ui);
+static void adjustments(cui_ctx *ui);
 
 void panels(void) {
   assert(zx_cui_engine_init(&engine));
@@ -203,6 +205,8 @@ void panels(void) {
   endpoints(engine.ui);
   profiler(engine.ui);
   figures(engine.ui);
+  adjustments(engine.ui);
+
   zx_cui_engine_close(&engine);
 }
 
@@ -277,7 +281,7 @@ static void endpoints(cui_ctx *ui) {
   cui_api_endpoint entry = {"GET", "/files/{id}", "List files", "Files", false, &param,
                             1};
 #define ENDPOINT(field, v)                                                             \
-  COMPARE(cui_api_endpoint.field, true, cui_api_endpoint item = entry;                 \
+  COMPARE(cui_api_endpoint.field, 90, cui_api_endpoint item = entry;                   \
           if (alt) item.field = v; int sel = 0;                                        \
           cui_api_explorer(ui, "api", &item, 1, .selected = &sel))
   ENDPOINT(method, "PUT");
@@ -288,9 +292,9 @@ static void endpoints(cui_ctx *ui) {
   ENDPOINT(params, &other);
   ENDPOINT(param_count, 0);
 #define PARAM(field, v)                                                                \
-  COMPARE(cui_api_param.field, true, cui_api_param arg = param;                        \
-          if (alt) arg.field = v; cui_api_endpoint item = entry; item.params = &arg;   \
-          int sel = 0; cui_api_explorer(ui, "api", &item, 1, .selected = &sel))
+  COMPARE(cui_api_param.field, 90, cui_api_param arg = param; if (alt) arg.field = v;  \
+          cui_api_endpoint item = entry; item.params = &arg; int sel = 0;              \
+          cui_api_explorer(ui, "api", &item, 1, .selected = &sel))
   PARAM(name, "offset");
   PARAM(in, "path");
   PARAM(type, "string");
@@ -669,4 +673,317 @@ static void figures(cui_ctx *ui) {
   FLOW(from, 1);
   FLOW(to, 3);
   puts("chart-inputs cui_scatter_series cui_candle cui_sankey_link");
+}
+
+static void adjustments(cui_ctx *ui) {
+  float gain = 32, lo = 15, hi = 65, ratio = .35f;
+  const float bins[] = {1, 2, 3, 8, 4, 5}, levels[] = {.15f, .72f},
+              ticks[] = {10, 40, 70};
+  const char *names[] = {"North", "South", "East", "West"};
+  const char *icons[] = {CUI_ICON_PLUS, CUI_ICON_X, CUI_ICON_CHECK, CUI_ICON_BOLD};
+  bool picked[] = {true, true, true, false};
+  bool none[4] = {0};
+  int idx = 0;
+  cui_color red = CUI_RGB(0xee2244), blue = CUI_RGB(0x1244ee),
+            palette[] = {red, blue, CUI_RGB(0x55ee22)};
+  bool locks[3] = {0};
+  uint32_t seed = 5432;
+  bool fixed = false;
+  const cui_gradient_stop stops[] = {{0, red}, {1, blue}};
+  const cui_aspect ratios[] = {{3, 2, "Wide"}, {1, 1, "Square"}, {2, 3, "Tall"}};
+#define A_MULTI_SELECT(field, v)                                                       \
+  SHOW(cui_multi_select_opts.field, cui_multi_select_opts o = {0};                     \
+       if (alt) o.field = v;                                                           \
+       cui_multi_select(ui, "pick", names, 4, picked, .field = o.field))
+  A_MULTI_SELECT(label, "Area");
+
+  A_MULTI_SELECT(max_chips, 1);
+  A_MULTI_SELECT(width, CUI_PX(270));
+  puts(
+      "render-multi_select cui_multi_select cui_multi_select_ex cui_multi_select_opts");
+#define A_WHEEL(field, v)                                                              \
+  SHOW(cui_wheel_opts.field, cui_wheel_opts o = {0}; if (alt) o.field = v;             \
+       cui_wheel_picker(ui, "spin", names, 4, &idx, .field = o.field))
+  A_WHEEL(rows, 3);
+  A_WHEEL(width, CUI_PX(180));
+  A_WHEEL(loop, true);
+  A_WHEEL(join_left, true);
+  A_WHEEL(join_right, true);
+  puts("render-wheel_picker cui_wheel_picker cui_wheel_picker_ex cui_wheel_opts");
+#define A_RULER(field, v)                                                              \
+  SHOW(cui_ruler_opts.field, cui_ruler_opts o = {0}; if (alt) o.field = v;             \
+       cui_ruler_slider(ui, "Width", &gain, 0, 100, .field = o.field))
+  A_RULER(step, 5);
+  A_RULER(major_every, 3);
+  A_RULER(spacing, 20);
+  A_RULER(format, "%.3f");
+  A_RULER(unit, "cm");
+  A_RULER(width, CUI_PX(400));
+  puts("render-ruler_slider cui_ruler_slider cui_ruler_slider_ex cui_ruler_opts");
+#define A_HISTOGRAM(field, v)                                                          \
+  SHOW(cui_histogram_opts.field, cui_histogram_opts o = {0}; if (alt) o.field = v;     \
+       cui_histogram_slider(ui, "Range", bins, 6, &lo, &hi, 0, 100, .field = o.field))
+  A_HISTOGRAM(height, 148);
+  A_HISTOGRAM(format, "%.3f");
+  puts("render-histogram_slider cui_histogram_slider cui_histogram_slider_ex "
+       "cui_histogram_opts");
+#define A_KNOB(field, v)                                                               \
+  SHOW(cui_knob_opts.field, cui_knob_opts o = {0}; if (alt) o.field = v;               \
+       cui_knob(ui, "gain", &gain, 1, 100, .field = o.field))
+  A_KNOB(label, "Gain");
+  A_KNOB(format, "%.2f");
+  A_KNOB(unit, "dB");
+  A_KNOB(size, 120);
+  A_KNOB(bipolar, true);
+  A_KNOB(log_scale, true);
+  A_KNOB(hide_value, true);
+  A_KNOB(disabled, true);
+  A_KNOB(color, red);
+  puts("render-knob cui_knob cui_knob_ex cui_knob_opts");
+#define A_FADER(field, v)                                                              \
+  SHOW(cui_fader_opts.field, cui_fader_opts o = {0}; if (alt) o.field = v;             \
+       cui_fader(ui, "mix", &gain, 0, 100, .field = o.field))
+  A_FADER(label, "Mix");
+  A_FADER(format, "%.3f");
+  A_FADER(unit, "dB");
+  A_FADER(length, 235);
+  A_FADER(horizontal, true);
+  A_FADER(hide_value, true);
+  A_FADER(disabled, true);
+  puts("render-fader cui_fader cui_fader_ex cui_fader_opts");
+#define A_LEVEL_METER(field, v)                                                        \
+  SHOW(cui_level_meter_opts.field, cui_level_meter_opts o = {0}; if (alt) o.field = v; \
+       cui_level_meter(ui, "meter", levels, 2, .field = o.field))
+  A_LEVEL_METER(min_db, -30);
+  A_LEVEL_METER(max_db, 12);
+  A_LEVEL_METER(length, 224);
+  A_LEVEL_METER(thickness, 25);
+  A_LEVEL_METER(horizontal, true);
+  A_LEVEL_METER(scale, true);
+  A_LEVEL_METER(segmented, true);
+  puts("render-level_meter cui_level_meter cui_level_meter_ex cui_level_meter_opts");
+#define A_SIGNATURE(field, v)                                                          \
+  SHOW(cui_signature_opts.field, cui_signature_opts o = {0}; if (alt) o.field = v;     \
+       cui_signature_pad(ui, "sign", .field = o.field))
+  A_SIGNATURE(width, CUI_PX(440));
+  A_SIGNATURE(height, 220);
+  A_SIGNATURE(placeholder, "Initials");
+  puts(
+      "render-signature_pad cui_signature_pad cui_signature_pad_ex cui_signature_opts");
+#define A_DROPZONE(field, v)                                                           \
+  SHOW(cui_dropzone_opts.field, cui_dropzone_opts o = {0}; if (alt) o.field = v;       \
+       cui_dropzone(ui, "upload", .field = o.field))
+  A_DROPZONE(title, "Import");
+  A_DROPZONE(description, "Choose");
+  A_DROPZONE(icon, CUI_ICON_PLUS);
+  A_DROPZONE(height, 210);
+  A_DROPZONE(width, CUI_PX(450));
+  A_DROPZONE(compact, true);
+  puts("render-dropzone cui_dropzone cui_dropzone_ex cui_dropzone_opts");
+#define A_STATUS_TAG(field, v)                                                         \
+  SHOW(cui_status_tag_opts.field, cui_status_tag_opts o = {0}; if (alt) o.field = v;   \
+       cui_status_tag(ui, "Event", CUI_TAG_CUSTOM, .field = o.field))
+  A_STATUS_TAG(size, CUI_SIZE_SM);
+
+  A_STATUS_TAG(icon, CUI_ICON_PLUS);
+  A_STATUS_TAG(tone, CUI_TONE_DANGER);
+  puts("render-status_tag cui_status_tag cui_status_tag_ex cui_status_tag_opts");
+#define A_RATIO_SLIDER(field, v)                                                       \
+  SHOW(cui_ratio_slider_opts.field, cui_ratio_slider_opts o = {0};                     \
+       if (alt) o.field = v;                                                           \
+       cui_ratio_slider(ui, "Dry", "Wet", &ratio, .field = o.field))
+  A_RATIO_SLIDER(tone, CUI_TONE_DANGER);
+  A_RATIO_SLIDER(height, 60);
+  A_RATIO_SLIDER(width, CUI_PX(410));
+  A_RATIO_SLIDER(disabled, true);
+  puts(
+      "render-ratio_slider cui_ratio_slider cui_ratio_slider_ex cui_ratio_slider_opts");
+#define A_GRADIENT_SLIDER(field, v)                                                    \
+  SHOW(cui_gradient_slider_opts.field, cui_gradient_slider_opts o = {0};               \
+       if (alt) o.field = v;                                                           \
+       cui_gradient_slider(ui, "Light", &gain, 0, 100, .field = o.field))
+  A_GRADIENT_SLIDER(track, CUI_GRADIENT_TEMPERATURE);
+  A_GRADIENT_SLIDER(format, "%.3f");
+  A_GRADIENT_SLIDER(value, "Medium");
+  A_GRADIENT_SLIDER(swatch, true);
+  A_GRADIENT_SLIDER(tool, CUI_ICON_PLUS);
+  A_GRADIENT_SLIDER(plain, true);
+  A_GRADIENT_SLIDER(disabled, true);
+  puts("render-gradient_slider cui_gradient_slider cui_gradient_slider_ex "
+       "cui_gradient_slider_opts");
+#define A_STEP_SLIDER(field, v)                                                        \
+  SHOW(cui_step_slider_opts.field, cui_step_slider_opts o = {0}; if (alt) o.field = v; \
+       cui_step_slider(ui, "Step", &idx, 0, 3, .field = o.field))
+  A_STEP_SLIDER(labels, names);
+  A_STEP_SLIDER(format, "%03d");
+  A_STEP_SLIDER(value, "First");
+  A_STEP_SLIDER(tool, CUI_ICON_PLUS);
+  A_STEP_SLIDER(plain, true);
+  A_STEP_SLIDER(disabled, true);
+  puts("render-step_slider cui_step_slider cui_step_slider_ex cui_step_slider_opts");
+#define A_PALETTE_STRIP(field, v)                                                      \
+  SHOW(cui_palette_strip_opts.field, cui_palette_strip_opts o = {0};                   \
+       if (alt) o.field = v;                                                           \
+       cui_palette_strip(ui, "Swatches", palette, locks, 3, .field = o.field))
+  A_PALETTE_STRIP(value, "RGB");
+  A_PALETTE_STRIP(no_shuffle, true);
+  A_PALETTE_STRIP(height, 78);
+  A_PALETTE_STRIP(plain, true);
+  puts("render-palette_strip cui_palette_strip cui_palette_strip_ex "
+       "cui_palette_strip_opts");
+#define A_ASPECT_PICKER(field, v)                                                      \
+  SHOW(cui_aspect_picker_opts.field, cui_aspect_picker_opts o = {0};                   \
+       if (alt) o.field = v; cui_aspect_picker(ui, "Ratio", &idx, .field = o.field))
+  A_ASPECT_PICKER(custom, true);
+  A_ASPECT_PICKER(base, 720);
+  A_ASPECT_PICKER(value, "Crop");
+  A_ASPECT_PICKER(plain, true);
+  puts("render-aspect_picker cui_aspect_picker cui_aspect_picker_ex "
+       "cui_aspect_picker_opts");
+#define A_OPTION_ACTION(field, v)                                                      \
+  SHOW(cui_option_action_opts.field, cui_option_action_opts o = {0};                   \
+       if (alt) o.field = v; cui_option_action(ui, "Choose", names, 4, &idx,           \
+                                               CUI_ICON_PLUS, .field = o.field))
+  A_OPTION_ACTION(action_on, true);
+  A_OPTION_ACTION(action_disabled, true);
+  A_OPTION_ACTION(value, "Mode");
+  A_OPTION_ACTION(plain, true);
+  puts("render-option_action cui_option_action cui_option_action_ex "
+       "cui_option_action_opts");
+#define A_SEED_FIELD(field, v)                                                         \
+  SHOW(cui_seed_field_opts.field, cui_seed_field_opts o = {0}; if (alt) o.field = v;   \
+       cui_seed_field(ui, "Seed", &seed, &fixed, .field = o.field))
+  A_SEED_FIELD(value, "Randomize");
+  A_SEED_FIELD(random_text, "Shuffle");
+  A_SEED_FIELD(plain, true);
+  puts("render-seed_field cui_seed_field cui_seed_field_ex cui_seed_field_opts");
+
+  SHOW(cui_multi_select_opts.placeholder,
+       cui_multi_select(ui, "empty", names, 4, none,
+                        .placeholder = alt ? "Region" : "Pick"));
+  SHOW(cui_fader_opts.meter,
+       cui_fader(ui, "mix", &gain, 0, 100, .meter = alt ? levels : NULL,
+                 .meter_channels = 2));
+  SHOW(cui_fader_opts.meter_channels,
+       cui_fader(ui, "mix", &gain, 0, 100, .meter = levels,
+                 .meter_channels = alt ? 2 : 1));
+  SHOW(cui_fader_opts.ticks, cui_fader(ui, "mix", &gain, 0, 100,
+                                       .ticks = alt ? ticks : NULL, .tick_count = 3));
+  SHOW(cui_fader_opts.tick_count,
+       cui_fader(ui, "mix", &gain, 0, 100, .ticks = ticks, .tick_count = alt ? 3 : 1));
+  SHOW(cui_gradient_slider_opts.color,
+       cui_gradient_slider(ui, "Alpha", &gain, 0, 100, .track = CUI_GRADIENT_OPACITY,
+                           .color = alt ? blue : red));
+  SHOW(cui_gradient_slider_opts.tool_on,
+       cui_gradient_slider(ui, "Light", &gain, 0, 100, .tool = CUI_ICON_PLUS,
+                           .tool_on = alt));
+  SHOW(cui_gradient_slider_opts.stops,
+       cui_gradient_slider(ui, "Light", &gain, 0, 100, .stops = alt ? stops : NULL,
+                           .stop_count = 2));
+  SHOW(cui_gradient_slider_opts.stop_count,
+       cui_gradient_slider(ui, "Light", &gain, 0, 100, .stops = stops,
+                           .stop_count = alt ? 2 : 0));
+  SHOW(cui_step_slider_opts.tool_on,
+       cui_step_slider(ui, "Step", &idx, 0, 3, .tool = CUI_ICON_PLUS, .tool_on = alt));
+  SHOW(cui_aspect_picker_opts.ratios,
+       cui_aspect_picker(ui, "Ratio", &idx, .ratios = alt ? ratios : NULL, .count = 3));
+  SHOW(cui_aspect_picker_opts.count,
+       cui_aspect_picker(ui, "Ratio", &idx, .ratios = ratios, .count = alt ? 2 : 3));
+  SHOW(cui_aspect_picker_opts.custom_label,
+       cui_aspect_picker(ui, "Ratio", &idx, .custom = true,
+                         .custom_label = alt ? "Free" : "Custom"));
+  fixed = true;
+  SHOW(cui_seed_field_opts.fixed_text,
+       cui_seed_field(ui, "Seed", &seed, &fixed,
+                      .fixed_text = alt ? "Locked" : "Fixed"));
+
+  const cui_gradient_track tracks[] = {CUI_GRADIENT_HUE, CUI_GRADIENT_TEMPERATURE,
+                                       CUI_GRADIENT_OPACITY};
+  const cui_color expected[] = {CUI_RGB(0xff0000), CUI_RGB(0x5b8def),
+                                CUI_RGBA(0xee224400)};
+  for (int i = 0; i < 3; i++) {
+    begin(20000 + i);
+    float pos = 0;
+    cui_color result = {0};
+    cui_gradient_slider(ui, "Track", &pos, 0, 1, .track = tracks[i], .color = red,
+                        .color_out = &result);
+    assert(!memcmp(&result, &expected[i], sizeof result));
+    finish();
+  }
+  puts("gradient-start cui_gradient_track CUI_GRADIENT_HUE CUI_GRADIENT_TEMPERATURE "
+       "CUI_GRADIENT_OPACITY cui_gradient_slider_opts.color_out");
+  const cui_tag_status status[] = {
+      CUI_TAG_PENDING, CUI_TAG_IN_PROGRESS, CUI_TAG_SUBMITTED, CUI_TAG_IN_REVIEW,
+      CUI_TAG_SUCCESS, CUI_TAG_FAILED,      CUI_TAG_EXPIRED,   CUI_TAG_CUSTOM};
+  const cui_loader_style styles[] = {CUI_LOADER_DOTS, CUI_LOADER_BARS, CUI_LOADER_PULSE,
+                                     CUI_LOADER_ORBIT, CUI_LOADER_GRID};
+  static unsigned char rows[8][64][W][4];
+  for (int i = 0; i < 8; i++) {
+    begin(21000 + i);
+    cui_status_tag(ui, NULL, status[i]);
+    finish();
+    for (int j = 0; j < i; j++) {
+      assert(memcmp(rows[j], surface, sizeof rows[j]));
+    }
+    memcpy(rows[i], surface, sizeof rows[i]);
+  }
+  // All loaders share one clock sample. The last three boxes are controls
+  // for repeatability, size and color, respectively.
+  begin(21100);
+  cui_row(ui, .gap = 0) {
+    for (int i = 0; i < 8; i++) {
+      cui_box(ui, .width = CUI_PX(90), .height = CUI_PX(64)) {
+        cui_loader(ui, .style = styles[i < 5 ? i : 0], .size = i == 6 ? 24 : 52,
+                   .color = i == 7 ? blue : red);
+      }
+    }
+  }
+  finish();
+  int areas[8] = {0};
+  for (int i = 0; i < 8; i++) {
+    for (int y = 0; y < 64; y++) {
+      memcpy(rows[i][y], &surface[y][i * 90], 90 * 4);
+      for (int x = 0; x < 90; x++) {
+        unsigned char *pixel = rows[i][y][x];
+        areas[i] += i == 7 ? pixel[2] > pixel[0] + 25 : pixel[0] > pixel[2] + 25;
+      }
+    }
+    assert(areas[i] > 10);
+    if (i < 5) {
+      for (int j = 0; j < i; j++) {
+        bool different = false;
+        for (int y = 0; y < 64; y++) {
+          different |= memcmp(rows[j][y], rows[i][y], 90 * 4) != 0;
+        }
+        assert(different);
+      }
+    }
+  }
+  for (int y = 0; y < 64; y++) {
+    assert(!memcmp(rows[0][y], rows[5][y], 90 * 4));
+  }
+  assert(areas[0] > 3 * areas[6]);
+  puts("loader-controls cui_loader_opts.size cui_loader_opts.color");
+  puts("loader-forms cui_loader cui_loader_ex cui_loader_opts cui_loader_opts.style "
+       "cui_loader_style CUI_LOADER_DOTS CUI_LOADER_BARS CUI_LOADER_PULSE "
+       "CUI_LOADER_ORBIT CUI_LOADER_GRID");
+  puts("tag-defaults cui_tag_status CUI_TAG_PENDING CUI_TAG_IN_PROGRESS "
+       "CUI_TAG_SUBMITTED CUI_TAG_IN_REVIEW CUI_TAG_SUCCESS CUI_TAG_FAILED "
+       "CUI_TAG_EXPIRED CUI_TAG_CUSTOM");
+  for (int f = 0; f < 3; f++) {
+    cui_input_mouse_move(ui, 20, 44);
+    if (f) {
+      cui_input_mouse_button(ui, CUI_MOUSE_LEFT, f == 1);
+    }
+    begin(22000);
+    assert(!cui_status_tag(ui, "Same", CUI_TAG_SUCCESS, .id = "a", .removable = true));
+    assert(cui_status_tag(ui, "Same", CUI_TAG_SUCCESS, .id = "b", .removable = true) ==
+           (f == 2));
+    finish();
+  }
+  puts("tag-identity cui_status_tag_opts.id cui_status_tag_opts.removable");
+  COMPARE(cui_multi_select_opts.icons, 16,
+          cui_multi_select(ui, "select", names, 4, none, .icons = alt ? icons : NULL));
+  COMPARE(cui_multi_select_opts.searchable, 16,
+          cui_multi_select(ui, "select", names, 4, none, .searchable = alt));
 }

@@ -3,12 +3,14 @@ import path from "node:path";
 
 export function commands(root: string, env: NodeJS.ProcessEnv) {
   function run(command: string, args: string[]) {
+    // A single-job rebuild of the compiler and runner can take several minutes.
+    // Keep the shorter deadline for running the actual comparisons.
+    const nativeBuild = command === "clang" || command === (env.CC ?? "cc");
     const result = spawnSync(command, args, {
       cwd: root,
       env: { ...env, ZIRAN_ROOT: root },
       encoding: "utf8",
-      // Optimizing large generated LLVM modules can exceed a minute.
-      timeout: command === "clang" ? 180000 : 60000
+      timeout: command === "make" ? 300000 : nativeBuild ? 180000 : 60000
     });
     if (result.error) {
       throw result.error;

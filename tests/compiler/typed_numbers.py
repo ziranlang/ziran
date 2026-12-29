@@ -100,3 +100,36 @@ int main(void) { return show(41) != 42; }
     run(COMPILER, 'build', source, '--target', 'native', '-o', work / 'direct')
     assert run(ROOT / 'build' / 'ziran-run', image) == run(work / 'direct') == '41\n'
 print('PASS verified numeric call to a managed C body')
+
+# Each branch and the join need their own descriptor. Reuse it for the other
+# accesses in the block, including a load after printf can change memory.
+with tempfile.TemporaryDirectory() as directory:
+    work = Path(directory)
+    source, image = work / 'access.c', work / 'access.zx'
+    source.write_text(r'''#include <stdio.h>
+#include <stdlib.h>
+static int update(int *p, int flag) {
+    if (flag) { p[1] = p[0] + 1; p[2] = p[1] + 1; }
+    else { p[1] = p[0] - 1; p[2] = p[1] - 1; }
+    printf("%d %d %d\n", p[0], p[1], p[2]);
+    return p[2];
+}
+int main(void) {
+    int *p = malloc(3 * sizeof(int));
+    p[0] = 4;
+    int x = update(p, 1), y = update(p, 0);
+    free(p);
+    return x + y != 8;
+}
+''')
+    run(COMPILER, 'build', source, '--target', 'zx', '-o', image)
+    run(COMPILER, 'emit-native', image, '--functions-only', '-o', work / 'access.ll')
+    ir = (work / 'access.ll').read_text()
+    table = json.loads(run(COMPILER, 'inspect', image, '--details'))
+    target = next(i for i, f in enumerate(table['functionTable']) if f['name'] == 'update')
+    body = ir.split(f'define internal i32 @fn_zx_{target}(', 1)[1].split('\n}', 1)[0]
+    loads = re.findall(r'%origin\d+ = load ptr, ptr %mem(\d+)', body)
+    assert len(set(loads)) == 3 and all(loads.count(i) > 1 for i in set(loads)), loads
+    run(COMPILER, 'build', source, '--target', 'native', '-o', work / 'access')
+    assert run(ROOT / 'build' / 'ziran-run', image) == run(work / 'access') == '4 5 6\n4 3 2\n'
+print('PASS managed C memory accesses across branches and a call')

@@ -95,3 +95,31 @@ Local Linux medians with GCC 14.2.0 at `-O2`, nine alternating batches each
 These timings isolate conversion on warm inputs. They exclude clipboard I/O,
 layout, shaping, painting and browser dispatch. GCC reports vectorizing the
 64-byte classification loop with 16-byte vectors. The two rows have different baselines and workloads.
+
+## Pending form events
+
+`events.c` compares the linked queue from CUI `85c3b07` with the production
+queue. Each batch submits two updates for each changed field, then looks up
+all fields in layout order, half of them unchanged. Both paths clear the
+batch after each frame and must return the arithmetic sum of the endpoints.
+The benchmark includes queue allocation and cleanup. It excludes text
+conversion, widget layout, rendering and host dispatch.
+
+```sh
+exe=$(mktemp "$TMPDIR/cui-events-XXXXXX")
+cc -std=gnu99 -O2 -Imodules/cui tests/benchmarks/cui/events.c -o "$exe" && "$exe"
+rm "$exe"
+```
+
+Linux medians in milliseconds from nine alternating runs per size. Each row
+covers 8,192 changed fields in total. Small batches fit inside the surface.
+The four-field result was slightly slower in this run.
+
+| Changed fields per frame | Frames | Linked | Indexed | Speedup |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 8192 | 0.128821 | 0.100400 | 1.28× |
+| 4 | 2048 | 0.095870 | 0.099350 | 0.96× |
+| 16 | 512 | 0.334991 | 0.133590 | 2.51× |
+| 64 | 128 | 1.219364 | 0.133260 | 9.15× |
+| 256 | 32 | 4.607124 | 0.118021 | 39.04× |
+| 1024 | 8 | 19.380119 | 0.117901 | 164.38× |

@@ -15,6 +15,10 @@
 	path = modules/mui
 	url = https://git.waozi.xyz/ziran/mui.git
 	branch = master
+[submodule "modules/mysql"]
+	path = modules/mysql
+	url = https://git.waozi.xyz/ziran/mysql.git
+	branch = master
 [submodule "modules/argon2id"]
 	path = modules/argon2id
 	url = https://git.waozi.xyz/ziran/argon2id.git

@@ -71,6 +71,7 @@
     "lua",
     "marked",
     "mui",
+    "mysql",
     "numpy",
     "pcre2",
     "pillow",

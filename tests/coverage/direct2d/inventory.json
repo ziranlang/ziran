@@ -85,6 +85,13 @@
       "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/strokes-wine.txt",
       "sha256": "bc396d3301c5ccc120baf66a1d3d8ea17a12129fb9c17a54efcf47b92edadf95",
       "license": "BSD-3-Clause"
+    },
+    {
+      "name": "Direct2D renderer (Windows under Wine)",
+      "version": "Wine 10.0",
+      "url": "https://git.waozi.xyz/ziran/ziran/src/branch/master/tests/coverage/direct2d/renderer-wine.txt",
+      "sha256": "e2ee77b82f0ceda254588d243347089ecc66c7fde7c4cc67edcd5f5c8acf3c32",
+      "license": "BSD-3-Clause"
     }
   ],
   "features": [

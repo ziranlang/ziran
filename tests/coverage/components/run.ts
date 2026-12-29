@@ -18,7 +18,7 @@ import { buildCompiler } from "../compiler.ts";
 import { freezeCompiler } from "../freeze.ts";
 import { cases as react } from "../react/cases.ts";
 import { cases as mui } from "../mui/cases.ts";
-import { chartBatches, chartDrawings, chartPage, readCharts } from "./x-charts.ts";
+import { chartBatches, chartViews, prepareCharts, readCharts } from "./x-charts.ts";
 import { cases as charts } from "../x-charts/cases.ts";
 
 type Step =
@@ -314,10 +314,8 @@ export async function references(
   library?: Library,
   batches: Probe[][] = []
 ) {
-  const grouped = new Set(batches.flat());
+  const { singles, views } = chartViews(probes, batches);
   const pages = new Map(batches.map((batch) => [batch[0], batch]));
-  const singles = probes.filter((p) => !grouped.has(p));
-  const views = [...singles.filter((probe) => !probe.run), ...batches.map(chartPage)];
   const entry = (development: boolean) =>
     probes.filter((p) => p.run && !p.node && Boolean(p.development) === development);
   const bundles: Record<string, Buffer> = {
@@ -422,10 +420,11 @@ export async function components(
     const probes = (library?.cases ?? react).filter(({ id }) => !only || only.test(id));
     const batches = reference.suite === "x-charts" ? chartBatches(probes) : [];
     const observations = await references(browser, probes, library, batches);
-    const drawings =
-      reference.suite === "x-charts" && frozen
-        ? await chartDrawings(
+    const chartRun =
+      frozen && probes.length > 1 && probes.every((p) => !p.run && !p.child)
+        ? await prepareCharts(
             browser,
+            probes,
             batches,
             scratch,
             env,
@@ -436,9 +435,11 @@ export async function components(
     for (const probe of probes) {
       const { id, feature } = probe;
       const expected = observations.get(id)!;
-      const dir = fs.mkdtempSync(path.join(scratch, `${id}-`));
+      const dir = chartRun?.dir ?? fs.mkdtempSync(path.join(scratch, `${id}-`));
       const input = path.join(dir, "probe.tsx");
-      fs.writeFileSync(input, program(probe, library, dir));
+      if (!chartRun) {
+        fs.writeFileSync(input, program(probe, library, dir));
+      }
       const errors: string[] = [];
       const actual: string[] = [];
       let page: Page | undefined;
@@ -457,15 +458,21 @@ export async function components(
           });
           continue;
         }
-        const drawing = drawings?.get(id);
+        const drawing = chartRun?.drawings.get(id);
         if (drawing) {
           actual.push(...drawing);
         } else {
-          compileWeb(input, dir, env, frozen?.compiler);
+          if (!chartRun) {
+            compileWeb(input, dir, env, frozen?.compiler);
+          }
           page = await browser.newPage();
           page.setDefaultTimeout(5000);
           page.on("pageerror", (e) => errors.push(e.message));
-          await openWeb(page, dir);
+          if (chartRun) {
+            await chartRun.open(page, id);
+          } else {
+            await openWeb(page, dir);
+          }
           await observe(page, probe, actual);
         }
         assert.deepEqual(errors, []);
@@ -500,7 +507,7 @@ export async function components(
           actual,
           status: "fail" as const,
           backends:
-            page || drawings?.has(id)
+            page || chartRun?.drawings.has(id)
               ? { compile: "pass", browser: "fail" }
               : actual.length
                 ? { compile: "pass", native: "fail" }

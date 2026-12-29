@@ -4,8 +4,8 @@ import type { Browser, Page } from "playwright-core";
 import { compileWeb, openWeb, settle } from "./browser.ts";
 import type { Probe } from "./run.ts";
 
-// Fixed-size, read-only charts can share one web compilation and layout. Keep
-// interactions, document-wide queries and responsive charts on their own page.
+// Fixed-size, read-only charts can share one layout. Interactions, document-wide
+// queries and responsive charts each need their own page.
 export function chartBatches(probes: Probe[]) {
   const charts = probes.filter(
     (p) =>
@@ -33,7 +33,7 @@ export function chartBatches(probes: Probe[]) {
   return batches;
 }
 
-export function chartPage(batch: Probe[]): Probe {
+function chartPage(batch: Probe[]): Probe {
   const definitions = batch.map((p, i) =>
     p.source
       .replace("function App()", `function Chart${i}()`)
@@ -44,32 +44,70 @@ export function chartPage(batch: Probe[]): Probe {
   return { ...batch[0], source, materialImports };
 }
 
+export function chartViews(probes: Probe[], batches: Probe[][]) {
+  const grouped = new Set(batches.flat());
+  const singles = probes.filter((p) => !grouped.has(p));
+  const views = [...singles.filter((p) => !p.run), ...batches.map(chartPage)];
+  return { singles, views };
+}
+
 export async function readCharts(page: Page, batch: Probe[]) {
   await settle(page);
   return Promise.all(batch.map((p, i) => page.locator(`#probe${i}`).evaluate(p.read!)));
 }
 
-export async function chartDrawings(
+// Compile once, but initialize only the selected view in each fresh browser
+// context. In particular, focus, hooks and document queries stay page-local.
+function chartProgram(views: Probe[]): Probe {
+  const definitions = views.map(
+    (view, i) => `function View${i}() { ${view.source}\nreturn App(); }`
+  );
+  const choices = views.map(
+    (view, i) => `if (selected === ${JSON.stringify(view.id)}) return View${i}();`
+  );
+  return {
+    ...views[0],
+    imports: views.flatMap((view) => view.imports ?? []),
+    materialImports: views.flatMap((view) => view.materialImports ?? []),
+    source: `import { readData } from "ziran";
+      const selected: string = readData("coverage", "chart", "");
+      ${definitions.join("\n")}
+      function App() {
+        ${choices.join("\n")}
+        throw new Error("Unknown chart: " + selected);
+      }`
+  };
+}
+
+export async function prepareCharts(
   browser: Browser,
+  probes: Probe[],
   batches: Probe[][],
   scratch: string,
   env: NodeJS.ProcessEnv,
   compiler: string,
   program: (probe: Probe, dir: string) => string
 ) {
+  const { views } = chartViews(probes, batches);
+  const dir = fs.mkdtempSync(path.join(scratch, "charts-"));
+  const input = path.join(dir, "probe.tsx");
+  fs.writeFileSync(input, program(chartProgram(views), dir));
+  compileWeb(input, dir, env, compiler);
+  async function open(page: Page, id: string) {
+    await page.addInitScript((id) => {
+      localStorage.setItem("ziran:coverage:main:chart", JSON.stringify(id));
+    }, id);
+    await openWeb(page, dir);
+  }
   const drawings = new Map<string, string[]>();
   for (const batch of batches) {
-    const dir = fs.mkdtempSync(path.join(scratch, "charts-"));
-    const input = path.join(dir, "probe.tsx");
-    fs.writeFileSync(input, program(chartPage(batch), dir));
-    compileWeb(input, dir, env, compiler);
     const page = await browser.newPage();
     try {
       page.setDefaultTimeout(5000);
       // Surface runtime errors even if the app fails before mounting a single node.
       const failed = new Promise<never>((_, reject) => page.once("pageerror", reject));
       const observe = async () => {
-        await openWeb(page, dir);
+        await open(page, batch[0].id);
         await page.locator(`#probe${batch.length - 1}`).waitFor({ state: "attached" });
         return readCharts(page, batch);
       };
@@ -83,5 +121,5 @@ export async function chartDrawings(
       await page.close();
     }
   }
-  return drawings;
+  return { dir, drawings, open };
 }

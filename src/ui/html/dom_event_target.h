@@ -143,7 +143,8 @@ enum {
   QUERY_LIST
 };
 
-static void watch_viewport(ZxRuntime *, Node *, ZxValue);
+static ZxValue watch_viewport(ZxRuntime *, Node *, ZxValue);
+static void watch_display(ZxRuntime *, ZxValue, ZxValue, ZxValue);
 
 /* Sets the property NAME of NODE for its events, or that of its window. */
 static void set_handler(ZxRuntime *r, Node *node, const char *name, ZxValue value) {
@@ -321,11 +322,16 @@ static ZxValue event_listen(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       zx_same_value(type, zx_utf8(r, "resize"))) {
     watch_viewport(r, site.node, zx_void());
   } else if (!site.page && site.registry.heap->data &&
-             zx_same_value(type, zx_utf8(r, "change"))) {
+             (zx_same_value(type, zx_utf8(r, "change")) ||
+              zx_same_value(type, zx_utf8(r, "resize")))) {
     ZxValue key[] = {site.registry, host_state(r).heap->items[HOST_QUERY_KEY]};
     ZxValue state = zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), key, 2);
     if (state.type == ZX_ARRAY) {
-      watch_viewport(r, unwrap(state.heap->items[QUERY_DOCUMENT]), state);
+      if (zx_same_value(type, zx_utf8(r, "change"))) {
+        watch_viewport(r, unwrap(state.heap->items[QUERY_DOCUMENT]), state);
+      }
+    } else {
+      watch_display(r, site.store, site.registry, type);
     }
   }
   return zx_void();

@@ -1,6 +1,8 @@
-/* Keep a snapshot only while a window or one of its media queries has a
+/* Keep a snapshot only while a window, display object or media query has a
  * listener. Reading matches alone does not subscribe a page to resizes. */
-enum { VIEW_DOCUMENT, VIEW_WIDTH, VIEW_HEIGHT, VIEW_QUERIES, VIEW_LIST };
+enum { VIEW_DOCUMENT, VIEW_WIDTH, VIEW_HEIGHT, VIEW_QUERIES, VIEW_LIST, VIEW_DISPLAYS };
+
+enum { WATCH_DOC, WATCH_TARGET, WATCH_LIST, WATCH_ORIENTATION };
 
 static int query_result(ZxRuntime *r, Node *doc, ZxValue state) {
   char *text = zx_to_utf8(r, state.heap->items[QUERY_MEDIA]);
@@ -9,7 +11,7 @@ static int query_result(ZxRuntime *r, Node *doc, ZxValue state) {
   return result;
 }
 
-static void watch_viewport(ZxRuntime *r, Node *doc, ZxValue query) {
+static ZxValue watch_viewport(ZxRuntime *r, Node *doc, ZxValue query) {
   ZxValue *views = &host_state(r).heap->items[HOST_VIEWPORTS];
   if (views->type == ZX_VOID) {
     *views = zx_array(r, NULL, 0);
@@ -22,23 +24,26 @@ static void watch_viewport(ZxRuntime *r, Node *doc, ZxValue query) {
     }
   }
   if (view.type == ZX_VOID) {
-    ZxValue slots[] = {
-        doc->self, zx_number(viewport_size(r, doc, 1)),
-        zx_number(viewport_size(r, doc, 0)), zx_array(r, NULL, 0),
-        listener_list(r, doc->window_listeners, zx_utf8(r, "resize"), 1)};
-    view = zx_array(r, slots, 5);
+    ZxValue slots[] = {doc->self,
+                       zx_number(viewport_size(r, doc, 1)),
+                       zx_number(viewport_size(r, doc, 0)),
+                       zx_array(r, NULL, 0),
+                       listener_list(r, doc->window_listeners, zx_utf8(r, "resize"), 1),
+                       zx_array(r, NULL, 0)};
+    view = zx_array(r, slots, 6);
     push(r, *views, view);
   }
   if (query.type == ZX_ARRAY) {
     ZxValue queries = view.heap->items[VIEW_QUERIES];
     for (size_t i = 0; i < queries.heap->length; i++) {
       if (queries.heap->items[i].heap == query.heap) {
-        return;
+        return view;
       }
     }
     query.heap->items[QUERY_MATCH] = zx_boolean(query_result(r, doc, query));
     push(r, queries, query);
   }
+  return view;
 }
 
 static ZxValue query_handler(ZxRuntime *r, ZxValue fn, const ZxValue *args,
@@ -105,10 +110,22 @@ static int viewport_changed(ZxRuntime *r, int run) {
         remove_index(queries, j - 1);
       }
     }
+    ZxValue displays = view[VIEW_DISPLAYS];
+    for (size_t j = displays.heap->length; j > 0; j--) {
+      ZxValue *d = displays.heap->items[j - 1].heap->items;
+      Node *owner = unwrap(d[WATCH_DOC]);
+      if (!d[WATCH_LIST].heap->length || owner->closed ||
+          owner->window.type != ZX_USERDATA ||
+          (owner->frame.type == ZX_USERDATA &&
+           tree_root(unwrap(owner->frame))->html.type != HTML_DOCUMENT)) {
+        remove_index(displays, j - 1);
+      }
+    }
     if (doc->closed || doc->window.type != ZX_USERDATA ||
         (doc->frame.type == ZX_USERDATA &&
          tree_root(unwrap(doc->frame))->html.type != HTML_DOCUMENT) ||
-        (!queries.heap->length && !view[VIEW_LIST].heap->length)) {
+        (!queries.heap->length && !view[VIEW_LIST].heap->length &&
+         !displays.heap->length)) {
       remove_index(views, i - 1);
       continue;
     }
@@ -119,10 +136,24 @@ static int viewport_changed(ZxRuntime *r, int run) {
     if (!run) {
       return 1;
     }
+    int rotated =
+        (width >= height) != (view[VIEW_WIDTH].number >= view[VIEW_HEIGHT].number);
+    size_t watched = displays.heap->length;
     view[VIEW_WIDTH] = zx_number(width);
     view[VIEW_HEIGHT] = zx_number(height);
     size_t count = queries.heap->length;
     dispatch_event(r, doc->window, viewport_event(r, doc, "Event", "resize"));
+    for (size_t j = 0; j < watched; j++) {
+      ZxValue *d = displays.heap->items[j].heap->items;
+      Node *owner = unwrap(d[WATCH_DOC]);
+      int orientation = zx_truth(d[WATCH_ORIENTATION]);
+      if ((!orientation || rotated) && !owner->closed &&
+          owner->window.type == ZX_USERDATA) {
+        dispatch_event(
+            r, d[WATCH_TARGET],
+            viewport_event(r, owner, "Event", orientation ? "change" : "resize"));
+      }
+    }
     for (size_t j = 0; j < count && doc->window.type == ZX_USERDATA; j++) {
       ZxValue state = queries.heap->items[j], *q = state.heap->items;
       int matches = query_result(r, doc, state);

@@ -27,6 +27,45 @@ static const DisplayMember display_members[] = {
     {DISPLAY_VIEW, "pageTop"},       {DISPLAY_VIEW, "onresize"},
     {DISPLAY_VIEW, "onscroll"}};
 
+static Node *display_root(Node *doc) {
+  while (doc->frame.type == ZX_USERDATA) {
+    Node *outer = tree_root(unwrap(doc->frame));
+    if (outer->html.type != HTML_DOCUMENT || outer == doc) {
+      break;
+    }
+    doc = outer;
+  }
+  return doc;
+}
+
+/* Observe the display from its owner realm. An iframe has its own visual
+ * viewport but shares the top-level screen with all its siblings. */
+static void watch_display(ZxRuntime *r, ZxValue target, ZxValue registry,
+                          ZxValue type) {
+  ZxValue key[] = {registry, host_state(r).heap->items[HOST_DISPLAY_KEY]};
+  ZxValue state = zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), key, 2);
+  if (state.type != ZX_ARRAY) {
+    return;
+  }
+  ZxValue *s = state.heap->items;
+  int orientation = s[DISPLAY_KIND].number == DISPLAY_ORIENTATION;
+  if ((!orientation && s[DISPLAY_KIND].number != DISPLAY_VIEW) ||
+      !zx_same_value(type, zx_utf8(r, orientation ? "change" : "resize"))) {
+    return;
+  }
+  Node *doc = unwrap(s[DISPLAY_DOCUMENT]);
+  ZxValue view = watch_viewport(r, orientation ? display_root(doc) : doc, zx_void());
+  ZxValue displays = view.heap->items[VIEW_DISPLAYS];
+  for (size_t i = 0; i < displays.heap->length; i++) {
+    if (displays.heap->items[i].heap->items[WATCH_TARGET].heap == target.heap) {
+      return;
+    }
+  }
+  ZxValue slots[] = {doc->self, target, listener_list(r, registry, type, 1),
+                     zx_boolean(orientation)};
+  push(r, displays, zx_array(r, slots, 4));
+}
+
 static ZxValue display_read(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                             size_t count) {
   (void)fn;
@@ -50,7 +89,7 @@ static ZxValue display_read(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       s[slot] = value;
       place_handler(r, registry, zx_utf8(r, name + 2), value.type != ZX_NULL, 0);
       if (value.type == ZX_FUNCTION && strcmp(name, "onscroll")) {
-        watch_viewport(r, doc, zx_void());
+        watch_display(r, target, registry, zx_utf8(r, name + 2));
       }
       return zx_void();
     }
@@ -73,13 +112,7 @@ static ZxValue display_read(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return zx_number(24);
   }
   if (member.kind != DISPLAY_VIEW) {
-    while (doc->frame.type == ZX_USERDATA) {
-      Node *outer = tree_root(unwrap(doc->frame));
-      if (outer->html.type != HTML_DOCUMENT || outer == doc) {
-        break;
-      }
-      doc = outer;
-    }
+    doc = display_root(doc);
   }
   if (!strcmp(name, "type")) {
     return zx_utf8(r, viewport_size(r, doc, 1) >= viewport_size(r, doc, 0)

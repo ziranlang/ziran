@@ -18,7 +18,7 @@ class HealthUnits(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             probes = values.build(root, units.generate)['probes']
-            self.assertEqual([len(probe['ids']) for probe in probes.values()], [24, 24, 18, 31, 30, 8, 20, 14])
+            self.assertEqual([len(probe['ids']) for probe in probes.values()], [24, 24, 18, 31, 30, 8, 20, 14, 10, 15, 6])
             fixtures = [[name, probe['ids'], values.sdk.sha256_of(root / (name + '.java')), probe['output']]
                         for name, probe in probes.items()]
             self.assertEqual(sha256(summary.encode(fixtures)).hexdigest(), summary.SOURCE_FIXTURES['health_units'])
@@ -163,7 +163,8 @@ public class GoalEdges {
         self.assertEqual(profile['source'], report['source_sha256'])
         self.assertEqual(profile['sdk'], report['sdk_sha256'])
         self.assertEqual(set(profile['runs']), {'ExerciseCompletionGoals', 'ExercisePerformanceGoals', 'ExerciseLaps',
-                                                'ExerciseSegments', 'ExerciseRouteLocations'})
+                                                'ExerciseSegments', 'ExerciseRouteLocations', 'RateSamples',
+                                                'UnitSamples', 'SleepStages'})
         for name, runs in profile['runs'].items():
             with self.subTest(name=name):
                 self.assertEqual(runs['workload']['caller'], artifacts[name + '.java'])
@@ -302,5 +303,104 @@ public class ExerciseEdges {
                                   'import android.health.connect.datatypes.units.*; public class BadExercise { '
                                   'public static void main(String[] args) { Instant a = Instant.EPOCH; '
                                   'ExerciseSegment.Builder s = new ExerciseSegment.Builder(a, a, 2); ' + expr + '; }}')
+                with self.subTest(expr=expr), self.assertRaises(subprocess.CalledProcessError):
+                    zx.compile_image(root, caller)
+
+    def test_sample_edges(self):
+        # Verify that these callers link with only sample members credited.
+        # Unit conversions belong in helpers, as in the separate cost capture.
+        def samples(archive, platform):
+            files, _ = units.generate_units(archive, platform)
+            return {**files, **units.record_sources(archive)}, units.sample_probes(platform)
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            values.build(root, samples)
+            caller = root / 'SampleEdges.java'
+            caller.write_text('''import android.health.connect.datatypes.*;
+import android.health.connect.datatypes.HeartRateRecord;
+import android.health.connect.datatypes.StepsCadenceRecord.*;
+import android.health.connect.datatypes.SleepSessionRecord.Stage;
+import android.health.connect.datatypes.units.*;
+import java.time.Instant;
+public class SampleEdges {
+    public static void main(String[] args) {
+        Instant a = Instant.ofEpochSecond(-1, 100);
+        Instant b = Instant.ofEpochSecond(-1, 200);
+        Instant c = Instant.ofEpochSecond(-1, 300);
+        HeartRateRecord.HeartRateSample h = new HeartRateRecord.HeartRateSample(1L, a);
+        HeartRateRecord.HeartRateSample other = new HeartRateRecord.HeartRateSample(1, b);
+        System.out.println(h.getTime() == a);
+        System.out.println(h.equals(other));
+        System.out.println(h.hashCode() == other.hashCode());
+        System.out.println(h.equals(new HeartRateRecord.HeartRateSample(300, a)));
+        System.out.println(h instanceof HeartRateRecord.HeartRateSample);
+        StepsCadenceRecordSample nan = new StepsCadenceRecordSample(Double.NaN, a);
+        System.out.println(nan.equals(nan));
+        System.out.println(nan.hashCode());
+        StepsCadenceRecordSample zero = new StepsCadenceRecordSample(0, a);
+        StepsCadenceRecordSample neg = new StepsCadenceRecordSample(-0.0, a);
+        System.out.println(zero.equals(neg));
+        System.out.println(zero.hashCode() == neg.hashCode());
+        System.out.println(new StepsCadenceRecordSample(10000, a).getRate());
+        Power watts = Power.fromWatts(100000);
+        PowerRecord.PowerRecordSample p = new PowerRecord.PowerRecordSample(watts, a);
+        System.out.println(p.getPower() == watts);
+        System.out.println(p.equals(new PowerRecord.PowerRecordSample(Power.fromWatts(0), a)));
+        System.out.println(p.equals(h));
+        Velocity speed = Velocity.fromMetersPerSecond(1000000);
+        System.out.println(new SpeedRecord.SpeedRecordSample(speed, a).getSpeed() == speed);
+        System.out.println(new SkinTemperatureRecord.Delta(TemperatureDelta.fromCelsius(-30), a).getDelta().getInCelsius());
+        System.out.println(new android.health.connect.datatypes.SkinTemperatureRecord.Delta(TemperatureDelta.fromCelsius(30), a).getDelta().getInCelsius());
+        Stage stage = new Stage(a, b, 7);
+        System.out.println(stage.equals(new Stage(a, c, 7)));
+        System.out.println(stage.hashCode() == new Stage(a, c, 7).hashCode());
+        System.out.println(stage.getStartTime() == a);
+        System.out.println(stage.getEndTime() == b);
+        try { new Stage(a, a, -1); } catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { new Stage(a, b, 8); } catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { new Stage(b, a, 0); } catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { new HeartRateRecord.HeartRateSample(0, a); } catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { new HeartRateRecord.HeartRateSample(301L, a); } catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { new HeartRateRecord.HeartRateSample(0, null); } catch (NullPointerException e) { System.out.println("missing time"); }
+        try { new PowerRecord.PowerRecordSample(null, a); } catch (NullPointerException e) { System.out.println("missing power"); }
+        try { new PowerRecord.PowerRecordSample(Power.fromWatts(-0.25), a); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { new SpeedRecord.SpeedRecordSample(Velocity.fromMetersPerSecond(1000001), a); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { new StepsCadenceRecordSample(Double.POSITIVE_INFINITY, a); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+        try { new SkinTemperatureRecord.Delta(TemperatureDelta.fromCelsius(-30.5), a); }
+        catch (IllegalArgumentException e) { System.out.println(e.getMessage()); }
+    }
+}''')
+            jar = values.platform_jar()
+            classes = root / 'classes'
+            subprocess.run(['javac', '-J-XX:ActiveProcessorCount=1', '-source', '8', '-target', '8', '-Xlint:none',
+                            '-bootclasspath', jar, '-cp', jar, '-d', classes, caller], check=True)
+            expected = subprocess.check_output(['java', '-XX:ActiveProcessorCount=1', '-cp', classes, caller.stem],
+                                               timeout=20, text=True)
+            self.assertEqual(expected.splitlines()[:6], ['true', 'true', 'false', 'false', 'true', 'false'])
+            self.assertIn('missing time\nmissing power\n', expected)
+            for profile in ('android-37.0-source', 'android-37.0'):
+                with self.subTest(profile=profile):
+                    self.assertEqual(zx.run_image(zx.compile_image(root, caller, profile)).decode(), expected)
+
+    def test_invalid_samples(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            caller = root / 'BadSample.java'
+            for expr in ('new HeartRateSample(10.5, a)', 'new HeartRateSample(1f, a)', 'new HeartRateSample(null, a)',
+                         'new HeartRateSample(60, a, true)', 'new HeartRateSample(60, 0)',
+                         'new HeartRateSample(60, a).getTime(1)', 'new HeartRateSample(60, a).getRate()',
+                         'new PowerRecord.PowerRecordSample(Velocity.fromMetersPerSecond(3), a)',
+                         'new SpeedRecord.SpeedRecordSample(Power.fromWatts(1), a)',
+                         'new SkinTemperatureRecord.Delta(Temperature.fromCelsius(1), a)',
+                         'new SleepSessionRecord.Stage(a, a, 1L)', 'new SleepSessionRecord.Stage(a, a)',
+                         'new SleepSessionRecord.Stage(a, a, 0).getInterval()'):
+                caller.write_text('import java.time.Instant; import android.health.connect.datatypes.*; '
+                                  'import android.health.connect.datatypes.HeartRateRecord.HeartRateSample; '
+                                  'import android.health.connect.datatypes.units.*; public class BadSample { '
+                                  'public static void main(String[] args) { Instant a = Instant.EPOCH; ' + expr + '; }}')
                 with self.subTest(expr=expr), self.assertRaises(subprocess.CalledProcessError):
                     zx.compile_image(root, caller)

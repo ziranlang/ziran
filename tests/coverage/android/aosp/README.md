@@ -535,7 +535,7 @@ against the source classes, including invalid modes, page counts and range
 bounds. It checks rejection of hidden constructors and invalid arities.
 Those extra tests add no coverage credit.
 
-## Health Connect units and exercise data
+## Health Connect units, exercise data and record samples
 
 The [three unit batches](../../../benchmarks/coverage/android-aosp-health_units.json)
 compare all 66 public methods on the 11 API 37 scalar unit classes. Each class
@@ -590,8 +590,8 @@ showed higher launch times across all four executors in the second run.
 
 ### Laps, segments and route locations
 
-Three callers cover 42 more SDK members, bringing this suite to 169. They
-exercise the value classes and their builders. Only `Location.CREATOR` and
+Three callers cover 42 more SDK members across the value classes and their
+builders. Only `Location.CREATOR` and
 `Location.writeToParcel` remain untested across those six classes. The JVM
 runs the pinned Android 37 method bodies, including `TimeInterval` and the
 range validators, with JDK `Instant` and the Android units above. The source
@@ -599,7 +599,8 @@ extraction omits platform annotations, parcel transport and internal record
 conversion. Focused tests also check builder reuse, cleared values, exception
 messages and intervals whose endpoints differ by less than a millisecond.
 
-Whole-process medians in milliseconds at 256 iterations were as follows.
+The [first four-executor capture](https://git.waozi.xyz/ziran/ziran/src/commit/72eb62492b48b97dd05b7f82a3be85c7af5b3eff/tests/benchmarks/coverage/android-aosp-health_units.json)
+recorded these whole-process medians in milliseconds at 256 iterations.
 
 | Caller | SDK members | Android source on JVM | ZX | Portable ZX | Native |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -607,7 +608,8 @@ Whole-process medians in milliseconds at 256 iterations were as follows.
 | ExerciseSegments | 20 | 18.62 | 5.32 | 119.28 | 6.60 |
 | ExerciseRouteLocations | 14 | 19.47 | 5.16 | 104.62 | 6.61 |
 
-The separate portable runs vary lap length, segment index and repetitions,
+The [paired runs from that capture](https://git.waozi.xyz/ziran/ziran/src/commit/72eb62492b48b97dd05b7f82a3be85c7af5b3eff/tests/benchmarks/coverage/android-goal-cost.json)
+vary lap length, segment index and repetitions,
 and location altitude. Each loop builds a value and reads its fields. Both
 interval builders also compare the endpoints. The extra time in milliseconds
 is the median of nine within-round differences from the zero-iteration run.
@@ -623,6 +625,53 @@ At 256 iterations the Java callers, compiler, portable worker and reference
 outputs matched the four-executor capture. The two builds embed different
 relative paths for `numeric.c` and `calendar.c`, so the paired results retain
 both ZX image hashes. The extra times measure loop cost on this host.
+
+### Timestamped samples and sleep stages
+
+The [current capture](../../../benchmarks/coverage/android-aosp-health_units.json)
+covers 200 SDK members. The last 31 are all public members of six nested
+classes. `RateSamples` builds a heart rate and a step cadence sample on each
+iteration. `UnitSamples` creates power, speed and skin temperature delta
+samples and reads the underlying quantities. `SleepStages` builds one stage
+per iteration, cycling through all eight valid types.
+
+The JVM runs the five complete nested sample classes from Android 37 with
+nullability annotations removed. For sleep stages it uses the Android stage
+constructor, accessors, equality, hash, type set and interval validation.
+The enclosing records, internal stage conversion and device services are
+outside this comparison. Cycling cadence depends on a platform flag absent
+from the reference archive and is excluded.
+
+The focused checks compare range errors and null handling, distinct readings,
+unit identity and timestamps within one millisecond. Equal timestamps at
+that precision can produce different hashes because Android hashes the
+full `Instant`. A step cadence of NaN also compares unequal to itself.
+
+Whole-process medians in milliseconds at 256 iterations include launch and
+output. Each executor ran one warmup followed by nine measured rounds.
+
+| Caller | SDK members | Android source on JVM | ZX | Portable ZX | Native |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| RateSamples | 10 | 20.12 | 4.62 | 101.35 | 5.98 |
+| UnitSamples | 15 | 20.84 | 6.37 | 127.80 | 7.10 |
+| SleepStages | 6 | 18.14 | 4.11 | 107.37 | 5.51 |
+
+The [portable comparison](../../../benchmarks/coverage/android-goal-cost.json)
+varies only the loop bound. Each bound has its own JVM output check. At the
+normal bound the two captures agree on compiler, worker, Java source and
+reference output. As above, the receipt retains both image hashes. Extra
+milliseconds are the median of paired differences from the zero-iteration
+control. All nine rounds took longer than the control at each nonzero bound.
+
+| Caller | 0 | 256 | 1,024 | Extra at 256 | Extra at 1,024 | Frames per iteration |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| RateSamples | 75.90 | 98.25 | 117.74 | 24.32 | 45.21 | 7 |
+| UnitSamples | 74.16 | 117.84 | 207.39 | 43.70 | 133.77 | 22 |
+| SleepStages | 75.21 | 103.10 | 173.06 | 27.00 | 96.11 | 17 |
+
+The separate frame counts show three unit allocations and three sample
+constructions per `UnitSamples` iteration. Each `SleepStages` iteration
+checks endpoint order and converts both instants to epoch seconds.
 
 ## Integer graphics geometry
 

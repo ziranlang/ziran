@@ -1,4 +1,4 @@
-"""Compare Health Connect units, goals and exercise data with pinned API 37 sources."""
+"""Compare Health Connect units, goals, exercise data and record samples with pinned API 37 sources."""
 import json
 from pathlib import Path
 import re
@@ -172,21 +172,21 @@ def generate_goals(archive, platform):
 
 # The hidden TimeInterval stores exact Instants but compares millisecond values.
 # Keep that implementation and the Android validation methods in the reference.
-def exercise_sources(archive):
+def record_sources(archive):
     def extract(name, *ranges):
         lines = archive.read('src/android/health/connect/' + name + '.java').decode().splitlines(keepends=True)
         body = ''.join(''.join(lines[a - 1:b]) for a, b in ranges)
-        return re.sub(r'@(?:ExerciseSegmentType.ExerciseSegmentTypes|FlaggedApi|FloatRange|IntRange|NonNull|Nullable)'
+        return re.sub(r'@(?:ExerciseSegmentType\.ExerciseSegmentTypes|StageType\.StageTypes|FlaggedApi|FloatRange|IntRange|NonNull|Nullable)'
                       r'(?:\([^)]*\))?', '', body)
 
     base = 'package android.health.connect.datatypes; import java.time.Instant; import java.util.Objects;\n'
     imports = base + ('import android.health.connect.datatypes.units.*;\n'
                       'import android.health.connect.datatypes.validation.ValidationUtils;\n')
-    return {
+    files = {
         DATATYPES + 'TimeInterval': base + extract('datatypes/TimeInterval', (31, 93)),
         DATATYPES + 'validation/ValidationUtils': (
-            'package android.health.connect.datatypes.validation; public final class ValidationUtils {\n' +
-            extract('datatypes/validation/ValidationUtils', (62, 80), (119, 130)) + '}\n'),
+            'package android.health.connect.datatypes.validation; import java.util.Set; public final class ValidationUtils {\n' +
+            extract('datatypes/validation/ValidationUtils', (33, 33), (49, 80), (90, 95), (119, 130)) + '}\n'),
         DATATYPES + 'ExerciseLap': imports + extract('datatypes/ExerciseLap', (36, 102), (119, 155)),
         DATATYPES + 'ExerciseSegment': (imports + extract('datatypes/ExerciseSegment', (44, 44)) +
                                         extract('Constants', (31, 31), (34, 34)) +
@@ -196,6 +196,13 @@ def exercise_sources(archive):
             extract('datatypes/ExerciseRoute', (111, 121), (167, 243), (267, 293), (315, 393))
             .replace('@Override\n        public int describeContents()', 'public int describeContents()')),
     }
+    for outer, _, first, last, *_ in SAMPLES:
+        files[DATATYPES + outer] = (imports + 'import static java.util.Objects.requireNonNull;\n' +
+                                   f'public final class {outer} {{\n' + extract('datatypes/' + outer, (first, last)) + '}\n')
+    files[DATATYPES + 'SleepSessionRecord'] = (
+        base + 'import java.util.Set;\nimport static android.health.connect.datatypes.validation.ValidationUtils.validateIntDefValue;\n'
+        'public final class SleepSessionRecord {\n' + extract('datatypes/SleepSessionRecord', (147, 204), (213, 261)) + '}}\n')
+    return files
 
 
 # Each entry has a unique public method name on its value or builder. Check
@@ -293,10 +300,83 @@ public class {name} {{
     return probes
 
 
+# Entire nested sample classes, including their non-SDK validating constructors.
+# The cycling cadence class also depends on an unavailable system flag.
+SAMPLES = [
+    ('HeartRateRecord', 'HeartRateSample', 143, 214, 'getBeatsPerMinute', '80L', '1 + i % 300', ''),
+    ('StepsCadenceRecord', 'StepsCadenceRecordSample', 121, 192, 'getRate', '80.5', 'i + 0.25', ''),
+    ('PowerRecord', 'PowerRecordSample', 90, 162, 'getPower', 'Power.fromWatts(240.5)',
+     'Power.fromWatts(i + 0.75)', '.getInWatts()'),
+    ('SpeedRecord', 'SpeedRecordSample', 122, 195, 'getSpeed', 'Velocity.fromMetersPerSecond(7.25)',
+     'Velocity.fromMetersPerSecond(i + 1.5)', '.getInMetersPerSecond()'),
+    ('SkinTemperatureRecord', 'Delta', 233, 297, 'getDelta', 'TemperatureDelta.fromCelsius(-3.5)',
+     'TemperatureDelta.fromCelsius(i % 60 - 29.5)', '.getInCelsius()'),
+]
+
+
+def sample_probes(platform):
+    def members(outer, nested, *getters):
+        owner = DATATYPES + outer + '$' + nested
+        api = values.members(platform.read(owner + '.class'), owner)
+        methods = {key.split('#')[1].split('(')[0]: key for key in api}
+        ids = [methods[key] for key in ('<init>', *getters, 'equals', 'hashCode')]
+        if set(ids) != api:
+            raise ValueError('Unexpected SDK sample members for ' + owner)
+        return ids
+
+    def caller(name, imports, ids, loop, main, result, helpers=()):
+        lines = [*(f'import android.health.connect.datatypes.{owner};' for owner in imports),
+                 'import android.health.connect.datatypes.units.*;', 'import java.time.Instant;',
+                 f'public class {name} {{', '    static boolean same(Object a, Object b) { return a == b; }',
+                 *helpers, '    static int exercise(Instant a, Instant b) {', '        int sum = 0;',
+                 '        for (int i = 0; i < 256; i++) {', *('            ' + line for line in loop),
+                 '        }', '        return sum;', '    }', '    public static void main(String[] args) {',
+                 '        Instant a = Instant.ofEpochSecond(-2, 123456789);', '        Instant b = Instant.ofEpochMilli(4321);']
+        lines.extend('        ' + line for line in main)
+        lines.append('        System.out.println(' + result + '.hashCode() + "/" + exercise(a, b));')
+        return dict(ids=ids, source='\n'.join([*lines, '    }', '}', '']))
+
+    probes = {}
+    for name, group in [('RateSamples', SAMPLES[:2]), ('UnitSamples', SAMPLES[2:])]:
+        imports, ids, loop, main, helpers = [], [], [], [], []
+        for i, (outer, nested, _, _, getter, fixed, varying, read) in enumerate(group):
+            imports.append(outer + '.' + nested)
+            ids.extend(members(outer, nested, getter, 'getTime'))
+            var = f's{i}'
+            loop.extend([f'{nested} {var} = new {nested}({varying}, a);', f'sum += (int){var}.{getter}(){read};'])
+            # Keep unit factory and accessor calls outside main. The standalone
+            # cost run verifies only the SDK descriptors of the record values.
+            reading = f'{var}.{getter}()'
+            if read:
+                unit = fixed.split('.')[0]
+                helpers.extend([f'    static {unit} value{i}() {{ return {fixed}; }}',
+                                f'    static double read{i}({unit} v) {{ return v{read}; }}'])
+                fixed = f'value{i}()'
+                reading = f'read{i}({reading})'
+            main.extend([f'{nested} {var} = new {nested}({fixed}, a);',
+                         f'System.out.println(same({var}, new {nested}({fixed}, a)));',
+                         f'System.out.println({reading});',
+                         f'System.out.println({var}.getTime().getNano());',
+                         f'System.out.println({var}.equals(new {nested}({fixed}, a)) + "/" + '
+                         f'{var}.equals(new {nested}({fixed}, b)) + "/" + {var}.equals(null));'])
+            if i < len(group) - 1:
+                main.append(f'System.out.println({var}.hashCode());')
+        probes[name] = caller(name, imports, ids, loop, main, var, helpers)
+    ids = members('SleepSessionRecord', 'Stage', 'getStartTime', 'getEndTime', 'getType')
+    probes['SleepStages'] = caller('SleepStages', ['SleepSessionRecord.Stage'], ids,
+        ['Stage stage = new Stage(a, b, i % 8);', 'sum += stage.getType();'],
+        ['Stage stage = new Stage(a, b, 3);', 'System.out.println(same(stage, new Stage(a, b, 3)));',
+         'System.out.println(stage.getStartTime().getNano());', 'System.out.println(stage.getEndTime().toEpochMilli());',
+         'System.out.println(stage.getType());',
+         'System.out.println(stage.equals(new Stage(a, b, 3)) + "/" + stage.equals(new Stage(a, b, 4)));'], 'stage')
+    return probes
+
+
 def generate(archive, platform):
     files, probes = generate_units(archive, platform)
     goals, callers = generate_goals(archive, platform)
-    return {**files, **goals, **exercise_sources(archive)}, {**probes, **callers, **exercise_probes(platform)}
+    return ({**files, **goals, **record_sources(archive)},
+            {**probes, **callers, **exercise_probes(platform), **sample_probes(platform)})
 
 
 if __name__ == '__main__':

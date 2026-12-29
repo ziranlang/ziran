@@ -1,3 +1,48 @@
+export const percent = (n: number, total: number) =>
+  total ? Number(((100 * n) / total).toFixed(2)) : 0;
+
+type Category = {
+  total: number;
+  tested: number;
+  passing: number;
+  failing: number;
+  untested: number;
+  tested_percent: number;
+};
+
+export function categoryCounts(features: { category: string; status: string }[]) {
+  const groups = new Map<string, Category>();
+  for (const { category, status } of features) {
+    let group = groups.get(category);
+    if (!group) {
+      group = {
+        total: 0,
+        tested: 0,
+        passing: 0,
+        failing: 0,
+        untested: 0,
+        tested_percent: 0
+      };
+      groups.set(category, group);
+    }
+    group.total++;
+    if (status === "pass") {
+      group.passing++;
+    }
+    if (status === "fail") {
+      group.failing++;
+    }
+    if (status === "untested") {
+      group.untested++;
+    }
+  }
+  for (const group of groups.values()) {
+    group.tested = group.total - group.untested;
+    group.tested_percent = percent(group.tested, group.total);
+  }
+  return Object.fromEntries(groups);
+}
+
 // A diagnostic rejection can satisfy a negative case without executing a backend.
 type Counts = {
   passed: number;
@@ -66,6 +111,7 @@ export function featureStatus(
 // A suite program that doesn't build fails every case of its backend alike, and then
 // the suite says nothing about it. One case's own build failure is a normal result.
 const buildSteps = new Set(["compile", "compiler", "nativeBuild"]);
+
 export function silentBackends(
   results: { status: string; backends?: Record<string, string>; detail?: string }[]
 ) {

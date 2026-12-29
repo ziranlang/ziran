@@ -69,6 +69,8 @@ import { cases as borderCases } from "./css/border.ts";
 import { cases as gridCases } from "./css/grid.ts";
 import {
   backendCounts,
+  categoryCounts,
+  percent,
   reportExpected,
   featureStatus,
   silentBackends
@@ -1228,8 +1230,6 @@ function requirePublishableTree(commit: string) {
   }
 }
 
-const percent = (n: number, total: number) =>
-  total ? Number(((100 * n) / total).toFixed(2)) : 0;
 const commit = rootCommit();
 if (selected === "publish") {
   if (only) {
@@ -1362,25 +1362,7 @@ try {
         cases: cases.map((result) => result.id)
       };
     });
-    const categories = Object.fromEntries(
-      [...new Set(features.map((feature) => feature.category))].map((category) => {
-        const members = features.filter((feature) => feature.category === category);
-        const tested = members.filter(
-          (feature) => feature.status !== "untested"
-        ).length;
-        return [
-          category,
-          {
-            total: members.length,
-            tested,
-            passing: members.filter((feature) => feature.status === "pass").length,
-            failing: members.filter((feature) => feature.status === "fail").length,
-            untested: members.length - tested,
-            tested_percent: percent(tested, members.length)
-          }
-        ];
-      })
-    );
+    const categories = categoryCounts(features);
     let recognition: object | undefined;
     if (name === "css") {
       const body = ["values.c", "typography.c", "logical.c"]

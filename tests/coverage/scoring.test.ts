@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   backendCounts,
+  categoryCounts,
   compareExpected,
   executionCounts,
   featureStatus,
@@ -120,4 +121,33 @@ test("only new failures and missing passes count against a run", () => {
     "native: 2 passes, expected 3"
   ]);
   assert.deepEqual(compareExpected(same, undefined, true).worse, ["c zx"]);
+});
+
+test("category counts preserve first appearance, literal keys and rounded percentages", () => {
+  assert.deepEqual(categoryCounts([]), {});
+  const groups = categoryCounts([
+    { category: "constructor", status: "fail" },
+    { category: "__proto__", status: "untested" },
+    { category: "constructor", status: "pass" },
+    { category: "constructor", status: "untested" }
+  ]);
+  assert.deepEqual(Object.keys(groups), ["constructor", "__proto__"]);
+  assert.deepEqual(groups, {
+    constructor: {
+      total: 3,
+      tested: 2,
+      passing: 1,
+      failing: 1,
+      untested: 1,
+      tested_percent: 66.67
+    },
+    ["__proto__"]: {
+      total: 1,
+      tested: 0,
+      passing: 0,
+      failing: 0,
+      untested: 1,
+      tested_percent: 0
+    }
+  });
 });

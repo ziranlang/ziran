@@ -1,5 +1,21 @@
 # Coverage comparisons
 
+## Grouping coverage by category
+
+Run `node tests/benchmarks/coverage/categories.ts` from the SDK root. Each
+measurement compares the serialized output to the original per-category scan.
+Timings cover grouping alone, excluding file reads, test execution and output
+validation. These are median elapsed times on Omega across seven alternating
+pairs after warmup, using the checked-in inventories on 28 December 2026.
+
+| Suite | Features | Categories | Scan (ms) | Single pass (ms) | Speedup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| JavaScript | 67,606 | 73 | 254.951 | 8.959 | 28.46× |
+| Java | 57,073 | 60 | 205.489 | 6.858 | 29.96× |
+| Python | 16,461 | 118 | 13.212 | 0.176 | 74.90× |
+| PDF | 4,046 | 622 | 23.782 | 0.581 | 40.93× |
+| TypeScript | 19,367 | 6 | 0.685 | 0.132 | 5.19× |
+
 ## Itertools and functools
 
 Run all six frontend clients with CPython 3.13.5 as the reference. The group

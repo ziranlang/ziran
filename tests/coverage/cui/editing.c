@@ -1,3 +1,4 @@
+#include "changes.h"
 #include "engine.h"
 #include "selection.h"
 #include <assert.h>
@@ -305,7 +306,40 @@ static void number(CuiEngine *e, Host *host) {
   puts("draft cui_number cui_number_ex cui_number_opts.step cui_number_opts.decimals");
 }
 
+/* Force collisions and wraparound through multiple growths. The same surface
+   then alternates inline and heap batches without reviving a previous edit. */
+static void changes(void) {
+  CuiChanges batch = {0};
+  const int sizes[] = {1, 4, 5, 257, 2, 0, 65, 3};
+  for (int pass = 0; pass < 8; pass++) {
+    int n = sizes[pass];
+    for (int i = 0; i < n; i++) {
+      uint32_t id = i ? UINT32_MAX - 1024u * i : 0;
+      assert(!zx_cui_change(&batch, id, false));
+      CuiChange *c = zx_cui_change(&batch, id, true);
+      assert(c && !c->activated && !c->text && c->anchor == -1 && c->caret == -1);
+      c->text = malloc(32);
+      snprintf(c->text, 32, "é-%d", i);
+      c->anchor = i;
+      c->activated = i % 2;
+    }
+    for (int i = n - 1; i >= 0; i--) {
+      uint32_t id = i ? UINT32_MAX - 1024u * i : 0;
+      CuiChange *c = zx_cui_change(&batch, id, true);
+      c->caret = n - i;
+      char expected[32];
+      snprintf(expected, 32, "é-%d", i);
+      assert(c->anchor == i && c->activated == i % 2 && !strcmp(c->text, expected));
+      assert(zx_cui_change(&batch, id, false)->caret == n - i);
+    }
+    assert(batch.count == (size_t)n && !zx_cui_change(&batch, UINT32_MAX, false));
+    zx_cui_changes_clear(&batch);
+    assert(!batch.count && !batch.heap && !zx_cui_change(&batch, 0, false));
+  }
+}
+
 void editing(void) {
+  changes();
   offsets();
   CuiEngine e = {0};
   assert(zx_cui_engine_init(&e));

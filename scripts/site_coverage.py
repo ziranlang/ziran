@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import sys
 from string import Template
 from urllib.parse import urlencode, urljoin
 
@@ -21,6 +22,7 @@ import coverage_validation as validation
 import coverage_shards
 from coverage_provenance import HISTORICAL_COMPILER, original_input, published_inputs
 import site_behavior
+import site_assembly
 import site_network_text
 import site_numerics
 import site_dates
@@ -197,6 +199,7 @@ GROUPS = {
     'ui': ('UI', ('three', 'raylib', 'raygui', 'direct2d', 'cui', 'xterm', 'tkinter',
                   'love', 'libgdx', 'react', 'react-native', 'react-dom', 'mui', 'x-charts', 'html', 'css')),
     'languages': ('Languages', ('c', 'javascript', 'typescript', 'python', 'java', 'go', 'go-stdlib', 'kotlin', 'lua', 'pascalscript')),
+    'assembly': ('Assembly', tuple(site_assembly.MODES)),
     'system': ('System & platforms', ('argparse', 'android', 'android-ndk', 'linux', 'windows')),
 }
 REPORTS = {name: SUITES[name][0] for group, (_, names) in GROUPS.items()
@@ -226,6 +229,7 @@ REFERENCE_TAGS = {
 }
 
 
+REFERENCE_TAGS.update(dict.fromkeys(site_assembly.MODES, 'iced-x86 1.21.0'))
 REFERENCE_TAGS.update({key: value[2] for key, value in COMPRESSION.items()})
 REFERENCE_TAGS.update({key: value[1] for key, value in site_network_text.INFO.items()})
 REFERENCE_TAGS.update({key: value[1] for key, value in site_numerics.INFO.items()})
@@ -473,6 +477,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
     if inventories_only:
         return
     section([], lambda: update_export_cards(catalog, read_snapshot('react')['react']))
+    section(list(site_assembly.MODES), partial(site_assembly.refresh, sys.modules[__name__], catalog))
     for module in (site_network_text, site_numerics, site_dates):
         section(list(module.INFO), partial(module.publish, catalog, catalog_card, reference_tag_anchor,
                                            write_page, coverage_ring))
@@ -501,7 +506,7 @@ def render(refresh_all=True, *, seed_history=False, inventories_only=False):
         marker = '  <url><loc>https://ziran-lang.org/coverage</loc></url>\n'
         entries = ''.join(f'  <url><loc>https://ziran-lang.org/coverage/{name}</loc></url>\n'
                           for name in sorted(REPORTS.keys() | site_network_text.INFO.keys() |
-                                             site_numerics.INFO.keys() | site_dates.INFO.keys() |
+                                             site_numerics.INFO.keys() | site_dates.INFO.keys() | site_assembly.MODES.keys() |
                                              {'android-ndk', 'windows'}))
         text = text.replace(marker, marker + entries)
         text = re.sub(r'  <url><loc>https://ziran-lang.org/examples/[^<]+</loc></url>\n', '', text)

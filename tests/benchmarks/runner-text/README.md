@@ -76,3 +76,14 @@ In one alternating run, `float-search.ts` took 22.090 ms at `109cbfd` and
 16.319 ms at `4210f75` (26.1% less time). The `vector-views.ts` control took
 3.309 ms and 3.249 ms. Compare medians within each run because system load and
 other runtime changes affect absolute times across runs.
+
+The `--avx512` comparison now includes four-vector batches. In a single run on
+Linux x86-64, median launch-to-exit times in milliseconds were as follows.
+
+| Image | AVX `109cbfd` | AVX-512 `4210f75` | Four vectors `ffbf91f` |
+| --- | ---: | ---: | ---: |
+| `float-search.ts` | 23.041 | 16.250 | 7.736 |
+| `vector-views.ts` | 3.397 | 3.271 | 3.271 |
+
+Batching cut the long float search workload's median by 52.4%. The control
+median was unchanged at this precision. Each launch matched Node's output.

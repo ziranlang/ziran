@@ -233,6 +233,7 @@ void monitoring(void);
 void photograph(void);
 void diagrammer(void);
 void workspaces(void);
+void formfields(void);
 
 int main(void) {
   tools();
@@ -244,6 +245,7 @@ int main(void) {
   photograph();
   diagrammer();
   workspaces();
+  formfields();
   drawing();
   renderer();
   voice();

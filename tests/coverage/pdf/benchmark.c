@@ -78,11 +78,12 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int spot = !strcmp(mode, "separation");
   int mixed = spot || !strcmp(mode, "mixed");
   int calibrated = !strcmp(mode, "calibrated");
+  int hand = !strcmp(mode, "hand");
   int lab = !strcmp(mode, "lab");
   int edge = destinations || columns || maps || profiles || external || requirements
                  ? 120
              : optional || groups || mask || transfer || components || stitching ||
-                     gradient || mesh
+                     gradient || mesh || hand
                  ? 512
              : lab                     ? 302
              : calibrated              ? 768
@@ -98,10 +99,14 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
     used = milliseconds(CLOCK_PROCESS_CPUTIME_ID) - used;
     double elapsed = milliseconds(CLOCK_MONOTONIC) - start;
     double verify = milliseconds(CLOCK_MONOTONIC);
-    if (!ok || page.count != (destinations ? 1500 : 2) ||
+    if (!ok ||
+        page.count != (destinations ? 1500
+                       : hand       ? 1
+                                    : 2) ||
         strcmp(page.text, mixed || gradient ? "Elevation" : "") ||
-        page.annotation_count != (size_t)destinations || page.width != width ||
-        page.height != edge || cairo_image_surface_get_width(page.surface) != width ||
+        page.annotation_count != (size_t)destinations ||
+        page.width != (hand ? 128 : width) || page.height != (hand ? 128 : edge) ||
+        cairo_image_surface_get_width(page.surface) != width ||
         cairo_image_surface_get_height(page.surface) != edge) {
       return 1;
     }
@@ -378,7 +383,7 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
           expected = (y % 4 && col < extent) ? (col << 16) | (green << 8) | (255 - col)
                                              : 0xffffffu;
         }
-        if (calibrated || lab) {
+        if (calibrated || lab || hand) {
           const unsigned char *rgb = reference + 3 * (y * width + x);
           expected = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
         }
@@ -412,19 +417,20 @@ int main(int argc, char **argv) {
   static unsigned char input[5 * 1024 * 1024];
   size_t length = fread(input, 1, sizeof input, stdin);
   int calibrated = argc > 1 && !strcmp(argv[1], "calibrated");
+  int hand = argc > 1 && !strcmp(argv[1], "hand");
   int lab = argc > 1 && !strcmp(argv[1], "lab");
-  if (calibrated || lab) {
+  if (calibrated || lab || hand) {
     FILE *file = argc >= 3 ? fopen(argv[2], "rb") : NULL;
     if (!file) {
       return 3;
     }
     size_t bytes = fread(reference, 1, sizeof reference, file);
     fclose(file);
-    if (bytes != (lab ? 298 * 302 * 3 : sizeof reference)) {
+    if (bytes != (lab ? 298 * 302 * 3 : hand ? 512 * 512 * 3 : sizeof reference)) {
       return 3;
     }
   }
-  for (int i = 0; i < (argc == 2 + calibrated + lab ? 3 : 1); i++) {
+  for (int i = 0; i < (argc == 2 + calibrated + lab + hand ? 3 : 1); i++) {
     int result = measure(input, length, argc > 1 ? argv[1] : "gray");
     if (result) {
       return result;

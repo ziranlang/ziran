@@ -233,7 +233,63 @@ def compare_meshes(document, read, check):
         assert sample('/G gs /S sh', resources='/ExtGState << /G << /ca .5 >> >>')[2] == '9fdf7f'
 
 
+def tile_page(document, change=None, content='/Pattern cs /P scn 0 0 120 80 re f',
+              paint=1, space='DeviceRGB', pattern='/P 8 0 R', body=None):
+    if body is None:
+        body = ('/C cs 1 0 0 sc ' if paint == 1 else '') + '0 0 20 20 re f'
+    raw = body.encode()
+    fields = (f'/Type /Pattern /PatternType 1 /PaintType {paint} /TilingType 1 '
+              '/BBox [0 0 8 6] /XStep 20 /YStep 16 /Matrix [1 0 0 1 4 3] '
+              '/Resources << /ColorSpace << /C /DeviceRGB >> >> '
+              f'/Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns {len(raw)} >>')
+    tile = stream(fields, zlib.compress(bytes([2])+raw).decode('latin1'))
+    if change:
+        old, new = change
+        assert old in tile
+        tile = tile.replace(old, new, 1)
+    return document(content, resources=f'/Pattern << {pattern} >> /ColorSpace << /U [/Pattern /{space}] >>', extra=[tile])
+
+
+def compare_patterns(document, read, check):
+    red, white, blue = 'ff0000', 'ffffff', '0000ff'
+    def sample(change=None, point=(5, 4), **options):
+        return read(tile_page(document, change, **options))[4](*point)
+
+    check('Resource/Pattern', [sample(), sample(pattern='')], [red, white])
+    check('PatternMap/*', [sample(pattern='/P 8 1 R'), sample(pattern='/Q 8 0 R', content='/Pattern cs /Q scn 0 0 10 10 re f')], [white, red])
+    tint = '/U cs 0 0 1 /P scn 0 0 120 80 re f'
+    check('PatternColorSpace/0', [sample(content=tint, paint=2), sample(content=tint)], [blue, white])
+    check('PatternColorSpace/1', [sample(content='/U cs 1 0 0 0 /P scn 0 0 120 80 re f', paint=2, space='DeviceCMYK'),
+                                  sample(content=tint, paint=2, space='DeviceGray')], ['00ffff', white])
+    for key, old, new in [('Type', b'/Type /Pattern', b'/Type /Invalid'), ('PatternType', b'PatternType 1', b'PatternType 9'),
+                          ('PaintType', b'PaintType 1', b'PaintType 2'), ('TilingType', b'TilingType 1', b'TilingType 0'),
+                          ('BBox', b'8 6]', b'1 1]'), ('Resources', b'/Resources', b'/Other'),
+                          ('Filter', b'FlateDecode', b'Unknown'), ('DecodeParms', b'Predictor 12', b'Predictor 3'),
+                          ('Length', b'/Length ', b'/Length 1 /Other ')]:
+        check('PatternType1/'+key, [sample(), sample((old, new))], [red, white])
+    check('PatternType1/XStep', [sample((b'XStep 20', b'XStep '+n), (25, 4)) for n in (b'-20', b'30', b'0')], [red, white, white])
+    check('PatternType1/YStep', [sample((b'YStep 16', b'YStep '+n), (5, 20)) for n in (b'16', b'24', b'0')], [red, white, white])
+    check('PatternType1/Matrix', [sample(point=(2, 1)), sample((b'4 3]', b'0 0]'), (2, 1))], [white, red])
+
+    def gradient(old='', new=''):
+        spec = ('<< /Type /Pattern /PatternType 2 /Matrix [2 0 0 1 20 0] /ExtGState << /ca 1 >> '
+                '/Shading << /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 0 40 0] '
+                '/Function << /FunctionType 2 /Domain [0 1] /C0 [1 0 0] /C1 [0 0 1] /N 1 >> >> >>')
+        data = document('/Pattern CS /P SCN 10 w 0 40 m 120 40 l S', resources='/Pattern << /P 8 0 R >>',
+                        extra=[spec.replace(old, new).encode()])
+        pixel = read(data)[4]
+        return [pixel(39, 40), pixel(79, 40), pixel(39, 30)]
+
+    colors = ['c1003e', '4100be', white]
+    for key, old, new in [('Type', '/Type /Pattern', '/Type /Invalid'), ('PatternType', 'PatternType 2', 'PatternType 1'),
+                          ('Shading', '/Shading ', '/Other ')]:
+        check('PatternType2/'+key, [gradient(), gradient(old, new)], [colors, [white]*3])
+    check('PatternType2/Matrix', gradient('20 0]', '60 0]'), [white, colors[0], white])
+    check('PatternType2/ExtGState', gradient('/ca 1', '/ca 0'), [white]*3)
+
+
 def compare(document, read, check):
+    compare_patterns(document, read, check)
     compare_meshes(document, read, check)
     compare_patches(document, read, check)
     black, white, red, blue = '000000', 'ffffff', 'ff0000', '0000ff'

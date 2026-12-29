@@ -645,6 +645,22 @@ solid interval from 65 stops to its two endpoints. Including pixel checks,
 times were 33.714 ms and 0.361 ms. These results apply to discrete bands.
 Sampled functions and varying ramps still need interior stops.
 
+### Tiling and shading patterns
+
+`python3 tests/coverage/pdf/test_patterns.py` runs 21 page checks and compares
+colored and uncolored tiles at every pixel with both an analytical lattice
+and MuPDF. It also checks recursive and over-budget cells and color restoration.
+
+`python3 tests/coverage/pdf/test_patterns.py --compare 31bd3e7` reads Matplotlib's
+`/usr/share/matplotlib/mpl-data/images/hand.pdf` (override with `--artwork`,
+SHA-256 `86ca7090d63dd7928f0fb00c5a7550b3b2c53ceb65723d155222eeefa74c69b4`).
+Its masked form paints a tile containing another form with a radial shading
+pattern. At 512 × 512, mean absolute channel error against MuPDF fell from
+147.93 to 1.17 out of 255. Median Linux page time rose from 0.661 to 2.027 ms
+with the artwork rendered. Six alternating trials per revision each measure
+nine reads after warmup. Every read is checked against that revision's full
+probe raster outside the timer.
+
 ### Patch meshes
 
 `python3 tests/coverage/pdf/test_mesh.py` also checks 22 Type 6 and Type 7

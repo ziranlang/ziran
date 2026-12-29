@@ -428,5 +428,102 @@ export function solids() {
   }
   contours("ShapeGeometry", THREE.ShapeGeometry, 7);
   contours("ExtrudeGeometry", THREE.ExtrudeGeometry, { depth: 4, bevelEnabled: false });
+  const islands = perforatedShapes();
+  const flat = new THREE.ShapeGeometry(islands);
+  const raised = new THREE.ExtrudeGeometry(islands, { depth: 4, bevelEnabled: false });
+  const rounded = new THREE.ExtrudeGeometry(islands, {
+    depth: 4,
+    bevelThickness: 0.25,
+    bevelSize: 0.125,
+    bevelSegments: 2
+  });
+  result["ShapeGeometry.prototype.copy"].push(
+    capSummary(new THREE.ShapeGeometry(first).copy(flat), 0, 0)
+  );
+  result["ExtrudeGeometry.prototype.copy"].push(
+    capSummary(new THREE.ExtrudeGeometry(first).copy(raised), 0, 4),
+    capSummary(rounded, -0.25, 4.25)
+  );
   return result;
+}
+
+// A notched plate with two holes and a separate clockwise island with one.
+export function perforatedShapes() {
+  function ring(path: any, coords: number[]) {
+    path.moveTo(coords[0], coords[1]);
+    for (let i = 2; i < coords.length; i += 2) {
+      path.lineTo(coords[i], coords[i + 1]);
+    }
+    path.closePath();
+    return path;
+  }
+  const plate = ring(
+    new THREE.Shape(),
+    [0, 0, 12, 0, 12, 8, 8, 8, 8, 6, 6, 6, 6, 8, 0, 8]
+  );
+  plate.holes.push(ring(new THREE.Path(), [8, 2, 8, 4, 10, 4, 10, 2]));
+  plate.holes.push(ring(new THREE.Path(), [1, 1, 4, 1, 4, 5, 1, 5]));
+  const island = ring(new THREE.Shape(), [16, 0, 16, 8, 24, 8, 24, 0]);
+  island.holes.push(ring(new THREE.Path(), [18, 2, 22, 2, 22, 6, 18, 6]));
+  return [plate, island];
+}
+
+// Compare geometry independently of Earcut's choice of diagonals and whether
+// the backend uses indexed or expanded triangles. Areas are doubled.
+export function capSummary(g: any, low: number, high: number) {
+  const p = g.attributes ? g.attributes.position.array : g.children[0].props.array;
+  const ids = g.attributes
+    ? g.index
+      ? g.index.array
+      : null
+    : g.children[3].props.array;
+  const count = ids ? ids.length : p.length / 3;
+  const areas = [0, 0, 0, 0];
+  let wrong = 0,
+    covered = 0,
+    walls = 0,
+    volume6 = 0;
+  const probes = [2, 3, 9, 3, 20, 4, 7, 7, 14, 4];
+  for (let i = 0; i < count; i += 3) {
+    const a = 3 * (ids ? ids[i] : i),
+      b = 3 * (ids ? ids[i + 1] : i + 1),
+      c = 3 * (ids ? ids[i + 2] : i + 2);
+    const x = p[a],
+      y = p[a + 1],
+      z = p[a + 2];
+    const dx = p[b] - x,
+      dy = p[b + 1] - y,
+      dz = p[b + 2] - z;
+    const ex = p[c] - x,
+      ey = p[c + 1] - y,
+      ez = p[c + 2] - z;
+    const nz = dx * ey - dy * ex;
+    if (dz !== 0 || ez !== 0) {
+      if (low === 0) {
+        const nx = dy * ez - dz * ey,
+          ny = dz * ex - dx * ez;
+        walls += Math.sqrt(nx * nx + ny * ny + nz * nz);
+        volume6 += x * nx + y * ny + z * nz;
+      }
+      continue;
+    }
+    const back = z === low && low !== high;
+    if ((!back && z !== high) || (back ? nz >= 0 : nz <= 0)) {
+      wrong++;
+    }
+    areas[(back ? 2 : 0) + (x >= 16 ? 1 : 0)] += nz;
+    if (low === 0) {
+      volume6 += z * nz;
+    }
+    for (let j = 0; j < probes.length; j += 2) {
+      const u = probes[j] - x,
+        v = probes[j + 1] - y;
+      const one = dx * v - dy * u,
+        two = u * ey - v * ex;
+      if (one * nz >= 0 && two * nz >= 0 && (nz - one - two) * nz >= 0) {
+        covered++;
+      }
+    }
+  }
+  return [areas, wrong, covered, walls, volume6];
 }

@@ -19,7 +19,7 @@ The same script exercised Three r180 and the compiled module on separate Chromiu
 
 These eight checks require a supplied WebGL2 context. Native headless execution lacks the browser context and external GL handles. The web adapter handles unlit geometry, basic raw shaders, 2D attachments and sharp RGBA8 environment projection. Roughness levels still use the shared CPU filter.
 
-Loader checks use cached assets with host decoding. XR checks drive pose events. Offscreen tests cover unlit triangles, 2D RGBA transfers and selected environment samples. The CPU roughness filter differs from WebGL. ShapeUtils covers simple polygons and holes. Separate shape and extrusion cap generation still has limitations with holes.
+Loader checks use cached assets with host decoding. XR checks drive pose events. Offscreen tests cover unlit triangles, 2D RGBA transfers and selected environment samples. The CPU roughness filter differs from WebGL. ShapeUtils covers simple polygons and holes. ShapeGeometry and ExtrudeGeometry use the same triangulator. The mesh probe compares a concave plate with two holes and a separate island with one hole against r180. It checks each cap’s area and winding, probes the holes, notch and gap for unwanted triangles, and checks wall area and signed volume for straight extrusions. Beveled extrusions are checked at both cap planes.
 
 ## Matched ZX benchmarks
 
@@ -34,11 +34,14 @@ Each row uses five local rounds. Baselines are medians recorded before the respe
 | Positions | 61,440 | `6a0e1be` | 149 | 7, 6, 7, 7, 6 | 7 | 21.3× |
 | Normals | 61,440 | `49ff6ff` | 123 | 9, 8, 8, 8, 7 | 8 | 15.4× |
 | Property binding | 327,685 | `21839f1` | 81 | 49, 45, 46, 48, 48 | 48 | 1.7× |
+| Shape and extrusion construction | 160 meshes | — | — | 118, 88, 111, 99, 85 | 99 | — |
 | Curve path | 10,240 | — | — | 3, 3, 3, 3, 3 | 3 | — |
+
+Each shape round constructs 16 flat and 16 straight extruded meshes from the same two shapes. The timer excludes shape setup and verification. All 160 mesh summaries matched r180 exactly. The previous constructors rejected holes, so there is no timing baseline for this workload.
 
 The first property binding reruns took 70 and 78 ms. The latest 48 ms median cannot be attributed solely to dispatch changes. Whole probe medians were 11 ms for 356 math observations, 21 ms for 219 spatial observations and 23 ms for 177 curve observations. These include setup and have no fixed baseline.
 
-Run each benchmark separately from the Ziran root with `node --experimental-transform-types tests/coverage/three/<name>-bench.ts`, substituting `keyframe`, `math`, `transform`, `binding` or `path`.
+Run each benchmark separately from the Ziran root with `node --experimental-transform-types tests/coverage/three/<name>-bench.ts`, substituting `keyframe`, `math`, `transform`, `binding`, `shape` or `path`.
 
 ## Implementation and reference commits
 

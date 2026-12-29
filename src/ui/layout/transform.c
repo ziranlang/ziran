@@ -1,5 +1,6 @@
 #include "internal.h"
 #include "../tree.h"
+#include "../css/border.h"
 #include <math.h>
 #include <string.h>
 
@@ -75,6 +76,69 @@ void ui_shape_propagate(Bundle *b, int index, const AppShape *shape) {
   }
 }
 
+static AppShape circle_clip(const Node *n, const Style *style) {
+  AppClip ref = ui_reference_box(n, style, style->clip_path.box);
+  double cx = ref.x + shape_axis(style->clip_path.data.circle.center_x_mode,
+                                 style->clip_path.data.circle.center_x, ref.w);
+  double cy = ref.y + shape_axis(style->clip_path.data.circle.center_y_mode,
+                                 style->clip_path.data.circle.center_y, ref.h);
+  double radius = style->clip_path.data.circle.radius_mode == 2
+                      ? sqrt(ref.w * (double)ref.w + ref.h * (double)ref.h) *
+                            style->clip_path.data.circle.radius / 100.0 / sqrt(2.0)
+                      : style->clip_path.data.circle.radius;
+  if (!(radius > 0)) {
+    return (AppShape){.kind = APP_SHAPE_CIRCLE};
+  }
+  int left = (int)floor(cx - radius), top = (int)floor(cy - radius);
+  int right = (int)ceil(cx + radius), bottom = (int)ceil(cy + radius);
+  return (AppShape){.kind = APP_SHAPE_CIRCLE,
+                    .x = left,
+                    .y = top,
+                    .w = right - left,
+                    .h = bottom - top};
+}
+
+/* A geometry box alone follows its border curves. A basic shape instead
+ * supplies its own radius. Keep the original arcs when legacy clip trims
+ * the rectangle. The native shape supports uniform arcs and full ellipses. */
+static AppShape rounded_clip(const Node *n, const Style *style, AppClip rect) {
+  const CssClipPath *path = &style->clip_path;
+  if (style->clip_rect) {
+    rect = ui_path_rect(n, style);
+  }
+  if (rect.w <= 0 || rect.h <= 0) {
+    return (AppShape){0};
+  }
+  double rx = path->round_radius, ry = rx;
+  if (path->kind == CSS_CLIP_BOX) {
+    float radii[8];
+    css_border_radii(style, n->w, n->h, radii);
+    int left = rect.x - n->x, top = rect.y - n->y;
+    int right = n->w - rect.w - left, bottom = n->h - rect.h - top;
+    rx = fmax(0, radii[0] - left);
+    ry = fmax(0, radii[1] - top);
+    for (int i = 1; i < 4; i++) {
+      if (rx != fmax(0, radii[2 * i] - (i == 3 ? left : right)) ||
+          ry != fmax(0, radii[2 * i + 1] - (i < 2 ? top : bottom))) {
+        return (AppShape){0};
+      }
+    }
+  } else if (path->round_percent) {
+    rx = rect.w * fmin(rx, 50) / 100;
+    ry = rect.h * fmin(ry, 50) / 100;
+  }
+  AppShape shape = {.x = rect.x, .y = rect.y, .w = rect.w, .h = rect.h};
+  if (rx * 2 == rect.w && ry * 2 == rect.h) {
+    shape.kind = APP_SHAPE_CIRCLE;
+  } else if (rx == ry && rx > 0) {
+    shape.radius = (int)fmin(round(rx), (rect.w < rect.h ? rect.w : rect.h) / 2);
+    if (shape.radius) {
+      shape.kind = APP_SHAPE_ROUND;
+    }
+  }
+  return shape;
+}
+
 void ui_layout_clip_path(Bundle *b, int index, int first_paint, int end_paint,
                          LayoutMark all_from) {
   Node *n = &b->node[index];
@@ -90,33 +154,26 @@ void ui_layout_clip_path(Bundle *b, int index, int first_paint, int end_paint,
       }
     }
   }
-  if (style->clip_path.kind != CSS_CLIP_CIRCLE) {
+  AppShape shape;
+  if (style->clip_path.kind == CSS_CLIP_CIRCLE) {
+    shape = circle_clip(n, style);
+    if (!shape.w || !shape.h) {
+      n->shape = shape;
+      n->shape_count = 1;
+      ui_shape_propagate(b, index, &n->shape);
+      layout_scene_restore(b, all_from);
+      return;
+    }
+  } else if (style->clip_path.round_radius > 0 ||
+             (style->clip_path.kind == CSS_CLIP_BOX &&
+              (style->radius || style->border_css.radius_set))) {
+    shape = rounded_clip(n, style, rect);
+    if (!shape.kind) {
+      return;
+    }
+  } else {
     return;
   }
-  AppClip ref = ui_reference_box(n, style, style->clip_path.box);
-  double cx = ref.x + shape_axis(style->clip_path.data.circle.center_x_mode,
-                                 style->clip_path.data.circle.center_x, ref.w);
-  double cy = ref.y + shape_axis(style->clip_path.data.circle.center_y_mode,
-                                 style->clip_path.data.circle.center_y, ref.h);
-  double radius = style->clip_path.data.circle.radius_mode == 2
-                      ? sqrt(ref.w * (double)ref.w + ref.h * (double)ref.h) *
-                            style->clip_path.data.circle.radius / 100.0 / sqrt(2.0)
-                      : style->clip_path.data.circle.radius;
-  if (!(radius > 0)) {
-    /* A circle without area excludes both pixels and pointer events. */
-    n->shape = (AppShape){.kind = APP_SHAPE_CIRCLE};
-    n->shape_count = 1;
-    ui_shape_propagate(b, index, &n->shape);
-    layout_scene_restore(b, all_from);
-    return;
-  }
-  int left = (int)floor(cx - radius), top = (int)floor(cy - radius);
-  int right = (int)ceil(cx + radius), bottom = (int)ceil(cy + radius);
-  AppShape shape = {.kind = APP_SHAPE_CIRCLE,
-                    .x = left,
-                    .y = top,
-                    .w = right - left,
-                    .h = bottom - top};
   for (int at = first_paint; at < end_paint; at++) {
     AppPaint *p = &b->scene.paint[at];
     if (app_transform_group(p)) {

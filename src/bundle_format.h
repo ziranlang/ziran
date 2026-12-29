@@ -271,10 +271,18 @@ typedef struct {
  * taller or wider than any screen. */
 #define STYLE_SIZE_MAX 20000000
 
-enum { CSS_CLIP_NONE, CSS_CLIP_CIRCLE, CSS_CLIP_INSET, CSS_CLIP_RECT, CSS_CLIP_XYWH };
+enum {
+  CSS_CLIP_NONE,
+  CSS_CLIP_CIRCLE,
+  CSS_CLIP_INSET,
+  CSS_CLIP_RECT,
+  CSS_CLIP_XYWH,
+  CSS_CLIP_BOX
+};
 
 typedef struct {
-  unsigned char kind, percent, box;
+  unsigned char kind, percent, box, round_percent;
+  float round_radius;
 
   union {
     float value[4];

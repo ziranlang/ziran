@@ -799,17 +799,30 @@ static int clip_rect_parse(Style *style, const char *value) {
 static int rectangular_path(Style *style, const char *v, int kind) {
   const char *start = strchr(v, '(') + 1;
   const char *end = css_component_end(start, ")");
-  char body[512], parts[4][512];
+  char body[512], parts[6][512];
   if (*end != ')' || end[1] || end - start >= (int)sizeof body) {
     return 0;
   }
   memcpy(body, start, (size_t)(end - start));
   body[end - start] = 0;
-  int count = css_value_parts(body, parts, 4, 0);
-  if (!count || (kind != CSS_CLIP_INSET && count != 4)) {
+  CssClipPath path = {.kind = kind};
+  int count = css_value_parts(body, parts, 6, 0);
+  if (count >= 3 && !strcasecmp(parts[count - 2], "round")) {
+    const char *radius = parts[count - 1];
+    int mode;
+    double value;
+    if (strlen(radius) >= 256 || !css_value_matches(radius, "<nonnegative-lp>") ||
+        !css_parse_length_float(radius, &mode, &value, 0, 1) ||
+        (mode != STYLE_PX && mode != STYLE_PERCENT) || value < 0) {
+      return 0;
+    }
+    path.round_radius = (float)value;
+    path.round_percent = mode == STYLE_PERCENT;
+    count -= 2;
+  }
+  if (!count || count > 4 || (kind != CSS_CLIP_INSET && count != 4)) {
     return 0;
   }
-  CssClipPath path = {.kind = kind};
   for (int i = 0; i < 4; i++) {
     const char *part = parts[i < count ? i : count == 1 ? 0 : i - 2];
     if (kind == CSS_CLIP_RECT && !strcasecmp(part, "auto")) {
@@ -905,8 +918,7 @@ static int clip_path_parse(Style *style, const char *v) {
   }
   int box = geometry_box(parts[0]);
   if (count == 1 && box >= 0) {
-    /* A square-cornered box alone has the same edges as inset(0). */
-    style->clip_path = (CssClipPath){.kind = CSS_CLIP_INSET, .box = box};
+    style->clip_path = (CssClipPath){.kind = CSS_CLIP_BOX, .box = box};
     return 1;
   }
   const char *shape = parts[0];

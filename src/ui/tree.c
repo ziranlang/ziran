@@ -314,17 +314,26 @@ static void clip_axis(const CssClipPath *path, int axis, int size, int *offset,
   *span = clip_pixel(end) - *offset;
 }
 
+AppClip ui_path_rect(const Node *node, const Style *s) {
+  const CssClipPath *path = &s->clip_path;
+  AppClip ref = ui_reference_box(node, s, path->box), rect;
+  if (path->kind == CSS_CLIP_BOX) {
+    return ref;
+  }
+  clip_axis(path, 0, ref.w, &rect.x, &rect.w);
+  clip_axis(path, 1, ref.h, &rect.y, &rect.h);
+  rect.x += ref.x;
+  rect.y += ref.y;
+  return rect;
+}
+
 int ui_node_clip_rect(const Node *node, const Style *s, AppClip *out) {
   int legacy = legacy_clip(node, s, out);
   const CssClipPath *path = &s->clip_path;
   if (path->kind < CSS_CLIP_INSET) {
     return legacy;
   }
-  AppClip ref = ui_reference_box(node, s, path->box), rect;
-  clip_axis(path, 0, ref.w, &rect.x, &rect.w);
-  clip_axis(path, 1, ref.h, &rect.y, &rect.h);
-  rect.x += ref.x;
-  rect.y += ref.y;
+  AppClip rect = ui_path_rect(node, s);
   *out = legacy ? app_clip_intersect(*out, rect) : rect;
   return 1;
 }

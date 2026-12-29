@@ -133,10 +133,68 @@ css = fixture + 'circle(10% at center) content-box'
 circles[css] = (88,66,9)
 cases.append((css, (20,30,120,80)))
 cases.append((fixture + 'margin-box;margin:-3px -4px -5px -6px', (26,33,110,72)))
-args = [sys.argv[1]]
-for css, want in cases:
-    args.extend([css, ' '.join(map(str, want + circles.get(css, (0,0,0))))])
-rows = subprocess.check_output(args, text=True).splitlines()
+controls = len(cases)
+rounds = {}
+# CSS Backgrounds 3 §4.2. The padding and content arcs share the border
+# arc's center, with 2px and 10px respectively removed from its radius.
+for box, rect, r in [
+    ('border-box', (20,30,120,80), 22), ('padding-box', (22,32,116,76), 20),
+    ('content-box', (30,40,100,60), 12), ('fill-box', (30,40,100,60), 12),
+    ('stroke-box', (20,30,120,80), 22), ('view-box', (20,30,120,80), 22),
+    ('margin-box', (20,30,120,80), 22),
+]:
+    for suffix, scale, tx, ty in [('',1,0,0), (';transform:translate(9px,7px)',1,9,7),
+                                  (';transform:scale(2);transform-origin:0 0',2,-20,-30)]:
+        css = base + 'border-radius:22px;clip-path:' + box + suffix
+        x,y,w,h = rect
+        want = (scale*x+tx,scale*y+ty,scale*w,scale*h)
+        rounds[css] = want + (scale*r,)
+        cases.append((css, want))
+for style, rect, r in [
+    ('width:60px;border-radius:50%;clip-path:border-box', (20,30,80,80), 40),
+    ('width:60px;clip-path:inset(0 round 25%)', (20,30,80,80), 20),
+    ('width:60px;clip-path:inset(0 round 75%)', (20,30,80,80), 40),
+    ('border-radius:99px;clip-path:border-box', (20,30,120,80), 40),
+    ('border-radius:6px;clip-path:content-box', (30,40,100,60), 0),
+    ('border-radius:22px;clip-path:inset(0) border-box', (20,30,120,80), 0),
+    ('clip-path:inset(10px round 14px)', (30,40,100,60), 14),
+    ('clip-path:rect(10px 110px 70px 10px round 14px)', (30,40,100,60), 14),
+    ('clip-path:xywh(10px 10px 100px 60px round 14px)', (30,40,100,60), 14),
+    ('clip-path:content-box inset(5px round 99px)', (35,45,90,50), 25),
+    ('clip-path:inset(5px round 10px) padding-box', (27,37,106,66), 10),
+    ('clip-path:inset(0 round 12px);clip-path:inset(0 round -1px)', (20,30,120,80), 12),
+    ('clip-path:inset(0 round 12px);clip-path:inset(0)', (20,30,120,80), 0),
+]:
+    rounds[base + style] = rect + (r,)
+    cases.append((base + style, rect))
+css = base + 'margin:4px;border-radius:24px;clip-path:margin-box'
+rounds[css] = (16,26,128,88,28)
+cases.append((css, (20,30,120,80)))
+# A second rectangular clip must not move the corner centers.
+css = base + 'position:absolute;clip:rect(0,100px,80px,0);clip-path:inset(0 round 20px)'
+rounds[css] = (20,30,120,80,20)
+cases.append((css, (20,30,100,80)))
+
+def run(binary, scenes):
+    args = [binary]
+    for css, want in scenes:
+        reference = want + circles.get(css, (0,0,0)) + rounds.get(css, (0,0,0,0,0))
+        args.extend([css, ' '.join(map(str, reference))])
+    return subprocess.check_output(args, text=True).splitlines()
+
+if len(sys.argv) == 3:
+    import resource
+    import statistics
+    samples = [[], []]
+    for trial in range(5):
+        for index in ([1,0] if trial % 2 else [0,1]):
+            start = resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime
+            result = run(sys.argv[index+1], cases[:controls])
+            elapsed = resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime - start
+            assert result == [' '.join(map(str, want + (0,))) for _, want in cases[:controls]]
+            samples[index].append(elapsed * 1000)
+    print(controls, 'controls, median user CPU ms', *(round(statistics.median(s), 3) for s in samples))
+rows = run(sys.argv[-1], cases)
 assert len(rows) == len(cases)
 errors = [(css, want, row) for (css, want), row in zip(cases, rows)
           if tuple(map(int, row.split())) != (*want, 0)]

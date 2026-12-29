@@ -65,10 +65,12 @@ int main(int argc, char **argv) {
   b->scene.h = 240;
   for (int i = 1; i < argc; i += 2) {
     AppClip expected;
-    int cx, cy, radius;
+    AppClip outer;
+    int cx, cy, radius, corner;
     assert(i + 1 < argc &&
-           sscanf(argv[i + 1], "%d %d %d %d %d %d %d", &expected.x, &expected.y,
-                  &expected.w, &expected.h, &cx, &cy, &radius) == 7);
+           sscanf(argv[i + 1], "%d %d %d %d %d %d %d %d %d %d %d %d", &expected.x,
+                  &expected.y, &expected.w, &expected.h, &cx, &cy, &radius, &outer.x,
+                  &outer.y, &outer.w, &outer.h, &corner) == 12);
     app_clear_paint(&b->scene);
     Style *s = &b->style[0];
     *s = (Style){0};
@@ -110,7 +112,15 @@ int main(int argc, char **argv) {
         int inside = x >= expected.x && x < expected.x + expected.w &&
                      y >= expected.y && y < expected.y + expected.h;
         unsigned red = inside ? 255 : 0;
-        if (inside && radius) {
+        if (inside && corner) {
+          /* Nearest point on the rectangle connecting the four arc centers. */
+          double px = x + 0.5, py = y + 0.5;
+          double ax = fmin(outer.x + outer.w - corner, fmax(outer.x + corner, px));
+          double ay = fmin(outer.y + outer.h - corner, fmax(outer.y + corner, py));
+          double distance = hypot(px - ax, py - ay);
+          inside = distance <= corner;
+          red = (unsigned)round(255 * fmin(1, fmax(0, corner + 0.5 - distance)));
+        } else if (inside && radius) {
           int dx = 2 * (x - cx) + 1, dy = 2 * (y - cy) + 1;
           inside = dx * dx + dy * dy <= 4 * radius * radius;
           /* Signed distance in screen pixels gives one pixel of edge smoothing. */

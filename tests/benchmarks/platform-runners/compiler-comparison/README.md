@@ -611,3 +611,18 @@ For timing, link each uninstrumented `execute.c` with the same SDK runner archiv
 | 2,048 calls | 582.01 | 576.50 | 7/11 | 16.01 |
 
 `chain-launch.json` measures the full driver command separately with `ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B paired.py OUTPUT --additional --guest COMPILER.zx --all-hosts --rounds 11`. Elapsed medians on 2,048 calls were 613.55 ms for portable Ziran, 19.94 ms for native Ziran and 12.41 ms for FTLC 0.5.0. The two Ziran paths generated the same ZX images. The other tools generated Linux executables. The isolated runner measurements cannot establish the size of an end-to-end improvement.
+
+### Direct placement of shared values
+
+Runtime `e9ba912` writes shared results into the register reserved across blocks. Aliases and incoming parameters still use explicit copies. On the fixed `cond-leaf.json` guest, `edge-counts.c` found 1,625,349 instructions before and 1,572,984 after. The entire reduction came from moves, which fell from 498,586 to 446,221. Both decodes used 95,159 register slots across 5,897 functions. These are static counts, not execution counts.
+
+`home-pairs.json` follows the `chain-dispatch.json` protocol with `src/zx/load.c` replacing `src/zx/execute.c` in the link command. Both runners used the same archive. The candidate preceded a final refactor that reads the producer opcode only inside the branch for emitted results. The final archive independently reproduced the instruction counts. All four programs matched the earlier outputs and passed the reader and execution checks.
+
+| Input | Before CPU ms | After CPU ms | Faster pairs | Median paired saving, ms |
+| --- | ---: | ---: | ---: | ---: |
+| Hello | 145.506 | 145.468 | 6/11 | 1.787 |
+| Metadata | 192.989 | 186.896 | 8/11 | 7.237 |
+| 512 calls | 263.290 | 254.083 | 6/11 | 12.125 |
+| 2,048 calls | 593.830 | 590.002 | 6/11 | 1.725 |
+
+`home-launch.json` repeats the separate full-command comparison from `chain-launch.json` with the final runtime. On 2,048 calls, self-hosted Ziran took 606.48 ms and native Ziran took 18.40 ms. FTLC 0.5.0 took 30.87 ms, ranging from 10.09 to 71.08 ms. The prior FTLC median was 12.41 ms. This variability accounts for most of the change in the ratio between separate experiments. The paired comparison supports only a modest improvement in the large case.

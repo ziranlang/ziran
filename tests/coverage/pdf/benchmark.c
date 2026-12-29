@@ -39,11 +39,16 @@ static unsigned char reference[768 * 768 * 3];
 static int measure(const unsigned char *input, size_t length, const char *mode) {
   int soft = !strcmp(mode, "masked");
   int binary = !strcmp(mode, "key") || !strcmp(mode, "explicit");
+  int gradient = !strcmp(mode, "gradient");
   int spot = !strcmp(mode, "separation");
   int mixed = spot || !strcmp(mode, "mixed");
   int calibrated = !strcmp(mode, "calibrated");
   int lab = !strcmp(mode, "lab");
-  int edge = lab ? 302 : calibrated ? 768 : soft || binary || mixed ? 1024 : 2048;
+  int edge = gradient                  ? 512
+             : lab                     ? 302
+             : calibrated              ? 768
+             : soft || binary || mixed ? 1024
+                                       : 2048;
   int width = lab ? 298 : edge;
   double times[9], cpu[9], checks[9], totals[9];
   for (int i = -1; i < 9; i++) {
@@ -54,7 +59,8 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
     used = milliseconds(CLOCK_PROCESS_CPUTIME_ID) - used;
     double elapsed = milliseconds(CLOCK_MONOTONIC) - start;
     double verify = milliseconds(CLOCK_MONOTONIC);
-    if (!ok || page.count != 2 || strcmp(page.text, mixed ? "Elevation" : "") ||
+    if (!ok || page.count != 2 ||
+        strcmp(page.text, mixed || gradient ? "Elevation" : "") ||
         page.annotation_count || page.width != width || page.height != edge ||
         cairo_image_surface_get_width(page.surface) != width ||
         cairo_image_surface_get_height(page.surface) != edge) {
@@ -74,6 +80,12 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
         }
         if (mixed) {
           expected = mixed_pixel(x, y, spot);
+        }
+        if (gradient) {
+          unsigned col = x % 256, extent = 64 + ((y / 4) * 17 + (x / 256) * 53) % 192;
+          unsigned green = col < 128 ? 2 * col : col == 128 ? 255 : 512 - 2 * col;
+          expected = (y % 4 && col < extent) ? (col << 16) | (green << 8) | (255 - col)
+                                             : 0xffffffu;
         }
         if (calibrated || lab) {
           const unsigned char *rgb = reference + 3 * (y * width + x);

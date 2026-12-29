@@ -191,8 +191,18 @@ def compare(document, read, check):
         variants(prefix + 'Function', [None, '<< /FunctionType 2 /Domain [0 1] /N 2 '
                                       '/C0 [1 0 0] /C1 [0 0 1] >>'],
                  lambda fn: gradient(kind, fn=fn), [ramp_rgb, [red, 'ef0010', '70008f', blue]])
-        variants(prefix + 'ColorSpace', ['/DeviceGray', '[/CalGray << /WhitePoint [1 1 1] >>]'],
-                 lambda space: gradient(kind, space=space, fn='<< /FunctionType 2 /Domain [0 1] /N 1 >>'),
+        # Both resource dictionaries point to the same indirect shading.
+        # Only the form binds its color space name to CalGray.
+        coords = '48.5 40.5 64.5 40.5' if kind == 2 else '40.5 40.5 8 40.5 40.5 24'
+        shared = (f'<< /ShadingType {kind} /Coords [{coords}] /ColorSpace /Ink '
+                  '/Function << /FunctionType 2 /Domain [0 1] /N 1 >> /Extend [true true] >>')
+        bindings = '/Shading << /S 8 0 R >> /ColorSpace << /Ink '
+        local = stream('/Type /XObject /Subtype /Form /BBox [50 0 70 80] /Resources << ' +
+                       bindings + '[/CalGray << /WhitePoint [1 1 1] >>] >> >>', '/S sh')
+        variants(prefix + 'ColorSpace', ['/S sh', '/S sh /Form Do'],
+                 lambda command: sample(command, [(x, 40) for x in (40, 52, 60, 80)],
+                                        resources=bindings + '/DeviceGray >> /XObject << /Form 9 0 R >>',
+                                        extra=[shared.encode(), local]),
                  [[black, '404040', 'bfbfbf', white], [black, '898989', 'e1e1e1', white]])
         variants(prefix + 'Extend', ['true true', 'true false', 'false true', 'false false'],
                  lambda extend: gradient(kind, extend=extend),

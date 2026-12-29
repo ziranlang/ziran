@@ -271,3 +271,15 @@ Flate compression and TIFF prediction. Fixed reference values come from
 rational interpolation. An RGB table crosses byte boundaries at 12 bits,
 and a narrow peak at one third checks that sample positions survive between
 the regular color-conversion stops. Cubic interpolation is unverified.
+
+`python3 tests/coverage/pdf/benchmark.py --gradient --compare 1a845be`
+renders a 512 × 512 chart with 256 independently clipped and translated
+bars sharing a compressed 257-entry color scale. Integer formulas check
+every RGB pixel, and each run also verifies dimensions, page count, text
+and annotations. A separate form fixture rebinds the color space while
+sharing the same indirect shading object.
+
+Six alternating Linux pairs with one warmup and nine timed reads per batch
+measured 11.719 → 2.5455 ms median wall time (4.60×), 11.718 → 2.502 ms CPU
+and 12.487 → 3.0545 ms including checks (4.09×). All 4,489 focused records
+matched. These timings apply to the repeated-gradient chart only.

@@ -13,6 +13,7 @@ parser.add_argument('--compare', help='PDF commit with matching reader headers f
 modes = parser.add_mutually_exclusive_group()
 modes.add_argument('--lab', type=Path, help='PDF.js issue2761.pdf for a direct Lab image benchmark')
 modes.add_argument('--calibrated', type=Path, help='768x512 RGB photograph for calibrated color checks')
+modes.add_argument('--gradient', action='store_true', help='Two columns of clipped sampled gradient bars')
 modes.add_argument('--separation', action='store_true', help='Mixed page with an exponential spot tint map')
 modes.add_argument('--mixed', action='store_true', help='Run only the mixed indexed page benchmark')
 args = parser.parse_args()
@@ -47,6 +48,20 @@ with tempfile.TemporaryDirectory() as tmp:
             for binary in order:
                 print(batch + 1, 'before' if binary == baseline else 'after', end=' ', flush=True)
                 subprocess.run([binary, mode, *files, 'once'], input=pdf, check=True)
+
+    if args.gradient:
+        # A shared 257-entry color scale with a triangular green peak.
+        table = bytes(v for i in range(257) for v in (min(i, 255), min(255, 2*min(i, 256-i)), max(0, 255-i)))
+        fn = stream('/FunctionType 0 /Domain [0 1] /Range [0 1 0 1 0 1] /Size [257] '
+                    '/BitsPerSample 8 /Filter /FlateDecode', zlib.compress(table).decode('latin1'))
+        resources = ('/Shading << /Bar << /ShadingType 2 /ColorSpace /DeviceRGB '
+                     '/Coords [.5 0 256.5 0] /Function 8 0 R /Extend [true true] >> >>')
+        bars = [f'q 1 0 0 1 {col*256} {508-4*row} cm 0 0 {64+(row*17+col*53)%192} 3 re W n /Bar sh Q'
+                for row in range(128) for col in range(2)]
+        bars.append('BT /F1 12 Tf 3 Tr 16 16 Td (Elevation) Tj ET')
+        page = document(' '.join(bars), media='0 0 512 512', resources=resources, extra=[fn])
+        compare('gradient', page)
+        raise SystemExit(0)
 
     if args.lab:
         from test_lab import source

@@ -124,6 +124,19 @@ def probe(bits, name, reference, syntax):
     if ins.encoding == x86.EncodingKind.MVEX:
         fmt.use_pseudo_ops = False
     line = fmt.format(ins)
+    # Some instructions lose the opcode or operand size when formatted.
+    # Preserve it in source using the assembler's explicit spellings.
+    mnemonic, space, args = line.partition(' ')
+    if re.fullmatch(r'(FCOMP?|FXCH|FSTP)_ST(I|0_STI)_(DCD0|DCD8|DED0|DDC8|DFC8|DFD0|DFD8)', name):
+        mnemonic += '.' + name.rsplit('_', 1)[1].lower()
+    elif name == 'FSTPNCE_STI' and mnemonic == 'fstp':
+        mnemonic = 'fstp.d9d8'
+    elif syntax == 'Intel' and name.startswith(('FSTENV_M', 'FNSTENV_M', 'FLDENV_M',
+                                                  'FSAVE_M', 'FNSAVE_M', 'FRSTOR_M')):
+        mnemonic += 's' if name.endswith(('14BYTE', '94BYTE')) else 'l'
+    elif name == 'PMULHRW_MM_MMM64':
+        mnemonic = 'pmulhrwc'  # Cyrix and 3DNow! share the unsuffixed spelling.
+    line = mnemonic + space + args
     # The same source can denote VEX or EVEX with low registers. Ask for
     # the exact form under test even when the shorter encoding is valid.
     if ins.encoding == x86.EncodingKind.EVEX:

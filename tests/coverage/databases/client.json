@@ -25,24 +25,24 @@
         "reason": "client.c:2: use of undeclared identifier sqlite3_autovacuum_pages"
       },
       "sqlite3_backup_finish": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_backup_finish"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_backup_init": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_backup_init"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_backup_pagecount": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_backup_pagecount"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_backup_remaining": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_backup_remaining"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_backup_step": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier sqlite3_backup_step"
+        "status": "pass",
+        "reason": ""
       },
       "sqlite3_bind_blob": {
         "status": "pass",
@@ -2997,8 +2997,8 @@
         "reason": ""
       },
       "duckdb_array_vector_get_child": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_array_vector_get_child"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_arrow_array_scan": {
         "status": "fail",
@@ -3265,8 +3265,8 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_create_config"
       },
       "duckdb_create_data_chunk": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_create_data_chunk"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_create_date": {
         "status": "pass",
@@ -3441,24 +3441,24 @@
         "reason": ""
       },
       "duckdb_data_chunk_get_column_count": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_data_chunk_get_column_count"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_data_chunk_get_size": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_data_chunk_get_size"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_data_chunk_get_vector": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_data_chunk_get_vector"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_data_chunk_reset": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_data_chunk_reset"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_data_chunk_set_size": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_data_chunk_set_size"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_decimal_internal_type": {
         "status": "pass",
@@ -3501,8 +3501,8 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_destroy_config"
       },
       "duckdb_destroy_data_chunk": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_destroy_data_chunk"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_destroy_extracted": {
         "status": "fail",
@@ -3893,20 +3893,20 @@
         "reason": ""
       },
       "duckdb_list_vector_get_child": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_list_vector_get_child"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_list_vector_get_size": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_list_vector_get_size"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_list_vector_reserve": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_list_vector_reserve"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_list_vector_set_size": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_list_vector_set_size"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_logical_type_get_alias": {
         "status": "pass",
@@ -4169,16 +4169,16 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_stream_fetch_chunk"
       },
       "duckdb_string_is_inlined": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_string_is_inlined"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_string_t_data": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_string_t_data"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_string_t_length": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_string_t_length"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_struct_type_child_count": {
         "status": "pass",
@@ -4193,8 +4193,8 @@
         "reason": ""
       },
       "duckdb_struct_vector_get_child": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_struct_vector_get_child"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_table_description_create": {
         "status": "fail",
@@ -4397,32 +4397,32 @@
         "reason": "client.c:2: use of undeclared identifier duckdb_value_varchar_internal"
       },
       "duckdb_vector_assign_string_element": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_vector_assign_string_element"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_vector_assign_string_element_len": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_vector_assign_string_element_len"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_vector_ensure_validity_writable": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_vector_ensure_validity_writable"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_vector_get_column_type": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_vector_get_column_type"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_vector_get_data": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_vector_get_data"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_vector_get_validity": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_vector_get_validity"
+        "status": "pass",
+        "reason": ""
       },
       "duckdb_vector_size": {
-        "status": "fail",
-        "reason": "client.c:2: use of undeclared identifier duckdb_vector_size"
+        "status": "pass",
+        "reason": ""
       }
     },
     "utc": "2026-12-29"

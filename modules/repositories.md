@@ -70,6 +70,7 @@ registry namespace. The SDK pins each one under `modules/`.
 | `modules/migrate` | [ziran/migrate](https://git.waozi.xyz/ziran/migrate) |
 | `modules/mldsa44` | [ziran/mldsa44](https://git.waozi.xyz/ziran/mldsa44) |
 | `modules/mui` | [ziran/mui](https://git.waozi.xyz/ziran/mui) |
+| `modules/mysql` | [ziran/mysql](https://git.waozi.xyz/ziran/mysql) |
 | `modules/namespace` | [ziran/namespace](https://git.waozi.xyz/ziran/namespace) |
 | `modules/ocr` | [ziran/ocr](https://git.waozi.xyz/ziran/ocr) |
 | `modules/oqs` | [ziran/oqs](https://git.waozi.xyz/ziran/oqs) |

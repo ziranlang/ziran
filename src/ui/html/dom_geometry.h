@@ -648,6 +648,33 @@ static void scroll_fragment(ZxRuntime *r, Node *doc) {
     }
   }
   if (target) {
+    ZxValue ancestors = zx_array(r, &target->self, 1);
+    ZxRoots roots = {r->roots, &ancestors, 1};
+    r->roots = &roots;
+    for (Node *n = target; n && n != doc; n = parent(n)) {
+      const char *hidden = attribute(n, "hidden");
+      if (hidden && !strcasecmp(hidden, "until-found")) {
+        push(r, ancestors, n->self);
+      }
+    }
+    for (size_t i = 1; i < ancestors.heap->length; i++) {
+      Node *n = unwrap(ancestors.heap->items[i]);
+      const char *hidden = attribute(n, "hidden");
+      if (tree_root(n) != doc || !hidden || strcasecmp(hidden, "until-found")) {
+        break;
+      }
+      fire_event(r, n, "onbeforematch", 1, 0);
+      hidden = attribute(n, "hidden");
+      if (tree_root(n) != doc || !hidden || strcasecmp(hidden, "until-found")) {
+        break;
+      }
+      write_attribute(r, n, "hidden", zx_void(), 1);
+    }
+    r->roots = roots.parent;
+    if (tree_root(target) != doc) {
+      free(hash);
+      return;
+    }
     page_open();
     const LayoutBox *box = layout(r, target);
     double y = box ? box->y : 0;

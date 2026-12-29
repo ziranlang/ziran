@@ -110,6 +110,9 @@ static ZxValue text_track_property(ZxRuntime *r, ZxValue fn, const ZxValue *args
         put(r, data, "mode", mode);
         Node *owner = unwrap(field(r, data, "owner"));
         if (element_in(owner, "track") && parent(owner)) {
+          if (!zx_same_value(mode, zx_utf8(r, "disabled"))) {
+            request_track(r, owner, 0);
+          }
           owner = parent(owner);
         }
         update_active_cues(r, call[0], owner->media_time);

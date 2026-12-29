@@ -161,8 +161,16 @@ static ZxValue read_media(ZxRuntime *, Node *, const char *);
 static void pause_capture(ZxRuntime *, Node *);
 
 static void track_membership(ZxRuntime *r, Node *owner, Node *child, int added) {
-  if (!element_in(owner, "audio video") || !element_in(child, "track") ||
-      owner->media.type != ZX_OBJECT) {
+  if (!element_in(owner, "audio video") || !element_in(child, "track")) {
+    return;
+  }
+  if (added) {
+    request_track(r, child, 0);
+  } else if (child->track_state == 1) {
+    child->track_generation++;
+    child->track_state = 0;
+  }
+  if (owner->media.type != ZX_OBJECT) {
     return;
   }
   ZxValue list = field(r, owner->media, "trackList");

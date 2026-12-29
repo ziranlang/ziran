@@ -81,3 +81,22 @@ with tempfile.TemporaryDirectory() as directory:
     assert run(work / 'main') == expected
 print(f'PASS {len(TYPED + INTEGER)} functions are typed native code, {len(INTEGER)} of them '
       'only on integers, with the same results as Node')
+
+# A numeric signature can still have a managed body. Its direct C caller has
+# already passed the wire signature checks, unlike a rebound function above.
+with tempfile.TemporaryDirectory() as directory:
+    work = Path(directory)
+    source, image = work / 'direct.c', work / 'direct.zx'
+    source.write_text(r'''#include <stdio.h>
+static int show(int value) { printf("%d\n", value); return value + 1; }
+int main(void) { return show(41) != 42; }
+''')
+    run(COMPILER, 'build', source, '--target', 'zx', '-o', image)
+    table = json.loads(run(COMPILER, 'inspect', image, '--details'))
+    target = next(i for i, f in enumerate(table['functionTable']) if f['name'] == 'show')
+    run(COMPILER, 'emit-native', image, '--functions-only', '-o', work / 'direct.ll')
+    ir = (work / 'direct.ll').read_text()
+    assert re.search(rf'call void @zx_shared_call_direct\(.*ptr @fn_zx_{target}\)', ir)
+    run(COMPILER, 'build', source, '--target', 'native', '-o', work / 'direct')
+    assert run(ROOT / 'build' / 'ziran-run', image) == run(work / 'direct') == '41\n'
+print('PASS verified numeric call to a managed C body')

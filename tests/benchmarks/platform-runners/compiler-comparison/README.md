@@ -1101,3 +1101,14 @@ The 11 alternating pairs used CPU 9, hot code disabled and `paired.py --addition
 `c-startup-calls.json` compares the 67-source portable compilers before and after recognizing callback exports in compiler 4b9a7f0. Both produced the same 235,972-byte image, passed the independent reader and printed `127119377`. Separate runs with `ZIRAN_EXECUTION_PROFILE` recorded 204,984 versus 53,064 calls to `__c_static` and 2,310,039 versus 2,160,109 interpreted function entries. The guest images include other checkout changes.
 
 The same 11-pair command on CPU 9 with hot code disabled showed no clear elapsed-time improvement. The median fell from 735.68 to 734.20 ms, but the new image won only four pairs and the median paired difference was 29.93 ms slower. CPU medians were 613.49 and 609.55 ms. The one-minute load average ranged from 135.3 at the start to 130.9 at the end. Both first-round outliers are included.
+
+### C scopes and arithmetic
+
+Each comparison built two portable compilers from the same 67 sources with one host. An in-memory source overlay selected the earlier version of the affected files for the reference. The launch runs used CPU 9, `ZIRAN_HOT_CODE=0` and `paired.py --additional --case calls-2048`. All outputs matched the native compiler byte for byte, passed the independent reader and printed `127119377`. The separate `-phases.json` files record 13 alternating pairs with compiler profiling enabled. Times below are medians in milliseconds.
+
+| Change | Launch pairs won | Reference → trial | CPU | Profiled phase | One-minute load at start and end |
+| --- | ---: | ---: | ---: | --- | --- |
+| `c-scopes.json`, parser and header in 6c7621b | 7/21 | 612.45 → 646.89 | 584.85 → 584.01 | Parse 113.15 → 111.96 | 74.8 → 80.9 |
+| `c-arithmetic.json`, lowering in ff38ad2 | 7/15 | 964.49 → 828.37 | 709.70 → 692.21 | Lower 69.11 → 75.77 | 107.3 → 120.1 |
+
+Neither trial showed a consistent launch improvement. The median paired elapsed times increased by 13.57 and 70.11 ms respectively. The arithmetic change reduced interpreted entries from 2,080,683 to 2,015,043 in separate execution profiles. In particular, calls to `linear_special` fell from 20,532 to 4,105.

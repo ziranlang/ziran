@@ -19,11 +19,36 @@ static ZxValue statement(int op, ZxValue handle, int index, ZxValue data) {
   return native_call("sqlite.statement", args, 4);
 }
 
+/* Open NAME with the request block that <sqlite3.h> fills in ZX memory. */
+static int open_name(const char *name, ZxValue *connection) {
+  uint32_t size = (uint32_t)strlen(name) + 1;
+  uint32_t block = zx_memory_alloc(&r->memory, ZSQL_SLOTS * 8 + 8 + size);
+  uint32_t handle = block + ZSQL_SLOTS * 8, path = handle + 8;
+  int64_t at[ZSQL_SLOTS] = {path, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, 0,
+                            handle};
+  unsigned char *memory = r->memory.base;
+  memcpy(memory + block, at, sizeof at);
+  memset(memory + handle, 0, 8);
+  memcpy(memory + path, name, size);
+  ZxValue args[] = {zx_number(ZSQL_ENGINE_OPEN), zx_number(block)};
+  native_call("sqlite.engine", args, 2);
+  memcpy(at, r->memory.base + block, sizeof at);
+  *connection = zx_memory_load_value(&r->memory, handle);
+  zx_memory_free(&r->memory, block);
+  return (int)at[0];
+}
+
+static void check_engine(void) {
+  ZxValue connection;
+  assert(open_name("relative.db", &connection) == SQLITE_CANTOPEN);
+  assert(open_name("/missing/folder/test.db", &connection) == SQLITE_CANTOPEN);
+  assert(open_name(":memory:", &connection) == SQLITE_OK);
+  assert(statement(ZSQL_CLOSE, connection, 0, zx_void()).number == SQLITE_OK);
+}
+
 static void check_statement(void) {
-  ZxValue none = zx_void();
-  ZxValue connection =
-      statement(ZSQL_OPEN, none, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE,
-                zx_byte_string(r, ":memory:", 8));
+  ZxValue none = zx_void(), connection;
+  assert(open_name(":memory:", &connection) == SQLITE_OK);
   const char *sql = "SELECT ?1 * 2";
   ZxValue reply =
       statement(ZSQL_PREPARE, connection, 0, zx_byte_string(r, sql, strlen(sql)));
@@ -93,6 +118,8 @@ int main(int argc, char **argv) {
   ZxValue args[] = {text(argv[1]), text("test.db"), zx_object(r, &key, &yes, 1)};
   if (!strcmp(test, "statement")) {
     check_statement();
+  } else if (!strcmp(test, "engine")) {
+    check_engine();
   } else if (!strcmp(test, "error")) {
     db = native_call("sqlite.openAt", args, 2);
     char *error = zx_to_utf8(r, method("error"));

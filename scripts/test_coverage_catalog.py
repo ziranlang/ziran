@@ -117,6 +117,7 @@ class CoverageCatalog(unittest.TestCase):
         calls = json.loads((db.DATA / 'calls.json').read_bytes())
         for path in ('modules/duckdb/tests/scalars.h', 'modules/libpq/conninfo.h',
                      'modules/sqlite/statement_provider.h', 'modules/sqlite/build-linux.py',
+                     'modules/sqlite/session_provider.h', 'modules/sqlite/vtab.h',
                      'modules/mysql/mysql_charset.h'):
             with self.subTest(path=path):
                 self.assertIn(path, calls['inputs'])
@@ -141,6 +142,16 @@ class CoverageCatalog(unittest.TestCase):
                   for name, row in client['functions'].items() if row['status'] == 'pass'}
         self.assertEqual(observed, linked, 'Add direct client calls for each new public function')
         self.assertEqual(len(suite['features']), sum(len(row['functions']) for row in inventory.values()))
+        # Functions that cannot apply stay listed with their reason and earn no credit.
+        excluded = {f'{key}/{name}': reason for key, rows in db.inventory.NOT_APPLICABLE.items()
+                    for name, reason in rows.items()}
+        self.assertEqual({row['id']: row['reason'] for row in suite['features'] if 'reason' in row}, excluded)
+        self.assertFalse(observed & excluded.keys())
+        page = unescape((site.SITE / 'coverage/database-calls.html').read_text())
+        text = ' '.join(re.sub(r'<[^>]+>', ' ', page).split())
+        for case, reason in excluded.items():
+            self.assertIn(case.partition('/')[2], text)
+            self.assertIn(reason, text)
         # Dropping a runtime hit must leave the row untested even when it still links.
         trace = calls['clients']['sqlite-c']['modules/sqlite/tests/statement.c']['calls']
         trace.remove('sqlite3_bind_null')

@@ -22,19 +22,41 @@ SOURCES = {
 HEADERS = {'sqlite-c': 'sqlite3.h', 'postgresql': 'libpq-fe.h',
            'mysql': 'mysql.h', 'duckdb': 'duckdb.h'}
 FIXTURES = {
-    'sqlite-c': ('sqlite', ['portable', 'str', 'statement']),
+    'sqlite-c': ('sqlite', ['portable', 'str', 'statement', 'functions', 'hooks', 'engine', 'vfs', 'vtab', 'session']),
     'postgresql': ('libpq', ['client', 'results', 'conninfo', 'encoding']),
     'mysql': ('mysql', ['client', 'options', 'trace', 'statements', 'results']),
     'duckdb': ('duckdb', ['values', 'result_errors']),
 }
 
+WINDOWS = 'Windows only. The pinned Linux library does not contain it.'
+DEBUG = 'Only in SQLite builds with SQLITE_DEBUG. The pinned release library does not contain it.'
+NO_OP = 'Deprecated. SQLite keeps the name but the function does nothing.'
+EXTENSION = ('Loads native machine code into the host process. ZX programs may not do that, so the '
+             'provider refuses it. Extensions written in C99 register with sqlite3_auto_extension.')
+# Functions that have nothing to run here. They stay listed, with the reason, and earn no credit.
+NOT_APPLICABLE = {
+    'sqlite-c': {
+        'sqlite3_win32_set_directory': WINDOWS,
+        'sqlite3_win32_set_directory8': WINDOWS,
+        'sqlite3_win32_set_directory16': WINDOWS,
+        'sqlite3_activate_cerod': 'Part of a proprietary SQLite extension. The public library does not contain it.',
+        'sqlite3_mutex_held': DEBUG,
+        'sqlite3_mutex_notheld': DEBUG,
+        'sqlite3_global_recover': NO_OP,
+        'sqlite3_thread_cleanup': NO_OP,
+        'sqlite3_memory_alarm': NO_OP,
+        'sqlite3_load_extension': EXTENSION,
+        'sqlite3_enable_load_extension': EXTENSION,
+    },
+}
+
 
 def call_inputs(root):
-    """Hash client wrappers, local headers and Linux SQLite provider sources."""
+    """Hash client wrappers, local headers and Linux database provider sources."""
     modules = root / 'modules'
     include = root / 'src/compiler/frontends/c99/include'
     directory = root / 'tests/coverage/databases'
-    files = [directory / name for name in ('calls.py', 'example.c')]
+    files = [directory / name for name in ('calls.py', 'inventory.py', 'example.c')]
     files.extend(include / header for header in HEADERS.values())
     files.extend(modules / 'sqlite' / name for name in ('database.c', 'posix.c', 'file.c', 'build-linux.py'))
     for module, fixtures in FIXTURES.values():

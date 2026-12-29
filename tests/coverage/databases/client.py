@@ -3,9 +3,11 @@
 Run python3 tests/coverage/databases/client.py to refresh client.json.
 Use --check to repeat the builds and compare evidence, ignoring the run date.
 A missing header fails the shared prerequisite for every dependent function.
+Functions that cannot apply here are listed untested with the reason from inventory.py.
 No database calls are executed or checked for signature or ABI compatibility.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 import json
 import os
@@ -14,7 +16,7 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
-from inventory import HEADERS
+from inventory import HEADERS, NOT_APPLICABLE
 
 DATA = Path(__file__).resolve().parent
 ROOT = DATA.parents[2]
@@ -51,20 +53,28 @@ def controls(work):
         raise RuntimeError(f'Expected unresolved ZX reference: {error}')
 
 
-def measure(work, header, inventory):
+def measure(work, header, inventory, excluded):
     names = [name for name, group in inventory['functions']]
     if not names or len(set(names)) != len(names) or any(not re.fullmatch(r'[A-Za-z_]\w*', n) for n in names):
         raise ValueError(f'Invalid function inventory for {header}')
     diagnostic = build(work, header)
     if diagnostic and diagnostic != f'client.c:1: cannot find included file {header}':
         raise RuntimeError(diagnostic)
-    functions = {}
-    for name in names:
+    if not excluded.keys() <= set(names):
+        raise ValueError(f'Unknown functions in the exclusions for {header}')
+
+    def check(name):
+        if name in excluded:
+            return dict(status='untested', reason=excluded[name])
         if diagnostic:
-            functions[name] = dict(status='fail', reason='missing-header')
-        else:
-            error = build(work, header, name)
-            functions[name] = dict(status='fail' if error else 'pass', reason=error)
+            return dict(status='fail', reason='missing-header')
+        directory = work / name
+        directory.mkdir()
+        error = build(directory, header, name)
+        return dict(status='fail' if error else 'pass', reason=error)
+
+    with ThreadPoolExecutor(4) as pool:
+        functions = dict(zip(names, pool.map(check, names)))
     print(header, len(names), diagnostic or f"{sum(r['status'] == 'pass' for r in functions.values())} passed")
     return dict(sha256=inventory['sha256'], header=header, diagnostic=diagnostic, functions=functions)
 
@@ -80,7 +90,8 @@ def main():
     with TemporaryDirectory(prefix='ziran-client-') as directory:
         work = Path(directory)
         controls(work)
-        results = {key: measure(work, header, inventory[key]) for key, header in HEADERS.items()}
+        results = {key: measure(work, header, inventory[key], NOT_APPLICABLE.get(key, {}))
+                   for key, header in HEADERS.items()}
     artifact = DATA / 'client.json'
     if args.check:
         saved = json.loads(artifact.read_bytes())

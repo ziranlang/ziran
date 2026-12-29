@@ -147,7 +147,7 @@
         <a href="/coverage/python">Python</a>
         <a href="/coverage/java">Java</a>
         <a href="/coverage/go">Go</a>
-        <a href="/coverage/go-stdlib">Go standard library</a>
+        <a href="/coverage/go-stdlib">Go libraries</a>
         <a href="/coverage/kotlin">Kotlin</a>
         <a href="/coverage/lua">Lua</a>
         <a href="/coverage/pascalscript">Pascal Script</a>
@@ -163,7 +163,7 @@
           <div>
             <h1>Database client calls</h1>
             <p>
-              <strong>530 / 1,099 passed</strong> · C functions exercised on ZX ·
+              <strong>688 / 1,099 passed</strong> · C functions exercised on ZX ·
               2026-12-29
             </p>
             <p>
@@ -171,9 +171,10 @@
               result readers on ZX cover error handling and cleanup. Successful SQL
               queries use the native provider. A pass means a test client directly
               called this function and exited successfully. Functions without a recorded
-              call are untested here, including unavailable functions. See each
-              database’s build report for missing symbols. These tests do not establish
-              full API or server compatibility.
+              call are untested here, including unavailable functions. The table below
+              names the functions that cannot apply to this library or to ZX, with the
+              reason. See each database’s build report for missing symbols. These tests
+              do not establish full API or server compatibility.
             </p>
             <nav class="report-links">
               <a href="/coverage?category=Databases">Databases</a>
@@ -193,7 +194,7 @@
             aria-labelledby="database-calls-diagram-title"
           >
             <title id="database-calls-diagram-title">
-              Database client calls · 530 passed, 0 failing, 569 untested
+              Database client calls · 688 passed, 0 failing, 411 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -201,7 +202,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="133.32473 276.46015"
+              stroke-dasharray="173.07060 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -210,10 +211,10 @@
               cy="60"
               r="44"
               stroke-dasharray="0.00000 276.46015"
-              stroke-dashoffset="-133.32473"
+              stroke-dashoffset="-173.07060"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">48.2%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">62.6%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -281,14 +282,14 @@
                 <td data-label="Passed">
                   <a
                     href="/coverage/database-calls?state=pass&amp;category=SQLite+C+API#database-calls-features"
-                    >180</a
+                    >338</a
                   >
                 </td>
                 <td data-label="Failing">0</td>
                 <td data-label="Untested">
                   <a
                     href="/coverage/database-calls?state=untested&amp;category=SQLite+C+API#database-calls-features"
-                    >169</a
+                    >11</a
                   >
                 </td>
               </tr>
@@ -328,7 +329,7 @@
             <label
               >Case coverage<select id="database-calls-depth">
                 <option value="all">All cases</option>
-                <option value="single">With one registered case (513)</option>
+                <option value="single">With one registered case (618)</option>
               </select></label
             >
             <label
@@ -361,6 +362,71 @@
           <p id="database-calls-empty" hidden>No features match these filters.</p>
           <noscript><p>Enable JavaScript to search the feature matrix.</p></noscript>
         </details>
+        <h2>Untested because they cannot apply</h2>
+        <div class="table-wrap">
+          <table class="inventory">
+            <thead>
+              <tr>
+                <th scope="col">Library</th>
+                <th scope="col">Functions</th>
+                <th scope="col">Reason</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">SQLite C API</th>
+                <td data-label="Functions">
+                  <code>sqlite3_win32_set_directory</code>,
+                  <code>sqlite3_win32_set_directory8</code>,
+                  <code>sqlite3_win32_set_directory16</code>
+                </td>
+                <td data-label="Reason">
+                  Windows only. The pinned Linux library does not contain it.
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">SQLite C API</th>
+                <td data-label="Functions"><code>sqlite3_activate_cerod</code></td>
+                <td data-label="Reason">
+                  Part of a proprietary SQLite extension. The public library does not
+                  contain it.
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">SQLite C API</th>
+                <td data-label="Functions">
+                  <code>sqlite3_mutex_held</code>, <code>sqlite3_mutex_notheld</code>
+                </td>
+                <td data-label="Reason">
+                  Only in SQLite builds with SQLITE_DEBUG. The pinned release library
+                  does not contain it.
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">SQLite C API</th>
+                <td data-label="Functions">
+                  <code>sqlite3_global_recover</code>,
+                  <code>sqlite3_thread_cleanup</code>, <code>sqlite3_memory_alarm</code>
+                </td>
+                <td data-label="Reason">
+                  Deprecated. SQLite keeps the name but the function does nothing.
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">SQLite C API</th>
+                <td data-label="Functions">
+                  <code>sqlite3_load_extension</code>,
+                  <code>sqlite3_enable_load_extension</code>
+                </td>
+                <td data-label="Reason">
+                  Loads native machine code into the host process. ZX programs may not
+                  do that, so the provider refuses it. Extensions written in C99
+                  register with sqlite3_auto_extension.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <h2>Reproduce locally</h2>
         <pre><code>python3 -B modules/sqlite/build-linux.py
 python3 -B tests/coverage/databases/client.py
@@ -382,10 +448,10 @@ python3 -B scripts/site_databases.py</code></pre>
           },
           "shards": {
             "features": [
-              "/assets/coverage/database-calls/features-0.json?v=4127ccb0487a2b4c"
+              "/assets/coverage/database-calls/features-0.json?v=b9d224b5a23db678"
             ],
             "results": [
-              "/assets/coverage/database-calls/results-0.json?v=7fd5a2265ba98a6e"
+              "/assets/coverage/database-calls/results-0.json?v=2919a740d67cf06b"
             ]
           }
         },

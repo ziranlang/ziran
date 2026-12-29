@@ -11,6 +11,8 @@ Run `python3 tests/coverage/databases/sqlite/run.py` for the Linux adapter and S
 | MySQL 8.4.4 | Client, undocumented and nonblocking API functions in the libmysql CMake export lists |
 | DuckDB 1.2.2 | `DUCKDB_C_API` function declarations in `duckdb.h` |
 
+`NOT_APPLICABLE` in `inventory.py` names the functions that have nothing to run in the pinned Linux library or on ZX: other platforms, debug builds, proprietary parts, deprecated names without any effect, and native code loading. They stay in the inventory as untested, with the reason on the page, and never count as passed.
+
 Run `python3 tests/coverage/databases/client.py` after updating an inventory or the SDK headers. `--check` compares a fresh run with the saved build results. The runner first verifies positive, undeclared-symbol and unresolved-link controls. If an SDK header is missing, every function that needs it fails the same prerequisite. Once the header compiles, the runner builds one ZX image per function address. This measures availability to C callers. It does not check signatures or execute database calls.
 
 These inventories do not establish server, protocol, SQL dialect or binary compatibility. Ziran's Linux SQLite probes test its native adapter through ZX values. Using SQLite internally does not expose the SQLite C API to a ZX application.
@@ -28,6 +30,12 @@ The clients run with the module-built SQLite 3.50.4 on Linux. The runner checks
 for column metadata and ordered update/delete support before recording calls.
 These settings apply only to the client processes. The two SQL behavior reports
 keep their own engine profiles.
+
+Each test client is compiled to a saved ZX image, and the image runs with an
+empty directory in `SQLITE_TEST_DIR` for database files. For the databases in
+`NATIVE` of `calls.py`, the same source also runs as a native C program with the
+pinned library. Both must print the same text, or the run stops. That covers
+SQLite now. Compare the other databases with the scripts in their modules.
 
 The Database client calls report keeps one row for every function in all four inventories. Each test client includes the SDK header before enabling call recording. A function-like macro marks each directly executed call and then invokes the actual function with its original arguments. A control checks that a call in a dead branch remains unrecorded. The runner rejects malformed traces, timeouts, failed assertions and nonzero exit codes. It writes a new snapshot only after every client succeeds. `python3 -B tests/coverage/databases/calls.py --check` repeats the executions and compares their results with the saved snapshot.
 

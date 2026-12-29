@@ -115,6 +115,7 @@ COMPILER_SRCS += $(HTML_DOCUMENT_SRCS)
 HTML_DOCUMENT_HEADERS := src/ui/html/foreign.h src/ui/html/reflected_strings.h src/ui/html/document.h src/ui/html/internal.h src/ui/html/named-references.inc
 # The SDK wrappers include Text sources directly. Track them without compiling them twice.
 HTML_DOCUMENT_DEPS := $(patsubst src/ui/html/%,modules/text/html/%,$(filter-out src/ui/html/attributes.c,$(HTML_DOCUMENT_SRCS)) $(HTML_DOCUMENT_HEADERS))
+HTML_DOCUMENT_DEPS += modules/text/html/warnings.c modules/text/html/warnings.h
 HOST_COMMON := src/platform/files.c src/platform/streams.c
 HOST_POSIX := src/platform/posix/environment.c src/platform/posix/files.c src/platform/posix/process.c
 HOST_WINDOWS := src/platform/windows/environment.c src/platform/windows/files.c src/platform/windows/process.c src/platform/windows/host.c

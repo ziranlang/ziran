@@ -358,6 +358,31 @@ const slotOrder: Probe["read"] = (node) =>
     .join("/");
 const customSlots = `slots={{toolbar: (props)=><div className="slot-tools">{props.title}</div>,legend: (props)=><span className="slot-key">{props.direction+"/"+props.classes?.root+"/"+props.className}</span>}} slotProps={{toolbar:{title:"Export"},legend:{className:"key"}}}`;
 
+// Fixed plot coordinates keep the pointer independent of the two renderers' DOM.
+function pointClick(
+  chart: string,
+  props: string,
+  points: [number, number][],
+  expected: string[],
+  id = chart
+): Probe {
+  const pie = chart === "PieChart";
+  const callback = pie || chart === "ScatterChart" ? "onItemClick" : "onMarkClick";
+  const detail = pie
+    ? `+":"+slice.id+":"+slice.dataIndex+":"+slice.value+":"+slice.formattedValue+":"+slice.color`
+    : "";
+  return {
+    id: `x-charts-point-click-${id}`,
+    feature: `${chart}.${callback}`,
+    imports: ["useState"],
+    materialImports: [chart],
+    source: `function App(){const [message,setMessage]=useState("ready");return <div id="probe" style={{position:"absolute",left:0,top:0,width:500}}><${chart} ${size} hideLegend ${props} ${callback}={(event,item${pie ? ",slice" : ""})=>setMessage(item.type+":"+item.seriesId+":"+item.dataIndex${detail})}/><span id="message">{message}</span></div>;}`,
+    steps: points.map((at) => ({ at })),
+    read: (node) => node.querySelector("#message")!.textContent!,
+    expected: ["ready", ...expected]
+  };
+}
+
 export const cases: Probe[] = [
   ...allCharts.flatMap(([name, make, props]) => [
     make(
@@ -797,6 +822,58 @@ export const cases: Probe[] = [
     ["square", `borderRadius={0} yAxis={[{min:2,max:8}]} series={[{data:[-2,1,5,10]}]}`]
   ].map(([id, props]) =>
     bars("BarChart.borderRadius", `rounded-${id}`, props, { read: visibleBars })
+  ),
+  pointClick(
+    "LineChart",
+    `yAxis={[{min:0,max:10}]} series={[{id:"trend",data:[1,null,5,8,6],showMark:true}]}`,
+    [
+      [272, 137],
+      [376, 67]
+    ],
+    ["line:trend:2", "line:trend:3"]
+  ),
+  pointClick(
+    "LineChart",
+    `yAxis={[{min:0,max:10}]} series={[{id:7,shape:"square",data:[1,5,6],showMark:true}]}`,
+    [[272, 137]],
+    ["line:7:1"],
+    "line-square"
+  ),
+  pointClick(
+    "ScatterChart",
+    `xAxis={[{min:0,max:10}]} yAxis={[{min:0,max:10}]} series={[{id:"cloud",markerSize:12,data:[{x:2,y:8},{x:5,y:5},{x:8,y:2}]}]}`,
+    [
+      [397, 208],
+      [148, 67]
+    ],
+    ["scatter:cloud:2", "scatter:cloud:0"]
+  ),
+  pointClick(
+    "RadarChart",
+    `radar={{max:10,metrics:["A","B","C","D"]}} series={[{id:"wind",data:[5,6,8,4]}]}`,
+    [
+      [322, 150],
+      [250, 246]
+    ],
+    ["radar:wind:1", "radar:wind:2"]
+  ),
+  pointClick(
+    "PieChart",
+    `series={[{id:"split",innerRadius:40,valueFormatter:(item,context)=>context.dataIndex+"/"+item.value,data:[{id:"a",value:5,color:"red"},{id:"b",value:5,color:"blue"}]}]}`,
+    [
+      [350, 150],
+      [150, 150]
+    ],
+    ["pie:split:0:a:0:5:0/5:red", "pie:split:1:b:1:5:1/5:blue"]
+  ),
+  pointClick(
+    "PieChart",
+    `series={[{data:[{value:1000,color:"red"},{value:1000,color:"blue"}]}]}`,
+    [[150, 150]],
+    [
+      "pie:auto-generated-id-0:1:auto-generated-pie-id-auto-generated-id-0-1:1:1000:1,000:blue"
+    ],
+    "pie-ids"
   ),
   {
     id: "x-charts-bar-click-rounded",

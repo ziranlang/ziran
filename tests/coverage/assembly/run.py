@@ -136,6 +136,67 @@ def probe(bits, name, reference, syntax):
         mnemonic += 's' if name.endswith(('14BYTE', '94BYTE')) else 'l'
     elif name == 'PMULHRW_MM_MMM64':
         mnemonic = 'pmulhrwc'  # Cyrix and 3DNow! share the unsuffixed spelling.
+    elif name.startswith('CYRIX_D'):
+        mnemonic = name.lower()
+    elif name.startswith('VIA_UNDOC_'):
+        args = args.replace('undoc', 'via_' + name.split('_')[2].lower())
+    elif name.startswith('MONTMUL_') and flags is None and int(name.split('_')[1]) != bits:
+        mnemonic = 'addr' + name.split('_')[1] + ' ' + mnemonic
+    elif name.startswith('VEX_KNC_VPREFETCH'):
+        mnemonic += '.knc'
+    elif name.startswith('VEX_KNC_UNDOC_'):
+        fields = name.lower().split('_')
+        mnemonic = 'undoc.' + fields[-4] + '.' + fields[-1]
+    elif name.startswith('VEX_KNC_') and name.split('_')[2] in (
+            'CLEVICT0', 'CLEVICT1', 'POPCNT', 'TZCNT', 'LZCNT'):
+        mnemonic = name.split('_')[2].lower() + '.knc'
+    elif name.startswith(('SLDT_', 'STR_', 'LLDT_', 'LTR_', 'VERR_', 'VERW_',
+                          'SMSW_', 'LMSW_', 'LKGS_', 'ARPL_')) and 'M16' in name:
+        mnemonic = name.split('_')[0].lower() + '.o' + (
+            '64' if 'R64M16' in name else '32' if 'R32M16' in name else '16')
+    elif name.startswith(('SGDT_M1632', 'SIDT_M1632', 'LGDT_M1632', 'LIDT_M1632')):
+        mnemonic = name.split('_')[0].lower() + ('.o16' if name.endswith('_16') else '.o32')
+    elif name in ('TPAUSE_R64', 'UMWAIT_R64'):
+        mnemonic = name.split('_')[0].lower() + '.w1'
+    elif name in ('VMGEXIT_F2', 'SMINT_0F7E'):
+        mnemonic = name.lower().replace('_', '.')
+    elif name == 'GETSECQ':
+        mnemonic, space, args = 'getsecq', '', ''
+    elif name.endswith('_RM8_IMM8_82'):
+        mnemonic = name.split('_')[0].lower() + '.82' + ('b' if syntax == 'AT&T' else '')
+    elif name == 'POPW_CS' and syntax == 'Intel' and bits == 32:
+        mnemonic = 'data16 pop'
+    elif name in ('PUSHAW', 'POPAW', 'PUSHAD', 'POPAD'):
+        mnemonic = name.lower()
+    elif name.startswith('JMPE_DISP') and syntax == 'Intel' and int(name[-2:]) != bits:
+        mnemonic = 'data' + name[-2:] + ' jmpe'
+    elif name.startswith('RESERVEDNOP_'):
+        mnemonic = 'reservednop_' + name.rsplit('_', 1)[1].lower()
+        if ins.has_rep_prefix:
+            mnemonic += '.f3'
+    elif re.fullmatch(r'[LMS]FENCE_[EF][0-9A-F]', name):
+        mnemonic = name.lower()
+    elif name.startswith('PREFETCHRESERVED'):
+        mnemonic = name.split('_')[0].lower()
+    elif name.startswith('NOP_RM') and syntax == 'Intel' and args.startswith('['):
+        args = {'16': 'word', '32': 'dword', '64': 'qword'}[name[6:]] + ' ptr ' + args
+    elif name in ('IRETW', 'PUSHFW', 'POPFW'):
+        mnemonic = name.lower()
+    elif name.startswith('SAL_RM'):
+        mnemonic = 'sal.alt' + (mnemonic[3:] if syntax == 'AT&T' else '')
+    elif name.endswith(('_F6R1', '_F7R1')) and name.startswith('TEST_'):
+        mnemonic = mnemonic.replace('test', 'test.alt', 1)
+    elif name.startswith('MOV_') and 'SREG' in name and x86.OpKind.MEMORY in (
+            ins.op0_kind, ins.op1_kind):
+        mnemonic = 'mov.o' + ('64' if 'R64M16' in name else '32' if 'R32M16' in name else '16')
+    elif mnemonic in ('vmovss', 'vmovsd', 'vmovsh') and name.endswith(('_0F11', '_MAP5_11')):
+        mnemonic += '.store'
+    elif re.match(r'^(?:(?:VEX|EVEX)_V)?MOVQ_', name) and '_RM64' in name:
+        mnemonic += '.rm64'
+    elif '_R64' in name and mnemonic.removeprefix('v') in (
+            'movmskps', 'movmskpd', 'pmovmskb', 'pextrb', 'pextrw', 'pinsrb', 'pinsrw',
+            'extractps', 'movw'):
+        mnemonic += '.w1'
     line = mnemonic + space + args
     # The same source can denote VEX or EVEX with low registers. Ask for
     # the exact form under test even when the shorter encoding is valid.

@@ -12,6 +12,18 @@ function fixture(name: string) {
 
 const cases = [
   {
+    id: "flow",
+    rules:
+      "TypeAssertion LabeledStmt Label TypeSwitchStmt TypeSwitchGuard TypeCaseClause TypeSwitchCase GotoStmt DeferStmt",
+    input: fixture("flow")
+  },
+  {
+    id: "channels",
+    rules:
+      "ChannelType SendStmt Channel GoStmt SelectStmt CommClause CommCase RecvStmt RecvExpr",
+    input: fixture("channels")
+  },
+  {
     id: "functions",
     rules:
       "TypeArgs TypeList PointerType BaseType FunctionType TypeElem TypeTerm UnderlyingType TypeParameters TypeParamList TypeParamDecl TypeConstraint MethodDecl Receiver FunctionLit MethodExpr ReceiverType",

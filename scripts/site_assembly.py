@@ -28,6 +28,7 @@ def report(site, catalog, key, suite, category, title, scope, reference, note, c
     validate(suite)
     counts = site.catalog_counts(key, suite)
     catalog[key] = site.catalog_card(key, title, counts, category=category, scope=scope,
+        examples=site.examples_link(key),
         tag_anchor=site.reference_tag_anchor(key, reference, title), url='/coverage/' + key,
         link=lambda state, text: site.evidence_ui.link(key, text, state=state),
         blob=' '.join((key, title, category, scope, site.REFERENCE_TAGS[key])))

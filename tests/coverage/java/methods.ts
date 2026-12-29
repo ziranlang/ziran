@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { accessors } from "./accessors.ts";
+import { utilErrors } from "./utilErrors.ts";
 import { amounts } from "./amounts.ts";
 import { arrays } from "./arrays.ts";
 import { atomics } from "./atomics.ts";
@@ -560,6 +561,7 @@ methods.push(
   ...printing,
   ...events,
   ...accessors,
+  ...utilErrors,
   ...builders,
   ...temporal,
   ...amounts,

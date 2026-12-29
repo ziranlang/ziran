@@ -80,6 +80,11 @@ static const struct {
     {"RTCDTMFToneChangeEvent", "Event", "tone=", ""},
     {"RTCPeerConnectionIceErrorEvent", "Event",
      "address=text? errorCode=u16! errorText= port=u16? url=", ""},
+    {"GamepadEvent", "Event", "gamepad=Gamepad", ""},
+    {"SpeechRecognitionEvent", "Event",
+     "resultIndex=u32 results=SpeechRecognitionResultList", ""},
+    {"PictureInPictureEvent", "Event", "pictureInPictureWindow=PictureInPictureWindow!",
+     ""},
     {"SpeechRecognitionErrorEvent", "Event", "error= message=", ""},
     {"TaskPriorityChangeEvent", "Event", "previousPriority=priority!", ""},
     {"OfflineAudioCompletionEvent", "Event", "renderedBuffer=AudioBuffer!", ""},
@@ -162,7 +167,7 @@ typedef enum {
 } PartKind;
 
 typedef struct {
-  char name[32], initial[24];
+  char name[32], initial[32];
   PartKind kind;
 } EventPart;
 
@@ -183,16 +188,17 @@ static int next_part(const char **at, EventPart *part) {
     if (sequence) {
       *sequence = 0;
     }
-    part->kind = sequence                       ? PART_SEQUENCE
-                 : !first || first == '\''      ? PART_TEXT
-                 : first >= 'A' && first <= 'Z' ? PART_OBJECT
-                 : first >= '0' && first <= '9'
-                     ? (strchr(part->initial, '.') ? PART_NUMBER : PART_WHOLE)
-                 : !strcmp(part->initial, "false") ? PART_TRUTH
-                 : token_in("double double! double? u64 u64? u16! u16? text? priority!",
-                            part->initial)
-                     ? PART_SCALAR
-                     : PART_ANY;
+    part->kind =
+        sequence                       ? PART_SEQUENCE
+        : !first || first == '\''      ? PART_TEXT
+        : first >= 'A' && first <= 'Z' ? PART_OBJECT
+        : first >= '0' && first <= '9'
+            ? (strchr(part->initial, '.') ? PART_NUMBER : PART_WHOLE)
+        : !strcmp(part->initial, "false") ? PART_TRUTH
+        : token_in("double double! double? u64 u64? u32 u16! u16? text? priority!",
+                   part->initial)
+            ? PART_SCALAR
+            : PART_ANY;
   }
   *at += length + ((*at)[length] == ' ');
   return 1;
@@ -352,7 +358,7 @@ static ZxValue first_value(ZxRuntime *r, const EventPart *part) {
   case PART_ANY:
     return !strcmp(part->initial, "null") ? zx_null() : zx_void();
   case PART_SCALAR:
-    if (!strcmp(part->initial, "u64")) {
+    if (token_in("u32 u64", part->initial)) {
       return zx_number(0);
     }
     if (!strcmp(part->initial, "double")) {
@@ -488,7 +494,9 @@ static int is_event_part(ZxRuntime *r, ZxValue value, const char *name) {
   if (!strcmp(name, "EventTarget")) {
     return hidden_state(r, value).type == ZX_OBJECT;
   }
-  return !token_in("Window HTMLElement MessagePort Storage", name);
+  return !token_in("Window HTMLElement MessagePort Storage Gamepad "
+                   "SpeechRecognitionResultList PictureInPictureWindow",
+                   name);
 }
 
 static ZxValue input_range(ZxRuntime *, ZxValue);
@@ -549,7 +557,9 @@ static ZxValue event_scalar(ZxRuntime *r, ZxValue value, const char *type) {
   }
   double n = webidl_number(r, value).number;
   if (type[0] == 'u') {
-    double modulus = !strncmp(type, "u16", 3) ? 0x1p16 : 0x1p64;
+    double modulus = !strncmp(type, "u16", 3)   ? 0x1p16
+                     : !strncmp(type, "u32", 3) ? 0x1p32
+                                                : 0x1p64;
     n = isfinite(n) ? fmod(trunc(n), modulus) : 0;
     return zx_number(n < 0 ? n + modulus : n + 0.0);
   }
@@ -588,7 +598,7 @@ static ZxValue part_value(ZxRuntime *r, ZxValue value, int class, int owner,
     if (token_in("Touch MessagePort", part->initial)) {
       return part_list(r, value, class, owner, part);
     }
-    char name[24], why[80];
+    char name[sizeof part->initial], why[80];
     snprintf(name, sizeof name, "%.*s", (int)strcspn(part->initial, "!"),
              part->initial);
     int given = strcmp(name, part->initial) != 0;

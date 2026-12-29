@@ -33,7 +33,8 @@ static const struct {
     {"HTMLMediaElement", "HTMLElement", "", "addTextTrack canPlayType load play pause"},
     {"HTMLAudioElement", "HTMLMediaElement", "audio", ""},
     {"HTMLVideoElement", "HTMLMediaElement", "video",
-     "requestVideoFrameCallback cancelVideoFrameCallback getVideoPlaybackQuality"},
+     "requestPictureInPicture requestVideoFrameCallback cancelVideoFrameCallback "
+     "getVideoPlaybackQuality"},
     {"HTMLBaseElement", "HTMLElement", "base", ""},
     {"HTMLBodyElement", "HTMLElement", "body", ""},
     {"HTMLBRElement", "HTMLElement", "br", ""},
@@ -202,7 +203,8 @@ static const struct {
      "caretPositionFromPoint caretRangeFromPoint "
      "createTextNode createTreeWalker elementFromPoint elementsFromPoint "
      "createExpression createNSResolver evaluate execCommand "
-     "exitFullscreen getElementById getElementsByClassName getElementsByName "
+     "exitFullscreen exitPictureInPicture getElementById getElementsByClassName "
+     "getElementsByName "
      "getElementsByTagName getElementsByTagNameNS hasFocus importNode "
      "moveBefore open prepend queryCommandEnabled queryCommandIndeterm "
      "queryCommandState queryCommandSupported queryCommandValue querySelector "

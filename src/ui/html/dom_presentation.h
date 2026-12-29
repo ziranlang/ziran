@@ -118,6 +118,42 @@ static ZxValue feature_policy(ZxRuntime *r, Node *doc) {
   return doc->policy;
 }
 
+/* This host has no secondary presentation surface. Validate the document
+ * and video before reporting the missing host capability. */
+static ZxValue picture_in_picture_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                         size_t count) {
+  (void)args;
+  (void)count;
+  Node *node = unwrap(fn.heap->items[0]);
+  ZxValue promise = zx_promise_new(r);
+  if (node->html.type == HTML_DOCUMENT) {
+    return zx_promise_reject(
+        r, promise,
+        dom_error(r, "InvalidStateError", "No video is in picture-in-picture mode"));
+  }
+  ZxValue owner = tree_document(node);
+  Node *doc = unwrap(owner.type == ZX_USERDATA ? owner : host_state(r).heap->items[0]);
+  if (doc->closed || doc->window.type == ZX_VOID) {
+    return zx_promise_reject(
+        r, promise, dom_error(r, "InvalidStateError", "The document is not active"));
+  }
+  if (!policy_enabled(r, doc, "picture-in-picture", NULL)) {
+    return zx_promise_reject(
+        r, promise,
+        dom_error(r, "SecurityError", "Picture-in-picture is disallowed by policy"));
+  }
+  if (node->media.type == ZX_VOID || field(r, node->media, "readyState").number == 0 ||
+      attribute(node, "disablepictureinpicture")) {
+    return zx_promise_reject(
+        r, promise,
+        dom_error(r, "InvalidStateError",
+                  "The video cannot enter picture-in-picture mode"));
+  }
+  return zx_promise_reject(
+      r, promise,
+      dom_error(r, "NotSupportedError", "No picture-in-picture surface is available"));
+}
+
 static ZxValue fullscreen_event(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                 size_t count) {
   (void)args;

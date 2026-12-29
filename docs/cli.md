@@ -16,6 +16,22 @@ JavaScript, Python, Java and HTML. If two extensions match, specify the source e
 When `ziran.toml` is missing, running a directory creates an `[entries]` table
 for the discovered file. Running a file directly leaves the project unchanged.
 
+## Build a Go main package
+
+Pass the source files together to `check` or `build`. The files share package
+names and keep their own import aliases. Package `init` functions run in
+file and declaration order before `main`.
+
+```sh
+pkg=src/compiler/frontends/go/tests/package
+./ziran check "$pkg/main.go" "$pkg/helpers.go"
+./ziran build "$pkg/main.go" "$pkg/helpers.go" -o build/package.zx
+./ziran run build/package.zx
+```
+
+Specify all files explicitly. The compiler does not resolve Go modules.
+See [Go coverage](../tests/coverage/go/README.md) for the tested subset.
+
 ## Build and inspect an image
 
 ```sh

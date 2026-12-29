@@ -32,6 +32,36 @@
         "base",
         "trial"
       ]
+    },
+    {
+      "host": "5569d97f793544ce727a9cb804507bc1b3a577283b7b3dd5a87a6a1e3cfdfdb8",
+      "runner": "b82b350596163fb5f7a2579dc768516ee2f2b822d13cd8c8e9e6c7657f461323",
+      "files": 67,
+      "image": "9cbe086be66b9fa0cf001bd4c8bebf2780f472520a891c9e664524df73c40694",
+      "bytes": 16963380,
+      "baseline_image": "9cbe086be66b9fa0cf001bd4c8bebf2780f472520a891c9e664524df73c40694",
+      "trial_runner": "8c0bcde295f2f61395d1d004143480ce1a44ac1a42ddd0ecf91337e7b1131b45",
+      "native": {
+        "ms": 1966.5827,
+        "cpu_ms": 1965.998,
+        "rss_kib": 1068748,
+        "files": 67,
+        "bytes": 16963380,
+        "sha256": "9cbe086be66b9fa0cf001bd4c8bebf2780f472520a891c9e664524df73c40694",
+        "host": "5569d97f793544ce727a9cb804507bc1b3a577283b7b3dd5a87a6a1e3cfdfdb8"
+      },
+      "trial": [
+        27022.083,
+        27004.989
+      ],
+      "base": [
+        26307.733,
+        26307.254
+      ],
+      "order": [
+        "trial",
+        "base"
+      ]
     }
   ],
   "address_method": "address-load.c on CPU 22. One native Ziran image passed the independent reader. Fifteen alternating pairs checked against Clang -std=c99 -O2 output. Each row includes process launch.",

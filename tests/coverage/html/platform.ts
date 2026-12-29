@@ -21,5 +21,6 @@ import "./custom-api.ts";
 import "./sanitize-api.ts";
 import "./insert-api.ts";
 import "./agents-api.ts";
+import "./traversal-api.ts";
 
 export { programs };

@@ -3,6 +3,7 @@ import hashlib
 from html import escape
 import json
 from pathlib import Path
+import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -113,8 +114,10 @@ def publication_problems(site):
     for key, entries in rows(data).items():
         page = site / 'coverage' / (key + '.html')
         total = sum(n for _, _, n in entries)
-        expected = f'<title id="{key}-diagram-title"> {INFO[key][0]} · {total:,} passed, 0 failing, 0 untested </title>'
-        if expected not in catalog or f'href="/coverage/{key}"' not in catalog:
+        # CI emits compact titles, while the committed pages use Prettier.
+        titles = re.findall(rf'<title id="{key}-diagram-title">([^<]*)</title>', catalog)
+        expected = f'{INFO[key][0]} · {total:,} passed, 0 failing, 0 untested'
+        if len(titles) != 1 or titles[0].strip() != expected or f'href="/coverage/{key}"' not in catalog:
             problems.append(f'Missing or outdated {key} coverage card')
         detail = ' '.join(page.read_text().split()) if page.is_file() else ''
         if (f'/assets/network-text.json?v={token}' not in detail or

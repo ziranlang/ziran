@@ -11,6 +11,24 @@ class PublicationTest(unittest.TestCase):
     def test_published(self):
         self.assertEqual(reports.publication_problems(reports.ROOT / 'site'), [])
 
+    def test_unformatted_website_build(self):
+        import site_coverage as site
+        cards = {}
+        reports.publish(cards, site.catalog_card, site.reference_tag_anchor,
+                        lambda *args: None, site.coverage_ring)
+        original = Path.read_text
+        catalog = ''.join(cards.values())
+
+        def rendered(path):
+            return catalog if path == site.SITE / 'coverage.html' else original(path)
+
+        with patch.object(Path, 'read_text', rendered):
+            self.assertEqual(reports.publication_problems(site.SITE), [])
+            catalog = catalog.replace('0 failing', '1 failing')
+            errors = reports.publication_problems(site.SITE)
+            self.assertEqual(len(errors), len(cards))
+            self.assertTrue(all(error.endswith('coverage card') for error in errors))
+
     def test_missing_language(self):
         data = json.loads(reports.ASSET.read_text())
         data['examples']['ip/wire'].remove('java')

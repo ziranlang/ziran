@@ -124,21 +124,15 @@ jobs:
       # site_deploy.py renders core pages from the pins before checking all
       # links. Coverage and gallery generation only need their stable URLs.
       - name: Render the coverage pages
-        # The React DOM export check builds the SDK. Its five frontend
-        # archives start empty on every checkout. Keep Make's choice of CC
-        # and preprocess every lookup so new include files take precedence.
-        env:
-          JAVA_FRONTEND_CC: ccache $(CC)
-          C99_FRONTEND_CC: ccache $(CC)
-          LUA_FRONTEND_CC: ccache $(CC)
-          PYTHON_FRONTEND_CC: ccache $(CC)
-          TYPESCRIPT_FRONTEND_CC: ccache $(CC)
+        # The React DOM export check builds the SDK. Cache both the frontend
+        # archives' objects and the compiler units outside those archives.
+        # Preprocess every lookup so new include files take precedence.
         run: |
           set -eu
           cache=${XDG_CACHE_HOME:-$HOME/.cache}/ziran-ci
           export CCACHE_DIR="$cache/$(printf '%s' "$GITHUB_REPOSITORY" | tr / _)-frontends"
           export CCACHE_MAXSIZE=128M CCACHE_NODIRECT=1 CCACHE_COMPILERCHECK=content
-          python3 scripts/site_coverage.py render --keep-stale
+          CC="ccache ${CC:-cc}" python3 scripts/site_coverage.py render --keep-stale
           ccache --show-stats
       - name: Build the galleries and previews
         run: |

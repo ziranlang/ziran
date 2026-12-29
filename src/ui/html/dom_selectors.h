@@ -276,7 +276,8 @@ static int state_matches(ZxRuntime *r, Node *node, const char *name,
     while (!strcmp(name, "focus-within") && active && active != node) {
       active = parent(active);
     }
-    return active == node;
+    return active == node &&
+           (strcmp(name, "focus-visible") || !tree_root(node)->hide_focus_ring);
   }
   if (!strcmp(name, "checked")) {
     return element_in(node, "option")

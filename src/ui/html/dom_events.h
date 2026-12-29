@@ -125,7 +125,7 @@ static Node *focus_destination(Node *node) {
   return node;
 }
 
-static void focus_node(ZxRuntime *r, Node *node, int focus) {
+static void focus_with_ring(ZxRuntime *r, Node *node, int focus, int visible) {
   Node *doc = tree_root(node);
   while (doc->shadow_host.type == ZX_USERDATA) {
     doc = tree_root(unwrap(doc->shadow_host));
@@ -152,6 +152,7 @@ static void focus_node(ZxRuntime *r, Node *node, int focus) {
       focusable(node)) {
     for (Node *current = node;;) {
       Node *root = tree_root(current);
+      root->hide_focus_ring = !visible;
       root->focus = current->self;
       if (root == doc) {
         break;
@@ -163,6 +164,10 @@ static void focus_node(ZxRuntime *r, Node *node, int focus) {
       focus_event(r, node, "focusin", old);
     }
   }
+}
+
+static void focus_node(ZxRuntime *r, Node *node, int focus) {
+  focus_with_ring(r, node, focus, 1);
 }
 
 static ZxValue request_submit(ZxRuntime *, ZxValue, const ZxValue *, size_t);

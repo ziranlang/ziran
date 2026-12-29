@@ -580,7 +580,7 @@ def capture(name):
     directories = [f"tests/coverage/{name}"]
     if name == "go-stdlib":
         paths.update(f"modules/process/{file}" for file in ("streams.c", "system.c", "facts.h", "arguments.h",
-            "file-host.h", "command-host.c", "service.json"))
+            "file-host.h", "path-host.h", "command-host.c", "service.json"))
         paths.update(f"modules/json/{file}" for file in ("reader.c", "reader.c.d.ts", "reader.d.ts",
             "reader.h", "tree.h", "strings.h", "scan.h", "bytes.h"))
         paths.update({"modules/text/rope.h", "modules/text/encoding.h"})

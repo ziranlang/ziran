@@ -1,3 +1,4 @@
+import { nodeFileRequest } from "./node-files.ts";
 import { closeSync, openSync, readdirSync, readFileSync, readSync } from "node:fs";
 import {
   hostname,
@@ -424,6 +425,14 @@ function clock(op: unknown, id: unknown, seconds: unknown, nanos: unknown) {
 
 // Match the process service snapshot used by native command-line images.
 export function nodeValueService(name: string, request: unknown) {
+  if (
+    name === "process" &&
+    request !== null &&
+    typeof request === "object" &&
+    "file" in request
+  ) {
+    return nodeFileRequest(request);
+  }
   if (
     name === "process" &&
     request !== null &&

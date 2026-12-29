@@ -194,6 +194,7 @@
   <url><loc>https://ziran-lang.org/coverage/dayjs</loc></url>
   <url><loc>https://ziran-lang.org/coverage/direct2d</loc></url>
   <url><loc>https://ziran-lang.org/coverage/docx</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/duckdb</loc></url>
   <url><loc>https://ziran-lang.org/coverage/ecma-numbers</loc></url>
   <url><loc>https://ziran-lang.org/coverage/gfm</loc></url>
   <url><loc>https://ziran-lang.org/coverage/gnumeric</loc></url>
@@ -229,6 +230,7 @@
   <url><loc>https://ziran-lang.org/coverage/method</loc></url>
   <url><loc>https://ziran-lang.org/coverage/monotonic</loc></url>
   <url><loc>https://ziran-lang.org/coverage/mui</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/mysql</loc></url>
   <url><loc>https://ziran-lang.org/coverage/network-peers</loc></url>
   <url><loc>https://ziran-lang.org/coverage/number-conversion</loc></url>
   <url><loc>https://ziran-lang.org/coverage/numpy</loc></url>
@@ -239,6 +241,7 @@
   <url><loc>https://ziran-lang.org/coverage/pdf</loc></url>
   <url><loc>https://ziran-lang.org/coverage/pendulum-api</loc></url>
   <url><loc>https://ziran-lang.org/coverage/pendulum</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/postgresql</loc></url>
   <url><loc>https://ziran-lang.org/coverage/pptx</loc></url>
   <url><loc>https://ziran-lang.org/coverage/python-time</loc></url>
   <url><loc>https://ziran-lang.org/coverage/python-zoneinfo</loc></url>
@@ -253,6 +256,8 @@
   <url><loc>https://ziran-lang.org/coverage/rfc3339</loc></url>
   <url><loc>https://ziran-lang.org/coverage/rfc5545</loc></url>
   <url><loc>https://ziran-lang.org/coverage/rfc9557</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/sqlite-c</loc></url>
+  <url><loc>https://ziran-lang.org/coverage/sqlite</loc></url>
   <url><loc>https://ziran-lang.org/coverage/struct</loc></url>
   <url><loc>https://ziran-lang.org/coverage/summation</loc></url>
   <url><loc>https://ziran-lang.org/coverage/tcpip</loc></url>

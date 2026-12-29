@@ -28,6 +28,8 @@ def build(binary, revision=None, timer=HERE/'benchmark.c'):
             outlines = subprocess.check_output([*args, 'show', revision+':outlines.h'])
             reader = reader.replace(b'#include "outlines.h"', outlines)
         timer_body = timer.read_bytes()
+        if b'PdfMetadata' not in header:
+            timer_body = b'#define BEFORE_METADATA 1\n' + timer_body
         if b'PdfTransition' not in header:
             timer_body = b'#define BEFORE_TRANSITION 1\n' + timer_body
         if b'PdfPresentation' not in header:
@@ -71,9 +73,9 @@ if __name__ == '__main__':
         if args.compare:
             build(baseline, args.compare)
         for mode, count in [('single', 1), ('destinations', 480), ('ascending', 480), ('screens', 480),
-                            ('legacy', 480), ('named', 480), ('branched', 480), ('repeated', 480), ('articles', 480)]:
+                            ('legacy', 480), ('named', 480), ('branched', 480), ('wide', 480), ('repeated', 480), ('articles', 480)]:
             pdf = linked_index(document, count, ascending=mode == 'ascending', screens=mode == 'screens',
-                               legacy=mode == 'legacy', named=mode == 'named', branched=mode == 'branched',
+                               legacy=mode == 'legacy', named=mode == 'named', branched=mode == 'branched', leaf_size=1024 if mode == 'wide' else 0,
                                repeated=mode == 'repeated', articles=mode == 'articles')
             samples = {baseline: [], current: []} if args.compare else {current: []}
             for batch in range(6):

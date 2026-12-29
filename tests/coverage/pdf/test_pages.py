@@ -130,9 +130,56 @@ def compare_transitions(document, read, check):
         assert not p['complete'] and p['advanceAfter'] == 5, bad
 
 
+def metadata_document(document, fields, attrs='', catalog='', extra=()):
+    data = document(MARK, attributes=attrs, catalog=catalog, extra=[f'<< {fields} >>'.encode(), *extra])
+    return data.replace(b'trailer\n<<', b'trailer\n<< /Info 8 0 R')
+
+
+def compare_metadata(document, read, check):
+    def info(fields='', page=0, **kwargs):
+        meta, pixel = read(metadata_document(document, fields, **kwargs), page=page, boxes=True)
+        if page == 0:
+            assert pixel(20, 20) == '000000' and pixel(90, 20) == 'ffffff'
+        return meta['metadata']
+
+    for key, field in [('Author', 'author'), ('Subject', 'subject'), ('Keywords', 'keywords'),
+                       ('Creator', 'creator'), ('Producer', 'producer'), ('GTS_PDFXVersion', 'pdfxVersion')]:
+        values = [info('/'+key+' '+v, extra=[b'<FEFF004100F1>']) for v in ('null', '(file)', '9 0 R', '9 1 R', '/Wrong')]
+        check('DocInfo/'+key, [(m[field], m['complete']) for m in values],
+              [(None, 1), ('file', 1), ('Añ', 1), (None, 0), (None, 0)])
+    check('DocInfo/Trapped', [(m['trapped'], m['complete']) for m in
+          (info(), info('/Trapped /True'), info('/Trapped /False'), info('/Trapped true'))],
+          [('Unknown', 1), ('True', 1), ('False', 1), ('Unknown', 0)])
+    check('DocInfo/AAPL:Keywords', [(m['appleKeywords'], m['complete']) for m in
+          (info(), info('/AAPL:Keywords [(one) 9 0 R]', extra=[b'<FEFF00F1>']), info('/AAPL:Keywords [(one) 5]'))],
+          [([], 1), (['one', 'ñ'], 1), (['one'], 0)])
+    assert not info('/AAPL:Keywords ['+'(k) '*1025+']')['complete']
+    check('Catalog/Lang', [(m['language'], m['complete']) for m in
+          (info(), info(catalog='/Lang (es-PY)', page=1), info(catalog='/Lang ()'), info(catalog='/Lang /EN'))],
+          [(None, 1), ('es-PY', 1), ('', 1), (None, 0)])
+    check('DocInfo/CreationDate', [info('/CreationDate (D:'+v+')')['created'] for v in
+          ('2024', '202402', '20240229', '2024022912', '202402291234', '20240229123456Z')],
+          ['2024-01-01T00:00:00', '2024-02-01T00:00:00', '2024-02-29T00:00:00',
+           '2024-02-29T12:00:00', '2024-02-29T12:34:00', '2024-02-29T12:34:56Z'])
+    check('DocInfo/ModDate', [info('/ModDate (D:20250203040506'+zone+')')['modified'] for zone in
+          ("+05'45'", "-03'30", 'Z', '')], ['2025-02-03T04:05:06'+z for z in ('+05:45', '-03:30', 'Z', '')])
+    values = [info('/ModDate (D:2025)', attrs='/LastModified (D:20240229)', page=i) for i in (0, 1)]
+    check('PageObject/LastModified', [(m['modified'], m['pageModified']) for m in values],
+          [('2025-01-01T00:00:00', '2024-02-29T00:00:00'), ('2025-01-01T00:00:00', None)])
+    for bad in ('202', '2024023', '19000229', '20230229', '202413', '20240431', '2024010124', '202401010060',
+                '20240101000060', "20240101000000+24'00'", "20240101000000-01'60'", '20240101Zx'):
+        m = info('/Author (Ana) /CreationDate (D:'+bad+')')
+        assert not m['complete'] and m['created'] is None and m['author'] == 'Ana', bad
+    meta = read(metadata_document(document, '/Title (Keep) /ModDate (bad)',
+                catalog='/ViewerPreferences << /DisplayDocTitle true >>'), boxes=True)[0]
+    assert not meta['metadata']['complete'] and meta['presentation']['complete']
+    assert meta['metadata']['title'] == meta['presentation']['windowTitle'] == 'Keep'
+
+
 def compare_pages(document, read, check):
     compare_presentation(document, read, check)
     compare_transitions(document, read, check)
+    compare_metadata(document, read, check)
 
     def size(**opts):
         page = read(nested(document, **opts))
@@ -221,6 +268,26 @@ def compare_references():
         flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'zlib'], text=True)
         subprocess.run(['cc', '-std=c99', '-O3', '-Wall', '-Wextra', '-Werror', '-I', MODULE,
                         HERE/'probe.c', MODULE/'reader.c', '-o', probe, *flags.split(), '-lm'], check=True)
+        fields = ('/Title (Notes) /Author <FEFF004100F1> /Creator (Writer) /Producer (Printer) '
+                  '/Subject (Proof) /Keywords (red, blue) /Trapped /False /GTS_PDFXVersion (PDF/X-3:2002) '
+                  "/CreationDate (D:20240229123456+05'45') /ModDate (D:20250102030405Z) /AAPL:Keywords [(red) (blue)]")
+        data = metadata_document(document, fields, '/LastModified (D:20241231235959Z)', '/Lang (es-PY)')
+        _, note, pixels = subprocess.check_output([probe, '--boxes', '0'], input=data).split(b'\n', 2)
+        actual = json.loads(note)['metadata']
+        reader = PdfReader(BytesIO(data))
+        info = reader.metadata
+        assert actual['complete'] and actual['language'] == reader.trailer['/Root']['/Lang']
+        assert actual['created'] == info.creation_date.isoformat()
+        assert actual['modified'] == info.modification_date.isoformat().replace('+00:00', 'Z')
+        assert actual['appleKeywords'] == info['/AAPL:Keywords'] and actual['pdfxVersion'] == info['/GTS_PDFXVersion']
+        assert actual['trapped'] == info['/Trapped'][1:]
+        from datetime import datetime
+        assert actual['pageModified'] == datetime.strptime(reader.pages[0]['/LastModified'], 'D:%Y%m%d%H%M%SZ').isoformat()+'Z'
+        with pymupdf.open(stream=bytes(data), filetype='pdf') as pdf:
+            for key in ('title', 'author', 'subject', 'keywords', 'creator', 'producer'):
+                assert actual[key] == pdf.metadata[key] == info['/'+key.capitalize()]
+            assert pixels == pdf[0].get_pixmap().samples
+        print('pypdf and MuPDF verified document properties, dates and page raster.')
         m = pymupdf.mupdf
         params = dict(Split='/Dm /V /M /O', Blinds='/Dm /V', Box='/M /O', Wipe='/Di 180',
                       Glitter='/Di 315', Fly='/SS .5 /B true /Di 270 /M /O', Push='/Di 270')
@@ -287,6 +354,14 @@ def compare_references():
                     assert [pix.width, pix.height] == list(map(int, header.split()[3:5]))
                     assert pixels == pix.samples, (rotation, unit, sum(a != b for a, b in zip(pixels, pix.samples)))
                     total += pix.width*pix.height
+        data = linked_index(document, 480, leaf_size=2048)
+        links = json.loads(subprocess.check_output([probe, '--links', '120'], input=data).split(b'\n', 2)[1])
+        ref = PdfReader(BytesIO(data))
+        names = ref.named_destinations
+        assert len(names) == 4096 and links['complete']
+        expected = [ref.get_destination_page_number(names[n.get_object()['/Dest']]) for n in ref.pages[0]['/Annots']]
+        assert [link['page'] for link in links['links']] == expected
+        print('pypdf matched 480 targets across two 2,048-entry leaves.')
         for ascending, legacy in ((False, False), (True, False), (False, True), (True, True)):
             data = linked_index(document, 480, ascending=ascending, legacy=legacy)
             links = json.loads(subprocess.check_output([probe, '--links', '120'], input=data).split(b'\n', 2)[1])

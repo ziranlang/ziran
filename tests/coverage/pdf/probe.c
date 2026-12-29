@@ -384,6 +384,41 @@ static int run(const char *first, const char *second, unsigned char *input,
       printf(",\"%s\":", keys[i]);
       coordinates(&(PdfCoordinates){values[i], 4});
     }
+#ifndef BEFORE_METADATA
+    const PdfMetadata *m = &page.metadata;
+    const char *fields[] = {"title",   "author",   "subject",      "keywords",
+                            "creator", "producer", "pdfxVersion",  "language",
+                            "created", "modified", "pageModified", "trapped"};
+    const char *text[] = {m->title,
+                          m->author,
+                          m->subject,
+                          m->keywords,
+                          m->creator,
+                          m->producer,
+                          m->pdfx_version,
+                          m->language,
+                          *m->created ? m->created : NULL,
+                          *m->modified ? m->modified : NULL,
+                          *m->page_modified ? m->page_modified : NULL,
+                          m->trapped};
+    printf(",\"metadata\":{\"complete\":%d", m->complete);
+    for (size_t i = 0; i < sizeof fields / sizeof *fields; i++) {
+      printf(",\"%s\":", fields[i]);
+      if (text[i]) {
+        quoted(text[i]);
+      } else {
+        fputs("null", stdout);
+      }
+    }
+    fputs(",\"appleKeywords\":[", stdout);
+    for (size_t i = 0; i < m->apple_keywords.count; i++) {
+      if (i) {
+        putchar(',');
+      }
+      quoted(m->apple_keywords.items[i]);
+    }
+    fputs("]}", stdout);
+#endif
 #ifndef BEFORE_PRESENTATION
     const PdfPresentation *p = &page.presentation;
     printf(",\"presentation\":{\"layout\":\"%s\",\"mode\":\"%s\",\"windowMode\":\"%s\","

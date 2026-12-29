@@ -150,6 +150,13 @@ def check_legacy_destinations(document, read):
     assert [(a['annotation'], a['page']) for a in meta['links']] == [(0, 1), (1, 1), (2, 1), (5, 0), (6, 1)]
 
 
+def check_wide_leaves(document, read):
+    for ascending, size in ((False, 1024), (True, 1024), (False, 2048)):
+        data = linked_index(document, 480, ascending=ascending, leaf_size=size)
+        links = read(data, links=True)[0]
+        assert links['complete'] and [a['page'] for a in links['links']] == list(range(1020, 1500))[::1 if ascending else -1]
+
+
 def check_range_order(document, read):
     # An overlapping child must lose to the first match. A later child can
     # still fill a gap, and malformed limits affect only searches reaching them.
@@ -170,6 +177,7 @@ def check_range_order(document, read):
 def compare_links(document, read, check):
     compare_events(document, read, check)
     check_range_order(document, read)
+    check_wide_leaves(document, read)
     check_legacy_destinations(document, read)
 
     def inspect(target, catalog='', extra=()):
@@ -315,7 +323,7 @@ if __name__ == '__main__':
     print('pypdf verified the named page and fit. Poppler confirmed the URI with its base.')
 
 
-def linked_index(document, links, pages=1500, ascending=False, screens=False, named=False, repeated=False, articles=False, branched=False, legacy=False):
+def linked_index(document, links, pages=1500, ascending=False, screens=False, named=False, repeated=False, articles=False, branched=False, legacy=False, leaf_size=0):
     # The first page is an index. Follow distinct destinations in reverse order.
     leaves = [b'<< /Type /Page /Parent 2 0 R >>'] * (pages-2)
     targets = range(pages+6-links, pages+6)[::1 if ascending else -1]
@@ -332,12 +340,18 @@ def linked_index(document, links, pages=1500, ascending=False, screens=False, na
         catalog = f'/Dests << {entries} >>'
         notes = [note.replace(f'[{target} 0 R /Fit]'.encode(), f'/p{target:05}'.encode())
                  for note, target in zip(notes, targets)]
-    if named or branched:
+    if named or branched or leaf_size:
         entries = [f'(p{target:05}) [{target} 0 R /Fit]' for target in sorted(targets)]
-        if branched:
+        if branched or leaf_size:
             children = []
-            for i in range(0, links, 2):
-                group = entries[i:i+2]
+            width = 240 if leaf_size else 2
+            for i in range(0, links, width):
+                group = entries[i:i+width]
+                if leaf_size:
+                    # Include destinations referenced from other pages. Each
+                    # leaf starts with names sorting before this page's links.
+                    first = sorted(targets)[i]
+                    group = [f'(p{first-1:05}-{n:04}) [4 0 R /Fit]' for n in range(leaf_size-len(group))] + group
                 limits = ' '.join(pair.split()[0] for pair in (group[0], group[-1]))
                 children.append(f'{pages+6+len(notes)} 0 R')
                 notes.append(f'<< /Limits [{limits}] /Names [{" ".join(group)}] >>'.encode())

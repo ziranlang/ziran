@@ -95,6 +95,17 @@ pairs dropped from 0.6130 to 0.3405 ms (1.80×). The largest increase among
 the controls was 0.010 ms for Screen actions. Each run checks every target
 and all 14,400 pixels.
 
+`test_pages.py` compares document properties with pypdf and MuPDF, checks
+calendar dates and offsets, and verifies unchanged page pixels. pypdf also
+resolves all 480 links across two 2,048-entry destination lists. The link
+checks exercise both search directions and the 4,096-entry index limit.
+
+`python3 tests/coverage/pdf/benchmark_links.py --compare 83de7a4` measured
+480 links across two 1,024-entry lists in a 1,500-page document. Across six
+alternating pairs the median fell from 1.3705 to 0.4065 ms (3.37×). The
+largest control increase was 0.0135 ms for ascending direct links. Each run
+checks all targets and 14,400 pixels.
+
 Every content operator has an observation. The operator checks cover visible
 output and extracted text. For non-painting marked-content points, rendering
 intent, flatness and compatibility sections, the assertion is limited to safe

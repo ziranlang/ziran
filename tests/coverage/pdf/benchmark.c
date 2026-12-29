@@ -44,8 +44,9 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int screens = !strcmp(mode, "screens");
   int destinations = articles || repeated || screens || ascending ||
                              !strcmp(mode, "legacy") || !strcmp(mode, "named") ||
-                             !strcmp(mode, "four") || !strcmp(mode, "wide") ||
-                             !strcmp(mode, "branched") || !strcmp(mode, "destinations")
+                             !strcmp(mode, "many") || !strcmp(mode, "four") ||
+                             !strcmp(mode, "wide") || !strcmp(mode, "branched") ||
+                             !strcmp(mode, "destinations")
                          ? 480
                      : !strcmp(mode, "large")  ? 48
                      : !strcmp(mode, "single") ? 1

@@ -35,6 +35,8 @@ def build(binary, revision=None, timer=HERE/'benchmark.c'):
             timer_body = b'#define BEFORE_FOLDERS 1\n' + timer_body
         if b'PdfCollection' not in header:
             timer_body = b'#define BEFORE_COLLECTION 1\n' + timer_body
+        if b'PdfBoxGuide' not in header:
+            timer_body = b'#define BEFORE_PRINT_OPTIONS 1\n' + timer_body
         if b'PdfViewport' not in header:
             timer_body = b'#define BEFORE_VIEWPORTS 1\n' + timer_body
         if b'PdfMetadata' not in header:
@@ -84,7 +86,7 @@ if __name__ == '__main__':
             build(baseline, args.compare)
         cases = [('single', 1), ('destinations', 480), ('ascending', 480), ('screens', 480),
                  ('legacy', 480), ('named', 480), ('branched', 480), ('wide', 480),
-                 ('large', 48), ('four', 480), ('repeated', 480), ('articles', 480)]
+                 ('many', 480), ('large', 48), ('four', 480), ('repeated', 480), ('articles', 480)]
         if args.portfolio:
             cases = [('narrow', 4), ('portfolio', 64), ('single', 1), ('destinations', 480)]
         for mode, count in cases:
@@ -93,8 +95,8 @@ if __name__ == '__main__':
             else:
                 pdf = linked_index(document, count, ascending=mode == 'ascending', screens=mode == 'screens',
                                    legacy=mode == 'legacy', named=mode == 'named', branched=mode == 'branched',
-                                   leaf_size={'large': 4200, 'wide': 1024, 'four': 1280}.get(mode, 0),
-                                   leaf_links=24 if mode == 'large' else 120 if mode == 'four' else 240,
+                                   leaf_size={'many': 720, 'large': 4200, 'wide': 1024, 'four': 1280}.get(mode, 0),
+                                   leaf_links={'many': 30, 'large': 24, 'four': 120}.get(mode, 240),
                                    repeated=mode == 'repeated', articles=mode == 'articles')
             samples = {baseline: [], current: []} if args.compare else {current: []}
             for batch in range(6):

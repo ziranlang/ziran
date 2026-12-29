@@ -571,6 +571,40 @@ static int run(const char *first, const char *second, unsigned char *input,
     } else {
       fputs("null", stdout);
     }
+#ifndef BEFORE_PRINT_OPTIONS
+    printf(",\"printScaling\":\"%s\",\"enforcePrintScaling\":%d,\"pickTrayByPDFSize\":%"
+           "d,\"duplex\":",
+           p->print_scaling, p->enforce_scaling, p->pick_tray);
+    if (p->duplex) {
+      quoted(p->duplex);
+    } else {
+      printf("null");
+    }
+    printf(",\"numCopies\":");
+    if (p->copies) {
+      printf("%d", p->copies);
+    } else {
+      printf("null");
+    }
+    printf(",\"printSelected\":");
+    if (p->print_selected >= 0) {
+      printf("%d", p->print_selected);
+    } else {
+      printf("null");
+    }
+    printf(",\"printPageRange\":");
+    coordinates(&p->print_ranges);
+    printf(",\"boxGuides\":[");
+    for (size_t i = 0; i < p->guide_count; i++) {
+      PdfBoxGuide *g = p->guides + i;
+      printf("%s{\"box\":\"%s\",\"rect\":", i ? "," : "", g->box);
+      coordinates(&(PdfCoordinates){g->rect, 4});
+      printf(",\"color\":\"%s\",\"width\":%.17g,\"dashes\":", g->color, g->width);
+      coordinates(&g->dashes);
+      printf("}");
+    }
+    printf("]");
+#endif
 #ifndef BEFORE_TRANSITION
     const PdfTransition *t = &p->transition;
     printf(",\"advanceAfter\":%.17g,\"transition\":", p->advance_after);

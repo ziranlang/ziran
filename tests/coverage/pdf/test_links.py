@@ -157,7 +157,8 @@ def check_wide_leaves(document, read):
             links = read(data, links=True)[0]
             assert links['complete'] and [a['page'] for a in links['links']] == list(range(1452, 1500))[::1 if ascending else -1]
     for ascending, size, width in ((False, 1024, 240), (True, 1024, 240), (False, 2048, 240),
-                                   (False, 1280, 120), (True, 1280, 120)):
+                                   (False, 1280, 120), (True, 1280, 120), (False, 720, 30),
+                                   (False, 800, 30), (True, 1024, 30), (False, 1024, 30)):
         data = linked_index(document, 480, ascending=ascending, leaf_size=size, leaf_links=width)
         links = read(data, links=True)[0]
         assert links['complete'] and [a['page'] for a in links['links']] == list(range(1020, 1500))[::1 if ascending else -1]

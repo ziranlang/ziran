@@ -76,12 +76,12 @@ def main():
         catalog = ('/Collection << /Folders 37 0 R /Split << /Direction /V /Position 35 >> /Colors << /CardBorder [1 .5 0] >> '
                    '/View /T /D (<0>review) /Schema << /Rank << /Subtype /N /N (Rank) /E true >> >> '
                    '/Sort << /S /Rank /A false >> >> /Lang (es-PY) /PageMode /FullScreen /PageLayout /TwoPageRight /OpenAction [3 0 R /XYZ null 36 1] '
-                   '/ViewerPreferences << /Direction /R2L /NonFullScreenPageMode /UseOutlines /ViewArea /ArtBox '
+                   '/ViewerPreferences << /PrintScaling /None /Enforce [/PrintScaling] /NumCopies 3 /PrintPageRange [2 2] /Duplex /DuplexFlipShortEdge /PickTrayByPDFSize true /Direction /R2L /NonFullScreenPageMode /UseOutlines /ViewArea /ArtBox '
                    '/HideToolbar true /FitWindow true /DisplayDocTitle true >> /Threads [33 0 R] /Outlines 30 0 R /AcroForm << /Fields [22 0 R 25 0 R 26 0 R] /Q 2 /DA (/F1 10 Tf 0 g) /DR << /Font << /F1 7 0 R /Button 27 0 R >> >> >> /Version /2.0 /URI << /Base (https://pdfa.org/) >> /StructTreeRoot 15 0 R /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(<0>review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
         marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td /Span << /MCID 0 /ActualText (First) >> BDC (1st) Tj EMC /OC /Editor BDC /Span << /ActualText (Edit) >> BDC (E) Tj EMC EMC ET'
         (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/XObject << /Stamp 14 0 R >> /Properties << /Editor 10 0 R >>',
-                                                 attributes='/VP [<< /BBox [5 6 25 16] /Measure << /R (1:2) /X [<< /U (cm) /C .5 >>] /D [<< /U (cm) /C 1 >>] /A [<< /U (cm2) /C 1 >>] >> >>] /LastModified (D:20250102123456Z) /Dur 3.5 /Trans << /S /Fly /M /O /Di /None /SS .5 /B true /D .25 >> /B [34 0 R] /UserUnit 1.5 /Rotate -90 /ArtBox [4 5 72 60] /StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R 20 0 R 21 0 R 23 0 R 25 0 R 26 0 R 29 0 R] /AA << /O << /S /Named /N /NextPage >> >>', extra=notes, catalog=catalog).replace(b'trailer\n<<', b'trailer\n<< /Info 36 0 R'))
+                                                 attributes='/BoxColorInfo << /ArtBox << /C [0 .5 1] /S /D /D [5 2] >> >> /VP [<< /BBox [5 6 25 16] /Measure << /R (1:2) /X [<< /U (cm) /C .5 >>] /D [<< /U (cm) /C 1 >>] /A [<< /U (cm2) /C 1 >>] >> >>] /LastModified (D:20250102123456Z) /Dur 3.5 /Trans << /S /Fly /M /O /Di /None /SS .5 /B true /D .25 >> /B [34 0 R] /UserUnit 1.5 /Rotate -90 /ArtBox [4 5 72 60] /StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R 20 0 R 21 0 R 23 0 R 25 0 R 26 0 R 29 0 R] /AA << /O << /S /Named /N /NextPage >> >>', extra=notes, catalog=catalog).replace(b'trailer\n<<', b'trailer\n<< /Info 36 0 R'))
         entry, image = tmp / 'main.ts', tmp / 'main.zx'
         entry.write_text(CLIENT)
         subprocess.run([compiler, 'source', entry, '-o', image], cwd=ROOT, env=env, check=True)
@@ -182,6 +182,9 @@ def main():
                 modified=None, pageModified='2025-01-02T12:34:56Z' if current is first else None,
                 trapped='False', appleKeywords=['one', 'two'], complete=True)
             assert current['presentation'] == dict(layout='TwoPageRight', mode='FullScreen', windowMode='UseOutlines',
+                printScaling='None', enforcePrintScaling=True, duplex='DuplexFlipShortEdge', pickTrayByPDFSize=True,
+                numCopies=3, printPageRange=[2, 2], printSelected=current is second,
+                boxGuides=[dict(box='ArtBox', rect=[4, 5, 72, 60], color='#0080ff', width=1, dashes=[5, 2])] if current is first else [],
                 advanceAfter=3.5 if current is first else None,
                 transition=dict(style='Fly', duration=.25, vertical=False, outward=True, direction=None,
                                 scale=.5, opaque=True) if current is first else None,

@@ -28,6 +28,78 @@ def presentation_document(document, prefs='', catalog='', title='<FEFF0043006100
     return data.replace(b'trailer\n<<', b'trailer\n<< /Info '+info.encode()) if info else data
 
 
+PRINT = ('/PrintScaling /None /Enforce [11 0 R] /Duplex /DuplexFlipLongEdge '
+         '/NumCopies 4 /PickTrayByPDFSize true /PrintPageRange [2 2]')
+GUIDES = '/CropBox << >> /TrimBox 9 0 R /ArtBox << /W .25 /S /D >> /BleedBox << /C [1 0 0] >>'
+
+
+def print_document(document, prefs=PRINT, guides=GUIDES, info='8 0 R'):
+    return document(MARK, attributes=BOXES+' /BoxColorInfo '+info, catalog='/Version /2.0 /ViewerPreferences 12 0 R',
+                    extra=[f'<< {guides} >>'.encode(), b'<< /C [0 .5 1] /W 2 /S /D /D 10 0 R >>',
+                           b'[4 0 2 .5 1]', b'/PrintScaling', f'<< {prefs} >>'.encode(), b'2'])
+
+
+def compare_print(document, read, check):
+    def inspect(prefs='', guides='', page=0, **opts):
+        meta, pixel = read(print_document(document, prefs, guides, **opts), boxes=True, page=page)
+        if not page:
+            assert pixel(20, 20) == '000000' and pixel(90, 20) == 'ffffff'
+        return meta['presentation']
+
+    def pref(key, name, values, expected):
+        cases = [inspect('/'+key+' '+v) for v in values]
+        check('ViewerPreferences/'+key, [(p[name], p['complete']) for p in cases], expected)
+
+    pref('PrintScaling', 'printScaling', ['null', '/None', '/AppDefault', 'false'],
+         [('AppDefault', 1), ('None', 1), ('AppDefault', 1), ('AppDefault', 0)])
+    modes = ['Simplex', 'DuplexFlipShortEdge', 'DuplexFlipLongEdge']
+    pref('Duplex', 'duplex', ['null']+['/'+m for m in modes]+['/Wrong'],
+         [(None, 1)]+[(m, 1) for m in modes]+[(None, 0)])
+    pref('PickTrayByPDFSize', 'pickTrayByPDFSize', ['null', 'true', 'false', '1'], [(0, 1), (1, 1), (0, 1), (0, 0)])
+    pref('NumCopies', 'numCopies', ['null', '13 0 R', '0', '2.5', '13 1 R'],
+         [(None, 1), (2, 1), (None, 0), (None, 0), (None, 0)])
+    check('ViewerPreferences/PrintPageRange', [[inspect('/PrintPageRange '+r, page=i)['printSelected'] for i in (0, 1)]
+          for r in ('null', '[1 1]', '[2 2]', '[1 2]', '[1 1 13 0 R 2]')],
+          [[None, None], [1, 0], [0, 1], [1, 1], [1, 1]])
+    bad = [inspect('/PrintPageRange ['+r+']') for r in ('0 1', '1 3', '2 1', '1 1 2', '1 1 2 13 1 R', '1 1.5', '2 2 1 1')]
+    check('ArrayOfIntegersGreaterThanZero/*', [(p['complete'], p['printSelected'], p['printPageRange']) for p in bad],
+          [(0, None, [])]*len(bad))
+    locked = '/PrintScaling /None /Enforce '
+    check('ViewerPreferences/Enforce', [(p['enforcePrintScaling'], p['complete']) for p in
+          (inspect(locked+'[]'), inspect(locked+'[11 0 R]'), inspect('/Enforce [/PrintScaling]'), inspect(locked+'/PrintScaling'))],
+          [(0, 1), (1, 1), (0, 0), (0, 0)])
+    check('ArrayOfNamesForEnforce/*', [(p['enforcePrintScaling'], p['complete']) for p in
+          [inspect(locked+'['+v+']') for v in ('/Duplex', '11 1 R', '/PrintScaling /Other', '/PrintScaling')]],
+          [(0, 0), (0, 0), (1, 0), (1, 1)])
+    all_guides = inspect(guides=GUIDES)['boxGuides']
+    check('PageObject/BoxColorInfo', [(len(p['boxGuides']), p['complete']) for p in
+          (inspect(guides=GUIDES), inspect(guides=GUIDES, page=1), inspect(info='8 1 R'), inspect(info='null'))],
+          [(4, 1), (0, 1), (0, 0), (0, 1)])
+    for g, key, rect in zip(all_guides, ('CropBox', 'BleedBox', 'TrimBox', 'ArtBox'),
+                            ([0, 0, 120, 80], [11, 11, 109, 69], [12, 12, 108, 68], [15, 15, 105, 65])):
+        broken = inspect(guides='/'+key+' 9 1 R')
+        check('BoxColorInfo/'+key, [g['box'], g['rect'], broken['complete'], broken['boxGuides']], [key, rect, 0, []])
+
+    def style(fields, name):
+        p = inspect(guides='/CropBox << '+fields+' >> /TrimBox 9 0 R')
+        assert p['boxGuides'][-1] == all_guides[2]
+        return p['boxGuides'][0][name] if p['complete'] else None
+
+    check('BoxStyle/C', [style('/C '+v, 'color') for v in ('null', '[1 .5 0]', '[1 0]', '[0 0 2]')],
+          ['#000000', '#ff8000', None, None])
+    for i, rgb in enumerate(('800000', '008000', '000080')):
+        values = ['0']*3
+        values[i] = '.5'
+        check('ArrayOf_3RGBNumbers/'+str(i), style('/C ['+' '.join(values)+']', 'color'), '#'+rgb)
+    check('BoxStyle/W', [style('/W '+v, 'width') for v in ('null', '.25', '0', '-1')], [1, .25, 0, None])
+    check('BoxStyle/S', [style('/D [2 1] /S '+v, 'dashes') for v in ('null', '/S', '/D', '/Bad')], [[], [], [2, 1], None])
+    check('BoxStyle/D', [style('/S /D /D '+v, 'dashes') for v in ('null', '10 0 R', '10 1 R')], [[3], [4, 0, 2, .5, 1], None])
+    check('ArrayOfDashPatterns/*', [style('/S /D /D ['+v+']', 'dashes') for v in ('0 2', '0 0', '2 -1', '2 false', '13 0 R .5')],
+          [[0, 2], None, None, None, [2, .5]])
+    assert not inspect('/PrintPageRange ['+'1 1 '*2049+']')['complete']
+    assert style('/S /D /D ['+'1 '*257+']', 'dashes') is None
+
+
 def compare_presentation(document, read, check):
     def result(*args, page=0, **kwargs):
         data = presentation_document(document, *args, **kwargs)
@@ -246,6 +318,7 @@ def compare_viewports(document, read, check):
 
 def compare_pages(document, read, check):
     compare_presentation(document, read, check)
+    compare_print(document, read, check)
     compare_transitions(document, read, check)
     compare_metadata(document, read, check)
     compare_viewports(document, read, check)
@@ -338,6 +411,32 @@ def compare_references():
         flags = subprocess.check_output(['pkg-config', '--cflags', '--libs', 'cairo', 'zlib'], text=True)
         subprocess.run(['cc', '-std=c99', '-O3', '-Wall', '-Wextra', '-Werror', '-I', MODULE,
                         HERE/'probe.c', MODULE/'reader.c', '-o', probe, *flags.split(), '-lm'], check=True)
+        data = print_document(document)
+        ref = PdfReader(BytesIO(data))
+        prefs = ref.trailer['/Root']['/ViewerPreferences']
+        bounds = prefs['/PrintPageRange']
+        selected = {n-1 for lo, hi in zip(bounds[::2], bounds[1::2]) for n in range(lo, hi+1)}
+        for index, page in enumerate(ref.pages):
+            header, body = subprocess.check_output([probe, '--boxes', str(index)], input=data).split(b'\n', 1)
+            note, pixels = body[int(header.split()[-1]):].split(b"\n", 1)
+            actual = json.loads(note)['presentation']
+            assert actual['complete'] and actual['printSelected'] == (index in selected)
+            assert actual['printPageRange'] == bounds and actual['numCopies'] == prefs['/NumCopies']
+            assert actual['duplex'] == prefs['/Duplex'][1:] and actual['printScaling'] == prefs['/PrintScaling'][1:]
+            assert actual['enforcePrintScaling'] == (prefs['/Enforce'][0].get_object() == '/PrintScaling')
+            assert actual['pickTrayByPDFSize'] == bool(prefs['/PickTrayByPDFSize'])
+            declared = page.get('/BoxColorInfo')
+            assert len(actual['boxGuides']) == (len(declared.get_object()) if declared else 0)
+            for g in actual['boxGuides']:
+                style = declared.get_object()['/'+g['box']]
+                assert g['rect'] == list(getattr(page, g['box'].lower()))
+                assert g['color'] == '#'+''.join(f'{int(c*255+.5):02x}' for c in style.get('/C', [0]*3))
+                assert g['width'] == style.get('/W', 1)
+                assert g['dashes'] == (style['/D'] if '/D' in style else [3] if style.get('/S') == '/D' else [])
+            if index == 0:
+                with pymupdf.open(stream=bytes(data), filetype='pdf') as pdf:
+                    assert pixels == pdf[0].get_pixmap().samples
+        print('pypdf matched print selection on both pages and four guide styles. MuPDF matched the full guide page.')
         data = measured(document)
         _, note, pixels = subprocess.check_output([probe, '--boxes', '0'], input=data).split(b'\n', 2)
         view = json.loads(note)['viewports'][0]
@@ -439,7 +538,7 @@ def compare_references():
                     assert [pix.width, pix.height] == list(map(int, header.split()[3:5]))
                     assert pixels == pix.samples, (rotation, unit, sum(a != b for a, b in zip(pixels, pix.samples)))
                     total += pix.width*pix.height
-        for count, width, size in [(480, 240, 2048), (480, 120, 1280), (48, 24, 4200)]:
+        for count, width, size in [(480, 240, 2048), (480, 120, 1280), (48, 24, 4200), (480, 30, 720), (480, 30, 1024)]:
             data = linked_index(document, count, leaf_size=size, leaf_links=width)
             links = json.loads(subprocess.check_output([probe, '--links', '120'], input=data).split(b'\n', 2)[1])
             ref = PdfReader(BytesIO(data))

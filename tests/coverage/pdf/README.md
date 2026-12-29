@@ -129,6 +129,18 @@ measured six alternating pairs. The 64-column median fell from 1.9855 to
 480-link controls rose by 0.0115 and 0.0090 ms respectively. Cell and pixel
 comparisons run outside the timed read.
 
+Print fixtures check inclusive page ranges, enforced scaling, duplex, tray
+selection and copies. pypdf supplies the page selection and guide dictionaries
+for an independent comparison of four rectangles, colors, widths and patterns.
+MuPDF verifies that the full page remains free of guide strokes.
+
+`python3 tests/coverage/pdf/benchmark_links.py --compare 0346cc6` measured
+480 links across 16 leaves of 720 entries in six alternating pairs. Median
+read time fell from 1.799 to 0.777 ms. Single links took 0.108 versus 0.1085 ms,
+dense direct links 0.307 versus 0.299 ms and ascending links 0.3195 versus
+0.3055 ms. pypdf also checks all targets at 1,024 entries per leaf, where the
+previous reader failed verification. The index still uses at most 4,096 slots.
+
 The viewport cases read page-local scales, reversed corners, indirect unit
 chains, format options, omitted Y and origin, and malformed neighboring entries.
 `test_pages.py` independently computes the 40 m by 1,500 cm drawing extent and

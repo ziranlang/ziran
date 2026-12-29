@@ -83,7 +83,15 @@ jobs:
       - name: Build the graphical runner the UI-backed examples use
         run: make -s build/ziran-ui
       - name: Install the app example's locked packages
-        run: cd examples/core/app && ../../../ziran update
+        # Modules are checked out at their pins alone. The example may lock older commits.
+        run: |
+          cd examples/core/app
+          for name in rpc app; do
+            commit=$(sed -n "s|^\"ziran/$name\" = \"\([0-9a-f]\{40\}\)\"$|\1|p" ziran.toml)
+            git -C "../../../modules/$name" cat-file -e "$commit^{commit}" 2>/dev/null ||
+              git -C "../../../modules/$name" fetch -q --depth 1 origin "$commit"
+          done
+          ../../../ziran update
       # The pages name every module's commit, so each new pin changes them.
       # scripts/site_deploy.py refuses outdated pages; here they only have to build.
       - name: Build the core pages and run their examples

@@ -134,3 +134,26 @@ verify(
   ["MessageEventTarget.onmessageerror", "BroadcastChannel.onmessageerror"],
   `const pair=new MessageChannel();const b=new BroadcastChannel('test');let log='';for(const a of [pair.port1,b]){a.onmessageerror=e=>{if(e.target===a)log+=e.data;};a.dispatchEvent(new MessageEvent('messageerror',{data:'x'}));a.onmessageerror=null;a.dispatchEvent(new MessageEvent('messageerror',{data:'y'}));a.close();}pair.port2.close();print(log==='xx');`
 );
+// Check handler installation and removal separately from host event delivery.
+// WHATWG Workers defines ononline and onoffline even where Chromium omits them.
+for (const name of [
+  "languagechange",
+  "rejectionhandled",
+  "unhandledrejection",
+  "online",
+  "offline"
+]) {
+  task(
+    ["WorkerGlobalScope.on" + name],
+    `let hits=0;self.on${name}=e=>{if(e.target===self && e.type==='${name}')hits++;};self.dispatchEvent(new Event('${name}'));self.on${name}=null;self.dispatchEvent(new Event('${name}'));postMessage(hits===1);`,
+    response
+  );
+}
+verify(
+  ["event/Window.unhandledrejection", "event/Window.rejectionhandled"],
+  `let seen=false;window.onunhandledrejection=e=>{e.preventDefault();seen=e.reason==='fail' && e.promise===p;setTimeout(()=>{p.catch(()=>{});},5);};window.onrejectionhandled=e=>print(seen && e.promise===p && e.reason==='fail');const p=Promise.reject('fail');`
+);
+verify(
+  ["Worklet.addModule(moduleURL, options)"],
+  `const c=new OfflineAudioContext(1,128,44100);const source="registerProcessor('gain', class extends AudioWorkletProcessor {process(){return true;}});";const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));c.audioWorklet.addModule(url,{credentials:'omit'}).then(()=>{const a=new AudioWorkletNode(c,'gain');print(a.port instanceof MessagePort);});`
+);

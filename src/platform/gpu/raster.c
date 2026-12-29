@@ -419,6 +419,42 @@ static inline void fragment(const Pass *p, const Quad *q, uint32_t *d, float cov
   *d = pack(c[0] + dr * inv, c[1] + dg * inv, c[2] + db * inv, c[3] + da * inv);
 }
 
+/* A translucent solid span has one premultiplied source. Compute all four
+   destination channels together in memory order (BGRA). Keep division and
+   rounding in the same order as unit(), fragment() and byte(). */
+static void blend_solid(const Pass *p, const Quad *q, uint32_t *row, int count,
+                        float cover) {
+#if defined(__x86_64__) && defined(__GNUC__) && defined(__SSE2__)
+  if (count >= 4) {
+    typedef float Channels __attribute__((vector_size(16)));
+    const float *t = q->v->color;
+    Channels color = {t[2], t[1], t[0], t[3]};
+    for (int i = 0; i < 4; i++) {
+      color[i] = fminf(1, fmaxf(0, color[i] * cover));
+    }
+    float k = 1 - color[3];
+    Channels inv = {k, k, k, k}, scale = {255, 255, 255, 255},
+             half = {.5f, .5f, .5f, .5f};
+    for (int i = 0; i < count; i++) {
+      __asm__("movd %0, %%xmm0\n\tpxor %%xmm1, %%xmm1\n\t"
+              "punpcklbw %%xmm1, %%xmm0\n\tpunpcklwd %%xmm1, %%xmm0\n\t"
+              "cvtdq2ps %%xmm0, %%xmm0\n\tdivps %1, %%xmm0\n\t"
+              "mulps %2, %%xmm0\n\taddps %3, %%xmm0\n\t"
+              "mulps %1, %%xmm0\n\taddps %4, %%xmm0\n\t"
+              "cvttps2dq %%xmm0, %%xmm0\n\tpackssdw %%xmm0, %%xmm0\n\t"
+              "packuswb %%xmm0, %%xmm0\n\tmovd %%xmm0, %0"
+              : "+m"(row[i])
+              : "x"(scale), "x"(inv), "x"(color), "x"(half)
+              : "xmm0", "xmm1");
+    }
+    return;
+  }
+#endif
+  for (int i = 0; i < count; i++) {
+    fragment(p, q, row + i, cover, NULL, NULL);
+  }
+}
+
 static int setup(const Pass *p, const GpuVertex *v, Quad *q) {
   const GpuVertex *v1 = v + 1, *v2 = v + 2;
   float q0[2] = {v->position[0] * p->sx, v->position[1] * p->sy};
@@ -618,9 +654,7 @@ static void draw_quad(Pass *p, const GpuVertex *v) {
           row[x] = solid;
         }
       } else if (row_cover > 0) {
-        for (int x = fill0; x < fill1; x++) {
-          fragment(p, &q, row + x, row_cover, NULL, NULL);
-        }
+        blend_solid(p, &q, row + fill0, fill1 - fill0, row_cover);
       }
     }
     int tx = 0, ty = 0, direct = q.kind && aligned(p, &q, x0, x1, yc, &tx, &ty);

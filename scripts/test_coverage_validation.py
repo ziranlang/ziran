@@ -36,6 +36,16 @@ class CoverageEvidenceTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'duplicate inventory'):
                 site.expand_for_render(suite, measured, cards, catalog)
 
+    def test_changed_sqlite_sources_name_the_report_to_date(self):
+        report = 'tests/coverage/databases/sqlite/results.json'
+        with patch.object(site.site_evidence, 'keep_stale', True), \
+                patch.object(site.site_evidence, 'stale', {}) as stale, \
+                patch.object(site.site_databases, 'sha256') as digest:
+            digest.return_value.hexdigest.return_value = 'other'
+            site.site_databases.sqlite()
+            self.assertEqual(list(stale), [report])
+            self.assertRegex(site.site_evidence.verified_day(report), r'^\d{4}-\d\d-\d\d$')
+
     def test_direct2d_requires_compile_and_all_three_runtimes(self):
         suite = site.read_snapshot('direct2d')['direct2d']
         evidence.validate_scores(suite)

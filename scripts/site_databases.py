@@ -21,8 +21,8 @@ TAGS = {'sqlite': 'SQLite 3.50.4', 'sqlite-extensions': 'SQLite 3.50.4',
 
 
 def sqlite(extended=False):
-    source = DATA / 'sqlite' / ('extensions.json' if extended else 'results.json')
-    suite = json.loads(source.read_bytes())
+    report = DATA / 'sqlite' / ('extensions.json' if extended else 'results.json')
+    suite = json.loads(report.read_bytes())
     if ('modules/sqlite/build-linux.py' in suite['inputs']) != extended:
         raise ValueError('Incorrect SQLite engine profile')
     if suite['reference'] != TAGS['sqlite'] or not suite['inputs']:
@@ -30,7 +30,7 @@ def sqlite(extended=False):
     for path, digest in suite['inputs'].items():
         source = (ROOT / path).resolve()
         if not source.is_relative_to(ROOT) or not source.is_file() or sha256(source.read_bytes()).hexdigest() != digest:
-            site_evidence.changed(str(source.relative_to(ROOT)), f'Rerun SQLite coverage after changes to {path}')
+            site_evidence.changed(str(report.relative_to(ROOT)), f'Rerun SQLite coverage after changes to {path}')
     return suite
 
 

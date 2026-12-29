@@ -642,6 +642,86 @@ static void readout(CuiEngine *e) {
        "cui_readout_opts.accent cui_readout_opts.align cui_readout_opts.width");
 }
 
+static void copy_hex(void *user, const char *text) {
+  assert(strlen(text) < 32);
+  strcpy(user, text);
+}
+
+static void hex_editor(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  char clipboard[32] = {0};
+  cui_set_platform(ui,
+                   &(cui_platform_iface){.user = clipboard, .set_clipboard = copy_hex});
+  uint8_t bytes[19] = {0x41, 0x7f, 0x5a, 0x1b, [18] = 0xfe};
+  cui_hex_selection selection = {0};
+  for (int frame = 0; frame < 12; frame++) {
+    if (frame == 0) {
+      cui_input_mouse_leave(ui);
+    } else if (frame == 1) {
+      cui_input_mouse_move(ui, 62, 35);
+    } else if (frame == 2 || frame == 3) {
+      cui_input_mouse_button(ui, CUI_MOUSE_LEFT, frame == 2);
+    } else if (frame == 4) {
+      press(ui, cui_focused_id(ui), CUI_KEY_RIGHT, CUI_MOD_SHIFT);
+    } else if (frame == 5 || frame == 6) {
+      press(ui, cui_focused_id(ui), CUI_KEY_C,
+            CUI_MOD_PRIMARY | (frame == 6 ? CUI_MOD_SHIFT : 0));
+    } else if (frame == 7) {
+      cui_input_key(ui, CUI_KEY_NONE, false, 0);
+      cui_input_text(ui, "3z");
+    } else if (frame == 8) {
+      cui_input_text(ui, "cF0");
+    } else if (frame == 9) {
+      press(ui, cui_focused_id(ui), CUI_KEY_DOWN, 0);
+    } else if (frame == 11) {
+      cui_input_text(ui, "00");
+    }
+    zx_cui_engine_begin(e, 480, 128, .016f, false);
+    if (frame == 10) {
+      cui_hex_view_goto(ui, "bytes", SIZE_MAX);
+    }
+    cui_hex_result r = cui_hex_view(
+        ui, "bytes", bytes, sizeof bytes, &selection, .width = CUI_PX(432),
+        .height = 108, .bytes_per_row = 8, .edit = frame == 11 ? NULL : bytes);
+    cui_id id = cui_last_id(ui);
+    zx_cui_engine_end(e);
+    cui_rect box = cui_get_rect(ui, id);
+    assert(box.w == 432 && box.h == 108);
+    assert(r.selection.start == selection.start &&
+           r.selection.length == selection.length &&
+           r.selection.cursor == selection.cursor);
+    assert(r.selection_changed ==
+           (frame == 2 || frame == 4 || (frame >= 7 && frame <= 10)));
+    assert(r.edited == (frame == 7 || frame == 8));
+    assert(r.copied == (frame == 5 || frame == 6));
+    if (frame == 0 || frame == 1) {
+      assert(r.hovered == (frame ? 0 : -1) && !selection.length);
+    } else if (frame <= 3) {
+      assert(selection.cursor == 0 && selection.length == 1);
+    } else if (frame <= 6) {
+      assert(selection.start == 0 && selection.length == 2 && selection.cursor == 1);
+      assert(!strcmp(clipboard, frame == 4 ? "" : frame == 5 ? "41 7F" : "A."));
+    } else if (frame == 7 || frame == 8) {
+      assert(r.edit_offset == 1 && r.edit_length == (size_t)(frame - 6));
+      assert(bytes[1] == (frame == 7 ? 0x3f : 0x3c) &&
+             bytes[2] == (frame == 7 ? 0x5a : 0xf0));
+      assert(selection.length == 1 && selection.cursor == (frame == 7 ? 1 : 3));
+    } else {
+      assert(selection.length == 1 && selection.cursor == (frame == 9 ? 11 : 18));
+      assert(bytes[18] == 0xfe);
+    }
+  }
+  cui_set_platform(ui, NULL);
+  puts(
+      "hex-edit cui_hex_view cui_hex_view_ex cui_hex_view_goto cui_hex_selection "
+      "cui_hex_selection.start cui_hex_selection.length cui_hex_selection.cursor "
+      "cui_hex_view_opts cui_hex_view_opts.width cui_hex_view_opts.height "
+      "cui_hex_view_opts.bytes_per_row cui_hex_view_opts.edit cui_hex_result "
+      "cui_hex_result.selection cui_hex_result.selection_changed cui_hex_result.edited "
+      "cui_hex_result.edit_offset cui_hex_result.edit_length cui_hex_result.hovered "
+      "cui_hex_result.copied");
+}
+
 void drawing(void) {
   CuiEngine e = {0};
   assert(zx_cui_engine_init(&e));
@@ -658,5 +738,6 @@ void drawing(void) {
   display(&e);
   bands(&e);
   readout(&e);
+  hex_editor(&e);
   zx_cui_engine_close(&e);
 }

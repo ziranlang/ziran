@@ -167,10 +167,21 @@ for (const name of [
   "KeyframeEffectOptions",
   "KeyframeAnimationOptions",
   "ScrollTimelineOptions",
-  "ViewTimelineOptions"
+  "ViewTimelineOptions",
+  "StartViewTransitionOptions"
 ]) {
   initializers.add(name);
 }
+// DOM callbacks are callable interfaces. Render their call signature as a
+// function so contextual typing also applies inside options dictionaries.
+const update = declared("ViewTransitionUpdateCallback").getCallSignatures()[0];
+lines.push(
+  `{"ViewTransitionUpdateCallback", 0, ${JSON.stringify(checker.signatureToString(update, undefined, ts.TypeFormatFlags.WriteArrowStyleSignature))}},`
+);
+record(
+  "ViewTransition",
+  interfaces.get("ViewTransition")!.members.map((member) => member.getText())
+);
 for (const [name, event] of events) {
   record(
     name,

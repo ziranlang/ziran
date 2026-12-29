@@ -161,7 +161,13 @@ for (const name of [
   "AudioBufferSourceOptions",
   "OscillatorOptions",
   "WaveShaperOptions",
-  "EffectTiming"
+  "EffectTiming",
+  "ComputedEffectTiming",
+  "TimelineRangeOffset",
+  "KeyframeEffectOptions",
+  "KeyframeAnimationOptions",
+  "ScrollTimelineOptions",
+  "ViewTimelineOptions"
 ]) {
   initializers.add(name);
 }
@@ -189,6 +195,19 @@ for (const node of statements) {
     }
   }
   if (!ts.isInterfaceDeclaration(node) || node.typeParameters) {
+    continue;
+  }
+  // Keyframes mix named timing fields with a string index for CSS properties.
+  // Preserve both the narrower named declarations and the index signature.
+  if (
+    ["Keyframe", "ComputedKeyframe", "PropertyIndexedKeyframes"].includes(
+      node.name.text
+    )
+  ) {
+    record(
+      node.name.text,
+      node.members.map((member) => member.getText())
+    );
     continue;
   }
   const symbol = checker.getSymbolAtLocation(node.name)!;

@@ -1,0 +1,158 @@
+{
+  "runtime": "88ffd5318623d9931325391b67b69d8ed0c48627",
+  "compiler_change": "88699562afa2fcc73266515df85e7e56687739e9",
+  "method": "Linux x86-64 CPU 20, ZIRAN_HOT_CODE=0. Both portable compiler manifests differed only in src/compiler/codegen/zx01.c. Both guest images were bootstrapped with the same native compiler. Timings are [elapsed_ms, cpu_ms] under variable load.",
+  "compiler_images": {
+    "old": "d28969c39a299ae8f878abe290d4ae5fccac0b2b925a1f8fc5dba7591d0cae82",
+    "new": "4c7e491d4e9e48310e069396ddc9d6ba5089d619a86e444553cd8a45a1c4b8f5"
+  },
+  "inputs": {
+    "old": "26da7dabf9d3b4ab352d9677e713086084189d67656b48702321789b36bb15f2",
+    "new": "586a81033631538b51f1e6ab4d9aa712ab62c7eda1acf30f1f9554e75db90210"
+  },
+  "focused_method": "Both compilers produced byte-identical images matching native Ziran. All passed the independent reader and matched Clang -std=c99 -O2 stdout. Generate branches.c using cleanup_branches.py. Four alternating pairs, then a separate instrumented run counting threaded dispatches by function. Literal counts include share_constants, compare_literal, literal_before, same_literal, qsort and __swap. Calls count direct calls to compare_literal, literal_before and __swap.",
+  "cases": {
+    "index-bounds": {
+      "source": "9a3169684a01d694d078f60081d6de44b20d102549b215426b725ecc6ca4f55b",
+      "image": "99c8eca0d4bcd0adad4f3a379d081b1a36a7edef38aab46fbcf8a05af8b246c7",
+      "output": "2538058629\n"
+    },
+    "grouped-switch": {
+      "source": "85d86f1bb0552db41b5b6cd29d216ee55f9aa012aebb918410114b6657b10439",
+      "image": "aed0cbbf565f533e786a1f2a136649a41656542d48981ba847f00ae8d24657a4",
+      "output": ""
+    },
+    "address-load": {
+      "source": "f2a8f4dde07a5a161038da47e75d89a66aabe6d3cd5c7d1b52bd7026b2923b55",
+      "image": "ec286cb68a135f2238ef299eff60d941e20f5654e22494127bef5cfce5da8b9e",
+      "output": "2058640932\n"
+    },
+    "wide": {
+      "source": "e855b067abb6e9a9e5e67df2ebe3c11279a7ebcb0a24264700c6edd55cbb87f1",
+      "image": "5a367f98db8521be5070c015717d8717e8c5deb56672522df8241c73044376b0",
+      "output": "2731309981 1109019232\n"
+    },
+    "jump-loop": {
+      "source": "1bd1a18d3bae57f1e472731196a2c0446c84c4a3cd78383b01918ceb9f10bde4",
+      "image": "f572e663b4e25983236fd7a808014b0f556419b57a6460b026a0cc1b7f326fb9",
+      "output": "627471616\n"
+    },
+    "entry-constants": {
+      "source": "561add2c3e069a0bae35f90c61ad8beeeaa5299301cc234c90b7079d2ed957b7",
+      "image": "d7094e202b4feedcf8b57206ba3ec5d4841745f9d7d492315ff5927bc896b977",
+      "output": "2531519158\n"
+    },
+    "branches": {
+      "source": "824828ee06db6b5e3aa7f6e121c2b6aa89180cd66a5a8c74f22aab8a60ad5928",
+      "image": "3b73c95fc6d4c0c4443e583523f61ff1ad3f602c7bde100d6ed7d1fd45f90fb5",
+      "output": "734320795\n",
+      "rows": [
+        {
+          "old": [
+            429.635,
+            429.286
+          ],
+          "new": [
+            460.629,
+            460.236
+          ]
+        },
+        {
+          "new": [
+            411.224,
+            405.284
+          ],
+          "old": [
+            532.623,
+            530.341
+          ]
+        },
+        {
+          "old": [
+            436.666,
+            435.55
+          ],
+          "new": [
+            424.206,
+            422.207
+          ]
+        },
+        {
+          "new": [
+            426.974,
+            426.4
+          ],
+          "old": [
+            429.729,
+            429.145
+          ]
+        }
+      ],
+      "profiles": {
+        "old": {
+          "total": 104202259,
+          "literals": 1982771,
+          "calls": 33187
+        },
+        "new": {
+          "total": 103046698,
+          "literals": 827210,
+          "calls": 0
+        }
+      },
+      "median_cpu_ms": {
+        "old": 432.418,
+        "new": 424.303
+      }
+    }
+  },
+  "full_build_method": "Portable compilers rebuilt all 67 current sources using the same runner. Listed runs passed independent validation, input stability and native Ziran byte equality checks. Runs are recorded in execution order. Shared system load varied. Only compare rows with both base and trial. Partial rows exclude runs invalidated by concurrent source changes.",
+  "full_builds": [
+    {
+      "host": "17cb9b2565b02422db139d263d460bc3ca8eb15704a10d2a8b57b00d63b07fb9",
+      "files": 67,
+      "image": "f6c8c399e425a0db7e9cad5aa1aa0d72c7911c45363b45d3a33801de372219e7",
+      "native": {
+        "ms": 4354.6628,
+        "cpu_ms": 4347.095,
+        "rss_kib": 1049216,
+        "files": 67,
+        "bytes": 16940704,
+        "sha256": "f6c8c399e425a0db7e9cad5aa1aa0d72c7911c45363b45d3a33801de372219e7",
+        "host": "17cb9b2565b02422db139d263d460bc3ca8eb15704a10d2a8b57b00d63b07fb9"
+      },
+      "baseline_image": "d28969c39a299ae8f878abe290d4ae5fccac0b2b925a1f8fc5dba7591d0cae82",
+      "trial_image": "4c7e491d4e9e48310e069396ddc9d6ba5089d619a86e444553cd8a45a1c4b8f5",
+      "runner": "6f5f3bea92d42fdea2f9310012cde595b77b42f26c1c94fd11d6b33aad4d553e",
+      "trial": [
+        28223.117,
+        27710.01
+      ]
+    },
+    {
+      "host": "720d55b0c2b885f0c8e90786ebc6bd39961001d74b35a85eec9367f95fab86ae",
+      "files": 67,
+      "image": "86dc35a6d1c3494a7e1562e016fd1706b05f607d8a119de31d7f40ab085a9c7b",
+      "native": {
+        "ms": 4547.5469,
+        "cpu_ms": 4478.198,
+        "rss_kib": 1048048,
+        "files": 67,
+        "bytes": 16951872,
+        "sha256": "86dc35a6d1c3494a7e1562e016fd1706b05f607d8a119de31d7f40ab085a9c7b",
+        "host": "720d55b0c2b885f0c8e90786ebc6bd39961001d74b35a85eec9367f95fab86ae"
+      },
+      "baseline_image": "d28969c39a299ae8f878abe290d4ae5fccac0b2b925a1f8fc5dba7591d0cae82",
+      "trial_image": "4c7e491d4e9e48310e069396ddc9d6ba5089d619a86e444553cd8a45a1c4b8f5",
+      "runner": "6f5f3bea92d42fdea2f9310012cde595b77b42f26c1c94fd11d6b33aad4d553e",
+      "base": [
+        21543.472,
+        21429.708
+      ],
+      "trial": [
+        20087.332,
+        20015.296
+      ]
+    }
+  ]
+}

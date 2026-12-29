@@ -31,7 +31,9 @@ static int supports_handler(Node *node, const char *name) {
     /* Document shares the global handlers of an ordinary element, without
      * body/frameset forwarding or media-specific handlers. */
     static const HtmlNode element = {.type = HTML_ELEMENT, .name = "div"};
-    return token_in("onvisibilitychange onreadystatechange", name) ||
+    return token_in("onvisibilitychange onreadystatechange onpointerlockchange "
+                    "onpointerlockerror",
+                    name) ||
            (html_event_handler(&element, &attr).target == HTML_ELEMENT_HANDLER &&
             handler_exposed(name));
   }

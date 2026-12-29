@@ -247,6 +247,7 @@ void drag_input(void);
 void multimedia(void);
 void dev_clicks(void);
 void profile_ui(void);
+void dial_input(void);
 
 
 int main(void) {
@@ -268,6 +269,7 @@ int main(void) {
   multimedia();
   dev_clicks();
   profile_ui();
+  dial_input();
   drawing();
   renderer();
   voice();

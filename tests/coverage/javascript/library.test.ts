@@ -2094,3 +2094,26 @@ test("worklet processor failures originate in the rendering callback", () => {
   );
   assert.doesNotMatch(p.source, /dispatchEvent/);
 });
+
+test("Clear Key sessions observe the status change after a real temporary license update", () => {
+  const [p] = checkBrowserSelection(["MediaKeySession.update"]);
+  assert.equal(p.secureContext, true);
+  assert.match(
+    p.source,
+    /requestMediaKeySystemAccess.*clearkey.*createSession\('temporary'\).*generateRequest.*getRandomValues.*keystatuseschange.*session.update.*await changed.*keyStatuses.get.*session.close/s
+  );
+});
+test("media key listeners are installed before the promise that observes the license request", () => {
+  const [p] = checkBrowserSelection(["MediaKeySession.removeEventListener"]);
+  assert.match(
+    p.source,
+    /addEventListener\('message',listener.*removeEventListener\('message',listener.*const next=.*generateRequest.*await next.*print\(calls/s
+  );
+});
+test("media key status iteration uses the browser session map", () => {
+  const [p] = checkBrowserSelection(["MediaKeyStatusMap.entries"]);
+  assert.match(
+    p.source,
+    /session.update.*await changed.*map=session.keyStatuses.*map.entries.*it.next.*Uint8Array.*it.next/s
+  );
+});

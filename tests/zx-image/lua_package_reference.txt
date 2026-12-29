@@ -1,0 +1,79 @@
+loaded-standard -> 10 boolean:true boolean:true boolean:true boolean:true boolean:true boolean:true boolean:true boolean:true boolean:true boolean:true
+config -> 1 string:/\10;\10?\10!\10-\10
+loaders -> 5 4 string:function string:function string:function string:function
+fields -> 6 string:table string:table string:function string:function string:function string:function
+env-path -> 4 string:./?.lua;./?/init.lua; string:; nil:nil string:./?.so;./lib?.so
+searchpath-found -> 1 string:./good.lua
+searchpath-dots -> 1 string:./a/b.lua
+searchpath-missing -> 2 nil:nil string:\10\9no file './x/y.lua'\10\9no file './x/y.txt'
+searchpath-empty-sep -> 2 nil:nil string:\10\9no file 'a.b'\10\9no file 'xa.by'
+searchpath-sep -> 1 string:./a/b.lua
+searchpath-marks -> 2 nil:nil string:\10\9no file './q%r/q%r.lua'
+searchpath-nil-sep -> 1 string:./a/b.lua
+searchpath-number -> 2 nil:nil string:\10\9no file './12.lua'
+searchpath-empty -> 2 nil:nil string:
+searchpath-directory -> 1 string:./dir
+searchpath-long-sep -> 1 string:./a/b.lua
+searchpath-rep-has-sep -> 2 nil:nil string:\10\9no file 'a..b'
+searchpath-nul -> 1 string:./good.lua
+searchpath-no-name !! 1 string:bad argument #2 to '?' (string expected, got no value)
+searchpath-no-path !! 1 string:bad argument #2 to '?' (string expected, got no value)
+searchpath-bad-sep !! 1 string:bad argument #3 to '?' (string expected, got table)
+searchpath-bad-rep !! 1 string:bad argument #4 to '?' (string expected, got boolean)
+searchpath-named !! 1 string:main.lua:90: bad argument #2 to 'searchpath' (string expected, got no value)
+preload -> 5 1 string:pre boolean:true 1 boolean:true
+preload-nil -> 2 boolean:true boolean:true
+preload-false -> 4 boolean:false boolean:false 2 boolean:false
+preload-self -> 1 string:self
+preload-both -> 2 string:returned string:returned
+number-name -> 1 string:twelve string 12
+nul-name -> 1 boolean:true
+require-none !! 1 string:bad argument #1 to '?' (string expected, got no value)
+require-table !! 1 string:bad argument #1 to '?' (string expected, got table)
+require-named !! 1 string:main.lua:148: bad argument #1 to 'require' (string expected, got no value)
+file -> 4 string:good 1 boolean:true boolean:true
+file-dotted -> 1 string:sub.mod:sub.mod
+file-init -> 1 string:pkg init:pkg
+file-number -> 2 12 12
+file-results -> 1 1
+file-syntax !! 1 string:error loading module 'broken' from file './broken.lua':\10\9./broken.lua:1: unexpected symbol near '='
+file-syntax-position !! 1 string:error loading module 'broken' from file './broken.lua':\10\9./broken.lua:1: unexpected symbol near '='
+file-error !! 1 string:./fails.lua:1: boom
+file-error-again !! 1 string:loop or previous error loading module 'fails'
+loop !! 1 string:./cyc.lua:2: loop or previous error loading module 'cyc'
+loop-marker -> 1 -5.6817549271743353e-322
+loop-marker-kept -> 2 string:number boolean:true
+loop-again !! 1 string:main.lua:183: loop or previous error loading module 'cyc'
+nil-module -> 3 boolean:true string:number boolean:true
+sets-module -> 1 string:set by module
+missing !! 1 string:module 'nowhere.deep' not found:\10\9no field package.preload['nowhere.deep']\10\9no file './nowhere/deep.lua'\10\9no file './nowhere/deep/init.lua'\10\9no file './nowhere/deep.so'\10\9no file './libnowhere/deep.so'\10\9no file './nowhere.so'\10\9no file './libnowhere.so'
+missing-position !! 1 string:main.lua:196: module 'nowhere' not found:\10\9no field package.preload['nowhere']\10\9no file './nowhere.lua'\10\9no file './nowhere/init.lua'\10\9no file './nowhere.so'\10\9no file './libnowhere.so'
+custom-searchers -> 2 boolean:false string:module 'custom' not found:42\10\9custom custom
+custom-loader -> 1 string:made made nil
+callable-searcher -> 2 boolean:false string:module 'callable' not found:\10\9called callable
+loaders-hole -> 2 boolean:false string:module 'hole' not found:
+loaders-not-table -> 4 boolean:false string:'package.loaders' must be a table boolean:false string:main.lua:243: 'package.loaders' must be a table
+preload-not-table -> 4 boolean:false string:'package.preload' must be a table boolean:false string:main.lua:257: 'package.preload' must be a table
+path-not-string -> 4 boolean:false string:'package.path' must be a string boolean:false string:main.lua:271: 'package.path' must be a string
+path-number -> 1 string:\10\9no file '12'
+cpath-not-string -> 2 boolean:false string:'package.cpath' must be a string
+searcher-preload -> 2 string:function string:\10\9no field package.preload['zz']
+searcher-lua -> 2 string:function string:\10\9no file './zz.lua'\10\9no file './zz/init.lua'
+searcher-lua-syntax !! 1 string:main.lua:301: error loading module 'broken' from file './broken.lua':\10\9./broken.lua:1: unexpected symbol near '='
+searcher-c -> 1 string:\10\9no file './x/y.so'\10\9no file './libx/y.so'
+searcher-root -> 2 0 string:\10\9no file './x.so'\10\9no file './libx.so'
+searcher-no-name !! 1 string:bad argument #1 to '?' (string expected, got no value)
+searcher-root-table !! 1 string:bad argument #1 to '?' (string expected, got table)
+loaded-index -> 2 string:V nil:nil
+loaded-newindex -> 3 string:w 1 string:watched=number
+loaded-replaced -> 2 boolean:true boolean:true
+package-removed -> 2 boolean:true boolean:true
+package-global-replaced -> 2 boolean:false string:module 'ghost' not found:\10\9no field package.preload['ghost']\10\9no file './ghost.lua'\10\9no file './ghost/init.lua'\10\9no file './ghost.so'\10\9no file './libghost.so'
+loadlib -> 4 3 nil:nil string:string string:string
+loadlib-no-path !! 1 string:bad argument #1 to '?' (string expected, got no value)
+loadlib-no-init !! 1 string:bad argument #2 to '?' (string expected, got no value)
+seeall -> 4 0 boolean:true boolean:true nil:nil
+seeall-keeps-metatable -> 3 1 boolean:true string:locked
+seeall-none !! 1 string:bad argument #1 to '?' (table expected, got no value)
+seeall-string !! 1 string:bad argument #1 to '?' (table expected, got string)
+seeall-named !! 1 string:main.lua:381: bad argument #1 to 'seeall' (table expected, got number)

@@ -38,3 +38,27 @@ export const helpers = [
     `JSON.stringify(unstable_composeClasses({root:["root",false,"selected"],icon:["icon"],empty:[]},(key:string)=>"Test-"+key,{selected:"current",root:"custom"}))`
   )
 ];
+helpers.push(
+  expression(
+    "isMuiElement",
+    `[isMuiElement(<SvgIcon/>,["Icon","SvgIcon"]),isMuiElement(<OutlinedInput/>,["Input"]),isMuiElement(<Icon/>,["SvgIcon"]),isMuiElement(<span/>,["Icon"]),isMuiElement(null,["Input"])].join("/")`,
+    "",
+    ["SvgIcon", "OutlinedInput", "Icon"]
+  ),
+  {
+    feature: "createSvgIcon",
+    id: "mui-icon-factory",
+    source: `function App(){const Mark=createSvgIcon(<path d="M0 0 L8 8"/>,"Mark");return <div id="probe"><Mark titleAccess="Tick" viewBox="0 0 16 16"/><Mark/></div>}`,
+    read: (node) =>
+      Array.from(node.querySelectorAll("svg"), (svg) =>
+        [
+          svg.getAttribute("role"),
+          svg.getAttribute("viewBox"),
+          svg.getAttribute("aria-hidden"),
+          svg.querySelector("title")?.textContent,
+          svg.querySelector("path")?.getAttribute("d")
+        ].join("/")
+      ).join("|"),
+    expected: ["img/0 0 16 16//Tick/M0 0 L8 8|/0 0 24 24/true//M0 0 L8 8"]
+  }
+);

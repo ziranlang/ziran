@@ -123,3 +123,12 @@ hooks.push(
     expected: ["speed/slow", "speed/fast"]
   }
 );
+hooks.push({
+  feature: "debounce",
+  id: "mui-debounce-replace-clear",
+  imports: ["useState"],
+  source: `function App(){const [text,set]=useState("");return <button id="probe" onClick={()=>{const add=debounce((s:string,n:number)=>set((before:string)=>before+s+n),15);add("skip",1);add("keep",2);const cancel=debounce(()=>set("wrong"),5);cancel();cancel.clear();}}>{text||"start"}{text&&<span id="done"/>}</button>}`,
+  steps: ["#probe"],
+  ready: ["#probe", "#done"],
+  expected: ["start", "keep2"]
+});

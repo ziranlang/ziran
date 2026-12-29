@@ -292,8 +292,10 @@ static int run(const char *first, const char *second, unsigned char *input,
   PdfView view = {language, name, title, organization};
   int label = !strcmp(first, "--label");
   int boxes = !strcmp(first, "--boxes");
-  int ok = label || boxes ? pdf_read_page(input, length, atoi(second), 120, &page)
-           : with_view    ? pdf_read_page_view(input, length, 0, 120, &view, &page)
+  int events = !strcmp(first, "--page-actions");
+  int ok = label || boxes || events
+               ? pdf_read_page(input, length, atoi(second), 120, &page)
+           : with_view ? pdf_read_page_view(input, length, 0, 120, &view, &page)
                        : pdf_read_page(input, length, atoi(first), atoi(second), &page);
   if (!ok) {
     fputs("rejected", stdout);
@@ -326,6 +328,13 @@ static int run(const char *first, const char *second, unsigned char *input,
     putchar('\n');
   } else if (!strcmp(first, "--widgets")) {
     widgets(&page);
+#ifndef BEFORE_PAGE_ACTIONS
+  } else if (events) {
+    PdfPage actions = {.links = page.page_actions,
+                       .link_count = page.page_action_count,
+                       .links_complete = page.page_actions_complete};
+    links(&actions);
+#endif
 #ifndef BEFORE_WIDGET_ACTIONS
   } else if (!strcmp(first, "--widget-actions")) {
     PdfPage actions = {.links = page.widget_actions,

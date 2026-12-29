@@ -20,7 +20,59 @@ def fixture(document, target, catalog='', extra=()):
     return document('10 10 20 20 re f', attributes='/Annots [8 0 R]', catalog=catalog, extra=[note.encode(), *extra])
 
 
+EVENTS = [(False, 'O'), (False, 'C')] + [(True, key) for key in 'A E X D U PO PC PV PI'.split()]
+
+
+def event_fixture(document, screen, key, target=3, *, fields=None, action=None):
+    from operators import stream
+    if fields is None:
+        fields = '/A 10 0 R' if key == 'A' else '/AA 11 0 R'
+    note = f'<< /Type /Annot /Subtype /Screen /Rect [10 10 30 30] /AP << /N 9 0 R >> {fields} >>'
+    form = stream('/Type /XObject /Subtype /Form /BBox [0 0 10 10]', '1 0 0 rg 0 0 10 10 re f')
+    target_action = action or f'<< /S /GoTo /D [{target} 0 R /Fit] >>'
+    return document('' if screen else '1 0 0 rg 10 10 20 20 re f',
+                    attributes='/Annots [8 0 R]' if screen else fields,
+                    extra=[note.encode() if screen else b'null', form, target_action.encode(),
+                           f'<< /{key} 10 0 R >>'.encode()])
+
+
+def compare_events(document, read, check):
+    def inspect(*args, **kwargs):
+        data = event_fixture(document, *args, **kwargs)
+        result, pixel = read(data, links='events')
+        assert pixel(20, 20) == 'ff0000' and pixel(40, 40) == 'ffffff'
+        return result['complete'], [(a['annotation'], a['trigger'], a['parent'], a['page']) for a in result['links']]
+
+    for screen, key in EVENTS:
+        owner = 0 if screen else -1
+        model = 'AnnotScreen' if key == 'A' else 'AddActionScreenAnnotation' if screen else 'AddActionPageObject'
+        check(model+'/'+key, [inspect(screen, key, target) for target in (3, 4)],
+              [(1, [(owner, key, -1, page)]) for page in (1, 0)])
+    for screen, model, key in [(False, 'PageObject', 'O'), (True, 'AnnotScreen', 'PV')]:
+        check(model+'/AA', [inspect(screen, key, fields=f) for f in ('', '/AA 11 0 R', '/AA 11 1 R')],
+              [(1, []), (1, [(0 if screen else -1, key, -1, 1)]), (0, [])])
+        data = event_fixture(document, screen, key)
+        result, pixel = read(data, links='events')
+        assert result['complete'] and all(
+            pixel(x, y) == ('ff0000' if 10 <= x < 30 and 10 <= y < 30 else 'ffffff')
+            for y in range(80) for x in range(120))
+        for options in [dict(page=1, links='events'), dict(links=True), dict(widgets='actions')]:
+            assert read(data, **options)[0] == {'complete': 1, 'links': []}
+        for unsafe in ('/JavaScript /JS (never)', '/Launch /F (never)', '/Rendition'):
+            assert inspect(screen, key, action=f'<< /S {unsafe} >>') == (0, [])
+    assert inspect(True, 'A', fields='/A << /S /Launch /F (never) >> /AA << /PV 10 0 R >>') == (
+        0, [(0, 'PV', -1, 1)])
+    assert inspect(True, 'A', fields='/A 10 0 R /AA << /Fo 10 0 R /O 10 0 R /U << /S /Named /N /NextPage >> >>',
+                   action='<< /S /Named /N /LastPage /Next << /S /Named /N /PrevPage >> >>') == (
+                       1, [(0, 'A', -1, 1), (0, 'A', 0, 0), (0, 'U', -1, 1)])
+    assert inspect(False, 'O', fields='/AA << /O 10 0 R /C << /S /Named /N /FirstPage >> >>',
+                   action='<< /S /Named /N /LastPage /Next 10 0 R >>') == (
+                       0, [(-1, 'O', -1, 1), (-1, 'C', -1, 0)])
+
+
 def compare_links(document, read, check):
+    compare_events(document, read, check)
+
     def inspect(target, catalog='', extra=()):
         result, pixel = read(fixture(document, target, catalog, extra), links=True)
         assert pixel(20, 20) == '000000' and pixel(40, 40) == 'ffffff'
@@ -126,6 +178,20 @@ if __name__ == '__main__':
     from run import document
     from io import BytesIO
     from pypdf import PdfReader
+    for screen, key in EVENTS:
+        for target in (3, 4):
+            data = event_fixture(document, screen, key, target)
+            pdf = PdfReader(BytesIO(data))
+            owner = pdf.pages[0]['/Annots'][0].get_object() if screen else pdf.pages[0]
+            action = owner['/A'] if key == 'A' else owner['/AA']['/'+key]
+            assert pdf.get_page_number(action['/D'][0].get_object()) == (1 if target == 3 else 0)
+    for screen, key in [(True, 'PV'), (False, 'O')]:
+        ppm = subprocess.check_output(['pdftoppm', '-singlefile', '-r', '72', '-'],
+                                      input=event_fixture(document, screen, key, fields=f'/AA << /{key} 10 0 R >>'), timeout=10)
+        assert ppm == b'P6\n120 80\n255\n' + b''.join(
+            b'\xff\x00\x00' if 10 <= x < 30 and 10 <= y < 30 else b'\xff'*3
+            for y in reversed(range(80)) for x in range(120))
+    print('pypdf verified page and Screen event destinations. Poppler verified both rasters.')
     reader = PdfReader(BytesIO(fixture(document, '/Dest (B)', TREE, LEAVES)))
     dest = reader.named_destinations['B']
     assert reader.get_destination_page_number(dest) == 1 and dest.typ == '/FitB'
@@ -139,12 +205,15 @@ if __name__ == '__main__':
     print('pypdf verified the named page and fit. Poppler confirmed the URI with its base.')
 
 
-def linked_index(document, links, pages=1500, ascending=False):
+def linked_index(document, links, pages=1500, ascending=False, screens=False):
     # The first page is an index. Follow distinct destinations in reverse order.
     leaves = [b'<< /Type /Page /Parent 2 0 R >>'] * (pages-2)
     targets = range(pages+6-links, pages+6)[::1 if ascending else -1]
     notes = [(f'<< /Type /Annot /Subtype /Link /Rect [{i%24*5} {i//24*5} {i%24*5+5} {i//24*5+5}] '
               f'/Border [0 0 0] /Dest [{target} 0 R /Fit] >>').encode() for i, target in enumerate(targets)]
+    if screens:
+        notes = [note.replace(b'/Link', b'/Screen').replace(b'/Dest', b'/A << /S /GoTo /D') + b' >>'
+                 for note in notes]
     kids = '4 0 R 3 0 R ' + ' '.join(f'{n} 0 R' for n in range(8, pages+6))
     refs = ' '.join(f'{pages+6+i} 0 R' for i in range(links))
     return document('1 0 0 rg 0 0 60 120 re f', attributes=f'/Annots [{refs}]', kids=kids,

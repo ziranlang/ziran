@@ -63,11 +63,13 @@ def main():
         notes.extend([b'<< /Type /Annot /Subtype /Widget /FT /Btn /T (split) /Ff 65536 /Rect [0 0 40 20] '
                       b'/DA (/Button 10 Tf 0 g) /MK << /TP 4 /CA (AB) /I 24 0 R >> >>',
                       BUTTON_FONT.replace(b'16 0 R', b'28 0 R'), BUTTON_DESCRIPTOR])
+        notes.append(b'<< /Type /Annot /Subtype /Screen /Rect [0 0 20 10] /A << /S /Named /N /FirstPage >> '
+                     b'/AA << /PV << /S /GoTo /D [3 0 R /Fit] >> >> >>')
         catalog = ('/AcroForm << /Fields [22 0 R 25 0 R 26 0 R] /Q 2 /DA (/F1 10 Tf 0 g) /DR << /Font << /F1 7 0 R /Button 27 0 R >> >> >> /Version /2.0 /URI << /Base (https://pdfa.org/) >> /StructTreeRoot 15 0 R /PageLabels << /Nums [0 << /S /r /St 4 >> 1 << /P (A-) /S /D >>] >> /Names << /EmbeddedFiles << /Names [(review) 12 0 R] >> >> /OCProperties << /OCGs [10 0 R] /D << /OFF [10 0 R] /AS ['
                    '<< /Event /View /OCGs [10 0 R] /Category [/Language /User] >>] >> >>')
         marks = '/Stamp Do /Stamp Do BT /F1 16 Tf 8 40 Td /Span << /MCID 0 /ActualText (First) >> BDC (1st) Tj EMC /OC /Editor BDC /Span << /ActualText (Edit) >> BDC (E) Tj EMC EMC ET'
         (tmp / 'fixture.pdf').write_bytes(document(marks, resources='/XObject << /Stamp 14 0 R >> /Properties << /Editor 10 0 R >>',
-                                                 attributes='/UserUnit 1.5 /Rotate -90 /ArtBox [4 5 72 60] /StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R 20 0 R 21 0 R 23 0 R 25 0 R 26 0 R]', extra=notes, catalog=catalog))
+                                                 attributes='/UserUnit 1.5 /Rotate -90 /ArtBox [4 5 72 60] /StructParents 3 /Annots [8 0 R 9 0 R 11 0 R 18 0 R 19 0 R 20 0 R 21 0 R 23 0 R 25 0 R 26 0 R 29 0 R] /AA << /O << /S /Named /N /NextPage >> >>', extra=notes, catalog=catalog))
         entry, image = tmp / 'main.ts', tmp / 'main.zx'
         entry.write_text(CLIENT)
         subprocess.run([compiler, 'source', entry, '-o', image], cwd=ROOT, env=env, check=True)
@@ -117,6 +119,9 @@ def main():
                                          appearanceState='', defaultAppearance='/F1 10 Tf 0 g', alignment=2,
                                          maxLength=-1, indices=[0, 2], topIndex=1, exports=['A', 'B', 'C'],
                                          labels=['Asuncion', 'B', 'Cordoba'])], first['widgets']
+        assert first['pageActionsComplete'] and second['pageActionsComplete'] and not second['pageActions']
+        assert [(a['annotation'], a['trigger'], a['action'], a['page']) for a in first['pageActions']] == [
+            (-1, 'O', 'Named', 1), (10, 'A', 'Named', 0), (10, 'PV', 'GoTo', 1)]
         assert first['widgetActionsComplete'] and second['widgetActionsComplete'] and not second['widgetActions']
         assert [(a['annotation'], a['trigger'], a['action'], a['page']) for a in first['widgetActions']] == [
             (8, 'A', 'Named', 1), (8, 'Fo', 'GoTo', 0)]

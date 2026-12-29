@@ -147,7 +147,12 @@ keys, stale references and unsupported actions. The ZX client checks link
 indices, nullable coordinates and page isolation. Action chains exercise
 shared dictionaries, nested arrays, cycles, depth and count limits, named
 page commands and remote references. pypdf checks the independent branch
-ordering and nested URI in the source fixture.
+ordering and nested URI in the source fixture. It also checks destinations
+for page open and close and all nine Screen triggers. Poppler and the reader
+compare full page rasters against the expected red square, drawn either in
+page content or by the Screen's normal appearance. The `screens` benchmark
+checks 480 indexed GoTo targets on 1,500 pages. Revisions before `pageActions`
+only verify annotations and pixels for that workload.
 
 `python3 tests/coverage/pdf/test_marked.py` checks inline plain, Unicode and
 empty replacement strings with Poppler. The reader suite compares original

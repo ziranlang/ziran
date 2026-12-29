@@ -154,7 +154,9 @@ def measure(invoke):
             page = '--widget-actions' if widgets == 'actions' else '--widgets'
         if boxes:
             page, edge = '--boxes', page
-        if links:
+        if links == 'events':
+            page, edge = '--page-actions', page
+        elif links:
             page = '--links'
         if label:
             page, edge = '--label', page

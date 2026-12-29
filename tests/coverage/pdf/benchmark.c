@@ -38,9 +38,10 @@ static unsigned char reference[768 * 768 * 3];
 
 static int measure(const unsigned char *input, size_t length, const char *mode) {
   int ascending = !strcmp(mode, "ascending");
-  int destinations = ascending || !strcmp(mode, "destinations") ? 480
-                     : !strcmp(mode, "single")                  ? 1
-                                                                : 0;
+  int screens = !strcmp(mode, "screens");
+  int destinations = screens || ascending || !strcmp(mode, "destinations") ? 480
+                     : !strcmp(mode, "single")                             ? 1
+                                                                           : 0;
   int soft = !strcmp(mode, "masked");
   int bilevel = !strcmp(mode, "bilevel");
   int binary = !strcmp(mode, "key") || !strcmp(mode, "explicit");
@@ -85,10 +86,28 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
     }
     if (destinations) {
       if (!page.links_complete || !page.annotations_complete ||
-          page.link_count != (size_t)destinations) {
+          page.link_count != (screens ? 0 : (size_t)destinations)) {
         return 1;
       }
       for (int j = 0; j < destinations; j++) {
+        if (screens) {
+          if (strcmp(page.annotations[j].subtype, "Screen")) {
+            return 1;
+          }
+#ifndef BEFORE_PAGE_ACTIONS
+          if (!page.page_actions_complete ||
+              page.page_action_count != (size_t)destinations) {
+            return 1;
+          }
+          const PdfLink *event = &page.page_actions[j];
+          if (event->annotation != j || event->page != 1499 - j ||
+              strcmp(event->trigger, "A") || strcmp(event->action, "GoTo") ||
+              strcmp(event->fit, "Fit")) {
+            return 1;
+          }
+#endif
+          continue;
+        }
         const PdfLink *link = &page.links[j];
         if (link->annotation != j || link->page != (ascending ? 1020 + j : 1499 - j) ||
             strcmp(link->fit, "Fit") || strcmp(link->action, "Dest") ||

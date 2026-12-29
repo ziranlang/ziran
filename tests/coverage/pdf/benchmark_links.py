@@ -25,6 +25,8 @@ def build(binary, revision=None, timer=HERE/'benchmark.c'):
             widgets = subprocess.check_output([*args, 'show', revision+':widgets.h'])
             annotations = annotations.replace(b'#include "widgets.h"', widgets)
         timer_body = timer.read_bytes()
+        if b'page_actions_complete' not in header:
+            timer_body = b'#define BEFORE_PAGE_ACTIONS 1\n' + timer_body
         if b'widget_actions_complete' not in header:
             timer_body = b'#define BEFORE_WIDGET_ACTIONS 1\n' + timer_body
         if b'PdfWidgetIcon' not in header:
@@ -55,8 +57,8 @@ if __name__ == '__main__':
         build(current)
         if args.compare:
             build(baseline, args.compare)
-        for mode, count in [('single', 1), ('destinations', 480), ('ascending', 480)]:
-            pdf = linked_index(document, count, ascending=mode == 'ascending')
+        for mode, count in [('single', 1), ('destinations', 480), ('ascending', 480), ('screens', 480)]:
+            pdf = linked_index(document, count, ascending=mode == 'ascending', screens=mode == 'screens')
             samples = {baseline: [], current: []} if args.compare else {current: []}
             for batch in range(6):
                 for binary in list(samples)[::(-1 if batch%2 else 1)]:

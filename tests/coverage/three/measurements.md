@@ -1,14 +1,23 @@
 # Three r180 local measurements
 
-Of 3,088 inventory entries, 3,080 matched on both ZX and native (99.74%). The original gap was 272. This pass closed 50 of the last 58 entries, including all 14 loader gaps. Each covered entry compares the same probe against the pinned Three package or its offline browser execution. A match covers the tested observations only.
+The focused audit passed 3,088 of 3,088 public inventory entries. It closed the original gap of 272. The portable run matched 3,080 on both ZX and native (99.74%). The compiled ZX module on the web runtime matched the remaining eight in WebGL2. This measures the observations below. It does not establish every behavior or branch on every backend.
 
-## Remaining eight
+## WebGL2 checks
 
-The portable canvas does not expose the owning GLES context or its external resource handles. The native window host has a separate program registry. Compiling there would not populate the Three renderer’s program cache.
+Run the [combined audit](https://git.waozi.xyz/ziran/ziran/commit/01ad7459a41a56af974caaf84c8397f41da5b799) from the Ziran root on a private display. It verifies that the WebGL2 list exactly matches the portable gaps. Use `webgl.ts` in place of `full.ts` for the graphics checks alone.
 
-- Shader preparation requires `WebGLRenderer.compile`, `compileAsync`, `PMREMGenerator.compileCubemapShader` and `compileEquirectangularShader`.
-- Context lifecycle requires `forceContextLoss` and `forceContextRestore`.
-- External attachments require `setRenderTargetFramebuffer` and `setRenderTargetTextures`.
+```sh
+env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS HARMONY_DESKTOP_RECOVERY=0 xvfb-run -a node --experimental-transform-types tests/coverage/three/full.ts
+```
+
+The same script exercised Three r180 and the compiled module on separate Chromium WebGL2 canvases using SwiftShader. It checked 6,144 RGBA bytes across six frames and 48 half-float components across twelve projection samples exactly.
+
+- `forceContextLoss` and `forceContextRestore` triggered browser events, invalidated an existing buffer, restored the original frame and allowed a new material color to draw.
+- `setRenderTargetFramebuffer` and `setRenderTargetTextures` selected the supplied GL objects. Drawing into a second target preserved the first target’s pixels.
+- `compile` and `compileAsync` linked programs reused by the next draws. The tests check material membership and the resolved scene.
+- `compileCubemapShader` and `compileEquirectangularShader` linked distinct samplers once each. Projection draws reused the programs with matching linear output and returned the expected face colors.
+
+These eight checks require a supplied WebGL2 context. Native headless execution lacks the browser context and external GL handles. The web adapter handles unlit geometry, basic raw shaders, 2D attachments and sharp RGBA8 environment projection. Roughness levels still use the shared CPU filter.
 
 Loader checks use cached assets with host decoding. XR checks drive pose events. Offscreen tests cover unlit triangles, 2D RGBA transfers and selected environment samples. The CPU roughness filter differs from WebGL. ShapeUtils covers simple polygons and holes. Separate shape and extrusion cap generation still has limitations with holes.
 
@@ -18,16 +27,16 @@ Each row uses five local rounds. Baselines are medians recorded before the respe
 
 | Workload | Checked values | Baseline revision | Before ms | Five rounds in ms | Median ms | Ratio |
 | --- | ---: | --- | ---: | --- | ---: | ---: |
-| Stable keyframe order | 76,800 | `b4dc044` | 1,080 | 10, 10, 9, 10, 9 | 10 | 108× |
-| Bounds from arrays | 180 | `b382daa` | 143 | 7, 5, 6, 5, 6 | 6 | 23.8× |
-| Bounds from attributes | 180 | `b382daa` | 179 | 13, 11, 10, 12, 10 | 11 | 16.3× |
-| Matrix multiplication and output | 655,360 | `b382daa` | 86 | 36, 36, 38, 35, 38 | 36 | 2.4× |
-| Positions | 61,440 | `6a0e1be` | 149 | 8, 7, 6, 7, 7 | 7 | 21.3× |
-| Normals | 61,440 | `49ff6ff` | 123 | 11, 8, 7, 8, 8 | 8 | 15.4× |
-| Property binding | 327,685 | `21839f1` | 81 | 48, 44, 44, 45, 44 | 44 | 1.8× |
+| Stable keyframe order | 76,800 | `b4dc044` | 1,080 | 10, 9, 9, 9, 9 | 9 | 120× |
+| Bounds from arrays | 180 | `b382daa` | 143 | 6, 5, 6, 5, 5 | 5 | 28.6× |
+| Bounds from attributes | 180 | `b382daa` | 179 | 13, 10, 9, 9, 9 | 9 | 19.9× |
+| Matrix multiplication and output | 655,360 | `b382daa` | 86 | 44, 39, 40, 37, 35 | 39 | 2.2× |
+| Positions | 61,440 | `6a0e1be` | 149 | 7, 6, 7, 7, 6 | 7 | 21.3× |
+| Normals | 61,440 | `49ff6ff` | 123 | 9, 8, 8, 8, 7 | 8 | 15.4× |
+| Property binding | 327,685 | `21839f1` | 81 | 49, 45, 46, 48, 48 | 48 | 1.7× |
 | Curve path | 10,240 | — | — | 3, 3, 3, 3, 3 | 3 | — |
 
-The first property binding reruns took 70 and 78 ms. The later 44 ms median cannot be attributed solely to dispatch changes. Whole probe medians were 15 ms for 356 math observations, 28 ms for 219 spatial observations and 34 ms for 177 curve observations. These include setup and have no fixed baseline.
+The first property binding reruns took 70 and 78 ms. The latest 48 ms median cannot be attributed solely to dispatch changes. Whole probe medians were 11 ms for 356 math observations, 21 ms for 219 spatial observations and 23 ms for 177 curve observations. These include setup and have no fixed baseline.
 
 Run each benchmark separately from the Ziran root with `node --experimental-transform-types tests/coverage/three/<name>-bench.ts`, substituting `keyframe`, `math`, `transform`, `binding` or `path`.
 
@@ -48,3 +57,7 @@ Run each benchmark separately from the Ziran root with `node --experimental-tran
 | Cube maps | [e5d9af0](https://git.waozi.xyz/ziran/three/commit/e5d9af055a0d0f204d7df37e8470a3483b8e286c) | [08d0377c9](https://git.waozi.xyz/ziran/ziran/commit/08d0377c98192dcba8d43cad000d4f008bcef53c) |
 | Render queues and animation loop | [8ca8a20](https://git.waozi.xyz/ziran/three/commit/8ca8a20e7817d2553687787927ea497ea8a4be65) | [4dc8ccd8c](https://git.waozi.xyz/ziran/ziran/commit/4dc8ccd8c1c527d83e241d379405a0770d8dcda8) |
 | Direct triangles and scene capture | [6ff1fd8](https://git.waozi.xyz/ziran/three/commit/6ff1fd8b593c71e63e27e62ab58051a15018019d) | [cc581fbf9](https://git.waozi.xyz/ziran/ziran/commit/cc581fbf91d83d52bde8d50f0a1daa299eadd2e5) |
+| Context loss and restoration | [14c8353](https://git.waozi.xyz/ziran/three/commit/14c8353b579ec17f630392951cd815534be68148) | [ddd926d96](https://git.waozi.xyz/ziran/ziran/commit/ddd926d966befb687c57663b86df11b93dadc87d) |
+| External attachments | [b7e3b0a](https://git.waozi.xyz/ziran/three/commit/b7e3b0af976ec4b0d5765b62aaa5139ca63aa0af) | [a890c361e](https://git.waozi.xyz/ziran/ziran/commit/a890c361e513b36c7c753b73b1646f9cc82449fa) |
+| Program preparation | [00e2e9f](https://git.waozi.xyz/ziran/three/commit/00e2e9f60ce77e78da02f22462f60b99f2c88d56) | [4aa46a170](https://git.waozi.xyz/ziran/ziran/commit/4aa46a17077c359abc22d829807321468024a26c) |
+| Environment projection | [d820c21](https://git.waozi.xyz/ziran/three/commit/d820c21d8c2d8d8d7632826b8152240a377dfd61) | [d2be3f372](https://git.waozi.xyz/ziran/ziran/commit/d2be3f37290cc318b654866ea5efc4c2ced63855) |

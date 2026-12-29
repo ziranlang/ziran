@@ -1,3 +1,4 @@
+import { presses, pressTree, pressControls, pressTag, pressID } from "../presses.ts";
 import {
   resolvesTab,
   interaction,
@@ -105,6 +106,21 @@ for (const name of readers) {
     });
   }
 }
+const pressLogs: Record<string, any[]> = {};
+for (const name of pressControls) {
+  for (const mode of name === "Text"
+    ? ["normal", "disabled"]
+    : ["normal", "disabled", "delayed"]) {
+    const log: any[] = [];
+    pressLogs[pressID(name, mode)] = log;
+    renderElement({
+      element: pressTree(native, createElement, name, mode, log),
+      rootTag: pressTag(name, mode),
+      useFabric: true,
+      useConcurrentRoot: true
+    });
+  }
+}
 const changes: any[] = [];
 for (const name of editors) {
   renderElement({
@@ -145,6 +161,19 @@ measure(
         throw Error(`Incomplete image events for ${name}`);
       }
       return [hits, log];
+    }),
+    ...presses((name, mode) => {
+      const id = pressID(name, mode);
+      return {
+        log: pressLogs[id],
+        close: () => {},
+        send: (phase) =>
+          (globalThis as any).sendControlEvent(
+            pressTag(name, mode),
+            id,
+            `topTouch${phase}`
+          )
+      };
     }),
     ...interaction((name, i) =>
       (globalThis as any).readInteraction(

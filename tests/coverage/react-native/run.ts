@@ -1,3 +1,4 @@
+import { presses } from "./presses.ts";
 import { interaction } from "./interaction.ts";
 import { editing } from "./editing.ts";
 import { navigation } from "./navigation.ts";
@@ -187,6 +188,9 @@ export async function reactNative(
     ...hooks({}, []),
     ...elements(() => ({}), {}),
     ...pictures(() => []),
+    ...presses(() => {
+      throw Error("No host");
+    }),
     ...interaction(() => ({})),
     ...editing(() => []),
     ...navigation(() => -1),

@@ -1,3 +1,5 @@
+import { presses } from "./presses.ts";
+import { pressHost } from "./press-host.ts";
 import { interaction } from "./interaction.ts";
 import { interactionHost } from "./interaction-host.ts";
 import { editing } from "./editing.ts";
@@ -228,6 +230,7 @@ const Main = component(() => {
         }
         throw Error(`Incomplete image events for ${name}`);
       }),
+      ...presses(pressHost(native, createElement, renderApplication)),
       ...interaction(interactionHost(native, createElement, renderApplication)),
       ...editing(editingHost(native, createElement, renderApplication)),
       ...navigation(navigationHost(native, createElement, renderApplication)),

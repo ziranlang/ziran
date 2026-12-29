@@ -759,6 +759,7 @@ static void webgl_prototype(ZxRuntime *r, ZxValue proto, int second) {
   webgl_object_methods(r, proto, second);
   webgl_program_methods(r, proto, second);
   webgl_uniform_methods(r, proto, second);
+  webgl_attribute_methods(r, proto, second);
   for (int i = 0; i < W_SET_COLOR_SPACE; i++) {
     int slot = second ? -1 - i : i;
     const char *name = webgl_members[i].name, *sig = webgl_members[i].signature;

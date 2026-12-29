@@ -1155,3 +1155,11 @@ Three trials used the 67-source portable compiler with `ZIRAN_HOT_CODE=0` on log
 The declaration trial reduced median parsing time from 72.15 to 61.11 ms. A further 27 profiles in `c-integer-specifier-confirm.json` showed a smaller change from 38.02 to 35.82 ms. `parse_share` is the fraction of total profiled time in the parser. The leaf trial reduced preparation time in all 13 pairs from 7.67 to 4.42 ms at the median. It retained traversal for possible reserved parameter names and rechecked the final direct call count before choosing the entry signature.
 
 The phase savings did not hold up in full launches. `c-integer-leaf-confirm.json` records 31 more alternating launch pairs. The combined trial took 396.96 ms versus 344.22 ms for the reference and lost 23 pairs. The paired median increased by 16.66 ms. Both source changes were discarded.
+
+### Untagged registers and machine code
+
+`untagged-self-build.json` times the 67-source portable compiler building itself with `ZIRAN_HOT_CODE=0`. Two alternating pairs ran on logical CPU 23 while other work kept the load average near 24. Both runners used the same compiler image and wrote identical files. The runner before the change took 19.07 and 20.17 seconds. The runner that keeps typed values in untagged registers and writes x86-64 code for them took 4.02 and 3.82 seconds. The means are 19.62 and 3.92 seconds, a factor of 5.0.
+
+`self-build-67.json` records 84.91 seconds for the first portable self-build. That run used an earlier compiler image and earlier sources, so the factor of 21.7 against it includes every change since.
+
+`loops` holds one run of small TypeScript loops on each runner. Recursion, bit operations and floating-point loops ran 5 to 15 times as fast. The plain sum took 7.7 instead of 6.7 ms, because its loop already ran as a whole.

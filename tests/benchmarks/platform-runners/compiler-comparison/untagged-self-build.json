@@ -1,0 +1,91 @@
+{
+  "description": "67-source portable compiler building itself, ZIRAN_HOT_CODE=0, one pinned CPU, runners alternating",
+  "columns": [
+    "elapsed_ms",
+    "cpu_ms"
+  ],
+  "order": [
+    "untagged",
+    "base"
+  ],
+  "cpu": 23,
+  "runtime": {
+    "untagged": "4d41f616cb39d3aa0f75b3c28e8f58acec996eca",
+    "base": "488fba0e1789b23370afff0a8bc003da9fbb6f48"
+  },
+  "guest_sha256": "7db2644498e38dbe952e2a57c716e456e503a184528ed3931e12dad226263504",
+  "output_sha256": {
+    "untagged": "4788b251dc038b0f78a20400500adf87edac0edd195564918cfec56853c31b91",
+    "base": "4788b251dc038b0f78a20400500adf87edac0edd195564918cfec56853c31b91"
+  },
+  "runner_sha256": {
+    "untagged": "7fc804fbc77c046f34d1dae48433233dcc5489ba2639e41a5ce2f102932648fb",
+    "base": "b337ca8d2f44d6163a94f3d607f9634ad92f0a9c540ffefb8ae6ff106cbebe3c"
+  },
+  "load_average_after": [
+    23.91,
+    29.32,
+    34.86
+  ],
+  "rows": {
+    "untagged": [
+      [
+        4018.614,
+        4002.367
+      ],
+      [
+        3817.789,
+        3818.071
+      ]
+    ],
+    "base": [
+      [
+        19072.656,
+        19073.051
+      ],
+      [
+        20166.659,
+        20161.573
+      ]
+    ]
+  },
+  "loops": {
+    "columns": [
+      "base_ms",
+      "untagged_ms"
+    ],
+    "single_run": true,
+    "sum": [
+      6.7,
+      7.7
+    ],
+    "nested": [
+      31.6,
+      22.5
+    ],
+    "sieve": [
+      32.3,
+      24.6
+    ],
+    "fib": [
+      4.9,
+      0.6
+    ],
+    "bits": [
+      36.9,
+      2.5
+    ],
+    "strings": [
+      8.1,
+      6.4
+    ],
+    "objects": [
+      19.5,
+      11.4
+    ],
+    "mandel": [
+      12.4,
+      2.4
+    ]
+  }
+}

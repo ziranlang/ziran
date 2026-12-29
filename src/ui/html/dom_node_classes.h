@@ -218,6 +218,15 @@ static const struct {
     {"DOMMatrixReadOnly", "", "", ""},
     {"DOMMatrix", "DOMMatrixReadOnly", "", ""},
     {"DOMQuad", "", "", ""},
+    {"SVGLength", "", "", ""},
+    {"SVGAngle", "", "", ""},
+    {"SVGPreserveAspectRatio", "", "", ""},
+    {"SVGNumber", "", "", ""},
+    {"SVGTransform", "", "", ""},
+    {"SVGUnitTypes", "", "", ""},
+    {"SVGAnimatedLength", "", "", ""},
+    {"SVGAnimatedAngle", "", "", ""},
+    {"SVGAnimatedPreserveAspectRatio", "", "", ""},
     {"SVGPoint", "", "", ""},
     {"SVGMatrix", "", "", ""},
     {"SVGRect", "", "", ""},
@@ -421,11 +430,20 @@ static ZxValue svg_geometry(ZxRuntime *r, ZxValue fn, const ZxValue *args,
       strcmp(owner->html.name, "svg")) {
     dom_exception(r, "TypeError", "Illegal invocation");
   }
-  Node *doc = tree_root(owner);
-  if (doc->html.type != HTML_DOCUMENT) {
-    doc = active_document(r);
-  }
+  ZxValue document = tree_document(owner);
+  Node *doc = document.type == ZX_USERDATA ? unwrap(document) : active_document(r);
   int kind = (int)args[0].number;
+  if (kind >= GEO_COUNT) {
+    int value_kind = kind - GEO_COUNT;
+    ZxValue result =
+        svg_value(r, doc, value_kind == SV_COUNT ? SV_TRANSFORM : value_kind, zx_void(),
+                  zx_void(), 0);
+    if (value_kind == SV_COUNT) {
+      svg_transform_set(r, svg_slots(r, result, SV_TRANSFORM), 1,
+                        args[1].heap->items + 1, args[1].heap->length - 1);
+    }
+    return result;
+  }
   double m[16] = {0};
   if (kind == GEO_SVG_MATRIX) {
     geo_identity(m);
@@ -442,12 +460,13 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
                  : above < 0 ? class_prototype(r, fields, parent)
                              : node_prototype(r, document, above);
   ZxValue key = zx_utf8(r, name);
-  int geometry = geo_kind(name);
+  int geometry = geo_kind(name), svg = svg_type(name);
   ZxValue rect_args[] = {document->self, geometry >= 0
                                              ? zx_number(geometry)
                                              : zx_boolean(!strcmp(name, "DOMRect"))};
   ZxValue type =
-      geometry >= GEO_SVG_POINT ? zx_native_closure(r, illegal_constructor, NULL, 0)
+      svg >= 0 || geometry >= GEO_SVG_POINT
+          ? zx_native_closure(r, illegal_constructor, NULL, 0)
       : geometry >= 0 || token_in("DOMRect DOMRectReadOnly", name)
           ? zx_native_closure(r, new_rect, rect_args, 2)
       : token_in("Text Comment Document DocumentFragment", name)
@@ -467,7 +486,7 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
     zx_call(r, zx_builtin(r, ZX_BUILTIN_PARENT_SET), pair, 2);
   }
   share_methods(r, proto, node_classes[number].methods);
-  if (geometry < 0 && (!*parent || !strcmp(name, "CSSKeyframesRule")) &&
+  if (svg < 0 && geometry < 0 && (!*parent || !strcmp(name, "CSSKeyframesRule")) &&
       !token_in("DOMImplementation DOMRectReadOnly AbstractRange Selection "
                 "CaretPosition CSSRule DOMStringMap "
                 "NodeIterator StyleSheet TreeWalker",
@@ -481,16 +500,29 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
                     1, 0)};
     zx_call(r, zx_builtin(r, ZX_BUILTIN_PROPERTY_DEFINE), walk, 3);
   }
-  if (geometry >= 0) {
+  if (svg >= 0) {
+    svg_members(r, type, proto, svg);
+  } else if (geometry >= 0) {
     geo_members(r, type, proto, geometry);
   } else if (token_in("DOMRect DOMRectReadOnly", name)) {
     rect_members(r, type, proto, !strcmp(name, "DOMRect"));
   } else if (!strcmp(name, "SVGSVGElement")) {
-    const char *factories[] = {"createSVGPoint", "createSVGMatrix", "createSVGRect"};
-    const int kinds[] = {GEO_SVG_POINT, GEO_SVG_MATRIX, GEO_SVG_RECT};
-    for (int i = 0; i < 3; i++) {
+    const char *factories[] = {"createSVGPoint",     "createSVGMatrix",
+                               "createSVGRect",      "createSVGLength",
+                               "createSVGAngle",     "createSVGNumber",
+                               "createSVGTransform", "createSVGTransformFromMatrix"};
+    const int kinds[] = {GEO_SVG_POINT,
+                         GEO_SVG_MATRIX,
+                         GEO_SVG_RECT,
+                         GEO_COUNT + SV_LENGTH,
+                         GEO_COUNT + SV_ANGLE,
+                         GEO_COUNT + SV_NUMBER,
+                         GEO_COUNT + SV_TRANSFORM,
+                         GEO_COUNT + SV_COUNT};
+    for (size_t i = 0; i < sizeof kinds / sizeof *kinds; i++) {
       ZxValue method =
-          receiver_function(r, svg_geometry, zx_number(kinds[i]), factories[i], 0);
+          receiver_function(r, svg_geometry, zx_number(kinds[i]), factories[i],
+                            kinds[i] == GEO_COUNT + SV_COUNT);
       define_with(r, proto, zx_utf8(r, factories[i]), property_of(r, method, 1, 1));
     }
   } else if (!strcmp(name, "Node")) {

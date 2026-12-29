@@ -63,6 +63,14 @@ function cases(page: Page) {
   const history = surface.getByRole("img", { name: "History" });
   const dialog = surface.getByRole("dialog", { name: "Clear samples?" });
   const ready = (label: string) => page.getByText(label, { exact: true }).waitFor();
+  async function changeTheme(trigger: (element: Locator) => Promise<void>) {
+    const [light] = await page.evaluate(painted, [1, 1, 1, 1]);
+    await trigger(button("Theme"));
+    await page.waitForFunction(
+      ([light, read]) => new Function(`return ${read}`)()([1, 1, 1, 1])[0] < light - 80,
+      [light, painted.toString()] as const
+    );
+  }
   const probes: [string, string, () => Promise<void>][] = [
     [
       "create",
@@ -88,20 +96,7 @@ function cases(page: Page) {
         assert.equal(await surface.getByRole("img").count(), 1);
       }
     ],
-    [
-      "view",
-      "theme-repaints-surface",
-      async () => {
-        const background = () => page.evaluate(painted, [1, 1, 1, 1]);
-        const light = (await background())[0];
-        await activate(button("Theme"));
-        await page.waitForFunction(
-          ([light, read]) =>
-            new Function(`return ${read}`)()([1, 1, 1, 1])[0] < light - 80,
-          [light, painted.toString()] as const
-        );
-      }
-    ],
+    ["view", "theme-repaints-surface", () => changeTheme(activate)],
     [
       "column",
       "padding-and-vertical-gap",
@@ -159,8 +154,9 @@ function cases(page: Page) {
         await page.keyboard.press("Space");
         await ready("Samples 5 at 25");
         // Move CUI's pointer focus elsewhere, then focus the semantic button.
-        await pointer(page, button("Theme"));
+        await changeTheme((theme) => pointer(page, theme));
         await button("Record").focus();
+        await focused(button("Record"));
         await page.keyboard.press("Enter");
         await ready("Samples 6 at 25");
       }

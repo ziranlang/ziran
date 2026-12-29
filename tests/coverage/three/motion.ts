@@ -963,5 +963,147 @@ export function motion() {
     timeline.existingAction(second) === null,
     timeline.existingAction(extra, otherRoot) === retained
   ];
+  function unsupported(track: any, mode: number) {
+    const initial = track.createInterpolant;
+    track.setInterpolation(mode);
+    return [
+      initial === track.createInterpolant,
+      track.getInterpolation(),
+      Array.from(track.createInterpolant().evaluate(0.25))
+    ];
+  }
+  for (const flag of [true, false]) {
+    const key = flag ? "BooleanKeyframeTrack" : "StringKeyframeTrack";
+    const track = flag ? on : name;
+    result[key + ".prototype.InterpolantFactoryMethodLinear"] = unsupported(
+      track,
+      THREE.InterpolateLinear
+    );
+    result[key + ".prototype.InterpolantFactoryMethodSmooth"] = unsupported(
+      track,
+      THREE.InterpolateSmooth
+    );
+  }
+  result["QuaternionKeyframeTrack.prototype.InterpolantFactoryMethodSmooth"] =
+    unsupported(orientation, THREE.InterpolateSmooth);
+  function clipState(c: any) {
+    return [
+      c.name,
+      c.duration,
+      c.blendMode,
+      c.tracks.map((t: any) => [
+        t.name,
+        t.ValueTypeName,
+        Array.from(t.times),
+        Array.from(t.values)
+      ])
+    ];
+  }
+  const frames = [
+    { name: "walk_1_001" },
+    { name: "walk_1_002" },
+    { name: "walk_1_003" },
+    { name: "walk_1_004" }
+  ];
+  const clipFactory: any = THREE.AnimationClip;
+  result["AnimationClip.CreateFromMorphTargetSequence"] = [
+    clipState(clipFactory.CreateFromMorphTargetSequence("walk", frames, 12, false)),
+    clipState(clipFactory.CreateFromMorphTargetSequence("hold", frames, 8, true))
+  ];
+  const groups = clipFactory.CreateClipsFromMorphTargetSequences(
+    [
+      frames[0],
+      { name: "fly-1" },
+      frames[1],
+      { name: "fly-2" },
+      { name: "ignore" },
+      frames[2]
+    ],
+    24,
+    false
+  );
+  result["AnimationClip.CreateClipsFromMorphTargetSequences"] = groups.map(clipState);
+  const hierarchy = [
+    {
+      keys: [
+        { time: 0, pos: [0, 2, 3], rot: [0, 0, 0, 1] },
+        { time: 1, pos: [1, 3, 4] },
+        { time: 2, rot: [0, 1, 0, 0] }
+      ]
+    },
+    { keys: [{ time: 1, scl: [2, 1, 2] }] }
+  ];
+  result["AnimationClip.parseAnimation"] = [
+    clipState(
+      clipFactory.parseAnimation({ hierarchy }, [{ name: "root" }, { name: "hand" }])
+    ),
+    clipFactory.parseAnimation({ hierarchy: [] }, []) === null
+  ];
+  const edit = new THREE.AnimationClip("take", -1, [
+    new THREE.NumberKeyframeTrack(".weight", [0, 0.5, 1, 2], [4, 6, 10, 15]),
+    new THREE.VectorKeyframeTrack(".position", [0.75, 1.5], [1, 2, 3, 4, 5, 6]),
+    new THREE.BooleanKeyframeTrack(".visible", [0, 2], [false, true]),
+    new THREE.QuaternionKeyframeTrack(".quaternion", [0, 1], [0, 0, 1, 0, 1, 0, 0, 0])
+  ]);
+  result["AnimationUtils.subclip"] = [
+    clipState(THREE.AnimationUtils.subclip(edit, "trim", 15, 60, 30)),
+    clipState(THREE.AnimationUtils.subclip(edit, "empty", 100, 120, 30)),
+    clipState(edit)
+  ];
+  const relative = edit.clone();
+  result["AnimationUtils.makeClipAdditive"] = [
+    THREE.AnimationUtils.makeClipAdditive(relative, 15, edit, 30) === relative,
+    clipState(relative),
+    clipState(edit)
+  ];
+  const bindingFactory: any = THREE.PropertyBinding;
+  const leftArm = new THREE.Group(),
+    rightArm = new THREE.Group(),
+    thirdArm = new THREE.Group();
+  const ensemble: any = new THREE.AnimationObjectGroup(leftArm, rightArm);
+  const parsedX = bindingFactory.parseTrackName(".position[x]");
+  const members = ensemble.subscribe_(".position[x]", parsedX);
+  const shared = ensemble.subscribe_(".position[x]", parsedX) === members;
+  const originalMember = members[0];
+  const combined = new bindingFactory.Composite(ensemble, ".position[x]", parsedX);
+  combined.setValue([0, 6], 1);
+  ensemble.remove(leftArm);
+  ensemble.add(thirdArm);
+  combined.setValue([9], 0);
+  const reading = [-1, -1];
+  combined.getValue(reading, 1);
+  result["PropertyBinding.Composite"] = [
+    reading,
+    leftArm.position.x,
+    rightArm.position.x,
+    thirdArm.position.x
+  ];
+  ensemble.add(leftArm);
+  combined.unbind();
+  combined.bind();
+  combined.setValue([4], 0);
+  result["AnimationObjectGroup.prototype.subscribe_"] = [
+    shared,
+    members.length,
+    members[0] === originalMember,
+    members[2].rootNode === thirdArm,
+    ensemble.stats.bindingsPerObject,
+    leftArm.position.x
+  ];
+  const directBinding = bindingFactory.create(leftArm, ".position[y]");
+  directBinding.setValue([8], 0);
+  const all = bindingFactory.create(ensemble, ".position[z]");
+  all.setValue([3], 0);
+  result["PropertyBinding.create"] = [
+    directBinding.rootNode === leftArm,
+    leftArm.position.toArray(),
+    rightArm.position.toArray()
+  ];
+  ensemble.unsubscribe_(".position[x]");
+  ensemble.add(new THREE.Group());
+  result["AnimationObjectGroup.prototype.unsubscribe_"] = [
+    members.length,
+    ensemble.stats.bindingsPerObject
+  ];
   return result;
 }

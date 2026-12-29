@@ -39,3 +39,6 @@ ID2D1RadialGradientBrush_GetRadiusX 9
 ID2D1RadialGradientBrush_SetRadiusX 3919631909
 ID2D1RadialGradientBrush_GetRadiusY 6
 ID2D1RadialGradientBrush_SetRadiusY 2902235997
+ID2D1RenderTarget_CreateSharedBitmap 96 96 4 2
+ID2D1RenderTarget_CreateLayer 00000000 1
+ID2D1Layer_GetSize 12 10

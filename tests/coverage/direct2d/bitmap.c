@@ -164,6 +164,113 @@ static void gradient_cases(ID2D1RenderTarget *t, IWICBitmap *surface) {
   ID2D1GradientStopCollection_Release(c);
 }
 
+static void shared_cases(ID2D1RenderTarget *t, IWICBitmap *surface, ID2D1Bitmap *b) {
+  ID2D1Bitmap *shared = NULL;
+  D2D1_BITMAP_PROPERTIES props = {
+      {DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED}, 96, 96};
+  HRESULT hr =
+      ID2D1RenderTarget_CreateSharedBitmap(t, &IID_ID2D1Bitmap, b, &props, &shared);
+  bitmap_ok(hr);
+  FLOAT x, y;
+  ID2D1Bitmap_GetDpi(shared, &x, &y);
+  D2D1_SIZE_U extent = ID2D1Bitmap_GetPixelSize(shared);
+  printf("ID2D1RenderTarget_CreateSharedBitmap %d %d %u %u\n", (int)x, (int)y,
+         (unsigned)extent.width, (unsigned)extent.height);
+#ifdef D2D_CHECK_TRANSFER
+  // Wine produces blank shared/mask draws and ignores layer opacity. Compare
+  // these pixels with known source bytes instead of recording empty output.
+  unsigned before = bitmap_pixels(t, surface, shared, 0);
+  if (before != bitmap_pixels(t, surface, b, 0)) {
+    abort();
+  }
+  D2D1_RECT_U r = {0, 0, 2, 2};
+  BYTE patch[16] = {0, 0, 0, 0, 0, 0, 48, 64, 0, 64, 0, 128, 0, 0, 240, 255};
+  bitmap_ok(ID2D1Bitmap_CopyFromMemory(b, &r, patch, 8));
+  unsigned changed = bitmap_pixels(t, surface, shared, 0);
+  if (changed == before || changed != bitmap_pixels(t, surface, b, 0)) {
+    abort();
+  }
+  D2D1_COLOR_F green = {0, 1, 0, 1};
+  ID2D1SolidColorBrush *brush = NULL;
+  bitmap_ok(ID2D1RenderTarget_CreateSolidColorBrush(t, &green, NULL, &brush));
+  ID2D1RenderTarget_BeginDraw(t);
+  ID2D1RenderTarget_Clear(t, NULL);
+  D2D1_RECT_F src = {0, 0, 2, 2}, dst = {4, 6, 6, 8};
+  ID2D1RenderTarget_FillOpacityMask(t, b, (ID2D1Brush *)brush,
+                                    D2D1_OPACITY_MASK_CONTENT_GRAPHICS, &dst, &src);
+  bitmap_ok(ID2D1RenderTarget_EndDraw(t, NULL, NULL));
+  WICRect rect = {4, 6, 2, 2};
+  BYTE px[16];
+  bitmap_ok(IWICBitmap_CopyPixels(surface, &rect, 8, 16, px));
+  for (int i = 0; i < 16; i += 4) {
+    if (px[i] || px[i + 2] || px[i + 1] != patch[i + 3] || px[i + 3] != patch[i + 3]) {
+      abort();
+    }
+  }
+#endif
+  ID2D1Bitmap_Release(shared);
+  ID2D1Layer *layer = NULL;
+  D2D1_SIZE_F size = {12, 10};
+  HRESULT made = ID2D1RenderTarget_CreateLayer(t, &size, &layer);
+  printf("ID2D1RenderTarget_CreateLayer %08x %d\n", (unsigned)made, layer != NULL);
+  if (layer) {
+    D2D1_SIZE_F got = ID2D1Layer_GetSize(layer);
+    printf("ID2D1Layer_GetSize %d %d\n", (int)got.width, (int)got.height);
+#ifdef D2D_CHECK_TRANSFER
+    D2D1_LAYER_PARAMETERS params = {
+        {2, 2, 10, 10}, NULL, D2D1_ANTIALIAS_MODE_ALIASED, {1, 0, 0, 1, 0, 0},
+        0.5f,           NULL, D2D1_LAYER_OPTIONS_NONE};
+    D2D1_COLOR_F blue = {0, 0, 1, 1};
+    D2D1_RECT_F box = {0, 0, 7, 7};
+    ID2D1RenderTarget_BeginDraw(t);
+    ID2D1RenderTarget_Clear(t, &blue);
+    ID2D1RenderTarget_PushLayer(t, &params, layer);
+    ID2D1RenderTarget_FillRectangle(t, &box, (ID2D1Brush *)brush);
+    ID2D1RenderTarget_PopLayer(t);
+    hr = ID2D1RenderTarget_EndDraw(t, NULL, NULL);
+    WICRect edge = {1, 3, 2, 1};
+    bitmap_ok(IWICBitmap_CopyPixels(surface, &edge, 8, 8, px));
+    bitmap_ok(hr);
+    if (px[0] != 255 || px[1] || px[2] || px[3] != 255 || px[4] != 128 ||
+        px[5] != 128 || px[6] || px[7] != 255) {
+      abort();
+    }
+    // An unbalanced draw must discard its buffer and release the layer for reuse.
+    ID2D1RenderTarget_BeginDraw(t);
+    ID2D1RenderTarget_PushLayer(t, &params, layer);
+    if (SUCCEEDED(ID2D1RenderTarget_EndDraw(t, NULL, NULL))) {
+      abort();
+    }
+    ID2D1Factory *factory = NULL;
+    ID2D1RectangleGeometry *mask = NULL;
+    ID2D1Layer_GetFactory(layer, &factory);
+    D2D1_RECT_F strip = {0, 0, 1, 6};
+    bitmap_ok(ID2D1Factory_CreateRectangleGeometry(factory, &strip, &mask));
+    ID2D1RenderTarget_BeginDraw(t);
+    ID2D1RenderTarget_Clear(t, NULL);
+    ID2D1RenderTarget_PushLayer(t, &params, layer);
+    params.geometricMask = (ID2D1Geometry *)mask;
+    params.maskTransform._31 = 2;
+    params.opacityBrush = (ID2D1Brush *)brush;
+    ID2D1RenderTarget_PushLayer(t, &params, NULL);
+    ID2D1RenderTarget_FillRectangle(t, &box, (ID2D1Brush *)brush);
+    ID2D1RenderTarget_PopLayer(t);
+    ID2D1RenderTarget_PopLayer(t);
+    bitmap_ok(ID2D1RenderTarget_EndDraw(t, NULL, NULL));
+    edge.X = 2;
+    bitmap_ok(IWICBitmap_CopyPixels(surface, &edge, 8, 8, px));
+    if (px[0] || px[1] != 64 || px[2] || px[3] != 64 || px[4] || px[5] || px[6] ||
+        px[7]) {
+      abort();
+    }
+    ID2D1RectangleGeometry_Release(mask);
+    ID2D1Factory_Release(factory);
+    ID2D1SolidColorBrush_Release(brush);
+#endif
+    ID2D1Layer_Release(layer);
+  }
+}
+
 static void bitmap_cases(ID2D1RenderTarget *t, IWICBitmap *surface) {
   D2D1_MATRIX_3X2_F identity = {1, 0, 0, 1, 0, 0};
   ID2D1RenderTarget_SetTransform(t, &identity);
@@ -259,6 +366,7 @@ static void bitmap_cases(ID2D1RenderTarget *t, IWICBitmap *surface) {
   ID2D1Bitmap_Release(live);
   tiled_brush(t, surface, b, dest);
   gradient_cases(t, surface);
+  shared_cases(t, surface, b);
   ID2D1Bitmap_Release(wic);
   ID2D1Bitmap_Release(dest);
   ID2D1Bitmap_Release(b);

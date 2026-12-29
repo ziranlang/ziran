@@ -186,6 +186,17 @@ enum {
 };
 
 enum {
+  TOUCH_AUTO = 0,
+  TOUCH_LEFT = 1,
+  TOUCH_RIGHT = 2,
+  TOUCH_UP = 4,
+  TOUCH_DOWN = 8,
+  TOUCH_ZOOM = 16,
+  TOUCH_NONE = 32,
+  TOUCH_MANIPULATION = 64
+};
+
+enum {
   CURSOR_AUTO,
   CURSOR_POINTER,
   CURSOR_TEXT,
@@ -360,6 +371,7 @@ typedef struct {
   BoxShadows shadows;
   unsigned long accent;
   unsigned char native_appearance;
+  unsigned char touch_action; /* TOUCH_* or combined pan and zoom permissions. */
   const struct CssGradient *background_gradient;
   const struct CssMotionSpec *motion;
   const struct CssAnimationFrames *animation_frames;

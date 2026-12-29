@@ -4684,6 +4684,39 @@ static int apply_prop(const char *prop, const char *value, Style *style,
       goto bad;
     }
     style->user_select = (unsigned char)value;
+  } else if (!strcasecmp(p, "touch-action")) {
+    if (wide_keyword(v)) {
+      style->touch_action =
+          parent && !strcasecmp(v, "inherit") ? parent->touch_action : TOUCH_AUTO;
+    } else if (!strcasecmp(v, "auto") || !strcasecmp(v, "none") ||
+               !strcasecmp(v, "manipulation")) {
+      style->touch_action = !strcasecmp(v, "auto")   ? TOUCH_AUTO
+                            : !strcasecmp(v, "none") ? TOUCH_NONE
+                                                     : TOUCH_MANIPULATION;
+    } else {
+      char parts[3][512];
+      int count = css_value_parts(v, parts, 3, 0), mask = 0;
+      if (count < 1) {
+        goto bad;
+      }
+      for (int i = 0; i < count; ++i) {
+        const char *part = parts[i];
+        int x = TOUCH_LEFT | TOUCH_RIGHT, y = TOUCH_UP | TOUCH_DOWN;
+        int bit = !strcasecmp(part, "pan-x")        ? x
+                  : !strcasecmp(part, "pan-left")   ? TOUCH_LEFT
+                  : !strcasecmp(part, "pan-right")  ? TOUCH_RIGHT
+                  : !strcasecmp(part, "pan-y")      ? y
+                  : !strcasecmp(part, "pan-up")     ? TOUCH_UP
+                  : !strcasecmp(part, "pan-down")   ? TOUCH_DOWN
+                  : !strcasecmp(part, "pinch-zoom") ? TOUCH_ZOOM
+                                                    : 0;
+        if (!bit || (mask & ((bit & x) ? x : (bit & y) ? y : TOUCH_ZOOM))) {
+          goto bad;
+        }
+        mask |= bit;
+      }
+      style->touch_action = (unsigned char)mask;
+    }
   } else if (strcasecmp(p, "cursor") == 0) {
     if (!strcmp(v, "auto") || !strcmp(v, "default")) {
       style->cursor = CURSOR_AUTO;

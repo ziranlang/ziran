@@ -884,5 +884,104 @@ export function buffers() {
     mirrored,
     Array.from(tangentOutput.array)
   ];
+  const samples32 = new THREE.Float32BufferAttribute(
+    [0.5, -2, 3, 7, 0, 1.25, -6, 4],
+    4
+  );
+  const sourceRows: any = new THREE.InterleavedBuffer(samples32.array, 4).setUsage(
+    THREE.DynamicDrawUsage
+  );
+  const repeatedRows: any = new THREE.InstancedInterleavedBuffer(
+    new THREE.Int16BufferAttribute([-2, 3, 4, -7], 2).array,
+    2,
+    3
+  );
+  function inspectRows(label: string, src: any) {
+    const copyContext: any = {},
+      clone = src.clone(copyContext),
+      peer = src.clone(copyContext);
+    clone.array[0] = 12;
+    result[label + ".prototype.clone"] = [
+      clone.uuid !== src.uuid,
+      clone.usage,
+      clone.stride,
+      Array.from(clone.array),
+      src.array[0],
+      peer.array[0],
+      Object.keys(copyContext.arrayBuffers).length,
+      clone.meshPerAttribute || 0
+    ];
+    const context: any = {},
+      record = src.toJSON(context),
+      again = src.toJSON(context);
+    result[label + ".prototype.toJSON"] = [
+      record.uuid === src.uuid,
+      again.buffer === record.buffer,
+      record.type,
+      record.stride,
+      record.meshPerAttribute || 0,
+      record.isInstancedInterleavedBuffer === true,
+      context.arrayBuffers[record.buffer]
+    ];
+  }
+  inspectRows("InterleavedBuffer", sourceRows);
+  inspectRows("InstancedInterleavedBuffer", repeatedRows);
+  const coordView: any = new THREE.InterleavedBufferAttribute(sourceRows, 3, 0),
+    weightView: any = new THREE.InterleavedBufferAttribute(sourceRows, 1, 3);
+  const sharedCopy: any = {},
+    coordClone = coordView.clone(sharedCopy),
+    weightClone = weightView.clone(sharedCopy);
+  coordClone.setX(0, 25);
+  result["InterleavedBufferAttribute.prototype.clone"] = [
+    coordClone.data === weightClone.data,
+    weightClone.array[0],
+    coordView.getX(0),
+    weightClone.getX(1),
+    weightClone.offset
+  ];
+  const archive: any = {},
+    positionRecord = coordView.toJSON(archive),
+    weightRecord = weightView.toJSON(archive);
+  result["InterleavedBufferAttribute.prototype.toJSON"] = [
+    positionRecord.isInterleavedBufferAttribute,
+    positionRecord.data === sourceRows.uuid,
+    positionRecord.data === weightRecord.data,
+    weightRecord.offset,
+    weightRecord.itemSize,
+    weightRecord.normalized,
+    Object.keys(archive.interleavedBuffers).length,
+    Object.keys(archive.arrayBuffers).length
+  ];
+  const serial: any = new THREE.BufferGeometry();
+  serial.uuid = "tri";
+  serial.name = "tile";
+  serial.userData = { group: 1 };
+  serial.setIndex([0, 1, 2]);
+  serial.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute([0, 0, 0, 2, 0, 0, 0, 2, 0], 3)
+  );
+  serial.addGroup(0, 3, 2);
+  serial.morphAttributes.position = [
+    new THREE.Float32BufferAttribute([1, 0, 0, 0, 2, 0, 0, 0, 1], 3)
+  ];
+  serial.morphTargetsRelative = true;
+  const meshRecord = serial.toJSON();
+  serial.groups[0].count = 0;
+  serial.getAttribute("position").setX(0, 8);
+  result["BufferGeometry.prototype.toJSON"] = meshRecord;
+  const serialInstances: any = new THREE.InstancedBufferGeometry();
+  serialInstances.uuid = "instances";
+  serialInstances.instanceCount = 4;
+  serialInstances.setAttribute(
+    "weight",
+    new THREE.InstancedBufferAttribute(
+      new THREE.Uint8BufferAttribute([2, 4], 1).array,
+      1,
+      true,
+      2
+    )
+  );
+  result["InstancedBufferGeometry.prototype.toJSON"] = serialInstances.toJSON();
   return result;
 }

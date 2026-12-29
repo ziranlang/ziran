@@ -65,10 +65,12 @@ int main(void) {
 
 with tempfile.TemporaryDirectory() as directory:
     exe = Path(directory) / 'evaluation-cache'
+    source = Path(directory) / 'probe.c'
+    source.write_text(SOURCE)
     subprocess.run(
-        ['cc', '-std=gnu11', '-O2', '-Isrc', '-ffunction-sections',
+        ['tests/standalone-cc', '-std=gnu11', '-O2', '-Isrc', '-ffunction-sections',
          '-fdata-sections', '-Wl,--gc-sections', 'src/zx/ui/properties.c',
-         '-x', 'c', '-', '-o', exe],
-        cwd=ROOT, input=SOURCE, text=True, check=True,
+         source, '-o', exe],
+        cwd=ROOT, check=True,
     )
     subprocess.run([exe], check=True)

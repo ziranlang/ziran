@@ -733,3 +733,18 @@ The paired results show no consistent overall speedup. At 2,048 calls, native Zi
 | 2,048 calls | 627.58 | 580.03 | 21.10 | 12.33 | 3.25 | 117.37 | 284.49 | 3/11 | -15.81 |
 
 The lower median for 2,048 calls did not hold across paired rounds. The portable build took 47.0 times as long as FTLC 0.5.0 in this run. FTLC itself took longer here than in the preceding comparison, so the smaller ratio alone does not show progress.
+
+### Register address addition and checked loads
+
+`address-pairs.json` compares ZX runtime 01e9b2d with 841fc83 on the same portable compiler as `emit-launch.json`. Each runner linked the same SDK archive with `execute.c` built separately at `-O2`. The timing starts with provider descriptors ready. CPU 9, hot code disabled, rotating workloads, alternating order, 11 pairs. Each output matched the reference image and passed the independent reader and execution. The hashes identify the old runner, new runner and compiler image in that order. Each sample contains the old and new measurements, each recorded as wall and CPU milliseconds.
+
+| Input | Previous CPU ms | Updated CPU ms | Faster pairs | Median paired CPU saving in ms |
+| --- | ---: | ---: | ---: | ---: |
+| Hello | 138.15 | 139.28 | 4/11 | -1.45 |
+| Metadata | 176.71 | 175.94 | 7/11 | 2.42 |
+| 512 calls | 237.31 | 237.65 | 5/11 | -1.35 |
+| 2,048 calls | 538.73 | 536.14 | 9/11 | 10.49 |
+
+Separate instrumented runs counted 142,145,763 and 139,653,721 dispatches on 2,048 calls. The combined step ran 2,526,914 times. The net reduction differs because the word-load loop can also handle adjacent comparisons. `address-load.c` produced 2058640932 with native C and both runners. `tests/zx-image/live_code/memory.c` retained its bounds error in `sum` on line 82 and identical traceback.
+
+`address-launch.json` includes driver discovery. Repeat with `ZIRAN_HOT_CODE=0 taskset -c 9 python3 -B paired.py OUTPUT --additional --all-hosts --guest COMPILER.zx --rounds 11` from this directory. On 2,048 calls, median elapsed times were 573.03 ms for portable Ziran, 27.94 ms for native Ziran, 17.66 ms for FTLC 0.5.0, 3.06 ms for TCC, 107.10 ms for Clang and 265.18 ms for GCC. The portable compiler took 32.4 times as long as FTLC. FTLC timing varies across runs, so use paired CPU savings to assess the runtime change. Ziran emitted ZX images and the four C tools emitted Linux executables.

@@ -1264,3 +1264,9 @@ Slider extends the ProgressBar value and change-event path with an InputListener
 Compare touch and mouse events fired on horizontal and vertical sliders, pointer
 ownership, button filtering, inverse interpolation, threshold ties, both overloads
 for snap values and Shift bypass using the same KeyTrace as ArraySelection.
+
+Label uses the existing CharArray, GlyphLayout, BitmapFontCache, Skin and
+Widget implementations. The 1.14.2 JVM comparison reuses bitmap_cases' glyphs,
+kerning and texture. Measure single lines, multiple lines, wrapping, ellipsis,
+background insets and font-scale restoration. Check Batch positions, color
+bits and vertex counts as well as Table's four text overloads.

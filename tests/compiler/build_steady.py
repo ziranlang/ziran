@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """A build whose header changes while it compiles never mixes two versions."""
 import importlib.util
+import itertools
 import os
 from pathlib import Path
 import subprocess
@@ -41,6 +42,70 @@ with tempfile.TemporaryDirectory(prefix='steady-') as temp:
     assert result.stderr == 'sources changed during the build, run it again: in/a.h\n', result.stderr
     assert steady(temp / 'quiet', 'exit 7').returncode == 7
 print('PASS builds start again when an input changes')
+
+
+def shared(folder, command='cat in/a.h > "$1"; echo run >> runs; sleep 0.3', **more):
+    """Start a build of the file "made". Its output has a name of its own, as in make."""
+    output = f'.{next(names)}-made'
+    return subprocess.Popen(['sh', STEADY, '--target', 'made', output, 'in/a.h', '--',
+                             'sh', '-c', command, 'sh', output], cwd=folder, text=True,
+                            env={**os.environ, 'MAKEFLAGS': '', **more},
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+
+def finish(*builds):
+    results = [(*build.communicate(timeout=30), build.returncode) for build in builds]
+    return [(status, errors) for _, errors, status in results]
+
+
+names = itertools.count()
+with tempfile.TemporaryDirectory(prefix='steady-') as temp:
+    folder = Path(temp)
+    (folder / 'in').mkdir()
+    header, made, runs = folder / 'in/a.h', folder / 'made', folder / 'runs'
+    header.write_text('1\n')
+    os.utime(header, (1, 1))
+
+    def count():
+        return len(runs.read_text().splitlines())
+
+    # Builds at once make the file once, and each of them succeeds.
+    assert finish(*(shared(folder) for _ in range(8))) == [(0, '')] * 8
+    assert (made.read_text(), count()) == ('1\n', 1)
+    first = made.stat()
+    # A changed input is built again, even while others wait for the old one.
+    slow = shared(folder, MAKEFLAGS='B')
+    while count() < 2:
+        time.sleep(0.01)
+    header.write_text('2\n')
+    assert finish(slow, *(shared(folder) for _ in range(4))) == [(0, '')] * 5
+    assert (made.read_text(), count()) == ('2\n', 3)
+    assert made.stat().st_ino != first.st_ino
+    # Another command, a lost or replaced file and make -B are never served the old one.
+    other = 'echo other > "$1"; echo run >> runs'
+    assert finish(shared(folder, other)) == [(0, '')]
+    assert (made.read_text(), count()) == ('other\n', 4)
+    assert finish(shared(folder)) == [(0, '')] and (made.read_text(), count()) == ('2\n', 5)
+    made.unlink()
+    assert finish(shared(folder)) == [(0, '')] and count() == 6
+    made.write_text('foreign\n')
+    assert finish(shared(folder)) == [(0, '')] and (made.read_text(), count()) == ('2\n', 7)
+    assert finish(shared(folder, MAKEFLAGS='rsB -- A=1')) == [(0, '')] and count() == 8
+    assert finish(shared(folder, MAKEFLAGS='rs -- A=B')) == [(0, '')] and count() == 8
+    # A failed or empty build keeps the file, reports its status and frees the lock.
+    header.write_text('3\n')
+    assert finish(shared(folder, 'echo broken > "$1"; exit 7')) == [(7, '')]
+    assert finish(shared(folder, ': > "$1"')) == [(1, 'made: the build wrote no data\n')]
+    assert made.read_text() == '2\n'
+    # So does one that is killed, although its compiler still runs.
+    killed = shared(folder, 'sleep 5')
+    time.sleep(0.3)
+    killed.kill()
+    killed.wait()
+    assert finish(shared(folder)) == [(0, '')] and (made.read_text(), count()) == ('3\n', 9)
+    left = [path.name for path in folder.glob('.*-made')]
+    assert len(left) <= 1, left  # Only the killed build could not remove its own.
+print('PASS simultaneous builds of one file share it only while it is current')
 
 spec = importlib.util.spec_from_file_location('compiler_cache', ROOT / 'tools/compiler-cache.py')
 cache = importlib.util.module_from_spec(spec)

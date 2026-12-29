@@ -1,4 +1,4 @@
-"""Build only the engine and software renderer selected by the CUI provider."""
+"""Exercise the portable engine and pinned desktop renderer implementations."""
 from hashlib import sha256
 import json
 import os
@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 
 here = Path(__file__).resolve().parent
 module = here.parents[2] / 'modules/cui'
@@ -26,6 +27,7 @@ with tempfile.TemporaryDirectory(prefix='cui-native-') as scratch:
     units = [here / name for name in ('behavior.c', 'editing.c', 'interaction.c', 'layout.c',
              'lifecycle.c', 'palette.c', 'actions.c', 'widgets.c', 'overlays.c', 'drawing.c',
              'calendar.c', 'pickers.c', 'icons.c', 'renderer.c')]
+    probe_count = len(units)
     units.extend(module / name for name in sources if name.startswith('upstream/') or
                  name in ('engine.c', 'actions.c', 'dates.c', 'pickers.c'))
     # Compile separately so editing a probe does not rebuild the entire CUI engine.
@@ -41,3 +43,36 @@ with tempfile.TemporaryDirectory(prefix='cui-native-') as scratch:
     exe = directory / 'behavior'
     subprocess.run(['cc', '-pthread', *objects, '-lm', '-o', exe], check=True)
     subprocess.run([exe], cwd=directory, check=True)
+
+    # Compile the pinned desktop renderers outside the portable provider.
+    render = module / 'upstream/src/render'
+    private = dict(env, HARMONY_DESKTOP_RECOVERY='0', XDG_RUNTIME_DIR=scratch,
+                   LIBGL_ALWAYS_SOFTWARE='1', GALLIUM_DRIVER='llvmpipe', LP_NUM_THREADS='2',
+                   VK_DRIVER_FILES='/usr/share/vulkan/icd.d/lvp_icd.json')
+    for key in ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'DBUS_SESSION_BUS_ADDRESS'):
+        private.pop(key, None)
+    for platform in ('x11', 'wayland'):
+        exe = directory / platform
+        flags = (['-DCUI_WAYLAND', '-lwayland-client'] if platform == 'wayland' else
+                 [render / 'cui_render_gl.c', '-lGL', '-lX11'])
+        subprocess.run(['cc', '-std=gnu99', '-pthread', '-DCUI_VULKAN', '-I', module,
+                        here / 'gpu.c', render / 'cui_render_vulkan.c', *objects[probe_count:],
+                        *flags, '-lvulkan', '-lm', '-o', exe], check=True)
+        if platform == 'x11':
+            subprocess.run(['xvfb-run', '-a', exe], env=private, check=True, timeout=20)
+        else:
+            fd = os.open(directory, os.O_DIRECTORY)
+            private['XDG_RUNTIME_DIR'] = f'/proc/{os.getpid()}/fd/{fd}'
+            private['WAYLAND_DISPLAY'] = 'cui-test'
+            with subprocess.Popen(['weston', '--backend=headless', '--socket=cui-test',
+                                   '--shell=kiosk-shell.so', '--no-config', '--log=' + str(directory / 'weston.log')],
+                                  env=private) as server:
+                try:
+                    for _ in range(200):
+                        if (directory / 'cui-test').exists() or server.poll() is not None:
+                            break
+                        time.sleep(.01)
+                    subprocess.run([exe], env=private, check=True, timeout=20)
+                finally:
+                    server.terminate()
+            os.close(fd)

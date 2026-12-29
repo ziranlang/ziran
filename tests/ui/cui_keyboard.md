@@ -16,6 +16,6 @@ env -u DISPLAY -u WAYLAND_DISPLAY -u XAUTHORITY -u DBUS_SESSION_BUS_ADDRESS \
 The checks focus Record through the host's semantic focus state, press Enter
 and Space, activate Theme to move CUI focus, then refocus Record and press Enter.
 Set `LC_NUMERIC` to an installed locale with a decimal comma: the test also checks
-that Record's box has a position and size there. Each key adds exactly one sample, and another frame adds none. The matching
+that Record’s box has a position and size there and that a host edit to 37.75 retains its fractional part. Each key adds exactly one sample, and another frame adds none. The matching
 browser regression lives in `tests/coverage/cui/run.ts`; run it with
 `node --experimental-transform-types tests/coverage/run.ts cui --require-complete`.

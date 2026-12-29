@@ -9,15 +9,15 @@
 void zx_cui_register(ZxRuntime *, void *);
 void zx_view_prepare(ZxRuntime *);
 
-static int button(const char *label) {
+static int control(const char *tag, const char *label) {
   for (int i = 0; i < zx_ui.bundle->nnode; i++) {
     const Node *node = &zx_ui.bundle->node[i];
-    if (ui_node_tag(node, "button") &&
+    if (ui_node_tag(node, tag) &&
         !strcmp(zx_ui_node_string(node, SEM_ARIA_LABEL), label)) {
       return i;
     }
   }
-  assert(!"missing semantic button");
+  assert(!"missing semantic control");
   return -1;
 }
 
@@ -58,22 +58,28 @@ int main(int argc, char **argv) {
   zx_ui_frame(16);
   zx_ui_frame(32);
   expect("Samples 3 at 25");
-  expect_box(button("Record"));
-  ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, button("Record"), 1);
+  expect_box(control("button", "Record"));
+  ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, control("button", "Record"), 1);
   zx_ui_key(0xff0d, "");
   zx_ui_frame(48);
   expect("Samples 4 at 25");
   zx_ui_key(' ', " ");
   zx_ui_frame(64);
   expect("Samples 5 at 25");
-  zx_ui_activate(button("Theme"));
+  zx_ui_activate(control("button", "Theme"));
   zx_ui_frame(80);
-  ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, button("Record"), 1);
+  ui_dialog_focus(&zx_ui.dialogs, zx_ui.bundle, control("button", "Record"), 1);
   zx_ui_key(0xff0d, "");
   zx_ui_frame(96);
   expect("Samples 6 at 25");
   zx_ui_frame(112);
   expect("Samples 6 at 25");
+  // The host publishes decimal points even when the display uses a comma.
+  assert(zx_ui_range(control("input", "Gain"), 37.75, 0));
+  zx_ui_frame(128);
+  expect("Samples 6 at 38");
+  zx_ui_frame(144);
+  assert(zx_ui.bundle->node[control("input", "Gain")].range->value == 37.75);
   zx_ui_close();
   zx_dispose(&runtime);
   free(bytes);

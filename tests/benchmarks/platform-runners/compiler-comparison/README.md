@@ -795,3 +795,20 @@ Compiler d66dc0a reuses the control-flow buffer after lowering and initializes o
 | calls-2048 | 532.95 | 535.78 | 4/11 | -1.68 |
 
 The allocation reduction did not produce a consistent elapsed-time gain. On the largest case native Ziran took 17.80 ms, FTLC 0.5.0 took 8.71 ms, TCC took 3.05 ms, Clang took 109.44 ms and GCC took 261.23 ms. Portable Ziran took 61.5 times as long as FTLC. FTLC's median varied from 18.48 ms in the preceding run to 8.71 ms here. Use within-run pairs for comparisons. Ziran emitted ZX and the other tools emitted native executables.
+
+### Checked little-endian word loads
+
+Compiler be89e63 recognizes `uint32_t` assembly from four successive unsigned bytes of one pointer. The unaligned ZX load checks the complete word. The optimization excludes volatile reads and programs with memory view or page callbacks. `tests/compiler/c99_word_load.py` inspects the resulting loads and executes cases for unaligned input, volatile reads, signed bytes, two pointers and reordered bytes.
+
+`word-load-entries.json` records 4,246,674 interpreted calls in both profiles and 61,603 entries into `zx_image_word`. Inspecting the two compilers with `inspect --details` shows this function falling from 21 to 3 decoded instructions and 100 to 36 encoded bytes. Only `frontends/c99/lower.c` changed in their input lists. The compilers were produced by different native driver builds, and the timed pairs share the same driver. The metadata fixture includes this helper. `inspect --graph` showed its four loads and arithmetic becoming a load and return, reducing the entire fixture from 1,429 to 1,411 wire instructions. Both versions passed the reader and execution tests. The other three outputs matched byte for byte.
+
+`word-load-launch.json` follows the `single-launch.json` protocol on CPU 9. Each column of times uses its own median. Paired savings use the median of the eleven differences.
+
+| Input | Previous elapsed ms | Updated elapsed ms | Faster pairs | Median paired saving in ms |
+| --- | ---: | ---: | ---: | ---: |
+| Hello | 165.83 | 163.77 | 5/11 | -0.73 |
+| Metadata | 204.12 | 201.34 | 8/11 | 3.93 |
+| 512 calls | 262.94 | 260.29 | 7/11 | 7.31 |
+| 2,048 calls | 532.82 | 544.41 | 4/11 | -6.66 |
+
+Full builds showed mixed results. The largest median regressed by 11.60 ms. On this case native Ziran took 17.60 ms, FTLC 0.5.0 took 9.00 ms, TCC took 3.09 ms, Clang took 107.02 ms and GCC took 256.40 ms. Self-hosted Ziran took 60.5 times as long as FTLC. The Ziran targets produced ZX images. The four C toolchains produced Linux executables.

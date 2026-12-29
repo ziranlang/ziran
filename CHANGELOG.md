@@ -1,5 +1,6 @@
 # Changelog
 ## [Unreleased]
+- Use FTLC 0.5.5 for standalone C tests with the same per-machine setting as the compiler.
 - Switch between 3D scenes without decoding their pictures again: up to 48 MB of pictures out of view stay ready.
 - Preprocess `.S` files in `ziran/cpp`, assemble GNU AT&T and Intel x86 code in 16-, 32- and 64-bit modes in `ziran/asm` with EVEX rounding and exception suppression, emit Windows AMD64 COFF with unwind records via `--coff` and write ELF objects with symbols, relocations and COMDAT groups in `ziran/elf`.
 - Check saved encodings offline or assemble all 13,028 x86 instruction forms in the iced-x86 1.21.0 inventory in both AT&T and Intel syntax, follow database build results to direct ZX calls for SQLite client data, column metadata, origins and query plans, PostgreSQL buffers, MySQL client metadata and buffered results and DuckDB aggregates, and see live demos, source examples and guides. Repeat publications reuse unchanged previews.
@@ -49,9 +50,7 @@
 - C99 adds alignment, file and memory operations, scheduling, DNS and regular expressions on supported hosts. C programs copy whole file blocks, preserve flushed output on exit and skip unused prototype libraries.
 - Python adds compressed streams and archives, CSV dialects, package discovery and file management with `shutil`. Custom archive writers follow CPython’s callback order. Missing inputs report the path and leave readable archives.
 - Python supports more socket protocols, asyncio transports, XML processing, logging and command-line parsing. Python expands Unicode, regular expressions, numeric conversions, enums, collections and testing support.
-- TypeScript checks frozen values, returns, overloads and collections more precisely and narrows iterator results.
-- JavaScript supports variable-length lookbehind and more URL, promise, typed array and browser APIs.
-- Lua coroutines work again and counted method calls run faster.
+- TypeScript checks frozen values, returns, overloads and collections more precisely and narrows iterator results. JavaScript supports variable-length lookbehind and more URL, promise, typed array and browser APIs. Lua coroutines work again and counted method calls run faster.
 - Edit spreadsheets with formulas, charts, local pivot tables, undo and `.gnumeric`, `.xlsx`, `.ods` and CSV support.
 - Large documents use less memory. Word preserves special text and PowerPoint exposes bullet and chart details.
 - Use `ziran/tcpip` for TCP and UDP over IPv4 and IPv6, and `ziran/ip` for DNS, discovery and messaging.

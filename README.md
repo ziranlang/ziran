@@ -11,7 +11,7 @@ See [Go grammar coverage](tests/coverage/go/README.md) for the tested scope and 
 
 The command-line tools need a C11 compiler, GNU Make 4.2+, Python 3 and `ar`.
 `CC` builds the compiler. On x86-64 Linux with AVX2 and BMI2, `make FTLC=1` builds it
-with [FTLC](https://rysana.com/ftlc) instead, several times faster. Without FTLC 0.4.28
+with [FTLC](https://rysana.com/ftlc) instead, several times faster. Without FTLC 0.5.5
 or later on `PATH`, that first build downloads and verifies it with `curl`. To always
 use it on your computer, put `ZIRAN_FTLC ?= 1` in `~/.config/ziran/build.mk`.
 FTLC cannot link system libraries, which `ziran-run` needs. `make FTLC=1 TCC=1` builds

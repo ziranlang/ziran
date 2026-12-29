@@ -8262,12 +8262,6 @@
       "url": "https://html.spec.whatwg.org/commit-snapshots/1c556c5897b7448c6dd1b9adc20305547168499a/#external"
     },
     {
-      "id": "DOM interface/FakeWorkletGlobalScope",
-      "category": "DOM interface",
-      "name": "FakeWorkletGlobalScope",
-      "url": "https://html.spec.whatwg.org/commit-snapshots/1c556c5897b7448c6dd1b9adc20305547168499a/#fakeworkletglobalscope"
-    },
-    {
       "id": "DOM interface/FormDataEvent",
       "category": "DOM interface",
       "name": "FormDataEvent",
@@ -21540,5 +21534,13 @@
       "url": "https://html.spec.whatwg.org/commit-snapshots/1c556c5897b7448c6dd1b9adc20305547168499a/#writing-xhtml-documents"
     }
   ],
-  "excluded": []
+  "excluded": [
+    {
+      "id": "DOM interface/FakeWorkletGlobalScope",
+      "category": "DOM interface",
+      "name": "FakeWorkletGlobalScope",
+      "url": "https://html.spec.whatwg.org/commit-snapshots/1c556c5897b7448c6dd1b9adc20305547168499a/#fakeworkletglobalscope",
+      "reason": "Made up for the examples of worklets; no browser has it"
+    }
+  ]
 }

@@ -12,10 +12,20 @@ static void watch_network(ZxRuntime *r, ZxValue type) {
   }
 }
 
-/* The documents that are open, frames after what holds them. The list is a
- * snapshot, because listeners can remove or navigate frames. */
+/* The documents that are open, with those of popups, frames after what holds them. The
+ * list is a snapshot, because listeners can remove or navigate frames. */
 static ZxValue live_documents(ZxRuntime *r) {
-  ZxValue documents = zx_array(r, host_state(r).heap->items, 1);
+  ZxValue documents = zx_array(r, host_state(r).heap->items, 1),
+          popups = host_state(r).heap->items[HOST_POPUPS];
+  for (size_t i = 0; i < popups.heap->length;) {
+    ZxValue shown = popups.heap->items[i].heap->items[0].heap->items[0];
+    if (unwrap(shown)->closed) {
+      remove_index(popups, i);
+    } else {
+      push(r, documents, shown);
+      i++;
+    }
+  }
   for (size_t i = 0; i < documents.heap->length; i++) {
     Node *doc = unwrap(documents.heap->items[i]);
     for (Node *n = first(doc); n; n = following(doc, n)) {

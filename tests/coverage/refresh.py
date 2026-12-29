@@ -198,11 +198,13 @@ def refresh_html():
             chapter = chapters[anchor]
         if chapter and re.match(r'^#[a-z0-9_(-]', target):
             add('sections', chapter + target, target)
+    fake = features.pop('DOM interface/FakeWorkletGlobalScope')
+    fake['reason'] = 'Made up for the examples of worklets; no browser has it'
     snapshot('html', [{
         'name': 'WHATWG HTML Living Standard, full commit snapshot',
         'version': f'{date} / {HTML_COMMIT[:12]}',
         'url': url, 'sha256': HTML_DIGEST, 'license': 'CC-BY-4.0'
-    }], list(features.values()), [])
+    }], list(features.values()), [fake])
 
 
 if __name__ == '__main__':

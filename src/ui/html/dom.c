@@ -802,6 +802,7 @@ static ZxValue new_event(ZxRuntime *, const char *, const char *);
 #include "dom_highlight.h"
 #include "dom_codec.h"
 #include "dom_window.h"
+#include "dom_microdata.h"
 #include "dom_user_input.h"
 
 /* A clone copies the content attribute state, not live control state. Text
@@ -2095,6 +2096,7 @@ void html_dom_install(ZxRuntime *r) {
                        [HOST_MIME_TYPES_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_PLUGIN_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_MIME_TYPE_KEY] = zx_object(r, NULL, NULL, 0),
+                       [HOST_POPUPS] = zx_array(r, NULL, 0),
                        [HOST_LANGUAGES] = zx_number(user_input.generation),
                        [HOST_WASM_KEY] = zx_object(r, NULL, NULL, 0),
                        [HOST_VALIDITY_KEY] = zx_object(r, NULL, NULL, 0),

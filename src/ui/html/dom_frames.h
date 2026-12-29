@@ -311,6 +311,7 @@ static ZxValue window_action(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     ZxValue fields = popup->window.heap->items[0].heap->items[1];
     if (!popup->separate_group) {
       put(r, fields, "opener", doc->window);
+      push(r, host_state(r).heap->items[HOST_POPUPS], popup->window);
     } else {
       /* The caller's proxy is severed by the browsing context group switch. */
       popup->closed = 1;

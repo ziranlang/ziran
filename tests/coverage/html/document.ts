@@ -427,7 +427,7 @@ micro.element(
   "2026-01-02T10:00:00.000Z"
 );
 micro.element(
-  "json encoding-microdata",
+  "encoding-microdata",
   `<div itemscope><meta itemprop=name content='A &amp; B'><meta itemprop=name content='C'></div>`,
   `JSON.stringify(Array.from(el.querySelectorAll('[itemprop=name]'),node=>node.content))`,
   '["A & B","C"]'

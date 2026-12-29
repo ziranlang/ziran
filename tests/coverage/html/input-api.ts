@@ -41,6 +41,22 @@ verify(
   undefined,
   steps + "key Escape\nup"
 );
+// The selected part of a field moves to the field where the user drops it.
+verify(
+  ["sections/dnd.html#the-drag-data-store"],
+  `document.body.style.margin='0';document.body.innerHTML='<input id=a value="one two" style="display:block;border:0;padding:0;width:200px;height:50px"><input id=b style="display:block;border:0;padding:0;width:200px;height:50px">';const a=document.getElementById('a') as HTMLInputElement;const b=document.getElementById('b') as HTMLInputElement;a.focus();a.setSelectionRange(0,4);let carried='';let log='';
+document.addEventListener('dragstart',e=>{carried=e.dataTransfer!.getData('text/plain');});for(const field of [a,b])field.addEventListener('input',e=>{log+=field.id+(e as InputEvent).inputType+';';});document.addEventListener('dragend',()=>{setTimeout(()=>print(carried==='one ' && a.value==='two' && b.value.trim()==='one' && log.split(';').sort().join()===',adeleteByDrag,binsertFromDrop'),50);});`,
+  undefined,
+  "wait 300\nmove 5 25\ndown\nmove 15 40\nwait 500\nmove 20 70\nwait 500\nmove 22 72\nwait 300\nup"
+);
+// An item goes along with its element. Browsers leave out what the standard asks for.
+verify(
+  ["sections/microdata.html#json"],
+  `document.body.style.margin='0';document.body.innerHTML='<div draggable=true itemscope itemtype="https://example.org/Person" itemref=more style="width:100px;height:50px"><b itemprop="name nick">Lee</b><a itemprop=url href="https://example.org/lee">page</a><i itemprop=cat itemscope><u itemprop=name>Tom</u></i></div><meta id=more itemprop=name content=Li>';
+document.addEventListener('dragstart',e=>{print(e.dataTransfer!.getData('application/microdata+json')==='{"items":[{"type":["https://example.org/Person"],"properties":{"name":["Lee","Li"],"nick":["Lee"],"url":["https://example.org/lee"],"cat":[{"properties":{"name":["Tom"]}}]}}]}');});`,
+  undefined,
+  "wait 300\nmove 10 10\ndown\nmove 20 30\nup"
+);
 verify(
   ["event/Window,WorkerGlobalScope.languagechange"],
   `const url=URL.createObjectURL(new Blob(["onlanguagechange=e=>postMessage(e.isTrusted && e.target===self && !e.bubbles && !e.cancelable);postMessage('ready')"]));const worker=new Worker(url);let page=false;let inner=false;

@@ -248,7 +248,7 @@ api("popover").element(
 const dnd = api("dnd");
 const transfer = "const data=new DataTransfer();data.setData('text/plain','before');";
 dnd.check(
-  "dnd the-datatransfer-interface the-drag-data-store",
+  "dnd the-datatransfer-interface",
   "data.getData('text/plain')",
   "after",
   transfer + "data.setData('text','after');"

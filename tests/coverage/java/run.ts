@@ -2,7 +2,7 @@ import { availableParallelism } from "node:os";
 import { Worker } from "node:worker_threads";
 import fs from "node:fs";
 import path from "node:path";
-import { freeze } from "../freeze.ts";
+import { freeze, freezeImageReader } from "../freeze.ts";
 import { cases } from "./cases.ts";
 import { commands } from "./commands.ts";
 
@@ -68,7 +68,8 @@ export async function java(root: string, scratch: string, env: NodeJS.ProcessEnv
   const directory = path.join(scratch, "java");
   const classes = path.join(directory, "classes");
   fs.mkdirSync(classes, { recursive: true });
-  const { run } = commands(root, env);
+  const commandEnv = { ...env, ZIRAN_ROOT: root };
+  const { run } = commands(root, commandEnv);
   // Compile the reference programs together, then launch each in a fresh JVM.
   // Distinct packages keep helper classes local to the fixture being measured.
   const sources: string[] = [];
@@ -233,12 +234,19 @@ public class Main {
       ...batches.map((batch) => batch.source)
     ]);
   }
-  const { compiler, runner, worker, native, finish } = freeze(
+  const { compiler, runner, worker, native, addArtifacts, finish, sourceRoot } = freeze(
     "java",
     root,
     directory,
     run
   );
+  // Numeric probes decode the image in the worker thread as well as in
+  // the portable runner. Resolve the host reader before switching SDKs.
+  const reader = freezeImageReader(root, directory, run);
+  addArtifacts({ image_reader: reader });
+  // Keep the working directory for build tools. The canary, native linker
+  // and all workers resolve frontend imports from the same verified SDK.
+  commandEnv.ZIRAN_ROOT = sourceRoot;
   const image = path.join(directory, "main.zx");
   const canary = path.join(directory, "Canary.java");
   fs.writeFileSync(
@@ -267,13 +275,14 @@ public class Main {
     (_, index) =>
       new Promise<void>((resolve, reject) => {
         const task = new Worker(new URL("./worker.ts", import.meta.url), {
-          env,
+          env: commandEnv,
           execArgv: process.execArgv.filter((arg) => !arg.startsWith("--input-type=")),
           workerData: {
             root,
             directory,
             compiler,
             runner,
+            reader,
             worker,
             classes,
             output: path.join(directory, `cases-${index}`),

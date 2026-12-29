@@ -16,6 +16,8 @@ import { callbacks } from "./callbacks.ts";
 import { containers } from "./containers.ts";
 import { dataBuffers } from "./dataBuffers.ts";
 import { descriptors } from "./descriptors.ts";
+import { docScanners } from "./docScanners.ts";
+import { syntaxScanners } from "./syntaxScanners.ts";
 import { sourceVisitors } from "./sourceVisitors.ts";
 import { eventAdapters } from "./eventAdapters.ts";
 import { textEvents } from "./textEvents.ts";
@@ -571,6 +573,8 @@ methods.push(
   ...textEvents,
   ...eventAdapters,
   ...sourceVisitors,
+  ...syntaxScanners,
+  ...docScanners,
   ...accessors,
   ...utilErrors,
   ...ioErrors,

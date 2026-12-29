@@ -8,7 +8,7 @@ export function commands(root: string, env: NodeJS.ProcessEnv) {
     const nativeBuild = command === "clang" || command === (env.CC ?? "cc");
     const result = spawnSync(command, args, {
       cwd: root,
-      env: { ...env, ZIRAN_ROOT: root },
+      env,
       encoding: "utf8",
       timeout: command === "make" ? 300000 : nativeBuild ? 180000 : 60000
     });
@@ -26,7 +26,7 @@ export function commands(root: string, env: NodeJS.ProcessEnv) {
   function reject(command: string, args: string[], expected: string) {
     const result = spawnSync(command, args, {
       cwd: root,
-      env: { ...env, ZIRAN_ROOT: root },
+      env,
       encoding: "utf8",
       timeout: 60000
     });

@@ -12,13 +12,16 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / 'scripts'))
+from coverage_validation import verified_sdk_imports
+
 QUERY = '-q --assume-old=ziran-compiler-mode'
 ARTIFACTS = {'compiler': 'build/ziran-compile', 'runner': 'build/ziran-run',
              'reader': 'build/zx-reader.wasm'}
 ATTEMPT_DIRECTORY = None
 # Review the ordered fixture list whenever a new family lands. A count alone
 # cannot detect replacement of one signature by another.
-CASE_DIGEST = 'ecd8b16f2984e939c8209612ec04996876b9d4b80ba035e93aecd660c4bf58a2'
+CASE_DIGEST = 'ee13de3f8ca6d0553f642c5cbe3c08b05abad7a13fc14bf98a8a21688a169aff'
 
 
 def verify_inventory(ids):
@@ -197,7 +200,8 @@ def check_results(results, ids, measurement, before):
                                separators=(',', ':')).encode()
     if hashlib.sha256(capture_bytes).hexdigest() != measurement['capture_sha256']:
         raise RuntimeError('Frozen source capture digest mismatch')
-    expected = {'compiler', 'runner', 'worker', 'reference', 'native_runtime', 'native_headers'}
+    verified_sdk_imports({'measurement': measurement}, measurement['capture'])
+    expected = {'compiler', 'runner', 'worker', 'reference', 'native_runtime', 'native_headers', 'image_reader'}
     if (set(measurement['artifacts']) != expected
             or not all(re.fullmatch('[0-9a-f]{64}', value)
                        for value in measurement['artifacts'].values())):

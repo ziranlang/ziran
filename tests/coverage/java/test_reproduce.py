@@ -73,10 +73,17 @@ for (const limit of ['0', '-1', '1.25', 'NaN', String(availableParallelism() + 1
                        'inputs_sha256': '3' * 64}
         self.capture = {'suite': 'java', 'inputs': [
             {'path': str(self.source), 'sha256': reproduce.digest(self.source)}]}
+        imports = ['modules/time/gregorian.h', 'src/compiler/frontends/c99/include/math.h',
+                   'src/compiler/frontends/java/archives.c', 'src/compiler/frontends/java/calendar.c',
+                   'src/compiler/frontends/java/numeric.c']
+        self.capture['inputs'].extend({'path': name, 'sha256': reproduce.digest(reproduce.ROOT / name)}
+                                      for name in imports)
         self.measurement = {
+            'frozen_imports_sha256': hashlib.sha256(json.dumps(
+                self.capture['inputs'][1:], separators=(',', ':')).encode()).hexdigest(),
             'artifacts': dict(self.before['artifacts'], worker='4' * 64,
                               reference='5' * 64, native_runtime='6' * 64,
-                              native_headers='7' * 64),
+                              native_headers='7' * 64, image_reader='a' * 64),
             'capture': self.capture,
             'capture_sha256': hashlib.sha256(json.dumps(
                 self.capture, separators=(',', ':')).encode()).hexdigest(),
@@ -91,6 +98,15 @@ for (const limit of ['0', '-1', '1.25', 'NaN', String(availableParallelism() + 1
 
     def test_complete_evidence(self):
         self.assertEqual(self.check(), [])
+
+    def test_reader_and_imports_required(self):
+        measurement = copy.deepcopy(self.measurement)
+        del measurement['artifacts']['image_reader']
+        with self.assertRaisesRegex(RuntimeError, 'artifact inventory'):
+            self.check(measurement=measurement)
+        measurement = dict(self.measurement, frozen_imports_sha256='0' * 64)
+        with self.assertRaisesRegex(ValueError, 'import digest'):
+            self.check(measurement=measurement)
 
     def test_lowering_alone_cannot_pass(self):
         results = copy.deepcopy(self.results)

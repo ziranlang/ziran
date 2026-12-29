@@ -1,12 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parentPort, workerData } from "node:worker_threads";
+import { installReader } from "../../../src/zx/reader.ts";
 import { decode } from "../../../src/zx/format.ts";
 import { nativeLinker } from "../native.ts";
 import { commands } from "./commands.ts";
 import type { Program, Batch, Result } from "./run.ts";
 
-const { root, directory, compiler, runner, worker, classes, output } = workerData;
+const { root, directory, compiler, runner, reader, worker, classes, output } =
+  workerData;
+installReader(new Uint8Array(fs.readFileSync(reader)));
 fs.mkdirSync(output);
 const { run, reject } = commands(root, process.env);
 const image = path.join(output, "main.zx");

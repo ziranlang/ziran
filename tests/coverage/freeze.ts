@@ -65,15 +65,16 @@ export function freezeSdkImports(
   root: string,
   directory: string,
   inputs: { path: string; sha256: string }[],
-  profile: "Android" | "Python" | "TypeScript" | "JavaScript",
+  profile: "Android" | "Java" | "Python" | "TypeScript" | "JavaScript",
   archives = false
 ) {
   const sdk = path.join(directory, `${profile.toLowerCase()}-sdk`);
   const isImport = (name: string) =>
     name.startsWith("modules/") ||
     name.startsWith("src/compiler/frontends/c99/include/") ||
-    (profile === "Android" &&
-      ((archives && name === "src/compiler/frontends/java/archives.c") ||
+    ((profile === "Android" || profile === "Java") &&
+      (((archives || profile === "Java") &&
+        name === "src/compiler/frontends/java/archives.c") ||
         name === "src/compiler/frontends/java/calendar.c" ||
         name === "src/compiler/frontends/java/numeric.c")) ||
     (profile === "Python" && name === "tests/coverage/pylibs/java_values.c");
@@ -465,7 +466,9 @@ export function freeze(
       ? freezePythonImports(root, dir, before.inputs)
       : suite === "typescript"
         ? freezeSdkImports(root, dir, before.inputs, "TypeScript")
-        : undefined;
+        : suite === "java"
+          ? freezeSdkImports(root, dir, before.inputs, "Java")
+          : undefined;
   // The runner loads service providers relative to its own executable. Keep
   // the HTTP provider declared by the Python requests module with this copy.
   const providers: string[] = [];

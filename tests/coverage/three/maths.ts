@@ -812,5 +812,71 @@ export function maths() {
   result["Cylindrical.prototype.setFromCartesianCoords"] = radial(
     cylinder.clone().setFromCartesianCoords(-6, 7, 8)
   );
+  const rotor = new THREE.Quaternion(0.5, 0.5, 0.5, 0.5);
+  const pose = new THREE.Matrix4().makeTranslation(4, 5, 6);
+  const kept = pose.elements;
+  result["Matrix4.prototype.makeRotationFromQuaternion"] = [
+    pose.makeRotationFromQuaternion(rotor) === pose,
+    pose.elements === kept,
+    pose.toArray()
+  ];
+  result["Matrix4.prototype.makeRotationAxis"] = [
+    pose.makeRotationAxis(new THREE.Vector3(0.6, 0.8, 0), 0.75) === pose,
+    pose.toArray()
+  ];
+  const shifted = new THREE.Vector3(3, 4, 5),
+    stretched = new THREE.Vector3(2, 3, 4);
+  result["Matrix4.prototype.compose"] = [
+    pose.compose(shifted, rotor, stretched) === pose,
+    pose.toArray(),
+    pose.elements === kept
+  ];
+  const outPosition = new THREE.Vector3(),
+    outRotation = new THREE.Quaternion(),
+    outScale = new THREE.Vector3();
+  function splitPose() {
+    return [
+      pose.decompose(outPosition, outRotation, outScale) === pose,
+      outPosition.toArray(),
+      outRotation.toArray(),
+      outScale.toArray()
+    ];
+  }
+  const ordinary = splitPose();
+  pose.compose(shifted, rotor, new THREE.Vector3(-2, 3, 4));
+  result["Matrix4.prototype.decompose"] = [ordinary, splitPose()];
+  function rotateFrom(q: any) {
+    pose.makeRotationFromQuaternion(q);
+    return [
+      outRotation.setFromRotationMatrix(pose) === outRotation,
+      outRotation.toArray()
+    ];
+  }
+  result["Quaternion.prototype.setFromRotationMatrix"] = [
+    rotateFrom(new THREE.Quaternion()),
+    rotateFrom(new THREE.Quaternion(1, 0, 0, 0)),
+    rotateFrom(new THREE.Quaternion(0, 1, 0, 0)),
+    rotateFrom(new THREE.Quaternion(0, 0, 1, 0)),
+    rotateFrom(rotor)
+  ];
+  const axisX = new THREE.Vector3(1, 0, 0),
+    axisY = new THREE.Vector3(0, 1, 0);
+  result["Quaternion.prototype.setFromUnitVectors"] = [
+    outRotation.setFromUnitVectors(axisX, axisY) === outRotation,
+    outRotation.toArray(),
+    outRotation.setFromUnitVectors(axisY, axisY).toArray(),
+    outRotation
+      .setFromUnitVectors(
+        new THREE.Vector3(0.8, 0.6, 0),
+        new THREE.Vector3(-0.8, -0.6, 0)
+      )
+      .toArray(),
+    outRotation
+      .setFromUnitVectors(
+        new THREE.Vector3(0, 0.6, 0.8),
+        new THREE.Vector3(0, -0.6, -0.8)
+      )
+      .toArray()
+  ];
   return result;
 }

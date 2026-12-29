@@ -753,5 +753,77 @@ export function buffers() {
   indexedMesh.removeEventListener("dispose", disposed);
   indexedMesh.dispose();
   result[methods + "dispose"] = events;
+  const projectedRows = new THREE.InterleavedBuffer(
+    new THREE.Float32BufferAttribute([17, 1, 2, 3, 19, -2, 3, 5], 1).array,
+    4
+  );
+  const projectedView = new THREE.InterleavedBufferAttribute(projectedRows, 3, 1);
+  const projection = new THREE.Matrix4().set(
+    1,
+    0,
+    0,
+    1,
+    0,
+    1,
+    0,
+    -1,
+    0,
+    0,
+    1,
+    2,
+    0,
+    0,
+    1,
+    4
+  );
+  result["InterleavedBufferAttribute.prototype.applyMatrix4"].push(
+    projectedView.applyMatrix4(projection) === projectedView,
+    Array.from(projectedRows.array)
+  );
+  const normMesh = new THREE.BufferGeometry();
+  normMesh.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute([0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0, 2, 1, 1, 1], 3)
+  );
+  normMesh.setIndex([0, 1, 2, 0, 3, 1, 4, 4, 4]);
+  const noNormals = normMesh.computeVertexNormals() === undefined;
+  const generated: any = normMesh.getAttribute("normal");
+  const smooth = Array.from(generated.array);
+  generated.setXYZ(0, 100, 200, 300);
+  normMesh.computeVertexNormals();
+  const flat = normMesh.toNonIndexed();
+  flat.computeVertexNormals();
+  result[methods + "computeVertexNormals"] = [
+    noNormals,
+    smooth,
+    generated === normMesh.getAttribute("normal"),
+    generated.version,
+    Array.from(generated.array),
+    Array.from(flat.getAttribute("normal").array),
+    new THREE.BufferGeometry().computeVertexNormals() === undefined
+  ];
+  const normalRows = new THREE.InterleavedBuffer(
+    new THREE.Float32BufferAttribute([23, 3, 4, 0, 29, 0, 0, 0], 1).array,
+    4
+  );
+  const normalView = new THREE.InterleavedBufferAttribute(normalRows, 3, 1);
+  const normalMesh = new THREE.BufferGeometry().setAttribute("normal", normalView);
+  result[methods + "normalizeNormals"] = [
+    normalMesh.normalizeNormals() === undefined,
+    Array.from(normalRows.array),
+    normalRows.version
+  ];
+  result[methods + "applyQuaternion"] = [
+    transformed.applyQuaternion(new THREE.Quaternion(0.5, 0.5, 0.5, 0.5)) ===
+      transformed,
+    readTransform(),
+    transformed.boundingBox!.max.toArray()
+  ];
+  result[methods + "lookAt"] = [
+    transformed.lookAt(new THREE.Vector3(2, 3, 4)) === transformed,
+    readTransform(),
+    transformed.lookAt(new THREE.Vector3(0, 1, 0)) === transformed,
+    readTransform()
+  ];
   return result;
 }

@@ -162,7 +162,7 @@
         <div class="suite-overview">
           <div>
             <h1>SQLite C API</h1>
-            <p><strong>51 / 349 passed</strong> · C API build checks · 2026-12-29</p>
+            <p><strong>75 / 349 passed</strong> · C API build checks · 2026-12-29</p>
             <p>
               This report checks whether a ZX application can include &lt;sqlite3.h&gt;
               and link each function from SQLite 3.50.4. It does not execute calls or
@@ -182,7 +182,7 @@
             aria-labelledby="sqlite-c-diagram-title"
           >
             <title id="sqlite-c-diagram-title">
-              SQLite C API · 51 passed, 298 failing, 0 untested
+              SQLite C API · 75 passed, 274 failing, 0 untested
             </title>
             <circle class="ring-track" cx="60" cy="60" r="44" />
             <circle
@@ -190,7 +190,7 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="40.39962 276.46015"
+              stroke-dasharray="59.41121 276.46015"
               transform="rotate(-90 60 60)"
             />
             <circle
@@ -198,11 +198,11 @@
               cx="60"
               cy="60"
               r="44"
-              stroke-dasharray="236.06053 276.46015"
-              stroke-dashoffset="-40.39962"
+              stroke-dasharray="217.04895 276.46015"
+              stroke-dashoffset="-59.41121"
               transform="rotate(-90 60 60)"
             />
-            <text class="ring-value" x="60" y="58" text-anchor="middle">14.6%</text>
+            <text class="ring-value" x="60" y="58" text-anchor="middle">21.5%</text>
             <text class="ring-label" x="60" y="73" text-anchor="middle">passed</text>
           </svg>
         </div>
@@ -218,28 +218,200 @@
             </thead>
             <tbody>
               <tr>
-                <th scope="row">Extensions</th>
-                <td data-label="Passed">0</td>
+                <th scope="row">Connections</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite-c?state=pass&amp;category=Connections#sqlite-c-features"
+                    >7</a
+                  >
+                </td>
                 <td data-label="Failing">
                   <a
-                    href="/coverage/sqlite-c?state=fail&amp;category=Extensions#sqlite-c-features"
-                    >49</a
+                    href="/coverage/sqlite-c?state=fail&amp;category=Connections#sqlite-c-features"
+                    >15</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
-                <th scope="row">SQLite</th>
+                <th scope="row">Diagnostics</th>
                 <td data-label="Passed">
                   <a
-                    href="/coverage/sqlite-c?state=pass&amp;category=SQLite#sqlite-c-features"
-                    >51</a
+                    href="/coverage/sqlite-c?state=pass&amp;category=Diagnostics#sqlite-c-features"
+                    >6</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a
-                    href="/coverage/sqlite-c?state=fail&amp;category=SQLite#sqlite-c-features"
-                    >249</a
+                    href="/coverage/sqlite-c?state=fail&amp;category=Diagnostics#sqlite-c-features"
+                    >9</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Extensions</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/sqlite-c?state=fail&amp;category=Extensions#sqlite-c-features"
+                    >54</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">General utilities</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite-c?state=pass&amp;category=General+utilities#sqlite-c-features"
+                    >1</a
+                  >
+                </td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/sqlite-c?state=fail&amp;category=General+utilities#sqlite-c-features"
+                    >19</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Memory and locking</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite-c?state=pass&amp;category=Memory+and+locking#sqlite-c-features"
+                    >1</a
+                  >
+                </td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/sqlite-c?state=fail&amp;category=Memory+and+locking#sqlite-c-features"
+                    >19</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Parameters</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite-c?state=pass&amp;category=Parameters#sqlite-c-features"
+                    >11</a
+                  >
+                </td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/sqlite-c?state=fail&amp;category=Parameters#sqlite-c-features"
+                    >7</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Result columns</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite-c?state=pass&amp;category=Result+columns#sqlite-c-features"
+                    >11</a
+                  >
+                </td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/sqlite-c?state=fail&amp;category=Result+columns#sqlite-c-features"
+                    >12</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">SQL functions and collations</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/sqlite-c?state=fail&amp;category=SQL+functions+and+collations#sqlite-c-features"
+                    >37</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Statements and queries</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite-c?state=pass&amp;category=Statements+and+queries#sqlite-c-features"
+                    >14</a
+                  >
+                </td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/sqlite-c?state=fail&amp;category=Statements+and+queries#sqlite-c-features"
+                    >13</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Storage and backups</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/sqlite-c?state=fail&amp;category=Storage+and+backups#sqlite-c-features"
+                    >35</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Strings and keywords</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite-c?state=pass&amp;category=Strings+and+keywords#sqlite-c-features"
+                    >18</a
+                  >
+                </td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/sqlite-c?state=fail&amp;category=Strings+and+keywords#sqlite-c-features"
+                    >4</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Transactions and changes</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/sqlite-c?state=pass&amp;category=Transactions+and+changes#sqlite-c-features"
+                    >6</a
+                  >
+                </td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/sqlite-c?state=fail&amp;category=Transactions+and+changes#sqlite-c-features"
+                    >16</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Values</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/sqlite-c?state=fail&amp;category=Values#sqlite-c-features"
+                    >19</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Virtual tables</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/sqlite-c?state=fail&amp;category=Virtual+tables#sqlite-c-features"
+                    >15</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -259,8 +431,20 @@
             <label
               >Category<select id="sqlite-c-category">
                 <option value="all">All categories</option>
+                <option>Connections</option>
+                <option>Diagnostics</option>
                 <option>Extensions</option>
-                <option>SQLite</option>
+                <option>General utilities</option>
+                <option>Memory and locking</option>
+                <option>Parameters</option>
+                <option>Result columns</option>
+                <option>SQL functions and collations</option>
+                <option>Statements and queries</option>
+                <option>Storage and backups</option>
+                <option>Strings and keywords</option>
+                <option>Transactions and changes</option>
+                <option>Values</option>
+                <option>Virtual tables</option>
               </select></label
             >
             <label
@@ -322,15 +506,30 @@ python3 -B scripts/site_databases.py</code></pre>
         "sqlite-c": {
           "utc": "2026-12-29",
           "source_sha256": "abd1514e0351f79393d1be882830afdb40a8099e8257f311f0bfdf8486f11bea",
-          "categories": ["Extensions", "SQLite"],
+          "categories": [
+            "Connections",
+            "Diagnostics",
+            "Extensions",
+            "General utilities",
+            "Memory and locking",
+            "Parameters",
+            "Result columns",
+            "SQL functions and collations",
+            "Statements and queries",
+            "Storage and backups",
+            "Strings and keywords",
+            "Transactions and changes",
+            "Values",
+            "Virtual tables"
+          ],
           "summary": {
             "features": 349
           },
           "shards": {
             "features": [
-              "/assets/coverage/sqlite-c/features-0.json?v=158d474a7136da35"
+              "/assets/coverage/sqlite-c/features-0.json?v=5ffdecf57cd66bea"
             ],
-            "results": ["/assets/coverage/sqlite-c/results-0.json?v=e891671c317e3296"]
+            "results": ["/assets/coverage/sqlite-c/results-0.json?v=b01af42742a72fe7"]
           }
         },
         "groups": {}

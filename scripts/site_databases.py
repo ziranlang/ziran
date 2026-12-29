@@ -3,6 +3,7 @@ from hashlib import sha256
 from importlib.util import module_from_spec, spec_from_file_location
 import json
 from pathlib import Path
+import re
 
 import site_assembly
 import site_evidence
@@ -27,6 +28,70 @@ def sqlite():
     return suite
 
 
+# Classify public entry points by use while keeping upstream export lists intact.
+# A function has exactly one primary group, with specific matches first.
+CLIENT_GROUPS = {
+    'sqlite-c': ('sqlite3_', {
+        'Parameters': r'bind_|clear_bindings|transfer_bindings',
+        'Result columns': r'column_|data_count|table_column_metadata',
+        'Statements and queries': r'prepare|stmt_|step|reset$|finalize|exec|next_stmt|expanded_sql|normalized_sql|sql$|complete|get_table|free_table|expired',
+        'Values': r'value_',
+        'SQL functions and collations': r'result_|aggregate_|create_(?:window_|function|collation)|collation_|context_|user_data|overload_|(?:get|set)_auxdata',
+        'Virtual tables': r'vtab_|declare_vtab|create_module|drop_modules|rtree_',
+        'Strings and keywords': r'str|keyword_|v?snprintf|v?mprintf',
+        'Connections': r'open|close|db_|busy_|interrupt|is_interrupted|limit|(?:get|set)_clientdata|set_authorizer',
+        'Transactions and changes': r'changes|total_changes|(?:set_)?last_insert|txn_|get_autocommit|preupdate_|wal_|(?:commit|rollback|update)_hook|unlock_notify',
+        'Storage and backups': r'backup_|blob_|snapshot_|(?:de)?serialize|vfs_|uri_|file|(?:create|free)_filename|database_file|win32_',
+        'Memory and locking': r'malloc|realloc|msize|free$|memory_|mutex_|release_memory|(?:hard|soft)_heap',
+        'Diagnostics': r'err|extended_|log|profile|trace|status|system_errno|progress_',
+        'Extensions': r'.*extension',
+    }),
+    'postgresql': ('PQ', {
+        'Connections': r'conn|finish|status|reset|ping|setdb|user|pass|host|port|socket|db$|tty|options|transactionStatus|backendPID|serverVersion|protocolVersion|parameterStatus',
+        'Cancellation': r'.*[Cc]ancel',
+        'Transport security': r'.*(?:SSL|ssl|gss|GSS|Password)',
+        'Pipelines': r'.*[Pp]ipeline',
+        'COPY': r'(?:get|put)(?:Copy|line|nbytes)|endcopy',
+        'Queries and statements': r'exec|send|prepare|describe|close|fn$|flush|consumeInput|isBusy|[is].*nonblocking|set.*Mode',
+        'Results and fields': r'result|resStatus|cmd|clear|copyResult|makeEmpty|setResult|setvalue|get(?:Result|isnull|value|length)|n(?:fields|tuples|params)|f(?:format|mod|name|number|size|table|type)|paramtype|binaryTuples|oid|print|displayTuples',
+        'Encoding and escaping': r'escape|unescape|mblen|dsplen|.*[Ee]ncoding',
+        'Diagnostics and events': r'error|trace|untrace|notifies|set(?:Notice|Trace|Error)|.*Event',
+    }),
+    'mysql': ('mysql_', {
+        'Prepared statements': r'stmt_|bind_param',
+        'Results and fields': r'result_metadata|fetch_|field_|row_|num_|data_seek|free_result|store_result|use_result|more_results|next_result|eof|affected_rows|insert_id',
+        'Transactions': r'autocommit|commit|rollback|savepoint|release_savepoint',
+        'Queries': r'(?:real_|send_)?query|read_query_result|list_',
+        'Encoding and escaping': r'(?:real_)?escape_|hex_string|.*character_set',
+        'Connections': r'real_connect|init$|close|change_user|select_db|reset_connection|ping|options|get_option|get_ssl_cipher|ssl_|.*ssl_session|session_|set_server_option',
+        'Diagnostics': r'err|warning_|sqlstate|debug|dump_debug|info$|stat$',
+        'Plugins and replication': r'.*plugin|binlog_',
+    }),
+    'duckdb': ('duckdb_', {
+        'Arrow': r'.*arrow',
+        'Appenders': r'append|destroy_appender',
+        'Functions and extensions': r'.*(?:function|replacement_scan)|(?:bind|init)_(?:get|set|add)_',
+        'Prepared statements': r'prepare|destroy_prepare|execute_prepared|bind_|clear_bindings|nparams|param|extract_statements|destroy_extracted',
+        'Vectors and chunks': r'.*(?:vector|data_chunk)|validity_|string_t_|string_is_',
+        'Logical types': r'(?:(?:create|destroy|register)_)?(?:logical|list|array|map|union|enum|struct|decimal)_type|enum_|get_type_id|get_value_type',
+        'Connections and configuration': r'open|connect|disconnect|close|.*(?:config|cache)|library_version',
+        'Execution and profiling': r'.*(?:pending|task|profiling|execution)|interrupt|query_progress',
+        'Queries and results': r'query|result_|destroy_result|column_|row_|rows_|fetch_|stream_|value_|nullmask_|table_description',
+        'Date and time': r'(?:is_finite_|from_|to_|create_|get_)(?:date|time|interval)',
+        'Numeric conversions': r'.*_to_(?:double|decimal|u?hugeint)|decimal_',
+        'Values': r'create_|get_|destroy_value|is_null_value',
+    }),
+}
+
+
+def client_group(key, name, export):
+    prefix, groups = CLIENT_GROUPS[key]
+    if not name.startswith(prefix) or export in ('Nonblocking API', 'Undocumented exports'):
+        return export
+    symbol = name[len(prefix):]
+    return next((group for group, pattern in groups.items() if re.match(pattern, symbol)), 'General utilities')
+
+
 def client_suite(key, row, client, url):
     names = {name for name, _ in row['functions']}
     if client['sha256'] != row['sha256'] or names != client['functions'].keys():
@@ -36,7 +101,8 @@ def client_suite(key, row, client, url):
     if diagnostic and diagnostic != f'client.c:1: cannot find included file {header}':
         raise ValueError(f'Unexpected header failure for {key}')
     features, results = [], []
-    for name, group in row['functions']:
+    for name, export in row['functions']:
+        group = client_group(key, name, export)
         case = client['functions'][name]
         status, reason = case['status'], case['reason']
         if (status != ('fail' if reason else 'pass') or

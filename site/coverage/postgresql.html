@@ -219,6 +219,82 @@
             </thead>
             <tbody>
               <tr>
+                <th scope="row">COPY</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/postgresql?state=fail&amp;category=COPY#postgresql-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Cancellation</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/postgresql?state=fail&amp;category=Cancellation#postgresql-features"
+                    >13</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Connections</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/postgresql?state=fail&amp;category=Connections#postgresql-features"
+                    >35</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Diagnostics and events</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/postgresql?state=fail&amp;category=Diagnostics+and+events#postgresql-features"
+                    >11</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Encoding and escaping</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/postgresql?state=pass&amp;category=Encoding+and+escaping#postgresql-features"
+                    >4</a
+                  >
+                </td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/postgresql?state=fail&amp;category=Encoding+and+escaping#postgresql-features"
+                    >9</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">General utilities</th>
+                <td data-label="Passed">
+                  <a
+                    href="/coverage/postgresql?state=pass&amp;category=General+utilities#postgresql-features"
+                    >1</a
+                  >
+                </td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/postgresql?state=fail&amp;category=General+utilities#postgresql-features"
+                    >7</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
                 <th scope="row">Large objects</th>
                 <td data-label="Passed">0</td>
                 <td data-label="Failing">
@@ -230,17 +306,56 @@
                 <td data-label="Untested">0</td>
               </tr>
               <tr>
-                <th scope="row">libpq</th>
-                <td data-label="Passed">
+                <th scope="row">Pipelines</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
                   <a
-                    href="/coverage/postgresql?state=pass&amp;category=libpq#postgresql-features"
+                    href="/coverage/postgresql?state=fail&amp;category=Pipelines#postgresql-features"
                     >5</a
                   >
                 </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Queries and statements</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/postgresql?state=fail&amp;category=Queries+and+statements#postgresql-features"
+                    >25</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Results and fields</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/postgresql?state=fail&amp;category=Results+and+fields#postgresql-features"
+                    >38</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Transport security</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/postgresql?state=fail&amp;category=Transport+security#postgresql-features"
+                    >15</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">libpq</th>
+                <td data-label="Passed">0</td>
                 <td data-label="Failing">
                   <a
                     href="/coverage/postgresql?state=fail&amp;category=libpq#postgresql-features"
-                    >184</a
+                    >18</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -264,7 +379,17 @@
             <label
               >Category<select id="postgresql-category">
                 <option value="all">All categories</option>
+                <option>COPY</option>
+                <option>Cancellation</option>
+                <option>Connections</option>
+                <option>Diagnostics and events</option>
+                <option>Encoding and escaping</option>
+                <option>General utilities</option>
                 <option>Large objects</option>
+                <option>Pipelines</option>
+                <option>Queries and statements</option>
+                <option>Results and fields</option>
+                <option>Transport security</option>
                 <option>libpq</option>
               </select></label
             >
@@ -327,13 +452,26 @@ python3 -B scripts/site_databases.py</code></pre>
         "postgresql": {
           "utc": "2026-12-29",
           "source_sha256": "859f8735a7105202f9aec9c5c394d00ad144f9236245fcf5ff294171626f61ca",
-          "categories": ["Large objects", "libpq"],
+          "categories": [
+            "COPY",
+            "Cancellation",
+            "Connections",
+            "Diagnostics and events",
+            "Encoding and escaping",
+            "General utilities",
+            "Large objects",
+            "Pipelines",
+            "Queries and statements",
+            "Results and fields",
+            "Transport security",
+            "libpq"
+          ],
           "summary": {
             "features": 205
           },
           "shards": {
             "features": [
-              "/assets/coverage/postgresql/features-0.json?v=7e645fd2fbbe5059"
+              "/assets/coverage/postgresql/features-0.json?v=8be399a7ef27d0b6"
             ],
             "results": ["/assets/coverage/postgresql/results-0.json?v=7d19dda59d68d6bc"]
           }

@@ -219,17 +219,50 @@
             </thead>
             <tbody>
               <tr>
-                <th scope="row">Client API</th>
+                <th scope="row">Connections</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/mysql?state=fail&amp;category=Connections#mysql-features"
+                    >19</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Diagnostics</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/mysql?state=fail&amp;category=Diagnostics#mysql-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Encoding and escaping</th>
                 <td data-label="Passed">
                   <a
-                    href="/coverage/mysql?state=pass&amp;category=Client+API#mysql-features"
+                    href="/coverage/mysql?state=pass&amp;category=Encoding+and+escaping#mysql-features"
                     >2</a
                   >
                 </td>
                 <td data-label="Failing">
                   <a
-                    href="/coverage/mysql?state=fail&amp;category=Client+API#mysql-features"
-                    >122</a
+                    href="/coverage/mysql?state=fail&amp;category=Encoding+and+escaping#mysql-features"
+                    >5</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">General utilities</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/mysql?state=fail&amp;category=General+utilities#mysql-features"
+                    >18</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -241,6 +274,61 @@
                   <a
                     href="/coverage/mysql?state=fail&amp;category=Nonblocking+API#mysql-features"
                     >9</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Plugins and replication</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/mysql?state=fail&amp;category=Plugins+and+replication#mysql-features"
+                    >9</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Prepared statements</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/mysql?state=fail&amp;category=Prepared+statements#mysql-features"
+                    >30</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Queries</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/mysql?state=fail&amp;category=Queries#mysql-features"
+                    >8</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Results and fields</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/mysql?state=fail&amp;category=Results+and+fields#mysql-features"
+                    >22</a
+                  >
+                </td>
+                <td data-label="Untested">0</td>
+              </tr>
+              <tr>
+                <th scope="row">Transactions</th>
+                <td data-label="Passed">0</td>
+                <td data-label="Failing">
+                  <a
+                    href="/coverage/mysql?state=fail&amp;category=Transactions#mysql-features"
+                    >3</a
                   >
                 </td>
                 <td data-label="Untested">0</td>
@@ -271,8 +359,16 @@
             <label
               >Category<select id="mysql-category">
                 <option value="all">All categories</option>
-                <option>Client API</option>
+                <option>Connections</option>
+                <option>Diagnostics</option>
+                <option>Encoding and escaping</option>
+                <option>General utilities</option>
                 <option>Nonblocking API</option>
+                <option>Plugins and replication</option>
+                <option>Prepared statements</option>
+                <option>Queries</option>
+                <option>Results and fields</option>
+                <option>Transactions</option>
                 <option>Undocumented exports</option>
               </select></label
             >
@@ -335,12 +431,24 @@ python3 -B scripts/site_databases.py</code></pre>
         "mysql": {
           "utc": "2026-12-29",
           "source_sha256": "887bbee56fcbd15b8c825582df079393107aeaeab1ac38b0c7d913e3a709ae33",
-          "categories": ["Client API", "Nonblocking API", "Undocumented exports"],
+          "categories": [
+            "Connections",
+            "Diagnostics",
+            "Encoding and escaping",
+            "General utilities",
+            "Nonblocking API",
+            "Plugins and replication",
+            "Prepared statements",
+            "Queries",
+            "Results and fields",
+            "Transactions",
+            "Undocumented exports"
+          ],
           "summary": {
             "features": 137
           },
           "shards": {
-            "features": ["/assets/coverage/mysql/features-0.json?v=1de3226be9ed2c8b"],
+            "features": ["/assets/coverage/mysql/features-0.json?v=b76d7c55ecfd0257"],
             "results": ["/assets/coverage/mysql/results-0.json?v=7171a5e26b9f760a"]
           }
         },

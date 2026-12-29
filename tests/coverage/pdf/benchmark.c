@@ -2,6 +2,7 @@
 #include "reader.h"
 #include <stdio.h>
 #include <time.h>
+#include <string.h>
 
 static double milliseconds(clockid_t clock) {
   struct timespec ts;
@@ -17,8 +18,10 @@ static void insert(double *times, int i, double elapsed) {
   times[i] = elapsed;
 }
 
-static int measure(const unsigned char *input, size_t length, int soft) {
-  int edge = soft ? 1024 : 2048;
+static int measure(const unsigned char *input, size_t length, const char *mode) {
+  int soft = !strcmp(mode, "masked");
+  int binary = !strcmp(mode, "key") || !strcmp(mode, "explicit");
+  int edge = soft || binary ? 1024 : 2048;
   double times[9], cpu[9];
   for (int i = -1; i < 9; i++) {
     PdfPage page = {0};
@@ -42,6 +45,9 @@ static int measure(const unsigned char *input, size_t length, int soft) {
         unsigned alpha = (x + y) % 256;
         unsigned expected =
             soft ? 0xff0000u | (255 - alpha) * 0x0101u : (x % 256) * 0x010101u;
+        if (binary) {
+          expected = (x + y) % 2 ? 0xffffffu : 0xff0000u;
+        }
         if ((row[x] & 0xffffff) != expected) {
           return 2;
         }
@@ -53,17 +59,17 @@ static int measure(const unsigned char *input, size_t length, int soft) {
       insert(cpu, i, used);
     }
   }
-  printf("%s median wall %.3f ms (min %.3f, max %.3f), CPU %.3f ms\n",
-         soft ? "Masked RGB" : "Gray", times[4], times[0], times[8], cpu[4]);
+  printf("%s median wall %.3f ms (min %.3f, max %.3f), CPU %.3f ms\n", mode, times[4],
+         times[0], times[8], cpu[4]);
   return 0;
 }
 
 int main(int argc, char **argv) {
-  (void)argv;
+
   static unsigned char input[5 * 1024 * 1024];
   size_t length = fread(input, 1, sizeof input, stdin);
   for (int i = 0; i < (argc > 1 ? 3 : 1); i++) {
-    int result = measure(input, length, argc > 1);
+    int result = measure(input, length, argc > 1 ? argv[1] : "gray");
     if (result) {
       return result;
     }

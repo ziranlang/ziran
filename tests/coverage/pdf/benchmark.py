@@ -28,6 +28,21 @@ with tempfile.TemporaryDirectory() as tmp:
                       resources='/XObject << /Scan 8 0 R >>', extra=[red, mask])
     subprocess.run([exe, 'masked'], input=masked, check=True)
 
+    # Alternating red and green pixels. The green key is transparent.
+    rows = ('\xff\x00\x00\x00\xff\x00' * 512 + '\x00\xff\x00\xff\x00\x00' * 512) * 512
+    keyed = stream(spec + '/ColorSpace /DeviceRGB /Mask [0 0 255 255 0 0]', rows)
+    checker = document('1024 0 0 1024 0 0 cm /Scan Do', media='0 0 1024 1024',
+                       resources='/XObject << /Scan 8 0 R >>', extra=[keyed])
+    subprocess.run([exe, 'key'], input=checker, check=True)
+
+    # Same visible checkerboard, now with a separate one-bit opacity plane.
+    color = stream(spec + '/ColorSpace /DeviceRGB /Mask 9 0 R', rows)
+    plane = stream('/Type /XObject /Subtype /Image /Width 1024 /Height 1024 /ImageMask true',
+                   ('\x55' * 128 + '\xaa' * 128) * 512)
+    explicit = document('1024 0 0 1024 0 0 cm /Scan Do', media='0 0 1024 1024',
+                        resources='/XObject << /Scan 8 0 R >>', extra=[color, plane])
+    subprocess.run([exe, 'explicit'], input=explicit, check=True)
+
     # At native resolution compare every pixel with an independent composite.
     # In particular, the clip with a hole has the same bounds as the page.
     probe = Path(tmp) / 'probe'

@@ -178,7 +178,6 @@ def compare(document, read, check):
         ('Width', image_dict.replace('/Width 1', '/Width 2'), '\x00\xff', (35, 10), white),
         ('Height', image_dict.replace('/Height 1', '/Height 2'), '\x00\xff', (10, 5), white),
         ('ColorSpace', image_dict.replace('DeviceGray', 'DeviceRGB'), '\x00\x00\xff', (10, 10), blue),
-        ('Mask', image_dict + ' /Mask [0 0]', '\x00', (10, 10), white),
     ]:
         variants('XObjectImage/' + key, [(image_dict, '\x00'), (spec, data)],
                  lambda args: render(draw, resources=resources, extra=[stream(*args)])(*point), [black, expected])
@@ -197,6 +196,46 @@ def compare(document, read, check):
 
     def tiles(spec, data='\x40\x80'):
         return sample(background + draw, corners, resources=resources, extra=[stream(spec, data)])
+
+    # The mask is twice the height of its parent. Its zero bits reveal the
+    # parent pixels (red and green), never the current yellow fill color.
+    rgb_pair = image_dict.replace('DeviceGray', 'DeviceRGB').replace('Width 1', 'Width 2')
+    green = '00ff00'
+    visible = [red, blue, blue, green]
+    holes = [blue] * 4
+
+    def explicit(spec=stencil, data='\x40\x80', points=corners):
+        parent = stream(rgb_pair + ' /Mask 9 0 R', '\xff\x00\x00\x00\xff\x00')
+        return sample(background + '1 1 0 rg ' + draw, points, resources=resources,
+                      extra=[parent, stream(spec, data)])
+
+    def keyed(decode=''):
+        spec = rgb_pair + ' /Mask [10 20 30 40 50 60] ' + decode
+        return tiles(spec, '\x0a\x28\x32\x14\x1e\x3d')[:2]
+
+    check('XObjectImage/Mask',
+          [tiles(image_dict + ' /Mask [0 0]', '\x00'), keyed(), keyed('/Decode [1 0 1 0 1 0]'),
+           explicit(), explicit(stencil + ' /Decode [1 0]'), explicit(data='\x40'),
+           explicit(stencil.replace('true', 'false')),
+           explicit(stencil.replace('Width 2', 'Width 1'), '\x00\x80'),
+           explicit(points=[(0, 39), (39, 39), (39, 0), (40, 0)])],
+          [holes, [blue, '141e3d'], [blue, 'ebe1c2'], visible, [blue, green, red, blue],
+           holes, holes, [red, green, blue, blue], [red, blue, green, white]])
+    variants('XObjectImageMask/Subtype', ['Image', 'Form'],
+             lambda kind: explicit(stencil.replace('/Subtype /Image', '/Subtype /' + kind)),
+             [visible, holes])
+    variants('XObjectImageMask/BitsPerComponent', [1, 8],
+             lambda bits: explicit(stencil + f' /BitsPerComponent {bits}', '\x40\x80\x00\x00'),
+             [visible, holes])
+    compressed = zlib.compress(b'\x40\x80').decode('latin1')
+    variants('XObjectImageMask/Filter', ['', ' /Filter /FlateDecode'],
+             lambda opt: explicit(stencil + opt, compressed if opt else '\x40\x80'), [visible, visible])
+    # PNG Up stores the second row as a difference from the first.
+    predicted = zlib.compress(b'\x02\x40\x02\x40').decode('latin1')
+    variants('XObjectImageMask/DecodeParms', [1, 12],
+             lambda pred: explicit(stencil + ' /Filter /FlateDecode /DecodeParms '
+                                   f'<< /Predictor {pred} /Columns 2 /BitsPerComponent 1 >>', predicted),
+             [[red, green, red, blue], visible])
 
     gray = stencil.replace('/ImageMask true', '/ImageMask false /ColorSpace /DeviceGray /BitsPerComponent 1')
     check('XObjectImage/ImageMask', [tiles(gray), tiles(stencil + ' /BitsPerComponent 1')],

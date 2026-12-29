@@ -50,8 +50,8 @@ also checks multiple annotations, Unicode text, border styles and empty pages.
 ## Interpreting the Linux score
 
 `npm run coverage:pdf -- --require-complete --output "$TMPDIR/pdf.json"`
-checks 4,046 distinct entries. The 465 page checks overlap 383 of the 3,964
-structural checks. The other 3,581 entries have evidence for typed object
+checks 4,046 distinct entries. The 469 page checks overlap 387 of the 3,964
+structural checks. The other 3,577 entries have evidence for typed object
 reading only. The report separates `page_behavior_cases` and
 `object_structure_cases`. A full inventory score leaves
 `requirement_inventory_complete` false.
@@ -72,7 +72,8 @@ objects, missing required fields, the wrong container and invalid requests.
 
 The image checks include one-bit stencils over a contrasting background,
 reversed Decode, padded scanlines, inline abbreviations and interpolated
-edges. Separate DeviceGray soft masks over contrasting colors measure
+edges. Explicit mask streams exercise independent scaling, inversion, row padding,
+Flate and PNG predictors. Color-key bounds apply before Decode. Separate DeviceGray soft masks over contrasting colors measure
 opacity, scanline packing, independent scaling and filtering, matte removal,
 graphics-state opacity and Flate predictors. Invalid mask dictionaries and
 truncated samples must not paint opaque color. Embedded alpha is untested.

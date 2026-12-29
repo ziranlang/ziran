@@ -2,16 +2,7 @@
  * emit. Link with function sections so unrelated encoder dependencies drop. */
 #include "../../src/compiler/codegen/zx01.c"
 #include <assert.h>
-#include <stdarg.h>
 #include <stdio.h>
-
-void zx_error(const char *format, ...) {
-  va_list ap;
-  va_start(ap, format);
-  vfprintf(stderr, format, ap);
-  va_end(ap);
-  abort();
-}
 
 static Graph graph(const uint32_t *words, size_t n) {
   Graph g = {0};
@@ -19,14 +10,20 @@ static Graph graph(const uint32_t *words, size_t n) {
   return g;
 }
 
+static void clean_without_lines(Graph *g) {
+  Graph lines = {0};
+  clean_body(g, &lines);
+  free(lines.words);
+}
+
 #define H(op, type, n) ((op) | ((type) << 8) | ((n) << 16))
 #define CHECK(input, expected)                                                         \
   do {                                                                                 \
     Graph g = graph(input, sizeof(input) / sizeof *(input));                           \
-    clean_body(&g);                                                                    \
+    clean_without_lines(&g);                                                           \
     assert(g.size == sizeof(expected) / sizeof *(expected));                           \
     assert(!memcmp(g.words, expected, sizeof(expected)));                              \
-    clean_body(&g);                                                                    \
+    clean_without_lines(&g);                                                           \
     assert(g.size == sizeof(expected) / sizeof *(expected));                           \
     assert(!memcmp(g.words, expected, sizeof(expected)));                              \
     free(g.words);                                                                     \
@@ -85,7 +82,7 @@ int main(int argc, char **argv) {
       Graph g = {0};
       assert(fread(reserve(&g, n), sizeof n, n, stdin) == n);
       composition(&g, totals[0]);
-      clean_body(&g);
+      clean_without_lines(&g);
       composition(&g, totals[1]);
       free(g.words);
     }
@@ -144,7 +141,12 @@ int main(int argc, char **argv) {
   const uint32_t checked_branch_out[] = {
       1, 1, ZX01_DYN, 2, H(ZX01_UNBOX, ZX01_BOOL, 1), 0, H(ZX01_RETURN, 0, 0)};
   CHECK(checked_branch, checked_branch_out);
-  /* Checked operations, effects, source lines and boxing remain roots. */
+  /* Boxing is pure. Keep a returned box and remove an unused one. */
+  const uint32_t unused_box[] = {
+      1, 1, ZX01_I32, 2, H(ZX01_BOX, ZX01_DYN, 1), 0, H(ZX01_RETURN, 0, 1), 0};
+  const uint32_t unboxed[] = {1, 1, ZX01_I32, 1, H(ZX01_RETURN, 0, 1), 0};
+  CHECK(unused_box, unboxed);
+  /* Checked operations, effects and source lines remain roots. */
   const uint32_t effects[] = {1,
                               2,
                               ZX01_I32,
@@ -166,7 +168,7 @@ int main(int argc, char **argv) {
                               H(ZX01_LINE, 0, 1),
                               42,
                               H(ZX01_RETURN, 0, 1),
-                              0};
+                              4};
   CHECK(effects, effects);
   /* Different incoming values are not a trivial phi. */
   const uint32_t branch[] = {3,
@@ -337,7 +339,9 @@ int main(int argc, char **argv) {
   const uint32_t entry_scope[] = {3, 0, 1, H(ZX01_JUMP, 0, 2),       1,
                                   0, 0, 1, H(ZX01_SCOPE_EXIT, 0, 2), 2,
                                   0, 0, 1, H(ZX01_RETURN, 0, 0)};
-  CHECK(entry_scope, entry_scope);
+  /* Returning already releases the frame, so this exit and both jumps fold. */
+  const uint32_t folded_scope[] = {1, 0, 1, H(ZX01_RETURN, 0, 0)};
+  CHECK(entry_scope, folded_scope);
   const uint32_t debug[] = {
       2, 1, ZX01_I32, 2, H(ZX01_DEBUG_INFO, 0, 2), 0, 0, H(ZX01_JUMP, 0, 2),
       1, 0, 0,        1, H(ZX01_RETURN, 0, 1),     0};
@@ -369,7 +373,11 @@ int main(int argc, char **argv) {
   for (unsigned i = 0; i < 5; i++) {
     push(&image, 0);
   }
-  emit_body(&image, &body);
+  LineTable table = {0};
+  emit_body(&image, &body, &table);
+  free(table.lines.words);
+  free(table.steps.words);
+  free(table.bytes.words);
   assert(image.size == 7 && image.words[0] == 24);
   assert(image.words[6] == 0x00520100);
   free(image.words);

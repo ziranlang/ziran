@@ -209,11 +209,150 @@ static void shapes(CuiEngine *e) {
        "CUI_SHADE_TEXT CUI_SHADE_SHADOW");
 }
 
+static void chart_frame(CuiEngine *e) {
+  zx_cui_engine_end(e);
+  assert(zx_cui_engine_render(e, pixels, 192, 128, 768));
+}
+
+static int ink(int left, int top, int right, int bottom) {
+  int count = 0;
+  for (int y = top; y < bottom; y++) {
+    for (int x = left; x < right; x++) {
+      const unsigned char *p = pixels[y][x];
+      count += p[0] < 250 || p[1] < 250 || p[2] < 250;
+    }
+  }
+  return count;
+}
+
+static void bars(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  for (int stacked = 0; stacked <= 1; stacked++) {
+    float first[] = {2, 5, -1}, second[] = {4, 1, 7};
+    cui_series series[] = {{"Heat", first, 3, CUI_RGB(0xff0000)},
+                           {"Water", second, 2, CUI_RGB(0x0000ff)}};
+    zx_cui_engine_begin(e, 192, 128, .016f, false);
+    cui_bar_chart(ui, "usage", series, 2, .width = CUI_PX(176), .height = 112,
+                  .min = -2, .max = 8, .no_grid = true, .no_legend = true,
+                  .stacked = stacked);
+    first[0] = second[0] = 0; /* Deferred paint must own its data. */
+    chart_frame(e);
+    /* The 100 px plot has zero at row 86 and ten rows per unit. The
+       third blue value is outside its series count. */
+    const int centers[] = {57, 104, 151};
+    const int red[] = {20, 50, -10}, blue[] = {40, 10, 0};
+    for (int i = 0; i < 3; i++) {
+      int x = centers[i];
+      for (int y = 7; y < 105; y++) {
+        int r = red[i] > 0 ? y >= 86 - red[i] && y < 86 : y >= 86 && y < 96;
+        int end = stacked ? 86 - red[i] : 86;
+        int b = y >= end - blue[i] && y < end;
+        if (stacked) {
+          rgb(x, y, r ? 0xff0000 : b ? 0x0000ff : 0xffffff);
+        } else {
+          rgb(x - 8, y, r ? 0xff0000 : 0xffffff);
+          rgb(x + 8, y, b ? 0x0000ff : 0xffffff);
+        }
+      }
+    }
+    assert(!ink(176, 0, 192, 128));
+  }
+  puts("columns cui_bar_chart cui_bar_chart_ex cui_series cui_series.values "
+       "cui_series.count cui_series.color cui_chart_opts cui_chart_opts.width "
+       "cui_chart_opts.height cui_chart_opts.min cui_chart_opts.max "
+       "cui_chart_opts.no_grid cui_chart_opts.no_legend cui_chart_opts.stacked");
+}
+
+static void lines(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  float values[] = {2, 6, 2};
+  cui_series series = {"Peak", values, 3, CUI_RGB(0xff0000)};
+  for (int area = 0; area <= 1; area++) {
+    zx_cui_engine_begin(e, 192, 128, .016f, false);
+    cui_line_chart(ui, "peak", &series, 1, .height = 112, .min = 0, .max = 8,
+                   .no_grid = true, .area = area);
+    chart_frame(e);
+    /* At the quarter points the linear interpolant is 4, halfway up. */
+    for (int x = 63; x <= 147; x += 84) {
+      assert(ink(x - 2, 53, x + 3, 60) >= 7);
+      rgb(x, 48, 0xffffff);
+      rgb(x, 78, area ? 0xffe0e0 : 0xffffff);
+    }
+    assert(ink(102, 29, 110, 35) >= 8);
+    rgb(105, 23, 0xffffff);
+    rgb(105, 110, 0xffffff);
+  }
+  puts("peak cui_line_chart cui_line_chart_ex cui_chart_opts.area");
+
+  cui_chart_annotation marks[] = {
+      {.kind = CUI_ANNOTATION_X, .x = 120, .color = CUI_RGB(0x008800)},
+      {.kind = CUI_ANNOTATION_Y, .y = 1, .color = CUI_RGB(0x880088)},
+      {.kind = CUI_ANNOTATION_POINT, .x = 160, .y = 5, .color = CUI_RGB(0x0000ff)},
+      {.kind = CUI_ANNOTATION_Y, .y = 7}};
+  zx_cui_engine_begin(e, 192, 128, .016f, false);
+  cui_line_chart(ui, "marked", &series, 1, .height = 112, .max = 8, .no_grid = true,
+                 .annotations = marks, .annotation_count = 3, .x_min = 100,
+                 .x_max = 180);
+  memset(marks, 0, sizeof marks);
+  chart_frame(e);
+  assert(ink(59, 7, 67, 46) == 39);
+  assert(ink(59, 65, 67, 89) == 24);
+  assert(!ink(70, 17, 180, 21));
+  int dashes = 0;
+  for (int x = 30; x < 188; x++) {
+    if (pixels[93][x][1] == 0) {
+      rgb(x, 93, 0x880088);
+      dashes++;
+    }
+  }
+  assert(dashes > 40 && dashes < 90);
+  rgb(147, 43, 0x0000ff);
+  rgb(147, 38, 0xffffff);
+  rgb(147, 49, 0xffffff);
+  puts("markers cui_chart_annotation cui_annotation_kind CUI_ANNOTATION_X "
+       "CUI_ANNOTATION_Y CUI_ANNOTATION_POINT cui_chart_annotation.kind "
+       "cui_chart_annotation.x cui_chart_annotation.y cui_chart_annotation.color "
+       "cui_chart_opts.annotations cui_chart_opts.annotation_count "
+       "cui_chart_opts.x_min cui_chart_opts.x_max");
+}
+
+static void shares(CuiEngine *e) {
+  cui_ctx *ui = e->ui;
+  zx_cui_engine_begin(e, 192, 128, .016f, false);
+  cui_theme_get(ui)->colors[CUI_TOKEN_SERIES_1] = CUI_RGB(0xff0000);
+  cui_theme_get(ui)->colors[CUI_TOKEN_SERIES_2] = CUI_RGB(0x0000ff);
+  float shares[] = {1, 3};
+  cui_donut_chart(ui, "share", shares, NULL, 2, .height = 120, .width = CUI_PX(120));
+  chart_frame(e);
+  /* Sample every ten degrees, halfway between the cardinal seams. */
+  for (int deg = 5; deg < 360; deg += 10) {
+    double angle = deg * acos(-1) / 180;
+    rgb(60 + 51 * sin(angle), 60 - 51 * cos(angle), deg < 90 ? 0xff0000 : 0x0000ff);
+    rgb(60 + 40 * sin(angle), 60 - 40 * cos(angle), 0xffffff);
+  }
+  puts("shares cui_donut_chart cui_donut_chart_ex");
+
+  zx_cui_engine_begin(e, 192, 128, .016f, false);
+  float trend[] = {-10, 30, 10};
+  cui_sparkline(ui, trend, 3, CUI_PX(164), 86, CUI_RGB(0x0000ff));
+  chart_frame(e);
+  assert(ink(40, 40, 45, 46) >= 6);
+  assert(ink(80, 1, 85, 6) >= 5);
+  assert(ink(120, 20, 125, 26) >= 6);
+  rgb(162, 43, 0x0000ff);
+  assert(!ink(10, 80, 170, 100));
+  puts("trend cui_sparkline");
+}
+
 void drawing(void) {
   CuiEngine e = {0};
   assert(zx_cui_engine_init(&e));
   scale(&e);
   images(&e);
   shapes(&e);
+  cui_set_reduced_motion(e.ui, true);
+  bars(&e);
+  lines(&e);
+  shares(&e);
   zx_cui_engine_close(&e);
 }

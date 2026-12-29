@@ -40,6 +40,7 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int soft = !strcmp(mode, "masked");
   int bilevel = !strcmp(mode, "bilevel");
   int binary = !strcmp(mode, "key") || !strcmp(mode, "explicit");
+  int mask = !strcmp(mode, "Alpha") || !strcmp(mode, "Luminosity");
   int transfer = !strcmp(mode, "transfer");
   int components = !strcmp(mode, "components");
   int stitching = !strcmp(mode, "stitching");
@@ -48,11 +49,11 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
   int mixed = spot || !strcmp(mode, "mixed");
   int calibrated = !strcmp(mode, "calibrated");
   int lab = !strcmp(mode, "lab");
-  int edge = transfer || components || stitching || gradient ? 512
-             : lab                                           ? 302
-             : calibrated                                    ? 768
-             : soft || binary || mixed                       ? 1024
-                                                             : 2048;
+  int edge = mask || transfer || components || stitching || gradient ? 512
+             : lab                                                   ? 302
+             : calibrated                                            ? 768
+             : soft || binary || mixed                               ? 1024
+                                                                     : 2048;
   int width = lab ? 298 : edge;
   double times[9], cpu[9], checks[9], totals[9];
   for (int i = -1; i < 9; i++) {
@@ -87,6 +88,12 @@ static int measure(const unsigned char *input, size_t length, const char *mode) 
         }
         if (mixed) {
           expected = mixed_pixel(x, y, spot);
+        }
+        if (mask) {
+          static const unsigned levels[] = {255, 153, 51, 0};
+          unsigned a = levels[y / 128];
+          int covered = x % 4 < 3 && 511 - y < 128 + (x / 4) * 37 % 385;
+          expected = covered ? (255 - (a * a + 127) / 255) * 0x010101u : 0xffffffu;
         }
         if (transfer) {
           unsigned r = x % 256, g = 255 - y % 256, b = (x + y) % 256;

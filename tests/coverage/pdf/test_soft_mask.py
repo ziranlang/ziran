@@ -11,7 +11,7 @@ from test_transfer import INVERT, SQUARE, render, splash
 def mask_page(kind, artwork, marks, transfer='/Identity', state='', backdrop='', resources='', extra=()):
     layer = stream('/Type /XObject /Subtype /Form /BBox [0 0 128 32] '
                    '/Group << /S /Transparency /CS /DeviceRGB /I true >> '
-                   '/Resources << /ExtGState << /Fade << /ca .6 >> >> >>', artwork)
+                   '/Resources << /Font << /F1 7 0 R >> /ExtGState << /Fade << /ca .6 >> >> >>', artwork)
     mask = f'<< /Type /Mask /S /{kind} /TR {transfer} /G 8 0 R {backdrop} >>'
     return document('/M gs ' + marks, media='0 0 128 32', extra=[layer, *extra],
                     resources=f'/ExtGState << /M << /SMask {mask} {state} >> >> ' + resources)
@@ -39,6 +39,14 @@ def examples():
 
 
 def verify(probe):
+    # A fully opaque mask must preserve antialiasing, holes, the current
+    # path and clip, even after a fractional affine transform.
+    marks = ('5 2 110 26 re W n 1 .09 -.1 1 4.25 1.5 cm '
+             '2 2 m 27 32 65 -6 105 12 c 105 20 l 2 20 l h 30 12 12 5 re f* '
+             '1 0 0 rg 98 1 16 15 re B')
+    layer = '0 0 128 32 re f BT /F1 8 Tf 3 Tr (Hidden) Tj ET'
+    masked = mask_page('Alpha', layer, marks)
+    assert render(probe, masked, 128, 32) == render(probe, document(marks, media='0 0 128 32'), 128, 32)
     for name, pdf, values in examples():
         expected = b''.join(bytes([v])*96 for v in values)*32
         pixels = render(probe, pdf, 128, 32)

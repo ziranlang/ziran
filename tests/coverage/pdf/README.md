@@ -406,3 +406,14 @@ cover alpha, luminosity, RGB primaries, backdrop, inverse and quadratic
 mask transfer, simultaneous color transfer, strokes, images and shadings.
 The suite also checks `None`, save/restore, transform changes after `gs`,
 invalid groups and functions, sampled transfer and ignored alpha backdrop.
+
+`python3 tests/coverage/pdf/benchmark.py --soft-mask --compare 605995a`
+checks two 512 × 512 charts, each with 128 bars under a four-band mask and
+quadratic transfer. The oracle derives bar height and coverage at every pixel.
+Six alternating pairs of nine reads after warmup gave median batch times of
+20.905 ms to 0.7865 ms for alpha (26.6×) and 21.5135 ms to 1.2785 ms for
+luminosity (16.8×). Including verification the respective medians were
+21.3765 ms to 1.275 ms and 21.9805 ms to 1.806 ms. The reader bounds each
+fill's temporary surface to whole pixels and evaluates the transfer once per
+possible coverage byte. A transformed curve with an even-odd hole checks
+that bounding the surface preserves antialiasing and clipping.

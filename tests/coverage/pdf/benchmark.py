@@ -14,6 +14,7 @@ modes = parser.add_mutually_exclusive_group()
 modes.add_argument('--lab', type=Path, help='PDF.js issue2761.pdf for a direct Lab image benchmark')
 modes.add_argument('--calibrated', type=Path, help='768x512 RGB photograph for calibrated color checks')
 modes.add_argument('--bilevel', action='store_true', help='Flate-compressed one-bit TIFF-predicted scan')
+modes.add_argument('--soft-mask', action='store_true', help='Chart under alpha and luminosity masks')
 modes.add_argument('--transfer', action='store_true', help='RGB image with per-channel transfer curves')
 modes.add_argument('--components', action='store_true', help='Three 4096-sample discrete color scales')
 modes.add_argument('--stitching', action='store_true', help='256 discrete bands in a stitched axial shading')
@@ -72,6 +73,25 @@ with tempfile.TemporaryDirectory() as tmp:
         page = document('2048 0 0 2048 0 0 cm /Scan Do', media='0 0 2048 2048',
                         resources='/XObject << /Scan 8 0 R >>', extra=[image])
         compare('bilevel', page)
+        raise SystemExit(0)
+
+    if args.soft_mask:
+        from test_transfer import SQUARE
+
+        bars = ' '.join(f'{4*i} 0 3 {128+i*37%385} re f' for i in range(128))
+        for kind in ('Alpha', 'Luminosity'):
+            bands = []
+            states = []
+            for i, level in enumerate(('0', '.2', '.6', '1')):
+                states.append(f'/A{i} << /ca {level} >>')
+                paint = f'/A{i} gs' if kind == 'Alpha' else f'{level} g'
+                bands.append(f'{paint} 0 {128*i} 512 128 re f')
+            group = stream('/Type /XObject /Subtype /Form /BBox [0 0 512 512] '
+                           '/Group << /S /Transparency /CS /DeviceRGB /I true >> '
+                           '/Resources << /ExtGState << ' + ' '.join(states) + ' >> >>', ' '.join(bands))
+            resources = f'/ExtGState << /G << /SMask << /S /{kind} /G 8 0 R /TR {SQUARE} >> >> >>'
+            page = document('/G gs ' + bars, media='0 0 512 512', resources=resources, extra=[group])
+            compare(kind, page)
         raise SystemExit(0)
 
     if args.transfer:

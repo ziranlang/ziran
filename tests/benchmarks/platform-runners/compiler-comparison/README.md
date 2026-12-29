@@ -1095,3 +1095,9 @@ Both trials used 11 alternating pairs on CPU 9 with `paired.py --additional --ca
 `numeric-forwarding.json` compares the guest from `scalar-scratch.json` with a build including compiler c60c7ea and the shared SSA cleanup in 3b9edfe. Both builds retained all 2,053 functions. Passing an exact result directly to the next compatible call reduced decoded instructions from 30,926 to 26,892 and image size from 259,788 to 235,972 bytes. Each image passed the independent reader and printed `127119377`.
 
 The 11 alternating pairs used CPU 9, hot code disabled and `paired.py --additional --case calls-2048 --rounds 11`. Median elapsed time was 718.22 ms versus 792.48 ms and the new guest won eight pairs. The median paired gain was 18.56 ms. CPU medians were 635.98 ms versus 667.78 ms. Load averages at the endpoints were 76.2 and 74.1. The results include other checkout changes between builds.
+
+### Cross-file initialization checks
+
+`c-startup-calls.json` compares the 67-source portable compilers before and after recognizing callback exports in compiler 4b9a7f0. Both produced the same 235,972-byte image, passed the independent reader and printed `127119377`. Separate runs with `ZIRAN_EXECUTION_PROFILE` recorded 204,984 versus 53,064 calls to `__c_static` and 2,310,039 versus 2,160,109 interpreted function entries. The guest images include other checkout changes.
+
+The same 11-pair command on CPU 9 with hot code disabled showed no clear elapsed-time improvement. The median fell from 735.68 to 734.20 ms, but the new image won only four pairs and the median paired difference was 29.93 ms slower. CPU medians were 613.49 and 609.55 ms. The one-minute load average ranged from 135.3 at the start to 130.9 at the end. Both first-round outliers are included.

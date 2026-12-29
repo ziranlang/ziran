@@ -1,0 +1,251 @@
+{
+  "hashes": {
+    "base": "bf37713d2555e7c855e5c5aa7372a85a9fd5a3300b18bf7fd481b3d736329ec1",
+    "trial": "e73588b1f17fd2ba153ba79d5fb69f9dd8384c3aa3c20855fc6a539ce37ea955",
+    "guest": "85cb342af6692672fff15610e5f19a2dc7ed626d8bf3ad7641b30f926490dad7",
+    "host": "f69f369b77955de537cbebc3f27a966dcf69b38e03534ee8e24557fcd9d0cff6",
+    "reader": "a21c44ef5fc782c943c52ecd379e1fefd924c6a3c88e604a3e1c719764e37f6f",
+    "time": "76656dfe0da2de766f3da59d1684275ad03d9a1fca283eeddf047a9fa3527990",
+    "process": "c54bc99fbca05e1d3a034680bee9d26299d3c9fd2fc42ec7b15cc8cfea75be14"
+  },
+  "cpu": [
+    20
+  ],
+  "method": "Alternating pairs, elapsed and process CPU milliseconds. Hot code disabled. Each fresh output matched native Ziran, passed the reader and ran correctly.",
+  "2048": {
+    "rows": [
+      {
+        "base": [
+          513.43,
+          509.494
+        ],
+        "trial": [
+          505.491,
+          499.78
+        ]
+      },
+      {
+        "trial": [
+          539.23,
+          537.381
+        ],
+        "base": [
+          541.335,
+          530.221
+        ]
+      },
+      {
+        "base": [
+          497.887,
+          496.376
+        ],
+        "trial": [
+          466.344,
+          456.21
+        ]
+      },
+      {
+        "trial": [
+          400.152,
+          389.772
+        ],
+        "base": [
+          434.785,
+          429.97
+        ]
+      },
+      {
+        "base": [
+          415.269,
+          410.568
+        ],
+        "trial": [
+          607.577,
+          593.87
+        ]
+      },
+      {
+        "trial": [
+          626.52,
+          562.122
+        ],
+        "base": [
+          351.91,
+          351.319
+        ]
+      },
+      {
+        "base": [
+          374.114,
+          373.645
+        ],
+        "trial": [
+          404.908,
+          404.192
+        ]
+      },
+      {
+        "trial": [
+          485.037,
+          483.952
+        ],
+        "base": [
+          650.509,
+          638.237
+        ]
+      },
+      {
+        "base": [
+          590.261,
+          586.942
+        ],
+        "trial": [
+          474.18,
+          473.218
+        ]
+      },
+      {
+        "trial": [
+          435.088,
+          430.318
+        ],
+        "base": [
+          553.112,
+          550.538
+        ]
+      }
+    ],
+    "output": "a1d7e8840766afe3ee39f92047e08bb6d90c15487f6be35ba1435903772d02c1",
+    "source": "e46d7e8f4b864e35a8da0f899605efa7ed13d43518430cf56fb2d562671487e8",
+    "median_ms": {
+      "base": [
+        505.6585,
+        502.935
+      ],
+      "trial": [
+        479.6085,
+        478.585
+      ]
+    }
+  },
+  "8192": {
+    "rows": [
+      {
+        "base": [
+          1284.679,
+          1283.163
+        ],
+        "trial": [
+          964.305,
+          963.17
+        ]
+      },
+      {
+        "trial": [
+          1217.418,
+          1212.552
+        ],
+        "base": [
+          1718.42,
+          1692.545
+        ]
+      },
+      {
+        "base": [
+          1167.858,
+          1157.497
+        ],
+        "trial": [
+          1108.707,
+          1107.813
+        ]
+      },
+      {
+        "trial": [
+          1398.219,
+          1359.604
+        ],
+        "base": [
+          1292.96,
+          1290.688
+        ]
+      },
+      {
+        "base": [
+          1344.279,
+          1342.306
+        ],
+        "trial": [
+          1295.811,
+          1291.695
+        ]
+      },
+      {
+        "trial": [
+          1154.908,
+          1153.818
+        ],
+        "base": [
+          1431.504,
+          1429.256
+        ]
+      },
+      {
+        "base": [
+          1502.108,
+          1480.809
+        ],
+        "trial": [
+          1509.315,
+          1490.75
+        ]
+      },
+      {
+        "trial": [
+          1374.588,
+          1368.563
+        ],
+        "base": [
+          1432.002,
+          1422.904
+        ]
+      },
+      {
+        "base": [
+          1358.711,
+          1356.471
+        ],
+        "trial": [
+          1461.462,
+          1451.368
+        ]
+      },
+      {
+        "trial": [
+          1203.127,
+          1200.194
+        ],
+        "base": [
+          1621.781,
+          1618.787
+        ]
+      }
+    ],
+    "output": "88bb84cbd1dab4e91fcab3d7b5e6525b55e46a7718357d41825ad80696bcdded",
+    "source": "9fbc7441e55b95f322e8a4703fe36a0c4ecbb8a63e086d444730fa2707fefbc6",
+    "median_ms": {
+      "base": [
+        1395.1075,
+        1389.6875
+      ],
+      "trial": [
+        1256.6145,
+        1252.1235
+      ]
+    }
+  },
+  "base_runtime": "02138ba6e16ba20d8656fec6e0cd402cc7d83057",
+  "trial_runtime": "4b038cab65c1a1b13a37b9da34baefbf6894a3e3",
+  "platform": "Omega Linux x86-64, 2026-12-29, runner_pairs.py --rounds 10",
+  "note": "Shared CPU under load. Timing varied between pairs. Prepared steps grew from 32 to 40 bytes on x86-64 ELF."
+}

@@ -39,6 +39,7 @@ import { eventConstructors, pageEvents } from "./page-events.ts";
 import { cssom } from "./cssom.ts";
 import { media } from "./media.ts";
 import { mediaStreams } from "./media-streams.ts";
+import { mediaData } from "./media-data.ts";
 import { navigatorProbes, viewport } from "./viewport.ts";
 import { transfer } from "./transfer.ts";
 import { frameState, realms } from "./realms.ts";
@@ -115,4 +116,5 @@ export function registerLibrary(probes: Probes) {
   webglExtensions(probes);
   mediaStreams(probes);
   peerConnections(probes);
+  mediaData(probes);
 }

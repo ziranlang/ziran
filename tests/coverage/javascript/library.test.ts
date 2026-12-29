@@ -1248,3 +1248,21 @@ test("local WebRTC comparisons close peers and avoid starting ICE gathering", ()
     assert.equal(p.expected, undefined);
   }
 });
+
+test("WebCodecs compares plane data, copy layout and ownership transfer", () => {
+  const programs = checkBrowserSelection([
+    "AudioDataInit.transfer",
+    "AudioDataCopyToOptions.planeIndex",
+    "EncodedAudioChunkInit.transfer",
+    "VideoFrameCopyToOptions.layout",
+    "PlaneLayout.stride",
+    "VideoFrameBufferInit.visibleRect"
+  ]);
+  for (const p of programs) {
+    assert.match(p.source, /\.copyTo\(/);
+    assert.match(p.source, /out\.join\(\)/);
+    assert.equal(p.expected, undefined);
+  }
+  assert.match(programs[0].source, /bytes\.byteLength/);
+  assert.match(programs[4].source, /layout\[0\]\.stride/);
+});

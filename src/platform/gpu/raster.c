@@ -245,11 +245,12 @@ static float shape_cover(const Pass *p, const Quad *q, int x, int y) {
   return cover;
 }
 
-/* Intersect the fully covered straight portions of upright rounded boxes.
- * Near a horizontal edge stay between the arc centers. Elsewhere the
- * vertical edges alone limit the run. Leave a full pixel for filtering. */
-static void clipped_run(const Pass *p, float yc, int *start, int *end) {
-  float left = *start, right = *end;
+/* Intersect two spans per row of upright rounded clips. The inner span
+ * is fully covered. Outside the outer span every pixel is transparent.
+ * Only the band between them needs the exact projected gradient. */
+static void clipped_run(const Pass *p, float yc, int *start, int *end, int *x0,
+                        int *x1) {
+  float left = *start, right = *end, visible_left = *x0, visible_right = *x1;
   *end = *start;
   for (int i = 0; i < p->clip_count; i++) {
     const GpuClip *c = p->clips[i];
@@ -266,13 +267,26 @@ static void clipped_run(const Pass *p, float yc, int *start, int *end) {
     if (depth < margin) {
       return;
     }
-    float inset = depth < c->radius ? c->radius + margin : margin;
+    float inset = margin;
+    if (depth < c->radius) {
+      /* In local space the normal is a unit vector, so its projected
+       * length cannot exceed the larger axis scale. Shrinking and growing
+       * the radius by that bound brackets the antialiasing ramp. */
+      double r = c->radius, dy = r - depth;
+      double inner = r - margin, outer = r + margin;
+      inset = (float)(r - sqrt((inner - dy) * (inner + dy)));
+      float cut = (float)(r - sqrt((outer - dy) * (outer + dy)));
+      visible_left = fmaxf(visible_left, (b[0] + cut - m[4]) / m[0] * p->sx);
+      visible_right = fminf(visible_right, (b[0] + b[2] - cut - m[4]) / m[0] * p->sx);
+    }
     left = fmaxf(left, (b[0] + inset - m[4]) / m[0] * p->sx);
     right = fminf(right, (b[0] + b[2] - inset - m[4]) / m[0] * p->sx);
     if (left >= right) {
       return;
     }
   }
+  *x0 = (int)floorf(visible_left);
+  *x1 = (int)ceilf(visible_right);
   *start = (int)ceilf(left);
   *end = (int)floorf(right);
 }
@@ -595,7 +609,7 @@ static void draw_quad(Pass *p, const GpuVertex *v) {
     }
     int fill0 = r0, fill1 = r1;
     if (q.kind == 0 && p->clip_count && r1 > r0) {
-      clipped_run(p, yc, &fill0, &fill1);
+      clipped_run(p, yc, &fill0, &fill1, &x0, &x1);
     }
     if (q.kind == 0 && fill1 > fill0) {
       /* The middle of a solid run: one colour, one coverage. */

@@ -163,6 +163,87 @@ async function exercise(THREE: any) {
   gl.readPixels(8, 8, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, preserved);
   renderer.setRenderTarget(null);
   bindings.push(gl.getParameter(gl.FRAMEBUFFER_BINDING) === null);
+  // Match the linear output color space of the subsequent cube UV pass.
+  renderer.setRenderTarget(external);
+  const generator = new THREE.PMREMGenerator(renderer);
+  const projections: boolean[] = [];
+  const used = new Set<WebGLProgram>();
+  const draw = gl.drawArrays.bind(gl);
+  gl.drawArrays = (mode, first, count) => {
+    used.add(gl.getParameter(gl.CURRENT_PROGRAM));
+    draw(mode, first, count);
+  };
+  function precompile(compile: () => void, type: number) {
+    const n = linked.length;
+    compile();
+    compile();
+    const program = linked[n];
+    if (linked.length !== n + 1 || !gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      throw new Error("Projection shader link failure " + type);
+    }
+    let sampler = false;
+    for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) {
+      const info = gl.getActiveUniform(program, i)!;
+      if (info.name === "envMap" && info.type === type) {
+        sampler = true;
+      }
+    }
+    projections.push(sampler);
+    return program;
+  }
+  const cubeProgram = precompile(
+    () => generator.compileCubemapShader(),
+    gl.SAMPLER_CUBE
+  );
+  const panoProgram = precompile(
+    () => generator.compileEquirectangularShader(),
+    gl.SAMPLER_2D
+  );
+  renderer.setRenderTarget(null);
+  function image(width: number, height: number, low: number, high: number) {
+    const data = new Uint8Array(width * height * 4);
+    for (let i = 0; i < data.length; i += 4) {
+      const bits = i < data.length / 2 ? low : high;
+      data.set([bits & 1 ? 255 : 0, bits & 2 ? 255 : 0, bits & 4 ? 255 : 0, 255], i);
+    }
+    const texture = new THREE.DataTexture(
+      data,
+      width,
+      height,
+      THREE.RGBAFormat,
+      THREE.UnsignedByteType
+    );
+    texture.needsUpdate = true;
+    return texture;
+  }
+  function centers(map: any) {
+    const sample = new Uint16Array(4),
+      values: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      renderer.readRenderTargetPixels(
+        map,
+        8 + 16 * (i % 3),
+        i < 3 ? 8 : 24,
+        1,
+        1,
+        sample
+      );
+      values.push(...sample);
+    }
+    map.dispose();
+    return values;
+  }
+  const cube = new THREE.CubeTexture(
+    [1, 2, 3, 4, 5, 6].map((bits) => image(16, 16, bits, bits))
+  );
+  cube.needsUpdate = true;
+  const faces = centers(generator.fromCubemap(cube));
+  projections.push(used.has(cubeProgram), !used.has(panoProgram));
+  const panorama = image(64, 32, 1, 4);
+  panorama.mapping = THREE.EquirectangularReflectionMapping;
+  const hemispheres = centers(generator.fromEquirectangular(panorama));
+  projections.push(used.has(panoProgram), gl.getError() === gl.NO_ERROR);
+  generator.dispose();
   renderer.dispose();
   return {
     loss,
@@ -170,6 +251,9 @@ async function exercise(THREE: any) {
     before,
     after,
     changed,
+    faces,
+    hemispheres,
+    projections,
     compiled,
     asyncFrame,
     bindings,
@@ -238,6 +322,20 @@ try {
     deepStrictEqual(actual.loss, [true, true, true, true]);
     deepStrictEqual(actual.recovered, [false, false]);
     deepStrictEqual(actual.before, actual.after);
+    deepStrictEqual(actual.projections, expected.projections);
+    deepStrictEqual(actual.projections, Array(6).fill(true));
+    const half = 0x3c00;
+    deepStrictEqual(
+      actual.faces,
+      [2, 3, 5, 1, 4, 6].flatMap((bits) => [
+        bits & 1 ? half : 0,
+        bits & 2 ? half : 0,
+        bits & 4 ? half : 0,
+        half
+      ])
+    );
+    deepStrictEqual(actual.hemispheres.slice(4, 8), [0, 0, half, half]);
+    deepStrictEqual(actual.hemispheres.slice(16, 20), [half, 0, 0, half]);
     deepStrictEqual(actual.compiled, Array(12).fill(true));
     deepStrictEqual(actual.asyncFrame.slice(544, 548), [0, 255, 255, 255]);
     deepStrictEqual(actual.bindings, [true, true, true, true, true]);
@@ -260,7 +358,7 @@ try {
     deepStrictEqual(actual.changed.slice(544, 548), [0, 255, 0, 255]);
     deepStrictEqual(actual, expected);
     console.log(
-      "WebGL2 loss and restoration, invalidated buffer and external framebuffer and textures, shader preparation, 6144 exact RGBA components passed"
+      "WebGL2 passed loss, restoration, external attachments and four shader preparations with 6144 exact RGBA bytes and 48 exact half-float components"
     );
   } finally {
     await browser.close();
@@ -268,3 +366,16 @@ try {
 } finally {
   fs.rmSync(scratch, { recursive: true, force: true });
 }
+
+// This module completes only after both implementations have been exercised
+// and all direct observations, GL identities and pixels have matched.
+export const webglMembers = [
+  "WebGLRenderer.instance.forceContextLoss",
+  "WebGLRenderer.instance.forceContextRestore",
+  "WebGLRenderer.instance.setRenderTargetFramebuffer",
+  "WebGLRenderer.instance.setRenderTargetTextures",
+  "WebGLRenderer.instance.compile",
+  "WebGLRenderer.instance.compileAsync",
+  "PMREMGenerator.prototype.compileCubemapShader",
+  "PMREMGenerator.prototype.compileEquirectangularShader"
+];

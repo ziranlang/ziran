@@ -9,22 +9,25 @@ const char *css_property_name(const char *name) {
   if (*name == '-' && !strncasecmp(name, "-webkit-", 8)) {
     /* Index by suffix length so unrelated prefixed names, including the
      * legacy box mappings, do not scan every alias. */
-    static const char *const aliases[][6] = {
-        [4] = {"flex"},
+    static const char *const aliases[][7] = {
+        [4] = {"flex", "mask"},
         [5] = {"order"},
-        [9] = {"animation", "flex-flow", "flex-grow", "flex-wrap", "transform"},
-        [10] = {"appearance", "align-self", "box-shadow", "box-sizing", "flex-basis",
-                "transition"},
-        [11] = {"align-items", "flex-shrink", "user-select"},
-        [13] = {"align-content", "border-radius"},
-        [14] = {"animation-name", "flex-direction"},
+        [6] = {"filter"},
+        [9] = {"animation", "flex-flow", "flex-grow", "flex-wrap", "mask-clip",
+               "mask-size", "transform"},
+        [10] = {"align-self", "appearance", "box-shadow", "box-sizing", "flex-basis",
+                "mask-image", "transition"},
+        [11] = {"align-items", "flex-shrink", "mask-origin", "mask-repeat",
+                "perspective", "user-select"},
+        [13] = {"align-content", "border-radius", "mask-position"},
+        [14] = {"animation-name", "flex-direction", "mask-composite"},
         [15] = {"animation-delay", "background-clip", "background-size",
-                "justify-content"},
+                "justify-content", "transform-style"},
         [16] = {"transform-origin", "transition-delay"},
         [17] = {"background-origin"},
-        [18] = {"animation-duration"},
-        [19] = {"animation-direction", "animation-fill-mode", "transition-duration",
-                "transition-property"},
+        [18] = {"animation-duration", "perspective-origin"},
+        [19] = {"animation-direction", "animation-fill-mode", "backface-visibility",
+                "transition-duration", "transition-property"},
         [20] = {"animation-play-state"},
         [22] = {"border-top-left-radius"},
         [23] = {"border-top-right-radius"},
@@ -33,6 +36,17 @@ const char *css_property_name(const char *name) {
         [26] = {"border-bottom-right-radius", "transition-timing-function"},
     };
     const char *suffix = name + 8;
+    if ((*suffix | 0x20) == 'm' && !strncasecmp(suffix, "mask-box-image", 14)) {
+      static const char *const borders[] = {"mask-border",        "mask-border-outset",
+                                            "mask-border-repeat", "mask-border-slice",
+                                            "mask-border-source", "mask-border-width"};
+      for (size_t i = 0; i < sizeof borders / sizeof *borders; i++) {
+        if (!strcasecmp(suffix + sizeof "mask-box-image" - 1,
+                        borders[i] + sizeof "mask-border" - 1)) {
+          return borders[i];
+        }
+      }
+    }
     size_t length = strlen(suffix);
     if (length < sizeof aliases / sizeof *aliases) {
       for (size_t i = 0; i < sizeof aliases[0] / sizeof aliases[0][0]; i++) {

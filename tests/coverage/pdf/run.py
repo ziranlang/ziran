@@ -48,7 +48,7 @@ def document(content, attributes='', compressed=False, *, resources='', extra=()
     return data
 
 
-def revisions():
+def revisions(forward=False):
     # PDF 1.7 compressed page tree with Up-predicted xref rows. An appended
     # classic xref replaces only the paint stream in the second revision.
     data = bytearray(b'%PDF-1.7\n%\xf0\xe0\xd0\xc0\n')
@@ -68,12 +68,20 @@ def revisions():
         header.extend(b'%d %d ' % (index, len(objects)))
         objects.extend(obj)
     tree = stream(5, b'/Type /ObjStm /N 3 /First %d' % len(header), header + objects)
+    if forward:
+        first = stream(7, b'/Type /XRef /Size 8 /Index [7 1] /W [1 4 2] /Root 1 0 R /Prev 0000000000',
+                       struct.pack('>BIH', 1, len(data), 0))
     previous, rows = bytes(7), bytearray()
     for entry in [(0, 0, 65535), (2, 5, 0), (2, 5, 1), (2, 5, 2), (1, paint, 0), (1, tree, 0), (1, len(data), 0)]:
         row = struct.pack('>BIH', *entry)
         rows.extend(b'\x02' + bytes((a-b) % 256 for a, b in zip(row, previous)))
         previous = row
     base = stream(6, b'/Type /XRef /Size 7 /Root 1 0 R /W [1 4 2] /DecodeParms << /Predictor 12 /Columns 7 >>', rows)
+    if forward:
+        data.extend(b'startxref\n%d\n%%%%EOF\n' % first)
+        for target in (base, first):
+            yield bytes(data.replace(b'/Prev 0000000000', b'/Prev %010d' % target))
+        return
     data.extend(b'startxref\n%d\n%%%%EOF\n' % base)
     yield bytes(data)
     update = stream(4, b'', b'0 0 1 rg 0 0 20 20 re f')
@@ -134,6 +142,9 @@ def measure(invoke):
     check('PageObject/MediaBox', second[1], (40, 60))
     check('PageObject/Rotate', read(document('', '/Rotate 90'))[1], (80, 120))
     check('PageObject/CropBox', read(document('', '/CropBox [10 5 50 65]'))[1], (40, 60))
+    forward, cyclic = revisions(forward=True)
+    front = read(forward)
+    check('XRefStream/Prev', [front and front[4](10, 10), read(cyclic)], ['ff0000', None])
     samples = [document('1 0 0 rg 0 0 30 30 re f', compressed=True), *revisions()]
     check('reader/flate', [read(sample)[4](10, 10) for sample in samples], ['ff0000', 'ff0000', '0000ff'])
     for op, value, color in [('rg', '0 1 0', '00ff00'), ('g', '0', '000000'),

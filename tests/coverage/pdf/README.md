@@ -50,8 +50,8 @@ also checks multiple annotations, Unicode text, border styles and empty pages.
 ## Interpreting the Linux score
 
 `npm run coverage:pdf -- --require-complete --output "$TMPDIR/pdf.json"`
-checks 4,046 distinct entries. The 485 page checks overlap 403 of the 3,964
-structural checks. The other 3,561 entries have evidence for typed object
+checks 4,046 distinct entries. The 494 page checks overlap 412 of the 3,964
+structural checks. The other 3,552 entries have evidence for typed object
 reading only. The report separates `page_behavior_cases` and
 `object_structure_cases`. A full inventory score leaves
 `requirement_inventory_complete` false.
@@ -191,3 +191,20 @@ CPU and wall times differed under contention. Per-channel tables apply only
 when other input components cannot change the rounded output. Coupled
 matrices still use the full conversion. These results do not measure JPEG
 decoding, ICC processing or general page speed.
+
+### Lab color and linearized documents
+
+`python3 tests/coverage/pdf/test_lab.py "$PDF"` checks the original
+[PDF.js issue 2761 document](https://github.com/mozilla/pdf.js/blob/master/test/pdfs/issue2761.pdf)
+by SHA-256. The test independently inflates the 298 × 302 index plane and
+its palette, converts Lab through Little CMS and samples 1,724 exact interior
+pixels at 72 dpi. It excludes the overprinted letter and clipped edges. It
+makes no claim about embedded font fidelity or the second image. The reader
+follows forward cross-reference links and rejects cycles. This check does
+not exercise network range requests. The PDF stays outside the repository.
+
+The synthetic cases verify Lab images, indexed bases, vector fills and
+strokes, both branches of the inverse lightness curve, D50 and D65 whites,
+explicit Decode and all four chroma bounds. Solid vector colors use Cairo's
+high byte of a 16-bit component. Image components round to the nearest byte.
+Nonzero Lab BlackPoint remains unsupported.

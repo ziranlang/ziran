@@ -262,6 +262,42 @@ def compare(document, read, check):
     variants('CalRGBDict/Matrix', [matrix, '', '[1 2 3]'], lambda m: rgb_strip(calrgb(transform=m)),
              [linear, ['00dedb', 'ccb7b4', 'ff0084', '00a4b9'], blank])
 
+    # Little CMS Lab -> XYZ reference values from cal_reference.py.
+    lab_bytes = bytes.fromhex('80008080ff808080008080ff')
+    chroma = [-30, 30, -30, 30]
+    full = ['009874', 'ff007c', '007fff', '8d7600']
+    narrow = ['2e8576', 'a66379', '5d79aa', '847643']
+
+    def lab(wp=d50, limits=None):
+        bounds = '' if limits is None else '/Range [' + ' '.join(map(str, limits)) + ']'
+        return f'[/Lab << /WhitePoint {wp} {bounds} >>]'
+
+    def patches(space, options=''):
+        return strip(space, lab_bytes.decode('latin1'), 8, options=options)
+
+    check('LabColorSpace/0', [patches(lab()), strip(f'[/Indexed {lab()} 3 <{lab_bytes.hex()}>]'),
+                              patches(lab().replace('/Lab', '/Unknown'))], [full, full, blank])
+    lab_ops = ('/L cs 5 0 0 sc 0 0 10 40 re f 50 0 0 sc 10 0 10 40 re f '
+               '50 20 -30 scn 20 0 10 40 re f /L CS 50 -60 60 SC 6 w 35 0 m 35 40 l S')
+    check('LabColorSpace/1',
+          [strip('[/Lab 9 0 R]', lab_bytes.decode('latin1'), 8, extra=[f'<< /WhitePoint {d50} >>'.encode()]),
+           sample(lab_ops, points, resources=f' /ColorSpace << /L {lab(limits=chroma)} >>'),
+           patches('[/Lab << >>]')], [full, ['101010', '777777', '856cab', '4b8440'], blank])
+    variants('LabDict/WhitePoint', [d50, d65, '[1 0 1]'], lambda wp: patches(lab(wp)),
+             [full, ['009775', 'ff007b', '0084ff', '937500'], blank])
+    check('LabDict/Range', [patches(lab()), patches(lab(limits=chroma)),
+                            patches(lab(), '/Decode [0 100 -30 30 -30 30] /Mask [128 128 0 0 128 128]'),
+                            patches(lab(limits=[20, -20, 0, 10]))],
+          [full, narrow, [white, *narrow[1:]], blank])
+    for slot, expected in enumerate([['657d77', 'a66379', '7373ab', '937044'],
+                                     ['2e8576', '887278', '417eaa', '747c43'],
+                                     ['3c8565', 'aa6268', '717888', '847643'],
+                                     ['108687', 'a26389', '5d79aa', '7d7766']]):
+        changed = chroma.copy()
+        changed[slot] = -10 if slot % 2 == 0 else 10
+        variants(f'LabRangeArray/{slot}', [chroma, changed], lambda v: patches(lab(limits=v)),
+                 [narrow, expected])
+
     for device, data, expected in [
         ('DeviceGray', '\x40', '404040'),
         ('DeviceRGB', '\x10\x80\xf0', '1080f0'),

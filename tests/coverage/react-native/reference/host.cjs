@@ -168,4 +168,14 @@ globalThis.sendControlEvent = (tag, id, type) => {
 
 globalThis.imageRequest = require("./images.cjs");
 
+globalThis.readDestination = (root, id, key) => {
+  const find = (node) => {
+    if (node.props.nativeID === id || node.props.testID === id) return node.props[key];
+    for (const child of node.children) {
+      const tag = find(child);
+      if (tag != null) return tag;
+    }
+  };
+  return find(require("./fabric.cjs").roots.get(root).node);
+};
 globalThis.readAccess = require("./accessibility.cjs");

@@ -1,3 +1,5 @@
+import { navigation } from "./navigation.ts";
+import { navigationHost } from "./navigation-host.ts";
 import { accessibility } from "./accessibility.ts";
 import { readerHost } from "./reader-host.ts";
 import { keyboard, keyboardView } from "./keyboard.ts";
@@ -31,6 +33,7 @@ import {
   Appearance,
   AssetRegistry,
   BackHandler,
+  Button,
   DeviceEventEmitter,
   DeviceInfo,
   Dimensions,
@@ -115,6 +118,7 @@ const native: any = {
   Appearance,
   AssetRegistry,
   BackHandler,
+  Button,
   DeviceEventEmitter,
   DeviceInfo,
   Dimensions,
@@ -220,6 +224,7 @@ const Main = component(() => {
         }
         throw Error(`Incomplete image events for ${name}`);
       }),
+      ...navigation(navigationHost(native, createElement, renderApplication)),
       ...accessibility(readerHost(native, createElement, renderApplication)),
       ...events(eventHost(native, createElement, renderApplication)),
       ...layout(async () => {

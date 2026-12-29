@@ -1,3 +1,4 @@
+import { directions, navigators } from "./navigation.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
@@ -142,6 +143,8 @@ const unread: [string[], (property: string) => boolean][] = [
 /* What works although a trial without a window, a keyboard or a second finger doesn't show
  * it: [components, properties]. */
 const elsewhere: [string[], string[]][] = [
+  // navigation-host.ts exercises all destinations in a window with a focus host.
+  [navigators, directions.map((direction) => `nextFocus${direction}`)],
   // Only Android has it.
   [Object.keys(base), ["importantForAccessibility"]],
   [["Pressable"], ["android_ripple"]],

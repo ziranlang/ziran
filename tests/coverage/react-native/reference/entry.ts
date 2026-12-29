@@ -1,3 +1,4 @@
+import { navigation, navigationTree, navigationID } from "../navigation.ts";
 import { accessibility, readerTree, readers, readerID } from "../accessibility.ts";
 import { keyboard, keyboardView } from "../keyboard.ts";
 import { pictures, requestTree } from "../image-requests.ts";
@@ -54,6 +55,21 @@ readers.forEach((name, index) => {
     });
   }
 });
+const targets: any[] = [];
+const Navigation = () => {
+  const React = require("react");
+  const [ready, setReady] = React.useState(false);
+  React.useLayoutEffect(() => {
+    setReady(true);
+  }, []);
+  return navigationTree(native, createElement, targets, ready);
+};
+renderElement({
+  element: createElement(Navigation),
+  rootTag: 5001,
+  useFabric: true,
+  useConcurrentRoot: true
+});
 const keyboardLog: any[] = [];
 renderElement({
   element: keyboardView(native, createElement, keyboardLog),
@@ -101,6 +117,17 @@ measure(
         throw Error(`Incomplete image events for ${name}`);
       }
       return [hits, log];
+    }),
+    ...navigation((name, direction) => {
+      const tag = (globalThis as any).readDestination(
+        5001,
+        navigationID(name),
+        "nextFocus" + direction
+      );
+      if (typeof tag !== "number") {
+        throw Error(`Missing destination for ${name} ${direction}`);
+      }
+      return targets.findIndex((target) => native.findNodeHandle(target) === tag);
     }),
     ...accessibility((name, alias) =>
       (globalThis as any).readAccess(

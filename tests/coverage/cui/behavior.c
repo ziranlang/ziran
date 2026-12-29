@@ -220,9 +220,11 @@ void drawing(void);
 void icon_sheet(void);
 void calendar(void);
 void pickers(void);
+void renderer(void);
 
 int main(void) {
   drawing();
+  renderer();
   icon_sheet();
   calendar();
   pickers();

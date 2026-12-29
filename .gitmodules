@@ -195,6 +195,10 @@
 	path = modules/private-storage
 	url = https://git.waozi.xyz/ziran/private-storage.git
 	branch = master
+[submodule "modules/libpq"]
+	path = modules/libpq
+	url = https://git.waozi.xyz/ziran/libpq.git
+	branch = master
 [submodule "modules/love"]
 	path = modules/love
 	url = https://git.waozi.xyz/ziran/love.git

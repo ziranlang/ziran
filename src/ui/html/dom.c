@@ -54,6 +54,7 @@ struct Node {
   ZxValue registry, definition, internals, states, form_value, node_classes;
   ZxValue shadow, shadow_host, associated_form, custom_validity, validity_state;
   ZxValue manual_slot, manual_nodes, assigned_nodes, slot_changes;
+  unsigned char indeterminate;
   unsigned char shadow_clonable, delegates_focus, serializable, manual_slots;
   int shadow_closed, form_associated, custom_connected, custom_disabled, initializing;
   double image_density;
@@ -1658,6 +1659,18 @@ static ZxValue access_node(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     write_attribute(r, node, "async", zx_utf8(r, ""), !zx_truth(args[2]));
   } else if (!strcmp(name, "text") && element_in(node, "option a title script")) {
     replace_content(r, node, zx_text(r, args[2]), 0);
+  } else if (!strcmp(name, "defaultValue") && element_in(node, "textarea")) {
+    replace_content(r, node, zx_text(r, args[2]), 0);
+  } else if (!strcmp(name, "indeterminate") && element_in(node, "input")) {
+    node->indeterminate = zx_truth(args[2]);
+  } else if (!strcmp(name, "valueAsNumber") && element_in(node, "input") &&
+             token_in("number range", input_type(node))) {
+    double value = webidl_number(r, args[2]).number;
+    if (isinf(value)) {
+      dom_exception(r, "TypeError", "Infinite input value");
+    }
+    set_control_value(r, node,
+                      isnan(value) ? zx_utf8(r, "") : zx_text(r, zx_number(value)));
   } else if (!strcmp(name, "checked") && element_in(node, "input")) {
     set_checked(node, zx_truth(args[2]));
   } else if (has_data(node) && token_in("data nodeValue textContent", name)) {

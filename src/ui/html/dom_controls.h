@@ -835,6 +835,20 @@ static ZxValue read_control(ZxRuntime *r, Node *node, const char *name) {
   if (!strcmp(name, "cells") && element_in(node, "tr")) {
     return collection(r, node, CELLS);
   }
+  if (element_in(node, "textarea")) {
+    if (!strcmp(name, "defaultValue")) {
+      return text_content(r, node);
+    }
+    if (!strcmp(name, "textLength")) {
+      return zx_number((double)control_value(r, node).heap->length);
+    }
+    if (!strcmp(name, "type")) {
+      return zx_utf8(r, "textarea");
+    }
+  }
+  if (!strcmp(name, "indeterminate") && element_in(node, "input")) {
+    return zx_boolean(node->indeterminate);
+  }
   if (!strcmp(name, "checked") && element_in(node, "input")) {
     return zx_boolean(is_checked(node));
   }

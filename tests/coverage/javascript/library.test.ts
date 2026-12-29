@@ -2241,3 +2241,40 @@ test("WebTransport tests close during setup and settle both promises on loopback
     );
   }
 });
+
+test("MIDI event data comes from native constructors and badge changes are cleared", () => {
+  const [midi] = checkBrowserSelection(["MIDIMessageEventInit.data"]);
+  assert.match(midi.source, /new window.MIDIMessageEvent.*bytes\[1\]=64.*event.data/s);
+  const [badge] = checkBrowserSelection(["NavigatorBadge.setAppBadge"]);
+  assert.match(
+    badge.source,
+    /try.*await nav.setAppBadge.*finally.*await nav.clearAppBadge/s
+  );
+});
+
+test("WebAuthn signal comparisons reject malformed identifiers before authenticator access", () => {
+  for (const name of [
+    "signalAllAcceptedCredentials",
+    "signalCurrentUserDetails",
+    "signalUnknownCredential"
+  ]) {
+    const [p] = checkBrowserSelection(["PublicKeyCredential." + name]);
+    assert.match(
+      p.source,
+      /"(credentialId|userId)":"!".*const pending=window.PublicKeyCredential.signal.*try.*await pending.*catch/s
+    );
+  }
+});
+
+test("shared worker comparisons wait for actual postMessage output and initialization errors", () => {
+  const [port] = checkBrowserSelection(["SharedWorker.port"]);
+  assert.match(
+    port.source,
+    /self.onconnect.*postMessage.*SharedWorker.*port.postMessage\(6\).*await result.*event.data.*port.close.*revokeObjectURL/s
+  );
+  const [error] = checkBrowserSelection(["SharedWorker.removeEventListener"]);
+  assert.match(
+    error.source,
+    /throw Error.*SharedWorker.*removeEventListener.*worker.onerror.*print\(calls/s
+  );
+});

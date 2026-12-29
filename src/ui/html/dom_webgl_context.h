@@ -759,6 +759,7 @@ static ZxValue webgl_call(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t 
       dom_gl.Clear(a[0]);
       if (a[0] & GL_COLOR_BUFFER_BIT) {
         d->dirty = 1;
+        canvas_changed(r, c, zx_void());
       }
     }
     break;

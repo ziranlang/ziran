@@ -1,0 +1,281 @@
+/* Playback of a live canvas stream. A draw schedules at most one presentation
+ * per consumer per frame interval. Idle sources never keep the task pump alive. */
+static double video_now(ZxRuntime *r) {
+  return monotonic_ms() - host_state(r).heap->items[3].number;
+}
+
+static void settle_play(ZxRuntime *r, Node *node, const char *failure) {
+  ZxValue promises = field(r, node->media, "playPromises");
+  if (promises.type != ZX_ARRAY) {
+    return;
+  }
+  put(r, node->media, "playPromises", zx_void());
+  for (size_t i = 0; i < promises.heap->length; i++) {
+    ZxValue promise = promises.heap->items[i];
+    if (failure) {
+      zx_promise_reject(
+          r, promise,
+          make_exception(r, zx_utf8(r, "Playback interrupted"), zx_utf8(r, failure)));
+    } else {
+      zx_promise_resolve(r, promise, zx_void());
+    }
+  }
+}
+
+static void pause_capture(ZxRuntime *r, Node *node) {
+  ZxValue media = node->media, data = field(r, media, "capture");
+  if (data.type == ZX_OBJECT) {
+    Node *owner = unwrap(field(r, data, "canvas"));
+    Canvas *source = zx_userdata_data(owner->canvas, &canvas_class);
+    ZxValue players = source->players;
+    for (size_t i = 0; i < players.heap->length; i++) {
+      if (zx_same_value(players.heap->items[i], node->self)) {
+        remove_index(players, i);
+        break;
+      }
+    }
+  }
+  ZxValue scheduled = field(r, media, "scheduled");
+  if (scheduled.type == ZX_FUNCTION) {
+    ZxValue queue = host_state(r).heap->items[1];
+    for (size_t i = 0; i < queue.heap->length; i++) {
+      if (zx_same_value(queue.heap->items[i].heap->items[TASK_CALLBACK], scheduled)) {
+        remove_index(queue, i);
+        break;
+      }
+    }
+  }
+  put(r, media, "capture", zx_void());
+  put(r, media, "scheduled", zx_void());
+  put(r, media, "paused", zx_boolean(1));
+  settle_play(r, node, "AbortError");
+}
+
+static void video_source(ZxRuntime *r, Node *node, ZxValue value) {
+  if (value.type != ZX_NULL && value.type != ZX_VOID) {
+    (void)media_private(r, value, HOST_MEDIA_STREAM_KEY);
+  }
+  (void)read_media(r, node, "paused");
+  pause_capture(r, node);
+  ZxValue media = node->media;
+  put(r, media, "loadId", zx_number(field(r, media, "loadId").number + 1));
+  put(r, media, "srcObject", value.type == ZX_VOID ? zx_null() : value);
+  put(r, media, "frame", zx_void());
+  put(r, media, "presented", zx_number(0));
+  put(r, media, "readyState", zx_number(0));
+  put(r, media, "networkState", zx_number(value.type == ZX_OBJECT ? 2 : 0));
+  put(r, media, "duration", zx_number(NAN));
+  put(r, media, "error", zx_null());
+  node->media_time = 0;
+}
+
+static ZxValue present_capture(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t count) {
+  (void)args;
+  (void)count;
+  Node *node = unwrap(fn.heap->items[0]);
+  ZxValue media = node->media;
+  if (!zx_same_value(field(r, media, "scheduled"), fn)) {
+    return zx_void();
+  }
+  put(r, media, "scheduled", zx_void());
+  ZxValue data = field(r, media, "capture");
+  if (data.type != ZX_OBJECT || zx_truth(field(r, data, "ended"))) {
+    pause_capture(r, node);
+    return zx_void();
+  }
+  double rate = field(r, field(r, data, "settings"), "frameRate").number;
+  ZxValue frame = field(r, data, "frame");
+  if (rate > 0 || frame.type == ZX_VOID) {
+    frame = canvas_frame(r, data);
+  }
+  Canvas *bitmap = zx_userdata_data(frame, &canvas_class);
+  if (!bitmap) {
+    return zx_void();
+  }
+  put(r, media, "frame", frame);
+  double now = video_now(r), ordinal = field(r, media, "presented").number + 1;
+  put(r, media, "presented", zx_number(ordinal));
+  put(r, media, "lastFrame", zx_number(now));
+  put(r, media, "readyState", zx_number(4));
+  put(r, media, "networkState", zx_number(1));
+  put(r, media, "duration", zx_number(INFINITY));
+  node->media_time = (now - field(r, media, "epoch").number) / 1000;
+  settle_play(r, node, NULL);
+  ZxValue callbacks = field(r, media, "callbacks");
+  if (callbacks.type != ZX_ARRAY || !callbacks.heap->length) {
+    return zx_void();
+  }
+  /* A callback may cancel another callback or request the next frame. */
+  double last = field(r, media, "nextCallback").number;
+  while (callbacks.heap->length &&
+         callbacks.heap->items[0].heap->items[0].number <= last) {
+    ZxValue cb = callbacks.heap->items[0].heap->items[1];
+    remove_index(callbacks, 0);
+    ZxValue metadata = zx_object(r, NULL, NULL, 0);
+    put(r, metadata, "width", zx_number(bitmap->width));
+    put(r, metadata, "height", zx_number(bitmap->height));
+    put(r, metadata, "presentationTime", zx_number(now));
+    put(r, metadata, "expectedDisplayTime", zx_number(now));
+    put(r, metadata, "presentedFrames", zx_number(ordinal));
+    put(r, metadata, "mediaTime", zx_number(node->media_time));
+    ZxValue values[] = {zx_number(video_now(r)), metadata};
+    zx_call(r, cb, values, 2);
+    if (!zx_same_value(frame, field(r, media, "frame"))) {
+      break;
+    }
+  }
+  return zx_void();
+}
+
+static void schedule_capture(ZxRuntime *r, Node *node, int request) {
+  ZxValue media = node->media, data = field(r, media, "capture");
+  if (data.type != ZX_OBJECT || field(r, media, "scheduled").type != ZX_VOID) {
+    return;
+  }
+  double rate = field(r, field(r, data, "settings"), "frameRate").number;
+  if (!request && !rate) {
+    return;
+  }
+  ZxValue last = field(r, media, "lastFrame");
+  double delay = rate && last.type == ZX_NUMBER
+                     ? fmax(0, last.number + 1000 / rate - video_now(r))
+                     : 0;
+  ZxValue fn = zx_native_closure(r, present_capture, &node->self, 1);
+  put(r, media, "scheduled", fn);
+  queue_task(r, fn, zx_array(r, NULL, 0), delay, 0, 0);
+}
+
+static void canvas_changed(ZxRuntime *r, Canvas *canvas, ZxValue requested) {
+  ZxValue players = canvas->players;
+  if (players.type != ZX_ARRAY) {
+    return;
+  }
+  for (size_t i = players.heap->length; i > 0; i--) {
+    Node *node = unwrap(players.heap->items[i - 1]);
+    ZxValue data = field(r, node->media, "capture");
+    if (requested.type == ZX_OBJECT && !zx_same_value(data, requested)) {
+      continue;
+    }
+    if (zx_truth(field(r, data, "ended"))) {
+      pause_capture(r, node);
+    } else {
+      schedule_capture(r, node, requested.type == ZX_OBJECT);
+    }
+  }
+}
+
+static ZxValue play_capture(ZxRuntime *r, Node *node) {
+  ZxValue media = node->media, promise = zx_promise_new(r);
+  ZxValue promises = field(r, media, "playPromises");
+  if (promises.type != ZX_ARRAY) {
+    promises = zx_array(r, NULL, 0);
+    put(r, media, "playPromises", promises);
+  }
+  push(r, promises, promise);
+  if (!zx_truth(field(r, media, "paused"))) {
+    if (field(r, media, "frame").type == ZX_USERDATA) {
+      settle_play(r, node, NULL);
+    }
+    return promise;
+  }
+  put(r, media, "paused", zx_boolean(0));
+  ZxValue stream = field(r, media, "srcObject");
+  if (stream.type == ZX_OBJECT && element_in(node, "video")) {
+    ZxValue tracks =
+        field(r, media_private(r, stream, HOST_MEDIA_STREAM_KEY), "tracks");
+    for (size_t i = 0; i < tracks.heap->length; i++) {
+      ZxValue data = track_data(r, tracks.heap->items[i]);
+      if (zx_truth(field(r, data, "ended"))) {
+        continue;
+      }
+      Canvas *canvas = canvas_source(r, field(r, data, "canvas"));
+      if (canvas->players.type != ZX_ARRAY) {
+        canvas->players = zx_array(r, NULL, 0);
+      }
+      push(r, canvas->players, node->self);
+      put(r, media, "capture", data);
+      put(r, media, "epoch", zx_number(video_now(r) - 1000 * node->media_time));
+      put(r, media, "lastFrame", zx_void());
+      schedule_capture(r, node, 1);
+      return promise;
+    }
+  }
+  if (attribute(node, "src") || field(r, media, "error").type == ZX_OBJECT) {
+    settle_play(r, node, "NotSupportedError");
+    put(r, media, "paused", zx_boolean(1));
+  }
+  return promise;
+}
+
+static ZxValue quality_member(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                              size_t count) {
+  (void)fn;
+  (void)count;
+  ZxValue state = webidl_state(r, args[1].heap->items[0], HOST_VIDEO_QUALITY_KEY);
+  return state.heap->items[(int)args[0].number];
+}
+
+static ZxValue video_operation(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                               size_t count) {
+  Node *node = unwrap(fn.heap->items[0]);
+  ZxValue media = node->media;
+  char name[64];
+  member_name(fn.heap->items[1], name);
+  if (!strcmp(name, "play")) {
+    return play_capture(r, node);
+  }
+  if (!strcmp(name, "pause")) {
+    pause_capture(r, node);
+    return zx_void();
+  }
+  if (!strcmp(name, "getVideoPlaybackQuality")) {
+    /* Canvas frames are rasterized directly, without a lossy decode stage. */
+    ZxValue values[] = {zx_number(video_now(r)), field(r, media, "presented"),
+                        zx_number(0), zx_number(0)};
+    const char *type = "VideoPlaybackQuality";
+    return webidl_instance(r, HOST_VIDEO_QUALITY_KEY, type, zx_array(r, values, 4),
+                           class_prototype(r, class_fields(r), type));
+  }
+  if (!count) {
+    dom_exception(r, "TypeError", "missing video callback or handle");
+  }
+  ZxValue list = field(r, media, "callbacks");
+  if (!strcmp(name, "cancelVideoFrameCallback")) {
+    double id = webidl_uint32(r, args[0]);
+    for (size_t i = 0; list.type == ZX_ARRAY && i < list.heap->length; i++) {
+      if (list.heap->items[i].heap->items[0].number == id) {
+        remove_index(list, i);
+        break;
+      }
+    }
+    return zx_void();
+  }
+  if (args[0].type != ZX_FUNCTION) {
+    dom_exception(r, "TypeError", "expected video frame callback");
+  }
+  if (list.type != ZX_ARRAY) {
+    list = zx_array(r, NULL, 0);
+    put(r, media, "callbacks", list);
+  }
+  ZxValue id = zx_number(field(r, media, "nextCallback").number + 1);
+  put(r, media, "nextCallback", id);
+  ZxValue pair[] = {id, args[0]};
+  push(r, list, zx_array(r, pair, 2));
+  return id;
+}
+
+static ZxValue video_read(ZxRuntime *r, Node *node, const char *name) {
+  (void)read_media(r, node, "paused");
+  if (!strcmp(name, "srcObject")) {
+    return field(r, node->media, name);
+  }
+  if (token_in("videoWidth videoHeight", name)) {
+    Canvas *frame = zx_userdata_data(field(r, node->media, "frame"), &canvas_class);
+    return zx_number(!frame                        ? 0
+                     : !strcmp(name, "videoWidth") ? frame->width
+                                                   : frame->height);
+  }
+  ZxValue pair[] = {node->self, zx_utf8(r, name)};
+  return zx_native_closure(r, video_operation, pair, 2);
+}

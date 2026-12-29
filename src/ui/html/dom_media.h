@@ -135,6 +135,8 @@ static ZxValue media_tracks(ZxRuntime *r, Node *node) {
   return tracks;
 }
 
+static void pause_capture(ZxRuntime *, Node *);
+
 static ZxValue media_load(ZxRuntime *r, ZxValue fn, const ZxValue *args, size_t count) {
   (void)args;
   (void)count;
@@ -172,6 +174,7 @@ static ZxValue media_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     return zx_utf8(r, "");
   }
   if (!strcmp(name, "load")) {
+    pause_capture(r, node);
     ZxValue gen = zx_number(field(r, node->media, "loadId").number + 1);
     put(r, node->media, "loadId", gen);
     /* Resource selection starts at NETWORK_NO_SOURCE. With no metadata,
@@ -179,6 +182,9 @@ static ZxValue media_method(ZxRuntime *r, ZxValue fn, const ZxValue *args,
     if (field(r, node->media, "readyState").number != 0) {
       node->media_time = 0;
     }
+    put(r, node->media, "readyState", zx_number(0));
+    put(r, node->media, "frame", zx_void());
+    put(r, node->media, "presented", zx_number(0));
     put(r, node->media, "networkState", zx_number(3));
     put(r, node->media, "error", zx_null());
     ZxValue pair[] = {node->self, gen};
@@ -218,6 +224,9 @@ static ZxValue read_media(ZxRuntime *r, Node *node, const char *name) {
     put(r, node->media, "duration", zx_number(NAN));
     put(r, node->media, "currentSrc", zx_utf8(r, ""));
     put(r, node->media, "loadId", zx_number(0));
+    put(r, node->media, "srcObject", zx_null());
+    put(r, node->media, "presented", zx_number(0));
+    put(r, node->media, "nextCallback", zx_number(0));
   }
   if (!strcmp(name, "currentTime")) {
     return zx_number(node->media_time);

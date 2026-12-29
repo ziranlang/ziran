@@ -14,6 +14,16 @@ static ZxValue webidl_instance(ZxRuntime *r, int key, const char *name, ZxValue 
   return zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_SET), args, 5);
 }
 
+/* Event targets share their listener registry with a private, branded record. */
+static ZxValue webidl_target(ZxRuntime *r, int key, const char *name, ZxValue data,
+                             ZxValue proto) {
+  ZxValue registry = own_fields(r);
+  ZxValue args[] = {registry, host_state(r).heap->items[key], zx_utf8(r, "Object"),
+                    data};
+  zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_SET), args, 4);
+  return with_state(r, name, registry, proto);
+}
+
 static ZxValue webidl_state(ZxRuntime *r, ZxValue object, int key) {
   ZxValue args[] = {object, host_state(r).heap->items[key]};
   ZxValue state = zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), args, 2);

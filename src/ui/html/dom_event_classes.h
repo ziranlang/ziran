@@ -92,6 +92,7 @@ static const struct {
      "animationName= elapsedTime=0.0 pseudoElement= animation=null pseudoTarget=null",
      ""},
     {"CloseEvent", "Event", "wasClean=false code=0 reason=", ""},
+    {"MediaStreamTrackEvent", "Event", "track=MediaStreamTrack!", ""},
     {"TrackEvent", "Event", "track=null", ""},
     {"MediaQueryListEvent", "Event", "media= matches=false", ""},
     {"SecurityPolicyViolationEvent", "Event",
@@ -420,6 +421,11 @@ static ZxValue signal_data(ZxRuntime *, ZxValue);
 /* Whether VALUE is an object of the class NAME, as far as the page can tell. */
 
 static int is_event_part(ZxRuntime *r, ZxValue value, const char *name) {
+  if (!strcmp(name, "MediaStreamTrack")) {
+    ZxValue keys[] = {hidden_state(r, value),
+                      host_state(r).heap->items[HOST_MEDIA_TRACK_KEY]};
+    return zx_call(r, zx_builtin(r, ZX_BUILTIN_STATE_GET), keys, 2).type == ZX_OBJECT;
+  }
   if (!strcmp(name, "NavigationHistoryEntry") ||
       !strcmp(name, "NavigationDestination")) {
     int entry = !strcmp(name, "NavigationHistoryEntry");

@@ -154,6 +154,57 @@ static ZxValue picture_in_picture_action(ZxRuntime *r, ZxValue fn, const ZxValue
       dom_error(r, "NotSupportedError", "No picture-in-picture surface is available"));
 }
 
+static ZxValue pointer_lock_error(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                  size_t count) {
+  (void)args;
+  (void)count;
+  fire_event(r, unwrap(fn.heap->items[0]), "onpointerlockerror", 1, 0);
+  return zx_void();
+}
+
+/* No input provider currently offers exclusive pointer capture. Validate the
+ * request before reporting that limitation, and queue the event after rejection. */
+static ZxValue request_pointer_lock(ZxRuntime *r, ZxValue fn, const ZxValue *args,
+                                    size_t count) {
+  (void)fn;
+  (void)count;
+  Node *target = zx_userdata_data(args[1].heap->items[0], &node_class);
+  if (!target || target->html.type != HTML_ELEMENT) {
+    return zx_promise_reject(r, zx_promise_new(r),
+                             dom_error(r, "TypeError", "Illegal invocation"));
+  }
+  ZxValue options = args[1].heap->length > 1 ? args[1].heap->items[1] : zx_void();
+  if (options.type != ZX_VOID && options.type != ZX_NULL) {
+    if (!webidl_object(options)) {
+      return zx_promise_reject(
+          r, zx_promise_new(r),
+          dom_error(r, "TypeError", "Expected PointerLockOptions"));
+    }
+    (void)field(r, options, "unadjustedMovement");
+  }
+  Node *doc = zx_userdata_data(tree_document(target), &node_class);
+  const char *error = "NotSupportedError", *reason = "Pointer capture is unavailable";
+  const char *sandbox = doc && doc->frame.type == ZX_USERDATA
+                            ? attribute(unwrap(doc->frame), "sandbox")
+                            : NULL;
+  if (!doc || !custom_is_connected(target) || doc->closed ||
+      doc->window.type == ZX_VOID) {
+    error = "WrongDocumentError";
+    reason = "Pointer lock requires an element in an active document";
+  } else if (sandbox && !token_in(sandbox, "allow-pointer-lock")) {
+    error = "SecurityError";
+    reason = "Pointer lock is disallowed by the sandbox";
+  } else if (!doc->transient_activation) {
+    error = "NotAllowedError";
+    reason = "Pointer lock requires transient user activation";
+  }
+  if (doc && !doc->closed && doc->window.type != ZX_VOID) {
+    document_task(r, doc->self, zx_native_closure(r, pointer_lock_error, &doc->self, 1),
+                  zx_array(r, NULL, 0), 0, 0, 0);
+  }
+  return zx_promise_reject(r, zx_promise_new(r), dom_error(r, error, reason));
+}
+
 static ZxValue fullscreen_event(ZxRuntime *r, ZxValue fn, const ZxValue *args,
                                 size_t count) {
   (void)args;

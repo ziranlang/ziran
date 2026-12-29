@@ -214,13 +214,14 @@ static const struct {
      "caretPositionFromPoint caretRangeFromPoint "
      "createTextNode createTreeWalker elementFromPoint elementsFromPoint "
      "createExpression createNSResolver evaluate execCommand "
-     "exitFullscreen exitPictureInPicture getElementById getElementsByClassName "
+     "exitFullscreen exitPictureInPicture exitPointerLock getElementById "
+     "getElementsByClassName "
      "getElementsByName "
-     "getElementsByTagName getElementsByTagNameNS hasFocus importNode "
+     "getElementsByTagName getElementsByTagNameNS hasFocus hasStorageAccess importNode "
      "moveBefore open prepend queryCommandEnabled queryCommandIndeterm "
      "queryCommandState queryCommandSupported queryCommandValue querySelector "
      "querySelectorAll "
-     "releaseEvents replaceChildren write writeln"},
+     "releaseEvents replaceChildren requestStorageAccess write writeln"},
     {"HTMLDocument", "Document", "", ""},
     {"XMLDocument", "Document", "", ""},
     {"DocumentFragment", "Node", "",
@@ -557,6 +558,8 @@ static void make_node_class(ZxRuntime *r, Node *document, int number) {
                             kinds[i] == GEO_COUNT + SV_COUNT);
       define_with(r, proto, zx_utf8(r, factories[i]), property_of(r, method, 1, 1));
     }
+  } else if (!strcmp(name, "Element")) {
+    om_method(r, proto, "requestPointerLock", request_pointer_lock, zx_void(), 0);
   } else if (!strcmp(name, "Node")) {
     node_constants(r, type);
     node_constants(r, proto);

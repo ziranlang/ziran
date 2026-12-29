@@ -209,6 +209,10 @@ static ZxValue read_document(ZxRuntime *r, Node *node, const char *name) {
 
 /* Writes such a property. Returns 0 for others. */
 static int write_document(ZxRuntime *r, Node *node, const char *name, ZxValue value) {
+  /* LegacyLenientSetter ignores writes, without overriding the feature policy. */
+  if (!strcmp(name, "fullscreenEnabled")) {
+    return 1;
+  }
   const char *color = document_color(name);
   if (color || !strcmp(name, "dir")) {
     ZxValue owner = find_element(node, color ? "body" : "html", 0);
@@ -219,6 +223,39 @@ static int write_document(ZxRuntime *r, Node *node, const char *name, ZxValue va
     return 1;
   }
   return 0;
+}
+
+/* Same-origin frames share the session cookie jar of their active top-level
+ * document. This host cannot prompt to grant access to a partitioned jar. */
+static ZxValue document_storage_access(ZxRuntime *r, Node *doc, int request) {
+  int allowed = 1;
+  for (;;) {
+    if (doc->html.type != HTML_DOCUMENT || doc->window.type == ZX_VOID || doc->closed) {
+      return zx_promise_reject(
+          r, zx_promise_new(r),
+          dom_error(r, "InvalidStateError", "Document is not fully active"));
+    }
+    if (doc->isolated || doc->opaque_origin) {
+      allowed = 0;
+    }
+    if (doc->frame.type != ZX_USERDATA) {
+      break;
+    }
+    doc = tree_root(unwrap(doc->frame));
+  }
+  ZxValue url = document_url(r, doc);
+  ZxValue protocol = url_part(r, url, "protocol");
+  allowed = allowed &&
+            (zx_same_value(protocol, zx_utf8(r, "https:")) ||
+             zx_same_value(protocol, zx_utf8(r, "http:"))) &&
+            url_part(r, url, "hostname").heap->length;
+  if (request && !allowed) {
+    return zx_promise_reject(
+        r, zx_promise_new(r),
+        dom_error(r, "NotAllowedError", "Unpartitioned storage is unavailable"));
+  }
+  return zx_promise_resolve(r, zx_promise_new(r),
+                            request ? zx_void() : zx_boolean(allowed));
 }
 
 /* The methods of a document. Returns 0 for one that read_node answers for. */
@@ -242,6 +279,8 @@ static int call_document(ZxRuntime *r, Node *node, const char *name,
     *result = section->self;
   } else if (token_in("importNode adoptNode", name)) {
     *result = take_node(r, node, name, args, count);
+  } else if (token_in("hasStorageAccess requestStorageAccess", name)) {
+    *result = document_storage_access(r, node, !strcmp(name, "requestStorageAccess"));
   } else if (!strcmp(name, "hasFocus")) {
     *result = zx_boolean(node->self.heap == host_state(r).heap->items[0].heap);
   } else if (token_in("queryCommandSupported queryCommandEnabled queryCommandState "
@@ -256,7 +295,7 @@ static int call_document(ZxRuntime *r, Node *node, const char *name,
     /* This host edits no text by command. Unsupported commands have an
      * empty string value and no enabled, active or indeterminate state. */
     *result = !strcmp(name, "queryCommandValue") ? zx_utf8(r, "") : zx_boolean(0);
-  } else if (!token_in("clear captureEvents releaseEvents", name)) {
+  } else if (!token_in("clear captureEvents releaseEvents exitPointerLock", name)) {
     return 0;
   }
   return 1;
